@@ -187,10 +187,4 @@ export const def = {
 
 export type TocApi = ApiOf<typeof def>;
 
-export const toc = defineComponent<
-  TocContext,
-  TocEvents,
-  TocApi,
-  TocArgs,
-  TocState
->(def);
+export const toc = defineComponent(def);

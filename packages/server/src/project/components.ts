@@ -9,11 +9,14 @@
 import {
   renderComponentsDts as renderTagsDts,
   tagForProjectFile,
+  type ComponentDtsBinding,
+  type ComponentDtsEntry,
   type ComponentFramework,
 } from "@spinjs/components/compiler";
+import { extractScript, stripScript } from "@spinjs/components/runtime";
 import { resolveProjectDir } from "./resolve-dir.ts";
 
-export type { ComponentFramework };
+export type { ComponentDtsBinding, ComponentDtsEntry, ComponentFramework };
 
 /** The options that locate a project's components. */
 export interface ProjectComponentsOptions {
@@ -127,7 +130,7 @@ const PRIMITIVE_CUSTOM_TAGS = [
 
 /** The project's component tags and Spin primitive tags as JSX types. */
 export function renderComponentsDts(
-  tags: readonly string[],
+  tags: readonly ComponentDtsEntry[],
   frameworks?: readonly ComponentFramework[],
 ): string {
   return frameworks === undefined
@@ -192,10 +195,57 @@ export async function writeProjectComponentsDts(
     : `${projectRoot}/package.json`;
   const prefix = await prefixForFile(probe, options);
   const resolved = (await resolveProjectDir(projectRoot, componentsDir, "components")).path;
-  const tags = files.map((file) =>
-    tagForProjectFile(`${projectRoot}/${file}`, resolved, prefix)
-  );
-  const body = renderComponentsDts(tags, await projectFrameworks(projectRoot));
+  const outEarly = srcIsDir
+    ? path.join(projectRoot, "src", "spin-components.d.ts")
+    : path.join(resolved, "components.d.ts");
+  if (!srcIsDir) {
+    try {
+      if (!(await fs.stat(resolved)).isDirectory()) return;
+    } catch {
+      return;
+    }
+  }
+  const outDir = path.dirname(outEarly);
+  const entries: ComponentDtsEntry[] = await Promise.all(files.map(async (file) => {
+    const tag = tagForProjectFile(`${projectRoot}/${file}`, resolved, prefix);
+    try {
+      const html = await fs.readFile(path.join(projectRoot, file), "utf8");
+      const body = extractScript(html);
+      if (body === undefined) return { tag, bindings: [] as ComponentDtsBinding[] };
+      const script = stripScript(body);
+      const byLocal = new Map<string, ComponentDtsBinding>();
+      for (const match of script.module.matchAll(/import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*["']([^"']+)["']/g)) {
+        const specifier = match[2] ?? "";
+        const named = (match[1] ?? "").split(",").map((part) => part.trim()).filter((part) => part.length > 0);
+        for (const part of named) {
+          const pieces = part.split(/\s+as\s+/).map((piece) => piece.trim());
+          const importedName = pieces[0] ?? "";
+          const local = pieces[1] ?? importedName;
+          if (importedName === "" || local === "") continue;
+          let importSource = specifier;
+          if (importSource.startsWith(".")) {
+            const htmlDir = path.dirname(path.join(projectRoot, file));
+            const absolute = path.resolve(htmlDir, importSource);
+            const relative = path.relative(outDir, absolute).split(path.sep).join("/");
+            importSource = relative.startsWith(".") ? relative : `./${relative}`;
+          }
+          byLocal.set(local, { importSource, importedName });
+        }
+      }
+      const bindings: ComponentDtsBinding[] = [];
+      for (const call of script.calls) {
+        const found = byLocal.get(call.factory);
+        if (found === undefined) continue;
+        if (!bindings.some((seen) => seen.importSource === found.importSource && seen.importedName === found.importedName)) {
+          bindings.push(found);
+        }
+      }
+      return { tag, bindings };
+    } catch {
+      return { tag, bindings: [] as ComponentDtsBinding[] };
+    }
+  }));
+  const body = renderComponentsDts(entries, await projectFrameworks(projectRoot));
   const same = async (file: string): Promise<boolean> => {
     try {
       return (await fs.readFile(file, "utf8")) === body;
@@ -208,6 +258,13 @@ export async function writeProjectComponentsDts(
     if (!(await same(out))) await fs.writeFile(out, body);
     return;
   }
+  let resolvedIsDir = false;
+  try {
+    resolvedIsDir = (await fs.stat(resolved)).isDirectory();
+  } catch {
+    resolvedIsDir = false;
+  }
+  if (!resolvedIsDir) return;
   const out = path.join(resolved, "components.d.ts");
   if (!(await same(out))) await fs.writeFile(out, body);
 }

@@ -11,9 +11,12 @@ export {
   type Signal,
 } from "./core/signal.ts";
 
+import type { CustomEventsOf } from "./component/define.ts";
+
 export { attrParsers, define, scopeOf, uniqueId, writeProp, type AttributeParser, type BuildContext, type ElementSpec } from "./scope/element.ts";
 export { focuser, ids, measurer, type IdFn } from "./component/ids.ts";
 export {
+  coerceAttrValue,
   coerceBool,
   coerceInt,
   coerceJsonArray,
@@ -22,7 +25,16 @@ export {
   coerceString,
   isRecord,
 } from "./props.ts";
-export { authoredProps, defineComponent, pickCallback, textProp, type DefinedComponent } from "./component/synthesize.ts";
+export {
+  authoredProps,
+  defineComponent,
+  pickCallback,
+  textProp,
+  type DefinedComponent,
+  type SpinElementCommands,
+  type SpinElementEvents,
+  type SpinElementProps,
+} from "./component/synthesize.ts";
 export {
   clampValue,
   closestIndex,
@@ -42,6 +54,7 @@ export {
   type ApiOf,
   type CommandDef,
   type ComponentDef,
+  type CustomEventsOf,
   type EventDef,
   type PartDef,
   type PartView,
@@ -125,9 +138,9 @@ export interface ControllerDef {
  * the call typechecks the markup's binding (`const ctl = popover()`), while
  * the compiler wires the live element through `attach(el)`.
  */
-export function defineController<Api extends object>(
-  def: ControllerDef & { attach(el: Element): Api },
-): ControllerDef & { attach(el: Element): Api } & (() => Api) {
+export function defineController<Api extends object, const D extends ControllerDef & { attach(el: Element): Api }>(
+  def: D,
+): D & { attach(el: Element): Api } & (() => Api) & { readonly __events?: CustomEventsOf<D> } {
   const callable = (): Api => {
     throw new Error(
       "[spin] controller() is a <script> binding compiled by spin-components; the element wires attach(el)",

@@ -562,10 +562,4 @@ const rowsFor = (items: readonly unknown[]): readonly AsyncListRow[] => {
 };
 
 export type AsyncListApi = ApiOf<typeof def>;
-export const asyncList = defineComponent<
-  AsyncListContext,
-  AsyncListEvents,
-  AsyncListApi,
-  AsyncListArgs,
-  AsyncListState
->(def);
+export const asyncList = defineComponent(def);

@@ -816,10 +816,4 @@ export const def = {
 >;
 
 export type CarouselApi = ApiOf<typeof def>;
-export const carousel = defineComponent<
-  CarouselContext,
-  CarouselEvents,
-  CarouselApi,
-  CarouselArgs,
-  CarouselState
->(def);
+export const carousel = defineComponent(def);

@@ -625,4 +625,4 @@ const def = {
   },
 } satisfies ComponentDef<ToastContext, ToastEvents, Record<string, unknown>, ToastArgs, ToastState>;
 export type ToastApi = ApiOf<typeof def>;
-export const toast = defineComponent<ToastContext, ToastEvents, ToastApi, ToastArgs, ToastState>(def);
+export const toast = defineComponent(def);

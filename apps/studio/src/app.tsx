@@ -46,7 +46,7 @@ import PreferencesPage from "./routes/preferences.tsx";
 import FindingsPage from "./routes/findings.tsx";
 import InboxPage from "./routes/inbox.tsx";
 import { createEffect, createSignal, For, onMount, Suspense, type Component } from "solid-js";
-import { createSpinComponent } from "@spinjs/components/solid";
+import { useSpinController } from "@spinjs/components/solid";
 import { toast } from "@spinjs/components/toast";
 import "uno.css";
 import PreviewStyles from "./components/PreviewStyles.tsx";
@@ -148,7 +148,7 @@ function childPage(path: string, child: string): Component {
  */
 function ToastTray() {
   const [element, setElement] = createSignal<HTMLElement>();
-  const ctl = createSpinComponent(element, toast);
+  const ctl = useSpinController(element, toast);
   const live = new Set<string>();
   createEffect(() => {
     const refusal = lastRefusal();

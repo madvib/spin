@@ -10,7 +10,7 @@
 
 import { createEffect, createMemo, createSignal, onCleanup, Show } from "solid-js";
 import { useNavigate } from "@solidjs/router";
-import { createSpinComponent } from "@spinjs/components/solid";
+import { useSpinController } from "@spinjs/components/solid";
 import { combobox } from "@spinjs/components/combobox";
 import {
   activeModes,
@@ -54,7 +54,7 @@ function paletteSignal(open: () => boolean, setOpen: (open: boolean) => void): v
 export default function CommandPalette() {
   const navigate = useNavigate();
   const [element, setElement] = createSignal<HTMLElement>();
-  const ctl = createSpinComponent(element, combobox);
+  const ctl = useSpinController(element, combobox);
   const [open, setOpen] = createSignal(false);
   paletteSignal(open, setOpen);
 
@@ -198,29 +198,6 @@ export default function CommandPalette() {
     ctl.commands.setOpen(true);
     ctl.commands.focus();
   });
-  createEffect(() =>
-    ctl.bind(
-      {
-        items: visible().map((row) => ({
-          value: row.value,
-          label: row.label,
-          group: row.group,
-        })),
-      },
-      {
-        "input-value-change": (event: CustomEvent<{ inputValue: string }>) => {
-          setFilter(event.detail.inputValue);
-        },
-        "value-change": (event: CustomEvent<{ value: readonly string[] }>) => {
-          const picked = event.detail.value[0];
-          const row = rows().find((entry) => entry.value === picked);
-          setOpen(false);
-          row?.run();
-        },
-      },
-    )
-  );
-
   return (
     <>
       <span class="inline-flex items-center rounded-full border bg-surface">
@@ -256,7 +233,19 @@ export default function CommandPalette() {
             class="panel w-[32rem] max-w-[calc(100vw-2rem)] overflow-hidden"
             onClose={() => setOpen(false)}
           >
-            <studio-command-palette ref={(el: HTMLElement) => setElement(el)} prop:items={visible().map((row) => ({ value: row.value, label: row.label, group: row.group }))} />
+            <studio-command-palette
+              ref={(el: HTMLElement) => setElement(el)}
+              prop:items={visible().map((row) => ({ value: row.value, label: row.label, group: row.group }))}
+              on:input-value-change={(event: CustomEvent<{ inputValue: string }>) => {
+                setFilter(event.detail.inputValue);
+              }}
+              on:value-change={(event: CustomEvent<{ value: readonly string[] }>) => {
+                const picked = event.detail.value[0];
+                const row = rows().find((entry) => entry.value === picked);
+                setOpen(false);
+                row?.run();
+              }}
+            />
           </dialog>
         </div>
       </Show>

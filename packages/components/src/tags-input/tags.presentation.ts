@@ -1066,10 +1066,4 @@ export const def = {
 >;
 
 export type TagsApi = ApiOf<typeof def>;
-export const tags = defineComponent<
-  TagsContext,
-  TagsEvents,
-  TagsApi,
-  TagsArgs,
-  TagsState
->(def);
+export const tags = defineComponent(def);

@@ -342,10 +342,4 @@ export const def = {
 >;
 
 export type SignaturePadApi = ApiOf<typeof def>;
-export const signaturePad = defineComponent<
-  SignaturePadContext,
-  SignaturePadEvents,
-  SignaturePadApi,
-  SignaturePadArgs,
-  SignaturePadState
->(def);
+export const signaturePad = defineComponent(def);

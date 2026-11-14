@@ -372,10 +372,4 @@ export const def = {
   FloatingPanelState
 >;
 export type FloatingPanelApi = ApiOf<typeof def>;
-export const floatingPanel = defineComponent<
-  FloatingPanelContext,
-  FloatingPanelEvents,
-  FloatingPanelApi,
-  FloatingPanelArgs,
-  FloatingPanelState
->(def);
+export const floatingPanel = defineComponent(def);

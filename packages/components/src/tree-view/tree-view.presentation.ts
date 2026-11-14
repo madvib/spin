@@ -697,10 +697,4 @@ export const def = {
 >;
 
 export type TreeApi = ApiOf<typeof def>;
-export const treeView = defineComponent<
-  TreeContext,
-  TreeEvents,
-  TreeApi,
-  TreeArgs,
-  TreeState
->(def);
+export const treeView = defineComponent(def);

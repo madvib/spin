@@ -10,9 +10,7 @@
  * with document sync off.
  */
 
-import { createEffect, createResource, createSignal } from "solid-js";
-import { createSpinComponent } from "@spinjs/components/solid";
-import { modePicker, themePicker, toggleGroup } from "@spinjs/components";
+import { createEffect, createResource } from "solid-js";
 import { designLanguages } from "@spinjs/theme";
 import {
   activeBrand,
@@ -101,29 +99,16 @@ export function paintThemeSwatches(): void {
  * only.
  */
 export function ThemePicker() {
-  const [element, setElement] = createSignal<HTMLElement>();
-  const ctl = createSpinComponent(element, themePicker);
   createEffect(() => paintThemeSwatches());
-  createEffect(() =>
-    ctl.bind(
-      {
-        value: activeName(),
-        themes: themeOffered(),
-        syncDocument: false,
-      },
-      {
-        "value-change": (event: CustomEvent<{ value: string }>) => {
-          setActiveName(event.detail.value);
-        },
-      },
-    )
-  );
   return (
     <studio-theme-picker
-      ref={(el: HTMLElement) => setElement(el)}
       id="studio-theme-picker"
       prop:value={activeName()}
       prop:themes={themeOffered()}
+      prop:syncDocument={false}
+      on:value-change={(event: CustomEvent<{ value: string }>) => {
+        setActiveName(event.detail.value);
+      }}
     />
   );
 }
@@ -135,32 +120,18 @@ export function ThemePicker() {
  * single mode disables the button rather than letting the press lie.
  */
 export function ModePicker() {
-  const [element, setElement] = createSignal<HTMLElement>();
-  const ctl = createSpinComponent(element, modePicker);
-  createEffect(() =>
-    ctl.bind(
-      {
-        value: modeChoice(),
-        modes: [...activeModes()],
-        hideWhenSingle: activeModes().length <= 1,
-        systemMode: systemMode(),
-        syncDocument: false,
-      },
-      {
-        "value-change": (event: CustomEvent<{ value: string }>) => {
-          const next = event.detail.value;
-          setActiveMode(next === "dark" || next === "system" ? next : "light");
-        },
-      },
-    )
-  );
   return (
     <studio-mode-pill
-      ref={(el: HTMLElement) => setElement(el)}
       id="studio-mode-picker"
       prop:value={modeChoice()}
       prop:modes={[...activeModes()]}
       prop:hideWhenSingle={activeModes().length <= 1}
+      prop:systemMode={systemMode()}
+      prop:syncDocument={false}
+      on:value-change={(event: CustomEvent<{ value: string }>) => {
+        const next = event.detail.value;
+        setActiveMode(next === "dark" || next === "system" ? next : "light");
+      }}
     />
   );
 }
@@ -173,36 +144,24 @@ export function ModePicker() {
  * choice rather than a session one, so it is remembered.
  */
 export function DrawerEdge() {
-  const [element, setElement] = createSignal<HTMLElement>();
-  const ctl = createSpinComponent(element, toggleGroup);
   const apply = (side: string): void => {
     if (side !== "left" && side !== "right") return;
     setDockSide(side);
     globalThis.parent.postMessage(`spin:side-${side}`, "*");
   };
-  createEffect(() =>
-    ctl.bind(
-      { value: [dockSide()] },
-      {
-        "value-change": (event: CustomEvent<{ value: readonly string[] }>) => {
-          const next = event.detail.value[0];
-          if (next !== undefined) apply(next);
-        },
-      },
-    )
-  );
   return (
     <studio-drawer-edge
-      ref={(el: HTMLElement) => setElement(el)}
       id="studio-drawer-edge"
       prop:value={[dockSide()]}
+      on:value-change={(event: CustomEvent<{ value: readonly string[] }>) => {
+        const next = event.detail.value[0];
+        if (next !== undefined) apply(next);
+      }}
     />
   );
 }
 
 export function FabCornerPicker() {
-  const [element, setElement] = createSignal<HTMLElement>();
-  const ctl = createSpinComponent(element, toggleGroup);
   const apply = (corner: string): void => {
     if (
       corner !== "top-left" &&
@@ -214,22 +173,14 @@ export function FabCornerPicker() {
     }
     setFabCorner(corner as FabCorner);
   };
-  createEffect(() =>
-    ctl.bind(
-      { value: [fabCorner()] },
-      {
-        "value-change": (event: CustomEvent<{ value: readonly string[] }>) => {
-          const next = event.detail.value[0];
-          if (next !== undefined) apply(next);
-        },
-      },
-    )
-  );
   return (
     <studio-fab-corner
-      ref={(el: HTMLElement) => setElement(el)}
       id="studio-fab-corner"
       prop:value={[fabCorner()]}
+      on:value-change={(event: CustomEvent<{ value: readonly string[] }>) => {
+        const next = event.detail.value[0];
+        if (next !== undefined) apply(next);
+      }}
     />
   );
 }

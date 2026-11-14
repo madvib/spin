@@ -711,10 +711,4 @@ export const def = {
 >;
 
 export type SelectApi = ApiOf<typeof def>;
-export const select = defineComponent<
-  SelectContext,
-  SelectEvents,
-  SelectApi,
-  SelectArgs,
-  SelectState
->(def);
+export const select = defineComponent(def);

@@ -442,4 +442,4 @@ const reportOutside = (scope: ScopeLike, event: InteractOutsideEvent): void => {
 };
 
 export type EditableApi = ApiOf<typeof def>;
-export const editable = defineComponent<EditableContext, EditableEvents, EditableApi, EditableArgs, EditableState>(def);
+export const editable = defineComponent(def);

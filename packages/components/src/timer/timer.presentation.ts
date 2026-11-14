@@ -399,10 +399,4 @@ export const def = {
 >;
 
 export type TimerApi = ApiOf<typeof def>;
-export const timer = defineComponent<
-  TimerContext,
-  TimerEvents,
-  TimerApi,
-  TimerArgs,
-  TimerState
->(def);
+export const timer = defineComponent(def);

@@ -369,10 +369,4 @@ export const def = {
 >;
 
 export type FileUploadApi = ApiOf<typeof def>;
-export const fileUpload = defineComponent<
-  FileUploadContext,
-  FileUploadEvents,
-  FileUploadApi,
-  FileUploadArgs,
-  FileUploadState
->(def);
+export const fileUpload = defineComponent(def);

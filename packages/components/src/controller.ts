@@ -1,10 +1,9 @@
-import { bindSpinElement, type SpinHookOptions } from "./spin-element.ts";
 import { controllerOf, type SpinController } from "@spinjs/components/runtime";
 import { effect, scope, signal } from "@spinjs/components/runtime";
 import type { DefinedComponent } from "@spinjs/components/runtime";
 
 /**
- * The app-controller surface: `{ commands, state, bind, ref }`, for whichever
+ * The app-controller surface: `{ commands, state, ref, subscribe }`, for whichever
  * component the host is holding.
  *
  * A component owns its state — a machine does, or the platform does behind a
@@ -14,13 +13,11 @@ import type { DefinedComponent } from "@spinjs/components/runtime";
  * element — the host already has the element; this is what you can DO with
  * it.
  *
- * `bind` needs only the element, so it works before the component connects
- * — which matters, because a seed (`defaultValue`, `startMs`) is read during
- * the component's build and a write that arrives after it is too late.
- * `commands` and `state` resolve through the component's registered
- * controller, which exists once it has connected; before then commands are
- * safe no-ops and unknown state keys read `undefined`, and after they are
- * the component's own surface.
+ * Props and events live on the element itself — the host writes `prop:*` and
+ * reads `on:*` with no handle in between. `commands` and `state` resolve
+ * through the component's registered controller, which exists once it has
+ * connected; before then commands are safe no-ops and unknown state keys
+ * read `undefined`, and after they are the component's own surface.
  */
 
 /** Any element locator: the element now, or a read of it on every access. */
@@ -38,36 +35,30 @@ export type PropGetterName = `get${string}Props` | `get${string}Indexes`;
 /** The callable members of an api, minus prop getters. */
 export type CommandsOf<Api extends object> = {
   readonly [K in keyof Api as K extends PropGetterName ? never
-    : Api[K] extends (...args: never[]) => unknown ? K : never]: Api[K];
+    : Api[K] extends (...args: infer _Args) => unknown ? K : never]: Api[K];
 };
 
 /** The readable members of an api, as reactive thunks. */
 export type StateOf<Api extends object> = {
-  readonly [K in keyof Api as Api[K] extends (...args: never[]) => unknown ? never : K]: () => Api[K];
+  readonly [K in keyof Api as Api[K] extends (...args: infer _Args) => unknown ? never : K]: () => Api[K];
 };
 
-/** The inferred ctl for a `DefinedComponent`. */
-export type CtlFor<D> = D extends DefinedComponent<infer Api, infer A>
-  ? SpinComponentCtl<CommandsOf<Api>, StateOf<Api>, Partial<A>>
+/** The inferred handle for a `DefinedComponent`. */
+export type ControllerFor<D> = D extends DefinedComponent<infer Api extends object, infer _A, infer _Events>
+  ? SpinControllerHandle<CommandsOf<Api>, StateOf<Api>>
   : never;
 
 /** What a host holds when it holds a spin component. */
-export interface SpinComponentCtl<
+export interface SpinControllerHandle<
   TCommands extends object = object,
   TState extends object = Record<string, () => unknown>,
-  TProps extends object = Record<string, unknown>,
 > {
   /** Imperative calls the component declares. */
   readonly commands: TCommands;
   /** Reactive reads of the component's observable state. */
   readonly state: TState;
-  /** The element setter for JSX `ref={ctl.ref}`; feeds `bind` and resolution. */
+  /** The element setter for JSX `ref={ctl.ref}`; feeds resolution. */
   readonly ref: (el: Element | null | undefined) => void;
-  /** The controlled channel: props down, events up. */
-  bind(
-    props?: TProps,
-    on?: Readonly<Record<string, (event: CustomEvent) => void>>,
-  ): () => void;
   /** Re-run `listener` on any state move; returns a disposer. */
   subscribe(listener: () => void): () => void;
 }
@@ -81,27 +72,26 @@ function resolveTarget(target: ElementTarget): Element | undefined {
   return target as Element;
 }
 
-/** The ctl for `target` — never nullish; resolution happens at call time. */
-export function spinComponentCtl<D extends DefinedComponent<any, any>>(
+/** The handle for `target` — never nullish; resolution happens at call time. */
+export function spinController<D extends DefinedComponent<any, any, any>>(
   def: D,
-): CtlFor<D>;
-export function spinComponentCtl<D extends DefinedComponent<any, any>>(
+): ControllerFor<D>;
+export function spinController<D extends DefinedComponent<any, any, any>>(
   target: ElementTarget,
   def: D,
-): CtlFor<D>;
-export function spinComponentCtl<
+): ControllerFor<D>;
+export function spinController<
   TCommands extends object = object,
   TState extends object = Record<string, () => unknown>,
-  TProps extends object = Record<string, unknown>,
 >(
   target: ElementTarget,
   handle?: object,
-): SpinComponentCtl<TCommands, TState, TProps>;
-export function spinComponentCtl(
-  target: ElementTarget | DefinedComponent<any, any>,
+): SpinControllerHandle<TCommands, TState>;
+export function spinController(
+  target: ElementTarget | DefinedComponent<any, any, any>,
   handleOrDef?: object,
-): SpinComponentCtl<object, Record<string, () => unknown>, Record<string, unknown>> {
-  const isDef = (value: unknown): value is DefinedComponent<any, any> =>
+): SpinControllerHandle<object, Record<string, () => unknown>> {
+  const isDef = (value: unknown): value is DefinedComponent<any, any, any> =>
     typeof value === "function" &&
     "createBridge" in (value as unknown as Record<string, unknown>);
   const targetArg: ElementTarget = isDef(target)
@@ -158,17 +148,6 @@ export function spinComponentCtl(
     state: state as Record<string, () => unknown> as never,
     ref: (el: Element | null | undefined): void => {
       node(el ?? undefined);
-    },
-    bind<TProps extends object>(
-      props?: TProps,
-      on?: Readonly<Record<string, (event: CustomEvent) => void>>,
-    ): () => void {
-      const el = node() ?? resolveTarget(targetArg);
-      if (el === undefined) return () => {};
-      return bindSpinElement(el, {
-        props,
-        on,
-      } satisfies SpinHookOptions<TProps>);
     },
     subscribe(listener: () => void): () => void {
       const owner = scope();

@@ -7,9 +7,7 @@
  * names the seat, and its hover card carries the facts the bar used to
  * narrate: counts, file state, scope, and design language.
  */
-import { createEffect, createSignal, Show } from "solid-js";
-import { createSpinComponent } from "@spinjs/components/solid";
-import { hoverCard, modePicker, themePicker } from "@spinjs/components";
+import { createEffect, Show } from "solid-js";
 import {
   activeBrand,
   activeModes,
@@ -43,45 +41,7 @@ export default function SeatPill() {
   const theme = () => activeName();
   const dirty = () => isDirty(theme());
   const diverged = () => divergedFromDisk(theme());
-  const [modeEl, setModeEl] = createSignal<HTMLElement>();
-  const modeCtl = createSpinComponent(modeEl, modePicker);
-  const [themeEl, setThemeEl] = createSignal<HTMLElement>();
-  const themeCtl = createSpinComponent(themeEl, themePicker);
-  const [cardEl, setCardEl] = createSignal<HTMLElement>();
-  const cardCtl = createSpinComponent(cardEl, hoverCard);
-  createEffect(() => cardCtl.bind({}, {}));
   createEffect(() => paintThemeSwatches());
-  createEffect(() =>
-    modeCtl.bind(
-      {
-        value: modeChoice(),
-        modes: [...activeModes()],
-        hideWhenSingle: activeModes().length <= 1,
-        systemMode: systemMode(),
-        syncDocument: false,
-      },
-      {
-        "value-change": (event: CustomEvent<{ value: string }>) => {
-          const next = event.detail.value;
-          setActiveMode(next === "dark" || next === "system" ? next : "light");
-        },
-      },
-    )
-  );
-  createEffect(() =>
-    themeCtl.bind(
-      {
-        value: activeName(),
-        themes: themeOffered(),
-        syncDocument: false,
-      },
-      {
-        "value-change": (event: CustomEvent<{ value: string }>) => {
-          setActiveName(event.detail.value);
-        },
-      },
-    )
-  );
   /** Where the theme is served from, when it is not the project's own file. */
   const scopeLine = (): string | undefined => {
     if (hasProjectFile(theme())) return undefined;
@@ -103,21 +63,29 @@ export default function SeatPill() {
   return (
     <div class="inline-flex min-w-0 items-center rounded-full border bg-surface">
       <studio-mode-pill
-        ref={(el: HTMLElement) => setModeEl(el)}
         class="inline-flex items-center"
         prop:value={modeChoice()}
         prop:modes={[...activeModes()]}
         prop:hideWhenSingle={activeModes().length <= 1}
+        prop:systemMode={systemMode()}
+        prop:syncDocument={false}
+        on:value-change={(event: CustomEvent<{ value: string }>) => {
+          const next = event.detail.value;
+          setActiveMode(next === "dark" || next === "system" ? next : "light");
+        }}
       />
       <span class="h-5 border-s" aria-hidden="true" />
       <studio-theme-picker
-        ref={(el: HTMLElement) => setThemeEl(el)}
         class="inline-flex items-center"
         prop:value={activeName()}
         prop:themes={themeOffered()}
+        prop:syncDocument={false}
+        on:value-change={(event: CustomEvent<{ value: string }>) => {
+          setActiveName(event.detail.value);
+        }}
       />
       <span class="hidden h-5 border-s sm:inline-block" aria-hidden="true" />
-      <studio-seat-card ref={(el: HTMLElement) => setCardEl(el)} class="hidden items-center sm:inline-flex">
+      <studio-seat-card class="hidden items-center sm:inline-flex">
         <span
           slot="badge"
           data-testid="seat-badge"

@@ -41,9 +41,9 @@ markup, then runs `findings` to verify zero errors — no invented classes,
 no guessed variants.
 
 **Add an interactive widget.** The agent inspects a machine's contract with
-`component`, copies the template into `src/lib/components/`, and wires the
-framework controller (`createSpinComponent`, `useSpinComponent`, or
-`spinComponentCtl`) following the copied example.
+`component`, copies the template into `src/lib/components/`, and uses the
+compiled element directly — typed props and `CustomEvent`s, reaching for
+`useSpinController` or `spinController` only for imperative commands.
 
 **Create or tune a brand.** The agent uses `brand_*` and `token` tools to
 create brands, change design languages, seed palettes, set type pairings,

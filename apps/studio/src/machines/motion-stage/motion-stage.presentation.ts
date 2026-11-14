@@ -193,10 +193,4 @@ export const def = {
 >;
 
 export type MotionStageApi = ApiOf<typeof def>;
-export const motionStage = defineComponent<
-  MotionStageContext,
-  MotionStageEvents,
-  MotionStageApi,
-  Partial<MotionStageContext>,
-  MotionStageState
->(def);
+export const motionStage = defineComponent(def);

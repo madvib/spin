@@ -684,10 +684,4 @@ export const def = {
 >;
 
 export type ImageCropperApi = ApiOf<typeof def>;
-export const imageCropper = defineComponent<
-  ImageCropperContext,
-  ImageCropperEvents,
-  ImageCropperApi,
-  ImageCropperArgs,
-  ImageCropperState
->(def);
+export const imageCropper = defineComponent(def);

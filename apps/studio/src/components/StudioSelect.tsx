@@ -8,10 +8,6 @@
  * machine owns open/highlight/select, the caller owns what the rows mean.
  */
 
-import { createEffect, createSignal } from "solid-js";
-import { createSpinComponent } from "@spinjs/components/solid";
-import { select } from "@spinjs/components/select";
-
 export interface StudioSelectItem {
   readonly value: string;
   readonly label: string;
@@ -27,31 +23,16 @@ export default function StudioSelect(props: {
   /** The trigger's accessible name. */
   label: string;
 }) {
-  const [element, setElement] = createSignal<HTMLElement>();
-  const ctl = createSpinComponent(element, select);
-  createEffect(() =>
-    ctl.bind(
-      {
-        items: props.items.map((row) => ({ value: row.value, label: row.label })),
-        // An array, never the bare string: the machine splits a string value
-        // on commas, and a font stack IS commas.
-        value: props.value === "" ? [] : [props.value],
-      },
-      {
-        "value-change": (event: CustomEvent<{ value: readonly string[] }>) => {
-          const picked = event.detail.value[0];
-          if (picked === undefined) return;
-          props.onPick(picked);
-        },
-      },
-    )
-  );
   return (
     <studio-select
-      ref={setElement}
       aria-label={props.label}
       prop:items={props.items.map((row) => ({ value: row.value, label: row.label }))}
       prop:value={props.value === "" ? [] : [props.value]}
+      on:value-change={(event: CustomEvent<{ value: readonly string[] }>) => {
+        const picked = event.detail.value[0];
+        if (picked === undefined) return;
+        props.onPick(picked);
+      }}
     />
   );
 }

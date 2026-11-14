@@ -13,7 +13,7 @@
  */
 import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
 import { A, useLocation } from "@solidjs/router";
-import { createSpinComponent } from "@spinjs/components/solid";
+import { useSpinController } from "@spinjs/components/solid";
 import { menu } from "@spinjs/components/menu";
 import { Web } from "@spinjs/kit";
 import { CONCERNS, MARK, ROUTES } from "../lib/routes.ts";
@@ -106,9 +106,8 @@ function OwnedRouteCard(props: { card: OwnedCard; onFollow: () => void }) {
 export default function StudioNav() {
   const location = useLocation();
   const [el, setEl] = createSignal<HTMLElement>();
-  const ctl = createSpinComponent(el, menu);
+  const ctl = useSpinController(el, menu);
   const [openCrumb, setOpenCrumb] = createSignal<"area" | "section" | null>(null);
-  createEffect(() => ctl.bind({}, {}));
   createEffect(() => {
     location.pathname;
     location.search;

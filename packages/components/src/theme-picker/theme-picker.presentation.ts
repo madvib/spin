@@ -405,10 +405,4 @@ export const def = {
 >;
 
 export type ThemePickerApi = ApiOf<typeof def>;
-export const themePicker = defineComponent<
-  ThemePickerContext,
-  ThemePickerEvents,
-  ThemePickerApi,
-  ThemePickerArgs,
-  "open" | "closed"
->(def);
+export const themePicker = defineComponent(def);

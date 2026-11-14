@@ -465,10 +465,4 @@ export const def = {
 >;
 
 export type DateInputApi = ApiOf<typeof def>;
-export const dateInput = defineComponent<
-  DateInputContext,
-  DateInputEvents,
-  DateInputApi,
-  DateInputArgs,
-  DateInputState
->(def);
+export const dateInput = defineComponent(def);

@@ -12,8 +12,8 @@
 
 
 /**
- * bool: presence (`""`, `"true"`, absent) is true, `"false"` is false,
- * anything else is the fallback.
+ * bool: presence (`""`, `"true"`) is true, `"false"` is false, absence
+ * (attribute removed) is the fallback, anything else is the fallback.
  */
 /**
  * The initial-value twin of a prop: `value` -> `defaultValue`.
@@ -70,9 +70,8 @@ export function coerceBool(
   raw: string | null | undefined,
   fallback: boolean | undefined,
 ): boolean | undefined {
-  if (raw === null || raw === undefined || raw === "" || raw === "true") {
-    return true;
-  }
+  if (raw === null || raw === undefined) return fallback;
+  if (raw === "" || raw === "true") return true;
   if (raw === "false") return false;
   return fallback;
 }
@@ -152,5 +151,20 @@ export function coerceObjectArrayItems(
     out.push(obj);
   }
   return out;
+}
+
+/** An HTML attribute to a prop value: JSON when bracketed, raw otherwise. */
+export function coerceAttrValue(raw: string | null): unknown {
+  if (raw === null) return undefined;
+  if (raw === "") return "";
+  const first = raw[0];
+  if (first === "[" || first === "{") {
+    try {
+      return JSON.parse(raw) as unknown;
+    } catch {
+      return raw;
+    }
+  }
+  return raw;
 }
 

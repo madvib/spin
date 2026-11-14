@@ -851,10 +851,4 @@ export const def = {
 >;
 
 export type MenuApi = ApiOf<typeof def>;
-export const menu = defineComponent<
-  MenuContext,
-  MenuEvents,
-  MenuApi,
-  MenuArgs,
-  MenuState
->(def);
+export const menu = defineComponent(def);

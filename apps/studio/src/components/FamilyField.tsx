@@ -1,5 +1,5 @@
 import { createEffect, createSignal, onCleanup } from "solid-js";
-import { createSpinComponent } from "@spinjs/components/solid";
+import { useSpinController } from "@spinjs/components/solid";
 import { combobox } from "@spinjs/components/combobox";
 import {
   fontDeclarationFor,
@@ -49,7 +49,7 @@ export function FamilyField(props: {
   onCommit: (stack: string, font?: SpinFontDeclaration) => void;
 }) {
   const [element, setElement] = createSignal<HTMLElement>();
-  const field = createSpinComponent(element, combobox);
+  const field = useSpinController(element, combobox);
   const [catalogMatches, setCatalogMatches] = createSignal<
     readonly CatalogFont[]
   >([]);
@@ -75,33 +75,6 @@ export function FamilyField(props: {
   };
   createEffect(() => {
     loadMatches(props.value);
-  });
-  createEffect(() => {
-    const unbind = field.bind(
-      {
-        items: items(),
-        allowCustomValue: true,
-        inputValue: displayFamily(),
-        placeholder: "Search fonts (e.g. Inter, Fraunces, JetBrains Mono)…",
-      },
-      {
-        "input-value-change": (event: CustomEvent<{ inputValue: string }>) => {
-          loadMatches(event.detail.inputValue);
-        },
-        "value-change": (event: CustomEvent<{ value: readonly string[] }>) => {
-          const stack = event.detail.value[0];
-          if (stack === undefined) return;
-          const matched = catalogMatches().find(
-            (font) => stackFor(font) === stack || font.family === stack,
-          );
-          props.onCommit(
-            matched !== undefined ? stackFor(matched) : stack,
-            matched !== undefined ? fontDeclarationFor(matched) : undefined,
-          );
-        },
-      },
-    );
-    onCleanup(unbind);
   });
   createEffect(() => {
     field.commands.setInputValue(displayFamily());
@@ -151,8 +124,24 @@ export function FamilyField(props: {
     <studio-font-combobox
       ref={(el: HTMLElement) => setElement(el)}
       class="w-full"
-      prop:inputValue={displayFamily()}
+      prop:items={items()}
       prop:allowCustomValue={true}
+      prop:inputValue={displayFamily()}
+      prop:placeholder="Search fonts (e.g. Inter, Fraunces, JetBrains Mono)…"
+      on:input-value-change={(event: CustomEvent<{ inputValue: string }>) => {
+        loadMatches(event.detail.inputValue);
+      }}
+      on:value-change={(event: CustomEvent<{ value: readonly string[] }>) => {
+        const stack = event.detail.value[0];
+        if (stack === undefined) return;
+        const matched = catalogMatches().find(
+          (font) => stackFor(font) === stack || font.family === stack,
+        );
+        props.onCommit(
+          matched !== undefined ? stackFor(matched) : stack,
+          matched !== undefined ? fontDeclarationFor(matched) : undefined,
+        );
+      }}
     />
   );
 }

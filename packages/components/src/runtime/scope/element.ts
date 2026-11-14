@@ -169,6 +169,14 @@ export function uniqueId(tag: string): string {
 export function define(tag: string, spec: ElementSpec): void {
   const propNames = spec.props ?? [];
   const parsers = spec.attributes ?? {};
+  const observed: Record<string, { readonly prop: string; readonly parser: AttributeParser }> = {};
+  for (const [prop, parser] of Object.entries(parsers)) {
+    observed[prop] = { prop, parser };
+    const lower = prop.toLowerCase();
+    if (lower !== prop) observed[lower] = { prop, parser };
+    const kebab = prop.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`);
+    if (kebab !== prop && kebab !== lower) observed[kebab] = { prop, parser };
+  }
   // A store per instance, created on first touch, so a property written before
   // upgrade is still the value `build` reads.
   const stores = new WeakMap<HTMLElement, PropStore>();
@@ -284,6 +292,12 @@ export function define(tag: string, spec: ElementSpec): void {
       elementScopes.set(this, owner);
       const table = createScopeTable(owner, this);
       this.#table = table;
+      for (const [attr, entry] of Object.entries(observed)) {
+        if (authoredFor(this).has(entry.prop)) continue;
+        if (!this.hasAttribute(attr)) continue;
+        authoredFor(this).add(entry.prop);
+        propFor(this, entry.prop)(entry.parser(this.getAttribute(attr)));
+      }
       owner.run(() => {
         seedProps(this);
         spec.build({
@@ -321,8 +335,10 @@ export function define(tag: string, spec: ElementSpec): void {
       _previous: string | null,
       next: string | null,
     ): void {
-      authoredFor(this).add(name);
-      propFor(this, name)(parsers[name]?.(next));
+      const entry = observed[name];
+      if (entry === undefined) return;
+      authoredFor(this).add(entry.prop);
+      propFor(this, entry.prop)(entry.parser(next));
     }
   }
 
@@ -356,7 +372,7 @@ export function define(tag: string, spec: ElementSpec): void {
   }
 
   Object.defineProperty(Component, "observedAttributes", {
-    value: Object.keys(parsers),
+    value: Object.keys(observed),
     configurable: true,
   });
 

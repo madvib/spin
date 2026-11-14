@@ -791,10 +791,4 @@ const def = {
 >;
 
 export type DatePickerApi = ApiOf<typeof def>;
-export const datePicker = defineComponent<
-  DatePickerContext,
-  DatePickerEvents,
-  DatePickerApi,
-  DatePickerArgs,
-  DatePickerState
->(def);
+export const datePicker = defineComponent(def);

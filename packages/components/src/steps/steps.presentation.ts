@@ -313,10 +313,4 @@ export const def = {
 
 export type StepsApi = ApiOf<typeof def>;
 
-export const steps = defineComponent<
-  StepsContext,
-  StepsEvents,
-  StepsApi,
-  StepsArgs,
-  StepsState
->(def);
+export const steps = defineComponent(def);

@@ -93,10 +93,4 @@ export const def = {
 >;
 
 export type AvatarApi = ApiOf<typeof def>;
-export const avatar = defineComponent<
-  AvatarContext,
-  AvatarEvents,
-  AvatarApi,
-  AvatarArgs,
-  AvatarState
->(def);
+export const avatar = defineComponent(def);

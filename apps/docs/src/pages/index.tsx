@@ -13,10 +13,8 @@ import type { JSX } from "solid-js";
 import { A, useNavigate } from "@solidjs/router";
 import {
   COMPONENT_ICONS,
-  select,
   UNIFIED_COMPONENT_GROUPS,
 } from "@spinjs/components";
-import { createSpinComponent } from "@spinjs/components/solid";
 // Only the specimens the hover cards mount: the full example registry is a
 // gallery concern, not a first-load one.
 import "@spinjs/components/mode-picker/examples/basic.html";
@@ -176,29 +174,6 @@ export default function Home(): JSX.Element {
   // Section 0: copy command state
   const [copiedCmd, setCopiedCmd] = createSignal(false);
   const [packageManager, setPackageManager] = createSignal<PackageManager>("bun");
-  const [selectEl, setSelectEl] = createSignal<HTMLElement>();
-  const selectCtl = createSpinComponent(selectEl, select);
-  // Items are the app's, not the component's: the vendored select is generic.
-  createEffect(() =>
-    onCleanup(
-      selectCtl.bind(
-        {
-          items: PACKAGE_MANAGERS.map((manager) => ({
-            value: manager.id,
-            label: manager.id,
-          })),
-        },
-        {
-          "value-change": (event: CustomEvent<{ value: readonly string[] }>) => {
-            const [value] = event.detail.value;
-            if (value !== undefined && isPackageManager(value)) {
-              setPackageManager(value);
-            }
-          },
-        },
-      ),
-    ),
-  );
   const installCommand = (): string =>
     PACKAGE_MANAGERS.find((manager) => manager.id === packageManager())
       ?.command ?? PACKAGE_MANAGERS[0].command;
@@ -616,7 +591,19 @@ export default function Home(): JSX.Element {
               </div>
 
               <div class="flex w-full max-w-full items-center gap-1 rounded-md border-strong bg-surface-raised p-1 shadow-sm">
-                <docs-select ref={setSelectEl} id="install-pm" />
+                <docs-select
+                  id="install-pm"
+                  prop:items={PACKAGE_MANAGERS.map((manager) => ({
+                    value: manager.id,
+                    label: manager.id,
+                  }))}
+                  on:value-change={(event: CustomEvent<{ value: readonly string[] }>) => {
+                    const [value] = event.detail.value;
+                    if (value !== undefined && isPackageManager(value)) {
+                      setPackageManager(value);
+                    }
+                  }}
+                />
                 <button
                   type="button"
                   onClick={copyInstall}

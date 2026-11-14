@@ -91,6 +91,7 @@ async function componentSubpathEntries(
 }
 
 async function spinWorkspaceRoot(): Promise<string> {
+  if (!import.meta.url.startsWith("file:")) return "/";
   // non-empty `workspaces` array. Every package in the repo has its own
   // package.json, so "first manifest wins" would stop at the preset itself —
   // and the specifier this walk exists for (the uno pin) lives in the hoisted
@@ -148,6 +149,7 @@ interface SpecTableEntry {
  * consumption wants. In-repo, the table is the whole bridge.
  */
 export async function spinAliases(): Promise<SpecTableEntry[]> {
+  if (!import.meta.url.startsWith("file:")) return [];
   const { stat } = await import("node:fs/promises");
   const { fileURLToPath } = await import("node:url");
   const { dirname, join } = await import("node:path");
@@ -341,8 +343,13 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
       targets: [source.componentsIndex],
     },
     {
-      find: "@spinjs/components/spin-element",
-      replacement: join(source.componentsSrc, "spin-element.ts"),
+      find: "@spinjs/components/vue",
+      replacement: join(source.componentsSrc, "vue/vue.ts"),
+      targets: [source.componentsIndex],
+    },
+    {
+      find: "@spinjs/components/svelte",
+      replacement: join(source.componentsSrc, "svelte/svelte.ts"),
       targets: [source.componentsIndex],
     },
     {
@@ -353,21 +360,6 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
     {
       find: "@spinjs/components",
       replacement: source.componentsIndex,
-      targets: [source.componentsIndex],
-    },
-    {
-      find: "@spinjs/hooks/solid",
-      replacement: join(source.componentsSrc, "solid/solid.ts"),
-      targets: [source.componentsIndex],
-    },
-    {
-      find: "@spinjs/hooks/react",
-      replacement: join(source.componentsSrc, "react/react.ts"),
-      targets: [source.componentsIndex],
-    },
-    {
-      find: "@spinjs/hooks",
-      replacement: join(source.componentsSrc, "spin-element.ts"),
       targets: [source.componentsIndex],
     },
     {
@@ -743,24 +735,21 @@ function defaultIconsPreset(
   if (options.icons === false) return null;
   if ((options.presets ?? []).some((preset) => preset.name === "@unocss/preset-icons")) return null;
   if (cached !== undefined) return cached;
-  const require = createRequire(import.meta.url);
-  // Statically named so the manifest check sees the dependency: the five
-  // collections ship in `dependencies`, and the loaders resolve them below.
-  const roots: Record<string, string> = {
-    carbon: require.resolve("@iconify-json/carbon/package.json"),
-    lucide: require.resolve("@iconify-json/lucide/package.json"),
-    "material-symbols": require.resolve("@iconify-json/material-symbols/package.json"),
-    ph: require.resolve("@iconify-json/ph/package.json"),
-    tabler: require.resolve("@iconify-json/tabler/package.json"),
+  // Statically named dynamic ESM imports so the manifest check sees all five
+  // collections and non-Node / URL-based ESM runtimes load them lazily without `createRequire`.
+  const collections: Record<string, () => Promise<{ readonly icons: unknown }>> = {
+    carbon: () => import("@iconify-json/carbon"),
+    lucide: () => import("@iconify-json/lucide"),
+    "material-symbols": () => import("@iconify-json/material-symbols"),
+    ph: () => import("@iconify-json/ph"),
+    tabler: () => import("@iconify-json/tabler"),
   };
   const lazy = (name: string): (() => Promise<IconCollection>) => {
     let parsed: IconCollection | null = null;
     return async (): Promise<IconCollection> => {
       if (parsed !== null) return parsed;
-      const { readFile } = await import("node:fs/promises");
-      const { dirname, join } = await import("node:path");
-      const text = await readFile(join(dirname(roots[name] as string), "icons.json"), "utf8");
-      parsed = parseIconCollection(JSON.parse(text));
+      const loaded = await collections[name]!();
+      parsed = parseIconCollection(loaded.icons);
       return parsed;
     };
   };
@@ -838,22 +827,30 @@ function spinStylesheetStage(options: SpinPluginOptions = {}): StylesheetStage {
     // carry the glyph names and utilities the example markup spends, and the
     // machine example recipes carry their own utilities. They resolve by
     // package name, so no app spells the workspace geometry.
-    const { createRequire } = await import("node:module");
-    const { dirname } = await import("node:path");
-    const { fileURLToPath } = await import("node:url");
-    const req = createRequire(import.meta.url);
-    const tryResolveDir = (spec: string): string | undefined => {
-      try {
-        return dirname(req.resolve(spec));
-      } catch {
-        return undefined;
-      }
-    };
-    const machines = tryResolveDir("@spinjs/components");
-    const preset = tryResolveDir("@spinjs/preset") ?? fileURLToPath(new URL("../_internal/preset", import.meta.url));
+    let machines: string | undefined;
+    let preset: string | undefined;
+    if (import.meta.url.startsWith("file:")) {
+      const { createRequire } = await import("node:module");
+      const { dirname } = await import("node:path");
+      const { fileURLToPath } = await import("node:url");
+      const req = createRequire(import.meta.url);
+      const tryResolveDir = (spec: string): string | undefined => {
+        try {
+          return dirname(req.resolve(spec));
+        } catch {
+          return undefined;
+        }
+      };
+      machines = tryResolveDir("@spinjs/components");
+      preset = tryResolveDir("@spinjs/preset") ?? fileURLToPath(new URL("../_internal/preset", import.meta.url));
+    }
     const internal = [
-      `${preset}/rules/primitives/*.examples.{ts,js}`,
-      `${preset}/rules/primitives/categories.{ts,js}`,
+      ...(preset !== undefined
+        ? [
+            `${preset}/rules/primitives/*.examples.{ts,js}`,
+            `${preset}/rules/primitives/categories.{ts,js}`,
+          ]
+        : []),
       ...(machines !== undefined
         ? [`${machines}/*/examples/*.html`, `${machines}/index.{ts,js}`]
         : []),
@@ -905,6 +902,10 @@ function spinStylesheetStage(options: SpinPluginOptions = {}): StylesheetStage {
   return {
     name: "spin",
     enforce: "post",
+    buildStart() {
+      cachedFiles = null;
+      cachedSources = null;
+    },
     resolveId(id: string) {
       return id === "uno.css" || id === "spin/styles.css" || id === "spin.css"
         ? VIRTUAL_ID
@@ -1046,16 +1047,21 @@ spinOverlay("${studioBase}/rpc"${
 export const spin = createUnplugin<SpinPluginOptions | undefined, true>(
   (options = {}) => {
     const stages: UnpluginOptions[] = [];
-    try {
-      createRequire(import.meta.url).resolve("@spinjs/components/compiler");
+    let hasComponents = true;
+    if (import.meta.url.startsWith("file:")) {
+      try {
+        createRequire(import.meta.url).resolve("@spinjs/components/compiler");
+      } catch {
+        hasComponents = false;
+      }
+    }
+    if (hasComponents) {
       stages.push(
         spinComponentsStage({
           componentsDir: options.componentsDir ?? options.extends?.componentsDir,
           prefix: options.prefix,
         }),
       );
-    } catch {
-      // Preset-only: no components package, no transform.
     }
     stages.push(spinStylesheetStage(options));
     return stages;

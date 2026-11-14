@@ -996,10 +996,4 @@ export const def = {
 >;
 
 export type ColorPickerApi = ApiOf<typeof def>;
-export const colorPicker = defineComponent<
-  ColorPickerContext,
-  ColorPickerEvents,
-  ColorPickerApi,
-  ColorPickerArgs,
-  ColorPickerState
->(def);
+export const colorPicker = defineComponent(def);

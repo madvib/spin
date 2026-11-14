@@ -633,10 +633,4 @@ const def = {
 >;
 
 export type SplitterApi = ApiOf<typeof def>;
-export const splitter = defineComponent<
-  SplitterContext,
-  SplitterEvents,
-  SplitterApi,
-  SplitterArgs,
-  SplitterState
->(def);
+export const splitter = defineComponent(def);

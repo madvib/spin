@@ -197,10 +197,11 @@ const SPIN_SUBPATHS: readonly PropEntry[] = [
 
 const COMPONENT_SUBPATHS: readonly PropEntry[] = [
   { name: "@spinjs/components/<name>", badge: "machine", description: "Individual machine definitions (select, combobox, date-picker, toc, tabs, and 33 more)." },
-  { name: "@spinjs/components/solid", badge: "adapter", description: "createSpinComponent — reactive controller hook for Solid." },
-  { name: "@spinjs/components/react", badge: "adapter", description: "useSpinComponent — reactive controller hook for React." },
-  { name: "@spinjs/components/controller", badge: "adapter", description: "spinComponentCtl — controller for vanilla DOM, Vue, and Svelte." },
-  { name: "@spinjs/components/spin-element", badge: "custom element", description: "Base HTMLElement class extended by compiled .html components." },
+  { name: "@spinjs/components/solid", badge: "adapter", description: "useSpinController — imperative commands and reactive state for Solid." },
+  { name: "@spinjs/components/react", badge: "adapter", description: "useSpinController — imperative commands and reactive state for React." },
+  { name: "@spinjs/components/vue", badge: "adapter", description: "useSpinController — imperative commands and reactive state for Vue." },
+  { name: "@spinjs/components/svelte", badge: "adapter", description: "spinController — imperative commands and reactive state for Svelte." },
+  { name: "@spinjs/components/controller", badge: "adapter", description: "spinController — imperative commands and reactive state for vanilla DOM." },
 ];
 
 const RUNTIME_SUBPATHS: readonly PropEntry[] = [

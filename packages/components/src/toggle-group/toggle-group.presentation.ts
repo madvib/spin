@@ -305,10 +305,4 @@ export const def = {
 >;
 
 export type ToggleGroupApi = ApiOf<typeof def>;
-export const toggleGroup = defineComponent<
-  ToggleGroupContext,
-  ToggleGroupEvents,
-  ToggleGroupApi,
-  ToggleGroupArgs,
-  "idle" | "focused"
->(def);
+export const toggleGroup = defineComponent(def);

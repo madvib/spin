@@ -404,6 +404,18 @@ export type ApiOf<
     readonly state: StateOf<D>;
   };
 
+/** The CustomEvents a def's `events` map implies, keyed by event name. */
+export type CustomEventsOf<D> = D extends { readonly events?: infer E }
+  ? E extends Record<string, unknown>
+    ? {
+      readonly [K in keyof E & string]: E[K] extends
+        { detail: (...args: never[]) => infer Detail } ? CustomEvent<Detail>
+        : E[K] extends { readonly detail: (...args: never[]) => infer Detail } ? CustomEvent<Detail>
+        : CustomEvent<unknown>;
+    }
+    : {}
+  : {};
+
 /** Present (`""`) when the condition holds and absent (`undefined`) otherwise. */
 export function dataAttr(value: boolean): string | undefined {
   return value ? "" : undefined;

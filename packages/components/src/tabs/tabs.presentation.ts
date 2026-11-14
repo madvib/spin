@@ -141,10 +141,4 @@ export const def = {
 >;
 
 export type TabsApi = ApiOf<typeof def>;
-export const tabs = defineComponent<
-  TabsContext,
-  TabsEvents,
-  TabsApi,
-  TabsArgs,
-  TabsState
->(def);
+export const tabs = defineComponent(def);

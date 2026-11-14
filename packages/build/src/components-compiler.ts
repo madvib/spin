@@ -77,12 +77,27 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
       if (
         id.startsWith("@spinjs/components/") && id.endsWith(".html")
       ) {
-        const path = await import("node:path");
-        const { createRequire } = await import("node:module");
-        const machines = path.dirname(
-          createRequire(import.meta.url).resolve("@spinjs/components"),
-        );
-        return `${path.join(machines, id.slice("@spinjs/components/".length))}?spin-component`;
+        if (import.meta.url.startsWith("file:")) {
+          const path = await import("node:path");
+          const { createRequire } = await import("node:module");
+          const machines = path.dirname(
+            createRequire(import.meta.url).resolve("@spinjs/components"),
+          );
+          return `${path.join(machines, id.slice("@spinjs/components/".length))}?spin-component`;
+        }
+        const resolveHook = typeof this === "object" && this !== null
+          ? Reflect.get(this, "resolve")
+          : undefined;
+        if (typeof resolveHook === "function") {
+          const resolved: unknown = await resolveHook.call(this, id, importer, { skipSelf: true });
+          const resolvedId = typeof resolved === "object" && resolved !== null
+            ? Reflect.get(resolved, "id")
+            : undefined;
+          if (typeof resolvedId === "string") {
+            return `${resolvedId.split("?")[0]}?spin-component`;
+          }
+        }
+        return undefined;
       }
       if (
         (id.startsWith(`${componentsDir}/`) || id.startsWith(`/${componentsDir}/`)) &&

@@ -17,8 +17,6 @@
  */
 import { createEffect, createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
-import { createSpinComponent } from "@spinjs/components/solid";
-import { modePicker, themePicker } from "@spinjs/components";
 import { attachPopover, type PopoverApi } from "@spinjs/components/popover";
 import type { ThemeState } from "./theme-state.ts";
 import { defaultThemeState } from "./theme-state.ts";
@@ -32,6 +30,8 @@ declare module "solid-js" {
         class?: string;
         "prop:value"?: string;
         "prop:modes"?: readonly string[];
+        "prop:syncDocument"?: boolean;
+        "on:value-change"?: (event: CustomEvent<{ value: string }>) => void;
       };
       "theme-picker-basic": {
         ref?: HTMLElement | ((el: HTMLElement) => void);
@@ -39,6 +39,8 @@ declare module "solid-js" {
         class?: string;
         "prop:value"?: string;
         "prop:themes"?: readonly unknown[];
+        "prop:syncDocument"?: boolean;
+        "on:value-change"?: (event: CustomEvent<{ value: string }>) => void;
       };
       popover: {
         ref?: HTMLElement | ((el: HTMLElement) => void);
@@ -60,31 +62,16 @@ export function ModeToggle(
   props: { state?: ThemeState; class?: string; id?: string } = {},
 ): JSX.Element {
   const state = props.state ?? defaultThemeState;
-  const [element, setElement] = createSignal<HTMLElement>();
-  const ctl = createSpinComponent(element, modePicker);
-  // Props down, events up: the machine owns the cycle order and the
-  // single-mode clamp, and the choice it reports seats the state.
-  createEffect(() =>
-    ctl.bind(
-      {
-        value: state.want() === "dark" ? "dark" : state.want() === "system" ? "system" : "light",
-        modes: [...state.modes()],
-        syncDocument: true,
-      },
-      {
-        "value-change": (event: CustomEvent<{ value: string }>) => {
-          state.setWant(event.detail.value);
-        },
-      },
-    )
-  );
   return (
     <mode-picker-basic
-      ref={(el: HTMLElement) => setElement(el)}
       id={props.id ?? "kit-mode-toggle"}
       class={props.class ?? ""}
       prop:value={state.want() === "dark" ? "dark" : state.want() === "system" ? "system" : "light"}
       prop:modes={[...state.modes()]}
+      prop:syncDocument={true}
+      on:value-change={(event: CustomEvent<{ value: string }>) => {
+        state.setWant(event.detail.value);
+      }}
     />
   );
 }
@@ -104,22 +91,6 @@ function titleCase(word: string): string {
 
 export function ThemePicker(props: ThemePickerProps = {}): JSX.Element {
   const state = props.state ?? defaultThemeState;
-  const [element, setElement] = createSignal<HTMLElement>();
-  const ctl = createSpinComponent(element, themePicker);
-  createEffect(() =>
-    ctl.bind(
-      {
-        value: state.theme(),
-        themes: [...state.names],
-        syncDocument: true,
-      },
-      {
-        "value-change": (event: CustomEvent<{ value: string }>) => {
-          state.setTheme(event.detail.value);
-        },
-      },
-    )
-  );
   const [panel, setPanel] = createSignal<HTMLElement>();
   const [appearance, setAppearance] = createSignal<PopoverApi | undefined>(undefined);
   createEffect(() => {
@@ -144,10 +115,13 @@ export function ThemePicker(props: ThemePickerProps = {}): JSX.Element {
         when={hasFacets()}
         fallback={
           <theme-picker-basic
-            ref={(el: HTMLElement) => setElement(el)}
             id={id()}
             prop:value={state.theme()}
             prop:themes={[...state.names]}
+            prop:syncDocument={true}
+            on:value-change={(event: CustomEvent<{ value: string }>) => {
+              state.setTheme(event.detail.value);
+            }}
           />
         }
       >

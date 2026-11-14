@@ -435,10 +435,4 @@ export const def = {
 >;
 
 export type SliderApi = ApiOf<typeof def>;
-export const slider = defineComponent<
-  SliderContext,
-  SliderEvents,
-  SliderApi,
-  SliderArgs,
-  SliderState
->(def);
+export const slider = defineComponent(def);

@@ -273,10 +273,4 @@ export const def = {
 >;
 
 export type RatingGroupApi = ApiOf<typeof def>;
-export const ratingGroup = defineComponent<
-  RatingGroupContext,
-  RatingGroupEvents,
-  RatingGroupApi,
-  RatingGroupArgs,
-  RatingGroupState
->(def);
+export const ratingGroup = defineComponent(def);

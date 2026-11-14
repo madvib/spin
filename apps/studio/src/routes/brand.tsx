@@ -11,8 +11,6 @@ import {
   Show,
 } from "solid-js";
 import { A } from "@solidjs/router";
-import { createSpinComponent } from "@spinjs/components/solid";
-import { menu } from "@spinjs/components/menu";
 import { designLanguages } from "@spinjs/theme";
 import {
   activeBrand,
@@ -57,38 +55,31 @@ function ThemeCardMenu(props: {
   onDelete: () => void;
   confirmingName: string | null;
 }) {
-  const [el, setEl] = createSignal<HTMLElement>();
-  const ctl = createSpinComponent(el, menu);
   createEffect(() => {
     const text = seed(props.summary.name) ?? "";
     ensureDraftFontStyles(facesOf(text));
   });
-  createEffect(() =>
-    ctl.bind(
-      {
-        items: themeCardMenuItems(
-          props.summary,
-          seed(props.summary.name) ?? "",
-          activeName(),
-          props.confirmingName,
-        ),
-      },
-      {
-        select: (event: CustomEvent<{ value: string }>) => {
-          const value = event.detail.value;
-          if (value === "reload") props.onReload();
-          else if (value === "add-light") props.onToggleMode("light", true);
-          else if (value === "remove-light") props.onToggleMode("light", false);
-          else if (value === "add-dark") props.onToggleMode("dark", true);
-          else if (value === "remove-dark") props.onToggleMode("dark", false);
-          else if (value === "duplicate") props.onDuplicate();
-          else if (value === "discard") props.onDiscard();
-          else if (value === "delete") props.onDelete();
-        },
-      },
-    ),
+  return (
+    <studio-theme-menu
+      prop:items={themeCardMenuItems(
+        props.summary,
+        seed(props.summary.name) ?? "",
+        activeName(),
+        props.confirmingName,
+      )}
+      on:select={(event: CustomEvent<{ value: string }>) => {
+        const value = event.detail.value;
+        if (value === "reload") props.onReload();
+        else if (value === "add-light") props.onToggleMode("light", true);
+        else if (value === "remove-light") props.onToggleMode("light", false);
+        else if (value === "add-dark") props.onToggleMode("dark", true);
+        else if (value === "remove-dark") props.onToggleMode("dark", false);
+        else if (value === "duplicate") props.onDuplicate();
+        else if (value === "discard") props.onDiscard();
+        else if (value === "delete") props.onDelete();
+      }}
+    />
   );
-  return <studio-theme-menu ref={setEl} />;
 }
 const LANGUAGE_CAPTIONS: Readonly<Record<string, string>> = {
   minimal: "Quiet surfaces, hairlines, nothing to prove.",

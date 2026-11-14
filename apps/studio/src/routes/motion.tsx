@@ -6,8 +6,6 @@ import {
   onCleanup,
   Show,
 } from "solid-js";
-import { createSpinComponent } from "@spinjs/components/solid";
-import { motionStage } from "../machines/motion-stage/motion-stage.presentation.ts";
 import { withShares } from "../machines/motion-stage/motion-stage.state.ts";
 import type { MotionLane } from "../machines/motion-stage/motion-stage.state.ts";
 import ValueInput from "../components/demos/ValueInput.tsx";
@@ -124,8 +122,6 @@ function Stage(props: {
   /** Returns the live proposed value for a path while the group is dragged. */
   shown?: (path: string, committed: string) => string;
 }) {
-  const [element, setElement] = createSignal<HTMLElement>();
-  const stage = createSpinComponent(element, motionStage);
   const bare = (name: string | undefined): string =>
     (name ?? "").replace(/^var\(/, "").replace(/\)$/, "");
   // Projected rows are moved out from under Solid's For by the element's
@@ -172,13 +168,8 @@ function Stage(props: {
         easingVar: bare(props.easingOf(lane) ?? lane.variable),
       })),
     );
-  createEffect(() =>
-    stage.bind({
-      lanes: motionLanes(),
-    })
-  );
   return (
-    <studio-motion-stage ref={(el: HTMLElement) => setElement(el)} prop:lanes={motionLanes()}>
+    <studio-motion-stage prop:lanes={motionLanes()}>
       {/*
         Keyed by path, not by lane object: the element projects these rows
         out of Solid's tree, so a fresh object identity per commit would

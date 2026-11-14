@@ -273,10 +273,4 @@ export const def = {
 >;
 
 export type ModePickerApi = ApiOf<typeof def>;
-export const modePicker = defineComponent<
-  ModePickerContext,
-  ModePickerEvents,
-  ModePickerApi,
-  ModePickerArgs,
-  "idle"
->(def);
+export const modePicker = defineComponent(def);

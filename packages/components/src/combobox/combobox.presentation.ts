@@ -1055,10 +1055,4 @@ export const def = {
 >;
 
 export type ComboboxApi = ApiOf<typeof def>;
-export const combobox = defineComponent<
-  ComboboxContext,
-  ComboboxEvents,
-  ComboboxApi,
-  ComboboxArgs,
-  ComboboxState
->(def);
+export const combobox = defineComponent(def);

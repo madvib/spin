@@ -74,49 +74,56 @@ const machine = select({
 - **Class arrays (`class={["base", { "bg-surface": machine.open }]}`):**
   toggle utility classes from state booleans.
 
-## Framework controllers
+## Using a component
+
+Compiled elements are self-sufficient: typed props down, `CustomEvent`s up,
+`observedAttributes` for HTML — zero controller imports or effects.
 
 ```tsx
-// React — useSpinComponent from @spinjs/components/react
-import { useSpinComponent } from "@spinjs/components/react";
-import { select } from "@spinjs/components";
-
-const ref = useRef<HTMLElement>(null);
-const ctl = useSpinComponent(ref, select);
-useEffect(() => ctl.bind({ value: "bun" }), []);
-return <app-select ref={ref} />;
+// Solid
+<app-select
+  prop:items={[{ value: "bun", label: "bun" }]}
+  prop:value={["bun"]}
+  on:value-change={(event) => console.log(event.detail.value)}
+/>
 ```
 
 ```tsx
-// Solid — createSpinComponent from @spinjs/components/solid
-import { createSpinComponent } from "@spinjs/components/solid";
-import { select } from "@spinjs/components";
-
-const [element, setElement] = createSignal<HTMLElement>();
-const ctl = createSpinComponent(element, select);
-createEffect(() => ctl.bind({ value: "bun" }, {
-  "value-change": (event) => console.log(event.detail.value),
-}));
-return <app-select ref={setElement} />;
+// React 19 — props and on* events directly on the tag
+<app-select
+  items={[{ value: "bun", label: "bun" }]}
+  value="bun"
+  onvalue-change={(event) => console.log(event.detail.value)}
+/>
 ```
 
-```ts
-// Vue, Svelte, Vanilla — spinComponentCtl from @spinjs/components/controller
-import { spinComponentCtl } from "@spinjs/components/controller";
-import { select } from "@spinjs/components";
-
-const el = document.querySelector("app-select")!;
-const ctl = spinComponentCtl(el, select);
-const unbind = ctl.bind({ value: "bun" }, {
-  "value-change": (event) => console.log(event.detail.value),
-});
-// Call unbind() when the host unmounts.
+```vue
+<!-- Vue -->
+<app-select
+  :items="[{ value: 'bun', label: 'bun' }]"
+  value="bun"
+  @value-change="(event) => console.log(event.detail.value)"
+/>
 ```
 
-Always clean up the `ctl.bind(...)` subscription in the framework effect
-that created it: the `useEffect` return in React, `onCleanup` in Solid,
-`onUnmounted` in Vue, `onDestroy` in Svelte, the teardown callback in
-Vanilla.
+```svelte
+<!-- Svelte -->
+<app-select
+  items={[{ value: "bun", label: "bun" }]}
+  value="bun"
+  onvalue-change={(event) => console.log(event.detail.value)}
+/>
+```
+
+```html
+<!-- HTML -->
+<app-select value="bun"></app-select>
+<script>
+  document.querySelector("app-select").addEventListener("value-change", (event) => {
+    console.log(event.detail.value);
+  });
+</script>
+```
 
 Project tags typecheck in every framework: `src/spin-components.d.ts`
 augments the frameworks the project's manifest spends
@@ -124,6 +131,31 @@ augments the frameworks the project's manifest spends
 and `@spinjs/dev/elements/<framework>` types the Spin elements the same
 way. No framework is privileged; a project that names none falls back to
 React and Solid.
+
+## Imperative commands and reactive state
+
+Reach for a handle only to call imperative `commands.*` or read reactive
+`state.*` — never for props or events, which live on the element.
+
+```tsx
+// React, Solid, Vue — useSpinController
+import { useSpinController } from "@spinjs/components/solid";
+import { select } from "@spinjs/components";
+
+const ctl = useSpinController(element, select);
+ctl.commands.setOpen(true);
+console.log(ctl.state.value());
+```
+
+```ts
+// Controller, Svelte — spinController
+import { spinController } from "@spinjs/components/controller";
+import { select } from "@spinjs/components";
+
+const ctl = spinController(element, select);
+ctl.commands.setOpen(true);
+console.log(ctl.state.value());
+```
 
 ## Variant attributes
 

@@ -352,10 +352,4 @@ export const def = {
 >;
 
 export type TourApi = ApiOf<typeof def>;
-export const tour = defineComponent<
-  TourContext,
-  TourEvents,
-  TourApi,
-  TourArgs,
-  TourState
->(def);
+export const tour = defineComponent(def);

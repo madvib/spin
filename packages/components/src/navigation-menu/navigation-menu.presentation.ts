@@ -201,10 +201,4 @@ export const def = {
 >;
 
 export type NavigationMenuApi = ApiOf<typeof def>;
-export const navigationMenu = defineComponent<
-  NavigationMenuContext,
-  NavigationMenuEvents,
-  NavigationMenuApi,
-  NavigationMenuArgs,
-  NavigationMenuState
->(def);
+export const navigationMenu = defineComponent(def);

@@ -1191,10 +1191,4 @@ export const def = {
 >;
 
 export type CascadeApi = ApiOf<typeof def>;
-export const cascade = defineComponent<
-  CascadeContext,
-  CascadeEvents,
-  CascadeApi,
-  CascadeArgs,
-  CascadeState
->(def);
+export const cascade = defineComponent(def);

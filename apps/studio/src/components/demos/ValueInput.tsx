@@ -8,7 +8,7 @@ import {
   Show,
   Switch,
 } from "solid-js";
-import { createSpinComponent } from "@spinjs/components/solid";
+import { useSpinController } from "@spinjs/components/solid";
 import { combobox } from "@spinjs/components/combobox";
 import { colorPicker } from "@spinjs/components/color-picker";
 
@@ -365,23 +365,17 @@ function ColorSwatch(props: {
   id?: string;
 }) {
   const [element, setElement] = createSignal<HTMLElement>();
-  const ctl = createSpinComponent(element, colorPicker);
-  createEffect(() =>
-    ctl.bind(
-      { value: props.value, format: "hex" },
-      {
-        "value-change-end": (event: CustomEvent<{ value: string }>) => {
-          props.onCommit(event.detail.value);
-        },
-      },
-    )
-  );
+  const ctl = useSpinController(element, colorPicker);
   return (
     <studio-color-picker
       ref={(el: HTMLElement) => setElement(el)}
       id={props.id}
       prop:value={props.value}
       prop:format="hex"
+      on:value-change-end={(event: CustomEvent<{ value: string }>) => {
+        const ok = props.onCommit(event.detail.value);
+        if (!ok) ctl.commands.setValue(props.value);
+      }}
     />
   );
 }
@@ -788,7 +782,7 @@ function ReferenceField(props: {
   onCommit: (value: string) => boolean;
 }) {
   const [element, setElement] = createSignal<HTMLElement>();
-  const box = createSpinComponent(element, combobox);
+  const box = useSpinController(element, combobox);
   const items = () => {
     const tree = activeTree();
     const mode = activeMode();
@@ -823,22 +817,6 @@ function ReferenceField(props: {
     if (input === null) return;
     props.onCommit(input.value);
   };
-  createEffect(() =>
-    box.bind(
-      {
-        items: items(),
-        allowCustomValue: true,
-        value: props.value,
-        inputValue: props.value,
-      },
-      {
-        "value-change": (event: CustomEvent<{ value: readonly string[] }>) => {
-          const next = event.detail.value[0];
-          if (next !== undefined) props.onCommit(next);
-        },
-      },
-    )
-  );
   // The document is the truth while typing is the author's: an undo, redo
   // or reset lands in the field without swallowing the word being typed,
   // because only the committed value moves this.
@@ -857,5 +835,17 @@ function ReferenceField(props: {
     });
     input.addEventListener("focusout", () => commitLiteral(input));
   });
-  return <studio-token-combobox ref={(el: HTMLElement) => setElement(el)} prop:items={items()} prop:inputValue={props.value} prop:allowCustomValue={true} />;
+  return (
+    <studio-token-combobox
+      ref={(el: HTMLElement) => setElement(el)}
+      prop:items={items()}
+      prop:value={props.value}
+      prop:inputValue={props.value}
+      prop:allowCustomValue={true}
+      on:value-change={(event: CustomEvent<{ value: readonly string[] }>) => {
+        const next = event.detail.value[0];
+        if (next !== undefined) props.onCommit(next);
+      }}
+    />
+  );
 }

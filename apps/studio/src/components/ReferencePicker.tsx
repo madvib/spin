@@ -1,6 +1,4 @@
-import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
-import { createSpinComponent } from "@spinjs/components/solid";
-import { combobox } from "@spinjs/components/combobox";
+import { createMemo, createSignal, For, Show } from "solid-js";
 import { humanName } from "../lib/colors.ts";
 export function ReferencePicker(props: {
   /** Every colour the theme declares, with what each is worth now. */
@@ -12,8 +10,6 @@ export function ReferencePicker(props: {
   onPick: (path: string) => void;
   onUnlink: () => void;
 }) {
-  const [element, setElement] = createSignal<HTMLElement>();
-  const box = createSpinComponent(element, combobox);
   const [query, setQuery] = createSignal("");
   // The machine lists; the host filters. `getRows` answers every row the
   // collection holds, so the query narrows the collection itself: rows
@@ -39,26 +35,6 @@ export function ReferencePicker(props: {
       meta: target.hex ? { swatch: target.hex } : undefined,
     }));
   };
-  createEffect(() =>
-    box.bind(
-      {
-        items: items(),
-        inputValue: "",
-        allowCustomValue: false,
-        selectionBehavior: "clear",
-        placeholder: "Search the palette…",
-      },
-      {
-        "value-change": (event: CustomEvent<{ value: readonly string[] }>) => {
-          const next = event.detail.value[0];
-          if (next !== undefined) props.onPick(next.slice(1, -1));
-        },
-        "input-value-change": (event: CustomEvent<{ inputValue: string }>) => {
-          setQuery(event.detail.inputValue);
-        },
-      },
-    ),
-  );
   // The machine owns selection: value-change is the only commit channel.
   // Typing is search, not a draft — a half-typed query tabbed out of must
   // not commit, and custom values are refused: the palette is closed, so
@@ -143,7 +119,20 @@ export function ReferencePicker(props: {
           </For>
         </div>
       </Show>
-      <studio-token-combobox ref={(el: HTMLElement) => setElement(el)} prop:items={items()} prop:inputValue={""} prop:allowCustomValue={false} prop:selectionBehavior="clear" placeholder="Search the palette…" />
+      <studio-token-combobox
+        prop:items={items()}
+        prop:inputValue={""}
+        prop:allowCustomValue={false}
+        prop:selectionBehavior="clear"
+        placeholder="Search the palette…"
+        on:value-change={(event: CustomEvent<{ value: readonly string[] }>) => {
+          const next = event.detail.value[0];
+          if (next !== undefined) props.onPick(next.slice(1, -1));
+        }}
+        on:input-value-change={(event: CustomEvent<{ inputValue: string }>) => {
+          setQuery(event.detail.inputValue);
+        }}
+      />
     </div>
   );
 }

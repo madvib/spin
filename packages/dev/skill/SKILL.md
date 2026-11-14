@@ -69,10 +69,11 @@ npx spin component copy <name> <example>
 ```
 
 Copying writes `src/lib/components/<name>.html`. Register once via
-`import "spin/components"`, then bind with `useSpinComponent` (React),
-`createSpinComponent` (Solid), or `spinComponentCtl` (Vue, Svelte, Vanilla) —
-always cleaning up the `ctl.bind(...)` subscription in the framework effect
-that created it. The template syntax, the per-framework bindings, and the
+`import "spin/components"`, then use the element directly — typed props
+down, `CustomEvent`s up, no controller import. Reach for
+`useSpinController` (React, Solid, Vue) or `spinController`
+(controller, Svelte) only to call imperative `commands.*` or read reactive
+`state.*`. The template syntax, the per-framework usage, and the
 `spin mcp` equivalents are [references/components.md](references/components.md).
 
 ## Closed-loop verification

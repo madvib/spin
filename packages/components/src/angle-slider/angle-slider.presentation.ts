@@ -447,10 +447,4 @@ const def = {
 >;
 
 export type AngleSliderApi = ApiOf<typeof def>;
-export const angleSlider = defineComponent<
-  AngleSliderContext,
-  AngleSliderEvents,
-  AngleSliderApi,
-  AngleSliderArgs,
-  AngleSliderState
->(def);
+export const angleSlider = defineComponent(def);

@@ -238,10 +238,4 @@ export const def = {
 
 export type PaginationApi = ApiOf<typeof def>;
 
-export const pagination = defineComponent<
-  PaginationContext,
-  PaginationEvents,
-  PaginationApi,
-  PaginationArgs,
-  PaginationState
->(def);
+export const pagination = defineComponent(def);

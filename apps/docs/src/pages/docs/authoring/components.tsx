@@ -1,9 +1,9 @@
 /**
  * Components & Controllers: the `.html` component compiler and framework adapters.
  */
-import { createEffect, createSignal, onCleanup } from "solid-js";
+import { createSignal } from "solid-js";
 import type { JSX } from "solid-js";
-import { createSpinComponent } from "@spinjs/components/solid";
+import { useSpinController } from "@spinjs/components/solid";
 import { select } from "@spinjs/components";
 import { Markdown } from "../../../markdown/markdown.tsx";
 import { Code, PageHeader, Section } from "../../../ui/index.ts";
@@ -20,15 +20,17 @@ const ITEMS = [
 
 function ControllerDemo(): JSX.Element {
   const [element, setElement] = createSignal<HTMLElement>();
-  const ctl = createSpinComponent(element, select);
+  const ctl = useSpinController(element, select);
   const [value, setValue] = createSignal<readonly string[]>(["bun"]);
   const [events, setEvents] = createSignal<readonly string[]>([]);
-  createEffect(() =>
-    onCleanup(
-      ctl.bind(
-        { items: [...ITEMS] },
-        {
-          "value-change": (event: CustomEvent<{ value: readonly string[] }>) => {
+  return (
+    <div class="grid gap-4 rounded-lg border bg-surface-raised p-4 md:grid-cols-2">
+      <div>
+        <docs-select
+          ref={setElement}
+          id="guide-components-demo"
+          prop:items={[...ITEMS]}
+          on:value-change={(event: CustomEvent<{ value: readonly string[] }>) => {
             setValue(event.detail.value);
             setEvents((prev) =>
               [
@@ -36,15 +38,8 @@ function ControllerDemo(): JSX.Element {
                 ...prev,
               ].slice(0, 4),
             );
-          },
-        },
-      ),
-    ),
-  );
-  return (
-    <div class="grid gap-4 rounded-lg border bg-surface-raised p-4 md:grid-cols-2">
-      <div>
-        <docs-select ref={setElement} id="guide-components-demo" />
+          }}
+        />
         <div class="mt-3 flex flex-wrap gap-2">
           <button
             type="button"
@@ -74,9 +69,9 @@ function ControllerDemo(): JSX.Element {
           <code>ctl.state.value</code>: <code>{JSON.stringify(value())}</code>
         </p>
         <p>
-          Open: <code>{String(ctl.state.open)}</code> · Focused:{" "}
-          <code>{String(ctl.state.focused)}</code> · Disabled:{" "}
-          <code>{String(ctl.state.disabled)}</code>
+          Open: <code>{String(ctl.state.open())}</code> · Focused:{" "}
+          <code>{String(ctl.state.focused())}</code> · Disabled:{" "}
+          <code>{String(ctl.state.disabled())}</code>
         </p>
         <ul class="flow-list">
           {events().map((entry) => (
@@ -103,8 +98,9 @@ export default function AuthoringComponents(): JSX.Element {
       <Section id="demo" title="Live controller demo">
         <p class="max-w-prose">
           The select below is <code>src/lib/components/select.html</code> in this
-          docs app — compiled to <code>&lt;docs-select&gt;</code> and driven
-          through <code>createSpinComponent</code>.
+          docs app — compiled to <code>&lt;docs-select&gt;</code>, driven with
+          typed <code>prop:*</code> attributes and <code>on:*</code> events, and
+          commanded through <code>useSpinController</code>.
         </p>
         <div class="mt-3">
           <ControllerDemo />

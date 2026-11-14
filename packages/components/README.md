@@ -25,31 +25,46 @@ revert. The guards and the gesture phases are states no one else holds. Where
 the browser already owns the state (native `<dialog>`, `popover`,
 `<details>`), a platform controller adapts it to the same contract shape.
 
-## Driving a component
+## Using a component
 
-Every component exposes the same surface through its controller: `ctl.bind`
-seats props and subscribes events, `ctl.commands.*` invokes machine commands,
-and `ctl.state.*` reads reactive state.
+Compiled elements are self-sufficient: typed props down, `CustomEvent`s up,
+`observedAttributes` for HTML — zero controller imports or effects.
 
 ```tsx
 // Solid
-import { createSpinComponent } from "@spinjs/components/solid";
-import { select } from "@spinjs/components";
-
-const ctl = createSpinComponent(element, select);
-ctl.bind({ value: "bun" }, {
-  "value-change": (event) => console.log(event.detail.value),
-});
+<app-select
+  prop:items={[{ value: "bun", label: "bun" }]}
+  prop:value={["bun"]}
+  on:value-change={(event) => console.log(event.detail.value)}
+/>
 ```
 
 ```tsx
-// React
-import { useSpinComponent } from "@spinjs/components/react";
+// React 19
+<app-select
+  items={[{ value: "bun", label: "bun" }]}
+  value="bun"
+  onvalue-change={(event) => console.log(event.detail.value)}
+/>
+```
+
+## Imperative commands and reactive state
+
+Reach for a handle only to call imperative `commands.*` or read reactive
+`state.*` — never for props or events, which live on the element.
+
+```tsx
+// React, Solid, Vue
+import { useSpinController } from "@spinjs/components/solid";
+import { select } from "@spinjs/components";
+
+const ctl = useSpinController(element, select);
+ctl.commands.setOpen(true);
 ```
 
 ```ts
-// Vanilla DOM, Vue, Svelte
-import { spinComponentCtl } from "@spinjs/components/controller";
+// Controller, Svelte
+import { spinController } from "@spinjs/components/controller";
 ```
 
 ## Subpaths
@@ -58,10 +73,11 @@ One subpath per component (`@spinjs/components/select`,
 `@spinjs/components/combobox`, `@spinjs/components/date-picker`, and the other
 thirty-five), plus:
 
-- `@spinjs/components/react` — `useSpinComponent`.
-- `@spinjs/components/solid` — `createSpinComponent`.
-- `@spinjs/components/controller` — `spinComponentCtl`.
-- `@spinjs/components/spin-element` — the custom-element base.
+- `@spinjs/components/react` — `useSpinController`.
+- `@spinjs/components/solid` — `useSpinController`.
+- `@spinjs/components/vue` — `useSpinController`.
+- `@spinjs/components/svelte` — `spinController`.
+- `@spinjs/components/controller` — `spinController`.
 - `@spinjs/components/runtime` — signals, elements, directives, machines.
 - `@spinjs/components/fsm` — the statechart core.
 - `@spinjs/components/props` — prop parsing.

@@ -531,10 +531,4 @@ export const def = {
 >;
 
 export type PinInputApi = ApiOf<typeof def>;
-export const pinInput = defineComponent<
-  PinInputContext,
-  PinInputEvents,
-  PinInputApi,
-  PinInputArgs,
-  PinInputState
->(def);
+export const pinInput = defineComponent(def);

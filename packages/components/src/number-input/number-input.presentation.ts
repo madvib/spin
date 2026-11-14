@@ -629,10 +629,4 @@ export const def = {
 >;
 
 export type NumberInputApi = ApiOf<typeof def>;
-export const numberInput = defineComponent<
-  NumberInputContext,
-  NumberInputEvents,
-  NumberInputApi,
-  NumberInputArgs,
-  NumberInputState
->(def);
+export const numberInput = defineComponent(def);

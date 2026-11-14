@@ -9,10 +9,12 @@ import {
   type AnyEvent,
   type ApiOf,
   type ComponentDef,
+  type CustomEventsOf,
   dataAttr,
 } from "./define.ts";
 import { focuser, ids, measurer } from "./ids.ts";
-import { resolveTwins } from "../props.ts";
+import { coerceAttrValue, isRecord, resolveTwins } from "../props.ts";
+import { attrParsers, type AttributeParser } from "../scope/element.ts";
 import type { MachineDef } from "../index.ts";
 /**
  * The props the host actually wrote, as a predicate.
@@ -95,12 +97,18 @@ function applyContract(
 const sameWatch = (a: readonly unknown[], b: readonly unknown[]): boolean =>
   a.length === b.length && a.every((value, index) => value === b[index]);
 
-export type DefinedComponent<Api extends object, A = unknown> =
+export type DefinedComponent<
+  Api extends object,
+  A = unknown,
+  Events extends Record<string, CustomEvent> = Record<string, CustomEvent>,
+> =
   & ((args?: A) => Api)
   & Omit<MachineDef, "createBridge">
   & {
     readonly name: string;
     readonly fields: readonly string[];
+    readonly attributes?: Readonly<Record<string, AttributeParser>>;
+    readonly __events?: Events;
     readonly createBridge: (
       props: () => Record<string, unknown>,
       root: () => Element,
@@ -116,12 +124,37 @@ export type DefinedComponent<Api extends object, A = unknown> =
     };
   };
 
+/** The props a defined component's element accepts, all optional. */
+export type SpinElementProps<D> = D extends DefinedComponent<infer _Api, infer A, infer _Events>
+  ? Partial<A & {}>
+  : {};
+
+/** The CustomEvents a defined or controller def's element dispatches. */
+export type SpinElementEvents<D> = D extends DefinedComponent<infer _Api, infer _A, infer Events>
+  ? Events
+  : D extends { readonly __events?: infer Events }
+    ? Events extends Record<string, CustomEvent> ? Events : CustomEventsOf<D>
+  : CustomEventsOf<D>;
+
+/** The callable members of an api, minus prop getters. */
+export type SpinElementCommands<D> = D extends DefinedComponent<infer Api extends object, infer _A, infer _E>
+  ? {
+    readonly [K in keyof Api as K extends `get${string}Props` | `get${string}Indexes` ? never
+      : Api[K] extends (...args: infer _Args) => unknown ? K : never]: Api[K];
+  }
+  : D extends { attach(el: Element): infer Api extends object }
+    ? {
+      readonly [K in keyof Api as K extends `get${string}Props` | `get${string}Indexes` ? never
+        : Api[K] extends (...args: infer _Args) => unknown ? K : never]: Api[K];
+    }
+  : {};
+
 export function defineComponent<
-  const D extends ComponentDef<never, never, never, never, never, never, never>,
+  const D extends ComponentDef<any, any, any, any, any, any, any>,
 >(
   def: D,
-): D extends ComponentDef<infer _C, infer _E, infer _P, infer A, infer _S, never, never>
-  ? DefinedComponent<ApiOf<D>, A>
+): D extends ComponentDef<infer _C, infer _E, infer _P, infer A, infer _S, any, any>
+  ? DefinedComponent<ApiOf<D>, A, CustomEventsOf<D>>
   : never;
 export function defineComponent<
   C extends object,
@@ -129,9 +162,10 @@ export function defineComponent<
   Api extends object,
   A = unknown,
   S extends string = string,
+  Events extends Record<string, CustomEvent> = Record<string, CustomEvent>,
 >(
   def: ComponentDef<C, E, Record<string, unknown>, A, S>,
-): DefinedComponent<Api, A>;
+): DefinedComponent<Api, A, Events>;
 export function defineComponent(
   def: ComponentDef<object, EventMap, Record<string, unknown>, unknown, string>,
 ): DefinedComponent<object, unknown> {
@@ -574,6 +608,7 @@ export function defineComponent(
 
   const fieldSet = new Set<string>(def.scalars ?? []);
   for (const event of Object.values(def.events)) fieldSet.add(event.prop);
+  let probedContext: Record<string, unknown> | undefined;
   if (def.machine !== undefined) {
     try {
       const probed = (def.machine as (args: Record<string, unknown>, authored: (name: string) => boolean) => {
@@ -584,9 +619,27 @@ export function defineComponent(
       for (const key of Object.keys(probed.initialState.context)) {
         fieldSet.add(key);
       }
+      probedContext = probed.initialState.context;
     } catch {
       // A machine that needs live props to construct cannot be probed.
     }
+  }
+
+  const parserFor = (key: string): AttributeParser => {
+    if (key === "items" || key === "rows") return attrParsers["object[]"];
+    const sample = probedContext?.[key];
+    if (typeof sample === "boolean") return attrParsers.bool;
+    if (typeof sample === "number") return attrParsers.int;
+    if (Array.isArray(sample)) {
+      const first = sample.find((item): item is Record<string, unknown> => isRecord(item));
+      if (first !== undefined) return attrParsers["object[]"];
+    }
+    return coerceAttrValue;
+  };
+  const attributes: Record<string, AttributeParser> = {};
+  for (const key of fieldSet) {
+    if (/^on[A-Z]/.test(key)) continue;
+    attributes[key] = parserFor(key);
   }
 
   const manifest = {
@@ -607,6 +660,7 @@ export function defineComponent(
 
   return Object.assign(component, {
     fields: [...fieldSet],
+    attributes,
     createBridge,
     commands: Object.keys(def.commands),
     events,

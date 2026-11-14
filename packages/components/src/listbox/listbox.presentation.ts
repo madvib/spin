@@ -610,4 +610,4 @@ const sameKeys = (a: readonly string[], b: readonly string[]): boolean =>
   a.length === b.length && a.every((value, index) => value === b[index]);
 
 export type ListboxApi = ApiOf<typeof def>;
-export const listbox = defineComponent<ListboxContext, ListboxEvents, ListboxApi, ListboxArgs, "idle">(def);
+export const listbox = defineComponent(def);

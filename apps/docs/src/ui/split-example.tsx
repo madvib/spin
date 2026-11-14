@@ -3,10 +3,8 @@
  * Playground handoff, driven by the `<docs-view-tabs>` Spin component.
  */
 import { A } from "@solidjs/router";
-import { createEffect, createSignal, onCleanup, Show } from "solid-js";
+import { createSignal, Show } from "solid-js";
 import type { JSX } from "solid-js";
-import { createSpinComponent } from "@spinjs/components/solid";
-import { tabs } from "@spinjs/components/tabs";
 import { CodeFrame } from "./code-frame.tsx";
 
 export function SplitExample(props: {
@@ -17,22 +15,7 @@ export function SplitExample(props: {
   readonly playgroundExample?: string;
   readonly children: JSX.Element;
 }): JSX.Element {
-  const [tabsEl, setTabsEl] = createSignal<HTMLElement>();
-  const tabsCtl = createSpinComponent(tabsEl, tabs);
   const [view, setView] = createSignal<"preview" | "code">("preview");
-
-  createEffect(() => {
-    onCleanup(
-      tabsCtl.bind(
-        { value: view() },
-        {
-          "value-change": (event: CustomEvent<{ value: string }>) => {
-            setView(event.detail.value === "code" ? "code" : "preview");
-          },
-        },
-      ),
-    );
-  });
 
   return (
     <div class="overflow-hidden rounded-lg border bg-surface shadow-sm">
@@ -54,7 +37,12 @@ export function SplitExample(props: {
               </A>
             )}
           </Show>
-          <docs-view-tabs ref={setTabsEl} />
+          <docs-view-tabs
+            prop:value={view()}
+            on:value-change={(event: CustomEvent<{ value: string }>) => {
+              setView(event.detail.value === "code" ? "code" : "preview");
+            }}
+          />
         </div>
       </div>
       <Show
