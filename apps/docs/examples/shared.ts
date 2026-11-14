@@ -79,7 +79,7 @@ const DIALOG = `
       <header>
         <h2>Confirm deployment</h2>
       </header>
-      <p class="type-caption text-muted">Promote build 2.4.0 to all production regions?</p>
+      <p class="text-muted">Promote build 2.4.0 to all production regions?</p>
       <footer>
         <button value="cancel">Cancel</button>
         <button class="primary" value="confirm">Deploy now</button>

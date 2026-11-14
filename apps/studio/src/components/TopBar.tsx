@@ -181,7 +181,7 @@ export default function TopBar() {
         <CommandPalette />
       </div>
 
-      <div class="flex min-w-0 flex-1 items-center justify-end gap-2">
+      <div class="flex shrink-0 items-center justify-end gap-2">
         <div class={VERBS}>
           <div data-testid="edit-pill" class={EDIT_PILL}>
             <Show when={diverged()}>

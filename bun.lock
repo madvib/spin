@@ -32,7 +32,7 @@
       "name": "@spinjs/docs",
       "version": "0.1.0",
       "dependencies": {
-        "@jibe/embed": "file:./vendor/jibe-embed-0.4.3.tgz",
+        "@jibe/embed": "file:./vendor/jibe-embed-local.tgz",
         "@solidjs/router": "^1.0.0",
         "@spinjs/components": "workspace:*",
         "@spinjs/dev": "workspace:*",
@@ -334,7 +334,7 @@
 
     "@iconify/utils": ["@iconify/utils@3.1.7", "", { "dependencies": { "@antfu/install-pkg": "^2.0.1", "@iconify/types": "^2.0.0", "import-meta-resolve": "^4.2.0" } }, "sha512-JZHlwdID+dy+lTgbYC8NEC4zeugqeYsc6jewvzb4c58kHauJn+X7rNwQjxz5p2qSjqaEeQoLkCIQ9v/H4PK0/w=="],
 
-    "@jibe/embed": ["@jibe/embed@./vendor/jibe-embed-0.4.3.tgz", { "dependencies": { "@orpc/client": "~1.16.2", "@orpc/contract": "~1.16.2", "valibot": "~1.5.0" }, "peerDependencies": { "react": ">=18", "solid-js": ">=1.9", "vue": ">=3.4" }, "optionalPeers": ["react", "solid-js", "vue"] }, "sha512-DcpgH0JIprKbScxjUW7clf9K1mm2CQvPmrBlH3sWR2VVwcYOQQstWKkP5Ak31LXyhszm3LpXN+SQVnM3V8l5rA=="],
+    "@jibe/embed": ["@jibe/embed@./vendor/jibe-embed-local.tgz", { "dependencies": { "@orpc/client": "~1.16.2", "@orpc/contract": "~1.16.2", "valibot": "~1.5.0" }, "peerDependencies": { "react": ">=18", "solid-js": ">=2.0.0-rc.0", "vue": ">=3.4" }, "optionalPeers": ["react", "solid-js", "vue"] }, "sha512-4OzsLmPjucRdYHr9IKSd6BVb9djEqxwc5ENIFZoiNu3kopGfzjNI2VrDSZcjCMbWxm3TmMBfMXVTkH2rycJ5ag=="],
 
     "@jridgewell/gen-mapping": ["@jridgewell/gen-mapping@0.3.13", "", { "dependencies": { "@jridgewell/sourcemap-codec": "^1.5.0", "@jridgewell/trace-mapping": "^0.3.24" } }, "sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA=="],
 

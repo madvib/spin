@@ -12,7 +12,6 @@
  * returns is data rather than console output.
  */
 
-import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -77,7 +76,7 @@ export function workspaceHarness(
   return {
     async run(url: string): Promise<RenderedRun> {
       const module = await load(options.harness ?? findHarness());
-      const report = join(tmpdir(), `spin-check-${randomUUID()}.json`);
+      const report = join(tmpdir(), `spin-check-${crypto.randomUUID()}.json`);
       try {
         const code = await quietly(() =>
           module.runCheck(config, [

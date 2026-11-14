@@ -18,9 +18,12 @@ function splitTokens(text: string, runtime: RuntimeSyntax | undefined): string[]
 import { relative } from "node:path";
 import type { UserShortcuts } from "@unocss/core";
 import { engineAnswers } from "@spinjs/preset";
-import { rawTypeSeverity, type RawTypeSeverity } from "@spinjs/diagnostics";
-import { deriveVocabulary } from "@spinjs/diagnostics/vocabulary";
-import { suggestTypeStyle } from "@spinjs/diagnostics";
+import {
+  deriveVocabulary,
+  rawTypeSeverity,
+  type RawTypeSeverity,
+  suggestTypeStyle,
+} from "@spinjs/diagnostics/vocabulary";
 import type { ContentMap } from "./content.ts";
 import {
   parseTokens,

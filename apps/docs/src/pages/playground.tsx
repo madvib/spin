@@ -133,6 +133,7 @@ export default function PlaygroundPage(): JSX.Element {
           activeFile={activeFileForFramework(framework())}
           chrome="ide"
           view="split"
+          studio={true}
           height="h-full"
           onUpdating={setUpdating}
         />

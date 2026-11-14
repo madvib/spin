@@ -636,15 +636,22 @@ async function buildPackage(
     // every import the dist names resolves to a file the dist ships.
     const outDir = join(copyDir, "out");
     await mkdir(outDir, { recursive: true });
+    const entry = Object.fromEntries(
+      prepared.entryFiles
+        .filter((file) => file.startsWith("./src/"))
+        .map((file) => {
+          const rel = file.slice("./src/".length);
+          return [rel.replace(/\.tsx?$/, ""), join(copySrc, rel)];
+        }),
+    );
     await build({
-      entry: await entryMap(copySrc),
+      entry,
       outDir,
       cwd: copyDir,
       dts: true,
       format: ["esm"],
       sourcemap: true,
       outExtensions: () => ({ js: ".js", dts: ".d.ts" }),
-      outputOptions: { preserveModules: true, preserveModulesRoot: "src" },
       deps: { neverBundle: bareExternals(manifest) },
       plugins: [rawLoader()],
       // The kit's `.tsx` is Solid source, not React: rolldown's default

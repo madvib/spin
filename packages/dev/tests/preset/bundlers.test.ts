@@ -24,3 +24,89 @@ test("unplugin bundler adapters instantiate spin plugin stages cleanly", () => {
   const rspackPlugin = spin.rspack();
   assert.equal(typeof rspackPlugin.apply, "function");
 });
+
+test("plugin stages operate from a non-file ESM module URL using standard ESM and bundler resolution", async () => {
+  const { mkdtemp, mkdir, rm, writeFile } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { join, resolve } = await import("node:path");
+
+  const httpsModuleUrl = "https://cdn.example.com/@spinjs/dev@0.2.0-alpha.2/dist/plugin/plugin.js";
+  const built = await Bun.build({
+    entrypoints: [resolve(import.meta.dir, "../../src/plugin/plugin.ts")],
+    target: "browser",
+    format: "esm",
+    define: { "import.meta.url": JSON.stringify(httpsModuleUrl) },
+    external: ["node:*", "unplugin", "@spinjs/dev/api", "oxc-parser"],
+  });
+  assert.equal(built.success, true);
+  const code = await built.outputs[0]!.text();
+  const blobUrl = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
+  let mod: typeof import("../../src/plugin/plugin.ts");
+  try {
+    mod = (await import(blobUrl)) as typeof import("../../src/plugin/plugin.ts");
+  } finally {
+    URL.revokeObjectURL(blobUrl);
+  }
+
+  const aliases = await mod.spinAliases();
+  assert.deepEqual(aliases, []);
+
+  const root = await mkdtemp(join(tmpdir(), "spin-esm-url-"));
+  try {
+    await mkdir(join(root, "spin/editorial"), { recursive: true });
+    await mkdir(join(root, "src"), { recursive: true });
+    await writeFile(
+      join(root, "package.json"),
+      JSON.stringify({ name: "demo-app", type: "module" }),
+    );
+    await writeFile(
+      join(root, "spin/config.json"),
+      JSON.stringify({ brand: "editorial", strictness: "balanced" }),
+    );
+    await writeFile(
+      join(root, "spin/editorial/brand.json"),
+      JSON.stringify({ name: "Editorial" }),
+    );
+    await writeFile(
+      join(root, "spin/editorial/tokens.json"),
+      JSON.stringify({ $extends: "editorial", modes: ["light", "dark"] }),
+    );
+    await writeFile(
+      join(root, "src/index.html"),
+      `<button class="button primary"><span class="i-lucide-check"></span></button>\n`,
+    );
+
+    const stages = mod.spin.vite({
+      strictClasses: false,
+      content: { filesystem: ["src/**/*.html"] },
+    }) as Array<Record<string, any>>;
+    assert.equal(stages.length, 2);
+
+    const componentsStage = stages.find((s) => s.name === "spin-components")!;
+    const styleStage = stages.find((s) => s.name === "spin")!;
+
+    const viteConfig = await styleStage.config();
+    assert.equal(viteConfig.server.fs.allow[0], "/");
+
+    styleStage.configResolved({ root, command: "build" });
+    componentsStage.configResolved({ root });
+
+    const virtualCssId = styleStage.resolveId("spin/styles.css");
+    const css = String(await styleStage.load(virtualCssId));
+    assert.equal(css.includes("--color-primary:"), true);
+    assert.equal(css.includes("0 0 24 24"), true);
+
+    const resolvedHtml = await componentsStage.resolveId.call(
+      {
+        resolve: async (spec: string) => ({
+          id: `/virtual/pkg/${spec.slice("@spinjs/components/".length)}`,
+        }),
+      },
+      "@spinjs/components/dialog/examples/basic.html",
+      join(root, "src/main.tsx"),
+    );
+    assert.equal(resolvedHtml, "/virtual/pkg/dialog/examples/basic.html?spin-component");
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

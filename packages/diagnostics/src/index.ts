@@ -122,11 +122,6 @@ export {
   type SubjectState,
 } from "./check.ts";
 export {
-  findHarness,
-  workspaceHarness,
-  type WorkspaceHarnessOptions,
-} from "./workspace.ts";
-export {
   analyzeContract,
   CONTRACT_DEFINITION,
   type ContractGap,
