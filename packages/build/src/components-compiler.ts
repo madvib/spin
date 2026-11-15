@@ -1,5 +1,5 @@
 /**
- * The `.html → define()` stage shell: bundler hooks only.
+ * The `.spin → define()` stage shell: bundler hooks only.
  *
  * The pure transform (parse, emit, module rendering) lives in
  * `@spinjs/components/compiler`; the project tree (walk, prefix, dts)
@@ -23,13 +23,13 @@ import {
 } from "@spinjs/server/project";
 
 /**
- * The `.html → define()` stage: compiles a component example into a
+ * The `.spin → define()` stage: compiles a component example into a
  * custom element. Consume names resolve beside the markup first (the
  * machine's own example) and fall back to `@spinjs/components`, so a
  * markup that lives outside the package needs no path option.
  */
 export interface SpinComponentsOptions {
-  /** Project directory holding user-authored `.html` components. Default `"src/lib/components"`. */
+  /** Project directory holding user-authored `.spin` components. Default `"spin/components"`. */
   readonly componentsDir?: string;
   /** Custom-element prefix for files under `componentsDir`. Defaults to the sanitized package name, else `"app"`. */
   readonly prefix?: string;
@@ -42,7 +42,7 @@ export { projectComponentFiles, writeProjectComponentsDts };
 
 export function spinComponentsStage(options: SpinComponentsOptions = {}): UnpluginOptions {
   const actionsDir = "actions";
-  const componentsDir = options.componentsDir ?? "src/lib/components";
+  const componentsDir = options.componentsDir ?? "spin/components";
   let projectRoot = process.cwd();
   let cachedPrefix: string | undefined;
   const prefixOf = async (file: string): Promise<string> => {
@@ -75,7 +75,7 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
         return `\0${SPIN_COMPONENTS_ID}`;
       }
       if (
-        id.startsWith("@spinjs/components/") && id.endsWith(".html")
+        id.startsWith("@spinjs/components/") && id.endsWith(".spin")
       ) {
         if (import.meta.url.startsWith("file:")) {
           const path = await import("node:path");
@@ -101,7 +101,7 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
       }
       if (
         (id.startsWith(`${componentsDir}/`) || id.startsWith(`/${componentsDir}/`)) &&
-        id.endsWith(".html")
+        id.endsWith(".spin")
       ) {
         const path = await import("node:path");
         const rel = id.startsWith("/") ? id.slice(1) : id;
@@ -109,14 +109,7 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
       }
       if (id.includes("?raw") || id.includes("?url")) return undefined;
       if (
-        id === "index.html" ||
-        id.endsWith("/index.html") ||
-        id.endsWith("\\index.html")
-      ) {
-        return undefined;
-      }
-      if (
-        id.endsWith(".html") && importer && !importer.includes("node_modules")
+        id.endsWith(".spin") && importer && !importer.includes("node_modules")
       ) {
         const path = await import("node:path");
         const real = path.resolve(path.dirname(importer.split("?")[0]!), id);
@@ -148,7 +141,7 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
       const readFile = (file: string): Promise<string> => fs.readFile(file, "utf8");
       const code = await resolveIncludes(source, id, readFile);
       const file = id.split("?")[0]!;
-      const stem = file.split("/").pop()!.replace(/\.html$/, "");
+      const stem = file.split("/").pop()!.replace(/\.spin$/, "");
       const parentDir = file.split("/").slice(-2, -1)[0] ?? "";
       const grandparent = file.split("/").slice(-3, -2)[0] ?? "";
       const machine = parentDir === "examples"

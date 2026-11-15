@@ -606,7 +606,7 @@ export default function StylingElements(): JSX.Element {
           When a widget needs multi-part state orchestration, keyboard
           navigation, and roving focus — a combobox, select, tabs, dialog, or
           menu — vendor a statechart machine into{" "}
-          <code>src/lib/components/</code> with{" "}
+          <code>spin/components/</code> with{" "}
           <code>npx spin component copy &lt;name&gt; &lt;example&gt;</code> so
           you own its markup while your brand and primitives style every part
           inside it (see the <A href="/components">Components catalog</A>).

@@ -18,7 +18,7 @@ import { createGenerator } from "@unocss/core";
 import presetIcons from "@unocss/preset-icons";
 import lucide from "@iconify-json/lucide/icons.json" with { type: "json" };
 import { readdir, readFile } from "node:fs/promises";
-import { classTokens, expandVariantGroups, parse } from "../packages/components/src/runtime/syntax/index.ts";
+import { classTokens, expandVariantGroups, parse, stripStyle } from "../packages/components/src/runtime/syntax/index.ts";
 import { spinPreset } from "@spinjs/preset";
 import { designLanguages } from "@spinjs/theme";
 import { spinCompositions } from "../packages/dev/src/compositions.ts";
@@ -26,9 +26,9 @@ import { spinCompositions } from "../packages/dev/src/compositions.ts";
 /** Where the classes live: the recipes (markup) and the specimens (Solid). */
 const SOURCES = [
   "packages/components/src",
-  "apps/studio/src/lib/components",
+  "apps/studio/spin/components",
   "apps/docs/examples",
-  "apps/docs/src/lib/components",
+  "apps/docs/spin/components",
 ];
 
 /** A `class="..."` attribute's value, minus anything dynamic. */
@@ -52,7 +52,7 @@ function classesOf(source: string): string[] {
  * utilities the build must have. */
 function classesOfMarkup(source: string): string[] {
   const stripped = expandVariantGroups(
-    source
+    stripStyle(source)
       .replace(/<!--[\s\S]*?-->/g, "")
       .replace(/<script(\s[^>]*)?>[\s\S]*?<\/script>\s*/g, ""),
   );
@@ -69,9 +69,9 @@ async function* walkFiles(root: string, exts: string[]): AsyncGenerator<string> 
 }
 const tokens = new Set<string>();
 for (const root of SOURCES) {
-  for await (const entryPath of walkFiles(root, [".html", ".tsx", ".ts"])) {
+  for await (const entryPath of walkFiles(root, [".spin", ".html", ".tsx", ".ts"])) {
     const source = await readFile(entryPath, "utf8");
-    const found = entryPath.endsWith(".html")
+    const found = entryPath.endsWith(".spin") || entryPath.endsWith(".html")
       ? classesOfMarkup(source)
       : classesOf(source);
     for (const token of found) tokens.add(token);

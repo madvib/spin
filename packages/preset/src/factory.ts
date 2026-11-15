@@ -13,7 +13,7 @@ import transformerDirectives from "@unocss/transformer-directives";
 import transformerVariantGroup from "@unocss/transformer-variant-group";
 import { judgeComposedTree, parseTokens } from "@spinjs/theme";
 import type { ThemeDocument, TokenTree } from "@spinjs/theme";
-import { opacitySteps, themeRef, type ThemeRef } from "./utils/theme-ref.ts";
+import { opacitySteps, shippedOptionalVars, themeRef, type ThemeRef } from "./utils/theme-ref.ts";
 import { primitiveContracts } from "./rules/primitives/manifest.ts";
 import { buildPreflights } from "./preflights.ts";
 import { spinRules } from "./rules/index.ts";
@@ -181,9 +181,19 @@ export function createSpinFactory(
       const componentRoots = enabled ?? Object.keys(primitiveContracts);
       const spikedRoots = new Set((options.primitiveStyles ?? []).map((source) => source.root));
       const primitiveRoots = componentRoots.filter((root) => !spikedRoots.has(root));
-      const compiled = compileApplyPrimitives(options.primitiveStyles ?? []);
       const merged = Object.values(trees).reduce<TokenTree>((all, t) => [...all, ...t], []);
       const vars = themeRef(merged);
+      // The sanctioned lane's name table: every `--` custom property the
+      // active themes declare, so lint tells a typo from a token.
+      const knownVars = new Set(
+        Object.entries(vars)
+          .filter((entry): entry is [string, string] => typeof entry[1] === "string")
+          .map(([key]) => `--${key}`),
+      );
+      const compiled = compileApplyPrimitives(options.primitiveStyles ?? [], {
+        knownVars,
+        optionalVars: shippedOptionalVars(),
+      });
       const steps = opacitySteps(vars);
       const theme = { ...vars, ...wind4Theme(vars) } as unknown as ThemeRef;
       // Breakpoint VALUES, resolved: a media query cannot read a custom
@@ -225,9 +235,14 @@ export function createSpinFactory(
           // working, not a type to unify.
           ...(wind4.rules as unknown as SpinRule[]),
         ],
-        preflights: buildPreflights(
-          { trees, documents, paletteTrees, paletteDocuments, spacingTrees },
-        ),
+        preflights: buildPreflights({
+          trees,
+          documents,
+          paletteTrees,
+          paletteDocuments,
+          spacingTrees,
+          keyframes: compiled.keyframes,
+        }),
         transformers: [transformerDirectives(), transformerVariantGroup()],
         // State variant precedence: UnoCSS sorts same-rule utilities by
         // `util.sort` before falling back to selector localeCompare (which

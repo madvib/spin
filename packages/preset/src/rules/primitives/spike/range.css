@@ -29,7 +29,7 @@ input[type="range"]::-moz-range-progress {
 }
 
 input[type="range"]:focus-visible {
-  @apply outline-ring;
+  @apply border-focus-ring;
 }
 
 input[type="range"]:is(:disabled, [aria-disabled="true"]) {

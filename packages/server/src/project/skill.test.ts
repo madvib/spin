@@ -11,10 +11,10 @@ describe("project agent skill installation", () => {
   before(() => {
     root = mkdtempSync(join(tmpdir(), "spin-skill-"));
     mkdirSync(join(root, "spin", "acme"), { recursive: true });
-    mkdirSync(join(root, "src", "lib", "components"), { recursive: true });
+    mkdirSync(join(root, "spin", "components"), { recursive: true });
     writeFileSync(
       join(root, "spin", "config.json"),
-      JSON.stringify({ brand: "acme", componentsDir: "src/lib/components" }),
+      JSON.stringify({ brand: "acme", componentsDir: "spin/components" }),
     );
     writeFileSync(
       join(root, "spin", "acme", "brand.json"),
@@ -26,10 +26,10 @@ describe("project agent skill installation", () => {
     );
     writeFileSync(
       join(root, "spin", "shortcuts.json"),
-      JSON.stringify({ shortcuts: { "page-shell": "mx-auto max-w-screen-lg" } }),
+      JSON.stringify({ "page-shell": "mx-auto max-w-screen-lg" }),
     );
     writeFileSync(
-      join(root, "src", "lib", "components", "menu.html"),
+      join(root, "spin", "components", "menu.spin"),
       `<button type="button">Menu</button>\n`,
     );
   });

@@ -1,6 +1,8 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
+import { expandBraces } from "@spinjs/server/project";
 
+export { expandBraces };
 /**
  * The reference app's Uno config, expressed as data.
  *
@@ -29,22 +31,6 @@ export interface ContentOptions {
 export type ContentMap = Map<string, string>;
 
 /**
- * `{a,b}` → `["a", "b"]`. Deliberately flat: a nested group is a glob we do
- * not emit, and expanding it wrongly is worse than not expanding it.
- */
-export function expandBraces(pattern: string): string[] {
-  const open = pattern.indexOf("{");
-  if (open === -1) return [pattern];
-  const close = pattern.indexOf("}", open);
-  if (close === -1) return [pattern];
-  const head = pattern.slice(0, open);
-  const tail = pattern.slice(close + 1);
-  const alternatives = pattern.slice(open + 1, close).split(",");
-  const expanded = alternatives.flatMap((alt) =>
-    expandBraces(`${head}${alt}${tail}`)
-  );
-  return expanded.flatMap((value) => expandBraces(value));
-}
 
 /**
  * One path segment as a matcher: `*` crosses anything but a separator, `?`

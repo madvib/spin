@@ -10,7 +10,7 @@
   },
   "sideEffects": [
     "./src/examples.ts",
-    "*.html"
+    "*.spin"
   ],
   "exports": {
     ".": {

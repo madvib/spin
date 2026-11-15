@@ -13,13 +13,15 @@
 
 import type { Dirent, Stats } from "node:fs";
 import { readdir, readFile, stat } from "node:fs/promises";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
+import { lintSanctionedCss } from "@spinjs/preset";
+import { configIn, SHORTCUTS_FILENAME } from "@spinjs/server/project";
 import { DEFAULT_SEMANTIC_OPTIONS, type SemanticOptions } from "./core.ts";
 import {
   candidatesIn,
   warmVocabulary,
 } from "./generated.ts";
-import { forgetFacts, judgedRoot, themesRootOf } from "./provider.ts";
+import { forgetFacts, isFileInScope, judgedRoot, rootOf, themesRootOf } from "./provider.ts";
 import { readProjectShortcuts } from "./shortcuts.ts";
 import {
   type Diagnostic,
@@ -102,7 +104,7 @@ export interface CheckReport {
 /* ------------------------------------------------------------ the lint -- */
 
 /** The files the CLI reads: the sources, and the markup beside them. */
-const SOURCE = /\.(?:tsx?|jsx?|mjs|cjs|vue|svelte|astro|html?)$/;
+const SOURCE = /\.(?:tsx?|jsx?|mjs|cjs|vue|svelte|astro|html?|spin|css)$/;
 
 /** The directories a scan does not walk into. */
 const SKIPPED = new Set([
@@ -299,10 +301,63 @@ export async function lintFiles(
   const unreadable: string[] = [];
   const missing: string[] = [];
 
+  // A declaration that names its own error fails the lint at the file that
+  // declares it, once per project — even when no linted file wears a class.
+  const shortcutChecked = new Set<string>();
   for (const file of files) {
+    if (!isFileInScope(file)) continue;
+    const themesRoot = themesRootOf(file);
+    if (shortcutChecked.has(themesRoot)) continue;
+    shortcutChecked.add(themesRoot);
+    const declared = readProjectShortcuts(themesRoot);
+    if (declared.error !== undefined) {
+      findings.push({
+        file: join(themesRoot, SHORTCUTS_FILENAME),
+        ruleId: "spin/closed-vocabulary",
+        messageId: "shortcutError",
+        message: declared.error,
+        line: 1,
+        column: 1,
+        severity: "error",
+      });
+    }
+  }
+
+  for (const file of files) {
+    if (!isFileInScope(file)) continue;
     const code = stagedText(view, file) ?? await readText(file);
     if (code === undefined) {
       unreadable.push(file);
+      continue;
+    }
+    if (file.endsWith(".css")) {
+      const root = rootOf(file);
+      const rel = root === undefined ? file.replace(/\\/g, "/") : relative(root, file).replace(/\\/g, "/");
+      const primitivesDir = (root === undefined ? "spin/primitives" : configIn(root).primitivesDir ?? "spin/primitives")
+        .replace(/\\/g, "/")
+        .replace(/\/+$/, "");
+      if (
+        rel.startsWith(`${primitivesDir}/`) ||
+        (root === undefined && rel.includes(`/${primitivesDir}/`))
+      ) {
+        const stem = basename(file, ".css");
+        const cssFindings = lintSanctionedCss(
+          { root: stem, css: code },
+          run.answers.cssVars,
+          { optionalVars: run.answers.optionalCssVars },
+        );
+        for (const d of cssFindings) {
+          findings.push({
+            file,
+            ruleId: "spin/sanctioned-css",
+            messageId: d.code,
+            message: d.message,
+            line: d.line,
+            column: d.column,
+            severity: "error",
+          });
+        }
+      }
       continue;
     }
     // A theme document is judged by the battery, gate by gate: each gate's
@@ -316,9 +371,9 @@ export async function lintFiles(
       continue;
     }
     // Markup is walked through the component syntax, not the module parser:
-    // an `.html` file is a fragment the module parser cannot read, so it is
-    // never handed to it.
-    if (/\.(?:html?|vue|svelte|astro)$/.test(file)) {
+    // an `.html` or `.spin` file is a fragment the module parser cannot read,
+    // so it is never handed to it.
+    if (/\.(?:html?|vue|svelte|astro|spin)$/.test(file)) {
       findings.push(...(await lintMarkup(file, code, run)));
       continue;
     }
@@ -331,7 +386,6 @@ export async function lintFiles(
     }
     findings.push(...lintTree(file, ast, run, code));
   }
-
   return { findings, unreadable, missing };
 }
 

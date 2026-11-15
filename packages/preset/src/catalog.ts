@@ -99,7 +99,13 @@ export function describeCatalog(tree: TokenTree): CatalogSection[] {
           ["border-"],
           colorNames
             .filter((name) => name !== "border")
-            .map((name) => name === "border-strong" ? "strong" : name),
+            .map((name) =>
+              name === "border-strong"
+                ? "strong"
+                : name === "border-control"
+                ? "control"
+                : name,
+            ),
         ),
         "border-transparent",
         "border-current",

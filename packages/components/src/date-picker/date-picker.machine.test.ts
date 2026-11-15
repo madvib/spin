@@ -371,7 +371,7 @@ test("Given a range selection / When the trigger paints / Then endpoints and a s
   deepStrictEqual(rows[0]?.first, true, "the first endpoint leads with no separator");
   deepStrictEqual(rows[1]?.first, false, "the second endpoint is separator-led");
   const html = readFileSync(
-    new URL("./examples/appointment.html", import.meta.url),
+    new URL("./examples/appointment.spin", import.meta.url),
     "utf8",
   );
   if (!html.includes("show={!row.first}")) {

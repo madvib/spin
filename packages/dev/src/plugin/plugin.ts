@@ -2,19 +2,27 @@ import { createGenerator, type Preset, type UserShortcuts } from "@unocss/core";
 import presetIcons from "@unocss/preset-icons";
 import { createUnplugin, type UnpluginOptions } from "unplugin";
 import { createRequire } from "node:module";
+import { basename, join, relative } from "node:path";
+import { readdir, readFile } from "node:fs/promises";
 import { type ContentMap, type ContentOptions, joinContent, scanContent } from "@spinjs/build";
 import { checkStrictClasses } from "@spinjs/build";
-import { describeCatalog } from "@spinjs/preset";
+import { describeCatalog, type PrimitiveStyleSource } from "@spinjs/preset";
+import { extractStyle, stripStyle } from "@spinjs/components/runtime";
 import { parseTokens, type ThemeDocument } from "@spinjs/theme";
-import { loadProjectBrand } from "@spinjs/server/project";
 import {
+  configIn,
+  expandBraces,
+  foreignFiles,
+  globToRegExp,
+  isSpinScopedPath,
+  loadProjectBrand,
   noteDiskDocuments,
   onOverlayChange,
+  readProjectShortcutsFile,
+  resolveProjectDir,
   resolveThemes,
 } from "@spinjs/server/project";
-import { foreignFiles, readProjectShortcutsFile, resolveProjectDir } from "@spinjs/server/project";
 import { spinComponentsStage } from "@spinjs/build";
-
 /**
  * The slice of a dev server the overlay lifecycle touches. Structural, so
  * `@spinjs/preset` keeps no bundler dependency and the hook stays portable
@@ -528,8 +536,8 @@ export interface SpinPluginOptions {
    */
   readonly themesDir?: string;
   /**
-   * Project directory holding user-authored `.html` components, resolved
-   * against the project root. Default `"src/lib/components"`. Local paths
+   * Project directory holding user-authored `.spin` components, resolved
+   * against the project root. Default `"spin/components"`. Local paths
    * only — shared trees arrive through `extends`, never through this
    * path.
    */
@@ -611,7 +619,8 @@ async function projectShortcuts(
     : readProjectShortcutsFile(resolved.path);
   if (declared.unreadable) {
     throw new Error(
-      `[spin] ${resolved === null ? themesDir ?? "spin" : resolved.path}/shortcuts.json is invalid: expected {"name": "classes"} — fix it or remove it.`,
+      declared.error ??
+        `[spin] ${resolved === null ? themesDir ?? "spin" : resolved.path}/shortcuts.json is invalid: expected {"name": "classes"} — fix it or remove it.`,
     );
   }
   const names = Object.keys(declared.shortcuts);
@@ -821,7 +830,8 @@ function spinStylesheetStage(options: SpinPluginOptions = {}): StylesheetStage {
     // The walk is expensive and content changes rarely; the safelist is
     // rebuilt every time because an overlay write can introduce tokens
     // whose utilities must resolve even though no file changed.
-    const componentsDir = options.componentsDir ?? options.extends?.componentsDir ?? "src/lib/components";
+    const spinConfig = configIn(root);
+    const componentsDir = options.componentsDir ?? options.extends?.componentsDir ?? spinConfig.componentsDir ?? "spin/components";
     const content = options.content ?? {};
     // The toolchain's own sources are content in every app: example modules
     // carry the glyph names and utilities the example markup spends, and the
@@ -852,19 +862,73 @@ function spinStylesheetStage(options: SpinPluginOptions = {}): StylesheetStage {
           ]
         : []),
       ...(machines !== undefined
-        ? [`${machines}/*/examples/*.html`, `${machines}/index.{ts,js}`]
+        ? [`${machines}/*/examples/*.spin`, `${machines}/index.{ts,js}`]
         : []),
     ];
     const filesystem = [
       ...internal,
       ...(content.filesystem ?? []),
-      `${componentsDir}/**/*.{html,ts,tsx}`,
+      `${componentsDir}/**/*.{spin,ts,tsx}`,
     ];
-    const include = [...(content.pipeline?.include ?? []), /\.html($|\?)/];
-    cachedFiles ??= await scanContent({ ...content, filesystem, pipeline: { ...content.pipeline, include } }, root);
-    cachedSources ??= joinContent(cachedFiles);
+    const rootPosix = root.replace(/\\/g, "/").replace(/\/$/, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const configExclude = (spinConfig.exclude ?? [])
+      .flatMap(expandBraces)
+      .map((glob) => new RegExp(`^${rootPosix}/${globToRegExp(glob).source.slice(1)}`));
+    const include = content.pipeline?.include && content.pipeline.include.length > 0
+      ? [...content.pipeline.include, /\.spin($|\?)/, /\.html($|\?)/]
+      : [];
+    const exclude = [...(content.pipeline?.exclude ?? []), ...configExclude];
+    cachedFiles ??= await scanContent({ ...content, filesystem, pipeline: { ...content.pipeline, include, exclude } }, root);
+    // `include` narrows governance to migrated paths, but `componentsDir`
+    // stays governed unless `exclude` names it: a component the plugin
+    // compiles is always linted, even when the surrounding tree is legacy.
+    const rawComponentsDir = componentsDir.replace(/\\/g, "/").replace(/\/$/, "");
+    const componentsDirPosix = (
+      rawComponentsDir.startsWith("/") || /^[A-Za-z]:\//.test(rawComponentsDir)
+        ? relative(root, rawComponentsDir).replace(/\\/g, "/")
+        : rawComponentsDir.replace(/^\.\//, "")
+    );
+    const governed = (rel: string): boolean => {
+      if (rel.startsWith("..")) return true;
+      if (isSpinScopedPath(rel, spinConfig)) return true;
+      const underComponents = rel === componentsDirPosix || rel.startsWith(`${componentsDirPosix}/`);
+      return underComponents && isSpinScopedPath(rel, { exclude: spinConfig.exclude });
+    };
+    const strippedFiles: ContentMap = new Map();
+    const primitiveStyles: PrimitiveStyleSource[] = [];
+    for (const [path, text] of cachedFiles) {
+      const rel = relative(root, path).replace(/\\/g, "/");
+      if (!governed(rel)) continue;
+      if (path.endsWith(".spin")) {
+        const style = extractStyle(text);
+        if (style !== null && style.content.trim().length > 0) {
+          primitiveStyles.push({
+            root: `spin-component:${rel}`,
+            css: style.content,
+            mode: "sanctioned",
+          });
+        }
+        strippedFiles.set(path, stripStyle(text));
+      } else {
+        strippedFiles.set(path, text);
+      }
+    }
+    const primitivesDir = spinConfig.primitivesDir ?? "spin/primitives";
+    const primitivesPath = join(root, primitivesDir);
+    const primitiveFiles = (await readdir(primitivesPath).catch(() => [] as string[]))
+      .filter((entry) => entry.endsWith(".css"))
+      .sort();
+    for (const file of primitiveFiles) {
+      const css = await readFile(join(primitivesPath, file), "utf8");
+      if (css.trim().length === 0) continue;
+      primitiveStyles.push({
+        root: basename(file, ".css"),
+        css,
+        mode: "sanctioned",
+      });
+    }
+    cachedSources ??= joinContent(strippedFiles);
     const safelist = catalogUtilities(resolveThemes(themes));
-    // Static: index.ts never imports plugin.ts, so this edge runs one way —
     // the browser graph stays clean because index.ts carries no `node:`.
     const iconsPreset = defaultIconsPreset(options, cachedIcons);
     cachedIcons = iconsPreset;
@@ -879,14 +943,21 @@ function spinStylesheetStage(options: SpinPluginOptions = {}): StylesheetStage {
           spacings,
           shortcuts,
           primitives: options.primitives,
+          ...(primitiveStyles.length > 0 ? { primitiveStyles } : {}),
           resolveDocuments: resolveThemes,
         }),
       ],
       safelist: options.safelist === false ? undefined : safelist,
     });
     const scanned = await generator.generate(cachedSources);
+    const strictFiles: ContentMap = new Map();
+    for (const [path, text] of cachedFiles) {
+      const rel = relative(root, path).replace(/\\/g, "/");
+      if (!governed(rel)) continue;
+      strictFiles.set(path, text);
+    }
     await checkStrictClasses({
-      files: cachedFiles,
+      files: strictFiles,
       matched: scanned.matched,
       themes,
       shortcuts,
@@ -933,7 +1004,7 @@ function spinStylesheetStage(options: SpinPluginOptions = {}): StylesheetStage {
         // reads data — one specifier, no second virtual id to keep in
         // step.)
         const stage = {
-          find: /^(@spinjs\/components\/.+\.html|lib\/components\/.+\.html)$/,
+          find: /^(@spinjs\/components\/.+\.spin|spin\/components\/.+\.spin|lib\/components\/.+\.spin)$/,
           replacement: "$1",
         };
         return {
@@ -1031,8 +1102,8 @@ spinOverlay("${studioBase}/rpc"${
 /**
  * The single plugin a spin app wires: `spin.vite()`.
  *
- * One call, two stages: the `.html → define()` components transform runs
- * `pre` (it must claim `.html` before the bundler parses it as a document),
+ * One call, two stages: the `.spin → define()` components transform runs
+ * `pre` (it must claim `.spin` before the bundler parses it),
  * and the stylesheet + dev chrome runs `post`. A single plugin object
  * cannot carry two `enforce` phases, so the two unplugin stages compose
  * here — the app still names one plugin, and the phases stay where each

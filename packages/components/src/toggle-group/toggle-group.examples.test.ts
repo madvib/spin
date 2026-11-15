@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const read = (stem: string): string =>
-  readFileSync(new URL(`./examples/${stem}.html`, import.meta.url), "utf8");
+  readFileSync(new URL(`./examples/${stem}.spin`, import.meta.url), "utf8");
 
 const AUTHORED = ["basic", "ghost", "icons", "outline", "toolbar"];
 
@@ -38,7 +38,7 @@ test("every authored example shows the pressed state live", () => {
 test("the multiple example reuses the single-select markup", () => {
   const html = read("multiple");
   assert.ok(
-    html.includes('<include file="./basic.html"'),
+    html.includes('<include file="./basic.spin"'),
     "multiple must include the basic markup so the pressed visual stays one definition",
   );
   assert.ok(

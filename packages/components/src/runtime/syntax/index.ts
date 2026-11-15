@@ -22,6 +22,7 @@ export {
   type StrippedScript,
   stripScript,
 } from "./script-block.ts";
+export { extractStyle, stripStyle, type StyleBlock } from "./style-block.ts";
 export type {
   ActionUse,
   Attr,

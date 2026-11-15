@@ -53,6 +53,13 @@ const DIRTY = `export const App = () => (
 );
 `;
 
+const FIXABLE_DIRTY = `export const App = () => (
+  <button className="rounded-md">
+    <h1 className="type-body">Title</h1>
+  </button>
+);
+`;
+
 test("a finding says what is wrong and what to do about it", async () => {
   const root = await project(DIRTY);
   try {
@@ -67,8 +74,11 @@ test("a finding says what is wrong and what to do about it", async () => {
       unknown.message.includes("not-a-class"),
       `the message names the class: ${unknown.message}`,
     );
-    deepStrictEqual(unknown.remedy, "Drop `not-a-class`");
-    deepStrictEqual(unknown.fixable, true);
+    deepStrictEqual(
+      unknown.remedy,
+      "Replace `not-a-class` with Spin utilities or a semantic primitive. If this file contains legacy non-Spin UI, add its path to `exclude` in `spin/config.json` instead of suppressing with shortcuts.",
+    );
+    deepStrictEqual(unknown.fixable, false);
   } finally {
     await rm(root, { recursive: true });
   }
@@ -113,7 +123,7 @@ test("the findings are grouped by the rule that said them", async () => {
 });
 
 test("a fix changes the file, and the finding is gone because of it", async () => {
-  const root = await project(DIRTY);
+  const root = await project(FIXABLE_DIRTY);
   try {
     const before = await lintSource(root);
     const finding = before.groups.flatMap((group) => group.findings).find(
@@ -129,11 +139,11 @@ test("a fix changes the file, and the finding is gone because of it", async () =
     deepStrictEqual(fixed.applied, true);
     deepStrictEqual(fixed.error, null);
 
-    // The file says what the fix settled: the class is gone from the disk.
+    // The file says what the fix settled: the redundant class is gone from the disk.
     const text = await readFile(`${root}/src/app.tsx`, "utf8");
     assert(
-      !text.includes("not-a-class"),
-      `the class is still in the file: ${text}`,
+      !text.includes("rounded-md"),
+      `the redundant class is still in the file: ${text}`,
     );
 
     // And the finding is gone because the code changed: the rules are run
@@ -141,7 +151,7 @@ test("a fix changes the file, and the finding is gone because of it", async () =
     const after = await lintSource(root);
     deepStrictEqual(
       after.groups.flatMap((group) => group.findings).filter((candidate) =>
-        candidate.ruleId === "spin/closed-vocabulary"
+        candidate.ruleId === "spin/no-redundant-class"
       ),
       [],
     );

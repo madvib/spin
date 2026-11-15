@@ -1,6 +1,6 @@
 type RuntimeSyntax = Pick<
   typeof import("@spinjs/components/runtime"),
-  "classTokens" | "expandVariantGroups" | "parse"
+  "classTokens" | "expandVariantGroups" | "parse" | "stripStyle"
 >;
 
 let syntaxCache: RuntimeSyntax | undefined | null;
@@ -264,9 +264,14 @@ export async function deadClasses(input: Omit<StrictClassesInput, "strict" | "en
       ? value.split(/\s+/).filter(Boolean)
       : Array.isArray(value)
       ? (value as readonly unknown[]).filter((part): part is string =>
-        typeof part === "string"
+        typeof part === "string" && part.trim() !== ""
       )
       : [];
+    if (parts.length === 0) {
+      throw new Error(
+        `[spin] Empty shortcut "${name}" is forbidden — shortcuts must expand to real Spin utilities. Exclude legacy non-Spin files via spin/config.json "exclude" instead.`,
+      );
+    }
     for (const part of parts) {
       if (coreOf(part, prefixes).startsWith("i-")) continue;
       if (known(part)) continue;
@@ -376,14 +381,14 @@ export function formatStrictClassesError(dead: readonly DeadClass[]): string {
 
 /** Every class a file means, in the file's own order. */
 export function candidatesInFile(path: string, text: string, runtime?: RuntimeSyntax): string[] {
-  if (path.endsWith(".html") && runtime !== undefined) {
+  if ((path.endsWith(".spin") || path.endsWith(".html")) && runtime !== undefined) {
     try {
-      const stripped = text
+      const stripped = runtime.stripStyle(text)
         .replace(/<!--[\s\S]*?-->/g, "")
         .replace(/<script(\s[^>]*)?>[\s\S]*?<\/script>\s*/g, "");
       return [
         ...runtime.classTokens(runtime.parse(stripped)),
-        ...variantValues(text),
+        ...variantValues(stripped),
       ].flatMap((token) => splitTokens(token, runtime))
         .filter((token) => token.length > 0);
     } catch {

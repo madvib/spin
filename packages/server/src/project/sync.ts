@@ -228,12 +228,88 @@ export function foreignFiles(themesPath: string): readonly string[] {
         stack.push(full);
         continue;
       }
+      const rel = full.slice(themesPath.length + 1).replace(/\\/g, "/");
+      if (rel.startsWith("components/") && /\.(?:spin|ts)$/.test(entry.name)) continue;
+      if (rel.startsWith("primitives/") && entry.name.endsWith(".css")) continue;
       if (/\.(?:tsx?|mjs|js)$/.test(entry.name)) {
-        out.push(full.slice(themesPath.length + 1));
+        out.push(rel);
       }
     }
   }
   return out.sort();
+}
+
+/**
+ * `{a,b}` -> `["a", "b"]`. Deliberately flat: nested groups are not expanded.
+ */
+export function expandBraces(pattern: string): string[] {
+  const open = pattern.indexOf("{");
+  if (open === -1) return [pattern];
+  const close = pattern.indexOf("}", open);
+  if (close === -1) return [pattern];
+  const head = pattern.slice(0, open);
+  const tail = pattern.slice(close + 1);
+  const alternatives = pattern.slice(open + 1, close).split(",");
+  const expanded = alternatives.flatMap((alt) =>
+    expandBraces(`${head}${alt}${tail}`)
+  );
+  return expanded.flatMap((value) => expandBraces(value));
+}
+
+function escapeGlobRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** Compile a single brace-free glob pattern to a POSIX path matcher. */
+export function globToRegExp(glob: string): RegExp {
+  const normalized = glob.replace(/\\/g, "/").replace(/^\.\//, "").replace(/^\/+/, "");
+  let pattern = "";
+  let i = 0;
+  while (i < normalized.length) {
+    if (normalized.startsWith("**/", i)) {
+      pattern += "(?:.+/)?";
+      i += 3;
+      continue;
+    }
+    if (normalized.startsWith("/**", i) && i + 3 === normalized.length) {
+      pattern += "(?:/.*)?";
+      i += 3;
+      continue;
+    }
+    if (normalized.startsWith("**", i)) {
+      pattern += ".*";
+      i += 2;
+      continue;
+    }
+    const c = normalized[i]!;
+    if (c === "*") pattern += "[^/]*";
+    else if (c === "?") pattern += "[^/]";
+    else pattern += escapeGlobRegExp(c);
+    i++;
+  }
+  return new RegExp(`^${pattern}$`);
+}
+
+function matchesAnyGlob(relativePosixPath: string, globs: readonly string[]): boolean {
+  return globs
+    .flatMap(expandBraces)
+    .some((glob) => globToRegExp(glob).test(relativePosixPath));
+}
+
+/**
+ * Whether a project-relative POSIX path is within Spin's configured scope.
+ * `exclude` wins over `include`; omitted or empty `include` admits all files not excluded.
+ */
+export function isSpinScopedPath(
+  relativePosixPath: string,
+  config: Pick<SpinConfigFile, "include" | "exclude">,
+): boolean {
+  const normalized = relativePosixPath.replace(/\\/g, "/").replace(/^\.\//, "");
+  if (config.exclude !== undefined && config.exclude.length > 0) {
+    if (matchesAnyGlob(normalized, config.exclude)) return false;
+  }
+  if (config.include === undefined || config.include.length === 0) return true;
+  return matchesAnyGlob(normalized, config.include);
 }
 
 /**
@@ -259,9 +335,24 @@ export function configIn(root: string): SpinConfigFile {
   }
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return {};
   const record = parsed as Record<string, unknown>;
-  const out: { brand?: string; componentsDir?: string; strictness?: "strict" | "balanced" | "lenient"; icons?: { collection?: string } } = {};
+  const out: {
+    brand?: string;
+    componentsDir?: string;
+    primitivesDir?: string;
+    include?: string[];
+    exclude?: string[];
+    strictness?: "strict" | "balanced" | "lenient";
+    icons?: { collection?: string };
+  } = {};
   if (typeof record["brand"] === "string") out.brand = record["brand"];
   if (typeof record["componentsDir"] === "string") out.componentsDir = record["componentsDir"];
+  if (typeof record["primitivesDir"] === "string") out.primitivesDir = record["primitivesDir"];
+  if (Array.isArray(record["include"])) {
+    out.include = record["include"].filter((x): x is string => typeof x === "string");
+  }
+  if (Array.isArray(record["exclude"])) {
+    out.exclude = record["exclude"].filter((x): x is string => typeof x === "string");
+  }
   if (
     record["strictness"] === "strict" ||
     record["strictness"] === "balanced" ||
@@ -305,7 +396,15 @@ export function readProjectShortcutsFile(themesRoot: string): ShortcutDeclaratio
   if (v.safeParse(SpinShortcutsFileSchema, table).success) {
     const shortcuts: Record<string, string[]> = {};
     for (const [name, value] of Object.entries(table)) {
-      shortcuts[name] = (value as string).split(/\s+/).filter(Boolean);
+      const str = value as string;
+      if (str.trim() === "") {
+        return {
+          shortcuts: {},
+          unreadable: true,
+          error: `Empty shortcut "${name}" in spin/shortcuts.json is forbidden — shortcuts must expand to real Spin utilities. Exclude legacy non-Spin files via spin/config.json "exclude" instead.`,
+        };
+      }
+      shortcuts[name] = str.split(/\s+/).filter(Boolean);
     }
     return { shortcuts, unreadable: false };
   }

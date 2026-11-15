@@ -1,6 +1,6 @@
 # Machine components reference
 
-The `.html` component template syntax, the framework controllers that bind
+The `.spin` component template syntax, the framework controllers that bind
 it, and the CLI and MCP commands that list and copy it. For the exact
 primitive vocabulary the templates spend — tags, child parts, closed
 variants, `type-*` voices — read
@@ -14,25 +14,24 @@ npx spin component contract select
 npx spin component copy select basic
 ```
 
-Copying writes `src/lib/components/select.html`. On the next build or dev
-start, the Spin plugin compiles it into `<app-select>` and updates
+Copying writes `spin/components/select/basic.spin`. On the next build or dev
+start, the Spin plugin compiles it into `<app-select-basic>` and updates
 `src/spin-components.d.ts`.
 
 ## Registering project components
 
 Import the virtual module once in the application entry to register all
-compiled custom elements in `src/lib/components/*.html`:
+compiled custom elements in `spin/components/**/*.spin`:
 
 ```ts
 // src/main.ts
 import "spin/components";
 ```
 
-## HTML template syntax
+## `.spin` component syntax
 
-Each `.html` component combines a `<script lang="ts">` setup block with
-reactive HTML template directives:
-
+Each `.spin` component combines a `<script lang="ts">` setup block, an optional
+sanctioned `<style>` block, and reactive HTML template directives:
 ```html
 <script lang="ts">
 import { select } from "@spinjs/components";
@@ -71,9 +70,9 @@ const machine = select({
   keyed fine-grained list rendering.
 - **Reactive conditionals (`<template if={machine.open}>`):** mount or
   toggle visibility from machine state.
-- **Class arrays (`class={["base", { "bg-surface": machine.open }]}`):**
-  toggle utility classes from state booleans.
-
+- **State selectors in `<style>` (`[data-state="open"]`, `[aria-current="true"]`):**
+  style state transitions via attribute selectors (`@apply` for paint/type/spacing/corners/elevation,
+  Lane-2 structural CSS with verified `var(--*)` theme tokens) rather than dynamic `class={[...]}` signal arrays.
 ## Using a component
 
 Compiled elements are self-sufficient: typed props down, `CustomEvent`s up,

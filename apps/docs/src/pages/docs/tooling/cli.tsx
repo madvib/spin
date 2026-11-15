@@ -52,7 +52,7 @@ const commandItems = (): readonly PropEntry[] => [
       <>
         Lists components (<code>list</code>), prints a machine's{" "}
         <code>contract</code>, or copies an example recipe (<code>copy</code>)
-        into <code>src/lib/components/</code>.
+        into <code>spin/components/</code>.
       </>
     ),
     detail: "Flags: --root, --url, --format text|json",
@@ -99,7 +99,7 @@ const pluginOptions = (): readonly PropEntry[] => [
     name: "extends",
     badge: "{ themes?, componentsDir? }",
     description:
-      "Shared brand layer imported as values, overlaid by the project's local spin/<brand>/ and src/lib/components/*.html.",
+      "Shared brand layer imported as values, overlaid by the project's local spin/<brand>/ and spin/components/**/*.spin.",
   },
   {
     name: "presets",
@@ -168,8 +168,8 @@ const pluginOptions = (): readonly PropEntry[] => [
   {
     name: "componentsDir",
     badge: "string",
-    defaultValue: '"src/lib/components"',
-    description: "Local project directory holding authored .html components.",
+    defaultValue: '"spin/components"',
+    description: "Local project directory holding authored .spin components.",
   },
   {
     name: "prefix",

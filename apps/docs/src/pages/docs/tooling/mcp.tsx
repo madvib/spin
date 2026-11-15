@@ -53,7 +53,7 @@ const TOOL_ITEMS: readonly PropEntry[] = [
     name: "preview",
     badge: "render",
     description:
-      "Compile scoped .spin-preview CSS for a theme plus an HTML snippet.",
+      "Compile scoped [data-spin-preview] CSS for a theme plus an HTML snippet.",
   },
   {
     name: "findings",

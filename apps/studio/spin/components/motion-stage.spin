@@ -1,5 +1,5 @@
 <script lang="ts">
-import { motionStage } from "../../machines/motion-stage/motion-stage.presentation.ts";
+import { motionStage } from "../../src/machines/motion-stage/motion-stage.presentation.ts";
 
 const machine = motionStage({});
 </script>
@@ -46,8 +46,8 @@ const machine = motionStage({});
           <slot name={lane.id}></slot>
         </div>
         <div
-          class="spin-preview h-4 overflow-hidden rounded-sm bg-surface-sunken"
-          aria-hidden="true"
+          data-spin-preview=""
+          class="h-4 overflow-hidden rounded-sm bg-surface-sunken"
         >
           <div
             class="h-full rounded-sm bg-primary"

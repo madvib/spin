@@ -12,7 +12,9 @@
  * writer — the CLI's, the editor's — is the caller's.
  */
 
+import { basename } from "node:path";
 import { parseSync } from "oxc-parser";
+import { lintSanctionedCss } from "@spinjs/preset";
 import type {
   AttrValue,
   ComponentIr,
@@ -256,12 +258,33 @@ export async function lintMarkup(
   run: RuleRun,
 ): Promise<Diagnostic[]> {
   const blank = (match: string): string => match.replace(/[^\n]/g, " ");
-  // A `<style>` block is found before the strip below blanks it: the
-  // strip exists so the parser never sees the block, but the rule that
-  // forbids the block has to see it first.
-  const out: Diagnostic[] = run.rules.includes("no-handwritten-tokens")
-    ? styleTagFindings(filename, code)
-    : [];
+  const isSpinFile = filename.endsWith(".spin");
+  const out: Diagnostic[] = [];
+  if (!isSpinFile && run.rules.includes("no-handwritten-tokens")) {
+    out.push(...styleTagFindings(filename, code));
+  }
+  const runtime = await import("@spinjs/components/runtime").catch(() => undefined);
+  if (isSpinFile && runtime !== undefined) {
+    const style = runtime.extractStyle(code);
+    if (style !== null) {
+      const cssFindings = lintSanctionedCss(
+        { root: basename(filename, ".spin"), css: style.content },
+        run.answers.cssVars,
+        { optionalVars: run.answers.optionalCssVars },
+      );
+      for (const d of cssFindings) {
+        out.push({
+          file: filename,
+          ruleId: "spin/sanctioned-css",
+          messageId: d.code,
+          message: d.message,
+          line: style.startLine + d.line - 1,
+          column: d.line === 1 ? style.startColumn + d.column - 1 : d.column,
+          severity: "error",
+        });
+      }
+    }
+  }
   let prepared = code;
   if (filename.endsWith(".astro")) {
     prepared = prepared.replace(/^---[\s\S]*?---/, blank);
@@ -283,7 +306,6 @@ export async function lintMarkup(
       .replace(/\bclass:([a-zA-Z0-9_:/-]+)=\{([^}]+)\}/g, 'class={$2 ? "$1" : ""}')
       .replace(/(?<=\s)class:([a-zA-Z_$][a-zA-Z0-9_$]*)(?=\s|\/?>)/g, 'class={$1 ? "$1" : ""}');
   }
-  const runtime = await import("@spinjs/components/runtime").catch(() => undefined);
   if (runtime === undefined) {
     return [...out, ...lintMarkupText(filename, prepared, run)];
   }

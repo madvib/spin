@@ -57,6 +57,8 @@ export interface SpecimenProps {
   readonly actions?: JSX.Element;
   /** A class on the inner stage host. */
   readonly stage?: string;
+  /** Marks the inner stage host as a preview root. */
+  readonly stagePreview?: boolean;
   /** Inline style on the inner stage host. */
   readonly stageStyle?: JSX.CSSProperties;
   /** A class on the outer specimen panel and code container. */
@@ -72,6 +74,7 @@ function StageHost(props: {
   readonly onLoad?: string;
   readonly class?: string;
   readonly style?: JSX.CSSProperties;
+  readonly stagePreview?: boolean;
 }): JSX.Element {
   let host!: HTMLDivElement;
   onMount(() => {
@@ -92,6 +95,7 @@ function StageHost(props: {
       ref={host}
       class={props.class}
       style={props.style}
+      data-spin-preview={props.stagePreview === true ? "" : undefined}
       innerHTML={props.html}
     />
   );
@@ -191,6 +195,7 @@ export function Specimen(props: SpecimenProps): JSX.Element {
                 onLoad={props.onLoad}
                 class={`flex w-full min-w-0 flex-col items-center ${props.stage ?? ""}`}
                 style={props.stageStyle}
+                stagePreview={props.stagePreview}
               />
             }
           >

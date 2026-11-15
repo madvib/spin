@@ -11,7 +11,7 @@ import type { FrameState, GeometryClaim } from "@spin/check";
 /** What the rendered page looks like to someone reading it. */
 export function pageState(): FrameState {
   const heading = document.querySelector("#app h1")?.textContent?.trim() ?? null;
-  const preview = document.querySelector(".spin-preview");
+  const preview = document.querySelector("[data-spin-preview]");
   return {
     heading,
     text: (document.querySelector("#app")?.textContent ?? "").replace(/\s+/g, " ").trim(),

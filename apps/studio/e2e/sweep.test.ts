@@ -188,9 +188,9 @@ test("Gate B: window focus and refetch preserve projected slots", async () => {
       "/themes/icons":
         `document.querySelector("studio-split-pane")?.querySelectorAll("svg").length ?? 0`,
       "/components/button":
-        `document.querySelectorAll(".spin-preview").length`,
+        `document.querySelectorAll("[data-spin-preview]").length`,
       "/components/component-slider":
-        `document.querySelectorAll(".spin-preview").length`,
+        `document.querySelectorAll("[data-spin-preview]").length`,
       "/themes/motion": `document.querySelectorAll('input[type="range"]').length`,
     };
     for (const [route, probe] of Object.entries(probes)) {
@@ -306,7 +306,7 @@ test("Gate C: /colors slots match the theme's declared modes", async () => {
             .map((s) => (s.textContent ?? "").trim())
             .filter((t) => t === "light" || t === "dark");
           return {
-            modes: document.querySelector(".spin-preview")?.getAttribute("data-theme") ?? "",
+            modes: document.querySelector("[data-spin-preview]")?.getAttribute("data-theme") ?? "",
             light: labels.filter((t) => t === "light").length,
             dark: labels.filter((t) => t === "dark").length,
           };
@@ -368,7 +368,7 @@ test("Gate D: every routed specimen upgrades in the studio bundle", async () => 
       await open(studio, route);
       const stages = await studio.eval<readonly { tag: string; upgraded: boolean }[]>(
         `(() =>
-          [...document.querySelectorAll("#app section .spin-preview")].map((preview) => {
+          [...document.querySelectorAll("#app section [data-spin-preview]")].map((preview) => {
             const first = preview.firstElementChild;
             const tag = (first?.tagName ?? "").toLowerCase();
             return {

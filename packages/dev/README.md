@@ -18,7 +18,7 @@ export default {
 ```
 
 One `spin.vite()` call wires the whole chain: the `spin/styles.css`
-stylesheet, the `src/lib/components/*.html` transform into custom elements,
+stylesheet, the `spin/components/*.spin` transform into custom elements,
 the generated component types, theme discovery from `spin/<brand>/`, and the
 Studio beside your dev server. The same options work in all seven shapes:
 `spin.vite()`, `spin.rspack()`, `spin.webpack()`, `spin.rollup()`,

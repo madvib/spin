@@ -41,13 +41,13 @@ export default defineConfig({
       content: {
         filesystem: [
           resolve(here, "src/**/*.{tsx,ts}"),
-          resolve(here, "src/lib/components/**/*.html"),
+          resolve(here, "spin/components/**/*.spin"),
           resolve(here, "../../internal/kit/src/**/*.{tsx,ts}"),
-          resolve(here, "../../packages/components/src/**/examples/*.html"),
+          resolve(here, "../../packages/components/src/**/examples/*.spin"),
           resolve(here, "../../packages/preset/src/rules/primitives/*.examples.ts"),
         ],
         pipeline: {
-          include: [/\.(tsx?|html)($|\?)/],
+          include: [/\.(tsx?|spin|html)($|\?)/],
         },
       },
     }),

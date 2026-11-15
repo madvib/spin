@@ -267,7 +267,7 @@ const ctl = select({ items: [{ value: "bun", label: "bun" }, { value: "npm", lab
   </template>
 </div>`;
   const tag = "app-select";
-  const id = `/virtual/${tag}.html?spin-component`;
+  const id = `/virtual/${tag}.spin?spin-component`;
   const code = transformMarkup(SOURCE, { id, tag, actions: { imports: "", entries: [] } });
   deepStrictEqual(code.includes("attributes: Object.assign"), true);
   const generated = code

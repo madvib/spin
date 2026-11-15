@@ -261,6 +261,9 @@
         "dark": "rgb(255 255 255 / 0.22)"
       }
     },
+    "border-control": {
+      "$value": "{color.border-strong}"
+    },
     "on-semantic-error": {
       "$type": "color",
       "$value": "#ffffff",
@@ -485,6 +488,15 @@
     },
     "lg": {
       "$value": "0 24px 64px -12px rgb(11 18 32 / 0.22), 0 8px 24px -8px rgb(91 108 255 / 0.22)"
+    },
+    "control": {
+      "$value": "{shadow.sm}"
+    },
+    "control-hover": {
+      "$value": "{shadow.md}"
+    },
+    "surface": {
+      "$value": "{shadow.md}"
     }
   },
   "$description": "Translucency-first glass: frosted alpha surfaces, hairline light borders, backdrop-blur depth, and layered soft shadows \u2014 a cool slate iris over light mist and night water.",
@@ -500,6 +512,15 @@
     },
     "full": {
       "$value": "9999px"
+    },
+    "control": {
+      "$value": "{radius.md}"
+    },
+    "surface": {
+      "$value": "{radius.lg}"
+    },
+    "badge": {
+      "$value": "{radius.full}"
     }
   },
   "border": {

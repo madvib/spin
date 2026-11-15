@@ -243,6 +243,9 @@
         "dark": "#111923"
       }
     },
+    "border-control": {
+      "$value": "{color.border-strong}"
+    },
     "on-danger": {
       "$type": "color",
       "$value": "{color.on-semantic-error}",
@@ -493,6 +496,15 @@
     },
     "lg": {
       "$value": "0.25rem"
+    },
+    "control": {
+      "$value": "{radius.sm}"
+    },
+    "surface": {
+      "$value": "{radius.md}"
+    },
+    "badge": {
+      "$value": "{radius.sm}"
     }
   },
   "shadow": {
@@ -515,6 +527,15 @@
       "$modes": {
         "dark": "0 14px 32px -4px rgb(0 0 0 / 0.65), 0 4px 12px -2px rgb(0 0 0 / 0.45)"
       }
+    },
+    "control": {
+      "$value": "{shadow.md}"
+    },
+    "control-hover": {
+      "$value": "none"
+    },
+    "control-active": {
+      "$value": "none"
     }
   },
   "button": {

@@ -128,7 +128,7 @@ function ExampleSection(props: {
       html={props.row.mountHtml ?? props.row.html}
       source={props.row.html}
       onLoad={props.row.onLoad ?? props.onLoad}
-      stage={`spin-preview ${stageMeasure()} ${overlayClass()}`.trim()}
+      stage={`${stageMeasure()} ${overlayClass()}`.trim()} stagePreview={true}
       stageStyle={isOverlay() ? { "min-height": "14rem" } : undefined}
       overlay={isOverlay()}
       panelClass="w-full"

@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from "node:fs";
 
 const dir = new URL("./examples/", import.meta.url);
 const read = (stem: string): string =>
-  readFileSync(new URL(`./examples/${stem}.html`, import.meta.url), "utf8");
+  readFileSync(new URL(`./examples/${stem}.spin`, import.meta.url), "utf8");
 
 
 test("every example iterates its visible rows through the live state", () => {

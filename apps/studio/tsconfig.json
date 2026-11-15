@@ -22,8 +22,8 @@
       "~/*": [
         "./src/*"
       ],
-      "src/lib/components/*.html": [
-        "./src/lib/components/*.html"
+      "spin/components/*.spin": [
+        "./spin/components/*.spin"
       ],
       "@spinjs/components/examples": [
         "../../packages/components/src/examples.ts"

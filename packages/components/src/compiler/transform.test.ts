@@ -71,7 +71,7 @@ const machine = list({ items: [{ label: "seed" }] });
 
 /** Compiles `SOURCE` through the transform and registers it under `tag`. */
 async function compile(tag: string): Promise<string> {
-  const id = `/virtual/${tag}.html?spin-component`;
+  const id = `/virtual/${tag}.spin?spin-component`;
   const code = transformMarkup(
     await resolveIncludes(SOURCE, id, async () => { throw new Error("no files in test"); }),
     { id, tag, actions: EMPTY_ACTIONS },
@@ -126,23 +126,23 @@ test("a script-bound bridge renders its seed items", async () => {
 
 test("project tags carry the prefix and the path under the components dir", () => {
   deepStrictEqual(
-    tagForProjectFile("/root/src/lib/components/color-picker.html", "src/lib/components", "studio"),
+    tagForProjectFile("/root/spin/components/color-picker.spin", "spin/components", "studio"),
     "studio-color-picker",
   );
   deepStrictEqual(
-    tagForProjectFile("/root/src/lib/components/forms/login.html", "src/lib/components", "studio"),
+    tagForProjectFile("/root/spin/components/forms/login.spin", "spin/components", "studio"),
     "studio-forms-login",
   );
   deepStrictEqual(
-    tagForProjectFile("/root/src/lib/components/spin-modal.html", "src/lib/components", "studio"),
+    tagForProjectFile("/root/spin/components/spin-modal.spin", "spin/components", "studio"),
     "spin-modal",
   );
 });
 
 test("the registration module imports every file from the project root", () => {
   deepStrictEqual(
-    renderComponentsModule(["src/lib/components/a.html", "src/lib/components/b.html"]),
-    'import "/src/lib/components/a.html";\nimport "/src/lib/components/b.html";\n',
+    renderComponentsModule(["spin/components/a.spin", "spin/components/b.spin"]),
+    'import "/spin/components/a.spin";\nimport "/spin/components/b.spin";\n',
   );
 });
 
@@ -161,6 +161,7 @@ test("the generated types name every tag in the DOM map and the named frameworks
   deepStrictEqual(dts.includes('declare module "spin.css";'), true);
   deepStrictEqual(dts.includes('declare module "uno.css";'), true);
   deepStrictEqual(dts.includes('declare module "spin/components";'), true);
+  deepStrictEqual(dts.includes('declare module "*.spin";'), true);
 });
 
 test("an unnamed framework set falls back to React and Solid", () => {
@@ -172,5 +173,22 @@ test("svelte reads the tags through its elements module", () => {
   const dts = renderComponentsDts(["studio-a"], ["svelte"]);
   deepStrictEqual(declaredModules(dts), ["svelte/elements"]);
   deepStrictEqual(dts.includes("SvelteHTMLElements"), true);
+});
+
+test(".spin components strip <style> blocks without emitting inline CSS into JS", () => {
+  const src = [
+    `<style>`,
+    `button[aria-current="true"] { @apply w-4; }`,
+    `</style>`,
+    `<button class="primary" aria-current="true">1</button>`,
+  ].join("\n");
+  const js = transformMarkup(src, {
+    id: "/proj/spin/components/pager.spin?spin-component",
+    tag: "app-pager",
+    actions: EMPTY_ACTIONS,
+  });
+  deepStrictEqual(js.includes("@apply"), false);
+  deepStrictEqual(js.includes("<style>"), false);
+  deepStrictEqual(js.includes('define("app-pager"'), true);
 });
 

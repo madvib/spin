@@ -30,12 +30,24 @@ export function checkClosedVocabulary(
   options: ClosedVocabularyOptions = {},
 ): Finding[] {
   if (!facts.readable) return [];
+  const out: Finding[] = [];
+  // A declaration that names its own error reports it on every class list
+  // instead of standing down: an empty shortcut must fail the lint, not
+  // silence it.
+  if (facts.shortcutError !== undefined) {
+    out.push({
+      messageId: "shortcutError",
+      data: { error: facts.shortcutError },
+      position: node.position,
+      remedy: facts.shortcutError,
+    });
+    return out;
+  }
   // The project composes, and the lint cannot see what it composed: the
   // vocabulary is incomplete, and a class the project declared would be
   // reported as one it does not know. The rule says nothing rather than
   // say the wrong thing.
   if (facts.shortcuts === null) return [];
-  const out: Finding[] = [];
   for (const [index, cls] of node.classes.entries()) {
     if (facts.variants.has(cls)) continue;
     if (facts.utilities.has(cls)) continue;
@@ -77,12 +89,10 @@ export function checkClosedVocabulary(
       messageId: "unknown",
       data: { cls },
       position: node.position,
-      fix: suggestion !== undefined
-        ? replacementOf(node, index, suggestion)
-        : removalOf(node, index),
+      ...(suggestion !== undefined ? { fix: replacementOf(node, index, suggestion) } : {}),
       remedy: removed
         ? "Did you mean `" + suggestion + "`? Drop `" + cls + "` and wear the style instead."
-        : "Drop `" + cls + "`",
+        : `Replace \`${cls}\` with Spin utilities or a semantic primitive. If this file contains legacy non-Spin UI, add its path to \`exclude\` in \`spin/config.json\` instead of suppressing with shortcuts.`,
       ...(removed && rawTypeSeverity(options.rawType) === "warn"
         ? { severity: "warning" as const }
         : {}),

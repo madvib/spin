@@ -74,7 +74,7 @@ async function open(page: Page, route: string): Promise<void> {
       await page.waitForSelector("#app h1", { timeout: 15_000 });
       // The examples arrive from the daemon, so the page is not the page
       // until one of them is on screen.
-      await page.waitForSelector("#app section .spin-preview", {
+      await page.waitForSelector("#app section [data-spin-preview]", {
         timeout: 15_000,
       });
       await page.waitForTimeout(400);
@@ -192,9 +192,9 @@ test("the component view is as tall as its specimen", async () => {
 
     const gaps = await page.evaluate((selector) => {
       const sections = [...document.querySelectorAll(selector)]
-        .filter((section) => section.querySelector(".spin-preview") !== null);
+        .filter((section) => section.querySelector("[data-spin-preview]") !== null);
       return sections.map((section) => {
-        const specimen = section.querySelector(".spin-preview")!;
+        const specimen = section.querySelector("[data-spin-preview]")!;
         const panel = specimen.parentElement!;
         const title = section.querySelector("h3")!;
         // The header row, not the title group: the switch sits beside the
@@ -382,7 +382,7 @@ test("every component renders legible non-empty upgraded specimens", async () =>
     for (const route of routes) {
       await open(page, `/components/${route}`);
       const stages = await page.evaluate(() => {
-        const previews = [...document.querySelectorAll("#app section .spin-preview")];
+        const previews = [...document.querySelectorAll("#app section [data-spin-preview]")];
         return previews.map((preview) => {
           const first = preview.firstElementChild;
           const rect = preview.getBoundingClientRect();
@@ -424,10 +424,10 @@ test("every component renders legible non-empty upgraded specimens", async () =>
         }
       }
       await page.evaluate(async () => {
-        for (const preview of document.querySelectorAll("#app section .spin-preview")) {
+        for (const preview of document.querySelectorAll("#app section [data-spin-preview]")) {
           preview.scrollIntoView({ block: "nearest" });
         }
-        const pending = [...document.querySelectorAll("#app section .spin-preview img")]
+        const pending = [...document.querySelectorAll("#app section [data-spin-preview] img")]
           .filter((img) => !(img as HTMLImageElement).complete)
           .map((img) => new Promise((resolve) => {
             const el = img as HTMLImageElement;
@@ -439,7 +439,7 @@ test("every component renders legible non-empty upgraded specimens", async () =>
       });
       const broken = await page.evaluate(() => {
         const out: string[] = [];
-        for (const img of document.querySelectorAll("#app section .spin-preview img")) {
+        for (const img of document.querySelectorAll("#app section [data-spin-preview] img")) {
           const el = img as HTMLImageElement;
           if (el.getClientRects().length === 0) continue;
           if (!(el.complete && el.naturalWidth > 0)) out.push(el.getAttribute("src")?.slice(0, 60) ?? "(no src)");
@@ -449,7 +449,7 @@ test("every component renders legible non-empty upgraded specimens", async () =>
       assert(broken.length === 0, `${route} has broken images: ${broken.join(", ")}`);
       const fonts = await page.evaluate(() => {
         const out: string[] = [];
-        for (const preview of document.querySelectorAll("#app section .spin-preview")) {
+        for (const preview of document.querySelectorAll("#app section [data-spin-preview]")) {
           const family = getComputedStyle(preview).fontFamily;
           if (family.includes("Times New Roman")) out.push(family);
         }
@@ -458,7 +458,7 @@ test("every component renders legible non-empty upgraded specimens", async () =>
       assert(fonts.length === 0, `${route} inherits the browser default font: ${fonts[0] ?? ""}`);
       const leaking = await page.evaluate(() => {
         const out: string[] = [];
-        for (const el of document.querySelectorAll("#app section .spin-preview [popover]:not(:popover-open), #app section .spin-preview [role='tooltip']")) {
+        for (const el of document.querySelectorAll("#app section [data-spin-preview] [popover]:not(:popover-open), #app section [data-spin-preview] [role='tooltip']")) {
           const html = el as HTMLElement;
           if (html.getClientRects().length === 0) continue;
           const style = getComputedStyle(html);
@@ -469,7 +469,7 @@ test("every component renders legible non-empty upgraded specimens", async () =>
       });
       assert(leaking.length === 0, `${route} leaks closed popovers: ${leaking.join(", ")}`);
       await page.evaluate(() => {
-        const triggers = [...document.querySelectorAll("#app section .spin-preview [aria-expanded='false'], #app section .spin-preview [data-part='trigger']")];
+        const triggers = [...document.querySelectorAll("#app section [data-spin-preview] [aria-expanded='false'], #app section [data-spin-preview] [data-part='trigger']")];
         for (const trigger of triggers.slice(0, 3)) (trigger as HTMLElement).click();
       });
       await page.waitForTimeout(400);
@@ -500,7 +500,7 @@ test("an opened picker panel stays inside the viewport", async () => {
   await withPage(async ({ page }) => {
     await open(page, "/components/component-theme-picker");
     const triggers = await page.evaluate(() =>
-      [...document.querySelectorAll("#app section .spin-preview [data-part='trigger'][aria-haspopup='listbox']")]
+      [...document.querySelectorAll("#app section [data-spin-preview] [data-part='trigger'][aria-haspopup='listbox']")]
         .map((trigger) => {
           const rect = trigger.getBoundingClientRect();
           return { x: rect.x, width: rect.width };
@@ -509,7 +509,7 @@ test("an opened picker panel stays inside the viewport", async () => {
     assert(triggers.length > 0, "the theme-picker route mounts no picker triggers");
     for (const [index, trigger] of triggers.entries()) {
       await page.evaluate((at) => {
-        const triggers = [...document.querySelectorAll("#app section .spin-preview [data-part='trigger'][aria-haspopup='listbox']")];
+        const triggers = [...document.querySelectorAll("#app section [data-spin-preview] [data-part='trigger'][aria-haspopup='listbox']")];
         (triggers[at] as HTMLElement).click();
       }, index);
       await page.waitForTimeout(500);

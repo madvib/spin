@@ -61,7 +61,7 @@ function machineRoutes(): readonly { id: string; title: string }[] {
     let stems: string[] = [];
     try {
       stems = readdirSync(join(dir, entry, "examples"))
-        .filter((file) => file.endsWith(".html"));
+        .filter((file) => file.endsWith(".spin"));
     } catch {
       continue;
     }

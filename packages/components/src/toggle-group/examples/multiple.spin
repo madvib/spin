@@ -11,4 +11,4 @@ const machine = toggleGroup({
 });
 </script>
 
-<include file="./basic.html" />
+<include file="./basic.spin" />

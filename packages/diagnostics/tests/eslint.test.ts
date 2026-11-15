@@ -88,15 +88,13 @@ test("the dial reaches the rule through the linter's options", () => {
 });
 
 test("the plugin's edits are applied by ESLint's fixer", () => {
-  // The rule offers the edit; ESLint's fixer applies it. The class the
-  // theme cannot produce styles nothing, so dropping it changes nothing.
-  const code = `<span className="not-a-class" />`;
+  const code = `<button className="rounded-md" />`;
   const result = linter().verifyAndFix(
     code,
-    config({ "spin/closed-vocabulary": "error" }),
+    config({ "spin/no-redundant-class": "error" }),
     "app.jsx",
   );
-  deepStrictEqual(result.output, `<span />`);
+  deepStrictEqual(result.output, `<button />`);
   deepStrictEqual(result.messages, []);
 });
 
@@ -247,22 +245,22 @@ test("the fixer's edits land inside foreign class lists", () => {
       filename: "app.html",
       pattern: "**/*.html",
       parser: htmlParser,
-      code: `<span class="flex unknown-cls gap-2">x</span>`,
-      fixed: `<span class="flex gap-2">x</span>`,
+      code: `<span class="flex text-sm gap-2">x</span>`,
+      fixed: `<span class="flex type-label gap-2">x</span>`,
     },
     {
       filename: "app.vue",
       pattern: "**/*.vue",
       parser: vueParser,
-      code: `<template><span class="flex unknown-cls gap-2">x</span></template>`,
-      fixed: `<template><span class="flex gap-2">x</span></template>`,
+      code: `<template><span class="flex text-sm gap-2">x</span></template>`,
+      fixed: `<template><span class="flex type-label gap-2">x</span></template>`,
     },
     {
       filename: "app.svelte",
       pattern: "**/*.svelte",
       parser: svelteParser,
-      code: `<span class="flex unknown-cls gap-2">x</span>`,
-      fixed: `<span class="flex gap-2">x</span>`,
+      code: `<span class="flex text-sm gap-2">x</span>`,
+      fixed: `<span class="flex type-label gap-2">x</span>`,
     },
   ];
   for (const { filename, pattern, parser, code, fixed } of cases) {

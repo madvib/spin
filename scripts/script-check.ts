@@ -66,10 +66,10 @@ async function main(): Promise<void> {
   const failures: string[] = [];
   try {
     const paths: string[] = [];
-    for await (const entry of walkFiles(ROOT + "packages/components/src", [".html"])) {
+    for await (const entry of walkFiles(ROOT + "packages/components/src", [".spin"])) {
       if (entry.isFile) paths.push(entry.path);
     }
-    for await (const entry of walkFiles(ROOT + "apps/studio/src/lib/components", [".html"])) {
+    for await (const entry of walkFiles(ROOT + "apps/studio/spin/components", [".spin"])) {
       if (entry.isFile) paths.push(entry.path);
     }
     for (const path of paths) {

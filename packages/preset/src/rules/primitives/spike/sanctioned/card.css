@@ -1,0 +1,87 @@
+/* The card as sanctioned CSS. Spike-only: never imported by default builds.
+ *
+ * The grid is the relationship: text shares one column, the action holds
+ * the trailing column on the title's line. Air and corners stay in `@apply`
+ * (the scale's answer), while the card's own tokens spend with fallbacks —
+ * and the frost, declared only by translucent themes, drops where absent.
+ */
+
+card {
+  @apply flex flex-col gap-4 rounded-surface shadow-surface bg-surface-raised;
+  border: var(--border-width) solid var(--card-border, var(--color-border));
+  backdrop-filter: blur(var(--surface-blur));
+  -webkit-backdrop-filter: blur(var(--surface-blur));
+}
+
+card:not(:has(> :is(card-header, card-content, card-footer, card-figure))) {
+  @apply p-4;
+}
+
+card-header {
+  @apply grid items-start gap-4 gap-y-1 ps-4 pe-4 pt-4;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+card-header:last-child {
+  @apply pb-4;
+}
+
+card-title {
+  @apply type-title min-w-0;
+  grid-column: 1;
+}
+
+card-description {
+  @apply type-label text-muted min-w-0;
+  grid-column: 1;
+}
+
+card-action {
+  @apply flex flex-wrap items-center gap-4;
+  grid-column: 2;
+  grid-row: 1;
+}
+
+card-content {
+  @apply ps-4 pe-4;
+}
+
+card-content:first-child {
+  @apply pt-4;
+}
+
+card-content:last-child {
+  @apply pb-4;
+}
+
+card-footer {
+  @apply flex flex-wrap items-center gap-4 ps-4 pe-4 pb-4;
+}
+
+card.card-ghost {
+  @apply shadow-none;
+  background-color: transparent;
+  border: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+card-figure {
+  @apply overflow-hidden rounded-ss-md rounded-es-md;
+  display: block;
+}
+
+card.card-narrow {
+  width: 100%;
+  max-width: var(--card-width-narrow);
+}
+
+card.card-default {
+  width: 100%;
+  max-width: var(--card-width);
+}
+
+card.card-wide {
+  width: 100%;
+  max-width: var(--card-width-wide);
+}

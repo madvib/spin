@@ -169,7 +169,7 @@ export async function seatTheme(
       }
       document.querySelector(selector).click();
       for (let i = 0; i < 150; i++) {
-        const pane = document.querySelector(".spin-preview");
+        const pane = document.querySelector("[data-spin-preview]");
         if (pane && pane.getAttribute("data-theme") === ${
       JSON.stringify(name)
     }) return "seated";
@@ -332,7 +332,7 @@ export async function previewVar(
 ): Promise<string | null> {
   return await page.eval<string | null>(
     `(() => {
-      const pane = document.querySelector(".spin-preview");
+      const pane = document.querySelector("[data-spin-preview]");
       if (!pane) return null;
       return getComputedStyle(pane).getPropertyValue(${
       JSON.stringify(name)
@@ -361,7 +361,7 @@ export async function chromeVar(
 export async function previewMode(page: StudioPage): Promise<string | null> {
   return await page.eval<string | null>(
     `(() => {
-      const pane = document.querySelector(".spin-preview");
+      const pane = document.querySelector("[data-spin-preview]");
       return pane ? pane.getAttribute("data-mode") : null;
     })()`,
   );

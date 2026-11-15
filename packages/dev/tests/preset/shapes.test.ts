@@ -32,7 +32,7 @@ const brand = {
 
 const OPTIONS: SpinPluginOptions = {
   extends: { themes: brand, componentsDir: "lib/brand" },
-  componentsDir: "src/lib/components",
+  componentsDir: "spin/components",
   prefix: "acme",
   themesDir: "spin-nonexistent",
   safelist: false,

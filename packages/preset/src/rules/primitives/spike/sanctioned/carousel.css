@@ -1,0 +1,31 @@
+/* The carousel as sanctioned CSS. Spike-only: never imported by default builds.
+ *
+ * State lives in the sheet, not in class toggles: the viewport reads
+ * `data-dragging` and each slide and indicator reads `aria-current`, so the
+ * conflicting `opacity-50`/`opacity-100` and `w-4`/`border-transparent`
+ * arrays in `carousel/examples/basic.html` collapse to one class each.
+ */
+
+.carousel-viewport {
+  @apply flex gap-2 overflow-x-auto cursor-grab select-none py-1 snap-x snap-mandatory scroll-smooth;
+}
+
+.carousel-viewport[data-dragging="true"] {
+  @apply cursor-grabbing snap-none scroll-auto;
+}
+
+.carousel-slide {
+  @apply w-full shrink-0 min-w-0 snap-start transition duration-base ease-standard opacity-50;
+}
+
+.carousel-slide[aria-current="true"] {
+  @apply opacity-100;
+}
+
+.indicator {
+  @apply h-2 w-2 rounded-full border bg-surface-raised transition duration-base ease-standard;
+}
+
+.indicator[aria-current="true"] {
+  @apply w-4 border-transparent;
+}

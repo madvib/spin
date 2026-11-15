@@ -35,6 +35,8 @@ export interface ShortcutDeclaration {
   readonly shortcuts: Readonly<Record<string, readonly string[]>>;
   /** Whether a declaration was found that could not be read. */
   readonly unreadable: boolean;
+  /** Specific error message when a declaration is structurally invalid (e.g. empty shortcut). */
+  readonly error?: string;
 }
 
 /** The content globs a configuration's text declares. */
@@ -75,7 +77,7 @@ export function configurationIn(
     return null;
   };
   const themesDir = literalOf("themesDir", themesDirValue?.text) ?? "spin";
-  const componentsDir = literalOf("componentsDir", componentsDirValue?.text) ?? "src/lib/components";
+  const componentsDir = literalOf("componentsDir", componentsDirValue?.text) ?? "spin/components";
   let prefix: string | null = null;
   if (prefixValue !== undefined) {
     const prefixRaw = prefixValue.text.trim();

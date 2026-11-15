@@ -15,13 +15,14 @@ import {
   primitiveVariants,
 } from "./rules/primitives/manifest.ts";
 import { canonicalMap } from "./utils/css.ts";
+import { shippedOptionalVars, themeRef } from "./utils/theme-ref.ts";
 import {
   parseTokens,
   requiredPaths,
   validateLegibility,
   validateTokens,
 } from "@spinjs/theme";
-import type { ThemeDocument } from "@spinjs/theme";
+import type { ThemeDocument, TokenTree } from "@spinjs/theme";
 /* ------------------------------------------------------------- the shapes -- */
 
 /**
@@ -157,6 +158,10 @@ export interface EngineAnswers {
   readonly primitives: ClaimedPrimitives;
   /** What the theme puts on elements, and what a class sets. */
   readonly surfaces: Surfaces;
+  /** `--`-prefixed custom properties declared by the project's active themes. */
+  readonly cssVars: ReadonlySet<string>;
+  /** `--`-prefixed custom properties declared by shipped Spin themes/schema. */
+  readonly optionalCssVars: ReadonlySet<string>;
 }
 
 /**
@@ -884,9 +889,21 @@ export function engineAnswers(
     id,
     utilities: [...utilities],
   }));
+  const cssVars = new Set<string>();
+  if (trees.length > 0) {
+    const merged = trees.reduce<TokenTree>(
+      (all, tree) => [...all, ...tree],
+      [],
+    );
+    for (const [key, val] of Object.entries(themeRef(merged))) {
+      if (typeof val === "string") cssVars.add(`--${key}`);
+    }
+  }
   return {
     families: familiesOut,
     primitives: { scopes, variants: primitiveVariants() },
     surfaces: surfacesFor(documents, options),
+    cssVars,
+    optionalCssVars: shippedOptionalVars(),
   };
 }

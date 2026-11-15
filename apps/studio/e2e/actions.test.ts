@@ -143,13 +143,13 @@ test("chrome: every rail link navigates, the pickers seat, the dialogs open", as
     const escaped = await page.eval<string>(
       `(async () => {
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-        const before = document.querySelector(".spin-preview")?.getAttribute("data-theme");
+        const before = document.querySelector("[data-spin-preview]")?.getAttribute("data-theme");
         document.querySelector('[data-testid="theme-picker"]')?.click();
         await wait(300);
         const open = document.querySelector('[role="listbox"]') !== null;
         document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
         await wait(300);
-        const after = document.querySelector(".spin-preview")?.getAttribute("data-theme");
+        const after = document.querySelector("[data-spin-preview]")?.getAttribute("data-theme");
         return open && before === after ? "escaped" : "open=" + open + " before=" + before + " after=" + after;
       })()`,
     );
@@ -298,7 +298,7 @@ test("overview: create by copy, fork, reload, seat, delete", async () => {
           if (!name) return "no-card";
           name.click();
           for (let i = 0; i < 100; i++) {
-            const pane = document.querySelector(".spin-preview");
+            const pane = document.querySelector("[data-spin-preview]");
             if (pane?.getAttribute("data-theme") === ${JSON.stringify(copy)}) return "seated";
             await wait(100);
           }
@@ -988,7 +988,7 @@ test("component detail: code switch both ways, copy to project and take away", a
     // The button wears the tag (`<reference-slider-basic>`); the file lands
     // under the component's own directory by example stem.
     const stem = copied.slice("tag:<".length, -">".length).split("-").pop() ?? "";
-    const file = join(root, "src/lib/components/slider", `${stem}.html`);
+    const file = join(root, "spin/components/slider", `${stem}.spin`);
     try {
       assert(await there(file), `the copied example never landed: ${file}`);
     } finally {

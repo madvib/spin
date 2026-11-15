@@ -17,14 +17,14 @@ import {
 } from "@spinjs/components";
 // Only the specimens the hover cards mount: the full example registry is a
 // gallery concern, not a first-load one.
-import "@spinjs/components/mode-picker/examples/basic.html";
-import "@spinjs/components/theme-picker/examples/basic.html";
-import "@spinjs/components/tabs/examples/basic.html";
-import "@spinjs/components/menu/examples/basic.html";
-import "@spinjs/components/pagination/examples/basic.html";
-import "@spinjs/components/steps/examples/basic.html";
-import "@spinjs/components/angle-slider/examples/basic.html";
-import "@spinjs/components/date-input/examples/basic.html";
+import "@spinjs/components/mode-picker/examples/basic.spin";
+import "@spinjs/components/theme-picker/examples/basic.spin";
+import "@spinjs/components/tabs/examples/basic.spin";
+import "@spinjs/components/menu/examples/basic.spin";
+import "@spinjs/components/pagination/examples/basic.spin";
+import "@spinjs/components/steps/examples/basic.spin";
+import "@spinjs/components/angle-slider/examples/basic.spin";
+import "@spinjs/components/date-input/examples/basic.spin";
 import {
   primitiveContracts,
   primitiveElements,

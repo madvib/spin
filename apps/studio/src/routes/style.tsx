@@ -460,7 +460,7 @@ function StackFigure(props: { rows: readonly TokenRow[] }) {
 
   return (
     <div
-      class="spin-preview relative w-full"
+      data-spin-preview="" class="relative w-full"
       style={{
         height: `${Math.max(7, props.rows.length * 1.75 + 2.25)}rem`,
       }}

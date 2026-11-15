@@ -92,6 +92,8 @@ export interface PreflightInput {
    * always mode-invariant: a dark mode never restates spacing.
    */
   spacingTrees?: Record<string, TokenTree>;
+  /** Static `@keyframes` blocks collected from compiled primitive/component styles. */
+  keyframes?: readonly string[];
 }
 
 /** A provider plus the UnoCSS layer it emits into. */
@@ -200,6 +202,16 @@ function assemble(
       ...provider,
       layer: "primitives",
     })),
+    ...(input.keyframes !== undefined && input.keyframes.length > 0
+      ? [
+          {
+            name: "primitives/keyframes",
+            layer: "primitives",
+            order: -50,
+            getCSS: () => input.keyframes!.join("\n"),
+          },
+        ]
+      : []),
     // No component stylesheets. Every primitive is a RULE, so a component
     // ships its CSS by being matched — there is no file to concatenate, and
     // nothing here can pull a component into a page that does not use it.

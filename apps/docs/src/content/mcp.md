@@ -41,7 +41,7 @@ markup, then runs `findings` to verify zero errors — no invented classes,
 no guessed variants.
 
 **Add an interactive widget.** The agent inspects a machine's contract with
-`component`, copies the template into `src/lib/components/`, and uses the
+`component`, copies the template into `spin/components/`, and uses the
 compiled element directly — typed props and `CustomEvent`s, reaching for
 `useSpinController` or `spinController` only for imperative commands.
 

@@ -33,8 +33,8 @@ import {
   TOP_SECTIONS,
 } from "./shell/nav.ts";
 import { SearchDialog } from "./shell/search.tsx";
-import "@spinjs/components/mode-picker/examples/basic.html";
-import "@spinjs/components/theme-picker/examples/basic.html";
+import "@spinjs/components/mode-picker/examples/basic.spin";
+import "@spinjs/components/theme-picker/examples/basic.spin";
 
 function segmentToRoute(segment: string): string {
   if (segment.startsWith("[...")) return "*";

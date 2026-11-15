@@ -38,6 +38,10 @@
       "$value": "#999999",
       "$description": "Hairlines and dividers."
     },
+    "border-control": {
+      "$value": "{color.border}",
+      "$description": "Edge color for framed controls such as buttons and fields."
+    },
     "primary": {
       "$value": "#333333",
       "$description": "Primary actions.",

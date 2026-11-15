@@ -90,12 +90,12 @@ export default defineConfig(({ command }) => ({
           // with the markup that uses it.
           "vite.config.ts",
           "src/**/*.{tsx,ts}",
-          "src/lib/components/**/*.{html,ts}",
+          "spin/components/**/*.{spin,ts}",
           "../../internal/kit/src/**/*.{tsx,ts}",
         ],
         pipeline: {
           include: [
-            /\.(tsx?|html)($|\?)/,
+            /\.(tsx?|spin|html)($|\?)/,
           ],
           // Demos are the component viewer's content, rendered as markup
           // strings and registered through the preview surface's own scan —

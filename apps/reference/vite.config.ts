@@ -45,7 +45,7 @@ export default defineConfig({
         ],
         pipeline: {
           include: [
-            /\.(tsx?|html)($|\?)/,
+            /\.(tsx?|spin|html)($|\?)/,
           ],
         },
       },

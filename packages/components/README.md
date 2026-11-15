@@ -2,7 +2,7 @@
 
 Thirty-eight headless statechart machines and the platform controllers —
 comboboxes, date pickers, carousels, menus, dialogs, and the rest — each with
-copyable `.html` templates you own and restyle through your brand. The client
+copyable `.spin` templates you own and restyle through your brand. The client
 runtime (signals, elements, directives, machines) ships in this package too,
 under `@spinjs/components/runtime`.
 
@@ -14,7 +14,7 @@ npm install @spinjs/components
 npx spin component copy select basic
 ```
 
-The copy lands at `src/lib/components/select.html`. The Spin plugin compiles it
+The copy lands at `spin/components/select/basic.spin`. The Spin plugin compiles it
 into a standard custom element (`<app-select>`) with zero framework lock-in;
 `import "spin/components"` registers every project component, and the plugin
 generates `src/spin-components.d.ts` for DOM and JSX typechecking.

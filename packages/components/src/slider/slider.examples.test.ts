@@ -4,11 +4,11 @@ import { readFileSync, readdirSync } from "node:fs";
 
 const dir = new URL("./examples/", import.meta.url);
 const read = (stem: string): string =>
-  readFileSync(new URL(`./examples/${stem}.html`, import.meta.url), "utf8");
+  readFileSync(new URL(`./examples/${stem}.spin`, import.meta.url), "utf8");
 
 const STEMS = readdirSync(new URL("./examples/", import.meta.url))
-  .filter((file) => file.endsWith(".html"))
-  .map((file) => file.slice(0, -".html".length))
+  .filter((file) => file.endsWith(".spin"))
+  .map((file) => file.slice(0, -".spin".length))
   .sort();
 
 test("the single-machine specimens bind once; the equalizer binds five", () => {

@@ -561,6 +561,15 @@
     },
     "lg": {
       "$value": "0.625rem"
+    },
+    "control": {
+      "$value": "{radius.sm}"
+    },
+    "surface": {
+      "$value": "{radius.lg}"
+    },
+    "badge": {
+      "$value": "{radius.sm}"
     }
   },
   "shadow": {
@@ -583,6 +592,15 @@
       "$modes": {
         "dark": "0 16px 36px -6px rgb(0 0 0 / 0.75), 0 0 0 1px rgb(255 255 255 / 0.07)"
       }
+    },
+    "control": {
+      "$value": "{shadow.sm}"
+    },
+    "control-hover": {
+      "$value": "{shadow.md}"
+    },
+    "surface": {
+      "$value": "{shadow.sm}"
     }
   },
   "button": {

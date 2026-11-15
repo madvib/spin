@@ -256,7 +256,7 @@ export default function Install(): JSX.Element {
               description: (
                 <>
                   Created only when you copy an interactive component into your
-                  project (defaults to <code>src/lib/components/</code>,
+                  project (defaults to <code>spin/components/</code>,
                   customizable via <code>componentsDir</code>). See{" "}
                   <A href="/docs/authoring/components">Interactive Components</A>.
                 </>

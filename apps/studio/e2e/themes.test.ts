@@ -38,7 +38,7 @@ import {
 /** The primary colour's slot for the mode the preview wears, in the editor's own control. */
 async function primaryFor(page: StudioPage): Promise<string> {
   const mode = await page.eval<string | null>(
-    `document.querySelector(".spin-preview")?.getAttribute("data-mode") ?? null`,
+    `document.querySelector("[data-spin-preview]")?.getAttribute("data-mode") ?? null`,
   );
   return `[id="token-color.primary-${mode ?? "light"}"]`;
 }

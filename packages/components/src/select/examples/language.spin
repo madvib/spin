@@ -16,4 +16,4 @@ const machine = select({
   ],
 });
 </script>
-<include file="./basic.html" />
+<include file="./basic.spin" />

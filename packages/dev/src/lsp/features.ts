@@ -17,6 +17,7 @@ import {
   type EngineAnswers,
   factsForFile,
   fallbackAnswers,
+  isFileInScope,
   lintFiles,
   lintTree,
   parseFile,
@@ -24,7 +25,7 @@ import {
 } from "@spinjs/diagnostics";
 import { DEFAULT_SEMANTIC_OPTIONS } from "@spinjs/diagnostics";
 import { nearestSuggestion, suggestFor } from "@spinjs/build";
-
+import { extractStyle } from "@spinjs/components/runtime";
 /* ------------------------------------------------------------ the document -- */
 
 /** A document, as the editor holds it. */
@@ -44,6 +45,8 @@ export function readableLanguage(languageId: string): boolean {
     languageId === "typescript" ||
     languageId === "typescriptreact" ||
     languageId === "html" ||
+    languageId === "css" ||
+    languageId === "spin" ||
     languageId === "vue" ||
     languageId === "svelte" ||
     languageId === "astro";
@@ -75,6 +78,7 @@ export async function diagnosticsFor(
   answers: EngineAnswers = fallbackAnswers(),
 ): Promise<LspDiagnostic[]> {
   const path = filePathOf(uri);
+  if (!isFileInScope(path)) return [];
   const report = await lintFiles(
     [path],
     { kind: "staged", documents: [{ path, text: document.text }] },
@@ -186,9 +190,37 @@ export function hoverAt(
   character: number,
   answers: EngineAnswers = fallbackAnswers(),
 ): { readonly contents: { readonly kind: string; readonly value: string } } | undefined {
+  const path = filePathOf(uri);
+  if (!isFileInScope(path)) return undefined;
+  if (inCssContext(path, text, line, character)) {
+    const varName = cssVarAt(text, line, character);
+    if (varName !== undefined) {
+      if (answers.cssVars.has(varName)) {
+        return {
+          contents: {
+            kind: "markdown",
+            value: `**\`${varName}\`** — declared by the active theme.`,
+          },
+        };
+      }
+      if (answers.optionalCssVars.has(varName)) {
+        return {
+          contents: {
+            kind: "markdown",
+            value: `**\`${varName}\`** — optional Spin theme variable (omitted in the active theme; provide a fallback).`,
+          },
+        };
+      }
+      return {
+        contents: {
+          kind: "markdown",
+          value: `**\`${varName}\`** — unknown custom property (not declared by the active theme).`,
+        },
+      };
+    }
+  }
   const found = wordAt(text, line, character);
   if (found === undefined) return undefined;
-  const path = filePathOf(uri);
   const facts = factsForFile(path, answers);
   if (!facts.readable) return undefined;
   const declarations = facts.surfaces.utility(found.word);
@@ -242,11 +274,47 @@ export function completionsAt(
   character: number,
   answers: EngineAnswers = fallbackAnswers(),
 ): LspCompletion[] {
+  const path = filePathOf(uri);
+  if (!isFileInScope(path)) return [];
   const row = text.split("\n")[line];
   if (row === undefined) return [];
+  if (inCssContext(path, text, line, character)) {
+    const before = row.slice(0, character);
+    const varMatch = /var\(\s*(--[a-zA-Z0-9-_]*)$/.exec(before);
+    if (varMatch !== null) {
+      const prefix = varMatch[1] ?? "--";
+      return [...answers.cssVars]
+        .filter((v) => v.startsWith(prefix))
+        .sort()
+        .slice(0, 200)
+        .map((label) => ({ label, insertText: label }));
+    }
+    const applyMatch = /@apply\s+([^;]*)$/.exec(before);
+    if (applyMatch !== null) {
+      const facts = factsForFile(path, answers);
+      if (!facts.readable) return [];
+      const tail = applyMatch[1] ?? "";
+      const space = tail.search(/\S+$/);
+      const prefix = space === -1 ? "" : tail.slice(space);
+      const shortcutKeys = facts.shortcuts === null ? [] : [...facts.shortcuts.keys()];
+      const names = new Set<string>([...facts.utilities, ...facts.variants, ...shortcutKeys]);
+      return [...names]
+        .filter((name) => name.startsWith(prefix))
+        .sort()
+        .slice(0, 200)
+        .map((label) => {
+          const paint = facts.paints.get(label);
+          return {
+            label,
+            ...(paint === undefined ? {} : { detail: paint }),
+            insertText: label,
+          };
+        });
+    }
+    return [];
+  }
   const attribute = attributeAt(row, character);
   if (attribute === undefined) return [];
-  const path = filePathOf(uri);
   const facts = factsForFile(path, answers);
   if (!facts.readable) return [];
   if (facts.shortcuts === null) return [];
@@ -254,7 +322,7 @@ export function completionsAt(
   const spent = new Set<string>();
   try {
     const run = { rules: RULE_NAMES, semantic: DEFAULT_SEMANTIC_OPTIONS, answers };
-    if (!path.endsWith(".html")) {
+    if (!path.endsWith(".html") && !path.endsWith(".spin") && !path.endsWith(".css")) {
       void lintTree(path, parseFile(text, path), run);
     }
     for (const token of text.split(/[^a-zA-Z0-9:_\-./[\]()]+/)) {
@@ -285,6 +353,30 @@ export function completionsAt(
       insertText: label,
     };
   });
+}
+
+function inCssContext(path: string, text: string, line: number, character: number): boolean {
+  if (path.endsWith(".css")) return true;
+  if (!path.endsWith(".spin")) return false;
+  const style = extractStyle(text);
+  if (style === null) return false;
+  const lines = style.content.split("\n");
+  const endLine = style.startLine + lines.length - 1;
+  const curLine = line + 1;
+  if (curLine < style.startLine || curLine > endLine) return false;
+  if (curLine === style.startLine && character + 1 < style.startColumn) return false;
+  return true;
+}
+
+function cssVarAt(text: string, line: number, character: number): string | undefined {
+  const row = text.split("\n")[line];
+  if (row === undefined) return undefined;
+  let from = character;
+  while (from > 0 && /[a-zA-Z0-9-_]/.test(row[from - 1] ?? "")) from--;
+  let to = character;
+  while (to < row.length && /[a-zA-Z0-9-_]/.test(row[to] ?? "")) to++;
+  const token = row.slice(from, to);
+  return token.startsWith("--") && token.length > 2 ? token : undefined;
 }
 
 /* --------------------------------------------------------------- the actions -- */

@@ -486,6 +486,26 @@
     },
     "lg": {
       "$value": "0 16px 40px -8px rgb(15 19 30 / 0.16), 0 4px 12px -4px rgb(15 19 30 / 0.08)"
+    },
+    "control": {
+      "$value": "0 1px 2px 0 rgb(15 19 30 / 0.08)"
+    },
+    "control-hover": {
+      "$value": "0 4px 12px -2px rgb(15 19 30 / 0.14)"
+    },
+    "surface": {
+      "$value": "{shadow.md}"
+    }
+  },
+  "radius": {
+    "control": {
+      "$value": "{radius.md}"
+    },
+    "surface": {
+      "$value": "{radius.lg}"
+    },
+    "badge": {
+      "$value": "{radius.full}"
     }
   },
   "$description": "A cool grey-blue surface and one confident blue: quiet, considered, and the same judgement in daylight and after dark."

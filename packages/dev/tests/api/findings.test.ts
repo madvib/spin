@@ -47,6 +47,7 @@ async function project(): Promise<string> {
     `${root}/src/app.tsx`,
     `export const App = () => (
   <div className="not-a-class">
+    <button className="rounded-md">Save</button>
     <span className="flex flex-col gap-4" />
     <span className="flex flex-col gap-4" />
   </div>
@@ -80,8 +81,11 @@ test("the findings cross the wire, grouped by the rule that said them", async ()
     );
     assert(unknown !== undefined, "the finding did not cross");
     deepStrictEqual(unknown.file, "src/app.tsx");
-    deepStrictEqual(unknown.remedy, "Drop `not-a-class`");
-    deepStrictEqual(unknown.fixable, true);
+    deepStrictEqual(
+      unknown.remedy,
+      "Replace `not-a-class` with Spin utilities or a semantic primitive. If this file contains legacy non-Spin UI, add its path to `exclude` in `spin/config.json` instead of suppressing with shortcuts.",
+    );
+    deepStrictEqual(unknown.fixable, false);
     deepStrictEqual(report.files, 2);
   } finally {
     await server.stop();
@@ -110,8 +114,8 @@ test("a fix crosses the wire and lands in the file", async () => {
 
     const text = await readFile(`${root}/src/app.tsx`, "utf8");
     assert(
-      !text.includes("not-a-class"),
-      `the class is still in the file: ${text}`,
+      !text.includes("rounded-md"),
+      `the redundant class is still in the file: ${text}`,
     );
 
     // The finding is gone because the code changed: the lints are run
@@ -119,7 +123,7 @@ test("a fix crosses the wire and lands in the file", async () => {
     const after = await client.findings.list({});
     deepStrictEqual(
       after.groups.flatMap((group) => group.findings).filter((candidate) =>
-        candidate.ruleId === "spin/closed-vocabulary"
+        candidate.ruleId === "spin/no-redundant-class"
       ),
       [],
     );

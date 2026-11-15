@@ -7,6 +7,5 @@
   "row": "flex items-center gap-4",
   "split": "flex items-center justify-between gap-4",
   "drawer-scroll": "min-h-0 min-w-0 flex-1",
-  "drawer-flow": "min-w-0 overflow-y-visible flex-none",
-  "spin-preview": ""
+  "drawer-flow": "min-w-0 overflow-y-visible flex-none"
 }

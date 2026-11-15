@@ -34,7 +34,7 @@ export {
   THEME_STYLE_PROPERTIES,
 } from "./vocabulary.ts";
 export { findProjectRoot, readProjectThemes } from "./project.ts";
-export { factsForFile, rootOf } from "./provider.ts";
+export { factsForFile, isFileInScope, rootOf } from "./provider.ts";
 export {
   findConfigRoot,
   noShortcuts,

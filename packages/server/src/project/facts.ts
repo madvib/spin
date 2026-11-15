@@ -21,7 +21,7 @@ import { configScaffoldText } from "./config-text.ts";
  */
 export const PROJECT_DIR = "spin";
 
-export const COMPONENTS_DIR = "src/lib/components";
+export const COMPONENTS_DIR = "spin/components";
 
 export function defaultPrefix(packageName?: string): string {
   let base = packageName ?? "";

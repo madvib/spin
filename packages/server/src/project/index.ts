@@ -54,10 +54,13 @@ export { resolveProjectDir } from "./resolve-dir.ts";
 export {
   brandIconCollections,
   configIn,
+  expandBraces,
   findConfigRoot,
   findProjectRoot,
   findProjectRootIn,
   foreignFiles,
+  globToRegExp,
+  isSpinScopedPath,
   readProjectShortcutsFile,
   savedIconGlyphs,
   themeTextsIn,

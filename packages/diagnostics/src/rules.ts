@@ -27,7 +27,7 @@ import { checkNoRedundantClass } from "./no-redundant-class.ts";
 import { checkPreferElement } from "./prefer-element.ts";
 import { checkPreferThemeValue, checkTypeStyleClashes } from "./prefer-theme-value.ts";
 import type { EngineAnswers } from "./engine-types.ts";
-import { factsForFile } from "./provider.ts";
+import { factsForFile, isFileInScope } from "./provider.ts";
 import { ancestorsOf } from "./scope.ts";
 /* ------------------------------------------------------------ the shapes -- */
 
@@ -1188,6 +1188,7 @@ function routedVisitors(
   context: GateContext,
   visitors: Record<string, (node: GateNode) => void>,
 ): Record<string, (node: GateNode) => void> {
+  if (!isFileInScope(context.filename)) return {};
   const define = context.sourceCode?.parserServices?.defineTemplateBodyVisitor;
   if (typeof define !== "function") return visitors;
   return define(visitors);
@@ -1349,6 +1350,7 @@ const closedVocabulary: GateRule = {
         "`{{cls}}` is not in the spin vocabulary and generates no CSS. Use a token, or drop it.",
       shortcut:
         "`{{shortcut}}` expands to `{{cls}}`, which the theme cannot produce. The shortcut would style nothing.",
+      shortcutError: "{{error}}",
     },
   },
   create(context) {

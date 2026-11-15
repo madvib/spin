@@ -90,14 +90,15 @@ test("the findings carry the edit that settles them", async () => {
   // edit the finding carries is the one that drops the class.
   const directory = await mkdtemp(join(tmpdir(), "spin-"));
   try {
+    const FIXABLE = `export const App = () => <button className="rounded-md" />;\n`;
     const file = `${directory}/app.tsx`;
-    await writeFile(file, DIRTY);
+    await writeFile(file, FIXABLE);
     const { findings } = await lint(file);
     const fix = findings[0]?.fix;
     deepStrictEqual(fix === undefined, false);
     deepStrictEqual(
-      applyFixes(DIRTY, [fix as TextEdit]).code,
-      `export const App = () => <span />;\n`,
+      applyFixes(FIXABLE, [fix as TextEdit]).code,
+      `export const App = () => <button />;\n`,
     );
   } finally {
     await rm(directory, { recursive: true });

@@ -241,18 +241,15 @@ test("the compiler inventories variants and utilities without probing rules", ()
     "border",
     "border-0",
     "border-accent",
+    "border-control",
+    "border-focus-ring",
     "border-on-disabled",
     "border-primary",
     "border-semantic-error",
     "border-strong",
     "border-transparent",
     "button-active",
-    "button-edge",
     "button-hover-lift",
-    "button-radius",
-    "button-shadow",
-    "button-shadow-active",
-    "button-shadow-hover",
     "cursor-not-allowed",
     "cursor-pointer",
     "duration-fast",
@@ -268,7 +265,6 @@ test("the compiler inventories variants and utilities without probing rules", ()
     "no-underline",
     "normal-case",
     "outline-none",
-    "outline-ring",
     "p-0",
     "pb-1",
     "pb-4",
@@ -280,14 +276,17 @@ test("the compiler inventories variants and utilities without probing rules", ()
     "pt-4",
     "px-4",
     "py-2",
+    "rounded-control",
     "rounded-ee-md",
     "rounded-es-md",
     "rounded-full",
-    "rounded-md",
     "rounded-none",
     "rounded-se-md",
     "rounded-ss-md",
     "select-none",
+    "shadow-control",
+    "shadow-control-active",
+    "shadow-control-hover",
     "shadow-none",
     "text-center",
     "text-on-accent",
@@ -475,9 +474,9 @@ test("the default ink has no utility, so the base inherits it", async () => {
     "background-color": "var(--color-surface-raised)",
     "border-width": "var(--border-width)",
     "border-style": "solid",
-    "border-color": "var(--color-border)",
-    "border-radius": "var(--button-radius)",
-    "box-shadow": "var(--button-shadow)",
+    "border-color": "var(--color-border-control)",
+    "border-radius": "var(--radius-control)",
+    "box-shadow": "var(--shadow-control)",
     "transition-property":
       "color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, translate, scale, rotate",
     "transition-duration": "var(--motion-duration-fast)",
@@ -551,17 +550,17 @@ test("neobrutalist spends its edge, lift, and press tokens through the spike", a
   const css = await spikedSheet("<button>Go</button>", designLanguages.neobrutalist);
   const emitted = sectionOf(css, "primitives");
   const base = declarationsOf(ruleFor(emitted, BUTTON).body);
-  deepStrictEqual(base["border-color"], "var(--button-edge)");
-  deepStrictEqual(base["box-shadow"], "var(--button-shadow)");
-  deepStrictEqual(base["border-radius"], "var(--button-radius)");
+  deepStrictEqual(base["border-color"], "var(--color-border-control)");
+  deepStrictEqual(base["box-shadow"], "var(--shadow-control)");
+  deepStrictEqual(base["border-radius"], "var(--radius-control)");
   const hover = declarationsOf(ruleFor(emitted, `${BUTTON}:hover${IDLE}`).body);
-  deepStrictEqual(hover["box-shadow"], "var(--button-shadow-hover)");
+  deepStrictEqual(hover["box-shadow"], "var(--shadow-control-hover)");
   deepStrictEqual(
     hover["transform"],
     "translate(var(--button-hover-lift-x, 0), var(--button-hover-lift-y, 0))",
   );
   const active = declarationsOf(ruleFor(emitted, `${BUTTON}:active${IDLE}`).body);
-  deepStrictEqual(active["box-shadow"], "var(--button-shadow-active)");
+  deepStrictEqual(active["box-shadow"], "var(--shadow-control-active)");
   deepStrictEqual(
     active["transform"],
     "translate(var(--button-active-x, 0), var(--button-active-y, 0))",
@@ -573,13 +572,16 @@ test("minimal omits its undeclared lift and press without empty declarations", a
   const emitted = sectionOf(css, "primitives");
   deepStrictEqual(
     keysOf(emitted),
-    expectedKeys(baseSelectors().filter((rule) => !rule.selector.includes(":active"))),
+    expectedKeys(baseSelectors()),
   );
   const base = declarationsOf(ruleFor(emitted, BUTTON).body);
-  deepStrictEqual(base["border-color"], "var(--color-border)");
-  deepStrictEqual(base["box-shadow"], "var(--button-shadow)");
+  deepStrictEqual(base["border-color"], "var(--color-border-control)");
+  deepStrictEqual(base["box-shadow"], "var(--shadow-control)");
   deepStrictEqual(declarationsOf(ruleFor(emitted, `${BUTTON}:hover${IDLE}`).body), {
-    "box-shadow": "var(--button-shadow-hover)",
+    "box-shadow": "var(--shadow-control-hover)",
+  });
+  deepStrictEqual(declarationsOf(ruleFor(emitted, `${BUTTON}:active${IDLE}`).body), {
+    "box-shadow": "var(--shadow-control-active)",
   });
 });
 
@@ -588,14 +590,14 @@ test("glassmorphic spends its edge but omits the lift it never declares", async 
   const emitted = sectionOf(css, "primitives");
   deepStrictEqual(
     keysOf(emitted),
-    expectedKeys(baseSelectors().filter((rule) => !rule.selector.includes(":active"))),
+    expectedKeys(baseSelectors()),
   );
   deepStrictEqual(
     declarationsOf(ruleFor(emitted, BUTTON).body)["border-color"],
-    "var(--button-edge)",
+    "var(--color-border-control)",
   );
   deepStrictEqual(declarationsOf(ruleFor(emitted, `${BUTTON}:hover${IDLE}`).body), {
-    "box-shadow": "var(--button-shadow-hover)",
+    "box-shadow": "var(--shadow-control-hover)",
   });
 });
 
@@ -703,7 +705,7 @@ test("the range subset that compiles emits every track and thumb selector", asyn
 
 test("a select trigger resolves its layout and focus against the spike", async () => {
   const markup = readFileSync(
-    new URL("../../components/src/select/examples/basic.html", import.meta.url),
+    new URL("../../components/src/select/examples/basic.spin", import.meta.url),
     "utf8",
   ).replace('["bare ', '["');
   assert(!markup.includes('"bare'), "the trigger wears no reset class");
@@ -713,8 +715,7 @@ test("a select trigger resolves its layout and focus against the spike", async (
   const focus = declarationsOf(
     ruleFor(sectionOf(css, "primitives"), `${BUTTON}:focus-visible${ALIVE}`).body,
   );
-  deepStrictEqual(focus["outline"], "var(--focus-width) solid var(--color-focus-ring)");
-  deepStrictEqual(focus["outline-offset"], "var(--focus-offset)");
+  deepStrictEqual(focus["border-color"], "var(--color-focus-ring)");
   const trigger = ruleFor(sectionOf(css, "default"), ".h-8");
   deepStrictEqual(declarationsOf(trigger.body), { height: "var(--spacing-8)" });
 });

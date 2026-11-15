@@ -85,6 +85,13 @@ export type {
   ClassDocKind,
   FixtureExample,
 } from "./rules/primitives/example.ts";
+export {
+  compileApplyPrimitives,
+  lintSanctionedCss,
+  type CompiledPrimitiveRule,
+  type PrimitiveStyleSource,
+  type SanctionedDiagnostic,
+} from "./rules/primitives/apply-compiler.ts";
 
 export type { ThemeDocument } from "@spinjs/theme";
 

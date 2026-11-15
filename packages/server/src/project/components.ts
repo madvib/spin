@@ -20,7 +20,7 @@ export type { ComponentDtsBinding, ComponentDtsEntry, ComponentFramework };
 
 /** The options that locate a project's components. */
 export interface ProjectComponentsOptions {
-  /** Project directory holding user-authored `.html` components. Default `"src/lib/components"`. */
+  /** Project directory holding user-authored `.spin` components. Default `"spin/components"`. */
   readonly componentsDir?: string;
   /** Custom-element prefix for files under `componentsDir`. Defaults to the sanitized package name, else `"app"`. */
   readonly prefix?: string;
@@ -28,7 +28,7 @@ export interface ProjectComponentsOptions {
   readonly fallbackPrefix?: string;
 }
 
-/** Every `.html` component under a directory, relative to the project root. */
+/** Every `.spin` component under a directory, relative to the project root. */
 export async function projectComponentFiles(
   root: string,
   componentsDir: string,
@@ -37,7 +37,7 @@ export async function projectComponentFiles(
   const fs = await import("node:fs/promises");
   const resolved = await resolveProjectDir(root, componentsDir, "components");
   if (resolved.file) {
-    return resolved.path.endsWith(".html")
+    return resolved.path.endsWith(".spin")
       ? [path.relative(root, resolved.path).split(path.sep).join("/")]
       : [];
   }
@@ -52,7 +52,7 @@ export async function projectComponentFiles(
     for (const entry of entries) {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) await walk(full);
-      else if (entry.isFile() && entry.name.endsWith(".html")) {
+      else if (entry.isFile() && entry.name.endsWith(".spin")) {
         out.push(path.relative(root, full).split(path.sep).join("/"));
       }
     }
@@ -173,7 +173,7 @@ async function projectFrameworks(projectRoot: string): Promise<readonly Componen
   }
 }
 
-/** Write or refresh `src/spin-components.d.ts` (or `src/lib/components/components.d.ts` during build). */
+/** Write or refresh `src/spin-components.d.ts` (or `spin/components/components.d.ts` during build). */
 export async function writeProjectComponentsDts(
   projectRoot: string,
   options: ProjectComponentsOptions = {},
@@ -181,7 +181,7 @@ export async function writeProjectComponentsDts(
 ): Promise<void> {
   const fs = await import("node:fs/promises");
   const path = await import("node:path");
-  const componentsDir = options.componentsDir ?? "src/lib/components";
+  const componentsDir = options.componentsDir ?? "spin/components";
   let srcIsDir = false;
   try {
     srcIsDir = (await fs.stat(path.join(projectRoot, "src"))).isDirectory();

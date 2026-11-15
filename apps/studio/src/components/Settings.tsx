@@ -6,7 +6,7 @@
  * delegating to a `@spinjs/components` machine. The studio binds the
  * project's own facts — names, modes, the seat — and the machine owns
  * open/highlight/select. The preview surface scopes `data-theme`/`data-mode`
- * to `.spin-preview` while the chrome stays in `studio`, so all three bind
+ * to `[data-spin-preview]` while the chrome stays in `studio`, so all three bind
  * with document sync off.
  */
 

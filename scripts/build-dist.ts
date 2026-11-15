@@ -582,7 +582,7 @@ interface Built {
 /**
  * The `?raw` imports a glob expands to, answered with the file's text.
  *
- * A `import.meta.glob("./x/*.html", { query: "?raw" })` compiles to one
+ * A `import.meta.glob("./x/*.spin", { query: "?raw" })` compiles to one
  * import per match with a `?raw` suffix, and only vite answers those —
  * the dist compiler does not. This loader does: a `?raw` id resolves
  * against its importer to the file, and loads as a default-exported
@@ -606,7 +606,7 @@ function rawLoader(): {
       return join(dir, id.slice(0, -"?raw".length));
     },
     async load(id) {
-      if (!id.endsWith(".html") && !id.endsWith(".md")) return undefined;
+      if (!id.endsWith(".spin") && !id.endsWith(".html") && !id.endsWith(".md")) return undefined;
       try {
         return `export default ${JSON.stringify(await readFile(id, "utf8"))};`;
       } catch {
@@ -797,7 +797,7 @@ async function buildPackage(
     if (manifest.name === "@spinjs/components") {
       const srcBase = join(REPO, "packages", "components", "src");
       for (const file of await walk(srcBase)) {
-        if (!/\/examples\/[^/]+\.html$/.test(file)) continue;
+        if (!/\/examples\/[^/]+\.spin$/.test(file)) continue;
         const target = join(dist, file);
         await mkdir(dirname(target), { recursive: true });
         // The example's script imports by source paths (`../x.ts`); the

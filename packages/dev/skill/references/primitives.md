@@ -313,6 +313,17 @@ Write `<input>`.
 
 No variants.
 
+## Semantic role molecules
+
+Spend the role, not the value: the theme states each molecule per language.
+
+- `rounded-control` — corners for interactive controls.
+- `rounded-surface` — corners for cards, panels, and dialogs.
+- `rounded-badge` — corners for tags and badges.
+- `shadow-control`, `shadow-control-hover`, `shadow-control-active` — resting, hovered, and pressed elevation for controls.
+- `shadow-surface` — elevation for cards, panels, and dialogs.
+- `border-control` — edge color for framed controls.
+
 ## Named text styles
 
 Spend one `type-<name>` class to read in that voice.

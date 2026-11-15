@@ -4,6 +4,7 @@
  */
 
 import { PROJECT_DIR, SHORTCUTS_FILENAME } from "./facts.ts";
+import { readProjectShortcutsFile } from "./sync.ts";
 import { readConfig } from "./service.ts";
 
 export const KNOWN_SKILL_DIRS = [
@@ -15,28 +16,28 @@ export const KNOWN_SKILL_DIRS = [
 export function projectSkillText(brandDir: string): string {
   return `---
 name: spin
-description: Author Spin UI in this project: semantic HTML primitives, layout utilities, portable components, and lint verification.
+description: Author Spin UI in this project: semantic HTML primitives, role molecules, .spin components with sanctioned <style>, scoped adoption, and lint verification.
 ---
 
 # Spin UI authoring
 
-Author UI in this project with Spin: checked primitives, small utilities, and portable components. The project's brand lives in \`${brandDir}/\`.
+Author UI in this project with Spin: checked semantic primitives, role molecules, and \`.spin\` components. The project's brand lives in \`${brandDir}/\`.
+
+## Principles
+
+- **Intrinsic HTML & semantic role molecules first:** Write native controls (\`<button>\`, \`<input>\`, \`<select>\`, \`<dialog>\`, \`<label>\`) and semantic primitives (\`<card>\`, \`<panel>\`, \`<field>\`, \`<badge>\`) styled by the brand. Spend role molecules (\`rounded-control\`, \`rounded-surface\`, \`rounded-badge\`, \`shadow-control\`, \`border-control\`, \`type-*\`) instead of \`div\` soup or raw scales.
+- **\`.spin\` components with sanctioned \`<style>\`:** Author components in \`spin/components/*.spin\` (or copy statechart examples from \`@spinjs/components\` via \`spin component copy\`). Put layout/paint/corners/elevation in \`@apply\` and state transitions (\`[data-*]\`, \`[aria-*]\`) or structural plumbing (Lane 2) in \`<style>\` reading verified \`var(--*)\` theme tokens rather than dynamic \`class={[...]}\` signal arrays.
+- **Scoped incremental adoption:** Configure \`include\` and \`exclude\` in \`spin/config.json\` for legacy non-Spin files instead of suppressing unknown classes with empty shortcuts in \`spin/shortcuts.json\` (which the build rejects). Raw hex/pixel literals are forbidden.
 
 ## Brand
 
 - Read and edit the brand's token layers in \`${brandDir}/\`. Keep light and dark modes serving together, and keep the contract scales shared across themes.
 - Shape the brand in Studio when it is running; otherwise edit the JSON documents directly.
 
-## Markup
-
-- Spend semantic HTML primitives: \`card\`, \`panel\`, \`dialog\`, \`field\`, \`button\`.
-- Style with layout utilities only: spacing, sizing, and placement. Never hand-write token values; spend the theme's tokens.
-- Copy portable components with \`spin component copy <name> <example>\` and drive them through their app-controller surface (\`@spinjs/components\`).
-
 ## Verify
 
-- Run \`spin mcp\` (via \`.mcp.json\`) when an agent session needs the project's RPC surface: components, utilities, and icons (plus \`brand_draft\` when Studio is running).
-- Run the linter before finishing: findings are the report, and a finding the check cannot explain is a finding to fix, not to suppress.
+- Run \`spin mcp\` (via \`.mcp.json\`) when an agent session needs the project's RPC surface: components, utilities, icons, and findings.
+- Run the linter before finishing: fix every finding (including \`spin/sanctioned-css\` in \`.spin\` \`<style>\` and \`spin/primitives/*.css\`), or scope legacy files via \`spin/config.json\`.
 `;
 }
 
@@ -113,21 +114,15 @@ export async function renderBrandSkill(
   }
 
   let shortcuts: string[] = [];
-  try {
-    const shortcutsDoc = JSON.parse(
-      await readFile(join(root, PROJECT_DIR, SHORTCUTS_FILENAME), "utf8"),
-    ) as { shortcuts?: Record<string, unknown> };
-    if (shortcutsDoc.shortcuts && typeof shortcutsDoc.shortcuts === "object") {
-      shortcuts = Object.keys(shortcutsDoc.shortcuts).sort();
-    }
-  } catch {
-    // No shortcuts.json in project.
+  const declared = readProjectShortcutsFile(join(root, PROJECT_DIR));
+  if (!declared.unreadable) {
+    shortcuts = Object.keys(declared.shortcuts).sort();
   }
 
-  const componentsDir = config.componentsDir ?? "src/lib/components";
+  const componentsDir = config.componentsDir ?? "spin/components";
   const componentFiles = (await readdir(join(root, componentsDir)).catch(() => [] as string[]))
-    .filter((file) => file.endsWith(".html"))
-    .map((file) => file.replace(/\.html$/, ""))
+    .filter((file) => file.endsWith(".spin"))
+    .map((file) => file.replace(/\.spin$/, ""))
     .sort();
 
   const lines = [

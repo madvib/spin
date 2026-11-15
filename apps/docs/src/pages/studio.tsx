@@ -214,7 +214,7 @@ export default function Studio(): JSX.Element {
         <p>
           Opening a machine component shows its interactive recipes and a{" "}
           <strong>Copy to project</strong> action that vendors the{" "}
-          <code>.html</code> template into <code>src/lib/components/</code> —
+          <code>.spin</code> template into <code>spin/components/</code> —
           the same file written by <code>npx spin component copy</code>.
         </p>
       </Section>

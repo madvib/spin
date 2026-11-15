@@ -16,7 +16,7 @@
  * map — so there is no row to forget, and the readers that once kept such a
  * table (and the audits that grew around it) are gone.
  */
-import { cssVarName, indexTree } from "@spinjs/theme";
+import { baseDocument, cssVarName, designLanguages, indexTree, parseTokens } from "@spinjs/theme";
 import type { TokenLeaf, TokenTree } from "@spinjs/theme";
 
 /** The CSS properties one typography tuple spends, in declaration order. */
@@ -151,6 +151,23 @@ export function themeRef(tree: TokenTree): ThemeRef {
   // reference stays on the flat key, the tunnel on the nested path.
   for (const node of tree) nest(node, leaves, out);
   return out as ThemeRef;
+}
+let cachedOptionalVars: ReadonlySet<string> | undefined;
+
+/** Every `--` custom property declared across the shipped base + language themes. */
+export function shippedOptionalVars(): ReadonlySet<string> {
+  if (cachedOptionalVars !== undefined) return cachedOptionalVars;
+  const vars = new Set<string>();
+  for (const doc of [baseDocument, ...Object.values(designLanguages)]) {
+    const parsed = parseTokens(doc);
+    if (!parsed.ok) continue;
+    const ref = themeRef(parsed.tree);
+    for (const [key, val] of Object.entries(ref)) {
+      if (typeof val === "string") vars.add(`--${key}`);
+    }
+  }
+  cachedOptionalVars = vars;
+  return vars;
 }
 
 /**

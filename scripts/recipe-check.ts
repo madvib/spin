@@ -33,7 +33,7 @@ import * as components from "../packages/components/src/index.ts";
  * transport (defs, actions), never author markup. */
 const VAR_GRANDFATHERED: ReadonlySet<string> = new Set([]);
 const ROOT = "packages/components/src";
-const STUDIO_COMPONENTS = "apps/studio/src/lib/components";
+const STUDIO_COMPONENTS = "apps/studio/spin/components";
 async function* walkFiles(root: string, exts: string[]): AsyncGenerator<{ path: string; isFile: boolean }> {
   const entries = await readdir(root, { withFileTypes: true });
   for (const e of entries) {
@@ -299,14 +299,14 @@ function classObjectsOf(path: string, source: string): void {
 
 // Vocabulary is uno-class-check's job (generator truth, same preset +
 // themes the app builds with). This file keeps the structural traps only.
-for await (const entry of walkFiles(ROOT, [".html"])) {
+for await (const entry of walkFiles(ROOT, [".spin"])) {
   const source = await readFile(entry.path, "utf8");
   elementsOf(entry.path, source);
   await readersOf(entry.path, source);
   hooksOf(entry.path, source);
   testidsOf(entry.path, source);
 }
-for await (const entry of walkFiles(STUDIO_COMPONENTS, [".html"])) {
+for await (const entry of walkFiles(STUDIO_COMPONENTS, [".spin"])) {
   const source = await readFile(entry.path, "utf8");
   elementsOf(entry.path, source);
   await readersOf(entry.path, source);

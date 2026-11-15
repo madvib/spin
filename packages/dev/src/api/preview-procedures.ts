@@ -100,7 +100,7 @@ function primitiveVocabulary(): string {
  * the chrome around it. :where() keeps the scope at zero specificity, so the
  * studio's own sheet wins every tie on chrome the preview also names.
  */
-const PREVIEW_SCOPE = ":where(.spin-preview)";
+const PREVIEW_SCOPE = ":where([data-spin-preview])";
 
 /** Braces opened minus closed, for stepping over a block. */
 function braceDelta(text: string): number {

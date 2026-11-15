@@ -18,10 +18,11 @@ import { writeProjectComponentsDts } from "./components.ts";
 /** A project root with a manifest and one component. */
 async function project(manifest: Record<string, unknown>): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), "spin-dts-"));
-  await mkdir(join(root, "src", "lib", "components", "greet"), { recursive: true });
+  await mkdir(join(root, "src"), { recursive: true });
+  await mkdir(join(root, "spin", "components", "greet"), { recursive: true });
   await writeFile(join(root, "package.json"), JSON.stringify(manifest));
   await writeFile(
-    join(root, "src", "lib", "components", "greet", "basic.html"),
+    join(root, "spin", "components", "greet", "basic.spin"),
     "<button>Hi</button>\n",
   );
   return root;

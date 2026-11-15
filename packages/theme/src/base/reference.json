@@ -185,6 +185,38 @@
     },
     "full": {
       "$value": "9999px"
+    },
+    "control": {
+      "$value": "{radius.md}",
+      "$description": "Corner rounding for interactive controls (buttons, inputs, selects)."
+    },
+    "surface": {
+      "$value": "{radius.lg}",
+      "$description": "Corner rounding for cards, panels, and dialogs."
+    },
+    "badge": {
+      "$value": "{radius.full}",
+      "$description": "Corner rounding for tags and status badges."
+    }
+  },
+  "shadow": {
+    "$type": "shadow",
+    "$description": "Semantic elevation roles for controls and surfaces.",
+    "control": {
+      "$value": "0 1px 2px 0 rgb(15 19 30 / 0.08)",
+      "$description": "Resting elevation for interactive controls."
+    },
+    "control-hover": {
+      "$value": "0 4px 12px -2px rgb(15 19 30 / 0.14)",
+      "$description": "Hovered elevation for interactive controls."
+    },
+    "control-active": {
+      "$value": "none",
+      "$description": "Pressed elevation for interactive controls."
+    },
+    "surface": {
+      "$value": "0 4px 12px -2px rgb(15 19 30 / 0.08)",
+      "$description": "Resting elevation for cards, panels, and dialogs."
     }
   },
   "border": {

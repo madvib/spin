@@ -66,8 +66,14 @@ export type ProjectReport = v.InferOutput<typeof ProjectReportSchema>;
 export const SpinConfigFileSchema = v.object({
   /** The project's brand: the `spin/<brand>/` directory the project serves by default. */
   brand: v.optional(v.string()),
-  /** Project directory holding user-authored components. Default `"src/lib/components"`. */
+  /** Project directory holding user-authored components. Default `"spin/components"`. */
   componentsDir: v.optional(v.string()),
+  /** Project directory holding user-authored sanctioned primitive stylesheets. Default `"spin/primitives"`. */
+  primitivesDir: v.optional(v.string()),
+  /** Glob patterns of project-relative paths Spin governs. Omitted means all files not excluded. */
+  include: v.optional(v.array(v.string())),
+  /** Glob patterns of project-relative paths excluded from Spin linting and class checks. */
+  exclude: v.optional(v.array(v.string())),
   /** How much the semantic rules report. Default `"strict"`. */
   strictness: v.optional(v.picklist(["strict", "balanced", "lenient"])),
   /** The project's icons: the collection the lint holds icon classes to. */
@@ -230,7 +236,7 @@ export const InitProjectOptionsSchema = v.object({
   bundler: v.optional(BundlerKindSchema),
   /** The themes directory. Defaults to `"spin"`. */
   themesDir: v.optional(v.string()),
-  /** The components directory. Defaults to `"src/lib/components"`. */
+  /** The components directory. Defaults to `"spin/components"`. */
   componentsDir: v.optional(v.string()),
   /** The custom-element prefix. Defaults to the sanitized package name. */
   prefix: v.optional(v.string()),

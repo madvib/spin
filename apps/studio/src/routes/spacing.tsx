@@ -369,7 +369,7 @@ function StepFigures(props: {
           <span class="type-code text-muted">{`p-${step()}`}</span>
         </div>
         <div
-          class="spin-preview overflow-hidden rounded-sm border border-dashed bg-surface"
+          data-spin-preview="" class="overflow-hidden rounded-sm border border-dashed bg-surface"
           style={{
             "border-color": props.edge,
             padding: `var(${props.row.variable})`,
@@ -387,7 +387,7 @@ function StepFigures(props: {
           <span class="type-code text-muted">{`gap-${step()}`}</span>
         </div>
         <div
-          class="spin-preview flex items-center overflow-hidden rounded-sm border bg-surface p-2"
+          data-spin-preview="" class="flex items-center overflow-hidden rounded-sm border bg-surface p-2"
           style={{ gap: `var(${props.row.variable})` }}
         >
           <div

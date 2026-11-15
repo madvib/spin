@@ -67,7 +67,7 @@ export function factsFor(
   savedIcons: ReadonlySet<string> = new Set(),
 ): Facts {
   const trees = treesOf(documents);
-  if (trees.length === 0) return unreadable(answers.surfaces);
+  if (trees.length === 0) return unreadable(answers.surfaces, shortcuts.error);
 
   const oracle = deriveVocabulary({ trees, answers, generated, shortcuts });
   // Shortcut names ride the oracle's utilities so the build's vocabulary is
@@ -118,18 +118,20 @@ export function factsFor(
     values: new Map(oracle.values),
     paths: pathsOf(trees),
     surfaces: answers.surfaces,
-    // A declaration the checks could not read leaves the vocabulary
-    // incomplete: the check that asks "can this be produced?" stands down,
-    // and the rest of the facts still stand.
-    //
-    // Only the project's own table is vocabulary: a class the project
-    // declares in its shortcuts file is a class the project produces.
-    // The preset ships no shortcuts of its own, so nothing is seeded here.
-    shortcuts: shortcuts.unreadable ? null : new Map(
-      Object.entries(shortcuts.shortcuts).map((
-        [name, value],
-      ) => [name, shortcutParts(value)] as const),
-    ),
+  // A declaration the checks could not read leaves the vocabulary
+  // incomplete: the check that asks "can this be produced?" stands down,
+  // and the rest of the facts still stand. A declaration that names its
+  // own error keeps an empty table so the error reports where it is read.
+  //
+  // Only the project's own table is vocabulary: a class the project
+  // declares in its shortcuts file is a class the project produces.
+  // The preset ships no shortcuts of its own, so nothing is seeded here.
+  shortcuts: shortcuts.unreadable && shortcuts.error === undefined ? null : new Map(
+    Object.entries(shortcuts.shortcuts).map((
+      [name, value],
+    ) => [name, shortcutParts(value)] as const),
+  ),
+  ...(shortcuts.error !== undefined ? { shortcutError: shortcuts.error } : {}),
     iconCollections,
     savedIcons,
   };
@@ -168,7 +170,7 @@ function pathsOf(trees: readonly TokenTree[]): Map<string, string> {
 /**
  * The facts of a vocabulary nobody could read.
  */
-function unreadable(surfaces: Surfaces): Facts {
+function unreadable(surfaces: Surfaces, shortcutError?: string): Facts {
   return {
     readable: false,
     utilities: new Set(),
@@ -178,12 +180,13 @@ function unreadable(surfaces: Surfaces): Facts {
     paints: new Map(),
     components: [],
     prefixes: new Set(),
+    shortcuts: shortcutError === undefined ? null : new Map(),
     colors: new Set(),
     inks: new Set(),
     values: new Map(),
     paths: new Map(),
     surfaces,
-    shortcuts: null,
+    ...(shortcutError !== undefined ? { shortcutError } : {}),
     iconCollections: new Set(),
     savedIcons: new Set(),
   };

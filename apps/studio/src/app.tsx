@@ -241,7 +241,7 @@ export default function App() {
                   <div
                     data-theme={activeName()}
                     data-mode={activeMode()}
-                    class="spin-preview flex min-w-0 flex-1 flex-col bg-surface"
+                    data-spin-preview="" class="flex min-w-0 flex-1 flex-col bg-surface"
                     classList={{
                       "min-h-0": !inDrawer(),
                       "overflow-y-auto": !inDrawer(),

@@ -71,11 +71,15 @@ export function colorRules(): SpinRule[] {
       ([, name]: string[], ctx?: ThemeContext) => {
         if (
           name === "border" || name.startsWith("border/") ||
-          name === "border-strong" || name.startsWith("border-strong/")
+          name === "border-strong" || name.startsWith("border-strong/") ||
+          name === "border-control" || name.startsWith("border-control/")
         ) return undefined;
-        const mapped = name === "strong"
-          ? "border-strong"
-          : name.startsWith("strong/") ? `border-${name}` : name;
+        const mapped =
+          name === "strong" || name === "control"
+            ? `border-${name}`
+            : name.startsWith("strong/") || name.startsWith("control/")
+            ? `border-${name}`
+            : name;
         return colorOf(ctx, mapped, "border-color");
       },
       { autocomplete: "border-$colors" },

@@ -11,10 +11,10 @@
  */
 
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { engineAnswers } from "@spinjs/preset";
 import { designLanguages, type ThemeDocument } from "@spinjs/theme";
-import { CONFIG_FILES, brandIconCollections, configIn, configurationIn, savedIconGlyphs } from "@spinjs/server/project";
+import { CONFIG_FILES, brandIconCollections, configIn, configurationIn, isSpinScopedPath, savedIconGlyphs } from "@spinjs/server/project";
 import type { Facts } from "./core.ts";
 import { projectFacts } from "./project-vocabulary.ts";
 import { vocabularyOf } from "./generated.ts";
@@ -64,6 +64,16 @@ export function rootOf(filename: string): string | undefined {
   const root = projectRootFor(filename);
   rootByDirectory.set(directory, root);
   return root;
+}
+
+/** Whether a file is within the project's configured `spin/config.json` scope. */
+export function isFileInScope(filename: string | undefined): boolean {
+  if (filename === undefined || filename === "" || filename.startsWith("<")) return true;
+  const root = rootOf(filename);
+  if (root === undefined) return true;
+  const rel = relative(root, filename).replace(/\\/g, "/");
+  if (rel.startsWith("..")) return true;
+  return isSpinScopedPath(rel, configIn(root));
 }
 
 /**

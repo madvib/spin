@@ -1,7 +1,7 @@
 /**
  * Implements {@link componentsContract}. Primitives are in-memory data from
  * the manifest; machines are discovered on the filesystem — each ships
- * `examples/*.html` beside it (file stem = variant name), so the directory
+ * `examples/*.spin` beside it (file stem = variant name), so the directory
  * listing IS the list.
  */
 
@@ -89,7 +89,7 @@ interface MachineExampleRow {
 const readDir = async (dir: URL): Promise<string[]> => {
   try {
     const { readdir } = await import("node:fs/promises");
-    return (await readdir(dir)).filter((entry) => entry.endsWith(".html"))
+    return (await readdir(dir)).filter((entry) => entry.endsWith(".spin"))
       .sort();
   } catch {
     return [];
@@ -112,7 +112,7 @@ const discover = async (): Promise<Map<string, string[]>> => {
     if (stems.length === 0) continue;
     found.set(
       machineOf(dir),
-      stems.map((file) => file.slice(0, -".html".length)),
+      stems.map((file) => file.slice(0, -".spin".length)),
     );
   }
   return found;
@@ -128,7 +128,7 @@ const readExampleFile = async (
   try {
     const { readFile } = await import("node:fs/promises");
     let html = await readFile(
-      new URL(`./${machine}/examples/${example}.html`, HERE),
+      new URL(`./${machine}/examples/${example}.spin`, HERE),
       "utf8",
     );
     for (let pass = 0; pass < 8; pass += 1) {
@@ -460,7 +460,7 @@ const copy = os.components.copy.handler(async ({ input }) => {
     // The copy lands in the project's own tree, which is always local:
     // shared trees arrive through `extends`, never through this path.
     const componentsDir = config.componentsDir;
-    const file = join(componentsDir, name, `${input.example}.html`);
+    const file = join(componentsDir, name, `${input.example}.spin`);
     await mkdir(join(root, componentsDir, name), { recursive: true });
     await writeFile(
       join(root, file),

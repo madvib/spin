@@ -36,5 +36,7 @@ export function fallbackAnswers(): EngineAnswers {
       variants: () => [],
       worn: () => new Map(),
     },
+    cssVars: new Set(),
+    optionalCssVars: new Set(),
   };
 }

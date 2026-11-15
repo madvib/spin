@@ -152,7 +152,7 @@ test("a drag paints the pane before it commits", async () => {
         // rather than held: a node captured before the edit is a node the
         // page has already replaced.
         const track = () => document.querySelector('input[type="range"][aria-label="spacing.4"]');
-        const pane = document.querySelector('.spin-preview[data-theme]');
+        const pane = document.querySelector('[data-spin-preview][data-theme]');
         if (!track() || !pane) return { error: "no-track" };
         const read = () => getComputedStyle(pane).getPropertyValue("--spacing-4").trim();
         const saved = () => {
@@ -756,7 +756,7 @@ test("the theme and mode panels take the keyboard", async () => {
     // The mode control is a single cycle button: Enter/Space presses it,
     // and the preview wears the next mode in the cycle.
     const beforeMode = await page.eval<string | null>(
-      `document.querySelector(".spin-preview")?.getAttribute("data-mode") ?? null`,
+      `document.querySelector("[data-spin-preview]")?.getAttribute("data-mode") ?? null`,
     );
     await page.eval(
       `document.querySelector('[data-testid="mode-button"]')?.focus()`,
@@ -764,7 +764,7 @@ test("the theme and mode panels take the keyboard", async () => {
     await page.page.keyboard.press("Enter");
     await page.settle(400);
     const afterMode = await page.eval<string | null>(
-      `document.querySelector(".spin-preview")?.getAttribute("data-mode") ?? null`,
+      `document.querySelector("[data-spin-preview]")?.getAttribute("data-mode") ?? null`,
     );
     assert(
       beforeMode !== null && afterMode !== null && afterMode !== beforeMode,
@@ -898,7 +898,7 @@ test("a range readout accepts typed numbers and the element map picks and resets
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
         const text = () => document.querySelector('input[aria-label="spacing.4 value"]');
         const track = () => document.querySelector('input[type="range"][aria-label="spacing.4"]');
-        const pane = document.querySelector('.spin-preview[data-theme]');
+        const pane = document.querySelector('[data-spin-preview][data-theme]');
         if (!text() || !track() || !pane) return { error: "no-controls" };
         // Typing a bare number adopts the token's unit ("rem") and moves
         // the thumb — on the track's grid (min 0.0625, step 0.125).

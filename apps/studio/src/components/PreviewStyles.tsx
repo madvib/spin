@@ -112,7 +112,7 @@ export default function PreviewStyles() {
       `input[type="range"]::-moz-range-thumb { -moz-appearance: none; appearance: none; width: var(--spacing-4, 1rem); height: var(--spacing-4, 1rem); border-radius: 50%; background-color: var(--color-surface); border: var(--border-width, 1px) solid var(--color-primary); cursor: pointer; }`,
       specimenVars === ""
         ? ""
-        : `.spin-preview[data-theme="${name}"], .spin-preview[data-theme="${name}"] [data-studio-specimen] { ${specimenVars} }`,
+        : `[data-spin-preview][data-theme="${name}"], [data-spin-preview][data-theme="${name}"] [data-studio-specimen] { ${specimenVars} }`,
     ].join("\n");
   });
 

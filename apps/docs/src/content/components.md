@@ -2,7 +2,7 @@
 
 ## The CLI workflow
 
-List available components, inspect a component's machine contract, and copy its `.html` template into your project:
+List available components, inspect a component's machine contract, and copy its `.spin` template into your project:
 
 ```bash
 npx spin component list
@@ -10,20 +10,20 @@ npx spin component contract select
 npx spin component copy select basic
 ```
 
-Copying writes `src/lib/components/select.html`. On the next build or dev start, the Spin plugin compiles it into `<app-select>` (using your configured `--prefix`) and updates `src/spin-components.d.ts`.
+Copying writes `spin/components/select/basic.spin`. On the next build or dev start, the Spin plugin compiles it into `<app-select-basic>` (using your configured `--prefix`) and updates `src/spin-components.d.ts`.
 
 ## Registering project components
 
-Import the virtual module once in your application entry to register all compiled custom elements in `src/lib/components/*.html`:
+Import the virtual module once in your application entry to register all compiled custom elements in `spin/components/**/*.spin`:
 
 ```ts
 // src/main.ts
 import "spin/components";
 ```
 
-## HTML template syntax
+## `.spin` template syntax
 
-Each `.html` component combines a `<script lang="ts">` setup block with reactive HTML template directives:
+Each `.spin` component combines a `<script lang="ts">` setup block, an optional sanctioned `<style>` block, and reactive HTML template directives:
 
 ```html
 <script lang="ts">

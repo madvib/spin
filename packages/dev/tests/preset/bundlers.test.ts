@@ -102,10 +102,10 @@ test("plugin stages operate from a non-file ESM module URL using standard ESM an
           id: `/virtual/pkg/${spec.slice("@spinjs/components/".length)}`,
         }),
       },
-      "@spinjs/components/dialog/examples/basic.html",
+      "@spinjs/components/dialog/examples/basic.spin",
       join(root, "src/main.tsx"),
     );
-    assert.equal(resolvedHtml, "/virtual/pkg/dialog/examples/basic.html?spin-component");
+    assert.equal(resolvedHtml, "/virtual/pkg/dialog/examples/basic.spin?spin-component");
   } finally {
     await rm(root, { recursive: true, force: true });
   }

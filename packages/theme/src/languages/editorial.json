@@ -543,6 +543,15 @@
     },
     "lg": {
       "$value": "0.375rem"
+    },
+    "control": {
+      "$value": "{radius.sm}"
+    },
+    "surface": {
+      "$value": "{radius.md}"
+    },
+    "badge": {
+      "$value": "{radius.sm}"
     }
   },
   "shadow": {
@@ -566,6 +575,18 @@
       "$modes": {
         "dark": "4px 4px 0 0 rgb(0 0 0 / 0.55)"
       }
+    },
+    "control": {
+      "$value": "none"
+    },
+    "control-hover": {
+      "$value": "2px 2px 0 0 rgb(22 21 19 / 0.22)",
+      "$modes": {
+        "dark": "2px 2px 0 0 rgb(0 0 0 / 0.6)"
+      }
+    },
+    "surface": {
+      "$value": "none"
     }
   },
   "motion": {

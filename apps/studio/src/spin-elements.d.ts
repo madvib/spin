@@ -6,7 +6,7 @@
 /// <reference types="@spinjs/preset/elements" />
 /// <reference types="@spinjs/preset/elements/solid" />
 
-declare module "src/lib/components/*.html" {
+declare module "spin/components/*.spin" {
   const tag: string;
   export default tag;
 }
@@ -18,7 +18,7 @@ declare module "@spinjs/components/examples" {
   export function mountTag(machine: string, stem: string): string;
 }
 
-declare module "@spinjs/components/*.html" {
+declare module "@spinjs/components/*.spin" {
   const tag: string;
   export default tag;
 }

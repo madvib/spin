@@ -3,4 +3,4 @@
 
   const machine = datePicker({ selectionMode: "range", value: ["2026-05-12", "2026-05-15"] });
 </script>
-<include file="./appointment.html" />
+<include file="./appointment.spin" />

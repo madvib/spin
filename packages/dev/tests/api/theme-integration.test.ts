@@ -222,7 +222,7 @@ describe("the theme surface over RPC, against the fixture app", () => {
     const out = await preview(text, "acme", "<div>hi</div>");
     deepStrictEqual(out.error, null, "the stylesheet generates");
     deepStrictEqual(
-      out.css.includes(":where(.spin-preview) :is(button"),
+      out.css.includes(":where([data-spin-preview]) :is(button"),
       true,
       "the button rule rides along under the host scope",
     );
@@ -242,7 +242,7 @@ describe("the theme surface over RPC, against the fixture app", () => {
     const out = await preview(text, "acme", "<div>hi</div>");
     deepStrictEqual(out.error, null, "the stylesheet generates");
     deepStrictEqual(
-      out.css.includes(":where(.spin-preview) .grid-cols-4"),
+      out.css.includes(":where([data-spin-preview]) .grid-cols-4"),
       true,
       "utilities carry the host scope",
     );

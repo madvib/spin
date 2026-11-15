@@ -5,4 +5,4 @@ const machine = toast({
  placement: "bottom",
 });
 </script>
-<include file="./promise.html" />
+<include file="./promise.spin" />

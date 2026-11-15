@@ -160,7 +160,7 @@ Options for init:
   --language <language>  minimal | editorial | material | neobrutalist | neumorphic | glassmorphic (default: editorial)
   --bundler <bundler>    vite | rspack | webpack | rollup | rolldown | esbuild | bun | unocss (default: detected)
   --themes-dir <dir>     themes directory (default: spin)
-  --components-dir <dir> components directory (default: src/lib/components)
+  --components-dir <dir> components directory (default: spin/components)
   --vendor               vendor the full design language text instead of a sparse document
   --linter <linter>      oxlint | eslint | none (default: detected, else oxlint)
   --skill                write the project agent skill (default: .agents/skills/spin)

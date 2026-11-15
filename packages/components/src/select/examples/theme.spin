@@ -8,4 +8,4 @@ const machine = select({
   }, { "value": "system", "label": "System" }],
 });
 </script>
-<include file="./basic.html" />
+<include file="./basic.spin" />

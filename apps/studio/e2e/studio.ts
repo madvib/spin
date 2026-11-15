@@ -304,7 +304,7 @@ export class StudioPage {
         const button = document.querySelector('[data-testid="mode-button"]');
         if (!button) return "absent";
         if (button.disabled) return "disabled";
-        const worn = () => document.querySelector(".spin-preview")?.getAttribute("data-mode");
+        const worn = () => document.querySelector("[data-spin-preview]")?.getAttribute("data-mode");
         for (let press = 0; press < 3; press++) {
           if (worn() === "${mode}") return "pressed";
           button.click();

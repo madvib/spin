@@ -16,6 +16,9 @@ import { factsFor } from "../src/project-vocabulary.ts";
 import { factsForFile, forgetFacts, judgedRoot } from "../src/provider.ts";
 import { candidatesIn, warmVocabulary } from "../src/generated.ts";
 import { noShortcuts, readProjectShortcuts } from "../src/shortcuts.ts";
+import plugin from "../src/index.ts";
+import { renderMessage, RULES } from "../src/rules.ts";
+import { lintFiles } from "../src/service.ts";
 
 /**
  * A project's own shortcuts are vocabulary.
@@ -100,7 +103,11 @@ test("a bare composition name the project does not declare is unknown", () => {
     findings.map((finding) => finding.data["cls"] ?? ""),
     ["stack"],
   );
-  deepStrictEqual(findings[0]?.fix, { range: [13, 18], text: "" });
+  deepStrictEqual(findings[0]?.fix, undefined);
+  deepStrictEqual(
+    findings[0]?.remedy,
+    "Replace `stack` with Spin utilities or a semantic primitive. If this file contains legacy non-Spin UI, add its path to `exclude` in `spin/config.json` instead of suppressing with shortcuts.",
+  );
 });
 
 test("a shortcut that spends a class the theme cannot make is reported", async () => {
@@ -192,4 +199,86 @@ test("a project with no themes directory at all declares nothing", () => {
     0,
   );
   deepStrictEqual(noShortcuts().unreadable, false);
+});
+
+test("an empty shortcut reports its own error on the class list", async () => {
+  const message = `Empty shortcut "mantine-Button-root" in spin/shortcuts.json is forbidden — shortcuts must expand to real Spin utilities. Exclude legacy non-Spin files via spin/config.json "exclude" instead.`;
+  const facts = factsFor(
+    Object.values(designLanguages),
+    engineAnswers(Object.values(designLanguages)),
+    new Set(),
+    readProjectShortcutsFile(
+      await themesDir(JSON.stringify({ "mantine-Button-root": "" })),
+    ),
+  );
+  const [finding] = checkClosedVocabulary(facts, element("flex"));
+  deepStrictEqual(finding?.messageId, "shortcutError");
+  deepStrictEqual(finding?.data, { error: message });
+  deepStrictEqual(finding?.remedy, message);
+  deepStrictEqual(renderMessage(RULES["closed-vocabulary"].meta, finding!), message);
+});
+
+test("the rule reports an empty shortcut at the class list instead of standing down", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-"));
+  try {
+    await mkdir(join(root, "spin"));
+    await mkdir(join(root, "src"));
+    await writeFile(
+      join(root, "spin", "shortcuts.json"),
+      JSON.stringify({ "mantine-Button-root": "" }),
+    );
+    const file = join(root, "src", "page.tsx");
+    await writeFile(file, `export const x = 1;\n`);
+    const seen: { messageId: string; data?: Record<string, string> }[] = [];
+    const visit = plugin.rules["closed-vocabulary"].create({
+      filename: file,
+      answers: engineAnswers(Object.values(designLanguages)),
+      report(descriptor) {
+        seen.push({ messageId: descriptor.messageId, data: descriptor.data });
+      },
+    }).JSXAttribute;
+    visit?.({
+      type: "JSXAttribute",
+      name: { name: "className" },
+      value: { value: "flex" },
+      parent: { type: "JSXOpeningElement", name: { name: "div" } },
+    });
+    deepStrictEqual(seen.length, 1);
+    deepStrictEqual(seen[0]?.messageId, "shortcutError");
+    deepStrictEqual(
+      seen[0]?.data,
+      { error: `Empty shortcut "mantine-Button-root" in spin/shortcuts.json is forbidden — shortcuts must expand to real Spin utilities. Exclude legacy non-Spin files via spin/config.json "exclude" instead.` },
+    );
+  } finally {
+    await rm(root, { recursive: true });
+  }
+});
+
+test("lintFiles reports an empty shortcut against the shortcuts file", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-"));
+  try {
+    await mkdir(join(root, "spin"));
+    await mkdir(join(root, "src"));
+    await writeFile(
+      join(root, "spin", "shortcuts.json"),
+      JSON.stringify({ "tw-flex": "  " }),
+    );
+    const file = join(root, "src", "page.tsx");
+    await writeFile(file, `export const x = 1;\n`);
+    const report = await lintFiles([file]);
+    const shortcut = report.findings.filter(
+      (finding) => finding.messageId === "shortcutError",
+    );
+    deepStrictEqual(shortcut.length, 1);
+    deepStrictEqual(shortcut[0]?.file, join(root, "spin", "shortcuts.json"));
+    deepStrictEqual(shortcut[0]?.ruleId, "spin/closed-vocabulary");
+    deepStrictEqual(shortcut[0]?.line, 1);
+    deepStrictEqual(shortcut[0]?.column, 1);
+    deepStrictEqual(
+      shortcut[0]?.message,
+      `Empty shortcut "tw-flex" in spin/shortcuts.json is forbidden — shortcuts must expand to real Spin utilities. Exclude legacy non-Spin files via spin/config.json "exclude" instead.`,
+    );
+  } finally {
+    await rm(root, { recursive: true });
+  }
 });

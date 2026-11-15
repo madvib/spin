@@ -814,7 +814,7 @@ test("a theme that declares one mode hides the cycle button", async () => {
         // by its own class: a row is not the preview.
         const paneMode = (name) => {
           const pane = document.querySelector(
-            '.spin-preview[data-theme="' + name + '"]',
+            '[data-spin-preview][data-theme="' + name + '"]',
           );
           return pane ? pane.getAttribute("data-mode") : null;
         };
@@ -893,7 +893,7 @@ test("a theme that declares one mode hides the cycle button", async () => {
         const restored = paneMode("minimal") === "light";
         async function pageCycleTo(want) {
           for (let press = 0; press < 3; press++) {
-            const worn = document.querySelector(".spin-preview")?.getAttribute("data-mode");
+            const worn = document.querySelector("[data-spin-preview]")?.getAttribute("data-mode");
             if (worn === want) return;
             await cycle();
           }

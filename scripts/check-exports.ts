@@ -222,7 +222,7 @@ async function checkPackage(name: string, findings: Findings): Promise<void> {
   // exception: it ships as static files the dev server mounts, not as
   // modules a subpath imports, so it is expected rather than reachable.
   const shipped = (await walk(dist)).filter((file) =>
-    !file.startsWith("studio/") && !/\/examples\/[^/]+\.html$/.test(file)
+    !file.startsWith("studio/") && !/\/examples\/[^/]+\.spin$/.test(file)
   );
   const reachable = await reachableFiles(
     dist,
