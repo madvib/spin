@@ -29,6 +29,7 @@ import {
   FONT_STYLE,
   TRUNCATE,
   TEXT_TRANSFORMS,
+  TRANSFORM,
   TRANSITION_PROPERTY,
   USER_SELECT,
   VISIBILITY,
@@ -210,6 +211,10 @@ export const STATIC_DECLS: Record<string, Record<string, string>> = {
   ),
   ...Object.fromEntries(
     Object.entries(CURSOR).map(([name, value]) => [name, { cursor: value }]),
+  ),
+
+  ...Object.fromEntries(
+    Object.entries(TRANSFORM).map(([name, value]) => [name, { transform: value }]),
   ),
   ...Object.fromEntries(
     Object.entries(POINTER_EVENTS).map(([name, value]) => [

@@ -1,0 +1,61 @@
+/* The card as an @apply-only stylesheet. Spike-only: never imported by default builds. */
+
+card {
+  @apply flex flex-col gap-4 rounded-md card-radius bg-surface-raised border card-border shadow-md card-elevation;
+}
+
+card:not(:has(> :is(card-header, card-content, card-footer, card-figure))) {
+  @apply p-4 card-padding;
+}
+
+card-header {
+  @apply grid items-start gap-4 gap-y-1 ps-4 pe-4 pt-4;
+}
+
+card-header:last-child {
+  @apply pb-4;
+}
+
+card-title {
+  @apply type-title min-w-0;
+}
+
+card-description {
+  @apply type-label min-w-0 text-muted;
+}
+
+card-action {
+  @apply flex flex-wrap items-center gap-4;
+}
+
+card-content {
+  @apply ps-4 pe-4;
+}
+
+card-content:first-child {
+  @apply pt-4;
+}
+
+card-content:last-child {
+  @apply pb-4;
+}
+
+card-footer {
+  @apply flex flex-wrap items-center gap-4 ps-4 pe-4 pb-4;
+}
+
+card.card-ghost {
+  @apply bg-transparent border-none shadow-none backdrop-blur-none;
+}
+
+card-figure {
+  @apply block overflow-hidden rounded-ss-lg rounded-es-lg;
+}
+
+card.card-narrow {
+  @apply w-full card-width-narrow;
+}
+
+card.card-wide {
+  @apply w-full card-width-wide;
+}

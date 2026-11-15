@@ -23,7 +23,7 @@ import { transitionRules } from "./transitions.ts";
 import { namedTypeRules } from "./type.ts";
 import { typographyRules } from "./typography.ts";
 
-export function spinRules(roots: readonly string[], opacitySteps: readonly string[] = []): SpinRule[] {
+export function spinRules(roots: readonly string[], opacitySteps: readonly string[] = [], primitiveRoots: readonly string[] = roots): SpinRule[] {
   return [
     ...layoutRules(),
     ...listRules(),
@@ -44,7 +44,7 @@ export function spinRules(roots: readonly string[], opacitySteps: readonly strin
     ...typographyRules(),
     ...namedTypeRules(),
     ...radiusRules(),
-    ...primitiveRules(roots),
+    ...primitiveRules(primitiveRoots),
     ...shadowRules(),
     ...componentRules(roots),
     ...iconRules(roots),

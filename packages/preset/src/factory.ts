@@ -27,6 +27,7 @@ import {
 import { wind4Layers, wind4Theme } from "./wind4.ts";
 import { orGroup } from "./utils/factories.ts";
 import { styleNames, type SpinRule } from "./utils/lookup.ts";
+import { compileApplyPrimitives, type PrimitiveStyleSource } from "./rules/primitives/apply-compiler.ts";
 import { breakpointEdges, spinVariants } from "./variants/index.ts";
 
 /** Options for {@link spinPreset}. */
@@ -72,6 +73,13 @@ export interface SpinPresetOptions {
    * code) still ship, matching `documentDefaults`.
    */
   primitives?: string[] | boolean;
+  /**
+   * Compiled `@apply`-only stylesheets, by root. A root named here is
+   * excluded from the generated primitive rules and styled by its stylesheet
+   * instead. Spike-only: the mechanism's proof while the generated rules stay
+   * the default.
+   */
+  readonly primitiveStyles?: readonly PrimitiveStyleSource[];
   /**
    * The project's own compositions — Uno's `shortcuts` option, unchanged.
    *
@@ -171,6 +179,9 @@ export function createSpinFactory(
       // same object — see `wind4Theme` for why that seam and only that seam
       // exists.
       const componentRoots = enabled ?? Object.keys(primitiveContracts);
+      const spikedRoots = new Set((options.primitiveStyles ?? []).map((source) => source.root));
+      const primitiveRoots = componentRoots.filter((root) => !spikedRoots.has(root));
+      const compiled = compileApplyPrimitives(options.primitiveStyles ?? []);
       const merged = Object.values(trees).reduce<TokenTree>((all, t) => [...all, ...t], []);
       const vars = themeRef(merged);
       const steps = opacitySteps(vars);
@@ -207,7 +218,8 @@ export function createSpinFactory(
         // token we own resolves against our theme, and one we do not own falls
         // through.
         rules: [
-          ...spinRules(componentRoots, steps),
+          ...spinRules(componentRoots, steps, primitiveRoots),
+          ...compiled.rules,
           // wind4's rules read `theme` through their own nested vocabulary —
           // `wind4Theme` above — so their `object` theme parameter is the seam
           // working, not a type to unify.

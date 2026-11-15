@@ -32,6 +32,14 @@ export function componentRules(roots: readonly string[]): SpinRule[] {
         new RegExp(`^${root}-(.+)$`),
         ([, step]: string[], ctx?: ThemeContext) => {
           // Dynamic: step comes from the class name (root is fixed per rule).
+          if (step === "hover-lift") return pairLift(ctx, root, "hover-lift");
+          if (step === "active") return pairLift(ctx, root, "active");
+          const fixed = fixedProperty(step);
+          if (fixed !== undefined) {
+            const value = named(ctx, root, step);
+            if (value === undefined) return undefined;
+            return { [fixed]: value };
+          }
           const value = named(ctx, root, step);
           if (value === undefined) return undefined;
           const type = typeByStep[step];
@@ -50,6 +58,41 @@ export function componentRules(roots: readonly string[]): SpinRule[] {
 function stepOf(root: string, path: string): string | undefined {
   const prefix = `${root}.`;
   return path.startsWith(prefix) ? path.slice(prefix.length) : undefined;
+}
+
+/** The property a step's own name decides, whatever the manifest says. */
+function fixedProperty(step: string): string | undefined {
+  if (step === "radius") return "border-radius";
+  if (step === "border" || step === "edge") return "border-color";
+  if (step === "shadow-active") return "box-shadow";
+  if (step === "width" || step.startsWith("width-")) return "max-width";
+  return undefined;
+}
+
+/** Whether a step names a real component token, by manifest or by name. */
+export function isComponentStep(root: string, step: string): boolean {
+  if (step === "hover-lift" || step === "active") return true;
+  if (fixedProperty(step) !== undefined) return true;
+  const component = primitiveContracts[root]?.component ?? [];
+  return component.some((token) => stepOf(root, token.path) === step);
+}
+
+/** A paired motion stem (`hover-lift`, `active`) as one translation. */
+function pairLift(
+  ctx: ThemeContext | undefined,
+  root: string,
+  stem: string,
+): Record<string, string> | undefined {
+  const x = named(ctx, root, `${stem}-x`);
+  const y = named(ctx, root, `${stem}-y`);
+  if (x === undefined && y === undefined) return undefined;
+  return { transform: `translate(${axisOf(x)}, ${axisOf(y)})` };
+}
+
+/** One translate axis: the theme's reference, still when it states none. */
+function axisOf(value: string | undefined): string {
+  if (value === undefined) return "0";
+  return value.endsWith(")") ? `${value.slice(0, -1)}, 0)` : value;
 }
 
 /**

@@ -6,9 +6,25 @@ import {
 } from "../utils/vocabulary.ts";
 import { named, type ThemeContext } from "../utils/lookup.ts";
 import { arbitraryValue } from "../utils/factories.ts";
+import { controlHeight } from "./primitives/shared.ts";
+
+/** The shared control-height floor every default-size control lands on. */
+function controlFloor(ctx: ThemeContext | undefined): string | undefined {
+  return controlHeight(
+    {
+      fontSize: ctx?.theme?.font?.style?.body?.["font-size"],
+      fontLeading: ctx?.theme?.font?.style?.body?.["line-height"],
+    },
+    {
+      fontSize: ctx?.theme?.font?.style?.label?.["font-size"],
+      fontLeading: ctx?.theme?.font?.style?.label?.["line-height"],
+    },
+    { spacing: ctx?.theme?.spacing?.[2], borderWidth: ctx?.theme?.border?.width },
+  );
+}
 
 /**
- * The sizing names that do not depend on the theme.
+ * The sizing names that are enumerable without a scale step.
  *
  * `w-<spacing>` and `h-<spacing>` come from the theme's scale, so they are not
  * here. The fractions and content keywords are the rule's own vocabulary, and
@@ -31,6 +47,10 @@ export const SIZING_NAMES: readonly string[] = [
   ...["min", "max"].flatMap((edge) =>
     ["w", "h"].map((axis) => `${edge}-${axis}-0`)
   ),
+  // The shared control-height floor, read from the theme: a theme without
+  // the voices it is built from states no floor and the rule abstains.
+  "min-h-control",
+  "h-control",
 ];
 export function sizingRules(): SpinRule[] {
   return [
@@ -132,6 +152,22 @@ export function sizingRules(): SpinRule[] {
         return undefined;
       },
       { autocomplete: "(min|max)-(w|h)-$spacing" },
+    ],
+    [
+      /^min-h-control$/,
+      (_m: string[], ctx?: ThemeContext) => {
+        const floor = controlFloor(ctx);
+        return floor === undefined ? undefined : { "min-height": floor };
+      },
+      { autocomplete: "min-h-control" },
+    ],
+    [
+      /^h-control$/,
+      (_m: string[], ctx?: ThemeContext) => {
+        const floor = controlFloor(ctx);
+        return floor === undefined ? undefined : { height: floor };
+      },
+      { autocomplete: "h-control" },
     ],
   ];
 }

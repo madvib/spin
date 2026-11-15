@@ -1,0 +1,42 @@
+/* The range as an @apply-first stylesheet. Spike-only: its widget plumbing fails strict compilation by design. */
+
+input[type="range"] {
+  @apply bg-surface-sunken cursor-pointer min-h-0 h-1 p-0 border-none rounded-full;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-image: linear-gradient(to right, var(--color-primary) 0, var(--color-primary) var(--range-progress, 0%), transparent var(--range-progress, 0%), transparent 100%);
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  @apply w-4 h-4 rounded-full border border-primary cursor-pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+input[type="range"]::-moz-range-thumb {
+  @apply w-4 h-4 rounded-full border border-primary cursor-pointer;
+  -moz-appearance: none;
+  appearance: none;
+}
+
+input[type="range"]::-moz-range-track {
+  @apply h-1 rounded-full bg-surface-sunken;
+}
+
+input[type="range"]::-moz-range-progress {
+  @apply h-1 rounded-full bg-primary;
+}
+
+input[type="range"]:focus-visible {
+  @apply outline-ring;
+}
+
+input[type="range"]:is(:disabled, [aria-disabled="true"]) {
+  @apply cursor-not-allowed bg-disabled text-on-disabled border-on-disabled;
+}
+
+input[type="range"]:not(:disabled):not([aria-disabled="true"])::-webkit-slider-thumb:active {
+  @apply bg-primary;
+  -webkit-appearance: none;
+}

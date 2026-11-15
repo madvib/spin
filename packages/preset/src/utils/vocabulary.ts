@@ -353,6 +353,10 @@ export const USER_SELECT: Record<string, string> = {
   "select-auto": "auto",
 };
 
+export const TRANSFORM: Record<string, string> = {
+  "transform-none": "none",
+};
+
 export const RESIZE: Record<string, string> = {
   "resize-none": "none",
   "resize-x": "horizontal",
@@ -386,6 +390,7 @@ export const INTERACTIVITY_UTILITIES: string[] = [
   ...Object.keys(OVERSCROLL_BEHAVIOR).map((name) => `overscroll-${name}`),
   ...Object.keys(BOX_SIZING).map((name) => `box-${name}`),
   ...Object.keys(ANIMATION).map((name) => `animation-${name}`),
+  ...Object.keys(TRANSFORM),
 ];
 
 export const BORDER_SIDES: Record<string, string> = {
