@@ -142,8 +142,8 @@ export default function Studio(): JSX.Element {
           </li>
         </ul>
         <p>
-          Component-specific typography tokens (<code>button.type</code>,{" "}
-          <code>card.title.type</code>, <code>badge.type</code>) live directly on
+          Component-specific tokens (<code>card.padding</code>,{" "}
+          <code>badge.edge</code>, <code>checkbox.depth</code>) live directly on
           each primitive's page under <code>/components/:name</code> beside its
           live specimen.
         </p>

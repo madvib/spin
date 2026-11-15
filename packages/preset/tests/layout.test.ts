@@ -3,8 +3,10 @@ import assert, { deepStrictEqual } from "node:assert/strict";
 import { createGenerator } from "@unocss/core";
 import { readFileSync } from "node:fs";
 import { spinPreset } from "../src/index.ts";
-import { CONTROL_FIELDS } from "../src/rules/primitives/field.ts";
 import { designLanguages } from "@spinjs/theme";
+
+const CONTROL_FIELDS =
+  'input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]):not([type="reset"]):not([type="button"]):not([type="file"]):not([type="image"]):not([type="hidden"])';
 
 /**
  * The layout contract: a row that fits, a cell that does not break, a table
@@ -453,8 +455,8 @@ test("a small field lands on the small button height", async () => {
   );
   deepStrictEqual(
     button["min-height"],
-    "calc(var(--button-s-sm-type-size) + (2 * var(--spacing-1)) + (2 * var(--border-width)))",
-    "the small button lands on its own small tuple, which defaults to the label style",
+    "calc(var(--font-style-label-size) + (2 * var(--spacing-1)) + (2 * var(--border-width)))",
+    "the small button lands on the label style",
   );
   const md = declarationsFor(css, CONTROL_FIELDS)["min-height"];
   assert(
@@ -672,7 +674,7 @@ test("a subtle button wears the raised surface with the default edge and no shad
     ':is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).subtle, :is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"]))[variant~="subtle"]',
   );
   deepStrictEqual(decls["background-color"], "var(--color-surface-raised)");
-  deepStrictEqual(decls["border-color"], "var(--color-border)");
+  deepStrictEqual(decls["border-color"], "var(--color-border-control)");
   deepStrictEqual(decls["box-shadow"], "none");
   deepStrictEqual(decls["color"], "var(--color-text)");
 });
@@ -702,10 +704,10 @@ test("an extra-small button floors below the small step but above a badge", asyn
   const sm = declarationsFor(css, `${base}.s-sm, ${base}[variant~="s-sm"]`);
   deepStrictEqual(xs["padding-inline-start"], "var(--spacing-2)");
   deepStrictEqual(xs["padding-top"], "var(--spacing-1)");
-  deepStrictEqual(xs["font-size"], "var(--button-s-xs-type-size)");
+  deepStrictEqual(xs["font-size"], "var(--font-style-code-size)");
   deepStrictEqual(
     xs["min-height"],
-    "calc(var(--button-s-xs-type-size) + (2 * var(--spacing-1)) + (2 * var(--border-width)))",
+    "calc(var(--font-style-code-size) + (2 * var(--spacing-1)) + (2 * var(--border-width)))",
   );
   assert(
     (xs["min-height"] ?? "").includes("(2 * var(--border-width))"),
@@ -713,7 +715,7 @@ test("an extra-small button floors below the small step but above a badge", asyn
   );
   deepStrictEqual(
     sm["min-height"],
-    "calc(var(--button-s-sm-type-size) + (2 * var(--spacing-1)) + (2 * var(--border-width)))",
+    "calc(var(--font-style-label-size) + (2 * var(--spacing-1)) + (2 * var(--border-width)))",
   );
 });
 

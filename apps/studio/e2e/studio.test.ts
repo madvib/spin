@@ -1072,7 +1072,7 @@ test("the component-token controls read as chrome, not as calls to action", asyn
         const toggle = buttons.find((b) => (b.textContent ?? "").trim() === "hide api");
         // The unselected segment is the page's own chrome reading at its
         // resting weight: the selected one steps up to the medium weight.
-        const segment = buttons.find((b) => (b.textContent ?? "").trim() === "code" && !b.hasAttribute("aria-current"));
+        const segment = buttons.find((b) => (b.textContent ?? "").trim() === "Code" && b.hasAttribute("aria-pressed"));
         const close = buttons.find((b) => (b.textContent ?? "").trim() === "close");
         if (!pane || !toggle || !segment || !close) return null;
         const style = (b) => {

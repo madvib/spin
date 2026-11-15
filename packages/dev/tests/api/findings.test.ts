@@ -47,7 +47,7 @@ async function project(): Promise<string> {
     `${root}/src/app.tsx`,
     `export const App = () => (
   <div className="not-a-class">
-    <button className="rounded-md">Save</button>
+    <button className="rounded-control">Save</button>
     <span className="flex flex-col gap-4" />
     <span className="flex flex-col gap-4" />
   </div>
@@ -114,7 +114,7 @@ test("a fix crosses the wire and lands in the file", async () => {
 
     const text = await readFile(`${root}/src/app.tsx`, "utf8");
     assert(
-      !text.includes("rounded-md"),
+      !text.includes("rounded-control"),
       `the redundant class is still in the file: ${text}`,
     );
 

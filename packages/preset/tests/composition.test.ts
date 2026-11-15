@@ -75,7 +75,7 @@ test("the primitives ship because the theme enables them", async () => {
   // uses, so a page with no `<button>` correctly ships no button CSS — and an
   // assertion that finds the button's selector in such a page is reading a
   // preflight's incidental text rather than the primitive.
-  const markup = "<button>Go</button>";
+  const markup = '<button class="primary">Go</button>';
   const page = async (options: Parameters<typeof spinPreset>[0]) => {
     const uno = await createGenerator({ presets: [spinPreset(options)] });
     return await uno.generate(markup);

@@ -27,9 +27,11 @@ import {
 import { wind4Layers, wind4Theme } from "./wind4.ts";
 import { orGroup } from "./utils/factories.ts";
 import { styleNames, type SpinRule } from "./utils/lookup.ts";
-import { compileApplyPrimitives, type PrimitiveStyleSource } from "./rules/primitives/apply-compiler.ts";
+import { compileApplyPrimitives, createUtilityResolver, type PrimitiveStyleSource } from "./rules/primitives/apply-compiler.ts";
+import { iconRules } from "./rules/primitives/icon.ts";
+import { internalControlSizingRules } from "./rules/sizing.ts";
+import { elementTypeRules } from "./rules/type.ts";
 import { breakpointEdges, spinVariants } from "./variants/index.ts";
-
 /** Options for {@link spinPreset}. */
 export interface SpinPresetOptions {
   /**
@@ -74,10 +76,8 @@ export interface SpinPresetOptions {
    */
   primitives?: string[] | boolean;
   /**
-   * Compiled `@apply`-only stylesheets, by root. A root named here is
-   * excluded from the generated primitive rules and styled by its stylesheet
-   * instead. Spike-only: the mechanism's proof while the generated rules stay
-   * the default.
+   * Compiled sanctioned stylesheets, by root. A root named here replaces the
+   * built-in sheet for that primitive.
    */
   readonly primitiveStyles?: readonly PrimitiveStyleSource[];
   /**
@@ -179,8 +179,8 @@ export function createSpinFactory(
       // same object — see `wind4Theme` for why that seam and only that seam
       // exists.
       const componentRoots = enabled ?? Object.keys(primitiveContracts);
-      const spikedRoots = new Set((options.primitiveStyles ?? []).map((source) => source.root));
-      const primitiveRoots = componentRoots.filter((root) => !spikedRoots.has(root));
+      const styledRoots = new Set((options.primitiveStyles ?? []).map((source) => source.root));
+      const primitiveRoots = componentRoots.filter((root) => !styledRoots.has(root));
       const merged = Object.values(trees).reduce<TokenTree>((all, t) => [...all, ...t], []);
       const vars = themeRef(merged);
       // The sanctioned lane's name table: every `--` custom property the
@@ -190,10 +190,6 @@ export function createSpinFactory(
           .filter((entry): entry is [string, string] => typeof entry[1] === "string")
           .map(([key]) => `--${key}`),
       );
-      const compiled = compileApplyPrimitives(options.primitiveStyles ?? [], {
-        knownVars,
-        optionalVars: shippedOptionalVars(),
-      });
       const steps = opacitySteps(vars);
       const theme = { ...vars, ...wind4Theme(vars) } as unknown as ThemeRef;
       // Breakpoint VALUES, resolved: a media query cannot read a custom
@@ -202,7 +198,24 @@ export function createSpinFactory(
       const wind4 = layerWind4
         ? wind4Layers()
         : { rules: [], variants: [] };
-
+      const optionalVars = shippedOptionalVars();
+      const resolveUtility = createUtilityResolver(
+        [
+          ...(wind4.rules as unknown as SpinRule[]),
+          ...spinRules([], steps, [], { includeProse: false }),
+          ...iconRules(["icon"]),
+          ...internalControlSizingRules(),
+          ...elementTypeRules(),
+        ],
+        [...spinVariants({ breakpoints: edges }), ...(wind4.variants as Variant<Theme>[])],
+      );
+      const compiled = compileApplyPrimitives(options.primitiveStyles ?? [], {
+        knownVars,
+        optionalVars,
+        resolveUtility,
+        resolveTheme: theme,
+        skipMissing: knownVars.size === 0,
+      });
       return {
         name: "spin",
         theme: theme as unknown as Theme,
@@ -228,7 +241,13 @@ export function createSpinFactory(
         // token we own resolves against our theme, and one we do not own falls
         // through.
         rules: [
-          ...spinRules(componentRoots, steps, primitiveRoots),
+          ...spinRules(componentRoots, steps, primitiveRoots, {
+            knownVars,
+            optionalVars,
+            resolveUtility,
+            resolveTheme: theme,
+            skipMissing: knownVars.size === 0,
+          }),
           ...compiled.rules,
           // wind4's rules read `theme` through their own nested vocabulary —
           // `wind4Theme` above — so their `object` theme parameter is the seam

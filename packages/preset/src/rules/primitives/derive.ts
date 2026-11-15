@@ -13,45 +13,27 @@
  * source text, so a token a rule reads conditionally is still captured.
  */
 
-import { readFileSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import type { Variant } from "@unocss/core";
+import type { Theme, ThemeCssVar } from "@spinjs/theme/theme-types";
 import type { SpinRule } from "../../utils/lookup.ts";
+import { parseCssDeclarations } from "../../utils/css.ts";
+import { createUtilityResolver, eachVar, type UtilityResolver } from "./apply-compiler.ts";
 import { cssVarName, indexTree, minimalLanguage, parseTokens, resolveAliases } from "@spinjs/theme";
-import type { ThemeCssVar } from "@spinjs/theme/theme-types";
-import type { ThemeDocument } from "@spinjs/theme";
-import { a11yRules } from "./a11y.ts";
-import { alertRules } from "./alert.ts";
-import { badgeRules } from "./badge.ts";
-import { breadcrumbsRules } from "./breadcrumbs.ts";
-import { buttonRules } from "./button.ts";
-import { cardRules } from "./card.ts";
+import { shippedOptionalVars } from "../../utils/theme-ref.ts";
+import { wind4Layers } from "../../wind4.ts";
+import { spinVariants } from "../../variants/index.ts";
+import { spinRules } from "../index.ts";
+import { internalControlSizingRules } from "../sizing.ts";
+import { elementTypeRules } from "../type.ts";
 import {
   elementNamed,
   PRIMITIVE_CATEGORIES,
   PRIMITIVE_ELEMENTS,
 } from "./categories.ts";
-import { controlRules } from "./control.ts";
-import { dialogRules } from "./dialog.ts";
-import { disclosureRules } from "./disclosure.ts";
-import { fieldBox } from "./field.ts";
-import { fieldsetRules } from "./fieldset.ts";
-import { hrRules } from "./hr.ts";
-import { kbdRules } from "./kbd.ts";
-import { labelRules } from "./label.ts";
 import { iconRules } from "./icon.ts";
-import { joinRules } from "./join.ts";
-import { meterRules } from "./meter.ts";
-import { panelRules } from "./panel.ts";
-import { progressRules } from "./progress.ts";
-import { proseRules } from "./prose.ts";
-import { radioRules } from "./radio.ts";
-import { rangeRules } from "./range.ts";
-import { skeletonRules } from "./skeleton.ts";
-import { swatchRules } from "./swatch.ts";
-import { statRules } from "./stat.ts";
-import { tableRules } from "./table.ts";
-import { tooltipRules } from "./tooltip.ts";
+import { PRIMITIVE_SHEETS, primitiveRules } from "./index.ts";
 import {
   type Claim,
   type PaintKey,
@@ -78,7 +60,7 @@ import { primitiveClaims } from "./scopes.ts";
  *
  * Spreading a typography tuple records its five leaves: the proxy hands back
  * an object whose enumerable keys are the five CSS properties, each the
- * probe literal, so `...theme.button.type` yields the declarations a real
+ * probe literal, so `...theme.element.p.type` yields the declarations a real
  * theme would yield and the derivation sees the reads a real theme records.
  */
 function createProbeTheme(): { theme: unknown; paths: Set<string> } {
@@ -112,7 +94,7 @@ function createProbeTheme(): { theme: unknown; paths: Set<string> } {
   const makeProxy = (path: string[]): unknown => {
     // A declared tuple spreads its five declarations: spreading reads the
     // enumerable keys, and each key's read records the leaf path. Field
-    // reads (`theme.button.type.size`) fall through to the proxy below.
+    // reads (`theme.element.p.type.size`) fall through to the proxy below.
     if (path.length > 0 && isTuple(path)) {
       const spread: Record<string, unknown> = {};
       for (const [field, property] of TUPLE_SPREAD) {
@@ -131,18 +113,19 @@ function createProbeTheme(): { theme: unknown; paths: Set<string> } {
         },
       });
     }
+    const target = Object.defineProperties({}, {
+      valueOf: { value: () => PROBE_VALUE },
+      toString: { value: () => PROBE_VALUE },
+      [Symbol.toPrimitive]: { value: () => PROBE_VALUE },
+    });
     return new Proxy(
-      {
-        valueOf: () => PROBE_VALUE,
-        toString: () => PROBE_VALUE,
-        [Symbol.toPrimitive]: () => PROBE_VALUE,
-      },
+      target,
       {
         get(target, prop) {
           if (typeof prop === "symbol") return target[prop as never];
-          const newPath = [...path, String(prop)];
+          const segment = path.length === 0 && String(prop) === "colors" ? "color" : String(prop);
+          const newPath = [...path, segment];
           paths.add(newPath.join("."));
-          // The baseline's answer: a token the baseline does not declare is
           // absent, and the rule that reads it takes the other branch. A
           // path that prefixes a declared variable is a group tunnel, not a
           // miss: `theme.font.style` is no token, but `theme.font.style.body`
@@ -267,6 +250,9 @@ interface Painted {
   /** The properties the rule sets on it. */
   readonly properties: readonly string[];
 }
+const SELECTOR_SYMBOL = Symbol("selector");
+const PARENT_SYMBOL = Symbol("parent");
+const BODY_SYMBOL = Symbol("body");
 
 function extractPainted(yields: unknown[]): Painted[] {
   const out: Painted[] = [];
@@ -277,7 +263,10 @@ function extractPainted(yields: unknown[]): Painted[] {
       if (Array.isArray(first) && typeof first[1] === "function") {
         const properties: string[] = [];
         for (const entry of y.slice(1)) {
-          if (Array.isArray(entry) && typeof entry[0] === "string") {
+          if (!Array.isArray(entry)) continue;
+          if (entry[0] === BODY_SYMBOL && typeof entry[1] === "string") {
+            for (const [prop] of parseCssDeclarations(entry[1])) properties.push(prop);
+          } else if (typeof entry[0] === "string") {
             properties.push(entry[0]);
           }
         }
@@ -286,6 +275,11 @@ function extractPainted(yields: unknown[]): Painted[] {
       continue;
     }
     if (typeof y !== "object") continue;
+    const record = y as Record<string | symbol, unknown>;
+    const body = record[BODY_SYMBOL];
+    const properties = typeof body === "string"
+      ? [...Object.keys(y), ...parseCssDeclarations(body).map(([prop]) => prop)]
+      : Object.keys(y);
     // Spreads of `ctx.symbols` — which several rules use, so a computed key
     // lands on a SYMBOL, not a string — keep that key, so both are checked.
     for (
@@ -296,11 +290,11 @@ function extractPainted(yields: unknown[]): Painted[] {
         ),
       ]
     ) {
-      const value = (y as Record<symbol, unknown>)[sym];
+      const value = record[sym];
       if (typeof value !== "function") continue;
       out.push({
         selector: (value as () => string)(),
-        properties: Object.keys(y),
+        properties,
       });
     }
   }
@@ -551,14 +545,12 @@ function runRule(
   const handler = rule[1];
   if (typeof handler !== "function") return [];
 
-  const selectorSymbol = Symbol("selector");
-  const parentSymbol = Symbol("parent");
-
   const ctx = {
     theme: probe.theme,
     symbols: {
-      selector: selectorSymbol,
-      parent: parentSymbol,
+      selector: SELECTOR_SYMBOL,
+      parent: PARENT_SYMBOL,
+      body: BODY_SYMBOL,
     },
   };
 
@@ -589,35 +581,37 @@ function runRule(
 /**
  * The rule functions for each component, with the roots that enable them.
  */
+let cachedDeriveResolver: UtilityResolver | undefined;
+function deriveResolver(): UtilityResolver {
+  if (cachedDeriveResolver !== undefined) return cachedDeriveResolver;
+  const wind4 = wind4Layers();
+  cachedDeriveResolver = createUtilityResolver(
+    [
+      ...(wind4.rules as unknown as SpinRule[]),
+      ...spinRules([], [], [], { includeProse: false }),
+      ...iconRules(["icon"]),
+      ...internalControlSizingRules(),
+      ...elementTypeRules(),
+    ],
+    [...spinVariants(), ...(wind4.variants as Variant<Theme>[])],
+  );
+  return cachedDeriveResolver;
+}
+
 const RULE_SOURCES: Record<string, () => SpinRule[]> = {
-  a11y: () => a11yRules(["a11y"]),
-  alert: () => alertRules(["alert"]),
-  badge: () => badgeRules(["badge"]),
-  breadcrumbs: () => breadcrumbsRules(["breadcrumbs"]),
-  button: () => buttonRules(["button"]),
-  join: () => joinRules(["join"]),
-  skeleton: () => skeletonRules(["skeleton"]),
-  card: () => cardRules(["card"]),
-  checkbox: () => controlRules(["checkbox"]),
-  switch: () => controlRules(["switch"]),
-  dialog: () => dialogRules(["dialog"]),
-  details: () => disclosureRules(["details"]),
-  progress: () => progressRules(["progress"]),
-  table: () => tableRules(["table"]),
-  prose: () => proseRules(),
-  radio: () => radioRules(["radio"]),
-  range: () => rangeRules(["range"]),
+  ...Object.fromEntries(
+    Object.keys(PRIMITIVE_SHEETS).map((name) => [
+      name,
+      () =>
+        primitiveRules(name === "prose" ? [] : [name], {
+          knownVars: declaredVars,
+          optionalVars: shippedOptionalVars(),
+          resolveUtility: deriveResolver(),
+          includeProse: name === "prose",
+        }),
+    ]),
+  ),
   icon: () => iconRules(["icon"]),
-  meter: () => meterRules(["meter"]),
-  panel: () => panelRules(["panel"]),
-  hr: () => hrRules(["hr"]),
-  kbd: () => kbdRules(["kbd"]),
-  label: () => labelRules(["label"]),
-  stat: () => statRules(["stat"]),
-  swatch: () => swatchRules(["swatch"]),
-  tooltip: () => tooltipRules(["tooltip"]),
-  fieldset: () => fieldsetRules(["fieldset"]),
-  field: () => [fieldBox()],
 };
 
 /** The custom properties the baseline theme actually declares. */
@@ -736,28 +730,36 @@ export function deriveRuleContract(
   const rules = source();
   const probe = createProbeTheme();
   const allYields: unknown[] = [];
+  const bodyVars = new Set<string>();
   for (const rule of rules) {
     const yields = runRule(rule, probe, name);
     allYields.push(...yields);
+    for (const y of yields) {
+      if (y === null || typeof y !== "object") continue;
+      if (Array.isArray(y)) {
+        for (const entry of y) {
+          if (Array.isArray(entry) && entry[0] === BODY_SYMBOL && typeof entry[1] === "string") {
+            for (const read of eachVar(entry[1])) bodyVars.add(read.name);
+          }
+        }
+      } else {
+        const body = (y as Record<string | symbol, unknown>)[BODY_SYMBOL];
+        if (typeof body === "string") {
+          for (const read of eachVar(body)) bodyVars.add(read.name);
+        }
+      }
+    }
   }
   const selectors = extractSelectors(allYields);
   const variants = extractVariants(selectors);
-  // Only paths the DEFAULT THEME declares count as reads.
-  //
-  // The probe records every access a rule MAKES, including ones it guards: a
-  // rule that tries `font.family.heading` and falls back if absent records
-  // that path even though no theme has it. Listing it would put a token in the
-  // manifest that nothing declares — which is the exact failure this
-  // derivation exists to prevent, reintroduced through the back door.
-  //
-  // Filtering against the theme rather than hardcoding a list is also what
-  // keeps the manifest honest when a token is RENAMED: the read stops being
-  // declared, and the type rejects it at the next compile.
-  const reads = leafPaths(probe.paths)
-    .map((recorded) => cssVarName(recorded.split(".")))
-    .filter((name): name is ThemeCssVar => declaredVars.has(name))
+  const reads = [
+    ...new Set([
+      ...leafPaths(probe.paths).map((recorded) => cssVarName(recorded.split("."))),
+      ...bodyVars,
+    ]),
+  ]
+    .filter((recorded): recorded is ThemeCssVar => declaredVars.has(recorded))
     .sort();
-  // The tags are the CLAIM, not an observation: the scope says which
   // elements the primitive paints, and the rules are held to it.
   const scope = deriveScope(name);
   const tags = [...new Set(scope.paints.map((paint) => paint.tag))].sort();

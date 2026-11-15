@@ -539,50 +539,12 @@
       "$description": "Backdrop blur radius softening content behind frosted glass panes."
     }
   },
-  "button": {
-    "$description": "Component tokens: the decisions a theme owns for its buttons. Glass buttons are frosted panes with a hairline of light, lifting deeper into the blur on hover.",
-    "edge": {
-      "$type": "color",
-      "$value": "{color.border-strong}",
-      "$description": "The hairline of light the button edges with."
-    },
-    "shadow": {
-      "$type": "shadow",
-      "$value": "{shadow.sm}",
-      "$description": "The resting elevation: a soft lift under the frost."
-    },
-    "shadow-hover": {
-      "$type": "shadow",
-      "$value": "{shadow.md}",
-      "$description": "The hovered elevation: the pane rises deeper into the blur."
-    },
-    "radius": {
-      "$type": "dimension",
-      "$value": "{radius.md}",
-      "$description": "The corner rounding of a button."
-    }
-  },
   "card": {
-    "$description": "The card's own decisions: frosted pane, generous air, hairline light edge, and layered depth.",
-    "radius": {
-      "$type": "dimension",
-      "$value": "{radius.lg}",
-      "$description": "A slow corner: glass rounds like water, not like paper."
-    },
+    "$description": "The card's own decisions: generous air.",
     "padding": {
       "$type": "dimension",
       "$value": "{spacing.5}",
       "$description": "The air inside the card, between its parts and around its edge."
-    },
-    "border": {
-      "$type": "color",
-      "$value": "{color.border}",
-      "$description": "The hairline of light the card edges with."
-    },
-    "elevation": {
-      "$type": "shadow",
-      "$value": "{shadow.md}",
-      "$description": "The resting depth: layered soft shadow under the frost."
     }
   },
   "badge": {
@@ -591,11 +553,6 @@
       "$type": "dimension",
       "$value": "0px",
       "$description": "No drawn edge: the frost and the pill shape hold the badge apart from the page."
-    },
-    "pill": {
-      "$type": "boolean",
-      "$value": true,
-      "$description": "Fully round reads as a pill; false squares it into a tag."
     }
   }
 }

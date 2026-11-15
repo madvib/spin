@@ -220,13 +220,13 @@ test("the editorial theme's button rests flat and is cut loose when it is touche
   // and lifted by a hard offset on hover — drawn, not lit.
   const tree = editorialTree();
   for (const mode of ["light", "dark"]) {
-    const rest = valueInMode(tree, mode, "button.shadow");
+    const rest = valueInMode(tree, mode, "shadow.control");
     deepStrictEqual(
       shadowWeight(rest),
       0,
       `${mode}: a button at rest must sit on the page, not above it`,
     );
-    const hover = valueInMode(tree, mode, "button.shadow-hover");
+    const hover = valueInMode(tree, mode, "shadow.control-hover");
     deepStrictEqual(
       shadowParts(hover).blur,
       0,

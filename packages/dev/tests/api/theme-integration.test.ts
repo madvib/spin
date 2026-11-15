@@ -227,7 +227,7 @@ describe("the theme surface over RPC, against the fixture app", () => {
       "the button rule rides along under the host scope",
     );
     deepStrictEqual(
-      out.css.includes("--button-shadow-hover:"),
+      out.css.includes("--shadow-control-hover:"),
       true,
       "and the theme's own hover shadow token ships",
     );

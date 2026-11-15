@@ -89,7 +89,7 @@ describe("daemon components over HTTP", () => {
     );
   });
 
-  it("serves a machine contract with its tag and reads", async () => {
+  it("serves a machine contract with its tag and empty incidental reads", async () => {
     const result = await client.components.contract({ name: "tree-view" });
     assert(!("error" in result), "tree-view resolves");
     if ("error" in result) return;
@@ -100,12 +100,7 @@ describe("daemon components over HTTP", () => {
       ["*-tree-view"],
       "the contract carries the wildcard tag for a nameless root",
     );
-    assert(result.reads.length > 0, "the contract names the custom properties");
-    assert(
-      result.reads.every((name) => name.startsWith("--")),
-      "every read is a custom property",
-    );
-    deepStrictEqual([...result.reads].sort(), result.reads, "reads arrive sorted");
+    deepStrictEqual(result.reads, [], "machines report no incidental utility reads");
     deepStrictEqual(result.variants, ["basic", "loading"]);
   });
 

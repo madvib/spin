@@ -36,7 +36,7 @@ export interface ElementDeclaration {
   readonly group: string;
   /** The element that spends it. The same name as the group, always. */
   readonly element: string;
-  /** The dotted path, e.g. `card.radius`. */
+  /** The dotted path, e.g. `card.padding`. */
   readonly path: string;
   readonly type: TokenType;
   /**
@@ -199,12 +199,10 @@ function languageValue(
 export const ELEMENT_ROLES: readonly ElementDeclaration[] = [
   ...scalarLeaves(primitives, [
     "badge",
-    "button",
     "checkbox",
     "switch",
     "card",
     "alert",
-    "field",
     "table",
   ]),
   ...scalarLeaves(reference, ["icon"]),

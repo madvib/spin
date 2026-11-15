@@ -48,3 +48,81 @@ export function namedTypeRules(): SpinRule[] {
     ],
   ];
 }
+
+const ELEMENT_TYPE_FALLBACK: Readonly<Record<string, string>> = {
+  h1: "display",
+  h2: "title",
+  h3: "heading",
+  h4: "label",
+  h5: "overline",
+  h6: "overline",
+  p: "body",
+  li: "body",
+  blockquote: "quote",
+  code: "code",
+  small: "caption",
+  figcaption: "caption-emphasized",
+  caption: "caption",
+  th: "caption-emphasized",
+  label: "label",
+  legend: "label",
+  dt: "body-emphasized",
+};
+
+function readTypeTuple(
+  ctx: ThemeContext | undefined,
+  prefix: string,
+): Record<string, string> | undefined {
+  const family = named(ctx, prefix, "family");
+  const size = named(ctx, prefix, "size");
+  const weight = named(ctx, prefix, "weight");
+  const tracking = named(ctx, prefix, "tracking");
+  const leading = named(ctx, prefix, "leading");
+  if (
+    family === undefined &&
+    size === undefined &&
+    weight === undefined &&
+    tracking === undefined &&
+    leading === undefined
+  ) {
+    return undefined;
+  }
+  return {
+    ...(family !== undefined ? { "font-family": family } : {}),
+    ...(size !== undefined ? { "font-size": size } : {}),
+    ...(weight !== undefined ? { "font-weight": weight } : {}),
+    ...(tracking !== undefined ? { "letter-spacing": tracking } : {}),
+    ...(leading !== undefined ? { "line-height": leading } : {}),
+  };
+}
+
+/** Internal `@apply` helpers for primitive sheets; not registered in `catalog.ts` or `spinRules`. */
+export function elementTypeRules(): SpinRule[] {
+  return [
+    [
+      /^type-element-([a-z0-9-]+)$/,
+      ([, tag]: string[], ctx?: ThemeContext) => {
+        const primary = readTypeTuple(ctx, `element-${tag}-type`);
+        const fallbackName = ELEMENT_TYPE_FALLBACK[tag!];
+        const shared = fallbackName !== undefined
+          ? readTypeTuple(ctx, `font-style-${fallbackName}`)
+          : undefined;
+        return primary ?? shared;
+      },
+    ],
+    [
+      /^type-weight-([a-z0-9-]+)$/,
+      ([, style]: string[], ctx?: ThemeContext) => {
+        const weight = named(ctx, `font-style-${style}`, "weight");
+        return weight === undefined ? undefined : { "font-weight": weight };
+      },
+    ],
+    [
+      /^type-face-([a-z0-9-]+)$/,
+      ([, style]: string[], ctx?: ThemeContext) => {
+        const family = named(ctx, `font-style-${style}`, "family");
+        return family === undefined ? undefined : { "font-family": family };
+      },
+    ],
+  ];
+}

@@ -6,8 +6,8 @@ import { named, type ThemeContext } from "../utils/lookup.ts";
  * Component tokens, spent as utilities.
  *
  * A component's own tokens are a customisation axis, not a parallel
- * vocabulary: `button.edge` is spent as `button-edge`, reading the same
- * `theme.button.edge` the preflight emitted. The utility is the component
+ * vocabulary: `badge.edge` is spent as `badge-edge`, reading the same
+ * `theme.badge.edge` the preflight emitted. The utility is the component
  * root plus the step the theme declared — never a hardcoded list per
  * component, so a token added to the manifest is spendable by the same change
  * that added it.
@@ -69,13 +69,6 @@ function fixedProperty(step: string): string | undefined {
   return undefined;
 }
 
-/** Whether a step names a real component token, by manifest or by name. */
-export function isComponentStep(root: string, step: string): boolean {
-  if (step === "hover-lift" || step === "active") return true;
-  if (fixedProperty(step) !== undefined) return true;
-  const component = primitiveContracts[root]?.component ?? [];
-  return component.some((token) => stepOf(root, token.path) === step);
-}
 
 /** A paired motion stem (`hover-lift`, `active`) as one translation. */
 function pairLift(

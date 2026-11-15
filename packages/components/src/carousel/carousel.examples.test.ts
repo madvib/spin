@@ -47,7 +47,7 @@ test("the cards specimen pages two slides at a time", () => {
   );
 });
 
-test("every dot keys its width on the visible page and carries no padding", () => {
+test("every dot keys its width on aria-current in <style> and carries no padding", () => {
   for (const stem of STEMS) {
     const html = read(stem);
     if (!html.includes("getIndicatorProps(row)")) continue;
@@ -57,8 +57,8 @@ test("every dot keys its width on the visible page and carries no padding", () =
       `${stem} must zero the button padding or the 8px dot renders 34px wide`,
     );
     assert.ok(
-      /"(w-4|h-4 w-2)[^"]*": machine\.isInView\(row\.index\)/.test(html),
-      `${stem} must light the dots of the visible slides, not the slide whose index equals the page`,
+      /\[aria-current="true"\]\s*\{\s*@apply\s+(w-4|h-4 w-2)\s+bg-primary\b/.test(html),
+      `${stem} must size and fill the active indicator via [aria-current="true"] in <style>`,
     );
   }
 });

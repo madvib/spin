@@ -1,0 +1,28 @@
+.join {
+  @apply inline-flex items-stretch;
+}
+
+.join > * {
+  @apply rounded-none w-auto;
+  flex: 1 1 auto;
+}
+
+.join-item {
+  @apply rounded-none shadow-none;
+}
+
+.join-item:first-child {
+  @apply rounded-ss-md rounded-es-md;
+}
+
+.join-item:last-child {
+  @apply rounded-se-md rounded-ee-md;
+}
+
+.join-item + .join-item {
+  margin-inline-start: calc(-1 * var(--border-width));
+}
+
+.join-item:focus, .join-item:focus-visible, .join-item:focus-within {
+  @apply relative z-1;
+}

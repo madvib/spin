@@ -1,0 +1,40 @@
+.breadcrumbs {
+  @apply type-label text-muted;
+}
+
+.breadcrumbs a {
+  @apply no-underline;
+  color: var(--color-text);
+}
+
+.breadcrumbs a:hover {
+  @apply underline;
+  text-decoration-color: var(--color-text-muted);
+}
+
+.breadcrumbs [aria-current="page"] {
+  @apply text-muted;
+}
+
+.breadcrumbs li {
+  @apply inline-flex items-center m-0;
+}
+
+.breadcrumbs li + li::before {
+  content: "/";
+  @apply text-muted pe-2;
+}
+
+.breadcrumbs-list {
+  @apply flex flex-wrap items-baseline m-0 p-0 gap-2;
+  list-style-type: none;
+}
+
+.breadcrumbs.breadcrumbs-box {
+  @apply inline-flex bg-surface-raised border rounded-control p-2;
+}
+
+.breadcrumbs-arrow li + li::before {
+  content: "›";
+  @apply text-muted;
+}

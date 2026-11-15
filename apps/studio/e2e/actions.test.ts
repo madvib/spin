@@ -944,15 +944,15 @@ test("component detail: code switch both ways, copy to project and take away", a
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
         const section = [...document.querySelectorAll("#app section")].find((s) =>
           [...s.querySelectorAll("button[aria-pressed]")].some((b) =>
-            ["component", "code"].includes(((b.textContent ?? "").trim()))
+            ["Preview", "Code"].includes(((b.textContent ?? "").trim()))
           )
         );
         if (!section) return "no-switch";
         const code = [...section.querySelectorAll("button[aria-pressed]")].find((b) =>
-          (b.textContent ?? "").trim() === "code"
+          (b.textContent ?? "").trim() === "Code"
         );
         const component = [...section.querySelectorAll("button[aria-pressed]")].find((b) =>
-          (b.textContent ?? "").trim() === "component"
+          (b.textContent ?? "").trim() === "Preview"
         );
         if (!code || !component) return "no-sides";
         code.click();

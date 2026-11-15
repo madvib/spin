@@ -240,3 +240,60 @@ export function canonicalMap(
   return out;
 }
 
+/** Split a raw CSS declaration body (`prop:val;...`) into `[prop, value]` pairs. */
+export function parseCssDeclarations(body: string): [string, string][] {
+  const out: [string, string][] = [];
+  let start = 0;
+  let depth = 0;
+  let quote: string | undefined;
+  const push = (slice: string): void => {
+    const text = slice.trim();
+    if (text === "") return;
+    let colon = -1;
+    let innerDepth = 0;
+    let innerQuote: string | undefined;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i]!;
+      if (innerQuote !== undefined) {
+        if (c === "\\") i++;
+        else if (c === innerQuote) innerQuote = undefined;
+        continue;
+      }
+      if (c === '"' || c === "'") {
+        innerQuote = c;
+        continue;
+      }
+      if (c === "(") innerDepth++;
+      else if (c === ")") innerDepth = Math.max(0, innerDepth - 1);
+      else if (c === ":" && innerDepth === 0) {
+        colon = i;
+        break;
+      }
+    }
+    if (colon <= 0) return;
+    const prop = text.slice(0, colon).trim().toLowerCase();
+    const value = text.slice(colon + 1).trim();
+    if (prop !== "") out.push([prop, value]);
+  };
+  for (let i = 0; i < body.length; i++) {
+    const c = body[i]!;
+    if (quote !== undefined) {
+      if (c === "\\") i++;
+      else if (c === quote) quote = undefined;
+      continue;
+    }
+    if (c === '"' || c === "'") {
+      quote = c;
+      continue;
+    }
+    if (c === "(") depth++;
+    else if (c === ")") depth = Math.max(0, depth - 1);
+    else if (c === ";" && depth === 0) {
+      push(body.slice(start, i));
+      start = i + 1;
+    }
+  }
+  push(body.slice(start));
+  return out;
+}
+

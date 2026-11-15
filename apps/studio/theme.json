@@ -310,32 +310,6 @@
       "$description": "Hovered elevation for interactive controls."
     }
   },
-  "button": {
-    "weight": {
-      "$type": "fontWeight",
-      "$description": "The button's own weight. A control carries more weight than the prose around it.",
-      "$value": "600"
-    },
-    "case": {
-      "$value": "none",
-      "$type": "textTransform"
-    },
-    "tracking": {
-      "$type": "dimension",
-      "$description": "Label tracking. Slightly tight, because a 600-weight label in a small control needs the width back.",
-      "$value": "-0.01em"
-    },
-    "shadow": {
-      "$type": "shadow",
-      "$description": "The resting elevation. A control with no shadow sits on the page rather than in it.",
-      "$value": "0 1px 2px 0 rgba(15, 23, 42, 0.08)"
-    },
-    "shadow-hover": {
-      "$type": "shadow",
-      "$description": "The hovered elevation. The lift is the hover feedback; without it a pointer tells the reader nothing.",
-      "$value": "0 4px 12px -2px rgba(15, 23, 42, 0.14)"
-    }
-  },
   "focus": {
     "width": {
       "$value": "1px",

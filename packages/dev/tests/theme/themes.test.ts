@@ -188,11 +188,13 @@ const REQUIRED = [
   "color.on-primary",
   "color.on-semantic-error",
   "color.focus-ring",
-  // The button owns component tokens for what only a control decides: its
-  // elevations. Its type is the label style's business, so no type atom is
-  // promised here. Everything else it reads is a scale step, listed above.
-  "button.shadow",
-  "button.shadow-hover",
+  "shadow.control",
+  "shadow.control-hover",
+  "shadow.surface",
+  "radius.control",
+  "radius.surface",
+  "radius.badge",
+  "color.border-control",
   "focus.width",
   "focus.offset",
   "border.width",
@@ -252,7 +254,7 @@ test("the example theme's light document parses into a token tree", async () => 
   // Components own their own tokens; each is a group named after the
   // component.
   for (
-    const component of ["button", "icon", "checkbox", "switch"]
+    const component of ["card", "alert", "badge", "table", "icon", "checkbox", "switch", "tooltip"]
   ) {
     assert(
       present.has(component),

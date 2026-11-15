@@ -635,7 +635,7 @@ test("a brand directory composes its layers over its design language", async () 
     JSON.stringify({
       $extends: "minimal",
       modes: ["light", "dark"],
-      button: { radius: { $type: "dimension", $value: "0px" } },
+      radius: { control: { $type: "dimension", $value: "0px" } },
     }),
   );
   await writeFile(
@@ -662,8 +662,8 @@ test("a brand directory composes its layers over its design language", async () 
   // The layers land in order: the global reference, then the brand's own
   // tokens, over the language's voice.
   deepStrictEqual(at("element.h1.type.family"), "{font.style.title.family}");
-  deepStrictEqual(at("button.radius"), "0px");
-  deepStrictEqual(at("button.type.family"), "{font.style.label.family}");
+  deepStrictEqual(at("radius.control"), "0px");
+  deepStrictEqual(at("element.p.type.family"), "{font.style.body.family}");
   // The facet serves under its axis, validated on load.
   deepStrictEqual(Object.keys(facets.spacings), ["compact"]);
   const spacing = parseTokens(facets.spacings["compact"] as Record<string, unknown>);

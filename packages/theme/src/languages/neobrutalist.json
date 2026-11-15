@@ -539,30 +539,6 @@
     }
   },
   "button": {
-    "edge": {
-      "$type": "color",
-      "$description": "The ink the button frames itself in. Both variants share it, so the pair reads as one size with one shadow.",
-      "$value": "{color.border-strong}"
-    },
-    "shadow": {
-      "$type": "shadow",
-      "$description": "The resting elevation: bold 4px offset ink shadow beneath every framed button.",
-      "$value": "{shadow.md}"
-    },
-    "shadow-hover": {
-      "$type": "shadow",
-      "$description": "The hovered elevation: shadow collapses as the button translates onto its footprint.",
-      "$value": "none"
-    },
-    "shadow-active": {
-      "$type": "shadow",
-      "$description": "The pressed elevation: stays flush on its shadow footprint.",
-      "$value": "none"
-    },
-    "radius": {
-      "$type": "dimension",
-      "$value": "{radius.sm}"
-    },
     "hover-lift-x": {
       "$type": "dimension",
       "$value": "4px"
@@ -586,13 +562,6 @@
       "$description": "The hairline every control and surface draws with."
     }
   },
-  "badge": {
-    "pill": {
-      "$type": "boolean",
-      "$value": false,
-      "$description": "Fully round reads as a pill; false squares it into a tag."
-    }
-  },
   "checkbox": {
     "depth": {
       "$type": "number",
@@ -605,17 +574,5 @@
       "$value": 0
     }
   },
-  "$description": "Swiss & architectural brutalist: 2px structural borders, Archivo Black + DM Sans, tactile 3px offset press on cards and buttons, and clean floating overlays in both light and dark.",
-  "card": {
-    "radius": {
-      "$type": "dimension",
-      "$value": "{radius.md}",
-      "$description": "The large step: a card is a big quiet thing, and a big quiet thing rounds a little more than a control does."
-    },
-    "border": {
-      "$type": "color",
-      "$value": "{color.border-strong}",
-      "$description": "The ink of the card's own edge: the page's hairline, because a rule is all that separates one thing from the next here."
-    }
-  }
+  "$description": "Swiss & architectural brutalist: 2px structural borders, Archivo Black + DM Sans, tactile 3px offset press on cards and buttons, and clean floating overlays in both light and dark."
 }

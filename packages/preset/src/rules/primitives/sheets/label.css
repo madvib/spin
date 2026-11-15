@@ -1,0 +1,8 @@
+label {
+  @apply flex flex-col gap-1 type-element-label;
+  color: var(--color-text);
+}
+
+label:has(> input:is([type="checkbox"], [type="radio"])) {
+  @apply flex-row items-center w-fit cursor-pointer gap-2;
+}

@@ -109,8 +109,8 @@ export default function StylingProse(): JSX.Element {
           Every element arrives carrying a style because its{" "}
           <code>.type</code> token aliases one: <code>element.h1.type</code>{" "}
           reads <code>display</code>, <code>element.p.type</code> reads{" "}
-          <code>body</code>, <code>card.title.type</code> reads{" "}
-          <code>title</code>, and so on. Re-point one target by
+          <code>body</code>, <code>element.blockquote.type</code> reads{" "}
+          <code>quote</code>, and so on. Re-point one target by
           aliasing another style in your theme —{" "}
           <code>&quot;{`{font.style.title}`}&quot;</code> on{" "}
           <code>element.h1.type</code> moves first-level headings to the

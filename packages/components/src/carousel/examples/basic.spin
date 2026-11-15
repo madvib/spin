@@ -14,15 +14,9 @@ const machine = carousel({
 <div
   class="relative mx-auto w-full max-w-[32rem] rounded-lg border bg-surface-raised p-4"
   {...machine.getRootProps()}>
-  <div
-    class={["flex gap-2 py-1 snap-x snap-mandatory overflow-x-auto scroll-smooth cursor-grab select-none", { "cursor-grabbing snap-none scroll-auto": machine.isDragging }]}
-    {...machine.getItemGroupProps()}
-  >
+  <div class="carousel-viewport" {...machine.getItemGroupProps()}>
     <template for={machine.getItemIndexes()} as={row} key={row.value}>
-      <div
-        class={["w-full shrink-0 min-w-0 snap-start transition-opacity duration-base ease-standard opacity-50", { "opacity-100": machine.isInView(row.index) }]}
-        {...machine.getItemProps(row)}
-      >
+      <div class="carousel-slide" {...machine.getItemProps(row)}>
         <div
           class="flex min-h-[8rem] flex-col items-center justify-center rounded-md border bg-surface p-6 text-center">
           <span class="type-code text-primary">{row.tag}</span>
@@ -35,13 +29,13 @@ const machine = carousel({
 
   <div class="flex items-center gap-2 pt-4" {...machine.getControlProps()}>
     <button
-      class={["ghost icon s-sm", { "ring-2 ring-border-strong": machine.focused }]}
+      class="ghost icon s-sm carousel-nav"
       {...machine.getPrevTriggerProps()}>‹</button>
     <div class="flex flex-1 items-center justify-center gap-1"
       {...machine.getIndicatorGroupProps()}>
       <template for={machine.getItemIndexes()} as={row} key={row.value}>
         <button
-          class={["bare h-2 w-2 rounded-full border bg-surface-raised transition-all duration-base ease-standard", { "w-4 border-transparent": machine.isInView(row.index), "ring-2 ring-border-strong": machine.focused }]}
+          class="bare carousel-indicator"
           {...machine.getIndicatorProps(row)}></button>
       </template>
     </div>
@@ -50,7 +44,41 @@ const machine = carousel({
         {...machine.getProgressTextProps()}>{row.value}</span>
     </template>
     <button
-      class={["ghost icon s-sm", { "ring-2 ring-border-strong": machine.focused }]}
+      class="ghost icon s-sm carousel-nav"
       {...machine.getNextTriggerProps()}>›</button>
   </div>
 </div>
+
+<style>
+.carousel-viewport {
+  @apply flex gap-2 py-1 snap-x snap-mandatory overflow-x-auto scroll-smooth cursor-grab select-none;
+}
+
+.carousel-viewport[data-dragging] {
+  @apply cursor-grabbing snap-none scroll-auto;
+}
+
+.carousel-slide {
+  @apply w-full shrink-0 min-w-0 snap-start transition-opacity duration-base ease-standard opacity-50;
+}
+
+.carousel-slide[data-inview] {
+  @apply opacity-100;
+}
+
+.carousel-indicator {
+  @apply h-2 w-2 rounded-full border bg-surface-raised transition-all duration-base ease-standard;
+}
+
+.carousel-indicator[aria-current="true"] {
+  @apply w-4 bg-primary border-transparent;
+}
+
+.carousel-indicator[data-focus] {
+  @apply ring-2 ring-border-strong;
+}
+
+.carousel-nav[data-focus] {
+  @apply ring-2 ring-border-strong;
+}
+</style>

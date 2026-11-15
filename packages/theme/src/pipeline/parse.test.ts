@@ -287,36 +287,37 @@ test("parseTokens expands a whole-style alias to the five field aliases", () => 
         },
       },
     },
-    button: { type: { $type: "typography", $value: "{font.style.body}" } },
+    element: { p: { type: { $type: "typography", $value: "{font.style.body}" } } },
   }));
 
-  deepStrictEqual(leafAt(tree, "button.type.family").type, "fontFamily");
-  deepStrictEqual(leafAt(tree, "button.type.family").value, "{font.style.body.family}");
-  deepStrictEqual(leafAt(tree, "button.type.size").value, "{font.style.body.size}");
-  deepStrictEqual(leafAt(tree, "button.type.weight").value, "{font.style.body.weight}");
-  deepStrictEqual(leafAt(tree, "button.type.tracking").value, "{font.style.body.tracking}");
-  deepStrictEqual(leafAt(tree, "button.type.leading").value, "{font.style.body.leading}");
+  deepStrictEqual(leafAt(tree, "element.p.type.family").type, "fontFamily");
+  deepStrictEqual(leafAt(tree, "element.p.type.family").value, "{font.style.body.family}");
+  deepStrictEqual(leafAt(tree, "element.p.type.size").value, "{font.style.body.size}");
+  deepStrictEqual(leafAt(tree, "element.p.type.weight").value, "{font.style.body.weight}");
+  deepStrictEqual(leafAt(tree, "element.p.type.tracking").value, "{font.style.body.tracking}");
+  deepStrictEqual(leafAt(tree, "element.p.type.leading").value, "{font.style.body.leading}");
 });
 
 test("parseTokens rejects a bare style name as a typography $value", () => {
   const error = errorOf(parseTokens({
-    button: { type: { $type: "typography", $value: "body" } },
+    element: { p: { type: { $type: "typography", $value: "body" } } },
   }));
 
   assert(
-    error.includes("button.type"),
+    error.includes("element.p.type"),
     `the error must name the offending token, got: ${error}`,
   );
 });
 
 test("treeToJson serializes a whole-style alias back to the single reference", () => {
   const tree = treeOf(parseTokens({
-    button: { type: { $type: "typography", $value: "{font.style.body}" } },
+    element: { p: { type: { $type: "typography", $value: "{font.style.body}" } } },
   }));
 
   const doc = JSON.parse(treeToJson(tree)) as Record<string, unknown>;
-  const button = doc["button"] as Record<string, unknown>;
-  deepStrictEqual(button["type"], {
+  const element = doc["element"] as Record<string, unknown>;
+  const p = element["p"] as Record<string, unknown>;
+  deepStrictEqual(p["type"], {
     $type: "typography",
     $value: "{font.style.body}",
   });

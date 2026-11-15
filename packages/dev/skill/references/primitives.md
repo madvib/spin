@@ -22,10 +22,6 @@ Write `<button>`, `<span>`.
 
 Closed variants: `bare`, `button-icon`, `contrast`, `danger`, `ghost`, `icon`, `outline`, `primary`, `s-lg`, `s-sm`, `s-xs`, `secondary`, `subtle`.
 
-Brand tokens a brand states for this primitive:
-- `button.shadow` (shadow).
-- `button.shadow-hover` (shadow).
-
 ### join
 
 Class-only primitive: no bare tag.
@@ -37,7 +33,7 @@ Closed variants: `join`, `join-item`.
 
 Write `<kbd>`.
 
-- `<kbd>` owns background, corner, edge, elevation, face, ink, size.
+- `<kbd>` owns background, corner, edge, elevation, face, ink, size, tracking, weight.
 
 No variants.
 
@@ -58,9 +54,9 @@ Brand tokens a brand states for this primitive:
 
 Write `<input>`, `<select>`, `<textarea>`.
 
-- `<input>` owns background, corner, edge, elevation, face, ink, size.
-- `<select>` owns background, corner, edge, elevation, face, ink, size.
-- `<textarea>` owns background, corner, edge, elevation, face, ink, size.
+- `<input>` owns background, corner, edge, elevation, face, ink, size, tracking, weight.
+- `<select>` owns background, corner, edge, elevation, face, ink, size, tracking, weight.
+- `<textarea>` owns background, corner, edge, elevation, face, ink, size, tracking, weight.
 
 Closed variants: `bare`, `s-lg`, `s-sm`.
 
@@ -68,7 +64,7 @@ Closed variants: `bare`, `s-lg`, `s-sm`.
 
 Write `<label>`.
 
-- `<label>` owns face, ink, size, weight.
+- `<label>` owns face, ink, size, tracking, weight.
 
 No variants.
 
@@ -76,7 +72,7 @@ No variants.
 
 Write `<meter>`.
 
-- `<meter>` owns background, corner, edge, face, opacity, size.
+- `<meter>` owns background, corner, edge, face, opacity, size, tracking, weight.
 
 No variants.
 
@@ -107,8 +103,8 @@ Write `<card>`, `<card-action>`, `<card-content>`, `<card-description>`, `<card-
 
 - `<card>` owns background, corner, edge, elevation.
 - `<card-action>` lays out only.
-- `<card-content>` owns ink.
-- `<card-description>` owns ink, size, weight.
+- `<card-content>` lays out only.
+- `<card-description>` owns face, ink, size, tracking, weight.
 - `<card-figure>` owns edge.
 - `<card-footer>` lays out only.
 - `<card-header>` lays out only.
@@ -117,10 +113,10 @@ Write `<card>`, `<card-action>`, `<card-content>`, `<card-description>`, `<card-
 Closed variants: `card-default`, `card-ghost`, `card-narrow`, `card-wide`.
 
 Brand tokens a brand states for this primitive:
-- `card.radius` (dimension).
 - `card.padding` (dimension).
-- `card.border` (color).
-- `card.elevation` (shadow).
+- `card.width` (dimension).
+- `card.width-narrow` (dimension).
+- `card.width-wide` (dimension).
 
 ### details
 
@@ -177,7 +173,7 @@ Closed variants: `stat`, `stat-desc`, `stat-row`, `stat-title`, `stat-value`.
 
 Write `<swatch>`.
 
-- `<swatch>` owns corner, edge.
+- `<swatch>` owns background, corner, edge.
 
 Closed variants: `s-lg`, `s-md`, `s-sm`.
 
@@ -186,7 +182,7 @@ Closed variants: `s-lg`, `s-md`, `s-sm`.
 Write `<caption>`, `<table>`, `<td>`, `<th>`.
 
 - `<caption>` owns face, ink, size, tracking, weight.
-- `<table>` owns edge, face, ink, size.
+- `<table>` owns edge, face, ink, size, tracking, weight.
 - `<td>` owns edge.
 - `<th>` owns background, edge, face, ink, size, tracking, weight.
 
@@ -202,27 +198,24 @@ Brand tokens a brand states for this primitive:
 
 Write `<alert>`.
 
-- `<alert>` owns background, corner, edge, ink, size, weight.
+- `<alert>` owns background, corner, edge, face, ink, size, tracking, weight.
 
 Closed variants: `alert-accent`, `alert-accent-muted`, `alert-danger`, `alert-danger-muted`, `alert-neutral`, `alert-neutral-muted`, `alert-primary`, `alert-primary-muted`, `alert-secondary`, `alert-secondary-muted`, `alert-success`, `alert-success-muted`, `alert-warning`, `alert-warning-muted`.
 
 Brand tokens a brand states for this primitive:
-- `alert.radius` (dimension).
 - `alert.padding` (dimension).
 - `alert.padding-inline` (dimension).
-- `alert.edge` (color).
 
 ### badge
 
 Write `<badge>`.
 
-- `<badge>` owns background, corner, edge, ink, size, weight.
+- `<badge>` owns background, corner, edge, face, ink, size, tracking, weight.
 
 Closed variants: `badge-accent`, `badge-accent-muted`, `badge-close`, `badge-danger`, `badge-danger-muted`, `badge-info`, `badge-info-muted`, `badge-lg`, `badge-neutral`, `badge-neutral-muted`, `badge-primary`, `badge-primary-muted`, `badge-secondary`, `badge-secondary-muted`, `badge-sm`, `badge-success`, `badge-success-muted`, `badge-warning`, `badge-warning-muted`.
 
 Brand tokens a brand states for this primitive:
 - `badge.edge` (dimension).
-- `badge.pill` (boolean).
 
 ### progress
 
@@ -243,7 +236,7 @@ Closed variants: `skeleton`, `skeleton-circle`, `skeleton-text`.
 
 Write `<tooltip>`.
 
-- `<tooltip>` owns background, corner, edge, ink, size.
+- `<tooltip>` owns background, corner, edge, face, ink, size, tracking, weight.
 
 No variants.
 
@@ -269,11 +262,11 @@ Write `<a>`, `<abbr>`, `<b>`, `<blockquote>`, `<body>`, `<canvas>`, `<code>`, `<
 - `<abbr>` owns decoration.
 - `<b>` owns weight.
 - `<blockquote>` owns face, size, tracking, weight.
-- `<body>` owns background, face, ink, size.
+- `<body>` owns background, face, ink, size, tracking, weight.
 - `<code>` owns background, corner, face, ink, size, tracking, weight.
 - `<dd>` lays out only.
 - `<dl>` lays out only.
-- `<dt>` owns weight.
+- `<dt>` owns face, size, tracking, weight.
 - `<figcaption>` owns face, ink, size, tracking, weight.
 - `<figure>` lays out only.
 - `<h1>` owns face, size, tracking, weight.
@@ -282,16 +275,16 @@ Write `<a>`, `<abbr>`, `<b>`, `<blockquote>`, `<body>`, `<canvas>`, `<code>`, `<
 - `<h4>` owns face, size, tracking, weight.
 - `<h5>` owns face, size, tracking, weight.
 - `<h6>` owns face, size, tracking, weight.
-- `<li>` owns face, size, weight.
+- `<li>` owns face, size, tracking, weight.
 - `<ol>` owns face, size, tracking, weight.
 - `<p>` owns face, size, tracking, weight.
 - `<pre>` owns face.
 - `<prose>` lays out only.
-- `<samp>` owns face, size.
+- `<samp>` owns face, size, tracking, weight.
 - `<small>` owns face, ink, size, tracking, weight.
 - `<strong>` owns weight.
-- `<sub>` owns size.
-- `<sup>` owns size.
+- `<sub>` owns face, size, tracking, weight.
+- `<sup>` owns face, size, tracking, weight.
 - `<ul>` owns face, size, tracking, weight.
 
 No variants.

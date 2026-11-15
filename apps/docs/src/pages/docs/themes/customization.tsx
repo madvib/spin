@@ -40,7 +40,7 @@ const BRAND_LAYER_ITEMS: readonly PropEntry[] = [
     name: "spin/<brand>/tokens.json",
     badge: "Brand core",
     description:
-      "Every token override the brand states: \"$extends\" (the starting design language), font faces ($extensions.spin.fonts), the 13 named font.style.* tuples, semantic color roles with $modes.dark, element type assignments (element.h1.type), per-primitive slots (button.radius, card.title.type), and brand shape/motion.",
+      "Every token override the brand states: \"$extends\" (the starting design language), font faces ($extensions.spin.fonts), the 13 named font.style.* tuples, semantic color roles with $modes.dark, element type assignments (element.h1.type), semantic role tokens (radius.control, shadow.surface), per-primitive slots (card.padding, badge.edge), and brand shape/motion.",
   },
   {
     name: "spin/reference.json",
@@ -159,13 +159,13 @@ export default function ThemesCustomization(): JSX.Element {
 
       <Section id="elements" title="Per-element overrides">
         <p class="max-w-prose">
-          By default, elements derive their appearance from the global token
-          groups (<code>button</code> uses <code>radius.md</code> and{" "}
-          <code>color.border</code>), and each element reads its style from
+          By default, elements derive their appearance from semantic role
+          tokens (controls spend <code>radius.control</code> and{" "}
+          <code>shadow.control</code>), and each element reads its style from
           its <code>.type</code> token — <code>element.h1.type</code> reads{" "}
-          <code>display</code>, <code>button.type</code> reads{" "}
-          <code>label</code>. When you want to give a specific element its
-          own character — such as pill badges or deeper card shadows —
+          <code>display</code>, <code>element.p.type</code> reads{" "}
+          <code>body</code>. When you want to give a specific element its
+          own character — such as custom card padding or checkbox depth —
           without altering the global scales, declare optional per-element
           tokens; when you want an element to use another style,
           re-point its <code>.type</code> alias instead:

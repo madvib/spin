@@ -241,7 +241,12 @@ describe("components world", () => {
     expect(await codeTab.getAttribute("aria-pressed")).toBe("true");
     const body = await page.locator("main").first().innerText();
     expect(body).toContain("Classes & elements");
-    expect(body).toContain("Theme tokens");
+    await page.goto(`${URL}/components/card`, {
+      waitUntil: "networkidle",
+      timeout: 60000,
+    });
+    const cardBody = await page.locator("main").first().innerText();
+    expect(cardBody).toContain("Theme tokens");
     await page.close();
   }, 60000);
 

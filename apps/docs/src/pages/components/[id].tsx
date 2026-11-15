@@ -164,9 +164,9 @@ export default function ComponentPage(): JSX.Element {
                 <table class="w-full border-collapse text-left wrap">
                   <thead>
                     <tr class="border-b bg-surface-raised text-muted">
-                      <th class="px-3 py-2">Token</th>
-                      <th class="px-3 py-2">Type</th>
-                      <th class="px-3 py-2">Default</th>
+                      <th>Token</th>
+                      <th>Type</th>
+                      <th>Default</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -234,9 +234,9 @@ function ClassTable(props: { classes: readonly ClassDoc[] }): JSX.Element {
     <table class="w-full border-collapse text-left wrap">
       <thead>
         <tr class="border-b bg-surface-raised text-muted">
-          <th class="px-3 py-2">Class / Tag</th>
-          <th class="px-3 py-2">Type</th>
-          <th class="px-3 py-2">Description</th>
+          <th>Class / Tag</th>
+          <th>Type</th>
+          <th>Description</th>
         </tr>
       </thead>
       <tbody>
@@ -336,8 +336,8 @@ function MachineDetail(props: { name: string; prev?: string; next?: string }): J
               <table class="w-full border-collapse text-left wrap">
                 <thead>
                   <tr class="border-b bg-surface-raised text-muted">
-                    <th class="px-3 py-2">DOM event</th>
-                    <th class="px-3 py-2">Callback prop</th>
+                    <th>DOM event</th>
+                    <th>Callback prop</th>
                   </tr>
                 </thead>
                 <tbody>

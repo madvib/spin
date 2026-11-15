@@ -1,0 +1,249 @@
+:is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])) {
+  @apply inline-flex items-center justify-center gap-2 min-h-control ps-4 pe-4 pt-2 pb-2 type-label bg-surface-raised rounded-control shadow-control border-control transition duration-fast ease-standard cursor-pointer select-none text-center no-underline whitespace-nowrap;
+  box-sizing: border-box;
+  vertical-align: middle;
+  border-width: var(--border-width);
+  border-style: solid;
+  backdrop-filter: blur(var(--surface-blur));
+  -webkit-backdrop-filter: blur(var(--surface-blur));
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+[role="button"] {
+  @apply no-underline;
+}
+
+:is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])):hover:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]) {
+  @apply shadow-control-hover;
+  transform: translate(var(--button-hover-lift-x, 0), var(--button-hover-lift-y, 0));
+}
+
+:is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])):active:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]) {
+  @apply shadow-control-active;
+  transform: translate(var(--button-active-x, 0), var(--button-active-y, 0));
+}
+
+:is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])):focus-visible:not(:disabled):not([aria-disabled="true"]) {
+  outline: var(--focus-width) solid var(--color-focus-ring);
+  outline-offset: var(--focus-offset);
+  @apply border-focus-ring;
+}
+
+:is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])):focus:not(:focus-visible) {
+  outline: none;
+}
+
+@supports not selector(:focus-visible) {
+  button:focus:not(:disabled):not([aria-disabled="true"]) {
+    outline: var(--focus-width) solid var(--color-focus-ring);
+    outline-offset: var(--focus-offset);
+    @apply border-focus-ring;
+  }
+}
+
+:is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])):disabled, :is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"]))[aria-disabled="true"] {
+  @apply bg-disabled text-on-disabled border-on-disabled shadow-none cursor-not-allowed;
+  transform: none;
+}
+
+:is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"]))[aria-busy="true"] {
+  cursor: progress;
+}
+
+:is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"]))[aria-busy="true"]::after {
+  content: "";
+  box-sizing: border-box;
+  width: var(--icon-md);
+  height: var(--icon-md);
+  flex: none;
+  border-width: var(--border-width-2);
+  border-style: solid;
+  @apply rounded-full border-current;
+  border-block-start-color: transparent;
+  animation: spin var(--motion-duration-loop) linear infinite;
+}
+
+:is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"]))[aria-busy="true"] > .button-icon {
+  display: none;
+}
+
+[type="reset"] {
+  @apply bg-surface-raised shadow-none border;
+}
+
+[type="reset"].outline {
+  @apply text-primary border-accent bg-transparent;
+}
+
+[type="reset"].outline:hover:not(:disabled):not([aria-disabled="true"]) {
+  @apply bg-primary text-on-primary;
+}
+
+:is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).primary, :is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"]))[variant~="primary"] {
+  @apply bg-primary text-on-primary type-label border-primary;
+}
+
+:is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).primary:is(:disabled, [aria-disabled="true"]), :is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"]))[variant~="primary"]:is(:disabled, [aria-disabled="true"]) {
+  @apply bg-disabled text-on-disabled border-on-disabled;
+}
+
+:is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).secondary, :is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"]))[variant~="secondary"] {
+  @apply bg-secondary text-on-secondary type-label border-control;
+}
+
+:is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).secondary:is(:disabled, [aria-disabled="true"]), :is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"]))[variant~="secondary"]:is(:disabled, [aria-disabled="true"]) {
+  @apply bg-disabled text-on-disabled border-on-disabled;
+}
+
+:is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).outline, :is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"]))[variant~="outline"] {
+  @apply type-label border-accent shadow-none bg-transparent;
+  color: var(--color-text);
+}
+
+:is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).outline:is(:disabled, [aria-disabled="true"]), :is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"]))[variant~="outline"]:is(:disabled, [aria-disabled="true"]) {
+  @apply bg-disabled text-on-disabled border-on-disabled;
+}
+
+:is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).outline:hover:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]) {
+  @apply bg-accent text-on-accent border-accent shadow-none;
+}
+
+:is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).ghost, :is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"]))[variant~="ghost"] {
+  @apply type-label border-transparent shadow-none bg-transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: var(--color-text);
+}
+
+:is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).ghost:is(:disabled, [aria-disabled="true"]), :is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"]))[variant~="ghost"]:is(:disabled, [aria-disabled="true"]) {
+  @apply bg-disabled text-on-disabled border-on-disabled;
+}
+
+:is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).ghost:hover:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]) {
+  @apply border-transparent shadow-none bg-transparent;
+  transform: none;
+  color: var(--color-text);
+}
+
+:is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).ghost:active:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]), :is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"]))[variant~="ghost"]:active:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]) {
+  @apply shadow-none;
+  transform: none;
+}
+
+:is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).ghost:focus-visible:not(:disabled):not([aria-disabled="true"]) {
+  @apply border-transparent;
+}
+
+@supports not selector(:focus-visible) {
+  :is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).ghost:focus:not(:disabled):not([aria-disabled="true"]) {
+    @apply border-transparent;
+  }
+}
+
+:is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).subtle, :is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"]))[variant~="subtle"] {
+  @apply bg-surface-raised type-label border-control shadow-none;
+  color: var(--color-text);
+}
+
+:is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).subtle:is(:disabled, [aria-disabled="true"]), :is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"]))[variant~="subtle"]:is(:disabled, [aria-disabled="true"]) {
+  @apply bg-disabled text-on-disabled border-on-disabled;
+}
+
+:is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).subtle:hover:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]) {
+  @apply bg-surface border-strong shadow-none;
+  transform: none;
+}
+
+:is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).subtle:active:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]), :is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"]))[variant~="subtle"]:active:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]) {
+  @apply shadow-none;
+  transform: none;
+}
+
+:is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).danger, :is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"]))[variant~="danger"] {
+  @apply bg-semantic-error text-on-semantic-error type-label border-semantic-error;
+}
+
+:is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).danger:is(:disabled, [aria-disabled="true"]), :is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"]))[variant~="danger"]:is(:disabled, [aria-disabled="true"]) {
+  @apply bg-disabled text-on-disabled border-on-disabled;
+}
+
+:is(button:where(:not([role])), :where([type="submit"], [type="button"]:not([role]), [role="button"])).contrast, :is(button:where(:not([role])), :where([type="submit"], [type="button"]:not([role]), [role="button"]))[variant~="contrast"] {
+  @apply bg-text text-surface type-label border-text;
+}
+
+:is(button:where(:not([role])), :where([type="submit"], [type="button"]:not([role]), [role="button"])).contrast:is(:disabled, [aria-disabled="true"]), :is(button:where(:not([role])), :where([type="submit"], [type="button"]:not([role]), [role="button"]))[variant~="contrast"]:is(:disabled, [aria-disabled="true"]) {
+  @apply bg-disabled text-on-disabled border-on-disabled;
+}
+
+:is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).s-xs, :is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"]))[variant~="s-xs"] {
+  @apply min-h-control-xs type-code ps-2 pe-2 pt-1 pb-1;
+}
+
+:is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).s-sm, :is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"]))[variant~="s-sm"] {
+  @apply min-h-control-sm type-label ps-2 pe-2 pt-1 pb-1;
+}
+
+:is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).s-lg, :is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"]))[variant~="s-lg"] {
+  @apply min-h-control-lg type-subtitle ps-8 pe-8 pt-4 pb-4;
+}
+
+:is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).icon, :is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"]))[variant~="icon"] {
+  @apply w-auto min-w-control;
+  padding-inline: 0;
+  aspect-ratio: 1;
+}
+
+:is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).bare, :is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"]))[variant~="bare"] {
+  @apply min-h-0 type-label;
+}
+
+.bare, [variant~="bare"] {
+  @apply bg-transparent border-transparent rounded-none shadow-none backdrop-blur-none cursor-pointer min-h-0 normal-case;
+  padding: 0;
+  border-width: 0;
+  color: inherit;
+  font-weight: normal;
+  letter-spacing: normal;
+}
+
+:is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).bare:hover:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]) {
+  @apply shadow-none;
+  transform: none;
+}
+
+:is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).bare:active:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]), :is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"]))[variant~="bare"]:active:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]) {
+  @apply shadow-none;
+  transform: none;
+}
+
+.button-icon {
+  @apply icon-md bg-current;
+  flex: none;
+}
+
+span[role="group"] {
+  @apply inline-flex items-stretch;
+}
+
+span[role="group"] > button {
+  @apply rounded-none;
+  margin-inline-start: calc(-1 * var(--border-width));
+}
+
+span[role="group"] > button:first-child {
+  margin-inline-start: 0;
+  @apply rounded-ss-md rounded-es-md;
+}
+
+span[role="group"] > button:last-child {
+  @apply rounded-se-md rounded-ee-md;
+}
+
+span[role="group"] > button:hover {
+  @apply z-1;
+}
+
+span[role="group"] > button[aria-pressed="true"] {
+  @apply bg-primary text-on-primary border-primary z-1;
+}

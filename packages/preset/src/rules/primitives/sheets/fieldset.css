@@ -1,0 +1,8 @@
+fieldset {
+  @apply flex flex-col items-stretch p-4 rounded-control border;
+}
+
+fieldset > legend {
+  @apply type-element-legend;
+  padding-inline: var(--spacing-2);
+}

@@ -1,0 +1,91 @@
+:is(input, textarea, select) {
+  @apply w-full min-h-control bg-field border border-strong rounded-control p-2 type-body duration-fast ease-standard;
+  color: var(--color-text);
+  transition-property: color, background-color, border-color, outline;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]):not([type="reset"]):not([type="button"]):not([type="file"]):not([type="image"]):not([type="hidden"]) {
+  @apply min-h-control;
+  line-height: 1;
+}
+
+:where(input[type="search"]) {
+  @apply min-h-control;
+  line-height: 1;
+}
+
+:is(input, textarea, select).s-sm {
+  @apply min-h-0 type-label p-1;
+}
+
+:is(input, select).s-sm {
+  @apply min-h-control-sm;
+}
+
+:is(input, textarea, select).s-lg {
+  @apply type-subtitle p-4;
+}
+
+:is(input, select).s-lg {
+  @apply min-h-control-lg;
+}
+
+:is(input, textarea, select):is(input[type="range"], input[type="submit"], input[type="reset"], input[type="button"], input[type="file"], input[type="image"], input[type="hidden"]) {
+  @apply p-0 w-auto;
+}
+
+:is(input, textarea, select).bare {
+  @apply bg-transparent border-0 rounded-none shadow-none p-0 min-h-0 h-auto;
+}
+
+:where(input, textarea, select).bare {
+  @apply w-auto;
+}
+
+:is(input, textarea, select).bare:focus-visible, :is(input, textarea, select).bare:focus {
+  @apply outline-none;
+}
+
+:is(input, textarea, select)::placeholder {
+  @apply text-muted opacity-100;
+}
+
+:is(input, textarea, select):focus-visible {
+  outline: var(--focus-width) solid var(--color-focus-ring);
+  outline-offset: var(--focus-offset);
+  @apply border-focus-ring;
+}
+
+:is(input, textarea, select):focus:not(:focus-visible) {
+  outline: none;
+}
+
+@supports not selector(:focus-visible) {
+  :is(input, textarea, select):focus {
+    outline: var(--focus-width) solid var(--color-focus-ring);
+    outline-offset: var(--focus-offset);
+    @apply border-focus-ring;
+  }
+}
+
+:is(input, textarea, select)[aria-invalid]:not([aria-invalid="true"]):not([aria-invalid="false"]) {
+  @apply border-primary;
+}
+
+:is(input, textarea, select)[aria-invalid="false"] {
+  @apply border-semantic-success;
+}
+
+:is(input, textarea, select)[aria-invalid="true"] {
+  @apply border-semantic-error;
+}
+
+:is(input, textarea, select):is(:disabled, [aria-disabled="true"]) {
+  @apply bg-disabled text-on-disabled border-on-disabled cursor-not-allowed;
+}
+
+textarea {
+  @apply block;
+  resize: vertical;
+  min-height: calc(var(--spacing-16) + var(--spacing-4));
+}

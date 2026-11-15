@@ -1,20 +1,23 @@
 <script lang="ts">
 import { asyncList } from "../async-list.presentation.ts";
 
-const CREW = [
-  { "value": "ada", "label": "Ada Lovelace" },
-  { "value": "grace", "label": "Grace Hopper" },
-  { "value": "margaret", "label": "Margaret Hamilton" },
-];
-
 const machine = asyncList({
-  initialItems: CREW,
+  initialItems: [
+    { "value": "ada", "label": "Ada Lovelace" },
+    { "value": "grace", "label": "Grace Hopper" },
+    { "value": "margaret", "label": "Margaret Hamilton" },
+  ],
   load: async ({ filterText }) => {
     await new Promise((r) => setTimeout(r, 150));
+    const all = [
+      { "value": "ada", "label": "Ada Lovelace" },
+      { "value": "grace", "label": "Grace Hopper" },
+      { "value": "margaret", "label": "Margaret Hamilton" },
+    ];
     const q = filterText.trim().toLowerCase();
     const items = q === ""
-      ? CREW
-      : CREW.filter((item) => item.label.toLowerCase().includes(q));
+      ? all
+      : all.filter((item) => item.label.toLowerCase().includes(q));
     return { items, cursor: null };
   },
   sortFn: ({ items, descriptor }) => {

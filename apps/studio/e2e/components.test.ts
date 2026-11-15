@@ -36,23 +36,21 @@ async function states(page: Page): Promise<readonly SectionState[]> {
     const sections = [...document.querySelectorAll(selector)]
       .filter((section) =>
         [...section.querySelectorAll("button[aria-pressed]")].some((button) =>
-          ["component", "code"].includes((button.textContent ?? "").trim())
+          ["Preview", "Code"].includes((button.textContent ?? "").trim())
         )
       );
     return sections.map((section) => ({
-      name: (section.querySelector("h3")?.textContent ?? "").trim(),
+      name: (section.querySelector(".type-label")?.textContent ?? "").trim(),
       switch: [...section.querySelectorAll("button[aria-pressed]")]
         .filter((button) =>
-          ["component", "code"].includes((button.textContent ?? "").trim())
+          ["Preview", "Code"].includes((button.textContent ?? "").trim())
         )
         .map((button) => [
           (button.textContent ?? "").trim(),
           button.getAttribute("aria-pressed"),
         ]),
       showsCode: section.querySelector("pre") !== null,
-      copy: [...section.querySelectorAll("button")].filter((button) =>
-        (button.textContent ?? "").trim().startsWith("copy")
-      ).length,
+      copy: section.querySelectorAll('button[aria-label^="Copy the "]').length,
     }));
   }, SECTIONS);
 }
@@ -100,12 +98,12 @@ async function showCode(page: Page, index: number): Promise<void> {
         const sections = [...document.querySelectorAll(selector)]
           .filter((section) =>
             [...section.querySelectorAll("button[aria-pressed]")].some(
-              (button) => (button.textContent ?? "").trim() === "code",
+              (button) => (button.textContent ?? "").trim() === "Code",
             )
           );
         return [
           ...(sections[at]?.querySelectorAll("button[aria-pressed]") ?? []),
-        ].find((button) => (button.textContent ?? "").trim() === "code");
+        ].find((button) => (button.textContent ?? "").trim() === "Code");
       };
       const button = code();
       if (button === undefined) return false;
@@ -120,26 +118,6 @@ async function showCode(page: Page, index: number): Promise<void> {
     { selector: SECTIONS, at: index },
   );
   assert(showing, `the section at ${index} does not show its markup`);
-}
-
-/**
- * The copy control's state, read from the page.
- *
- * The control is reached by reaching the block it belongs to, so what the
- * page says about it changes with the pointer — and the pointer's word is
- * `pointer-events`.
- */
-async function copyControl(
-  page: Page,
-): Promise<{ opacity: string; pointer: string } | null> {
-  return await page.evaluate(() => {
-    const button = [...document.querySelectorAll("#app button")].find((b) =>
-      (b.textContent ?? "").trim().startsWith("copy")
-    );
-    if (button === undefined) return null;
-    const style = getComputedStyle(button);
-    return { opacity: style.opacity, pointer: style.pointerEvents };
-  });
 }
 
 /**
@@ -158,7 +136,7 @@ test("every example owns its switch", async () => {
     for (const section of before) {
       deepStrictEqual(
         section.switch,
-        [["component", "true"], ["code", "false"]],
+        [["Preview", "true"], ["Code", "false"]],
         `${section.name} opens on the component, with both of its states said`,
       );
       assert(!section.showsCode, `${section.name} opens showing its markup`);
@@ -173,7 +151,7 @@ test("every example owns its switch", async () => {
     );
     deepStrictEqual(
       after[0]?.switch,
-      [["component", "true"], ["code", "false"]],
+      [["Preview", "true"], ["Code", "false"]],
       "the first section's switch moved when the second one's did",
     );
   });
@@ -196,11 +174,10 @@ test("the component view is as tall as its specimen", async () => {
       return sections.map((section) => {
         const specimen = section.querySelector("[data-spin-preview]")!;
         const panel = specimen.parentElement!;
-        const title = section.querySelector("h3")!;
-        // The header row, not the title group: the switch sits beside the
-        // title in the same row, and the row's own margin is the designed
-        // rhythm the gap is measured against.
-        const header = title.parentElement!.parentElement!;
+        const title = section.querySelector(".type-label")!;
+        // The header row directly holds the title and the controls div, so
+        // its bottom edge is the designed rhythm the gap is measured against.
+        const header = title.parentElement!;
         const panelStyle = getComputedStyle(panel);
         const headerStyle = getComputedStyle(header);
         return {
@@ -267,60 +244,39 @@ test("a long block scrolls inside its own box", async () => {
 /**
  * The copy belongs to the code it copies.
  *
- * It is not on the page while the component is showing — there is no markup
- * to copy — and it appears on the block itself when the pointer or the
- * keyboard reaches it. What it copies is THAT section's markup.
+ * Every section carries its own copy control in the header, whatever the
+ * view is showing. What it copies is THAT section's formatted markup.
  */
 test("the copy belongs to the code it copies", async () => {
   await withPage(async ({ page }) => {
     await open(page, "/components/button");
 
     const quiet = await states(page);
-    assert(
-      quiet.every((section) => section.copy === 0),
-      "a copy control sits in the component view",
-    );
+    assert(quiet.length > 1, "the page shows no examples to copy");
+    for (const section of quiet) {
+      deepStrictEqual(
+        section.copy,
+        1,
+        `${section.name} carries no header copy control`,
+      );
+    }
 
     await showCode(page, 1);
     const shown = await states(page);
-    assert(
-      shown[1]?.copy === 1,
-      "the section showing its markup carries no copy control",
-    );
-    assert(
-      shown[0]?.copy === 0,
-      "a section showing its component carries a copy control",
-    );
-
-    // The control is the block's own: it is reached by reaching the block.
-    const block = page.locator("#app section pre").first();
-    await block.scrollIntoViewIfNeeded();
-    const hidden = await copyControl(page);
-    assert(hidden !== null, "the copy control is not on the page");
-    deepStrictEqual(hidden.pointer, "none", "an unseen copy control can be hit");
-
-    await block.hover();
-    await page.waitForFunction(
-      () => {
-        const button = [...document.querySelectorAll("#app button")].find((b) =>
-          (b.textContent ?? "").trim().startsWith("copy")
-        );
-        return button !== undefined &&
-          getComputedStyle(button).pointerEvents === "auto";
-      },
-      undefined,
-      { timeout: 10_000 },
-    );
-    const seen = await copyControl(page);
-    assert(seen !== null, "the copy control is not on the page");
-    deepStrictEqual(seen.pointer, "auto", "the copy control cannot be hit");
+    for (const section of shown) {
+      deepStrictEqual(
+        section.copy,
+        1,
+        `${section.name} lost its header copy control`,
+      );
+    }
 
     // The control that is pressed is the one in the section showing markup.
     await page
       .locator("#app section")
       .filter({ has: page.locator("pre") })
       .first()
-      .locator("button", { hasText: /^copy$/ })
+      .locator('button[aria-label^="Copy the "]')
       .click();
 
     // It says it copied, and the clipboard holds the block's own markup.
@@ -329,7 +285,7 @@ test("the copy belongs to the code it copies", async () => {
         () => {
           const button = [...document.querySelectorAll("#app button")].find((
             b,
-          ) => (b.textContent ?? "").trim() === "copied");
+          ) => (b.textContent ?? "").trim() === "Copied");
           return button === undefined
             ? null
             : (button.textContent ?? "").trim();
@@ -339,7 +295,7 @@ test("the copy belongs to the code it copies", async () => {
       )
       .then((handle) => handle.jsonValue() as Promise<string>)
       .catch(() => null);
-    deepStrictEqual(claim, "copied", "the control does not say it copied");
+    deepStrictEqual(claim, "Copied", "the control does not say it copied");
 
     const copied = await page.evaluate(async () => {
       const section = [...document.querySelectorAll("#app section")].find((s) =>

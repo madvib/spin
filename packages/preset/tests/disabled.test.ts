@@ -113,7 +113,7 @@ test("a dead control casts no shadow and answers no pointer", async () => {
   const hovered = state(result, "button", ":hover");
   deepStrictEqual(
     hovered["box-shadow"],
-    "var(--button-shadow-hover)",
+    "var(--shadow-control-hover)",
     "the hover spends the theme's lift",
   );
   const hover = result.matched.get("button")?.data.find((util) => {

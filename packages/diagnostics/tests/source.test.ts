@@ -54,7 +54,7 @@ const DIRTY = `export const App = () => (
 `;
 
 const FIXABLE_DIRTY = `export const App = () => (
-  <button className="rounded-md">
+  <button className="rounded-control">
     <h1 className="type-body">Title</h1>
   </button>
 );
@@ -142,7 +142,7 @@ test("a fix changes the file, and the finding is gone because of it", async () =
     // The file says what the fix settled: the redundant class is gone from the disk.
     const text = await readFile(`${root}/src/app.tsx`, "utf8");
     assert(
-      !text.includes("rounded-md"),
+      !text.includes("rounded-control"),
       `the redundant class is still in the file: ${text}`,
     );
 
@@ -398,7 +398,7 @@ test("markup with an expression class list reports what the literals name", asyn
 
 test("a source file with a class expression reports both rules", async () => {
   const root = await project(
-    `export const App = () => (\n  <button className={["rounded-md", { "p-72": true }]}>Go</button>\n);\n`,
+    `export const App = () => (\n  <button className={["rounded-control", { "p-72": true }]}>Go</button>\n);\n`,
   );
   try {
     const report = await lintSource(root);
@@ -406,7 +406,7 @@ test("a source file with a class expression reports both rules", async () => {
     assert(
       findings.some((finding) =>
         finding.ruleId === "spin/no-redundant-class" &&
-        finding.message.includes("rounded-md")
+        finding.message.includes("rounded-control")
       ),
       `the redundant class in className={[...]} was not reported: ${
         JSON.stringify(findings.map((finding) => `${finding.ruleId}: ${finding.message}`))

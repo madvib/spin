@@ -336,7 +336,7 @@ test("tokenStatus reports aliases, dark overrides and session edits", () => {
         md: { $type: "dimension", $value: "0.25rem" },
       },
       card: {
-        radius: {
+        padding: {
           $type: "dimension",
           $value: "{radius.md}",
           $modes: { dark: "0.5rem" },
@@ -346,13 +346,13 @@ test("tokenStatus reports aliases, dark overrides and session edits", () => {
     null,
     2,
   );
-  deepStrictEqual(tokenStatus(project, project, "card.radius", "light"), {
+  deepStrictEqual(tokenStatus(project, project, "card.padding", "light"), {
     raw: "{radius.md}",
     aliasOf: "radius.md",
     restatedInDark: false,
     modified: false,
   });
-  deepStrictEqual(tokenStatus(project, project, "card.radius", "dark"), {
+  deepStrictEqual(tokenStatus(project, project, "card.padding", "dark"), {
     raw: "0.5rem",
     aliasOf: undefined,
     restatedInDark: true,

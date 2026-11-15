@@ -557,15 +557,15 @@ export default function StylingElements(): JSX.Element {
                 </div>
                 <div class="flex flex-col gap-2 border-t pt-3">
                   <small>
-                    Active language component tokens on <code>&lt;button&gt;</code>{" "}
+                    Active language role &amp; element tokens on <code>&lt;button&gt;</code>{" "}
                     and <code>&lt;card&gt;</code>:
                   </small>
                   <div class="flex flex-wrap items-center gap-2">
                     <code>
-                      button.radius ={" "}
+                      radius.control ={" "}
                       {readComponentToken(
-                        "button",
                         "radius",
+                        "control",
                         "radius",
                         "md",
                         "0.375rem",
@@ -576,10 +576,10 @@ export default function StylingElements(): JSX.Element {
                       {readStyleToken("label", "weight", "weight", "medium", "500")}
                     </code>
                     <code>
-                      card.radius ={" "}
+                      radius.surface ={" "}
                       {readComponentToken(
-                        "card",
                         "radius",
+                        "surface",
                         "radius",
                         "lg",
                         "0.5rem",
@@ -595,9 +595,9 @@ export default function StylingElements(): JSX.Element {
         <p class="max-w-prose">
           Reach for a variant class (<code>.primary</code>,{" "}
           <code>.secondary</code>, <code>.ghost</code>) when one button on a
-          screen plays a different role. Edit component tokens in{" "}
+          screen plays a different role. Edit role or component tokens in{" "}
           <code>spin/&lt;brand&gt;/tokens.json</code> (such as{" "}
-          <code>button.radius</code> or <code>card.padding</code>) when you
+          <code>radius.control</code> or <code>card.padding</code>) when you
           want to change how that element looks everywhere in your app (see{" "}
           <A href="/docs/themes/customization#layers">Layers</A> and{" "}
           <A href="/docs/themes/reference#elements">Reference</A>).

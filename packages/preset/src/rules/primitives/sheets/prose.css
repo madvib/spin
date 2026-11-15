@@ -1,0 +1,246 @@
+body {
+  @apply type-body bg-surface m-0;
+  color: var(--color-text);
+  line-height: 1.5;
+}
+
+prose {
+  @apply block;
+  max-width: 65ch;
+}
+
+prose > :first-child {
+  margin-block-start: 0;
+}
+
+prose > :last-child {
+  margin-block-end: 0;
+}
+
+h1 {
+  @apply type-element-h1;
+  margin-block-start: 0;
+  margin-block-end: var(--spacing-4);
+}
+
+h2 {
+  @apply type-element-h2;
+  margin-block-start: 0;
+  margin-block-end: var(--spacing-4);
+}
+
+h3 {
+  @apply type-element-h3;
+  margin-block-start: 0;
+  margin-block-end: var(--spacing-4);
+}
+
+h4 {
+  @apply type-element-h4;
+  margin-block-start: 0;
+  margin-block-end: var(--spacing-4);
+}
+
+h5 {
+  @apply type-element-h5;
+  margin-block-start: 0;
+  margin-block-end: var(--spacing-4);
+}
+
+h6 {
+  @apply type-element-h6;
+  margin-block-start: 0;
+  margin-block-end: var(--spacing-4);
+}
+
+p {
+  @apply type-element-p;
+  margin-block-start: 0;
+  margin-block-end: var(--spacing-4);
+}
+
+ul {
+  @apply type-body;
+  margin-block-start: 0;
+  margin-block-end: var(--spacing-4);
+  list-style-type: disc;
+  padding-inline-start: calc(var(--spacing-4) * 1.5);
+}
+
+ol {
+  @apply type-body;
+  margin-block-start: 0;
+  margin-block-end: var(--spacing-4);
+  list-style-type: decimal;
+  padding-inline-start: calc(var(--spacing-4) * 1.5);
+}
+
+li {
+  @apply type-element-li;
+}
+
+li + li {
+  margin-block-start: var(--spacing-2);
+}
+
+dl {
+  margin-block-start: 0;
+  margin-block-end: var(--spacing-4);
+}
+
+dt {
+  @apply type-element-dt;
+}
+
+dd {
+  margin-block-start: var(--spacing-2);
+  margin-inline-start: var(--spacing-4);
+}
+
+blockquote {
+  @apply type-element-blockquote;
+  margin-block-start: 0;
+  margin-block-end: var(--spacing-4);
+}
+
+:where(prose) :is(blockquote) {
+  @apply text-muted py-2 px-4;
+  border-inline-start: var(--border-width) solid var(--color-border);
+}
+
+:where(prose) :is(blockquote) :is(footer) {
+  @apply type-caption;
+  margin-block-start: var(--spacing-1);
+}
+
+code {
+  @apply type-element-code rounded-sm bg-surface-raised;
+  color: var(--color-text);
+  padding: calc(var(--spacing-1) / 2) var(--spacing-1);
+}
+
+samp {
+  @apply type-code;
+}
+
+pre {
+  @apply type-face-code;
+  margin-block-start: 0;
+  margin-block-end: var(--spacing-4);
+}
+
+:where(prose) :is(pre) {
+  @apply rounded-md bg-surface-raised py-2 px-4 overflow-x-auto;
+  color: var(--color-text);
+  line-height: 1.5;
+}
+
+:where(prose) pre :is(code) {
+  @apply p-0 bg-transparent;
+}
+
+a {
+  @apply text-link;
+  text-decoration-line: underline;
+  text-decoration-thickness: var(--link-underline);
+  text-underline-offset: var(--link-offset);
+}
+
+a:hover {
+  color: var(--color-link-hover);
+  text-decoration-thickness: max(calc(var(--icon-md) / 10), calc(var(--link-underline) * 2));
+}
+
+a:focus-visible {
+  @apply rounded-sm;
+  outline: var(--focus-width) solid var(--color-focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+strong {
+  @apply type-weight-body-emphasized;
+}
+
+b {
+  @apply type-weight-body-emphasized;
+}
+
+small {
+  @apply type-element-small text-muted;
+}
+
+sub {
+  @apply type-caption;
+}
+
+sup {
+  @apply type-caption;
+}
+
+abbr[title] {
+  @apply cursor-help;
+  text-decoration: underline dotted;
+}
+
+:where(prose) :is(mark) {
+  @apply bg-accent text-on-accent;
+  padding: 0 calc(var(--spacing-1) / 2);
+}
+
+:where(prose) :is(ins) {
+  text-decoration: underline;
+  text-decoration-color: var(--color-semantic-success);
+  color: var(--color-text);
+}
+
+:where(prose) :is(del) {
+  text-decoration: line-through;
+  text-decoration-color: var(--color-semantic-error);
+  color: var(--color-text);
+}
+
+figure {
+  margin-block-start: 0;
+  margin-block-end: var(--spacing-4);
+}
+
+:where(prose) :is(figure) {
+  margin-inline: 0;
+}
+
+figcaption {
+  @apply type-element-figcaption text-muted;
+  margin-block-start: var(--spacing-1);
+}
+
+:where(prose) :is(figcaption) {
+  @apply text-center;
+}
+
+:where(prose) :is(img) {
+  @apply block max-w-full h-auto rounded-md;
+}
+
+:where(prose) :is(video) {
+  @apply block max-w-full h-auto rounded-md;
+}
+
+:where(prose) :is(canvas) {
+  @apply block max-w-full h-auto;
+}
+
+:where(prose) :is(svg) {
+  @apply block max-w-full h-auto;
+}
+
+:where(prose) :is(iframe) {
+  @apply block max-w-full border rounded-md;
+}
+
+:where(prose) :is(embed) {
+  @apply block max-w-full border rounded-md;
+}
+
+:where(prose) :is(object) {
+  @apply block max-w-full border rounded-md;
+}

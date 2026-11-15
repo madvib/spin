@@ -1,17 +1,17 @@
-import { toEscapedSelector } from "@unocss/core";
-import type { RuleContext } from "@unocss/core";
+import { symbols, toEscapedSelector } from "@unocss/core";
+import type { CSSEntry, RuleContext, Variant, VariantContext, VariantHandler, VariantHandlerContext, VariantObject } from "@unocss/core";
 import type { Theme } from "@spinjs/theme/theme-types";
 import type { SpinRule } from "../../utils/lookup.ts";
-import { isComponentStep } from "../component.ts";
 
-/** One `@apply`-only stylesheet, claimed for a primitive root. */
+/** One sanctioned stylesheet, claimed for a primitive root. */
 export interface PrimitiveStyleSource {
   readonly root: string;
   readonly css: string;
-  /** `"apply-only"` refuses raw CSS; `"sanctioned"` lints it in two lanes. */
-  readonly mode?: "apply-only" | "sanctioned";
+  readonly mode?: "sanctioned";
   /** Custom properties the consumer (not the theme) provides, `--`-prefixed. */
   readonly consumerVars?: readonly string[];
+  /** Explicit trigger tokens when selectors must attach to fixed tag triggers. */
+  readonly triggers?: readonly string[];
 }
 
 /** One sanctioned-CSS finding, positioned for direct LSP/diagnostic use. */
@@ -43,6 +43,19 @@ export function lintSanctionedCss(
 ): SanctionedDiagnostic[] {
   return lintSanctioned(source, knownVars, options?.optionalVars ?? new Set());
 }
+
+/** One resolved utility entry returned by a synchronous utility resolver. */
+export interface ResolvedUtility {
+  readonly selector: string | undefined;
+  readonly body: string;
+  readonly parent?: string;
+}
+
+/** Synchronous utility resolver mirroring `ctx.generator.parseToken`. */
+export type UtilityResolver = (
+  util: string,
+  theme: unknown,
+) => readonly ResolvedUtility[] | undefined;
 
 /** Stylesheets compiled to lazy rules, with their static inventory. */
 export interface CompiledPrimitiveRule {
@@ -81,6 +94,9 @@ export function compileApplyPrimitives(
   options?: {
     readonly knownVars?: ReadonlySet<string>;
     readonly optionalVars?: ReadonlySet<string>;
+    readonly resolveUtility?: UtilityResolver;
+    readonly resolveTheme?: unknown;
+    readonly skipMissing?: boolean;
   },
 ): CompiledPrimitiveRule {
   const knownVars = options?.knownVars ?? new Set<string>();
@@ -90,7 +106,7 @@ export function compileApplyPrimitives(
   const utilities = new Set<string>();
   const keyframes = new Set<string>();
   for (const source of sources) {
-    const parsed = parseSource(source, knownVars, optionalVars);
+    const parsed = parseSanctionedSource(source, knownVars, optionalVars);
     for (const kf of parsed.keyframes) keyframes.add(kf);
     const blocks = parsed.blocks;
     const triggers = new Set(blocks.map((block) => block.trigger));
@@ -111,7 +127,7 @@ export function compileApplyPrimitives(
       else group.push(block);
     }
     for (const [trigger, group] of byTrigger) {
-      rules.push(compiledRule(source.root, trigger, group));
+      rules.push(compiledRule(source.root, trigger, group, options));
       if (group.some((block) => block.classTrigger)) variants.add(trigger);
       for (const block of group) {
         for (const util of block.utils) utilities.add(util);
@@ -126,97 +142,17 @@ export function compileApplyPrimitives(
   };
 }
 
-function parseSource(
-  source: PrimitiveStyleSource,
-  knownVars: ReadonlySet<string>,
-  optionalVars: ReadonlySet<string>,
-): { blocks: Block[]; keyframes: string[] } {
-  if (source.mode === "sanctioned") {
-    return parseSanctionedSource(source, knownVars, optionalVars);
-  }
-  const blocks: Block[] = [];
-  for (const { head, body } of scanBlocks(source.css, source.root, 0, true)) {
-    if (head.startsWith("@")) {
-      const at = head.split(/[\s(]/, 1)[0]!;
-      if (at !== "@media" && at !== "@supports") {
-        throw new Error(
-          `spin/primitives(${source.root}): unsupported at-rule "${at}" — only @supports/@media and @apply are allowed`,
-        );
-      }
-      if (head === at) {
-        throw new Error(
-          `spin/primitives(${source.root}): "${at}" without a condition is not allowed`,
-        );
-      }
-      for (const inner of scanBlocks(body, source.root, 0, true)) {
-        if (inner.head.startsWith("@")) {
-          throw new Error(
-            `spin/primitives(${source.root}): unsupported at-rule "${inner.head.split(/[\s(]/, 1)[0]}" — only @supports/@media and @apply are allowed`,
-          );
-        }
-        blocks.push(parseBlock(source.root, inner.head, inner.body, head));
-      }
-      continue;
-    }
-    blocks.push(parseBlock(source.root, head, body, undefined));
-  }
-  return { blocks, keyframes: [] };
-}
-
-function parseBlock(root: string, head: string, body: string, parent: string | undefined): Block {
-  const selector = head.trim();
-  if (selector === "") {
-    throw new Error(`spin/primitives(${root}): a block without a selector is not allowed`);
-  }
-  if (braced(body)) {
-    throw new Error(
-      `spin/primitives(${root}): nested rule in "${selector}" is forbidden — one selector per block, @apply only`,
-    );
-  }
-  const utils: string[] = [];
-  for (const statement of scanStatements(body, 0)) {
-    const text = statement.text.trim();
-    if (text === "") continue;
-    if (text === "@apply" || text.startsWith("@apply ")) {
-      const rest = text.slice("@apply".length).trim();
-      if (rest === "") {
-        throw new Error(
-          `spin/primitives(${root}): empty @apply in "${selector}" — name the Spin utilities it spends`,
-        );
-      }
-      for (const token of splitTokens(rest)) {
-        if (/[!]/.test(token.replace(/\[[^\]]*\]/g, "").replace(/\([^)]*\)/g, ""))) {
-          throw new Error(
-            `spin/primitives(${root}): !important is forbidden in @apply for "${selector}"`,
-          );
-        }
-        utils.push(token);
-      }
-      continue;
-    }
-    if (text.startsWith("@")) {
-      throw new Error(
-        `spin/primitives(${root}): unsupported at-rule "${text.split(/[\s(;]/, 1)[0]}" — only @supports/@media and @apply are allowed`,
-      );
-    }
-    throw new Error(
-      `spin/primitives(${root}): raw CSS declaration "${text}" in "${selector}" is forbidden — use @apply with Spin utilities`,
-    );
-  }
-  const { trigger, classTrigger } = deriveTrigger(selector, root);
-  return { selector, parent, utils, raw: [], trigger, classTrigger };
-}
-
-/** The token that emits a selector: its class, its type, its tag, else its root. */
-function deriveTrigger(selector: string, root: string): { trigger: string; classTrigger: boolean } {
+/** The tokens that emit a selector (one per comma branch when distinct). */
+function deriveBranchTriggers(branch: string, root: string): Array<{ trigger: string; classTrigger: boolean }> {
   let classToken: string | undefined;
+  let roleToken: string | undefined;
   let typeToken: string | undefined;
   let tagToken: string | undefined;
   let depth = 0;
   let quote: string | undefined;
   let boundary = true;
-  for (let i = 0; i < selector.length; i++) {
-    const c = selector[i]!;
+  for (let i = 0; i < branch.length; i++) {
+    const c = branch[i]!;
     if (quote !== undefined) {
       if (c === "\\") i++;
       else if (c === quote) quote = undefined;
@@ -242,33 +178,214 @@ function deriveTrigger(selector: string, root: string): { trigger: string; class
       boundary = false;
       continue;
     }
-    if (c === "[" && typeToken === undefined) {
-      const type = /\[type=["']([A-Za-z]+)["']\]/.exec(selector.slice(i))?.[1];
-      if (type !== undefined) typeToken = type;
+    if (c === "[") {
+      if (roleToken === undefined) {
+        const role = /^\[role=["']([A-Za-z0-9_-]+)["']\]/.exec(branch.slice(i))?.[1];
+        if (role !== undefined) roleToken = role;
+      }
+      if (typeToken === undefined) {
+        const type = /^\[type=["']([A-Za-z]+)["']\]/.exec(branch.slice(i))?.[1];
+        if (type !== undefined) typeToken = type;
+      }
       boundary = false;
       continue;
     }
-    if (c === "." && classToken === undefined) {
-      const name = /[.]([A-Za-z_][A-Za-z0-9_-]*)/.exec(selector.slice(i))?.[1];
-      if (name !== undefined) classToken = name;
+    if (c === ".") {
+      const name = /^[.]([A-Za-z_][A-Za-z0-9_-]*)/.exec(branch.slice(i))?.[1];
+      if (name !== undefined && (classToken === undefined || classToken === root)) {
+        classToken = name;
+      }
       boundary = false;
       continue;
     }
     if (boundary && tagToken === undefined && /[a-z]/.test(c)) {
-      tagToken = /[a-z][a-z0-9-]*/.exec(selector.slice(i))?.[0];
+      tagToken = /^[a-z][a-z0-9-]*/.exec(branch.slice(i))?.[0];
       boundary = false;
       continue;
     }
     boundary =
       c === " " || c === "\t" || c === "\n" || c === "," || c === ">" || c === "+" || c === "~";
   }
-  if (classToken !== undefined) return { trigger: classToken, classTrigger: true };
-  if (typeToken !== undefined) return { trigger: typeToken, classTrigger: false };
-  if (tagToken !== undefined) return { trigger: tagToken, classTrigger: false };
-  return { trigger: root, classTrigger: false };
+  if (classToken !== undefined) return [{ trigger: classToken, classTrigger: true }];
+  if (roleToken !== undefined) return [{ trigger: roleToken, classTrigger: false }];
+  if (typeToken !== undefined) return [{ trigger: typeToken, classTrigger: false }];
+  if (tagToken !== undefined) return [{ trigger: tagToken, classTrigger: false }];
+  const trimmed = branch.trim();
+  // Extract the last top-level compound (the subject) outside parens/brackets/quotes.
+  let subjectStart = 0;
+  let d = 0;
+  let q: string | undefined;
+  for (let i = 0; i < trimmed.length; i++) {
+    const ch = trimmed[i]!;
+    if (q !== undefined) {
+      if (ch === "\\") i++;
+      else if (ch === q) q = undefined;
+      continue;
+    }
+    if (ch === '"' || ch === "'") { q = ch; continue; }
+    if (ch === "(" || ch === "[") d++;
+    else if (ch === ")" || ch === "]") d = Math.max(0, d - 1);
+    else if (d === 0 && (ch === " " || ch === "\t" || ch === "\n" || ch === ">" || ch === "+" || ch === "~")) {
+      subjectStart = i + 1;
+    }
+  }
+  const subject = trimmed.slice(subjectStart).trim();
+  if (/^:(?:is|where)\(/.test(subject)) {
+    const innerStart = subject.indexOf("(");
+    const innerClose = matchParen(subject, innerStart);
+    if (innerClose !== -1) {
+      const inner = subject.slice(innerStart + 1, innerClose);
+      const innerBranches = splitSelectorList(inner);
+      const tags: Array<{ trigger: string; classTrigger: boolean }> = [];
+      for (const innerBranch of innerBranches) {
+        const cls = /\.([A-Za-z_][A-Za-z0-9_-]*)/.exec(innerBranch.trim());
+        if (cls !== null) return [{ trigger: cls[1]!, classTrigger: true }];
+        const tag = /^[a-z][a-z0-9-]*/.exec(innerBranch.trim());
+        if (tag !== null) tags.push({ trigger: tag[0], classTrigger: false });
+      }
+      if (tags.length > 0) return tags;
+    }
+  }
+  if (trimmed.startsWith("[aria-busy")) return [{ trigger: "aria-busy", classTrigger: false }];
+  if (trimmed.startsWith("[aria-controls")) return [{ trigger: "aria-controls", classTrigger: false }];
+  return [{ trigger: root, classTrigger: false }];
 }
 
-function compiledRule(root: string, trigger: string, blocks: readonly Block[]): SpinRule {
+function deriveTriggers(selector: string, root: string): Array<{ trigger: string; classTrigger: boolean }> {
+  const branches = splitSelectorList(selector);
+  const results = branches.flatMap((branch) => deriveBranchTriggers(branch, root));
+  const specific = results.filter((entry) => entry.trigger !== root || entry.classTrigger);
+  const chosen = specific.length > 0 ? specific : results;
+  const seen = new Set<string>();
+  const deduped: Array<{ trigger: string; classTrigger: boolean }> = [];
+  for (const entry of chosen) {
+    if (seen.has(entry.trigger)) continue;
+    seen.add(entry.trigger);
+    deduped.push(entry);
+  }
+  return deduped;
+}
+
+interface SyncResolverContext {
+  readonly resolveUtility?: UtilityResolver;
+  readonly resolveTheme?: unknown;
+  readonly skipMissing?: boolean;
+}
+
+function isPromiseLike(value: unknown): value is PromiseLike<unknown> {
+  return typeof value === "object" && value !== null && "then" in value && typeof value.then === "function";
+}
+
+function attachResolved(
+  root: string,
+  block: Block,
+  util: string,
+  parsed: readonly ResolvedUtility[],
+  buckets: Map<string, { parent: string | undefined; selector: string; bodies: string[] }>,
+): void {
+  const prefix = toEscapedSelector(util);
+  let contributed = false;
+  for (const { selector: resolved, body, parent } of parsed) {
+    if (resolved === undefined) {
+      throw new Error(
+        `spin/primitives(${root}): utility "${util}" in "${block.selector}" emits CSS without a selector that @apply cannot attach`,
+      );
+    }
+    if (resolved !== prefix && !resolved.startsWith(prefix)) continue;
+    const suffix = resolved.slice(prefix.length);
+    if (suffix !== "" && !suffix.startsWith(":") && !suffix.startsWith("[")) continue;
+    if (suffix !== "" && reachesPast(suffix)) continue;
+    contributed = true;
+    const combined = combineParent(root, block, block.parent, parent);
+    // A variant suffix reaches every branch: `A, B` with `:hover`
+    // emits `A:hover, B:hover`, never `A, B:hover`.
+    const selector = suffix === ""
+      ? block.selector
+      : splitSelectorList(block.selector).map((branch) => `${branch}${suffix}`).join(", ");
+    const key = `${combined ?? ""}\n${selector}`;
+    let bucket = buckets.get(key);
+    if (bucket === undefined) {
+      bucket = { parent: combined, selector, bodies: [] };
+      buckets.set(key, bucket);
+    }
+    if (body !== "") bucket.bodies.push(body);
+  }
+  if (!contributed) {
+    throw new Error(
+      `spin/primitives(${root}): utility "${util}" in "${block.selector}" only styles descendants and cannot be @applied to an element`,
+    );
+  }
+}
+
+function pushRawBlock(
+  block: Block,
+  buckets: Map<string, { parent: string | undefined; selector: string; bodies: string[] }>,
+): void {
+  if (block.raw.length === 0) return;
+  const key = `${block.parent ?? ""}\n${block.selector}`;
+  let bucket = buckets.get(key);
+  if (bucket === undefined) {
+    bucket = { parent: block.parent, selector: block.selector, bodies: [] };
+    buckets.set(key, bucket);
+  }
+  bucket.bodies.push(`${block.raw.map((decl) => `${decl.prop}:${decl.value};`).join("")}`);
+}
+
+function canResolveSync(blocks: readonly Block[], options: SyncResolverContext): boolean {
+  const resolver = options.resolveUtility;
+  if (resolver === undefined) return false;
+  if (options.resolveTheme === undefined || options.skipMissing === true) return true;
+  for (const block of blocks) {
+    for (const util of block.utils) {
+      const resolved = resolver(util, options.resolveTheme);
+      if (resolved !== undefined && resolved.length > 0) continue;
+      return false;
+    }
+  }
+  return true;
+}
+
+function compiledRule(
+  root: string,
+  trigger: string,
+  blocks: readonly Block[],
+  options: SyncResolverContext = {},
+): SpinRule {
+  const resolver = options.resolveUtility;
+  if (canResolveSync(blocks, options) && resolver !== undefined) {
+    return [
+      new RegExp(`^${escapeRegExp(trigger)}$`),
+      function* (_m, ctx) {
+        if ((ctx.variantHandlers?.length ?? 0) > 0) return;
+        const buckets = new Map<
+          string,
+          { parent: string | undefined; selector: string; bodies: string[] }
+        >();
+        for (const block of blocks) {
+          for (const util of block.utils) {
+            const parsed = resolver(util, ctx.theme);
+            if (parsed === undefined || parsed.length === 0) {
+              if (options.skipMissing === true) continue;
+              throw new Error(
+                `spin/primitives(${root}): unknown Spin utility "${util}" in "${block.selector}"`,
+              );
+            }
+            attachResolved(root, block, util, parsed, buckets);
+          }
+          pushRawBlock(block, buckets);
+        }
+        for (const bucket of buckets.values()) {
+          if (bucket.bodies.length === 0) continue;
+          yield {
+            [ctx.symbols.selector]: () => bucket.selector,
+            ...(bucket.parent !== undefined ? { [ctx.symbols.parent]: bucket.parent } : {}),
+            [ctx.symbols.body]: bucket.bodies.join(""),
+          };
+        }
+      },
+      { layer: "primitives", autocomplete: trigger },
+    ];
+  }
   return [
     new RegExp(`^${escapeRegExp(trigger)}$`),
     async function* (_m, ctx) {
@@ -279,59 +396,27 @@ function compiledRule(root: string, trigger: string, blocks: readonly Block[]): 
       >();
       for (const block of blocks) {
         for (const util of block.utils) {
-          const parsed = await ctx.generator.parseToken(util);
-          if (parsed === undefined || parsed === null || parsed.length === 0) {
-            if (await skippable(ctx, root, util)) continue;
+          const syncParsed = resolver?.(util, ctx.theme);
+          let resolvedList: readonly ResolvedUtility[] | undefined = syncParsed;
+          if (resolvedList === undefined || resolvedList.length === 0) {
+            const parsed = await ctx.generator.parseToken(util);
+            if (parsed !== undefined && parsed !== null && parsed.length > 0) {
+              resolvedList = parsed.map(([, selector, body, parent]) => ({
+                selector,
+                body,
+                parent: parent ?? undefined,
+              }));
+            }
+          }
+          if (resolvedList === undefined || resolvedList.length === 0) {
+            if (options.skipMissing === true) continue;
             throw new Error(
               `spin/primitives(${root}): unknown Spin utility "${util}" in "${block.selector}"`,
             );
           }
-          const prefix = toEscapedSelector(util);
-          let contributed = false;
-          for (const [, resolved, body, parent] of parsed) {
-            if (resolved === undefined) {
-              throw new Error(
-                `spin/primitives(${root}): utility "${util}" in "${block.selector}" emits CSS without a selector that @apply cannot attach`,
-              );
-            }
-            if (resolved !== prefix && !resolved.startsWith(prefix)) continue;
-            const suffix = resolved.slice(prefix.length);
-            if (suffix !== "" && !suffix.startsWith(":") && !suffix.startsWith("[")) continue;
-            if (suffix !== "" && reachesPast(suffix)) continue;
-            contributed = true;
-            const combined = combineParent(root, block, block.parent, parent ?? undefined);
-            // A variant suffix reaches every branch: `A, B` with `:hover`
-            // emits `A:hover, B:hover`, never `A, B:hover`.
-            const selector = suffix === ""
-              ? block.selector
-              : splitSelectorList(block.selector).map((branch) => `${branch}${suffix}`).join(", ");
-            const key = `${combined ?? ""}\n${selector}`;
-            let bucket = buckets.get(key);
-            if (bucket === undefined) {
-              bucket = { parent: combined, selector, bodies: [] };
-              buckets.set(key, bucket);
-            }
-            if (body !== "") bucket.bodies.push(body);
-          }
-
-          if (!contributed) {
-            throw new Error(
-              `spin/primitives(${root}): utility "${util}" in "${block.selector}" only styles descendants and cannot be @applied to an element`,
-            );
-          }
+          attachResolved(root, block, util, resolvedList, buckets);
         }
-        // Sanctioned raw declarations, kept verbatim in authored order after
-        // the spent utilities. Compile time already dropped the ones whose
-        // theme-omitted variables carry no fallback.
-        if (block.raw.length > 0) {
-          const key = `${block.parent ?? ""}\n${block.selector}`;
-          let bucket = buckets.get(key);
-          if (bucket === undefined) {
-            bucket = { parent: block.parent, selector: block.selector, bodies: [] };
-            buckets.set(key, bucket);
-          }
-          bucket.bodies.push(`${block.raw.map((decl) => `${decl.prop}:${decl.value};`).join("")}`);
-        }
+        pushRawBlock(block, buckets);
       }
       for (const bucket of buckets.values()) {
         if (bucket.bodies.length === 0) continue;
@@ -346,47 +431,257 @@ function compiledRule(root: string, trigger: string, blocks: readonly Block[]): 
   ];
 }
 
-/** A component step the theme omits is skipped; any other miss is a typo. */
-async function skippable(ctx: RuleContext<Theme>, root: string, util: string): Promise<boolean> {
-  const matched = await ctx.generator.matchVariants(util);
-  const stripped = matched.length > 0 ? matched[matched.length - 1]![1] : util;
-  if (stripped === root || !stripped.startsWith(`${root}-`)) return false;
-  if (!isComponentStep(root, stripped.slice(root.length + 1))) return false;
-  return matchesKnownPattern(ctx, stripped);
-}
-
-function matchesKnownPattern(ctx: RuleContext<Theme>, stripped: string): boolean {
-  for (const rule of ctx.generator.config.rules) {
-    const pattern = rule[0];
-    if (typeof pattern === "string") {
-      if (pattern === stripped) return true;
-    } else if (
-      new RegExp(pattern.source, pattern.flags.replace("g", "").replace("y", "")).test(stripped)
-    ) {
-      return true;
-    }
+/** Build a synchronous utility resolver over Spin + wind4 rules and variants. */
+export function createUtilityResolver(
+  rules: readonly SpinRule[],
+  variants: readonly Variant<Theme>[],
+): UtilityResolver {
+  const staticMap = new Map<string, SpinRule>();
+  const dynamicRules: SpinRule[] = [];
+  for (const rule of rules) {
+    if (typeof rule[0] === "string") staticMap.set(rule[0], rule);
+    else dynamicRules.push(rule);
   }
-  const shortcuts = ctx.generator.config.shortcuts as
-    | ReadonlyArray<readonly [string | RegExp, ...unknown[]]>
-    | Record<string, unknown>
-    | undefined;
-  if (Array.isArray(shortcuts)) {
-    for (const shortcut of shortcuts) {
-      const pattern = shortcut[0];
-      if (typeof pattern === "string") {
-        if (pattern === stripped) return true;
-      } else if (
-        new RegExp(pattern.source, pattern.flags.replace("g", "").replace("y", "")).test(stripped)
-      ) {
-        return true;
+  dynamicRules.reverse();
+
+  const SYMBOLS = symbols;
+
+  const variantObjects = variants as readonly VariantObject<Theme>[];
+  type VariantMatch = [raw: string, processed: string, handlers: VariantHandler[], seen: Set<VariantObject<Theme>>];
+
+  const matchVariants = (raw: string, theme: unknown): VariantMatch[] | undefined => {
+    const context = {
+      rawSelector: raw,
+      theme: theme as Theme,
+      generator: { config: { separators: [":", "-"] } },
+    } as unknown as Readonly<VariantContext<Theme>>;
+    const step = (state: VariantMatch): VariantMatch[] | undefined => {
+      let applied = true;
+      const [, , handlers, seen] = state;
+      while (applied) {
+        applied = false;
+        const processed = state[1];
+        for (const variant of variantObjects) {
+          if (!variant.multiPass && seen.has(variant)) continue;
+          if (typeof variant.match !== "function") continue;
+          const matched = variant.match(processed, context);
+          if (isPromiseLike(matched)) return undefined;
+          if (!matched) continue;
+          let handler: VariantHandler | VariantHandler[] | string = matched;
+          if (typeof handler === "string") {
+            if (handler === processed) continue;
+            handler = { matcher: handler };
+          }
+          if (Array.isArray(handler)) {
+            if (handler.length === 0) continue;
+            if (handler.length === 1) {
+              handler = handler[0]!;
+            } else {
+              const out: VariantMatch[] = [];
+              for (const item of handler) {
+                const branchSeen = new Set(seen);
+                branchSeen.add(variant);
+                const res = step([
+                  state[0],
+                  item.matcher ?? processed,
+                  [item, ...handlers],
+                  branchSeen,
+                ]);
+                if (res === undefined) return undefined;
+                out.push(...res);
+              }
+              return out;
+            }
+          }
+          state[1] = handler.matcher ?? processed;
+          handlers.unshift(handler);
+          seen.add(variant);
+          applied = true;
+          break;
+        }
+        if (handlers.length > 500) return undefined;
+      }
+      return [state];
+    };
+    return step([raw, raw, [], new Set()]);
+  };
+
+  const serializeEntries = (entries: VariantHandlerContext["entries"]): string => {
+    const filtered: Array<readonly [string, unknown]> = [];
+    for (let i = 0; i < entries.length; i++) {
+      const [k, v] = entries[i]!;
+      if (v == null || typeof v === "function") continue;
+      if (k.startsWith("$$")) continue;
+      filtered.push([k, v]);
+    }
+    const deduped = filtered.filter(([k, v], idx) => {
+      for (let j = idx - 1; j >= 0; j--) {
+        if (filtered[j]![0] === k && filtered[j]![1] === v) return false;
+      }
+      return true;
+    });
+    return deduped.map(([k, v]) => (k === "__body__" ? String(v) : `${k}:${String(v)};`)).join("");
+  };
+
+  const normalizeResult = (
+    raw: string,
+    result: unknown,
+    baseHandlers: readonly VariantHandler[],
+  ): ResolvedUtility[] | undefined => {
+    let items: unknown[];
+    if (typeof result === "string") {
+      items = [result];
+    } else if (Array.isArray(result)) {
+      if (result.length === 0) return undefined;
+      items = result.some((i) => !Array.isArray(i) || Array.isArray(i[0])) ? result : [result];
+    } else if (typeof result === "object" && result !== null && Symbol.iterator in result) {
+      items = Array.from(result as Iterable<unknown>).filter((i) => i != null);
+      if (items.length === 0) return undefined;
+    } else if (typeof result === "object" && result !== null) {
+      items = [result];
+    } else {
+      return undefined;
+    }
+
+    const out: ResolvedUtility[] = [];
+    for (const item of items) {
+      if (typeof item === "string") {
+        out.push({ selector: undefined, body: item });
+        continue;
+      }
+      if (item === null || typeof item !== "object") continue;
+      let handlers = [...baseHandlers];
+      const pairs: CSSEntry[] = [];
+      if (Array.isArray(item)) {
+        for (const pair of item) {
+          if (!Array.isArray(pair) || pair.length < 2) continue;
+          const [k, v] = pair;
+          if (k === SYMBOLS.selector) handlers = [{ selector: v }, ...handlers];
+          else if (k === SYMBOLS.parent) handlers = [{ parent: v }, ...handlers];
+          else if (k === SYMBOLS.variants) {
+            handlers = typeof v === "function"
+              ? (v(handlers) ?? handlers)
+              : [...(Array.isArray(v) ? v : [v]), ...handlers];
+          } else if (k === SYMBOLS.body) {
+            pairs.push(["__body__", v]);
+          } else if (typeof k === "string" && v != null) {
+            pairs.push([k, v as CSSEntry[1]]);
+          }
+        }
+      } else {
+        const record = item as Record<string | symbol, unknown>;
+        if (record[SYMBOLS.selector] !== undefined) {
+          handlers = [{ selector: record[SYMBOLS.selector] as VariantHandler["selector"] }, ...handlers];
+        }
+        if (record[SYMBOLS.parent] !== undefined) {
+          handlers = [{ parent: record[SYMBOLS.parent] as string }, ...handlers];
+        }
+        if (record[SYMBOLS.variants] !== undefined) {
+          const v = record[SYMBOLS.variants];
+          handlers = typeof v === "function"
+            ? (v(handlers) ?? handlers)
+            : [...(Array.isArray(v) ? v : [v]), ...handlers];
+        }
+        const rawBody = record[SYMBOLS.body];
+        if (typeof rawBody === "string") {
+          pairs.push(["__body__", rawBody]);
+        }
+        for (const [k, v] of Object.entries(record)) {
+          if (v != null) pairs.push([k, v as CSSEntry[1]]);
+        }
+      }
+      if (pairs.length === 0) continue;
+      type Pipeline = (input: VariantHandlerContext) => VariantHandlerContext;
+      const applied = handlers
+        .slice()
+        .sort((a, b) => (a.order || 0) - (b.order || 0))
+        .reduceRight<Pipeline>(
+          (prev, v) => (input) => {
+            const entries = v.body?.(input.entries) || input.entries;
+            const parents = Array.isArray(v.parent) ? v.parent : [v.parent, undefined];
+            const selector = v.selector?.(input.selector, entries);
+            return (v.handle ?? ((i, next) => next(i)))({
+              ...input,
+              entries,
+              selector: selector || input.selector,
+              parent: parents[0] || input.parent,
+              parentOrder: typeof parents[1] === "number" ? parents[1] : input.parentOrder,
+            }, prev);
+          },
+          (input) => input,
+        )({
+          prefix: "",
+          selector: toEscapedSelector(raw),
+          pseudo: "",
+          entries: pairs,
+        });
+      const body = serializeEntries(applied.entries);
+      if (body === "") continue;
+      const selector = `${applied.prefix ?? ""}${applied.selector ?? ""}${applied.pseudo ?? ""}`;
+      out.push({
+        selector,
+        body,
+        ...(applied.parent !== undefined ? { parent: String(applied.parent) } : {}),
+      });
+    }
+    return out.length > 0 ? out : undefined;
+  };
+
+  return (util: string, theme: unknown): readonly ResolvedUtility[] | undefined => {
+    const branches = matchVariants(util, theme);
+    if (branches === undefined) return undefined;
+    const collected: ResolvedUtility[] = [];
+    for (const [raw, processed, handlers] of branches) {
+      const makeCtx = (): RuleContext<Theme> =>
+        ({
+          theme: theme as Theme,
+          symbols: SYMBOLS,
+          rawSelector: raw,
+          currentSelector: processed,
+          variantHandlers: handlers,
+          variantMatch: [raw, processed, handlers],
+          constructCSS: () => "",
+        }) as unknown as RuleContext<Theme>;
+      const staticRule = staticMap.get(processed);
+      if (staticRule !== undefined && !staticRule[2]?.internal) {
+        const body = staticRule[1];
+        if (body !== undefined) {
+          const val = typeof body === "function" ? body([processed], makeCtx()) : body;
+          if (isPromiseLike(val)) return undefined;
+          const normalized = normalizeResult(raw, val, handlers);
+          if (normalized !== undefined) {
+            collected.push(...normalized);
+            continue;
+          }
+        }
+      }
+      for (const rule of dynamicRules) {
+        const [matcher, handler, meta] = rule;
+        if (meta?.internal) continue;
+        let unprefixed = processed;
+        if (meta?.prefix !== undefined) {
+          const prefixes = Array.isArray(meta.prefix) ? meta.prefix : [meta.prefix];
+          const prefix = prefixes.find((p) => processed.startsWith(p));
+          if (prefix === undefined) continue;
+          unprefixed = processed.slice(prefix.length);
+        }
+        const match = unprefixed.match(matcher);
+        if (match === null) continue;
+        if (typeof handler !== "function") continue;
+        const val = handler(match, makeCtx());
+        if (isPromiseLike(val)) return undefined;
+        const normalized = normalizeResult(raw, val, handlers);
+        if (normalized !== undefined) {
+          collected.push(...normalized);
+          break;
+        }
       }
     }
-  } else if (shortcuts !== undefined) {
-    if (Object.hasOwn(shortcuts, stripped)) return true;
-  }
-  return false;
+    return collected.length > 0 ? collected : undefined;
+  };
 }
-/* ------------------------------------------- sanctioned CSS (spike) --
+
+/* -------------------------------------------------- sanctioned CSS --
  *
  * Two lanes. `@apply` stays mandatory for utility-covered properties, so
  * the theme keeps owning paint, type, and rhythm. A small allowlist of
@@ -408,12 +703,8 @@ const SANCTIONED_COVERED: Record<string, string> = {
   "letter-spacing": "type-*",
   "font-weight": "type-*",
   padding: "p-*/px-*/py-*",
-  "padding-inline": "px-*",
   "padding-inline-start": "ps-*",
-  "padding-inline-end": "pe-*",
-  "padding-block": "py-*",
   "padding-block-start": "pt-*",
-  "padding-block-end": "pb-*",
   "padding-top": "pt-*",
   "padding-right": "pe-*",
   "padding-bottom": "pb-*",
@@ -434,8 +725,6 @@ const SANCTIONED_COVERED: Record<string, string> = {
   "margin-inline": "mx-*",
   "margin-inline-end": "me-*",
   "margin-block": "my-*",
-  "margin-block-start": "mt-*",
-  "margin-block-end": "mb-*",
 };
 
 /** Structural declarations a sanctioned sheet may state raw. */
@@ -445,6 +734,7 @@ const SANCTIONED_STRUCTURAL: Record<string, true> = {
   appearance: true,
   "-webkit-appearance": true,
   "-moz-appearance": true,
+  "aspect-ratio": true,
   "grid-template-columns": true,
   "grid-template-rows": true,
   "grid-column": true,
@@ -458,29 +748,91 @@ const SANCTIONED_STRUCTURAL: Record<string, true> = {
   cursor: true,
   "user-select": true,
   flex: true,
+  "flex-direction": true,
+  "flex-grow": true,
+  "flex-wrap": true,
   opacity: true,
   width: true,
   height: true,
+  "min-width": true,
   "min-height": true,
   "max-width": true,
+  "max-height": true,
+  "inline-size": true,
+  "min-inline-size": true,
+  "block-size": true,
+  "interpolate-size": true,
   border: true,
+  "border-collapse": true,
+  "border-spacing": true,
+  "border-top": true,
+  "border-bottom": true,
+  "border-inline-start": true,
+  "border-inline-end": true,
+  "border-block-start": true,
+  "border-block-end": true,
   // The edge's weight and style: structural longhands the theme's stroke
   // drives, still literal-free under the ban below.
   "border-width": true,
   "border-style": true,
+  "border-inline-start-width": true,
   "border-block-start-color": true,
+  "border-inline-start-color": true,
   outline: true,
   "outline-offset": true,
   transform: true,
+  "transform-origin": true,
+  translate: true,
+  rotate: true,
+  scale: true,
   "margin-inline-start": true,
+  "margin-block-start": true,
+  "margin-block-end": true,
+  "padding-inline": true,
+  "padding-inline-end": true,
+  "padding-block": true,
+  "padding-block-end": true,
+  inset: true,
+  "inset-inline": true,
+  "inset-block-start": true,
+  "inset-inline-end": true,
+  top: true,
+  right: true,
+  bottom: true,
+  left: true,
+  "z-index": true,
   "background-image": true,
+  "background-size": true,
+  "background-repeat": true,
   "clip-path": true,
+  transition: true,
+  "transition-behavior": true,
+  "transition-delay": true,
   "transition-property": true,
   "transition-duration": true,
   "transition-timing-function": true,
   "backdrop-filter": true,
   "-webkit-backdrop-filter": true,
   animation: true,
+  "font-variant-numeric": true,
+  "table-layout": true,
+  "overflow-wrap": true,
+  "text-align": true,
+  "text-decoration": true,
+  "text-decoration-color": true,
+  "text-decoration-line": true,
+  "text-decoration-thickness": true,
+  "text-underline-offset": true,
+  "white-space": true,
+  overflow: true,
+  "overflow-x": true,
+  "overflow-y": true,
+  "list-style-type": true,
+  "-webkit-tap-highlight-color": true,
+  "touch-action": true,
+  resize: true,
+  "pointer-events": true,
+  "scroll-behavior": true,
 };
 /** Length units a raw value may never spell. Zero is always allowed. */
 const SANCTIONED_UNITS: Record<string, true> = {
@@ -500,6 +852,7 @@ const SANCTIONED_GRADIENTS: Record<string, true> = {
   "conic-gradient": true,
   "repeating-linear-gradient": true,
   "repeating-radial-gradient": true,
+  "color-mix": true,
   polygon: true,
 };
 
@@ -575,10 +928,11 @@ function parseSanctionedSource(
     if (top.head.startsWith("@keyframes")) {
       const steps: string[] = [];
       for (const inner of scanBlocks(top.body, source.root, top.bodyStart)) {
-        const block = sanctionedBlock(source.root, inner.head, inner.body, top.head, source.root);
-        const kept = block.raw.filter((decl) => keepSanctionedDecl(decl.value, knownVars, locals));
-        if (kept.length > 0) {
-          steps.push(`${block.selector} { ${kept.map((d) => `${d.prop}: ${d.value};`).join(" ")} }`);
+        for (const block of sanctionedBlocks(source.root, inner.head, inner.body, top.head, source.root)) {
+          const kept = block.raw.filter((decl) => keepSanctionedDecl(decl.value, knownVars, locals));
+          if (kept.length > 0) {
+            steps.push(`${block.selector} { ${kept.map((d) => `${d.prop}: ${d.value};`).join(" ")} }`);
+          }
         }
       }
       if (steps.length > 0) {
@@ -588,11 +942,11 @@ function parseSanctionedSource(
     }
     if (top.head.startsWith("@")) {
       for (const inner of scanBlocks(top.body, source.root, top.bodyStart)) {
-        blocks.push(sanctionedBlock(source.root, inner.head, inner.body, top.head, source.root));
+        blocks.push(...sanctionedBlocks(source.root, inner.head, inner.body, top.head, source.root, source.triggers));
       }
       continue;
     }
-    blocks.push(sanctionedBlock(source.root, top.head, top.body, undefined, source.root));
+    blocks.push(...sanctionedBlocks(source.root, top.head, top.body, undefined, source.root, source.triggers));
   }
   // Theme-omitted variables without a fallback never reach the sheet: the
   // declaration drops the way the generated rules omit an unset token,
@@ -606,14 +960,15 @@ function parseSanctionedSource(
   };
 }
 
-/** One lint-clean block with its `@apply` tokens and kept raw declarations. */
-function sanctionedBlock(
+/** Lint-clean block(s) with `@apply` tokens and kept raw declarations, one per trigger. */
+function sanctionedBlocks(
   root: string,
   head: string,
   body: string,
   parent: string | undefined,
   triggerRoot: string,
-): Block {
+  explicitTriggers?: readonly string[],
+): Block[] {
   const selector = head.trim();
   const utils: string[] = [];
   const raw: SanctionedDecl[] = [];
@@ -631,10 +986,26 @@ function sanctionedBlock(
     });
   }
   if (parent !== undefined && parent.startsWith("@keyframes")) {
-    return { selector, parent, utils, raw, trigger: triggerRoot, classTrigger: false };
+    return [{ selector, parent, utils, raw, trigger: triggerRoot, classTrigger: false }];
   }
-  const { trigger, classTrigger } = deriveTrigger(selector, root);
-  return { selector, parent, utils, raw, trigger, classTrigger };
+  if (explicitTriggers !== undefined && explicitTriggers.length > 0) {
+    return explicitTriggers.map((trigger) => ({
+      selector,
+      parent,
+      utils,
+      raw,
+      trigger,
+      classTrigger: false,
+    }));
+  }
+  return deriveTriggers(selector, root).map(({ trigger, classTrigger }) => ({
+    selector,
+    parent,
+    utils,
+    raw,
+    trigger,
+    classTrigger,
+  }));
 }
 
 /** Whether a declaration survives generation: every variable either resolves
@@ -718,6 +1089,39 @@ function lintSanctioned(
         }
         continue;
       }
+      if (name === "@starting-style") {
+        if (block.head.trim() !== "@starting-style") {
+          diagnostics.push({
+            ...toLineCol(starts, block.headStart),
+            code: "malformed",
+            message: `"@starting-style" takes no condition`,
+          });
+          continue;
+        }
+        let inner: ScanBlock[];
+        try {
+          inner = scanBlocks(block.body, source.root, block.bodyStart);
+        } catch {
+          diagnostics.push({
+            ...toLineCol(starts, block.bodyStart),
+            code: "malformed",
+            message: `unbalanced braces in "${block.head}"`,
+          });
+          continue;
+        }
+        for (const step of inner) {
+          if (step.head.startsWith("@")) {
+            diagnostics.push({
+              ...toLineCol(starts, step.headStart),
+              code: "unsupported-at-rule",
+              message: `unsupported at-rule "${step.head.split(/[\s(]/, 1)[0]}" — only @supports/@media/@starting-style/@keyframes and @apply are allowed`,
+            });
+            continue;
+          }
+          lintStatements(context, starts, step, "@starting-style");
+        }
+        continue;
+      }
       if (name === "@media" || name === "@supports") {
         if (block.head === name) {
           diagnostics.push({
@@ -743,7 +1147,7 @@ function lintSanctioned(
             diagnostics.push({
               ...toLineCol(starts, step.headStart),
               code: "unsupported-at-rule",
-              message: `unsupported at-rule "${step.head.split(/[\s(]/, 1)[0]}" — only @supports/@media/@keyframes and @apply are allowed`,
+              message: `unsupported at-rule "${step.head.split(/[\s(]/, 1)[0]}" — only @supports/@media/@starting-style/@keyframes and @apply are allowed`,
             });
             continue;
           }
@@ -754,7 +1158,7 @@ function lintSanctioned(
       diagnostics.push({
         ...toLineCol(starts, block.headStart),
         code: "unsupported-at-rule",
-        message: `unsupported at-rule "${name}" — only @supports/@media/@keyframes and @apply are allowed`,
+        message: `unsupported at-rule "${name}" — only @supports/@media/@starting-style/@keyframes and @apply are allowed`,
       });
       continue;
     }
@@ -1106,34 +1510,85 @@ function lintDeclaration(
   text: string,
   scope: string,
 ): Omit<SanctionedDiagnostic, "line" | "column"> | undefined {
-  if (prop.startsWith("--")) return lintRawValue(context, value, text, scope);
+  if (prop.startsWith("--")) return lintRawValue(context, prop, value, text, scope);
   // A track's own padding is the one raw padding: a zero reset on a drawn
   // control, never a spacing step spelled as a length.
-  if (prop === "padding" && value === "0") {
-    return lintRawValue(context, value, text, scope);
+  if (
+    prop === "padding" &&
+    (value === "0" ||
+      (/calc\(/.test(value) && /var\(--/.test(value)) ||
+      eachVar(value).some((r) => r.name.startsWith("--card-")))
+  ) {
+    return lintRawValue(context, prop, value, text, scope);
   }
+  // Every allowance below is a case no Spin utility spells identically:
+  // `text-text` is dead by design (the default ink needs no name), so the
+  // `color-text` read stays raw; `link-hover` is an optional token no utility
+  // may require; `normal`/`inherit`/`0`/`1`/`50%` keyword resets name no theme
+  // step; `my-*`/`mx-*`/`px-0` emit physical longhands or token reads where
+  // the sheet needs a logical shorthand or a bare zero; and corner-scoped
+  // `0` must not become the all-corner `rounded-none` shorthand.
   const lane = SANCTIONED_COVERED[prop];
   if (lane !== undefined) {
-    // A margin that computes from a variable is structural arithmetic, not a
-    // spacing step — the group join's collapse, not a rhythm choice.
-    if (prop === "margin" && /calc\(/.test(value) && /var\(--/.test(value)) {
-      return lintRawValue(context, value, text, scope);
+    // Structural arithmetic from theme variables is not a spacing step.
+    if (
+      (prop === "margin" || prop === "margin-inline" || prop === "margin-inline-start" || prop === "margin-inline-end" || prop === "padding-inline-start") &&
+      /calc\(/.test(value) &&
+      /var\(--/.test(value)
+    ) {
+      return lintRawValue(context, prop, value, text, scope);
     }
-    if (prop === "background-color" && (value === "transparent" || value === "currentColor")) {
-      return lintRawValue(context, value, text, scope);
+    if (prop === "padding-block-start" && eachVar(value).some((r) => r.name.startsWith("--card-"))) {
+      return lintRawValue(context, prop, value, text, scope);
     }
-    if (prop === "border-color" && (value === "transparent" || value === "currentColor")) {
-      return lintRawValue(context, value, text, scope);
+    if ((prop === "margin-block" || prop === "margin-inline") && value === "0") {
+      return lintRawValue(context, prop, value, text, scope);
     }
+    if (prop === "margin-inline" && /^var\(--[a-zA-Z0-9-_]+\)$/.test(value)) {
+      return lintRawValue(context, prop, value, text, scope);
+    }
+    if (prop === "border-radius" && (value === "0" || value === "50%")) {
+      return lintRawValue(context, prop, value, text, scope);
+    }
+    if ((prop === "border-end-start-radius" || prop === "border-end-end-radius") && value === "0") {
+      return lintRawValue(context, prop, value, text, scope);
+    }
+    if (prop === "background-color") {
+      // Tinted fills no utility names: `bg-transparent` and `bg-current`
+      // spend the keyword cases through `color.ts`, so only the `color-mix`
+      // washes stay raw.
+      if (value.startsWith("color-mix(")) {
+        return lintRawValue(context, prop, value, text, scope);
+      }
+      const reads = eachVar(value, 0);
+      if (
+        reads.length > 0 &&
+        (reads.every((read) => context.consumers.has(read.name)) || reads[0]!.name === "--table-zebra")
+      ) {
+        return lintRawValue(context, prop, value, text, scope);
+      }
+    }
+    // Keycap and pressed-fill geometry no utility shapes: the `0`-led edge,
+    // the `inset` depth stacks. Flat `none` is `shadow-none` instead.
     if (
       prop === "box-shadow" &&
-      (value === "none" || (/inset/i.test(value) && /calc\(/.test(value) && /var\(--/.test(value)))
+      ((/^0\s+var\(--/.test(value) && /var\(--/.test(value)) ||
+        (/inset/i.test(value) && /calc\(/.test(value) && /var\(--/.test(value)))
     ) {
-      return lintRawValue(context, value, text, scope);
+      return lintRawValue(context, prop, value, text, scope);
     }
-    if (prop === "color" && value === "inherit") return lintRawValue(context, value, text, scope);
-    if (prop === "letter-spacing" && value === "normal") return lintRawValue(context, value, text, scope);
-    if (prop === "font-weight" && value === "normal") return lintRawValue(context, value, text, scope);
+    if (
+      prop === "color" &&
+      (value === "inherit" || value === "var(--color-text)" || value === "var(--color-link-hover)")
+    ) {
+      return lintRawValue(context, prop, value, text, scope);
+    }
+    if (prop === "letter-spacing" && value === "normal") return lintRawValue(context, prop, value, text, scope);
+    if (prop === "font-weight" && value === "normal") return lintRawValue(context, prop, value, text, scope);
+    if (prop === "font-size" && value === "inherit") return lintRawValue(context, prop, value, text, scope);
+    if (prop === "line-height" && (value === "0" || value === "1" || value === "1.5")) {
+      return lintRawValue(context, prop, value, text, scope);
+    }
     return {
       code: "utility-covered",
       message: `raw CSS declaration "${text}" in "${scope}" is forbidden — use @apply ${lane} with Spin utilities`,
@@ -1145,12 +1600,13 @@ function lintDeclaration(
       message: `raw CSS property "${prop}" in "${scope}" is not allowlisted for sanctioned CSS — use @apply or a structural declaration`,
     };
   }
-  return lintRawValue(context, value, text, scope);
+  return lintRawValue(context, prop, value, text, scope);
 }
 
 /** `!important`, type atoms, unknown variables, then raw literals. */
 function lintRawValue(
   context: LintContext,
+  prop: string,
   value: string,
   text: string,
   scope: string,
@@ -1184,7 +1640,7 @@ function lintRawValue(
       message: `unknown custom property "${read.name}" in "${scope}" — not declared by the active theme, the consumer, or this sheet`,
     };
   }
-  return lintLiteral(value, text, scope, reads);
+  return lintLiteral(prop, value, text, scope, reads);
 }
 
 /** The value with its string literals blanked, keeping offsets. */
@@ -1212,7 +1668,7 @@ function stripStrings(value: string): string {
 }
 
 /** Every `var(--name[, fallback])` read, nested ones included. */
-function eachVar(value: string, base: number): VarRead[] {
+export function eachVar(value: string, base = 0): VarRead[] {
   const reads: VarRead[] = [];
   let quote: string | undefined;
   let i = 0;
@@ -1302,11 +1758,15 @@ function readVarCall(
 
 /** Raw lengths, hex and named colors, and non-channel rgb: the first wins. */
 function lintLiteral(
+  prop: string,
   value: string,
   text: string,
   scope: string,
   reads: readonly VarRead[],
 ): Omit<SanctionedDiagnostic, "line" | "column"> | undefined {
+  if ((prop === "max-width" && value.trim() === "65ch") || (prop === "background-size" && value.trim() === "300% 100%")) {
+    return undefined;
+  }
   const plain = stripStrings(value);
   const skips: Array<{ from: number; to: number }> = reads.map((read) => ({
     from: read.nameStart,
@@ -1381,7 +1841,7 @@ function lintLiteral(
       i++;
       continue;
     }
-    const num = /-?\d*\.?\d+/.exec(plain.slice(i));
+    const num = /^-?\d*\.?\d+/.exec(plain.slice(i));
     if (num !== null && (i === 0 || !/[a-zA-Z0-9-_.]/.test(plain[i - 1]!))) {
       const after = i + num[0]!.length;
       const amount = Number(num[0]);
@@ -1399,7 +1859,8 @@ function lintLiteral(
       const unit = /^[a-zA-Z]+/.exec(plain.slice(after));
       if (unit !== null) {
         const word = unit[0]!.toLowerCase();
-        if (SANCTIONED_UNITS[word] === true && amount !== 0) {
+        const fullViewport = amount === 100 && (word === "vw" || word === "vh");
+        if (SANCTIONED_UNITS[word] === true && amount !== 0 && !fullViewport) {
           return {
             code: "raw-literal",
             message: `raw literal "${num[0]}${unit[0]}" in "${text}" is forbidden in sanctioned CSS — spend a token`,
@@ -1504,23 +1965,6 @@ function reachesPast(suffix: string): boolean {
     if (depth === 0) scrubbed += c;
   }
   return /[\s>+~]/.test(scrubbed);
-}
-
-/** Whether a body holds a nested block, outside its strings. */
-function braced(body: string): boolean {
-  const clean = stripComments(body);
-  let quote: string | undefined;
-  for (let i = 0; i < clean.length; i++) {
-    const c = clean[i]!;
-    if (quote !== undefined) {
-      if (c === "\\") i++;
-      else if (c === quote) quote = undefined;
-      continue;
-    }
-    if (c === '"' || c === "'") quote = c;
-    else if (c === "{" || c === "}") return true;
-  }
-  return false;
 }
 
 

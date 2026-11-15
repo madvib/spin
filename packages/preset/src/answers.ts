@@ -14,7 +14,7 @@ import {
   primitiveContracts,
   primitiveVariants,
 } from "./rules/primitives/manifest.ts";
-import { canonicalMap } from "./utils/css.ts";
+import { canonicalMap, parseCssDeclarations } from "./utils/css.ts";
 import { shippedOptionalVars, themeRef } from "./utils/theme-ref.ts";
 import {
   parseTokens,
@@ -195,6 +195,7 @@ const SELECTOR = Symbol("selector");
  * dropped rather than mistaken for the element's own declarations.
  */
 const PARENT = Symbol("parent");
+const BODY = Symbol("body");
 
 /** A rule, as far as this module reads it. */
 interface PresetRule {
@@ -209,8 +210,8 @@ interface RuleContext {
   readonly symbols: {
     readonly selector: symbol;
     readonly parent: symbol;
+    readonly body: symbol;
   };
-  /** The name the rule was asked about, raw. */
   readonly rawSelector: string;
   /** The name the rule was asked about, as the rule sees it. */
   readonly currentSelector: string;
@@ -325,6 +326,10 @@ function collect(result: unknown, context: RuleContext): Painted[] {
           }
           continue;
         }
+        if (key === context.symbols.body && typeof value === "string") {
+          for (const pair of parseCssDeclarations(value)) properties.push(pair);
+          continue;
+        }
         if (typeof key === "string") properties.push([key, String(value)]);
       }
       if (selector !== undefined) {
@@ -338,6 +343,10 @@ function collect(result: unknown, context: RuleContext): Painted[] {
     for (const [key, value] of Object.entries(record)) {
       if (typeof value === "symbol") continue;
       properties.push([key, String(value)]);
+    }
+    const rawBody = record[context.symbols.body];
+    if (typeof rawBody === "string") {
+      for (const pair of parseCssDeclarations(rawBody)) properties.push(pair);
     }
     const selector = record[context.symbols.selector];
     if (typeof selector === "function") {
@@ -578,7 +587,7 @@ export function surfacesFor(
   const rules = preset.rules as unknown as readonly PresetRule[];
   const contextFor = (name: string): RuleContext => ({
     theme: preset.theme,
-    symbols: { selector: SELECTOR, parent: PARENT },
+    symbols: { selector: SELECTOR, parent: PARENT, body: BODY },
     rawSelector: name,
     currentSelector: name,
     variantHandlers: [],
@@ -707,10 +716,11 @@ export function surfacesFor(
  */
 function namesElement(selector: string, tag: string): boolean {
   for (const alternative of splitTop(selector)) {
-    for (const compound of compounds(alternative)) {
-      for (const name of subjects(compound.text)) {
-        if (name.tag === tag) return true;
-      }
+    const parts = compounds(alternative);
+    const subject = parts[parts.length - 1];
+    if (subject === undefined) continue;
+    for (const name of subjects(subject.text)) {
+      if (name.tag === tag) return true;
     }
   }
   return false;

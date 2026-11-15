@@ -149,7 +149,7 @@ export function buildThemeMarkdown(routePath: string): string | undefined {
         "",
         "## Type Style Assignment (`.type` aliases)",
         "",
-        "Elements and component slots read their default type style from a `.type` alias: `element.h1.type` reads `{font.style.display}` in `elements.json`, `card.title.type` reads `{font.style.title}` in `primitives/card.json`. `<a>` and `<strong>` are inline modifiers over inherited text, not type styles — a link adds only paint (`color.link`, `link.underline`, `link.offset`), strong reads the `body-emphasized` weight:",
+        "Elements read their default type style from a `.type` alias: `element.h1.type` reads `{font.style.display}` in `elements.json`, `element.blockquote.type` reads `{font.style.quote}`. `<a>` and `<strong>` are inline modifiers over inherited text, not type styles — a link adds only paint (`color.link`, `link.underline`, `link.offset`), strong reads the `body-emphasized` weight:",
         "",
         "```json",
         THEMES_SNIPPETS.typeAlias,
@@ -159,7 +159,7 @@ export function buildThemeMarkdown(routePath: string): string | undefined {
       return [
         "## Per-Element Overrides",
         "",
-        "Elements read their default type style from their `.type` alias (`h1` reads `{font.style.display}`, `button` reads `{font.style.label}`); re-point a target in `elements.json` or `primitives/<component>.json` instead of forking a global scale:",
+        "Elements read their default type style from their `.type` alias (`h1` reads `{font.style.display}`, `p` reads `{font.style.body}`); re-point a target in `elements.json` instead of forking a global scale:",
         "",
         "```json",
         THEMES_SNIPPETS.typeAlias,

@@ -6,7 +6,26 @@ import {
 } from "../utils/vocabulary.ts";
 import { named, type ThemeContext } from "../utils/lookup.ts";
 import { arbitraryValue } from "../utils/factories.ts";
-import { controlHeight } from "./primitives/shared.ts";
+function controlHeight(
+  body: { fontSize: string | undefined; fontLeading: string | undefined },
+  label: { fontSize: string | undefined; fontLeading: string | undefined },
+  geometry: { spacing: string | undefined; borderWidth: string | undefined },
+): string | undefined {
+  const { spacing, borderWidth } = geometry;
+  if (spacing === undefined || borderWidth === undefined) return undefined;
+  const bookends = `(2 * ${spacing}) + (2 * ${borderWidth})`;
+  const bodyLine = body.fontSize !== undefined && body.fontLeading !== undefined
+    ? `${body.fontSize} * ${body.fontLeading}`
+    : body.fontSize;
+  const labelLine = label.fontSize !== undefined && label.fontLeading !== undefined
+    ? `${label.fontSize} * ${label.fontLeading}`
+    : label.fontSize;
+  const content = bodyLine !== undefined && labelLine !== undefined
+    ? `max(${bodyLine}, ${labelLine})`
+    : (bodyLine ?? labelLine);
+  if (content === undefined) return undefined;
+  return `calc(${content} + ${bookends})`;
+}
 
 /** The shared control-height floor every default-size control lands on. */
 function controlFloor(ctx: ThemeContext | undefined): string | undefined {
@@ -168,6 +187,52 @@ export function sizingRules(): SpinRule[] {
         return floor === undefined ? undefined : { height: floor };
       },
       { autocomplete: "h-control" },
+    ],
+  ];
+}
+
+function sizedControlFloor(
+  ctx: ThemeContext | undefined,
+  style: "code" | "label" | "subtitle",
+  spacingStep: 1 | 4,
+): string | undefined {
+  const size = ctx?.theme?.font?.style?.[style]?.["font-size"];
+  const space = ctx?.theme?.spacing?.[spacingStep];
+  const borderWidth = ctx?.theme?.border?.width;
+  if (size === undefined || space === undefined || borderWidth === undefined) return undefined;
+  return `calc(${size} + (2 * ${space}) + (2 * ${borderWidth}))`;
+}
+
+/** Internal `@apply` sizing helpers for primitive control sheets. */
+export function internalControlSizingRules(): SpinRule[] {
+  return [
+    [
+      /^min-w-control$/,
+      (_m: string[], ctx?: ThemeContext) => {
+        const floor = controlFloor(ctx);
+        return floor === undefined ? undefined : { "min-width": floor };
+      },
+    ],
+    [
+      /^min-h-control-xs$/,
+      (_m: string[], ctx?: ThemeContext) => {
+        const floor = sizedControlFloor(ctx, "code", 1);
+        return floor === undefined ? undefined : { "min-height": floor };
+      },
+    ],
+    [
+      /^min-h-control-sm$/,
+      (_m: string[], ctx?: ThemeContext) => {
+        const floor = sizedControlFloor(ctx, "label", 1);
+        return floor === undefined ? undefined : { "min-height": floor };
+      },
+    ],
+    [
+      /^min-h-control-lg$/,
+      (_m: string[], ctx?: ThemeContext) => {
+        const floor = sizedControlFloor(ctx, "subtitle", 4);
+        return floor === undefined ? undefined : { "min-height": floor };
+      },
     ],
   ];
 }

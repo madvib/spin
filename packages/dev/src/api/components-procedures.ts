@@ -232,50 +232,6 @@ const manifestOf = async (name: string): Promise<ComponentManifest> => {
   return EMPTY_MANIFEST;
 };
 
-const readsCache = new Map<string, string[]>();
-
-const machineReads = async (name: string): Promise<string[]> => {
-  const cached = readsCache.get(name);
-  if (cached !== undefined) return [...cached];
-  const found = await discover();
-  const stems = found.get(name) ?? [];
-  const classes = new Set<string>();
-  const runtime = await import("@spinjs/components/runtime").catch(() => undefined);
-  if (runtime === undefined) {
-    readsCache.set(name, []);
-    return [];
-  }
-  const { classTokens, parse } = runtime;
-  for (const stem of stems) {
-    const row = await readExampleFile(name, stem);
-    if (row === null) continue;
-    // The script and scope blocks are machine wiring, not markup: the
-    // classes the component spends are the markup's. Same strip the
-    // class check uses, so the two agree on what an example spends.
-    const stripped = row.html
-      .replace(/<!--[\s\S]*?-->/g, "")
-      .replace(/<script(\s[^>]*)?>[\s\S]*?<\/script>\s*/g, "")
-    for (const token of classTokens(parse(stripped))) classes.add(token);
-  }
-  if (classes.size === 0) {
-    readsCache.set(name, []);
-    return [];
-  }
-  const { createGenerator } = await import("@unocss/core");
-  const { spinPreset } = await import("@spinjs/preset");
-  const { designLanguages } = await import("@spinjs/theme");
-  const generator = await createGenerator({
-    presets: [spinPreset({ themes: designLanguages })],
-  });
-  const { css } = await generator.generate(classes, { preflights: false });
-  const vars = new Set<string>();
-  for (const match of css.matchAll(/var\(\s*(--[^,)]+)/g)) {
-    vars.add(match[1]!);
-  }
-  const reads = [...vars].sort();
-  readsCache.set(name, reads);
-  return reads;
-};
 
 /** `component-` / `spin-` prefixes are caller shorthand, never storage. */
 const bareName = (name: string): string =>
@@ -310,7 +266,7 @@ const list = os.components.list.handler(async ({ input }) => {
   const found = await discover();
   const machines = await Promise.all(
     [...found.entries()].map(async ([name, stems]) => {
-      const reads = await machineReads(name);
+      const reads: string[] = [];
       const rows: MachineExampleRow[] = [];
       for (const stem of stems) {
         const row = await machineRow(name, stem);
@@ -365,7 +321,7 @@ const contract = os.components.contract.handler(async ({ input }) => {
   const found = await discover();
   const stems = found.get(name);
   if (stems === undefined) return { error: `Unknown component: ${input.name}` };
-  const reads = await machineReads(name);
+  const reads: string[] = [];
   const moniker = await tagMoniker(input);
   const rows: MachineExampleRow[] = [];
   for (const stem of stems) {
@@ -394,13 +350,6 @@ const tokens = os.components.tokens.handler(async ({ input }) => {
     merged[group] = new Set(names);
   }
   if (input.name === undefined) {
-    const found = await discover();
-    for (const name of found.keys()) {
-      for (const read of await machineReads(name)) {
-        const group = read.slice("--".length).split("-")[0] ?? read;
-        (merged[group] ??= new Set()).add(read);
-      }
-    }
     return {
       reads: Object.fromEntries(
         Object.entries(merged).map(([group, names]) => [group, [...names]]),
@@ -419,13 +368,7 @@ const tokens = os.components.tokens.handler(async ({ input }) => {
     }
     return { reads: filtered };
   }
-  const reads = await machineReads(name);
-  const grouped: Record<string, string[]> = {};
-  for (const read of reads) {
-    const group = read.slice("--".length).split("-")[0] ?? read;
-    (grouped[group] ??= []).push(read);
-  }
-  return { reads: grouped };
+  return { reads: {} };
 });
 
 const examples = os.components.examples.handler(async ({ input }) => {

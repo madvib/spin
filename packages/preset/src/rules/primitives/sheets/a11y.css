@@ -1,0 +1,25 @@
+[aria-controls] {
+  @apply cursor-pointer;
+}
+
+:is([disabled], [aria-disabled="true"], fieldset[disabled] *) {
+  @apply cursor-not-allowed;
+}
+
+:is([aria-hidden="false"][hidden], .visually-hidden) {
+  @apply absolute overflow-hidden whitespace-nowrap;
+  clip-path: inset(50%);
+  width: var(--border-width);
+  height: var(--border-width);
+  transition: none;
+}
+
+:is([aria-hidden="false"][hidden], .visually-hidden):focus {
+  @apply static overflow-visible w-auto h-auto;
+  clip-path: none;
+}
+
+:is([aria-hidden="false"][hidden], .visually-hidden):focus-visible {
+  outline: var(--focus-width) solid var(--color-focus-ring);
+  outline-offset: var(--focus-offset);
+}

@@ -48,18 +48,12 @@ import {
   registerMarkup,
   themeText,
 } from "../../lib/store.ts";
-import { createToken, editToken, upsertToken } from "../../lib/editing.ts";
+import { createToken, editToken } from "../../lib/editing.ts";
 import { analyzeTheme } from "../../lib/theme.ts";
-import {
-  referenceTargets,
-  styleGroups,
-  tokenRowAt,
-  typeTarget,
-} from "../../lib/tokens.ts";
+import { tokenRowAt } from "../../lib/tokens.ts";
 import { measure } from "../../lib/scale.ts";
 import { Specimen } from "@spinjs/kit";
 import TokenRow from "../../components/demos/TokenRow.tsx";
-import StudioSelect from "../../components/StudioSelect.tsx";
 import { Badge } from "../../components/Concern.tsx";
 
 const NARROW_COMPONENTS = new Set([
@@ -109,7 +103,7 @@ function ExampleSection(props: {
       ? "mx-auto flex w-full max-w-md flex-col items-center"
       : "w-full";
   const overlayClass = () =>
-    isOverlay() ? "flex flex-col items-stretch justify-start pt-2" : "";
+    isOverlay() ? "flex min-h-56 flex-col items-stretch justify-start pt-2" : "";
   const copyExample = async (): Promise<void> => {
     if (props.componentName === undefined || props.row.stem === undefined) {
       return;
@@ -129,7 +123,6 @@ function ExampleSection(props: {
       source={props.row.html}
       onLoad={props.row.onLoad ?? props.onLoad}
       stage={`${stageMeasure()} ${overlayClass()}`.trim()} stagePreview={true}
-      stageStyle={isOverlay() ? { "min-height": "14rem" } : undefined}
       overlay={isOverlay()}
       panelClass="w-full"
       actions={
@@ -188,23 +181,6 @@ export default function ComponentPage() {
   const declaredTokens = createMemo(() => contract()?.component ?? []);
   const parsedTree = createMemo(() => analyzeTheme(themeText()).tree);
 
-  const typeAliasPaths = createMemo(() => {
-    const tree = parsedTree();
-    const comp = found();
-    if (tree === undefined || comp === undefined) return [];
-    const prefix = `${comp.name}.`;
-    return referenceTargets(tree).filter((path) => path.startsWith(prefix));
-  });
-  const rootTypePaths = createMemo(() =>
-    typeAliasPaths().filter((path) => path.split(".").length <= 2)
-  );
-  const variantTypePaths = createMemo(() =>
-    typeAliasPaths().filter((path) => path.split(".").length > 2)
-  );
-  const styleNames = createMemo(() => {
-    const tree = parsedTree();
-    return tree === undefined ? [] : styleGroups(tree).map((group) => group.name);
-  });
   // A component token's slider ceiling is its FAMILY's — icon.sm beside
   // icon.md and icon.lg — so siblings share one track the way a scale's
   // steps do. Alone, the control takes headroom of its own. A family is
@@ -347,13 +323,13 @@ export default function ComponentPage() {
                 <table class="m-0 w-full border-collapse text-left">
                   <thead>
                     <tr class="border-b bg-surface-raised text-muted">
-                      <th class="whitespace-nowrap px-3 py-2">
+                      <th class="whitespace-nowrap">
                         Class / Tag
                       </th>
-                      <th class="whitespace-nowrap px-3 py-2">
+                      <th class="whitespace-nowrap">
                         Type
                       </th>
-                      <th class="px-3 py-2">
+                      <th>
                         Description
                       </th>
                     </tr>
@@ -425,7 +401,7 @@ export default function ComponentPage() {
                 </div>
               </div>
             </Show>
-            <Show when={declaredTokens().length > 0 || typeAliasPaths().length > 0}>
+            <Show when={declaredTokens().length > 0}>
               <section data-studio-chrome="" class="my-4 stack-sm rounded-md border bg-surface-raised p-4" aria-label="Tokens">
                 <h2>Tokens</h2>
                 <p class="text-muted">
@@ -434,64 +410,6 @@ export default function ComponentPage() {
                   when the theme currently relies on the shared scale.
                 </p>
                 <div class="stack-sm">
-                  <For each={rootTypePaths()}>
-                    {(path) => {
-                      const target = () => {
-                        const tree = parsedTree();
-                        return tree === undefined ? undefined : typeTarget(tree, path);
-                      };
-                      return (
-                        <card class="min-h-12 flex-row flex-wrap items-center justify-between gap-4 px-3 py-2">
-                          <div class="row-sm min-w-0">
-                            <code class="truncate">{path}</code>
-                          </div>
-                          <div class="row-sm shrink-0 items-center gap-2">
-                            <StudioSelect
-                              label={`Style ${path} names`}
-                              value={target() ?? ""}
-                              items={styleNames().map((style) => ({ value: style, label: style }))}
-                              onPick={(value) => {
-                                if (value.trim() === "") return;
-                                upsertToken(path.split("."), "typography", `{font.style.${value.trim()}}`, "base");
-                              }}
-                            />
-                            <code>type-{target() ?? "—"}</code>
-                          </div>
-                        </card>
-                      );
-                    }}
-                  </For>
-                  <Show when={variantTypePaths().length > 0}>
-                    <details class="p-3">
-                      <summary class="cursor-pointer type-label">
-                        Variant typography ({variantTypePaths().length})
-                      </summary>
-                      <div class="mt-3 grid gap-2 sm:grid-cols-2">
-                        <For each={variantTypePaths()}>
-                          {(path) => {
-                            const target = () => {
-                              const tree = parsedTree();
-                              return tree === undefined ? undefined : typeTarget(tree, path);
-                            };
-                            return (
-                              <div class="split rounded-md border bg-surface-raised px-3 py-2">
-                                <code class="truncate">{path}</code>
-                                <StudioSelect
-                                  label={`Style ${path} names`}
-                                  value={target() ?? ""}
-                                  items={styleNames().map((style) => ({ value: style, label: style }))}
-                                  onPick={(value) => {
-                                    if (value.trim() === "") return;
-                                    upsertToken(path.split("."), "typography", `{font.style.${value.trim()}}`, "base");
-                                  }}
-                                />
-                              </div>
-                            );
-                          }}
-                        </For>
-                      </div>
-                    </details>
-                  </Show>
                   <For each={declaredTokens()}>
                     {(entry) => {
                       const row = createMemo(() => {
@@ -504,7 +422,7 @@ export default function ComponentPage() {
                         <Show
                           when={row()}
                           fallback={
-                            <card class="min-h-12 flex-row items-center justify-between gap-4 px-3 py-2">
+                            <div class="flex min-h-12 flex-wrap items-center justify-between gap-4 rounded-surface border bg-surface px-3 py-2">
                               <div class="row-sm min-w-0">
                                 <span class="truncate type-code">
                                   {entry.path}
@@ -528,7 +446,7 @@ export default function ComponentPage() {
                                   Create
                                 </button>
                               </div>
-                            </card>
+                            </div>
                           }
                         >
                           {(currentRow) => (

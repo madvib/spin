@@ -152,10 +152,9 @@ export default function ThemesModes(): JSX.Element {
         <ul class="max-w-prose">
           <li>
             <strong>Allowed to vary by mode:</strong> <code>color.*</code>,{" "}
-            <code>shadow.*</code>, per-element color or shadow tokens (such as{" "}
-            <code>button.edge</code> or <code>card.elevation</code>), and focus
+            <code>shadow.*</code>, per-element color tokens (such as{" "}
+            <code>table.rule</code> or <code>table.zebra</code>), and focus
             ring geometry (<code>focus.width</code>, <code>focus.offset</code>
-            ).
           </li>
           <li>
             <strong>Mode-invariant (must stay constant):</strong>{" "}

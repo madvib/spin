@@ -291,7 +291,7 @@ test("a quiet variant shares the pair's resting posture", async () => {
   assert(info !== undefined && info.data.length > 0);
   const resting = declarations(info.data[0][2] as string);
   deepStrictEqual(resting["box-shadow"], undefined);
-  deepStrictEqual(resting["border-color"], "var(--color-border)");
+  deepStrictEqual(resting["border-color"], "var(--color-border-control)");
 });
 
 test("a bare control takes the component tokens' padding and movement back", async () => {
@@ -334,60 +334,27 @@ test("the motion clamp ships whenever an animated component does", async () => {
   );
 });
 
-test("a boolean token decides a component's shape", async () => {
-  // The mechanism the studio surface will lean on: a theme answers a
-  // yes/no question about a component and the rule reads the answer. A flag
-  // that is on ships the styling that goes with it; a theme that omits the
-  // flag ships nothing, so the component keeps whatever the browser does.
+test("radius.badge decides a badge's rounding", async () => {
   const pill = structuredClone(theme) as Record<string, unknown>;
-  (pill["badge"] as Record<string, unknown>)["pill"] = {
-    $type: "boolean",
-    $value: true,
+  (pill["radius"] as Record<string, unknown>)["badge"] = {
+    $type: "dimension",
+    $value: "{radius.full}",
   };
   const on = await generate("<badge>New</badge>", { themes: { light: pill } });
-  const flat = structuredClone(theme) as Record<string, unknown>;
-  delete (flat["badge"] as Record<string, unknown>)["pill"];
-  const off = await generate("<badge>New</badge>", { themes: { light: flat } });
   const onRadius = declarations(bodyFor(on, "badge"))["border-radius"];
-  const offDecls = declarations(bodyFor(off, "badge"));
-  assert(
-    onRadius !== undefined && onRadius.includes("radius-full"),
-    "a theme that declares the flag pill gets the pill radius",
-  );
-  assert(
-    !("border-radius" in offDecls),
-    "a theme that does not declare the flag ships no radius",
-  );
-  // And the third answer: a theme that picks NO — explicitly. The branch
-  // lives in the declaration, not in its presence: the rule prints the same
-  // flag branch for a yes and a no, and the theme's own sheet — which
-  // declares `--badge-pill: 1` for an on and nothing for an off — is what
-  // the branch reads, so the browser resolves the answer per deck.
-  const denied = structuredClone(theme) as Record<string, unknown>;
-  (denied["badge"] as Record<string, unknown>)["pill"] = {
-    $type: "boolean",
-    $value: false,
+  deepStrictEqual(onRadius, "var(--radius-badge)");
+
+  const squared = structuredClone(theme) as Record<string, unknown>;
+  (squared["radius"] as Record<string, unknown>)["badge"] = {
+    $type: "dimension",
+    $value: "{radius.sm}",
   };
-  const no = await generate("<badge>New</badge>", {
-    themes: { light: denied },
-  });
-  const noRadius = declarations(bodyFor(no, "badge"))["border-radius"];
-  assert(
-    noRadius !== undefined && noRadius.includes("var(--badge-pill") &&
-      noRadius.includes("var(--radius-full)"),
-    "a declared false keeps the branch — the flag variable carries the no the deck gave",
-  );
+  const off = await generate("<badge>New</badge>", { themes: { light: squared } });
+  const offDecls = declarations(bodyFor(off, "badge"));
+  deepStrictEqual(offDecls["border-radius"], "var(--radius-badge)");
 });
 
 test("a badge with no badge group in the theme renders from global tokens", async () => {
-  // Breaks if the badge rule stops falling back to global tokens when the
-  // theme has no badge group — the badge would emit no font-size or padding,
-  // rendering as an unstyled element.
-  //
-  // `border-radius` is deliberately NOT in that list any more: the pill is a
-  // boolean token, and a flag has no value to fall back to. A theme that
-  // declares no `badge.pill` has made no rounding decision, so the badge gets
-  // the browser's square box rather than a radius nobody chose.
   const { badge: _omit, ...themeWithoutBadge } = theme;
   const result = await generate("<badge>New</badge>", {
     themes: { light: themeWithoutBadge },
@@ -398,10 +365,7 @@ test("a badge with no badge group in the theme renders from global tokens", asyn
     "the badge must still match and emit rules without a badge group",
   );
   const decls = declarations(bodyFor(result, "badge"));
-  assert(
-    !("border-radius" in decls),
-    "an undecided pill emits no radius rather than a default nobody chose",
-  );
+  deepStrictEqual(decls["border-radius"], "var(--radius-badge)");
   assert(
     "font-size" in decls,
     "font-size must come from the global font-size token",

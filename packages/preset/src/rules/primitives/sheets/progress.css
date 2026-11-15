@@ -1,0 +1,58 @@
+progress {
+  @apply block w-full h-1 rounded-full bg-surface-raised;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  box-shadow: inset 0 var(--border-width) calc(var(--border-width) * 2) 0 rgba(0, 0, 0, calc(0.1));
+}
+
+progress::-webkit-progress-bar {
+  @apply block w-full h-1 rounded-full bg-surface-raised overflow-hidden;
+  appearance: none;
+  box-shadow: inset 0 var(--border-width) calc(var(--border-width) * 2) 0 rgba(0, 0, 0, calc(0.1));
+}
+
+progress::-webkit-progress-value {
+  @apply rounded-full bg-primary;
+  -webkit-appearance: none;
+}
+
+progress::-moz-progress-bar {
+  @apply rounded-full bg-primary;
+  -moz-appearance: none;
+}
+
+progress:indeterminate, progress.progress-indeterminate {
+  --progress-sweep-from: var(--color-surface-raised, transparent);
+  --progress-sweep-to: var(--color-primary);
+  background-image: linear-gradient(90deg, var(--progress-sweep-from) 0 30%, var(--progress-sweep-to) 50% 70%, var(--progress-sweep-from) 90% 100%);
+  background-size: 300% 100%;
+  background-repeat: no-repeat;
+  animation: progress-indeterminate var(--motion-duration-loop, var(--motion-duration-slow)) linear infinite;
+}
+
+progress:indeterminate::-webkit-progress-bar, progress.progress-indeterminate::-webkit-progress-bar {
+  -webkit-appearance: none;
+}
+
+progress:indeterminate::-moz-progress-bar, progress.progress-indeterminate::-moz-progress-bar {
+  -moz-appearance: none;
+}
+
+progress:indeterminate::-webkit-progress-value, progress.progress-indeterminate::-webkit-progress-value {
+  @apply bg-transparent;
+  -webkit-appearance: none;
+}
+
+[aria-busy="true"] {
+  @apply relative;
+}
+
+[aria-busy="true"]::before {
+  content: "";
+  @apply absolute h-1 bg-primary;
+  inset-inline: 0;
+  inset-block-start: 0;
+  transform-origin: left;
+  animation: progress-indeterminate var(--motion-duration-loop, var(--motion-duration-slow)) linear infinite;
+}

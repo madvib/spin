@@ -1,0 +1,17 @@
+.skeleton {
+  @apply block rounded-sm;
+  background-color: color-mix(in oklab, var(--color-surface-sunken) 88%, var(--color-text-muted));
+  animation: spin-skeleton-pulse var(--motion-duration-loop, var(--motion-duration-slow)) var(--motion-easing-standard) infinite;
+}
+
+.skeleton.skeleton-text {
+  @apply w-full rounded-full type-body;
+  height: var(--icon-md);
+  margin-block-end: var(--spacing-2);
+}
+
+.skeleton.skeleton-circle {
+  @apply rounded-full;
+  width: var(--avatar-md);
+  height: var(--avatar-md);
+}

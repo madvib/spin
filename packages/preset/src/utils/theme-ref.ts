@@ -47,7 +47,7 @@ const BORDER_PROPERTIES: ReadonlyArray<readonly [field: string, property: string
  * references, so the two surfaces cannot disagree.
  *
  * A `$type: "typography"` group reads as its five CSS declarations: the
- * property keys are enumerable own properties, so `...theme.button.type`
+ * property keys are enumerable own properties, so `...theme.element.p.type`
  * spreads the declarations into a rule object, while the five field names
  * stay readable as single `var()` references through non-enumerable getters.
  */

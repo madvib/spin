@@ -201,9 +201,9 @@ test("the elevation ladder is spent by height", () => {
   // overlay's step is a card levitating over a page it sits on — or if an
   // overlay sinks to the resting step.
   deepStrictEqual(
-    primitiveContracts["card"]?.reads.includes("--shadow-md"),
+    primitiveContracts["card"]?.reads.includes("--shadow-surface"),
     true,
-    "a card rests on the page's step",
+    "a card rests on the surface step",
   );
   deepStrictEqual(
     primitiveContracts["dialog"]?.reads.includes("--shadow-lg"),

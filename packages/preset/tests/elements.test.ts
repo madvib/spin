@@ -67,29 +67,15 @@ function yieldsFor(
  */
 const SPENDERS: Record<string, string> = {
   badge: "badge",
-  button: "button",
   checkbox: "checkbox",
   icon: "icon",
   card: "card",
   alert: "alert",
-  field: "field",
   table: "table",
   link: "prose",
 };
 
-/**
- * The groups whose tokens no rule spends.
- *
- * The switch's depth is one: the switch's elevation comes from the shared
-  * `shadow.sm` scale by the switch rule's own design, so the token the
-  * languages and the manifest declare is spent by nothing. The stat's number
- * is the stat style's business: the rule reads `font.style.stat` outright,
- * so no atom of its own survives to spend. Each is named here rather than
- * left out, because a group nothing spends is a lie and these are still
- * lies.
- */
-const UNSPENT: readonly string[] = ["switch", "stat"];
-
+const UNSPENT: readonly string[] = ["switch"];
 test("each painted element spends the tokens of its own group", () => {
   // A group nothing spends is a lie, and a token spent by the wrong element
   // is a coupling the theme cannot see. The read is observed from the rules
@@ -121,12 +107,8 @@ test("every group the contract knows has a component that spends it", () => {
 });
 
 test("a theme that omits an element's token gets the shared scale's answer", async () => {
-  // The fallback is what makes a group safe to leave out: the theme's own
-  // scale answers, not the browser. A card that says nothing about its
-  // corner wears the page's radius — and the theme's own radius step, so the
-  // answer is the theme's.
   const without = structuredClone(theme);
-  delete (without["card"] as Record<string, unknown>)["radius"];
+  delete (without["card"] as Record<string, unknown>)["padding"];
 
   const full = yieldsFor(await generate("<card>Body</card>", theme), "card");
   const partial = yieldsFor(
@@ -134,20 +116,18 @@ test("a theme that omits an element's token gets the shared scale's answer", asy
     "card",
   );
 
-  const radiusOf = (yields: { body: Record<string, string> }[]) =>
-    yields.find((yield_) => "border-radius" in yield_.body)?.body[
-      "border-radius"
-    ];
+  const paddingOf = (yields: { body: Record<string, string> }[]) =>
+    yields.find((yield_) => "padding" in yield_.body)?.body["padding"];
 
   deepStrictEqual(
-    radiusOf(full),
-    "var(--card-radius)",
-    "the card wears the corner the theme gave it",
+    paddingOf(full),
+    "var(--card-padding, var(--spacing-4))",
+    "the card spends its padding token with spacing-4 fallback",
   );
   deepStrictEqual(
-    radiusOf(partial),
-    "var(--radius-md)",
-    "a card that says nothing wears the page's radius",
+    paddingOf(partial),
+    "var(--card-padding, var(--spacing-4))",
+    "a card that says nothing falls back to spacing-4",
   );
 });
 
@@ -178,7 +158,7 @@ test("a theme that omits icon and badge tokens still dresses them from the share
     );
     deepStrictEqual(
       badge.find((y) => "border" in y.body)?.body["border"],
-      "var(--border-width) solid var(--color-border)",
+      "var(--badge-edge, var(--border-width)) solid var(--color-border)",
       `${name}: a badge with no badge.edge token falls back to border.width`,
     );
   }

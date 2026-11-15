@@ -1,162 +1,10 @@
 {
-  "button": {
-    "$description": "Component tokens: the decisions a theme owns for its buttons. Metrics that every theme would answer the same way are spent in the CSS instead.",
-    "shadow": {
-      "$type": "shadow",
-      "$description": "The resting elevation. A control with no shadow sits on the page rather than in it.",
-      "$value": "0 1px 2px 0 rgb(15 19 30 / 0.08)"
-    },
-    "shadow-hover": {
-      "$type": "shadow",
-      "$description": "The hovered elevation. The lift is the hover feedback; without it a pointer tells the reader nothing.",
-      "$value": "0 4px 12px -2px rgb(15 19 30 / 0.14)"
-    },
-    "radius": {
-      "$type": "dimension",
-      "$description": "The corner rounding of a button.",
-      "$value": "{radius.md}"
-    },
-    "type": {
-      "$type": "typography",
-      "$description": "The style every button reads. The label style, unless the theme names another.",
-      "$value": "{font.style.label}"
-    },
-    "s-xs": {
-      "type": {
-        "$type": "typography",
-        "$description": "The style an extra-small button reads. The code style it already wears, unless the theme names another.",
-        "$value": "{font.style.code}"
-      }
-    },
-    "s-sm": {
-      "type": {
-        "$type": "typography",
-        "$description": "The style a small button reads. The label style it already wears, unless the theme names another.",
-        "$value": "{font.style.label}"
-      }
-    },
-    "s-lg": {
-      "type": {
-        "$type": "typography",
-        "$description": "The style a large button reads. The subtitle style at the large step, unless the theme names another.",
-        "$value": "{font.style.subtitle}"
-      }
-    },
-    "bare": {
-      "type": {
-        "$type": "typography",
-        "$description": "The style a bare button reads when it reads one. Undeclared, it inherits the button's style.",
-        "$value": "{font.style.label}"
-      }
-    },
-    "primary": {
-      "type": {
-        "$type": "typography",
-        "$description": "The style a primary button reads when it reads one. Undeclared, it inherits the button's style.",
-        "$value": "{font.style.label}"
-      }
-    },
-    "secondary": {
-      "type": {
-        "$type": "typography",
-        "$description": "The style a secondary button reads when it reads one. Undeclared, it inherits the button's style.",
-        "$value": "{font.style.label}"
-      }
-    },
-    "outline": {
-      "type": {
-        "$type": "typography",
-        "$description": "The style a outline button reads when it reads one. Undeclared, it inherits the button's style.",
-        "$value": "{font.style.label}"
-      }
-    },
-    "ghost": {
-      "type": {
-        "$type": "typography",
-        "$description": "The style a ghost button reads when it reads one. Undeclared, it inherits the button's style.",
-        "$value": "{font.style.label}"
-      }
-    },
-    "subtle": {
-      "type": {
-        "$type": "typography",
-        "$description": "The style a subtle button reads when it reads one. Undeclared, it inherits the button's style.",
-        "$value": "{font.style.label}"
-      }
-    },
-    "contrast": {
-      "type": {
-        "$type": "typography",
-        "$description": "The style a contrast button reads when it reads one. Undeclared, it inherits the button's style.",
-        "$value": "{font.style.label}"
-      }
-    },
-    "danger": {
-      "type": {
-        "$type": "typography",
-        "$description": "The style a danger button reads when it reads one. Undeclared, it inherits the button's style.",
-        "$value": "{font.style.label}"
-      }
-    }
-  },
-  "stat": {
-    "title": {
-      "type": {
-        "$type": "typography",
-        "$description": "The style the stat's label reads. The caption-emphasized style, unless the theme names another.",
-        "$value": "{font.style.caption-emphasized}"
-      }
-    },
-    "value": {
-      "type": {
-        "$type": "typography",
-        "$description": "The style the stat's number reads. The title style, unless the theme names another.",
-        "$value": "{font.style.title}"
-      }
-    },
-    "desc": {
-      "type": {
-        "$type": "typography",
-        "$description": "The style the stat's context reads. The caption style, unless the theme names another.",
-        "$value": "{font.style.caption}"
-      }
-    }
-  },
   "card": {
-    "$description": "The card's own decisions: its corner, the air inside it, the ink of its edge, and the elevation it rests at. A card is not a button, and need not round the same way.",
-    "radius": {
-      "$type": "dimension",
-      "$value": "{radius.lg}",
-      "$description": "The large step: a card is a big quiet thing, and a big quiet thing rounds a little more than a control does."
-    },
+    "$description": "The card's own decisions: the air inside it and its measure.",
     "padding": {
       "$type": "dimension",
       "$value": "{spacing.4}",
       "$description": "The air inside the card, between its parts and around its edge."
-    },
-    "border": {
-      "$type": "color",
-      "$value": "{color.border}",
-      "$description": "The ink of the card's own edge: the page's hairline, because a rule is all that separates one thing from the next here."
-    },
-    "elevation": {
-      "$type": "shadow",
-      "$value": "{shadow.md}",
-      "$description": "The theme's resting step: a card sits on the page rather than floating above it."
-    },
-    "title": {
-      "type": {
-        "$type": "typography",
-        "$description": "The style the card's title reads. The title style, unless the theme names another.",
-        "$value": "{font.style.title}"
-      }
-    },
-    "description": {
-      "type": {
-        "$type": "typography",
-        "$description": "The style the card's description reads. The label style, unless the theme names another.",
-        "$value": "{font.style.label}"
-      }
     },
     "width": {
       "$type": "dimension",
@@ -175,12 +23,7 @@
     }
   },
   "alert": {
-    "$description": "The alert's own decisions: its corner, the air around its message, and the ink of the hairline it wears.",
-    "radius": {
-      "$type": "dimension",
-      "$value": "{radius.md}",
-      "$description": "The page's corner: a message is a box, and a box is not a pill."
-    },
+    "$description": "The alert's own decisions: the air around its message.",
     "padding": {
       "$type": "dimension",
       "$value": "{spacing.2}",
@@ -190,34 +33,6 @@
       "$type": "dimension",
       "$value": "{spacing.4}",
       "$description": "The air beside the message, where it is read."
-    },
-    "edge": {
-      "$type": "color",
-      "$value": "{color.border}",
-      "$description": "The ink of the hairline on every side. The tone variants recolour the leading edge alone, so this one is the quiet frame around them."
-    },
-    "type": {
-      "$type": "typography",
-      "$description": "The style an alert reads. The label style, unless the theme names another.",
-      "$value": "{font.style.label}"
-    }
-  },
-  "field": {
-    "$description": "The field's own decisions: its corner and the ink of its edge.",
-    "radius": {
-      "$type": "dimension",
-      "$value": "{radius.md}",
-      "$description": "The page's corner."
-    },
-    "border": {
-      "$type": "color",
-      "$value": "{color.border-strong}",
-      "$description": "The line a finger has to find: one step stronger than the dividers around it, or the control is not a control."
-    },
-    "type": {
-      "$type": "typography",
-      "$description": "The style a field reads. The body style, unless the theme names another.",
-      "$value": "{font.style.body}"
     }
   },
   "badge": {
@@ -226,16 +41,6 @@
       "$type": "dimension",
       "$value": "{border.width}",
       "$description": "The stroke the badge draws around itself, so a small shape holds apart from the page. Zero leaves it a bare fill with no edge."
-    },
-    "pill": {
-      "$type": "boolean",
-      "$value": true,
-      "$description": "Fully round reads as a pill; false squares it into a tag."
-    },
-    "type": {
-      "$type": "typography",
-      "$description": "The style a badge reads. The label style, unless the theme names another.",
-      "$value": "{font.style.label}"
     }
   },
   "table": {

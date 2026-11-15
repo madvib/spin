@@ -227,16 +227,8 @@ function elementsOf(path: string, source: string): void {
     const hasSpread = /\{\.\.\.[^}]+\}/.test(attrs);
     const staticStyle = attrs.match(/style="([^"]*)"/)?.[1];
 
-    // Width without style paints nothing.
-    const width = classes.find((token) => /^border(-[1-9][0-9]*)?$/.test(token));
-    const style = classes.find((token) =>
-      /^border-(solid|dashed|dotted|double|hidden|none)$/.test(token)
-    );
-    if (width !== undefined && style === undefined) {
-      problems.push(
-        `${path}: <${tag}> ${width} without a border style paints nothing`,
-      );
-    }
+    // `border` / `border-<n>` paint directly: the preset emits
+    // `border-style: solid` on the width utility itself.
     // A static style on a spread element is stripped on first run. A
     // style carrying a template expression is a reactive binding, not a
     // static attribute, and survives.

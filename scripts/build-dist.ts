@@ -603,12 +603,21 @@ function rawLoader(): {
       if (!id.endsWith("?raw")) return undefined;
       if (importer === undefined) return undefined;
       const dir = importer.slice(0, importer.lastIndexOf("/"));
-      return join(dir, id.slice(0, -"?raw".length));
+      const target = join(dir, id.slice(0, -"?raw".length));
+      return target.endsWith(".css") ? `\0spin-raw:${target}` : target;
     },
     async load(id) {
-      if (!id.endsWith(".spin") && !id.endsWith(".html") && !id.endsWith(".md")) return undefined;
+      const target = id.startsWith("\0spin-raw:") ? id.slice("\0spin-raw:".length) : id;
+      if (
+        !target.endsWith(".spin") &&
+        !target.endsWith(".html") &&
+        !target.endsWith(".md") &&
+        !target.endsWith(".css")
+      ) {
+        return undefined;
+      }
       try {
-        return `export default ${JSON.stringify(await readFile(id, "utf8"))};`;
+        return `export default ${JSON.stringify(await readFile(target, "utf8"))};`;
       } catch {
         return undefined;
       }

@@ -86,11 +86,9 @@ export const THEMES_SNIPPETS = {
   "element": {
     "h1": {
       "type": { "$type": "typography", "$value": "{font.style.title}" }
-    }
-  },
-  "card": {
-    "title": {
-      "type": { "$type": "typography", "$value": "{font.style.title}" }
+    },
+    "blockquote": {
+      "type": { "$type": "typography", "$value": "{font.style.body}" }
     }
   }
 }`,
@@ -185,13 +183,14 @@ export const plugins = [
   }
 }`,
   elementOverride: `{
-  "button": {
-    "radius": { "$type": "dimension", "$value": "{radius.full}" },
-    "edge": { "$type": "color", "$value": "{color.border-strong}" }
-  },
   "card": {
-    "radius": { "$type": "dimension", "$value": "{radius.lg}" },
-    "elevation": { "$type": "shadow", "$value": "{shadow.md}" }
+    "padding": { "$type": "dimension", "$value": "{spacing.5}" }
+  },
+  "badge": {
+    "edge": { "$type": "dimension", "$value": "0px" }
+  },
+  "checkbox": {
+    "depth": { "$type": "number", "$value": 0 }
   }
 }`,
   cliAnalyze: `# Lint source files with the spin rules, then inspect themes directly
