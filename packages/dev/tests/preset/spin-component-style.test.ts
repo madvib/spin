@@ -92,3 +92,69 @@ test(".spin <style> with raw literal fails plugin sheet generation", async () =>
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test("compiled .spin styles emit when the tag is assembled at runtime", async () => {
+  const root = await fixture({
+    "spin/local/tokens.json": JSON.stringify(minimalLanguage),
+    "spin/components/pager.spin": [
+      "<style>",
+      '.indicator[aria-current="true"] {',
+      "  @apply w-4;",
+      "}",
+      "</style>",
+      '<button class="indicator" aria-current="true">1</button>',
+      "",
+    ].join("\n"),
+    "src/index.html": "<script>const tag = 'probe' + '-pager';</script>\n",
+  });
+  try {
+    const stages = spin.vite({
+      content: { filesystem: [`${root}/src/**/*.html`] },
+    }) as unknown as ViteOptions[];
+    const plugin = await stylesheetStage(stages);
+    plugin.configResolved?.({ root, command: "build" });
+    const id = await plugin.resolveId!("uno.css");
+    assert(id);
+    const css = (await plugin.load!(id)) as string;
+    const primitivesSection = css.split("/* layer: primitives */")[1]?.split("/* layer:")[0] ?? "";
+    assert(
+      primitivesSection.includes('probe-pager .indicator[aria-current="true"]'),
+      `primitives layer scopes compiled .spin selector under a runtime tag:\n${primitivesSection}`,
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test(".spin <style> from an included file is compiled under the including tag", async () => {
+  const root = await fixture({
+    "spin/local/tokens.json": JSON.stringify(minimalLanguage),
+    "spin/components/card.spin": '<include file="./_body.spin" />\n',
+    "spin/components/_body.spin": [
+      "<style>",
+      '.indicator[aria-current="true"] {',
+      "  @apply w-4;",
+      "}",
+      "</style>",
+      '<button class="indicator" aria-current="true">1</button>',
+      "",
+    ].join("\n"),
+  });
+  try {
+    const stages = spin.vite({
+      content: { filesystem: [] },
+    }) as unknown as ViteOptions[];
+    const plugin = await stylesheetStage(stages);
+    plugin.configResolved?.({ root, command: "build" });
+    const id = await plugin.resolveId!("uno.css");
+    assert(id);
+    const css = (await plugin.load!(id)) as string;
+    const primitivesSection = css.split("/* layer: primitives */")[1]?.split("/* layer:")[0] ?? "";
+    assert(
+      primitivesSection.includes('probe-card .indicator[aria-current="true"]'),
+      `primitives layer scopes an included .spin selector under the including tag:\n${primitivesSection}`,
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

@@ -22,6 +22,14 @@ const machine = dateInput({});
   @apply opacity-50;
 }
 
+[data-part="control"][data-focus] {
+  @apply ring-2 ring-border-strong;
+}
+
+[data-part="control"][data-disabled] {
+  @apply cursor-not-allowed opacity-50;
+}
+
 [data-part="segment"][data-state="placeholder"] {
   @apply text-muted;
 }
@@ -32,13 +40,5 @@ const machine = dateInput({});
 
 [data-part="segment"][data-state="active"] {
   @apply bg-primary text-on-primary;
-}
-
-[data-part="segment"][data-state="placeholder"] {
-  @apply text-muted;
-}
-
-[data-part="segment"][data-state="separator"] {
-  @apply px-0 select-none text-muted;
 }
 </style>

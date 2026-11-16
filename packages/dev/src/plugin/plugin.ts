@@ -24,7 +24,7 @@ import {
   resolveThemes,
 } from "@spinjs/server/project";
 import { spinComponentsStage } from "@spinjs/build";
-import { tagForComponentSource } from "@spinjs/components/compiler";
+import { resolveIncludes, tagForComponentSource } from "@spinjs/components/compiler";
 /**
  * The slice of a dev server the overlay lifecycle touches. Structural, so
  * `@spinjs/preset` keeps no bundler dependency and the hook stays portable
@@ -901,11 +901,12 @@ function spinStylesheetStage(options: SpinPluginOptions = {}): StylesheetStage {
     const scopedClasses = new Map<string, Set<string>>();
     const hostVariantsByTag = new Map<string, Set<string>>();
     const tagPrefix = options.prefix ?? (await prefixOf(root)) ?? "app";
-    for (const [path, text] of cachedFiles) {
+    const files = cachedFiles;
+    for (const [path, text] of files) {
       const rel = relative(root, path).replace(/\\/g, "/");
       if (!governed(rel)) continue;
       if (path.endsWith(".spin")) {
-        const style = extractStyle(text);
+        const style = extractStyle(await resolveIncludes(text, path, async (file) => files.get(file) ?? readFile(file, "utf8")));
         if (style !== null && style.content.trim().length > 0) {
           const scopeTag = tagForComponentSource(path, componentsDir, tagPrefix);
           primitiveStyles.push({
@@ -946,7 +947,12 @@ function spinStylesheetStage(options: SpinPluginOptions = {}): StylesheetStage {
       });
     }
     cachedSources ??= joinContent(strippedFiles);
-    const safelist = catalogUtilities(resolveThemes(themes));
+    // Compiled component styles are lazy rules keyed to an exact scope-tag
+    // token; markup that builds that tag dynamically cannot supply the token.
+    const safelist = [
+      ...catalogUtilities(resolveThemes(themes)),
+      ...new Set(primitiveStyles.flatMap((source) => source.scopeTag === undefined ? [] : [source.scopeTag])),
+    ];
     // the browser graph stays clean because index.ts carries no `node:`.
     const iconsPreset = defaultIconsPreset(options, cachedIcons);
     cachedIcons = iconsPreset;
