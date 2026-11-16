@@ -14,7 +14,7 @@ const machine = toggleGroup({
   <span class="text-muted">Drawer</span>
   <template for={machine.getItems()} as={row} key={row.value}>
     <button
-      class={["secondary s-sm row-sm whitespace-nowrap", { "border-primary": machine.value.includes(row.value), "text-muted": !machine.value.includes(row.value) }]}
+      class={["row-sm whitespace-nowrap rounded-control border px-2 py-1 type-label cursor-pointer transition-colors duration-fast bg-secondary text-on-secondary", { "border-primary": machine.value.includes(row.value) }]}
       data-edge={row.value}
       {...machine.getItemProps(row)}
     >

@@ -126,8 +126,8 @@ function NavBody(props: {
   listClass: () => string;
   query: () => string;
   setQuery: (query: string) => void;
-  kindFilter: () => "all" | "primitive" | "machine";
-  setKindFilter: (kind: "all" | "primitive" | "machine") => void;
+  kindFilter: () => "all" | "css" | "spin";
+  setKindFilter: (kind: "all" | "css" | "spin") => void;
   needle: () => string;
   total: () => number;
   shown: () => readonly { readonly name: string }[];
@@ -155,10 +155,10 @@ function NavBody(props: {
             value={props.kindFilter()}
             items={[
               { value: "all", label: "All" },
-              { value: "primitive", label: "Primitives" },
-              { value: "machine", label: "Machines" },
+              { value: "css", label: "CSS Primitives" },
+              { value: "spin", label: ".spin Components" },
             ]}
-            onPick={(value) => props.setKindFilter(value as "all" | "primitive" | "machine")}
+            onPick={(value) => props.setKindFilter(value as "all" | "css" | "spin")}
           />
         </span>
       </div>
@@ -191,10 +191,11 @@ function NavBody(props: {
                         {(row) => (
                           <li>
                             <A
-                              href={`/components/${row.name}`}
+                              href={`/components/${encodeURIComponent(row.name)}`}
                               class={props.drawer() ? DRAWER_LINK : RAIL_LINK}
                               data-current={props.path() ===
-                                  `/components/${row.name}`
+                                  `/components/${encodeURIComponent(row.name)}` ||
+                                  props.path() === `/components/${row.name}`
                                 ? ""
                                 : undefined}
                               activeClass=""
@@ -243,19 +244,20 @@ export default function ComponentsLayout(props: { children?: JSX.Element }) {
   const location = useLocation();
   const drawer = () => inDrawer();
   const [query, setQuery] = createSignal("");
-  const [kindFilter, setKindFilter] = createSignal<"all" | "primitive" | "machine">(
-    location.search.includes("kind=primitive")
-      ? "primitive"
-      : location.search.includes("kind=machine")
-        ? "machine"
-        : "all",
+  const parseKind = (search: string): "all" | "css" | "spin" => {
+    const k = new URLSearchParams(search).get("kind");
+    if (k === "css" || k === "primitive") return "css";
+    if (k === "spin" || k === "machine") return "spin";
+    return "all";
+  };
+  const [kindFilter, setKindFilter] = createSignal<"all" | "css" | "spin">(
+    parseKind(location.search),
   );
   createEffect(() => {
-    const kind = new URLSearchParams(location.search).get("kind");
-    setKindFilter(kind === "primitive" ? "primitive" : kind === "machine" ? "machine" : "all");
+    setKindFilter(parseKind(location.search));
   });
   /** Seats the filter and says so in the URL, so a kind card's link lands seated. */
-  const pickKind = (kind: "all" | "primitive" | "machine"): void => {
+  const pickKind = (kind: "all" | "css" | "spin"): void => {
     setKindFilter(kind);
     const url = new URL(window.location.href);
     if (kind === "all") url.searchParams.delete("kind");

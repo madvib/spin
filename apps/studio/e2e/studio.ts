@@ -265,9 +265,9 @@ export class StudioPage {
   async selectStep(path: string): Promise<string> {
     return await this.eval<string>(
       `(() => {
-        const code = [...document.querySelectorAll("code")].find((c) => (c.textContent ?? "").trim() === ${
-        JSON.stringify(path)
-      });
+        const code = [...document.querySelectorAll("code, main ul button .type-code")].find((c) => (c.textContent ?? "").trim() === ${
+      JSON.stringify(path)
+    });
         const button = code ? code.closest("button") : null;
         if (button === null) return "no-row";
         button.click();

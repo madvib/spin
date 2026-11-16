@@ -115,10 +115,10 @@ export default function OverviewPage() {
   const samples = createMemo(() => elementSamples(library() ?? []));
 
   const primitiveCount = createMemo(
-    () => (library() ?? []).filter((c) => c.kind === "primitive").length,
+    () => (library() ?? []).filter((c) => c.kind === "css").length,
   );
   const machineCount = createMemo(
-    () => (library() ?? []).filter((c) => c.kind === "machine").length,
+    () => (library() ?? []).filter((c) => c.kind === "spin").length,
   );
 
   createEffect(() => {
@@ -534,7 +534,7 @@ function ShapeCard(props: {
           <div class="flex items-center gap-2 rounded-md bg-surface-sunken p-2">
             <For each={props.radius.slice(0, 5)}>
               {(row) => (
-                <div class="flex flex-1 flex-col items-center gap-1">
+                <div class="flex min-w-0 flex-1 flex-col items-center gap-1">
                   <div
                     class="h-7 w-full border bg-surface-raised"
                     style={{ "border-radius": `var(${row.variable})` }}
@@ -546,9 +546,9 @@ function ShapeCard(props: {
             </For>
           </div>
           <Show when={props.shadow.length > 0}>
-            <div class="split type-caption text-muted">
+            <div class="split flex-wrap gap-2 type-caption text-muted">
               <span>Elevation steps</span>
-              <div class="row-sm">
+              <div class="row-sm flex-wrap">
                 <For each={props.shadow}>
                   {(row) => <code>{row.path.split(".").pop()}</code>}
                 </For>
@@ -593,7 +593,7 @@ function SpaceCard(props: {
               )}
             </For>
           </div>
-          <div class="flex justify-between">
+          <div class="flex flex-wrap justify-between gap-1">
             <For each={props.steps}>
               {(row) => <code>{row.path.split(".").pop()}</code>}
             </For>
@@ -717,11 +717,11 @@ function ComponentsCard(props: {
           </For>
         </Show>
         <div class="split type-caption text-muted">
-          <A href="/components?kind=primitive">
+          <A href="/components?kind=css">
             Browse {props.primitives} CSS primitives →
           </A>
-          <A href="/components?kind=machine">
-            Browse {props.machines} statechart machines →
+          <A href="/components?kind=spin">
+            Browse {props.machines} .spin components →
           </A>
         </div>
       </div>

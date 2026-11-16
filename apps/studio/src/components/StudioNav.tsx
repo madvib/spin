@@ -43,21 +43,21 @@ const COMPONENT_CARDS: readonly OwnedCard[] = [
     value: "/components",
     label: "All",
     icon: "i-lucide-layout-dashboard",
-    description: "Every component, primitives beside machines",
+    description: "Every CSS primitive and .spin component",
   },
   {
-    href: "/components?kind=primitive",
-    value: "/components?kind=primitive",
-    label: "Primitives",
+    href: "/components?kind=css",
+    value: "/components?kind=css",
+    label: "CSS Primitives",
     icon: "i-lucide-box",
-    description: "Tags, variants, and token reads",
+    description: "Zero-JS HTML element styles and token reads",
   },
   {
-    href: "/components?kind=machine",
-    value: "/components?kind=machine",
-    label: "Machines",
+    href: "/components?kind=spin",
+    value: "/components?kind=spin",
+    label: ".spin Components",
     icon: "i-lucide-square-mouse-pointer",
-    description: "Statechart-driven components with typed bridges",
+    description: "Multi-part and statechart-driven .spin SFCs",
   },
 ];
 
@@ -162,8 +162,8 @@ export default function StudioNav() {
   const componentKind = (): OwnedCard | undefined => {
     if (!inComponents()) return undefined;
     const kind = new URLSearchParams(location.search).get("kind");
-    if (kind === "primitive") return COMPONENT_CARDS[1];
-    if (kind === "machine") return COMPONENT_CARDS[2];
+    if (kind === "css" || kind === "primitive") return COMPONENT_CARDS[1];
+    if (kind === "spin" || kind === "machine") return COMPONENT_CARDS[2];
     return COMPONENT_CARDS[0];
   };
   const componentLeaf = (): string | undefined => {
@@ -171,9 +171,15 @@ export default function StudioNav() {
     if (!path.startsWith("/components/")) return undefined;
     const raw = path.slice("/components/".length).split("/")[0];
     if (!raw || raw.length === 0) return undefined;
-    const cleanSlug = raw.replace(/^(primitive|component)-/, "");
+    let slug = raw;
+    try {
+      slug = decodeURIComponent(raw);
+    } catch {
+      // Undecodable stays raw.
+    }
+    const cleanSlug = slug.replace(/^(primitive|component)-/, "");
     return cleanSlug
-      .split("-")
+      .split(/[-/]/)
       .map((w) => (w[0] ? w[0].toUpperCase() + w.slice(1) : w))
       .join(" ");
   };

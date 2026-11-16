@@ -251,11 +251,17 @@ export async function deleteFromCard(
   return await page.eval<string>(
     `(async () => {
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-      const card = [...document.querySelectorAll('article[data-testid="theme-card"]')].find((c) =>
+      const cardBy = Date.now() + 10000;
+      const findCard = () => [...document.querySelectorAll('article[data-testid="theme-card"]')].find((c) =>
         [...c.querySelectorAll("button")].some((b) => b.textContent.trim() === ${
       JSON.stringify(name)
     })
       );
+      let card = findCard();
+      while (!card && Date.now() < cardBy) {
+        await wait(150);
+        card = findCard();
+      }
       if (!card) return "no-card";
       const menu = card.querySelector("studio-theme-menu");
       const trigger = menu ? menu.querySelector("button") : null;
@@ -266,6 +272,10 @@ export async function deleteFromCard(
       if (!remove) return "no-delete-control";
       remove.click();
       await wait(400);
+      if (trigger.getAttribute("aria-expanded") !== "true") {
+        trigger.click();
+        await wait(400);
+      }
       const confirm = [...menu.querySelectorAll('[role="menuitem"], [role="menuitemradio"], [role="option"]')].find((b) => (b.textContent ?? "").trim() === "Confirm delete?");
       if (!confirm) return "no-delete-confirm";
       confirm.click();

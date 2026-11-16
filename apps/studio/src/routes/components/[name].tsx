@@ -59,19 +59,6 @@ import { Badge } from "../../components/Concern.tsx";
 const NARROW_COMPONENTS = new Set([
   "component-mode-picker",
 ]);
-
-const OVERLAY_COMPONENTS = new Set([
-  "component-cascade-select",
-  "component-color-picker",
-  "component-combobox",
-  "component-date-picker",
-  "component-hover-card",
-  "component-menu",
-  "component-navigation-menu",
-  "component-popover",
-  "component-select",
-  "component-tooltip",
-]);
 /**
  * One fixture: the specimen, or the markup that produced it.
  *
@@ -85,25 +72,29 @@ function ExampleSection(props: {
   readonly row: RpcExample;
   readonly onLoad?: string;
   readonly componentName?: string;
+  readonly overlay?: boolean;
+  readonly isProject?: boolean;
+  readonly tags?: readonly string[];
+  readonly allowCopy?: boolean;
 }) {
-  // The section's own view switch lives in the kit specimen: one row, one
-  // switch, shared with the reference and docs pages. What stays here is
-  // the studio's own: copying the example into the project, which is daemon
-  // knowledge the kit must never carry.
   const [copiedFile, setCopiedFile] = createSignal<string | null>(null);
   const isNarrow = () =>
     !props.row.html.trimStart().startsWith("<header") &&
     props.componentName !== undefined &&
     NARROW_COMPONENTS.has(props.componentName);
-  const isOverlay = () =>
-    props.componentName !== undefined &&
-    OVERLAY_COMPONENTS.has(props.componentName);
+  const isOverlay = () => props.overlay === true;
   const stageMeasure = () =>
     isNarrow() && !isOverlay()
       ? "mx-auto flex w-full max-w-md flex-col items-center"
       : "w-full";
   const overlayClass = () =>
     isOverlay() ? "flex min-h-56 flex-col items-stretch justify-start pt-2" : "";
+  const hostTag = () => props.tags?.[0];
+  const unmountedProject = () =>
+    props.isProject === true &&
+    hostTag() !== undefined &&
+    typeof customElements !== "undefined" &&
+    customElements.get(hostTag()!) === undefined;
   const copyExample = async (): Promise<void> => {
     if (props.componentName === undefined || props.row.stem === undefined) {
       return;
@@ -122,11 +113,20 @@ function ExampleSection(props: {
       html={props.row.mountHtml ?? props.row.html}
       source={props.row.html}
       onLoad={props.row.onLoad ?? props.onLoad}
-      stage={`${stageMeasure()} ${overlayClass()}`.trim()} stagePreview={true}
+      stage={`${stageMeasure()} ${overlayClass()}`.trim()}
+      stagePreview={!unmountedProject()}
+      preview={
+        unmountedProject() ? (
+          <div data-spin-preview="" class="stack-xs w-full p-2 text-center type-caption text-muted">
+            <div>Project component host <code>&lt;{hostTag()}&gt;</code></div>
+            <div>Mounted in the project app; inspect source in Code view.</div>
+          </div>
+        ) : undefined
+      }
       overlay={isOverlay()}
       panelClass="w-full"
       actions={
-        <Show when={props.row.stem !== undefined}>
+        <Show when={props.allowCopy !== false && props.row.copyable !== false && props.row.stem !== undefined}>
           <button
             type="button"
             class="secondary s-sm min-h-0 cursor-pointer type-caption hover:border-primary"
@@ -151,12 +151,26 @@ export default function ComponentPage() {
   // A memo, not a const: the resource resolves after first render, and a
   // const would snapshot `undefined` and never move. The memo re-derives when
   // the list lands, and the early return below still narrows it.
-  const found = createMemo(() =>
-    library()?.find(
-      (c) => c.name === params.name || c.name === `component-${params.name}`,
-    )
-  );
+  const found = createMemo(() => {
+    const raw = params.name ?? "";
+    let needle = raw;
+    try {
+      needle = decodeURIComponent(raw);
+    } catch {
+      // Undecodable stays raw.
+    }
+    return library()?.find(
+      (c) => c.name === needle || c.name === `component-${needle}`,
+    );
+  });
   const rows = () => found()?.examples?.rows ?? [];
+  const [copiedStarter, setCopiedStarter] = createSignal<string | null>(null);
+  const copyStarter = async (name: string): Promise<void> => {
+    const result = await copyComponentExample(name);
+    if (result.error === null && result.tag !== null) {
+      setCopiedStarter(`<${result.tag}>`);
+    }
+  };
   const [showApi, setShowApi] = createSignal(false);
   const [showClasses, setShowClasses] = createSignal(false);
 
@@ -209,7 +223,7 @@ export default function ComponentPage() {
     component: NonNullable<ReturnType<typeof found>>,
   ): readonly { name: string; kind: string; description: string }[] => {
     if (
-      component.kind === "primitive" &&
+      component.kind === "css" &&
       component.examples?.classes !== undefined &&
       component.examples.classes.length > 0
     ) {
@@ -234,8 +248,10 @@ export default function ComponentPage() {
         name: `<${tag}>`,
         kind: "Component",
         description:
-          component.kind === "machine"
-            ? `Custom element host for the ${label} component`
+          component.kind === "spin"
+            ? component.source === "project"
+              ? `Project .spin component host for ${label}`
+              : `Custom element host for the ${label} component`
             : `Base HTML element styled by the ${label} primitive`,
       }));
   };
@@ -267,21 +283,26 @@ export default function ComponentPage() {
                 <h1 class="capitalize">
                   {displayComponentName(component.name)}
                 </h1>
-                <Show
-                  when={
-                    component.kind !== "machine" &&
-                    Boolean(component.examples?.note)
-                  }
-                >
+                <Show when={Boolean(component.examples?.note)}>
                   <p class="max-w-screen-md text-muted">
                     {component.examples?.note}
                   </p>
                 </Show>
               </div>
               <div class="flex shrink-0 items-center gap-2">
+                <Show when={component.copyTarget !== undefined}>
+                  <button
+                    type="button"
+                    class="primary s-sm min-h-0 cursor-pointer type-caption"
+                    onClick={() => void copyStarter(component.name)}
+                  >
+                    {copiedStarter() ?? `copy ${component.copyTarget}.spin`}
+                  </button>
+                </Show>
                 <Show
-                  when={component.kind === "machine" &&
-                    component.manifest !== undefined}
+                  when={component.kind === "spin" &&
+                    component.manifest !== undefined &&
+                    Object.values(component.manifest).some((arr) => arr.length > 0)}
                 >
                   <button
                     type="button"
@@ -358,7 +379,7 @@ export default function ComponentPage() {
             </Show>
             <Show
               when={showApi() &&
-                component.kind === "machine" &&
+                component.kind === "spin" &&
                 component.manifest !== undefined}
             >
               <div
@@ -471,6 +492,10 @@ export default function ComponentPage() {
                   row={row}
                   onLoad={component.examples?.onLoad}
                   componentName={component.name}
+                  overlay={component.manifest?.parts.includes("positioner") === true}
+                  allowCopy={component.source !== "project" && component.copyTarget === undefined}
+                  isProject={component.source === "project"}
+                  tags={component.tags}
                 />
               )}
             </For>

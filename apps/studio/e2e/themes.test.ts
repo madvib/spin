@@ -1,4 +1,5 @@
-import { readFile, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, rmdir, stat, writeFile } from "node:fs/promises";
+import { dirname } from "node:path";
 /**
  * The studio's theme actions, end to end.
  *
@@ -59,6 +60,11 @@ async function take(path: string): Promise<void> {
     await rm(path);
   } catch {
     // It was not there to begin with.
+  }
+  try {
+    await rmdir(dirname(path));
+  } catch {
+    // Not empty or not there.
   }
 }
 
@@ -138,7 +144,7 @@ test("a theme created from the studio lands on disk, in the registry, and seated
         }`,
       );
       assert(
-        created.file === `spin/${name}.json`,
+        created.file === `spin/${name}/tokens.json`,
         `the registry lists it as ${created.file}`,
       );
 
@@ -158,7 +164,7 @@ test("a theme created from the studio lands on disk, in the registry, and seated
       // and the studio says where each theme lives
       const card = await cardText(page, name);
       assert(
-        card.includes(`spin/${name}.json`),
+        card.includes(`spin/${name}/tokens.json`),
         `the card does not name the project's file: ${card}`,
       );
       const languageCard = await cardText(page, "minimal");
@@ -639,6 +645,7 @@ test("a theme file that is not valid JSON is reported, not swallowed", async () 
     const file = themeFile(root, name);
     await take(file);
     try {
+      await mkdir(dirname(file), { recursive: true });
       await writeFile(file, "{ not json at all\n");
       await page.reload();
       await page.settle(1500);

@@ -938,6 +938,7 @@ interface Snap {
 test("a classless control behaves the theme's way on every route", async () => {
   await withPage(async (page) => {
     await page.goto(`${studioUrl()}/`);
+    await page.followRail("/brand");
     const before = await page.editingName();
 
     const seat = await page.chooseTheme("neobrutalist");
@@ -946,7 +947,7 @@ test("a classless control behaves the theme's way on every route", async () => {
     const trigger =
       `[...document.querySelectorAll('[data-theme="neobrutalist"] button')].find((b) => b.textContent.trim() === "New palette")`;
     const specimen =
-      `document.querySelector('[data-theme="neobrutalist"] button:not([class])')`;
+      `document.querySelector('[data-theme="neobrutalist"] button.secondary')`;
     const read = (element: string) =>
       `(() => {
         const b = ${element};
@@ -981,7 +982,7 @@ test("a classless control behaves the theme's way on every route", async () => {
     await page.parkPointer();
     const specimenRest = await page.eval<Snap | null>(read(specimen));
     const reachedSpecimen = await page.hover(
-      '[data-theme="neobrutalist"] button:not([class])',
+      '[data-theme="neobrutalist"] button.secondary',
     );
     assert(
       reachedSpecimen === "hovered",

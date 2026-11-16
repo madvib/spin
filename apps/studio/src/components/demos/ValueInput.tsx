@@ -676,12 +676,26 @@ function RangeControl(props: {
               : `${props.label} value`}
             class="w-24 shrink-0 text-center tabular-nums"
             value={shown()}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter") return;
+              event.preventDefault();
+              const raw = event.currentTarget.value.trim();
+              const unit = current()?.unit ?? "";
+              const next = /^-?\d+(?:\.\d+)?$/.test(raw) && unit !== ""
+                ? `${raw}${unit}`
+                : raw;
+              if (next === props.value) return;
+              if (!props.onCommit(next) && textInput !== undefined) {
+                textInput.value = props.value;
+              }
+            }}
             onChange={(event) => {
               const raw = event.currentTarget.value.trim();
               const unit = current()?.unit ?? "";
               const next = /^-?\d+(?:\.\d+)?$/.test(raw) && unit !== ""
                 ? `${raw}${unit}`
                 : raw;
+              if (next === props.value) return;
               if (!props.onCommit(next) && textInput !== undefined) {
                 textInput.value = props.value;
               }

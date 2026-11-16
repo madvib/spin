@@ -216,13 +216,13 @@ function fixtureDir(root: string): string {
  * file is written before the panel reads the source and taken away after, so
  * the test never depends on the project's source staying dirty.
  */
-async function writeFixture(root: string): Promise<string> {
+async function writeFixture(root: string, cls = UNKNOWN_CLASS): Promise<string> {
   const dir = fixtureDir(root);
   await mkdir(dir, { recursive: true });
   const file = join(dir, "dirty.tsx");
   await writeFile(
     file,
-    `export const Dirty = () => <div class="${UNKNOWN_CLASS}">dirty</div>;\n`,
+    `export const Dirty = () => <div class="${cls}">dirty</div>;\n`,
   );
   return file;
 }
@@ -446,7 +446,8 @@ test("the findings panel reads the truth when the lints have nothing to say", as
 test("a fix applied from the panel changes the file, and the finding goes away", async () => {
   await withPage(async (page) => {
     const root = await openProject(page);
-    const file = await writeFixture(root);
+    const fixableClass = "text-lg";
+    const file = await writeFixture(root, fixableClass);
     try {
       await page.followRail("/findings");
       await page.settle(2000);
@@ -457,7 +458,7 @@ test("a fix applied from the panel changes the file, and the finding goes away",
       );
       assert(group !== undefined, "the lints said nothing about the fixture");
       const finding = group.findings.find((candidate) =>
-        candidate.message.includes(UNKNOWN_CLASS)
+        candidate.message.includes(fixableClass)
       );
       assert(
         finding !== undefined,
@@ -499,12 +500,12 @@ test("a fix applied from the panel changes the file, and the finding goes away",
       // the file on disk no longer carries the class the rule said to drop
       const written = await until(
         async () => await readFile(file, "utf8"),
-        (text) => !text.includes(UNKNOWN_CLASS),
+        (text) => !text.includes(fixableClass),
         "the fix on the disk",
       );
       assert(
-        !written.includes(UNKNOWN_CLASS),
-        "the file on disk still carries the class the rule said to drop",
+        !written.includes(fixableClass) && written.includes("type-lead"),
+        "the file on disk still carries the class the rule said to replace",
       );
 
       // and the lints have nothing to say about it any more
@@ -514,7 +515,7 @@ test("a fix applied from the panel changes the file, and the finding goes away",
           !report.groups.some((candidate) =>
             candidate.findings.some((entry) =>
               entry.file === finding.file &&
-              entry.message.includes(UNKNOWN_CLASS)
+              entry.message.includes(fixableClass)
             )
           ),
         "the finding to go away",
@@ -940,7 +941,7 @@ test("the saved icons library keeps what the studio saved, and the api lists it"
 const WRITTEN = "#7c3aed";
 
 /** The token the role is pointed at, and the colour that answers. */
-const REFERENCE = "color.secondary";
+const REFERENCE = "color.primary";
 test("the colours page's picker opens for the role the swatch names, and writes the theme's own spelling", async () => {
   await withPage(async (page) => {
 const errs: string[] = [];
@@ -1011,7 +1012,7 @@ const errs: string[] = [];
         const input = host?.querySelector("input");
         if (!(input instanceof HTMLInputElement)) return "no-box";
         input.focus();
-        if (!document.execCommand("insertText", false, "Secondary")) return "untyped";
+        if (!document.execCommand("insertText", false, "Primary")) return "untyped";
         let options = [];
         for (let i = 0; i < 30; i++) {
           options = [...host.querySelectorAll('[role="option"]')];
@@ -1044,7 +1045,7 @@ const errs: string[] = [];
     );
     deepStrictEqual(
       role.chip,
-      "Follows Secondary",
+      "Follows Primary",
       "the inspector does not name the colour the role follows",
     );
     deepStrictEqual(
@@ -1061,7 +1062,7 @@ const errs: string[] = [];
       theme.text,
       REFERENCE.split("."),
     );
-    assert(referenced !== null, "the theme declares no color.secondary");
+    assert(referenced !== null, "the theme declares no color.primary");
     deepStrictEqual(
       await previewVar(page, "--color-accent"),
       referenced,

@@ -123,7 +123,7 @@ test("a drag paints the pane before it commits", async () => {
       // The ramp draws every step but edits the one a row selects.
       const selected = await page.eval<string>(
         `(() => {
-          const code = [...document.querySelectorAll("code")].find((c) => (c.textContent ?? "").trim() === "spacing.4");
+          const code = [...document.querySelectorAll("code, main ul button .type-code")].find((c) => (c.textContent ?? "").trim() === "spacing.4");
           const button = code ? code.closest("button") : null;
           if (button === null) return "no-row";
           button.click();

@@ -40,9 +40,11 @@ const ICONS: Readonly<Record<string, string>> = Object.fromEntries([
 export default function ComponentsIndex() {
   const location = useLocation();
   const drawer = createMemo(() => inDrawer());
-  const activeKind = createMemo((): "all" | "primitive" | "machine" => {
+  const activeKind = createMemo((): "all" | "css" | "spin" => {
     const kind = new URLSearchParams(location.search).get("kind");
-    return kind === "primitive" ? "primitive" : kind === "machine" ? "machine" : "all";
+    if (kind === "css" || kind === "primitive") return "css";
+    if (kind === "spin" || kind === "machine") return "spin";
+    return "all";
   });
 
   const groups = createMemo(() => {
@@ -65,7 +67,7 @@ export default function ComponentsIndex() {
         <header class="stack-sm">
           <h1>Components</h1>
           <p class="max-w-screen-md text-muted">
-            Every primitive and machine component in the library. Pick one
+            Every CSS primitive and .spin component in the library. Pick one
             to inspect its variants, specimens, and tokens.
           </p>
         </header>
@@ -89,7 +91,7 @@ export default function ComponentsIndex() {
                     <For each={group.rows}>
                       {(row) => (
                         <A
-                          href={`/components/${row.name}`}
+                          href={`/components/${encodeURIComponent(row.name)}`}
                           class="stack-sm rounded-lg border bg-surface-raised p-4 no-underline hover:border-primary"
                         >
                           <span class="flex items-center gap-2">
@@ -107,9 +109,11 @@ export default function ComponentsIndex() {
                               examples
                             </span>
                             <span>
-                              {row.component?.kind === "machine"
-                                ? "machine"
-                                : "primitive"}
+                              {row.component?.kind === "spin"
+                                ? row.component.source === "project"
+                                  ? "project"
+                                  : "spin"
+                                : "css"}
                             </span>
                           </span>
                         </A>

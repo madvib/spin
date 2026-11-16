@@ -12,8 +12,8 @@
  */
 
 import assert from "node:assert/strict";
-import { readdir, rm, stat } from "node:fs/promises";
-import { join } from "node:path";
+import { readdir, rm, rmdir, stat } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { CHILD_PATHS, ROUTE_PATHS } from "../src/lib/routes.ts";
 import { test, withPage } from "./harness.ts";
 import { type StudioPage, studioUrl } from "./studio.ts";
@@ -50,6 +50,11 @@ async function take(path: string): Promise<void> {
     await rm(path, { recursive: true });
   } catch {
     // It was not there to begin with.
+  }
+  try {
+    await rmdir(dirname(path));
+  } catch {
+    // Not empty or not there.
   }
 }
 
@@ -111,7 +116,7 @@ async function heading(page: StudioPage): Promise<string> {
 async function clickText(page: StudioPage, text: string): Promise<string> {
   return await page.eval<string>(
     `(() => {
-      const button = [...document.querySelectorAll("button")].find((b) =>
+      const button = [...document.querySelectorAll("button, [role='button']")].find((b) =>
         (b.textContent ?? "").trim() === ${JSON.stringify(text)}
       );
       if (!button) return "absent";
@@ -364,7 +369,8 @@ test("overview: create by copy, fork, reload, seat, delete", async () => {
       assert(await there(themeFile(root, forkName)), "the fork never landed on disk");
       const backToSilk = await seatTheme(page, "minimal");
       assert(backToSilk === "seated", `minimal never reseated before the fork delete: ${backToSilk}`);
-      await deleteFromCard(page, forkName);
+      const deleted = await deleteFromCard(page, forkName);
+      assert(deleted === "pressed", `deleteFromCard(${forkName}) returned ${deleted}`);
       assert(
         !(await there(themeFile(root, forkName))),
         `the fork survived its delete: ${forkName}`,
@@ -647,8 +653,10 @@ test("style: first value per section commits and resets, link toggles flip", asy
       await field.press("ControlOrMeta+a");
       await page.page.keyboard.type(next);
       await page.page.keyboard.press("Enter");
-      await page.settle(900);
       const reset = section.locator('button[title^="Reset "]:not([disabled])').first();
+      for (let i = 0; i < 40 && (await reset.count()) === 0; i++) {
+        await page.settle(100);
+      }
       assert(
         (await reset.count()) === 1,
         `the ${title} commit never armed a reset (wrote "${next}")`,
@@ -694,14 +702,14 @@ test("icons: filters, search, size, copy, keep and remove", async () => {
     const root = await projectRoot(page);
     const seated = await seatTheme(page, "minimal");
     assert(seated === "seated", `minimal never seated: ${seated}`);
-    await page.goto(`${studioUrl()}/themes/icons`);
+    await page.goto(`${studioUrl()}/tokens/icons`);
 
     // Each collection filter redraws the grid.
     const filtered = await page.eval<string>(
       `(async () => {
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
         const first = () => document.querySelector("main [slot='primary'] button, main .drawer-flow button")?.getAttribute("aria-label") ?? "none";
-        for (let i = 0; i < 60 && first() === "none"; i++) await wait(100);
+        for (let i = 0; i < 200 && first() === "none"; i++) await wait(100);
         const filters = [...document.querySelectorAll("main button")].filter((b) =>
           b.getAttribute("aria-pressed") !== null && (b.textContent ?? "").trim() !== "" &&
           !document.querySelector('main [role="group"][aria-label="Glyph size"]')?.contains(b)
@@ -919,7 +927,11 @@ test("components: filter narrows and clears, rail links land", async () => {
           const link = [...document.querySelectorAll('nav[aria-label="Components"] a')].find((a) => (a.getAttribute("href") ?? "").endsWith("/components/${name}"));
           if (!link) return "no-link";
           link.click();
-          await wait(800);
+          for (let i = 0; i < 50; i++) {
+            const current = (document.querySelector("#app h1")?.textContent ?? "").trim().toLowerCase();
+            if (current === ${JSON.stringify(name)}) return current;
+            await wait(100);
+          }
           return (document.querySelector("#app h1")?.textContent ?? "").trim().toLowerCase();
         })()`,
       );
@@ -1007,7 +1019,7 @@ test.skip("findings: the empty states render with no fixture", async () => {
   await withPage(async (page) => {
     const { noisy } = watchNoise(page);
     await openStudio(page);
-    await page.goto(`${studioUrl()}/findings`);
+    await page.goto(`${studioUrl()}/diagnostics`);
 
     const states = await page.eval<string>(
       `(async () => {
@@ -1081,26 +1093,29 @@ test("drawer: every route renders, navigates, seats, acts, and fits", async () =
 
     const HEADINGS: Record<string, string> = {
       "/": "Overview",
-      "/themes/colors": "Colors",
-      "/themes/type": "Type",
-      "/themes/type/faces": "Type",
-      "/themes/type/styles": "Type",
-      "/themes/type/ramps": "Type",
-      "/themes/icons": "Icons",
-      "/themes/motion": "Motion",
-      "/themes/spacing": "Spacing",
-      "/themes/style": "Style",
+      "/brand": "Brand",
+      "/tokens": "Colors",
+      "/tokens/colors": "Colors",
+      "/tokens/type": "Type",
+      "/tokens/type/faces": "Type",
+      "/tokens/type/styles": "Type",
+      "/tokens/type/ramps": "Type",
+      "/tokens/icons": "Icons",
+      "/tokens/motion": "Motion",
+      "/tokens/spacing": "Spacing",
+      "/tokens/style": "Style",
       "/components": "Components",
-      "/findings": "Findings",
+      "/diagnostics": "Diagnostics",
+      "/inbox": "Agent Inbox",
       "/preferences": "Preferences",
       "/init": "Create your brand",
     };
     for (const route of [...ROUTE_PATHS, ...CHILD_PATHS.filter((path) => !path.includes(":"))]) {
       const h1 = await page.goto(`${studioUrl()}${route}?mode=drawer`);
-      const expected = route === "/themes" ? "Colors" : (HEADINGS[route] ?? "");
+      const expected = route === "/tokens" ? "Colors" : (HEADINGS[route] ?? "");
       assert(
         (h1 ?? "").trim() === expected,
-        `the drawer never rendered ${route}: h1="${h1 ?? "none"}"`,
+        `the drawer never rendered ${route}: h1="${h1 ?? "none"}" (expected "${expected}")`,
       );
       const fits = await page.eval<boolean>(
         `document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1`,
@@ -1108,14 +1123,13 @@ test("drawer: every route renders, navigates, seats, acts, and fits", async () =
       assert(fits, `the drawer overflows on ${route}`);
     }
 
-    // Rail navigation works in the drawer: the rail offers the Themes job,
+    // Rail navigation works in the drawer: the rail offers the Tokens job,
     // and the job's side list offers the groups.
     await page.goto(`${studioUrl()}/?mode=drawer`);
-    await page.followRail("/themes");
-    assert((await heading(page)) === "Colors", "the drawer rail never landed on /themes");
-    await page.followRail("/themes/colors");
-    assert((await heading(page)) === "Colors", "the drawer never landed on /themes/colors");
-
+    await page.followRail("/tokens");
+    assert((await heading(page)) === "Colors", "the drawer rail never landed on /tokens");
+    await page.followRail("/tokens/colors");
+    assert((await heading(page)) === "Colors", "the drawer never landed on /tokens/colors");
     // The theme seats in the drawer.
     const seated = await seatTheme(page, "minimal");
     assert(seated === "seated", `the drawer picker never seated minimal: ${seated}`);
@@ -1130,10 +1144,13 @@ test("drawer: every route renders, navigates, seats, acts, and fits", async () =
     assert(acted === "driver-below", "unreachable");
 
     await page.goto(`${studioUrl()}/?mode=drawer`);
-    assert((await clickText(page, "New palette")) === "clicked", "the drawer dialog never opened");
-    assert((await clickText(page, "Cancel")) === "clicked", "the drawer dialog never cancelled");
+    assert((await clickText(page, "New brand")) === "clicked", "the drawer New brand link never clicked");
+    for (let i = 0; i < 50 && (await heading(page)) !== "Create your brand"; i++) {
+      await page.settle(100);
+    }
+    assert((await heading(page)) === "Create your brand", "the drawer never navigated to /init");
 
-    await page.goto(`${studioUrl()}/themes/colors?mode=drawer`);
+    await page.goto(`${studioUrl()}/tokens/colors?mode=drawer`);
     const colorCommitted = await page.eval<string>(
       `(async () => {
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -1148,7 +1165,7 @@ test("drawer: every route renders, navigates, seats, acts, and fits", async () =
     assert(colorCommitted === "dirty", "the drawer color commit never landed");
     assert((await pressRail(page, "Discard changes")) === "pressed", "the drawer discard never pressed");
 
-    await page.goto(`${studioUrl()}/themes/type/faces?mode=drawer`);
+    await page.goto(`${studioUrl()}/tokens/type/faces?mode=drawer`);
     const comboOpened = await page.eval<string>(
       `(async () => {
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -1162,7 +1179,7 @@ test("drawer: every route renders, navigates, seats, acts, and fits", async () =
     );
     assert(comboOpened === "opened", "the drawer font field never opened");
 
-    await page.goto(`${studioUrl()}/themes/spacing?mode=drawer`);
+    await page.goto(`${studioUrl()}/tokens/spacing?mode=drawer`);
     const rowSelected = await page.eval<string>(
       `(() => {
         const row = document.querySelector("main ul button[aria-pressed]");
@@ -1173,13 +1190,13 @@ test("drawer: every route renders, navigates, seats, acts, and fits", async () =
     );
     assert(rowSelected === "selected", "the drawer spacing row never selected");
 
-    await page.goto(`${studioUrl()}/themes/style?mode=drawer`);
+    await page.goto(`${studioUrl()}/tokens/style?mode=drawer`);
     const resetThere = await page.eval<number>(
       `document.querySelectorAll('main button[title^="Reset "]').length`,
     );
     assert(resetThere > 0, "no reset button in the drawer style page");
 
-    await page.goto(`${studioUrl()}/themes/icons?mode=drawer`);
+    await page.goto(`${studioUrl()}/tokens/icons?mode=drawer`);
     const filterClicked = await page.eval<string>(
       `(async () => {
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -1194,7 +1211,7 @@ test("drawer: every route renders, navigates, seats, acts, and fits", async () =
     );
     assert(filterClicked === "clicked", "the drawer icon filter never clicked");
 
-    await page.goto(`${studioUrl()}/themes/motion?mode=drawer`);
+    await page.goto(`${studioUrl()}/tokens/motion?mode=drawer`);
     const laneSelected = await page.eval<string>(
       `(() => {
         const lane = document.querySelector("main ul button[aria-pressed]");
@@ -1219,7 +1236,7 @@ test("drawer: every route renders, navigates, seats, acts, and fits", async () =
     );
     assert(filterTyped === "typed", "the drawer component filter never typed");
 
-    await page.goto(`${studioUrl()}/findings?mode=drawer`);
+    await page.goto(`${studioUrl()}/diagnostics?mode=drawer`);
     const sections = await page.eval<string>(
       `[...document.querySelectorAll("main h2")].map((h) => (h.textContent ?? "").trim()).join("|")`,
     );

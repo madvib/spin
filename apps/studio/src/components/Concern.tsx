@@ -105,7 +105,7 @@ export function Frame(props: { children: JSX.Element; class?: string }) {
       data-studio-specimen=""
       class={`${hasPad() ? "" : "p-4"} ${props.class ?? ""}`.trim()}
     >
-      {props.children}
+      <div class="contents">{props.children}</div>
     </card>
   );
 }

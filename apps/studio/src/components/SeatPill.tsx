@@ -107,19 +107,19 @@ export default function SeatPill() {
         <div slot="card" class="flex flex-col gap-1 type-body">
           <p>
             Theme: {theme()}
-            <Show when={activeBrand()}>
-              {(brand) => <span class="text-muted"> · Brand: {brand().name}</span>}
+            <Show when={activeBrand()} keyed>
+              {(brand) => <span class="text-muted"> · Brand: {brand.name}</span>}
             </Show>
           </p>
           <p>
             {counts().authored} authored · {counts().composed} composed
           </p>
           <p class="text-muted">{fileStateText(dirty(), diverged())}</p>
-          <Show when={scopeLine()}>
-            {(line) => <p class="text-muted">{line()}</p>}
+          <Show when={scopeLine()} keyed>
+            {(line) => <p class="text-muted">{line}</p>}
           </Show>
-          <Show when={language()}>
-            {(name) => <p class="text-muted">{name()}</p>}
+          <Show when={language()} keyed>
+            {(name) => <p class="text-muted">{name}</p>}
           </Show>
         </div>
       </studio-seat-card>

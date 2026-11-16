@@ -281,30 +281,30 @@ function InspectorAside(props: {
   const groupValues = createMemo(() => props.sizes.rows().map((r) => r.value));
   return (
     <aside class="stack-lg min-h-0 flex-1 overflow-y-auto rounded-lg border bg-surface-raised p-5 sm:p-6">
-      <Show when={props.chosen}>
+      <Show when={props.chosen} keyed>
         {(entry) => (
           <section class="stack rounded-lg border bg-surface p-4">
             <div class="split flex-wrap items-start gap-3">
               <div class="stack-xs min-w-0">
                 <p class="truncate">
-                  {entry().collection} · {entry().name}
+                  {entry.collection} · {entry.name}
                 </p>
                 <span class="truncate type-code text-muted">
-                  {iconUtility(entry())}
+                  {iconUtility(entry)}
                 </span>
               </div>
               <div class="row-sm flex-wrap">
                 <button
                   type="button"
                   class="secondary s-sm"
-                  onClick={() => props.onCopy(entry())}
+                  onClick={() => props.onCopy(entry)}
                 >
-                  {props.copied === iconUtility(entry()) ? "Copied" : "Copy utility"}
+                  {props.copied === iconUtility(entry) ? "Copied" : "Copy utility"}
                 </button>
                 <button
                   type="button"
                   class="s-sm"
-                  onClick={() => props.onKeep(entry())}
+                  onClick={() => props.onKeep(entry)}
                 >
                   {props.kept ? "Replace in library" : "Keep in library"}
                 </button>
@@ -318,7 +318,7 @@ function InspectorAside(props: {
                   return (
                     <div class="stack-xs items-center justify-end rounded-md border bg-surface-sunken p-3">
                       <Glyph
-                        entry={entry()}
+                        entry={entry}
                         box={cssLength(currentVal())}
                       />
                       <span class="type-code">
@@ -362,11 +362,11 @@ function InspectorAside(props: {
                 <card class="p-4">
                   <div class="split flex-wrap items-center gap-3">
                     <div class="row-sm items-center gap-3">
-                      <Show when={props.chosen}>
+                      <Show when={props.chosen} keyed>
                         {(entry) => (
                           <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border bg-surface p-2">
                             <Glyph
-                              entry={entry()}
+                              entry={entry}
                               box={cssLength(liveVal())}
                             />
                           </div>
@@ -806,15 +806,16 @@ function Glyph(props: { entry: IconEntry; box: string }) {
   return (
     <Show
       when={glyph()}
+      keyed
       fallback={<span class="block h-6 w-6" aria-hidden="true" />}
     >
       {(ready) => (
         <svg
-          viewBox={`0 0 ${ready().width} ${ready().height}`}
+          viewBox={`0 0 ${ready.width} ${ready.height}`}
           class="block"
           style={{ width: props.box, height: props.box }}
           aria-hidden="true"
-          innerHTML={ready().body}
+          innerHTML={ready.body}
         />
       )}
     </Show>

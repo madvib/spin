@@ -24,7 +24,7 @@
  */
 
 import { MetaProvider, Title } from "@solidjs/meta";
-import { Navigate, Route, Router } from "@solidjs/router";
+import { Route, Router, useLocation } from "@solidjs/router";
 import { studioBase } from "./lib/mount.ts";
 import ColorsPage from "./routes/colors.tsx";
 import TypePage from "./routes/type.tsx";
@@ -137,6 +137,14 @@ const CHILDREN = {
  */
 function childPage(path: string, child: string): Component {
   return CHILDREN[`${path}${child}` as ChildPath];
+}
+function Redirect(props: { to: string }) {
+  const location = useLocation();
+  onMount(() => {
+    const base = studioBase(window.location.pathname);
+    window.location.replace(`${base}${props.to}${location.search}${location.hash}`);
+  });
+  return null;
 }
 
 
@@ -284,7 +292,7 @@ export default function App() {
       }
       <For each={Object.entries(REDIRECTS)}>
         {([from, to]) => (
-          <Route path={from} component={() => <Navigate href={to} />} />
+          <Route path={from} component={() => <Redirect to={to} />} />
         )}
       </For>
     </Router>
