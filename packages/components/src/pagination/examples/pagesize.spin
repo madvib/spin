@@ -9,9 +9,9 @@ const machine = pagination({ count: 100, pageSize: 10, siblingCount: 1 });
   <div class="flex items-center gap-2 type-body text-muted">
     <label for="pg-size">Rows per page</label>
     <div class="flex items-center gap-1">
-      <button class={["s-sm", { "secondary": machine.pageSize !== 10 }]} on:click={() => machine.setPageSize(10)}>10</button>
-      <button class={["s-sm", { "secondary": machine.pageSize !== 20 }]} on:click={() => machine.setPageSize(20)}>20</button>
-      <button class={["s-sm", { "secondary": machine.pageSize !== 50 }]} on:click={() => machine.setPageSize(50)}>50</button>
+      <button class="s-sm" aria-pressed={machine.pageSize === 10} on:click={() => machine.setPageSize(10)}>10</button>
+      <button class="s-sm" aria-pressed={machine.pageSize === 20} on:click={() => machine.setPageSize(20)}>20</button>
+      <button class="s-sm" aria-pressed={machine.pageSize === 50} on:click={() => machine.setPageSize(50)}>50</button>
     </div>
   </div>
   <div class="type-body text-muted"
@@ -27,10 +27,9 @@ const machine = pagination({ count: 100, pageSize: 10, siblingCount: 1 });
     ><span aria-hidden="true">‹</span></button>
     <template for={machine.getItems()} as={row} key={row.key}>
       <button
-        class={["min-w-7 s-sm", { "secondary": row.value !== machine.page, "hidden": row.type !== "page" }]}
+        class="min-w-7 s-sm"
         {...machine.getItemProps(row)}
       >{row.label}</button><span
-      class={["grid h-7 min-w-7 place-items-center px-1 type-caption text-muted", { "hidden": row.type !== "ellipsis" }]}
         {...machine.getEllipsisProps(row)}
       >{row.label}</span>
     </template>
@@ -44,3 +43,25 @@ const machine = pagination({ count: 100, pageSize: 10, siblingCount: 1 });
     ><span aria-hidden="true">»</span></button>
   </div>
 </nav>
+
+<style>
+[aria-pressed="false"] {
+  @apply bg-secondary text-on-secondary border-control;
+}
+
+[data-part="item"]:not([aria-current="page"]) {
+  @apply bg-secondary text-on-secondary border-control;
+}
+
+[data-part="item"][hidden] {
+  @apply hidden;
+}
+
+[data-part="ellipsis"] {
+  @apply grid h-7 min-w-7 place-items-center px-1 type-caption text-muted;
+}
+
+[data-part="ellipsis"][hidden] {
+  @apply hidden;
+}
+</style>

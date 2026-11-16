@@ -18,7 +18,7 @@ const machine = pinInput({
     {...machine.getControlProps()}>
     <template for={machine.getItems()} as={cell} key={cell}>
       <input
-        class={["w-10 text-center tabular-nums transition-colors duration-fast ease-decelerate", { "cursor-not-allowed opacity-50": machine.disabled }]}
+        class="w-10 text-center tabular-nums transition-colors duration-fast ease-decelerate"
         {...machine.getInputProps(cell)}
       />
     </template>
@@ -30,3 +30,9 @@ const machine = pinInput({
       class="bare text-primary transition-colors duration-fast ease-decelerate hover:text-primary">Resend code</button>
   </div>
 </div>
+
+<style>
+[data-part="input"][data-disabled] {
+  @apply cursor-not-allowed opacity-50;
+}
+</style>

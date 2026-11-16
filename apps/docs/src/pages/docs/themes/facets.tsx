@@ -7,17 +7,13 @@ import { mode } from "@spinjs/kit";
 import { Code, PageHeader, Section, Specimen } from "../../../ui/index.ts";
 import { THEMES_SNIPPETS } from "./themes.snippets.ts";
 
-const PALETTE_SUBTREE_MARKUP = `<card data-palette="terracotta">
-  <card-header>
-    <card-title>Featured callout</card-title>
-    <card-description>
-      Applies the terracotta palette while keeping the page's fonts, spacing, and corner radii.
-    </card-description>
-  </card-header>
-  <card-footer>
-    <button type="button" class="primary">Explore collection</button>
-  </card-footer>
-</card>`;
+const PALETTE_SUBTREE_MARKUP = `<docs-card data-palette="terracotta">
+  <span slot="title">Featured callout</span>
+  <span slot="description">
+    Applies the terracotta palette while keeping the page's fonts, spacing, and corner radii.
+  </span>
+  <button type="button" class="primary" slot="footer">Explore collection</button>
+</docs-card>`;
 
 export default function ThemesFacets(): JSX.Element {
   const oppositeMode = () => (mode() === "dark" ? "light" : "dark");

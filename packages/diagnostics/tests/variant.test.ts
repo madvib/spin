@@ -162,10 +162,3 @@ test("a variant paints the element it belongs to and no other", () => {
   ]);
   deepStrictEqual(facts.surfaces.variants("span", ["secondary"]), []);
 });
-
-test("a decision the variant claimed is not another element's", () => {
-  // The ghost card has no fill, so the ink is not the card's to decide and
-  // the rule does not point at the link that carries the link ink.
-  deepStrictEqual(other("card", "text-link").length, 1);
-  deepStrictEqual(other("card", "card-ghost text-link"), []);
-});

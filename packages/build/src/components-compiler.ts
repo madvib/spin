@@ -12,10 +12,12 @@ import {
   renderComponentsModule,
   resolveIncludes,
   SPIN_COMPONENTS_ID,
+  tagForComponentSource,
   tagForProjectFile,
   transformMarkup,
   type ActionImports,
 } from "@spinjs/components/compiler";
+import { primitiveCustomTags } from "@spinjs/preset";
 import {
   prefixForFile,
   projectComponentFiles,
@@ -57,7 +59,10 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
     return (await resolveProjectDir(projectRoot, componentsDir, "components")).path;
   };
   const writeDts = async (): Promise<void> => {
-    await writeProjectComponentsDts(projectRoot, options);
+    await writeProjectComponentsDts(projectRoot, {
+      ...options,
+      primitiveTags: primitiveCustomTags(),
+    });
   };
   return {
     name: "spin-components",
@@ -141,22 +146,11 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
       const readFile = (file: string): Promise<string> => fs.readFile(file, "utf8");
       const code = await resolveIncludes(source, id, readFile);
       const file = id.split("?")[0]!;
-      const stem = file.split("/").pop()!.replace(/\.spin$/, "");
-      const parentDir = file.split("/").slice(-2, -1)[0] ?? "";
-      const grandparent = file.split("/").slice(-3, -2)[0] ?? "";
-      const machine = parentDir === "examples"
-        ? (grandparent.startsWith("spin-")
-          ? grandparent.slice("spin-".length)
-          : grandparent)
-        : "";
-      let tag: string;
-      if (machine.length > 0) {
-        tag = `${machine}-${stem}`;
-      } else if (isUnderDir(file, componentsDir) || isUnderDir(file, await resolvedDirOf())) {
-        tag = tagForProjectFile(file, await resolvedDirOf(), await prefixOf(file));
-      } else {
-        tag = stem;
-      }
+      const tag = tagForComponentSource(
+        file,
+        isUnderDir(file, componentsDir) ? componentsDir : await resolvedDirOf(),
+        await prefixOf(file),
+      );
       const dir = file.split("/").slice(0, -1).join("/");
       const findActions = async (
         start: string,

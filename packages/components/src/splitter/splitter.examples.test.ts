@@ -45,8 +45,8 @@ test("every specimen sizes its handles along the live orientation", () => {
   for (const stem of STEMS) {
     const html = read(stem);
     assert.ok(
-      html.includes('"w-2 cursor-col-resize"') && html.includes('=== "horizontal"')
-      && html.includes('"h-2 cursor-row-resize"') && html.includes('=== "vertical"'),
+      html.includes('[data-orientation="horizontal"]') && html.includes("w-2 cursor-col-resize")
+      && html.includes('[data-orientation="vertical"]') && html.includes("h-2 cursor-row-resize"),
       `${stem} must key handle geometry on the orientation reader`,
     );
   }

@@ -95,7 +95,12 @@ export const def = {
         },
       }),
     },
-    valueText: { id: "value-text" },
+    valueText: {
+      id: "value-text",
+      attrs: (scope: ScopeLike) => ({
+        "data-focus": scope.attr(scope.state === "focus"),
+      }),
+    },
     control: {
       attrs: (scope: ScopeLike) => ({
         style: { position: "relative", touchAction: "none" },
@@ -182,6 +187,9 @@ export const def = {
           id: scope.id("thumb", scope.slot),
           "data-index": String(scope.slot),
           draggable: "false",
+          "data-disabled": scope.attr(context.disabled === true),
+          "data-focus": scope.attr(scope.state === "focus" && context.focusedIndex === scope.slot),
+          "data-dragging": scope.attr(scope.state === "dragging" && context.focusedIndex === scope.slot),
           ...ariaDisabled(context.disabled ? "true" : undefined),
           ...ariaOrientation(
             orientation === "horizontal" || orientation === "vertical"

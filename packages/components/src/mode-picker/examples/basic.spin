@@ -5,7 +5,7 @@ const machine = modePicker({ defaultValue: "system" });
 </script>
 
 <button
-  class={["bare inline-flex h-8 w-8 items-center justify-center rounded-md border bg-surface p-0 transition-colors hover:bg-surface-raised", { "opacity-50 cursor-not-allowed": machine.disabled }]}
+  class="bare inline-flex h-8 w-8 items-center justify-center rounded-md border bg-surface p-0 transition-colors hover:bg-surface-raised"
   {...machine.getTriggerProps()}
 >
   <span class="inline-flex h-4 w-4 items-center justify-center" {...machine.getIconProps()}>
@@ -15,3 +15,9 @@ const machine = modePicker({ defaultValue: "system" });
   </span>
   <span class="sr-only">{machine.label}</span>
 </button>
+
+<style>
+[data-part="trigger"][data-disabled] {
+  @apply opacity-50 cursor-not-allowed;
+}
+</style>

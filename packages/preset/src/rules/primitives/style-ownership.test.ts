@@ -300,19 +300,30 @@ test("moving the label style moves the label", async () => {
   );
 });
 
-test("a card title and description spend their styles", async () => {
-  const css = (
-    await sheetFor(
-      "<card-title>a</card-title><card-description>a</card-description>",
-      minimalThemeDoc(),
-    )
-  ).css;
+test("card.spin title and description spend their styles", async () => {
+  const cardCss = /<style>([\s\S]*?)<\/style>/.exec(
+    readFileSync(new URL("../../../../components/src/card/card.spin", import.meta.url), "utf8"),
+  )?.[1] ?? "";
+  const uno = await createGenerator({
+    presets: [
+      spinPreset({
+        themes: { light: minimalThemeDoc() },
+        primitiveStyles: [
+          { root: "test-card", css: cardCss, mode: "sanctioned", scopeTag: "test-card" },
+        ],
+      }),
+    ],
+  });
+  const { css } = await uno.generate(
+    '<test-card><div data-part="card-title">a</div><div data-part="card-description">a</div></test-card>',
+    { preflights: false },
+  );
   deepStrictEqual(
-    declsFor(css, "card-title")["font-size"],
+    declsFor(css, 'test-card [data-part="card-title"]')?.["font-size"],
     "var(--font-style-title-size)",
   );
   deepStrictEqual(
-    declsFor(css, "card-description")["font-size"],
+    declsFor(css, 'test-card [data-part="card-description"]')?.["font-size"],
     "var(--font-style-label-size)",
   );
 });

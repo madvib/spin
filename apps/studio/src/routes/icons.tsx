@@ -158,7 +158,7 @@ function LibraryBrowser(props: {
         <div class="grid gap-3 sm:grid-cols-2">
           <For each={filtered()}>
             {(icon) => (
-              <card class="p-4">
+              <studio-card class="p-4">
                 <div class="split items-center gap-4">
                   <button
                     type="button"
@@ -191,7 +191,7 @@ function LibraryBrowser(props: {
                     Remove
                   </button>
                 </div>
-              </card>
+              </studio-card>
             )}
           </For>
         </div>
@@ -201,14 +201,14 @@ function LibraryBrowser(props: {
         <p class="text-muted">reading the library…</p>
       </Match>
       <Match when={(props.saved ?? []).length === 0}>
-        <card class="stack-xs p-5">
+        <studio-card class="stack-xs p-5">
           <p>
             No saved icons in this project yet
           </p>
           <p class="text-muted">
             Select any glyph in the Available tab and press “Keep in library” to vendor its SVG into spin/icons/.
           </p>
-        </card>
+        </studio-card>
       </Match>
       <Match when={filtered().length === 0}>
         <p class="text-muted">
@@ -359,7 +359,7 @@ function InspectorAside(props: {
               const stepName = () => row.path.slice("icon.".length);
               const liveVal = () => props.sizes.shown(row.path, row.value);
               return (
-                <card class="p-4">
+                <studio-card class="p-4">
                   <div class="split flex-wrap items-center gap-3">
                     <div class="row-sm items-center gap-3">
                       <Show when={props.chosen} keyed>
@@ -392,7 +392,7 @@ function InspectorAside(props: {
                       proposed={liveVal()}
                     />
                   </div>
-                </card>
+                </studio-card>
               );
             }}
           </For>

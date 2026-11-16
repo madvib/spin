@@ -28,16 +28,42 @@
 
   <div class="mt-2 flex items-center gap-1" {...machine.getControlProps()}>
     <button
-      class={["secondary icon s-sm", { "inline-flex": !machine.editing, "hidden": machine.editing }]}
+      class="secondary icon s-sm"
       {...machine.getEditTriggerProps()}
     ><span class="i-lucide-pencil type-caption" aria-hidden="true"></span></button>
     <button
-      class={["secondary icon s-sm", { "inline-flex": machine.editing, "hidden": !machine.editing }]}
+      class="secondary icon s-sm"
       {...machine.getSubmitTriggerProps()}
     ><span class="i-lucide-check type-caption" aria-hidden="true"></span></button>
     <button
-      class={["secondary icon s-sm", { "inline-flex": machine.editing, "hidden": !machine.editing }]}
+      class="secondary icon s-sm"
       {...machine.getCancelTriggerProps()}
     ><span class="i-lucide-x type-caption" aria-hidden="true"></span></button>
   </div>
 </div>
+
+<style>
+[data-part="edit"] {
+  @apply inline-flex;
+}
+
+[data-part="edit"][data-state="edit"] {
+  @apply hidden;
+}
+
+[data-part="submit"] {
+  @apply inline-flex;
+}
+
+[data-part="submit"][data-state="preview"] {
+  @apply hidden;
+}
+
+[data-part="cancel"] {
+  @apply inline-flex;
+}
+
+[data-part="cancel"][data-state="preview"] {
+  @apply hidden;
+}
+</style>

@@ -20,10 +20,17 @@ import type { UserShortcuts } from "@unocss/core";
 import { engineAnswers } from "@spinjs/preset";
 import {
   deriveVocabulary,
+  hostVariantStatus,
+  projectUtilitiesMode,
   rawTypeSeverity,
   type RawTypeSeverity,
+  resolveFileZone,
   suggestTypeStyle,
-} from "@spinjs/diagnostics/vocabulary";
+  tiersForFamilies,
+  zoneDenies,
+  zoneKindOf,
+  type ZoneVocabulary,
+} from "@spinjs/diagnostics";
 import type { ContentMap } from "./content.ts";
 import {
   parseTokens,
@@ -34,9 +41,8 @@ import {
  * The build's unknown-class error (`strictClasses`).
  *
  * The generator reports which tokens resolved (`matched`); the sources say
- * which classes the author wrote. A class the author wrote that nothing
- * resolved styles nothing, so the build says so — with the file, the class,
- * and what to write instead.
+ * which classes the author wrote. One pass classifies every worn token against
+ * both the closed vocabulary and the project's zone policy.
  */
 
 export interface StrictClassesInput {
@@ -75,6 +81,10 @@ export interface StrictClassesInput {
   readonly root: string;
   /** Where the dev warning goes. Builds throw instead. */
   readonly report: (message: string) => void;
+  /** Local helper classes scoped inside each `.spin` `<style>` block, keyed by project-relative path. */
+  readonly scopedClasses?: ReadonlyMap<string, ReadonlySet<string>>;
+  /** `:host(.variant)` classes scoped by the custom-element tag that declares them. */
+  readonly hostVariantsByTag?: ReadonlyMap<string, ReadonlySet<string>>;
 }
 
 /** One class that generates no CSS, and where it was written. */
@@ -101,55 +111,63 @@ export interface DeadClass {
  * migration window instead: they warn while the window is open, even in a
  * production build, and join the error past the gate.
  */
-export async function checkStrictClasses(input: StrictClassesInput): Promise<void> {
-  if (input.strict === false) return;
-  const dead = await deadClasses(input);
-  if (dead.length === 0) return;
-  const windowed = rawTypeSeverity(input.rawType);
-  if (windowed === "warn") {
-    const removed = dead.filter((entry) => isRemovedTypeEntry(entry));
-    const rest = dead.filter((entry) => !isRemovedTypeEntry(entry));
-    if (removed.length > 0) input.report(formatStrictClassesError(removed));
-    if (rest.length === 0) return;
-    const message = formatStrictClassesError(rest);
-    if (input.strict === true || input.envMode === "build") {
-      throw new Error(message);
-    }
-    input.report(message);
-    return;
-  }
-  const message = formatStrictClassesError(dead);
-  if (input.strict === true || input.envMode === "build") {
-    throw new Error(message);
-  }
-  input.report(message);
+export interface ZoneViolation {
+  readonly file: string;
+  readonly cls: string;
+}
+
+export interface StrictAnalysis {
+  readonly dead: DeadClass[];
+  readonly zoned: ZoneViolation[];
 }
 
 /**
- * Whether a dead class travels under the migration window rather than with
- * the ordinary dead: a removed raw type utility, marked where the class was
- * read with the prefixes and values in hand.
+ * Fail the build on dead classes or host-zone paint violations, or warn in dev.
+ *
+ * Runs one vocabulary + file-scan pass producing both findings together so
+ * dead-class warnings/errors never hide zone violations.
  */
+export async function checkStrictClasses(input: StrictClassesInput): Promise<void> {
+  if (input.strict === false) return;
+  const { dead, zoned } = await analyzeStrictClasses(input);
+  const messages: string[] = [];
+  if (dead.length > 0) {
+    const windowed = rawTypeSeverity(input.rawType);
+    if (windowed === "warn") {
+      const removed = dead.filter((entry) => isRemovedTypeEntry(entry));
+      const rest = dead.filter((entry) => !isRemovedTypeEntry(entry));
+      if (removed.length > 0) input.report(formatStrictClassesError(removed));
+      if (rest.length > 0) messages.push(formatStrictClassesError(rest));
+    } else {
+      messages.push(formatStrictClassesError(dead));
+    }
+  }
+  if (zoned.length > 0) messages.push(formatZoneError(zoned));
+  if (messages.length === 0) return;
+  const combined = messages.join("\n");
+  if (input.strict === true || input.envMode === "build") {
+    throw new Error(combined);
+  }
+  input.report(combined);
+}
+
+/** Whether a dead class travels under the raw-type migration window. */
 function isRemovedTypeEntry(entry: DeadClass): boolean {
   return entry.removedType === true;
 }
 
-/** Every class the sources name that nothing produces. */
-export async function deadClasses(input: Omit<StrictClassesInput, "strict" | "envMode" | "report">): Promise<DeadClass[]> {
+/** Every dead class and zone violation in one pass over the project's sources. */
+export async function analyzeStrictClasses(
+  input: Omit<StrictClassesInput, "strict" | "envMode" | "report">,
+): Promise<StrictAnalysis> {
   const trees = Object.values(input.themes).flatMap((document) => {
-    const parsed = parseTokens(
-      document as Parameters<typeof parseTokens>[0],
-    );
+    const parsed = parseTokens(document as Parameters<typeof parseTokens>[0]);
     return parsed.ok ? [parsed.tree] : [];
   });
-  // The one derivation both surfaces read: the lint's prefixes and values
-  // come from this same call, so the build error and the lint cannot
-  // disagree. The oracle needs the engine's families, so they are answered
-  // from the project's own themes first — the families are what the sheet
-  // was generated from, not the languages the lint falls back to.
+  const answers = engineAnswers(Object.values(input.themes));
   const oracle = deriveVocabulary({
     trees,
-    answers: engineAnswers(Object.values(input.themes)),
+    answers,
     generated: new Set(),
     shortcuts: {
       shortcuts: Object.fromEntries(
@@ -159,18 +177,17 @@ export async function deadClasses(input: Omit<StrictClassesInput, "strict" | "en
     },
   });
   const prefixes = oracle.prefixes;
-  // The theme's resolved values, for the removed-type suggestion: a dead
-  // `text-sm` names the style that reads that way, the way the lint remedy
-  // does. Read from the oracle, so the two suggestions cannot disagree.
   const values = oracle.values;
-  // The vocabulary is the utilities AND the variants: the old set folded
-  // the catalog, the primitives' own variants, the animation layer, and
-  // the shortcut names into one membership the `known` check reads.
-  // `matched` stays OUT of the oracle's `generated`: the generator's own
-  // resolutions are an allowlist `known` reads separately, not vocabulary —
-  // folding them in would let `suggestFor` offer a token the generator
-  // happened to resolve instead of the nearest producible class.
   const vocabulary = new Set<string>([...oracle.utilities, ...oracle.variants]);
+  const shortcutNames = new Set(Object.keys(input.shortcuts ?? {}));
+  const utilitiesMode = projectUtilitiesMode(input.root);
+  const zoneVocab: ZoneVocabulary = {
+    variants: oracle.variants,
+    hasShortcut: (name) => shortcutNames.has(name),
+    tiers: tiersForFamilies(answers.families),
+    coreOf: (cls) => coreOf(cls, prefixes),
+    ...(input.hostVariantsByTag === undefined ? {} : { hostVariantsByTag: input.hostVariantsByTag }),
+  };
   const known = (token: string): boolean => {
     if (input.matched.has(token)) return true;
     if (vocabulary.has(token)) return true;
@@ -179,10 +196,9 @@ export async function deadClasses(input: Omit<StrictClassesInput, "strict" | "en
     if (vocabulary.has(core)) return true;
     return false;
   };
-  const seen = new Map<string, Set<string>>();
-  // Bare values the `variant="…"` scan emitted with their compounds, so
-  // the dead check can ride them together (see `consider`).
-  const variantBares = new Set<string>();
+  const seenDead = new Map<string, Set<string>>();
+  const seenZone = new Set<string>();
+  const zoned: ZoneViolation[] = [];
   const variantCompounds = new Map<string, Set<string>>();
   for (const [, text] of input.files) {
     for (
@@ -193,61 +209,53 @@ export async function deadClasses(input: Omit<StrictClassesInput, "strict" | "en
       const element = match[1] as string;
       for (const token of (match[2] ?? "").split(/\s+/)) {
         if (token.length === 0) continue;
-        variantBares.add(token);
         const set = variantCompounds.get(token) ?? new Set<string>();
         set.add(`${element}-${token}`);
         variantCompounds.set(token, set);
       }
     }
   }
-  const consider = (file: string, cls: string): void => {
-    if (cls.length === 0 || /[{}]/.test(cls)) return;
-    // A class ending in a dash is never vocabulary — only ever the static
-    // half of a dynamic hole (`` bg-${suffix} ``). Computed names stay
-    // silent by the documented boundary.
-    if (cls.endsWith("-")) return;
-    // Icon glyphs come from the icon preset, not the token vocabulary.
-    if (coreOf(cls, prefixes).startsWith("i-")) return;
-    // Variant markers name no CSS of their own: `group`/`peer` exist so a
-    // variant has something to read (`group-hover:`, `peer-focus:`). The
-    // sheet names them in the selectors it writes, so dropping one would
-    // break the variant that reads it.
-    if (cls === "group" || cls === "peer") return;
-    if (known(cls)) return;
-    // A bare variant value (`success` from `variant="success"`) resolves
-    // through whatever the extractor emits beside it — the bare token or
-    // the compound (`badge-success`) — so it is dead only when neither
-    // resolves.
-    const compounds = variantCompounds.get(cls);
-    if (compounds !== undefined) {
-      if ([...compounds].some((c) => input.matched.has(c))) return;
-      if (input.matched.has(cls)) return;
-    }
-    const files = seen.get(cls) ?? new Set<string>();
-    files.add(file);
-    seen.set(cls, files);
-  };
   const runtime = await syntax();
   for (const [path, text] of input.files) {
-    const file = relative(input.root, path);
+    const file = relative(input.root, path).replace(/\\/g, "/");
     if (file.startsWith("..")) continue;
-    for (const cls of candidatesInFile(path, text, runtime)) consider(file, cls);
+    const hostZoned = utilitiesMode === "layout" && resolveFileZone(input.root, path) === "host";
+    const scoped = input.scopedClasses?.get(file);
+    for (const { cls, tag } of taggedCandidatesInFile(path, text, runtime)) {
+      if (cls.length === 0 || /[{}]/.test(cls) || cls.endsWith("-")) continue;
+      const hostStatus = hostVariantStatus(cls, tag, input.hostVariantsByTag);
+      if (hostStatus === "match") continue;
+      if (scoped?.has(cls) === true) continue;
+      const core = coreOf(cls, prefixes);
+      if (!core.startsWith("i-") && cls !== "group" && cls !== "peer" && !known(cls)) {
+        const compounds = variantCompounds.get(cls);
+        const resolvedViaVariant = compounds !== undefined &&
+          ([...compounds].some((c) => input.matched.has(c)) || input.matched.has(cls));
+        if (!resolvedViaVariant) {
+          const files = seenDead.get(cls) ?? new Set<string>();
+          files.add(file);
+          seenDead.set(cls, files);
+        }
+      }
+      if (hostZoned && zoneDenies("layout", zoneKindOf(cls, zoneVocab))) {
+        const key = `${file}\u0000${cls}`;
+        if (!seenZone.has(key)) {
+          seenZone.add(key);
+          zoned.push({ file, cls });
+        }
+      }
+    }
   }
-  // A removed raw type utility names the style that reads that way — the
-  // same suggestion the lint remedy carries — rather than the nearest
-  // neighbour by spelling, which would never reach across the rename. The
-  // entry carries the window marker with it, so the check can split the
-  // migration warning from the ordinary dead without re-deriving anything.
   const suggest = (cls: string): { suggestion: string | undefined; removedType: boolean } => {
     const style = suggestTypeStyle(coreOf(cls, prefixes), values);
     if (style !== undefined) return { suggestion: style, removedType: true };
     return { suggestion: suggestFor(cls, prefixes, vocabulary), removedType: false };
   };
-  const out: DeadClass[] = [];
-  for (const [cls, files] of [...seen].sort(([a], [b]) => a < b ? -1 : 1)) {
+  const dead: DeadClass[] = [];
+  for (const [cls, files] of [...seenDead].sort(([a], [b]) => a < b ? -1 : 1)) {
     const { suggestion, removedType } = suggest(cls);
     for (const file of [...files].sort()) {
-      out.push({
+      dead.push({
         file,
         cls,
         suggestion,
@@ -256,9 +264,6 @@ export async function deadClasses(input: Omit<StrictClassesInput, "strict" | "en
       });
     }
   }
-  // A shortcut that spends a class the theme cannot make styles nothing,
-  // wherever it is written. The name is vocabulary; what it expands to is
-  // checked the way the lint checks it.
   for (const [name, value] of Object.entries(input.shortcuts ?? {})) {
     const parts = typeof value === "string"
       ? value.split(/\s+/).filter(Boolean)
@@ -276,7 +281,7 @@ export async function deadClasses(input: Omit<StrictClassesInput, "strict" | "en
       if (coreOf(part, prefixes).startsWith("i-")) continue;
       if (known(part)) continue;
       const { suggestion, removedType } = suggest(part);
-      out.push({
+      dead.push({
         file: "the project configuration",
         cls: part,
         suggestion,
@@ -285,7 +290,34 @@ export async function deadClasses(input: Omit<StrictClassesInput, "strict" | "en
       });
     }
   }
-  return out;
+  zoned.sort((a, b) => a.file < b.file ? -1 : a.file > b.file ? 1 : a.cls < b.cls ? -1 : 1);
+  return { dead, zoned };
+}
+
+/** Every class the sources name that nothing produces. */
+export async function deadClasses(
+  input: Omit<StrictClassesInput, "strict" | "envMode" | "report">,
+): Promise<DeadClass[]> {
+  return (await analyzeStrictClasses(input)).dead;
+}
+
+/** Every skin utility a host template wears under `utilities: "layout"`. */
+export async function zoneViolations(
+  input: Omit<StrictClassesInput, "strict" | "envMode" | "report">,
+): Promise<ZoneViolation[]> {
+  return (await analyzeStrictClasses(input)).zoned;
+}
+
+/** The error a zone violation fails the build with. */
+export function formatZoneError(violations: readonly ZoneViolation[]): string {
+  const shown = violations.slice(0, 20);
+  const lines = shown.map((entry) =>
+    `[spin] \`${entry.cls}\` in ${entry.file} paints in a host template — utilities: "layout" allows layout utilities, primitives, and \`.spin\` components there. Move visual styling into a \`.spin\` component or \`spin/primitives/\`.`
+  );
+  if (violations.length > shown.length) {
+    lines.push(`…and ${violations.length - shown.length} more.`);
+  }
+  return lines.join("\n");
 }
 
 /**
@@ -381,57 +413,87 @@ export function formatStrictClassesError(dead: readonly DeadClass[]): string {
 
 /** Every class a file means, in the file's own order. */
 export function candidatesInFile(path: string, text: string, runtime?: RuntimeSyntax): string[] {
+  return taggedCandidatesInFile(path, text, runtime).map((entry) => entry.cls);
+}
+
+function taggedCandidatesInFile(
+  path: string,
+  text: string,
+  runtime?: RuntimeSyntax,
+): Array<{ cls: string; tag?: string }> {
   if ((path.endsWith(".spin") || path.endsWith(".html")) && runtime !== undefined) {
     try {
       const stripped = runtime.stripStyle(text)
         .replace(/<!--[\s\S]*?-->/g, "")
         .replace(/<script(\s[^>]*)?>[\s\S]*?<\/script>\s*/g, "");
-      return [
-        ...runtime.classTokens(runtime.parse(stripped)),
-        ...variantValues(stripped),
-      ].flatMap((token) => splitTokens(token, runtime))
-        .filter((token) => token.length > 0);
+      const ir = runtime.parse(stripped);
+      const out: Array<{ cls: string; tag?: string }> = [];
+      const walk = (nodes: readonly unknown[]): void => {
+        for (const raw of nodes) {
+          const node = raw as {
+            kind?: string;
+            tag?: string;
+            attrs?: Array<{ name: string; value: { kind: string; value?: string; expr?: string } }>;
+            body?: readonly unknown[];
+            children?: readonly unknown[];
+          };
+          if (node.kind === "for" && Array.isArray(node.body)) {
+            walk(node.body);
+            continue;
+          }
+          if (node.kind !== "element" || typeof node.tag !== "string") continue;
+          for (const attr of node.attrs ?? []) {
+            if (attr.name !== "class" && attr.name !== "className" && attr.name !== "classList" && attr.name !== "variant") {
+              continue;
+            }
+            if (attr.value.kind === "static" && typeof attr.value.value === "string") {
+              for (const cls of splitTokens(attr.value.value, runtime)) out.push({ cls, tag: node.tag });
+            } else if (typeof attr.value.expr === "string") {
+              for (const m of attr.value.expr.matchAll(/"([^"]*)"|'([^']*)'/g)) {
+                for (const cls of splitTokens(m[1] ?? m[2] ?? "", runtime)) out.push({ cls, tag: node.tag });
+              }
+            }
+          }
+          if (Array.isArray(node.children)) walk(node.children);
+        }
+      };
+      walk(ir.nodes);
+      return out;
     } catch {
       // Not a component: fall through to the text scan below.
     }
   }
-  const out: string[] = [];
-  // Displayed markup first: a single-line template literal containing
-  // `<…>` is a code sample naming classes to talk about them
-  // (`` `<p class="p-13">` ``), never worn classes — worn templates
-  // hold class lists, not elements. Blanked, not deleted, so positions
-  // and token boundaries survive. Single-line only: a multiline span
-  // would eat real markup between two far-apart backticks.
+  const out: Array<{ cls: string; tag?: string }> = [];
   const prose = text.replace(/`[^`\n]*<[^`\n]*`/g, (m) => " ".repeat(m.length));
-  // A class attribute is a string, a template, or a list. The scan mirrors
-  // the vocabulary's own (`diagnostics/generated.ts`): quoted values name
-  // classes, template expressions name their static text, and a list names
-  // its string elements and object keys. Bare identifiers are conditions,
-  // not classes, and computed keys are out of scope — both stay silent.
+  const tagBefore = (idx: number): string | undefined => {
+    const open = prose.lastIndexOf("<", idx);
+    if (open === -1) return undefined;
+    const m = /^<([A-Za-z][A-Za-z0-9-]*)/.exec(prose.slice(open));
+    return m?.[1];
+  };
   for (const match of prose.matchAll(CLASS_ATTRIBUTE)) {
-    // Displayed code, not applied markup: a `class="…"` pattern that
-    // opens inside a string literal (`badCode: 'class="p-13"'`) is a
-    // demo snippet naming classes to talk about them, not to wear
-    // them. Applied JSX never quotes the attribute name itself.
-    const before = match.index === undefined ? "" : prose[match.index - 1] ?? "";
+    const idx = match.index ?? 0;
+    const before = idx === 0 ? "" : prose[idx - 1] ?? "";
     if (before === '"' || before === "'" || before === "`") continue;
+    const tag = tagBefore(idx);
     const quoted = match[1] ?? match[2];
-    if (quoted !== undefined) {
-      pushTokens(quoted, out, runtime);
-      continue;
-    }
-    pushTokens(staticText(match[3] ?? ""), out, runtime);
+    const list = quoted !== undefined ? quoted : staticText(match[3] ?? "");
+    for (const cls of splitTokens(list, runtime)) out.push({ cls, tag });
   }
   for (
     const match of text.matchAll(
       /(?:class|className)\s*=\s*\{\s*\[([\s\S]*?)\]\s*\}/g,
     )
   ) {
+    const tag = tagBefore(match.index ?? 0);
     for (const literal of (match[1] ?? "").matchAll(/"([^"]*)"|'([^']*)'/g)) {
-      pushTokens(literal[1] ?? literal[2] ?? "", out, runtime);
+      for (const cls of splitTokens(literal[1] ?? literal[2] ?? "", runtime)) out.push({ cls, tag });
     }
   }
-  for (const value of variantValues(text)) pushTokens(value, out, runtime);
+  for (const match of text.matchAll(/<([a-z][a-z0-9-]*)[^>]*\svariant\s*=\s*"([^"]*)"/g)) {
+    const tag = match[1];
+    for (const cls of splitTokens(match[2] ?? "", runtime)) out.push({ cls, tag });
+  }
   return out;
 }
 
@@ -470,25 +532,3 @@ function staticText(text: string): string {
   return out;
 }
 
-/** The values `variant="…"` attributes name. */
-function variantValues(text: string): string[] {
-  const out: string[] = [];
-  for (
-    const match of text.matchAll(
-      /<([a-z][a-z0-9-]*)[^>]*\svariant\s*=\s*"([^"]*)"/g,
-    )
-  ) {
-    // Bare values only: the compound (`badge-success`) is extractor
-    // exhaust, not something the author wrote. Whether the value
-    // resolves is decided in `consider`, which sees both.
-    for (const token of (match[2] ?? "").split(/\s+/)) {
-      if (token.length === 0) continue;
-      out.push(token);
-    }
-  }
-  return out;
-}
-
-function pushTokens(text: string, out: string[], runtime?: RuntimeSyntax): void {
-  for (const token of splitTokens(text, runtime)) out.push(token);
-}

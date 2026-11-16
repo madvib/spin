@@ -16,7 +16,7 @@ const machine = themePicker({
 <div class="grid w-full grid-cols-2 gap-3" {...machine.getRootProps()}>
   <template for={machine.getItems()} as={row} key={row.value}>
     <button
-      class={["bare flex flex-col items-stretch justify-between gap-0 p-0 overflow-hidden rounded-lg border bg-surface text-left transition-all", { "border": machine.getItemState(row).selected === false, "border-primary ring-1 ring-primary": machine.getItemState(row).selected }]}
+      class="bare flex flex-col items-stretch justify-between gap-0 p-0 overflow-hidden rounded-lg border bg-surface text-left transition-all"
       {...machine.getItemProps(row)}
     >
       <span class="block w-full bg-surface px-3 py-2" {...machine.getItemSwatchProps(row)}>
@@ -30,3 +30,9 @@ const machine = themePicker({
     </button>
   </template>
 </div>
+
+<style>
+[data-part="item"][aria-selected="true"] {
+  @apply border-primary ring-1 ring-primary;
+}
+</style>

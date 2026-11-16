@@ -289,6 +289,7 @@ export const def = {
       attrs: (scope: ScopeLike) => ({
         dir: scope.context.dir,
         "data-required": scope.attr(scope.context.required),
+        "data-disabled": scope.attr(disabledOf(scope.context)),
         for: scope.id("input"),
         onClick: (): void => {
           focusInput(scope);
@@ -350,6 +351,9 @@ export const def = {
           readOnly: context.readOnly,
           required: context.required,
           "aria-invalid": invalidOf(context) ? true : undefined,
+          "data-disabled": scope.attr(disabledOf(context)),
+          "data-focus": scope.attr(scope.state === "focused"),
+          "data-invalid": scope.attr(invalidOf(context)),
           "aria-valuemin": context.min,
           "aria-valuemax": context.max,
           "aria-valuenow": Number.isNaN(number) ? undefined : number,
@@ -373,6 +377,7 @@ export const def = {
           type: "button",
           disabled: off,
           tabIndex: -1,
+          "data-disabled": scope.attr(off),
           "aria-label": scope.context.decrementLabel,
           "aria-controls": scope.id("input"),
           onPointerDown: handlersOf(scope).onDecrementDown,
@@ -391,6 +396,7 @@ export const def = {
           type: "button",
           disabled: off,
           tabIndex: -1,
+          "data-disabled": scope.attr(off),
           "aria-label": scope.context.incrementLabel,
           "aria-controls": scope.id("input"),
           onPointerDown: handlersOf(scope).onIncrementDown,
@@ -403,6 +409,8 @@ export const def = {
       attrs: (scope: ScopeLike) => ({
         dir: scope.context.dir,
         role: "presentation",
+        "data-disabled": scope.attr(disabledOf(scope.context)),
+        "data-scrubbing": scope.attr(scope.state === "scrubbing"),
         onPointerDown: handlersOf(scope).onScrubberDown,
         onPointerMove: handlersOf(scope).onScrubberMove,
         onPointerUp: handlersOf(scope).onScrubberUp,

@@ -136,8 +136,8 @@ function indentMarkup(markup: string, spaces: number): string {
 
 function jsxMarkup(markup: string, framework: "solid" | "react"): string {
   let out = markup.trim().replace(
-    `onclick="this.closest('card').querySelector('dialog').showModal()"`,
-    `onClick={(e) => e.currentTarget.closest("card")?.querySelector("dialog")?.showModal()}`,
+    `onclick="this.closest('fieldset').querySelector('dialog').showModal()"`,
+    `onClick={(e) => e.currentTarget.closest("fieldset")?.querySelector("dialog")?.showModal()}`,
   );
   if (framework === "react") {
     const attr = "class" + "Name=";
@@ -437,7 +437,7 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
     if (node === undefined) return undefined;
     const files = themedFiles(
       props.framework ?? "solid",
-      props.subject ?? "card",
+      props.subject ?? "fieldset",
       theme(),
       mode(),
       palette(),

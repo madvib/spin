@@ -360,10 +360,14 @@ export const def = {
     label: {
       attrs: (scope: ScopeLike) => ({
         dir: scope.context.dir,
+        "data-disabled": scope.attr(scope.context.disabled),
       }),
     },
     valueText: {
       id: "value-text",
+      attrs: (scope: ScopeLike) => ({
+        "data-empty": scope.attr(rowsOf(scope.context).length === 0),
+      }),
     },
     content: {
       attrs: (scope: ScopeLike) => {

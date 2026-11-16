@@ -27,10 +27,10 @@ const machine = themePicker({
     <span class="inline-block i-lucide-chevron-down icon-sm text-muted" {...machine.getTriggerIndicatorProps()}></span>
   </button>
   <div class="absolute z-dropdown" {...machine.getPositionerProps()}>
-    <panel
+    <div class="panel"
       {...machine.getContentProps()}
     >
-      <panel-list {...machine.getListProps()}>
+      <div class="panel-list" {...machine.getListProps()}>
         <template for={machine.getItems()} as={row} key={row.value}>
           <div
             class="bare flex w-full cursor-default items-center gap-2 rounded-md px-2 py-1 type-body transition-colors"
@@ -46,7 +46,7 @@ const machine = themePicker({
             <span class="inline-block i-lucide-check h-4 w-4 text-primary" show={machine.getItemState(row).selected} {...machine.getItemIndicatorProps(row)}></span>
           </div>
         </template>
-      </panel-list>
-    </panel>
+      </div>
+    </div>
   </div>
 </div>

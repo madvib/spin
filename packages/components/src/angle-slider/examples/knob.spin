@@ -20,7 +20,7 @@ const machine = angleSlider({ value: "121", ariaLabel: "Angle" });
         stroke-dashoffset={502.65 * (1 - machine.value / 360)} />
     </svg>
     <span
-      class={["absolute h-[1.75rem] w-[1.75rem] -translate-1/2 rounded-full border-2 border-solid border-primary bg-surface", { "opacity-50": machine.disabled }]}
+      class="absolute h-[1.75rem] w-[1.75rem] -translate-1/2 rounded-full border-2 border-solid border-primary bg-surface"
       {...machine.getThumbProps()}
     ></span>
     <span class="flex flex-col items-center"
@@ -32,3 +32,9 @@ const machine = angleSlider({ value: "121", ariaLabel: "Angle" });
   </div>
   <input {...machine.getHiddenInputProps()} />
 </div>
+
+<style>
+[data-part="thumb"][data-disabled] {
+  @apply opacity-50;
+}
+</style>

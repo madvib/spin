@@ -110,20 +110,19 @@ test("driven specimens bind both step buttons", () => {
 test("indicators style each state in exactly one key", () => {
   for (const stem of STEMS) {
     const html = read(stem);
-    const at = html.indexOf("getIndicatorProps");
-    assert.ok(at !== -1, `${stem} example must bind getIndicatorProps`);
-    const tag = html.slice(html.lastIndexOf("<span", at), at);
-    const statik = tag.slice(tag.indexOf('class={["') + 9, tag.indexOf('", {'));
     assert.ok(
-      !statik.includes("bg-") &&
-        !statik.includes("text-muted") &&
-        !statik.includes("border ") &&
-        !statik.includes("border-primary"),
-      `${stem} example must keep state color out of the indicator's static classes — a static bg beats the conditional in the cascade`,
+      html.includes("getIndicatorProps"),
+      `${stem} example must bind getIndicatorProps`,
     );
     assert.ok(
-      tag.includes("machine.getItemState(row).incomplete"),
-      `${stem} example must style the incomplete state in its own conditional key`,
+      html.includes("rounded-full"),
+      `${stem} example must keep the indicator shape in static classes`,
     );
+    for (const state of ["upcoming", "complete", "current"]) {
+      assert.ok(
+        html.includes(`[data-part="indicator"][data-state="${state}"]`),
+        `${stem} example must style the ${state} state in its own conditional key`,
+      );
+    }
   }
 });

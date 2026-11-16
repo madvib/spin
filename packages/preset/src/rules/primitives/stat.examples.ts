@@ -87,13 +87,13 @@ export const STAT_EXAMPLES: readonly StatExample[] = [
         </div>`,
   },
   {
-    name: "Stat · in a card",
-    html: `        <card>
+    name: "Stat · in a panel",
+    html: `        <div class="panel">
           <div class="stat">
             <div class="stat-title">Deploy lead time</div>
             <div class="stat-value">14m 32s</div>
             <div class="stat-desc">this week</div>
           </div>
-        </card>`,
+        </div>`,
   },
 ];

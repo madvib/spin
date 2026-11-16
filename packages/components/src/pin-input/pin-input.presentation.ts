@@ -346,6 +346,7 @@ export const def = {
         "data-complete": scope.attr(
           pinView(scope.context.value, scope.context.count).complete,
         ),
+        "data-disabled": scope.attr(scope.context.disabled),
         "data-invalid": scope.attr(scope.context.invalid === true),
         "data-required": scope.attr(scope.context.required),
         onClick: (event: MouseEvent) => {

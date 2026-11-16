@@ -14,7 +14,7 @@ const machine_combobox = combobox({items: [{"value":"react","label":"React"},{"v
   <template for={machine_tags.getTags()} as={row}
    key={row.value + ":" + row.occurrence}>
    <span
-    class={["inline-flex items-center gap-1 rounded-sm border bg-surface py-1 pl-2 pr-1 type-caption", { "border-primary text-primary": machine_tags.getItemState(row).highlighted }]}
+    class="inline-flex items-center gap-1 rounded-sm border bg-surface py-1 pl-2 pr-1 type-caption"
     {...machine_tags.getItemProps(row)}>
     <span class="inline-flex items-center gap-1"
      {...machine_tags.getItemPreviewProps(row)}>
@@ -47,7 +47,7 @@ const machine_combobox = combobox({items: [{"value":"react","label":"React"},{"v
        <template for={machine_combobox.getRows(block)} as={brow}
         key={brow.value}>
         <div
-         class={["relative flex cursor-default select-none items-center gap-2 rounded-md px-2 py-1 type-body", { "bg-surface": machine_combobox.getItemState(brow).highlighted }]}
+         class="relative flex cursor-default select-none items-center gap-2 rounded-md px-2 py-1 type-body"
          show={brow.label.toLowerCase().indexOf(machine_combobox.inputValue.toLowerCase()) !== -1}
          {...machine_combobox.getItemProps(brow)}>{brow.label}</div>
        </template>
@@ -62,3 +62,13 @@ const machine_combobox = combobox({items: [{"value":"react","label":"React"},{"v
  </div>
  <input {...machine_tags.getHiddenInputProps()} />
 </div>
+
+<style>
+[data-scope="tags-input"][data-part="item"][data-highlighted] {
+  @apply border-primary text-primary;
+}
+
+[data-scope="combobox"][data-part="item"][data-highlighted] {
+  @apply bg-surface;
+}
+</style>

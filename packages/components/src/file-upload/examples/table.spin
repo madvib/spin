@@ -14,7 +14,7 @@
 <div class="w-full" {...machine.getRootProps()}>
   <div class="mb-2 flex items-center justify-between">
     <div
-      class={["inline-flex cursor-pointer items-center gap-2 rounded-md border bg-surface-raised px-3 py-1 type-label hover:bg-surface", { "border-primary": machine.dragging }]}
+      class="inline-flex cursor-pointer items-center gap-2 rounded-md border bg-surface-raised px-3 py-1 type-label hover:bg-surface"
       {...machine.getDropzoneProps()}
     >
       <span class="i-lucide-plus type-caption" aria-hidden="true"></span>

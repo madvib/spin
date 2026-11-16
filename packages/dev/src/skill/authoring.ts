@@ -44,7 +44,7 @@ function documentStyles(document: ThemeDocument): readonly string[] {
   if (typeof font !== "object" || font === null) return [];
   const style = (font as Record<string, unknown>)["style"];
   if (typeof style !== "object" || style === null) return [];
-  return Object.keys(style);
+  return Object.keys(style).filter((key) => !key.startsWith("$"));
 }
 
 /** One style's declared tuple, as the theme document states it. */

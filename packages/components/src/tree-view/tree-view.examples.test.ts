@@ -20,9 +20,12 @@ test("every example iterates its visible rows through the live state", () => {
       `${stem} must render one control per visible row`,
     );
     assert.ok(
-      html.includes("getItemState(row).selected") &&
-        html.includes("getItemState(row).expanded"),
-      `${stem} must read selection and expansion from the live item state`,
+      html.includes('[data-part="item"][data-selected]'),
+      `${stem} must key selection on the control bag's data-selected in <style>`,
+    );
+    assert.ok(
+      html.includes('[data-part="branchIndicator"][data-state="open"]'),
+      `${stem} must key expansion on the indicator bag's data-state in <style>`,
     );
   }
 });

@@ -731,16 +731,32 @@ function buildVariants(dark: Wind4Options["dark"]): Variant[] {
       ])
       : []),
   ];
-  return built.filter((variant) => {
-    if (typeof variant.match !== "function") return true;
-    return !probes.some((probe) => {
-      try {
-        return variant.match(probe, context) != null;
-      } catch {
-        return false;
-      }
+  return built
+    .filter((variant) => {
+      if (typeof variant.match !== "function") return true;
+      return !probes.some((probe) => {
+        try {
+          return variant.match(probe, context) != null;
+        } catch {
+          return false;
+        }
+      });
+    })
+    .map((variant) => {
+      if (variant.name !== "pseudo" || typeof variant.match !== "function") return variant;
+      const orig = variant.match;
+      return {
+        ...variant,
+        match(input: string, ctx: Readonly<VariantContext>) {
+          const hit = orig(input, ctx);
+          if (typeof hit === "object" && hit !== null && "matcher" in hit && typeof hit.matcher === "string") {
+            const consumed = input.slice(0, input.length - hit.matcher.length);
+            if (consumed.endsWith("-")) return undefined;
+          }
+          return hit;
+        },
+      };
     });
-  });
 }
 
 /**

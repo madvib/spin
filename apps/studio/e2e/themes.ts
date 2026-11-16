@@ -34,7 +34,7 @@ export async function projectRoot(page: StudioPage): Promise<string> {
 
 /** One theme's file in the project's themes directory. */
 export function themeFile(root: string, name: string): string {
-  return join(root, THEMES_DIR, `${name}.json`);
+  return join(root, THEMES_DIR, name, "tokens.json");
 }
 
 /** A theme the project serves. */

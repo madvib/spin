@@ -8,13 +8,13 @@ import {
 
 test("formatting strips the template literal's air and keeps the markup", () => {
   const source = `
-        <card class="card-narrow">
-          <card-title>Deploy</card-title>
-        </card>
+        <div class="panel">
+          <span>Deploy</span>
+        </div>
   `;
   deepStrictEqual(
     formatExampleHtml(source),
-    '<card class="card-narrow">\n  <card-title>Deploy</card-title>\n</card>',
+    '<div class="panel">\n  <span>Deploy</span>\n</div>',
   );
 });
 
@@ -38,7 +38,7 @@ test("formatting collapses runs of blank lines", () => {
 
 test("the tokenizer preserves every character of the markup", () => {
   const html =
-    '<card class="card-narrow">\n  <card-title>Deploy</card-title>\n</card>';
+    '<div class="panel">\n  <span>Deploy</span>\n</div>';
   deepStrictEqual(tokenizeHtml(html).map((token) => token.value).join(""), html);
 });
 

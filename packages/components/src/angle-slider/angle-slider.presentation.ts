@@ -267,6 +267,7 @@ const def = {
             min: "0",
             now: String(ctx.value),
           }),
+          "data-disabled": scope.attr(ctx.disabled === true),
           tabindex: scope.context.readOnly === true || isInteractive(ctx)
             ? "0"
             : undefined,
@@ -361,8 +362,14 @@ const def = {
         const context = scope.context;
         const shown = displayAngle(slot.value, context.dir);
         const radius = slot.radius ?? 46;
+        const state = slot.value < context.value
+          ? "under-value"
+          : slot.value > context.value
+          ? "over-value"
+          : "at-value";
         return {
           id: scope.id("marker", slot.value),
+          "data-state": state,
           style: {
             // Diameter markup centers itself; the bag keeps rotation only.
             ...(slot.diameter === true

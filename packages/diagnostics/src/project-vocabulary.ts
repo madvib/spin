@@ -19,7 +19,7 @@ import { designLanguages } from "@spinjs/theme";
 import type { EngineAnswers } from "./engine-types.ts";
 import { deriveVocabulary } from "./vocabulary.ts";
 import type { Facts } from "./core.ts";
-import { paintKeyFor, type Tier, TIER_BY_GROUP } from "./tiers.ts";
+import { paintKeyFor, tiersForFamilies } from "./tiers.ts";
 import type { Decision } from "./properties.ts";
 import { noShortcuts, type ShortcutDeclaration } from "./shortcuts.ts";
 import type { Surfaces } from "./surface.ts";
@@ -76,16 +76,12 @@ export function factsFor(
   const utilities = new Set<string>(
     [...oracle.utilities].filter((utility) => !(utility in shortcuts.shortcuts)),
   );
-  const tiers = new Map<string, Tier>();
+  const tiers = tiersForFamilies(answers.families);
   const paints = new Map<string, Decision>();
   for (const family of answers.families) {
     if (family.id === VARIANTS_GROUP) continue;
-    const tier = TIER_BY_GROUP[family.id];
-    if (tier === undefined) continue;
+    if ((family.tier ?? tiers.get(family.utilities[0] ?? "")) === undefined) continue;
     for (const utility of family.utilities) {
-      if (!tiers.has(utility)) tiers.set(utility, tier);
-      // The decision a utility makes, by the family that produces it. A
-      // family the map does not name makes no decision the checks speak of.
       const decision = paintKeyFor(utility, family.id);
       if (decision === undefined) continue;
       if (!paints.has(utility)) paints.set(utility, decision);

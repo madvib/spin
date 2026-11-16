@@ -17,9 +17,19 @@ const machine = toggleGroup({
     {...machine.getRootProps()}>
     <template for={machine.getItems()} as={row} key={row.value}>
       <button
-        class={["bare border-r px-4 py-2 transition-all last:border-r-0 hover:bg-surface", { "bg-surface-raised": machine.getItemState(row).pressed, "text-muted": !machine.getItemState(row).pressed }]}
+        class="bare border-r px-4 py-2 transition-all last:border-r-0 hover:bg-surface"
         {...machine.getItemProps(row)}
       >{row.label}</button>
     </template>
   </div>
 </div>
+
+<style>
+[data-part="item"][data-state="on"] {
+  @apply bg-surface-raised;
+}
+
+[data-part="item"][data-state="off"] {
+  @apply text-muted;
+}
+</style>

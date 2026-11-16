@@ -28,7 +28,6 @@ import {
   buttonFixtureNote,
   buttonOnLoad,
 } from "./button.examples.ts";
-import { CARD_CLASSES, CARD_EXAMPLES, cardFixtureNote } from "./card.examples.ts";
 import {
   CHECKBOX_CLASSES,
   CHECKBOX_EXAMPLES,
@@ -134,7 +133,6 @@ export const componentExamples: Readonly<Record<string, ComponentExamples>> = {
     classes: BUTTON_CLASSES,
     rows: BUTTON_EXAMPLES,
   },
-  card: { id: "card", note: cardFixtureNote, classes: CARD_CLASSES, rows: CARD_EXAMPLES },
   checkbox: {
     id: "checkbox",
     note: controlFixtureNote,

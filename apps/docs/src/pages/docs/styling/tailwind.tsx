@@ -51,31 +51,27 @@ const ARBITRARY_SNIPPET = `<!-- Numeric measurements resolve as a designed escap
   <small class="block">w-[13rem] · top-[3px]</small>
 </div>`;
 
-const ELEMENTS_ADJUST_SNIPPET = `<card>
-  <card-header>
-    <card-title>Invoice summary</card-title>
-    <card-description>Bare tags supply the control chrome; utilities adjust placement.</card-description>
-  </card-header>
-  <card-content>
-    <table>
-      <thead>
-        <tr>
-          <th>Environment</th>
-          <th>Requests</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>Production</td>
-          <td>1.4M</td>
-        </tr>
-      </tbody>
-    </table>
-    <button type="button" class="primary mt-4 w-full">
-      Download statement
-    </button>
-  </card-content>
-</card>`;
+const ELEMENTS_ADJUST_SNIPPET = `<docs-card>
+  <span slot="title">Invoice summary</span>
+  <span slot="description">Bare tags supply the control chrome; utilities adjust placement.</span>
+  <table>
+    <thead>
+      <tr>
+        <th>Environment</th>
+        <th>Requests</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Production</td>
+        <td>1.4M</td>
+      </tr>
+    </tbody>
+  </table>
+  <button type="button" class="primary mt-4 w-full">
+    Download statement
+  </button>
+</docs-card>`;
 
 const ADDITIONS_SNIPPET = `<!-- 1. Horizontal and vertical UI lists without bullet or baseline drift -->
 <ul class="row-list">
@@ -471,36 +467,32 @@ export default function StylingTailwind(): JSX.Element {
             code={ELEMENTS_ADJUST_SNIPPET}
             preview={
               <div class="flex min-w-0 flex-col gap-3">
-                <card>
-                  <card-header>
-                    <card-title>Invoice summary</card-title>
-                    <card-description>
-                      Bare tags supply the control chrome; utilities adjust
-                      placement.
-                    </card-description>
-                  </card-header>
-                  <card-content>
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Environment</th>
-                          <th>Requests</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr>
-                          <td>Production</td>
-                          <td>1.4M</td>
-                        </tr>
-                      </tbody>
-                    </table>
-                    <button type="button" class="primary mt-4 w-full">
-                      Download statement
-                    </button>
-                  </card-content>
-                </card>
+                <docs-card>
+                  <span slot="title">Invoice summary</span>
+                  <span slot="description">
+                    Bare tags supply the control chrome; utilities adjust
+                    placement.
+                  </span>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Environment</th>
+                        <th>Requests</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>Production</td>
+                        <td>1.4M</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <button type="button" class="primary mt-4 w-full">
+                    Download statement
+                  </button>
+                </docs-card>
                 <div class="flex flex-wrap items-center gap-1">
-                  <code>&lt;card&gt;</code>
+                  <code>&lt;docs-card&gt;</code>
                   <code>&lt;table&gt;</code>
                   <code>
                     &lt;button class=&quot;primary mt-4 w-full&quot;&gt;

@@ -26,7 +26,7 @@ const machine = angleSlider({ value: "45", ariaLabel: "Angle" });
           {...machine.getMarkerProps({ value: row, diameter: true })}
         >
           <span
-            class={["absolute inset-x-0 top-[6%] block h-[11%] rounded-full", { "bg-border-strong": machine.getMarkerState(row) !== "at-value", "bg-primary": machine.getMarkerState(row) === "at-value" }]}
+            class="absolute inset-x-0 top-[6%] block h-[11%] rounded-full"
             aria-hidden="true"></span>
         </span>
       </template>
@@ -40,3 +40,13 @@ const machine = angleSlider({ value: "45", ariaLabel: "Angle" });
   </div>
   <input {...machine.getHiddenInputProps()} />
 </div>
+
+<style>
+[data-part="marker"][data-state="at-value"] > span {
+  @apply bg-primary;
+}
+
+[data-part="marker"]:not([data-state="at-value"]) > span {
+  @apply bg-border-strong;
+}
+</style>

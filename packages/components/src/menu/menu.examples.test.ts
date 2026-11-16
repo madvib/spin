@@ -43,9 +43,15 @@ test("no example mounts a nested menu element", () => {
 
 test("every submenu chevron tracks its own level", () => {
   for (const stem of STEMS) {
+    const html = read(stem);
     assert.ok(
-      read(stem).includes('{ "rotate-90": machine.openSubmenu === row.value }'),
+      html.includes('[data-part="itemSubmenuIndicator"][data-state="open"]'),
       `${stem} example must rotate the chevron only while its level is open`,
+    );
+    const style = /<style>([\s\S]*?)<\/style>/.exec(html)?.[1] ?? "";
+    assert.ok(
+      style.includes("rotate-90"),
+      `${stem} example must map the open level to rotate-90 in <style>`,
     );
   }
 });

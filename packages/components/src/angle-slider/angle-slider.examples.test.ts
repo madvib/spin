@@ -41,7 +41,12 @@ test("every thumb carries an accessible name", () => {
   );
 });
 
-test("marked dials read marker state from the machine", () => {
+test("marked dials key marker color on the bag's data-state in <style>", () => {
+  const states: Record<string, string[]> = {
+    basic: ["at-value"],
+    labeled: ["over-value", "under-value", "at-value"],
+    marks: ["over-value", "under-value", "at-value"],
+  };
   for (const stem of ["basic", "labeled", "marks"]) {
     const html = read(stem);
     assert.ok(
@@ -49,23 +54,27 @@ test("marked dials read marker state from the machine", () => {
       `${stem} example must bind getMarkerProps per marker`,
     );
     assert.ok(
-      html.includes("machine.getMarkerState(row)"),
-      `${stem} example must read marker state from getMarkerState`,
+      !html.includes("machine.getMarkerState(row)"),
+      `${stem} example must not read marker state in markup — the marker bag stamps data-state`,
     );
+    const style = html.slice(html.indexOf("<style>"));
+    for (const state of states[stem] ?? []) {
+      assert.ok(
+        new RegExp(
+          `\\[data-part="marker"\\]\\[data-state="${state}"\\][^{]*\\{[^}]*@apply[^}]*bg-`,
+        ).test(style),
+        `${stem} example must color ${state} markers via [data-part="marker"][data-state="${state}"] in <style>`,
+      );
+    }
   }
 });
 
-test("markers style each state in exactly one key", () => {
+test("markers render their fill in markup", () => {
   for (const stem of ["basic", "labeled", "marks"]) {
     const html = read(stem);
-    const at = html.indexOf("getMarkerState");
-    const tag = html.slice(html.lastIndexOf("<span", at), at);
-    const statik = tag.slice(tag.indexOf('class={["') + 9, tag.indexOf('", {'));
     assert.ok(
-      !statik.includes("bg-border-strong") &&
-        !statik.includes("bg-primary") &&
-        !statik.includes("bg-semantic-success"),
-      `${stem} example must keep marker color out of the static classes — a static bg beats the conditional in the cascade`,
+      html.includes("top-[6%]"),
+      `${stem} example must render its marker fill in markup`,
     );
   }
 });

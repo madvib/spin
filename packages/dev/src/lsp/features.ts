@@ -21,7 +21,13 @@ import {
   lintFiles,
   lintTree,
   parseFile,
+  projectUtilitiesMode,
+  resolveFileZone,
+  rootOf,
   RULE_NAMES,
+  zoneDenies,
+  zoneKindOf,
+  zoneVocabularyFromFacts,
 } from "@spinjs/diagnostics";
 import { DEFAULT_SEMANTIC_OPTIONS } from "@spinjs/diagnostics";
 import { nearestSuggestion, suggestFor } from "@spinjs/build";
@@ -226,10 +232,17 @@ export function hoverAt(
   const declarations = facts.surfaces.utility(found.word);
   if (declarations.size > 0) {
     const body = [...declarations].map(([property, value]) => `  ${property}: ${value};`).join("\n");
+    const root = rootOf(path);
+    const zoned = projectUtilitiesMode(root) === "layout" &&
+      resolveFileZone(root, path) === "host" &&
+      zoneDenies("layout", zoneKindOf(found.word, zoneVocabularyFromFacts(facts)));
     return {
       contents: {
         kind: "markdown",
-        value: `**\`${found.word}\`**\n\n\`\`\`css\n.${found.word} {\n${body}\n}\n\`\`\``,
+        value: `**\`${found.word}\`**\n\n\`\`\`css\n.${found.word} {\n${body}\n}\n\`\`\`` +
+          (zoned
+            ? `\n\nPaints in a host template — move visual styling into a \`.spin\` component or \`spin/primitives/\`.`
+            : ""),
       },
     };
   }
@@ -319,6 +332,13 @@ export function completionsAt(
   if (!facts.readable) return [];
   if (facts.shortcuts === null) return [];
   const names = new Set<string>([...facts.utilities, ...facts.variants, ...facts.shortcuts.keys()]);
+  const root = rootOf(path);
+  if (projectUtilitiesMode(root) === "layout" && resolveFileZone(root, path) === "host") {
+    const vocab = zoneVocabularyFromFacts(facts);
+    for (const name of names) {
+      if (zoneDenies("layout", zoneKindOf(name, vocab))) names.delete(name);
+    }
+  }
   const spent = new Set<string>();
   try {
     const run = { rules: RULE_NAMES, semantic: DEFAULT_SEMANTIC_OPTIONS, answers };

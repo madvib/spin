@@ -94,16 +94,14 @@ export default function Architecture(): JSX.Element {
           <Code
             lang="html"
             title="Elements carry appearance; utilities arrange the layout"
-            code={`<card class="max-w-md">
-  <card-header>
-    <card-title>Production environment</card-title>
-    <card-description>Automatic deploys from main are enabled.</card-description>
-  </card-header>
-  <card-footer class="justify-end gap-2">
+            code={`<docs-card class="max-w-md">
+  <span slot="title">Production environment</span>
+  <span slot="description">Automatic deploys from main are enabled.</span>
+  <div slot="footer" class="justify-end gap-2">
     <button type="button" class="ghost">Pause</button>
     <button type="button" class="primary">Deploy now</button>
-  </card-footer>
-</card>`}
+  </div>
+</docs-card>`}
           />
         </div>
       </Section>

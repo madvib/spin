@@ -18,11 +18,13 @@ import {
   loadProjectBrand,
   noteDiskDocuments,
   onOverlayChange,
+  prefixOf,
   readProjectShortcutsFile,
   resolveProjectDir,
   resolveThemes,
 } from "@spinjs/server/project";
 import { spinComponentsStage } from "@spinjs/build";
+import { tagForComponentSource } from "@spinjs/components/compiler";
 /**
  * The slice of a dev server the overlay lifecycle touches. Structural, so
  * `@spinjs/preset` keeps no bundler dependency and the hook stays portable
@@ -896,17 +898,33 @@ function spinStylesheetStage(options: SpinPluginOptions = {}): StylesheetStage {
     };
     const strippedFiles: ContentMap = new Map();
     const primitiveStyles: PrimitiveStyleSource[] = [];
+    const scopedClasses = new Map<string, Set<string>>();
+    const hostVariantsByTag = new Map<string, Set<string>>();
+    const tagPrefix = options.prefix ?? (await prefixOf(root)) ?? "app";
     for (const [path, text] of cachedFiles) {
       const rel = relative(root, path).replace(/\\/g, "/");
       if (!governed(rel)) continue;
       if (path.endsWith(".spin")) {
         const style = extractStyle(text);
         if (style !== null && style.content.trim().length > 0) {
+          const scopeTag = tagForComponentSource(path, componentsDir, tagPrefix);
           primitiveStyles.push({
             root: `spin-component:${rel}`,
             css: style.content,
             mode: "sanctioned",
+            scopeTag,
           });
+          const cleanCss = style.content.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/"(?:\\.|[^"])*"|'(?:\\.|[^'])*'/g, '""');
+          const helpers = new Set<string>();
+          for (const match of cleanCss.matchAll(/\.([A-Za-z_][A-Za-z0-9_-]*)/g)) {
+            helpers.add(match[1]!);
+          }
+          if (helpers.size > 0) scopedClasses.set(rel, helpers);
+          const hostVars = hostVariantsByTag.get(scopeTag) ?? new Set<string>();
+          for (const match of cleanCss.matchAll(/:host\(\.([A-Za-z_][A-Za-z0-9_-]*)\)/g)) {
+            hostVars.add(match[1]!);
+          }
+          if (hostVars.size > 0) hostVariantsByTag.set(scopeTag, hostVars);
         }
         strippedFiles.set(path, stripStyle(text));
       } else {
@@ -966,6 +984,8 @@ function spinStylesheetStage(options: SpinPluginOptions = {}): StylesheetStage {
       envMode,
       root,
       report: (message) => console.warn(message),
+      scopedClasses,
+      hostVariantsByTag,
     });
     return scanned.css;
   }

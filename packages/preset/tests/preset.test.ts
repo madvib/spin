@@ -1191,7 +1191,7 @@ test("state variants sort in interaction precedence order and never merge into b
     themes: { default: workingTreeDocument() },
   });
   const { css } = await uno.generate(
-    `<panel><panel-list><div class="${[...fills, ...states].join(" ")}">option</div></panel-list></panel>`,
+    `<div class="panel"><div class="panel-list"><div class="${[...fills, ...states].join(" ")}">option</div></div></div>`,
   );
 
   // Every utility in the fixture emitted a rule. Without this, the checks
@@ -1255,7 +1255,7 @@ test("state variants sort in interaction precedence order and never merge into b
   // highlight rule refuses rows the application marked selected, so moving
   // the pointer across a panel never paints over the current selection.
   assert(
-    /panel\s+\[data-highlighted\][^{]*:not\(\s*\[aria-selected\s*=\s*("true"|'true'|true)\s*\]\)/.test(css),
+    /\.panel\s+\[data-highlighted\][^{]*:not\(\s*\[aria-selected\s*=\s*("true"|'true'|true)\s*\]\)/.test(css),
     `panel [data-highlighted] must carry :not([aria-selected="true"]) so a selected option is never overwritten by hover:\n${css}`,
   );
 });

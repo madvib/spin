@@ -30,7 +30,7 @@ const machine = navigationMenu({
     <template for={machine.items} as={row} key={row.value}>
       <li class="relative" {...machine.getItemProps(row)}>
         <a
-          class={["bare inline-flex items-center gap-1 rounded-full px-3 py-1 text-muted no-underline transition-colors duration-fast ease-decelerate", { "bg-surface-raised shadow-sm": machine.value === row.value }]}
+          class="bare inline-flex items-center gap-1 rounded-full px-3 py-1 text-muted no-underline transition-colors duration-fast ease-decelerate"
           {...machine.getLinkProps(row)}
         >
           <span>{row.label}</span>
@@ -49,3 +49,9 @@ const machine = navigationMenu({
     </template>
   </ul>
 </nav>
+
+<style>
+[data-part="link"][data-selected] {
+  @apply bg-surface-raised shadow-sm;
+}
+</style>

@@ -60,21 +60,6 @@ export const primitiveClaims: Record<string, Claim> = {
       { tag: "span", where: "global" },
     ],
   },
-  // The card and its parts: each part is its own element, and each is
-  // painted wherever it is written.
-  card: {
-    self: "card",
-    paints: [
-      { tag: "card", where: "global" },
-      { tag: "card-action", where: "global" },
-      { tag: "card-content", where: "global" },
-      { tag: "card-description", where: "global" },
-      { tag: "card-figure", where: "global" },
-      { tag: "card-footer", where: "global" },
-      { tag: "card-header", where: "global" },
-      { tag: "card-title", where: "global" },
-    ],
-  },
   checkbox: { self: "checkbox", paints: [{ tag: "input", where: "global" }] },
   details: {
     self: "details",
@@ -123,11 +108,7 @@ export const primitiveClaims: Record<string, Claim> = {
   meter: { self: "meter", paints: [{ tag: "meter", where: "global" }] },
   panel: {
     self: "panel",
-    paints: [
-      { tag: "panel", where: "global" },
-      { tag: "panel-list", where: "global" },
-      { tag: "hr", where: "descendant" },
-    ],
+    paints: [{ tag: "hr", where: "descendant" }],
   },
   progress: {
     self: "progress",

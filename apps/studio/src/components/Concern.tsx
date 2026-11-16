@@ -101,12 +101,12 @@ export function ConcernPage(props: {
 export function Frame(props: { children: JSX.Element; class?: string }) {
   const hasPad = () => /\bp[xytrbl]?-\d|\bp-\[/.test(props.class ?? "");
   return (
-    <card
+    <studio-card
       data-studio-specimen=""
       class={`${hasPad() ? "" : "p-4"} ${props.class ?? ""}`.trim()}
     >
       <div class="contents">{props.children}</div>
-    </card>
+    </studio-card>
   );
 }
 

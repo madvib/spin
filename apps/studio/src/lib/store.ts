@@ -41,7 +41,7 @@ import {
   type StudioTheme,
 } from "./themes.ts";
 import { spinClient, spinClientAt } from "./client.ts";
-import { notePushedOverlay, pullExternalOverlayDrafts } from "./overlay-sync.ts";
+import { clearAgentDraft, noteAgentDraft, notePushedOverlay, pendingAgentDrafts, pullExternalOverlayDrafts } from "./overlay-sync.ts";
 
 /**
  * Every theme the project serves, at load. Refresh is explicit: the user picks it up.
@@ -86,16 +86,8 @@ if (typeof window !== "undefined") {
     void pullExternalOverlayDrafts(
       (name) => docs()[name],
       (name, formatted) => {
-        const at = historyFor(name);
         const before = docs()[name] ?? seed(name) ?? "";
-        setHistory((prev) => ({
-          ...prev,
-          [name]: {
-            past: before ? [...at.past, before].slice(-UNDO_LIMIT) : at.past,
-            future: [],
-            present: formatted,
-          },
-        }));
+        noteAgentDraft(name, before, formatted);
         setDocs((prev) => ({ ...prev, [name]: formatted }));
       },
     );
@@ -869,6 +861,33 @@ export function revertToSaved(name: string): void {
   forgetHistory(name, snapshot);
   forgetRefusals();
   void pushOverlay(name, snapshot);
+}
+
+/**
+ * Approves the agent's draft: the previewed text is written, the review ends.
+ *
+ * The draft was never pushed onto the manual undo stack, so nothing is
+ * unwound — the save carries the previewed document to disk as-is.
+ */
+export async function approveAgentDraft(name: string): Promise<SaveOutcome> {
+  const outcome = await saveThemeToDisk(name);
+  if (outcome.written) clearAgentDraft(name);
+  return outcome;
+}
+
+/**
+ * Rejects the agent's draft: the editor returns to what it held before.
+ *
+ * Restoring the pre-draft text (rather than the saved file) keeps unsaved
+ * manual edits the draft arrived over; the preview follows the editor back.
+ */
+export function rejectAgentDraft(name: string): void {
+  const pending = pendingAgentDrafts()[name];
+  if (pending === undefined) return;
+  clearPreviewPaint();
+  setDocs((prev) => ({ ...prev, [name]: pending.beforeText }));
+  void pushOverlay(name, pending.beforeText);
+  clearAgentDraft(name);
 }
 
 export async function reloadFromDisk(name: string): Promise<FileState> {

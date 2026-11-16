@@ -13,6 +13,7 @@
  */
 
 import { checkClosedVocabulary } from "./closed-vocabulary.ts";
+import { checkUtilitiesZone } from "./zone.ts";
 import { THEME_STYLE_PROPERTIES } from "./vocabulary.ts";
 import {
   DEFAULT_SEMANTIC_OPTIONS,
@@ -1351,6 +1352,8 @@ const closedVocabulary: GateRule = {
       shortcut:
         "`{{shortcut}}` expands to `{{cls}}`, which the theme cannot produce. The shortcut would style nothing.",
       shortcutError: "{{error}}",
+      zone:
+        "`{{cls}}` paints in a host template. Host templates allow layout utilities, primitives, and `.spin` components; move visual styling into a `.spin` component or `spin/primitives/`.",
     },
   },
   create(context) {
@@ -1359,6 +1362,7 @@ const closedVocabulary: GateRule = {
       const facts = factsForFile(context.filename ?? "", context.answers);
       const base = classFacts(node, facts, context.sourceCode?.text);
       const findings = checkClosedVocabulary(facts, base);
+      findings.push(...checkUtilitiesZone(facts, base, context.filename ?? ""));
       for (const interpolated of dynamicPrefixInterpolations(node)) {
         findings.push({
           messageId: "unknown",

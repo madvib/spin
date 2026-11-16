@@ -29,7 +29,7 @@ const machine = tour({
     {...machine.getSpotlightProps()}></div>
 
   <div
-    class={["fixed z-modal w-[min(20rem,90vw)] rounded-lg border bg-surface-raised p-3 shadow-lg transition-opacity duration-fast ease-decelerate", { "pointer-events-none invisible opacity-0": !machine.active }]}
+    class="fixed z-modal w-[min(20rem,90vw)] rounded-lg border bg-surface-raised p-3 shadow-lg transition-opacity duration-fast ease-decelerate"
     {...machine.getPositionerProps()}>
     <div class="flex flex-col gap-2" {...machine.getContentProps()}>
       <template for={machine.getTextRows()} as={row} key={row.key}>
@@ -65,3 +65,9 @@ const machine = tour({
     </div>
   </div>
 </div>
+
+<style>
+[data-part="positioner"]:not([data-state="active"]) {
+  @apply pointer-events-none invisible opacity-0;
+}
+</style>

@@ -97,27 +97,6 @@ Brand tokens a brand states for this primitive:
 
 ## Containers & layout
 
-### card
-
-Write `<card>`, `<card-action>`, `<card-content>`, `<card-description>`, `<card-figure>`, `<card-footer>`, `<card-header>`, `<card-title>`.
-
-- `<card>` owns background, corner, edge, elevation.
-- `<card-action>` lays out only.
-- `<card-content>` lays out only.
-- `<card-description>` owns face, ink, size, tracking, weight.
-- `<card-figure>` owns edge.
-- `<card-footer>` lays out only.
-- `<card-header>` lays out only.
-- `<card-title>` owns face, ink, size, tracking, weight.
-
-Closed variants: `card-default`, `card-ghost`, `card-narrow`, `card-wide`.
-
-Brand tokens a brand states for this primitive:
-- `card.padding` (dimension).
-- `card.width` (dimension).
-- `card.width-narrow` (dimension).
-- `card.width-wide` (dimension).
-
 ### details
 
 Write `<details>`, `<summary>`.
@@ -153,12 +132,10 @@ Closed variants: `divider-dashed`, `divider-vertical`.
 
 ### panel
 
-Write `<hr>`, `<panel>`, `<panel-list>`.
+Write `<hr>`.
 
-- `<panel>` owns background, corner, edge, elevation.
-- `<panel-list>` lays out only.
 
-No variants.
+Closed variants: `panel`, `panel-list`.
 
 ## Display
 

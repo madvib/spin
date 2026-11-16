@@ -307,8 +307,15 @@ export const def = {
         const granularity = ctx.granularity;
         const hourCycle = ctx.hourCycle;
         const field = orderFields(granularity, hourCycle)[index];
-        if (field === undefined) return {};
+        if (field === undefined) return { "data-state": "separator" };
         const value = ctx.fields[field];
+        const active = scope.state === "focused" &&
+          ctx.activeSegment === index;
+        const state = active
+          ? "active"
+          : value === null
+          ? "placeholder"
+          : "idle";
         const limits = FIELD_LIMITS[field];
         const maxDay = field === "day"
           ? daysInMonth(ctx.fields.year, ctx.fields.month)
@@ -317,6 +324,7 @@ export const def = {
         return {
           id: scope.id("segment", index),
           role: "spinbutton",
+          "data-state": state,
           tabIndex: scope.context.disabled ? undefined : 0,
           "aria-label": FIELD_LABELS[field],
           ...sliderThumb({
@@ -346,12 +354,15 @@ export const def = {
       attrs: (scope: ScopeLike) => ({
         id: scope.id("label"),
         htmlFor: scope.id("segment", 0),
+        "data-disabled": scope.attr(scope.context.disabled === true),
       }),
     },
     control: {
       attrs: (scope: ScopeLike) => ({
         role: "group",
         ...ariaLabelledBy(scope, { part: "label" }),
+        "data-focus": scope.attr(scope.state === "focused"),
+        "data-disabled": scope.attr(scope.context.disabled === true),
       }),
     },
     hiddenInput: {

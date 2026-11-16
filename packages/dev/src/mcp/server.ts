@@ -97,10 +97,12 @@ export function buildSpinMcpServer(
           listed.map((entry) => ({
             name: entry.name,
             kind: entry.kind,
+            ...("source" in entry ? { source: entry.source } : {}),
+            ...("copyTarget" in entry && entry.copyTarget !== undefined ? { copyTarget: entry.copyTarget } : {}),
             tags: entry.tags,
             variants: entry.variants,
             reads: entry.reads,
-            ...(entry.kind === "machine"
+            ...(entry.kind === "spin"
               ? { examples: entry.examples.rows.map((row) => row.stem), manifest: entry.manifest }
               : {}),
           })),
@@ -116,15 +118,14 @@ export function buildSpinMcpServer(
       }
       if (action === "copy") {
         if (name === undefined) return failed("copy needs a component name");
-        if (example === undefined) return failed("copy needs an example name");
         const bare = name.replace(/^(?:component-|spin-)/, "");
         const copied = await client.components.copy({
           name: bare,
-          example,
+          ...(example !== undefined ? { example } : {}),
           ...(root !== undefined ? { root } : {}),
         });
         if (copied.error !== null) return failed(copied.error);
-        return json({ file: copied.file });
+        return json({ file: copied.file, tag: copied.tag });
       }
       if (name === undefined) return failed("contract needs a component name");
       const resolved = await client.components.contract({ name });

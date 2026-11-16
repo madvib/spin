@@ -7,7 +7,7 @@ const machine = signaturePad({});
   <label class="block"
     {...machine.getLabelProps()}>Sign below</label>
   <div
-    class={["relative h-60 w-full touch-none overflow-hidden rounded-lg border bg-surface select-none transition-colors duration-fast ease-decelerate", { "opacity-50": machine.disabled }]}
+    class="relative h-60 w-full touch-none overflow-hidden rounded-lg border bg-surface select-none transition-colors duration-fast ease-decelerate"
     {...machine.getControlProps()}
   >
     <svg {...machine.getSegmentProps()}>
@@ -27,3 +27,9 @@ const machine = signaturePad({});
   </div>
   <input {...machine.getHiddenInputProps()} />
 </div>
+
+<style>
+[data-part="control"][data-disabled] {
+  @apply opacity-50;
+}
+</style>

@@ -35,12 +35,27 @@ const theme = JSON.parse(readFileSync(DEFAULT, "utf8")) as Record<
 >;
 
 /** The sheet a document ships, for one theme. */
+const CARD_STYLE = /<style>([\s\S]*?)<\/style>/.exec(
+  readFileSync(
+    new URL("../../components/src/card/card.spin", import.meta.url),
+    "utf8",
+  ),
+)?.[1] ?? "";
+
+/** The sheet a document ships, for one theme. */
 async function sheetFor(
   markup: string,
   document: Record<string, unknown> = theme,
 ): Promise<string> {
   const uno = await createGenerator({
-    presets: [spinPreset({ themes: { light: document } })],
+    presets: [
+      spinPreset({
+        themes: { light: document },
+        primitiveStyles: [
+          { root: "test-card", css: CARD_STYLE, mode: "sanctioned", scopeTag: "test-card" },
+        ],
+      }),
+    ],
   });
   const { css } = await uno.generate(markup);
   return css;
@@ -109,10 +124,10 @@ test("a card's footer wraps the actions it cannot fit", async () => {
   // that do not fit in a narrow column used to be pushed out of the surface
   // they belong to. The row that wraps is what keeps the card whole.
   const css = await sheetFor(
-    "<card><card-footer><button>Deploy</button><button>Roll back</button></card-footer></card>",
+    '<test-card><div data-part="card-footer"><button>Deploy</button><button>Roll back</button></div></test-card>',
   );
   deepStrictEqual(
-    declarationsFor(css, "card-footer")["flex-wrap"],
+    declarationsFor(css, 'test-card [data-part="card-footer"]')["flex-wrap"],
     "wrap",
     "the footer's row wraps",
   );
@@ -122,10 +137,10 @@ test("a card's action wraps the controls it cannot fit", async () => {
   // The action is the header's trailing slot, and it holds controls. A slot
   // wider than the card pushes them out of it, so the slot wraps too.
   const css = await sheetFor(
-    "<card><card-header><card-action><button>Deploy</button></card-action></card-header></card>",
+    '<test-card><div data-part="card-header"><div data-part="card-action"><button>Deploy</button></div></div></test-card>',
   );
   deepStrictEqual(
-    declarationsFor(css, "card-action")["flex-wrap"],
+    declarationsFor(css, 'test-card [data-part="card-action"]')["flex-wrap"],
     "wrap",
     "the action's row wraps",
   );
@@ -224,31 +239,31 @@ test("a card's header stacks its text beside a trailing action", async () => {
   // on the title's line. The flex row put the action wherever the text
   // happened to end, which is how a badge ended up under the description.
   const css = await sheetFor(
-    "<card><card-header><card-title>Deploy</card-title><card-description>Running</card-description><card-action><button>Go</button></card-action></card-header></card>",
+    '<test-card><div data-part="card-header"><div data-part="card-title">Deploy</div><div data-part="card-description">Running</div><div data-part="card-action"><button>Go</button></div></div></test-card>',
   );
-  deepStrictEqual(declarationsFor(css, "card-header")["display"], "grid");
+  deepStrictEqual(declarationsFor(css, 'test-card [data-part="card-header"]')["display"], "grid");
   deepStrictEqual(
-    declarationsFor(css, "card-header")["grid-template-columns"],
+    declarationsFor(css, 'test-card [data-part="card-header"]')["grid-template-columns"],
     "minmax(0, 1fr) auto",
     "the text takes the room and the action takes what it needs",
   );
   deepStrictEqual(
-    declarationsFor(css, "card-title")["grid-column"],
+    declarationsFor(css, 'test-card [data-part="card-title"]')["grid-column"],
     "1",
     "the title leads the text column",
   );
   deepStrictEqual(
-    declarationsFor(css, "card-description")["grid-column"],
+    declarationsFor(css, 'test-card [data-part="card-description"]')["grid-column"],
     "1",
     "the description sits under the title, not beside the action",
   );
   deepStrictEqual(
-    declarationsFor(css, "card-action")["grid-column"],
+    declarationsFor(css, 'test-card [data-part="card-action"]')["grid-column"],
     "2",
     "the action is the trailing column",
   );
   deepStrictEqual(
-    declarationsFor(css, "card-action")["grid-row"],
+    declarationsFor(css, 'test-card [data-part="card-action"]')["grid-row"],
     "1",
     "and it holds the title's line",
   );
@@ -558,7 +573,7 @@ test("the layout contract holds in every theme", async () => {
   // in one has it in all of them.
   for (const [name, document] of Object.entries(designLanguages)) {
     const css = await sheetFor(
-      "<card><card-header><card-title>Deploy</card-title></card-header><card-footer><button>Deploy</button></card-footer></card>" +
+      '<test-card><div data-part="card-header"><div data-part="card-title">Deploy</div></div><div data-part="card-footer"><button>Deploy</button></div></test-card>' +
         '<div class="stat-row"><div class="stat"></div></div>' +
         "<table><tbody><tr><td>checkout-api</td></tr></tbody></table>" +
         "<dialog><footer><button>Deploy</button></footer></dialog>" +
@@ -566,7 +581,7 @@ test("the layout contract holds in every theme", async () => {
       document,
     );
     deepStrictEqual(
-      declarationsFor(css, "card-footer")["flex-wrap"],
+      declarationsFor(css, 'test-card [data-part="card-footer"]')["flex-wrap"],
       "wrap",
       `${name}: the card's footer wraps`,
     );
@@ -596,7 +611,7 @@ test("the layout contract holds in every theme", async () => {
       `${name}: the disclosure owns the line's width`,
     );
     deepStrictEqual(
-      declarationsFor(css, "card-header")["display"],
+      declarationsFor(css, 'test-card [data-part="card-header"]')["display"],
       "grid",
       `${name}: the card's header is a grid`,
     );

@@ -26,7 +26,7 @@ const machine = angleSlider({ value: "45", step: "10", ariaLabel: "Angle" });
           {...machine.getMarkerProps({ value: row, diameter: true })}
         >
           <span
-            class={["absolute inset-x-0 top-[6%] block h-[11%] rounded-full", { "bg-border-strong": machine.getMarkerState(row) === "over-value", "bg-semantic-success": machine.getMarkerState(row) === "under-value", "bg-primary": machine.getMarkerState(row) === "at-value" }]}
+            class="absolute inset-x-0 top-[6%] block h-[11%] rounded-full"
             aria-hidden="true"></span>
         </span>
       </template>
@@ -40,3 +40,17 @@ const machine = angleSlider({ value: "45", step: "10", ariaLabel: "Angle" });
   </div>
   <input {...machine.getHiddenInputProps()} />
 </div>
+
+<style>
+[data-part="marker"][data-state="over-value"] > span {
+  @apply bg-border-strong;
+}
+
+[data-part="marker"][data-state="under-value"] > span {
+  @apply bg-semantic-success;
+}
+
+[data-part="marker"][data-state="at-value"] > span {
+  @apply bg-primary;
+}
+</style>

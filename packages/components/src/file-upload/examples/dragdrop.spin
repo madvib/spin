@@ -6,7 +6,7 @@
 
 <div class="w-full" {...machine.getRootProps()}>
   <div
-    class={["flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed bg-surface-raised px-6 py-8 text-center transition-colors duration-fast ease-decelerate", { "border-primary bg-surface": machine.dragging, "ring-2 ring-border-strong": machine.focused, "cursor-not-allowed opacity-50": machine.disabled }]}
+    class="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed bg-surface-raised px-6 py-8 text-center transition-colors duration-fast ease-decelerate"
     {...machine.getDropzoneProps()}
   >
     <span class="i-lucide-folder-up icon-lg text-primary" aria-hidden="true"></span>

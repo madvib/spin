@@ -42,7 +42,8 @@ test("the auto-resize example stacks both parts in one grid cell", () => {
     "both parts must name the same cell",
   );
   assert.ok(
-    html.includes('"invisible": machine.editing'),
+    html.includes('[data-part="preview"][data-state="edit"]') &&
+      html.includes("invisible"),
     "the sizing preview must turn invisible while editing",
   );
   assert.ok(

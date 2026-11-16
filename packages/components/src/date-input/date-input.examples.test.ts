@@ -28,15 +28,15 @@ test("the example mounts the input with a minimal seed", () => {
 test("segments highlight one at a time and placeholders read muted", () => {
   const html = read("basic");
   assert.ok(
-    html.includes("machine.activeSegment === row.fieldIndex"),
-    "the highlight must key on the focused segment, not whole-input focus",
+    html.includes('[data-part="segment"][data-state="active"]'),
+    "the highlight must key on the segment bag's data-state, not whole-input focus",
   );
   assert.ok(
     html.includes("text-muted"),
     "placeholders must read muted against filled segments",
   );
   assert.ok(
-    !html.includes("machine.focused }]}"),
+    !html.includes("machine.activeSegment"),
     "whole-input focus must not drive the segment highlight",
   );
 });

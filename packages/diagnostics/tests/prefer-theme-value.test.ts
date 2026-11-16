@@ -58,10 +58,12 @@ test("the spacing family says the theme owns the rhythm", () => {
 });
 
 test("a painted descendant is offered the theme's value, not a variant", () => {
-  // The card's variants belong to the card; the title the card paints is
-  // not the card, so there is no variant to offer it. The card is spin's own
-  // element, so it is read with the `spin` dial.
-  const [finding] = override("card-title", "text-muted", SPIN);
+  // A painted table cell (`<td>`) owns its edge with no variants of its own,
+  // so the remedy offers the theme's value rather than an unrelated variant.
+  const [finding] = override("td", "border-primary", {
+    strictness: "strict",
+    semanticTags: "all",
+  });
   deepStrictEqual(finding?.data["family"], "skin");
   deepStrictEqual(finding?.data["remedy"], "Use the theme's value.");
 });
@@ -182,8 +184,8 @@ test("the semantic tags dial chooses which elements count", () => {
     strictness: "strict",
     semanticTags: "spin",
   };
-  deepStrictEqual(override("card", "bg-surface", native), []);
-  deepStrictEqual(override("card", "bg-surface", spin).length, 1);
+  deepStrictEqual(override("alert", "bg-surface", native), []);
+  deepStrictEqual(override("alert", "bg-surface", spin).length, 1);
   deepStrictEqual(override("button", "bg-primary", native).length, 1);
   deepStrictEqual(override("button", "bg-primary", spin), []);
 });

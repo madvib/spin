@@ -109,7 +109,7 @@ element-override checks while keeping `closed-vocabulary`,
 
 `semanticTags` decides which elements the semantic rules apply to:
 `"native"` (the default — only native HTML tags), `"spin"` (only Spin custom
-elements like `<card>` and `<badge>`), `"all"` (both), `"none"` (neither —
+elements like `<badge>`), `"all"` (both), `"none"` (neither —
 `prefer-element` goes quiet).
 
 ## The editor reads the same rules

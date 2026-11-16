@@ -39,9 +39,10 @@
  * a theme must not be restyled by the theme it is saving.
  */
 
-import { createEffect, createSignal, Show } from "solid-js";
+import { createEffect, createSignal, For, Show } from "solid-js";
 import {
   activeName,
+  approveAgentDraft,
   canRedo,
   canUndo,
   closeSaveCopy,
@@ -53,12 +54,14 @@ import {
   pendingSaveCopy,
   redo,
   registry,
+  rejectAgentDraft,
   reloadFromDisk,
   revertToSaved,
   saveLanguageAsProjectTheme,
   saveThemeToDisk,
   undo,
 } from "../lib/store.ts";
+import { pendingAgentDrafts } from "../lib/overlay-sync.ts";
 import { problemText } from "../lib/themes.ts";
 import { inDrawer } from "../lib/host.ts";
 import { refetchProjectThemes } from "./Settings.tsx";
@@ -102,6 +105,9 @@ export default function TopBar() {
   const dirty = () => isDirty(theme());
   /** Whether the file moved under the studio. */
   const diverged = () => divergedFromDisk(theme());
+  /** The agent draft awaiting review on the edited theme, if one arrived. */
+  const draft = () => pendingAgentDrafts()[theme()];
+  const [reviewOpen, setReviewOpen] = createSignal(false);
   const [copyName, setCopyName] = createSignal("");
   const [copyProblem, setCopyProblem] = createSignal<string | null>(null);
 
@@ -183,6 +189,59 @@ export default function TopBar() {
 
       <div class="flex shrink-0 items-center justify-end gap-2">
         <div class={VERBS}>
+          <Show when={draft() !== undefined}>
+            <span class="relative inline-flex items-center">
+              <button
+                type="button"
+                data-testid="draft-review"
+                class="bare inline-flex h-8 items-center gap-1 rounded-full border border-primary bg-surface px-3 type-caption-emphasized text-primary"
+                aria-expanded={reviewOpen()}
+                onClick={() => setReviewOpen(!reviewOpen())}
+              >
+                <span class="i-lucide-sparkles icon-sm" aria-hidden="true" />
+                <span>Draft Review</span>
+                <span class="text-muted">({draft()?.changes.length ?? 0})</span>
+              </button>
+              <Show when={reviewOpen() && draft() !== undefined}>
+                <div class="absolute end-0 top-full z-dropdown mt-2 w-[20rem] rounded-lg border bg-surface-raised p-3 shadow-lg">
+                  <div class="type-label">Agent draft for {theme()}</div>
+                  <div class="mt-2 max-h-[12rem] overflow-y-auto stack-sm">
+                    <For each={draft()?.changes ?? []} fallback={<span class="type-caption text-muted">No token paths changed.</span>}>
+                      {(change) => (
+                        <div class="type-code">
+                          <div class="text-muted">{change.path}</div>
+                          <div><span class="text-semantic-error">{change.before}</span> {"→"} <span class="text-semantic-success">{change.after}</span></div>
+                        </div>
+                      )}
+                    </For>
+                  </div>
+                  <div class="mt-3 flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      class="ghost s-sm"
+                      onClick={() => {
+                        rejectAgentDraft(theme());
+                        setReviewOpen(false);
+                      }}
+                    >
+                      Reject
+                    </button>
+                    <button
+                      type="button"
+                      class="primary s-sm"
+                      onClick={() => {
+                        void approveAgentDraft(theme()).then((outcome) => {
+                          if (outcome.written) setReviewOpen(false);
+                        });
+                      }}
+                    >
+                      Approve & Save
+                    </button>
+                  </div>
+                </div>
+              </Show>
+            </span>
+          </Show>
           <div data-testid="edit-pill" class={EDIT_PILL}>
             <Show when={diverged()}>
               <span class="relative inline-flex items-center">

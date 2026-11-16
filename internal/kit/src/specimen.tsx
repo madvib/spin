@@ -35,7 +35,7 @@ const COPIED_MS = 1200;
 const CODE_PRE =
   "max-h-[22rem] max-w-full whitespace-pre-wrap overflow-y-auto overflow-x-auto bg-surface p-4 type-code text-muted";
 const SPECIMEN_PANEL =
-  "min-h-24 flex items-center justify-center bg-surface px-5 py-5 sm:px-6 sm:py-6";
+  "flex items-center justify-center bg-surface px-5 py-5 sm:px-6 sm:py-6";
 const SPECIMEN_PANEL_OVERLAY =
   "min-h-24 flex items-center justify-center overflow-visible bg-surface px-5 py-5 sm:px-6 sm:py-6";
 export interface SpecimenProps {

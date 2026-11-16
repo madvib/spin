@@ -46,11 +46,11 @@ const machine = select({
     </span>
   </button>
   <div {...machine.getPositionerProps()}>
-    <panel {...machine.getContentProps()}>
+    <div class="panel" {...machine.getContentProps()}>
       <template for={machine.getRows()} as={row} key={row.value}>
         <div {...machine.getItemProps(row)}>{row.label}</div>
       </template>
-    </panel>
+    </div>
   </div>
   <select class="sr-only" {...machine.getHiddenSelectProps()}></select>
 </div>

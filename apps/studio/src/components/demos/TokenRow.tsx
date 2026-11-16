@@ -69,7 +69,7 @@ export default function TokenRow_(props: {
   });
   return (
     <>
-      <card class="min-h-12 flex-row items-center justify-between gap-4 px-3 py-2">
+      <studio-card class="min-h-12 flex-row items-center justify-between gap-4 px-3 py-2">
         <div class="row-sm min-w-0">
           <Show when={props.swatch ?? false}>
             <div
@@ -136,7 +136,7 @@ export default function TokenRow_(props: {
             proposed={props.proposed}
           />
         </div>
-      </card>
+      </studio-card>
       {
         /* The refusal belongs beside the control that asked for the value:
           the banner at the top of the work is a different line of sight. */

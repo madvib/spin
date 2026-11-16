@@ -21,10 +21,9 @@ const machine = pagination({
   ><span aria-hidden="true">‹</span></button>
   <template for={machine.getItems()} as={row} key={row.key}>
     <button
-      class={["min-w-7 s-sm", { "secondary": row.value !== machine.page, "hidden": row.type !== "page" }]}
+      class="min-w-7 s-sm"
       {...machine.getItemProps(row)}
     >{row.label}</button><span
-      class={["grid h-7 min-w-7 place-items-center px-1 type-caption text-muted", { "hidden": row.type !== "ellipsis" }]}
       {...machine.getEllipsisProps(row)}
     >{row.label}</span>
   </template>
@@ -37,3 +36,21 @@ const machine = pagination({
     {...machine.getLastTriggerProps()}
   ><span aria-hidden="true">»</span></button>
 </nav>
+
+<style>
+[data-part="item"]:not([aria-current="page"]) {
+  @apply bg-secondary text-on-secondary border-control;
+}
+
+[data-part="item"][hidden] {
+  @apply hidden;
+}
+
+[data-part="ellipsis"] {
+  @apply grid h-7 min-w-7 place-items-center px-1 type-caption text-muted;
+}
+
+[data-part="ellipsis"][hidden] {
+  @apply hidden;
+}
+</style>

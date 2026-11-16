@@ -97,7 +97,7 @@ describe("the spin MCP server", () => {
     const listed = jsonOf(
       await mcp.callTool({ name: "component", arguments: { action: "list" } }),
     ) as Array<{ name: string; kind: string }>;
-    assert(listed.some((entry) => entry.name === "button" && entry.kind === "primitive"));
+    assert(listed.some((entry) => entry.name === "button" && entry.kind === "css"));
 
     const contract = jsonOf(
       await mcp.callTool({

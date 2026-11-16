@@ -26,6 +26,8 @@ export interface ProjectComponentsOptions {
   readonly prefix?: string;
   /** Fallback prefix when no package name resolves. Default `"app"`. */
   readonly fallbackPrefix?: string;
+  /** Non-native custom primitive tags supplied by the preset manifest. */
+  readonly primitiveTags?: readonly string[];
 }
 
 /** Every `.spin` component under a directory, relative to the project root. */
@@ -101,41 +103,15 @@ export async function prefixForFile(
   return "app";
 }
 
-const PRIMITIVE_CUSTOM_TAGS = [
-  "alert",
-  "badge",
-  "breadcrumbs",
-  "card",
-  "card-action",
-  "card-content",
-  "card-description",
-  "card-figure",
-  "card-footer",
-  "card-header",
-  "card-title",
-  "checkbox",
-  "field",
-  "icon",
-  "join",
-  "panel",
-  "panel-list",
-  "prose",
-  "radio",
-  "range",
-  "skeleton",
-  "stat",
-  "swatch",
-  "tooltip",
-] as const;
-
 /** The project's component tags and Spin primitive tags as JSX types. */
 export function renderComponentsDts(
   tags: readonly ComponentDtsEntry[],
   frameworks?: readonly ComponentFramework[],
+  primitiveTags: readonly string[] = [],
 ): string {
   return frameworks === undefined
-    ? renderTagsDts([...PRIMITIVE_CUSTOM_TAGS, ...tags])
-    : renderTagsDts([...PRIMITIVE_CUSTOM_TAGS, ...tags], frameworks);
+    ? renderTagsDts([...primitiveTags, ...tags])
+    : renderTagsDts([...primitiveTags, ...tags], frameworks);
 }
 
 /**
@@ -245,7 +221,11 @@ export async function writeProjectComponentsDts(
       return { tag, bindings: [] as ComponentDtsBinding[] };
     }
   }));
-  const body = renderComponentsDts(entries, await projectFrameworks(projectRoot));
+  const body = renderComponentsDts(
+    entries,
+    await projectFrameworks(projectRoot),
+    options.primitiveTags ?? [],
+  );
   const same = async (file: string): Promise<boolean> => {
     try {
       return (await fs.readFile(file, "utf8")) === body;

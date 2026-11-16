@@ -13,6 +13,7 @@ import {
   primitiveContracts,
   type ClassDoc,
 } from "@spinjs/preset";
+import { ELEMENT_ROLES } from "@spinjs/theme";
 import { exampleSources } from "@spinjs/components/examples";
 import "@spinjs/components/examples";
 import * as library from "@spinjs/components";
@@ -87,12 +88,15 @@ const ELEMENT_SUMMARIES: Readonly<Record<string, string>> = {
 
 export default function ComponentPage(): JSX.Element {
   const params = useParams<{ id: string }>();
+  const sources = exampleSources();
   const contract = createMemo<PrimitiveContract | undefined>(
     () => primitiveContracts[params.id],
   );
-  const machineId = createMemo(() =>
-    params.id.startsWith("machine-") ? params.id.slice("machine-".length) : null
-  );
+  const machineId = createMemo(() => {
+    if (params.id.startsWith("machine-")) return params.id.slice("machine-".length);
+    if (primitiveContracts[params.id] === undefined && sources.has(params.id)) return params.id;
+    return null;
+  });
   const examples = createMemo(() => examplesFor(params.id));
   const known = createMemo(() => !!contract() || machineId() !== null);
   const position = createMemo(() => RAIL_ORDER.indexOf(params.id));
@@ -272,8 +276,15 @@ function MachineDetail(props: { name: string; prev?: string; next?: string }): J
     )?.label;
   const events = (): readonly (readonly [string, string])[] =>
     Object.entries(handle()?.events ?? {}).map(([dom, contract]) => [dom, contract.on] as const);
+  const componentTokens = () =>
+    ELEMENT_ROLES
+      .filter((role) => role.group === props.name)
+      .map((role) => ({ path: role.path, type: role.type, value: role.value }));
   const [copiedCli, setCopiedCli] = createSignal(false);
-  const cliCommand = () => `npx spin component copy ${props.name} basic`;
+  const cliCommand = () =>
+    props.name === "card"
+      ? `npx spin component copy ${props.name}`
+      : `npx spin component copy ${props.name} basic`;
   const copyCli = () => {
     if (typeof navigator !== "undefined" && navigator.clipboard) {
       void navigator.clipboard.writeText(cliCommand());
@@ -378,6 +389,35 @@ function MachineDetail(props: { name: string; prev?: string; next?: string }): J
               </table>
             </div>
           </Show>
+        </Section>
+      </Show>
+
+      <Show when={componentTokens().length > 0}>
+        <Section title="Theme tokens">
+          <div class="mt-3 overflow-x-auto rounded-lg border bg-surface">
+            <table class="w-full border-collapse text-left wrap">
+              <thead>
+                <tr class="border-b bg-surface-raised text-muted">
+                  <th>Token</th>
+                  <th>Type</th>
+                  <th>Default</th>
+                </tr>
+              </thead>
+              <tbody>
+                <For each={componentTokens()}>
+                  {(token) => (
+                    <tr class="border-b last:border-b-0">
+                      <td class="type-code text-primary">
+                        <code>{token.path}</code>
+                      </td>
+                      <td class="type-code text-muted">{token.type}</td>
+                      <td class="type-code text-muted">{token.value}</td>
+                    </tr>
+                  )}
+                </For>
+              </tbody>
+            </table>
+          </div>
         </Section>
       </Show>
 

@@ -1178,13 +1178,9 @@ async function runComponent(
       print(resolved);
       return 0;
     }
-    if (command.example === undefined) {
-      warn("component copy needs an example name.");
-      return 2;
-    }
     const copied = await client.components.copy({
       name: command.name,
-      example: command.example,
+      ...(command.example === undefined ? {} : { example: command.example }),
       ...(command.root === undefined ? {} : { root: command.root }),
     });
     if (copied.error !== null) {

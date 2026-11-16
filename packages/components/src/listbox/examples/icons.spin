@@ -18,17 +18,17 @@ const machine = listbox({
 
 <div class="w-64 max-w-full" {...machine.getRootProps()}>
   <label
-    class={["block transition-colors duration-fast ease-decelerate", { "opacity-50 cursor-not-allowed": machine.disabled }]}
+    class="block transition-colors duration-fast ease-decelerate"
     {...machine.getLabelProps()}
   >Design & Development Tools</label>
 
   <span
-    class={["block type-body text-muted transition-colors duration-fast ease-decelerate", { "hidden": machine.empty }]}
+    class="block type-body text-muted transition-colors duration-fast ease-decelerate"
     {...machine.getValueTextProps()}
   >{machine.valueAsString}</span>
 
-  <panel
-    class="max-h-60 overflow-y-auto"
+  <div
+    class="panel max-h-60 overflow-y-auto"
     {...machine.getContentProps()}
   >
     <template for={machine.getBlocks()} as={block} key={block.id}>
@@ -37,7 +37,7 @@ const machine = listbox({
           {...machine.getItemGroupLabelProps(block)}>{block.label}</span>
         <template for={machine.getRows(block)} as={row} key={row.value}>
           <div
-            class={["relative flex cursor-default select-none items-center gap-2 rounded-md px-2 py-1 type-body transition-colors duration-fast ease-decelerate data-[highlighted]:bg-surface aria-[selected=true]:bg-selected aria-[selected=true]:text-on-selected", { "cursor-not-allowed opacity-50": machine.disabled }]}
+            class="relative flex cursor-default select-none items-center gap-2 rounded-md px-2 py-1 type-body transition-colors duration-fast ease-decelerate"
             {...machine.getItemProps(row)}
           >
             <span class="shrink-0 type-body text-muted" aria-hidden="true"><span show={row.value === "figma"} class="inline-block i-lucide-frame"></span><span show={row.value === "photoshop"} class="inline-block i-lucide-image"></span><span show={row.value === "illustrator"} class="inline-block i-lucide-pen-tool"></span><span show={row.value === "sketch"} class="inline-block i-lucide-square-dashed"></span><span show={row.value === "framer"} class="inline-block i-lucide-layers"></span><span show={row.value === "vscode"} class="inline-block i-lucide-code"></span><span show={row.value === "xd"} class="inline-block i-lucide-droplet"></span></span>
@@ -52,5 +52,27 @@ const machine = listbox({
         </template>
       </div>
     </template>
-  </panel>
+  </div>
 </div>
+
+<style>
+[data-part="label"][data-disabled] {
+  @apply opacity-50 cursor-not-allowed;
+}
+
+[data-part="value-text"][data-empty] {
+  @apply hidden;
+}
+
+[data-part="item"][data-highlighted] {
+  @apply bg-surface;
+}
+
+[data-part="item"][aria-selected="true"] {
+  @apply bg-selected text-on-selected;
+}
+
+[data-part="item"][aria-disabled="true"] {
+  @apply cursor-not-allowed opacity-50;
+}
+</style>

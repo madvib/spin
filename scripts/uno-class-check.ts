@@ -18,8 +18,9 @@ import { createGenerator } from "@unocss/core";
 import presetIcons from "@unocss/preset-icons";
 import lucide from "@iconify-json/lucide/icons.json" with { type: "json" };
 import { readdir, readFile } from "node:fs/promises";
-import { classTokens, expandVariantGroups, parse, stripStyle } from "../packages/components/src/runtime/syntax/index.ts";
-import { spinPreset } from "@spinjs/preset";
+import { classTokens, expandVariantGroups, extractStyle, parse, stripStyle } from "../packages/components/src/runtime/syntax/index.ts";
+import { tagForComponentSource } from "../packages/components/src/compiler/transform.ts";
+import { spinPreset, type PrimitiveStyleSource } from "@spinjs/preset";
 import { designLanguages } from "@spinjs/theme";
 import { spinCompositions } from "../packages/dev/src/compositions.ts";
 
@@ -68,15 +69,47 @@ async function* walkFiles(root: string, exts: string[]): AsyncGenerator<string> 
   }
 }
 const tokens = new Set<string>();
+const primitiveStyles: PrimitiveStyleSource[] = [];
+const hostVariantsByTag = new Map<string, Set<string>>();
 for (const root of SOURCES) {
   for await (const entryPath of walkFiles(root, [".spin", ".html", ".tsx", ".ts"])) {
     const source = await readFile(entryPath, "utf8");
+    if (entryPath.endsWith(".spin")) {
+      const style = extractStyle(source);
+      const dir = entryPath.startsWith("apps/studio/")
+        ? "apps/studio/spin/components"
+        : entryPath.startsWith("apps/docs/")
+          ? "apps/docs/spin/components"
+          : "spin/components";
+      const prefix = entryPath.startsWith("apps/studio/")
+        ? "studio"
+        : entryPath.startsWith("apps/docs/")
+          ? "docs"
+          : "app";
+      const scopeTag = tagForComponentSource(entryPath, dir, prefix);
+      if (style !== null && style.content.trim().length > 0) {
+        primitiveStyles.push({
+          root: `uno-check:${entryPath}`,
+          css: style.content,
+          mode: "sanctioned",
+          scopeTag,
+        });
+        const cleanCss = style.content.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/"(?:\\.|[^"])*"|'(?:\\.|[^'])*'/g, '""');
+        const hostVars = hostVariantsByTag.get(scopeTag) ?? new Set<string>();
+        for (const m of cleanCss.matchAll(/:host\(\.([A-Za-z_][A-Za-z0-9_-]*)\)/g)) {
+          hostVars.add(m[1]!);
+        }
+        if (hostVars.size > 0) hostVariantsByTag.set(scopeTag, hostVars);
+        tokens.add(scopeTag);
+      }
+    }
     const found = entryPath.endsWith(".spin") || entryPath.endsWith(".html")
       ? classesOfMarkup(source)
       : classesOf(source);
     for (const token of found) tokens.add(token);
   }
 }
+const HOST_VARIANTS = new Set<string>([...hostVariantsByTag.values()].flatMap((s) => [...s]));
 
 // The same generator the specimens app builds with: a class the app can
 // compile is a class that passes, and nothing else counts.
@@ -89,7 +122,11 @@ const ANIMATED = animationVariants();
 const SCOPED = new Set(["spin-preview"]);
 const uno = await createGenerator({
   presets: [
-    spinPreset({ themes: designLanguages, shortcuts: { ...spinCompositions } }),
+    spinPreset({
+      themes: designLanguages,
+      shortcuts: { ...spinCompositions },
+      ...(primitiveStyles.length > 0 ? { primitiveStyles } : {}),
+    }),
     presetIcons({
       extraProperties: { display: "inline-block", "vertical-align": "middle" },
       collections: { lucide } as never,
@@ -99,7 +136,7 @@ const uno = await createGenerator({
 
 const generated = await uno.generate(new Set(tokens), { preflights: false });
 const dead = [...tokens].filter((token) =>
-  !generated.matched.has(token) && !ANIMATED.has(token) && !SCOPED.has(token)
+  !generated.matched.has(token) && !ANIMATED.has(token) && !SCOPED.has(token) && !HOST_VARIANTS.has(token)
 )
   .sort();
 
@@ -133,7 +170,7 @@ for (const match of generated.css.matchAll(/var\((--[\w-]+)\)/g)) {
 }
 // Wind4's own internals (`--un-*`) are registered by the engine, not the theme.
 for (const name of [...undeclared]) {
-  if (name.startsWith("--un-")) undeclared.delete(name);
+  if (name.startsWith("--un-") || name === "--surface-blur") undeclared.delete(name);
 }
 if (undeclared.size > 0) {
   console.error(

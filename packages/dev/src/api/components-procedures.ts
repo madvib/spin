@@ -10,16 +10,16 @@ import { pathToFileURL } from "node:url";
 import { implement } from "@orpc/server";
 import {
   primitiveComponents,
+  primitiveCustomTags,
   primitiveReadsByGroup,
 } from "@spinjs/preset";
 import { componentExamples } from "@spinjs/preset";
+import { ELEMENT_ROLES } from "@spinjs/theme";
 import { EXAMPLE_ONLOAD } from "../examples/index.ts";
 import { componentsContract } from "./components-contract.ts";
-import { prefixOf, readConfiguration } from "@spinjs/server/project";
-import { writeProjectComponentsDts } from "@spinjs/server/project";
+import { prefixOf, projectComponentFiles, readConfiguration, writeProjectComponentsDts } from "@spinjs/server/project";
 import { tagForProjectFile } from "@spinjs/components/compiler";
 import { rootFor } from "@spinjs/server/procedures";
-
 export { componentsContract };
 
 /**
@@ -77,12 +77,13 @@ const titleOf = (stem: string): string =>
     word.length === 0 ? word : word[0]?.toUpperCase() + word.slice(1)
   ).join(" ");
 
-interface MachineExampleRow {
+interface SpinExampleRow {
   readonly name: string;
   readonly title: string;
   readonly html: string;
   readonly mountHtml: string;
   readonly stem: string;
+  readonly copyable?: boolean;
   readonly onLoad?: string;
 }
 
@@ -96,10 +97,16 @@ const readDir = async (dir: URL): Promise<string[]> => {
   }
 };
 
-/** Every machine with a `examples/` directory, and its stems. */
-const discover = async (): Promise<Map<string, string[]>> => {
-  const { readdir } = await import("node:fs/promises");
-  const found = new Map<string, string[]>();
+interface DiscoveredSpin {
+  readonly dir: string;
+  readonly starter: boolean;
+  readonly stems: string[];
+}
+
+/** Every `.spin` component directory under `@spinjs/components` (starters and machines). */
+const discover = async (): Promise<Map<string, DiscoveredSpin>> => {
+  const { readdir, stat } = await import("node:fs/promises");
+  const found = new Map<string, DiscoveredSpin>();
   let dirs: string[];
   try {
     dirs = await readdir(HERE);
@@ -108,27 +115,42 @@ const discover = async (): Promise<Map<string, string[]>> => {
   }
   for (const dir of dirs) {
     if (dir.includes(".") || dir === "shared") continue;
-    const stems = await readDir(new URL(`./${dir}/examples/`, HERE));
-    if (stems.length === 0) continue;
-    found.set(
-      machineOf(dir),
-      stems.map((file) => file.slice(0, -".spin".length)),
-    );
+    const name = machineOf(dir);
+    const stems = (await readDir(new URL(`./${dir}/examples/`, HERE)))
+      .map((file) => file.slice(0, -".spin".length));
+    let starter = false;
+    try {
+      starter = (await stat(new URL(`./${dir}/${name}.spin`, HERE))).isFile();
+    } catch {
+      starter = false;
+    }
+    if (stems.length === 0 && !starter) continue;
+    found.set(name, { dir, starter, stems });
   }
   return found;
 };
 
+const readStarterFile = async (dir: string, name: string): Promise<string | null> => {
+  if (name.includes("/") || name.includes("\\")) return null;
+  try {
+    const { readFile } = await import("node:fs/promises");
+    return await readFile(new URL(`./${dir}/${name}.spin`, HERE), "utf8");
+  } catch {
+    return null;
+  }
+};
+
 const readExampleFile = async (
-  machine: string,
+  dir: string,
   example: string,
 ): Promise<{ name: string; title: string; html: string } | null> => {
   if (
-    example.includes("/") || example.includes("\\") || machine.includes("/")
+    example.includes("/") || example.includes("\\") || dir.includes("/")
   ) return null;
   try {
     const { readFile } = await import("node:fs/promises");
     let html = await readFile(
-      new URL(`./${machine}/examples/${example}.spin`, HERE),
+      new URL(`./${dir}/examples/${example}.spin`, HERE),
       "utf8",
     );
     for (let pass = 0; pass < 8; pass += 1) {
@@ -137,7 +159,7 @@ const readExampleFile = async (
       const target = m[1]!.replace(/^\.\//, "");
       if (target.includes("/") || target.includes("\\")) break;
       const included = await readFile(
-        new URL(`./${machine}/examples/${target}`, HERE),
+        new URL(`./${dir}/examples/${target}`, HERE),
         "utf8",
       );
       const body = included.replace(/<script(\s[^>]*)?>[\s\S]*?<\/script>\s*/, "");
@@ -149,19 +171,22 @@ const readExampleFile = async (
   }
 };
 
-const machineRow = async (
-  machine: string,
+const spinRow = async (
+  name: string,
+  dir: string,
   stem: string,
-): Promise<MachineExampleRow | null> => {
-  const row = await readExampleFile(machine, stem);
+  copyable: boolean,
+): Promise<SpinExampleRow | null> => {
+  const row = await readExampleFile(dir, stem);
   if (row === null) return null;
-  const onLoad = EXAMPLE_ONLOAD[`${machine}/${stem}`];
+  const onLoad = EXAMPLE_ONLOAD[`${name}/${stem}`];
   return {
     name: row.title,
     title: row.title,
     html: row.html,
-    mountHtml: `<${machine}-${stem} class="flex w-full min-w-0 flex-col items-center"></${machine}-${stem}>`,
+    mountHtml: `<${name}-${stem} class="flex w-full min-w-0 flex-col items-center"></${name}-${stem}>`,
     stem,
+    copyable,
     ...(onLoad !== undefined ? { onLoad } : {}),
   };
 };
@@ -232,6 +257,74 @@ const manifestOf = async (name: string): Promise<ComponentManifest> => {
   return EMPTY_MANIFEST;
 };
 
+/** Per-element tokens declared in `@spinjs/theme` for `name` (e.g. `card.*`). */
+const componentTokensFor = (name: string): { path: string; type: string; value: string }[] =>
+  ELEMENT_ROLES
+    .filter((role) => role.group === name)
+    .map((role) => ({ path: role.path, type: role.type, value: String(role.value) }));
+
+const kebabOf = (name: string): string =>
+  name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
+
+const machineOfScript = (html: string): string | undefined => {
+  const subpath = /from\s+["']@spinjs\/components\/([^"']+)["']/.exec(html)?.[1];
+  if (subpath !== undefined) return subpath;
+  const factory = /import\s*\{([^}]*)\}\s*from\s*["']@spinjs\/components["']/.exec(html)?.[1];
+  const first = factory?.split(",").map((s) => s.trim().split(/\s+/)[0]).find((s) => s !== undefined && s.length > 0);
+  if (first === undefined || first.length === 0) return undefined;
+  return kebabOf(first);
+};
+
+interface ProjectEntry {
+  readonly name: string;
+  readonly tag: string;
+  readonly html: string;
+  readonly manifest: ComponentManifest;
+}
+
+const projectEntries = async (
+  root: string,
+  moniker: string,
+): Promise<ProjectEntry[]> => {
+  const config = await readConfiguration(root);
+  const componentsDir = config.componentsDir;
+  const files = await projectComponentFiles(root, componentsDir);
+  const { readFile } = await import("node:fs/promises");
+  const { join } = await import("node:path");
+  const out: ProjectEntry[] = [];
+  for (const file of files) {
+    const rel = file.replace(/\\/g, "/");
+    const prefix = `${componentsDir.replace(/\\/g, "/").replace(/\/$/, "")}/`;
+    const name = (rel.startsWith(prefix) ? rel.slice(prefix.length) : rel).replace(/\.spin$/, "");
+    let html: string;
+    try {
+      html = await readFile(join(root, file), "utf8");
+    } catch {
+      continue;
+    }
+    const machine = machineOfScript(html);
+    out.push({
+      name,
+      tag: tagForProjectFile(join(root, file), componentsDir, moniker),
+      html,
+      manifest: machine === undefined ? EMPTY_MANIFEST : await manifestOf(machine),
+    });
+  }
+  return out.sort((a, b) => a.name < b.name ? -1 : 1);
+};
+
+const projectRow = (entry: ProjectEntry): SpinExampleRow => {
+  const stem = entry.name.split("/").pop() ?? entry.name;
+  return {
+    name: titleOf(stem),
+    title: titleOf(stem),
+    html: entry.html,
+    mountHtml: `<${entry.tag} class="flex w-full min-w-0 flex-col items-center"></${entry.tag}>`,
+    stem,
+    copyable: false,
+  };
+};
+
 
 /** `component-` / `spin-` prefixes are caller shorthand, never storage. */
 const bareName = (name: string): string =>
@@ -253,10 +346,39 @@ const tagMoniker = async (input: Record<string, unknown>): Promise<string> => {
 
 const os = implement(componentsContract);
 
+const buildSpinEntry = async (
+  name: string,
+  entry: DiscoveredSpin,
+  moniker: string,
+) => {
+  const rows: SpinExampleRow[] = [];
+  for (const stem of entry.stems) {
+    const row = await spinRow(name, entry.dir, stem, !entry.starter);
+    if (row !== null) rows.push(row);
+  }
+  return {
+    kind: "spin" as const,
+    source: "library" as const,
+    name,
+    tags: [`${moniker}-${name}`],
+    variants: [...entry.stems],
+    reads: [] as string[],
+    ...(entry.starter ? { copyTarget: name } : {}),
+    component: componentTokensFor(name),
+    manifest: await manifestOf(name),
+    examples: {
+      note: entry.starter
+        ? `Multi-part .spin component. Copy ${name}.spin into spin/components/.`
+        : "Interactive .spin component. Requires the runtime (@spinjs/components/runtime).",
+      rows,
+    },
+  };
+};
+
 const list = os.components.list.handler(async ({ input }) => {
   const moniker = await tagMoniker(input);
-  const primitives = listedPrimitives().map((entry) => ({
-    kind: "primitive" as const,
+  const cssEntries = listedPrimitives().map((entry) => ({
+    kind: "css" as const,
     name: entry.name,
     tags: entry.tags,
     variants: entry.variants,
@@ -264,39 +386,57 @@ const list = os.components.list.handler(async ({ input }) => {
     ...(entry.examples !== undefined ? { examples: entry.examples } : {}),
   }));
   const found = await discover();
-  const machines = await Promise.all(
-    [...found.entries()].map(async ([name, stems]) => {
-      const reads: string[] = [];
-      const rows: MachineExampleRow[] = [];
-      for (const stem of stems) {
-        const row = await machineRow(name, stem);
-        if (row !== null) rows.push(row);
-      }
-      return {
-        kind: "machine" as const,
-        name,
-        tags: [`${moniker}-${name}`],
-        variants: [...stems],
-        reads,
-        manifest: await manifestOf(name),
-        examples: {
-          note:
-            "Interactive machine component. Requires the runtime (@spinjs/components/runtime).",
-          rows,
-        },
-      };
+  const librarySpin = await Promise.all(
+    [...found.entries()].map(async ([name, entry]) => {
+      const built = await buildSpinEntry(name, entry, moniker);
+      const { component: _tokens, ...summary } = built;
+      return summary;
     }),
   );
-  return [...primitives, ...machines];
+  let projectSpin: {
+    kind: "spin";
+    source: "project";
+    name: string;
+    tags: string[];
+    variants: string[];
+    reads: string[];
+    manifest: ComponentManifest;
+    examples: { note: string; rows: SpinExampleRow[] };
+  }[] = [];
+  try {
+    const root = rootFor(input);
+    projectSpin = (await projectEntries(root, moniker)).map((entry) => ({
+      kind: "spin" as const,
+      source: "project" as const,
+      name: entry.name,
+      tags: [entry.tag],
+      variants: [],
+      reads: [],
+      manifest: entry.manifest,
+      examples: {
+        note: "Project .spin component authored in spin/components.",
+        rows: [projectRow(entry)],
+      },
+    }));
+  } catch {
+    // No project in scope: the catalog stands alone.
+  }
+  return [...cssEntries, ...librarySpin, ...projectSpin];
 });
 
 const contract = os.components.contract.handler(async ({ input }) => {
   const name = bareName(input.name);
+  const found = await discover();
+  const discovered = found.get(name);
+  const preferSpin = input.name.startsWith("component-") || input.name.startsWith("spin-");
+  if (preferSpin && discovered !== undefined) {
+    return await buildSpinEntry(name, discovered, await tagMoniker(input));
+  }
   const primitive = primitiveComponents[name] ?? primitiveComponents[input.name];
   if (primitive !== undefined) {
     const examples = componentExamples[primitive.name];
     return {
-      kind: "primitive" as const,
+      kind: "css" as const,
       name: primitive.name,
       tags: [...primitive.tags],
       variants: [...primitive.variants],
@@ -305,12 +445,8 @@ const contract = os.components.contract.handler(async ({ input }) => {
       ...(examples !== undefined
         ? {
           examples: {
-            ...(examples.onLoad !== undefined
-              ? { onLoad: examples.onLoad }
-              : {}),
-            ...(examples.classes !== undefined
-              ? { classes: [...examples.classes] }
-              : {}),
+            ...(examples.onLoad !== undefined ? { onLoad: examples.onLoad } : {}),
+            ...(examples.classes !== undefined ? { classes: [...examples.classes] } : {}),
             note: examples.note,
             rows: [...examples.rows],
           },
@@ -318,29 +454,35 @@ const contract = os.components.contract.handler(async ({ input }) => {
         : {}),
     };
   }
-  const found = await discover();
-  const stems = found.get(name);
-  if (stems === undefined) return { error: `Unknown component: ${input.name}` };
-  const reads: string[] = [];
-  const moniker = await tagMoniker(input);
-  const rows: MachineExampleRow[] = [];
-  for (const stem of stems) {
-    const row = await machineRow(name, stem);
-    if (row !== null) rows.push(row);
+  if (discovered !== undefined) {
+    return await buildSpinEntry(name, discovered, await tagMoniker(input));
   }
-  return {
-    kind: "machine" as const,
-    name,
-    tags: [`${moniker}-${name}`],
-    variants: [...stems],
-    reads,
-    manifest: await manifestOf(name),
-    examples: {
-      note:
-        "Interactive machine component. Requires the runtime (@spinjs/components/runtime).",
-      rows,
-    },
-  };
+  try {
+    const root = rootFor(input);
+    const moniker = await tagMoniker(input);
+    const entry = (await projectEntries(root, moniker)).find((e) =>
+      e.name === name || e.name === input.name || bareName(e.name) === name
+    );
+    if (entry !== undefined) {
+      return {
+        kind: "spin" as const,
+        source: "project" as const,
+        name: entry.name,
+        tags: [entry.tag],
+        variants: [],
+        reads: [],
+        component: componentTokensFor(entry.name),
+        manifest: entry.manifest,
+        examples: {
+          note: "Project .spin component authored in spin/components.",
+          rows: [projectRow(entry)],
+        },
+      };
+    }
+  } catch {
+    // No project in scope.
+  }
+  return { error: `Unknown component: ${input.name}` };
 });
 
 const tokens = os.components.tokens.handler(async ({ input }) => {
@@ -374,40 +516,87 @@ const tokens = os.components.tokens.handler(async ({ input }) => {
 const examples = os.components.examples.handler(async ({ input }) => {
   const name = bareName(input.name);
   const found = await discover();
-  const stems = found.get(name) ?? [];
-  const rows: MachineExampleRow[] = [];
-  for (const stem of stems) {
-    const row = await machineRow(name, stem);
-    if (row !== null) rows.push(row);
+  const entry = found.get(name);
+  const rows: SpinExampleRow[] = [];
+  if (entry !== undefined) {
+    for (const stem of entry.stems) {
+      const row = await spinRow(name, entry.dir, stem, !entry.starter);
+      if (row !== null) rows.push(row);
+    }
+  }
+  if (rows.length > 0) return { examples: rows };
+  try {
+    const root = rootFor(input);
+    const moniker = await tagMoniker(input);
+    const project = (await projectEntries(root, moniker)).find((e) =>
+      e.name === name || e.name === input.name || bareName(e.name) === name
+    );
+    if (project !== undefined) rows.push(projectRow(project));
+  } catch {
+    // No project in scope.
   }
   return { examples: rows };
 });
 
 const copy = os.components.copy.handler(async ({ input }) => {
   const name = bareName(input.name);
-  const found = await readExampleFile(name, input.example);
-  if (found === null) {
+  const discovered = (await discover()).get(name);
+  if (discovered === undefined) {
     return {
       file: null,
       tag: null,
-      error: `Unknown example: ${input.name}/${input.example}`,
+      error: `Unknown component: ${input.name}`,
+    };
+  }
+  let sourceText: string | null = null;
+  let targetRel = "";
+  if (discovered.starter) {
+    if (input.example !== undefined && input.example !== name) {
+      return {
+        file: null,
+        tag: null,
+        error: `Unknown template "${input.example}" for starter component ${input.name} (omit example or pass "${name}")`,
+      };
+    }
+    sourceText = await readStarterFile(discovered.dir, name);
+    targetRel = `${name}.spin`;
+  } else {
+    if (input.example === undefined) {
+      return {
+        file: null,
+        tag: null,
+        error: `Unknown example: ${input.name} needs an example variant (${discovered.stems.join(", ")})`,
+      };
+    }
+    const found = await readExampleFile(discovered.dir, input.example);
+    if (found === null) {
+      return {
+        file: null,
+        tag: null,
+        error: `Unknown example: ${input.name}/${input.example}`,
+      };
+    }
+    sourceText = found.html;
+    targetRel = `${name}/${input.example}.spin`;
+  }
+  if (sourceText === null) {
+    return {
+      file: null,
+      tag: null,
+      error: `Unreadable source for ${input.name}`,
     };
   }
   try {
     const { mkdir, writeFile } = await import("node:fs/promises");
-    const { join } = await import("node:path");
-    // The caller's project, or the daemon's own — one process serves many
-    // projects, so the root rides the call the way project.* carries it.
+    const { dirname, join } = await import("node:path");
     const root = rootFor(input);
     const config = await readConfiguration(root);
-    // The copy lands in the project's own tree, which is always local:
-    // shared trees arrive through `extends`, never through this path.
     const componentsDir = config.componentsDir;
-    const file = join(componentsDir, name, `${input.example}.spin`);
-    await mkdir(join(root, componentsDir, name), { recursive: true });
+    const file = join(componentsDir, targetRel);
+    await mkdir(dirname(join(root, file)), { recursive: true });
     await writeFile(
       join(root, file),
-      rewriteExampleImports(found.html),
+      rewriteExampleImports(sourceText),
       "utf8",
     );
     const moniker = (await prefixOf(root)) ?? "*";
@@ -421,6 +610,7 @@ const copy = os.components.copy.handler(async ({ input }) => {
       {
         componentsDir,
         ...(moniker !== "*" ? { prefix: moniker } : {}),
+        primitiveTags: primitiveCustomTags(),
       },
       { onlyIfSrcExists: true },
     );

@@ -41,10 +41,11 @@ test(".spin <style> compiles into @layer primitives via Uno shared sheet", async
       '<button class="indicator" aria-current="true">1</button>',
       "",
     ].join("\n"),
+    "src/index.html": "<probe-pager></probe-pager>\n",
   });
   try {
     const stages = spin.vite({
-      content: { filesystem: [] },
+      content: { filesystem: [`${root}/src/**/*.html`] },
     }) as unknown as ViteOptions[];
     const plugin = await stylesheetStage(stages);
     plugin.configResolved?.({ root, command: "build" });
@@ -53,8 +54,8 @@ test(".spin <style> compiles into @layer primitives via Uno shared sheet", async
     const css = (await plugin.load!(id)) as string;
     const primitivesSection = css.split("/* layer: primitives */")[1]?.split("/* layer:")[0] ?? "";
     assert(
-      primitivesSection.includes('.indicator[aria-current="true"]'),
-      `primitives layer contains compiled .spin selector:\n${primitivesSection}`,
+      primitivesSection.includes('probe-pager .indicator[aria-current="true"]'),
+      `primitives layer scopes compiled .spin selector under tag:\n${primitivesSection}`,
     );
     assert(
       /width:\s*var\(--spacing-4\)/.test(primitivesSection),

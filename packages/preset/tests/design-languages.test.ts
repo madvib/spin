@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import { createGenerator } from "@unocss/core";
@@ -91,16 +92,32 @@ test("material buttons rest on a subtle shadow and settle flat when pressed whil
 });
 
 test("glassmorphic surfaces emit optical backdrop-filter blur and paint-free variants clear it", async () => {
-  const css = await generateFor(
-    '<card class="card-ghost">A</card><panel>B</panel><dialog open>C</dialog><button class="ghost">D</button><button class="bare">E</button>',
-    designLanguages.glassmorphic,
+  const uno = await createGenerator({
+    presets: [
+      spinPreset({
+        themes: { default: designLanguages.glassmorphic },
+        primitiveStyles: [
+          {
+            root: "test-card",
+            css: /<style>([\s\S]*?)<\/style>/.exec(
+              readFileSync(new URL("../../components/src/card/card.spin", import.meta.url), "utf8"),
+            )?.[1] ?? "",
+            mode: "sanctioned",
+            scopeTag: "test-card",
+          },
+        ],
+      }),
+    ],
+  });
+  const { css } = await uno.generate(
+    '<test-card class="card-ghost">A</test-card><div class="panel">B</div><dialog open>C</dialog><button class="ghost">D</button><button class="bare">E</button>',
   );
   const root = ruleDeclarations(css, ":root");
   deepStrictEqual(root["--surface-blur"], "16px");
 
   for (const matcher of [
-    (s: string) => s === "card",
-    (s: string) => s === "panel",
+    (s: string) => s === "test-card",
+    (s: string) => s === ".panel",
     (s: string) => s === "dialog",
     (s: string) => s.startsWith(":is(button") && s.endsWith('[role="button"]))'),
   ]) {
@@ -109,10 +126,9 @@ test("glassmorphic surfaces emit optical backdrop-filter blur and paint-free var
     deepStrictEqual(found["-webkit-backdrop-filter"], "blur(var(--surface-blur))");
   }
 
-  const cardGhost = ruleDeclarations(css, (s) => s === "card.card-ghost");
+  const cardGhost = ruleDeclarations(css, (s) => s === "test-card.card-ghost");
   deepStrictEqual(cardGhost["backdrop-filter"], "none");
   deepStrictEqual(cardGhost["-webkit-backdrop-filter"], "none");
-
   const ghost = ruleDeclarations(css, (s) => s.endsWith('[variant~="ghost"]'));
   deepStrictEqual(ghost["backdrop-filter"], "none");
   deepStrictEqual(ghost["-webkit-backdrop-filter"], "none");

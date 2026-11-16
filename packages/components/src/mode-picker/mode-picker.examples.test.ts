@@ -49,8 +49,10 @@ test("every example clamps its icons to the resolved mode when single", () => {
 test("every example dims the trigger when disabled", () => {
   for (const stem of STEMS) {
     assert.ok(
-      read(stem).includes('"opacity-50 cursor-not-allowed": machine.disabled'),
-      `${stem} example must dim the dead trigger`,
+      /\[data-part="trigger"\]\[data-disabled\]\s*\{\s*@apply[^}]*opacity-50 cursor-not-allowed/.test(
+        read(stem),
+      ),
+      `${stem} example must dim the dead trigger via [data-part="trigger"][data-disabled] in <style>`,
     );
   }
 });

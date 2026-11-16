@@ -24,6 +24,7 @@ import {
   readProjectThemesAt,
 } from "./project.ts";
 import { findConfigRoot, readProjectShortcuts } from "./shortcuts.ts";
+import { resolveFileZone } from "./zone.ts";
 import type { EngineAnswers } from "./engine-types.ts";
 
 /** The facts per project. */
@@ -74,6 +75,11 @@ export function isFileInScope(filename: string | undefined): boolean {
   const rel = relative(root, filename).replace(/\\/g, "/");
   if (rel.startsWith("..")) return true;
   return isSpinScopedPath(rel, configIn(root));
+}
+
+/** Whether a file holds component styles: under `componentsDir` or `primitivesDir`. */
+export function isComponentFile(filename: string | undefined): boolean {
+  return resolveFileZone(filename === undefined ? undefined : rootOf(filename), filename) === "component";
 }
 
 /**

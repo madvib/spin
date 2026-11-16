@@ -320,10 +320,26 @@ export function isSpinScopedPath(
  * answer the empty config: unknown keys ignored, shape coerced, never an
  * error.
  */
+const configCache = new Map<string, { stamp: number; config: SpinConfigFile }>();
+
 export function configIn(root: string): SpinConfigFile {
+  const file = join(root, PROJECT_DIR, CONFIG_FILENAME);
+  let stamp = -1;
+  try {
+    stamp = statSync(file).mtimeMs;
+  } catch {
+    stamp = -1;
+  }
+  const hit = configCache.get(root);
+  if (hit !== undefined && hit.stamp === stamp) return hit.config;
+  if (stamp === -1) {
+    const empty: SpinConfigFile = {};
+    configCache.set(root, { stamp, config: empty });
+    return empty;
+  }
   let text: string;
   try {
-    text = readFileSync(join(root, PROJECT_DIR, CONFIG_FILENAME), "utf8");
+    text = readFileSync(file, "utf8");
   } catch {
     return {};
   }
@@ -342,6 +358,7 @@ export function configIn(root: string): SpinConfigFile {
     include?: string[];
     exclude?: string[];
     strictness?: "strict" | "balanced" | "lenient";
+    utilities?: "layout" | "all";
     icons?: { collection?: string };
   } = {};
   if (typeof record["brand"] === "string") out.brand = record["brand"];
@@ -360,11 +377,15 @@ export function configIn(root: string): SpinConfigFile {
   ) {
     out.strictness = record["strictness"];
   }
+  if (record["utilities"] === "layout" || record["utilities"] === "all") {
+    out.utilities = record["utilities"];
+  }
   const icons = record["icons"];
   if (typeof icons === "object" && icons !== null && !Array.isArray(icons)) {
     const collection = (icons as Record<string, unknown>)["collection"];
     if (typeof collection === "string") out.icons = { collection };
   }
+  configCache.set(root, { stamp, config: out });
   return out;
 }
 /**

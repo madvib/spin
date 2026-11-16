@@ -99,9 +99,9 @@ const RESPONSIVE_SPECIMEN_SNIPPET = `<div class="mx-auto w-full max-w-screen-lg 
     <badge variant="info" class="max-md:inline-flex md:hidden">Compact view</badge>
   </div>
   <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-    <card><card-header><card-title>us-east</card-title></card-header></card>
-    <card><card-header><card-title>eu-central</card-title></card-header></card>
-    <card><card-header><card-title>ap-northeast</card-title></card-header></card>
+    <docs-card><span slot="title">us-east</span></docs-card>
+    <docs-card><span slot="title">eu-central</span></docs-card>
+    <docs-card><span slot="title">ap-northeast</span></docs-card>
   </div>
 </div>`;
 
@@ -396,24 +396,18 @@ export default function StylingSpace(): JSX.Element {
                     </Show>
                   </div>
                   <div class={gridReflowClass()}>
-                    <card>
-                      <card-header>
-                        <card-title>us-east</card-title>
-                        <card-description>12 ms p95 · 4 replicas</card-description>
-                      </card-header>
-                    </card>
-                    <card>
-                      <card-header>
-                        <card-title>eu-central</card-title>
-                        <card-description>18 ms p95 · 3 replicas</card-description>
-                      </card-header>
-                    </card>
-                    <card>
-                      <card-header>
-                        <card-title>ap-northeast</card-title>
-                        <card-description>24 ms p95 · 3 replicas</card-description>
-                      </card-header>
-                    </card>
+                    <docs-card>
+                      <span slot="title">us-east</span>
+                      <span slot="description">12 ms p95 · 4 replicas</span>
+                    </docs-card>
+                    <docs-card>
+                      <span slot="title">eu-central</span>
+                      <span slot="description">18 ms p95 · 3 replicas</span>
+                    </docs-card>
+                    <docs-card>
+                      <span slot="title">ap-northeast</span>
+                      <span slot="description">24 ms p95 · 3 replicas</span>
+                    </docs-card>
                   </div>
                 </div>
               </div>

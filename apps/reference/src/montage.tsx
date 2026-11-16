@@ -46,20 +46,14 @@ import { renderingsFor, themeIsServed, THEMES } from "./themes.ts";
  * ────────────────────────────────────────────────────────────────────────── */
 
 const SCREEN_MARKUP = `<div class="flex flex-col gap-4">
-<card>
-  <card-header>
-    <card-title>checkout-api</card-title>
-    <card-description>12 instances across 3 regions</card-description>
-    <card-action><badge variant="success">healthy</badge></card-action>
-  </card-header>
-  <card-content>
-    <p>Running v4.12.0 since 09:14 UTC.</p>
-  </card-content>
-  <card-footer>
-    <button>Deploy</button>
-    <button class="ghost">Roll back</button>
-  </card-footer>
-</card>
+<reference-card>
+  <span slot="title">checkout-api</span>
+  <span slot="description">12 instances across 3 regions</span>
+  <badge variant="success" slot="action">healthy</badge>
+  <p>Running v4.12.0 since 09:14 UTC.</p>
+  <button slot="footer">Deploy</button>
+  <button class="ghost" slot="footer">Roll back</button>
+</reference-card>
 <form class="flex flex-col items-start gap-2">
   <label><input type="text" value="checkout-api"><span>Service name</span></label>
   <label><input type="checkbox" checked><span>Auto-drain traffic</span></label>

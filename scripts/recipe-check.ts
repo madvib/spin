@@ -196,6 +196,92 @@ function hooksOf(path: string, source: string): void {
   }
 }
 
+const kebab = (name: string): string =>
+  name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
+
+/** Attributes stamped on every machine part or controlled by the platform. */
+const STYLE_STANDARD_HOOKS = new Set([
+  "data-index",
+  "data-orientation",
+  "data-scope",
+]);
+
+async function styleHooksOf(path: string, source: string): Promise<void> {
+  const at = path.indexOf("/examples/");
+  if (at < 0) return;
+  const style = /<style(\s[^>]*)?>([\s\S]*?)<\/style>/.exec(source);
+  if (style === null) return;
+  const rawCss = style[2] ?? "";
+  const css = rawCss.replace(/\/\*[\s\S]*?\*\//g, " ");
+  if (css.trim().length === 0) return;
+  const dir = path.slice(0, at);
+  let defFile: string | undefined;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    if (/\.(presentation|controller-def)\.ts$/.test(entry.name)) {
+      defFile = `${dir}/${entry.name}`;
+      break;
+    }
+  }
+  if (defFile === undefined) return;
+  const validParts = new Set<string>(["root"]);
+  const mod = await import(`file://${process.cwd()}/${defFile}`) as Record<string, unknown>;
+  const def = mod["def"] as
+    | { parts?: Record<string, { id?: unknown }>; slots?: Record<string, { id?: unknown }> }
+    | undefined;
+  if (def !== undefined && typeof def === "object") {
+    for (const [key, partDef] of Object.entries(def.parts ?? {})) {
+      validParts.add(key);
+      validParts.add(kebab(key));
+      if (typeof partDef?.id === "string") validParts.add(partDef.id);
+    }
+    for (const [key, slotDef] of Object.entries(def.slots ?? {})) {
+      validParts.add(key);
+      validParts.add(kebab(key));
+      if (typeof slotDef?.id === "string") validParts.add(slotDef.id);
+    }
+  } else {
+    let found = false;
+    for (const value of Object.values(mod)) {
+      if ((typeof value !== "object" && typeof value !== "function") || value === null) continue;
+      const candidate = "manifest" in value ? (value as { manifest: unknown }).manifest : value;
+      if (typeof candidate !== "object" || candidate === null) continue;
+      if (!("parts" in candidate) || !("slots" in candidate)) continue;
+      const manifest = candidate as { parts: unknown; slots: unknown };
+      if (!Array.isArray(manifest.parts) || !Array.isArray(manifest.slots)) continue;
+      for (const part of [...manifest.parts, ...manifest.slots]) {
+        if (typeof part !== "string") continue;
+        validParts.add(part);
+        validParts.add(kebab(part));
+      }
+      found = true;
+    }
+    if (!found) {
+      problems.push(`${path}: sibling ${defFile} exports no parts/slots manifest`);
+      return;
+    }
+  }
+  for (const match of css.matchAll(/\[data-part=(?:"([^"]+)"|'([^']+)')\]/g)) {
+    const part = match[1] ?? match[2] ?? "";
+    if (!validParts.has(part)) {
+      problems.push(`${path}: \`[data-part="${part}"]\` — the component never writes it`);
+    }
+  }
+  const hooks = writtenHooks(dir);
+  const markupBody = source.replace(/<style(\s[^>]*)?>[\s\S]*?<\/style>/g, "");
+  for (const m of markupBody.matchAll(/\b(data-[a-z][a-z0-9-]*)\s*=/g)) {
+    hooks.add(m[1] ?? "");
+  }
+  for (const match of css.matchAll(/\[data-([a-z][a-z0-9-]*)/g)) {
+    const name = `data-${match[1] ?? ""}`;
+    if (name === "data-part") continue;
+    if (STYLE_STANDARD_HOOKS.has(name)) continue;
+    if (!hooks.has(name)) {
+      problems.push(`${path}: \`[${name}]\` — the component never writes it`);
+    }
+  }
+}
+
 /** No example ships a `data-testid`: it would copy into user projects. */
 function testidsOf(path: string, source: string): void {
   const at = path.indexOf("/examples/");
@@ -265,6 +351,21 @@ function classObjectsOf(path: string, source: string): void {
       `${path}: inline data:image/ URI in authored example — use token-driven markup or initials instead`,
     );
   }
+  if (
+    path.startsWith("packages/components/src/") &&
+    path.includes("/examples/")
+  ) {
+    if (/class=\{\[/.test(source)) {
+      problems.push(
+        `${path}: reactive class={[...]} array in machine example — move conditional state styles into scoped <style> using [data-part] and [data-*]`,
+      );
+    }
+    if (/data-\[[a-z0-9-]+(?:=[^\]]*)?\]:/.test(source)) {
+      problems.push(
+        `${path}: inline data-[...]: variant in machine example — move conditional state styles into scoped <style> using [data-part] and [data-*]`,
+      );
+    }
+  }
   for (const match of source.matchAll(/class=\{\[([\s\S]*?)\]\}/g)) {
     const inner = match[1] ?? "";
     for (const objMatch of inner.matchAll(/\{([^{}]+)\}/g)) {
@@ -296,7 +397,9 @@ for await (const entry of walkFiles(ROOT, [".spin"])) {
   elementsOf(entry.path, source);
   await readersOf(entry.path, source);
   hooksOf(entry.path, source);
+  await styleHooksOf(entry.path, source);
   testidsOf(entry.path, source);
+  classObjectsOf(entry.path, source);
 }
 for await (const entry of walkFiles(STUDIO_COMPONENTS, [".spin"])) {
   const source = await readFile(entry.path, "utf8");

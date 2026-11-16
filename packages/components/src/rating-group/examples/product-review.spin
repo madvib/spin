@@ -19,7 +19,7 @@ const machine = ratingGroup({ value: "0", allowHalf: true });
       <div class="inline-flex" {...machine.getControlProps()}>
         <template for={machine.getItems()} as={row} key={row}>
           <span
-            class={["bare grid h-8 w-8 cursor-pointer place-items-center rounded-md text-border-strong transition-all", { "scale-110 text-semantic-info": machine.getItemState(row).highlighted, "cursor-not-allowed opacity-50": machine.disabled }]}
+            class="bare"
             {...machine.getItemProps(row)}
           >
             <span class="relative"
@@ -50,3 +50,17 @@ const machine = ratingGroup({ value: "0", allowHalf: true });
     <p class="text-muted" id="rv-note"></p>
   </div>
 </div>
+
+<style>
+[data-part="item"] {
+  @apply grid h-8 w-8 cursor-pointer place-items-center rounded-md text-border-strong transition-all;
+}
+
+[data-part="item"][data-highlighted] {
+  @apply scale-110 text-semantic-info;
+}
+
+[data-part="item"][data-disabled] {
+  @apply cursor-not-allowed opacity-50;
+}
+</style>

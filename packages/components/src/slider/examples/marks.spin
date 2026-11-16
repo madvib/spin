@@ -22,7 +22,7 @@ const machine = slider({ value: [50], markers: [0, 25, 50, 75, 100] });
     </div>
     <template for={machine.getThumbIndexes()} as={row} key={row}>
       <span
-        class={["bare absolute top-1/2 -mt-2 -ml-2 h-4 w-4 rounded-full border-2 border-solid border-primary bg-surface", { "ring-2 ring-border-strong": machine.state === "focus" && machine.focusedIndex === row, "scale-110": machine.state === "dragging" && machine.focusedIndex === row, "opacity-50": machine.disabled }]}
+        class="bare absolute top-1/2 -mt-2 -ml-2 h-4 w-4 rounded-full border-2 border-solid border-primary bg-surface"
         {...machine.getThumbProps(row)}
       ></span>
       <input {...machine.getHiddenInputProps(row)} />
@@ -34,9 +34,27 @@ const machine = slider({ value: [50], markers: [0, 25, 50, 75, 100] });
         class="absolute top-0 flex w-0 justify-center pt-4 type-caption text-muted"
         {...machine.getMarkerProps(row)}
       >
-        <span class={["absolute left-1/2 top-0 ml-0 h-1 w-1 rounded-full bg-border-strong", { "bg-primary": row < (machine.value[0] ?? 0) }]} aria-hidden="true"></span>
+        <span class="absolute left-1/2 top-0 ml-0 h-1 w-1 rounded-full bg-border-strong" data-state={row < (machine.value[0] ?? 0) ? "under-value" : "over-value"} aria-hidden="true"></span>
         {row}
       </span>
     </template>
   </div>
 </div>
+
+<style>
+[data-part="thumb"][data-focus] {
+  @apply ring-2 ring-border-strong;
+}
+
+[data-part="thumb"][data-dragging] {
+  @apply scale-110;
+}
+
+[data-part="thumb"][data-disabled] {
+  @apply opacity-50;
+}
+
+[data-part="marker"] [data-state="under-value"] {
+  @apply bg-primary;
+}
+</style>

@@ -22,7 +22,7 @@ import {
   validateLegibility,
   validateTokens,
 } from "@spinjs/theme";
-import type { ThemeDocument, TokenTree } from "@spinjs/theme";
+import type { ThemeDocument, TokenTree, TokenZone } from "@spinjs/theme";
 /* ------------------------------------------------------------- the shapes -- */
 
 /**
@@ -138,6 +138,8 @@ export interface ScopeFact {
 export interface UtilityFamily {
   /** The catalog group, e.g. `background`. Tiers and decisions key off it. */
   readonly id: string;
+  /** Theme-derived tier for this utility family (`variants` omits it). */
+  readonly tier?: TokenZone;
   /** Every utility the family produces. */
   readonly utilities: readonly string[];
 }
@@ -874,12 +876,12 @@ export function engineAnswers(
     const parsed = parseTokens(document);
     return parsed.ok ? [parsed.tree] : [];
   });
-  const families = new Map<string, Set<string>>();
+  const families = new Map<string, { tier?: TokenZone; utilities: Set<string> }>();
   for (const tree of trees) {
     for (const section of describeCatalog(tree)) {
-      const set = families.get(section.id) ?? new Set<string>();
-      for (const utility of section.utilities) set.add(utility);
-      families.set(section.id, set);
+      const entry = families.get(section.id) ?? { ...(section.tier !== undefined ? { tier: section.tier } : {}), utilities: new Set<string>() };
+      for (const utility of section.utilities) entry.utilities.add(utility);
+      families.set(section.id, entry);
     }
   }
   const scopes: ScopeFact[] = [];
@@ -895,9 +897,10 @@ export function engineAnswers(
       });
     }
   }
-  const familiesOut: UtilityFamily[] = [...families.entries()].map(([id, utilities]) => ({
+  const familiesOut: UtilityFamily[] = [...families.entries()].map(([id, entry]) => ({
     id,
-    utilities: [...utilities],
+    ...(entry.tier !== undefined ? { tier: entry.tier } : {}),
+    utilities: [...entry.utilities],
   }));
   const cssVars = new Set<string>();
   if (trees.length > 0) {

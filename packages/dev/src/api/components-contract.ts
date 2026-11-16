@@ -38,22 +38,24 @@ const PrimitiveExamples = v.object({
   rows: v.array(PrimitiveExampleRow),
 });
 
-/** One vendored machine example, as the RPC surface carries it. */
-const MachineExampleRow = v.object({
+/** One vendored `.spin` component example, as the RPC surface carries it. */
+const SpinExampleRow = v.object({
   name: v.string(),
   title: v.string(),
   html: v.string(),
   /** The mount tag (`slider-basic`), rendered in the preview stage. */
   mountHtml: v.string(),
-  /** The example stem (`basic`), for the copy-to-project call. */
+  /** The example stem (`basic`). */
   stem: v.string(),
+  /** False when the row demonstrates usage of a starter `.spin` template rather than being copied itself. */
+  copyable: v.optional(v.boolean()),
   /** Runs against the row after it mounts, for property-driven examples. */
   onLoad: v.optional(v.string()),
 });
 
-const MachineExamples = v.object({
+const SpinExamples = v.object({
   note: v.string(),
-  rows: v.array(MachineExampleRow),
+  rows: v.array(SpinExampleRow),
 });
 
 const ComponentTokenSchema = v.object({
@@ -71,33 +73,32 @@ const ManifestSchema = v.object({
   events: v.array(v.string()),
 });
 
-const PrimitiveSummary = v.object({
-  kind: v.literal("primitive"),
+const CssSummary = v.object({
+  kind: v.literal("css"),
   name: v.string(),
   tags: v.array(v.string()),
   variants: v.array(v.string()),
-  /**
-   * The custom properties this component reads, so one call carries both the
-   * vocabulary and what it spends.
-   */
   reads: v.array(v.string()),
   examples: v.optional(PrimitiveExamples),
 });
 
-const MachineSummary = v.object({
-  kind: v.literal("machine"),
+const SpinSummary = v.object({
+  kind: v.literal("spin"),
+  source: v.picklist(["library", "project"]),
   name: v.string(),
   tags: v.array(v.string()),
   variants: v.array(v.string()),
   reads: v.array(v.string()),
+  /** Set for starter `.spin` components (`card.spin`) where `copy` copies the root template. */
+  copyTarget: v.optional(v.string()),
   manifest: ManifestSchema,
-  examples: MachineExamples,
+  examples: SpinExamples,
 });
 
-const ComponentSummary = v.union([PrimitiveSummary, MachineSummary]);
+const ComponentSummary = v.union([CssSummary, SpinSummary]);
 
-const PrimitiveContractOutput = v.object({
-  kind: v.literal("primitive"),
+const CssContractOutput = v.object({
+  kind: v.literal("css"),
   name: v.string(),
   tags: v.array(v.string()),
   variants: v.array(v.string()),
@@ -106,19 +107,22 @@ const PrimitiveContractOutput = v.object({
   examples: v.optional(PrimitiveExamples),
 });
 
-const MachineContractOutput = v.object({
-  kind: v.literal("machine"),
+const SpinContractOutput = v.object({
+  kind: v.literal("spin"),
+  source: v.picklist(["library", "project"]),
   name: v.string(),
   tags: v.array(v.string()),
   variants: v.array(v.string()),
   reads: v.array(v.string()),
+  copyTarget: v.optional(v.string()),
+  component: v.array(ComponentTokenSchema),
   manifest: ManifestSchema,
-  examples: MachineExamples,
+  examples: SpinExamples,
 });
 
 const ContractOutput = v.union([
-  PrimitiveContractOutput,
-  MachineContractOutput,
+  CssContractOutput,
+  SpinContractOutput,
 ]);
 
 const ContractError = v.object({
@@ -132,7 +136,7 @@ const TokensOutput = v.object({
 });
 
 const ExamplesOutput = v.object({
-  examples: v.array(MachineExampleRow),
+  examples: v.array(SpinExampleRow),
 });
 
 const CopyOutput = v.object({
@@ -145,17 +149,17 @@ const CopyOutput = v.object({
 
 /** List every component — primitives first, then machines — with reads. */
 export const list = oc
-  .input(v.object({}))
+  .input(v.object({ root: v.optional(v.string()) }))
   .output(v.array(ComponentSummary))
   .route({
     method: "POST",
     path: "/components/list",
-    summary: "List primitives and machines with examples",
+    summary: "List css primitives and spin components with examples",
   });
 
 /** Get the full contract for one component, or an error if unknown. */
 export const contract = oc
-  .input(v.object({ name: ComponentName }))
+  .input(v.object({ name: ComponentName, root: v.optional(v.string()) }))
   .output(ContractResult)
   .route({
     method: "POST",
@@ -179,20 +183,20 @@ export const tokens = oc
 
 /** Get one machine's examples, or an empty list when it ships none yet. */
 export const examples = oc
-  .input(v.object({ name: ComponentName }))
+  .input(v.object({ name: ComponentName, root: v.optional(v.string()) }))
   .output(ExamplesOutput)
   .route({
     method: "POST",
     path: "/components/examples",
-    summary: "Get a machine's examples",
+    summary: "Get a spin component's examples",
   });
 
-/** Copy one machine example into the caller's project at its known location. */
+/** Copy a `.spin` starter or example template into the caller's project. */
 export const copy = oc
   .input(
     v.object({
       name: ComponentName,
-      example: v.string(),
+      example: v.optional(v.string()),
       root: v.optional(v.string()),
     }),
   )

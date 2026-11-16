@@ -168,7 +168,7 @@ test("variants a component defines reach the lint's vocabulary", () => {
   // defines has to survive into the union — otherwise authored code is
   // rejected for using a class the theme itself ships.
   const all = primitiveVariants();
-  for (const variant of ["striped", "secondary", "contrast", "card-narrow"]) {
+  for (const variant of ["striped", "secondary", "contrast", "panel-list"]) {
     if (!all.has(variant)) {
       throw new Error(
         `--${variant} is defined by a component but missing from the lint vocabulary`,
@@ -200,10 +200,13 @@ test("the elevation ladder is spent by height", () => {
   // bigger step instead of the theme stating a louder one — a card on the
   // overlay's step is a card levitating over a page it sits on — or if an
   // overlay sinks to the resting step.
+  const cardCss = /<style>([\s\S]*?)<\/style>/.exec(
+    readFileSync(new URL("../../components/src/card/card.spin", import.meta.url), "utf8"),
+  )?.[1] ?? "";
   deepStrictEqual(
-    primitiveContracts["card"]?.reads.includes("--shadow-surface"),
+    cardCss.includes("shadow-surface"),
     true,
-    "a card rests on the surface step",
+    "card.spin rests on the surface step",
   );
   deepStrictEqual(
     primitiveContracts["dialog"]?.reads.includes("--shadow-lg"),

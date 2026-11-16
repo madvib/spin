@@ -12,12 +12,12 @@ const machine = select({
 </script>
 <div class="relative w-64 max-w-full" {...machine.getRootProps()}>
   <label
-    class={["block transition-opacity duration-fast ease-decelerate", { "opacity-50": machine.disabled }]}
+    class="block transition-opacity duration-fast ease-decelerate"
     {...machine.getLabelProps()}>Fruit</label>
 
   <div class="flex items-center gap-1" {...machine.getControlProps()}>
     <button
-      class={["bare flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md border bg-surface px-3 type-label transition-colors duration-fast ease-decelerate hover:bg-surface-raised", { "bg-surface-raised border-strong": machine.open, "ring-2 ring-border-strong": machine.focused, "opacity-50 cursor-not-allowed": machine.disabled }]}
+      class="bare"
       {...machine.getTriggerProps()}
     >
       <span class="min-w-0 flex-1 truncate text-left"
@@ -28,7 +28,6 @@ const machine = select({
       </span>
       <span
         aria-hidden="true"
-        class={["shrink-0 text-muted transition-transform duration-fast ease-decelerate", { "rotate-180": machine.open }]}
         {...machine.getTriggerIndicatorProps()}
       ><span class="i-lucide-chevron-down type-caption" aria-hidden="true"></span></span>
     </button>
@@ -41,14 +40,14 @@ const machine = select({
   </div>
 
   <div
-    class={["absolute z-dropdown left-0 top-full mt-1 w-full origin-top-left transition duration-fast ease-decelerate min-w-[12rem]", { "pointer-events-none invisible scale-95 opacity-0": !machine.open }]}
+    class="absolute z-dropdown left-0 top-full mt-1 w-full origin-top-left transition duration-fast ease-decelerate min-w-[12rem]"
     {...machine.getPositionerProps()}
   >
-    <panel
-      class="max-h-56 overflow-y-auto overscroll-contain"
+    <div
+      class="panel max-h-56 overflow-y-auto overscroll-contain"
       {...machine.getContentProps()}
     >
-      <panel-list role="group" {...machine.getListProps()}>
+      <div class="panel-list" role="group" {...machine.getListProps()}>
         <template for={machine.getRows()} as={row} key={row.value}>
           <div
             class="flex cursor-default items-center gap-2 rounded-md px-2 py-1 type-body transition-colors duration-fast ease-decelerate"
@@ -58,15 +57,52 @@ const machine = select({
               {...machine.getItemTextProps(row)}>{row.label}</span>
             <span
               aria-hidden="true"
-              class={["shrink-0 text-primary opacity-0 transition-opacity duration-fast ease-decelerate", { "opacity-100": machine.getItemState(row).selected }]}
               {...machine.getItemIndicatorProps(row)}
             ><span class="i-lucide-check type-caption" aria-hidden="true"></span></span>
           </div>
         </template>
-      </panel-list>
-    </panel>
+      </div>
+    </div>
   </div>
 
   <select class="sr-only" {...machine.getHiddenSelectProps()}
     aria-hidden="true"></select>
 </div>
+
+<style>
+[data-part="label"][data-disabled] {
+  @apply opacity-50;
+}
+
+[data-part="trigger"] {
+  @apply flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md border bg-surface px-3 type-label transition-colors duration-fast ease-decelerate hover:bg-surface-raised;
+}
+
+[data-part="trigger"][data-state="open"] {
+  @apply bg-surface-raised border-strong;
+}
+
+[data-part="trigger"][data-focused] {
+  @apply ring-2 ring-border-strong;
+}
+
+[data-part="trigger"][data-disabled] {
+  @apply opacity-50 cursor-not-allowed;
+}
+
+[data-part="triggerIndicator"] {
+  @apply shrink-0 text-muted transition-transform duration-fast ease-decelerate;
+}
+
+[data-part="triggerIndicator"][data-state="open"] {
+  @apply rotate-180;
+}
+
+[data-part="positioner"][data-state="closed"] {
+  @apply pointer-events-none invisible scale-95 opacity-0;
+}
+
+[data-part="itemIndicator"][data-selected] {
+  @apply opacity-100;
+}
+</style>

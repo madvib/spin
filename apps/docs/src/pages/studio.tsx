@@ -206,7 +206,7 @@ export default function Studio(): JSX.Element {
           tags and Spin custom elements that own editable theme tokens) and{" "}
           <strong>Machines</strong> (interactive statechart components from{" "}
           <code>@spinjs/components</code>). Opening a primitive such as{" "}
-          <code>/components/button</code> or <code>/components/card</code> shows
+          <code>/components/button</code> or <code>/components/badge</code> shows
           its live variant specimens alongside its editable token table (surface,
           radius, spacing, and typography tokens in{" "}
           <code>spin/&lt;brand&gt;/tokens.json</code>).

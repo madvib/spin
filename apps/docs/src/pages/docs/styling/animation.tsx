@@ -16,12 +16,10 @@ const STATE_TRANSITION_SNIPPET = `<button
   Notifications enabled
 </button>`;
 
-const ENTRANCE_SNIPPET = `<card class="animate-slide-up max-w-sm">
-  <card-header>
-    <card-title>Deployment ready</card-title>
-    <card-description>Timed and eased by your active theme.</card-description>
-  </card-header>
-</card>`;
+const ENTRANCE_SNIPPET = `<docs-card class="animate-slide-up max-w-sm">
+  <span slot="title">Deployment ready</span>
+  <span slot="description">Timed and eased by your active theme.</span>
+</docs-card>`;
 
 export default function StylingAnimation(): JSX.Element {
   const [enabled, setEnabled] = createSignal(true);
@@ -85,14 +83,12 @@ export default function StylingAnimation(): JSX.Element {
             preview={
               <For each={[entranceKey()]}>
                 {() => (
-                  <card class="animate-slide-up w-full max-w-sm">
-                    <card-header>
-                      <card-title>Deployment ready</card-title>
-                      <card-description>
-                        Timed and eased by your active theme.
-                      </card-description>
-                    </card-header>
-                  </card>
+                  <docs-card class="animate-slide-up w-full max-w-sm">
+                    <span slot="title">Deployment ready</span>
+                    <span slot="description">
+                      Timed and eased by your active theme.
+                    </span>
+                  </docs-card>
                 )}
               </For>
             }

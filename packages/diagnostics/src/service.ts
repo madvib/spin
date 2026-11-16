@@ -366,6 +366,10 @@ export async function lintFiles(
     // so it owes soundness, never the parent's declarations: the required
     // set is empty inside a brand directory, the full contract elsewhere.
     if (file.endsWith(".json")) {
+      if (isSpinConfig(code)) {
+        findings.push(...lintConfig(file, code));
+        continue;
+      }
       const required = isBrandLayer(file) ? [] : undefined;
       findings.push(...lintTheme(file, code, required));
       continue;
@@ -401,6 +405,45 @@ function isBrandLayer(file: string): boolean {
   const segments = file.split("/");
   const name = segments[segments.length - 1] as string;
   return name === "tokens.json" || name === "reference.json";
+}
+
+/** Whether JSON text is a Spin config rather than a theme document. */
+function isSpinConfig(code: string): boolean {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(code);
+  } catch {
+    return false;
+  }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return false;
+  const keys = new Set(Object.keys(parsed));
+  if (keys.has("$extends") || keys.has("$description")) return false;
+  return ["brand", "componentsDir", "primitivesDir", "include", "exclude", "strictness", "utilities", "icons"]
+    .some((key) => keys.has(key));
+}
+
+function lintConfig(file: string, code: string): Diagnostic[] {
+  const out: Diagnostic[] = [];
+  let parsed: Record<string, unknown>;
+  try {
+    parsed = JSON.parse(code) as Record<string, unknown>;
+  } catch {
+    return out;
+  }
+  const utilities = parsed["utilities"];
+  if (utilities !== undefined && utilities !== "layout" && utilities !== "all") {
+    const at = locateIssue(code, "utilities");
+    out.push({
+      file,
+      line: at.line,
+      column: at.column,
+      ruleId: "spin/config",
+      messageId: "utilities",
+      message: `utilities: expected "layout" or "all", found ${JSON.stringify(utilities)}`,
+      severity: "error",
+    });
+  }
+  return out;
 }
 
 /**

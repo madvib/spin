@@ -27,9 +27,9 @@ const machine = steps({
      class="bare flex shrink-0 items-center gap-3 bg-transparent text-left"
      {...machine.getTriggerProps(row)}
     ><span
-      class={["relative grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-solid type-label", { "border bg-surface-raised text-muted": machine.getItemState(row).incomplete, "border-primary bg-primary text-on-primary": machine.getItemState(row).current || machine.getItemState(row).completed }]}
+      class="relative grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-solid type-label"
       {...machine.getIndicatorProps(row)}
-   ></span><span class="type-label">{machine.getItemTitle(row)}</span></button><span show={row < machine.count - 1} aria-hidden="true" class={["mx-3 h-1 flex-1", { "bg-primary/20": machine.getItemState(row).completed === false, "bg-primary": machine.getItemState(row).completed }]} {...machine.getSeparatorProps(row)}></span>
+   ></span><span class="type-label">{machine.getItemTitle(row)}</span></button><span show={row < machine.count - 1} aria-hidden="true" class="mx-3 h-1 flex-1 bg-primary/20" {...machine.getSeparatorProps(row)}></span>
    </li>
    </template>
   </ol>
@@ -38,3 +38,17 @@ const machine = steps({
    {...machine.getNextTriggerProps()}><span class="i-lucide-chevron-right"></span></button>
  </div>
 </div>
+
+<style>
+[data-part="indicator"][data-state="upcoming"] {
+  @apply border bg-surface-raised text-muted;
+}
+
+[data-part="indicator"][data-state="complete"], [data-part="indicator"][data-state="current"] {
+  @apply border-primary bg-primary text-on-primary;
+}
+
+[data-part="separator"][data-state="complete"] {
+  @apply bg-primary;
+}
+</style>

@@ -6,25 +6,17 @@ import { Code, PageHeader, Section, Specimen } from "../../../ui/index.ts";
 import { THEMES_SNIPPETS } from "./themes.snippets.ts";
 
 const DENSITY_MARKUP = `<div class="grid gap-4 sm:grid-cols-2">
-  <card>
-    <card-header>
-      <card-title>Default density</card-title>
-      <card-description>Uses your brand's standard spacing scale.</card-description>
-    </card-header>
-    <card-footer>
-      <button type="button" class="primary">Save changes</button>
-    </card-footer>
-  </card>
+  <docs-card>
+    <span slot="title">Default density</span>
+    <span slot="description">Uses your brand's standard spacing scale.</span>
+    <button type="button" class="primary" slot="footer">Save changes</button>
+  </docs-card>
 
-  <card data-spacing="compact">
-    <card-header>
-      <card-title>Compact density</card-title>
-      <card-description>Tighter padding and gaps for dense toolbars and tables.</card-description>
-    </card-header>
-    <card-footer>
-      <button type="button" class="primary">Save changes</button>
-    </card-footer>
-  </card>
+  <docs-card data-spacing="compact">
+    <span slot="title">Compact density</span>
+    <span slot="description">Tighter padding and gaps for dense toolbars and tables.</span>
+    <button type="button" class="primary" slot="footer">Save changes</button>
+  </docs-card>
 </div>`;
 
 export default function ThemesDensity(): JSX.Element {
@@ -49,33 +41,25 @@ export default function ThemesDensity(): JSX.Element {
             code={DENSITY_MARKUP}
             preview={
               <div class="grid min-w-0 gap-4 sm:grid-cols-2">
-                <card>
-                  <card-header>
-                    <card-title>Default density</card-title>
-                    <card-description>
-                      Uses your brand's standard spacing scale.
-                    </card-description>
-                  </card-header>
-                  <card-footer>
-                    <button type="button" class="primary">
-                      Save changes
-                    </button>
-                  </card-footer>
-                </card>
+                <docs-card>
+                  <span slot="title">Default density</span>
+                  <span slot="description">
+                    Uses your brand's standard spacing scale.
+                  </span>
+                  <button type="button" class="primary" slot="footer">
+                    Save changes
+                  </button>
+                </docs-card>
 
-                <card data-spacing="compact">
-                  <card-header>
-                    <card-title>Compact density</card-title>
-                    <card-description>
-                      Tighter padding and gaps for dense toolbars and tables.
-                    </card-description>
-                  </card-header>
-                  <card-footer>
-                    <button type="button" class="primary">
-                      Save changes
-                    </button>
-                  </card-footer>
-                </card>
+                <docs-card data-spacing="compact">
+                  <span slot="title">Compact density</span>
+                  <span slot="description">
+                    Tighter padding and gaps for dense toolbars and tables.
+                  </span>
+                  <button type="button" class="primary" slot="footer">
+                    Save changes
+                  </button>
+                </docs-card>
               </div>
             }
           />

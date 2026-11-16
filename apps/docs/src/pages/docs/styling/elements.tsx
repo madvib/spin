@@ -25,25 +25,21 @@ const BUTTONS_ROW_SNIPPET = `<div class="flex flex-wrap items-center gap-2">
   <button type="button" class="danger">Delete</button>
 </div>`;
 
-const CARD_ANATOMY_SNIPPET = `<card>
-  <card-header>
-    <card-title>Alert routing</card-title>
-    <card-description>Notify on-call engineers when error budgets burn.</card-description>
-    <card-action>
-      <badge variant="success">Active</badge>
-    </card-action>
-  </card-header>
-  <card-content class="flex flex-col gap-2">
+const CARD_ANATOMY_SNIPPET = `<docs-card>
+  <span slot="title">Alert routing</span>
+  <span slot="description">Notify on-call engineers when error budgets burn.</span>
+  <badge variant="success" slot="action">Active</badge>
+  <div class="flex flex-col gap-2">
     <label for="oncall-channel">Escalation channel</label>
     <input id="oncall-channel" type="text" value="#incidents-primary" />
     <label for="webhook-url">Webhook endpoint</label>
     <input id="webhook-url" type="url" placeholder="https://hooks.acme.dev/incidents" />
-  </card-content>
-  <card-footer class="justify-end">
+  </div>
+  <div slot="footer" class="justify-end">
     <button type="button" class="ghost">Cancel</button>
     <button type="button" class="primary">Save rule</button>
-  </card-footer>
-</card>`;
+  </div>
+</docs-card>`;
 
 const VARIANTS_SNIPPET = `<div class="flex flex-wrap items-center gap-2">
   <button type="button" class="primary s-sm">Small primary (.s-sm)</button>
@@ -271,37 +267,37 @@ const PROMISE_EXHIBITS: readonly PromiseExhibit[] = [
       </>
     ),
     rule: "0 findings",
-    flaggedCode: `<card-footer class="justify-end">
+    flaggedCode: `<div slot="footer" class="justify-end">
   <button type="button" class="ghost">Inspect</button>
   <button type="button" class="primary">Promote</button>
-</card-footer>`,
+</div>`,
     diagnostic:
-      "Clean — `justify-end` places the actions inside `<card-footer>` without touching the card or button look.",
-    remedyCode: `<card>
-  <card-content class="flex flex-wrap items-center justify-between gap-3">
+      "Clean — `justify-end` places the actions inside the `slot=\"footer\"` region without touching the card or button look.",
+    remedyCode: `<docs-card>
+  <div class="flex flex-wrap items-center justify-between gap-3">
     <strong>Production traffic</strong>
     <badge variant="success">Healthy</badge>
-  </card-content>
-  <card-footer class="justify-end">
+  </div>
+  <div slot="footer" class="justify-end">
     <button type="button" class="ghost">Inspect</button>
     <button type="button" class="primary">Promote</button>
-  </card-footer>
-</card>`,
+  </div>
+</docs-card>`,
     renderLive: () => (
-      <card>
-        <card-content class="flex flex-wrap items-center justify-between gap-3">
+      <docs-card>
+        <div class="flex flex-wrap items-center justify-between gap-3">
           <strong>Production traffic</strong>
           <badge variant="success">Healthy</badge>
-        </card-content>
-        <card-footer class="justify-end">
+        </div>
+        <div slot="footer" class="justify-end">
           <button type="button" class="ghost">
             Inspect
           </button>
           <button type="button" class="primary">
             Promote
           </button>
-        </card-footer>
-      </card>
+        </div>
+      </docs-card>
     ),
   },
 ];
@@ -409,17 +405,15 @@ export default function StylingElements(): JSX.Element {
             title="Card anatomy with field and input"
             code={CARD_ANATOMY_SNIPPET}
             preview={
-              <card>
-                <card-header>
-                  <card-title>Alert routing</card-title>
-                  <card-description>
-                    Notify on-call engineers when error budgets burn.
-                  </card-description>
-                  <card-action>
-                    <badge variant="success">Active</badge>
-                  </card-action>
-                </card-header>
-                <card-content class="flex flex-col gap-2">
+              <docs-card>
+                <span slot="title">Alert routing</span>
+                <span slot="description">
+                  Notify on-call engineers when error budgets burn.
+                </span>
+                <badge variant="success" slot="action">
+                  Active
+                </badge>
+                <div class="flex flex-col gap-2">
                   <label for="demo-oncall-channel">Escalation channel</label>
                   <input
                     id="demo-oncall-channel"
@@ -432,16 +426,16 @@ export default function StylingElements(): JSX.Element {
                     type="url"
                     placeholder="https://hooks.acme.dev/incidents"
                   />
-                </card-content>
-                <card-footer class="justify-end">
+                </div>
+                <div slot="footer" class="justify-end">
                   <button type="button" class="ghost">
                     Cancel
                   </button>
                   <button type="button" class="primary">
                     Save rule
                   </button>
-                </card-footer>
-              </card>
+                </div>
+              </docs-card>
             }
           />
         </div>

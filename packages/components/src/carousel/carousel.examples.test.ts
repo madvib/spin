@@ -57,8 +57,8 @@ test("every dot keys its width on aria-current in <style> and carries no padding
       `${stem} must zero the button padding or the 8px dot renders 34px wide`,
     );
     assert.ok(
-      /\[aria-current="true"\]\s*\{\s*@apply\s+(w-4|h-4 w-2)\s+bg-primary\b/.test(html),
-      `${stem} must size and fill the active indicator via [aria-current="true"] in <style>`,
+      /\[data-part="indicator"\]\[aria-current="true"\]\s*\{\s*@apply\s+(w-4|h-4 w-2)\s+bg-primary\b/.test(html),
+      `${stem} must size and fill the active indicator via [data-part="indicator"][aria-current="true"] in <style>`,
     );
   }
 });

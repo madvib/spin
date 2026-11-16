@@ -51,6 +51,91 @@ export function notePushedOverlay(name: string, doc: unknown): void {
   lastPushedOverlay[name] = JSON.stringify(doc);
 }
 
+/** One changed token path in an agent draft: dotted path with before/after JSON. */
+export interface DraftChange {
+  readonly path: string;
+  readonly before: string;
+  readonly after: string;
+}
+
+/** An agent draft awaiting review: the text it would replace, and what changed. */
+export interface PendingAgentDraft {
+  readonly beforeText: string;
+  readonly draftText: string;
+  readonly changes: readonly DraftChange[];
+}
+
+const [pendingAgentDrafts, setPendingAgentDrafts] = createSignal<
+  Record<string, PendingAgentDraft>
+>({});
+
+export { pendingAgentDrafts };
+
+/** The flattened leaf paths of a JSON document, dotted. */
+function leafPaths(value: unknown, prefix: string, out: Map<string, string>): void {
+  if (typeof value === "object" && value !== null) {
+    if (Array.isArray(value)) {
+      value.forEach((item, i) => leafPaths(item, `${prefix}[${i}]`, out));
+      return;
+    }
+    for (const [key, item] of Object.entries(value)) {
+      leafPaths(item, prefix === "" ? key : `${prefix}.${key}`, out);
+    }
+    return;
+  }
+  out.set(prefix, JSON.stringify(value) ?? "null");
+}
+
+/** The leaf paths two documents disagree on, before → proposed. Unparseable pairs yield none. */
+export function diffTokenPaths(beforeText: string, draftText: string): DraftChange[] {
+  let before: unknown;
+  let draft: unknown;
+  try {
+    before = JSON.parse(beforeText);
+    draft = JSON.parse(draftText);
+  } catch {
+    return [];
+  }
+  const beforeLeaves = new Map<string, string>();
+  const draftLeaves = new Map<string, string>();
+  leafPaths(before, "", beforeLeaves);
+  leafPaths(draft, "", draftLeaves);
+  const out: DraftChange[] = [];
+  for (const [path, after] of draftLeaves) {
+    const beforeValue = beforeLeaves.get(path);
+    if (beforeValue !== after) {
+      out.push({ path, before: beforeValue ?? "—", after });
+    }
+  }
+  for (const [path, beforeValue] of beforeLeaves) {
+    if (!draftLeaves.has(path)) {
+      out.push({ path, before: beforeValue, after: "—" });
+    }
+  }
+  return out.sort((a, b) => a.path < b.path ? -1 : 1);
+}
+
+export function noteAgentDraft(name: string, beforeText: string, draftText: string): void {
+  if (beforeText === draftText) return;
+  setPendingAgentDrafts((prev) => {
+    const current = prev[name];
+    if (current !== undefined && current.draftText === draftText) return prev;
+    return {
+      ...prev,
+      [name]: { beforeText, draftText, changes: diffTokenPaths(beforeText, draftText) },
+    };
+  });
+}
+
+export function clearAgentDraft(name: string): void {
+  setPendingAgentDrafts((prev) => {
+    if (prev[name] === undefined) return prev;
+    const next = { ...prev };
+    delete next[name];
+    return next;
+  });
+}
+
 export async function pullExternalOverlayDrafts(
   getCurrentText: (name: string) => string | undefined,
   applyDraft: (name: string, formatted: string) => void,

@@ -53,11 +53,11 @@ const machine = asyncList({
         {...machine.getFilterInputProps()}
       />
       <button
-        class={["secondary s-sm", { "inline-flex": machine.filterText.length > 0, "hidden": machine.filterText.length === 0 }]}
+        class="secondary s-sm"
         {...machine.getClearFilterProps()}
       >Clear</button>
       <button
-        class={["secondary s-sm", { "text-primary": machine.state === "loading" }]}
+        class="secondary s-sm"
         {...machine.getReloadProps()}
       >Reload</button>
     </div>
@@ -69,7 +69,7 @@ const machine = asyncList({
   >
     <div class="relative p-1">
       <div
-        class={["pointer-events-none absolute inset-x-0 top-0 h-1 origin-left scale-x-0 rounded-full bg-primary transition-transform duration-fast ease-decelerate", { "scale-x-100": machine.state === "loading" || machine.state === "sorting" }]}
+        class="pointer-events-none absolute inset-x-0 top-0 h-1 origin-left scale-x-0 rounded-full bg-primary transition-transform duration-fast ease-decelerate"
         {...machine.getProgressProps()}
       ></div>
       <template for={machine.getRows()} as={row} key={row.value}>
@@ -82,7 +82,7 @@ const machine = asyncList({
         </div>
       </template>
       <span
-        class={["px-2 py-6 text-center type-body text-muted transition-colors duration-fast ease-decelerate", { "block": machine.empty, "hidden": !machine.empty }]}
+        class="px-2 py-6 text-center type-body text-muted transition-colors duration-fast ease-decelerate"
         {...machine.getEmptyProps()}>Nothing loaded yet</span>
       <div class="h-[1px]" {...machine.getSentinelProps()}></div>
     </div>
@@ -90,13 +90,48 @@ const machine = asyncList({
 
   <div class="mt-2 flex justify-center">
     <button
-      class={["secondary s-sm", { "inline-flex": machine.hasMore, "hidden": !machine.hasMore }]}
+      class="secondary s-sm"
       {...machine.getLoadMoreProps()}
     >Load more</button>
   </div>
 
   <div
-    class={["mt-2 rounded-md border bg-surface px-3 py-2 type-body transition-colors duration-fast ease-decelerate", { "block": machine.error !== undefined, "hidden": machine.error === undefined }]}
+    class="mt-2 rounded-md border bg-surface px-3 py-2 type-body transition-colors duration-fast ease-decelerate"
     {...machine.getErrorProps()}
   >Something went wrong.</div>
 </div>
+
+<style>
+[data-part="clear-filter"][data-filled] {
+  @apply inline-flex;
+}
+
+[data-part="reload"][data-state="loading"] {
+  @apply text-primary;
+}
+
+[data-part="progress"][data-state="loading"],
+[data-part="progress"][data-state="sorting"] {
+  @apply scale-x-100;
+}
+
+[data-part="empty"][data-empty] {
+  @apply block;
+}
+
+[data-part="empty"]:not([data-empty]) {
+  @apply hidden;
+}
+
+[data-part="load-more"][data-more] {
+  @apply inline-flex;
+}
+
+[data-part="error"][data-state="error"] {
+  @apply block;
+}
+
+[data-part="error"]:not([data-state="error"]) {
+  @apply hidden;
+}
+</style>

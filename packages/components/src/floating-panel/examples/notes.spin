@@ -6,9 +6,9 @@
 
 <div class="grid w-full justify-items-center gap-2">
   <button class="s-sm w-fit" {...machine.getTriggerProps()}>Open notes</button>
-  <div class={["relative w-full", { "h-[22rem]": machine.isOpen, "hidden": !machine.isOpen }]} {...machine.getPositionerProps()}>
-    <div class={["absolute left-0 top-0 flex flex-col overflow-hidden rounded-lg border bg-surface-raised shadow-lg", { "pointer-events-none invisible scale-95 opacity-0": !machine.isOpen, "h-12 overflow-hidden": machine.stage === "minimized", "h-full w-full": machine.stage === "maximized" }]} {...machine.getContentProps()}>
-      <div class={["flex items-center justify-between gap-2 border-b border p-3 cursor-grab", { "cursor-grabbing": machine.dragging }]} {...machine.getDragTriggerProps()}>
+  <div class="relative w-full" {...machine.getPositionerProps()}>
+    <div class="absolute left-0 top-0 flex flex-col overflow-hidden rounded-lg border bg-surface-raised shadow-lg" {...machine.getContentProps()}>
+      <div class="flex items-center justify-between gap-2 border-b border p-3 cursor-grab" {...machine.getDragTriggerProps()}>
         <div class="flex min-w-0 items-center gap-2">
           <span class="i-lucide-grip-vertical shrink-0 type-code text-muted" aria-hidden="true"></span>
           <span class="truncate type-label">Notes</span>
@@ -57,4 +57,30 @@
     </div>
   </div>
 </div>
+
+<style>
+[data-part="positioner"][data-state="open"] {
+  @apply h-[22rem];
+}
+
+[data-part="positioner"][data-state="closed"] {
+  @apply hidden;
+}
+
+[data-part="content"][data-state="closed"] {
+  @apply pointer-events-none invisible scale-95 opacity-0;
+}
+
+[data-part="content"][data-stage="minimized"] {
+  @apply h-12 overflow-hidden;
+}
+
+[data-part="content"][data-stage="maximized"] {
+  @apply h-full w-full;
+}
+
+[data-part="drag"][data-dragging] {
+  @apply cursor-grabbing;
+}
+</style>
 

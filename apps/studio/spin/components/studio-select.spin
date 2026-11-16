@@ -28,11 +28,11 @@ const machine = select({});
     class={["absolute z-dropdown left-0 top-full mt-1 w-full origin-top-left transition duration-fast ease-decelerate min-w-[12rem]", { "pointer-events-none invisible scale-95 opacity-0": !machine.open }]}
     {...machine.getPositionerProps()}
   >
-    <panel
-      class="max-h-56 overflow-y-auto overscroll-contain"
+    <div
+      class="panel max-h-56 overflow-y-auto overscroll-contain"
       {...machine.getContentProps()}
     >
-      <panel-list role="group" {...machine.getListProps()}>
+      <div class="panel-list" role="group" {...machine.getListProps()}>
         <template for={machine.getRows()} as={row} key={row.value}>
           <div
             class="flex cursor-default items-center gap-2 rounded-md px-2 py-1 type-body transition-colors duration-fast ease-decelerate"
@@ -47,8 +47,8 @@ const machine = select({});
             ><span class="i-lucide-check type-caption" aria-hidden="true"></span></span>
           </div>
         </template>
-      </panel-list>
-    </panel>
+      </div>
+    </div>
   </div>
 
   <select class="sr-only" {...machine.getHiddenSelectProps()}

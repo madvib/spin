@@ -46,15 +46,18 @@ test("every specimen dims, shrinks, and clips the closed and minimized stages", 
   for (const stem of STEMS) {
     const html = read(stem);
     assert.ok(
-      html.includes('"pointer-events-none invisible scale-95 opacity-0": !machine.isOpen'),
+      html.includes('[data-part="content"][data-state="closed"]') &&
+        html.includes("@apply pointer-events-none invisible scale-95 opacity-0;"),
       `${stem} must dim and shrink the closed panel`,
     );
     assert.ok(
-      html.includes('"h-12 overflow-hidden": machine.stage === "minimized"'),
+      html.includes('[data-part="content"][data-stage="minimized"]') &&
+        html.includes("@apply h-12 overflow-hidden;"),
       `${stem} must clip the minimized panel to its header`,
     );
     assert.ok(
-      html.includes('"h-full w-full": machine.stage === "maximized"'),
+      html.includes('[data-part="content"][data-stage="maximized"]') &&
+        html.includes("@apply h-full w-full;"),
       `${stem} must fill the stage when maximized`,
     );
   }

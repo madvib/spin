@@ -514,6 +514,7 @@ export const def = {
       attrs: (scope: ScopeLike) => ({
         htmlFor: scope.id("input"),
         "data-state": isOpenPhase(scope.state) ? "open" : "closed",
+        "data-focus": scope.attr(scope.state !== "idle"),
         "data-disabled": scope.attr(scope.context.disabled === true),
         "data-invalid": scope.attr(scope.context.invalid === true),
         "data-required": scope.attr(scope.context.required === true),
@@ -580,7 +581,9 @@ export const def = {
               : { part: "item", slot: ctx.highlightedValue },
           }),
           "data-state": isOpenPhase(scope.state) ? "open" : "closed",
+          "data-focus": scope.attr(scope.state !== "idle"),
           "data-disabled": scope.attr(scope.context.disabled === true),
+          "data-invalid": scope.attr(scope.context.invalid === true),
           onFocus: (): void => {
             if (scope.context.disabled === true) return;
             scope.send({ type: "INPUT.FOCUS" });

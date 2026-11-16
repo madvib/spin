@@ -48,13 +48,13 @@ const machine = navigationMenu({
     <template for={machine.items} as={row} key={row.value}>
       <li class="relative" {...machine.getItemProps(row)}>
         <a
-          class={["bare inline-flex items-center gap-1 rounded-md px-3 py-1 no-underline transition-colors duration-fast ease-decelerate hover:bg-surface-raised", { "bg-surface-raised text-primary shadow-sm": machine.value === row.value }]}
+          class="bare inline-flex items-center gap-1 rounded-md px-3 py-1 no-underline transition-colors duration-fast ease-decelerate hover:bg-surface-raised"
           {...machine.getLinkProps(row)}
         >
           <span>{row.label}</span>
           <span
             aria-hidden="true"
-            class={["i-lucide-chevron-down type-caption text-muted transition-transform duration-fast", { "rotate-180 text-primary": machine.value === row.value }]}
+            class="i-lucide-chevron-down type-caption text-muted transition-transform duration-fast"
           ></span>
         </a>
 
@@ -91,3 +91,13 @@ const machine = navigationMenu({
     </template>
   </ul>
 </nav>
+
+<style>
+[data-part="link"][data-selected] {
+  @apply bg-surface-raised text-primary shadow-sm;
+}
+
+[data-part="link"][data-selected] > [aria-hidden="true"] {
+  @apply rotate-180 text-primary;
+}
+</style>

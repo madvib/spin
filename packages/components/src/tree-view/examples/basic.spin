@@ -18,11 +18,11 @@ const machine = treeView({
         <span class="pointer-events-none absolute inset-y-0 w-[1px] bg-border"
           aria-hidden="true" {...machine.getRailProps(row)}></span>
         <button
-          class={["bare relative flex min-h-0 items-center gap-2 rounded-lg border-0 px-3 py-2 text-left transition-colors duration-fast ease-standard hover:bg-surface", { "bg-surface-sunken": machine.getItemState(row).selected, "bg-transparent": !machine.getItemState(row).selected }]}
+          class="bare relative flex min-h-0 items-center gap-2 rounded-lg border-0 px-3 py-2 text-left transition-colors duration-fast ease-standard hover:bg-surface"
           {...machine.getBranchControlProps(row)}
         >
           <span
-            class={["h-4 w-4 shrink-0 items-center justify-center text-muted transition-transform duration-fast ease-standard", { "inline-flex": machine.isBranch(row), "hidden": !machine.isBranch(row), "rotate-90": machine.getItemState(row).expanded }]}
+            class="h-4 w-4 shrink-0 items-center justify-center text-muted transition-transform duration-fast ease-standard"
             {...machine.getBranchIndicatorProps(row)}>
             <span class="i-lucide-chevron-right type-caption"
               aria-hidden="true"></span>
@@ -45,3 +45,25 @@ const machine = treeView({
     </template>
   </div>
 </div>
+
+<style>
+[data-part="item"][data-selected] {
+  @apply bg-surface-sunken;
+}
+
+[data-part="item"]:not([data-selected]) {
+  @apply bg-transparent;
+}
+
+[data-part="branchIndicator"][data-branch] {
+  @apply inline-flex;
+}
+
+[data-part="branchIndicator"]:not([data-branch]) {
+  @apply hidden;
+}
+
+[data-part="branchIndicator"][data-state="open"] {
+  @apply rotate-90;
+}
+</style>

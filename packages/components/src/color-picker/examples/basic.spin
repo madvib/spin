@@ -10,13 +10,13 @@ const machine = colorPicker({
 </script>
 <div class="w-full" {...machine.getRootProps()}>
   <label
-    class={["block transition-colors duration-fast ease-decelerate", { "opacity-50 cursor-not-allowed": machine.disabled }]}
+    class="block transition-colors duration-fast ease-decelerate"
     {...machine.getLabelProps()}
   >Color</label>
 
   <div class="relative flex items-center gap-2" {...machine.getControlProps()}>
     <button
-      class={["secondary s-sm grid h-7 w-10 place-items-center", { "cursor-not-allowed opacity-60": machine.disabled }]}
+      class="secondary s-sm grid h-7 w-10 place-items-center"
       {...machine.getTriggerProps()}
     ><span aria-hidden="true" class="h-4 w-8 rounded-sm border" {...machine.getSwatchProps({ value: machine.valueAsString })}> </span></button>
     <span
@@ -28,7 +28,7 @@ const machine = colorPicker({
       {...machine.getEyeDropperTriggerProps()}
     ><span class="i-lucide-pipette type-code" aria-hidden="true"></span></button>
     <div
-      class={["absolute left-0 top-full z-dropdown mt-1 w-full max-w-[16rem] origin-top rounded-lg border bg-surface-raised p-3 shadow-lg transition duration-fast ease-decelerate", { "pointer-events-none invisible scale-95 opacity-0": !machine.open }]}
+      class="absolute left-0 top-full z-dropdown mt-1 w-full max-w-[16rem] origin-top rounded-lg border bg-surface-raised p-3 shadow-lg transition duration-fast ease-decelerate"
       {...machine.getPositionerProps()}
     >
       <div class="flex flex-col gap-3" {...machine.getContentProps()}>
@@ -104,3 +104,17 @@ const machine = colorPicker({
     </div>
   </div>
 </div>
+
+<style>
+[data-part="label"][data-disabled] {
+  @apply opacity-50 cursor-not-allowed;
+}
+
+[data-part="trigger"][data-disabled] {
+  @apply cursor-not-allowed opacity-60;
+}
+
+[data-part="positioner"]:not([data-state="open"]) {
+  @apply pointer-events-none invisible scale-95 opacity-0;
+}
+</style>

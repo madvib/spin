@@ -1,6 +1,6 @@
 ## Tags arrive finished
 
-Write `<button>`, `<card>`, or `<input>` directly in your template and get a finished control with its padding, border, corner radius, focus ring, and interactive states already in place. Because your theme decides how a control looks once in `spin/<brand>/tokens.json`, every `<button>`, `<card>`, and `<input>` across your application agrees without a utility list repeated on every tag.
+Write `<button>` or `<input>` directly in your template and get a finished control with its padding, border, corner radius, focus ring, and interactive states already in place. Because your theme decides how a control looks once in `spin/<brand>/tokens.json`, every `<button>` and `<input>` across your application agrees without a utility list repeated on every tag.
 
 ```html
 <div class="flex flex-wrap items-center gap-2">
@@ -13,18 +13,14 @@ Write `<button>`, `<card>`, or `<input>` directly in your template and get a fin
 </div>
 ```
 
-Compose `<card>` with `<card-header>`, `<card-content>`, and `<card-footer>` when a surface needs structured regions, or wrap an `<input>` and an inline icon inside `<field>` so the outer box carries the single border and focus ring. Every primitive tag is registered in `src/spin-components.d.ts` when your bundler runs `spin.vite()`, giving TypeScript and JSX autocomplete for all 28 primitives in the [Components catalog](/components?kind=elements):
+Compose `<docs-card>` with `slot="title"`, `slot="description"`, and `slot="action"` for the header region, the default slot for body content, and `slot="footer"` for actions when a surface needs structured regions (see `spin/components/card.spin`), or wrap an `<input>` and an inline icon inside `<field>` so the outer box carries the single border and focus ring. Every primitive tag is registered in `src/spin-components.d.ts` when your bundler runs `spin.vite()`, giving TypeScript and JSX autocomplete for all 28 primitives in the [Components catalog](/components?kind=elements):
 
 ```html
-<card>
-  <card-header>
-    <card-title>Alert routing</card-title>
-    <card-description>Notify on-call engineers when error budgets burn.</card-description>
-    <card-action>
-      <badge variant="success">Active</badge>
-    </card-action>
-  </card-header>
-  <card-content class="flex flex-col gap-2">
+<docs-card>
+  <span slot="title">Alert routing</span>
+  <span slot="description">Notify on-call engineers when error budgets burn.</span>
+  <badge variant="success" slot="action">Active</badge>
+  <div class="flex flex-col gap-2">
     <label for="oncall-channel">Escalation channel</label>
     <input id="oncall-channel" type="text" value="#incidents-primary" />
     <label for="webhook-url">Webhook endpoint</label>
@@ -32,21 +28,21 @@ Compose `<card>` with `<card-header>`, `<card-content>`, and `<card-footer>` whe
       <span class="i-lucide-webhook icon-sm" aria-hidden="true"></span>
       <input id="webhook-url" type="url" placeholder="https://hooks.acme.dev/incidents" />
     </field>
-  </card-content>
-  <card-footer class="justify-end">
+  </div>
+  <div slot="footer" class="justify-end">
     <button type="button" class="ghost">Cancel</button>
     <button type="button" class="primary">Save rule</button>
-  </card-footer>
-</card>
+  </div>
+</docs-card>
 ```
 
 ## Atomic CSS: you ship what you use
 
-Each primitive tag, child slot, and variant class is an independent atomic rule generated on demand by UnoCSS. Using `<card>` on a page without `<card-footer>` emits only the `326 B` rule for `<card>` — unused parts and variants emit zero bytes:
+Each primitive tag, child slot, and variant class is an independent atomic rule generated on demand by UnoCSS. Using `<docs-card>` on a page without `slot="footer"` renders only the slots it uses — empty slots hide via `:not(:has(*))` so unused regions emit zero layout:
 
 | Workload | Spin (rules only) | daisyUI 5.7.50 (rules only) | Spin (full sheet) | daisyUI 5.7.50 (full sheet) |
 | --- | --- | --- | --- | --- |
-| Single `<card>` vs `.card` + `.card-body` | `0.33 kB` min (`0.20 kB` gz) | `4.70 kB` min (`1.54 kB` gz) | `14.80 kB` min (`2.67 kB` gz) | `12.68 kB` min (`3.26 kB` gz) |
+| Single `<docs-card>` vs `.card` + `.card-body` | `0.33 kB` min (`0.20 kB` gz) | `4.70 kB` min (`1.54 kB` gz) | `14.80 kB` min (`2.67 kB` gz) | `12.68 kB` min (`3.26 kB` gz) |
 | 3 controls (`button` + `card` + `input`) | `8.09 kB` min (`1.60 kB` gz) | `18.40 kB` min (`3.49 kB` gz) | `22.56 kB` min (`3.97 kB` gz) | `26.37 kB` min (`5.09 kB` gz) |
 | All 22 shared primitives (base markup) | `23.65 kB` min (`4.02 kB` gz) | `75.67 kB` min (`10.03 kB` gz) | `38.12 kB` min (`6.27 kB` gz) | `83.64 kB` min (`11.62 kB` gz) |
 
@@ -108,17 +104,16 @@ Write markup against primitives and utilities and run `npx oxlint .` (see [Lints
 4. **Layout is free, look is owned.** Position, align, and space primitives freely with layout utilities (`flex`, `grid`, `items-center`, `justify-between`, `gap-3`, `w-full`, `mt-4`) — where an element sits on the page is always your template's call, while how the control itself is painted and typed stays with the primitive and your theme:
 
 ```html
-<card>
-  <card-content class="flex flex-wrap items-center justify-between gap-3">
+<docs-card>
+  <div class="flex flex-wrap items-center justify-between gap-3">
     <strong>Production traffic</strong>
     <badge variant="success">Healthy</badge>
-  </card-content>
-  <card-footer class="justify-end">
+  </div>
+  <div slot="footer" class="justify-end">
     <button type="button" class="ghost">Inspect</button>
     <button type="button" class="primary">Promote</button>
-  </card-footer>
-</card>
-```
+  </div>
+</docs-card>
 
 ## Incremental adoption
 
@@ -133,7 +128,7 @@ export default defineConfig({
   plugins: [
     spin.vite({
       // Opt in to specific primitives while migrating an existing app:
-      primitives: ["button", "card", "field"],
+      primitives: ["button", "field"],
     }),
   ],
 });

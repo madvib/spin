@@ -21,6 +21,7 @@ import type {
   Node as SyntaxNode,
 } from "@spinjs/components/runtime";
 import { checkClosedVocabulary } from "./closed-vocabulary.ts";
+import { checkUtilitiesZone } from "./zone.ts";
 import type {
   AncestorFacts,
   ClassFacts,
@@ -546,6 +547,13 @@ function lintComponentIr(
           position,
           checkClosedVocabulary(facts, allNode),
         );
+        pushFindings(
+          out,
+          filename,
+          "closed-vocabulary",
+          position,
+          checkUtilitiesZone(facts, allNode, filename),
+        );
       }
       if (run.rules.includes("no-redundant-class")) {
         pushFindings(
@@ -634,12 +642,13 @@ function lintMarkupText(
     const classes = list.split(/\s+/).filter(Boolean);
     if (classes.length === 0) continue;
     const position = positionOfSpan(code, match.index);
+    const facts = factsForFile(filename, run.answers);
+    const node = { tag: undefined, classes, position };
     for (
-      const finding of checkClosedVocabulary(factsForFile(filename, run.answers), {
-        tag: undefined,
-        classes,
-        position,
-      })
+      const finding of [
+        ...checkClosedVocabulary(facts, node),
+        ...checkUtilitiesZone(facts, node, filename),
+      ]
     ) {
       const remedy = finding.remedy;
       out.push({

@@ -5,7 +5,7 @@ const machine = modePicker({ hideWhenSingle: true, defaultValue: "system" });
 </script>
 
 <button
-  class={["bare inline-flex h-8 w-8 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface", { "opacity-50 cursor-not-allowed": machine.disabled }]}
+  class="bare inline-flex h-8 w-8 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface"
   {...machine.getTriggerProps()}
 >
   <span class="inline-flex h-4 w-4 items-center justify-center" {...machine.getIconProps()}>
@@ -15,3 +15,9 @@ const machine = modePicker({ hideWhenSingle: true, defaultValue: "system" });
   </span>
   <span class="sr-only">{machine.label}</span>
 </button>
+
+<style>
+[data-part="trigger"][data-disabled] {
+  @apply opacity-50 cursor-not-allowed;
+}
+</style>

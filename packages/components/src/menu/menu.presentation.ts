@@ -620,6 +620,7 @@ export const def = {
         const highlighted = ctx.highlightedValue === row.value;
         const bag: Record<string, unknown> = {
           id: scope.id("item", row.value),
+          "data-value": row.value,
           role: row.checked === undefined ? "menuitem" : "menuitemcheckbox",
           ...optionRow({
             ...(row.checked === undefined ? {} : { checked: row.checked }),

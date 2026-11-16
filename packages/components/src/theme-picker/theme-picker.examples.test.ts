@@ -42,14 +42,16 @@ test("selected borders style each state in exactly one key", () => {
     const html = read(stem);
     const at = html.indexOf("getItemProps");
     const tag = html.slice(html.lastIndexOf("<button", at), at);
-    const statik = tag.slice(tag.indexOf('class={["') + 9, tag.indexOf('", {'));
     assert.ok(
-      !statik.includes("border-primary"),
+      !tag.includes("border-primary"),
       `${stem} example must keep border color out of the static classes — a static border beats the conditional in the cascade`,
     );
+    const style = html.slice(html.indexOf("<style>"));
     assert.ok(
-      tag.includes("machine.getItemState(row).selected === false"),
-      `${stem} example must style the unselected border in its own conditional key`,
+      /\[data-part="item"\]\[aria-selected="true"\]\s*\{\s*@apply[^}]*border-primary ring-1 ring-primary/.test(
+        style,
+      ),
+      `${stem} example must style the selected border via [data-part="item"][aria-selected="true"] in <style>`,
     );
   }
 });

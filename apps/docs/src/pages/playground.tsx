@@ -18,7 +18,7 @@ interface Preset {
 }
 
 const PRESETS: readonly Preset[] = [
-  { title: "Interactive Card", subject: "card" },
+  { title: "Invite Form", subject: "fieldset" },
   { title: "Theme Token Inspector", subject: "tokens" },
   { title: "Dialog & Form Actions", subject: "dialog" },
 ];

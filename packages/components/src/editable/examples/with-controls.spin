@@ -12,9 +12,35 @@
       <input show={machine.editing} class="bare w-full px-3 py-1" {...machine.getInputProps()} />
     </div>
     <div class="flex shrink-0 items-center gap-1" {...machine.getControlProps()}>
-      <button class={["secondary s-sm", { "inline-flex": !machine.editing, "hidden": machine.editing }]} {...machine.getEditTriggerProps()}>Edit</button>
-      <button class={["s-sm", { "inline-flex": machine.editing, "hidden": !machine.editing }]} {...machine.getSubmitTriggerProps()}>Save</button>
-      <button class={["secondary s-sm", { "inline-flex": machine.editing, "hidden": !machine.editing }]} {...machine.getCancelTriggerProps()}>Cancel</button>
+      <button class="secondary s-sm" {...machine.getEditTriggerProps()}>Edit</button>
+      <button class="s-sm" {...machine.getSubmitTriggerProps()}>Save</button>
+      <button class="secondary s-sm" {...machine.getCancelTriggerProps()}>Cancel</button>
     </div>
   </div>
 </div>
+
+<style>
+[data-part="edit"] {
+  @apply inline-flex;
+}
+
+[data-part="edit"][data-state="edit"] {
+  @apply hidden;
+}
+
+[data-part="submit"] {
+  @apply inline-flex;
+}
+
+[data-part="submit"][data-state="preview"] {
+  @apply hidden;
+}
+
+[data-part="cancel"] {
+  @apply inline-flex;
+}
+
+[data-part="cancel"][data-state="preview"] {
+  @apply hidden;
+}
+</style>

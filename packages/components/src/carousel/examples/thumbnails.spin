@@ -14,9 +14,9 @@ const machine = carousel({
 <div
   class="relative mx-auto w-full max-w-[32rem] rounded-lg border bg-surface-raised p-4"
   {...machine.getRootProps()}>
-  <div class="carousel-viewport" {...machine.getItemGroupProps()}>
+  <div {...machine.getItemGroupProps()}>
     <template for={machine.getItemIndexes()} as={row} key={row.value}>
-      <div class="carousel-slide" {...machine.getItemProps(row)}>
+      <div {...machine.getItemProps(row)}>
         <div
           class="flex min-h-[8rem] flex-col items-center justify-center rounded-md border bg-surface p-6 text-center">
           <span class="type-code text-primary">{row.tag}</span>
@@ -27,89 +27,89 @@ const machine = carousel({
     </template>
   </div>
 
-  <div class="carousel-progress" {...machine.getAutoplayProgressProps()}>
-    <div class="carousel-progress-fill" {...machine.getAutoplayProgressFillProps()}></div>
+  <div {...machine.getAutoplayProgressProps()}>
+    <div {...machine.getAutoplayProgressFillProps()}></div>
   </div>
 
   <div class="flex items-center gap-2 pt-4" {...machine.getControlProps()}>
     <button
-      class="ghost icon s-sm carousel-nav"
+      class="ghost icon s-sm"
       {...machine.getPrevTriggerProps()}>‹</button>
     <div class="flex flex-1 items-center justify-center gap-1"
       {...machine.getIndicatorGroupProps()}>
       <template for={machine.getItemIndexes()} as={row} key={row.value}>
         <button
-          class="bare carousel-thumb"
+          class="bare"
           {...machine.getIndicatorProps(row)}>{row.label}</button>
       </template>
     </div>
     <button
-      class="ghost icon s-sm carousel-autoplay"
+      class="ghost icon s-sm"
       {...machine.getAutoplayTriggerProps()}>▶</button>
     <template for={machine.getProgressRows()} as={row} key={row.value}>
       <span class="type-caption text-muted"
         {...machine.getProgressTextProps()}>{row.value}</span>
     </template>
     <button
-      class="ghost icon s-sm carousel-nav"
+      class="ghost icon s-sm"
       {...machine.getNextTriggerProps()}>›</button>
   </div>
 </div>
 
 <style>
-.carousel-viewport {
+[data-part="item-group"] {
   @apply flex gap-2 py-1 snap-x snap-mandatory overflow-x-auto scroll-smooth cursor-grab select-none;
 }
 
-.carousel-viewport[data-dragging] {
+[data-part="item-group"][data-dragging] {
   @apply cursor-grabbing snap-none scroll-auto;
 }
 
-.carousel-slide {
+[data-part="item"] {
   @apply w-full shrink-0 min-w-0 snap-start transition-opacity duration-base ease-standard opacity-50;
 }
 
-.carousel-slide[data-inview] {
+[data-part="item"][data-inview] {
   @apply opacity-100;
 }
 
-.carousel-progress {
+[data-part="autoplay-progress"] {
   @apply mt-2 h-1 overflow-hidden rounded-full bg-surface-raised opacity-0 transition-opacity duration-fast ease-standard pointer-events-none;
 }
 
-.carousel-progress[data-state="playing"] {
+[data-part="autoplay-progress"][data-state="playing"] {
   @apply opacity-100;
 }
 
-.carousel-progress-fill {
+[data-part="autoplay-progress-fill"] {
   @apply h-full w-full rounded-full bg-primary origin-left scale-x-0 transition-transform duration-fast ease-standard;
 }
 
-.carousel-progress-fill[data-state="playing"] {
+[data-part="autoplay-progress-fill"][data-state="playing"] {
   @apply scale-x-100;
 }
 
-.carousel-thumb {
+[data-part="indicator"] {
   @apply shrink-0 border-2 border-transparent px-2 py-1 text-muted transition-all hover:border;
 }
 
-.carousel-thumb[aria-current="true"] {
+[data-part="indicator"][aria-current="true"] {
   @apply border-primary;
 }
 
-.carousel-thumb[data-focus] {
+[data-part="indicator"][data-focus] {
   @apply ring-2 ring-border-strong;
 }
 
-.carousel-autoplay[data-playing] {
+[data-part="autoplay-trigger"][data-playing] {
   @apply text-primary;
 }
 
-.carousel-autoplay[data-focus] {
+[data-part="autoplay-trigger"][data-focus] {
   @apply ring-2 ring-border-strong;
 }
 
-.carousel-nav[data-focus] {
+[data-part="prev-trigger"][data-focus], [data-part="next-trigger"][data-focus] {
   @apply ring-2 ring-border-strong;
 }
 </style>

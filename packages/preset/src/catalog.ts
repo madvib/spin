@@ -1,4 +1,4 @@
-import type { TokenTree } from "@spinjs/theme";
+import { themeGroupZones, type TokenTree, type TokenZone } from "@spinjs/theme";
 import { themeRef } from "./utils/theme-ref.ts";
 import { namesIn, styleNames } from "./utils/lookup.ts";
 import { SHADOW_NAMES } from "./rules/shadow.ts";
@@ -26,6 +26,8 @@ import { variantPrefixes } from "./variants/index.ts";
 export interface CatalogSection {
   id: string;
   title: string;
+  /** Two-zone role: derived from theme group metadata or static CSS rule semantics. */
+  readonly tier?: TokenZone;
   utilities: string[];
 }
 
@@ -61,11 +63,14 @@ function catalogStyleNames(theme: Record<string, string>): string[] {
  */
 export function describeCatalog(tree: TokenTree): CatalogSection[] {
   const theme = themeRef(tree);
+  const zones = themeGroupZones();
+  const zone = (group: string, fallback: TokenZone): TokenZone => zones[group] ?? fallback;
   const colorNames = namesIn(theme, "color");
   return [
     {
       id: "background",
       title: "Background",
+      tier: zone("color", "skin"),
       utilities: [
         ...prefixed(["bg-"], colorNames),
         "bg-transparent",
@@ -76,6 +81,7 @@ export function describeCatalog(tree: TokenTree): CatalogSection[] {
     {
       id: "text-color",
       title: "Text color",
+      tier: zone("color", "skin"),
       utilities: [
         // The default ink needs no naming, so the catalog never names
         // `text-text` — while `color.text` stays a token and `text-muted`
@@ -94,6 +100,7 @@ export function describeCatalog(tree: TokenTree): CatalogSection[] {
     {
       id: "border",
       title: "Border",
+      tier: zone("border", "skin"),
       utilities: [
         ...prefixed(
           ["border-"],
@@ -116,6 +123,7 @@ export function describeCatalog(tree: TokenTree): CatalogSection[] {
     {
       id: "padding",
       title: "Padding",
+      tier: zone("spacing", "layout"),
       utilities: prefixed(
         ["p-", "px-", "py-", "pt-", "pr-", "pb-", "pl-", "ps-", "pe-"],
         namesIn(theme, "spacing"),
@@ -124,6 +132,7 @@ export function describeCatalog(tree: TokenTree): CatalogSection[] {
     {
       id: "margin",
       title: "Margin",
+      tier: zone("spacing", "layout"),
       utilities: [
         ...prefixed(
           ["m-", "mx-", "my-", "mt-", "mr-", "mb-", "ml-", "ms-", "me-"],
@@ -135,6 +144,7 @@ export function describeCatalog(tree: TokenTree): CatalogSection[] {
     {
       id: "gap",
       title: "Gap",
+      tier: zone("spacing", "layout"),
       utilities: [
         ...prefixed(
           ["gap-", "gap-x-", "gap-y-"],
@@ -150,26 +160,31 @@ export function describeCatalog(tree: TokenTree): CatalogSection[] {
       // above — the palette is vocabulary, the scale is not.
       id: "font-style",
       title: "Named type styles",
+      tier: zone("font.style", "structure"),
       utilities: catalogStyleNames(theme),
     },
     {
       id: "radius",
       title: "Radius",
+      tier: zone("radius", "skin"),
       utilities: prefixed(["rounded-"], namesIn(theme, "radius")),
     },
     {
       id: "shadow",
       title: "Shadow",
+      tier: zone("shadow", "skin"),
       utilities: [...SHADOW_NAMES, ...prefixed(["shadow-"], namesIn(theme, "shadow"))],
     },
     {
       id: "layout",
       title: "Layout",
+      tier: "layout",
       utilities: [...LAYOUT_NAMES],
     },
     {
       id: "sizing",
       title: "Sizing",
+      tier: zone("spacing", "layout"),
       utilities: [
         ...prefixed(
           ["w-", "h-", "min-w-", "max-w-", "min-h-", "max-h-"],
@@ -186,16 +201,19 @@ export function describeCatalog(tree: TokenTree): CatalogSection[] {
     {
       id: "grid",
       title: "Grid",
+      tier: "layout",
       utilities: [...GRID_NAMES],
     },
     {
       id: "display",
       title: "Display",
+      tier: "layout",
       utilities: [...DISPLAY_NAMES, ...VISIBILITY_NAMES, ...BACKDROP_BLUR_NAMES],
     },
     {
       id: "text",
       title: "Text",
+      tier: "layout",
       // TEXT_NAMES minus the decoration family, which has its own section:
       // the groups are tiers and decisions, not display labels, and
       // `underline` in two groups would paint the wrong decision.
@@ -204,11 +222,13 @@ export function describeCatalog(tree: TokenTree): CatalogSection[] {
     {
       id: "typography",
       title: "Typography",
+      tier: "skin",
       utilities: [...TYPOGRAPHY_NAMES],
     },
     {
       id: "transitions",
       title: "Transitions",
+      tier: zone("motion", "layout"),
       utilities: [
         ...TRANSITION_NAMES,
         ...prefixed(["duration-"], transitionDurations(theme)),
@@ -218,12 +238,14 @@ export function describeCatalog(tree: TokenTree): CatalogSection[] {
     {
       id: "opacity",
       title: "Opacity",
+      tier: zone("opacity", "skin"),
       utilities: prefixed(["opacity-"], namesIn(theme, "opacity")),
     },
-    { id: "overflow", title: "Overflow", utilities: [...OVERFLOW_NAMES] },
+    { id: "overflow", title: "Overflow", tier: "layout", utilities: [...OVERFLOW_NAMES] },
     {
       id: "position",
       title: "Position",
+      tier: zone("spacing", "layout"),
       utilities: [
         ...POSITION_NAMES,
         ...STACKING_NAMES,
@@ -256,16 +278,19 @@ export function describeCatalog(tree: TokenTree): CatalogSection[] {
     {
       id: "text-decoration",
       title: "Text decoration",
+      tier: "skin",
       utilities: [...TEXT_DECORATION_NAMES],
     },
     {
       id: "interactivity",
       title: "Interactivity",
+      tier: "layout",
       utilities: [...INTERACTIVITY_NAMES],
     },
     {
       id: "divide",
       title: "Divide",
+      tier: zone("color", "skin"),
       utilities: [...divideNames(namesIn(theme, "color"), theme)],
     },
     {

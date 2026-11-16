@@ -21,16 +21,17 @@ test("every authored example shows the pressed state live", () => {
   for (const stem of AUTHORED) {
     const html = read(stem);
     assert.ok(
-      html.includes("getItemState(row).pressed"),
-      `${stem} must key the on visual on the live pressed state, or on and off render identically`,
+      html.includes('[data-part="item"][data-state="on"]'),
+      `${stem} must key the on visual on the live pressed state via [data-state="on"], or on and off render identically`,
     );
     assert.ok(
-      html.includes("!machine.getItemState(row).pressed"),
-      `${stem} must key the off ink exclusively, or the static muted class fights the pressed fill`,
+      html.includes('[data-part="item"][data-state="off"]'),
+      `${stem} must key the off ink exclusively on [data-state="off"], or the static muted class fights the pressed fill`,
     );
+    const style = /<style>([\s\S]*?)<\/style>/.exec(html)?.[1] ?? "";
     assert.ok(
-      html.includes(": machine.getItemState(row).pressed"),
-      `${stem} must condition the on visual on pressed being true (a bare mention inside the negated off-key does not count)`,
+      style.includes("bg-surface") && style.includes("text-muted"),
+      `${stem} must paint the on fill and the off ink in <style>, not in a class array`,
     );
   }
 });

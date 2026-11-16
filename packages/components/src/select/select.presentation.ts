@@ -340,6 +340,7 @@ export const def = {
           ...ariaInvalid(ariaFlag(scope.context.invalid)),
           disabled: scope.context.disabled || scope.context.readOnly,
           "data-state": open ? "open" : "closed",
+          "data-disabled": dataAttr(scope.context.disabled === true),
           "data-focus": scope.attr(scope.state === "focused"),
           "data-focused": scope.attr(scope.state !== "idle"),
           "aria-controls": scope.id("content"),

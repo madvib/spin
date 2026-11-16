@@ -41,7 +41,7 @@ const TAGS = [
   "button",
   "input",
   "label",
-  "card",
+  "alert",
   "badge",
   "table",
   "hr",

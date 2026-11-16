@@ -76,6 +76,8 @@ export const SpinConfigFileSchema = v.object({
   exclude: v.optional(v.array(v.string())),
   /** How much the semantic rules report. Default `"strict"`. */
   strictness: v.optional(v.picklist(["strict", "balanced", "lenient"])),
+  /** Whether host templates allow all Spin utilities or only layout + spacing. Default `"all"`. */
+  utilities: v.optional(v.picklist(["layout", "all"])),
   /** The project's icons: the collection the lint holds icon classes to. */
   icons: v.optional(v.object({
     /** The iconify collection the project's icon classes come from, e.g. `"lucide"`. */

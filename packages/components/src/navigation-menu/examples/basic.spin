@@ -45,12 +45,12 @@ const machine = navigationMenu({
           <span>{row.label}</span>
           <span
             aria-hidden="true"
-            class={["i-lucide-chevron-down type-caption text-muted transition-transform duration-fast", { "rotate-180 text-primary": machine.value === row.value }]}
+            class="i-lucide-chevron-down type-caption text-muted transition-transform duration-fast"
           ></span>
         </a>
 
-        <panel
-          class="absolute left-0 top-full z-dropdown mt-1 w-64 origin-top-left transition duration-fast ease-decelerate"
+        <div
+          class="panel absolute left-0 top-full z-dropdown mt-1 w-64 origin-top-left transition duration-fast ease-decelerate"
           {...machine.getItemContentProps(row)}
         >
           <div class="flex items-center justify-between gap-2">
@@ -65,8 +65,14 @@ const machine = navigationMenu({
             <span>{row.cta}</span>
             <span aria-hidden="true" class="i-lucide-arrow-right type-caption"></span>
           </a>
-        </panel>
+        </div>
       </li>
     </template>
   </ul>
 </nav>
+
+<style>
+[data-part="link"][data-selected] > [aria-hidden="true"] {
+  @apply rotate-180 text-primary;
+}
+</style>

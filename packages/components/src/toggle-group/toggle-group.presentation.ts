@@ -81,6 +81,7 @@ export const def = {
           role: context.multiple === true ? "group" : "radiogroup",
           tabindex: context.tabbingBackward ? "-1" : "0",
           "data-disabled": scope.attr(context.disabled),
+          "data-orientation": context.orientation,
           "data-focus": scope.attr(context.focusedId !== null),
           style: { outline: "none" },
           onMousedown: () => {

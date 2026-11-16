@@ -16,8 +16,8 @@ test("the basic example wires the entry field behind its label", () => {
     "basic must render one row per tag",
   );
   assert.ok(
-    html.includes("getItemState(row).highlighted"),
-    "basic must key the highlight on the live item state",
+    html.includes('[data-part="item"][data-highlighted]'),
+    "basic must key the highlight on the item bag's data-highlighted in <style>",
   );
   assert.ok(
     html.includes("getItemDeleteTriggerProps(row)") &&

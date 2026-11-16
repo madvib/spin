@@ -235,6 +235,7 @@ export const def = {
         return {
           id: scope.id("dragTrigger"),
           "aria-label": "Move",
+          "data-dragging": scope.attr(scope.state === "dragging"),
           "data-disabled": dataAttr(ctx.stage !== "restored" || disabled),
           tabIndex: ctx.stage === "restored" && !disabled ? 0 : undefined,
           "use:drag": {

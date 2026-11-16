@@ -13,7 +13,7 @@ const machine = ratingGroup({ value: "3.5", allowHalf: true });
   >
     <template for={machine.getItems()} as={row} key={row}>
       <span
-        class={["bare grid h-8 w-8 cursor-pointer place-items-center rounded-md text-border-strong transition-all", { "scale-110 text-semantic-warning": machine.getItemState(row).highlighted, "cursor-not-allowed opacity-50": machine.disabled, "cursor-default": machine.readOnly }]}
+        class="bare"
         {...machine.getItemProps(row)}
       >
         <span class="relative"
@@ -37,3 +37,21 @@ const machine = ratingGroup({ value: "3.5", allowHalf: true });
       show={machine.value - machine.value % 1 === 5}>Excellent</div>
   </div>
 </div>
+
+<style>
+[data-part="item"] {
+  @apply grid h-8 w-8 cursor-pointer place-items-center rounded-md text-border-strong transition-all;
+}
+
+[data-part="item"][data-highlighted] {
+  @apply scale-110 text-semantic-warning;
+}
+
+[data-part="item"][data-disabled] {
+  @apply cursor-not-allowed opacity-50;
+}
+
+[data-part="item"][data-readonly] {
+  @apply cursor-default;
+}
+</style>

@@ -40,7 +40,7 @@ const machine = combobox({});
                   class="relative flex cursor-pointer select-none items-center gap-3 rounded-md px-2 py-1 type-body hover:bg-surface-sunken"
                   {...machine.getItemProps(row)}
                 >
-                  <swatch show={!row.meta?.kind || row.meta?.kind === "color"} class="s-md shrink-0" aria-hidden="true" style={'--swatch: ' + (row.meta?.swatch ?? 'transparent')}></swatch>
+                  <swatch show={!row.meta?.kind || row.meta?.kind === "color"} class="shrink-0" aria-hidden="true" style={'--swatch: ' + (row.meta?.swatch ?? 'transparent')}></swatch>
                   <span show={row.meta?.kind === "family"} class="shrink-0 type-body" aria-hidden="true" style={'font-family: ' + (row.meta?.sample ?? 'inherit')}>Ag</span>
                   <span show={row.meta?.kind === "size"} class="shrink-0" aria-hidden="true" style={'font-size: ' + (row.meta?.sample ?? 'inherit')}>Ag</span>
                   <span show={row.meta?.kind === "weight"} class="shrink-0 type-body" aria-hidden="true" style={'font-weight: ' + (row.meta?.sample ?? 'inherit')}>Ag</span>

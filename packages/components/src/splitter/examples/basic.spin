@@ -11,12 +11,53 @@ const machine = splitter({
  <div class="gap-2" {...machine.getRootProps()}>
   <template for={machine.getItems()} as={row} key={row.id}>
    <div
-    class={["min-h-0 min-w-0 rounded-md border bg-surface-raised transition-colors duration-fast ease-decelerate", { "grid shrink-0 place-items-center border-transparent bg-transparent hover:bg-surface-sunken focus:bg-surface-sunken": row.type === "handle", "w-2 cursor-col-resize": machine.orientation === "horizontal" && row.type === "handle", "h-2 cursor-row-resize": machine.orientation === "vertical" && row.type === "handle" }]}
     {...machine.getItemProps(row)}
-   ><span class={["block p-2 type-caption text-muted", { "hidden": row.type === "handle" }]} {...machine.getItemLabelProps(row)}>{row.id}</span><span
-   class={["hidden rounded-full bg-border-strong transition-all duration-fast ease-decelerate", { "block": row.type === "handle", "h-8 w-1": machine.orientation === "horizontal" && row.type === "handle", "h-1 w-8": machine.orientation === "vertical" && row.type === "handle" }]}
+   ><span class="p-2 type-caption text-muted" {...machine.getItemLabelProps(row)}>{row.id}</span><span
+   class="rounded-full bg-border-strong transition-all duration-fast ease-decelerate"
    {...machine.getItemIndicatorProps(row)}
   ></span></div>
   </template>
  </div>
 </div>
+
+<style>
+[data-part="item"] {
+  @apply min-h-0 min-w-0 rounded-md border bg-surface-raised transition-colors duration-fast ease-decelerate;
+}
+
+[data-part="item"][data-type="handle"] {
+  @apply grid shrink-0 place-items-center border-transparent bg-transparent hover:bg-surface-sunken focus:bg-surface-sunken;
+}
+
+[data-part="item"][data-type="handle"][data-orientation="horizontal"] {
+  @apply w-2 cursor-col-resize;
+}
+
+[data-part="item"][data-type="handle"][data-orientation="vertical"] {
+  @apply h-2 cursor-row-resize;
+}
+
+[data-part="itemLabel"] {
+  @apply block;
+}
+
+[data-part="itemLabel"][data-type="handle"] {
+  @apply hidden;
+}
+
+[data-part="itemIndicator"] {
+  @apply hidden;
+}
+
+[data-part="itemIndicator"][data-type="handle"] {
+  @apply block;
+}
+
+[data-part="itemIndicator"][data-orientation="horizontal"] {
+  @apply h-8 w-1;
+}
+
+[data-part="itemIndicator"][data-orientation="vertical"] {
+  @apply h-1 w-8;
+}
+</style>

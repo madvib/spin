@@ -69,13 +69,12 @@ const SPENDERS: Record<string, string> = {
   badge: "badge",
   checkbox: "checkbox",
   icon: "icon",
-  card: "card",
   alert: "alert",
   table: "table",
   link: "prose",
 };
 
-const UNSPENT: readonly string[] = ["switch"];
+const UNSPENT: readonly string[] = ["switch", "card"];
 test("each painted element spends the tokens of its own group", () => {
   // A group nothing spends is a lie, and a token spent by the wrong element
   // is a coupling the theme cannot see. The read is observed from the rules
@@ -108,26 +107,26 @@ test("every group the contract knows has a component that spends it", () => {
 
 test("a theme that omits an element's token gets the shared scale's answer", async () => {
   const without = structuredClone(theme);
-  delete (without["card"] as Record<string, unknown>)["padding"];
+  delete (without["alert"] as Record<string, unknown>)["padding"];
 
-  const full = yieldsFor(await generate("<card>Body</card>", theme), "card");
+  const full = yieldsFor(await generate("<alert>Notice</alert>", theme), "alert");
   const partial = yieldsFor(
-    await generate("<card>Body</card>", without),
-    "card",
+    await generate("<alert>Notice</alert>", without),
+    "alert",
   );
 
   const paddingOf = (yields: { body: Record<string, string> }[]) =>
-    yields.find((yield_) => "padding" in yield_.body)?.body["padding"];
+    yields.find((yield_) => "padding-block" in yield_.body)?.body["padding-block"];
 
   deepStrictEqual(
     paddingOf(full),
-    "var(--card-padding, var(--spacing-4))",
-    "the card spends its padding token with spacing-4 fallback",
+    "var(--alert-padding, var(--spacing-2))",
+    "alert spends its padding token with spacing-2 fallback",
   );
   deepStrictEqual(
     paddingOf(partial),
-    "var(--card-padding, var(--spacing-4))",
-    "a card that says nothing falls back to spacing-4",
+    "var(--alert-padding, var(--spacing-2))",
+    "an alert that says nothing falls back to spacing-2",
   );
 });
 

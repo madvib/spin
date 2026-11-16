@@ -40,12 +40,12 @@ test("every example renders its rows through the live highlight", () => {
       `${stem} must render one row per option`,
     );
     assert.ok(
-      html.includes("machine.highlightedValue === row.value"),
-      `${stem} must light the highlight from the live reader against the stable row key`,
+      html.includes('[data-part="item"][data-highlighted]'),
+      `${stem} must light the highlight from the item bag's data-highlighted in <style>`,
     );
     assert.ok(
-      html.includes("machine.value.includes(row.value)"),
-      `${stem} must mark committed rows from the live value`,
+      html.includes('[data-part="item"][data-selected]'),
+      `${stem} must mark committed rows from the item bag's data-selected in <style>`,
     );
   }
 });

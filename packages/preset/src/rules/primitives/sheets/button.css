@@ -1,5 +1,6 @@
 :is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])) {
   @apply inline-flex items-center justify-center gap-2 min-h-control ps-4 pe-4 pt-2 pb-2 type-label bg-surface-raised rounded-control shadow-control border-control transition duration-fast ease-standard cursor-pointer select-none text-center no-underline whitespace-nowrap;
+  color: var(--color-text);
   box-sizing: border-box;
   vertical-align: middle;
   border-width: var(--border-width);

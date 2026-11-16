@@ -132,6 +132,7 @@ export const def = {
           "data-mode": ctx.value,
           "data-resolved-mode": resolved,
           "data-single-mode": scope.attr(single),
+          "data-disabled": scope.attr(single),
           onClick: () => {
             scope.send({ type: "CYCLE" });
           },

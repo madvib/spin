@@ -1,7 +1,12 @@
 import { symbols, toEscapedSelector } from "@unocss/core";
 import type { CSSEntry, RuleContext, Variant, VariantContext, VariantHandler, VariantHandlerContext, VariantObject } from "@unocss/core";
+import { cssVarName, ELEMENT_ROLES } from "@spinjs/theme";
 import type { Theme } from "@spinjs/theme/theme-types";
 import type { SpinRule } from "../../utils/lookup.ts";
+
+const ELEMENT_TOKEN_VARS: ReadonlySet<string> = new Set(
+  ELEMENT_ROLES.map((role) => cssVarName(role.path.split("."))),
+);
 
 /** One sanctioned stylesheet, claimed for a primitive root. */
 export interface PrimitiveStyleSource {
@@ -12,6 +17,8 @@ export interface PrimitiveStyleSource {
   readonly consumerVars?: readonly string[];
   /** Explicit trigger tokens when selectors must attach to fixed tag triggers. */
   readonly triggers?: readonly string[];
+  /** Custom-element tag scoping every selector: `.spin <style>` compiles under it. */
+  readonly scopeTag?: string;
 }
 
 /** One sanctioned-CSS finding, positioned for direct LSP/diagnostic use. */
@@ -20,7 +27,7 @@ export interface SanctionedDiagnostic {
   readonly line: number;
   /** 1-based column where the declaration starts. */
   readonly column: number;
-  /** Machine-readable kind: `utility-covered`, `unknown-property`, */
+  /** Machine-readable kind: `utility-covered`, */
   /** `unknown-css-var`, `type-atom-read`, `raw-literal`, */
   /** `important-forbidden`, `empty-apply`, `nested-rule`, */
   /** `unsupported-at-rule`, or `malformed`. */
@@ -727,113 +734,6 @@ const SANCTIONED_COVERED: Record<string, string> = {
   "margin-block": "my-*",
 };
 
-/** Structural declarations a sanctioned sheet may state raw. */
-const SANCTIONED_STRUCTURAL: Record<string, true> = {
-  display: true,
-  position: true,
-  appearance: true,
-  "-webkit-appearance": true,
-  "-moz-appearance": true,
-  "aspect-ratio": true,
-  "grid-template-columns": true,
-  "grid-template-rows": true,
-  "grid-column": true,
-  "grid-row": true,
-  "align-self": true,
-  "justify-items": true,
-  "align-items": true,
-  "box-sizing": true,
-  "vertical-align": true,
-  content: true,
-  cursor: true,
-  "user-select": true,
-  flex: true,
-  "flex-direction": true,
-  "flex-grow": true,
-  "flex-wrap": true,
-  opacity: true,
-  width: true,
-  height: true,
-  "min-width": true,
-  "min-height": true,
-  "max-width": true,
-  "max-height": true,
-  "inline-size": true,
-  "min-inline-size": true,
-  "block-size": true,
-  "interpolate-size": true,
-  border: true,
-  "border-collapse": true,
-  "border-spacing": true,
-  "border-top": true,
-  "border-bottom": true,
-  "border-inline-start": true,
-  "border-inline-end": true,
-  "border-block-start": true,
-  "border-block-end": true,
-  // The edge's weight and style: structural longhands the theme's stroke
-  // drives, still literal-free under the ban below.
-  "border-width": true,
-  "border-style": true,
-  "border-inline-start-width": true,
-  "border-block-start-color": true,
-  "border-inline-start-color": true,
-  outline: true,
-  "outline-offset": true,
-  transform: true,
-  "transform-origin": true,
-  translate: true,
-  rotate: true,
-  scale: true,
-  "margin-inline-start": true,
-  "margin-block-start": true,
-  "margin-block-end": true,
-  "padding-inline": true,
-  "padding-inline-end": true,
-  "padding-block": true,
-  "padding-block-end": true,
-  inset: true,
-  "inset-inline": true,
-  "inset-block-start": true,
-  "inset-inline-end": true,
-  top: true,
-  right: true,
-  bottom: true,
-  left: true,
-  "z-index": true,
-  "background-image": true,
-  "background-size": true,
-  "background-repeat": true,
-  "clip-path": true,
-  transition: true,
-  "transition-behavior": true,
-  "transition-delay": true,
-  "transition-property": true,
-  "transition-duration": true,
-  "transition-timing-function": true,
-  "backdrop-filter": true,
-  "-webkit-backdrop-filter": true,
-  animation: true,
-  "font-variant-numeric": true,
-  "table-layout": true,
-  "overflow-wrap": true,
-  "text-align": true,
-  "text-decoration": true,
-  "text-decoration-color": true,
-  "text-decoration-line": true,
-  "text-decoration-thickness": true,
-  "text-underline-offset": true,
-  "white-space": true,
-  overflow: true,
-  "overflow-x": true,
-  "overflow-y": true,
-  "list-style-type": true,
-  "-webkit-tap-highlight-color": true,
-  "touch-action": true,
-  resize: true,
-  "pointer-events": true,
-  "scroll-behavior": true,
-};
 /** Length units a raw value may never spell. Zero is always allowed. */
 const SANCTIONED_UNITS: Record<string, true> = {
   px: true,
@@ -942,11 +842,11 @@ function parseSanctionedSource(
     }
     if (top.head.startsWith("@")) {
       for (const inner of scanBlocks(top.body, source.root, top.bodyStart)) {
-        blocks.push(...sanctionedBlocks(source.root, inner.head, inner.body, top.head, source.root, source.triggers));
+        blocks.push(...sanctionedBlocks(source.root, inner.head, inner.body, top.head, source.root, source.triggers, source.scopeTag));
       }
       continue;
     }
-    blocks.push(...sanctionedBlocks(source.root, top.head, top.body, undefined, source.root, source.triggers));
+    blocks.push(...sanctionedBlocks(source.root, top.head, top.body, undefined, source.root, source.triggers, source.scopeTag));
   }
   // Theme-omitted variables without a fallback never reach the sheet: the
   // declaration drops the way the generated rules omit an unset token,
@@ -961,6 +861,56 @@ function parseSanctionedSource(
 }
 
 /** Lint-clean block(s) with `@apply` tokens and kept raw declarations, one per trigger. */
+function scopeSelector(selector: string, scopeTag: string): string {
+  return splitSelectorList(selector).map((branch) => scopeBranch(branch, scopeTag)).join(", ");
+}
+
+/** Rewrite `:host` / `:host(...)` tokens anywhere in a selector branch; prefix descendants. */
+function scopeBranch(branch: string, scopeTag: string): string {
+  const trimmed = branch.trim();
+  if (trimmed === scopeTag || (trimmed.startsWith(scopeTag) && !/[A-Za-z0-9_-]/.test(trimmed[scopeTag.length] ?? ""))) {
+    return trimmed;
+  }
+  let out = "";
+  let i = 0;
+  let quote: string | undefined;
+  let replacedHost = false;
+  while (i < trimmed.length) {
+    const ch = trimmed[i]!;
+    if (quote !== undefined) {
+      out += ch;
+      if (ch === "\\") { out += trimmed[i + 1] ?? ""; i += 2; continue; }
+      if (ch === quote) quote = undefined;
+      i += 1;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      out += ch;
+      i += 1;
+      continue;
+    }
+    if (trimmed.startsWith(":host(", i)) {
+      const close = matchParen(trimmed, i + ":host".length);
+      if (close !== -1) {
+        out += `${scopeTag}${trimmed.slice(i + ":host(".length, close)}`;
+        replacedHost = true;
+        i = close + 1;
+        continue;
+      }
+    }
+    if (trimmed.startsWith(":host", i) && !/[A-Za-z0-9_-]/.test(trimmed[i + ":host".length] ?? "")) {
+      out += scopeTag;
+      replacedHost = true;
+      i += ":host".length;
+      continue;
+    }
+    out += ch;
+    i += 1;
+  }
+  return replacedHost ? out : `${scopeTag} ${out}`;
+}
+
 function sanctionedBlocks(
   root: string,
   head: string,
@@ -968,8 +918,9 @@ function sanctionedBlocks(
   parent: string | undefined,
   triggerRoot: string,
   explicitTriggers?: readonly string[],
+  scopeTag?: string,
 ): Block[] {
-  const selector = head.trim();
+  const rawSelector = head.trim();
   const utils: string[] = [];
   const raw: SanctionedDecl[] = [];
   for (const statement of scanStatements(body, 0)) {
@@ -986,7 +937,11 @@ function sanctionedBlocks(
     });
   }
   if (parent !== undefined && parent.startsWith("@keyframes")) {
-    return [{ selector, parent, utils, raw, trigger: triggerRoot, classTrigger: false }];
+    return [{ selector: rawSelector, parent, utils, raw, trigger: triggerRoot, classTrigger: false }];
+  }
+  const selector = scopeTag !== undefined ? scopeSelector(rawSelector, scopeTag) : rawSelector;
+  if (scopeTag !== undefined) {
+    return [{ selector, parent, utils, raw, trigger: scopeTag, classTrigger: false }];
   }
   if (explicitTriggers !== undefined && explicitTriggers.length > 0) {
     return explicitTriggers.map((trigger) => ({
@@ -1511,96 +1466,41 @@ function lintDeclaration(
   scope: string,
 ): Omit<SanctionedDiagnostic, "line" | "column"> | undefined {
   if (prop.startsWith("--")) return lintRawValue(context, prop, value, text, scope);
-  // A track's own padding is the one raw padding: a zero reset on a drawn
-  // control, never a spacing step spelled as a length.
-  if (
-    prop === "padding" &&
-    (value === "0" ||
-      (/calc\(/.test(value) && /var\(--/.test(value)) ||
-      eachVar(value).some((r) => r.name.startsWith("--card-")))
-  ) {
-    return lintRawValue(context, prop, value, text, scope);
-  }
-  // Every allowance below is a case no Spin utility spells identically:
-  // `text-text` is dead by design (the default ink needs no name), so the
-  // `color-text` read stays raw; `link-hover` is an optional token no utility
-  // may require; `normal`/`inherit`/`0`/`1`/`50%` keyword resets name no theme
-  // step; `my-*`/`mx-*`/`px-0` emit physical longhands or token reads where
-  // the sheet needs a logical shorthand or a bare zero; and corner-scoped
-  // `0` must not become the all-corner `rounded-none` shorthand.
   const lane = SANCTIONED_COVERED[prop];
-  if (lane !== undefined) {
-    // Structural arithmetic from theme variables is not a spacing step.
-    if (
-      (prop === "margin" || prop === "margin-inline" || prop === "margin-inline-start" || prop === "margin-inline-end" || prop === "padding-inline-start") &&
-      /calc\(/.test(value) &&
-      /var\(--/.test(value)
-    ) {
-      return lintRawValue(context, prop, value, text, scope);
-    }
-    if (prop === "padding-block-start" && eachVar(value).some((r) => r.name.startsWith("--card-"))) {
-      return lintRawValue(context, prop, value, text, scope);
-    }
-    if ((prop === "margin-block" || prop === "margin-inline") && value === "0") {
-      return lintRawValue(context, prop, value, text, scope);
-    }
-    if (prop === "margin-inline" && /^var\(--[a-zA-Z0-9-_]+\)$/.test(value)) {
-      return lintRawValue(context, prop, value, text, scope);
-    }
-    if (prop === "border-radius" && (value === "0" || value === "50%")) {
-      return lintRawValue(context, prop, value, text, scope);
-    }
-    if ((prop === "border-end-start-radius" || prop === "border-end-end-radius") && value === "0") {
-      return lintRawValue(context, prop, value, text, scope);
-    }
-    if (prop === "background-color") {
-      // Tinted fills no utility names: `bg-transparent` and `bg-current`
-      // spend the keyword cases through `color.ts`, so only the `color-mix`
-      // washes stay raw.
-      if (value.startsWith("color-mix(")) {
-        return lintRawValue(context, prop, value, text, scope);
-      }
-      const reads = eachVar(value, 0);
-      if (
-        reads.length > 0 &&
-        (reads.every((read) => context.consumers.has(read.name)) || reads[0]!.name === "--table-zebra")
-      ) {
-        return lintRawValue(context, prop, value, text, scope);
-      }
-    }
-    // Keycap and pressed-fill geometry no utility shapes: the `0`-led edge,
-    // the `inset` depth stacks. Flat `none` is `shadow-none` instead.
-    if (
-      prop === "box-shadow" &&
-      ((/^0\s+var\(--/.test(value) && /var\(--/.test(value)) ||
-        (/inset/i.test(value) && /calc\(/.test(value) && /var\(--/.test(value)))
-    ) {
-      return lintRawValue(context, prop, value, text, scope);
-    }
-    if (
-      prop === "color" &&
-      (value === "inherit" || value === "var(--color-text)" || value === "var(--color-link-hover)")
-    ) {
-      return lintRawValue(context, prop, value, text, scope);
-    }
-    if (prop === "letter-spacing" && value === "normal") return lintRawValue(context, prop, value, text, scope);
-    if (prop === "font-weight" && value === "normal") return lintRawValue(context, prop, value, text, scope);
-    if (prop === "font-size" && value === "inherit") return lintRawValue(context, prop, value, text, scope);
-    if (prop === "line-height" && (value === "0" || value === "1" || value === "1.5")) {
-      return lintRawValue(context, prop, value, text, scope);
-    }
+  if (lane !== undefined && !isUnutilityCoveredValue(context, prop, value)) {
     return {
       code: "utility-covered",
       message: `raw CSS declaration "${text}" in "${scope}" is forbidden — use @apply ${lane} with Spin utilities`,
     };
   }
-  if (SANCTIONED_STRUCTURAL[prop] === undefined) {
-    return {
-      code: "unknown-property",
-      message: `raw CSS property "${prop}" in "${scope}" is not allowlisted for sanctioned CSS — use @apply or a structural declaration`,
-    };
-  }
   return lintRawValue(context, prop, value, text, scope);
+}
+
+/**
+ * Values on utility-covered properties that no Spin utility spells cleanly:
+ * resets, CSS functions (`calc`/`color-mix`) over theme vars, component-scoped
+ * or consumer variables, and multi-layer inset/edge shadows.
+ */
+function isUnutilityCoveredValue(context: LintContext, prop: string, value: string): boolean {
+  const reads = eachVar(value, 0);
+  const hasThemeCalc = /calc\(/.test(value) && reads.length > 0;
+  const hasComponentOrConsumerVar = reads.length > 0 && (
+    ELEMENT_TOKEN_VARS.has(reads[0]!.name) ||
+    reads.every((r) => context.consumers.has(r.name) || context.locals.has(r.name))
+  );
+  if (hasThemeCalc || hasComponentOrConsumerVar) return true;
+  if (prop === "background-color" && value.startsWith("color-mix(")) return true;
+  if (prop === "box-shadow" && ((/^0\s+var\(--/.test(value) && reads.length > 0) || (/inset/i.test(value) && hasThemeCalc))) return true;
+  if (prop === "color" && (value === "inherit" || value === "var(--color-text)" || value === "var(--color-link-hover)")) return true;
+  if (prop === "border-radius" && (value === "0" || value === "50%")) return true;
+  if ((prop === "border-end-start-radius" || prop === "border-end-end-radius") && value === "0") return true;
+  if ((prop === "padding" || prop === "margin-block" || prop === "margin-inline") && value === "0") return true;
+  if (prop === "margin-inline" && /^var\(--[a-zA-Z0-9-_]+\)$/.test(value) && reads.length > 0) return true;
+  if (prop === "letter-spacing" && value === "normal") return true;
+  if (prop === "font-weight" && value === "normal") return true;
+  if (prop === "font-size" && value === "inherit") return true;
+  if (prop === "line-height" && (value === "0" || value === "1" || value === "1.5")) return true;
+  return false;
 }
 
 /** `!important`, type atoms, unknown variables, then raw literals. */

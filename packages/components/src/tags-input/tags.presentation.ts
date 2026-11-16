@@ -773,10 +773,12 @@ export const def = {
       indexes: (context) => rowsOf(context.value).filter(() => true),
       attrs: (scope: SlotLike<TagsRow>) => {
         const row = scope.slot;
+        const state = stateOf(scope, row);
         return {
           dir: scope.context.dir,
           "data-value": row.value,
           "data-disabled": scope.attr(scope.context.disabled),
+          "data-highlighted": scope.attr(state.highlighted),
         };
       },
     },

@@ -25,8 +25,8 @@ export interface PlaygroundRecipe {
 export const PLAYGROUND_RECIPES: readonly PlaygroundRecipe[] = [
   {
     id: "elements-form",
-    title: "Interactive Card",
-    subject: "card",
+    title: "Invite Form",
+    subject: "fieldset",
   },
   {
     id: "utilities-layout",

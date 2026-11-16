@@ -92,6 +92,7 @@ export function tokenizeCode(
   lang: string,
 ): readonly CodeToken[] {
   if (lang === "html") return tokenizeHtml(source);
+  if (lang === "css") return tokenizeCss(source);
   if (
     lang === "ts" || lang === "tsx" || lang === "js" ||
     lang === "javascript" || lang === "json" || lang === "bash" ||
@@ -252,6 +253,110 @@ function tokenizeTs(source: string): readonly CodeToken[] {
   return out;
 }
 
+export function tokenizeCss(source: string): readonly CodeToken[] {
+  const out: CodeToken[] = [];
+  const push = (type: CodeTokenType, value: string) => {
+    if (value !== "") out.push({ type, value });
+  };
+  let i = 0;
+  let depth = 0;
+  let brackets = 0;
+  while (i < source.length) {
+    const ch = source[i]!;
+    const two = source.slice(i, i + 2);
+    if (two === "/*") {
+      const end = source.indexOf("*/", i + 2);
+      const stop = end === -1 ? source.length : end + 2;
+      push("comment", source.slice(i, stop));
+      i = stop;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      let j = i + 1;
+      while (j < source.length && source[j] !== ch) {
+        if (source[j] === "\\") j += 1;
+        j += 1;
+      }
+      push("code-string", source.slice(i, j < source.length ? j + 1 : j));
+      i = j < source.length ? j + 1 : j;
+      continue;
+    }
+    if (ch === "@") {
+      let j = i + 1;
+      while (j < source.length && /[a-zA-Z0-9_-]/.test(source[j]!)) j += 1;
+      push("keyword", source.slice(i, j));
+      i = j;
+      continue;
+    }
+    if (two === "--") {
+      let j = i + 2;
+      while (j < source.length && /[\w-]/.test(source[j]!)) j += 1;
+      push("number", source.slice(i, j));
+      i = j;
+      continue;
+    }
+    if (/[0-9]/.test(ch) || (ch === "." && /[0-9]/.test(source[i + 1] ?? ""))) {
+      let j = i + 1;
+      while (j < source.length && /[0-9.eE]/.test(source[j]!)) j += 1;
+      while (j < source.length && /[a-zA-Z%]/.test(source[j]!)) j += 1;
+      push("number", source.slice(i, j));
+      i = j;
+      continue;
+    }
+    if (ch === "{") {
+      push("punct", ch);
+      depth += 1;
+      i += 1;
+      continue;
+    }
+    if (ch === "}") {
+      push("punct", ch);
+      depth = Math.max(0, depth - 1);
+      i += 1;
+      continue;
+    }
+    if (ch === "[") {
+      push("punct", ch);
+      brackets += 1;
+      i += 1;
+      continue;
+    }
+    if (ch === "]") {
+      push("punct", ch);
+      brackets = Math.max(0, brackets - 1);
+      i += 1;
+      continue;
+    }
+    if (/[a-zA-Z_-]/.test(ch)) {
+      let j = i + 1;
+      while (j < source.length && /[\w-]/.test(source[j]!)) j += 1;
+      const word = source.slice(i, j);
+      let k = j;
+      while (k < source.length && /\s/.test(source[k]!)) k += 1;
+      if (source[k] === ":" && depth > 0 && brackets === 0) {
+        push("property", word);
+      } else if (depth === 0 || brackets > 0) {
+        const prev = i > 0 ? source[i - 1] : "";
+        push(prev === "." || prev === "#" || prev === ":" || brackets > 0 ? "attr" : "tag-name", word);
+      } else {
+        push("plain", word);
+      }
+      i = j;
+      continue;
+    }
+    if (/\s/.test(ch)) {
+      let j = i + 1;
+      while (j < source.length && /\s/.test(source[j]!)) j += 1;
+      push("plain", source.slice(i, j));
+      i = j;
+      continue;
+    }
+    push("punct", ch);
+    i += 1;
+  }
+  return out;
+}
+
 export function tokenizeHtml(html: string): readonly CodeToken[] {
   const out: CodeToken[] = [];
   const push = (type: CodeTokenType, value: string) => {
@@ -279,9 +384,10 @@ export function tokenizeHtml(html: string): readonly CodeToken[] {
       i = stop;
       continue;
     }
+    const closing = html[lt + 1] === "/";
     push("punct", "<");
     i = lt + 1;
-    if (html[i] === "/") {
+    if (closing) {
       push("punct", "/");
       i += 1;
     }
@@ -292,8 +398,10 @@ export function tokenizeHtml(html: string): readonly CodeToken[] {
     ) {
       end += 1;
     }
-    push("tag-name", html.slice(i, end));
+    const tagName = html.slice(i, end);
+    push("tag-name", tagName);
     i = end;
+    let selfClosing = false;
     while (i < html.length) {
       const ch = html[i]!;
       if (ch === ">") {
@@ -304,6 +412,7 @@ export function tokenizeHtml(html: string): readonly CodeToken[] {
       if (ch === "/" && html[i + 1] === ">") {
         push("punct", "/>");
         i += 2;
+        selfClosing = true;
         break;
       }
       if (WHITESPACE.test(ch)) {
@@ -344,6 +453,18 @@ export function tokenizeHtml(html: string): readonly CodeToken[] {
           push("string", html.slice(i, stop));
           i = stop;
         }
+      }
+    }
+    if (!closing && !selfClosing && (tagName === "script" || tagName === "style")) {
+      const closeTag = `</${tagName}>`;
+      const closeLt = html.indexOf(closeTag, i);
+      if (closeLt !== -1) {
+        const innerTokens = tagName === "script"
+          ? tokenizeTs(html.slice(i, closeLt))
+          : tokenizeCss(html.slice(i, closeLt));
+        for (const token of innerTokens) out.push(token);
+        for (const token of tokenizeHtml(closeTag)) out.push(token);
+        i = closeLt + closeTag.length;
       }
     }
   }

@@ -107,6 +107,7 @@ export {
   claimedElements,
   paintedElements,
   primitiveCategories,
+  primitiveCustomTags,
   primitiveComponents,
   primitiveContracts,
   primitiveElements,

@@ -16,10 +16,13 @@ export {
   checkStrictClasses,
   type DeadClass,
   deadClasses,
+  formatZoneError,
   formatStrictClassesError,
   nearestSuggestion,
   suggestFor,
   type StrictClassesInput,
+  type ZoneViolation,
+  zoneViolations,
 } from "./strict-classes.ts";
 export {
   type ContentMap,

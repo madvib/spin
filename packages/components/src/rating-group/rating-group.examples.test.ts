@@ -28,7 +28,7 @@ test("every example iterates its stars through the live item state", () => {
       `${stem} must render one radio per item`,
     );
     assert.ok(
-      html.includes("getItemState(row).highlighted"),
+      html.includes('[data-part="item"][data-highlighted]'),
       `${stem} must key the lit stars on the live highlight`,
     );
     assert.ok(

@@ -1,22 +1,22 @@
-panel {
+.panel {
   @apply block w-full bg-surface-raised border rounded-surface shadow-lg p-2;
   backdrop-filter: blur(var(--surface-blur));
   -webkit-backdrop-filter: blur(var(--surface-blur));
 }
 
-panel-list {
+.panel-list {
   @apply flex flex-col gap-1 min-w-0;
 }
 
-panel [data-highlighted]:not([data-disabled]):not([aria-selected="true"]), panel [data-selected]:not([data-disabled]):not([aria-selected="true"]) {
+.panel [data-highlighted]:not([data-disabled]):not([aria-selected="true"]), .panel [data-selected]:not([data-disabled]):not([aria-selected="true"]) {
   @apply bg-surface;
 }
 
-panel hr {
+.panel hr {
   @apply my-1;
 }
 
-panel [data-disabled] {
+.panel [data-disabled] {
   @apply text-muted cursor-not-allowed;
   opacity: var(--opacity-50, 0.55);
 }

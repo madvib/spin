@@ -34,14 +34,27 @@ export {
   THEME_STYLE_PROPERTIES,
 } from "./vocabulary.ts";
 export { findProjectRoot, readProjectThemes } from "./project.ts";
-export { factsForFile, isFileInScope, rootOf } from "./provider.ts";
+export { factsForFile, isComponentFile, isFileInScope, rootOf } from "./provider.ts";
 export {
   findConfigRoot,
   noShortcuts,
   readProjectShortcuts,
   type ShortcutDeclaration,
 } from "./shortcuts.ts";
-export { decisionOf, type Tier, TIER_BY_GROUP, tierInPlace } from "./tiers.ts";
+export { decisionOf, type Tier, TIER_BY_GROUP, tierInPlace, tiersForFamilies } from "./tiers.ts";
+export {
+  checkUtilitiesZone,
+  type FileZone,
+  hostVariantStatus,
+  projectUtilitiesMode,
+  resolveFileZone,
+  type UtilitiesMode,
+  zoneDenies,
+  zoneKindOf,
+  zoneVocabularyFromFacts,
+  type ZoneKind,
+  type ZoneVocabulary,
+} from "./zone.ts";
 export {
   type Decision,
   isSpacing,

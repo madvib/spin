@@ -13,7 +13,7 @@
 
 <div class="w-full" {...machine.getRootProps()}>
   <div
-    class={["flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed bg-surface px-4 py-5 text-center transition-colors duration-fast ease-decelerate", { "border-primary bg-surface-raised": machine.dragging }]}
+    class="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed bg-surface px-4 py-5 text-center transition-colors duration-fast ease-decelerate"
     {...machine.getDropzoneProps()}
   >
     <span class="i-lucide-image-plus icon-lg text-primary" aria-hidden="true"></span>
