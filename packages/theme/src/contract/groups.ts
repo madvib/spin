@@ -16,10 +16,41 @@
  * expression of it.
  */
 
+import { asRecord } from "../json.ts";
+import rolesDoc from "../base/roles.json" with { type: "json" };
+import referenceDoc from "../base/reference.json" with { type: "json" };
 import { ELEMENT_ROLES } from "./elements.ts";
 import { BASE_ROLES } from "./roles.ts";
 import type { ThemeDocument } from "../pipeline/types.ts";
 
+/** What a token family governs in two-zone UI authoring. */
+export type TokenZone = "layout" | "skin" | "structure";
+
+function readGroupZones(node: unknown, prefix: string[], out: Record<string, TokenZone>): void {
+  const record = asRecord(node);
+  if (record === undefined || Object.hasOwn(record, "$value")) return;
+  const spin = asRecord(asRecord(record["$extensions"])?.["spin"]);
+  const zone = spin?.["zone"];
+  if (prefix.length > 0 && (zone === "layout" || zone === "skin" || zone === "structure")) {
+    out[prefix.join(".")] = zone;
+  }
+  for (const [key, child] of Object.entries(record)) {
+    if (key.startsWith("$") || key === "modes") continue;
+    readGroupZones(child, [...prefix, key], out);
+  }
+}
+
+const DECLARED_GROUP_ZONES: Readonly<Record<string, TokenZone>> = (() => {
+  const zones: Record<string, TokenZone> = {};
+  readGroupZones(rolesDoc, [], zones);
+  readGroupZones(referenceDoc, [], zones);
+  return zones;
+})();
+
+/** Zone ownership by dotted token group, derived from base DTCG metadata. */
+export function themeGroupZones(): Readonly<Record<string, TokenZone>> {
+  return DECLARED_GROUP_ZONES;
+}
 /** The document keys that are metadata rather than token groups. */
 const METADATA = new Set(["modes", "$extends", "$extensions", "$description", "$schema"]);
 
