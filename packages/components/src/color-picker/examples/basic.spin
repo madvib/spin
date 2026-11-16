@@ -65,7 +65,7 @@ const machine = colorPicker({
               {...machine.getChannelSliderThumbProps({ channel: "hue" })}
             ></div>
           </div>
-          <span class="w-8 text-right type-code text-muted"
+          <span class="w-14 shrink-0 text-right type-code text-muted"
             {...machine.getChannelSliderValueTextProps({ channel: "hue" })}>{machine.getChannelValue("hue")}</span>
         </div>
         <div class="flex items-center gap-2"
@@ -81,12 +81,12 @@ const machine = colorPicker({
               {...machine.getChannelSliderThumbProps({ channel: "alpha" })}
             ></div>
           </div>
-          <span class="w-8 text-right type-code text-muted"
+          <span class="w-14 shrink-0 text-right type-code text-muted"
             {...machine.getChannelSliderValueTextProps({ channel: "alpha" })}>{machine.getChannelValue("alpha")}</span>
         </div>
         <div class="flex items-center gap-2">
           <input
-            class="w-full"
+            class="min-w-0 flex-1"
             {...machine.getChannelInputProps({ channel: "hex" })}
           />
           <select

@@ -41,7 +41,7 @@ const machine = colorPicker({
           class="absolute h-4 w-4 rounded-full border-2 border-solid border-on-primary shadow-lg"
           {...machine.getChannelSliderThumbProps({ channel: "hue" })}></div>
       </div>
-      <span class="w-8 text-right type-code text-muted"
+      <span class="w-14 shrink-0 text-right type-code text-muted"
         {...machine.getChannelSliderValueTextProps({ channel: "hue" })}>{machine.getChannelValue("hue")}</span>
     </div>
     <div class="flex items-center gap-2">
@@ -49,7 +49,7 @@ const machine = colorPicker({
         class="h-7 w-7 shrink-0 rounded-md border"
         {...machine.getSwatchProps({ value: machine.valueAsString })}></span>
       <input
-        class="w-full"
+        class="min-w-0 flex-1"
         {...machine.getChannelInputProps({ channel: "hex" })} />
     </div>
     <input type="hidden" {...machine.getHiddenInputProps()} />
