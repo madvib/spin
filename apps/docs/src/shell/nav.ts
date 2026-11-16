@@ -156,25 +156,19 @@ export const DOCS_GROUPS: readonly NavGroup[] = [
         title: "Overview",
         href: "/docs/primitives/overview",
         summary:
-          "What a primitive owns, how shipped element styles reach your page, and where the contract is recorded.",
+          "Spin ships 26 stylesheets for ordinary HTML tags. Start here.",
       },
       {
         title: "Using primitives",
         href: "/docs/primitives/using",
         summary:
-          "Native tags, closed variants, theme dials, and the boundary between theme-owned paint and author-owned layout.",
+          "Pick a tag, choose a class when you want a different look, and change the design in your theme.",
       },
       {
-        title: "Custom CSS",
+        title: "Your own CSS",
         href: "/docs/primitives/custom-css",
         summary:
-          "Write sanctioned .css primitives in spin/primitives, replace a shipped primitive, or add a new one.",
-      },
-      {
-        title: "Reference",
-        href: "/docs/primitives/reference",
-        summary:
-          "Every primitive with its claimed tags, closed variants, and brand tokens, read from the derived manifest.",
+          "Replace a shipped stylesheet or write your own in spin/primitives.",
       },
       {
         title: "HTML Elements",

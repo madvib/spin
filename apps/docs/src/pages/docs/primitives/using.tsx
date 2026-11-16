@@ -1,6 +1,5 @@
 /**
- * Using primitives: tags, variants, theme dials, and the boundary between
- * theme-owned paint and author-owned layout.
+ * Using primitives: what to write in markup and where to change the design.
  */
 import type { JSX } from "solid-js";
 import { A } from "@solidjs/router";
@@ -12,20 +11,19 @@ export default function PrimitivesUsing(): JSX.Element {
     <main class="flex flex-col">
       <PageHeader
         title="Using primitives"
-        lede="Write the element you mean, choose a variant when you need one, and spend utilities only on layout the primitive does not own."
+        lede="Write the tag you mean, add a class when you want a different look, and leave the design decisions to your theme."
       />
 
       <Section id="tags" title="Start with the tag">
         <p class="max-w-prose">
-          The tag is the component. A bare <code>&lt;button&gt;</code> is already
-          a complete control; <code>&lt;input&gt;</code>,{" "}
-          <code>&lt;table&gt;</code>, and <code>&lt;h1&gt;</code> arrive with
-          their own theme-backed typography and surface. The primitive owns
-          paint, type, spacing inside the control, corners, edge, and elevation.
+          Use <code>&lt;button&gt;</code> for a button,{" "}
+          <code>&lt;input&gt;</code> for a field, <code>&lt;table&gt;</code> for
+          a table. Spin has already styled them. What you write in your markup
+          is the thing you actually mean, not a stack of classes that suggest it.
         </p>
         <div class="my-4">
           <Specimen
-            title="Buttons, with and without variants"
+            title="Three buttons, one stylesheet"
             code={SNIPS.markup}
             preview={
               <div class="flex flex-wrap items-center gap-3">
@@ -40,38 +38,45 @@ export default function PrimitivesUsing(): JSX.Element {
         </div>
       </Section>
 
-      <Section id="variants" title="Variants">
+      <Section id="looks" title="Choosing a different look">
         <p class="max-w-prose">
-          A variant is a closed class name declared by the primitive, such as{" "}
-          <code>primary</code>, <code>secondary</code>, <code>ghost</code>, or the
-          size step <code>s-sm</code>. It is a selector branch in the same sheet
-          as the base element — not a separate rule that has to be installed.
-          The derived variant list is what the lints allow and what Studio
-          displays.
+          Each stylesheet understands a small set of class names. For buttons
+          that includes <code>primary</code>, <code>secondary</code>,{" "}
+          <code>ghost</code>, and size steps like <code>s-sm</code>. Add one to
+          get a different treatment; leave it off to get the default.
+        </p>
+        <p class="max-w-prose">
+          We call these variants in our tooling because we keep a list of them
+          so editors can suggest the right names and typos get caught. In your
+          markup they are ordinary classes. If your data already carries a
+          variant name, you can use the equivalent attribute instead:
         </p>
         <div class="my-3">
-          <Code code={SNIPS.variantAttribute} lang="html" title="The equivalent variant attribute" />
+          <Code code={SNIPS.variantAttribute} lang="html" title="Same result" />
         </div>
+      </Section>
+
+      <Section id="theme" title="Changing the look everywhere">
         <p class="max-w-prose">
-          Both spellings are legal: <code>class="primary"</code> and{" "}
-          <code>variant="primary"</code> wear the same tone. Use the attribute
-          when the variant is data; use the class when it is authoring detail.
+          If every primary button should become a different color, change{" "}
+          <code>color.primary</code> in your brand theme, not the class on every
+          button. The same goes for corner softness (
+          <code>radius.control</code>) and label typography (
+          <code>font.style.label</code>). Change it once, and every tag that
+          spends that value follows. Studio is a convenient way to do this if
+          you'd rather see the result as you edit.
         </p>
       </Section>
 
-      <Section id="layout" title="What you still own">
+      <Section id="layout" title="Layout is still yours">
         <p class="max-w-prose">
-          Positioning and surrounding rhythm are utilities. Add{" "}
-          <code>mt-4</code>, <code>flex</code>, or <code>w-full</code> freely —
-          those properties are not claimed by the button primitive. Change how
-          the button itself looks by changing its theme tokens (
-          <code>color.primary</code>, <code>radius.control</code>,{" "}
-          <code>font.style.label</code>) in your brand file, not by restating
-          paint classes on the element.
+          The stylesheets take care of how a control looks on the inside.
+          Spacing around it, positioning, and grid placement are yours. Use your
+          usual classes for those:
         </p>
         <div class="my-4">
           <Specimen
-            title="Primitive paint plus author layout"
+            title="Theme-owned control, author-owned spacing"
             code={SNIPS.overrides}
             preview={
               <button type="button" class="primary mt-4">Save change</button>
@@ -79,9 +84,8 @@ export default function PrimitivesUsing(): JSX.Element {
           />
         </div>
         <p class="max-w-prose">
-          When the primitive cannot express what you need at all, write a{" "}
-          <A href="/docs/primitives/custom-css">custom CSS primitive</A> or
-          replace the shipped one.
+          If a stylesheet genuinely gets in your way, you can{" "}
+          <A href="/docs/primitives/custom-css">replace it with your own</A>.
         </p>
       </Section>
     </main>

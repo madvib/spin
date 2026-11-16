@@ -28,8 +28,8 @@ button.primary {
   configDir: `// spin/config.json
 { "primitivesDir": "spin/primitives" }`,
   rejected: `button {
-  color: #7c3aed;          /* raw literal */
-  padding: 12px;           /* spend p-* instead */
-  outline: none !important; /* forbidden */
+  color: #7c3aed;           /* hard-coded color */
+  padding: 12px;            /* hard-coded size */
+  outline: none !important; /* overrides everything */
 }`,
 } as const;
