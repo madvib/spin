@@ -99,7 +99,7 @@ export function CodeFrame(props: {
 export function Code(props: {
   code: string;
   class?: string;
-  lang?: "html" | "json" | "ts" | "bash" | "md";
+  lang?: "html" | "json" | "ts" | "bash" | "md" | "css";
   title?: string;
 }): JSX.Element {
   return (

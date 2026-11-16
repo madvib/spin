@@ -150,8 +150,32 @@ export const DOCS_GROUPS: readonly NavGroup[] = [
   },
   {
     id: "primitives",
-    label: "Elements",
+    label: "Primitives",
     items: [
+      {
+        title: "Overview",
+        href: "/docs/primitives/overview",
+        summary:
+          "What a primitive owns, how shipped element styles reach your page, and where the contract is recorded.",
+      },
+      {
+        title: "Using primitives",
+        href: "/docs/primitives/using",
+        summary:
+          "Native tags, closed variants, theme dials, and the boundary between theme-owned paint and author-owned layout.",
+      },
+      {
+        title: "Custom CSS",
+        href: "/docs/primitives/custom-css",
+        summary:
+          "Write sanctioned .css primitives in spin/primitives, replace a shipped primitive, or add a new one.",
+      },
+      {
+        title: "Reference",
+        href: "/docs/primitives/reference",
+        summary:
+          "Every primitive with its claimed tags, closed variants, and brand tokens, read from the derived manifest.",
+      },
       {
         title: "HTML Elements",
         href: "/docs/styling/elements",
@@ -288,7 +312,7 @@ export const LEGACY_DOCS_REDIRECTS: Readonly<Record<string, string>> = {
   "/docs": "/docs/getting-started/overview",
   "/docs/getting-started": "/docs/getting-started/overview",
   "/docs/themes": "/docs/themes/overview",
-  "/docs/styling": "/docs/styling/elements",
+  "/docs/primitives": "/docs/primitives/overview",
   "/docs/authoring": "/docs/authoring/components",
   "/docs/tooling": "/docs/tooling/lints",
   "/start": "/docs/getting-started/overview",
