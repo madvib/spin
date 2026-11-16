@@ -125,7 +125,7 @@ export const COMPONENT_GROUPS: readonly ComponentCategory[] = [
     label: "Overlays",
     members: ["floating-panel", "hover-card", "popover", "toast", "tooltip"],
   },
-  { id: "layout", label: "Layout", members: ["splitter"] },
+  { id: "layout", label: "Layout", members: ["card", "splitter"] },
   { id: "media", label: "Media", members: ["image-cropper", "signature-pad"] },
 ];
 /** A purpose group filing both tiers side by side: primitives beside the
@@ -205,7 +205,7 @@ export const UNIFIED_COMPONENT_GROUPS: readonly ComponentCategory[] = [
   {
     id: "containers-layout",
     label: "Containers & Layout",
-    members: ["card", "fieldset", "hr", "panel", "component-splitter"],
+    members: ["component-card", "fieldset", "hr", "panel", "component-splitter"],
   },
   {
     id: "display-media",
@@ -242,6 +242,7 @@ export const UNIFIED_COMPONENT_GROUPS: readonly ComponentCategory[] = [
 export const COMPONENT_ICONS: Readonly<Record<string, string>> = {
   "angle-slider": "i-lucide-compass",
   "async-list": "i-lucide-list-filter",
+  card: "i-lucide-square",
   avatar: "i-lucide-circle-user",
   carousel: "i-lucide-gallery-horizontal",
   "cascade-select": "i-lucide-list-tree",

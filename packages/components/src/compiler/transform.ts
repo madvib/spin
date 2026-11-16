@@ -51,6 +51,31 @@ export function tagForProjectFile(
   return [prefix, ...segments, stem].join("-");
 }
 
+/** The custom-element tag a `.spin` source file compiles to, whether example or project. */
+export function tagForComponentSource(
+  file: string,
+  componentsDir: string,
+  prefix: string,
+): string {
+  const clean = file.split("?")[0]!.replace(/\\/g, "/");
+  const stem = clean.split("/").pop()!.replace(/\.spin$/, "");
+  const parts = clean.split("/");
+  const parentDir = parts.slice(-2, -1)[0] ?? "";
+  const grandparent = parts.slice(-3, -2)[0] ?? "";
+  const machine = parentDir === "examples"
+    ? (grandparent.startsWith("spin-")
+      ? grandparent.slice("spin-".length)
+      : grandparent)
+    : "";
+  if (machine.length > 0) return `${machine}-${stem}`;
+  if (parentDir === stem && grandparent === "src") return `spin-${stem}`;
+  const cleanDir = componentsDir.replace(/\\/g, "/").replace(/\/$/, "").replace(/^\.\//, "");
+  if (clean.includes(`/${cleanDir}/`) || clean.startsWith(`${cleanDir}/`)) {
+    return tagForProjectFile(clean, cleanDir, prefix);
+  }
+  return stem;
+}
+
 /** The body of the virtual registration module: one side-effect import per file. */
 export function renderComponentsModule(
   files: readonly string[],

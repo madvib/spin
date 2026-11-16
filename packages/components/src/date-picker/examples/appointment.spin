@@ -37,7 +37,7 @@
           <span class="text-center type-caption-emphasized text-muted">{day_}</span>
         </template>
         <template for={machine.getCells()} as={cell} key={cell.key}>
-          <button class="bare h-7 rounded-sm tabular-nums transition-colors duration-fast ease-decelerate hover:bg-surface focus-visible:outline-none data-[selected]:bg-selected data-[selected]:text-on-selected data-[in-range]:bg-surface-sunken aria-[disabled=true]:pointer-events-none aria-[disabled=true]:opacity-40 data-[outside]:opacity-60" {...machine.getCellProps(cell)}>{machine.getCellProps(cell).text}</button>
+          <button class="bare h-7 rounded-sm tabular-nums transition-colors duration-fast ease-decelerate hover:bg-surface focus-visible:outline-none" {...machine.getCellProps(cell)}>{machine.getCellProps(cell).text}</button>
         </template>
       </div>
 
@@ -47,3 +47,20 @@
     </div>
   </div>
 </div>
+
+
+[data-part="cell"][data-selected] {
+  @apply bg-selected text-on-selected;
+}
+
+[data-part="cell"][data-in-range] {
+  @apply bg-surface-sunken;
+}
+
+[data-part="cell"][aria-disabled="true"] {
+  @apply pointer-events-none opacity-40;
+}
+
+[data-part="cell"][data-outside] {
+  @apply opacity-60;
+}

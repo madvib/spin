@@ -38,3 +38,9 @@
     </template>
   </div>
 </div>
+
+<style>
+[data-part="dropzone"][data-dragging] {
+  @apply border-primary bg-surface-raised;
+}
+</style>

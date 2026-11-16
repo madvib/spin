@@ -292,6 +292,11 @@ export function projectSlots(el: HTMLElement): Map<string, Node[]> {
     else groups.set(name, [node]);
     el.removeChild(node);
   }
+  for (const [name, list] of groups) {
+    if (list.every((node) => node.nodeType === 3 && (node.textContent ?? "").trim() === "")) {
+      groups.delete(name);
+    }
+  }
   projectedSlots.set(el, groups);
   return groups;
 }

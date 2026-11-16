@@ -28,3 +28,13 @@
     </template>
   </div>
 </div>
+
+<style>
+[data-part="dropzone"][data-dragging] {
+  @apply border-primary bg-surface-raised;
+}
+
+[data-part="dropzone"][data-focus] {
+  @apply ring-2 ring-border-strong;
+}
+</style>

@@ -32,3 +32,17 @@
     <button class="ghost s-sm" {...machine.getClearTriggerProps()}>Clear</button>
   </div>
 </div>
+
+<style>
+[data-part="dropzone"][data-dragging] {
+  @apply border-primary bg-surface-raised;
+}
+
+[data-part="dropzone"][data-focus] {
+  @apply ring-2 ring-border-strong;
+}
+
+[data-part="dropzone"][data-disabled] {
+  @apply cursor-not-allowed opacity-50;
+}
+</style>

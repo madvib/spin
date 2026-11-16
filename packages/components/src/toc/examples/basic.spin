@@ -21,7 +21,7 @@ const machine = toc({
       <template for={machine.items} as={row} key={row.value}>
         <li {...machine.getItemProps(row)}>
           <a
-            class="bare block border-s-2 py-1 ps-3 transition-colors duration-fast data-[deep]:ps-6 aria-[current=location]:border-primary aria-[current=location]:text-primary"
+            class="bare block border-s-2 py-1 ps-3 transition-colors duration-fast"
             {...machine.getLinkProps(row)}
           >{row.label}</a>
         </li>
@@ -29,3 +29,13 @@ const machine = toc({
     </ul>
   </nav>
 </div>
+
+<style>
+[data-part="link"][data-deep] {
+  @apply ps-6;
+}
+
+[data-part="link"][aria-current="location"] {
+  @apply border-primary text-primary;
+}
+</style>

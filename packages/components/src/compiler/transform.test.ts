@@ -8,6 +8,7 @@ import {
   renderComponentsDts,
   renderComponentsModule,
   resolveIncludes,
+  tagForComponentSource,
   tagForProjectFile,
   transformMarkup,
 } from "./transform.ts";
@@ -190,5 +191,40 @@ test(".spin components strip <style> blocks without emitting inline CSS into JS"
   deepStrictEqual(js.includes("@apply"), false);
   deepStrictEqual(js.includes("<style>"), false);
   deepStrictEqual(js.includes('define("app-pager"'), true);
+});
+
+test("tagForComponentSource resolves example and project .spin paths uniformly", () => {
+  deepStrictEqual(
+    tagForComponentSource(
+      "/repo/packages/components/src/carousel/examples/basic.spin",
+      "spin/components",
+      "app",
+    ),
+    "carousel-basic",
+  );
+  deepStrictEqual(
+    tagForComponentSource(
+      "/repo/packages/components/src/spin-tree-view/examples/async.spin",
+      "spin/components",
+      "app",
+    ),
+    "tree-view-async",
+  );
+  deepStrictEqual(
+    tagForComponentSource(
+      "/proj/spin/components/billing/card.spin",
+      "spin/components",
+      "acme",
+    ),
+    "acme-billing-card",
+  );
+  deepStrictEqual(
+    tagForComponentSource(
+      "/repo/packages/components/src/card/card.spin",
+      "spin/components",
+      "app",
+    ),
+    "spin-card",
+  );
 });
 

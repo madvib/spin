@@ -37,3 +37,9 @@
     </template>
   </div>
 </div>
+
+<style>
+[data-part="dropzone"][data-dragging] {
+  @apply border-primary;
+}
+</style>

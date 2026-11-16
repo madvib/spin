@@ -22,15 +22,15 @@ test("every example mounts the shared calendar", () => {
 
 test("the calendar styles cells from live attributes, never the row snapshot", () => {
   const html = read("appointment");
-  for (const variant of [
-    "data-[selected]",
-    "data-[in-range]",
-    "aria-[disabled=true]",
-    "data-[outside]",
+  for (const selector of [
+    '[data-part="cell"][data-selected]',
+    '[data-part="cell"][data-in-range]',
+    '[data-part="cell"][aria-disabled="true"]',
+    '[data-part="cell"][data-outside]',
   ]) {
     assert.ok(
-      html.includes(variant),
-      `the cell class must style ${variant} from the live attribute`,
+      html.includes(selector),
+      `the cell <style> must style ${selector} from the live attribute`,
     );
   }
   for (const stale of [
