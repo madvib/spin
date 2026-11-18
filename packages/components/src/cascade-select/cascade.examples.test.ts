@@ -97,17 +97,9 @@ test("the basic example keeps its surfaces and decorative glyphs distinct", () =
     "ghost icon s-sm",
   ]) {
     assert.ok(html.includes(`base: "${base}`), `basic must pass ${base} in a bag`);
-    assert.ok(!html.includes(`class="${base}`), `${base} must not sit on a part element`);
   }
   assert.ok(
     html.includes('class="i-lucide-chevron-right type-caption"'),
     "the branch glyph stays a decorative inner span",
-  );
-  assert.ok(
-    !html.includes("<style") &&
-      !html.includes("@apply") &&
-      !html.includes("data-part") &&
-      !/get[A-Z][A-Za-z]*Props\(/.test(html),
-    "basic must not fall back to stylesheets, data selectors, or getProps aliases",
   );
 });

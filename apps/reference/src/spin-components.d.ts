@@ -44,7 +44,6 @@ declare global {
     "radio": HTMLElement & SpinProjectComponentAttributes;
     "range": HTMLElement & SpinProjectComponentAttributes;
     "reference-angle-slider-basic": HTMLElement & SpinElementProps<typeof import("@spinjs/components").angleSlider> & SpinElementCommands<typeof import("@spinjs/components").angleSlider>;
-    "reference-navigation-menu-basic": HTMLElement & SpinElementProps<typeof import("@spinjs/components").navigationMenu> & SpinElementCommands<typeof import("@spinjs/components").navigationMenu>;
     "skeleton": HTMLElement & SpinProjectComponentAttributes;
     "stat": HTMLElement & SpinProjectComponentAttributes;
     "swatch": HTMLElement & SpinProjectComponentAttributes;
@@ -75,7 +74,6 @@ declare module "solid-js" {
       "radio": SpinProjectComponentAttributes;
       "range": SpinProjectComponentAttributes;
       "reference-angle-slider-basic": Omit<JSX.HTMLAttributes<HTMLElementTagNameMap["reference-angle-slider-basic"]>, `on:${keyof (SpinElementEvents<typeof import("@spinjs/components").angleSlider>) & string}`> & SpinElementProps<typeof import("@spinjs/components").angleSlider> & { [K in keyof (SpinElementProps<typeof import("@spinjs/components").angleSlider>) as `prop:${K & string}`]?: (SpinElementProps<typeof import("@spinjs/components").angleSlider>)[K] } & { [K in keyof (SpinElementEvents<typeof import("@spinjs/components").angleSlider>) as `on:${K & string}`]?: (event: (SpinElementEvents<typeof import("@spinjs/components").angleSlider>)[K] & { currentTarget: HTMLElementTagNameMap["reference-angle-slider-basic"]; target: Element }) => void };
-      "reference-navigation-menu-basic": Omit<JSX.HTMLAttributes<HTMLElementTagNameMap["reference-navigation-menu-basic"]>, `on:${keyof (SpinElementEvents<typeof import("@spinjs/components").navigationMenu>) & string}`> & SpinElementProps<typeof import("@spinjs/components").navigationMenu> & { [K in keyof (SpinElementProps<typeof import("@spinjs/components").navigationMenu>) as `prop:${K & string}`]?: (SpinElementProps<typeof import("@spinjs/components").navigationMenu>)[K] } & { [K in keyof (SpinElementEvents<typeof import("@spinjs/components").navigationMenu>) as `on:${K & string}`]?: (event: (SpinElementEvents<typeof import("@spinjs/components").navigationMenu>)[K] & { currentTarget: HTMLElementTagNameMap["reference-navigation-menu-basic"]; target: Element }) => void };
       "skeleton": SpinProjectComponentAttributes;
       "stat": SpinProjectComponentAttributes;
       "swatch": SpinProjectComponentAttributes;

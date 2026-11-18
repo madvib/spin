@@ -24,6 +24,9 @@ const s = steps({
    </li>
   </template>
  </ol>
+ <template for={s.getItems()} as={row} key={row}>
+  <div {...s.Content(row)}></div>
+ </template>
 
  <div {...s.Progress({ base: "mt-3 h-2 w-full overflow-hidden rounded-full bg-surface-sunken" })}>
   <div {...s.ProgressFill({ base: "h-full rounded-full bg-primary transition-all duration-fast ease-decelerate" })}></div>

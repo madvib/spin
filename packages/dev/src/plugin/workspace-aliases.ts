@@ -1,0 +1,372 @@
+/**
+ * One specifier the app graph needs bridged, and what it becomes.
+ *
+ * The app graph is bundled by rolldown, which does not read the Deno
+ * import maps the packages live in; these entries are the bridge. Nobody
+ * edits this table per app — every spin app in the workspace consumes it
+ * through the plugin's `config` hook, so a package that moves moves
+ * everywhere at once.
+ */
+interface Specifier {
+  /** What an import may spell: an exact id or a prefix pattern. */
+  readonly find: string | RegExp;
+  /** What it becomes. A prefix capture carries `$1`. */
+  readonly replacement: string;
+  /**
+   * Files the replacement's existence depends on. Every one must exist
+   * for the entry to live. Empty for entries that are pure id-prescription
+   * (the `npm:` strip), which need no target.
+   */
+  readonly targets: readonly string[];
+}
+
+/**
+ * One alias per `@spinjs/components` subpath, read off its exports map.
+ *
+ * The generic `components/(.+)` entry below maps a subpath to a source
+ * DIRECTORY, which the bundler cannot load — and the filename is not
+ * derivable (`cascade-select` lives in `cascade.presentation.ts`). The
+ * exports map already names every file, so the entries are generated from
+ * it instead of maintained by hand. Missing map (published layout) falls
+ * away, and resolution runs natively — the same rule as every other
+ * table entry.
+ */
+async function componentSubpathEntries(
+  componentsIndex: string,
+): Promise<Specifier[]> {
+  const { readFile } = await import("node:fs/promises");
+  const { dirname, join } = await import("node:path");
+  try {
+    const componentsDir = dirname(dirname(componentsIndex));
+    const manifest = JSON.parse(
+      await readFile(join(componentsDir, "package.json"), "utf8"),
+    ) as { exports?: Record<string, { default?: unknown }> };
+    const out: Specifier[] = [];
+    for (const [key, value] of Object.entries(manifest.exports ?? {})) {
+      if (!key.startsWith("./") || key === "./package.json") continue;
+      const target = value?.default;
+      if (typeof target !== "string" || !target.endsWith(".ts")) continue;
+      const replacement = join(componentsDir, target.slice("./".length));
+      out.push({
+        find: `@spinjs/components/${key.slice("./".length)}`,
+        replacement,
+        targets: [replacement, componentsIndex],
+      });
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+export async function spinWorkspaceRoot(): Promise<string> {
+  if (!import.meta.url.startsWith("file:")) return "/";
+  // non-empty `workspaces` array. Every package in the repo has its own
+  // package.json, so "first manifest wins" would stop at the preset itself —
+  // and the specifier this walk exists for (the uno pin) lives in the hoisted
+  // root, not the member dir.
+  const { dirname, join } = await import("node:path");
+  const { readFile, readdir } = await import("node:fs/promises");
+  const { fileURLToPath } = await import("node:url");
+  let dir = dirname(dirname(dirname(fileURLToPath(import.meta.url)))); // this file's package dir
+  const fallback = dir;
+  let projectFallback: string | undefined;
+  for (;;) {
+    let names: string[];
+    try {
+      names = await readdir(dir);
+    } catch {
+      names = [];
+    }
+    if (names.includes("package.json")) {
+      try {
+        const manifest = JSON.parse(
+          await readFile(join(dir, "package.json"), "utf8"),
+        ) as { workspaces?: unknown };
+        if (
+          Array.isArray(manifest["workspaces"]) &&
+          manifest["workspaces"].length > 0
+        ) {
+          return dir;
+        }
+        if (projectFallback === undefined && !dir.includes("node_modules")) {
+          projectFallback = dir;
+        }
+      } catch {
+        // Unreadable manifest: keep walking.
+      }
+    }
+    const parent = dirname(dir);
+    if (parent === dir) return projectFallback ?? fallback;
+    dir = parent;
+  }
+}
+
+/** The public half of an entry: specifier in, id out. */
+interface SpecTableEntry {
+  /** What an import may spell: an exact id or a prefix pattern. */
+  find: string | RegExp;
+  /** What it becomes. */
+  replacement: string;
+}
+
+/**
+ * The specifier table, minus entries whose targets do not exist.
+ *
+ * A package consumed from npm has no source tree to point at: its entries
+ * fall away and resolution runs natively, which is exactly what that
+ * consumption wants. In-repo, the table is the whole bridge.
+ */
+export async function spinAliases(): Promise<SpecTableEntry[]> {
+  if (!import.meta.url.startsWith("file:")) return [];
+  const { stat } = await import("node:fs/promises");
+  const { fileURLToPath } = await import("node:url");
+  const { dirname, join } = await import("node:path");
+  const { createRequire } = await import("node:module");
+  const pkg = (rel: string): string =>
+    fileURLToPath(new URL(rel, import.meta.url));
+  // The sibling workspaces resolve by package name, never by a path
+  // climb — and optionally: a preset-only install has no components
+  // tree, so those entries fall away with the rest below.
+  const req = createRequire(import.meta.url);
+  const tryDir = (spec: string): string | undefined => {
+    try {
+      return dirname(req.resolve(spec));
+    } catch {
+      return undefined;
+    }
+  };
+  const missing = "/__spin_workspace_absent__";
+  const componentsSrc = tryDir("@spinjs/components") ?? missing;
+  const themeSrc = tryDir("@spinjs/theme") ?? missing;
+  const presetSrc = tryDir("@spinjs/preset") ?? missing;
+  const serverSrc = tryDir("@spinjs/server") ?? missing;
+  const diagnosticsSrc = tryDir("@spinjs/diagnostics") ?? missing;
+  const buildSrc = tryDir("@spinjs/build") ?? missing;
+  const source = {
+    spinSrc: pkg("../"),
+    themeSrc: `${themeSrc}/`,
+    themeIndex: join(themeSrc, "index.ts"),
+    themeBaseIndex: join(themeSrc, "base/index.ts"),
+    animationIndex: join(presetSrc, "animation/index.ts"),
+    presetSrc: `${presetSrc}/`,
+    presetIndex: join(presetSrc, "index.ts"),
+    apiIndex: pkg("../api/index.ts"),
+    projectIndex: join(serverSrc, "project/index.ts"),
+    componentsSrc,
+    componentsIndex: join(componentsSrc, "index.ts"),
+    diagnosticsIndex: join(diagnosticsSrc, "index.ts"),
+    buildIndex: join(buildSrc, "index.ts"),
+  };
+  const unoCore = join(
+    await spinWorkspaceRoot(),
+    "node_modules/@unocss/core/dist/index.mjs",
+  );
+  // Subpaths must precede their parent prefix; Vite applies aliases in order.
+  const componentsEntries = (await componentSubpathEntries(source.componentsIndex))
+    .sort((a, b) =>
+      (b.find instanceof RegExp ? b.find.source.length : b.find.length) -
+      (a.find instanceof RegExp ? a.find.source.length : a.find.length)
+    );
+  const table: readonly Specifier[] = [
+    ...componentsEntries,
+    {
+      find: "@spinjs/dev/vite",
+      replacement: pkg("./plugin.ts"),
+      targets: [pkg("./plugin.ts")],
+    },
+    {
+      find: "@spinjs/dev/examples",
+      replacement: pkg("../examples/index.ts"),
+      targets: [pkg("../examples/index.ts")],
+    },
+    {
+      find: "@spinjs/dev/eslint",
+      replacement: join(diagnosticsSrc, "eslint.ts"),
+      targets: [source.diagnosticsIndex],
+    },
+    {
+      find: "@spinjs/dev/diagnostics",
+      replacement: source.diagnosticsIndex,
+      targets: [source.diagnosticsIndex],
+    },
+    {
+      find: "@spinjs/dev/theme/base",
+      replacement: source.themeBaseIndex,
+      targets: [source.themeIndex],
+    },
+    {
+      find: "@spinjs/dev/theme",
+      replacement: source.themeIndex,
+      targets: [source.themeIndex],
+    },
+    {
+      find: "@spinjs/dev/cli",
+      replacement: pkg("../cli/main.ts"),
+      targets: [pkg("../cli/main.ts")],
+    },
+    {
+      find: "@spinjs/dev/mcp",
+      replacement: pkg("../mcp/main.ts"),
+      targets: [source.apiIndex],
+    },
+    {
+      find: "@spinjs/dev/api/procedures",
+      replacement: pkg("../api/components-procedures.ts"),
+      targets: [source.apiIndex],
+    },
+    {
+      find: /^@spinjs\/dev\/preset\/(.+)$/,
+      replacement: `${source.presetSrc}$1`,
+      targets: [source.presetIndex],
+    },
+    {
+      find: "@spinjs/dev/preset",
+      replacement: source.presetIndex,
+      targets: [source.presetIndex],
+    },
+    {
+      find: "@spinjs/dev/skill/authoring",
+      replacement: pkg("../skill/authoring.ts"),
+      targets: [pkg("../skill/authoring.ts")],
+    },
+    {
+      find: "@spinjs/dev/skill",
+      replacement: pkg("../skill/index.ts"),
+      targets: [pkg("../skill/index.ts")],
+    },
+    {
+      find: /^@spinjs\/dev\/(.+)$/,
+      replacement: `${source.spinSrc}$1`,
+      targets: [pkg("./plugin.ts")],
+    },
+    {
+      find: "@spinjs/dev",
+      replacement: source.presetIndex,
+      targets: [source.presetIndex],
+    },
+    // Legacy: the pre-merge package names. Entries die with their last
+    // importer — `@spinjs/api/client` and `@spinjs/project/sync` died in
+    // Phase 2, when the apps were rewritten to real subpaths.
+    {
+      find: "@spinjs/theme/base",
+      replacement: source.themeBaseIndex,
+      targets: [source.themeIndex],
+    },
+    {
+      find: /^@spinjs\/theme\/(.+)$/,
+      replacement: `${source.themeSrc}$1`,
+      targets: [source.themeIndex],
+    },
+    {
+      find: "@spinjs/theme",
+      replacement: source.themeIndex,
+      targets: [source.themeIndex],
+    },
+    {
+      find: "@spinjs/animation",
+      replacement: source.animationIndex,
+      targets: [source.animationIndex],
+    },
+    {
+      find: /^@spinjs\/preset\/(.+)$/,
+      replacement: `${source.presetSrc}$1`,
+      targets: [source.presetIndex],
+    },
+    {
+      find: "@spinjs/preset",
+      replacement: source.presetIndex,
+      targets: [source.presetIndex],
+    },
+    {
+      find: "@spinjs/api",
+      replacement: source.apiIndex,
+      targets: [source.apiIndex],
+    },
+    {
+      // The project: where a project's files are. The daemon's procedures
+      // read them, and a client that wants to know what a project holds
+      // asks the package that owns them.
+      find: "@spinjs/project",
+      replacement: source.projectIndex,
+      targets: [source.projectIndex],
+    },
+    {
+      find: "@spinjs/mcp",
+      replacement: pkg("../mcp/index.ts"),
+      targets: [source.apiIndex],
+    },
+    {
+      find: "@spinjs/components/procedures",
+      replacement: pkg("../api/components-procedures.ts"),
+      targets: [source.apiIndex],
+    },
+    {
+      find: "@spinjs/components/controller",
+      replacement: join(source.componentsSrc, "controller.ts"),
+      targets: [source.componentsIndex],
+    },
+    {
+      find: "@spinjs/components/solid",
+      replacement: join(source.componentsSrc, "solid/solid.ts"),
+      targets: [source.componentsIndex],
+    },
+    {
+      find: "@spinjs/components/react",
+      replacement: join(source.componentsSrc, "react/react.ts"),
+      targets: [source.componentsIndex],
+    },
+    {
+      find: "@spinjs/components/vue",
+      replacement: join(source.componentsSrc, "vue/vue.ts"),
+      targets: [source.componentsIndex],
+    },
+    {
+      find: "@spinjs/components/svelte",
+      replacement: join(source.componentsSrc, "svelte/svelte.ts"),
+      targets: [source.componentsIndex],
+    },
+    {
+      find: /^@spinjs\/components\/(.+)$/,
+      replacement: `${source.componentsSrc}/$1`,
+      targets: [source.componentsIndex],
+    },
+    {
+      find: "@spinjs/components",
+      replacement: source.componentsIndex,
+      targets: [source.componentsIndex],
+    },
+    {
+      find: "@spinjs/diagnostics",
+      replacement: source.diagnosticsIndex,
+      targets: [source.diagnosticsIndex],
+    },
+    {
+      find: "@spinjs/build",
+      replacement: source.buildIndex,
+      targets: [source.buildIndex],
+    },
+    {
+      // The ONE copy: two uno cores in one sheet resolves tokens from
+      // different instances. Pinned only while the module is hoisted there.
+      find: /^@unocss\/core$/,
+      replacement: unoCore,
+      targets: [unoCore],
+    },
+  ];
+  const alive = await Promise.all(
+    table.map(async (entry) => {
+      for (const target of entry.targets) {
+        try {
+          await stat(target);
+        } catch {
+          return null;
+        }
+      }
+      return entry;
+    }),
+  );
+  return alive
+    .filter((entry): entry is Specifier => entry !== null)
+    .map(({ find, replacement }) => ({ find, replacement }));
+}

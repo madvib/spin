@@ -1556,6 +1556,22 @@ export type RuleName = keyof typeof RULES;
 export const RULE_NAMES = Object.keys(RULES) as RuleName[];
 
 /**
+ * What each rule is for.
+ *
+ * The two mirrors echo the build's hard gate into the editor for speed: they
+ * are conveniences, not the gate itself, and turning one off changes nothing
+ * the build enforces. The other four are advisory style checks.
+ */
+export const RULE_ROLES: Record<RuleName, "foundation-mirror" | "advisory"> = {
+  "closed-vocabulary": "foundation-mirror",
+  "no-handwritten-tokens": "foundation-mirror",
+  "no-redundant-class": "advisory",
+  "prefer-theme-value": "advisory",
+  "prefer-element": "advisory",
+  "no-unpaired-ink": "advisory",
+};
+
+/**
  * The sentence a finding is reported under.
  *
  * The message is a template; the finding carries the values it

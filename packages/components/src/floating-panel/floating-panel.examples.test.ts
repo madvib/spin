@@ -34,9 +34,12 @@ test("every resize handle zeros the button padding and the bottom corners seat a
         line.includes("bare"),
         `${stem} must zero the button padding or the handle inflates to 32px: ${line.trim().slice(0, 80)}`,
       );
+    }
+    for (const edge of ["s", "se", "sw"]) {
+      const line = lines.find((line) => line.includes(`ResizeTrigger("${edge}"`));
       assert.ok(
-        !line.includes("bottom-1") && !line.includes("bottom-2"),
-        `${stem} must seat the south handles at the edge, not float above it: ${line.trim().slice(0, 80)}`,
+        line?.includes("bottom-0"),
+        `${stem} must seat the ${edge} handle at the bottom edge`,
       );
     }
   }
@@ -60,10 +63,6 @@ test("every specimen dims, shrinks, and clips the closed and minimized stages", 
     assert.ok(
       html.includes('dragging: "cursor-grabbing"'),
       `${stem} must show the grab cursor while dragging`,
-    );
-    assert.ok(
-      !html.includes("@apply") && !html.includes("[data-part="),
-      `${stem} must keep stage styling in part variants`,
     );
   }
 });

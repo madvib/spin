@@ -85,11 +85,11 @@ function useTheme(): ThemeState {
  * taller than its labels.
  */
 const SURFACE_LINK =
-  "flex-1 min-h-0 justify-center rounded-md border border-solid border-transparent bg-transparent px-2 py-1 type-code normal-case text-muted not-italic shadow-none cursor-pointer hover:border-strong aria-[current]:border-strong aria-[current]:bg-surface-raised";
+  "flex-1 min-h-0 min-w-0 justify-center whitespace-nowrap rounded-md border border-solid border-transparent bg-transparent px-1 py-1 type-caption normal-case text-muted not-italic shadow-none cursor-pointer hover:border-strong aria-[current]:border-strong aria-[current]:bg-surface-raised";
 
 /** The group either switch or toggle is drawn in. */
 const SEGMENT_GROUP =
-  "flex shrink-0 gap-1 rounded-md border p-1";
+  "flex w-full min-w-0 shrink-0 gap-1 rounded-md border p-1";
 
 /**
  * The quiet rail row every entry shares: a hole until it is current, at which
@@ -345,7 +345,7 @@ function LandingPage() {
           {PRIMITIVES.length}, rendered from the markup a consumer writes — no
           wrapper, no adapter, the rules beside the rule they came from.
         </p>
-        <div class="grid grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
           <For each={FEATURED}>
             {(id) => <FeaturedSpecimen id={id} />}
           </For>
@@ -358,7 +358,7 @@ function LandingPage() {
           Every component, alphabetical, with the number of examples each one
           carries.
         </p>
-        <div class="grid grid-cols-3 gap-2">
+        <div class="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
           <For each={components()}>
             {(page) => <IndexRow id={page.id} />}
           </For>

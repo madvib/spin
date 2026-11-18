@@ -47,7 +47,7 @@ const SpinExampleRow = v.object({
   mountHtml: v.string(),
   /** The example stem (`basic`). */
   stem: v.string(),
-  /** False when the row demonstrates usage of a starter `.spin` template rather than being copied itself. */
+  /** False for examples already present in the caller's project. */
   copyable: v.optional(v.boolean()),
   /** Runs against the row after it mounts, for property-driven examples. */
   onLoad: v.optional(v.string()),
@@ -94,8 +94,6 @@ const SpinSummary = v.object({
   tags: v.array(v.string()),
   variants: v.array(v.string()),
   reads: v.array(v.string()),
-  /** Set for starter `.spin` components where `copy` copies the root template. */
-  copyTarget: v.optional(v.string()),
   manifest: ManifestSchema,
   examples: SpinExamples,
 });
@@ -119,7 +117,6 @@ const SpinContractOutput = v.object({
   tags: v.array(v.string()),
   variants: v.array(v.string()),
   reads: v.array(v.string()),
-  copyTarget: v.optional(v.string()),
   component: v.array(ComponentTokenSchema),
   manifest: ManifestSchema,
   examples: SpinExamples,
@@ -217,7 +214,7 @@ export const examples = oc
     summary: "Get a spin component's examples",
   });
 
-/** Copy a `.spin` starter or example template into the caller's project. */
+/** Copy a `.spin` example template into the caller's project. */
 export const copy = oc
   .input(
     v.object({

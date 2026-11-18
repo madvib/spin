@@ -178,5 +178,4 @@ export const THEME_STYLE_PROPERTIES: ReadonlySet<string> = new Set([
   "box-shadow",
   "gap",
 ]);
-export { rawTypeSeverity, type RawTypeSeverity } from "./raw-type-window.ts";
 export { suggestTypeStyle } from "./type-style.ts";

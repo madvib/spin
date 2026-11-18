@@ -37,5 +37,5 @@ const s = pagination({
     {...s.LastTrigger({ base: "secondary icon s-sm disabled:opacity-40" })}
   ><span aria-hidden="true">»</span></button>
   <p
-    class="text-muted">Page {s.page} of {s.totalPages}</p>
+    class="ml-2 shrink-0 whitespace-nowrap text-muted">Page {s.page} of {s.totalPages}</p>
 </nav>

@@ -215,19 +215,19 @@ test("tagForComponentSource resolves example and project .spin paths uniformly",
   );
   deepStrictEqual(
     tagForComponentSource(
-      "/proj/spin/components/billing/card.spin",
+      "/proj/spin/components/billing/color-picker.spin",
       "spin/components",
       "acme",
     ),
-    "acme-billing-card",
+    "acme-billing-color-picker",
   );
   deepStrictEqual(
     tagForComponentSource(
-      "/repo/packages/components/src/card/card.spin",
+      "/repo/packages/components/src/color-picker/color-picker.spin",
       "spin/components",
       "app",
     ),
-    "spin-card",
+    "spin-color-picker",
   );
 });
 

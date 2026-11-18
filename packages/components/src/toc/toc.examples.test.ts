@@ -46,7 +46,7 @@ test("every example binds items and links per row", () => {
   }
 });
 
-test("every example declares link deep and active variants and no style block", () => {
+test("every example declares link deep and active variants", () => {
   for (const stem of STEMS) {
     const html = read(stem);
     const start = html.indexOf("machine.Link(row");
@@ -58,10 +58,6 @@ test("every example declares link deep and active variants and no style block", 
     assert.ok(
       link.includes("active:"),
       `${stem} link style config must carry the active variant`,
-    );
-    assert.ok(
-      !html.includes("<style"),
-      `${stem} example must not contain a <style> block`,
     );
   }
 });

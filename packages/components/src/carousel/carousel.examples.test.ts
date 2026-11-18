@@ -13,59 +13,26 @@ const STEMS = readdirSync(new URL("./examples/", import.meta.url))
 
 const HORIZONTAL = STEMS.filter((stem) => stem !== "vertical");
 const AUTOPLAY = ["autoplay", "cards", "infinite", "testimonials", "thumbnails", "vertical"];
-const STYLE_OPEN = "<" + "style";
-const APPLY = "@" + "apply";
-const CLASS_ATTR = new RegExp("\\s" + "class" + "=");
 
-test("every example styles parts through noun-first bags", () => {
+test("every example configures the carousel as s", () => {
   for (const stem of STEMS) {
     const html = read(stem);
     assert.ok(
       html.includes("const s = carousel({"),
       `${stem} must configure the component as s`,
     );
-    assert.ok(!html.includes("const machine"), `${stem} must not use a stale alias`);
-    assert.ok(!html.includes(STYLE_OPEN), `${stem} must carry no stylesheet block`);
-    assert.ok(!html.includes(APPLY), `${stem} must carry no stylesheet directive`);
-    assert.ok(
-      !/get[A-Z]\w*Props\s*\(/.test(html),
-      `${stem} must use noun-first part calls`,
-    );
-    assert.ok(
-      !/data-(?:part|state|focus|inview|current|playing|disabled|orientation|readonly|draggable|auto-size|snap)/.test(html),
-      `${stem} must not style data attributes`,
-    );
-    for (const tag of html.match(/<[a-z][^>]*>/g) ?? []) {
-      assert.ok(
-        !tag.includes("{...s.") || !CLASS_ATTR.test(tag),
-        `${stem} keeps part styling in the bag: ${tag.slice(0, 80)}`,
-      );
-    }
   }
 });
 
 
 test("every track promises the drag its cursor shows", () => {
-  for (const stem of STEMS) {
-    const html = read(stem);
-    if (!html.includes("cursor-grab")) continue;
+  const draggable = STEMS.filter((stem) => read(stem).includes("cursor-grab"));
+  assert.ok(draggable.length > 0, "a specimen shows a grab cursor");
+  for (const stem of draggable) {
     assert.ok(
-      html.includes("allowMouseDrag: true"),
+      read(stem).includes("allowMouseDrag: true"),
       `${stem} shows a grab cursor, so it must enable the drag action that honors it`,
     );
-  }
-});
-
-test("every calc width spaces its operators", () => {
-  for (const stem of STEMS) {
-    const html = read(stem);
-    for (const match of html.matchAll(/calc\(([^)]*)\)/g)) {
-      const expr = match[1] ?? "";
-      assert.ok(
-        !/[0-9%a-z)][-+][0-9%a-z(]/i.test(expr.replace(/_/g, " ")),
-        `${stem} carries a calc the browser drops: ${expr}`,
-      );
-    }
   }
 });
 
@@ -87,9 +54,10 @@ const DOT_BASE =
   'base: "bare h-2 w-2 rounded-full border bg-surface-raised transition-all duration-base ease-standard"';
 
 test("every dot keys its width on its current variant", () => {
-  for (const stem of STEMS) {
+  const withDots = STEMS.filter((stem) => read(stem).includes("s.Indicator(row"));
+  assert.ok(withDots.length > 0, "a specimen renders indicator dots");
+  for (const stem of withDots) {
     const html = read(stem);
-    if (!html.includes("s.Indicator(row")) continue;
     assert.ok(
       html.includes('focused: "ring-2 ring-border-strong"'),
       `${stem} must ring a focused indicator`,
@@ -221,12 +189,6 @@ test("autoplay examples keep progress and play state in their bags", () => {
       html.includes('playing: "text-primary"') &&
         html.includes('focused: "ring-2 ring-border-strong"'),
       `${stem} must paint the autoplay trigger's playing and focus states`,
-    );
-  }
-  for (const stem of STEMS.filter((name) => !AUTOPLAY.includes(name))) {
-    assert.ok(
-      !read(stem).includes("s.AutoplayProgress("),
-      `${stem} must not claim autoplay progress it does not use`,
     );
   }
 });

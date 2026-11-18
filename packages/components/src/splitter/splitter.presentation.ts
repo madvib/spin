@@ -270,14 +270,11 @@ const panelBag = (scope: ScopeLike, id: string): Record<string, unknown> => {
   const context = scope.context;
   const index = context.panels.findIndex((panel) => panel.id === id);
   const size = context.size[index] ?? 0;
-  const collapsed = panelCollapsed(context.panels, context.size, id);
   return {
     id: scope.id("panel", id),
     "data-type": "panel",
     "data-orientation": context.orientation,
     "data-dragging": scope.attr(scope.state === "dragging"),
-    "data-id": id,
-    "data-collapsed": scope.attr(collapsed),
     style: {
       // The panel's share is the machine's own number: the bag carries it
       // as the flex grow factor, and the markup names no var.
@@ -305,7 +302,6 @@ const handleBag = (
     id: scope.id("handle", handle),
     role: "separator",
     "data-type": "handle",
-    "data-id": handle,
     tabindex: scope.context.disabled === true ? undefined : "0",
     ...sliderThumb({
       now: String(

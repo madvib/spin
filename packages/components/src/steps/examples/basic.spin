@@ -35,9 +35,11 @@ const s = steps({
   <div {...s.ProgressFill({ base: "h-full rounded-full bg-primary transition-all duration-fast ease-decelerate" })}></div>
  </div>
 
- <div {...s.Content(s.value, { base: "mt-3 hidden" })}>
-  <p class="rounded-md border bg-surface-raised p-3">{s.getItemTitle(s.value)}</p>
- </div>
+ <template for={s.getItems()} as={row} key={row}>
+  <div {...s.Content(row, { base: "mt-3 hidden" })}>
+   <p class="rounded-md border bg-surface-raised p-3">{s.getItemTitle(row)}</p>
+  </div>
+ </template>
 
  <div class="mt-3 flex items-center gap-2">
   <button {...s.PrevTrigger({ base: "secondary s-sm disabled:opacity-50" })}>Back</button>

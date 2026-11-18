@@ -28,7 +28,7 @@ describe("daemon components over HTTP", () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  it("lists spin components with their variant names, copy targets, and manifests", async () => {
+  it("lists spin components with their variant names and manifests", async () => {
     const listed = await client.components.list({});
     const tree = listed.find((c) => c.name === "tree-view");
     assert(tree !== undefined, "tree-view is listed");

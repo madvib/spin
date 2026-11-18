@@ -19,15 +19,13 @@ import { relative } from "node:path";
 import type { UserShortcuts } from "@unocss/core";
 import { engineAnswers } from "@spinjs/preset";
 import {
+  classifyStrictToken,
+  coreName,
   deriveVocabulary,
   projectUtilitiesMode,
-  rawTypeSeverity,
-  type RawTypeSeverity,
   resolveFileZone,
   suggestTypeStyle,
   tiersForFamilies,
-  zoneDenies,
-  zoneKindOf,
   type ZoneVocabulary,
 } from "@spinjs/diagnostics";
 import type { ContentMap } from "./content.ts";
@@ -67,13 +65,6 @@ export interface StrictClassesInput {
   readonly shortcuts?: UserShortcuts;
   /** The flag's spelling: error always, error in builds, or silence. */
   readonly strict?: boolean;
-  /**
-   * How removed raw type utilities (`text-*` sizes, `font-*`
-   * families/weights) report. Omitted, the migration window decides: warn
-   * before the gate minor, error after it. A genuine typo is an error either
-   * way — the window covers the rename, not the vocabulary.
-   */
-  readonly rawType?: RawTypeSeverity;
   /** Whether the sheet is served or built. */
   readonly envMode: "dev" | "build";
   /** The project root the file paths are read against. */
@@ -89,12 +80,6 @@ export interface DeadClass {
   readonly suggestion: string | undefined;
   /** The shortcut that spends the dead class, when that is the problem. */
   readonly shortcut: string | undefined;
-  /**
-   * Whether the class is a removed raw type utility travelling under the
-   * migration window: it warns while the window is open and errors past
-   * the gate, where every other dead class errors in builds either way.
-   */
-  readonly removedType?: boolean;
 }
 
 /**
@@ -102,9 +87,6 @@ export interface DeadClass {
  *
  * `strict === false` restores silence. Otherwise a production build (or an
  * explicit `true`) throws with every dead class; the dev server reports the
- * same payload and keeps serving. Removed raw type utilities follow the
- * migration window instead: they warn while the window is open, even in a
- * production build, and join the error past the gate.
  */
 export interface ZoneViolation {
   readonly file: string;
@@ -126,17 +108,7 @@ export async function checkStrictClasses(input: StrictClassesInput): Promise<voi
   if (input.strict === false) return;
   const { dead, zoned } = await analyzeStrictClasses(input);
   const messages: string[] = [];
-  if (dead.length > 0) {
-    const windowed = rawTypeSeverity(input.rawType);
-    if (windowed === "warn") {
-      const removed = dead.filter((entry) => isRemovedTypeEntry(entry));
-      const rest = dead.filter((entry) => !isRemovedTypeEntry(entry));
-      if (removed.length > 0) input.report(formatStrictClassesError(removed));
-      if (rest.length > 0) messages.push(formatStrictClassesError(rest));
-    } else {
-      messages.push(formatStrictClassesError(dead));
-    }
-  }
+  if (dead.length > 0) messages.push(formatStrictClassesError(dead));
   if (zoned.length > 0) messages.push(formatZoneError(zoned));
   if (messages.length === 0) return;
   const combined = messages.join("\n");
@@ -144,11 +116,6 @@ export async function checkStrictClasses(input: StrictClassesInput): Promise<voi
     throw new Error(combined);
   }
   input.report(combined);
-}
-
-/** Whether a dead class travels under the raw-type migration window. */
-function isRemovedTypeEntry(entry: DeadClass): boolean {
-  return entry.removedType === true;
 }
 
 /** Every dead class and zone violation in one pass over the project's sources. */
@@ -180,15 +147,7 @@ export async function analyzeStrictClasses(
     variants: oracle.variants,
     hasShortcut: (name) => shortcutNames.has(name),
     tiers: tiersForFamilies(answers.families),
-    coreOf: (cls) => coreOf(cls, prefixes),
-  };
-  const known = (token: string): boolean => {
-    if (input.matched.has(token)) return true;
-    if (vocabulary.has(token)) return true;
-    const core = coreOf(token, prefixes);
-    if (input.matched.has(core)) return true;
-    if (vocabulary.has(core)) return true;
-    return false;
+    coreOf: (cls) => coreName(cls, prefixes),
   };
   const seenDead = new Map<string, Set<string>>();
   const seenZone = new Set<string>();
@@ -215,8 +174,15 @@ export async function analyzeStrictClasses(
     if (file.startsWith("..")) continue;
     const hostZoned = utilitiesMode === "layout" && resolveFileZone(input.root, path) === "host";
     for (const { cls } of taggedCandidatesInFile(path, text, runtime)) {
-      const core = coreOf(cls, prefixes);
-      if (!core.startsWith("i-") && cls !== "group" && cls !== "peer" && !known(cls)) {
+      const { dead, zoneDenied } = classifyStrictToken({
+        cls,
+        prefixes,
+        vocabulary,
+        matched: input.matched,
+        hostZoned,
+        zoneVocab,
+      });
+      if (dead) {
         const compounds = variantCompounds.get(cls);
         const resolvedViaVariant = compounds !== undefined &&
           ([...compounds].some((c) => input.matched.has(c)) || input.matched.has(cls));
@@ -226,7 +192,7 @@ export async function analyzeStrictClasses(
           seenDead.set(cls, files);
         }
       }
-      if (hostZoned && zoneDenies("layout", zoneKindOf(cls, zoneVocab))) {
+      if (zoneDenied) {
         const key = `${file}\u0000${cls}`;
         if (!seenZone.has(key)) {
           seenZone.add(key);
@@ -235,21 +201,19 @@ export async function analyzeStrictClasses(
       }
     }
   }
-  const suggest = (cls: string): { suggestion: string | undefined; removedType: boolean } => {
-    const style = suggestTypeStyle(coreOf(cls, prefixes), values);
-    if (style !== undefined) return { suggestion: style, removedType: true };
-    return { suggestion: suggestFor(cls, prefixes, vocabulary), removedType: false };
+  const suggest = (cls: string): string | undefined => {
+    const style = suggestTypeStyle(coreName(cls, prefixes), values);
+    return style ?? suggestFor(cls, prefixes, vocabulary);
   };
   const dead: DeadClass[] = [];
   for (const [cls, files] of [...seenDead].sort(([a], [b]) => a < b ? -1 : 1)) {
-    const { suggestion, removedType } = suggest(cls);
+    const suggestion = suggest(cls);
     for (const file of [...files].sort()) {
       dead.push({
         file,
         cls,
         suggestion,
         shortcut: undefined,
-        ...(removedType ? { removedType: true as const } : {}),
       });
     }
   }
@@ -267,16 +231,23 @@ export async function analyzeStrictClasses(
       );
     }
     for (const part of parts) {
-      if (coreOf(part, prefixes).startsWith("i-")) continue;
-      if (known(part)) continue;
-      const { suggestion, removedType } = suggest(part);
-      dead.push({
-        file: "the project configuration",
+      const { dead: isDead } = classifyStrictToken({
         cls: part,
-        suggestion,
-        shortcut: name,
-        ...(removedType ? { removedType: true as const } : {}),
+        prefixes,
+        vocabulary,
+        matched: input.matched,
+        hostZoned: false,
+        zoneVocab,
       });
+      if (isDead) {
+        const suggestion = suggest(part);
+        dead.push({
+          file: "the project configuration",
+          cls: part,
+          suggestion,
+          shortcut: name,
+        });
+      }
     }
   }
   zoned.sort((a, b) => a.file < b.file ? -1 : a.file > b.file ? 1 : a.cls < b.cls ? -1 : 1);
@@ -307,27 +278,6 @@ export function formatZoneError(violations: readonly ZoneViolation[]): string {
     lines.push(`…and ${violations.length - shown.length} more.`);
   }
   return lines.join("\n");
-}
-
-/**
- * The class a variant prefix leaves behind.
- *
- * `hover:bg-primary` is `bg-primary` under a state. A prefix the vocabulary
- * does not know is left alone: `md:flex` is only a variant if `md:` is a
- * breakpoint the theme declares. Mirrors the core's reading exactly.
- */
-function coreOf(cls: string, prefixes: ReadonlySet<string>): string {
-  const parts = cls.split(":");
-  if (parts.length === 1) return cls;
-  for (const part of parts.slice(0, -1)) {
-    // wind4's attribute variants ride in the preset (`data-[…]:`,
-    // `aria-[…]:`, `group-*:`/`peer-*:`): the bracket carries the
-    // selector, so any `data-`/`aria-` head is a prefix by shape.
-    if (/^(data|aria)-/.test(part)) continue;
-    if (/^(group|peer)(-.+)?$/.test(part)) continue;
-    if (!prefixes.has(`${part}:`)) return cls;
-  }
-  return parts[parts.length - 1] as string;
 }
 
 /** What to write instead, by edit distance over what the theme produces. */

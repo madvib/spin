@@ -11,13 +11,9 @@ const STEMS = readdirSync(new URL("./examples/", import.meta.url))
   .sort();
 
 
-test("every specimen renders from the tooltip surface, never a data-variant origin", () => {
+test("every specimen renders from the tooltip surface", () => {
   for (const stem of STEMS) {
     const html = read(stem);
-    assert.ok(
-      !html.includes("data-[placement"),
-      `${stem} must not lean on data-variant classes the preset never emits`,
-    );
     assert.ok(
       html.includes("{...ctl.Content("),
       `${stem} must spread the content bag that owns the position`,

@@ -13,7 +13,11 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run check
       - run: bun run lint:ox
-      - run: bun run test
+      - run: bun run test:coverage
+      - run: bun run scripts/uno-class-check.ts
+      - run: bun run scripts/recipe-check.ts
+      - run: bun run scripts/script-check.ts
+      - run: bun run test:interactions
       - run: bun run build:studio
       - run: bun run build:docs
       - run: bun run build:dist
@@ -30,4 +34,4 @@ jobs:
             if curl -fsS http://127.0.0.1:5195/ > /dev/null; then break; fi
             sleep 1
           done
-          bun run visual -- --url http://127.0.0.1:5195 --themes minimal --themes material --themes neobrutalist --route components/details --route components/badge --route components/checkbox --no-hover --no-state-contrast --allow-baseline
+          bun run visual -- --url http://127.0.0.1:5195 --themes minimal --themes material --themes neobrutalist --route components/details --route components/badge --route components/checkbox --route components/component-select --route components/component-tabs --route components/component-menu --route components/component-angle-slider --no-hover --no-state-contrast --allow-baseline

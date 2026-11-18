@@ -185,7 +185,6 @@ export const def = {
           "data-state": open ? "open" : "closed",
           "data-stage": ctx.stage,
           "data-dragging": scope.attr(scope.state === "dragging"),
-          "data-resizing": scope.attr(scope.state === "resizing"),
           "data-disabled": dataAttr(scope.context.disabled),
           "use:dismissable": {
             onEscape: (): void => scope.send({ type: "ESCAPE" }),

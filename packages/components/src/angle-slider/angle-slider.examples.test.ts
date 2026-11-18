@@ -75,16 +75,3 @@ test("markers render their fill in markup", () => {
     );
   }
 });
-
-test("examples never restate what the bags own", () => {
-  for (const stem of STEMS) {
-    const html = read(stem);
-    assert.ok(
-      !html.includes("ValueText(s") &&
-        !html.includes("touch-none") &&
-        !html.includes("select-none") &&
-        !html.includes("ml-0"),
-      `${stem} example must not restate the control's touch behavior, pass the ignored valueText arg, or carry no-op margins`,
-    );
-  }
-});

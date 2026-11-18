@@ -17,10 +17,6 @@ test("the example mounts the input with a minimal seed", () => {
       `the example must bind the ${part} part`,
     );
   }
-  assert.ok(
-    !/get\w*Props\(/.test(html),
-    "the example must bind noun-first part bags, not legacy prop getters",
-  );
 });
 
 test("segments highlight one at a time and placeholders read muted", () => {
@@ -36,11 +32,8 @@ test("segments highlight one at a time and placeholders read muted", () => {
     );
   }
   assert.ok(
-    !html.includes("[data-part=") && !html.includes("@apply"),
-    "visual conditions belong in part variants, not descendant selectors",
-  );
-  assert.ok(
-    !html.includes("machine.activeSegment"),
-    "whole-input focus must not drive the segment highlight",
+    html.includes("for={s.getSegments()}") &&
+      html.includes("s.Segment(row.fieldIndex,"),
+    "each segment must bind its own field so the active variant follows per-segment state",
   );
 });

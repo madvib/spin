@@ -44,7 +44,6 @@ export const def = {
     root: {
       attrs: (scope: ScopeLike) => ({
         "data-state": scope.state,
-        "data-running": scope.attr(scope.state === "running" || scope.state === "reset"),
       }),
     },
     toolbar: {
@@ -65,7 +64,6 @@ export const def = {
       attrs: (scope: ScopeLike) => ({
         type: "button",
         "aria-pressed": scope.attr(scope.context.loop),
-        "data-loop": scope.attr(scope.context.loop),
         onClick: (): void => {
           scope.send({ type: "LOOP.TOGGLE" });
         },
@@ -74,7 +72,6 @@ export const def = {
     speedTrigger: {
       attrs: (scope: ScopeLike) => ({
         type: "button",
-        "data-speed": String(scope.context.speed),
         onClick: (): void => {
           const at = SPEEDS.indexOf(scope.context.speed);
           const next: MotionSpeed = SPEEDS[(at + 1) % SPEEDS.length] ?? 1;
@@ -91,9 +88,8 @@ export const def = {
   slots: {
     lane: {
       indexes: (context: Ctx) => context.lanes,
-      attrs: (scope: SlotLike<MotionLane>) => ({
+      attrs: () => ({
         role: "listitem",
-        "data-lane": scope.slot.id,
       }),
     },
     laneBar: {
@@ -102,7 +98,6 @@ export const def = {
         const lane = scope.slot;
         const running = scope.state === "running";
         return {
-          "data-lane": lane.id,
           "data-state": scope.state,
           style: {
             width: laneWidth(scope.state, lane),

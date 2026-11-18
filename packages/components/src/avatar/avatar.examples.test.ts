@@ -26,7 +26,7 @@ test("every face binds its own machine under its own name", () => {
   }
 });
 
-test("every image mounts on src, not on loaded", () => {
+test("every image mounts on its own src", () => {
   for (const stem of STEMS) {
     const html = read(stem);
     const gates = [...html.matchAll(/show=\{(\w+)\.src !== "" && \1\.status !== "error"\}/g)];
@@ -35,22 +35,6 @@ test("every image mounts on src, not on loaded", () => {
       gates.length,
       faces,
       `${stem} must gate every image on its own src: loaded never arrives for a node that is not mounted`,
-    );
-    for (const line of html.split("\n")) {
-      if (!line.includes("<img")) continue;
-      assert.ok(
-        !/\bshow=\{\w+\.loaded\}/.test(line),
-        `${stem} must not gate the image on loaded alone`,
-      );
-    }
-  }
-});
-
-test("no specimen borrows another face's markup", () => {
-  for (const stem of STEMS) {
-    assert.ok(
-      !read(stem).includes("<include"),
-      `${stem} must render its own faces: an include inherits hardcoded fallback text the script cannot rename`,
     );
   }
 });

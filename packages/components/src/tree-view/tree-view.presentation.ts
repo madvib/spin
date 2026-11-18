@@ -170,7 +170,6 @@ const stateAttrs = (state: TreeItemState): Record<string, unknown> => {
   if (state.selected) attrs["data-selected"] = "";
   if (state.focused) attrs["data-focus"] = "";
   if (state.checked) attrs["data-checked"] = "";
-  if (state.loading) attrs["data-loading"] = "";
   if (state.renaming) attrs["data-renaming"] = "";
   return attrs;
 };
@@ -425,7 +424,6 @@ export const def = {
       attrs: (scope: SlotLike<VisibleRow>) => {
         const row = scope.slot;
         const state = itemStateOf(scope, row);
-        const ctx = scope.context;
         return {
           role: "treeitem",
           ...optionRow({
@@ -435,11 +433,6 @@ export const def = {
           ...disclosureTrigger(scope, {
             expanded: state.branch ? state.expanded : undefined,
           }),
-          "data-path": row.indexPath.join("-"),
-          // The row carries the mode; the utility on the span selects on it.
-          "data-checkable": state.checked || ctx.selectionMode === "multiple"
-            ? ""
-            : undefined,
           ...stateAttrs(state),
         };
       },

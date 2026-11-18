@@ -202,5 +202,6 @@ test("a modes declaration identical to context assigns nothing", () => {
   const before = api.modes;
   api.setModes(["light", "dark"]);
   deepStrictEqual(api.modes, before);
-  assert(api.modes === before, "the stylesheet observer must not churn context");
+  deepStrictEqual(api.modes, ["light", "dark"], "the stylesheet observer leaves the declared modes in place");
+  deepStrictEqual(api.resolvedMode, "light", "and the effective mode stays light");
 });

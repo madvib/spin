@@ -277,7 +277,6 @@ export const def = {
         "data-disabled": scope.attr(disabledOf(scope.context)),
         "data-focus": scope.attr(scope.state === "focused"),
         "data-invalid": scope.attr(invalidOf(scope.context)),
-        "data-scrubbing": scope.attr(scope.state === "scrubbing"),
         "use:form-control": {
           onDisabledChange: (value: boolean): void => {
             scope.send({ type: "FIELDSET.DISABLED", value });
@@ -318,7 +317,6 @@ export const def = {
           "data-disabled": scope.attr(disabledOf(context)),
           "data-focus": scope.attr(scope.state === "focused"),
           "data-invalid": scope.attr(invalidOf(context)),
-          "data-scrubbing": scope.attr(scope.state === "scrubbing"),
           "aria-disabled": disabledOf(context),
           "aria-invalid": invalidOf(context) ? true : undefined,
           "use:autoplay": {
@@ -435,7 +433,6 @@ export const def = {
         dir: scope.context.dir,
         role: "presentation",
         "data-disabled": scope.attr(disabledOf(scope.context)),
-        "data-scrubbing": scope.attr(scope.state === "scrubbing"),
         onPointerDown: handlersOf(scope).onScrubberDown,
         onPointerMove: handlersOf(scope).onScrubberMove,
         onPointerUp: handlersOf(scope).onScrubberUp,

@@ -19,10 +19,6 @@ test("every example wires the dropzone as a labelled button", () => {
         `${stem} must bind the ${part} part`,
       );
     }
-    assert.ok(
-      !html.includes("[data-part=") && !html.includes("@apply"),
-      `${stem} must style drag and focus through part variants`,
-    );
   }
 });
 

@@ -34,4 +34,8 @@ const s = steps({
   </ol>
   <button {...s.NextTrigger({ base: "secondary icon s-sm disabled:opacity-50" })}><span class="i-lucide-chevron-right"></span></button>
  </div>
+
+ <template for={s.getItems()} as={row} key={row}>
+  <div {...s.Content(row)}></div>
+ </template>
 </div>

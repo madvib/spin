@@ -25,7 +25,7 @@ test("every example mounts the shared calendar", () => {
   }
 });
 
-test("the calendar styles cells from live variants, never the row snapshot", () => {
+test("the calendar styles cells from live variants", () => {
   const html = read("appointment");
   for (const variant of [
     'selected: "bg-selected text-on-selected"',
@@ -48,26 +48,16 @@ test("the calendar styles cells from live variants, never the row snapshot", () 
     html.includes("s.Cell(cell,") && html.includes("s.TriggerIndicator("),
     "the grid must bind cell and trigger-indicator variant bags",
   );
-  for (const stale of [
-    "[data-part=",
-    "@apply",
-    "getCellState",
-    "cell.selected",
-    "cell.inRange",
-    "cell.disabled",
-    "cell.outside",
-  ]) {
-    assert.ok(
-      !html.includes(stale),
-      `the row object is a snapshot: ${stale} would freeze the grid`,
-    );
-  }
+  assert.ok(
+    html.includes("for={s.getCells()}") && html.includes("s.Cell(cell).text"),
+    "the grid must render its cells from the live cell reader",
+  );
 });
 
-test("the grid carries no static columns: the bag owns the shape", () => {
+test("the grid binds the bag that owns its column shape", () => {
   const html = read("appointment");
   assert.ok(
-    !html.includes("grid-cols-"),
-    "static columns would freeze the month and year views at seven",
+    html.includes("s.Grid()"),
+    "the grid must bind the Grid bag so columns follow the active view",
   );
 });

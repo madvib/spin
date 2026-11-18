@@ -168,13 +168,6 @@ export default function ComponentPage() {
     );
   });
   const rows = () => found()?.examples?.rows ?? [];
-  const [copiedStarter, setCopiedStarter] = createSignal<string | null>(null);
-  const copyStarter = async (name: string): Promise<void> => {
-    const result = await copyComponentExample(name);
-    if (result.error === null && result.tag !== null) {
-      setCopiedStarter(`<${result.tag}>`);
-    }
-  };
   const [showApi, setShowApi] = createSignal(false);
   const [showClasses, setShowClasses] = createSignal(false);
   const [copiedCss, setCopiedCss] = createSignal<string | null>(null);
@@ -324,15 +317,6 @@ export default function ComponentPage() {
                 </Show>
               </div>
               <div class="flex shrink-0 items-center gap-2">
-                <Show when={component.copyTarget !== undefined}>
-                  <button
-                    type="button"
-                    class="primary s-sm min-h-0 cursor-pointer type-caption"
-                    onClick={() => void copyStarter(component.name)}
-                  >
-                    {copiedStarter() ?? `copy ${component.copyTarget}.spin`}
-                  </button>
-                </Show>
                 <Show when={component.kind === "css" && (component.origin === undefined || component.origin === "shipped")}>
                   <button
                     type="button"
@@ -573,7 +557,7 @@ export default function ComponentPage() {
                   onLoad={component.examples?.onLoad}
                   componentName={component.name}
                   overlay={component.manifest?.parts.includes("positioner") === true}
-                  allowCopy={component.source !== "project" && component.copyTarget === undefined}
+                  allowCopy={component.source !== "project"}
                   isProject={component.source === "project"}
                   tags={component.tags}
                 />

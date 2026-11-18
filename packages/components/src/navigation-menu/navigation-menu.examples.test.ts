@@ -103,17 +103,3 @@ test("no anchor leans on bare for its decoration", () => {
     assert.ok(anchors.length > 0, `${stem} example must render anchors`);
   }
 });
-
-test("examples carry no style blocks or legacy prop getters", () => {
-  for (const stem of STEMS) {
-    const html = read(stem);
-    assert.ok(
-      !html.includes("<style"),
-      `${stem} example must style parts through slot bags`,
-    );
-    assert.ok(
-      !/get[A-Z]\w*Props\(/.test(html),
-      `${stem} example must call noun-first part builders`,
-    );
-  }
-});

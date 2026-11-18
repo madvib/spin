@@ -299,7 +299,6 @@ export const def = {
           "data-focus": scope.attr(scope.state !== "idle"),
           "data-readonly": scope.attr(scope.context.readOnly),
           "data-invalid": scope.attr(scope.context.invalid === true),
-          "data-multiple": scope.attr(scope.context.multiple),
           "data-disabled": dataAttr(scope.context.disabled === true),
           "data-placeholder": dataAttr(scope.context.value.length === 0),
         };
@@ -352,7 +351,6 @@ export const def = {
           "data-state": open ? "open" : "closed",
           "data-disabled": dataAttr(scope.context.disabled === true),
           "data-focus": scope.attr(scope.state === "focused"),
-          "data-focused": scope.attr(scope.state !== "idle"),
           "aria-controls": scope.id("content"),
           "aria-owns": scope.id("list"),
           "data-placeholder": dataAttr(ctx.value.length === 0),

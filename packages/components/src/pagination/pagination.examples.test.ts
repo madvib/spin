@@ -38,10 +38,6 @@ test("dropdown jumps through a select, not size buttons", () => {
     html.includes("on:change={(event) => s.setPage(Number(event.target.value))}"),
     "dropdown example must hand the picked value to setPage",
   );
-  assert.ok(
-    !html.includes("data-size"),
-    "dropdown example must not carry the dead size hooks",
-  );
 });
 
 test("pagesize calls the command it demonstrates", () => {
@@ -58,10 +54,6 @@ test("pagesize calls the command it demonstrates", () => {
       `pagesize example must highlight the unselected ${size} button through its own class bag`,
     );
   }
-  assert.ok(
-    !html.includes("data-size"),
-    "pagesize example must not need glue hooks once it calls the command",
-  );
 });
 
 test("pagesize shows a one-based range", () => {
@@ -81,18 +73,4 @@ test("jump keeps its glue-owned hooks", () => {
     html.includes('aria-label="Go to page"'),
     "jump example must label its input",
   );
-});
-
-test("examples carry no style blocks or legacy prop getters", () => {
-  for (const stem of STEMS) {
-    const html = read(stem);
-    assert.ok(
-      !html.includes("<style"),
-      `${stem} example must style parts through slot bags`,
-    );
-    assert.ok(
-      !/get[A-Z]\w*Props\(/.test(html),
-      `${stem} example must call noun-first part builders`,
-    );
-  }
 });

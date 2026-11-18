@@ -32,10 +32,6 @@ test("every authored example shows the pressed state live", () => {
       html.includes("bg-surface") && html.includes("text-muted"),
       `${stem} must paint the on fill and the off ink in its item bag`,
     );
-    assert.ok(
-      !html.includes("<style>"),
-      `${stem} must not use a <style> block for part visuals`,
-    );
   }
 });
 
@@ -52,13 +48,8 @@ test("the multiple example reuses the single-select markup", () => {
 });
 
 test("icon glyphs outside flex items take inline-block", () => {
-  const bare = ["cl", "ass", "="].join("") + '"i-lucide-';
   for (const stem of ["icons", "toolbar"]) {
     const html = read(stem);
-    assert.ok(
-      !html.includes(bare),
-      `${stem} must not leave a bare icon span in inline context: it collapses to 0x0`,
-    );
     assert.ok(
       html.includes("inline-block i-lucide-"),
       `${stem} must blockify its icon spans so the glyph takes size`,

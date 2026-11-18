@@ -15,7 +15,7 @@ import { test } from "bun:test";
  */
 import assert from "node:assert/strict";
 import { stat } from "node:fs/promises";
-import { spinAliases } from "../../src/plugin/plugin.ts";
+import { spinAliases } from "../../src/plugin/workspace-aliases.ts";
 
 test("the specifier table resolves spin packages to source that exists", async () => {
   const entries = await spinAliases();

@@ -170,16 +170,6 @@ const hexSlotOf = (arg: unknown): { channel: ColorChannel | "hex" } => {
   return { channel: channel === "hex" || isChannel(channel) ? channel : "hex" };
 };
 
-const areaPropsOf = (arg: unknown): AreaSlotProps => {
-  if (!isRecord(arg)) return {};
-  const x: unknown = arg["xChannel"];
-  const y: unknown = arg["yChannel"];
-  return {
-    ...(isChannel(x) ? { xChannel: x } : {}),
-    ...(isChannel(y) ? { yChannel: y } : {}),
-  };
-};
-
 /** Percent of a pointer within a measured rect, 0..1 on each axis. The rect
  * comes from the framework measure or the event's own node — defs never
  * query the document. */
@@ -484,14 +474,10 @@ export const def = {
         dragging: scope.state === "dragging",
         disabled: scope.context.disabled === true,
       }),
-      attrs: (scope, arg?: AreaSlotProps) => {
-        const slots = arg === undefined ? undefined : areaPropsOf(arg);
-        const { x, y } = areaChannels(slots);
+      attrs: (scope) => {
         return {
           role: "group",
           "data-disabled": dataAttr(scope.context.disabled === true),
-          "data-channel-x": x,
-          "data-channel-y": y,
           // The gesture lives in the runtime: the press arms the drag, the
           // machine still owns the geometry — the percent comes from the
           // area's own measured box.

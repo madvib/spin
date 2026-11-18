@@ -30,4 +30,7 @@ const s = steps({
    </li>
   </template>
  </ol>
+ <template for={s.getItems()} as={row} key={row}>
+  <div {...s.Content(row)}></div>
+ </template>
 </div>

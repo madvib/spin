@@ -1,6 +1,8 @@
 import { test } from "bun:test";
 import assert from "node:assert/strict";
 import { spin } from "../../src/plugin/plugin.ts";
+import type * as PluginModule from "../../src/plugin/plugin.ts";
+import type * as AliasesModule from "../../src/plugin/workspace-aliases.ts";
 
 test("unplugin bundler adapters instantiate spin plugin stages cleanly", () => {
   const vitePlugins = spin.vite();
@@ -31,24 +33,30 @@ test("plugin stages operate from a non-file ESM module URL using standard ESM an
   const { join, resolve } = await import("node:path");
 
   const httpsModuleUrl = "https://cdn.example.com/@spinjs/dev@0.2.0-alpha.2/dist/plugin/plugin.js";
-  const built = await Bun.build({
-    entrypoints: [resolve(import.meta.dir, "../../src/plugin/plugin.ts")],
-    target: "browser",
-    format: "esm",
-    define: { "import.meta.url": JSON.stringify(httpsModuleUrl) },
-    external: ["node:*", "unplugin", "@spinjs/dev/api", "oxc-parser"],
-  });
-  assert.equal(built.success, true);
-  const code = await built.outputs[0]!.text();
-  const blobUrl = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
-  let mod: typeof import("../../src/plugin/plugin.ts");
-  try {
-    mod = (await import(blobUrl)) as typeof import("../../src/plugin/plugin.ts");
-  } finally {
-    URL.revokeObjectURL(blobUrl);
-  }
+  const blobModule = async <T>(entry: string): Promise<T> => {
+    const built = await Bun.build({
+      entrypoints: [resolve(import.meta.dir, entry)],
+      target: "browser",
+      format: "esm",
+      define: { "import.meta.url": JSON.stringify(httpsModuleUrl) },
+      external: ["node:*", "unplugin", "@spinjs/dev/api", "oxc-parser"],
+    });
+    assert.equal(built.success, true);
+    const blobUrl = URL.createObjectURL(
+      new Blob([await built.outputs[0]!.text()], { type: "text/javascript" }),
+    );
+    try {
+      return (await import(blobUrl)) as T;
+    } finally {
+      URL.revokeObjectURL(blobUrl);
+    }
+  };
+  const mod = await blobModule<typeof PluginModule>("../../src/plugin/plugin.ts");
+  const aliasesMod = await blobModule<typeof AliasesModule>(
+    "../../src/plugin/workspace-aliases.ts",
+  );
 
-  const aliases = await mod.spinAliases();
+  const aliases = await aliasesMod.spinAliases();
   assert.deepEqual(aliases, []);
 
   const root = await mkdtemp(join(tmpdir(), "spin-esm-url-"));

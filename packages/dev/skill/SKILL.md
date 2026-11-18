@@ -2,9 +2,8 @@
 name: spin
 description: |
   Build and verify UI in a Spin project using semantic HTML primitives,
-  layout utilities, @spinjs/components statechart machines, the spin
-  linter rules, and spin mcp.
----
+  layout utilities, @spinjs/components statechart machines, build/check
+  verification, advisory spin linter rules, and spin mcp.
 
 # Building UI with Spin
 
@@ -85,6 +84,15 @@ framework usage.
 
 ## Closed-loop verification
 
-Run your linter (`npx oxlint .` or ESLint) — or the `spin mcp`
-`findings` / `component` / `utility` tools — and fix every finding (including
-`spin/themed-css` in `spin/primitives/*.css`) before finishing.
+Lead with the build and check: run the project's build (`vite build` with
+`spin.vite()`) and its check command when one is configured, and require both
+to pass before finishing. The build gate is the authority on closed
+vocabulary — a class the theme cannot produce fails a production build with
+no lint config involved.
+
+Lints are advisory quality gates and editor-speed mirrors, not the safety
+gate. Run your linter (`npx oxlint .` or ESLint) or the `spin mcp` `findings` /
+`component` / `utility` tools, and fix every finding (including
+`spin/themed-css` in `spin/primitives/*.css`) before finishing. Generated
+lint config sets the mirror rules to `error` so editors see the build's
+finding sooner; removing them from lint config does not weaken the build.

@@ -269,9 +269,7 @@ export const def = {
             }x zoom, ${Math.round(crop.rotation)} degrees rotation.`,
           ),
           ...ariaBusy(measured ? undefined : "true"),
-          "data-shape": crop.cropShape,
           "data-dragging": scope.attr(scope.state === "dragging"),
-          "data-panning": scope.attr(scope.state === "panning"),
         };
       },
     },
@@ -402,15 +400,12 @@ export const def = {
         const crop = scope.context;
         const src = scope.context.src;
         const alt = scope.context.alt;
-        const measured = crop.viewportRect.width > 0 &&
-          crop.viewportRect.height > 0;
         return {
           role: "presentation",
           alt: alt.length > 0 ? alt : "",
           ...ariaHidden("true"),
           draggable: "false",
           src: src.length > 0 ? src : undefined,
-          "data-ready": dataAttr(measured),
           style: {
             transform:
               `scale(${crop.zoom}) rotate(${crop.rotation}deg) translate(${crop.offset.x}px, ${crop.offset.y}px) scaleX(${
@@ -458,7 +453,6 @@ export const def = {
             "Use arrow keys to move the crop. Hold Alt with arrow keys to resize width or height. Press plus or minus to zoom.",
           ),
           "data-disabled": dataAttr(ctx.fixedCropArea),
-          "data-shape": ctx.cropShape,
           "data-measured": dataAttr(
             ctx.viewportRect.width > 0 && ctx.viewportRect.height > 0,
           ),
@@ -581,7 +575,6 @@ export const def = {
         return {
           id: scope.id("grid", slots.axis),
           ...ariaHidden("true"),
-          "data-axis": slots.axis,
           "data-dragging": scope.attr(scope.state === "dragging"),
         };
       },

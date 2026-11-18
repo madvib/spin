@@ -1,18 +1,23 @@
 <!-- Spin lints: one rule engine behind every tool you already run. -->
 
-Spin has **one rule engine** that plugs into the tools you already run — you
-do not adopt a new toolchain:
+Spin builds with a **closed vocabulary**: the build gate decides which classes
+can ship. Lints are a second surface over the same facts — you do not adopt a
+new toolchain:
 
-- **Bundler (`spin.vite()`)**: blocks unknown and dead class names at build
-  time, before broken markup ships.
-- **Linter (`npx spin init --linter oxlint` or `eslint`)**: checks all six rules, including redundant classes, element
-  paint collisions, and unpaired text contrast.
-- **Editor (`spin lsp`)**: shows hover CSS previews, class autocomplete,
-  and one-keystroke quick fixes as you type.
+- **Bundler (`spin.vite()`)**: the authority. A class no theme can produce
+  fails a production build, before broken markup ships.
+- **Linter (`npx spin init --linter oxlint` or `eslint`)**: advisory quality
+  rules plus optional mirrors of the build gate. Generated config sets the
+  mirrors to `error` for editor and CI speed; removing them from lint config
+  does not weaken the build.
+- **Editor (`spin lsp`)**: shows the same findings under the cursor, with
+  hover CSS previews, class autocomplete, and one-keystroke quick fixes.
 
 Every surface reads the same facts about your project — its
 `spin/<brand>/` themes, its shortcuts, the primitives' owned decisions —
-so a finding in your editor and the same finding in CI are one finding.
+so a finding in your editor and the same finding in CI are one finding. The
+build gate is the authority on what can ship; lints advise, mirror that
+decision for speed, and let a project raise advisory findings to errors in CI.
 
 ## Setup recipes
 
@@ -48,8 +53,7 @@ export default [
 ];
 ```
 
-And run the same rules from your linter in CI, applying fixes where the finding
-carries an edit:
+Run the linter in CI, applying fixes where the finding carries an edit:
 
 ```bash
 npx oxlint src/        # print findings as text (or --format json)
@@ -59,9 +63,10 @@ npx oxlint --fix src/  # apply the edits the findings carry
 The `spin` binary ships with `@spinjs/dev`. The oxlint plugin
 (`jsPlugins: ["@spinjs/dev/diagnostics"]`) and the ESLint plugin
 (`@spinjs/dev/eslint`) are the same rules over the same facts, for editors
-and CI. The bundler plugin fails production builds on the same vocabulary
-the lints enforce: a class no theme can produce refuses `vite build` with
-the file, the class, and what to write instead.
+and CI. The build gate is the authority on the closed vocabulary: a class no
+theme can produce refuses `vite build` with the file, the class, and what to
+write instead. The two mirror rules bring that finding to your editor and CI
+sooner; neither is required for build safety.
 
 > **Note:** The linter reads `class` / `className` / `classList` / `:class`
 > attributes across `.ts`, `.tsx`, `.js`, `.jsx`, `.html`, `.vue`, `.svelte`,
@@ -77,14 +82,19 @@ shortcuts the rules read.
 
 ## The six rules
 
-| Rule | What it flags |
-| ---- | ------------- |
-| `spin/closed-vocabulary` | A class no theme, shortcut, primitive variant, or `@spinjs/dev/preset` can generate — it emits no CSS. Dynamic prefix interpolation (`bg-` + tone) is the same fault: a name static extraction cannot see. The fix removes the dead class. |
-| `spin/no-redundant-class` | A class that sets the exact property and value the element (or active variant) already sets, e.g. `type-body` on a `<p>` that already reads it. The fix removes the redundant class. |
-| `spin/prefer-theme-value` | A class that overrides a CSS decision the element owns (`skin`, `typography`, block `spacing` on typed prose), or two `type-*` styles on one element in one state — one paint slot, one style. Change the variant or the token; there is no class-level fix. |
-| `spin/prefer-element` | A non-semantic tag carrying a decision the theme gave exactly one element (e.g. `<span class="text-link">` wants `<a>`). Advisory everywhere: the wrong element is placement advice, not a contradiction. Shared inks (`text-primary`, `text-muted`) and `type-*` styles are placement-open and never flag. Change the tag; there is no class-level fix. |
-| `spin/no-unpaired-ink` | A background fill wearing a different ink than the palette pairs with it, e.g. `bg-primary text-primary` wants `bg-primary text-on-primary`. Pair the ink; there is no class to drop. |
-| `spin/no-handwritten-tokens` | A hand-set value for a theme-owned property — an inline `style` color, a `<style>` block, or any raw token the utility vocabulary should spend instead. Spend the token through a utility. |
+The build owns closed vocabulary and token use. Two rules mirror that gate so
+editors see its findings sooner; the other four are advisory quality gates.
+A project may raise an advisory finding to an error in CI, but no lint config
+is required for the build's closed-vocabulary safety.
+
+| Rule | Role | What it flags |
+| ---- | ---- | ------------- |
+| `spin/closed-vocabulary` | Build-gate mirror | A class no theme, shortcut, primitive variant, or `@spinjs/dev/preset` can generate — it emits no CSS. Dynamic prefix interpolation (`bg-` + tone) is the same fault: a name static extraction cannot see. The fix removes the dead class. |
+| `spin/no-redundant-class` | Advisory | A class that sets the exact property and value the element (or active variant) already sets, e.g. `type-body` on a `<p>` that already reads it. The fix removes the redundant class. |
+| `spin/prefer-theme-value` | Advisory | A class that overrides a CSS decision the element owns (`skin`, `typography`, block `spacing` on typed prose), or two `type-*` styles on one element in one state — one paint slot, one style. Change the variant or the token; there is no class-level fix. |
+| `spin/prefer-element` | Advisory | A non-semantic tag carrying a decision the theme gave exactly one element (e.g. `<span class="text-link">` wants `<a>`). Advisory everywhere: the wrong element is placement advice, not a contradiction. Shared inks (`text-primary`, `text-muted`) and `type-*` styles are placement-open and never flag. Change the tag; there is no class-level fix. |
+| `spin/no-unpaired-ink` | Advisory | A background fill wearing a different ink than the palette pairs with it, e.g. `bg-primary text-primary` wants `bg-primary text-on-primary`. Pair the ink; there is no class to drop. |
+| `spin/no-handwritten-tokens` | Build-gate mirror | A hand-set value for a theme-owned property — an inline `style` color, a `<style>` block, or any raw token the utility vocabulary should spend instead. Spend the token through a utility. |
 
 Clearing variants release ownership: a `ghost` button owns no background or
 ink, a `bare` alert owns neither, a `card-ghost` owns no surface. Pair custom

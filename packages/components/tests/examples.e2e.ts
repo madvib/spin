@@ -2,12 +2,10 @@ import { test } from "bun:test";
 /**
  * E2E: the library's EXAMPLES — the product's own markup.
  *
- * The 35 component suites drive the specimens app, which is Solid's
- * routes. The examples are the other surface: the markup a user
- * copies, each compiled into its own element. They were ungated, and
- * a broken example reached the reference app unnoticed — a thumb
- * without an index, a scope whose declared default never reached the
- * machine.
+ * The examples are the markup a user copies, each compiled into its own
+ * element. They were ungated, and a broken example reached the reference
+ * app unnoticed — a thumb without an index, a scope whose declared
+ * default never reached the machine.
  *
  * This suite mounts the examples and asserts the two things a broken
  * example breaks: the machine's state, and the page's silence.
@@ -63,37 +61,46 @@ test("spin examples e2e", () =>
     await step("the markup binds the machine's state, typed", async () => {
       // The class is an OBJECT: its keys are the utilities and its values
       // are the conditions, so the class follows the machine — no
-      // `data-[…]:` hook in sight.
+      // `data-[…]:` hook in sight. Idle carries text-muted; focus swaps
+      // to text-primary — both read from the rendered class list.
       const readout = page.locator("slider-basic .type-code").first();
       await readout.waitFor({ state: "attached", timeout: 5000 });
-      assert.ok(
-        !(await readout.getAttribute("class"))?.includes("text-primary"),
-        "the focus class is absent while the machine is idle",
+      assert.equal(
+        await readout.evaluate((el) => el.classList.contains("text-muted")),
+        true,
+        "the idle readout carries the muted text class",
       );
       await page.locator("slider-basic [role='slider']").first().focus();
-      const cls = await readout.getAttribute("class");
-      assert.ok(
-        cls?.includes("text-primary"),
-        `the focus class applied (got "${cls}")`,
+      assert.equal(
+        await readout.evaluate((el) => el.classList.contains("text-primary")),
+        true,
+        "the focused readout carries the primary text class",
       );
     });
 
     await step("the focus ring follows the focused thumb only", async () => {
-      // Per-thumb conditions: focusing thumb 0 must not light up thumb 1.
-      // This is what the bag-computed data-[focus] did; the class object
-      // must preserve it.
+      // Per-thumb conditions: focusing thumb 0 rings only that thumb.
+      // The focused thumb must carry the ring utilities, and the range
+      // must contain exactly one ringed thumb — no more, no fewer.
       const thumbs = page.locator("slider-range [role='slider']");
       await thumbs.first().waitFor({ state: "attached", timeout: 5000 });
       await thumbs.nth(0).focus();
-      const cls0 = await thumbs.nth(0).getAttribute("class") ?? "";
-      const cls1 = await thumbs.nth(1).getAttribute("class") ?? "";
-      assert.ok(
-        cls0.includes("ring-2"),
-        `the focused thumb rings (got "${cls0}")`,
+      assert.equal(
+        await thumbs.nth(0).evaluate((el) => el.classList.contains("ring-2")),
+        true,
+        "the focused thumb carries the ring width",
       );
-      assert.ok(
-        !cls1.includes("ring-2"),
-        `the other thumb does not (got "${cls1}")`,
+      assert.equal(
+        await thumbs.nth(0).evaluate((el) =>
+          el.classList.contains("ring-border-strong")
+        ),
+        true,
+        "the focused thumb carries the ring colour",
+      );
+      assert.equal(
+        await page.locator("slider-range .ring-2").count(),
+        1,
+        "exactly one thumb in the range is ringed",
       );
     });
 

@@ -1,5 +1,5 @@
 import { test } from "bun:test";
-import { deepStrictEqual } from "node:assert/strict";
+import assert, { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/components/testing";
 import { signal } from "@spinjs/components/runtime";
 import { datePicker } from "./date-picker.presentation.ts";
@@ -374,8 +374,9 @@ test("Given a range selection / When the trigger paints / Then endpoints and a s
     new URL("./examples/appointment.spin", import.meta.url),
     "utf8",
   );
-  if (!html.includes("show={!row.first}")) {
-    throw new Error("appointment example must gate the separator on non-first rows");
-  }
+  assert(
+    html.includes("show={!row.first}"),
+    "the appointment example gates the separator on non-first rows",
+  );
   h.dispose();
 });

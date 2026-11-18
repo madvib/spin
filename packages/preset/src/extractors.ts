@@ -1,3 +1,4 @@
+import { DOMAIN_ARG_KEYS } from "@spinjs/components/runtime/syntax/classes";
 import type { Extractor } from "@unocss/core";
 
 /**
@@ -54,25 +55,6 @@ export const partStyleExtractor: Extractor = {
 };
 
 const PART_CALL_NAME = /^(?:[A-Za-z_$][\w$]*\.)*[A-Z][A-Za-z0-9]*$/;
-const SPREAD_DOMAIN_KEYS: Record<string, true> = {
-  needle: true,
-  radius: true,
-  diameter: true,
-  channel: true,
-  xChannel: true,
-  yChannel: true,
-  stage: true,
-  action: true,
-  after: true,
-  last: true,
-  axis: true,
-  position: true,
-  path: true,
-  column: true,
-  direction: true,
-  focusable: true,
-  value: true,
-};
 
 function skipStringLiteral(code: string, start: number): number {
   const quote = code[start]!;
@@ -161,7 +143,7 @@ function styleObjectArgOf(callExpr: string): string | undefined {
       if (colon < 0) continue;
       const rawKey = entry.slice(0, colon).trim().replace(/^["']|["']$/g, "");
       if (rawKey === "base") hasBase = true;
-      if (SPREAD_DOMAIN_KEYS[rawKey] === true) hasDomainKey = true;
+      if (DOMAIN_ARG_KEYS.has(rawKey)) hasDomainKey = true;
     }
     if (hasDomainKey && !hasBase) return undefined;
   }

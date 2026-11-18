@@ -31,7 +31,9 @@ const s = steps({
   </template>
  </ol>
 
- <div {...s.Content(s.value, { base: "mt-3 rounded-md border bg-surface-raised p-3 type-body" })}>{s.getItemTitle(s.value)}</div>
+ <template for={s.getItems()} as={row} key={row}>
+  <div {...s.Content(row, { base: "mt-3 rounded-md border bg-surface-raised p-3 type-body" })}>{s.getItemTitle(row)}</div>
+ </template>
 
  <div class="mt-3 flex items-center gap-2">
   <button {...s.PrevTrigger({ base: "secondary s-sm disabled:opacity-50" })}>Back</button>

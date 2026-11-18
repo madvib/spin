@@ -14,8 +14,8 @@ const STEMS = readdirSync(new URL("./examples/", import.meta.url))
 test("each specimen draws the shape it seeds", () => {
   const rect = read("basic");
   assert.ok(
-    !rect.includes('cropShape: "circle"'),
-    "basic must seed the default rect shape",
+    rect.includes("imageCropper({})"),
+    "basic must seed the default rect shape through an empty config",
   );
   assert.ok(
     rect.includes('rect: "rounded-sm"'),
@@ -63,9 +63,5 @@ test("every specimen styles its parts through noun-first bags", () => {
         `${stem} must bind ${bag} with its style config`,
       );
     }
-    assert.ok(
-      !html.includes("Props("),
-      `${stem} must not fall back to legacy part props`,
-    );
   }
 });

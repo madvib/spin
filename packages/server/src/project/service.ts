@@ -42,7 +42,13 @@ import type {
   WriteResult,
 } from "./schema.ts";
 
-/** The rules an oxlint scaffold carries, all on error. */
+/**
+ * The rules an oxlint scaffold carries, all on error.
+ *
+ * `closed-vocabulary` and `no-handwritten-tokens` are foundation mirrors:
+ * editor-speed echoes of the build's hard gate. Removing them from lint
+ * config leaves build safety intact.
+ */
 const SPIN_OXLINT_RULES: Record<string, string> = {
   "spin/closed-vocabulary": "error",
   "spin/no-redundant-class": "error",

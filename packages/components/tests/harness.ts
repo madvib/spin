@@ -1,16 +1,20 @@
 /**
- * The e2e harness: the shape every component suite runs on — the per-file
+ * The e2e harness: the shape the live suite runs on — the per-file
  * remainder (named steps against locators) is the actual test.
  *
  *   import { runComponentSuite, step } from "./harness.ts";
  *
- *   test("spin-slider e2e", () =>
- *     runComponentSuite({ port: 5252, route: "/slider", ready: CONTROL }, async ({ page }) => {
- *       await step("a track press jumps", ...);
+ *   test("spin examples e2e", () =>
+ *     runComponentSuite({
+ *       port: 5253,
+ *       route: "/#/components/component-slider",
+ *       ready: "slider-basic",
+ *     }, async ({ page }) => {
+ *       await step("the examples mount", ...);
  *     }));
  *
  * Run explicitly (not in default `bun test`):
- *   cd packages/components && bun test tests/<suite>.e2e.ts
+ *   cd packages/components && bun test tests/examples.e2e.ts
  *
  * Builds the reference app, serves dist, drives real Chromium via Playwright.
  * Requires the Playwright browser once: `bunx playwright install chromium`.
@@ -25,8 +29,7 @@ import { strict as assert } from "node:assert";
 import { type Browser, chromium, type Page } from "playwright-core";
 
 const ROOT = join(import.meta.dirname as string, "..", "..", "..");
-/** The reference app: the library's EXAMPLES, each its own element. The
- * specimens app is Solid's routes; this is the product's own markup. */
+/** The reference app: the library's examples, each mounted as its own element. */
 const REFERENCE = "apps/reference";
 
 /** Runs a named step, rethrowing any failure prefixed with the step name. */
@@ -94,6 +97,20 @@ async function startServer(
 
 export interface SuiteContext {
   readonly page: Page;
+}
+
+/** Navigate to a live component gallery route and wait for one of its examples. */
+export async function openComponent(
+  page: Page,
+  port: number,
+  name: string,
+  tag: string,
+): Promise<void> {
+  await page.goto(
+    `http://127.0.0.1:${port}/#/components/component-${name}`,
+    { waitUntil: "load" },
+  );
+  await page.locator(tag).first().waitFor({ state: "attached", timeout: 5000 });
 }
 
 export interface SuiteOptions {

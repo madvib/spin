@@ -81,9 +81,12 @@ async function projectThemes(): Promise<
     for (const entry of await readdir(directory, { withFileTypes: true })) {
       if (!entry.isFile() || !entry.name.endsWith(".json")) continue;
       try {
-        out[entry.name.replace(/\.json$/, "")] = JSON.parse(
+        const parsed = JSON.parse(
           await readFile(`${directory}/${entry.name}`, "utf8"),
-        ) as Parameters<typeof themeModes>[0];
+        ) as Record<string, unknown>;
+        if (!("color" in parsed || "$type" in parsed || "name" in parsed)) continue;
+        out[entry.name.replace(/\.json$/, "")] =
+          parsed as Parameters<typeof themeModes>[0];
       } catch {
         // Skipped: see above.
       }

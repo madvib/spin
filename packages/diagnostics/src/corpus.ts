@@ -27,58 +27,17 @@
  */
 
 import type { ThemeDocument } from "@spinjs/theme";
-import { parseFile } from "./engine.ts";
-import { classListOf } from "./rules.ts";
-import { walk } from "./walk.ts";
+import {
+  type ClassAttribute,
+  type ClassSite,
+  classSitesOf,
+} from "./class-sites.ts";
+
+export type { ClassSite, ClassSite as ClassAttribute } from "./class-sites.ts";
+export const classAttributesOf = (file: string, code: string): ClassSite[] =>
+  classSitesOf(file, code);
 
 /* ------------------------------------------------------------- the classes -- */
-
-/**
- * One class attribute in a file, and where its own text sits.
- *
- * The range is the class list's text in the source's offsets — what a
- * rewrite has to replace, and what says which attribute a report is about.
- */
-export interface ClassAttribute {
-  /** The file the attribute is in. */
-  readonly file: string;
-  /** The line, counted from one. */
-  readonly line: number;
-  /** The column, counted from one. */
-  readonly column: number;
-  /** The classes, as the author wrote them. */
-  readonly classes: readonly string[];
-  /** The class list's own text, in the source's offsets. */
-  readonly range: readonly [number, number];
-}
-
-/**
- * The class attributes a file carries.
- *
- * The same walk the rules walk: a class list the author computed is not
- * read, because there is no text of it to rewrite and no list of it to
- * count.
- */
-export function classAttributesOf(
-  file: string,
-  code: string,
-): ClassAttribute[] {
-  const ast = parseFile(code, file);
-  const out: ClassAttribute[] = [];
-  walk(ast, (node) => {
-    if (node.type !== "JSXAttribute") return;
-    const list = classListOf(node);
-    if (list === undefined) return;
-    out.push({
-      file,
-      line: node.loc?.start.line ?? 0,
-      column: (node.loc?.start.column ?? 0) + 1,
-      classes: list.classes,
-      range: list.range,
-    });
-  });
-  return out;
-}
 
 /* ----------------------------------------------------------- the repetition -- */
 

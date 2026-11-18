@@ -11,24 +11,6 @@ const STEMS = readdirSync(new URL("./examples/", import.meta.url))
   .sort();
 
 
-test("every authored example is free of legacy styling", () => {
-  for (const stem of STEMS) {
-    const html = read(stem);
-    assert.ok(!html.includes("<style"), `${stem} must not use <style>`);
-    assert.ok(!html.includes("@apply"), `${stem} must not use @apply`);
-    assert.ok(
-      !html.includes("[data-part=") && !html.includes("[data-state="),
-      `${stem} must not style data selectors`,
-    );
-    assert.ok(!/\.get[A-Z]\w*Props\(/.test(html), `${stem} must use noun-first parts`);
-    assert.ok(
-      !/class="[^"]*"\s+\{\.\.\.s\./.test(html) &&
-        !/class=\{[^}]*\}\s+\{\.\.\.s\./.test(html),
-      `${stem} must move part classes into style bags`,
-    );
-  }
-});
-
 test("every example wires the typeahead behind its label", () => {
   for (const stem of STEMS) {
     const html = read(stem);

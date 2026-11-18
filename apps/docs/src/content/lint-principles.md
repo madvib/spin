@@ -38,11 +38,13 @@ Report any hang as a correctness bug with the file attached.
 
 ## One engine, three doors
 
-The oxlint and ESLint plugins, `spin lsp`, and the
-vocabulary-only build gate are one engine behind three doors. The plugins
-are compatibility layers for setups you already run — prefer the LSP for
-editor integration. The build gate reads vocabulary only: style choices
-never fail a build the author did not ask it to judge.
+The build gate owns the closed vocabulary: a class the theme cannot produce
+fails a production build, with no lint config involved. The oxlint and ESLint
+plugins and `spin lsp` are one engine behind the other doors — the plugins
+are compatibility layers for setups you already run, and the LSP is the
+editor integration. Advisory rules grade quality; a project can raise them
+to errors in CI. `closed-vocabulary` and `no-handwritten-tokens` mirror the
+build's hard gate for editor speed, and are optional for build safety.
 
 The same finding in every door, or it is a bug in the door — never a
 second opinion.

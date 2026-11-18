@@ -8,6 +8,7 @@ import {
 } from "../src/core.ts";
 import { factsFor } from "../src/project-vocabulary.ts";
 import { engineAnswers } from "@spinjs/preset";
+import { lintTree, parseFile } from "../src/engine.ts";
 
 /**
  * TYPE-b: removed raw type utilities suggest the nearest declared style.
@@ -210,46 +211,35 @@ test("a removed utility is reported once, by the vocabulary alone", () => {
   );
 });
 
-test("a removed utility warns before the gate and errors after it", () => {
-  // The migration window: the default finding carries a warning (the
-  // shipping version predates the gate), an explicit error stays an error,
-  // and anything else unknown is an error either way.
-  const facts = shippedFacts();
-  const [warned] = checkClosedVocabulary(facts, element("text-sm"));
-  deepStrictEqual(
-    warned?.severity,
-    "warning",
-    "the warn side of the window reports a warning",
+test("a removed utility is an error with a style suggestion", () => {
+  // The rule's own result is the contract: the closed-vocabulary diagnostic
+  // keeps the problem severity and carries the style beside the complaint.
+  const file = "/tmp/type-suggestion-probe/src/index.tsx";
+  const code = 'export const App = () => <p className="text-sm">hi</p>;\n';
+  const [diagnostic] = lintTree(
+    file,
+    parseFile(code, file),
+    {
+      rules: ["closed-vocabulary"],
+      semantic: { strictness: "strict", semanticTags: "native" },
+      answers: engineAnswers(Object.values(designLanguages)),
+    },
+    code,
   );
-  const [forced] = checkClosedVocabulary(facts, element("text-sm"), {
-    rawType: "error",
-  });
-  deepStrictEqual(
-    forced?.severity,
-    undefined,
-    "the error side reports at the rule's own severity",
-  );
-  const [typo] = checkClosedVocabulary(facts, element("bg-primry"));
-  deepStrictEqual(
-    typo?.severity,
-    undefined,
-    "a genuine typo is an error on both sides of the window",
-  );
-  const [typoForced] = checkClosedVocabulary(facts, element("bg-primry"), {
-    rawType: "error",
-  });
-  deepStrictEqual(
-    typoForced?.severity,
-    undefined,
-    "a genuine typo stays an error past the gate",
+  deepStrictEqual(diagnostic?.ruleId, "spin/closed-vocabulary");
+  deepStrictEqual(diagnostic?.messageId, "unknown");
+  deepStrictEqual(diagnostic?.severity, "error");
+  match(
+    diagnostic?.remedy ?? "",
+    /type-[a-z-]+/,
+    "the error names a declared style to write instead",
   );
 });
 
 test("a removed utility under a state variant suggests the style for its core", () => {
   // The variant is wind4's, not ours to strip by list: `aria-[pressed=true]`
   // rides in the preset by shape, so the suggestion reads the `font-medium`
-  // core and names a style — the window covers what the core was, not the
-  // state it was under.
+  // core and names a style — what the core was decides, not the state.
   const [finding] = checkClosedVocabulary(
     shippedFacts(),
     element("aria-[pressed=true]:font-medium", "button"),
@@ -259,10 +249,5 @@ test("a removed utility under a state variant suggests the style for its core", 
     finding?.remedy ?? "",
     /type-[a-z-]+/,
     "the remedy names a declared style for the removed core",
-  );
-  deepStrictEqual(
-    finding?.severity,
-    "warning",
-    "a removed core warns under a variant like it warns bare",
   );
 });

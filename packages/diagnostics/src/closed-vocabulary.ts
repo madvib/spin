@@ -11,23 +11,13 @@
  */
 
 import { coreName, removalOf, replacementOf } from "./semantic.ts";
-import { rawTypeSeverity, type RawTypeSeverity } from "./raw-type-window.ts";
+import { isProducibleClass } from "./strict-classification.ts";
 import { suggestTypeStyle } from "./type-style.ts";
 import type { ClassFacts, Facts, Finding } from "./core.ts";
-
-/** What the closed-vocabulary check is told about the migration window. */
-export interface ClosedVocabularyOptions {
-  /**
-   * How removed raw type utilities report. Omitted, the shipping version's
-   * window side decides: warn before the gate minor, error after it.
-   */
-  readonly rawType?: RawTypeSeverity;
-}
 
 export function checkClosedVocabulary(
   facts: Facts,
   node: ClassFacts,
-  options: ClosedVocabularyOptions = {},
 ): Finding[] {
   if (!facts.readable) return [];
   const out: Finding[] = [];
@@ -58,7 +48,7 @@ export function checkClosedVocabulary(
     // unless the project declares its icon set, in which case only that
     // set's glyphs (and the project's saved icons) pass.
     if (core.startsWith("i-")) {
-      if (iconAllowed(facts, core)) continue;
+      if (isProducibleClass({ facts, cls })) continue;
       out.push({
         messageId: "unknown",
         data: { cls },
@@ -71,7 +61,7 @@ export function checkClosedVocabulary(
     const shortcut = facts.shortcuts.get(cls) ?? facts.shortcuts.get(core);
     if (shortcut !== undefined) {
       for (const part of shortcut) {
-        if (producible(facts, part)) continue;
+        if (isProducibleClass({ facts, cls: part })) continue;
         out.push({
           messageId: "shortcut",
           data: { shortcut: cls, cls: part },
@@ -82,57 +72,16 @@ export function checkClosedVocabulary(
       continue;
     }
     const suggestion = suggestTypeStyle(core, facts.values, node.tag);
-    // The migration window: a removed utility warns before the gate minor
-    // and errors after it. Anything else unknown is dead either way.
-    const removed = suggestion !== undefined;
     out.push({
       messageId: "unknown",
       data: { cls },
       position: node.position,
       ...(suggestion !== undefined ? { fix: replacementOf(node, index, suggestion) } : {}),
-      remedy: removed
+      remedy: suggestion !== undefined
         ? "Did you mean `" + suggestion + "`? Drop `" + cls + "` and wear the style instead."
         : `Replace \`${cls}\` with Spin utilities or a semantic primitive. If this file contains legacy non-Spin UI, add its path to \`exclude\` in \`spin/config.json\` instead of suppressing with shortcuts.`,
-      ...(removed && rawTypeSeverity(options.rawType) === "warn"
-        ? { severity: "warning" as const }
-        : {}),
     });
   }
   return out;
 }
 
-/**
- * Whether an icon glyph is inside the project's icon set.
- *
- * Undeclared means unenforced: a project that names no collection spends
- * whatever the icon preset resolves. A declared set holds `i-<collection>-*`
- * to its collections — matched by prefix, so a multi-word collection
- * (`material-symbols`) reads whole — and a glyph the project saved passes
- * by its exact name, whatever set it came from.
- */
-function iconAllowed(facts: Facts, core: string): boolean {
-  if (facts.iconCollections.size === 0) return true;
-  if (facts.savedIcons.has(core)) return true;
-  for (const collection of facts.iconCollections) {
-    if (core.startsWith(`i-${collection}-`) || core === `i-${collection}`) return true;
-  }
-  return false;
-}
-
-/**
- * Whether the vocabulary can produce a class.
- *
- * The same question the closed-vocabulary rule asks of a class in markup,
- * asked of the classes a shortcut spends: a variant prefix does not change
- * what a utility is, and an icon glyph comes from the icon preset — or
- * from the project's declared set, when it declares one.
- */
-function producible(facts: Facts, cls: string): boolean {
-  if (facts.utilities.has(cls)) return true;
-  if (facts.variants.has(cls)) return true;
-  const core = coreName(cls, facts.prefixes);
-  if (core.startsWith("i-")) return iconAllowed(facts, core);
-  if (facts.utilities.has(core)) return true;
-  if (facts.variants.has(core)) return true;
-  return false;
-}

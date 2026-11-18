@@ -99,7 +99,6 @@ export function buildSpinMcpServer(
             name: entry.name,
             kind: entry.kind,
             ...("source" in entry ? { source: entry.source } : {}),
-            ...("copyTarget" in entry && entry.copyTarget !== undefined ? { copyTarget: entry.copyTarget } : {}),
             ...(entry.kind === "css"
               ? {
                   ...("origin" in entry && entry.origin !== undefined ? { origin: entry.origin } : {}),

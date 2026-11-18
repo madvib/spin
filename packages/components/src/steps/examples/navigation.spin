@@ -30,6 +30,9 @@ const s = steps({
    </li>
   </template>
  </ol>
+ <template for={s.getItems()} as={row} key={row}>
+  <div {...s.Content(row)}></div>
+ </template>
 
  <div class="mt-3 flex items-center justify-center gap-2">
   <button {...s.PrevTrigger({ base: "secondary s-sm disabled:opacity-50" })}>Prev step</button>

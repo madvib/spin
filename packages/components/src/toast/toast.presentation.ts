@@ -316,7 +316,6 @@ const def = {
           "data-placement": placement,
           "data-side": side,
           "data-align": align,
-          "data-count": String(count),
           "data-empty": dataAttr(count === 0),
           "data-overlap": dataAttr(overlapped),
           "data-stack": dataAttr(!overlapped),

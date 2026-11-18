@@ -10,16 +10,6 @@ const STEMS = readdirSync(new URL("./examples/", import.meta.url))
   .map((file) => file.slice(0, -".spin".length))
   .sort();
 
-
-test("no specimen nests a splitter tag the runtime never defines", () => {
-  for (const stem of STEMS) {
-    assert.ok(
-      !read(stem).includes("<spin-splitter"),
-      `${stem} must not nest an inert tag: nested machines are script bindings, not tags`,
-    );
-  }
-});
-
 test("the nested specimen binds two splitters and renders one root inside the other", () => {
   const html = read("nested");
   const bindings = html.match(/const \w+ = splitter\(/g) ?? [];

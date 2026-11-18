@@ -197,6 +197,10 @@
       "types": "./src/runtime/index.ts",
       "default": "./src/runtime/index.ts"
     },
+    "./runtime/syntax/classes": {
+      "types": "./src/runtime/syntax/classes.ts",
+      "default": "./src/runtime/syntax/classes.ts"
+    },
     "./testing": {
       "types": "./src/runtime/testing.ts",
       "default": "./src/runtime/testing.ts"
@@ -428,6 +432,10 @@
         "types": "./dist/runtime/index.d.ts",
         "default": "./dist/runtime/index.js"
       },
+      "./runtime/syntax/classes": {
+        "types": "./dist/runtime/syntax/classes.d.ts",
+        "default": "./dist/runtime/syntax/classes.js"
+      },
       "./testing": {
         "types": "./dist/runtime/testing.d.ts",
         "default": "./dist/runtime/testing.js"
@@ -456,41 +464,8 @@
   },
   "scripts": {
     "test": "bun test src/",
+    "test:interactions": "bun test --max-concurrency 1 --timeout 120000 ./tests/interactions/*.e2e.ts",
     "lint": "bunx oxlint@1.85.0 --config ../../.oxlintrc.json src/",
-    "fmt": "bunx oxfmt@0.78.0 --write .",
-    "e2e:carousel": "bun test tests/carousel.e2e.ts",
-    "e2e:menu": "bun test tests/menu.e2e.ts",
-    "e2e:cascade": "bun test tests/cascade.e2e.ts",
-    "e2e:tags": "bun test tests/tags.e2e.ts",
-    "e2e:number-input": "bun test tests/number-input.e2e.ts",
-    "e2e:timer": "bun test tests/timer.e2e.ts",
-    "e2e:pin-input": "bun test tests/pin-input.e2e.ts",
-    "e2e:async-list": "bun test tests/async-list.e2e.ts",
-    "e2e:combobox": "bun test tests/combobox.e2e.ts",
-    "e2e:listbox": "bun test tests/listbox.e2e.ts",
-    "e2e:color-picker": "bun test tests/color-picker.e2e.ts",
-    "e2e:image-cropper": "bun test tests/image-cropper.e2e.ts",
-    "e2e:signature-pad": "bun test tests/signature-pad.e2e.ts",
-    "e2e:rating-group": "bun test tests/rating-group.e2e.ts",
-    "e2e:slider": "bun test tests/slider.e2e.ts",
-    "e2e:splitter": "bun test tests/splitter.e2e.ts",
-    "e2e:steps": "bun test tests/steps.e2e.ts",
-    "e2e:pagination": "bun test tests/pagination.e2e.ts",
-    "e2e:angle-slider": "bun test tests/angle-slider.e2e.ts",
-    "e2e:toggle-group": "bun test tests/toggle-group.e2e.ts",
-    "e2e:avatar": "bun test tests/avatar.e2e.ts",
-    "e2e:select": "bun test tests/select.e2e.ts",
-    "e2e:editable": "bun test tests/editable.e2e.ts",
-    "e2e:toast": "bun test tests/toast.e2e.ts",
-    "e2e:tree-view": "bun test tests/tree-view.e2e.ts",
-    "e2e:popover": "bun test tests/popover.e2e.ts",
-    "e2e:tooltip": "bun test tests/tooltip.e2e.ts",
-    "e2e:hover-card": "bun test tests/hover-card.e2e.ts",
-    "e2e:date-input": "bun test tests/date-input.e2e.ts",
-    "e2e:date-picker": "bun test tests/date-picker.e2e.ts",
-    "e2e:floating-panel": "bun test tests/floating-panel.e2e.ts",
-    "e2e:file-upload": "bun test tests/file-upload.e2e.ts",
-    "e2e:navigation-menu": "bun test tests/navigation-menu.e2e.ts",
-    "e2e:tour": "bun test tests/tour.e2e.ts"
+    "fmt": "bunx oxfmt@0.78.0 --write ."
   }
 }

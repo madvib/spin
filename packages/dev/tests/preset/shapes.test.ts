@@ -1,7 +1,8 @@
 import assert from "node:assert";
 import { describe, it } from "node:test";
 import { minimalLanguage, type ThemeDocument } from "@spinjs/theme";
-import { spin, type SpinPluginOptions } from "../../src/plugin/plugin.ts";
+import { spin } from "../../src/plugin/plugin.ts";
+import type { SpinPluginOptions } from "../../src/plugin/project-sources.ts";
 
 /**
  * Every bundler shape carries the same options.

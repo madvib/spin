@@ -1,6 +1,7 @@
 import { test } from "bun:test";
 import assert from "node:assert/strict";
 import { classObjectExtractor, partStyleExtractor } from "../src/extractors.ts";
+import { DOMAIN_ARG_KEYS, spreadStyleEntries } from "@spinjs/components/runtime/syntax/classes";
 
 
 function extractClasses(code: string): string[] {
@@ -69,4 +70,20 @@ test("partStyleExtractor emits utilities, ClassInput keys, and expanded variant 
   }
   assert(!tokens.includes("logout"), "comparand inside ClassInput value must not extract");
   assert(!tokens.includes("hex"), "domain arg literal must not extract");
+});
+
+test("the shared domain-arg set disambiguates single-argument part bags for both readers", () => {
+  const marker = "domain-marker";
+  for (const key of DOMAIN_ARG_KEYS) {
+    const call = `s.Part({ ${key}: "${marker}" })`;
+    assert.deepStrictEqual(spreadStyleEntries(call), [], `${key} is a domain arg`);
+    assert.deepStrictEqual(
+      extractPartStyles(`<div {...${call}}></div>`),
+      [],
+      `${key} is a domain arg`,
+    );
+  }
+  const control = `s.Part({ open: "${marker}" })`;
+  assert.deepStrictEqual(spreadStyleEntries(control).map((entry) => entry.key), ["open"]);
+  assert.deepStrictEqual(extractPartStyles(`<div {...${control}}></div>`), [marker]);
 });

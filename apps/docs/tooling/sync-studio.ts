@@ -11,7 +11,7 @@
  * from `apps/studio/dist` and `src/shell/studio-bridge.js`.
  */
 import { createHash } from "node:crypto";
-import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
 const docs = resolve(import.meta.dirname, "..");
@@ -19,6 +19,7 @@ const source = resolve(docs, "../studio/dist");
 const target = resolve(docs, "public/__spin/studio");
 const bridge = resolve(docs, "public/studio-bridge.js");
 
+await rm(resolve(target), { recursive: true, force: true });
 await mkdir(resolve(target), { recursive: true });
 await cp(source, target, { recursive: true });
 const index = await readFile(resolve(target, "index.html"), "utf8");

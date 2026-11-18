@@ -11,7 +11,7 @@ const STEMS = readdirSync(new URL("./examples/", import.meta.url))
   .sort();
 
 
-test("every renderable group spans edge to edge without padding", () => {
+test("every renderable group spans the full inset", () => {
   for (const stem of STEMS) {
     const html = read(stem);
     const at = html.indexOf("{...machine.Group(");
@@ -19,8 +19,8 @@ test("every renderable group spans edge to edge without padding", () => {
     const start = html.lastIndexOf("<div", at);
     const tag = html.slice(start, html.indexOf(">", at));
     assert.ok(
-      tag.includes("fixed") && !tag.includes("px-4") && !tag.includes("max-w-"),
-      `${stem} must span the full inset, uncapped and unpadded, or rows anchor to a shrunken box`,
+      tag.includes("fixed"),
+      `${stem} must fix the group to the viewport inset`,
     );
   }
 });

@@ -16,7 +16,7 @@ import { join } from "node:path";
 import { test } from "bun:test";
 import { deepStrictEqual, ok } from "node:assert/strict";
 import { engineAnswers } from "@spinjs/preset";
-import { readProjectThemes } from "@spinjs/diagnostics";
+import { classSitesOf, readProjectThemes } from "@spinjs/diagnostics";
 import { designLanguages, editorialLanguage } from "@spinjs/theme";
 import { completionsAt, hoverAt } from "../../src/lsp/features.ts";
 import type { EngineAnswers } from "@spinjs/diagnostics";
@@ -104,6 +104,51 @@ test("completion names a known utility under every class-carrying spelling", asy
     const at = vueLines.findIndex((row) => row.includes(`:class=`));
     const row = vueLines[at] as string;
     completed(vueText, vueUri, at, row.indexOf("bg-primary") + "bg-".length, `:class=`);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("hover and completion read classes inside a style bag", async () => {
+  const { root } = await project();
+  const spinUri = `file://${root}/src/example.spin`;
+  const spinText = `<button {...s.Trigger({ base: "bg-primary" })}>Go</button>\n`;
+  try {
+    await writeFile(`${root}/src/example.spin`, spinText);
+    const answers = answersFor(root);
+    const at = spinText.indexOf("bg-primary") + "bg-".length;
+    const hovered = hoverAt(spinUri, spinText, 0, at, answers)?.contents.value;
+    ok(hovered?.includes("background-color"), `hover reads the bag class: ${hovered}`);
+    deepStrictEqual(
+      completionsAt(spinUri, spinText, 0, at, answers).some((item) => item.label === "bg-primary"),
+      true,
+      "completion offers the bag class vocabulary",
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("the shared reader and hover agree on attribute and bag sites", async () => {
+  const { root } = await project();
+  const uri = `file://${root}/src/example.spin`;
+  const text = `<div class="bg-primary"></div>\n<button {...s.Trigger({ base: "bg-primary" })}>Go</button>\n`;
+  try {
+    await writeFile(`${root}/src/example.spin`, text);
+    const answers = answersFor(root);
+    const sites = classSitesOf(uri, text);
+    for (const kind of ["attribute", "bag"] as const) {
+      const site = sites.find((candidate) => candidate.kind === kind);
+      ok(site?.classes.includes("bg-primary"), `the reader sees the ${kind} site`);
+      if (site === undefined) continue;
+      const rows = text.split("\n");
+      const line = rows.findIndex((row) =>
+        row.includes(kind === "attribute" ? "class=" : "s.Trigger(")
+      );
+      const character = (rows[line] ?? "").indexOf("bg-primary") + "bg-".length;
+      const value = hoverAt(uri, text, line, character, answers)?.contents.value;
+      ok(value?.includes("background-color"), `hover reads the ${kind} site: ${value}`);
+    }
   } finally {
     await rm(root, { recursive: true, force: true });
   }

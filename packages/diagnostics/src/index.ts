@@ -26,6 +26,21 @@ import { RULES } from "./rules.ts";
 import { warmIfLinterHost } from "./generated.ts";
 
 export * from "./core.ts";
+export { coreName } from "./semantic.ts";
+export {
+  classifyStrictToken,
+  isProducibleClass,
+  type StrictTokenClassification,
+  type StrictTokenInput,
+} from "./strict-classification.ts";
+export {
+  type ClassSite,
+  type ClassSiteToken,
+  classAttributeSitesOf,
+  classSiteTokens,
+  classSitesOf,
+  styleBagSitesOf,
+} from "./class-sites.ts";
 export { factsFor, projectFacts } from "./project-vocabulary.ts";
 export {
   deriveVocabulary,
@@ -74,6 +89,7 @@ export {
   RULE_NAMES,
   type RuleName,
   RULES,
+  RULE_ROLES,
 } from "./rules.ts";
 export {
   applyFixes,
@@ -162,5 +178,4 @@ export default {
   meta: { name: "spin" },
   rules: RULES,
 };
-export { rawTypeSeverity, type RawTypeSeverity } from "./raw-type-window.ts";
 export { suggestTypeStyle } from "./type-style.ts";

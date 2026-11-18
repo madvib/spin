@@ -322,9 +322,6 @@ const def = {
     root: {
       attrs: (scope: ScopeLike) => ({
         "data-state": scope.state,
-        "data-loading": scope.attr(
-          scope.state === "loading" || scope.state === "sorting",
-        ),
       }),
     },
     progress: {
@@ -347,7 +344,6 @@ const def = {
           role: "list",
           ...ariaBusy(loading),
           "data-state": scope.state,
-          "data-count": count,
           "data-empty": dataAttr(count === 0),
         };
       },
@@ -489,8 +485,6 @@ const def = {
         return {
           id: scope.id("sortTrigger", `${trigger.column}:${trigger.direction}`),
           type: "button",
-          "data-column": trigger.column,
-          "data-direction": trigger.direction,
           "data-state": scope.state,
           "data-active": dataAttr(active),
           ...ariaPressed(active),

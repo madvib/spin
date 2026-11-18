@@ -245,7 +245,6 @@ export const UNIFIED_COMPONENT_GROUPS: readonly ComponentCategory[] = [
 export const COMPONENT_ICONS: Readonly<Record<string, string>> = {
   "angle-slider": "i-lucide-compass",
   "async-list": "i-lucide-list-filter",
-  card: "i-lucide-square",
   avatar: "i-lucide-circle-user",
   carousel: "i-lucide-gallery-horizontal",
   "cascade-select": "i-lucide-list-tree",

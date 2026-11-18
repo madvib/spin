@@ -616,8 +616,7 @@ test("opacity-100 reads the theme's step with no invented fallback", async () =>
 
 test("tracking-wide matches no rule: the atom path is deleted", async () => {
   // TYPE-c (styles own type): `tracking-*` is no longer vocabulary — the
-  // rule is gone, so the class is unknown rather than a declaration. The
-  // lint carries the style suggestion (see type-suggestions.test.ts).
+  // rule is gone, so the class is unknown rather than a declaration.
   const uno = await generatorFor({
     themes: {
       default: withGroup("font", {

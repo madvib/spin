@@ -82,7 +82,7 @@ test("an override is an error and the element rule stays a suggestion", () => {
   // The rule stays a suggestion at the rule level (several owners stay
   // advisory); the single-owner error travels on the finding, where the
   // deliveries read it. TYPE-c legs: a surviving carrier — a removed atom
-  // is unknown, not an override (see type-suggestions.test.ts).
+  // is unknown, not an override.
   deepStrictEqual(plugin.rules["prefer-theme-value"].meta.type, "problem");
   deepStrictEqual(plugin.rules["prefer-element"].meta.type, "suggestion");
   const [finding] = other("div", "text-link");

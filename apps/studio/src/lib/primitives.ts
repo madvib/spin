@@ -34,7 +34,6 @@ export interface RpcComponent {
   readonly file?: string;
   readonly active?: boolean;
   readonly updateAvailable?: boolean;
-  readonly copyTarget?: string;
   readonly manifest?: {
     readonly parts: readonly string[];
     readonly slots: readonly string[];
@@ -65,7 +64,6 @@ type ListedEntry = {
   readonly file?: string;
   readonly active?: boolean;
   readonly updateAvailable?: boolean;
-  readonly copyTarget?: string;
   readonly name: string;
   readonly tags: readonly string[];
   readonly variants: readonly string[];
@@ -95,7 +93,6 @@ export async function listPrimitives(): Promise<readonly RpcComponent[]> {
         name: entry.source === "project" ? entry.name : `component-${entry.name}`,
         kind: "spin" as const,
         source: entry.source ?? "library",
-        ...(entry.copyTarget === undefined ? {} : { copyTarget: entry.copyTarget }),
         ...(entry.manifest === undefined ? {} : { manifest: entry.manifest }),
         tags: [...entry.tags],
         variants: [...entry.variants],

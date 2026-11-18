@@ -31,7 +31,7 @@
     "$type": "color",
     "$description": "The light palette. Derived roles (surface, text, border) are references into the neutral ramp, so re-tinting the ramp re-tints every surface with it.",
     "primary": {
-      "$value": "#c2410c",
+      "$value": "#b03709",
       "$modes": {
         "dark": "#fb923c"
       }
@@ -185,7 +185,7 @@
       }
     },
     "focus-ring": {
-      "$value": "#c2410c",
+      "$value": "#b03709",
       "$modes": {
         "dark": "#fb923c"
       }

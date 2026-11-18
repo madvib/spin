@@ -42,6 +42,7 @@
   "dependencies": {
     "@orpc/contract": "catalog:",
     "@orpc/server": "catalog:",
+    "@spinjs/components": "workspace:*",
     "@spinjs/theme": "workspace:*",
     "@unocss/core": "66.10.5",
     "@unocss/preset-wind4": "66.10.5",

@@ -70,19 +70,20 @@ test("horizontals lay out in a row, verticals in a flow", () => {
   }
 });
 
-test("content panels let the bag own visibility", () => {
+test("every step renders its own content panel through its style bag", () => {
   for (const stem of ["content", "vertical"]) {
     const html = read(stem);
-    const at = html.indexOf("s.Content(s.value, {");
-    assert.ok(at !== -1, `${stem} example must bind s.Content`);
-    const tag = html.slice(html.lastIndexOf("<div", at), at);
     assert.ok(
-      !tag.includes("hidden") && !tag.includes("class="),
-      `${stem} example must not statically hide or style its content panel — the bag hides only the non-current ones`,
+      html.includes("s.Content(row, {"),
+      `${stem} example must bind s.Content for each step row`,
     );
     assert.ok(
-      !styleConfig(html, "s.Content(s.value, {").includes("hidden"),
-      `${stem} example must keep visibility out of the style bag`,
+      styleConfig(html, "s.Content(row, {").includes("base:"),
+      `${stem} example must style its content panels through the bag`,
+    );
+    assert.ok(
+      html.includes("{s.getItemTitle(row)}"),
+      `${stem} example must show each step's title in its own panel`,
     );
   }
 });
@@ -147,18 +148,3 @@ test("indicators style each state in exactly one variant key", () => {
   }
 });
 
-test("examples carry no legacy styling or part bindings", () => {
-  for (const stem of STEMS) {
-    const html = read(stem);
-    assert.ok(!html.includes("<style"), `${stem} example must not carry a style block`);
-    assert.ok(!html.includes("@apply"), `${stem} example must not use @apply`);
-    assert.ok(
-      !/get[A-Za-z]+Props\(/.test(html),
-      `${stem} example must use noun-first part calls`,
-    );
-    assert.ok(
-      !/class="[^"]*"\s*\{\.\.\.s\./.test(html),
-      `${stem} example must style parts through their style bags, not static classes`,
-    );
-  }
-});

@@ -30,8 +30,9 @@ const s = select({
     </button>
   </div>
 
-  <div
-    class="absolute left-2 top-0 type-body text-muted pointer-events-none px-1 bg-surface-raised">Select with overlapping label</div>
+  <label {...s.Label({
+    base: "absolute left-2 top-0 type-body text-muted pointer-events-none px-1 bg-surface-raised",
+  })}>Select with overlapping label</label>
 
   <div {...s.Positioner({
     base: "absolute z-dropdown left-0 top-full mt-1 w-full origin-top-left transition duration-fast ease-decelerate min-w-[12rem]",

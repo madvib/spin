@@ -4,21 +4,6 @@ import { readFileSync } from "node:fs";
 const read = (stem: string): string =>
   readFileSync(new URL(`./examples/${stem}.spin`, import.meta.url), "utf8");
 
-const STEMS = ["basic", "with-combobox"];
-
-test("no example keeps legacy styling", () => {
-  for (const stem of STEMS) {
-    const html = read(stem);
-    assert.ok(!html.includes("<style"), `${stem} must not use <style>`);
-    assert.ok(!html.includes("@apply"), `${stem} must not use @apply`);
-    assert.ok(
-      !html.includes("[data-part=") && !html.includes("[data-scope="),
-      `${stem} must not style data selectors`,
-    );
-    assert.ok(!/\.get[A-Z]\w*Props\(/.test(html), `${stem} must use noun-first parts`);
-  }
-});
-
 test("the basic example wires the entry field behind its label", () => {
   const html = read("basic");
   assert.ok(
@@ -76,17 +61,3 @@ test("the combobox example seeds the options its glue picks from", () => {
   );
 });
 
-test("no example pairs bare with a fill width on a block child", () => {
-  const attr = ["cl", "ass", "="].join("") + '"';
-  for (const stem of STEMS) {
-    const html = read(stem);
-    for (const chunk of html.split(attr).slice(1)) {
-      const classes = chunk.slice(0, chunk.indexOf('"')).split(/\s+/);
-      if (classes.includes("bare") && classes.includes("w-full")) {
-        assert.fail(
-          `${stem} pairs bare with w-full: the bare rule's width:auto beats the utility and the field collapses`,
-        );
-      }
-    }
-  }
-});

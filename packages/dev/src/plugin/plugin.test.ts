@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { designLanguages, type ThemeDocument } from "@spinjs/theme";
-import { projectThemes, spin } from "./plugin.ts";
+import { spin } from "./plugin.ts";
+import { projectThemes } from "./project-sources.ts";
 import { loadProjectBrand } from "@spinjs/server/project";
 /** A brand document and a local fork. The merge does not read them; one has to win. */
 const brandDoc = {

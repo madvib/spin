@@ -51,8 +51,4 @@ test("with-preview renders the committed strokes reactively", () => {
     html.includes("Signature Preview"),
     "with-preview must keep its preview heading",
   );
-  assert.ok(
-    !html.includes("data-preview"),
-    "with-preview must not carry undriven preview hooks",
-  );
 });

@@ -114,13 +114,12 @@ const readDir = async (dir: URL): Promise<string[]> => {
 
 interface DiscoveredSpin {
   readonly dir: string;
-  readonly starter: boolean;
   readonly stems: string[];
 }
 
-/** Every `.spin` component directory under `@spinjs/components` (starters and machines). */
+/** Every `.spin` component directory with examples under `@spinjs/components`. */
 const discover = async (): Promise<Map<string, DiscoveredSpin>> => {
-  const { readdir, stat } = await import("node:fs/promises");
+  const { readdir } = await import("node:fs/promises");
   const found = new Map<string, DiscoveredSpin>();
   let dirs: string[];
   try {
@@ -133,26 +132,10 @@ const discover = async (): Promise<Map<string, DiscoveredSpin>> => {
     const name = machineOf(dir);
     const stems = (await readDir(new URL(`./${dir}/examples/`, HERE)))
       .map((file) => file.slice(0, -".spin".length));
-    let starter = false;
-    try {
-      starter = (await stat(new URL(`./${dir}/${name}.spin`, HERE))).isFile();
-    } catch {
-      starter = false;
-    }
-    if (stems.length === 0 && !starter) continue;
-    found.set(name, { dir, starter, stems });
+    if (stems.length === 0) continue;
+    found.set(name, { dir, stems });
   }
   return found;
-};
-
-const readStarterFile = async (dir: string, name: string): Promise<string | null> => {
-  if (name.includes("/") || name.includes("\\")) return null;
-  try {
-    const { readFile } = await import("node:fs/promises");
-    return await readFile(new URL(`./${dir}/${name}.spin`, HERE), "utf8");
-  } catch {
-    return null;
-  }
 };
 
 const readExampleFile = async (
@@ -190,7 +173,6 @@ const spinRow = async (
   name: string,
   dir: string,
   stem: string,
-  copyable: boolean,
 ): Promise<SpinExampleRow | null> => {
   const row = await readExampleFile(dir, stem);
   if (row === null) return null;
@@ -201,8 +183,8 @@ const spinRow = async (
     html: row.html,
     mountHtml: `<${name}-${stem} class="flex w-full min-w-0 flex-col items-center"></${name}-${stem}>`,
     stem,
-    copyable,
-    ...(onLoad !== undefined ? { onLoad } : {}),
+    copyable: true,
+    ...(onLoad === undefined ? {} : { onLoad }),
   };
 };
 
@@ -368,7 +350,7 @@ const buildSpinEntry = async (
 ) => {
   const rows: SpinExampleRow[] = [];
   for (const stem of entry.stems) {
-    const row = await spinRow(name, entry.dir, stem, !entry.starter);
+    const row = await spinRow(name, entry.dir, stem);
     if (row !== null) rows.push(row);
   }
   return {
@@ -378,13 +360,10 @@ const buildSpinEntry = async (
     tags: [`${moniker}-${name}`],
     variants: [...entry.stems],
     reads: [] as string[],
-    ...(entry.starter ? { copyTarget: name } : {}),
     component: componentTokensFor(name),
     manifest: await manifestOf(name),
     examples: {
-      note: entry.starter
-        ? `Multi-part .spin component. Copy ${name}.spin into spin/components/.`
-        : "Interactive .spin component. Requires the runtime (@spinjs/components/runtime).",
+      note: "Interactive .spin component. Requires the runtime (@spinjs/components/runtime).",
       rows,
     },
   };
@@ -649,7 +628,7 @@ const examples = os.components.examples.handler(async ({ input }) => {
   const rows: SpinExampleRow[] = [];
   if (entry !== undefined) {
     for (const stem of entry.stems) {
-      const row = await spinRow(name, entry.dir, stem, !entry.starter);
+      const row = await spinRow(name, entry.dir, stem);
       if (row !== null) rows.push(row);
     }
   }
@@ -677,44 +656,22 @@ const copy = os.components.copy.handler(async ({ input }) => {
       error: `Unknown component: ${input.name}`,
     };
   }
-  let sourceText: string | null = null;
-  let targetRel = "";
-  if (discovered.starter) {
-    if (input.example !== undefined && input.example !== name) {
-      return {
-        file: null,
-        tag: null,
-        error: `Unknown template "${input.example}" for starter component ${input.name} (omit example or pass "${name}")`,
-      };
-    }
-    sourceText = await readStarterFile(discovered.dir, name);
-    targetRel = `${name}.spin`;
-  } else {
-    if (input.example === undefined) {
-      return {
-        file: null,
-        tag: null,
-        error: `Unknown example: ${input.name} needs an example variant (${discovered.stems.join(", ")})`,
-      };
-    }
-    const found = await readExampleFile(discovered.dir, input.example);
-    if (found === null) {
-      return {
-        file: null,
-        tag: null,
-        error: `Unknown example: ${input.name}/${input.example}`,
-      };
-    }
-    sourceText = found.html;
-    targetRel = `${name}/${input.example}.spin`;
-  }
-  if (sourceText === null) {
+  if (input.example === undefined) {
     return {
       file: null,
       tag: null,
-      error: `Unreadable source for ${input.name}`,
+      error: `Unknown example: ${input.name} needs an example variant (${discovered.stems.join(", ")})`,
     };
   }
+  const found = await readExampleFile(discovered.dir, input.example);
+  if (found === null) {
+    return {
+      file: null,
+      tag: null,
+      error: `Unknown example: ${input.name}/${input.example}`,
+    };
+  }
+  const targetRel = `${name}/${input.example}.spin`;
   try {
     const { mkdir, writeFile } = await import("node:fs/promises");
     const { dirname, join } = await import("node:path");
@@ -725,7 +682,7 @@ const copy = os.components.copy.handler(async ({ input }) => {
     await mkdir(dirname(join(root, file)), { recursive: true });
     await writeFile(
       join(root, file),
-      rewriteExampleImports(sourceText),
+      rewriteExampleImports(found.html),
       "utf8",
     );
     const moniker = (await prefixOf(root)) ?? "*";

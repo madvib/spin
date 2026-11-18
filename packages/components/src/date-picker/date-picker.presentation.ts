@@ -654,7 +654,6 @@ const def = {
           "data-value": day,
           "data-selected": dataAttr(cell.selected),
           "data-in-range": dataAttr(cell.inRange),
-          "data-outside": dataAttr(cell.outside),
           // The view the cell belongs to, so the recipe can size day
           // rows differently from month and year rows.
           "data-view": ctx.view,

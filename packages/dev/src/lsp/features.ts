@@ -28,6 +28,7 @@ import {
   zoneDenies,
   zoneKindOf,
   zoneVocabularyFromFacts,
+  styleBagSitesOf,
 } from "@spinjs/diagnostics";
 import { DEFAULT_SEMANTIC_OPTIONS } from "@spinjs/diagnostics";
 import { nearestSuggestion, suggestFor } from "@spinjs/build";
@@ -122,14 +123,16 @@ export function wordAt(
   line: number,
   character: number,
 ): { readonly word: string; readonly classes: readonly string[] } | undefined {
-  const row = text.split("\n")[line];
+  const lines = text.split("\n");
+  const row = lines[line];
   if (row === undefined) return undefined;
-  const attribute = attributeAt(row, character);
-  if (attribute === undefined) return undefined;
-  const offset = character - attribute.start;
-  const word = wordAround(attribute.text, offset);
+  const site = classSiteAt(text, line, character);
+  if (site === undefined) return undefined;
+  let cursor = 0;
+  for (let i = 0; i < line; i++) cursor += (lines[i]?.length ?? 0) + 1;
+  const word = wordAround(site.text, cursor + character - site.start);
   if (word === undefined) return undefined;
-  return { word, classes: attribute.text.split(/\s+/).filter(Boolean) };
+  return { word, classes: site.text.split(/\s+/).filter(Boolean) };
 }
 
 /** The word the offset sits in, expanded to its spaces. */
@@ -177,6 +180,30 @@ function attributeAt(
     open = { text: row.slice(start, end), start };
   }
   return open;
+}
+
+/** The class list under the cursor: an attribute or a style bag entry. */
+function classSiteAt(
+  text: string,
+  line: number,
+  character: number,
+): { readonly text: string; readonly start: number } | undefined {
+  const lines = text.split("\n");
+  const row = lines[line];
+  if (row === undefined) return undefined;
+  let rowStart = 0;
+  for (let i = 0; i < line; i++) rowStart += (lines[i]?.length ?? 0) + 1;
+  const attribute = attributeAt(row, character);
+  if (attribute !== undefined) {
+    return { text: attribute.text, start: attribute.start + rowStart };
+  }
+  const offset = rowStart + character;
+  const site = styleBagSitesOf("", text).find((entry) =>
+    offset >= entry.range[0] && offset <= entry.range[1]
+  );
+  return site === undefined
+    ? undefined
+    : { text: text.slice(site.range[0], site.range[1]), start: site.range[0] };
 }
 
 /* ------------------------------------------------------------------- the hover -- */
@@ -325,8 +352,11 @@ export function completionsAt(
     }
     return [];
   }
-  const attribute = attributeAt(row, character);
-  if (attribute === undefined) return [];
+  const site = classSiteAt(text, line, character);
+  if (site === undefined) return [];
+  let rowStart = 0;
+  for (let i = 0; i < line; i++) rowStart += (text.split("\n")[i]?.length ?? 0) + 1;
+  const attribute = { text: site.text, start: site.start - rowStart };
   const facts = factsForFile(path, answers);
   if (!facts.readable) return [];
   if (facts.shortcuts === null) return [];

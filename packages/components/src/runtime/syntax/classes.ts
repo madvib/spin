@@ -158,7 +158,8 @@ function objectKeysOf(literal: string): string[] {
 }
 
 const PART_CALL_CALLEE = /^(?:[A-Za-z_$][\w$]*\.)*[A-Z][A-Za-z0-9]*$/;
-const DOMAIN_ARG_KEYS = new Set([
+/** The object args of single-argument part/slot calls that mean config, not styles. */
+export const DOMAIN_ARG_KEYS: ReadonlySet<string> = new Set([
   "needle",
   "radius",
   "diameter",

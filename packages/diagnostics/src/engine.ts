@@ -18,6 +18,7 @@ import type {
   ComponentIr,
   Node as SyntaxNode,
 } from "@spinjs/components/runtime";
+import { classSitesOf, type ClassSite, type ClassSiteToken } from "./class-sites.ts";
 import { checkClosedVocabulary } from "./closed-vocabulary.ts";
 import { checkUtilitiesZone } from "./zone.ts";
 import type {
@@ -349,18 +350,22 @@ function positionOfSpan(code: string, offset: number): Position {
   };
 }
 
+/** A finding on its way out as a diagnostic. */
+type PushedFinding = {
+  readonly messageId: string;
+  readonly data: Record<string, string>;
+  readonly remedy?: string;
+  readonly severity?: "error" | "warning";
+  readonly fix?: TextEdit;
+};
+
 /** Push one diagnostic per finding, at the element's own position. */
 function pushFindings(
   out: Diagnostic[],
   filename: string,
   ruleId: RuleName,
   position: Position,
-  findings: readonly {
-    messageId: string;
-    data: Record<string, string>;
-    remedy?: string;
-    severity?: "error" | "warning";
-  }[],
+  findings: readonly PushedFinding[],
 ): void {
   const meta = RULES[ruleId].meta;
   for (const finding of findings) {
@@ -379,8 +384,38 @@ function pushFindings(
       ...(remedy === undefined ? {} : { remedy }),
       severity: finding.severity ??
         (meta.type === "problem" ? "error" : "warning"),
+      ...(finding.fix === undefined ? {} : { fix: finding.fix }),
     });
   }
+}
+
+/** The edit that drops one authored class token, with the touching space. */
+function classSiteRemovalOf(token: ClassSiteToken): TextEdit {
+  const [start, end] = token.range;
+  if (token.spaceAfter) return { range: [start, end + 1], text: "" };
+  if (token.spaceBefore) return { range: [start - 1, end], text: "" };
+  return { range: [start, end], text: "" };
+}
+
+/** The token naming a class, preferring a site inside the current element. */
+function classTokenFor(
+  sites: readonly ClassSite[],
+  span: { readonly start: number; readonly end: number } | undefined,
+  cls: string,
+  runtime: typeof import("@spinjs/components/runtime"),
+): ClassSiteToken | undefined {
+  let fallback: ClassSiteToken | undefined;
+  for (const site of sites) {
+    const token = site.tokens.find((candidate) =>
+      runtime.expandVariantGroups(candidate.value).split(/\s+/).includes(cls),
+    );
+    if (token === undefined) continue;
+    if (span !== undefined && site.range[0] >= span.start && site.range[1] <= span.end) {
+      return token;
+    }
+    fallback ??= token;
+  }
+  return fallback;
 }
 
 /** Walk a component IR, asking every enabled rule at each element. */
@@ -399,6 +434,7 @@ function lintComponentIr(
   if (Date.now() - parseStart > 2000) throw new ParseBudgetError(filename);
   const facts = factsForFile(filename, run.answers);
   const out: Diagnostic[] = [];
+  const sites = classSitesOf(filename, code);
   const ancestors: AncestorFrame[] = [];
   const visit = (node: SyntaxNode): void => {
     if (node.kind === "text") return;
@@ -472,11 +508,21 @@ function lintComponentIr(
     }
     const parsedBranches = { resting, conditional, all };
     const position = positionOfSpan(code, node.span.start);
+    const push = (ruleId: RuleName, findings: readonly PushedFinding[]): void => {
+      pushFindings(out, filename, ruleId, position, findings.map((finding) => {
+        if (finding.fix !== undefined) return finding;
+        const cls = finding.data["cls"];
+        const token = cls === undefined
+          ? undefined
+          : classTokenFor(sites, node.span, cls, runtime);
+        return token === undefined ? finding : { ...finding, fix: classSiteRemovalOf(token) };
+      }));
+    };
     if (run.rules.includes("no-handwritten-tokens")) {
       const style = node.attrs.find((attr) => attr.name === "style");
       if (style !== undefined && style.value.kind === "static") {
         for (const property of inlineThemeProps(style.value.value)) {
-          pushFindings(out, filename, "no-handwritten-tokens", position, [
+          push("no-handwritten-tokens", [
             {
               messageId: "inlineStyle",
               data: { property },
@@ -524,36 +570,18 @@ function lintComponentIr(
             const key = `${finding.messageId}:${JSON.stringify(finding.data)}`;
             if (seen.has(key)) continue;
             seen.add(key);
-            pushFindings(out, filename, ruleName, position, [finding]);
+            push(ruleName, [finding]);
           }
         }
       };
       if (run.rules.includes("closed-vocabulary") && parsedBranches.all.length > 0) {
-        pushFindings(
-          out,
-          filename,
-          "closed-vocabulary",
-          position,
-          checkClosedVocabulary(facts, allNode),
-        );
-        pushFindings(
-          out,
-          filename,
-          "closed-vocabulary",
-          position,
-          checkUtilitiesZone(facts, allNode, filename),
-        );
+        push("closed-vocabulary", checkClosedVocabulary(facts, allNode));
+        push("closed-vocabulary", checkUtilitiesZone(facts, allNode, filename));
       }
       if (run.rules.includes("no-redundant-class")) {
-        pushFindings(
-          out,
-          filename,
-          "no-redundant-class",
-          position,
-          checkNoRedundantClass(facts, restingNode, run.semantic).filter(
-            (f) => f.data["cls"] === undefined || seenAll.has(f.data["cls"]),
-          ),
-        );
+        push("no-redundant-class", checkNoRedundantClass(facts, restingNode, run.semantic).filter(
+          (f) => f.data["cls"] === undefined || seenAll.has(f.data["cls"]),
+        ));
       }
       if (run.rules.includes("prefer-theme-value")) {
         const restingFindings = checkPreferThemeValue(
@@ -564,7 +592,7 @@ function lintComponentIr(
         const seen = new Set(
           restingFindings.map((f) => `${f.messageId}:${JSON.stringify(f.data)}`),
         );
-        pushFindings(out, filename, "prefer-theme-value", position, restingFindings);
+        push("prefer-theme-value", restingFindings);
         for (const branch of branches) {
           for (const clash of checkTypeStyleClashes(facts, { ...restingNode, classes: branch }, parsedBranches.resting)) {
             const cls = clash.data["cls"];
@@ -572,20 +600,14 @@ function lintComponentIr(
             const key = `${clash.messageId}:${JSON.stringify(clash.data)}`;
             if (seen.has(key)) continue;
             seen.add(key);
-            pushFindings(out, filename, "prefer-theme-value", position, [clash]);
+            push("prefer-theme-value", [clash]);
           }
         }
       }
       if (run.rules.includes("prefer-element")) {
-        pushFindings(
-          out,
-          filename,
-          "prefer-element",
-          position,
-          checkPreferElement(facts, restingNode, run.semantic).filter(
-            (f) => f.data["cls"] === undefined || seenAll.has(f.data["cls"]),
-          ),
-        );
+        push("prefer-element", checkPreferElement(facts, restingNode, run.semantic).filter(
+          (f) => f.data["cls"] === undefined || seenAll.has(f.data["cls"]),
+        ));
       }
       if (run.rules.includes("no-unpaired-ink") && node.children.length > 0) {
         pushDeduped("no-unpaired-ink", (probe) =>

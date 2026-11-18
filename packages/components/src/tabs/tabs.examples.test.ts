@@ -49,13 +49,9 @@ test("every example binds triggers and panels per row", () => {
   }
 });
 
-test("triggers style each state from declared variants, not machine.value", () => {
+test("triggers style each state from declared variants", () => {
   for (const stem of STEMS) {
     const html = read(stem);
-    assert.ok(
-      !html.includes("machine.value"),
-      `${stem} example must not read machine.value for paint`,
-    );
     const style = triggerStyle(html);
     assert.ok(
       style.includes("selected:"),
@@ -64,14 +60,6 @@ test("triggers style each state from declared variants, not machine.value", () =
     assert.ok(
       style.includes("notSelected:"),
       `${stem} example must style the unselected state via the notSelected variant`,
-    );
-    assert.ok(
-      !style.includes("aria-[selected"),
-      `${stem} example must not key styles off aria-selected utilities`,
-    );
-    assert.ok(
-      !html.includes("<style>"),
-      `${stem} example must not carry a style block`,
     );
   }
 });

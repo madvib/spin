@@ -997,7 +997,6 @@ export const def = {
           "data-selected": state.selected ? "" : undefined,
           "data-depth": item.depth,
           "data-type": item.hasChildren ? "branch" : "leaf",
-          "data-index-path": item.indexPath.join(","),
           ...itemHandlers(scope, item),
         };
       },

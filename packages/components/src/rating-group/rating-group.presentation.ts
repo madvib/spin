@@ -149,7 +149,6 @@ export const def = {
           }),
           "data-checked": scope.attr(state.checked),
           "data-highlighted": scope.attr(state.highlighted),
-          "data-half": scope.attr(state.half),
           onPointerdown: (event: PointerEvent) => {
             if (!interactive) return;
             if (event.pointerType === "mouse" && event.button !== 0) return;

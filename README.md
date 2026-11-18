@@ -2,7 +2,7 @@
 
 Design tokens, styled HTML elements, layout utilities, and portable UI statecharts for modern web apps.
 
-> **Status: Public Alpha (`0.2.0-alpha.1`)** — Core architecture, Theme Studio, HTML primitives, layout utilities, and 38 interactive components work today under the MIT license. Expect minor API and token refinements before 1.0.
+> **Status: Public Alpha (`0.2.0-alpha.2`)** — Core architecture, Theme Studio, HTML primitives, layout utilities, and 38 interactive components work today under the MIT license. Expect minor API and token refinements before 1.0.
 
 ## Why Spin
 

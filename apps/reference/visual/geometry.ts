@@ -45,24 +45,22 @@ const CLAIMS_BY_ROUTE: Record<string, readonly string[]> = {
   "/components/label": ["flex-label-row", "no-horizontal-overflow"],
 };
 
-/** The claims a route is held to; every component route paints and fits. */
+/** The claims a route is held to; every route fits, every component paints. */
 export function geometryClaimsFor(hash: string): readonly string[] {
   const explicit = CLAIMS_BY_ROUTE[hash];
-  if (explicit !== undefined) {
-    return explicit.includes("specimen-paints")
-      ? explicit
-      : [...explicit, "specimen-paints", "no-orphan-scrim"];
+  const claims: string[] = explicit === undefined ? [] : [...explicit];
+  const component = hash.startsWith("/components/");
+  if (component && !claims.includes("specimen-paints")) {
+    claims.push("specimen-paints", "no-orphan-scrim");
   }
-  if (hash.startsWith("/components/")) {
-    return [
-      "specimen-paints",
-      "no-orphan-scrim",
-      "no-horizontal-overflow",
-      "primitive-controls-paint",
-      "no-giant-capsules",
-    ];
+  if (component && !claims.includes("no-overlap")) claims.push("no-overlap");
+  if (component && explicit === undefined) {
+    claims.push("primitive-controls-paint", "no-giant-capsules");
   }
-  return [];
+  if (!claims.includes("no-horizontal-overflow")) {
+    claims.push("no-horizontal-overflow");
+  }
+  return claims;
 }
 
 export function geometryAudit(options: {
@@ -874,6 +872,7 @@ export function geometryAudit(options: {
       if (
         rect.height > 56 &&
         rect.width > 40 &&
+        Math.abs(rect.width - rect.height) > EPSILON &&
         getComputedStyle(el).borderTopLeftRadius === "9999px" &&
         !el.matches("button, input[type=range], [role=button]")
       ) {
@@ -966,7 +965,10 @@ export function geometryAudit(options: {
         );
       }
     }
-    const icons = [...document.querySelectorAll("svg")].filter(painted);
+    // Component visuals own their geometry; the cap is for icon glyphs.
+    const icons = [...document.querySelectorAll("svg")]
+      .filter(painted)
+      .filter((svg) => svg.closest("[data-scope]") === null);
     for (const svg of icons) {
       const rect = box(svg);
       if (rect.width > 64 || rect.height > 64) {
@@ -983,6 +985,75 @@ export function geometryAudit(options: {
       ok: bad.length === 0,
       detail: bad.length === 0
         ? `${controls.length + icons.length} primitives paint at sane sizes`
+        : bad.join(", "),
+    });
+  }
+
+  /** The measured page fits the viewport it was rendered in. */
+  if (options.claims.includes("no-horizontal-overflow")) {
+    const root = document.documentElement;
+    const excess = root.scrollWidth - root.clientWidth;
+    claims.push({
+      id: "no-horizontal-overflow",
+      ok: excess <= EPSILON,
+      detail: excess <= EPSILON
+        ? `${round(root.clientWidth)}px viewport, nothing overflows sideways`
+        : `page overflows by ${round(excess)}px (${round(root.scrollWidth)} > ${
+          round(root.clientWidth)
+        })`,
+    });
+  }
+
+  /**
+   * Authored text beside a control keeps its own box: a caption that runs
+   * into a button reads as one word. Only text-leaf/control siblings in one
+   * specimen are compared — labels inside a control are its content.
+   */
+  if (options.claims.includes("no-overlap")) {
+    const textSelector = "p, span, label, div";
+    const controlSelector =
+      "button, a, input, select, [role=button], [role=slider]";
+    const scopeSelector = "section, article, .card, card, [data-spin-preview]";
+    const texts = [...document.querySelectorAll(textSelector)].filter((el) =>
+      painted(el) && el.children.length === 0 &&
+      [...el.childNodes].some((node) =>
+        node.nodeType === 3 && (node.textContent ?? "").trim().length > 0
+      ) && el.closest(controlSelector) === null
+    );
+    const bad: string[] = [];
+    let pairs = 0;
+    for (const text of texts) {
+      const parent = text.parentElement;
+      const scope = text.closest(scopeSelector);
+      if (parent === null || scope === null) continue;
+      const textRect = box(text);
+      for (const control of [...parent.children]) {
+        if (!control.matches(controlSelector) || !painted(control)) continue;
+        if (control.closest(scopeSelector) !== scope) continue;
+        pairs++;
+        const controlRect = box(control);
+        const width = Math.min(textRect.right, controlRect.right) -
+          Math.max(textRect.left, controlRect.left);
+        const height = Math.min(textRect.bottom, controlRect.bottom) -
+          Math.max(textRect.top, controlRect.top);
+        if (width > EPSILON && height > EPSILON) {
+          const cls = text.getAttribute("class");
+          const controlCls = control.getAttribute("class");
+          bad.push(
+            `${text.tagName.toLowerCase()}${cls ? ` [${cls}]` : ""} overlaps ${
+              control.tagName.toLowerCase()
+            }${controlCls ? ` [${controlCls}]` : ""} by ${round(width)}x${
+              round(height)
+            }px`,
+          );
+        }
+      }
+    }
+    claims.push({
+      id: "no-overlap",
+      ok: bad.length === 0,
+      detail: bad.length === 0
+        ? `${pairs} text/control neighbours keep their own boxes`
         : bad.join(", "),
     });
   }

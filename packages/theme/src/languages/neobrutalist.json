@@ -31,7 +31,7 @@
     "$type": "color",
     "$description": "The light palette. Derived roles (surface, text, border) are references into the neutral ramp, so re-tinting the ramp re-tints every surface with it.",
     "primary": {
-      "$value": "#d9381e",
+      "$value": "#cc2f18",
       "$modes": {
         "dark": "#ff6b4a"
       }
