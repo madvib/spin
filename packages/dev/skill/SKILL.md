@@ -91,8 +91,8 @@ vocabulary — a class the theme cannot produce fails a production build with
 no lint config involved.
 
 Lints are advisory quality gates and editor-speed mirrors, not the safety
-gate. Run your linter (`npx oxlint .` or ESLint) or the `spin mcp` `findings` /
-`component` / `utility` tools, and fix every finding (including
+gate. Run your linter (`npx oxlint .` or ESLint), or the `spin mcp`
+`findings list` tool, and fix every finding with `findings fix` (including
 `spin/themed-css` in `spin/primitives/*.css`) before finishing. Generated
 lint config sets the mirror rules to `error` so editors see the build's
 finding sooner; removing them from lint config does not weaken the build.

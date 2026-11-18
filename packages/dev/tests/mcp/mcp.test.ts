@@ -89,7 +89,7 @@ describe("the spin MCP server", () => {
     const listed = await mcp.listTools();
     deepStrictEqual(
       listed.tools.map((t) => t.name).sort(),
-      ["component", "icon", "issues", "utility"],
+      ["component", "findings", "icon", "issues", "utility"],
     );
   });
 
@@ -203,7 +203,7 @@ describe("the spin MCP server", () => {
       const listed = await studioMcp.listTools();
       deepStrictEqual(
         listed.tools.map((t) => t.name).sort(),
-        ["brand_draft", "component", "icon", "issues", "utility"],
+        ["brand_draft", "component", "findings", "icon", "issues", "utility"],
       );
 
       const drafted = jsonOf(
@@ -266,6 +266,13 @@ describe("the spin MCP server", () => {
       }),
     ) as { issue?: { status: string } };
     deepStrictEqual(resolved.issue?.status, "resolved");
+  });
+  it("lists project findings via the findings MCP tool", async () => {
+    const report = jsonOf(
+      await mcp.callTool({ name: "findings", arguments: { action: "list" } }),
+    ) as { groups: unknown; files: unknown };
+    assert(Array.isArray(report.groups), "findings report has groups");
+    deepStrictEqual(typeof report.files, "number");
   });
 
   it("spin mcp CLI stays alive over stdio and answers initialize", async () => {

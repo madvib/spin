@@ -171,6 +171,7 @@ console.log(ctl.state.value());
 - `component` tool, `contract` action: what `spin component contract`
   prints.
 - `component` tool, `copy` action: what `spin component copy` writes.
-- `findings` tool, `list` action: what the linter reports.
+- `findings` tool, `list` action: what the linter reports; `fix` applies one finding's edit, `corpus` reads repetitions and class order, `order`/`shortcut` write the fixes.
+- `spin://findings` resource: the same report as a read-only MCP resource.
 - `utility` tool: the utility classes a theme can produce, grouped by
   reader intent.

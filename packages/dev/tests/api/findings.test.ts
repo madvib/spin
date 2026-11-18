@@ -187,3 +187,38 @@ test("a file's class lists are written in the order the sheet writes them", asyn
     await rm(root, { recursive: true });
   }
 });
+
+test("a bag finding crosses the wire with an applicable fix", async () => {
+  const root = await project();
+  const bagFile = `${root}/src/example.spin`;
+  const classToken = "zzz-bag-dead";
+  const source = `<button {...s.Trigger({ base: "flex ${classToken}", open: "bg-surface" })}>Go</button>\n`;
+  await writeFile(bagFile, source);
+  const { server, client } = serve(root);
+  try {
+    const report = await client.findings.list({});
+    const finding = report.groups
+      .flatMap((group) => group.findings)
+      .find((candidate) =>
+        candidate.file === "src/example.spin" &&
+        candidate.message.includes(classToken)
+      );
+    assert(finding !== undefined, "the bag finding did not cross the wire");
+    deepStrictEqual(finding.fixable, true);
+
+    const fixed = await client.findings.fix({
+      file: finding.file,
+      ruleId: finding.ruleId,
+      line: finding.line,
+      column: finding.column,
+    });
+    deepStrictEqual(fixed.applied, true);
+    const text = await readFile(bagFile, "utf8");
+    const base = /base: "([^"]*)"/.exec(text)?.[1];
+    deepStrictEqual(base, "flex");
+    assert(text.includes("open: \"bg-surface\""), "the other bag class survived");
+  } finally {
+    await server.stop();
+    await rm(root, { recursive: true });
+  }
+});

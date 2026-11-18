@@ -25,14 +25,7 @@ import {
   repetitionsOf,
   sheetOrder,
 } from "./corpus.ts";
-import {
-  applyFixes,
-  type Diagnostic,
-  lintMarkup,
-  lintTree,
-  parseFile,
-} from "./engine.ts";
-import { fallbackAnswers, type EngineAnswers } from "./engine-types.ts";
+import { applyFixes, type Diagnostic } from "./engine.ts";
 import { readProjectThemes } from "./project.ts";
 import { RULE_NAMES, type RuleName, RULES } from "./rules.ts";
 import { DISK, lintFiles, type LintOptions } from "./service.ts";
@@ -40,7 +33,7 @@ import { DISK, lintFiles, type LintOptions } from "./service.ts";
 /* ------------------------------------------------------------- the sources -- */
 
 /** The files the lint reads: markup included, for the classes it carries. */
-const SOURCE = /\.(?:tsx?|jsx?|mjs|cjs|vue|svelte|astro|html?)$/;
+const SOURCE = /\.(?:tsx?|jsx?|mjs|cjs|vue|svelte|astro|html?|spin)$/;
 
 /**
  * The directories a walk does not go into.
@@ -283,7 +276,7 @@ export async function applyFix(
       text: null,
     };
   }
-  const found = (await findingsIn(path, code, fallbackAnswers())).find((finding) =>
+  const found = (await lintFiles([path], DISK, {})).findings.find((finding) =>
     finding.ruleId === identity.ruleId && finding.line === identity.line &&
     finding.column === identity.column
   );
@@ -322,28 +315,6 @@ export async function applyFix(
   };
 }
 
-/** The findings in one file's text. */
-async function findingsIn(file: string, code: string, answers: EngineAnswers): Promise<Diagnostic[]> {
-  // Markup is walked through the component syntax, not the module parser:
-  // an `.html` file is a fragment the module parser cannot read, so it is
-  // never handed to it.
-  if (/\.(?:html?|vue|svelte|astro)$/.test(file)) {
-    return lintMarkup(file, code, {
-      rules: RULE_NAMES,
-      semantic: { strictness: "strict", semanticTags: "all" },
-      answers,
-    });
-  }
-  try {
-    return lintTree(file, parseFile(code, file), {
-      rules: RULE_NAMES,
-      semantic: { strictness: "strict", semanticTags: "native" },
-      answers,
-    });
-  } catch {
-    return [];
-  }
-}
 
 /* --------------------------------------------------------------- the corpus -- */
 
