@@ -81,6 +81,7 @@ export type CheckName =
   | "zero-area-interactive"
   | "strobe-animation"
   | "geometry"
+  | "aria"
   | "console-error"
   | "failed-request"
   | "render-defect";
@@ -91,6 +92,7 @@ const CHECKS: readonly CheckName[] = [
   "zero-area-interactive",
   "strobe-animation",
   "geometry",
+  "aria",
   "console-error",
   "failed-request",
   "render-defect",
@@ -399,6 +401,78 @@ class Driver {
     );
   }
 
+  /**
+   * ARIA integrity of the machine parts on this route, measured where they
+   * render. The probe is app-agnostic: `[data-scope]` is the whole contract.
+   */
+  private async aria(
+    route: Route,
+  ): Promise<readonly { id: string; ok: boolean; detail: string }[]> {
+    const audit = () => {
+      const isPainted = (el: Element): boolean => {
+        const box = el as HTMLElement;
+        return box.offsetWidth > 0 || box.offsetHeight > 0 ||
+          el.getClientRects().length > 0;
+      };
+      const label = (el: Element): string => {
+        const tag = el.tagName.toLowerCase();
+        const part = el.getAttribute("data-part");
+        return part === null ? tag : `${tag}[data-part=${part}]`;
+      };
+      const parts = [...document.querySelectorAll<HTMLElement>("[data-scope]")]
+        .filter(isPainted);
+      const bad: string[] = [];
+      const referenceAttributes = [
+        "aria-labelledby",
+        "aria-describedby",
+        "aria-controls",
+        "aria-owns",
+      ] as const;
+      const ids = new Map<string, number>();
+      for (const el of parts) {
+        const id = el.getAttribute("id");
+        if (id !== null && id !== "") ids.set(id, (ids.get(id) ?? 0) + 1);
+        for (const attribute of referenceAttributes) {
+          const value = el.getAttribute(attribute);
+          if (value === null) continue;
+          for (const target of value.split(/\s+/)) {
+            if (target === "") continue;
+            if (document.getElementById(target) === null) {
+              bad.push(`${label(el)}: ${attribute} -> #${target} missing`);
+            }
+          }
+        }
+        const expanded = el.getAttribute("aria-expanded");
+        if (expanded !== null && expanded !== "true" && expanded !== "false") {
+          bad.push(`${label(el)}: aria-expanded=${expanded} invalid`);
+        }
+        const role = el.getAttribute("role");
+        if (role === "button" || role === "combobox") {
+          const tabindex = el.getAttribute("tabindex");
+          const explicit = tabindex !== null && /^\d+$/.test(tabindex);
+          const tag = el.tagName.toLowerCase();
+          const native = tag === "button" || tag === "input" ||
+            (tag === "a" && el.hasAttribute("href"));
+          if (!explicit && !native) {
+            bad.push(`${label(el)}: role=${role} not focusable`);
+          }
+        }
+      }
+      for (const [id, count] of ids) {
+        if (count > 1) bad.push(`duplicate id ${id} on ${count} parts`);
+      }
+      return [{
+        id: "aria-integrity",
+        ok: bad.length === 0,
+        detail: bad.length === 0
+          ? `${parts.length} machine parts: ARIA references resolve, ids unique`
+          : bad.join(", "),
+      }];
+    };
+    type Claim = { id: string; ok: boolean; detail: string };
+    return await this.#call<readonly Claim[]>(audit.toString());
+  }
+
   async check(matrix: Matrix): Promise<ComboResult> {
     const { route, theme, mode } = matrix;
     const findings: Finding[] = [];
@@ -437,6 +511,18 @@ class Driver {
         theme,
         mode,
         check: "geometry",
+        subject: claim.id,
+        detail: claim.detail,
+        state: "rest",
+      });
+    }
+
+    for (const claim of await this.aria(route)) {
+      if (!claim.ok) findings.push({
+        route: route.hash,
+        theme,
+        mode,
+        check: "aria",
         subject: claim.id,
         detail: claim.detail,
         state: "rest",
@@ -1174,6 +1260,8 @@ function usage(config: CheckConfig): string {
   --firefox PATH         Firefox executable to drive instead of Chromium
   --viewport WxH         viewport for every capture (default 1280x800)
   --help                 this message
+
+checks: ${CHECKS.join(", ")}
 `;
 }
 

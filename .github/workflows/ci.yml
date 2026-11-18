@@ -18,3 +18,16 @@ jobs:
       - run: bun run build:docs
       - run: bun run build:dist
       - run: bun run check:dist
+
+
+      - name: Install Chromium for visual checks
+        run: bunx playwright@1.63.0 install --with-deps chromium
+      - name: Visual geometry + ARIA check (representative matrix)
+        run: |
+          cd apps/reference
+          bun run dev -- --port 5195 --strictPort > /tmp/spin-visual-server.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:5195/ > /dev/null; then break; fi
+            sleep 1
+          done
+          bun run visual -- --url http://127.0.0.1:5195 --themes minimal --themes material --themes neobrutalist --route components/details --route components/badge --route components/checkbox --no-hover --no-state-contrast --allow-baseline
