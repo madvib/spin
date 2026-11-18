@@ -176,21 +176,24 @@ test("svelte reads the tags through its elements module", () => {
   deepStrictEqual(dts.includes("SvelteHTMLElements"), true);
 });
 
-test(".spin components strip <style> blocks without emitting inline CSS into JS", () => {
+test(".spin components reject <style> blocks", () => {
   const src = [
     `<style>`,
     `button[aria-current="true"] { @apply w-4; }`,
     `</style>`,
     `<button class="primary" aria-current="true">1</button>`,
   ].join("\n");
-  const js = transformMarkup(src, {
-    id: "/proj/spin/components/pager.spin?spin-component",
-    tag: "app-pager",
-    actions: EMPTY_ACTIONS,
-  });
-  deepStrictEqual(js.includes("@apply"), false);
-  deepStrictEqual(js.includes("<style>"), false);
-  deepStrictEqual(js.includes('define("app-pager"'), true);
+  let err = "";
+  try {
+    transformMarkup(src, {
+      id: "/proj/spin/components/pager.spin?spin-component",
+      tag: "app-pager",
+      actions: EMPTY_ACTIONS,
+    });
+  } catch (e) {
+    err = e instanceof Error ? e.message : String(e);
+  }
+  deepStrictEqual(err.includes("<style>"), true);
 });
 
 test("tagForComponentSource resolves example and project .spin paths uniformly", () => {

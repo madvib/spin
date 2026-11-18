@@ -1,7 +1,7 @@
 <script lang="ts">
 import { navigationMenu } from "../navigation-menu.presentation.ts";
 
-const machine = navigationMenu({
+const s = navigationMenu({
   items: [
     {
       value: "deployments",
@@ -34,28 +34,23 @@ const machine = navigationMenu({
 });
 </script>
 
-<nav class="relative flex w-full items-center justify-center" {...machine.getRootProps()}>
-  <ul class="row-list gap-1" {...machine.getListProps()}>
-    <template for={machine.items} as={row} key={row.value}>
-      <li class="relative" {...machine.getItemProps(row)}>
-        <a
-          class="bare inline-flex items-center gap-1 rounded-md px-3 py-1 no-underline transition-colors duration-fast ease-decelerate hover:bg-surface aria-[current=page]:bg-surface"
-          {...machine.getLinkProps(row)}
-        >
+<nav {...s.Root({ base: "relative flex w-full items-center justify-center" })}>
+  <ul {...s.List({ base: "row-list gap-1" })}>
+    <template for={s.items} as={row} key={row.value}>
+      <li {...s.Item(row, { base: "relative" })}>
+        <a {...s.Link(row, {
+          base: "bare inline-flex items-center gap-1 rounded-md px-3 py-1 no-underline transition-colors duration-fast ease-decelerate hover:bg-surface aria-[current=page]:bg-surface",
+        })}>
           <span>{row.label}</span>
-          <span
-            aria-hidden="true"
-            class="i-lucide-chevron-down type-caption text-muted transition-transform duration-fast"
-          ></span>
+          <span {...s.LinkIndicator(row, { base: "i-lucide-chevron-down type-caption text-muted transition-transform duration-fast", selected: "rotate-180 text-primary" })}></span>
         </a>
 
-        <div
-          class="panel absolute left-0 top-full z-dropdown mt-1 w-64 origin-top-left transition duration-fast ease-decelerate"
-          {...machine.getItemContentProps(row)}
-        >
+        <div {...s.ItemContent(row, {
+          base: "panel absolute left-0 top-full z-dropdown mt-1 w-64 origin-top-left transition duration-fast ease-decelerate",
+        })}>
           <div class="flex items-center justify-between gap-2">
             <span class="type-label">{row.label}</span>
-            <badge variant="neutral">{row.badge}</badge>
+            <badge class="badge-neutral">{row.badge}</badge>
           </div>
           <p class="text-muted">{row.description}</p>
           <a
@@ -70,9 +65,3 @@ const machine = navigationMenu({
     </template>
   </ul>
 </nav>
-
-<style>
-[data-part="link"][data-selected] > [aria-hidden="true"] {
-  @apply rotate-180 text-primary;
-}
-</style>

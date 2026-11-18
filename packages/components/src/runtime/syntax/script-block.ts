@@ -14,7 +14,7 @@
  *
  * The call's semantics are the factory's semantics: called here, fresh
  * instance, caller owns lifecycle. The template references the binding
- * (`ctl.getRootProps()`); the compiler wires it.
+ * (`ctl.Root()`); the compiler wires it.
  */
 
 import { skipQuoted } from "./braces.ts";

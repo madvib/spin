@@ -45,46 +45,52 @@ export default function PrimitivesOverview(): JSX.Element {
 
       <Section id="setup" title="Getting them into your app">
         <p class="max-w-prose">
-          Run <code>npx spin init</code>. It adds the Spin plugin to whichever
-          bundler your project uses. Then import the stylesheet Spin generates
-          once, in your app's entry file:
+          Run <code>npx spin init</code>. It writes <code>spin/styles.css</code>
+          {" "}and wires the Spin plugin for your bundler. Import that stylesheet
+          once in your app's entry file:
         </p>
-        <div class="my-3">
-          <Code code={SNIPS.entry} lang="ts" title="Your app entry" />
+        <div class="my-3 grid min-w-0 gap-3">
+          <Code code={SNIPS.appImport} lang="ts" title="Your app entry" />
+          <Code code={SNIPS.entry} lang="css" title="spin/styles.css" />
         </div>
         <p class="max-w-prose">
-          That one import carries the stylesheet for the tags you use, your
-          theme, and your own CSS. If you're wiring things up by hand, the{" "}
-          <A href="/docs/getting-started/install">install guide</A> has the
-          snippet for your bundler.
+          What ships in your app is literally what <code>spin/styles.css</code>
+          {" "}imports. No hidden config lists — if a primitive is imported, it
+          builds; if you delete its line, it stays out. If you're wiring things
+          by hand, the <A href="/docs/getting-started/install">install guide</A>
+          {" "}has the snippet for your bundler.
         </p>
       </Section>
 
       <Section id="adoption" title="Adding Spin to an existing app">
         <p class="max-w-prose">
-          The element styles are on by default. If your app already has its own
-          CSS, turn them off at first and switch them on one tag at a time.
-          With Vite, for example:
+          By default <code>spin/styles.css</code> imports all 26 tag styles.
+          If your app already has its own CSS, leave out{" "}
+          <code>primitives.css</code>, switch to class opt-in (
+          <code>&lt;button class="button"&gt;</code>), or expand the imports with{" "}
+          <code>npx spin primitive expand</code> and keep only the lines you want:
         </p>
         <div class="my-3 grid min-w-0 gap-3">
-          <Code code={SNIPS.allOff} lang="ts" title="Start with none" />
-          <Code code={SNIPS.staged} lang="ts" title="Switch on a few" />
+          <Code code={SNIPS.allOff} lang="css" title="Start with utilities only" />
+          <Code code={SNIPS.classMode} lang="css" title="Class-based opt-in" />
+          <Code code={SNIPS.staged} lang="css" title="Import one primitive at a time" />
         </div>
         <p class="max-w-prose">
-          You can also keep the lint rules scoped to the folders you've
-          converted, so the rest of the app stays as it is. The{" "}
+          You can also scope the lint rules to migrated folders in{" "}
+          <code>spin/config.json</code> while older routes finish converting. The{" "}
           <A href="/docs/getting-started/paths">adoption guide</A> walks through
           that sequence.
         </p>
       </Section>
-
       <Section id="next" title="Where to go from here">
         <p class="max-w-prose">
           <A href="/docs/primitives/using">Using primitives</A> covers the class
           names you can put on a tag and what you should change in your theme
           instead. <A href="/docs/primitives/custom-css">Custom CSS</A> is for
-          replacing one of our stylesheets or writing your own. For the full
-          list of tags, see <A href="/docs/styling/elements">HTML Elements</A>.
+          replacing one of our stylesheets or writing your own. For readable
+          articles and docs, see <A href="/docs/primitives/prose">Prose</A>. For
+          the full list of tags, see{" "}
+          <A href="/components?kind=primitives">the components catalog</A>.
         </p>
       </Section>
     </main>

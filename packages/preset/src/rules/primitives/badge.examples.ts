@@ -2,8 +2,7 @@
  * Badge examples — the markup a consumer writes, beside the rule that
  * styles it.
  *
- * A bare `<badge>` carries the base; tones are variant attributes or
- * classes on the tag. There is no `badge` class and never was one — the
+ * A bare `<badge>` carries the base; tones are classes on the tag.
  * tag is the opt-in. Every class used here resolves against the preset's
  * own catalog; the self-resolution test fails the suite if an example
  * demonstrates what the package cannot do.
@@ -18,12 +17,12 @@ export const BADGE_CLASSES: readonly ClassDoc[] = [
     description: "Smallest surface; spends a tone for counts and states",
   },
   {
-    name: 'variant="*"',
+    name: ".badge-*",
     kind: "Color",
-    description: "Tone fills the badge (also as class .badge-*)",
+    description: "Tone fills the badge",
   },
   {
-    name: 'variant="*-muted"',
+    name: ".badge-*-muted",
     kind: "Color",
     description: "Quieter tone for states that wait",
   },
@@ -63,25 +62,25 @@ export const BADGE_EXAMPLES: readonly BadgeExample[] = [
   {
     name: "Tones",
     html: row(
-      `          <badge variant="accent">beta</badge>
-          <badge variant="success">passing</badge>
-          <badge variant="warning">degraded</badge>
-          <badge variant="danger">failing</badge>
-          <badge variant="primary">production</badge>
-          <badge variant="secondary">staging</badge>
-          <badge variant="neutral">paused</badge>`,
+      `          <badge class="badge-accent">beta</badge>
+          <badge class="badge-success">passing</badge>
+          <badge class="badge-warning">degraded</badge>
+          <badge class="badge-danger">failing</badge>
+          <badge class="badge-primary">production</badge>
+          <badge class="badge-secondary">staging</badge>
+          <badge class="badge-neutral">paused</badge>`,
     ),
   },
   {
     name: "Muted tones",
     html: row(
-      `          <badge variant="accent-muted">beta</badge>
-          <badge variant="success-muted">passing</badge>
-          <badge variant="warning-muted">degraded</badge>
-          <badge variant="danger-muted">failing</badge>
-          <badge variant="primary-muted">production</badge>
-          <badge variant="secondary-muted">staging</badge>
-          <badge variant="neutral-muted">paused</badge>`,
+      `          <badge class="badge-accent-muted">beta</badge>
+          <badge class="badge-success-muted">passing</badge>
+          <badge class="badge-warning-muted">degraded</badge>
+          <badge class="badge-danger-muted">failing</badge>
+          <badge class="badge-primary-muted">production</badge>
+          <badge class="badge-secondary-muted">staging</badge>
+          <badge class="badge-neutral-muted">paused</badge>`,
     ),
   },
   {
@@ -93,42 +92,10 @@ export const BADGE_EXAMPLES: readonly BadgeExample[] = [
     ),
   },
   {
-    name: "By class",
-    html: row(
-      `          <badge class="badge-primary">production</badge>
-          <badge class="badge-accent">beta</badge>
-          <badge class="badge-success">passing</badge>
-          <badge class="badge-warning">degraded</badge>
-          <badge class="badge-danger">failing</badge>
-          <badge class="badge-neutral">paused</badge>
-          <badge class="badge-secondary">staging</badge>`,
-    ),
-  },
-  {
-    name: "With content",
-    html: row(
-      `          <badge>required</badge>
-          <badge class="badge-accent">canary at 10% of traffic</badge>`,
-    ),
-  },
-  {
-    name: "Empty",
-    html: row(
-      `          <badge class="badge-accent"></badge>
-          <badge class="badge-success"></badge>`,
-    ),
-  },
-  {
-    name: "With a remove action",
+    name: "Dismissible",
     html: row(
       `          <badge>canary <button class="badge-close" aria-label="remove">×</button></badge>
-          <badge class="badge-accent">preview <button class="badge-close" aria-label="remove">×</button></badge>`,
-    ),
-  },
-  {
-    name: "Close on a muted badge",
-    html: row(
-      `          <badge class="badge-accent-muted">canary <button class="badge-close" aria-label="remove">×</button></badge>
+          <badge class="badge-accent-muted">preview <button class="badge-close" aria-label="remove">×</button></badge>
           <badge class="badge-danger-muted">failed <button class="badge-close" aria-label="remove">×</button></badge>`,
     ),
   },

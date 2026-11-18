@@ -42,10 +42,7 @@ describe("daemon components over HTTP", () => {
     assert(tree.manifest.methods.length > 0, "and methods");
 
     const card = listed.find((c) => c.name === "card");
-    assert(card !== undefined && card.kind === "spin", "card graduated to a spin component");
-    if (card.kind !== "spin") return;
-    deepStrictEqual(card.copyTarget, "card");
-    deepStrictEqual(card.examples.rows.every((r) => r.copyable === false), true);
+    assert(card !== undefined && card.kind === "css", "card graduated to a css primitive");
   });
 
   it("wildcards the tag when the served root names no moniker", async () => {
@@ -92,7 +89,7 @@ describe("daemon components over HTTP", () => {
     assert(basic !== undefined);
     deepStrictEqual(basic.copyable, true);
     assert(
-      basic.html.includes("getBranchControlProps"),
+      basic.html.includes("BranchControl("),
       "the markup names the element",
     );
   });
@@ -112,12 +109,12 @@ describe("daemon components over HTTP", () => {
     deepStrictEqual(result.variants, ["basic", "loading"]);
 
     const card = await client.components.contract({ name: "card" });
-    assert(!("error" in card) && card.kind === "spin", "card contract resolves as spin");
-    if ("error" in card || card.kind !== "spin") return;
+    assert(!("error" in card) && card.kind === "css", "card contract resolves as css");
+    if ("error" in card || card.kind !== "css") return;
     assert(card.component.some((t) => t.path === "card.padding"), "card exposes card.* theme tokens");
   });
 
-  it("copies a variant and starter card.spin into the project at their known locations", async () => {
+  it("copies a variant into the project at its known location", async () => {
     const copied = await client.components.copy({
       name: "tree-view",
       example: "basic",
@@ -128,27 +125,28 @@ describe("daemon components over HTTP", () => {
     deepStrictEqual(copied.tag, "*-tree-view-basic", "the copy names its wildcard tag for a nameless root");
     const written = join(dir, "spin", "components", "tree-view", "basic.spin");
     assert(existsSync(written), "the file lands in the project");
+    const writtenText = readFileSync(written, "utf8");
     assert(
-      readFileSync(written, "utf8").includes('from "@spinjs/components"'),
+      writtenText.includes('from "@spinjs/components"'),
       "with the variant's markup rewritten to @spinjs/components",
     );
-
-    const copiedCard = await client.components.copy({
-      name: "card",
-      root: dir,
-    });
-    deepStrictEqual(copiedCard.error, null);
-    deepStrictEqual(copiedCard.file, join("spin", "components", "card.spin"));
-    deepStrictEqual(copiedCard.tag, "*-card");
-    const cardWritten = join(dir, "spin", "components", "card.spin");
-    assert(existsSync(cardWritten), "starter card.spin lands at spin/components/card.spin");
-    assert(readFileSync(cardWritten, "utf8").includes('data-part="card-header"'), "copies card.spin, not usage html");
-
-    const listedWithProject = await client.components.list({ root: dir });
     assert(
-      listedWithProject.some((c) => c.kind === "spin" && c.source === "project" && c.name === "card"),
-      "project-copied card surfaces as a project spin component",
+      writtenText.includes("BranchControl("),
+      "copied component uses noun-first part bags",
     );
+
+    for (const [name, factory] of [
+      ["carousel", "carousel"],
+      ["cascade-select", "cascade"],
+    ] as const) {
+      const extra = await client.components.copy({ name, example: "basic", root: dir });
+      deepStrictEqual(extra.error, null);
+      const extraText = readFileSync(join(dir, extra.file!), "utf8");
+      assert(
+        extraText.includes(`import { ${factory} } from "@spinjs/components"`),
+        `${name} rewrites import to root @spinjs/components export`,
+      );
+    }
   });
 
   it("refuses an unknown example without writing", async () => {

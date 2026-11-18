@@ -1,7 +1,7 @@
 <script lang="ts">
 import { select } from "../select.presentation.ts";
 
-const machine = select({
+const s = select({
   items: [
     { "value": "en", "label": "English" },
     { "value": "es", "label": "Spanish" },

@@ -156,7 +156,7 @@ function mount(overrides: Readonly<Record<string, unknown>> = {}): Harness {
 }
 
 function stroke(api: SignaturePadApi): void {
-  const control = api.getControlProps();
+  const control = api.Control();
   pressControl(control, press(20, 30));
   dragParam(control).onMove?.(move(40, 50, 20, 30));
   dragParam(control).onMove?.(move(60, 70, 20, 30));
@@ -205,14 +205,14 @@ test("getDataUrl on an empty pad exports an empty SVG document", async () => {
 
 test("moves with no active stroke are refused", () => {
   const { api, events } = mount();
-  dragParam(api.getControlProps()).onMove?.(move(40, 50, 20, 30));
+  dragParam(api.Control()).onMove?.(move(40, 50, 20, 30));
   assert(api.empty);
   deepStrictEqual(events.draw.length, 0);
 });
 
 test("a disabled pad refuses the press", () => {
   const { api, events } = mount({ disabled: true });
-  const control = api.getControlProps();
+  const control = api.Control();
   deepStrictEqual(dragParam(control).enabled, false, "the gesture never arms");
   pressControl(control, press(20, 30));
   assert(api.empty);
@@ -221,7 +221,7 @@ test("a disabled pad refuses the press", () => {
 
 test("a read-only pad refuses the press", () => {
   const { api, events } = mount({ readOnly: true });
-  const control = api.getControlProps();
+  const control = api.Control();
   deepStrictEqual(dragParam(control).enabled, false, "the gesture never arms");
   pressControl(control, press(20, 30));
   assert(api.empty);
@@ -255,7 +255,7 @@ test("defaultPaths seed an uncontrolled pad", () => {
 
 test("the in-progress stroke is visible while drawing", () => {
   const { api } = mount();
-  const control = api.getControlProps();
+  const control = api.Control();
   pressControl(control, press(20, 30));
   assert(api.drawing);
   deepStrictEqual(api.paths.length, 0);
@@ -266,16 +266,16 @@ test("the in-progress stroke is visible while drawing", () => {
 
 test("the clear trigger hides while the stroke is in progress and returns when it commits", () => {
   const { api } = mount();
-  const control = api.getControlProps();
+  const control = api.Control();
   pressControl(control, press(20, 30));
   deepStrictEqual(
-    api.getClearTriggerProps("Clear signature")["data-hidden"],
+    api.ClearTrigger("Clear signature")["data-hidden"],
     "",
     "mid-stroke the trigger stands down",
   );
   dragParam(control).onEnd?.({ cancelled: false });
   deepStrictEqual(
-    api.getClearTriggerProps("Clear signature")["data-hidden"],
+    api.ClearTrigger("Clear signature")["data-hidden"],
     undefined,
     "the committed stroke brings the trigger back",
   );
@@ -285,7 +285,7 @@ test("a press on the clear trigger never starts a stroke", () => {
   const { api, events } = mount();
   stroke(api);
   const count = events.draw.length;
-  const clearProps = api.getClearTriggerProps("Clear signature");
+  const clearProps = api.ClearTrigger("Clear signature");
   const click = handler<() => void>(clearProps, "onClick");
   // A trigger press bubbles to the control: simulate the guard by pressing
   // from a node nested in the trigger.
@@ -297,7 +297,7 @@ test("a press on the clear trigger never starts a stroke", () => {
     ...press(390, 12),
     target: trigger,
   } as unknown as DragPress;
-  pressControl(api.getControlProps(), nested);
+  pressControl(api.Control(), nested);
   deepStrictEqual(events.draw.length, count);
   click();
   assert(api.empty);

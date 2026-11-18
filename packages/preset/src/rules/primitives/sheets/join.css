@@ -9,20 +9,22 @@
 
 .join-item {
   @apply rounded-none shadow-none;
-}
 
-.join-item:first-child {
-  @apply rounded-ss-md rounded-es-md;
-}
+  &:first-child {
+    border-start-start-radius: var(--radius-control);
+    border-end-start-radius: var(--radius-control);
+  }
 
-.join-item:last-child {
-  @apply rounded-se-md rounded-ee-md;
-}
+  &:last-child {
+    border-start-end-radius: var(--radius-control);
+    border-end-end-radius: var(--radius-control);
+  }
 
-.join-item + .join-item {
-  margin-inline-start: calc(-1 * var(--border-width));
-}
+  & + .join-item {
+    margin-inline-start: calc(-1 * var(--border-width));
+  }
 
-.join-item:focus, .join-item:focus-visible, .join-item:focus-within {
-  @apply relative z-1;
+  &:focus, &:focus-visible, &:focus-within {
+    @apply relative z-1;
+  }
 }

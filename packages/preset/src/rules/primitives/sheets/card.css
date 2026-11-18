@@ -1,0 +1,82 @@
+card {
+  @apply flex flex-col gap-4 rounded-surface shadow-surface bg-surface-raised border;
+  backdrop-filter: blur(var(--surface-blur));
+  -webkit-backdrop-filter: blur(var(--surface-blur));
+}
+
+card:not(:has(> :is(card-header, card-content, card-footer, card-figure))) {
+  padding: var(--card-padding, var(--spacing-4));
+}
+
+card-header {
+  @apply grid items-start gap-4 gap-y-1;
+  padding-inline: var(--card-padding, var(--spacing-4));
+  padding-block-start: var(--card-padding, var(--spacing-4));
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+card-header:last-child {
+  padding-block-end: var(--card-padding, var(--spacing-4));
+}
+
+card-title {
+  @apply type-title min-w-0;
+  color: var(--color-text);
+  grid-column: 1;
+}
+
+card-description {
+  @apply type-label text-muted min-w-0;
+  grid-column: 1;
+}
+
+card-action {
+  @apply flex flex-wrap items-center gap-4;
+  grid-column: 2;
+  grid-row: 1;
+}
+
+card-content {
+  @apply block;
+  padding-inline: var(--card-padding, var(--spacing-4));
+}
+
+card-content:first-child {
+  padding-block-start: var(--card-padding, var(--spacing-4));
+}
+
+card-content:last-child {
+  padding-block-end: var(--card-padding, var(--spacing-4));
+}
+
+card-footer {
+  @apply flex flex-wrap items-center gap-4;
+  padding-inline: var(--card-padding, var(--spacing-4));
+  padding-block-end: var(--card-padding, var(--spacing-4));
+}
+
+card.card-ghost {
+  @apply shadow-none bg-transparent;
+  border: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+card-figure {
+  @apply block overflow-hidden rounded-ss-md rounded-es-md;
+}
+
+card.card-narrow {
+  width: 100%;
+  max-width: var(--card-width-narrow);
+}
+
+card.card-default {
+  width: 100%;
+  max-width: var(--card-width);
+}
+
+card.card-wide {
+  width: 100%;
+  max-width: var(--card-width-wide);
+}

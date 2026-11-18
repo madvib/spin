@@ -301,6 +301,33 @@ export const def = {
   },
   parts: {
     segment: {
+      variants: (scope, arg?: unknown) => {
+        const ctx = scope.context;
+        const index = segmentIndexOf(arg);
+        const field = orderFields(ctx.granularity, ctx.hourCycle)[index];
+        if (field === undefined) {
+          return {
+            active: false,
+            placeholder: false,
+            filled: false,
+            separator: true,
+            disabled: ctx.disabled === true,
+            invalid: ctx.invalid === true,
+            readonly: ctx.readOnly === true,
+          };
+        }
+        const value = ctx.fields[field];
+        const active = scope.state === "focused" && ctx.activeSegment === index;
+        return {
+          active,
+          placeholder: value === null,
+          filled: value !== null,
+          separator: false,
+          disabled: ctx.disabled === true,
+          invalid: ctx.invalid === true,
+          readonly: ctx.readOnly === true,
+        };
+      },
       attrs: (scope: ScopeLike, arg?: unknown) => {
         const ctx = scope.context;
         const index = segmentIndexOf(arg);
@@ -351,6 +378,9 @@ export const def = {
       }),
     },
     label: {
+      variants: (scope) => ({
+        disabled: scope.context.disabled === true,
+      }),
       attrs: (scope: ScopeLike) => ({
         id: scope.id("label"),
         htmlFor: scope.id("segment", 0),
@@ -358,6 +388,12 @@ export const def = {
       }),
     },
     control: {
+      variants: (scope) => ({
+        focused: scope.state === "focused",
+        disabled: scope.context.disabled === true,
+        invalid: scope.context.invalid === true,
+        readonly: scope.context.readOnly === true,
+      }),
       attrs: (scope: ScopeLike) => ({
         role: "group",
         ...ariaLabelledBy(scope, { part: "label" }),

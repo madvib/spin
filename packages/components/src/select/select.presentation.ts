@@ -306,6 +306,9 @@ export const def = {
       },
     },
     label: {
+      variants: (scope) => ({
+        disabled: scope.context.disabled === true,
+      }),
       attrs: (scope) => ({
         dir: scope.context.dir,
         for: scope.id("trigger"),
@@ -321,6 +324,13 @@ export const def = {
       }),
     },
     trigger: {
+      variants: (scope) => ({
+        closed: scope.state !== "open",
+        open: scope.state === "open",
+        focused: scope.state !== "idle",
+        invalid: scope.context.invalid === true,
+        disabled: scope.context.disabled === true,
+      }),
       attrs: (scope) => {
         const ctx = scope.context;
         const open = scope.state === "open";
@@ -355,6 +365,11 @@ export const def = {
       },
     },
     triggerIndicator: {
+      variants: (scope) => ({
+        closed: scope.state !== "open",
+        open: scope.state === "open",
+        disabled: scope.context.disabled === true,
+      }),
       attrs: (scope) => ({
         ...ariaHidden(true),
         "data-state": scope.state === "open" ? "open" : "closed",
@@ -362,6 +377,11 @@ export const def = {
       }),
     },
     clearTrigger: {
+      variants: (scope) => ({
+        visible: scope.context.value.length > 0,
+        hidden: scope.context.value.length === 0,
+        disabled: scope.context.disabled === true,
+      }),
       attrs: (scope) => {
         const has = scope.context.value.length > 0;
         return {
@@ -379,11 +399,18 @@ export const def = {
     },
     valueText: {
       id: "value-text",
+      variants: (scope) => ({
+        placeholder: scope.context.value.length === 0,
+      }),
       attrs: (scope) => ({
         "data-placeholder": dataAttr(scope.context.value.length === 0),
       }),
     },
     positioner: {
+      variants: (scope) => ({
+        closed: scope.state !== "open",
+        open: scope.state === "open",
+      }),
       attrs: (scope) => {
         const open = scope.state === "open";
         return {
@@ -496,6 +523,14 @@ export const def = {
     item: {
       id: "item",
       indexes: (context) => context.items,
+      variants: (scope: SlotLike<SelectRow>) => {
+        const state = itemStateOf(scope, scope.slot);
+        return {
+          highlighted: state.highlighted,
+          selected: state.selected,
+          disabled: state.disabled,
+        };
+      },
       attrs: (scope: SlotLike<SelectRow>) => {
         const row = scope.slot;
         const state = itemStateOf(scope, row);
@@ -514,6 +549,13 @@ export const def = {
     },
     itemText: {
       indexes: (context) => context.items,
+      variants: (scope: SlotLike<SelectRow>) => {
+        const state = itemStateOf(scope, scope.slot);
+        return {
+          highlighted: state.highlighted,
+          selected: state.selected,
+        };
+      },
       attrs: (scope: SlotLike<SelectRow>) => {
         const state = itemStateOf(scope, scope.slot);
         const row = scope.slot;
@@ -526,6 +568,9 @@ export const def = {
     },
     itemIndicator: {
       indexes: (context) => context.items,
+      variants: (scope: SlotLike<SelectRow>) => ({
+        selected: itemStateOf(scope, scope.slot).selected,
+      }),
       attrs: (scope: SlotLike<SelectRow>) => {
         const selected = itemStateOf(scope, scope.slot).selected;
         return {

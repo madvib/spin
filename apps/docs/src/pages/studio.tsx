@@ -232,8 +232,8 @@ export default function Studio(): JSX.Element {
         </p>
         <p>
           The Studio edits the theme document described on{" "}
-          <A href="/docs/themes/overview">Themes</A>, validated against the{" "}
-          <A href="/docs/themes/reference">Token Reference</A>. Every token,
+          <A href="/docs/theme/overview">Themes</A>, validated against the{" "}
+          <A href="/docs/theme/reference">Token Reference</A>. Every token,
           role, and gate it touches is defined there.
         </p>
       </Section>

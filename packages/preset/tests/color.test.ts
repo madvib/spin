@@ -284,7 +284,7 @@ test("a token colour still paints, and reads the token", async () => {
  * way — so `bg-transparent` says exactly what it means. The bracketed
  * spelling is an arbitrary value, and an arbitrary value is a number.
  */
-test("the sanctioned colour keywords still paint", async () => {
+test("the supported colour keywords still paint", async () => {
   deepStrictEqual(
     valueFor(
       await sheetFor("bg-transparent"),

@@ -195,7 +195,7 @@ const SPECIMEN_MEASURE = "max-w-md [--spacing-16:12rem]";
  * most of the component at once — the variants, every part, the whole tone
  * set.
  */
-const FEATURED: readonly string[] = ["button", "card", "alert"];
+const FEATURED: readonly string[] = ["button", "badge", "alert"];
 
 function PrimitivePage(props: { id: string; onLoad?: string }) {
   const fixture = createMemo(() =>
@@ -257,23 +257,25 @@ const PAGE_BY_ID: Record<
 function FeaturedSpecimen(props: { id: string }) {
   const page = PAGE_BY_ID[props.id];
   return (
-    <section class="flex min-w-0 flex-col gap-2">
-      <div class="flex items-center gap-2">
-        <i class={`${ICONS[props.id]} icon-md text-muted`} />
-        <h4>{page.title}</h4>
-      </div>
-      <div class={SPECIMEN_PANEL}>
-        <div class={SPECIMEN_MEASURE} innerHTML={page.examples[0].html} />
-      </div>
-      <button
-        type="button"
-        onClick={() => (location.hash = `#/components/${props.id}`)}
-        class={QUIET_BUTTON}
-      >
-        <i class="i-lucide-arrow-right icon-md" />
-        open {page.title.toLowerCase()}
-      </button>
-    </section>
+    <Show when={page}>
+      <section class="flex min-w-0 flex-col gap-2">
+        <div class="flex items-center gap-2">
+          <i class={`${ICONS[props.id]} icon-md text-muted`} />
+          <h4>{page.title}</h4>
+        </div>
+        <div class={SPECIMEN_PANEL}>
+          <div class={SPECIMEN_MEASURE} innerHTML={page.examples[0].html} />
+        </div>
+        <button
+          type="button"
+          onClick={() => (location.hash = `#/components/${props.id}`)}
+          class={QUIET_BUTTON}
+        >
+          <i class="i-lucide-arrow-right icon-md" />
+          open {page.title.toLowerCase()}
+        </button>
+      </section>
+    </Show>
   );
 }
 

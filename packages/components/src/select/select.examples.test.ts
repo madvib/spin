@@ -2,7 +2,6 @@ import { test } from "bun:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 
-const dir = new URL("./examples/", import.meta.url);
 const read = (stem: string): string =>
   readFileSync(new URL(`./examples/${stem}.spin`, import.meta.url), "utf8");
 
@@ -21,7 +20,7 @@ test("every authored example opens its list from the trigger", () => {
       `${stem} must iterate the committed rows for the trigger readout`,
     );
     assert.ok(
-      html.includes("getRows()") && html.includes("getItemProps(row)"),
+      html.includes("getRows()") && html.includes("Item(row"),
       `${stem} must render one row per option`,
     );
   }

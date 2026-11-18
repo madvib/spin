@@ -1079,8 +1079,8 @@ function InUse() {
       <div class="row-sm flex-wrap items-center gap-3 rounded-md border bg-surface-raised p-4">
         <button type="button">Primary</button>
         <button type="button" class="danger">Danger</button>
-        <badge variant="success">Success</badge>
-        <badge variant="warning">Warning</badge>
+        <badge class="badge-success">Success</badge>
+        <badge class="badge-warning">Warning</badge>
         <a href="#link">Link</a>
       </div>
     </Section>

@@ -26,9 +26,11 @@ export {
   isRecord,
 } from "./props.ts";
 export {
+  attachPartClass,
   authoredProps,
   defineComponent,
   pickCallback,
+  resolvePartStyle,
   textProp,
   type DefinedComponent,
   type SpinElementCommands,
@@ -52,6 +54,11 @@ export {
   isComposing,
   type AnyEvent,
   type ApiOf,
+  type ClassInput,
+  type PartPropsFn,
+  type PartStyleConfig,
+  type PartVariantsOf,
+  type SlotCallFn,
   type CommandDef,
   type ComponentDef,
   type CustomEventsOf,
@@ -124,9 +131,24 @@ export interface MachineDef {
  * no bridge machinery, just the adapter that makes the platform's controller
  * look like ours.
  */
-export interface ControllerDef {
+export interface ControllerManifest {
+  readonly parts: readonly string[];
+  readonly slots: readonly string[];
+  readonly readers: readonly string[];
+  readonly methods: readonly string[];
+  readonly commands: readonly string[];
+  readonly events: readonly string[];
+}
+
+export interface ControllerDef<Api extends object = object> {
   /** Wires the element's native behavior; returns the api markup spreads. */
-  attach(el: Element): object;
+  attach(el: Element): Api;
+  /** Part keys exposed by this controller. */
+  readonly parts?: readonly string[];
+  /** Reader keys exposed by this controller. */
+  readonly readers?: readonly string[];
+  /** Method keys exposed by this controller. */
+  readonly methods?: readonly string[];
   /** Commands the element installs, as with a machine def. */
   readonly commands?: readonly string[];
   /** Authored events, as with a machine def. */
@@ -138,15 +160,28 @@ export interface ControllerDef {
  * the call typechecks the markup's binding (`const ctl = popover()`), while
  * the compiler wires the live element through `attach(el)`.
  */
-export function defineController<Api extends object, const D extends ControllerDef & { attach(el: Element): Api }>(
+export function defineController<
+  const D extends ControllerDef<any>,
+>(
   def: D,
-): D & { attach(el: Element): Api } & (() => Api) & { readonly __events?: CustomEventsOf<D> } {
-  const callable = (): Api => {
+):
+  & D
+  & (() => D extends { attach(el: Element): infer Api extends object } ? Api : never)
+  & { readonly __events?: CustomEventsOf<D>; readonly manifest: ControllerManifest } {
+  const callable = (): never => {
     throw new Error(
       "[spin] controller() is a <script> binding compiled by spin-components; the element wires attach(el)",
     );
   };
-  return Object.assign(callable, def);
+  const manifest: ControllerManifest = {
+    parts: def.parts ?? [],
+    slots: [],
+    readers: def.readers ?? [],
+    methods: def.methods ?? [],
+    commands: def.commands ?? [],
+    events: Object.keys(def.events ?? {}),
+  };
+  return Object.assign(callable, def, { manifest }) as never;
 }
 export {
   consume,

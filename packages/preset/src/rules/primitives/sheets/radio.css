@@ -1,5 +1,5 @@
 input[type="radio"] {
-  @apply inline-block relative cursor-pointer min-h-0 p-0 bg-field border duration-fast ease-standard;
+  @apply inline-block relative cursor-pointer min-h-0 p-0 bg-field border-control duration-fast ease-standard;
   appearance: none;
   vertical-align: middle;
   flex: none;
@@ -9,34 +9,36 @@ input[type="radio"] {
   transition-property: background-color, border-color;
 }
 
-input[type="radio"]::after {
-  content: "";
-  @apply absolute m-auto inset-0 bg-primary duration-fast ease-standard;
-  border-radius: 50%;
-  width: calc((var(--spacing-4) - var(--border-width) * 2) / 2);
-  height: calc((var(--spacing-4) - var(--border-width) * 2) / 2);
-  scale: 0;
-  transition-property: scale;
-}
+input[type="radio"] {
+  &::after {
+    content: "";
+    @apply absolute m-auto inset-0 bg-primary duration-fast ease-standard;
+    border-radius: 50%;
+    width: calc((var(--spacing-4) - var(--border-width) * 2) / 2);
+    height: calc((var(--spacing-4) - var(--border-width) * 2) / 2);
+    scale: 0;
+    transition-property: scale;
+  }
 
-input[type="radio"]:checked::after {
-  scale: 1;
-}
+  &:checked::after {
+    scale: 1;
+  }
 
-input[type="radio"]:checked {
-  @apply border-primary;
-}
+  &:checked {
+    @apply border-primary;
+  }
 
-input[type="radio"]:focus-visible {
-  outline: var(--focus-width) solid var(--color-focus-ring);
-  outline-offset: var(--focus-offset);
-  @apply border-focus-ring;
-}
+  &:focus-visible {
+    outline: var(--focus-width) solid var(--color-focus-ring);
+    outline-offset: var(--focus-offset);
+    @apply border-focus-ring;
+  }
 
-input[type="radio"]:is(:disabled, [aria-disabled="true"]) {
-  @apply cursor-not-allowed shadow-none bg-disabled text-on-disabled border-on-disabled;
-}
+  &:is(:disabled, [aria-disabled="true"]) {
+    @apply cursor-not-allowed shadow-none bg-disabled text-on-disabled border-on-disabled;
+  }
 
-input[type="radio"]:is(:disabled, [aria-disabled="true"])::after {
-  @apply bg-current;
+  &:is(:disabled, [aria-disabled="true"])::after {
+    @apply bg-current;
+  }
 }

@@ -1,7 +1,7 @@
 <script lang="ts">
 import { toggleGroup } from "../toggle-group.presentation.ts";
 
-const machine = toggleGroup({
+const s = toggleGroup({
   items: [{ "value": "bold", "label": "Bold" }, {
     "value": "italic",
     "label": "Italic",

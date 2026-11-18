@@ -1,7 +1,7 @@
 <script lang="ts">
 import { tabs } from "../tabs.presentation.ts";
 
-const machine = tabs({
+const s = tabs({
  items: [
   {
    value: "tasks",
@@ -26,18 +26,19 @@ const machine = tabs({
 });
 </script>
 
-<div class="mx-auto flex w-full max-w-md flex-col items-center"
- {...machine.getRootProps()}>
- <div class="mb-4 flex gap-2" {...machine.getListProps()}>
-  <template for={machine.items} as={row} key={row.value}>
+<div {...s.Root({ base: "mx-auto flex w-full max-w-md flex-col items-center" })}>
+ <div {...s.List({ base: "mb-4 flex gap-2" })}>
+  <template for={s.items} as={row} key={row.value}>
    <button
-    class="bare flex flex-col items-center gap-1 rounded-md px-4 py-3 type-label transition-all aria-[selected=true]:bg-surface aria-[selected=true]:shadow-sm aria-[selected=false]:text-muted"
-    {...machine.getTriggerProps(row)}
+    {...s.Trigger(row, {
+     base: "bare flex flex-col items-center gap-1 rounded-md px-4 py-3 type-label transition-all",
+     selected: "bg-surface shadow-sm",
+     notSelected: "text-muted",
+    })}
    ><span class="bare grid h-6 w-6 place-items-center rounded-full type-caption-emphasized aria-[selected=true]:bg-selected aria-[selected=true]:text-on-selected aria-[selected=false]:bg-surface-sunken aria-[selected=false]:text-muted" aria-hidden="true">{row.badge}</span><span>{row.label}</span></button>
   </template>
  </div>
- <template for={machine.items} as={row} key={row.value}>
-  <p class="text-center text-muted"
-   {...machine.getContentProps(row)}>{row.content}</p>
+ <template for={s.items} as={row} key={row.value}>
+  <p {...s.Content(row, { base: "text-center text-muted" })}>{row.content}</p>
  </template>
 </div>

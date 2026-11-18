@@ -1,6 +1,7 @@
 import {
   type ApiOf,
   ariaCurrent,
+  ariaHidden,
   ariaInvalid,
   ariaLabelledBy,
   type ComponentDef,
@@ -424,6 +425,7 @@ const rowFor = (
   return hit;
 };
 
+
 const def = {
   name: "date-picker",
   machine: (args: DatePickerArgs, authored: (name: string) => boolean) =>
@@ -449,6 +451,12 @@ const def = {
   },
   parts: {
     trigger: {
+      variants: (scope) => ({
+        closed: scope.state !== "open",
+        open: scope.state === "open",
+        invalid: scope.context.invalid === true,
+        disabled: scope.context.disabled === true || scope.context.readOnly === true,
+      }),
       attrs: (scope) => {
         const ctx = scope.context;
         const open = scope.state === "open";
@@ -465,7 +473,22 @@ const def = {
         };
       },
     },
+    triggerIndicator: {
+      variants: (scope) => ({
+        closed: scope.state !== "open",
+        open: scope.state === "open",
+        disabled: scope.context.disabled === true,
+      }),
+      attrs: (scope) => ({
+        ...ariaHidden(true),
+        "data-state": scope.state === "open" ? "open" : "closed",
+      }),
+    },
     content: {
+      variants: (scope) => ({
+        closed: scope.state !== "open",
+        open: scope.state === "open",
+      }),
       attrs: (scope) => {
         const open = scope.state === "open";
         const focused = iso(scope.context.focusedValue);
@@ -570,6 +593,11 @@ const def = {
       },
     },
     clearTrigger: {
+      variants: (scope) => ({
+        empty: scope.context.value.length === 0,
+        filled: scope.context.value.length > 0,
+        disabled: scope.context.disabled === true,
+      }),
       id: "clear",
       attrs: (scope) => {
         const ctx = scope.context;
@@ -584,6 +612,22 @@ const def = {
   },
   slots: {
     cell: {
+      variants: (scope: SlotLike<DatePickerCellView>) => {
+        const ctx = scope.context;
+        const cell = cellsOf(ctx).find((live) => live.key === scope.slot.key) ??
+          scope.slot;
+        return {
+          selected: cell.selected,
+          inRange: cell.inRange,
+          outside: cell.outside,
+          disabled: cell.disabled,
+          today: cell.isToday,
+          focused: cell.key === iso(ctx.focusedValue),
+          day: ctx.view === "day",
+          month: ctx.view === "month",
+          year: ctx.view === "year",
+        };
+      },
       indexes: (context: DatePickerContext) => cellsOf(context),
       attrs: (scope: SlotLike<DatePickerCellView>) => {
         const slot = scope.slot;

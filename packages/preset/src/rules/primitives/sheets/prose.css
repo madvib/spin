@@ -6,7 +6,7 @@ body {
 
 prose {
   @apply block;
-  max-width: 65ch;
+  max-width: var(--prose-measure);
 }
 
 prose > :first-child {

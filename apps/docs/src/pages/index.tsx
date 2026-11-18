@@ -773,7 +773,7 @@ export default function Home(): JSX.Element {
                     {currentDtcg().pairing}
                   </span>
                   <A
-                    href="/docs/themes/overview"
+                    href="/docs/theme/overview"
                     class="shrink-0 type-body-emphasized text-primary no-underline hover:underline"
                   >
                     Themes →
@@ -883,7 +883,7 @@ export default function Home(): JSX.Element {
                     Closed token scale
                   </span>
                   <A
-                    href="/docs/styling/catalog"
+                    href="/docs/utilities/catalog"
                     class="type-body-emphasized text-primary no-underline hover:underline"
                   >
                     Utilities →

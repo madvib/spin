@@ -68,7 +68,7 @@ export const SpinConfigFileSchema = v.object({
   brand: v.optional(v.string()),
   /** Project directory holding user-authored components. Default `"spin/components"`. */
   componentsDir: v.optional(v.string()),
-  /** Project directory holding user-authored sanctioned primitive stylesheets. Default `"spin/primitives"`. */
+  /** Project directory holding user-authored themed primitive stylesheets. Default `"spin/primitives"`. */
   primitivesDir: v.optional(v.string()),
   /** Glob patterns of project-relative paths Spin governs. Omitted means all files not excluded. */
   include: v.optional(v.array(v.string())),

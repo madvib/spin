@@ -16,7 +16,7 @@ test("every specimen carries the full eight-handle resize frame", () => {
     const html = read(stem);
     for (const edge of ["n", "s", "e", "w", "ne", "nw", "se", "sw"]) {
       assert.ok(
-        html.includes(`getResizeTriggerProps("${edge}")`),
+        html.includes(`s.ResizeTrigger("${edge}"`),
         `${stem} must wire the ${edge} resize handle`,
       );
     }
@@ -27,7 +27,7 @@ test("every resize handle zeros the button padding and the bottom corners seat a
   for (const stem of STEMS) {
     const lines = read(stem)
       .split("\n")
-      .filter((line) => line.includes("getResizeTriggerProps"));
+      .filter((line) => line.includes("ResizeTrigger("));
     assert.strictEqual(lines.length, 8, `${stem} must render eight handles`);
     for (const line of lines) {
       assert.ok(
@@ -46,19 +46,24 @@ test("every specimen dims, shrinks, and clips the closed and minimized stages", 
   for (const stem of STEMS) {
     const html = read(stem);
     assert.ok(
-      html.includes('[data-part="content"][data-state="closed"]') &&
-        html.includes("@apply pointer-events-none invisible scale-95 opacity-0;"),
-      `${stem} must dim and shrink the closed panel`,
+      html.includes('closed: "pointer-events-none invisible scale-95 opacity-0"'),
+      `${stem} must dim and shrink the closed panel through the content variant`,
     );
     assert.ok(
-      html.includes('[data-part="content"][data-stage="minimized"]') &&
-        html.includes("@apply h-12 overflow-hidden;"),
+      html.includes('minimized: "h-12 overflow-hidden"'),
       `${stem} must clip the minimized panel to its header`,
     );
     assert.ok(
-      html.includes('[data-part="content"][data-stage="maximized"]') &&
-        html.includes("@apply h-full w-full;"),
+      html.includes('maximized: "h-full w-full"'),
       `${stem} must fill the stage when maximized`,
+    );
+    assert.ok(
+      html.includes('dragging: "cursor-grabbing"'),
+      `${stem} must show the grab cursor while dragging`,
+    );
+    assert.ok(
+      !html.includes("@apply") && !html.includes("[data-part="),
+      `${stem} must keep stage styling in part variants`,
     );
   }
 });

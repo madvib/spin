@@ -1,5 +1,6 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
+import type { PartStyleConfig } from "@spinjs/components/runtime";
 import type {
   DatePickerApi,
   DatePickerCellView,
@@ -18,21 +19,22 @@ test("DatePickerApi promises the component's surface", () => {
     "close",
     "clear",
     "setValue",
-    "getTriggerProps",
-    "getContentProps",
-    "getGridProps",
+    "Trigger",
+    "TriggerIndicator",
+    "Content",
+    "Grid",
     "getWeekdayLabels",
     "getValueTextRows",
     "getViewTextRows",
     "getCells",
-    "getCellProps",
-    "getPrevTriggerProps",
-    "getNextTriggerProps",
-    "getViewControlProps",
-    "getClearTriggerProps",
+    "Cell",
+    "PrevTrigger",
+    "NextTrigger",
+    "ViewControl",
+    "ClearTrigger",
     "getCellIndexes",
   ];
-  deepStrictEqual(keys.length, 23);
+  deepStrictEqual(keys.length, 24);
   type AssertExact<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false)
     : false;
   const stateTyped: AssertExact<
@@ -43,9 +45,22 @@ test("DatePickerApi promises the component's surface", () => {
     DatePickerApi["setValue"],
     (value: readonly DatePickerValue[] | null) => void
   > = true;
-  const getCellPropsTyped: AssertExact<
-    DatePickerApi["getCellProps"],
-    (cell: DatePickerCellView) => Record<string, unknown>
+  const cellTyped: AssertExact<
+    DatePickerApi["Cell"],
+    (
+      slot: DatePickerCellView,
+      style?: PartStyleConfig<
+        | "selected"
+        | "inRange"
+        | "outside"
+        | "disabled"
+        | "today"
+        | "focused"
+        | "day"
+        | "month"
+        | "year"
+      >,
+    ) => Record<string, unknown>
   > = true;
   const getCellsTyped: AssertExact<
     DatePickerApi["getCells"],
@@ -71,7 +86,7 @@ test("DatePickerApi promises the component's surface", () => {
     [
       stateTyped,
       setValueTyped,
-      getCellPropsTyped,
+      cellTyped,
       getCellsTyped,
       getWeekdayLabelsTyped,
       getValueTextRowsTyped,

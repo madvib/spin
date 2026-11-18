@@ -13,17 +13,15 @@ const STEMS = readdirSync(new URL("./examples/", import.meta.url))
 test("every example wires the dropzone as a labelled button", () => {
   for (const stem of STEMS) {
     const html = read(stem);
+    for (const part of ["Dropzone(", "Label(", "HiddenInput("]) {
+      assert.ok(
+        html.includes(`s.${part}`),
+        `${stem} must bind the ${part} part`,
+      );
+    }
     assert.ok(
-      html.includes("getDropzoneProps()"),
-      `${stem} must bind the dropzone contract`,
-    );
-    assert.ok(
-      html.includes("getLabelProps()"),
-      `${stem} must render the label the dropzone names`,
-    );
-    assert.ok(
-      html.includes("getHiddenInputProps()"),
-      `${stem} must render the input the dropzone opens`,
+      !html.includes("[data-part=") && !html.includes("@apply"),
+      `${stem} must style drag and focus through part variants`,
     );
   }
 });
@@ -32,11 +30,11 @@ test("every example renders the file rows it accepts", () => {
   for (const stem of STEMS) {
     const html = read(stem);
     assert.ok(
-      html.includes("getAcceptedRows()") && html.includes("getItemProps(row)"),
+      html.includes("s.getAcceptedRows()") && html.includes("s.Item(row,"),
       `${stem} must list one row per accepted file`,
     );
     assert.ok(
-      html.includes("getItemDeleteTriggerProps(row)"),
+      html.includes("s.ItemDeleteTrigger(row,"),
       `${stem} must offer a delete trigger per row`,
     );
   }

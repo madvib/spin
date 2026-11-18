@@ -1,7 +1,7 @@
 <script lang="ts">
 import { asyncList } from "../async-list.presentation.ts";
 
-const machine = asyncList({
+const s = asyncList({
   initialItems: [
     { "value": "ada", "label": "Ada Lovelace" },
     { "value": "grace", "label": "Grace Hopper" },
@@ -21,10 +21,11 @@ const machine = asyncList({
     return { items, cursor: null };
   },
   sortFn: ({ items, descriptor }) => {
-    const label = (item) => String(item.label);
-    const sorted = [...items].sort((a, b) =>
-      label(a).localeCompare(label(b))
-    );
+    const sorted = [...items].sort((a, b) => {
+      const la = typeof a === "object" && a !== null && "label" in a ? String(a.label) : "";
+      const lb = typeof b === "object" && b !== null && "label" in b ? String(b.label) : "";
+      return la.localeCompare(lb);
+    });
     if (descriptor !== undefined && descriptor.direction === "descending") {
       sorted.reverse();
     }
@@ -32,106 +33,89 @@ const machine = asyncList({
   },
 });
 </script>
-<div class="w-64 max-w-full" {...machine.getRootProps()}>
+<div {...s.Root({ base: "w-64 max-w-full" })}>
   <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
     <div class="flex items-center gap-1">
       <button
-        class="secondary s-sm"
         aria-label="Sort ascending"
-        {...machine.getSortTriggerProps({ column: "name", direction: "ascending" })}
+        {...s.SortTrigger({ column: "name", direction: "ascending" }, {
+          base: "secondary s-sm",
+        })}
       ><span aria-hidden="true">A</span><span class="i-lucide-arrow-right type-caption" aria-hidden="true"></span><span aria-hidden="true">Z</span></button>
       <button
-        class="secondary s-sm"
         aria-label="Sort descending"
-        {...machine.getSortTriggerProps({ column: "name", direction: "descending" })}
+        {...s.SortTrigger({ column: "name", direction: "descending" }, {
+          base: "secondary s-sm",
+        })}
       ><span aria-hidden="true">Z</span><span class="i-lucide-arrow-right type-caption" aria-hidden="true"></span><span aria-hidden="true">A</span></button>
     </div>
     <div class="flex items-center gap-2">
       <input
-        class="s-sm w-36 transition-colors duration-fast ease-decelerate"
         aria-label="Filter"
-        {...machine.getFilterInputProps()}
+        {...s.FilterInput({ base: "s-sm w-36 transition-colors duration-fast ease-decelerate" })}
       />
       <button
-        class="secondary s-sm"
-        {...machine.getClearFilterProps()}
+        {...s.ClearFilter({
+          base: "secondary s-sm",
+          filled: "inline-flex",
+        })}
       >Clear</button>
       <button
-        class="secondary s-sm"
-        {...machine.getReloadProps()}
+        {...s.Reload({
+          base: "secondary s-sm",
+          loading: "text-primary",
+        })}
       >Reload</button>
     </div>
   </div>
 
   <div
-    class="relative max-h-60 overflow-y-auto rounded-lg border bg-surface-raised shadow-sm transition-shadow duration-fast ease-decelerate"
-    {...machine.getListProps()}
+    {...s.List({
+      base: "relative max-h-60 overflow-y-auto rounded-lg border bg-surface-raised shadow-sm transition-shadow duration-fast ease-decelerate",
+    })}
   >
     <div class="relative p-1">
       <div
-        class="pointer-events-none absolute inset-x-0 top-0 h-1 origin-left scale-x-0 rounded-full bg-primary transition-transform duration-fast ease-decelerate"
-        {...machine.getProgressProps()}
+        {...s.Progress({
+          base: "pointer-events-none absolute inset-x-0 top-0 h-1 origin-left scale-x-0 rounded-full bg-primary transition-transform duration-fast ease-decelerate",
+          loading: "scale-x-100",
+          sorting: "scale-x-100",
+        })}
       ></div>
-      <template for={machine.getRows()} as={row} key={row.value}>
+      <template for={s.getRows()} as={row} key={row.value}>
         <div
-          class="flex items-center gap-2 rounded-md px-2 py-1 type-body transition-colors duration-fast ease-decelerate"
-          {...machine.getItemProps(row)}
+          {...s.Item(row, {
+            base: "flex items-center gap-2 rounded-md px-2 py-1 type-body transition-colors duration-fast ease-decelerate",
+          })}
         >
           <span class="min-w-0 flex-1 truncate">{row.label}</span>
           <span class="type-caption text-muted tabular-nums">{row.value}</span>
         </div>
       </template>
       <span
-        class="px-2 py-6 text-center type-body text-muted transition-colors duration-fast ease-decelerate"
-        {...machine.getEmptyProps()}>Nothing loaded yet</span>
-      <div class="h-[1px]" {...machine.getSentinelProps()}></div>
+        {...s.Empty({
+          base: "px-2 py-6 text-center type-body text-muted transition-colors duration-fast ease-decelerate",
+          empty: "block",
+          notEmpty: "hidden",
+        })}>Nothing loaded yet</span>
+      <div {...s.Sentinel({ base: "h-[1px]" })}></div>
     </div>
   </div>
 
   <div class="mt-2 flex justify-center">
     <button
-      class="secondary s-sm"
-      {...machine.getLoadMoreProps()}
+      {...s.LoadMore({
+        base: "secondary s-sm",
+        more: "inline-flex",
+      })}
     >Load more</button>
   </div>
 
   <div
-    class="mt-2 rounded-md border bg-surface px-3 py-2 type-body transition-colors duration-fast ease-decelerate"
-    {...machine.getErrorProps()}
+    {...s.Error({
+      base: "mt-2 rounded-md border bg-surface px-3 py-2 type-body transition-colors duration-fast ease-decelerate",
+      error: "block",
+      idle: "hidden",
+    })}
   >Something went wrong.</div>
 </div>
-
-<style>
-[data-part="clear-filter"][data-filled] {
-  @apply inline-flex;
-}
-
-[data-part="reload"][data-state="loading"] {
-  @apply text-primary;
-}
-
-[data-part="progress"][data-state="loading"],
-[data-part="progress"][data-state="sorting"] {
-  @apply scale-x-100;
-}
-
-[data-part="empty"][data-empty] {
-  @apply block;
-}
-
-[data-part="empty"]:not([data-empty]) {
-  @apply hidden;
-}
-
-[data-part="load-more"][data-more] {
-  @apply inline-flex;
-}
-
-[data-part="error"][data-state="error"] {
-  @apply block;
-}
-
-[data-part="error"]:not([data-state="error"]) {
-  @apply hidden;
-}
-</style>

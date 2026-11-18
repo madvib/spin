@@ -1,5 +1,6 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
+import type { PartStyleConfig } from "@spinjs/components/runtime";
 import type { SliderApi } from "./slider.presentation.ts";
 
 // The derived api's public surface, pinned: removing a reader, method,
@@ -28,16 +29,16 @@ test("SliderApi promises the component's surface", () => {
     "getThumbIndexes",
     "getMarkerIndexes",
     "getMarkers",
-    "getRootProps",
-    "getLabelProps",
-    "getValueTextProps",
-    "getControlProps",
-    "getMarkerGroupProps",
-    "getMarkerProps",
-    "getTrackProps",
-    "getRangeProps",
-    "getThumbProps",
-    "getHiddenInputProps",
+    "Root",
+    "Label",
+    "ValueText",
+    "Control",
+    "MarkerGroup",
+    "Marker",
+    "Track",
+    "Range",
+    "Thumb",
+    "HiddenInput",
   ];
   deepStrictEqual(keys.length, 30);
   // Derived member signatures: state union, typed command tuples, typed
@@ -67,13 +68,16 @@ test("SliderApi promises the component's surface", () => {
   > = true;
   const getMarkersTyped: AssertExact<SliderApi["getMarkers"], () => number[]> =
     true;
-  const getThumbPropsTyped: AssertExact<
-    SliderApi["getThumbProps"],
-    (slot: number) => Record<string, unknown>
+  const thumbTyped: AssertExact<
+    SliderApi["Thumb"],
+    (
+      slot: number,
+      style?: PartStyleConfig<"focused" | "dragging" | "disabled">,
+    ) => Record<string, unknown>
   > = true;
-  const getMarkerPropsTyped: AssertExact<
-    SliderApi["getMarkerProps"],
-    (slot: number) => Record<string, unknown>
+  const markerTyped: AssertExact<
+    SliderApi["Marker"],
+    (slot: number, style?: PartStyleConfig<never>) => Record<string, unknown>
   > = true;
   deepStrictEqual(
     [
@@ -84,8 +88,8 @@ test("SliderApi promises the component's surface", () => {
       focusTyped,
       getThumbValueTyped,
       getMarkersTyped,
-      getThumbPropsTyped,
-      getMarkerPropsTyped,
+      thumbTyped,
+      markerTyped,
     ].every(Boolean),
     true,
   );

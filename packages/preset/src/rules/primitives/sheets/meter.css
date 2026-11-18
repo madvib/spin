@@ -1,43 +1,44 @@
 meter {
-  @apply block w-full h-2 type-label bg-field border rounded-sm;
+  @apply block w-full h-2 type-label bg-field border rounded-sm overflow-hidden;
+  -webkit-appearance: none;
   -moz-appearance: none;
+  appearance: none;
   background-image: none;
 }
 
-meter::-webkit-meter-bar {
-  @apply bg-field border rounded-sm;
-}
+meter {
+  &::-webkit-meter-bar {
+    @apply bg-transparent border-0 rounded-none;
+    height: 100%;
+  }
 
-meter::-webkit-meter-optimum-value {
-  @apply bg-semantic-success;
-  -webkit-appearance: none;
-}
+  &::-webkit-meter-optimum-value {
+    @apply bg-semantic-success;
+    -webkit-appearance: none;
+  }
 
-meter::-webkit-meter-suboptimum-value {
-  @apply bg-semantic-warning;
-  -webkit-appearance: none;
-}
+  &::-webkit-meter-suboptimum-value {
+    @apply bg-semantic-warning;
+    -webkit-appearance: none;
+  }
 
-meter::-webkit-meter-even-less-good-value {
-  @apply bg-semantic-error;
-  -webkit-appearance: none;
-}
+  &::-webkit-meter-even-less-good-value {
+    @apply bg-semantic-error;
+    -webkit-appearance: none;
+  }
 
-meter::-moz-meter-bar {
-  @apply bg-semantic-success rounded-sm;
-  -moz-appearance: none;
-}
+  &::-moz-meter-bar {
+    @apply bg-semantic-success rounded-sm;
+    -moz-appearance: none;
+  }
 
-meter:-moz-meter-sub-optimum::-moz-meter-bar {
-  @apply bg-semantic-warning rounded-sm;
-  -moz-appearance: none;
-}
+  &:-moz-meter-sub-optimum::-moz-meter-bar {
+    @apply bg-semantic-warning rounded-sm;
+    -moz-appearance: none;
+  }
 
-meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
-  @apply bg-semantic-error rounded-sm;
-  -moz-appearance: none;
-}
-
-meter:disabled {
-  opacity: var(--opacity-50, 0.55);
+  &:-moz-meter-sub-sub-optimum::-moz-meter-bar {
+    @apply bg-semantic-error rounded-sm;
+    -moz-appearance: none;
+  }
 }

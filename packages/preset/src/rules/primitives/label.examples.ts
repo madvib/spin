@@ -46,7 +46,7 @@ export const LABEL_EXAMPLES: readonly LabelExample[] = [
     name: "With a select",
     html: row(
       `          <label><span>Target</span><select><option>production</option><option>staging</option></select></label>
-          <label><select disabled><option>preview</option></select><span>Locked by policy</span></label>`,
+          <label><span>Locked by policy</span><select disabled><option>preview</option></select></label>`,
     ),
   },
   {

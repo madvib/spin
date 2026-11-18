@@ -108,6 +108,53 @@ describe("the spin MCP server", () => {
     deepStrictEqual(contract.name, "button");
   });
 
+  it("claims every CSS primitive procedure with kind: css", async () => {
+    const copied = jsonOf(
+      await mcp.callTool({
+        name: "component",
+        arguments: { action: "copy", kind: "css", name: "button", root: dir },
+      }),
+    ) as { file: string; stylesFile: string };
+    deepStrictEqual(copied.file, "spin/primitives/button.css");
+    deepStrictEqual(copied.stylesFile, "spin/styles.css");
+
+    const listed = jsonOf(
+      await mcp.callTool({ name: "component", arguments: { action: "list" } }),
+    ) as Array<{
+      name: string;
+      kind: string;
+      origin?: string;
+      file?: string;
+      active?: boolean;
+      updateAvailable?: boolean;
+    }>;
+    const button = listed.find((entry) => entry.name === "button" && entry.kind === "css");
+    assert(button !== undefined, "the CSS primitive is listed");
+    deepStrictEqual(button.origin, "copied");
+    deepStrictEqual(button.active, true);
+    deepStrictEqual(button.file, copied.file);
+    deepStrictEqual(button.updateAvailable, false);
+
+    const diff = jsonOf(
+      await mcp.callTool({
+        name: "component",
+        arguments: { action: "primitive_diff", name: "button", root: dir },
+      }),
+    ) as { name: string; file: string; modified: boolean; diff: string };
+    deepStrictEqual(diff.name, "button");
+    deepStrictEqual(diff.file, copied.file);
+    deepStrictEqual(diff.modified, false);
+
+    const updated = jsonOf(
+      await mcp.callTool({
+        name: "component",
+        arguments: { action: "primitive_update", name: "button", root: dir },
+      }),
+    ) as { file: string; version: string };
+    deepStrictEqual(updated.file, copied.file);
+    assert(updated.version.length > 0, "the update reports the shipped version");
+  });
+
   it("returns utility sections for a project theme", async () => {
     const result = jsonOf(
       await mcp.callTool({ name: "utility", arguments: { theme: "sample" } }),

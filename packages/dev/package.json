@@ -139,6 +139,9 @@
     "@unocss/transformer-variant-group": "66.10.5",
     "hono": "^4.13.13",
     "oxc-parser": "^0.126.0",
+    "postcss": "^8.5.32",
+    "postcss-selector-parser": "^7.2.1",
+    "postcss-value-parser": "^4.2.0",
     "unplugin": "^3.4.0",
     "valibot": "catalog:",
     "zod": "^4.2.0"

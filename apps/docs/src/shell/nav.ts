@@ -89,62 +89,104 @@ export const DOCS_GROUPS: readonly NavGroup[] = [
     ],
   },
   {
-    id: "themes",
-    label: "Theming",
+    id: "theme",
+    label: "Theme",
     items: [
       {
         title: "Studio",
-        href: "/docs/themes/overview",
+        href: "/docs/theme/overview",
         summary:
           "Create and edit your brand visually inside your running app, starting from one of six design languages.",
       },
       {
         title: "Colors",
-        href: "/docs/themes/palettes",
+        href: "/docs/theme/palettes",
         summary:
           "Semantic surface, action, and status colors with paired foreground text that stays readable in every mode.",
       },
       {
         title: "Dark Mode",
-        href: "/docs/themes/modes",
+        href: "/docs/theme/modes",
         summary:
           "Support light and dark appearances across the whole page or scoped to a single section without dark: utility clutter.",
       },
       {
         title: "Typography",
-        href: "/docs/themes/fonts",
+        href: "/docs/theme/fonts",
         summary:
           "Load web fonts and apply consistent heading, body, label, and monospace text styles.",
       },
       {
         title: "Alternate Palettes",
-        href: "/docs/themes/facets",
+        href: "/docs/theme/facets",
         summary:
           "Offer multiple colorways for your brand or re-theme individual sections without duplicating typography or spacing.",
       },
       {
         title: "Density",
-        href: "/docs/themes/density",
+        href: "/docs/theme/density",
         summary:
           "Adjust padding and layout spacing globally or inside dense tables, sidebars, and toolbars.",
       },
       {
         title: "Theme Files",
-        href: "/docs/themes/customization",
+        href: "/docs/theme/customization",
         summary:
           "Edit your spin/<brand>/ JSON files directly in code and customize individual elements when needed.",
       },
       {
         title: "Contrast Checks",
-        href: "/docs/themes/validation",
+        href: "/docs/theme/validation",
         summary:
           "Automatic contrast, scale, and completeness checks in Studio, your editor, and CI.",
       },
       {
         title: "Token Reference",
-        href: "/docs/themes/reference",
+        href: "/docs/theme/reference",
         summary:
           "Complete catalog of color roles, typography, spacing, radius, shadow, and element tokens.",
+      },
+    ],
+  },
+  {
+    id: "utilities",
+    label: "Utilities",
+    items: [
+      {
+        title: "Utility Classes",
+        href: "/docs/utilities/overview",
+        summary:
+          "Tailwind-compatible layout and surface classes backed by your theme and verified at build time.",
+      },
+      {
+        title: "Layout",
+        href: "/docs/utilities/layout",
+        summary:
+          "Padding, gaps, sizing, responsive breakpoints, and CSS anchor positioning.",
+      },
+      {
+        title: "Surfaces",
+        href: "/docs/utilities/surfaces",
+        summary:
+          "Backgrounds, borders, text roles, and opacity modifiers that adapt automatically to dark mode.",
+      },
+      {
+        title: "Motion",
+        href: "/docs/utilities/motion",
+        summary:
+          "Theme-timed transitions, entrance animations, and automatic reduced-motion support.",
+      },
+      {
+        title: "Shortcuts",
+        href: "/docs/utilities/shortcuts",
+        summary:
+          "Define reusable layout class combinations once in your bundler config.",
+      },
+      {
+        title: "Utility Reference",
+        href: "/docs/utilities/catalog",
+        summary:
+          "Searchable reference of every utility class available in Spin.",
       },
     ],
   },
@@ -171,74 +213,26 @@ export const DOCS_GROUPS: readonly NavGroup[] = [
           "Replace a shipped stylesheet or write your own in spin/primitives.",
       },
       {
-        title: "HTML Elements",
-        href: "/docs/styling/elements",
-        summary:
-          "Styled native buttons, inputs, dialogs, tables, and cards with semantic variants and sizes.",
-      },
-      {
         title: "Prose",
-        href: "/docs/styling/prose",
+        href: "/docs/primitives/prose",
         summary:
           "Readable headings, paragraphs, lists, blockquotes, and code blocks for articles and docs.",
       },
     ],
   },
   {
-    id: "styling",
-    label: "Utilities",
-    items: [
-      {
-        title: "Utility Classes",
-        href: "/docs/styling/tailwind",
-        summary:
-          "Tailwind-compatible layout and surface classes backed by your theme and verified at build time.",
-      },
-      {
-        title: "Layout",
-        href: "/docs/styling/space",
-        summary:
-          "Padding, gaps, sizing, responsive breakpoints, and CSS anchor positioning.",
-      },
-      {
-        title: "Surfaces",
-        href: "/docs/styling/color",
-        summary:
-          "Backgrounds, borders, text roles, and opacity modifiers that adapt automatically to dark mode.",
-      },
-      {
-        title: "Motion",
-        href: "/docs/styling/animation",
-        summary:
-          "Theme-timed transitions, entrance animations, and automatic reduced-motion support.",
-      },
-      {
-        title: "Shortcuts",
-        href: "/docs/styling/utilities",
-        summary:
-          "Define reusable layout class combinations once in your bundler config.",
-      },
-      {
-        title: "Utility Reference",
-        href: "/docs/styling/catalog",
-        summary:
-          "Searchable reference of every utility class available in Spin.",
-      },
-    ],
-  },
-  {
-    id: "authoring",
+    id: "components",
     label: "Components",
     items: [
       {
         title: "Interactive Components",
-        href: "/docs/authoring/components",
+        href: "/docs/components/overview",
         summary:
           "Copy accessible selects, comboboxes, dialogs, and date pickers into your repo for React, Solid, Vue, Svelte, or HTML.",
       },
       {
         title: "State Machines",
-        href: "/docs/authoring/machines",
+        href: "/docs/components/machines",
         summary:
           "Use Spin's headless statecharts directly when building custom interactive widgets.",
       },
@@ -305,9 +299,9 @@ export function docsPageContext(pathname: string): {
 export const LEGACY_DOCS_REDIRECTS: Readonly<Record<string, string>> = {
   "/docs": "/docs/getting-started/overview",
   "/docs/getting-started": "/docs/getting-started/overview",
-  "/docs/themes": "/docs/themes/overview",
+  "/docs/themes": "/docs/theme/overview",
   "/docs/primitives": "/docs/primitives/overview",
-  "/docs/authoring": "/docs/authoring/components",
+  "/docs/authoring": "/docs/components/overview",
   "/docs/tooling": "/docs/tooling/lints",
   "/start": "/docs/getting-started/overview",
   "/start/quickstart": "/docs/getting-started/quickstart",
@@ -315,25 +309,25 @@ export const LEGACY_DOCS_REDIRECTS: Readonly<Record<string, string>> = {
   "/start/paths": "/docs/getting-started/paths",
   "/start/model": "/docs/getting-started/architecture",
   "/why": "/docs/getting-started/overview",
-  "/themes": "/docs/themes/overview",
-  "/themes/authoring": "/docs/themes/validation",
-  "/themes/schema": "/docs/themes/reference",
-  "/themes/languages": "/docs/themes/overview",
-  "/themes/styles": "/docs/themes/customization",
-  "/docs/themes/authoring": "/docs/themes/validation",
-  "/docs/themes/schema": "/docs/themes/reference",
-  "/docs/themes/languages": "/docs/themes/overview",
-  "/docs/themes/styles": "/docs/themes/customization",
-  "/guide": "/docs/styling/elements",
-  "/guide/markup": "/docs/styling/elements",
-  "/guide/css": "/docs/styling/utilities",
-  "/guide/components": "/docs/authoring/components",
-  "/guide/machines": "/docs/authoring/machines",
+  "/themes": "/docs/theme/overview",
+  "/themes/authoring": "/docs/theme/validation",
+  "/themes/schema": "/docs/theme/reference",
+  "/themes/languages": "/docs/theme/overview",
+  "/themes/styles": "/docs/theme/customization",
+  "/docs/themes/authoring": "/docs/theme/validation",
+  "/docs/themes/schema": "/docs/theme/reference",
+  "/docs/themes/languages": "/docs/theme/overview",
+  "/docs/themes/styles": "/docs/theme/customization",
+  "/guide": "/docs/primitives/overview",
+  "/guide/markup": "/docs/primitives/overview",
+  "/guide/css": "/docs/utilities/shortcuts",
+  "/guide/components": "/docs/components/overview",
+  "/guide/machines": "/docs/components/machines",
   "/guide/install": "/docs/getting-started/install",
-  "/guide/themes": "/docs/themes/overview",
+  "/guide/themes": "/docs/theme/overview",
   "/guide/verify": "/docs/tooling/lints",
-  "/utilities": "/docs/styling/catalog",
-  "/tokens": "/docs/styling/catalog",
+  "/utilities": "/docs/utilities/catalog",
+  "/tokens": "/docs/utilities/catalog",
   "/tooling": "/docs/tooling/lints",
   "/tooling/lints": "/docs/tooling/lints",
   "/tooling/cli": "/docs/tooling/cli",

@@ -14,17 +14,17 @@ test("every example binds the full menubar contract", () => {
   for (const stem of STEMS) {
     const html = read(stem);
     for (
-      const getter of [
-        "getRootProps()",
-        "getListProps()",
-        "getItemProps(row)",
-        "getLinkProps(row)",
-        "getItemContentProps(row)",
+      const call of [
+        "s.Root(",
+        "s.List(",
+        "s.Item(row,",
+        "s.Link(row,",
+        "s.ItemContent(row,",
       ]
     ) {
       assert.ok(
-        html.includes(getter),
-        `${stem} example must bind ${getter}`,
+        html.includes(call),
+        `${stem} example must bind ${call}`,
       );
     }
   }
@@ -49,15 +49,32 @@ test("every panel floats above the page", () => {
   }
 });
 
-test("the trigger link is the only getLinkProps per row", () => {
+test("the trigger link is the only Link slot call per row", () => {
   for (const stem of STEMS) {
-    const uses = read(stem).match(/getLinkProps\(row\)/g) ?? [];
+    const uses = read(stem).match(/s\.Link\(row,/g) ?? [];
     deepStrictEqual(
       uses.length,
       1,
       `${stem} example must stamp one link id per row — panel links carry their own hrefs`,
     );
   }
+});
+
+test("the chevron and selected link carry their own slot styling", () => {
+  for (const stem of ["basic", "grouped"]) {
+    assert.ok(
+      read(stem).includes(
+        '{...s.LinkIndicator(row, { base: "i-lucide-chevron-down type-caption text-muted transition-transform duration-fast", selected: "rotate-180 text-primary" })}',
+      ),
+      `${stem} example must rotate its chevron through the linkIndicator slot`,
+    );
+  }
+  assert.ok(
+    read("grouped").includes(
+      'selected: "bg-surface-raised text-primary shadow-sm"',
+    ) && read("minimal").includes('selected: "bg-surface-raised shadow-sm"'),
+    "selected links must keep their own surface styling",
+  );
 });
 
 test("every panel link carries its own destination", () => {
@@ -84,5 +101,19 @@ test("no anchor leans on bare for its decoration", () => {
       );
     }
     assert.ok(anchors.length > 0, `${stem} example must render anchors`);
+  }
+});
+
+test("examples carry no style blocks or legacy prop getters", () => {
+  for (const stem of STEMS) {
+    const html = read(stem);
+    assert.ok(
+      !html.includes("<style"),
+      `${stem} example must style parts through slot bags`,
+    );
+    assert.ok(
+      !/get[A-Z]\w*Props\(/.test(html),
+      `${stem} example must call noun-first part builders`,
+    );
   }
 });

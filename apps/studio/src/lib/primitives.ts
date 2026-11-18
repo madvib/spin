@@ -30,6 +30,10 @@ export interface RpcComponent {
   readonly name: string;
   readonly kind: "css" | "spin";
   readonly source?: "library" | "project";
+  readonly origin?: "shipped" | "copied" | "custom";
+  readonly file?: string;
+  readonly active?: boolean;
+  readonly updateAvailable?: boolean;
   readonly copyTarget?: string;
   readonly manifest?: {
     readonly parts: readonly string[];
@@ -57,6 +61,10 @@ export interface RpcComponent {
 type ListedEntry = {
   readonly kind: "css" | "spin";
   readonly source?: "library" | "project";
+  readonly origin?: "shipped" | "copied" | "custom";
+  readonly file?: string;
+  readonly active?: boolean;
+  readonly updateAvailable?: boolean;
   readonly copyTarget?: string;
   readonly name: string;
   readonly tags: readonly string[];
@@ -98,6 +106,11 @@ export async function listPrimitives(): Promise<readonly RpcComponent[]> {
     return {
       name: entry.name,
       kind: "css" as const,
+      ...(entry.source === undefined ? {} : { source: entry.source }),
+      ...(entry.origin === undefined ? {} : { origin: entry.origin }),
+      ...(entry.file === undefined ? {} : { file: entry.file }),
+      ...(entry.active === undefined ? {} : { active: entry.active }),
+      ...(entry.updateAvailable === undefined ? {} : { updateAvailable: entry.updateAvailable }),
       tags: [...entry.tags],
       variants: [...entry.variants],
       reads: [...entry.reads],
@@ -118,6 +131,24 @@ export async function copyComponentExample(
     name: bare,
     ...(example === undefined ? {} : { example }),
   });
+}
+
+export async function copyPrimitiveCss(
+  name: string,
+): Promise<{ file: string | null; stylesFile: string | null; error: string | null }> {
+  return await (await spinClient()).components.copyPrimitive({ name });
+}
+
+export async function diffPrimitiveCss(
+  name: string,
+): Promise<{ name: string; file: string | null; modified: boolean; updateAvailable: boolean; diff: string; error: string | null }> {
+  return await (await spinClient()).components.primitiveDiff({ name });
+}
+
+export async function updatePrimitiveCss(
+  name: string,
+): Promise<{ file: string | null; version: string | null; error: string | null }> {
+  return await (await spinClient()).components.updatePrimitive({ name });
 }
 
 /** One component token a component declares: its path, type, scaffold value. */

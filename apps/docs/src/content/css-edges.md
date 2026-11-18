@@ -8,7 +8,7 @@ The lint reads your project's themes and enforces the closed vocabulary in your 
 
 ## Color roles, paired inks, and dark mode
 
-Every painted fill role in your theme has a paired foreground ink verified against WCAG contrast floors across light and dark modes (see [Palettes & Paired Inks](/docs/themes/palettes) and [Color & Alpha Utilities](/docs/styling/color)). Any theme color also accepts an `/0`–`/100` opacity suffix (`bg-surface/80`, `border-primary/40`), compiling to `color-mix(in srgb, ...)` without minting a new token.
+Every painted fill role in your theme has a paired foreground ink verified against WCAG contrast floors across light and dark modes (see [Palettes & Paired Inks](/docs/theme/palettes) and [Color & Alpha Utilities](/docs/utilities/surfaces)). Any theme color also accepts an `/0`–`/100` opacity suffix (`bg-surface/80`, `border-primary/40`), compiling to `color-mix(in srgb, ...)` without minting a new token.
 ## State variants and responsive breakpoints
 
 - **Interactive states:** `hover:`, `focus:`, `focus-visible:`, `active:`, `disabled:`, `aria-[current]:`, `data-[state=open]:`, `group-hover:`, `peer-hover:`

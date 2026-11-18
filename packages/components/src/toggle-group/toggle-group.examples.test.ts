@@ -11,7 +11,7 @@ test("every authored example renders one button per item", () => {
   for (const stem of AUTHORED) {
     const html = read(stem);
     assert.ok(
-      html.includes("getItems()") && html.includes("getItemProps(row)"),
+      html.includes("s.getItems()") && html.includes("s.Item(row,"),
       `${stem} must render one button per item`,
     );
   }
@@ -21,17 +21,20 @@ test("every authored example shows the pressed state live", () => {
   for (const stem of AUTHORED) {
     const html = read(stem);
     assert.ok(
-      html.includes('[data-part="item"][data-state="on"]'),
-      `${stem} must key the on visual on the live pressed state via [data-state="on"], or on and off render identically`,
+      html.includes("on:"),
+      `${stem} must key the on visual on the live pressed state, or on and off render identically`,
     );
     assert.ok(
-      html.includes('[data-part="item"][data-state="off"]'),
-      `${stem} must key the off ink exclusively on [data-state="off"], or the static muted class fights the pressed fill`,
+      html.includes("off:"),
+      `${stem} must key the off ink on the live pressed state, or the static muted class fights the pressed fill`,
     );
-    const style = /<style>([\s\S]*?)<\/style>/.exec(html)?.[1] ?? "";
     assert.ok(
-      style.includes("bg-surface") && style.includes("text-muted"),
-      `${stem} must paint the on fill and the off ink in <style>, not in a class array`,
+      html.includes("bg-surface") && html.includes("text-muted"),
+      `${stem} must paint the on fill and the off ink in its item bag`,
+    );
+    assert.ok(
+      !html.includes("<style>"),
+      `${stem} must not use a <style> block for part visuals`,
     );
   }
 });

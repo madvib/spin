@@ -1,7 +1,7 @@
 <script lang="ts">
 import { themePicker } from "../theme-picker.presentation.ts";
 
-const machine = themePicker({
+const s = themePicker({
   syncDocument: false,
   defaultValue: "silk",
   themes: [
@@ -13,37 +13,37 @@ const machine = themePicker({
 });
 </script>
 
-<div class="relative inline-block" {...machine.getRootProps()}>
+<div {...s.Root({ base: "relative inline-block" })}>
   <button
-    class="bare inline-flex items-center gap-2 rounded-lg border bg-surface px-2 py-1 transition-colors hover:bg-surface-raised"
-    {...machine.getTriggerProps()}
+    {...s.Trigger({
+      base: "bare inline-flex items-center gap-2 rounded-lg border bg-surface px-2 py-1 transition-colors hover:bg-surface-raised",
+    })}
   >
-    <span class="inline-flex h-4 items-center gap-1" {...machine.getTriggerSwatchProps()}>
+    <span {...s.TriggerSwatch({ base: "inline-flex h-4 items-center gap-1" })}>
       <span class="h-2 w-2 shrink-0 rounded-full border bg-surface"></span>
       <span class="h-2 w-2 shrink-0 rounded-full bg-primary"></span>
       <span class="h-2 w-2 shrink-0 rounded-full bg-text"></span>
     </span>
-    <span {...machine.getTriggerLabelProps()}>{machine.value}</span>
-    <span class="inline-block i-lucide-chevron-down icon-sm text-muted" {...machine.getTriggerIndicatorProps()}></span>
+    <span {...s.TriggerLabel()}>{s.value}</span>
+    <span {...s.TriggerIndicator({ base: "inline-block i-lucide-chevron-down icon-sm text-muted" })}></span>
   </button>
-  <div class="absolute z-dropdown" {...machine.getPositionerProps()}>
-    <div class="panel"
-      {...machine.getContentProps()}
-    >
-      <div class="panel-list" {...machine.getListProps()}>
-        <template for={machine.getItems()} as={row} key={row.value}>
+  <div {...s.Positioner({ base: "absolute z-dropdown" })}>
+    <div {...s.Content({ base: "panel" })}>
+      <div {...s.List({ base: "panel-list" })}>
+        <template for={s.getItems()} as={row} key={row.value}>
           <div
-            class="bare flex w-full cursor-default items-center gap-2 rounded-md px-2 py-1 type-body transition-colors"
-            {...machine.getItemProps(row)}
+            {...s.Item(row, {
+              base: "bare flex w-full cursor-default items-center gap-2 rounded-md px-2 py-1 type-body transition-colors",
+            })}
           >
-            <span class="inline-flex h-4 items-center gap-1" {...machine.getItemSwatchProps(row)}>
+            <span {...s.ItemSwatch(row, { base: "inline-flex h-4 items-center gap-1" })}>
               <span class="h-3 w-3 shrink-0 rounded-full border bg-surface"></span>
               <span class="h-3 w-3 shrink-0 rounded-full bg-primary"></span>
               <span class="h-3 w-3 shrink-0 rounded-full bg-text"></span>
             </span>
-            <span class="flex-1" {...machine.getItemLabelProps(row)}>{row.label}</span>
-            <span class="inline-block i-lucide-sun h-3 w-3 text-muted" show={machine.getItemState(row).dualMode}></span>
-            <span class="inline-block i-lucide-check h-4 w-4 text-primary" show={machine.getItemState(row).selected} {...machine.getItemIndicatorProps(row)}></span>
+            <span {...s.ItemLabel(row, { base: "flex-1" })}>{row.label}</span>
+            <span class="inline-block i-lucide-sun h-3 w-3 text-muted" show={s.getItemState(row).dualMode}></span>
+            <span show={s.getItemState(row).selected} {...s.ItemIndicator(row, { base: "inline-block i-lucide-check h-4 w-4 text-primary" })}></span>
           </div>
         </template>
       </div>

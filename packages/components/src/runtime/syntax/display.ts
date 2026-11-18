@@ -138,7 +138,7 @@ export function tokenizeHtml(html: string): CodeToken[] {
         continue;
       }
       // A spread or expression is code, not an attribute name: without
-      // this `{...slider.getRootProps()}` reads as one long attr.
+      // this `{...slider.Root()}` reads as one long attr.
       if (ch === "{") {
         const stop = scanRun(html, i);
         push("expr", html.slice(i, stop));
@@ -201,6 +201,8 @@ const VERBATIM_TAGS: Record<string, true> = {
   pre: true,
   textarea: true,
   listing: true,
+  script: true,
+  style: true,
 };
 
 /** Tags that never take a close. */
@@ -331,6 +333,12 @@ function parseForFormat(html: string): FormatNode[] {
         i += 1;
         continue;
       }
+      if (ch === "{") {
+        const stop = scanRun(html, i);
+        attrs.push([html.slice(i, stop), undefined]);
+        i = stop;
+        continue;
+      }
       let attrEnd = i;
       while (attrEnd < html.length && !NAME_STOP.test(html[attrEnd]!)) {
         attrEnd += 1;
@@ -386,27 +394,23 @@ function parseForFormat(html: string): FormatNode[] {
 }
 
 /**
- * One open tag: the attributes on one line when there are two or fewer, one
- * per line — indented a step past the tag — when there are more, so a long
- * value has its own line instead of ploughing through its neighbours.
+ * One open tag: attributes on one line unless two or more of them run past
+ * a screenful together, then one per line indented a step past the tag.
+ * Expressions (`{...}`) stay whole; only `data:` URIs are elided because
+ * they are payload, not reading. Copy writes the exact source.
  */
 function formatOpenTag(
   tag: string,
   attrs: readonly (readonly [string, string | undefined])[],
   depth: number,
 ): string {
-  // A data blob (nodes JSON, a data URI) is content, not reading: elide
-  // past a screen of characters so one attribute is not the whole page.
-  // Copy writes the exact source, never this display text.
   const spelled = attrs.map(([name, value]) => {
     if (value === undefined) return name;
-    const cut = value.lastIndexOf(" ", 160);
-    const shown = value.length > 160
-      ? `${value.slice(0, cut === -1 ? 160 : cut)}…(${value.length} chars)`
-      : value;
-    return `${name}=${shown}`;
+    return /^["']data:/.test(value)
+      ? `${value[0]}data:…${value[0]}`
+      : `${name}=${value}`;
   });
-  if (spelled.length > 2 && spelled.every((s) => !s.includes("{"))) {
+  if (spelled.length >= 2 && spelled.join(" ").length > 80) {
     const pad = FORMAT_INDENT.repeat(depth + 1);
     return `<${tag}\n${spelled.map((s) => `${pad}${s}`).join("\n")}\n${
       FORMAT_INDENT.repeat(depth)
@@ -415,32 +419,80 @@ function formatOpenTag(
   return `<${tag}${spelled.length === 0 ? "" : ` ${spelled.join(" ")}`}`;
 }
 
+/**
+ * Script/style bodies are copied as authored but re-indented to column zero:
+ * tabs become two spaces, wholly blank edge lines drop, and the common
+ * indent of the remaining lines is removed so nested markup lines up.
+ */
+function dedentBlock(raw: string): string {
+  const lines = raw.replace(/\t/g, "  ").split("\n");
+  while (lines.length > 0 && /^\s*$/.test(lines[0]!)) lines.shift();
+  while (lines.length > 0 && /^\s*$/.test(lines[lines.length - 1]!)) lines.pop();
+  if (lines.length === 0) return "";
+  let min = Infinity;
+  for (const line of lines) {
+    if (/^\s*$/.test(line)) continue;
+    min = Math.min(min, /^\s*/.exec(line)![0].length);
+  }
+  if (!Number.isFinite(min)) min = 0;
+  return lines.map((line) => (/^\s*$/.test(line) ? "" : line.slice(min))).join("\n");
+}
+
 function formatNode(node: FormatNode, depth: number): string {
   // Text carries data blobs too (a scope line is one text node): elide
   // the same way attributes do. Copy stays exact.
-  if (node.kind === "text" || node.kind === "raw") {
-    return node.text.length > 320
-      ? `${node.text.slice(0, 320)}…(${node.text.length} chars)`
-      : node.text;
-  }
+  if (node.kind === "text" || node.kind === "raw") return node.text;
   const pad = FORMAT_INDENT.repeat(depth);
   const open = formatOpenTag(node.tag, node.attrs, depth);
-  if (node.raw !== undefined) return `${pad}${open}>${node.raw}</${node.tag}>`;
+  if (node.raw !== undefined) {
+    const lower = node.tag.toLowerCase();
+    if (lower === "script" || lower === "style") {
+      const body = dedentBlock(node.raw);
+      return body === ""
+        ? `${pad}${open}></${node.tag}>`
+        : `${pad}${open}>\n${body}\n${pad}</${node.tag}>`;
+    }
+    return `${pad}${open}>${node.raw}</${node.tag}>`;
+  }
   const close = node.selfClose ? "/>" : `</${node.tag}>`;
   if (node.children.length === 0) {
+    if (node.selfClose) return `${pad}${open} />`;
     return VOID_TAGS[node.tag.toLowerCase()] === true
-      ? `${pad}${open}${node.selfClose ? "/>" : ">"}`
-      : `${pad}${open}>${close}`;
+      ? `${pad}${open}>`
+      : `${pad}${open}></${node.tag}>`;
   }
   // Text that spells anything keeps its element on one line: breaking
   // `Press <kbd>Enter</kbd> to submit.` across four lines would put the
   // formatter's indentation INSIDE the sentence.
+  const PROSE_INLINE: Record<string, true> = {
+    p: true, h1: true, h2: true, h3: true, h4: true, h5: true, h6: true,
+    span: true, a: true, em: true, strong: true, code: true,
+    figcaption: true, blockquote: true, dt: true, dd: true,
+  };
   const inline = node.children.some(
     (c) => c.kind === "text" && !/^\s*$/.test(c.text),
   );
   if (inline) {
     const inner = node.children.map((c) => formatNode(c, 0)).join("");
-    return `${pad}${open}>${inner}${close}`;
+    const single = `${pad}${open}>${inner}${close}`;
+    const hasChildElement = node.children.some((c) => c.kind === "element");
+    if (
+      PROSE_INLINE[node.tag.toLowerCase()] === true ||
+      !hasChildElement ||
+      single.length <= 72
+    ) {
+      return single;
+    }
+    const childPad = FORMAT_INDENT.repeat(depth + 1);
+    const body = node.children
+      .filter((c) => c.kind !== "text" || !/^\s*$/.test(c.text))
+      .map((c) =>
+        c.kind === "text"
+          ? `${childPad}${c.text.trim()}`
+          : formatNode(c, depth + 1),
+      )
+      .join("\n");
+    return `${pad}${open}>\n${body}\n${pad}${close}`;
   }
   const body = node.children
     .filter((c) => c.kind !== "text" || !/^\s*$/.test(c.text))
@@ -450,9 +502,10 @@ function formatNode(node: FormatNode, depth: number): string {
 }
 
 /**
- * Example HTML, formatted. Idempotent: formatting what was formatted
- * changes nothing, because it replaces whitespace-only runs and nothing
- * else.
+ * Example HTML (or a `.spin` SFC), formatted. Idempotent: formatting what
+ * was formatted changes nothing, because it replaces whitespace-only runs
+ * and nothing else. Top-level `<script>`/`<style>` sections get a blank line
+ * of air around them so the three parts of an SFC read apart.
  */
 export function formatExampleHtml(html: string): string {
   // Roots that are only elements break between siblings; a root that spells
@@ -462,5 +515,17 @@ export function formatExampleHtml(html: string): string {
     (n) => n.kind !== "text" || !/^\s*$/.test(n.text),
   );
   const inline = roots.some((n) => n.kind === "text");
-  return roots.map((n) => formatNode(n, 0)).join(inline ? "" : "\n");
+  const parts = roots.map((n) => formatNode(n, 0));
+  if (inline) return parts.join("");
+  const sfc = roots.map(
+    (n) =>
+      n.kind === "element" &&
+      (n.tag.toLowerCase() === "script" || n.tag.toLowerCase() === "style"),
+  );
+  let out = "";
+  for (let i = 0; i < parts.length; i += 1) {
+    if (i > 0) out += sfc[i - 1] || sfc[i] ? "\n\n" : "\n";
+    out += parts[i];
+  }
+  return out;
 }

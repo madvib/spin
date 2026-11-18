@@ -21,6 +21,7 @@ import {
   claimedElements,
   describeCatalog,
   primitiveVariants,
+  SPIN_CSS_LAYERS,
   spinPreset,
 } from "@spinjs/preset";
 import type { ThemeDocument } from "@spinjs/theme";
@@ -90,6 +91,10 @@ function catalogUtilities(sections: readonly { utilities: string[] }[]) {
 function primitiveVocabulary(): string {
   return [
     ...[...claimedElements()].map((tag) => `<${tag}></${tag}>`),
+    '<input type="checkbox">',
+    '<input type="radio">',
+    '<input type="range">',
+    '<input type="checkbox" role="switch">',
     ...[...primitiveVariants()].map((variant) => `class="${variant}"`),
   ].join(" ");
 }
@@ -227,6 +232,7 @@ export async function generatePreview(
   try {
     const document = JSON.parse(input.text) as ThemeDocument;
     const uno = await createGenerator({
+      outputToCssLayers: SPIN_CSS_LAYERS,
       presets: [spinPreset({ themes: { [input.name]: document } })],
     });
     // The markup first, so its tokens emit the primitive rules it spells;

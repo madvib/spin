@@ -31,7 +31,7 @@ const bundlerList = (): readonly BundlerTab[] => [
     note: (
       <>
         Compiles your theme and utility CSS, builds any{" "}
-        <A href="/docs/authoring/components">interactive HTML components</A> in
+        <A href="/docs/components/overview">interactive HTML components</A> in
         your project, and mounts Studio during local development.
       </>
     ),
@@ -44,7 +44,7 @@ const bundlerList = (): readonly BundlerTab[] => [
     note: (
       <>
         Compiles your theme stylesheet and any{" "}
-        <A href="/docs/authoring/components">interactive HTML components</A>{" "}
+        <A href="/docs/components/overview">interactive HTML components</A>{" "}
         during Rspack dev and production builds.
       </>
     ),
@@ -57,7 +57,7 @@ const bundlerList = (): readonly BundlerTab[] => [
     note: (
       <>
         Compiles your theme stylesheet and any{" "}
-        <A href="/docs/authoring/components">interactive HTML components</A>{" "}
+        <A href="/docs/components/overview">interactive HTML components</A>{" "}
         during webpack builds.
       </>
     ),
@@ -70,7 +70,7 @@ const bundlerList = (): readonly BundlerTab[] => [
     note: (
       <>
         Compiles your theme stylesheet and any{" "}
-        <A href="/docs/authoring/components">interactive HTML components</A>{" "}
+        <A href="/docs/components/overview">interactive HTML components</A>{" "}
         in Rollup bundles.
       </>
     ),
@@ -83,7 +83,7 @@ const bundlerList = (): readonly BundlerTab[] => [
     note: (
       <>
         Compiles your theme stylesheet and any{" "}
-        <A href="/docs/authoring/components">interactive HTML components</A>{" "}
+        <A href="/docs/components/overview">interactive HTML components</A>{" "}
         in Rolldown bundles.
       </>
     ),
@@ -96,7 +96,7 @@ const bundlerList = (): readonly BundlerTab[] => [
     note: (
       <>
         Compiles your theme stylesheet and any{" "}
-        <A href="/docs/authoring/components">interactive HTML components</A>{" "}
+        <A href="/docs/components/overview">interactive HTML components</A>{" "}
         for esbuild pipelines.
       </>
     ),
@@ -109,7 +109,7 @@ const bundlerList = (): readonly BundlerTab[] => [
     note: (
       <>
         Compiles your theme stylesheet and any{" "}
-        <A href="/docs/authoring/components">interactive HTML components</A>{" "}
+        <A href="/docs/components/overview">interactive HTML components</A>{" "}
         for Bun bundler builds.
       </>
     ),
@@ -258,7 +258,7 @@ export default function Install(): JSX.Element {
                   Created only when you copy an interactive component into your
                   project (defaults to <code>spin/components/</code>,
                   customizable via <code>componentsDir</code>). See{" "}
-                  <A href="/docs/authoring/components">Interactive Components</A>.
+                  <A href="/docs/components/overview">Interactive Components</A>.
                 </>
               ),
             },

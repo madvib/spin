@@ -113,7 +113,13 @@ export default function ComponentsIndex() {
                                 ? row.component.source === "project"
                                   ? "project"
                                   : "spin"
-                                : "css"}
+                                : row.component?.origin === "custom"
+                                  ? "project css"
+                                  : row.component?.origin === "copied"
+                                    ? row.component.updateAvailable
+                                      ? "update"
+                                      : "copied"
+                                    : "css"}
                             </span>
                           </span>
                         </A>

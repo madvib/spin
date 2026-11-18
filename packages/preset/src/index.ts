@@ -87,11 +87,22 @@ export type {
 } from "./rules/primitives/example.ts";
 export {
   compileApplyPrimitives,
-  lintSanctionedCss,
   type CompiledPrimitiveRule,
   type PrimitiveStyleSource,
-  type SanctionedDiagnostic,
-} from "./rules/primitives/apply-compiler.ts";
+} from "./rules/primitives/compile-sheet.ts";
+export type { ThemedCssDiagnostic } from "./rules/primitives/parse-sheet.ts";
+export { validateThemedCss } from "./rules/primitives/validate-sheet.ts";
+export { PRIMITIVE_SHEETS } from "./rules/primitives/index.ts";
+export { parsePrimitiveSheet } from "./rules/primitives/parse-sheet.ts";
+export {
+  checkSheetCollisions,
+  extractRootClaims,
+  transformSheetToClassMode,
+} from "./rules/primitives/scope-check.ts";
+export const SPIN_CSS_LAYERS = {
+  cssLayerName: (layer: string): string =>
+    layer === "default" ? "utilities" : layer,
+} as const;
 
 export type { ThemeDocument } from "@spinjs/theme";
 

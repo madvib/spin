@@ -19,7 +19,7 @@ const raw = untrack(() => count());  // read without subscribing
 const owner = scope();               // dispose a subtree of effects at once
 ```
 
-Effects re-run only when a signal they read changes. Compiled `.html` templates subscribe through `<template for>`, `<template if>`, `class={[...]}`, and part prop spreads so state transitions update only the affected DOM nodes.
+Effects re-run only when a signal they read changes. Compiled `.spin` templates subscribe through `<template for>`, `<template if>`, `class={[...]}`, and noun-first part style bags (`{...s.Part({...})}`) so state transitions update only the affected DOM nodes.
 
 ## Statecharts
 
@@ -63,7 +63,7 @@ actor.state.context;  // { presses: 1 }
 
 ## Synthesizing a component
 
-`defineComponent` turns a `ComponentDef` into a `DefinedComponent` that the `.html` compiler mounts and framework controllers drive:
+`defineComponent` turns a `ComponentDef` into a `DefinedComponent` that the `.spin` compiler mounts and framework controllers drive:
 
 ```ts
 import { defineComponent } from "@spinjs/components/runtime";
@@ -74,7 +74,12 @@ export const toggle = defineComponent({
   start: "off",
   parts: {
     root: {},
-    trigger: {},
+    trigger: {
+      variants: (_scope) => ({
+        on: _scope.state === "on",
+        off: _scope.state !== "on",
+      }),
+    },
   },
   readers: {
     on: { read: (_context, state) => state === "on" },

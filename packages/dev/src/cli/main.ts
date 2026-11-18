@@ -8,6 +8,7 @@
  */
 
 import { realpathSync } from "node:fs";
+import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -126,6 +127,15 @@ export interface ComponentCommand {
   readonly format: Format;
 }
 
+/** Manage CSS primitives in spin/styles.css and spin/primitives/. */
+export interface PrimitiveCommand {
+  readonly kind: "primitive";
+  readonly action: "list" | "expand" | "copy" | "diff" | "update";
+  readonly name?: string;
+  readonly root?: string;
+  readonly url?: string;
+  readonly format: Format;
+}
 
 /** What the CLI was asked to do. */
 export type Command =
@@ -135,8 +145,8 @@ export type Command =
   | LspCommand
   | BrandCommand
   | ComponentCommand
+  | PrimitiveCommand
   | HelpCommand;
-
 /** What the CLI was asked to do when it was asked what it does. */
 export interface HelpCommand {
   readonly kind: "help";
@@ -150,12 +160,13 @@ Usage:
   spin lsp [options]
   spin brand <list|analyze|rename> [name] [options]
   spin component <list|contract|copy> [name] [example] [options]
+  spin primitive <list|expand|copy|diff|update> [name] [options]
   studio      open the standalone theme editor: the API, and the studio beside it
   mcp         run the agent server over stdio
   lsp         run the language server over stdio
   brand       read the brands: list; analyze one document, or the corpus across all; rename one
   component   read the components: list, contract, or copy an example
-Options for init:
+  primitive   manage CSS primitives: list, expand imports, copy locally, diff, or update
   --name <name>          the first theme's file stem (default: default)
   --language <language>  minimal | editorial | material | neobrutalist | neumorphic | glassmorphic (default: editorial)
   --bundler <bundler>    vite | rspack | webpack | rollup | rolldown | esbuild | bun | unocss (default: detected)
@@ -213,7 +224,7 @@ export function parseArgs(argv: readonly string[]): Command {
   const [command, ...rest] = argv[0] === "--" ? argv.slice(1) : argv;
   if (command === undefined) {
     throw new CliUsageError(
-      "Name a command: init, studio, mcp, lsp, brand, or component.",
+      "Name a command: init, studio, mcp, lsp, brand, component, or primitive.",
     );
   }
   if (command === "-h" || command === "--help" || command === "help") {
@@ -226,6 +237,7 @@ export function parseArgs(argv: readonly string[]): Command {
   if (command === "lsp") return parseLsp(rest);
   if (command === "brand") return parseBrand(rest);
   if (command === "component") return parseComponent(rest);
+  if (command === "primitive") return parsePrimitive(rest);
   throw new CliUsageError(`Unknown command "${command}".`);
 }
 /** Make a project: a theme, and a build config that wires spin. */
@@ -605,6 +617,69 @@ function parseComponent(argv: readonly string[]): Command {
   };
 }
 
+function parsePrimitive(argv: readonly string[]): Command {
+  let action: PrimitiveCommand["action"] | undefined;
+  let name: string | undefined;
+  let root: string | undefined;
+  let url: string | undefined;
+  let format: Format = "text";
+  for (const argument of read(argv)) {
+    switch (argument.name) {
+      case "help":
+        return { kind: "help" };
+      case "root":
+        root = argument.value;
+        break;
+      case "url":
+        url = argument.value;
+        break;
+      case "format":
+        if (argument.value !== "text" && argument.value !== "json") {
+          throw new CliUsageError(
+            `--format takes text or json — not "${argument.value}".`,
+          );
+        }
+        format = argument.value;
+        break;
+      default:
+        if (argument.option) {
+          throw new CliUsageError(`Unknown option "${argument.raw}".`);
+        }
+        if (action === undefined) {
+          if (
+            argument.name !== "list" &&
+            argument.name !== "expand" &&
+            argument.name !== "copy" &&
+            argument.name !== "diff" &&
+            argument.name !== "update"
+          ) {
+            throw new CliUsageError(
+              `primitive takes list, expand, copy, diff, or update — not "${argument.name}".`,
+            );
+          }
+          action = argument.name;
+        } else if (name === undefined) {
+          name = argument.name;
+        } else {
+          throw new CliUsageError(`Unexpected argument "${argument.raw}".`);
+        }
+    }
+  }
+  if (action === undefined) {
+    throw new CliUsageError(
+      "primitive needs an action: list, expand, copy, diff, or update.",
+    );
+  }
+  return {
+    kind: "primitive",
+    action,
+    ...(name === undefined ? {} : { name }),
+    ...(root === undefined ? {} : { root }),
+    ...(url === undefined ? {} : { url }),
+    format,
+  };
+}
+
 
 
 /**
@@ -733,6 +808,8 @@ export async function run(
       return await runBrand(command, write, warn);
     case "component":
       return await runComponent(command, write, warn);
+    case "primitive":
+      return await runPrimitive(command, write, warn);
   }
 }
 
@@ -1188,6 +1265,114 @@ async function runComponent(
       return 2;
     }
     print(copied);
+    return 0;
+  } catch (error) {
+    warn(error instanceof Error ? error.message : String(error));
+    return 2;
+  }
+}
+
+/** Manage CSS primitives in spin/styles.css and spin/primitives/. */
+async function runPrimitive(
+  command: PrimitiveCommand,
+  write: (line: string) => void,
+  warn: (line: string) => void,
+): Promise<number> {
+  // Subcommand handlers load heavy preset/server/api modules lazily so `spin --help` stays instant.
+  const { resolveSpinClient } = await import("../api/index.ts");
+  const { PRIMITIVE_SHEETS } = await import("@spinjs/preset");
+  const {
+    expandPrimitivesEntry,
+    listProjectPrimitives,
+    readConfiguration,
+  } = await import("@spinjs/server/project");
+  const root = command.root ?? process.cwd();
+  const client = resolveSpinClient({ root: command.root, url: command.url });
+  const shipped = Object.fromEntries(
+    Object.entries(PRIMITIVE_SHEETS).map(([name, sheet]) => [name, sheet.css]),
+  );
+  const manifest = createRequire(import.meta.url)("@spinjs/dev/package.json") as {
+    version?: unknown;
+  };
+  const shippedVersion = typeof manifest.version === "string" ? manifest.version : "0.0.0";
+  const print = (value: unknown): void => {
+    write(command.format === "json" ? JSON.stringify(value, null, 2) : textOf(value));
+  };
+  try {
+    if (command.action === "list") {
+      const config = await readConfiguration(root);
+      const rows = await listProjectPrimitives(root, shipped, shippedVersion, config.themesDir);
+      if (command.format === "json") {
+        print(rows);
+      } else {
+        for (const row of rows) {
+          const flags = [
+            row.origin,
+            row.active ? "active" : "inactive",
+            ...(row.updateAvailable ? ["update available"] : []),
+            ...(row.modified ? ["modified"] : []),
+          ].join(", ");
+          write(`${row.name} (${flags})${row.file ? ` -> ${row.file}` : ""}`);
+        }
+      }
+      return 0;
+    }
+
+    if (command.action === "expand") {
+      const config = await readConfiguration(root);
+      const res = await expandPrimitivesEntry(root, Object.keys(shipped), config.themesDir);
+      if (command.format === "json") print(res);
+      else write(res.expanded ? `Expanded primitive imports in ${res.path}` : `No barrel import to expand in ${res.path}`);
+      return 0;
+    }
+
+    if (command.name === undefined) {
+      warn(`primitive ${command.action} needs a primitive name.`);
+      return 2;
+    }
+
+    if (command.action === "copy") {
+      const res = await client.components.copyPrimitive({
+        name: command.name,
+        ...(command.root === undefined ? {} : { root: command.root }),
+      });
+      if (res.error !== null) {
+        warn(res.error);
+        return 2;
+      }
+      if (command.format === "json") print(res);
+      else write(`Copied ${command.name} to ${res.file} (imported in ${res.stylesFile})`);
+      return 0;
+    }
+
+    if (command.action === "diff") {
+      const res = await client.components.primitiveDiff({
+        name: command.name,
+        ...(command.root === undefined ? {} : { root: command.root }),
+      });
+      if (res.error !== null) {
+        warn(res.error);
+        return 2;
+      }
+      if (res.file === null) {
+        warn(`Primitive "${command.name}" has not been copied to spin/primitives/${command.name}.css.`);
+        return 2;
+      }
+      if (command.format === "json") print(res);
+      else write(res.diff === "" ? `${command.name}: matches upstream` : res.diff);
+      return 0;
+    }
+
+    const updated = await client.components.updatePrimitive({
+      name: command.name,
+      ...(command.root === undefined ? {} : { root: command.root }),
+    });
+    if (updated.error !== null) {
+      warn(updated.error);
+      return 2;
+    }
+    if (command.format === "json") print(updated);
+    else write(`Updated ${command.name} in ${updated.file} (${updated.version})`);
     return 0;
   } catch (error) {
     warn(error instanceof Error ? error.message : String(error));

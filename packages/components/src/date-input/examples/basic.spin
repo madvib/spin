@@ -1,44 +1,27 @@
 <script lang="ts">
 import { dateInput } from "../date-input.presentation.ts";
 
-const machine = dateInput({});
+const s = dateInput({});
 </script>
 
-<div class="w-fit max-w-full" {...machine.getRootProps()}>
-  <label class="block transition-opacity duration-fast ease-decelerate" {...machine.getLabelProps()}>Date</label>
-  <div class="flex h-7 items-center gap-1 rounded-md border bg-surface px-2 type-body shadow-sm transition-colors duration-fast ease-decelerate" {...machine.getControlProps()}>
-    <template for={machine.getSegments()} as={row} key={row.index}>
-      <span
-        class="rounded-sm px-1 tabular-nums outline-none transition-colors duration-fast ease-decelerate"
-        {...machine.getSegmentProps(row.fieldIndex)}
-      >{row.text}</span>
+<div {...s.Root({ base: "w-fit max-w-full" })}>
+  <label {...s.Label({
+    base: "block transition-opacity duration-fast ease-decelerate",
+    disabled: "opacity-50",
+  })}>Date</label>
+  <div {...s.Control({
+    base: "flex h-7 items-center gap-1 rounded-md border bg-surface px-2 type-body shadow-sm transition-colors duration-fast ease-decelerate",
+    focused: "ring-2 ring-border-strong",
+    disabled: "cursor-not-allowed opacity-50",
+  })}>
+    <template for={s.getSegments()} as={row} key={row.index}>
+      <span {...s.Segment(row.fieldIndex, {
+        base: "rounded-sm px-1 tabular-nums outline-none transition-colors duration-fast ease-decelerate",
+        placeholder: "text-muted",
+        separator: "px-0 select-none text-muted",
+        active: "bg-primary text-on-primary",
+      })}>{row.text}</span>
     </template>
   </div>
-  <input {...machine.getHiddenInputProps()} />
+  <input {...s.HiddenInput()} />
 </div>
-
-<style>
-[data-part="label"][data-disabled] {
-  @apply opacity-50;
-}
-
-[data-part="control"][data-focus] {
-  @apply ring-2 ring-border-strong;
-}
-
-[data-part="control"][data-disabled] {
-  @apply cursor-not-allowed opacity-50;
-}
-
-[data-part="segment"][data-state="placeholder"] {
-  @apply text-muted;
-}
-
-[data-part="segment"][data-state="separator"] {
-  @apply px-0 select-none text-muted;
-}
-
-[data-part="segment"][data-state="active"] {
-  @apply bg-primary text-on-primary;
-}
-</style>

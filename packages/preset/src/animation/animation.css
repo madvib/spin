@@ -81,7 +81,7 @@
   }
 }
 
-@keyframes progress-indeterminate {
+@keyframes progress-busy {
   from {
     transform: translateX(-100%);
   }
@@ -142,10 +142,10 @@
    bound to scale against — the single exception in this file. */
 @keyframes progress-indeterminate {
   from {
-    background-position: 200% 0;
+    background-position: 100% 0;
   }
   to {
-    background-position: -200% 0;
+    background-position: 0% 0;
   }
 }
 

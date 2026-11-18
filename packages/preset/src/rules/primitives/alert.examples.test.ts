@@ -1,6 +1,5 @@
 import { strict as assert } from "node:assert";
 import { describe, it } from "node:test";
-import { variantExtractor } from "../../extractors.ts";
 import { primitiveVariants } from "./manifest.ts";
 import { ALERT_EXAMPLES } from "./alert.examples.ts";
 
@@ -41,28 +40,6 @@ describe("alert examples resolve", () => {
         );
       }
 
-      // An alert's tones are variant attributes, not classes, so the class
-      // check above cannot see them. The variant extractor turns
-      // `variant="accent"` into the compound token `alert-accent` — the exact
-      // token the tone rule keys on — so proving the API means proving every
-      // emitted compound resolves against the component's own vocabulary.
-      const emitted = variantExtractor.extract!({
-        code: example.html,
-        original: example.html,
-        extracted: new Set<string>(),
-      });
-      const tokens = emitted instanceof Set
-        ? [...emitted]
-        : Array.isArray(emitted)
-        ? emitted
-        : [];
-      for (const token of tokens) {
-        if (!token.startsWith("alert-")) continue;
-        assert(
-          known.has(token),
-          `alert example "${example.name}" uses unknown variant "${token}"`,
-        );
-      }
     });
   }
 });

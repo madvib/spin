@@ -1,5 +1,5 @@
 import { render } from "solid-js/web";
-import "uno.css";
+import "../spin/styles.css";
 import "spin/components";
 import { App } from "./app.tsx";
 

@@ -8,7 +8,6 @@ import shippedLanguage from "../../theme/src/languages/editorial.json" with {
 };
 import {
   checkUtilitiesZone,
-  hostVariantStatus,
   resolveFileZone,
   zoneDenies,
   zoneKindOf,
@@ -54,7 +53,7 @@ test("zone kinds classify variants, shortcuts, icons, type voices, and tiers", (
   }
 });
 
-test("layout zone denies paint and type voices; hostVariantStatus scopes by tag", () => {
+test("layout zone denies paint and type voices", () => {
   for (const kind of ["skin", "structure", "type-voice"] as const) {
     assert.equal(zoneDenies("layout", kind), true, `layout denies ${kind}`);
     assert.equal(zoneDenies("all", kind), false, `all allows ${kind}`);
@@ -64,10 +63,6 @@ test("layout zone denies paint and type voices; hostVariantStatus scopes by tag"
   ) {
     assert.equal(zoneDenies("layout", kind), false, `layout allows ${kind}`);
   }
-  const byTag = new Map([["app-card", new Set(["card-ghost"])]]);
-  deepStrictEqual(hostVariantStatus("card-ghost", "app-card", byTag), "match");
-  deepStrictEqual(hostVariantStatus("card-ghost", "div", byTag), "mismatch");
-  deepStrictEqual(hostVariantStatus("flex", "div", byTag), "none");
 });
 
 async function zonedProject(utilities?: "layout" | "all"): Promise<string> {

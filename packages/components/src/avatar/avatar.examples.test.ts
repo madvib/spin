@@ -2,7 +2,6 @@ import { test } from "bun:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 
-const dir = new URL("./examples/", import.meta.url);
 const read = (stem: string): string =>
   readFileSync(new URL(`./examples/${stem}.spin`, import.meta.url), "utf8");
 
@@ -15,7 +14,7 @@ const STEMS = readdirSync(new URL("./examples/", import.meta.url))
 test("every face binds its own machine under its own name", () => {
   for (const stem of STEMS) {
     const html = read(stem);
-    const faces = (html.match(/getRootProps\(\)/g) ?? []).length;
+    const faces = (html.match(/\b\w+\.Root\(/g) ?? []).length;
     const bindings = html.match(/const (\w+) = avatar\(/g) ?? [];
     assert.strictEqual(
       bindings.length,
@@ -31,7 +30,7 @@ test("every image mounts on src, not on loaded", () => {
   for (const stem of STEMS) {
     const html = read(stem);
     const gates = [...html.matchAll(/show=\{(\w+)\.src !== "" && \1\.status !== "error"\}/g)];
-    const faces = (html.match(/getRootProps\(\)/g) ?? []).length;
+    const faces = (html.match(/\b\w+\.Root\(/g) ?? []).length;
     assert.strictEqual(
       gates.length,
       faces,

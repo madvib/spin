@@ -94,6 +94,8 @@ export interface PreflightInput {
   spacingTrees?: Record<string, TokenTree>;
   /** Static `@keyframes` blocks collected from compiled primitive/component styles. */
   keyframes?: readonly string[];
+  /** Layers the project's `spin/styles.css` does not import. */
+  readonly omitLayers?: readonly ("reset" | "theme")[];
 }
 
 /** A provider plus the UnoCSS layer it emits into. */
@@ -217,8 +219,9 @@ function assemble(
     // nothing here can pull a component into a page that does not use it.
   ];
 
+  const omitted = new Set<string>(input.omitLayers ?? []);
   return providers
-    .filter((provider) => provider.getCSS().trim().length > 0)
+    .filter((provider) => !omitted.has(provider.layer) && provider.getCSS().trim().length > 0)
     .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
 }
 

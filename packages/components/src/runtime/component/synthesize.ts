@@ -16,6 +16,73 @@ import { focuser, ids, measurer } from "./ids.ts";
 import { coerceAttrValue, isRecord, resolveTwins } from "../props.ts";
 import { attrParsers, type AttributeParser } from "../scope/element.ts";
 import type { MachineDef } from "../index.ts";
+import { classOf } from "../directives/bind.ts";
+import type { ClassInput, PartStyleConfig } from "./define.ts";
+
+/** Resolve a part style config against active variant predicates using `classOf` eviction. */
+export function resolvePartStyle(
+  style: PartStyleConfig<string> | undefined,
+  variants: Record<string, boolean> | undefined,
+): string | undefined {
+  if (style === undefined) return undefined;
+  const parts: ClassInput[] = [];
+  if (style.base !== undefined) parts.push(style.base);
+  if (variants !== undefined) {
+    for (const [key, active] of Object.entries(variants)) {
+      if (!active) continue;
+      const entry = style[key];
+      if (entry !== undefined) parts.push(entry);
+    }
+  }
+  if (parts.length === 0) return undefined;
+  const resolved = classOf(parts);
+  return resolved.length > 0 ? resolved : undefined;
+}
+
+function isStyleConfig(
+  value: unknown,
+  variantsFn: ((view: never, arg?: unknown) => Record<string, boolean>) | undefined,
+  view: unknown,
+): value is PartStyleConfig<string> {
+  if (!isRecord(value)) return false;
+  let variantKeys: Record<string, boolean> | undefined;
+  for (const key of Object.keys(value)) {
+    if (key === "base") continue;
+    if (variantsFn === undefined) return false;
+    if (variantKeys === undefined) {
+      try {
+        variantKeys = variantsFn(view as never, undefined);
+      } catch {
+        return false;
+      }
+    }
+    if (!Object.hasOwn(variantKeys, key)) return false;
+  }
+  return true;
+}
+
+function styleHasVariantKeys(style: PartStyleConfig<string>): boolean {
+  for (const key of Object.keys(style)) {
+    if (key !== "base") return true;
+  }
+  return false;
+}
+
+export function attachPartClass(
+  bag: Record<string, unknown>,
+  cls: string | undefined,
+): Record<string, unknown> {
+  if (cls === undefined) return bag;
+  const existing = typeof bag["class"] === "string" ? bag["class"] : undefined;
+  const merged = existing === undefined ? cls : classOf([existing, cls]);
+  if (merged.length === 0) return bag;
+  const copy = Object.defineProperties(
+    {},
+    Object.getOwnPropertyDescriptors(bag),
+  ) as Record<string, unknown>;
+  copy["class"] = merged;
+  return copy;
+}
 /**
  * The props the host actually wrote, as a predicate.
  * Controlled components live on the authored/written split: a host that
@@ -136,15 +203,17 @@ export type SpinElementEvents<D> = D extends DefinedComponent<infer _Api, infer 
     ? Events extends Record<string, CustomEvent> ? Events : CustomEventsOf<D>
   : CustomEventsOf<D>;
 
-/** The callable members of an api, minus prop getters. */
+/** The callable members of an api, minus prop getters and noun-first part builders. */
 export type SpinElementCommands<D> = D extends DefinedComponent<infer Api extends object, infer _A, infer _E>
   ? {
     readonly [K in keyof Api as K extends `get${string}Props` | `get${string}Indexes` ? never
+      : K extends Capitalize<K & string> ? never
       : Api[K] extends (...args: infer _Args) => unknown ? K : never]: Api[K];
   }
   : D extends { attach(el: Element): infer Api extends object }
     ? {
       readonly [K in keyof Api as K extends `get${string}Props` | `get${string}Indexes` ? never
+        : K extends Capitalize<K & string> ? never
         : Api[K] extends (...args: infer _Args) => unknown ? K : never]: Api[K];
     }
   : {};
@@ -433,10 +502,22 @@ export function defineComponent(
       const zeroArgBags = new Map<string, () => Record<string, unknown>>();
 
       for (const [part, partDef] of Object.entries(def.parts)) {
-        const method = `get${part[0]?.toUpperCase() ?? ""}${part.slice(1)}Props`;
+        const cap = `${part[0]?.toUpperCase() ?? ""}${part.slice(1)}`;
         const segment = partDef.id ?? part;
-        built[method] = (...callArgs: readonly unknown[]) => {
-          const raw = callArgs[0];
+        const buildPart = (...callArgs: readonly unknown[]): Record<string, unknown> => {
+          let raw: unknown;
+          let style: PartStyleConfig<string> | undefined;
+          if (callArgs.length >= 2) {
+            raw = callArgs[0];
+            style = callArgs[1] as PartStyleConfig<string> | undefined;
+          } else if (callArgs.length === 1) {
+            const first = callArgs[0];
+            if (isStyleConfig(first, partDef.variants as never, baseView)) {
+              style = first;
+            } else {
+              raw = first;
+            }
+          }
           if (raw === undefined) {
             let cached = zeroArgBags.get(part);
             if (cached === undefined) {
@@ -451,33 +532,62 @@ export function defineComponent(
               cached = () => run();
               zeroArgBags.set(part, cached);
             }
-            return cached();
+            const bag = cached();
+            if (style === undefined) return bag;
+            const variants = partDef.variants !== undefined && styleHasVariantKeys(style)
+              ? partDef.variants(baseView as never, undefined)
+              : undefined;
+            return attachPartClass(bag, resolvePartStyle(style, variants));
           }
           const stamped = {
             id: resolveId(part === "root" ? "" : part),
             "data-scope": def.name,
             "data-part": segment,
           };
-          if (partDef.attrs === undefined) return stamped;
-          return {
-            ...stamped,
-            ...partDef.attrs(raw === undefined ? baseView as never : viewFor(raw) as never, raw as never),
-          };
+          const view = viewFor(raw);
+          const bag = partDef.attrs === undefined
+            ? stamped
+            : {
+              ...stamped,
+              ...partDef.attrs(view as never, raw as never),
+            };
+          if (style === undefined) return bag;
+          const variants = partDef.variants !== undefined && styleHasVariantKeys(style)
+            ? partDef.variants(view as never, raw as never)
+            : undefined;
+          return attachPartClass(bag, resolvePartStyle(style, variants));
         };
+        built[cap] = buildPart;
       }
 
       for (const [slotName, slotDef] of Object.entries(def.slots ?? {})) {
         const cap = `${slotName[0]?.toUpperCase() ?? ""}${slotName.slice(1)}`;
         const segment = slotDef.id ?? slotName;
-        built[`get${cap}Props`] = (slot: unknown, ...callArgs: readonly unknown[]) => {
-          const attrs = slotDef.attrs(viewFor(slot) as never, callArgs[0] as never);
-          if (slotDef.stamp === false) return attrs;
-          return {
-            "data-scope": def.name,
-            "data-part": segment,
-            ...attrs,
-          };
+        const buildSlot = (slot: unknown, ...callArgs: readonly unknown[]): Record<string, unknown> => {
+          const view = viewFor(slot);
+          const argOrStyle = callArgs[0];
+          const hasExplicitStyle = callArgs.length >= 2;
+          const attrArg = hasExplicitStyle ? argOrStyle : undefined;
+          const style = (hasExplicitStyle
+            ? callArgs[1]
+            : isStyleConfig(argOrStyle, slotDef.variants as never, view)
+            ? argOrStyle
+            : undefined) as PartStyleConfig<string> | undefined;
+          const attrs = slotDef.attrs(view as never, attrArg as never);
+          const bag = slotDef.stamp === false
+            ? attrs
+            : {
+              "data-scope": def.name,
+              "data-part": segment,
+              ...attrs,
+            };
+          if (style === undefined) return bag;
+          const variants = slotDef.variants !== undefined && styleHasVariantKeys(style)
+            ? slotDef.variants(view as never, attrArg as never)
+            : undefined;
+          return attachPartClass(bag, resolvePartStyle(style, variants));
         };
+        built[cap] = buildSlot;
         const indexesMemo = computed(() =>
           slotDef.indexes(svc.state.context as never, props())
         );

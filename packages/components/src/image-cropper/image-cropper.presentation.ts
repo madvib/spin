@@ -246,6 +246,13 @@ export const def = {
   start: "idle",
   parts: {
     root: {
+      variants: (scope: ScopeLike) => ({
+        idle: scope.state === "idle",
+        dragging: scope.state === "dragging",
+        panning: scope.state === "panning",
+        circle: scope.context.cropShape === "circle",
+        rect: scope.context.cropShape !== "circle",
+      }),
       attrs: (scope: ScopeLike) => {
         const crop = scope.context;
         const rounded = roundedCrop(crop);
@@ -269,6 +276,12 @@ export const def = {
       },
     },
     viewport: {
+      variants: (scope: ScopeLike) => ({
+        measured: scope.context.viewportRect.width > 0 &&
+          scope.context.viewportRect.height > 0,
+        disabled: scope.context.disabled === true,
+        panning: scope.state === "panning",
+      }),
       attrs: (scope) => {
         const ctx = scope.context;
         const measured = ctx.viewportRect.width > 0 &&
@@ -376,6 +389,15 @@ export const def = {
       },
     },
     image: {
+      variants: (scope: ScopeLike) => {
+        const measured = scope.context.viewportRect.width > 0 &&
+          scope.context.viewportRect.height > 0;
+        return {
+          ready: measured,
+          hidden: !measured,
+          disabled: scope.context.disabled === true,
+        };
+      },
       attrs: (scope: ScopeLike) => {
         const crop = scope.context;
         const src = scope.context.src;
@@ -404,6 +426,13 @@ export const def = {
       },
     },
     selection: {
+      variants: (scope: ScopeLike) => ({
+        idle: scope.state === "idle",
+        dragging: scope.state === "dragging",
+        disabled: scope.context.fixedCropArea === true,
+        circle: scope.context.cropShape === "circle",
+        rect: scope.context.cropShape !== "circle",
+      }),
       attrs: (scope: ScopeLike) => {
         const ctx = scope.context;
         const crop = roundedCrop(ctx);
@@ -471,6 +500,25 @@ export const def = {
       },
     },
     handle: {
+      variants: (scope: ScopeLike, arg?: unknown) => {
+        const position = handleOf(arg).position;
+        return {
+          n: position === "n",
+          s: position === "s",
+          e: position === "e",
+          w: position === "w",
+          ne: position === "ne",
+          nw: position === "nw",
+          se: position === "se",
+          sw: position === "sw",
+          corner: position.length === 2,
+          edge: position.length === 1,
+          dragging: scope.state === "dragging",
+          disabled: scope.context.fixedCropArea === true,
+          circle: scope.context.cropShape === "circle",
+          rect: scope.context.cropShape !== "circle",
+        };
+      },
       attrs: (scope: ScopeLike, arg?: unknown) => {
         const slots = handleOf(arg);
         const fixed = scope.context.fixedCropArea;
@@ -522,6 +570,12 @@ export const def = {
       },
     },
     grid: {
+      variants: (scope: ScopeLike, arg?: unknown) => ({
+        horizontal: gridOf(arg).axis === "horizontal",
+        vertical: gridOf(arg).axis === "vertical",
+        idle: scope.state === "idle",
+        dragging: scope.state === "dragging",
+      }),
       attrs: (scope: ScopeLike, arg?: unknown) => {
         const slots = gridOf(arg);
         return {

@@ -376,17 +376,29 @@ export const def = {
       }),
     },
     label: {
+      variants: (scope) => ({
+        disabled: scope.context.disabled === true,
+      }),
       attrs: (scope) => ({
         dir: scope.context.dir,
         "data-disabled": dataAttr(scope.context.disabled === true),
       }),
     },
     control: {
+      variants: (scope) => ({
+        disabled: scope.context.disabled === true,
+      }),
       attrs: (scope) => ({
         "data-disabled": dataAttr(scope.context.disabled === true),
       }),
     },
     trigger: {
+      variants: (scope) => ({
+        closed: !openOf(scope),
+        open: openOf(scope),
+        focused: scope.state === "focused",
+        disabled: scope.context.disabled === true,
+      }),
       attrs: (scope) => {
         const ctx = scope.context;
         const value = valueAsString(ctx);
@@ -419,6 +431,10 @@ export const def = {
       },
     },
     positioner: {
+      variants: (scope) => ({
+        closed: !openOf(scope),
+        open: openOf(scope),
+      }),
       // data-state drives the recipe's closed utilities: `hidden` alone
       // loses to the content's own `display` utility.
       attrs: (scope) => ({
@@ -426,6 +442,11 @@ export const def = {
       }),
     },
     content: {
+      variants: (scope) => ({
+        closed: !openOf(scope),
+        open: openOf(scope),
+        inline: scope.context.inline === true,
+      }),
       attrs: (scope) => {
         const open = openOf(scope);
         return {
@@ -449,6 +470,9 @@ export const def = {
       },
     },
     valueText: {
+      variants: (scope) => ({
+        disabled: scope.context.disabled === true,
+      }),
       id: "value-text",
       attrs: (scope) => ({
         dir: scope.context.dir,
@@ -456,7 +480,11 @@ export const def = {
       }),
     },
     area: {
-      attrs: (scope, arg) => {
+      variants: (scope) => ({
+        dragging: scope.state === "dragging",
+        disabled: scope.context.disabled === true,
+      }),
+      attrs: (scope, arg?: AreaSlotProps) => {
         const slots = arg === undefined ? undefined : areaPropsOf(arg);
         const { x, y } = areaChannels(slots);
         return {
@@ -519,6 +547,10 @@ export const def = {
       },
     },
     areaThumb: {
+      variants: (scope) => ({
+        dragging: scope.state === "dragging",
+        disabled: scope.context.disabled === true,
+      }),
       id: "area-thumb",
       attrs: (scope: ScopeLike, arg?: unknown) => {
         const { x, y } = areaChannels(arg);
@@ -592,6 +624,14 @@ export const def = {
       attrs: () => ({ "--picker-grid": "12px" }),
     },
     channelSlider: {
+      variants: (_scope, arg?: unknown) => {
+        const slots = channelOf(arg);
+        return {
+          horizontal: (slots.orientation ?? "horizontal") === "horizontal",
+          vertical: slots.orientation === "vertical",
+          disabled: _scope.context.disabled === true,
+        };
+      },
       id: "channel-slider",
       attrs: (scope: ScopeLike, arg?: unknown) => {
         const slots = channelOf(arg);
@@ -674,6 +714,14 @@ export const def = {
       },
     },
     channelSliderThumb: {
+      variants: (_scope, arg?: unknown) => {
+        const slots = channelOf(arg);
+        return {
+          horizontal: (slots.orientation ?? "horizontal") === "horizontal",
+          vertical: slots.orientation === "vertical",
+          disabled: _scope.context.disabled === true,
+        };
+      },
       id: "thumb",
       attrs: (scope: ScopeLike, arg?: unknown) => {
         const slots = channelOf(arg);
@@ -762,6 +810,9 @@ export const def = {
       },
     },
     channelInput: {
+      variants: (scope) => ({
+        disabled: scope.context.disabled === true,
+      }),
       id: "channel-input",
       attrs: (scope: ScopeLike, arg?: unknown) => {
         const slots = hexSlotOf(arg);
@@ -823,6 +874,10 @@ export const def = {
       },
     },
     eyeDropperTrigger: {
+      variants: (scope) => ({
+        unsupported: !eyeDropperSupported(),
+        disabled: scope.context.disabled === true,
+      }),
       id: "eyedropper",
       attrs: (scope) => {
         const supported = eyeDropperSupported();
@@ -842,6 +897,9 @@ export const def = {
       },
     },
     formatSelect: {
+      variants: (scope) => ({
+        disabled: scope.context.disabled === true,
+      }),
       id: "format-select",
       attrs: (scope) => ({
         dir: scope.context.dir,
@@ -859,6 +917,13 @@ export const def = {
       attrs: (scope) => ({ id: scope.id("swatchGroup"), role: "group" }),
     },
     swatchTrigger: {
+      variants: (scope: ScopeLike, arg?: unknown) => {
+        const state = swatchState(scope, swatchOf(arg));
+        return {
+          checked: state.checked,
+          disabled: state.disabled,
+        };
+      },
       id: "swatch",
       attrs: (scope: ScopeLike, arg?: unknown) => {
         const slots = swatchOf(arg);
@@ -880,6 +945,9 @@ export const def = {
       },
     },
     swatchIndicator: {
+      variants: (scope: ScopeLike, arg?: unknown) => ({
+        checked: swatchState(scope, swatchOf(arg)).checked,
+      }),
       id: "swatch-indicator",
       attrs: (scope: ScopeLike, arg?: unknown) => {
         const slots = swatchOf(arg);
@@ -892,6 +960,9 @@ export const def = {
       },
     },
     swatch: {
+      variants: (scope: ScopeLike, arg?: unknown) => ({
+        checked: swatchState(scope, swatchOf(arg)).checked,
+      }),
       id: "swatch",
       attrs: (scope: ScopeLike, arg?: unknown) => {
         const slots = swatchOf(arg);

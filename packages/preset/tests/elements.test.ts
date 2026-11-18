@@ -62,19 +62,21 @@ function yieldsFor(
 /**
  * The component that spends each per-element group.
  *
- * The link's group is the exception: a link is the one piece of prose that
- * is also a control, so its rule lives in the prose family.
+ * Prose and link both live in the prose family: the column owns its measure,
+ * and the link is the one piece of prose that is also a control.
  */
 const SPENDERS: Record<string, string> = {
   badge: "badge",
+  card: "card",
   checkbox: "checkbox",
   icon: "icon",
   alert: "alert",
   table: "table",
+  prose: "prose",
   link: "prose",
 };
 
-const UNSPENT: readonly string[] = ["switch", "card"];
+const UNSPENT: readonly string[] = ["switch"];
 test("each painted element spends the tokens of its own group", () => {
   // A group nothing spends is a lie, and a token spent by the wrong element
   // is a coupling the theme cannot see. The read is observed from the rules

@@ -72,11 +72,19 @@ No variants.
 
 Write `<meter>`.
 
-- `<meter>` owns background, corner, edge, face, opacity, size, tracking, weight.
+- `<meter>` owns background, corner, edge, face, size, tracking, weight.
 
 No variants.
 
 ### radio
+
+Write `<input>`.
+
+- `<input>` owns background, corner, edge, elevation, ink.
+
+No variants.
+
+### range
 
 Write `<input>`.
 
@@ -96,6 +104,27 @@ Brand tokens a brand states for this primitive:
 - `switch.depth` (number).
 
 ## Containers & layout
+
+### card
+
+Write `<card>`, `<card-action>`, `<card-content>`, `<card-description>`, `<card-figure>`, `<card-footer>`, `<card-header>`, `<card-title>`.
+
+- `<card>` owns background, corner, edge, elevation.
+- `<card-action>` lays out only.
+- `<card-content>` lays out only.
+- `<card-description>` owns face, ink, size, tracking, weight.
+- `<card-figure>` owns edge.
+- `<card-footer>` lays out only.
+- `<card-header>` lays out only.
+- `<card-title>` owns face, ink, size, tracking, weight.
+
+Closed variants: `card-default`, `card-ghost`, `card-narrow`, `card-wide`.
+
+Brand tokens a brand states for this primitive:
+- `card.padding` (dimension).
+- `card.width` (dimension).
+- `card.width-narrow` (dimension).
+- `card.width-wide` (dimension).
 
 ### details
 
@@ -198,7 +227,7 @@ Brand tokens a brand states for this primitive:
 
 Write `<progress>`.
 
-- `<progress>` owns background, corner, elevation.
+- `<progress>` owns background, corner, edge.
 
 Closed variants: `progress-indeterminate`.
 
@@ -274,14 +303,6 @@ Class-only primitive: no bare tag.
 
 
 Closed variants: `visually-hidden`.
-
-### range
-
-Write `<input>`.
-
-- `<input>` owns background, corner, edge, ink.
-
-No variants.
 
 ## Semantic role molecules
 

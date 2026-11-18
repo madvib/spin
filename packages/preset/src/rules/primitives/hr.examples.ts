@@ -45,13 +45,15 @@ export const HR_CLASSES: readonly ClassDoc[] = [
 export const HR_EXAMPLES: readonly HrExample[] = [
   {
     name: "Between paragraphs",
-    html: `<p><i class="i-lucide-rocket" aria-hidden="true"></i>The rollout is paused at 10% of traffic.</p>
-<hr>
-<p><i class="i-lucide-bell" aria-hidden="true"></i>The on-call engineer was notified 90 seconds later.</p>`,
+    html: `<div class="w-full">
+  <p>The rollout is paused at 10% of traffic.</p>
+  <hr>
+  <p>The on-call engineer was notified 90 seconds later.</p>
+</div>`,
   },
   {
     name: "Between sections",
-    html: `<article>
+    html: `<article class="w-full">
   <h2>Rollout</h2>
   <p>Ten per cent of traffic is on v4.12.0 in eu-west-1.</p>
   <hr class="divider-dashed">
@@ -62,12 +64,12 @@ export const HR_EXAMPLES: readonly HrExample[] = [
   {
     name: "Status row",
     html: `<div class="flex items-center">
-  <badge variant="success">live</badge>
+  <badge class="badge-success">live</badge>
   <hr class="divider-vertical">
   <span>production</span>
   <hr class="divider-vertical">
   <span class="inline-flex items-center gap-2">
-    <badge variant="warning">canary</badge>
+    <badge class="badge-warning">canary</badge>
     <span>staging</span>
   </span>
 </div>`,

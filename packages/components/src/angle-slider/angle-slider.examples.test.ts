@@ -14,10 +14,10 @@ test("every example binds the dial quartet", () => {
   for (const stem of STEMS) {
     const html = read(stem);
     for (const part of [
-      "getRootProps()",
-      "getControlProps()",
-      "getThumbProps",
-      "getHiddenInputProps()",
+      "Root(",
+      "Control(",
+      "Thumb(",
+      "HiddenInput(",
     ]) {
       assert.ok(
         html.includes(part),
@@ -31,39 +31,36 @@ test("every thumb carries an accessible name", () => {
   for (const stem of STEMS) {
     const html = read(stem);
     assert.ok(
-      html.includes("ariaLabel:") || html.includes("getLabelProps()"),
+      html.includes("ariaLabel:") || html.includes("Label("),
       `${stem} example must name its slider via the ariaLabel arg or the label part`,
     );
   }
   assert.ok(
-    read("labeled").includes("getLabelProps()"),
+    read("labeled").includes("Label("),
     "labeled example must bind the label part it is named for",
   );
 });
 
-test("marked dials key marker color on the bag's data-state in <style>", () => {
+test("marked dials key marker tick color on MarkerTick variants", () => {
   const states: Record<string, string[]> = {
-    basic: ["at-value"],
-    labeled: ["over-value", "under-value", "at-value"],
-    marks: ["over-value", "under-value", "at-value"],
+    basic: ["atValue"],
+    labeled: ["overValue", "underValue", "atValue"],
+    marks: ["overValue", "underValue", "atValue"],
   };
   for (const stem of ["basic", "labeled", "marks"]) {
     const html = read(stem);
     assert.ok(
-      html.includes("getMarkerProps({ value: row"),
-      `${stem} example must bind getMarkerProps per marker`,
+      html.includes("Marker({ value: row"),
+      `${stem} example must bind Marker per marker`,
     );
     assert.ok(
-      !html.includes("machine.getMarkerState(row)"),
-      `${stem} example must not read marker state in markup — the marker bag stamps data-state`,
+      html.includes("MarkerTick(row"),
+      `${stem} example must bind MarkerTick per marker`,
     );
-    const style = html.slice(html.indexOf("<style>"));
     for (const state of states[stem] ?? []) {
       assert.ok(
-        new RegExp(
-          `\\[data-part="marker"\\]\\[data-state="${state}"\\][^{]*\\{[^}]*@apply[^}]*bg-`,
-        ).test(style),
-        `${stem} example must color ${state} markers via [data-part="marker"][data-state="${state}"] in <style>`,
+        new RegExp(`${state}:\\s*"[^"]*bg-`).test(html),
+        `${stem} example must color ${state} markers via MarkerTick ${state} variant`,
       );
     }
   }
@@ -83,7 +80,7 @@ test("examples never restate what the bags own", () => {
   for (const stem of STEMS) {
     const html = read(stem);
     assert.ok(
-      !html.includes("getValueTextProps(machine") &&
+      !html.includes("ValueText(s") &&
         !html.includes("touch-none") &&
         !html.includes("select-none") &&
         !html.includes("ml-0"),

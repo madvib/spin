@@ -3,7 +3,7 @@
  */
 import type { JSX } from "solid-js";
 import { A } from "@solidjs/router";
-import { Code, PageHeader, Section, Specimen } from "../../../ui/index.ts";
+import { PageHeader, Section, Specimen } from "../../../ui/index.ts";
 import { PRIMITIVES_SNIPPETS as SNIPS } from "./primitives.snippets.ts";
 
 export default function PrimitivesUsing(): JSX.Element {
@@ -48,12 +48,8 @@ export default function PrimitivesUsing(): JSX.Element {
         <p class="max-w-prose">
           We call these variants in our tooling because we keep a list of them
           so editors can suggest the right names and typos get caught. In your
-          markup they are ordinary classes. If your data already carries a
-          variant name, you can use the equivalent attribute instead:
+          markup they are ordinary classes.
         </p>
-        <div class="my-3">
-          <Code code={SNIPS.variantAttribute} lang="html" title="Same result" />
-        </div>
       </Section>
 
       <Section id="theme" title="Changing the look everywhere">

@@ -1,4 +1,10 @@
-import { defineController } from "@spinjs/components/runtime";
+import {
+  attachPartClass,
+  defineController,
+  resolvePartStyle,
+  signal,
+  type PartStyleConfig,
+} from "@spinjs/components/runtime";
 
 /**
  * Popover on the platform: the browser owns open/closed, the top layer,
@@ -21,20 +27,15 @@ export interface PopoverOpenChange {
   readonly open: boolean;
 }
 
-export const popoverManifest = {
-  parts: [],
-  slots: [],
-  readers: ["open"],
-  methods: ["show", "hide", "toggle", "getTriggerProps", "getContentProps"],
-} as const;
+export type PopoverOpenStyle = PartStyleConfig<"open" | "closed">;
 
 export interface PopoverApi {
   readonly open: boolean;
   show(): void;
   hide(): void;
   toggle(): void;
-  getTriggerProps(): Record<string, unknown>;
-  getContentProps(): Record<string, unknown>;
+  Trigger(style?: PopoverOpenStyle): Record<string, unknown>;
+  Content(style?: PopoverOpenStyle): Record<string, unknown>;
 }
 
 function panelOf(el: Element): HTMLElement | null {
@@ -46,6 +47,7 @@ let instanceCounter = 0;
 export function attachPopover(el: Element): PopoverApi {
   const readOpen = (): boolean =>
     panelOf(el)?.matches(":popover-open") ?? false;
+  const openState = signal(false);
 
   const emit = (open: boolean): void => {
     el.dispatchEvent(
@@ -57,43 +59,66 @@ export function attachPopover(el: Element): PopoverApi {
   // element still sees it on the way down — and unlike a panel lookup,
   // this works no matter when the recipe renders the panel.
   el.addEventListener("toggle", (event) => {
-    emit((event as ToggleEvent).newState === "open");
+    const next = (event as ToggleEvent).newState === "open";
+    openState(next);
+    emit(next);
   }, true);
+
+  const isOpen = (): boolean => (openState() ? true : readOpen());
 
   const instance = el.id !== "" ? el.id : `${"popover-"}${++instanceCounter}`;
   const triggerId = `${instance}:trigger`;
   const panelId = `${instance}:panel`;
 
+  const trigger = (style?: PopoverOpenStyle): Record<string, unknown> => {
+    const open = isOpen();
+    return attachPartClass(
+      {
+        id: triggerId,
+        "data-scope": "popover",
+        "data-part": "trigger",
+        popovertarget: panelId,
+        "aria-expanded": open,
+        "aria-details": panelId,
+        "aria-haspopup": "dialog",
+        "data-state": open ? "open" : "closed",
+      },
+      resolvePartStyle(style, { open, closed: !open }),
+    );
+  };
+
+  const content = (style?: PopoverOpenStyle): Record<string, unknown> => {
+    const open = isOpen();
+    return attachPartClass(
+      {
+        id: panelId,
+        "data-scope": "popover",
+        "data-part": "content",
+        popover: "",
+        role: "dialog",
+        "data-state": open ? "open" : "closed",
+      },
+      resolvePartStyle(style, { open, closed: !open }),
+    );
+  };
+
   return {
     get open(): boolean {
-      return readOpen();
+      return isOpen();
     },
     show: () => panelOf(el)?.showPopover(),
     hide: () => panelOf(el)?.hidePopover(),
     toggle: () => panelOf(el)?.togglePopover(),
-    getTriggerProps: () => ({
-      id: triggerId,
-      "data-scope": "popover",
-      "data-part": "trigger",
-      popovertarget: panelId,
-      "aria-expanded": readOpen(),
-      "aria-details": panelId,
-      "aria-haspopup": "dialog",
-      "data-state": readOpen() ? "open" : "closed",
-    }),
-    getContentProps: () => ({
-      id: panelId,
-      "data-scope": "popover",
-      "data-part": "content",
-      popover: "",
-      role: "dialog",
-      "data-state": readOpen() ? "open" : "closed",
-    }),
+    Trigger: trigger,
+    Content: content,
   };
 }
 
 export const popover = defineController({
   attach: attachPopover,
+  parts: ["trigger", "content"],
+  readers: ["open"],
+  methods: ["show", "hide", "toggle"],
   commands: ["show", "hide", "toggle"],
   events: {
     "open-change": {
@@ -102,3 +127,5 @@ export const popover = defineController({
     },
   },
 });
+
+export const popoverManifest = popover.manifest;

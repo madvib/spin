@@ -1,7 +1,7 @@
 <script lang="ts">
 import { toggleGroup } from "../toggle-group.presentation.ts";
 
-const machine = toggleGroup({
+const s = toggleGroup({
   items: [{ "value": "sm", "label": "S" }, { "value": "md", "label": "M" }, {
     "value": "lg",
     "label": "L",
@@ -11,22 +11,13 @@ const machine = toggleGroup({
 </script>
 
 <div class="mx-auto flex w-full max-w-md justify-center">
-  <div class="inline-flex items-center gap-1" {...machine.getRootProps()}>
-    <template for={machine.getItems()} as={row} key={row.value}>
-      <button
-        class="bare rounded-md px-3 py-2 transition-all hover:bg-surface"
-        {...machine.getItemProps(row)}
-      >{row.label}</button>
+  <div {...s.Root({ base: "inline-flex items-center gap-1" })}>
+    <template for={s.getItems()} as={row} key={row.value}>
+      <button {...s.Item(row, {
+        base: "bare rounded-md px-3 py-2 transition-all hover:bg-surface",
+        on: "bg-surface-raised",
+        off: "text-muted",
+      })}>{row.label}</button>
     </template>
   </div>
 </div>
-
-<style>
-[data-part="item"][data-state="on"] {
-  @apply bg-surface-raised;
-}
-
-[data-part="item"][data-state="off"] {
-  @apply text-muted;
-}
-</style>

@@ -766,6 +766,9 @@ export const def = {
       }),
     },
     label: {
+      variants: (scope: ScopeLike) => ({
+        disabled: disabledOf(scope),
+      }),
       attrs: (scope: ScopeLike) => ({
         dir: scope.context.dir,
         htmlFor: scope.id("hiddenInput"),
@@ -788,6 +791,12 @@ export const def = {
       }),
     },
     trigger: {
+      variants: (scope: ScopeLike) => ({
+        open: scope.state === "open",
+        closed: scope.state !== "open",
+        focused: scope.state === "focused",
+        disabled: disabledOf(scope),
+      }),
       attrs: (scope: ScopeLike) => ({
         type: "button",
         role: "combobox",
@@ -817,6 +826,10 @@ export const def = {
       }),
     },
     indicator: {
+      variants: (scope: ScopeLike) => ({
+        open: scope.state === "open",
+        closed: scope.state !== "open",
+      }),
       attrs: (scope: ScopeLike) => ({
         dir: scope.context.dir,
         ...ariaHidden(true),
@@ -848,10 +861,14 @@ export const def = {
         ...(disabledOf(scope) ? { "data-disabled": "" } : {}),
       }),
     },
-    // Not memoized: the geometry is a measurement, so the bag is rebuilt
-    // per read and the style object re-applies the trigger's width as the
-    // trigger moves.
     positioner: {
+      // Not memoized: the geometry is a measurement, so the bag is rebuilt
+      // per read and the style object re-applies the trigger's width as the
+      // trigger moves.
+      variants: (scope: ScopeLike) => ({
+        open: scope.state === "open",
+        closed: scope.state !== "open",
+      }),
       attrs: (scope: ScopeLike) => {
         const rect = scope.measure("trigger");
         return {

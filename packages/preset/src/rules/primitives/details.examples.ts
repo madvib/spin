@@ -48,30 +48,30 @@ export const DETAILS_EXAMPLES: readonly DetailsExample[] = [
   {
     name: "With icon and badge",
     html: `          <details open>
-            <summary><i class="i-lucide-rocket" aria-hidden="true"></i>Deploy #4821<badge variant="success">live</badge></summary>
+            <summary><i class="i-lucide-rocket" aria-hidden="true"></i>Deploy #4821<badge class="badge-success">live</badge></summary>
             <p>Rolled out at 09:14 UTC by Tomas Berg. 12 of 12 health checks passed in 48 seconds.</p>
           </details>`,
   },
   {
     name: "Warning body",
     html: `          <details>
-            <summary><i class="i-lucide-triangle-alert" aria-hidden="true"></i>Why did deploy #4820 fail?<badge variant="danger">4 failed</badge></summary>
-            <alert role="alert" variant="danger">The canary returned 503 on 4% of requests in us-east-2. The rollout stopped after 90 seconds.</alert>
+            <summary><i class="i-lucide-triangle-alert" aria-hidden="true"></i>Why did deploy #4820 fail?<badge class="badge-danger">4 failed</badge></summary>
+            <alert role="alert" class="alert-danger">The canary returned 503 on 4% of requests in us-east-2. The rollout stopped after 90 seconds.</alert>
           </details>`,
   },
   {
     name: "Release train",
-    html: `        <div class="flex flex-col items-stretch gap-2">
+    html: `        <div class="flex w-full flex-col items-stretch gap-2">
           <details name="rollout">
-            <summary><i class="i-lucide-check" aria-hidden="true"></i>Succeeded · v4.12.0<badge variant="success">4m 12s</badge></summary>
+            <summary><i class="i-lucide-check" aria-hidden="true"></i>Succeeded · v4.12.0<badge class="badge-success">4m 12s</badge></summary>
             <p>Tax calculator moved to its own service. 12 of 12 checks passed.</p>
           </details>
           <details name="rollout">
-            <summary><i class="i-lucide-x" aria-hidden="true"></i>Failed · v4.11.9<badge variant="danger">rolled back</badge></summary>
+            <summary><i class="i-lucide-x" aria-hidden="true"></i>Failed · v4.11.9<badge class="badge-danger">rolled back</badge></summary>
             <p>4 health checks failed in us-east-2. Traffic returned in 90 seconds.</p>
           </details>
           <details name="rollout">
-            <summary><i class="i-lucide-loader" aria-hidden="true"></i>Running · v4.12.1<badge variant="warning">40%</badge></summary>
+            <summary><i class="i-lucide-loader" aria-hidden="true"></i>Running · v4.12.1<badge class="badge-warning">40%</badge></summary>
             <ul>
               <li>Shift 10% of traffic to eu-west-1</li>
               <li>Hold for 5 minutes</li>

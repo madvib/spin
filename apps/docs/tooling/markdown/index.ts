@@ -12,10 +12,9 @@ const DOCS_ROOT = resolve(import.meta.dirname, "../..");
 
 const CONTENT_MD_FOR_ROUTE: Readonly<Record<string, string>> = {
   "/docs/getting-started/overview": "start.md",
-  "/docs/styling/elements": "markup.md",
-  "/docs/styling/utilities": "css-edges.md",
-  "/docs/authoring/components": "components.md",
-  "/docs/authoring/machines": "machines.md",
+  "/docs/utilities/shortcuts": "css-edges.md",
+  "/docs/components/overview": "components.md",
+  "/docs/components/machines": "machines.md",
   "/docs/tooling/lints": "lints.md",
   "/docs/tooling/mcp": "mcp.md",
 };

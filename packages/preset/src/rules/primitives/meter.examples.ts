@@ -32,16 +32,16 @@ export const meterFixtureNote =
 export const METER_EXAMPLES: readonly MeterExample[] = [
   {
     name: "Bands · optimum, suboptimum, even less good",
-    html: `<meter value="90" min="0" max="100" low="40" high="70" optimum="90"></meter>
+    html: `<div class="flex w-full flex-col gap-2"><meter value="90" min="0" max="100" low="40" high="70" optimum="90"></meter>
         <meter value="55" min="0" max="100" low="40" high="70" optimum="90"></meter>
-        <meter value="10" min="0" max="100" low="40" high="70" optimum="90"></meter>`,
+        <meter value="10" min="0" max="100" low="40" high="70" optimum="90"></meter></div>`,
   },
   {
     name: "Default range · value only",
     html: `<meter value="0.75"></meter>`,
   },
   {
-    name: "Disabled",
-    html: `<meter value="0.6" disabled></meter>`,
+    name: "Labeled capacity",
+    html: `<div class="w-full"><label><span>Storage used (75%)</span><meter value="75" min="0" max="100" low="60" high="85" optimum="20"></meter></label></div>`,
   },
 ];

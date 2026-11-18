@@ -340,6 +340,9 @@ export const def = {
       },
     },
     label: {
+      variants: (scope: ScopeLike) => ({
+        disabled: scope.context.disabled === true,
+      }),
       attrs: (scope: ScopeLike) => ({
         dir: scope.context.dir,
         for: scope.id("hidden"),
@@ -387,6 +390,11 @@ export const def = {
   slots: {
     input: {
       indexes: (context) => cellIndexes(context.count),
+      variants: (scope: SlotLike) => ({
+        disabled: scope.context.disabled === true,
+        focused: scope.context.focusedIndex === scope.slot,
+        invalid: scope.context.invalid === true,
+      }),
       attrs: (scope: SlotLike) => {
         const index = scope.slot;
         const ctx = scope.context;

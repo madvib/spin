@@ -194,9 +194,9 @@ function mount(
     return found;
   };
   const triggerBag = (): Record<string, unknown> =>
-    bridge.api.getTriggerProps();
+    bridge.api.Trigger();
   const contentBag = (): Record<string, unknown> =>
-    bridge.api.getContentProps();
+    bridge.api.Content();
   /** The layer's own callbacks, read out of the content bag the way the attach
    * pass hands them to the stdlib dismissable action. */
   const dismiss = (): {
@@ -228,7 +228,7 @@ function mount(
     },
     clickRow: (value, modifiers) => {
       handler<(event: MouseEvent) => void>(
-        bridge.api.getItemProps(find(value)),
+        bridge.api.Item(find(value)),
         "onClick",
       )(
         click(modifiers),
@@ -236,7 +236,7 @@ function mount(
     },
     hoverRow: (value) => {
       handler<(event: PointerEvent) => void>(
-        bridge.api.getItemProps(find(value)),
+        bridge.api.Item(find(value)),
         "onPointerMove",
       )(
         pointer("mouse"),
@@ -244,7 +244,7 @@ function mount(
     },
     leaveRow: (value) => {
       handler<() => void>(
-        bridge.api.getItemProps(find(value)),
+        bridge.api.Item(find(value)),
         "onPointerLeave",
       )();
     },
@@ -254,7 +254,7 @@ function mount(
       handler<(event: MouseEvent) => void>(triggerBag(), "onClick")(click()),
     clickClearTrigger: () =>
       handler<(event: MouseEvent) => void>(
-        bridge.api.getClearTriggerProps(),
+        bridge.api.ClearTrigger(),
         "onClick",
       )(click()),
     pressOutside: (target: Element | null = null, button = 0): void => {
@@ -280,7 +280,7 @@ const selectOptions = (
   value: readonly string[];
   multiple: boolean;
 } => {
-  const bag = h.api.getHiddenSelectProps();
+  const bag = h.api.HiddenSelect();
   return bag["use:select-options"] as {
     rows: readonly SelectRow[];
     value: readonly string[];
@@ -296,17 +296,17 @@ test("Given a fresh select / When it mounts / Then idle is the reachable start s
   deepStrictEqual(h.api.open, false, "the api reports closed");
   deepStrictEqual(h.api.focused, false, "and unfocused");
   deepStrictEqual(
-    h.api.getRootProps()["data-state"],
+    h.api.Root()["data-state"],
     "closed",
     "the root bag reports closed",
   );
   deepStrictEqual(
-    h.api.getTriggerProps()["data-state"],
+    h.api.Trigger()["data-state"],
     "closed",
     "so does the trigger",
   );
   deepStrictEqual(
-    h.api.getTriggerProps()["aria-expanded"],
+    h.api.Trigger()["aria-expanded"],
     false,
     "and the trigger's aria agrees",
   );
@@ -350,17 +350,17 @@ test("Given a select / When setOpen and close run / Then the panel follows and t
   h.api.setOpen(true);
   deepStrictEqual(h.mode(), "open", "setOpen opens the panel");
   deepStrictEqual(
-    h.api.getRootProps()["data-state"],
+    h.api.Root()["data-state"],
     "open",
     "the root bag reports open",
   );
   deepStrictEqual(
-    h.api.getTriggerProps()["data-state"],
+    h.api.Trigger()["data-state"],
     "open",
     "so does the trigger",
   );
   deepStrictEqual(
-    h.api.getContentProps()["hidden"],
+    h.api.Content()["hidden"],
     false,
     "and the content is shown",
   );
@@ -368,12 +368,12 @@ test("Given a select / When setOpen and close run / Then the panel follows and t
   h.api.close();
   deepStrictEqual(h.mode(), "idle", "close returns to idle");
   deepStrictEqual(
-    h.api.getRootProps()["data-state"],
+    h.api.Root()["data-state"],
     "closed",
     "the root bag reports closed",
   );
   deepStrictEqual(
-    h.api.getContentProps()["hidden"],
+    h.api.Content()["hidden"],
     true,
     "and the content is hidden",
   );
@@ -384,14 +384,14 @@ test("Given a closed select / When toggle runs / Then the panel flips both ways"
   h.api.toggle();
   deepStrictEqual(h.mode(), "open", "toggle opens the panel");
   deepStrictEqual(
-    h.api.getTriggerProps()["data-state"],
+    h.api.Trigger()["data-state"],
     "open",
     "the trigger reports open",
   );
   h.api.toggle();
   deepStrictEqual(h.mode(), "idle", "and closes it again");
   deepStrictEqual(
-    h.api.getTriggerProps()["data-state"],
+    h.api.Trigger()["data-state"],
     "closed",
     "the trigger reports closed",
   );

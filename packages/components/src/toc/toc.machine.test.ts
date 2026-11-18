@@ -133,15 +133,15 @@ function mountToc(initialProps: Record<string, unknown> = {}): {
 
 test("mounted toc exposes link href, aria-current, depth, and active item state", () => {
   const h = mountToc({ defaultActiveIds: ["install"] });
-  const overviewLink = h.api.getLinkProps(SAMPLE_ITEMS[0]!) as Record<
+  const overviewLink = h.api.Link(SAMPLE_ITEMS[0]!) as Record<
     string,
     unknown
   >;
-  const installLink = h.api.getLinkProps(SAMPLE_ITEMS[1]!) as Record<
+  const installLink = h.api.Link(SAMPLE_ITEMS[1]!) as Record<
     string,
     unknown
   >;
-  const viteItem = h.api.getItemProps(SAMPLE_ITEMS[2]!) as Record<
+  const viteItem = h.api.Item(SAMPLE_ITEMS[2]!) as Record<
     string,
     unknown
   >;

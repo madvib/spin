@@ -10,9 +10,9 @@
 import {
   expandVariantGroups,
   extractScript,
+  extractStyle,
   parse,
   stripScript,
-  stripStyle,
 } from "@spinjs/components/runtime";
 import { emit } from "./emit.ts";
 export { emit, type EmitOutput } from "./emit.ts";
@@ -388,8 +388,14 @@ export interface TransformInput {
  * the actions; this assembles them.
  */
 export function transformMarkup(source: string, input: TransformInput): string {
-  const withoutStyle = stripStyle(source.replace(/<!--[\s\S]*?-->/g, ""));
-  const code = expandVariantGroups(withoutStyle);
+  const withoutComments = source.replace(/<!--[\s\S]*?-->/g, "");
+  const style = extractStyle(withoutComments);
+  if (style !== null) {
+    throw new Error(
+      `spin-components: ${input.id} contains a <style> block at line ${style.startLine} — style parts via s.Part({...}) bags instead`,
+    );
+  }
+  const code = expandVariantGroups(withoutComments);
   const scriptSource = extractScript(code);
   const script = scriptSource === undefined
     ? undefined

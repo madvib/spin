@@ -1,35 +1,27 @@
 <script lang="ts">
 import { signaturePad } from "../signature-pad.presentation.ts";
 
-const machine = signaturePad({});
+const s = signaturePad({});
 </script>
-<div class="w-full" {...machine.getRootProps()}>
-  <label class="block"
-    {...machine.getLabelProps()}>Sign below</label>
-  <div
-    class="relative h-60 w-full touch-none overflow-hidden rounded-lg border bg-surface select-none transition-colors duration-fast ease-decelerate"
-    {...machine.getControlProps()}
-  >
-    <svg {...machine.getSegmentProps()}>
-      <template for={machine.paths} as={row} key={row}>
-        <path {...machine.getSegmentPathProps({ path: row })}></path>
+<div {...s.Root({ base: "w-full" })}>
+  <label {...s.Label({ base: "block" })}>Sign below</label>
+  <div {...s.Control({
+    base: "relative h-60 w-full touch-none overflow-hidden rounded-lg border bg-surface select-none transition-colors duration-fast ease-decelerate",
+    disabled: "opacity-50",
+  })}>
+    <svg {...s.Segment()}>
+      <template for={s.paths} as={row} key={row}>
+        <path {...s.SegmentPath({ path: row })}></path>
       </template>
-      <path show={machine.drawing}
-        {...machine.getSegmentPathProps({ path: machine.currentPath })}></path>
+      <path show={s.drawing}
+        {...s.SegmentPath({ path: s.currentPath })}></path>
     </svg>
-    <span show={machine.empty && !machine.drawing}
-      class="pointer-events-none absolute inset-0 flex items-center justify-center type-body text-muted"
-      {...machine.getGuideProps()}>Sign here</span>
-    <button show={!machine.empty && !machine.drawing}
-      class="absolute right-2 top-2 ghost icon s-sm transition-colors duration-fast ease-decelerate"
-      {...machine.getClearTriggerProps("Clear signature")}
-    >Clear</button>
+    <span show={s.empty && !s.drawing}
+      {...s.Guide({ base: "pointer-events-none absolute inset-0 flex items-center justify-center type-body text-muted" })}>Sign here</span>
+    <button show={!s.empty && !s.drawing}
+      {...s.ClearTrigger("Clear signature", {
+        base: "absolute right-2 top-2 ghost icon s-sm transition-colors duration-fast ease-decelerate",
+      })}>Clear</button>
   </div>
-  <input {...machine.getHiddenInputProps()} />
+  <input {...s.HiddenInput()} />
 </div>
-
-<style>
-[data-part="control"][data-disabled] {
-  @apply opacity-50;
-}
-</style>

@@ -2,7 +2,7 @@ import type { Variant } from "@unocss/core";
 import type { Theme } from "@spinjs/theme/theme-types";
 import type { SpinRule } from "../utils/lookup.ts";
 import { spinVariants } from "../variants/index.ts";
-import { createUtilityResolver, type UtilityResolver } from "./primitives/apply-compiler.ts";
+import { createUtilityResolver, type UtilityResolver } from "./primitives/compile-sheet.ts";
 import { primitiveRules, type PrimitiveRuleOptions } from "./primitives/index.ts";
 import { internalControlSizingRules } from "./sizing.ts";
 import { elementTypeRules, namedTypeRules } from "./type.ts";
@@ -78,5 +78,18 @@ export function spinRules(
     ...shadowRules(),
     ...componentRules(roots),
     ...iconRules(roots),
+  ];
+}
+
+/** The rules a project ships when it imports primitives without utilities. */
+export function primitiveOnlyRules(
+  componentRoots: readonly string[],
+  primitiveRoots: readonly string[],
+  primitiveOptions: PrimitiveRuleOptions,
+): SpinRule[] {
+  return [
+    ...primitiveRules(primitiveRoots, primitiveOptions),
+    ...componentRules(componentRoots),
+    ...iconRules(componentRoots),
   ];
 }

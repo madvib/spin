@@ -91,11 +91,11 @@ function harness(initial: Record<string, unknown> = {}): Harness {
 
 /** The trigger bag, read afresh — it is cached by the connect. */
 const trigger = (h: Harness): Record<string, unknown> =>
-  h.api.getTriggerProps();
+  h.api.Trigger();
 const cellBag = (h: Harness, day: string): Record<string, unknown> => {
   const hit = h.api.getCells().find((cell) => cellBagDay(cell) === day);
   if (hit === undefined) throw new Error(`no cell for ${day}`);
-  return h.api.getCellProps(hit);
+  return h.api.Cell(hit);
 };
 const cellBagDay = (cell: { value: DatePickerValue }): string =>
   `${`${cell.value.year}`.padStart(4, "0")}-${
@@ -264,21 +264,21 @@ test("Given the day view / When the view control clicks / Then it drills to mont
   handler<() => void>(trigger(h), "onClick")();
   deepStrictEqual(h.api.view, "day");
   deepStrictEqual(
-    h.api.getGridProps()["class"],
+    h.api.Grid()["class"],
     "grid grid-cols-7 gap-1",
     "days lay out seven across",
   );
-  handler<() => void>(h.api.getViewControlProps(), "onClick")();
+  handler<() => void>(h.api.ViewControl(), "onClick")();
   deepStrictEqual(h.api.view, "month", "the view control climbs to months");
   deepStrictEqual(
-    h.api.getGridProps()["class"],
+    h.api.Grid()["class"],
     "grid grid-cols-3 gap-1",
     "months lay out three across",
   );
-  handler<() => void>(h.api.getViewControlProps(), "onClick")();
+  handler<() => void>(h.api.ViewControl(), "onClick")();
   deepStrictEqual(h.api.view, "year", "and to years");
   deepStrictEqual(
-    h.api.getGridProps()["class"],
+    h.api.Grid()["class"],
     "grid grid-cols-4 gap-1",
     "years lay out four across",
   );

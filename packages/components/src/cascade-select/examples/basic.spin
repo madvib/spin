@@ -1,63 +1,73 @@
 <script lang="ts">
 import { cascade } from "../cascade.presentation.ts";
 
-const machine = cascade({
+const s = cascade({
   collection:
     '[{"value":"asia","label":"Asia","children":[{"value":"india","label":"India"},{"value":"japan","label":"Japan"}]},{"value":"europe","label":"Europe","children":[{"value":"france","label":"France"},{"value":"germany","label":"Germany"}]}]',
 });
 </script>
-<div class="relative w-64 max-w-full" {...machine.getRootProps()}>
+<div {...s.Root({ base: "relative w-64 max-w-full" })}>
   <label
-    class="block transition-opacity duration-fast ease-decelerate"
-    {...machine.getLabelProps()}>Region</label>
+    {...s.Label({
+      base: "block transition-opacity duration-fast ease-decelerate",
+      disabled: "opacity-50",
+    })}>Region</label>
 
-  <div class="flex items-center gap-1" {...machine.getControlProps()}>
+  <div {...s.Control({ base: "flex items-center gap-1" })}>
     <button
-      class="bare flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md border bg-field px-3 type-label transition-colors duration-fast ease-decelerate hover:border-strong"
-      {...machine.getTriggerProps()}
+      {...s.Trigger({
+        base: "bare flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md border bg-field px-3 type-label transition-colors duration-fast ease-decelerate hover:border-strong",
+        open: "border-strong bg-surface-raised",
+        focused: "ring-2 ring-border-strong",
+        disabled: "opacity-50 cursor-not-allowed",
+      })}
     >
-      <span class="min-w-0 flex-1 truncate text-left"
-        {...machine.getValueTextProps()}>
-        <span class="text-muted" hidden={machine.value.length > 0}>Select region…</span>
-        <template for={machine.getValueTextRows()} as={row} key={row.value}>
+      <span {...s.ValueText({ base: "min-w-0 flex-1 truncate text-left" })}>
+        <span class="text-muted" hidden={s.value.length > 0}>Select region…</span>
+        <template for={s.getValueTextRows()} as={row} key={row.value}>
           <span>{row.value}</span>
         </template>
       </span>
       <span
         aria-hidden="true"
-        class="shrink-0 text-muted transition-transform duration-fast ease-decelerate"
-        {...machine.getIndicatorProps()}
+        {...s.Indicator({
+          base: "shrink-0 text-muted transition-transform duration-fast ease-decelerate",
+          open: "rotate-180",
+        })}
       ><span class="i-lucide-chevron-down icon-sm" aria-hidden="true"></span></span>
     </button>
     <button
       aria-hidden="true"
       tabindex="-1"
-      hidden={machine.value.length === 0}
-      class="ghost icon s-sm flex h-6 w-6 shrink-0 items-center justify-center text-muted hover:bg-surface"
-      {...machine.getClearTriggerProps()}
+      hidden={s.value.length === 0}
+      {...s.ClearTrigger({
+        base: "ghost icon s-sm flex h-6 w-6 shrink-0 items-center justify-center text-muted hover:bg-surface",
+      })}
     ><span class="i-lucide-x icon-sm" aria-hidden="true"></span></button>
   </div>
 
   <div
-    class="absolute z-dropdown inset-x-0 top-full mt-1 origin-top-left transition duration-fast ease-decelerate"
-    {...machine.getPositionerProps()}
+    {...s.Positioner({
+      base: "absolute z-dropdown inset-x-0 top-full mt-1 origin-top-left transition duration-fast ease-decelerate",
+      closed: "pointer-events-none invisible scale-95 opacity-0",
+    })}
   >
     <div
-      class="panel flex w-max max-w-[calc(100vw-2rem)] gap-1 overflow-x-auto"
-      {...machine.getContentProps()}
+      {...s.Content({ base: "panel flex w-max max-w-[calc(100vw-2rem)] gap-1 overflow-x-auto" })}
     >
-      <template for={machine.getLevels()} as={level} key={level.key}>
+      <template for={s.getLevels()} as={level} key={level.key}>
         <div
-          class="panel-list max-h-56 w-40 overflow-y-auto overscroll-contain"
-          {...machine.getListProps(level)}
+          {...s.List(level, {
+            base: "panel-list max-h-56 w-40 overflow-y-auto overscroll-contain",
+          })}
         >
-          <template for={machine.getItems(level)} as={row} key={row.key}>
+          <template for={s.getItems(level)} as={row} key={row.key}>
             <div
-              class="bare flex cursor-default items-center gap-2 rounded-md px-2 py-1 type-body transition-colors duration-fast ease-decelerate"
-              {...machine.getItemProps(row)}
+              {...s.Item(row, {
+                base: "bare flex cursor-default items-center gap-2 rounded-md px-2 py-1 type-body transition-colors duration-fast ease-decelerate",
+              })}
             >
-              <span class="min-w-0 flex-1 truncate"
-                {...machine.getItemTextProps(row)}>{row.label}</span>
+              <span {...s.ItemText(row, { base: "min-w-0 flex-1 truncate" })}>{row.label}</span>
               <span
                 aria-hidden="true"
                 class="shrink-0 text-muted"
@@ -65,8 +75,7 @@ const machine = cascade({
               ><span class="i-lucide-chevron-right type-caption" aria-hidden="true"></span></span>
               <span
                 aria-hidden="true"
-                class="shrink-0 text-primary"
-                {...machine.getItemIndicatorProps(row)}
+                {...s.ItemIndicator(row, { base: "shrink-0 text-primary" })}
               ><span class="i-lucide-check type-caption" aria-hidden="true"></span></span>
             </div>
           </template>
@@ -76,31 +85,5 @@ const machine = cascade({
 
   </div>
 
-  <input {...machine.getHiddenInputProps()} />
+  <input {...s.HiddenInput()} />
 </div>
-
-<style>
-[data-part="label"][data-disabled] {
-  @apply opacity-50;
-}
-
-[data-part="trigger"][data-state="open"] {
-  @apply border-strong bg-surface-raised;
-}
-
-[data-part="trigger"][data-focus] {
-  @apply ring-2 ring-border-strong;
-}
-
-[data-part="trigger"][data-disabled] {
-  @apply opacity-50 cursor-not-allowed;
-}
-
-[data-part="indicator"][data-state="open"] {
-  @apply rotate-180;
-}
-
-[data-part="positioner"]:not([data-state="open"]) {
-  @apply pointer-events-none invisible scale-95 opacity-0;
-}
-</style>

@@ -1,7 +1,7 @@
 <script lang="ts">
 import { navigationMenu } from "../navigation-menu.presentation.ts";
 
-const machine = navigationMenu({
+const s = navigationMenu({
   items: [
     {
       value: "overview",
@@ -25,21 +25,20 @@ const machine = navigationMenu({
 });
 </script>
 
-<nav class="relative inline-flex" {...machine.getRootProps()}>
-  <ul class="row-list gap-1 rounded-full border bg-surface" {...machine.getListProps()}>
-    <template for={machine.items} as={row} key={row.value}>
-      <li class="relative" {...machine.getItemProps(row)}>
-        <a
-          class="bare inline-flex items-center gap-1 rounded-full px-3 py-1 text-muted no-underline transition-colors duration-fast ease-decelerate"
-          {...machine.getLinkProps(row)}
-        >
+<nav {...s.Root({ base: "relative inline-flex" })}>
+  <ul {...s.List({ base: "row-list gap-1 rounded-full border bg-surface" })}>
+    <template for={s.items} as={row} key={row.value}>
+      <li {...s.Item(row, { base: "relative" })}>
+        <a {...s.Link(row, {
+          base: "bare inline-flex items-center gap-1 rounded-full px-3 py-1 text-muted no-underline transition-colors duration-fast ease-decelerate",
+          selected: "bg-surface-raised shadow-sm",
+        })}>
           <span>{row.label}</span>
         </a>
 
-        <div
-          class="absolute left-0 top-full z-dropdown mt-2 w-64 origin-top-left rounded-lg border bg-surface-raised p-3 shadow-md transition duration-fast ease-decelerate"
-          {...machine.getItemContentProps(row)}
-        >
+        <div {...s.ItemContent(row, {
+          base: "absolute left-0 top-full z-dropdown mt-2 w-64 origin-top-left rounded-lg border bg-surface-raised p-3 shadow-md transition duration-fast ease-decelerate",
+        })}>
           <div class="grid gap-1">
            <p>{row.label}</p>
            <p class="text-muted">{row.summary}</p>
@@ -49,9 +48,3 @@ const machine = navigationMenu({
     </template>
   </ul>
 </nav>
-
-<style>
-[data-part="link"][data-selected] {
-  @apply bg-surface-raised shadow-sm;
-}
-</style>

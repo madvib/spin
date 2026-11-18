@@ -511,6 +511,9 @@ export const def = {
       },
     },
     triggerIndicator: {
+      variants: (scope: ScopeLike) => ({
+        open: scope.state === "open",
+      }),
       attrs: (scope: ScopeLike) => ({
         ...ariaHidden(true),
         "data-state": scope.state === "open" ? "open" : "closed",
@@ -612,6 +615,9 @@ export const def = {
     item: {
       indexes: (context) =>
         blocksOf(context.entries).flatMap((block) => block.rows),
+      variants: (scope: SlotLike<MenuRow>) => ({
+        disabled: scope.slot.disabled === true,
+      }),
       attrs: (scope: SlotLike<MenuRow>) => {
         const row = scope.slot;
         const ctx = scope.context;
@@ -663,6 +669,9 @@ export const def = {
     itemIndicator: {
       indexes: (context) =>
         blocksOf(context.entries).flatMap((block) => block.rows),
+      variants: (scope: SlotLike<MenuRow>) => ({
+        checked: scope.slot.checked === true,
+      }),
       attrs: (scope: SlotLike<MenuRow>) => {
         const row = scope.slot;
         return {
@@ -681,6 +690,9 @@ export const def = {
     itemSubmenuIndicator: {
       indexes: (context) =>
         blocksOf(context.entries).flatMap((block) => block.rows),
+      variants: (scope: SlotLike<MenuRow>) => ({
+        open: scope.context.openSubmenu === scope.slot.value,
+      }),
       attrs: (scope: SlotLike<MenuRow>) => {
         const row = scope.slot;
         return {
@@ -740,6 +752,9 @@ export const def = {
         blocksOf(context.entries).flatMap((block) => block.rows).flatMap(
           (row) => rowsOf(row.children),
         ),
+      variants: (scope: SlotLike<MenuRow>) => ({
+        disabled: scope.slot.disabled === true,
+      }),
       attrs: (scope: SlotLike<MenuRow>) => {
         const row = scope.slot;
         return {

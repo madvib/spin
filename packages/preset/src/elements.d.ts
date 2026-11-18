@@ -18,7 +18,6 @@ interface SpinElementAttributes {
   title?: string;
   children?: unknown;
   hidden?: boolean;
-  variant?: string;
   open?: boolean;
   disabled?: boolean;
   [attribute: string]: unknown;
@@ -29,6 +28,14 @@ declare global {
     "alert": HTMLElement;
     "badge": HTMLElement;
     "breadcrumbs": HTMLElement;
+    "card": HTMLElement;
+    "card-action": HTMLElement;
+    "card-content": HTMLElement;
+    "card-description": HTMLElement;
+    "card-figure": HTMLElement;
+    "card-footer": HTMLElement;
+    "card-header": HTMLElement;
+    "card-title": HTMLElement;
     "checkbox": HTMLElement;
     "field": HTMLElement;
     "icon": HTMLElement;

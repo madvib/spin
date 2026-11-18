@@ -2,6 +2,7 @@ import { effect, signal, untrack } from "../core/signal.ts";
 import { ACTIONS, runAction } from "../actions/index.ts";
 import { runInElement } from "../scope/element.ts";
 import { toStyleString } from "../core/style.ts";
+import { classOf } from "./bind.ts";
 
 /**
  * Properties written through the IDL rather than as content attributes.
@@ -90,6 +91,8 @@ export function bindSpread(
   // a tracked signal — that is what makes `update` fire on machine moves.
   const latest = signal<Record<string, unknown>>({});
   const attachedActions = new Set<string>();
+  const hostClass = el.getAttribute("class") ?? "";
+  let ownsClass = false;
   effect(() => {
     const props = read();
     for (const name of Object.keys(last)) {
@@ -97,7 +100,13 @@ export function bindSpread(
       // pass neither writes nor removes them as attributes.
       const directive = name.startsWith("use:");
       if (!(name in props) && !name.startsWith("on") && !directive) {
-        el.removeAttribute(name);
+        if (name === "class" && ownsClass) {
+          ownsClass = false;
+          if (hostClass === "") el.removeAttribute("class");
+          else el.setAttribute("class", hostClass);
+        } else {
+          el.removeAttribute(name);
+        }
       }
     }
     const seen = new Set<string>();
@@ -123,7 +132,17 @@ export function bindSpread(
       // param (`use:form-control="[object Object]"`) into the DOM.
       if (name.startsWith("use:")) continue;
       if (Object.is(value, last[name])) continue;
-      if (name === "style") {
+      if (name === "class") {
+        ownsClass = true;
+        const incoming = typeof value === "string" ? value : "";
+        const merged = hostClass === ""
+          ? incoming
+          : incoming === ""
+          ? hostClass
+          : classOf([hostClass, incoming]);
+        if (merged === "") el.removeAttribute("class");
+        else el.setAttribute("class", merged);
+      } else if (name === "style") {
         // The style attribute carries the custom properties the geometry
         // rides; the IDL property takes a string, not a bag.
         el.setAttribute(

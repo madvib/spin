@@ -1,4 +1,10 @@
-import { defineController, signal } from "@spinjs/components/runtime";
+import {
+  attachPartClass,
+  defineController,
+  resolvePartStyle,
+  signal,
+  type PartStyleConfig,
+} from "@spinjs/components/runtime";
 import type { AnchorGeometry, AnchorPlacement } from "@spinjs/components/actions";
 
 /**
@@ -24,19 +30,14 @@ export interface TooltipOpenChange {
   readonly open: boolean;
 }
 
-export const tooltipManifest = {
-  parts: [],
-  slots: [],
-  readers: ["open"],
-  methods: ["show", "hide", "getTriggerProps", "getContentProps"],
-} as const;
+export type TooltipOpenStyle = PartStyleConfig<"open" | "closed">;
 
 export interface TooltipApi {
   readonly open: boolean;
   show(): void;
   hide(): void;
-  getTriggerProps(): Record<string, unknown>;
-  getContentProps(): Record<string, unknown>;
+  Trigger(style?: TooltipOpenStyle): Record<string, unknown>;
+  Content(style?: TooltipOpenStyle): Record<string, unknown>;
   setPlacement(next: AnchorPlacement): void;
 }
 
@@ -49,6 +50,7 @@ let instanceCounter = 0;
 export function attachTooltip(el: Element): TooltipApi {
   const readOpen = (): boolean =>
     panelOf(el)?.matches(":popover-open") ?? false;
+  const openState = signal(false);
 
   const emit = (open: boolean): void => {
     el.dispatchEvent(
@@ -59,9 +61,12 @@ export function attachTooltip(el: Element): TooltipApi {
   // The `toggle` event does not bubble, but a capture listener on the
   // element still sees it on the way down — the popover proof's shape.
   el.addEventListener("toggle", (event) => {
-    emit((event as ToggleEvent).newState === "open");
+    const next = (event as ToggleEvent).newState === "open";
+    openState(next);
+    emit(next);
   }, true);
 
+  const isOpen = (): boolean => (openState() ? true : readOpen());
   const show = (): void => {
     const panel = panelOf(el);
     if (panel === null || panel.matches(":popover-open")) return;
@@ -90,56 +95,75 @@ export function attachTooltip(el: Element): TooltipApi {
     h: 0,
     placement: "bottom",
   });
+  const trigger = (style?: TooltipOpenStyle): Record<string, unknown> => {
+    const open = isOpen();
+    return attachPartClass(
+      {
+        id: triggerId,
+        "data-scope": "tooltip",
+        "data-part": "trigger",
+        "aria-describedby": panelId,
+        "data-state": open ? "open" : "closed",
+        "use:hover-delay": {
+          onOpen: show,
+          onClose: hide,
+        },
+        onFocus: show,
+        onBlur: hide,
+      },
+      resolvePartStyle(style, { open, closed: !open }),
+    );
+  };
+
+  const content = (style?: TooltipOpenStyle): Record<string, unknown> => {
+    const open = isOpen();
+    return attachPartClass(
+      {
+        id: panelId,
+        "data-scope": "tooltip",
+        "data-part": "content",
+        popover: "",
+        role: "tooltip",
+        get ["data-placement"](): AnchorPlacement {
+          return geometry().placement;
+        },
+        // The measured geometry rides the bag's style object: the anchor
+        // action measures, the bag carries the position, and the markup
+        // names no property.
+        style: {
+          left: `${geometry().x}px`,
+          top: `${geometry().y}px`,
+          minWidth: `${geometry().w}px`,
+        },
+        // positioning owned by use:anchor (direct writes)
+        "use:anchor": {
+          placement,
+          onGeometry: (next: AnchorGeometry) => geometry(next),
+        },
+      },
+      resolvePartStyle(style, { open, closed: !open }),
+    );
+  };
+
   return {
     get open(): boolean {
-      return readOpen();
+      return isOpen();
     },
     show,
     hide,
     setPlacement(next: AnchorPlacement): void {
       placement = next;
     },
-    getTriggerProps: () => ({
-      id: triggerId,
-      "data-scope": "tooltip",
-      "data-part": "trigger",
-      "aria-describedby": panelId,
-      "data-state": readOpen() ? "open" : "closed",
-      "use:hover-delay": {
-        onOpen: show,
-        onClose: hide,
-      },
-      onFocus: show,
-      onBlur: hide,
-    }),
-    getContentProps: () => ({
-      id: panelId,
-      "data-scope": "tooltip",
-      "data-part": "content",
-      popover: "",
-      role: "tooltip",
-      get ["data-placement"](): AnchorPlacement {
-        return geometry().placement;
-      },
-      // The measured geometry rides the bag's style object: the anchor
-      // action measures, the bag carries the position, and the markup
-      // names no property.
-      style: {
-        left: `${geometry().x}px`,
-        top: `${geometry().y}px`,
-        minWidth: `${geometry().w}px`,
-      },
-      // positioning owned by use:anchor (direct writes)
-      "use:anchor": {
-        placement,
-        onGeometry: (next: AnchorGeometry) => geometry(next),
-      },
-    }),
+    Trigger: trigger,
+    Content: content,
   };
 }
 
 export const tooltip = defineController({
   attach: attachTooltip,
+  parts: ["trigger", "content"],
+  readers: ["open"],
+  methods: ["show", "hide"],
   commands: ["show", "hide", "setPlacement"],
   events: {
     "open-change": {
@@ -148,3 +172,5 @@ export const tooltip = defineController({
     },
   },
 });
+
+export const tooltipManifest = tooltip.manifest;

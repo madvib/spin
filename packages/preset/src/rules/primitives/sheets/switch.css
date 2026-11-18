@@ -1,5 +1,5 @@
 input[type="checkbox"][role="switch"] {
-  @apply bg-surface-raised shadow-sm rounded-full;
+  @apply bg-surface-raised;
   appearance: none;
   display: inline-grid;
   grid-template-columns: 0fr 1fr 1fr;
@@ -13,51 +13,58 @@ input[type="checkbox"][role="switch"] {
   min-height: 0;
   width: calc((var(--spacing-4) * 2) - var(--border-width) * 2);
   height: var(--spacing-4);
-  border: var(--border-width) solid var(--color-border);
+  border: var(--border-width) solid var(--color-border-control);
+  border-radius: var(--switch-radius, var(--radius-full));
+  box-shadow: var(--switch-shadow, none);
   transition-property: grid-template-columns, background-color, border-color;
   transition-duration: var(--motion-duration-fast);
   transition-timing-function: var(--motion-easing-standard);
 }
 
-input[type="checkbox"][role="switch"]::before {
-  @apply rounded-full bg-text;
-  content: "";
-  grid-column: 2;
-  grid-row: 1;
-  display: block;
-  align-self: center;
-  height: calc(var(--spacing-4) - var(--border-width) * 2 - var(--spacing-4) / 8);
-  width: calc(var(--spacing-4) - var(--border-width) * 2 - var(--spacing-4) / 8);
-  opacity: 0.5;
-  transition-property: background-color;
-  transition-duration: var(--motion-duration-fast);
-  transition-timing-function: var(--motion-easing-standard);
-}
+input[type="checkbox"][role="switch"] {
+  &::before {
+    @apply bg-text;
+    border-radius: var(--switch-thumb-radius, var(--radius-full));
+    content: "";
+    grid-column: 2;
+    grid-row: 1;
+    display: block;
+    align-self: center;
+    height: calc(var(--spacing-4) - var(--border-width) * 2 - var(--spacing-4) / 8);
+    width: calc(var(--spacing-4) - var(--border-width) * 2 - var(--spacing-4) / 8);
+    opacity: 0.5;
+    transition-property: background-color;
+    transition-duration: var(--motion-duration-fast);
+    transition-timing-function: var(--motion-easing-standard);
+  }
 
-input[type="checkbox"][role="switch"]:checked {
-  @apply bg-primary text-on-primary shadow-sm border-primary;
-  grid-template-columns: 1fr 1fr 0fr;
-}
+  &:checked {
+    @apply bg-primary text-on-primary;
+    border-color: var(--switch-checked-border, var(--color-primary));
+    box-shadow: var(--switch-shadow, none);
+    grid-template-columns: 1fr 1fr 0fr;
+  }
 
-input[type="checkbox"][role="switch"]:checked::before {
-  @apply bg-on-primary;
-  opacity: 1;
-}
+  &:checked::before {
+    @apply bg-on-primary;
+    opacity: 1;
+  }
 
-input[type="checkbox"][role="switch"]:focus-visible {
-  outline: var(--focus-width) solid var(--color-focus-ring);
-  outline-offset: var(--focus-offset);
-  @apply border-focus-ring;
-}
+  &:focus-visible {
+    outline: var(--focus-width) solid var(--color-focus-ring);
+    outline-offset: var(--focus-offset);
+    @apply border-focus-ring;
+  }
 
-input[type="checkbox"][role="switch"]:is(:disabled, [aria-disabled="true"]) {
-  @apply cursor-not-allowed bg-disabled text-on-disabled border-on-disabled shadow-none;
-}
+  &:is(:disabled, [aria-disabled="true"]) {
+    @apply cursor-not-allowed bg-disabled text-on-disabled border-on-disabled shadow-none;
+  }
 
-input[type="checkbox"][role="switch"]:is(:disabled, [aria-disabled="true"])::before {
-  @apply bg-current;
-}
+  &:is(:disabled, [aria-disabled="true"])::before {
+    @apply bg-current;
+  }
 
-input[type="checkbox"][role="switch"]:indeterminate {
-  grid-template-columns: 0.5fr 1fr 0.5fr;
+  &:indeterminate {
+    grid-template-columns: 0.5fr 1fr 0.5fr;
+  }
 }

@@ -111,6 +111,9 @@ export const def = {
       },
     },
     trigger: {
+      variants: (scope: ScopeLike) => ({
+        disabled: isSingleMode(scope.context.modes),
+      }),
       attrs: (scope: ScopeLike) => {
         const ctx = scope.context;
         const single = isSingleMode(ctx.modes);

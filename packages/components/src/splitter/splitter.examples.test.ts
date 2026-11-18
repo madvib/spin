@@ -25,7 +25,7 @@ test("the nested specimen binds two splitters and renders one root inside the ot
   const bindings = html.match(/const \w+ = splitter\(/g) ?? [];
   assert.strictEqual(bindings.length, 2);
   assert.ok(
-    html.includes("inner.getRootProps()") && html.includes('show={row.id === "middle"}'),
+    html.includes("inner.Root(") && html.includes('show={row.id === "middle"}'),
     "the inner root must render inside the outer middle panel",
   );
 });
@@ -45,9 +45,9 @@ test("every specimen sizes its handles along the live orientation", () => {
   for (const stem of STEMS) {
     const html = read(stem);
     assert.ok(
-      html.includes('[data-orientation="horizontal"]') && html.includes("w-2 cursor-col-resize")
-      && html.includes('[data-orientation="vertical"]') && html.includes("h-2 cursor-row-resize"),
-      `${stem} must key handle geometry on the orientation reader`,
+      html.includes("handleHorizontal:") && html.includes("w-2 cursor-col-resize")
+      && html.includes("handleVertical:") && html.includes("h-2 cursor-row-resize"),
+      `${stem} must key handle geometry on orientation variants`,
     );
   }
 });

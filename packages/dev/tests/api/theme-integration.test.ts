@@ -197,7 +197,7 @@ describe("the theme surface over RPC, against the fixture app", () => {
     const out = await preview(
       text,
       "acme",
-      `<badge variant="accent">x</badge><button>y</button>`,
+      `<badge class="badge-accent">x</badge><button>y</button>`,
     );
     deepStrictEqual(out.error, null, "the stylesheet generates");
     deepStrictEqual(

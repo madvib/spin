@@ -1,7 +1,7 @@
 <script lang="ts">
 import { menu } from "../menu.presentation.ts";
 
-const machine = menu({
+const s = menu({
   items: [{ "value": "new", "label": "New release", "shortcut": "Ctrl+N" }, {
     "value": "open",
     "label": "Open…",
@@ -10,90 +10,74 @@ const machine = menu({
 });
 </script>
 <div class="relative inline-block">
-  <div class="relative" {...machine.getContextTriggerProps()}>
+  <div {...s.ContextTrigger({ base: "relative" })}>
     <button
-      class="secondary s-sm inline-flex items-center gap-2"
-      {...machine.getTriggerProps()}>
+      {...s.Trigger({ base: "secondary s-sm inline-flex items-center gap-2" })}>
       <span class="truncate">Release</span>
       <span aria-hidden="true"
-        class="type-caption text-muted transition-transform duration-fast ease-decelerate"
-        {...machine.getTriggerIndicatorProps()}><span class="inline-block i-lucide-chevron-down type-caption" aria-hidden="true"></span></span>
+        {...s.TriggerIndicator({
+          base: "type-caption text-muted transition-transform duration-fast ease-decelerate",
+          open: "rotate-180",
+        })}><span class="inline-block i-lucide-chevron-down type-caption" aria-hidden="true"></span></span>
     </button>
   </div>
-  <div {...machine.getPositionerProps()}>
-    <div class="panel" {...machine.getContentProps()}>
-      <template for={machine.getBlocks()} as={block} key={block.id}>
-        <div class="py-1" {...machine.getItemGroupProps(block)}>
-          <span show={block.label !== null} class="block px-2 pb-1 type-caption-emphasized text-muted"
-            {...machine.getItemGroupLabelProps(block)}>{block.label}</span>
-          <template for={machine.getRows(block)} as={row} key={row.value}>
+  <div {...s.Positioner()}>
+    <div {...s.Content({ base: "panel" })}>
+      <template for={s.getBlocks()} as={block} key={block.id}>
+        <div {...s.ItemGroup(block, { base: "py-1" })}>
+          <span show={block.label !== null}
+            {...s.ItemGroupLabel(block, { base: "block px-2 pb-1 type-caption-emphasized text-muted" })}>{block.label}</span>
+          <template for={s.getRows(block)} as={row} key={row.value}>
             <div
-              class="bare relative flex items-center gap-2 rounded-md px-2 py-1 type-body transition-colors duration-fast cursor-default"
-              {...machine.getItemProps(row)}>
-              <span class="min-w-0 flex-1 truncate"
-                {...machine.getItemTextProps(row)}>{row.label}</span>
-              <span class="shrink-0 type-caption text-muted"
-                {...machine.getItemShortcutProps(row)}>{row.shortcut}</span>
+              {...s.Item(row, {
+                base: "bare relative flex items-center gap-2 rounded-md px-2 py-1 type-body transition-colors duration-fast cursor-default",
+                disabled: "opacity-50",
+              })}>
+              <span {...s.ItemText(row, { base: "min-w-0 flex-1 truncate" })}>{row.label}</span>
+              <span {...s.ItemShortcut(row, { base: "shrink-0 type-caption text-muted" })}>{row.shortcut}</span>
               <span aria-hidden="true"
-                class="shrink-0 text-primary transition-transform duration-fast ease-decelerate scale-50 opacity-0"
-                {...machine.getItemIndicatorProps(row)}><span class="inline-block i-lucide-check type-caption" aria-hidden="true"></span></span>
+                {...s.ItemIndicator(row, {
+                  base: "shrink-0 text-primary transition-transform duration-fast ease-decelerate scale-50 opacity-0",
+                  checked: "scale-100 opacity-100",
+                })}><span class="inline-block i-lucide-check type-caption" aria-hidden="true"></span></span>
               <span aria-hidden="true"
-                class="shrink-0 type-caption text-muted transition-transform duration-fast ease-decelerate"
-                {...machine.getItemSubmenuIndicatorProps(row)}><span class="inline-block i-lucide-chevron-right type-caption" aria-hidden="true"></span></span>
+                {...s.ItemSubmenuIndicator(row, {
+                  base: "shrink-0 type-caption text-muted transition-transform duration-fast ease-decelerate",
+                  open: "rotate-90",
+                })}><span class="inline-block i-lucide-chevron-right type-caption" aria-hidden="true"></span></span>
               <div
-                class="panel absolute start-full top-0 ms-2 min-w-40"
-                show={machine.openSubmenu === row.value}
-                {...machine.getSubmenuContentProps(row)}>
-                <template for={machine.getSubmenuBlocks(row)} as={sub} key={sub.id}>
-                  <div class="py-1" {...machine.getItemGroupProps(sub)}>
-                    <span show={sub.label !== null} class="block px-2 pb-1 type-caption-emphasized text-muted"
-                      {...machine.getItemGroupLabelProps(sub)}>{sub.label}</span>
-                    <template for={machine.getRows(sub)} as={child} key={child.value}>
+                {...s.SubmenuContent(row, { base: "panel absolute start-full top-0 ms-2 min-w-40" })}
+                show={s.openSubmenu === row.value}>
+                <template for={s.getSubmenuBlocks(row)} as={sub} key={sub.id}>
+                  <div {...s.ItemGroup(sub, { base: "py-1" })}>
+                    <span show={sub.label !== null}
+                      {...s.ItemGroupLabel(sub, { base: "block px-2 pb-1 type-caption-emphasized text-muted" })}>{sub.label}</span>
+                    <template for={s.getRows(sub)} as={child} key={child.value}>
                       <div
-                        class="bare relative flex items-center gap-2 rounded-md px-2 py-1 type-body transition-colors duration-fast cursor-default"
-                        {...machine.getSubmenuItemProps(child)}>
-                        <span class="min-w-0 flex-1 truncate"
-                          {...machine.getItemTextProps(child)}>{child.label}</span>
-                        <span class="shrink-0 type-caption text-muted"
-                          {...machine.getItemShortcutProps(child)}>{child.shortcut}</span>
+                        {...s.SubmenuItem(child, {
+                          base: "bare relative flex items-center gap-2 rounded-md px-2 py-1 type-body transition-colors duration-fast cursor-default",
+                          disabled: "opacity-50",
+                        })}>
+                        <span {...s.ItemText(child, { base: "min-w-0 flex-1 truncate" })}>{child.label}</span>
+                        <span {...s.ItemShortcut(child, { base: "shrink-0 type-caption text-muted" })}>{child.shortcut}</span>
                         <span aria-hidden="true"
-                          class="shrink-0 text-primary transition-transform duration-fast ease-decelerate scale-50 opacity-0"
-                          {...machine.getItemIndicatorProps(child)}><span class="inline-block i-lucide-check type-caption" aria-hidden="true"></span></span>
+                          {...s.ItemIndicator(child, {
+                            base: "shrink-0 text-primary transition-transform duration-fast ease-decelerate scale-50 opacity-0",
+                            checked: "scale-100 opacity-100",
+                          })}><span class="inline-block i-lucide-check type-caption" aria-hidden="true"></span></span>
                       </div>
                     </template>
                   </div>
                   <hr show={sub.separator}
-                    {...machine.getSeparatorProps(sub)} />
+                    {...s.Separator(sub)} />
                 </template>
               </div>
             </div>
           </template>
         </div>
         <hr show={block.separator}
-          {...machine.getSeparatorProps(block)} />
+          {...s.Separator(block)} />
       </template>
     </div>
   </div>
 </div>
-
-<style>
-[data-part="triggerIndicator"][data-state="open"] {
-  @apply rotate-180;
-}
-
-[data-part="item"][data-disabled] {
-  @apply opacity-50;
-}
-
-[data-part="itemIndicator"][data-checked] {
-  @apply scale-100 opacity-100;
-}
-
-[data-part="itemSubmenuIndicator"][data-state="open"] {
-  @apply rotate-90;
-}
-
-[data-part="submenu-item"][data-disabled] {
-  @apply opacity-50;
-}
-</style>

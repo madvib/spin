@@ -200,13 +200,10 @@ test("the elevation ladder is spent by height", () => {
   // bigger step instead of the theme stating a louder one — a card on the
   // overlay's step is a card levitating over a page it sits on — or if an
   // overlay sinks to the resting step.
-  const cardCss = /<style>([\s\S]*?)<\/style>/.exec(
-    readFileSync(new URL("../../components/src/card/card.spin", import.meta.url), "utf8"),
-  )?.[1] ?? "";
   deepStrictEqual(
-    cardCss.includes("shadow-surface"),
+    primitiveContracts["card"]?.reads.includes("--shadow-surface"),
     true,
-    "card.spin rests on the surface step",
+    "a card rests on the surface step",
   );
   deepStrictEqual(
     primitiveContracts["dialog"]?.reads.includes("--shadow-lg"),

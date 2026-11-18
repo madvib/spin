@@ -27,13 +27,22 @@
 
 import { readdir, readFile } from "node:fs/promises";
 import { readdirSync, readFileSync } from "node:fs";
+import {
+  extractStyle,
+  matchBrace,
+  spreadStyleEntries,
+} from "../packages/components/src/runtime/syntax/index.ts";
 import * as components from "../packages/components/src/index.ts";
 
 /** No recipe may spell `var(--x)`: custom properties are framework
  * transport (defs, actions), never author markup. */
 const VAR_GRANDFATHERED: ReadonlySet<string> = new Set([]);
 const ROOT = "packages/components/src";
-const STUDIO_COMPONENTS = "apps/studio/spin/components";
+const APP_COMPONENTS = [
+  "apps/studio/spin/components",
+  "apps/docs/spin/components",
+  "apps/reference/spin/components",
+];
 async function* walkFiles(root: string, exts: string[]): AsyncGenerator<{ path: string; isFile: boolean }> {
   const entries = await readdir(root, { withFileTypes: true });
   for (const e of entries) {
@@ -61,7 +70,7 @@ function membersOf(manifest: Manifest): Set<string> {
     ...(manifest.commands ?? []),
   ]);
   for (const part of [...(manifest.parts ?? []), ...(manifest.slots ?? [])]) {
-    out.add(`get${cap(part)}Props`);
+    out.add(cap(part));
   }
   for (const slot of manifest.slots ?? []) out.add(`get${cap(slot)}Indexes`);
   return out;
@@ -118,8 +127,14 @@ async function readersOf(path: string, source: string): Promise<void> {
     }
     const valid = membersOf(manifest);
     const expressions: string[] = [];
-    for (const m of source.matchAll(/\{([^{}]*?)\}/g)) {
-      expressions.push(m[1] ?? "");
+    const markup = source.replace(/<script(\s[^>]*)?>[\s\S]*?<\/script>/g, "").replace(/<style(\s[^>]*)?>[\s\S]*?<\/style>/g, "");
+    for (let i = 0; i < markup.length; i++) {
+      if (markup[i] !== "{") continue;
+      const close = matchBrace(markup, i, markup.length);
+      if (close < markup.length) {
+        expressions.push(markup.slice(i + 1, close));
+        i = close;
+      }
     }
     const refs = expressions.join("\n");
     const pattern = new RegExp(
@@ -311,8 +326,17 @@ function elementsOf(path: string, source: string): void {
     const classAttr = attrs.match(/class="([^"]*)"/)?.[1] ?? "";
     const classes = classAttr.split(/\s+/).filter((token) => token.length > 0);
     const hasSpread = /\{\.\.\.[^}]+\}/.test(attrs);
+    const hasClassAttr = /\bclass\s*=/.test(attrs);
+    if (hasClassAttr && attrs.includes("{...")) {
+      for (const m of attrs.matchAll(/\{\.\.\./g)) {
+        const open = (m.index ?? 0) + 3;
+        const close = matchBrace(attrs, m.index ?? 0, attrs.length);
+        if (close < attrs.length && spreadStyleEntries(attrs.slice(open, close)).length > 0) {
+          problems.push(`${path}: <${tag}> mixes class= with a styled part spread — put all part classes inside the spread style config`);
+        }
+      }
+    }
     const staticStyle = attrs.match(/style="([^"]*)"/)?.[1];
-
     // `border` / `border-<n>` paint directly: the preset emits
     // `border-style: solid` on the width utility itself.
     // A static style on a spread element is stripped on first run. A
@@ -351,21 +375,6 @@ function classObjectsOf(path: string, source: string): void {
       `${path}: inline data:image/ URI in authored example — use token-driven markup or initials instead`,
     );
   }
-  if (
-    path.startsWith("packages/components/src/") &&
-    path.includes("/examples/")
-  ) {
-    if (/class=\{\[/.test(source)) {
-      problems.push(
-        `${path}: reactive class={[...]} array in machine example — move conditional state styles into scoped <style> using [data-part] and [data-*]`,
-      );
-    }
-    if (/data-\[[a-z0-9-]+(?:=[^\]]*)?\]:/.test(source)) {
-      problems.push(
-        `${path}: inline data-[...]: variant in machine example — move conditional state styles into scoped <style> using [data-part] and [data-*]`,
-      );
-    }
-  }
   for (const match of source.matchAll(/class=\{\[([\s\S]*?)\]\}/g)) {
     const inner = match[1] ?? "";
     for (const objMatch of inner.matchAll(/\{([^{}]+)\}/g)) {
@@ -392,20 +401,29 @@ function classObjectsOf(path: string, source: string): void {
 
 // Vocabulary is uno-class-check's job (generator truth, same preset +
 // themes the app builds with). This file keeps the structural traps only.
+const checkSpinFile = async (path: string, exampleOnly: boolean): Promise<void> => {
+  const source = await readFile(path, "utf8");
+  if (extractStyle(source) !== null) {
+    problems.push(`${path}: <style> blocks are banned in .spin components`);
+  }
+  if (/\bget[A-Z]\w*Props\b/.test(source)) {
+    problems.push(`${path}: legacy get*Props call — use noun-first s.Part({...})`);
+  }
+  elementsOf(path, source);
+  await readersOf(path, source);
+  classObjectsOf(path, source);
+  if (exampleOnly) {
+    hooksOf(path, source);
+    testidsOf(path, source);
+  }
+};
 for await (const entry of walkFiles(ROOT, [".spin"])) {
-  const source = await readFile(entry.path, "utf8");
-  elementsOf(entry.path, source);
-  await readersOf(entry.path, source);
-  hooksOf(entry.path, source);
-  await styleHooksOf(entry.path, source);
-  testidsOf(entry.path, source);
-  classObjectsOf(entry.path, source);
+  await checkSpinFile(entry.path, true);
 }
-for await (const entry of walkFiles(STUDIO_COMPONENTS, [".spin"])) {
-  const source = await readFile(entry.path, "utf8");
-  elementsOf(entry.path, source);
-  await readersOf(entry.path, source);
-  classObjectsOf(entry.path, source);
+for (const dir of APP_COMPONENTS) {
+  for await (const entry of walkFiles(dir, [".spin"])) {
+    await checkSpinFile(entry.path, false);
+  }
 }
 
 // The bindings' shape: no channels apparatus, no global DOM lookups, no

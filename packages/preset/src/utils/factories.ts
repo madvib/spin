@@ -1,3 +1,4 @@
+import { CSS_LENGTH_UNITS } from "./vocabulary.ts";
 import { FRACTIONS, INSET_KEYWORDS } from "./vocabulary.ts";
 import type { ThemeRef } from "./theme-ref.ts";
 import { named, namesIn, type SpinRule, type ThemeContext } from "./lookup.ts";
@@ -89,10 +90,7 @@ export function spacingRule(
  * shape, and the browser agrees.
  */
 const NUMBER = String.raw`-?(?:\d+(?:\.\d+)?|\.\d+)`;
-const UNIT = "(?:px|rem|em|ex|ch|cap|ic|lh|rlh|cm|mm|in|pt|pc|q|" +
-  "vh|vw|vi|vb|vmin|vmax|" +
-  "svh|svw|svmin|svmax|lvh|lvw|lvmin|lvmax|dvh|dvw|dvmin|dvmax|" +
-  "cqw|cqb|cqi|cqh|cqmin|cqmax|%)";
+const UNIT = `(?:${CSS_LENGTH_UNITS.join("|")}|%)`;
 /** A number with a unit, in full: `13rem`, `50%`, `-.5vh`. */
 const MEASURED = new RegExp(`^${NUMBER}${UNIT}$`);
 /** A number that may stand alone, which inside an expression may be unitless. */

@@ -116,11 +116,11 @@ test("spin/config.json include shields legacy files from extraction and strictCl
     "src/legacy/MantineWidget.tsx":
       'export const MantineWidget = () => <div className="mantine-Button-root">legacy</div>;\n',
     "src/legacy/legacy.spin":
-      '<style>\ncard[data-tone="legacy-style"] { display: block; }\n</style>\n<card data-tone="legacy-style">legacy</card>\n',
+      '<div class="mantine-Button-root">legacy</div>\n',
     "src/migrated/Ok.tsx":
       'export const Ok = () => <div className="bg-surface p-4"><probe-menu /></div>;\n',
     "spin/components/menu.spin":
-      '<style>\nbutton[data-tone="governed-style"] { display: block; }\n</style>\n<button type="button" data-tone="governed-style">Menu</button>\n',
+      '<button type="button" class="bg-surface-raised p-4">Menu</button>\n',
   });
   const loadUnoCss = async (): Promise<string> => {
     const stages = spin.vite({
@@ -136,7 +136,7 @@ test("spin/config.json include shields legacy files from extraction and strictCl
   };
   try {
     const css = await loadUnoCss();
-    assert.match(css, /governed-style/);
+    assert.match(css, /bg-surface-raised/);
     assert.match(css, /bg-surface/);
     await rm(join(root, "src/legacy"), { recursive: true, force: true });
     deepStrictEqual(await loadUnoCss(), css);
@@ -156,19 +156,14 @@ test("spin/config.json include shields legacy files from extraction and strictCl
   }
 });
 
-test("spin/config.json utilities:layout gates skin to components, never hides behind dead classes, and scopes :host(.variant) by tag", async () => {
+test("spin/config.json utilities:layout gates skin to components and never hides behind dead classes", async () => {
   const root = await fixture({
     "spin/local/tokens.json": JSON.stringify(designLanguages.minimal),
     "spin/config.json": JSON.stringify({ utilities: "layout" }),
-    "spin/components/panel.spin": [
-      "<style>",
-      ":host(.panel-ghost) { @apply shadow-none bg-transparent; }",
-      '[data-part="body"] { @apply bg-surface-raised p-4 rounded-surface; }',
-      "</style>",
-      '<div data-part="body"><slot></slot></div>',
-    ].join("\n"),
+    "spin/components/panel.spin":
+      '<div class="bg-surface-raised p-4 rounded-surface"><slot></slot></div>\n',
     "src/Host.tsx":
-      'export const Host = () => <div className="flex gap-4"><probe-panel className="panel-ghost"><button className="primary">Go</button></probe-panel></div>;\n',
+      'export const Host = () => <div className="flex gap-4"><probe-panel><button className="primary">Go</button></probe-panel></div>;\n',
   });
   const loadCss = async (): Promise<string> => {
     const stages = spin.vite({
@@ -182,8 +177,7 @@ test("spin/config.json utilities:layout gates skin to components, never hides be
   };
   try {
     const css = await loadCss();
-    assert.match(css, /probe-panel\.panel-ghost/);
-
+    assert.match(css, /bg-surface-raised/);
     // A skin utility in host markup fails even alongside a dead class (no short-circuit).
     await writeFile(
       join(root, "src/Host.tsx"),
@@ -197,13 +191,6 @@ test("spin/config.json utilities:layout gates skin to components, never hides be
     }
     assert.match(err, /not-a-class/);
     assert.match(err, /bg-primary/);
-
-    // :host(.panel-ghost) belongs only to <probe-panel>, never to <div>.
-    await writeFile(
-      join(root, "src/Host.tsx"),
-      'export const Host = () => <div className="panel-ghost">leak</div>;\n',
-    );
-    await assert.rejects(loadCss(), /panel-ghost/);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

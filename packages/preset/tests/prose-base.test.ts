@@ -121,18 +121,22 @@ test("the column stays a tag", async () => {
   );
 });
 
-test("the column caps the measure and nothing else does", async () => {
+test("the column caps the measure through its theme token and nothing else does", async () => {
   const result = await generate(
     "<prose><h2>Head</h2><p>Body</p><ul><li>One</li></ul><blockquote>Q</blockquote><pre><code>x</code></pre></prose>",
   );
-  const css = result.css;
-  // Exactly one 65ch in the sheet: the column rule. Any second hit is the
-  // bare-p footgun returning and must be removed, not preserved.
-  const hits = css.match(/max-width:\s*65ch/g) ?? [];
-  assert.equal(hits.length, 1, `expected exactly one 65ch measure rule, found ${hits.length}`);
+  const css = result.css.replace(/\s+/g, "");
+  // One measure declaration: the column rule. Any second hit is the bare-p
+  // footgun returning, and must be removed rather than preserved.
+  const hits = css.match(/max-width:var\(--prose-measure\)/g) ?? [];
+  assert.equal(hits.length, 1, `expected one prose measure declaration, found ${hits.length}`);
   assert(
-    /prose\{[^}]*max-width:65ch/.test(css.replace(/\s+/g, "")),
-    "the 65ch measure must live on the prose container rule",
+    /prose\{[^}]*max-width:var\(--prose-measure\)/.test(css),
+    "the measure must live on the prose container rule",
+  );
+  assert(
+    css.includes("--prose-measure:65ch"),
+    "the theme must answer the prose measure with 65ch",
   );
 });
 

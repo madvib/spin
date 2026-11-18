@@ -22,6 +22,7 @@ const STRUCTURAL = new Set([
   "gap-2",
   "gap-4",
   "stack-sm",
+  "w-full",
 ]);
 
 const isKnown = (cls: string, known: Set<string>): boolean =>

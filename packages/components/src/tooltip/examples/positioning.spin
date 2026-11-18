@@ -15,11 +15,9 @@ const ctl = tooltip();
     </div>
   </div>
   <div class="flex items-center justify-center py-12">
-    <span {...ctl.getTriggerProps()}
-      class="bare cursor-pointer rounded-md border bg-surface-raised px-3 py-1 type-body transition-colors hover:bg-surface">Hover for bottom placement</span>
+    <span {...ctl.Trigger({ base: "bare cursor-pointer rounded-md border bg-surface-raised px-3 py-1 type-body transition-colors hover:bg-surface" })}>Hover for bottom placement</span>
 
-    <tooltip {...ctl.getContentProps()}
-  class="fixed m-0 max-w-[16rem]">
+    <tooltip {...ctl.Content({ base: "fixed m-0 max-w-[16rem]" })}>
       bottom
     </tooltip>
   </div>

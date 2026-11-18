@@ -748,30 +748,17 @@ function positionOf(node: GateNode) {
   };
 }
 
-/** Static tokens carried by sibling `variant` (and `class` when on `classList`). */
-function siblingContextClasses(node: GateNode, facts?: Facts): string[] {
+/** Static tokens carried by sibling `class` when on `classList`. */
+function siblingContextClasses(node: GateNode): string[] {
   const holder = node.parent;
   if (holder === undefined || holder === null) return [];
   const siblings: unknown = (holder as GateNode & { attributes?: unknown }).attributes;
   if (!Array.isArray(siblings)) return [];
   const selfName = attrName(node);
-  const tag = tagOf(node);
   const out: string[] = [];
   for (const sibling of siblings) {
     if (sibling === node) continue;
     const name = attrName(sibling);
-    if (name === "variant") {
-      const val = attributeValue(sibling as GateNode);
-      if (val === undefined) continue;
-      for (const token of classTokens(val)) {
-        if (facts === undefined || facts.variants.has(token)) {
-          out.push(token);
-        } else if (tag !== undefined && facts.variants.has(`${tag}-${token}`)) {
-          out.push(`${tag}-${token}`);
-        }
-      }
-      continue;
-    }
     if (selfName === "classList" && (name === "class" || name === "className")) {
       const sibBranches = expressionBranches(sibling as GateNode);
       out.push(...sibBranches.resting);
@@ -826,10 +813,10 @@ function dynamicPrefixInterpolations(node: GateNode): string[] {
 }
 
 /** The classes of an element, as the core reads them. */
-function classFacts(node: GateNode, facts?: Facts, sourceText?: string) {
+function classFacts(node: GateNode, _facts?: Facts, sourceText?: string) {
   const literal = literalOf(node);
   const branches = expressionBranches(node);
-  const siblingResting = siblingContextClasses(node, facts);
+  const siblingResting = siblingContextClasses(node);
   let attributeRange: readonly [number, number] | undefined;
   if (literal !== undefined && node.range !== undefined) {
     const [attrStart, attrEnd] = node.range;
@@ -854,7 +841,7 @@ function classFacts(node: GateNode, facts?: Facts, sourceText?: string) {
 
 type FactsNode = ReturnType<typeof classFacts>;
 
-/** The core's view of an element wearing its resting classes (including sibling `variant` and `class`). */
+/** The core's view of an element wearing its resting classes (including sibling `class`). */
 function restingFacts(base: FactsNode): FactsNode {
   return { ...base, classes: base.resting };
 }

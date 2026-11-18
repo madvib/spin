@@ -13,8 +13,8 @@ const STEMS = readdirSync(new URL("./examples/", import.meta.url))
 test("every example binds the nav root", () => {
   for (const stem of STEMS) {
     assert.ok(
-      read(stem).includes("getRootProps()"),
-      `${stem} example must bind getRootProps for the navigation landmark`,
+      read(stem).includes("s.Root({"),
+      `${stem} example must bind s.Root for the navigation landmark`,
     );
   }
 });
@@ -23,7 +23,7 @@ test("every numbered bar binds the item pair", () => {
   for (const stem of ["basic", "info", "jump", "numbered", "pagesize"]) {
     const html = read(stem);
     assert.ok(
-      html.includes("getItemProps(row)") && html.includes("getEllipsisProps(row)"),
+      html.includes("s.Item(row,") && html.includes("s.Ellipsis(row,"),
       `${stem} example must bind the item/ellipsis pair per row`,
     );
   }
@@ -31,11 +31,11 @@ test("every numbered bar binds the item pair", () => {
 test("dropdown jumps through a select, not size buttons", () => {
   const html = read("dropdown");
   assert.ok(
-    html.includes("<select") && html.includes("machine.pageOptions"),
+    html.includes("<select") && html.includes("s.pageOptions"),
     "dropdown example must list every page in a select",
   );
   assert.ok(
-    html.includes("on:change={(event) => machine.setPage(event.target.value)}"),
+    html.includes("on:change={(event) => s.setPage(Number(event.target.value))}"),
     "dropdown example must hand the picked value to setPage",
   );
   assert.ok(
@@ -48,8 +48,14 @@ test("pagesize calls the command it demonstrates", () => {
   const html = read("pagesize");
   for (const size of ["10", "20", "50"]) {
     assert.ok(
-      html.includes(`machine.setPageSize(${size})`),
+      html.includes(`s.setPageSize(${size})`),
       `pagesize example must call setPageSize(${size}) from its own button`,
+    );
+    assert.ok(
+      html.includes(
+        `class={["s-sm", { "bg-secondary text-on-secondary border-control": s.pageSize !== ${size} }]}`,
+      ),
+      `pagesize example must highlight the unselected ${size} button through its own class bag`,
     );
   }
   assert.ok(
@@ -60,7 +66,7 @@ test("pagesize calls the command it demonstrates", () => {
 
 test("pagesize shows a one-based range", () => {
   assert.ok(
-    read("pagesize").includes("{machine.pageRange.start + 1}"),
+    read("pagesize").includes("{s.pageRange.start + 1}"),
     "pagesize example must show humans a one-based first row, not the slice index",
   );
 });
@@ -75,4 +81,18 @@ test("jump keeps its glue-owned hooks", () => {
     html.includes('aria-label="Go to page"'),
     "jump example must label its input",
   );
+});
+
+test("examples carry no style blocks or legacy prop getters", () => {
+  for (const stem of STEMS) {
+    const html = read(stem);
+    assert.ok(
+      !html.includes("<style"),
+      `${stem} example must style parts through slot bags`,
+    );
+    assert.ok(
+      !/get[A-Z]\w*Props\(/.test(html),
+      `${stem} example must call noun-first part builders`,
+    );
+  }
 });

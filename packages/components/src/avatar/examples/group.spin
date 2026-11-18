@@ -9,20 +9,20 @@
 
 
 <div class="flex">
-  <span class="relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full bg-surface-sunken type-label text-muted" {...face1.getRootProps()}>
-    <img show={face1.src !== "" && face1.status !== "error"} class="h-full w-full object-cover" draggable="false" {...face1.getImageProps()} />
-    <span show={!face1.loaded} aria-hidden="true" class="grid h-full w-full place-items-center" {...face1.getFallbackProps()}>JD</span>
+  <span {...face1.Root({ base: "relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full bg-surface-sunken type-label text-muted" })}>
+    <img show={face1.src !== "" && face1.status !== "error"} draggable="false" {...face1.Image({ base: "h-full w-full object-cover", visible: "visible", hidden: "invisible" })} />
+    <span show={!face1.loaded} aria-hidden="true" {...face1.Fallback({ base: "grid h-full w-full place-items-center", visible: "visible", hidden: "invisible" })}>JD</span>
   </span>
-  <span class="relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full bg-surface-sunken type-label text-muted" {...face2.getRootProps()}>
-    <img show={face2.src !== "" && face2.status !== "error"} class="h-full w-full object-cover" draggable="false" {...face2.getImageProps()} />
-    <span show={!face2.loaded} aria-hidden="true" class="grid h-full w-full place-items-center" {...face2.getFallbackProps()}>SM</span>
+  <span {...face2.Root({ base: "relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full bg-surface-sunken type-label text-muted" })}>
+    <img show={face2.src !== "" && face2.status !== "error"} draggable="false" {...face2.Image({ base: "h-full w-full object-cover", visible: "visible", hidden: "invisible" })} />
+    <span show={!face2.loaded} aria-hidden="true" {...face2.Fallback({ base: "grid h-full w-full place-items-center", visible: "visible", hidden: "invisible" })}>SM</span>
   </span>
-  <span class="relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full bg-surface-sunken type-label text-muted" {...face3.getRootProps()}>
-    <img show={face3.src !== "" && face3.status !== "error"} class="h-full w-full object-cover" draggable="false" {...face3.getImageProps()} />
-    <span show={!face3.loaded} aria-hidden="true" class="grid h-full w-full place-items-center" {...face3.getFallbackProps()}>AB</span>
+  <span {...face3.Root({ base: "relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full bg-surface-sunken type-label text-muted" })}>
+    <img show={face3.src !== "" && face3.status !== "error"} draggable="false" {...face3.Image({ base: "h-full w-full object-cover", visible: "visible", hidden: "invisible" })} />
+    <span show={!face3.loaded} aria-hidden="true" {...face3.Fallback({ base: "grid h-full w-full place-items-center", visible: "visible", hidden: "invisible" })}>AB</span>
   </span>
-  <span class="relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full bg-surface-sunken type-label text-muted" {...face4.getRootProps()}>
-    <img show={face4.src !== "" && face4.status !== "error"} class="h-full w-full object-cover" draggable="false" {...face4.getImageProps()} />
-    <span show={!face4.loaded} aria-hidden="true" class="grid h-full w-full place-items-center" {...face4.getFallbackProps()}>KL</span>
+  <span {...face4.Root({ base: "relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full bg-surface-sunken type-label text-muted" })}>
+    <img show={face4.src !== "" && face4.status !== "error"} draggable="false" {...face4.Image({ base: "h-full w-full object-cover", visible: "visible", hidden: "invisible" })} />
+    <span show={!face4.loaded} aria-hidden="true" {...face4.Fallback({ base: "grid h-full w-full place-items-center", visible: "visible", hidden: "invisible" })}>KL</span>
   </span>
 </div>

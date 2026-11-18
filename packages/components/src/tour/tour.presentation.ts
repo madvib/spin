@@ -156,6 +156,10 @@ export const def = {
       },
     },
     positioner: {
+      variants: (scope: ScopeLike) => ({
+        active: scope.state === "active",
+        inactive: scope.state !== "active",
+      }),
       attrs: (scope: ScopeLike) => {
         const geo = scope.context.spotlight;
         return {

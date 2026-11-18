@@ -12,6 +12,7 @@
 
 import type { Attr, AttrValue, ComponentIr, Node } from "./ir.ts";
 import { expandVariantGroups } from "./expand-groups.ts";
+import { skipQuoted } from "./braces.ts";
 
 /** The string literals an expression holds. */
 function literalsOf(expression: string): string[] {
@@ -86,15 +87,57 @@ function splitTop(body: string): string[] {
   const out: string[] = [];
   let depth = 0;
   let start = 0;
-  for (let i = 0; i <= body.length; i++) {
-    const ch = body[i];
+  let i = 0;
+  while (i < body.length) {
+    const ch = body[i]!;
+    if (ch === '"' || ch === "'" || ch === "`") {
+      i = skipQuoted(body, i, body.length);
+      continue;
+    }
     if (ch === "{" || ch === "[" || ch === "(") depth++;
     else if (ch === "}" || ch === "]" || ch === ")") depth--;
-    else if ((ch === "," && depth === 0) || i === body.length) {
+    else if (ch === "," && depth === 0) {
       const part = body.slice(start, i).trim();
       if (part.length > 0) out.push(part);
       start = i + 1;
     }
+    i++;
+  }
+  const tail = body.slice(start).trim();
+  if (tail.length > 0) out.push(tail);
+  return out;
+}
+
+/** Split an object literal's entries into `[key, valueExpr]` pairs, respecting nesting and quotes. */
+function objectEntriesOf(literal: string): Array<{ readonly key: string; readonly valueExpr: string }> {
+  const out: Array<{ readonly key: string; readonly valueExpr: string }> = [];
+  const trimmed = literal.trim();
+  if (!trimmed.startsWith("{") || !trimmed.endsWith("}")) return out;
+  const inner = trimmed.slice(1, -1);
+  for (const entry of splitTop(inner)) {
+    let depth = 0;
+    let colon = -1;
+    let i = 0;
+    while (i < entry.length) {
+      const ch = entry[i]!;
+      if (ch === '"' || ch === "'" || ch === "`") {
+        i = skipQuoted(entry, i, entry.length);
+        continue;
+      }
+      if (ch === "{" || ch === "[" || ch === "(") depth++;
+      else if (ch === "}" || ch === "]" || ch === ")") depth--;
+      else if (ch === ":" && depth === 0) {
+        colon = i;
+        break;
+      }
+      i++;
+    }
+    if (colon < 0) continue;
+    const rawKey = entry.slice(0, colon).trim();
+    const quoted = /^"([^"]*)"$|^'([^']*)'$/.exec(rawKey);
+    const key = quoted !== null ? (quoted[1] ?? quoted[2] ?? "") : rawKey;
+    const valueExpr = entry.slice(colon + 1).trim();
+    if (key.length > 0 && valueExpr.length > 0) out.push({ key, valueExpr });
   }
   return out;
 }
@@ -102,24 +145,80 @@ function splitTop(body: string): string[] {
 /** The keys of an object literal, at its top level. */
 function objectKeysOf(literal: string): string[] {
   const out: string[] = [];
-  let depth = 0;
-  let start = 0;
-  const body = literal.trim().replace(/^\{/, "").replace(/\}$/, "");
-  for (let i = 0; i <= body.length; i++) {
-    const ch = body[i];
-    if (ch === "{" || ch === "[" || ch === "(") depth++;
-    else if (ch === "}" || ch === "]" || ch === ")") depth--;
-    else if ((ch === "," && depth === 0) || i === body.length) {
-      const entry = body.slice(start, i).trim();
-      start = i + 1;
-      if (entry.length === 0) continue;
-      const colon = entry.indexOf(":");
-      const key = (colon < 0 ? entry : entry.slice(0, colon)).trim();
-      const name = /^"([^"]*)"$|^'([^']*)'$/.exec(key);
-      if (name !== null) out.push(name[1] ?? name[2] ?? "");
+  for (const entry of splitTop(literal.trim().replace(/^\{/, "").replace(/\}$/, ""))) {
+    const colon = entry.indexOf(":");
+    const key = (colon < 0 ? entry : entry.slice(0, colon)).trim();
+    const name = /^"([^"]*)"$|^'([^']*)'$/.exec(key);
+    if (name !== null) {
+      const val = name[1] ?? name[2] ?? "";
+      if (val.length > 0) out.push(val);
     }
   }
-  return out.filter((name) => name.length > 0);
+  return out;
+}
+
+const PART_CALL_CALLEE = /^(?:[A-Za-z_$][\w$]*\.)*[A-Z][A-Za-z0-9]*$/;
+const DOMAIN_ARG_KEYS = new Set([
+  "needle",
+  "radius",
+  "diameter",
+  "channel",
+  "xChannel",
+  "yChannel",
+  "stage",
+  "action",
+  "after",
+  "last",
+  "axis",
+  "position",
+  "path",
+  "column",
+  "direction",
+  "focusable",
+  "value",
+]);
+
+export interface SpreadStyleEntry {
+  readonly key: string;
+  readonly expr: string;
+  readonly tokens: readonly string[];
+}
+
+/** Extract style-config entries from a `{...s.Part(style)}` or `{...s.Slot(row, style)}` spread. */
+export function spreadStyleEntries(expr: string): SpreadStyleEntry[] {
+  const trimmed = expr.trim();
+  if (!trimmed.endsWith(")")) return [];
+  const openParen = trimmed.indexOf("(");
+  if (openParen <= 0) return [];
+  const callee = trimmed.slice(0, openParen).trim();
+  if (!PART_CALL_CALLEE.test(callee)) return [];
+  const argsBody = trimmed.slice(openParen + 1, -1).trim();
+  if (argsBody.length === 0) return [];
+  const args = splitTop(argsBody);
+  if (args.length === 0) return [];
+  const styleArg = (args.length >= 2 ? args[1] : args[0])?.trim();
+  if (styleArg === undefined || !styleArg.startsWith("{") || !styleArg.endsWith("}")) {
+    return [];
+  }
+  const entries = objectEntriesOf(styleArg);
+  if (entries.length === 0) return [];
+  if (args.length === 1 && !entries.some((e) => e.key === "base")) {
+    if (entries.some((e) => DOMAIN_ARG_KEYS.has(e.key))) return [];
+  }
+  return entries.map((entry) => ({
+    key: entry.key,
+    expr: entry.valueExpr,
+    tokens: classTokensOf({ kind: "expr", expr: entry.valueExpr, span: { start: 0, end: 0 } }),
+  }));
+}
+
+/** Extract every class token from a part/slot spread expression. */
+export function spreadStyleTokens(expr: string): string[] {
+  const out: string[] = [];
+  for (const entry of spreadStyleEntries(expr)) {
+    out.push(...entry.tokens);
+  }
+  return out;
 }
 
 /** Every class token a node names, in the document's order. */
@@ -136,6 +235,9 @@ function tokensOfNode(node: Node, out: string[]): void {
   for (const attr of node.attrs) {
     if (attr.name !== "class") continue;
     for (const token of classTokensOf(attr.value)) out.push(token);
+  }
+  for (const spread of node.spreads) {
+    for (const token of spreadStyleTokens(spread.expr)) out.push(token);
   }
   for (const child of node.children) tokensOfNode(child, out);
 }

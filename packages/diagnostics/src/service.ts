@@ -14,7 +14,7 @@
 import type { Dirent, Stats } from "node:fs";
 import { readdir, readFile, stat } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve } from "node:path";
-import { lintSanctionedCss } from "@spinjs/preset";
+import { validateThemedCss } from "@spinjs/preset";
 import { configIn, SHORTCUTS_FILENAME } from "@spinjs/server/project";
 import { DEFAULT_SEMANTIC_OPTIONS, type SemanticOptions } from "./core.ts";
 import {
@@ -341,7 +341,7 @@ export async function lintFiles(
         (root === undefined && rel.includes(`/${primitivesDir}/`))
       ) {
         const stem = basename(file, ".css");
-        const cssFindings = lintSanctionedCss(
+        const cssFindings = validateThemedCss(
           { root: stem, css: code },
           run.answers.cssVars,
           { optionalVars: run.answers.optionalCssVars },
@@ -349,7 +349,7 @@ export async function lintFiles(
         for (const d of cssFindings) {
           findings.push({
             file,
-            ruleId: "spin/sanctioned-css",
+            ruleId: "spin/themed-css",
             messageId: d.code,
             message: d.message,
             line: d.line,

@@ -1,10 +1,6 @@
 /**
- * The style block in `.spin` components: extracted before template parsing.
- *
- * `<style>` blocks outside HTML comments and `<script>` blocks compile via
- * UnoCSS's sanctioned CSS lane; the template parser never sees them.
+ * `<style>` block detection in `.spin` components.
  */
-
 export interface StyleBlock {
   readonly content: string;
   readonly startLine: number;
@@ -71,19 +67,4 @@ export function extractStyle(source: string): StyleBlock | null {
     startLine,
     startColumn,
   };
-}
-
-/** Replace `<style>...</style>` blocks outside comments/scripts with line-preserving blanks. */
-export function stripStyle(source: string): string {
-  const spans = findStyleSpans(source);
-  if (spans.length === 0) return source;
-  let out = "";
-  let cursor = 0;
-  for (const span of spans) {
-    out += source.slice(cursor, span.fullStart);
-    out += source.slice(span.fullStart, span.fullEnd).replace(/[^\n]/g, " ");
-    cursor = span.fullEnd;
-  }
-  out += source.slice(cursor);
-  return out;
 }

@@ -181,9 +181,14 @@ function parseElement(p: Parser): Node {
       while (p.pos < p.src.length) {
         const c = p.src[p.pos]!;
         if (quote !== undefined) {
+          if (c === "\\" && p.pos + 1 < p.src.length) {
+            name += p.src.slice(p.pos, p.pos + 2);
+            p.pos += 2;
+            continue;
+          }
           name += c;
           if (c === quote) quote = undefined;
-        } else if (c === '"' || c === "'") {
+        } else if (c === '"' || c === "'" || c === "`") {
           quote = c;
           name += c;
         } else if (c === "{") {

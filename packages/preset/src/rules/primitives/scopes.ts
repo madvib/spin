@@ -60,6 +60,19 @@ export const primitiveClaims: Record<string, Claim> = {
       { tag: "span", where: "global" },
     ],
   },
+  card: {
+    self: "card",
+    paints: [
+      { tag: "card", where: "global" },
+      { tag: "card-action", where: "global" },
+      { tag: "card-content", where: "global" },
+      { tag: "card-description", where: "global" },
+      { tag: "card-figure", where: "global" },
+      { tag: "card-footer", where: "global" },
+      { tag: "card-header", where: "global" },
+      { tag: "card-title", where: "global" },
+    ],
+  },
   checkbox: { self: "checkbox", paints: [{ tag: "input", where: "global" }] },
   details: {
     self: "details",

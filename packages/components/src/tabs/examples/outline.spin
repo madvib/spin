@@ -1,7 +1,7 @@
 <script lang="ts">
 import { tabs } from "../tabs.presentation.ts";
 
-const machine = tabs({
+const s = tabs({
  items: [
   { value: "tab1", label: "Inbox", content: "Deploy notifications and mentions." },
   { value: "tab2", label: "Drafts", content: "Unfinished incident notes." },
@@ -11,19 +11,19 @@ const machine = tabs({
 });
 </script>
 
-<div class="mx-auto flex w-full max-w-md flex-col items-center"
- {...machine.getRootProps()}>
- <div class="mb-4 flex w-fit overflow-hidden rounded-lg border"
-  {...machine.getListProps()}>
-  <template for={machine.items} as={row} key={row.value}>
+<div {...s.Root({ base: "mx-auto flex w-full max-w-md flex-col items-center" })}>
+ <div {...s.List({ base: "mb-4 flex w-fit overflow-hidden rounded-lg border" })}>
+  <template for={s.items} as={row} key={row.value}>
    <button
-    class="bare px-4 py-2 type-label transition-colors aria-[selected=true]:bg-surface aria-[selected=false]:text-muted"
-    {...machine.getTriggerProps(row)}
+    {...s.Trigger(row, {
+     base: "bare px-4 py-2 type-label transition-colors",
+     selected: "bg-surface",
+     notSelected: "text-muted",
+    })}
    >{row.label}</button>
   </template>
  </div>
- <template for={machine.items} as={row} key={row.value}>
-  <p class="text-center text-muted"
-   {...machine.getContentProps(row)}>{row.content}</p>
+ <template for={s.items} as={row} key={row.value}>
+  <p {...s.Content(row, { base: "text-center text-muted" })}>{row.content}</p>
  </template>
 </div>

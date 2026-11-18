@@ -124,6 +124,9 @@ export const def = {
       }),
     },
     control: {
+      variants: (scope: ScopeLike) => ({
+        disabled: scope.context.disabled === true,
+      }),
       attrs: (scope) => {
         const ctx = scope.context;
         const disabled = scope.context.disabled;

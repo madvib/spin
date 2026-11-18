@@ -63,7 +63,6 @@ const RAIL_ORDER: readonly string[] = COMPONENT_GROUPS.flatMap((group) =>
 const ELEMENT_SUMMARIES: Readonly<Record<string, string>> = {
   button: "Actions and form triggers with semantic variants, three sizes, and theme-driven press physics.",
   badge: "Compact status labels and counts in neutral, brand, and semantic tones.",
-  card: "Framed content containers with structured header, body, media, and action slots.",
   alert: "Inline callouts for status updates, warnings, and actionable notices.",
   dialog: "Modal and non-modal native <dialog> overlays with focus trapping and backdrop scrim.",
   panel: "Elevated floating surfaces and selectable item lists for menus, popovers, and command palettes.",
@@ -75,19 +74,31 @@ const ELEMENT_SUMMARIES: Readonly<Record<string, string>> = {
   progress: "Determinate and indeterminate completion bars on native <progress>.",
   meter: "Capacity and threshold gauges on native <meter>.",
   table: "Data tables with tabular alignment, sticky headers, and optional zebra rows.",
-  disclosure: "Collapsible native <details> and <summary> sections with animated disclosure markers.",
+  details: "Collapsible native <details> and <summary> sections with animated disclosure markers.",
+  fieldset: "Grouped form controls inside a bordered <fieldset> with a <legend> title and shared disabled state.",
+  hr: "Horizontal, dashed, and vertical section dividers on native <hr>.",
   breadcrumbs: "Hierarchical trail navigation using semantic ordered lists.",
   join: " horizontally attached button and input groups with shared borders and outer radii.",
   kbd: "Keyboard shortcut caps styled for inline hints and command menus.",
-  avatar: "User and workspace identity thumbnails with image and initials support.",
   stat: "Key metric readouts pairing a headline figure with label and trend context.",
   skeleton: "Loading placeholders that pulse smoothly while content resolves.",
-  divider: "Horizontal and labeled section rules on native <hr>.",
   label: "Accessible form field captions with automatic inline alignment for checkboxes and radios.",
+  icon: "Sized vector glyphs aligned to text and button heights.",
+  prose: "Long-form article typography for headings, paragraphs, lists, blockquotes, and code blocks.",
+  swatch: "Compact color sample chips driven by the --swatch custom property.",
+  tooltip: "Lightweight floating hint boxes triggered by native popover state.",
 };
 
 export default function ComponentPage(): JSX.Element {
   const params = useParams<{ id: string }>();
+  const [copiedPrimitiveCli, setCopiedPrimitiveCli] = createSignal(false);
+  const copyPrimitiveCli = () => {
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      void navigator.clipboard.writeText(`npx spin primitive copy ${params.id}`);
+    }
+    setCopiedPrimitiveCli(true);
+    window.setTimeout(() => setCopiedPrimitiveCli(false), 1200);
+  };
   const sources = exampleSources();
   const contract = createMemo<PrimitiveContract | undefined>(
     () => primitiveContracts[params.id],
@@ -128,21 +139,40 @@ export default function ComponentPage(): JSX.Element {
           <span class="block type-overline uppercase text-muted">
             {category() ? `${category()} · HTML Element` : "HTML Element"}
           </span>
-          <div class="mt-1 flex flex-wrap items-baseline justify-between gap-3">
+          <div class="mt-1 flex flex-wrap items-center justify-between gap-3">
             <h1>{params.id}</h1>
-            <Show when={contract()!.tags.length > 0}>
-              <div class="flex flex-wrap items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <Show when={contract()!.tags.length > 0}>
                 <For each={contract()!.tags}>
                   {(tag) => <code>&lt;{tag}&gt;</code>}
                 </For>
-              </div>
-            </Show>
+              </Show>
+              <Show when={params.id !== "icon"}>
+                <button
+                  type="button"
+                  onClick={copyPrimitiveCli}
+                  aria-label="Copy CLI primitive command"
+                  class="subtle s-xs inline-flex h-8 items-center gap-2 type-code text-muted transition-colors"
+                >
+                  <span class="text-primary">$</span>
+                  <span>npx spin primitive copy {params.id}</span>
+                  <span
+                    class={
+                      copiedPrimitiveCli()
+                        ? "i-lucide-check icon-sm text-semantic-success"
+                        : "i-lucide-copy icon-sm"
+                    }
+                    aria-hidden="true"
+                  />
+                </button>
+              </Show>
+            </div>
           </div>
           <Show when={summary() !== ""}>
             <p class="max-w-prose text-muted">{summary()}</p>
           </Show>
 
-          <div class="mt-6">
+          <div class="mt-6 flex flex-col gap-2">
             <For each={examples()?.rows}>
               {(row) => (
                 <Specimen
@@ -281,10 +311,7 @@ function MachineDetail(props: { name: string; prev?: string; next?: string }): J
       .filter((role) => role.group === props.name)
       .map((role) => ({ path: role.path, type: role.type, value: role.value }));
   const [copiedCli, setCopiedCli] = createSignal(false);
-  const cliCommand = () =>
-    props.name === "card"
-      ? `npx spin component copy ${props.name}`
-      : `npx spin component copy ${props.name} basic`;
+  const cliCommand = () => `npx spin component copy ${props.name} basic`;
   const copyCli = () => {
     if (typeof navigator !== "undefined" && navigator.clipboard) {
       void navigator.clipboard.writeText(cliCommand());

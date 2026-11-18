@@ -175,6 +175,7 @@ const COMPONENTS: ReadonlyArray<
   { name: string; token: string; markup: string }
 > = [
   { name: "button", token: "button", markup: "<button>Go</button>" },
+  { name: "card", token: "card", markup: "<card>Body</card>" },
   { name: "badge", token: "badge", markup: "<badge>New</badge>" },
   { name: "checkbox", token: "checkbox", markup: "<checkbox></checkbox>" },
   { name: "switch", token: "switch", markup: "<switch></switch>" },

@@ -34,7 +34,11 @@ const CLAIMS_BY_ROUTE: Record<string, readonly string[]> = {
     "card-actions",
     "no-horizontal-overflow",
   ],
-  "/components/details": ["details-stable", "no-horizontal-overflow"],
+  "/components/details": [
+    "details-stable",
+    "nested-content-not-clipped",
+    "no-horizontal-overflow",
+  ],
   "/components/checkbox": ["checkbox-square", "no-horizontal-overflow"],
   "/components/switch": ["switch-track", "no-horizontal-overflow"],
   "/components/field": ["form-controls-align", "no-horizontal-overflow"],
@@ -50,7 +54,13 @@ export function geometryClaimsFor(hash: string): readonly string[] {
       : [...explicit, "specimen-paints", "no-orphan-scrim"];
   }
   if (hash.startsWith("/components/")) {
-    return ["specimen-paints", "no-orphan-scrim", "no-horizontal-overflow"];
+    return [
+      "specimen-paints",
+      "no-orphan-scrim",
+      "no-horizontal-overflow",
+      "primitive-controls-paint",
+      "no-giant-capsules",
+    ];
   }
   return [];
 }
@@ -850,6 +860,131 @@ export function geometryAudit(options: {
           : bad.join(", "),
       });
     }
+  }
+
+  /**
+   * A tall, wide box with a fully-pill radius reads as a capsule even when
+   * it holds content. Only interactive controls may be that round.
+   */
+  if (options.claims.includes("no-giant-capsules")) {
+    const elements = [...document.querySelectorAll("*")].filter(painted);
+    const bad: string[] = [];
+    for (const el of elements) {
+      const rect = box(el);
+      if (
+        rect.height > 56 &&
+        rect.width > 40 &&
+        getComputedStyle(el).borderTopLeftRadius === "9999px" &&
+        !el.matches("button, input[type=range], [role=button]")
+      ) {
+        const cls = el.getAttribute("class");
+        bad.push(
+          `${el.tagName.toLowerCase()}${cls ? ` [${cls}]` : ""} h=${
+            round(rect.height)
+          }px`,
+        );
+      }
+    }
+    claims.push({
+      id: "no-giant-capsules",
+      ok: bad.length === 0,
+      detail: bad.length === 0
+        ? `${elements.length} painted elements checked for giant capsules`
+        : bad.join(", "),
+    });
+  }
+
+  /**
+   * Disclosure content keeps an inset from the details border, and an
+   * accented alert squares off its leading corners so the accent reads as
+   * a bar rather than a pill.
+   */
+  if (options.claims.includes("nested-content-not-clipped")) {
+    const bad: string[] = [];
+    const details = [...document.querySelectorAll("details")].filter(painted);
+    for (const element of details) {
+      if (element.querySelector("summary") === null) continue;
+      const outer = box(element);
+      for (const child of [...element.children]) {
+        if (child.tagName === "SUMMARY" || child.tagName === "DETAILS") {
+          continue;
+        }
+        if (!painted(child)) continue;
+        const inset = box(child).left - outer.left;
+        if (
+          inset < 8 &&
+          ["UL", "OL", "P", "PRE", "ALERT"].includes(child.tagName)
+        ) {
+          bad.push(`${child.tagName.toLowerCase()} inset=${round(inset)}px`);
+        }
+      }
+    }
+    const alerts = [...document.querySelectorAll('alert[role="alert"]')]
+      .filter(painted);
+    for (const alert of alerts) {
+      const style = getComputedStyle(alert);
+      if (
+        parseFloat(style.borderInlineStartWidth) >= 4 &&
+        style.borderTopLeftRadius !== "0px"
+      ) {
+        bad.push(
+          `alert accent corner radius ${
+            round(parseFloat(style.borderTopLeftRadius))
+          }px`,
+        );
+      }
+    }
+    claims.push({
+      id: "nested-content-not-clipped",
+      ok: bad.length === 0,
+      detail: bad.length === 0
+        ? `${details.length} disclosures keep nested content inset`
+        : bad.join(", "),
+    });
+  }
+
+  /**
+   * Native primitives and icon glyphs keep a paintable box: a rule, meter,
+   * progress or slider that collapses owns no pixels, and an oversized
+   * icon outgrows its glyph.
+   */
+  if (options.claims.includes("primitive-controls-paint")) {
+    const bad: string[] = [];
+    const controls = [
+      ...document.querySelectorAll(
+        'hr:not(.divider-vertical), meter, progress, input[type="range"]',
+      ),
+    ].filter((el) => painted(el) && getComputedStyle(el).display !== "none");
+    for (const el of controls) {
+      const rect = box(el);
+      if (rect.width < 10 || rect.height < 1) {
+        const cls = el.getAttribute("class");
+        bad.push(
+          `${el.tagName.toLowerCase()}${cls ? ` [${cls}]` : ""} ${
+            round(rect.width)
+          }x${round(rect.height)}`,
+        );
+      }
+    }
+    const icons = [...document.querySelectorAll("svg")].filter(painted);
+    for (const svg of icons) {
+      const rect = box(svg);
+      if (rect.width > 64 || rect.height > 64) {
+        const cls = svg.getAttribute("class");
+        bad.push(
+          `${svg.tagName.toLowerCase()}${cls ? ` [${cls}]` : ""} ${
+            round(rect.width)
+          }x${round(rect.height)}`,
+        );
+      }
+    }
+    claims.push({
+      id: "primitive-controls-paint",
+      ok: bad.length === 0,
+      detail: bad.length === 0
+        ? `${controls.length + icons.length} primitives paint at sane sizes`
+        : bad.join(", "),
+    });
   }
 
   return claims;

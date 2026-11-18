@@ -26,7 +26,7 @@ const FIELDSET = `
     <button class="primary" type="button">Send invite</button>
     <button class="ghost" type="button">Copy link</button>
   </div>
-  <badge variant="primary">Admin</badge>
+  <badge class="badge-primary">Admin</badge>
 </fieldset>`;
 
 const TOKENS = `

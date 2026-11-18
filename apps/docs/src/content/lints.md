@@ -64,8 +64,8 @@ the lints enforce: a class no theme can produce refuses `vite build` with
 the file, the class, and what to write instead.
 
 > **Note:** The linter reads `class` / `className` / `classList` / `:class`
-> attributes and sibling `variant="..."` values across `.ts`, `.tsx`, `.js`,
-> `.jsx`, `.html`, `.vue`, `.svelte`, and `.astro` — string literals, template
+> attributes across `.ts`, `.tsx`, `.js`, `.jsx`, `.html`, `.vue`, `.svelte`,
+> and `.astro` — string literals, template
 > literals, ternaries, conditional objects, and each conditional branch. It does
 > not follow imported or module-scoped string constants (`const BTN = "..."`
 > stays invisible). Put shared class bundles in `spin.vite({ shortcuts: { ... } })`

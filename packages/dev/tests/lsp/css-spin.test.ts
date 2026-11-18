@@ -17,7 +17,7 @@ test("readableLanguage admits css and spin documents", () => {
   deepStrictEqual(readableLanguage("spin"), true);
 });
 
-test("diagnosticsFor reports sanctioned-css diagnostics on spin/primitives/*.css at exact lines and columns", async () => {
+test("diagnosticsFor reports themed-css diagnostics on spin/primitives/*.css at exact lines and columns", async () => {
   const root = await mkdtemp(join(tmpdir(), "spin-lsp-css-"));
   try {
     await mkdir(join(root, "spin/local"), { recursive: true });
@@ -41,8 +41,8 @@ test("diagnosticsFor reports sanctioned-css diagnostics on spin/primitives/*.css
         code: d.code,
       })),
       [
-        { line: 2, column: 3, code: "spin/sanctioned-css" },
-        { line: 3, column: 3, code: "spin/sanctioned-css" },
+        { line: 2, column: 3, code: "spin/themed-css" },
+        { line: 3, column: 3, code: "spin/themed-css" },
       ],
     );
     assert.match(diags[0]!.message, /#ff0000/);
@@ -52,7 +52,7 @@ test("diagnosticsFor reports sanctioned-css diagnostics on spin/primitives/*.css
   }
 });
 
-test("diagnosticsFor lints .spin <style> blocks with source-relative lines and columns", async () => {
+test("diagnosticsFor flags <style> in .spin as no-handwritten-tokens", async () => {
   const root = await mkdtemp(join(tmpdir(), "spin-lsp-spin-"));
   try {
     await mkdir(join(root, "spin/local"), { recursive: true });
@@ -61,10 +61,7 @@ test("diagnosticsFor lints .spin <style> blocks with source-relative lines and c
     const spinSrc = [
       "<button>Save</button>",
       "<style>",
-      "button {",
-      "  padding: 12px;",
-      "  width: var(--color-primary);",
-      "}",
+      "button { padding: 12px; }",
       "</style>",
     ].join("\n");
     const diags = await diagnosticsFor(
@@ -73,9 +70,7 @@ test("diagnosticsFor lints .spin <style> blocks with source-relative lines and c
       answers,
     );
     deepStrictEqual(diags.length, 1);
-    deepStrictEqual(diags[0]!.range.start.line + 1, 4);
-    deepStrictEqual(diags[0]!.range.start.character + 1, 3);
-    assert.match(diags[0]!.message, /padding: 12px/);
+    deepStrictEqual(diags[0]!.code, "spin/no-handwritten-tokens");
   } finally {
     await rm(root, { recursive: true, force: true });
   }

@@ -2,12 +2,17 @@ import { createGenerator, type Preset, type UserShortcuts } from "@unocss/core";
 import presetIcons from "@unocss/preset-icons";
 import { createUnplugin, type UnpluginOptions } from "unplugin";
 import { createRequire } from "node:module";
-import { basename, join, relative } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { readdir, readFile } from "node:fs/promises";
 import { type ContentMap, type ContentOptions, joinContent, scanContent } from "@spinjs/build";
 import { checkStrictClasses } from "@spinjs/build";
-import { describeCatalog, type PrimitiveStyleSource } from "@spinjs/preset";
-import { extractStyle, stripStyle } from "@spinjs/components/runtime";
+import {
+  describeCatalog,
+  PRIMITIVE_SHEETS,
+  transformSheetToClassMode,
+  type PrimitiveStyleSource,
+} from "@spinjs/preset";
+import { extractStyle } from "@spinjs/components/runtime";
 import { parseTokens, type ThemeDocument } from "@spinjs/theme";
 import {
   configIn,
@@ -18,13 +23,13 @@ import {
   loadProjectBrand,
   noteDiskDocuments,
   onOverlayChange,
-  prefixOf,
+  parseStylesEntry,
   readProjectShortcutsFile,
+  readStylesEntry,
   resolveProjectDir,
   resolveThemes,
 } from "@spinjs/server/project";
 import { spinComponentsStage } from "@spinjs/build";
-import { resolveIncludes, tagForComponentSource } from "@spinjs/components/compiler";
 /**
  * The slice of a dev server the overlay lifecycle touches. Structural, so
  * `@spinjs/preset` keeps no bundler dependency and the hook stays portable
@@ -469,11 +474,6 @@ export interface SpinPluginOptions {
   /** What to scan. See `ContentOptions`. */
   readonly content?: ContentOptions;
   /**
-   * Which primitive components to ship. Omitted ships all, `false` ships none,
-   * and an array ships the named subset. Forwarded to the preset.
-   */
-  readonly primitives?: string[] | boolean;
-  /**
    * Fail the build on classes the theme cannot produce. Default: a
    * production build throws and lists every unknown class with the file
    * that names it; the dev server logs the same payload and keeps
@@ -804,7 +804,7 @@ function spinStylesheetStage(options: SpinPluginOptions = {}): StylesheetStage {
   async function generate(): Promise<string> {
     if ("classless" in options) {
       throw new Error(
-        "spin.vite: `classless` was removed — primitives always claim their bare tags. Narrow with `primitives: [...]` instead.",
+        "spin.vite: `classless` was removed — use `spin/styles.css` and import `@spinjs/dev/primitives/class.css` for class-based opt-in.",
       );
     }
     // No `themes` option means the project's own: the brand layer,
@@ -864,7 +864,7 @@ function spinStylesheetStage(options: SpinPluginOptions = {}): StylesheetStage {
           ]
         : []),
       ...(machines !== undefined
-        ? [`${machines}/*/examples/*.spin`, `${machines}/index.{ts,js}`]
+        ? [`${machines}/*/examples/*.spin`, `${machines}/*/*.spin`, `${machines}/index.{ts,js}`]
         : []),
     ];
     const filesystem = [
@@ -896,68 +896,122 @@ function spinStylesheetStage(options: SpinPluginOptions = {}): StylesheetStage {
       const underComponents = rel === componentsDirPosix || rel.startsWith(`${componentsDirPosix}/`);
       return underComponents && isSpinScopedPath(rel, { exclude: spinConfig.exclude });
     };
-    const strippedFiles: ContentMap = new Map();
+    const governedFiles: ContentMap = new Map();
     const primitiveStyles: PrimitiveStyleSource[] = [];
-    const scopedClasses = new Map<string, Set<string>>();
-    const hostVariantsByTag = new Map<string, Set<string>>();
-    const tagPrefix = options.prefix ?? (await prefixOf(root)) ?? "app";
     const files = cachedFiles;
     for (const [path, text] of files) {
       const rel = relative(root, path).replace(/\\/g, "/");
       if (!governed(rel)) continue;
       if (path.endsWith(".spin")) {
-        const style = extractStyle(await resolveIncludes(text, path, async (file) => files.get(file) ?? readFile(file, "utf8")));
-        if (style !== null && style.content.trim().length > 0) {
-          const scopeTag = tagForComponentSource(path, componentsDir, tagPrefix);
-          primitiveStyles.push({
-            root: `spin-component:${rel}`,
-            css: style.content,
-            mode: "sanctioned",
-            scopeTag,
-          });
-          const cleanCss = style.content.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/"(?:\\.|[^"])*"|'(?:\\.|[^'])*'/g, '""');
-          const helpers = new Set<string>();
-          for (const match of cleanCss.matchAll(/\.([A-Za-z_][A-Za-z0-9_-]*)/g)) {
-            helpers.add(match[1]!);
-          }
-          if (helpers.size > 0) scopedClasses.set(rel, helpers);
-          const hostVars = hostVariantsByTag.get(scopeTag) ?? new Set<string>();
-          for (const match of cleanCss.matchAll(/:host\(\.([A-Za-z_][A-Za-z0-9_-]*)\)/g)) {
-            hostVars.add(match[1]!);
-          }
-          if (hostVars.size > 0) hostVariantsByTag.set(scopeTag, hostVars);
+        const style = extractStyle(text);
+        if (style !== null) {
+          throw new Error(
+            `${rel}:${style.startLine}: <style> blocks are banned in .spin components — style parts via s.Part({...}) bags instead`,
+          );
         }
-        strippedFiles.set(path, stripStyle(text));
+      }
+      governedFiles.set(path, text);
+    }
+    let presetPrimitives: string[] | boolean | undefined;
+    let presetPrimitiveMode: "tag" | "class" | undefined;
+    let omitLayers: readonly ("reset" | "theme")[] | undefined;
+    let emitUtilities = true;
+    const entryDir = options.themesDir ?? "spin";
+    const stylesEntry = await readStylesEntry(root, entryDir);
+
+    if (stylesEntry !== null) {
+      const parsedEntry = parseStylesEntry(stylesEntry.css);
+      const omitted: ("reset" | "theme")[] = [];
+      if (!parsedEntry.reset) omitted.push("reset");
+      if (!parsedEntry.theme) omitted.push("theme");
+      omitLayers = omitted;
+      emitUtilities = parsedEntry.utilities;
+      if (parsedEntry.unknownImports.length > 0) {
+        throw new Error(
+          `${entryDir}/styles.css: unsupported @import "${parsedEntry.unknownImports[0]}" — only @spinjs/dev/* stylesheets and local ./primitives/*.css sheets are allowed`,
+        );
+      }
+      if (parsedEntry.extraCss.length > 0) {
+        throw new Error(
+          `${entryDir}/styles.css is the import manifest — move CSS rules into ${entryDir}/primitives/<name>.css and @import it`,
+        );
+      }
+
+      const stylesDir = dirname(stylesEntry.path);
+      const seenLocal = new Set<string>();
+      for (const spec of parsedEntry.localImports) {
+        const target = resolve(stylesDir, spec);
+        const normalizedRoot = resolve(root);
+        if (target !== normalizedRoot && !target.startsWith(`${normalizedRoot}/`)) {
+          throw new Error(
+            `${entryDir}/styles.css: @import "${spec}" escapes the project root`,
+          );
+        }
+        if (seenLocal.has(target)) continue;
+        seenLocal.add(target);
+        const css = await readFile(target, "utf8");
+        if (css.trim().length === 0) continue;
+        primitiveStyles.push({
+          root: basename(target, ".css"),
+          css,
+        });
+      }
+
+      if (
+        parsedEntry.primitivesBarrel !== null &&
+        (parsedEntry.shippedTag.length > 0 || parsedEntry.shippedClass.length > 0)
+      ) {
+        throw new Error(
+          `${entryDir}/styles.css: a barrel primitives import cannot be combined with per-primitive imports — use either the barrel or named primitive sheets`,
+        );
+      }
+      if (parsedEntry.primitivesBarrel !== null) {
+        presetPrimitiveMode = parsedEntry.primitivesBarrel;
+      } else if (parsedEntry.shippedTag.length === 0 && parsedEntry.shippedClass.length === 0) {
+        presetPrimitives = false;
+      } else if (parsedEntry.shippedClass.length === 0) {
+        presetPrimitives = [...new Set(parsedEntry.shippedTag)];
+      } else if (parsedEntry.shippedTag.length === 0) {
+        presetPrimitives = [...new Set(parsedEntry.shippedClass)];
+        presetPrimitiveMode = "class";
       } else {
-        strippedFiles.set(path, text);
+        presetPrimitives = [...new Set(parsedEntry.shippedTag)];
+        for (const name of parsedEntry.shippedClass) {
+          const shipped = PRIMITIVE_SHEETS[name];
+          if (shipped === undefined) {
+            throw new Error(`${entryDir}/styles.css: unknown primitive "${name}"`);
+          }
+          primitiveStyles.push({
+            root: name,
+            css: transformSheetToClassMode(shipped.css, name),
+          });
+        }
+      }
+    } else {
+      const primitivesDir = spinConfig.primitivesDir ?? "spin/primitives";
+      const primitivesPath = join(root, primitivesDir);
+      const primitiveFiles = (await readdir(primitivesPath).catch(() => [] as string[]))
+        .filter((entry) => entry.endsWith(".css"))
+        .sort();
+      for (const file of primitiveFiles) {
+        const css = await readFile(join(primitivesPath, file), "utf8");
+        if (css.trim().length === 0) continue;
+        primitiveStyles.push({
+          root: basename(file, ".css"),
+          css,
+        });
       }
     }
-    const primitivesDir = spinConfig.primitivesDir ?? "spin/primitives";
-    const primitivesPath = join(root, primitivesDir);
-    const primitiveFiles = (await readdir(primitivesPath).catch(() => [] as string[]))
-      .filter((entry) => entry.endsWith(".css"))
-      .sort();
-    for (const file of primitiveFiles) {
-      const css = await readFile(join(primitivesPath, file), "utf8");
-      if (css.trim().length === 0) continue;
-      primitiveStyles.push({
-        root: basename(file, ".css"),
-        css,
-        mode: "sanctioned",
-      });
-    }
-    cachedSources ??= joinContent(strippedFiles);
-    // Compiled component styles are lazy rules keyed to an exact scope-tag
-    // token; markup that builds that tag dynamically cannot supply the token.
-    const safelist = [
-      ...catalogUtilities(resolveThemes(themes)),
-      ...new Set(primitiveStyles.flatMap((source) => source.scopeTag === undefined ? [] : [source.scopeTag])),
-    ];
+    cachedSources ??= joinContent(governedFiles);
+    const safelist = emitUtilities ? catalogUtilities(resolveThemes(themes)) : [];
     // the browser graph stays clean because index.ts carries no `node:`.
     const iconsPreset = defaultIconsPreset(options, cachedIcons);
     cachedIcons = iconsPreset;
     const generator = await createGenerator({
       envMode,
+      outputToCssLayers: {
+        cssLayerName: (layer) => (layer === "default" ? "utilities" : layer),
+      },
       presets: [
         ...(iconsPreset !== null ? [iconsPreset] : []),
         ...(options.presets ?? []),
@@ -966,7 +1020,10 @@ function spinStylesheetStage(options: SpinPluginOptions = {}): StylesheetStage {
           palettes,
           spacings,
           shortcuts,
-          primitives: options.primitives,
+          primitives: presetPrimitives,
+          omitLayers,
+          emitUtilities,
+          ...(presetPrimitiveMode !== undefined ? { primitiveMode: presetPrimitiveMode } : {}),
           ...(primitiveStyles.length > 0 ? { primitiveStyles } : {}),
           resolveDocuments: resolveThemes,
         }),
@@ -990,27 +1047,56 @@ function spinStylesheetStage(options: SpinPluginOptions = {}): StylesheetStage {
       envMode,
       root,
       report: (message) => console.warn(message),
-      scopedClasses,
-      hostVariantsByTag,
     });
     return scanned.css;
   }
 
   return {
     name: "spin",
-    enforce: "post",
+    enforce: "pre",
     buildStart() {
       cachedFiles = null;
       cachedSources = null;
     },
-    resolveId(id: string) {
-      return id === "uno.css" || id === "spin/styles.css" || id === "spin.css"
-        ? VIRTUAL_ID
-        : null;
+    watchChange(id: string) {
+      if (id.endsWith(".css") || id.endsWith(".spin")) {
+        cachedFiles = null;
+        cachedSources = null;
+      }
+    },
+    resolveId(id: string, importer?: string) {
+      if (id === "uno.css" || id === "spin/styles.css" || id === "spin.css") {
+        return VIRTUAL_ID;
+      }
+      const cleanId = id.split("?")[0] ?? id;
+      if (cleanId.endsWith("/styles.css") || cleanId === "styles.css") {
+        const baseDir = importer !== undefined && !importer.startsWith("\0") ? dirname(importer) : root;
+        const entryFile = resolve(root, options.themesDir ?? "spin", "styles.css");
+        if (resolve(baseDir, cleanId) === entryFile) return VIRTUAL_ID;
+      }
+      return null;
     },
     load(id: string) {
-      if (id !== VIRTUAL_ID && id.split("?")[0] !== VIRTUAL_ID) return null;
-      return generate();
+      const cleanId = id.split("?")[0] ?? id;
+      if (id === VIRTUAL_ID || cleanId === VIRTUAL_ID) return generate();
+      if (
+        cleanId.endsWith(".css") &&
+        !cleanId.includes("/node_modules/") &&
+        !cleanId.startsWith("\0") &&
+        options.strictClasses !== false
+      ) {
+        const rel = relative(root, cleanId).replace(/\\/g, "/");
+        const entryDir = (options.themesDir ?? "spin").replace(/\\/g, "/").replace(/\/+$/, "");
+        if (!rel.startsWith("..") && rel !== `${entryDir}/styles.css`) {
+          const spinConfig = configIn(root);
+          if (isSpinScopedPath(rel, spinConfig)) {
+            throw new Error(
+              `[spin] raw CSS file "${rel}" cannot be imported directly — compose primitives through ${entryDir}/styles.css or exclude legacy CSS in spin/config.json`,
+            );
+          }
+        }
+      }
+      return null;
     },
     vite: {
       // The toolchain carries its own specifier table: the app graph is
@@ -1128,12 +1214,11 @@ spinOverlay("${studioBase}/rpc"${
 /**
  * The single plugin a spin app wires: `spin.vite()`.
  *
- * One call, two stages: the `.spin → define()` components transform runs
- * `pre` (it must claim `.spin` before the bundler parses it),
- * and the stylesheet + dev chrome runs `post`. A single plugin object
- * cannot carry two `enforce` phases, so the two unplugin stages compose
- * here — the app still names one plugin, and the phases stay where each
- * stage needs them.
+ * One call, two stages: the `.spin → define()` components transform and the
+ * stylesheet + dev chrome. Both run `pre`: the transform must claim `.spin`
+ * before the bundler parses it, and the stylesheet stage must claim a relative
+ * `../spin/styles.css` before Vite's core resolver turns it into a raw CSS
+ * import. They stay separate because they own different files, not phases.
  *
  * The components stage is present only when `@spinjs/components` is
  * installed: a preset-only app (React, Solid, raw CSS) wires the same

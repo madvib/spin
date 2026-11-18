@@ -124,6 +124,7 @@ function walkScalar(
 const LANGUAGE_LITERALS: Record<string, string> = {
   "color.border": "#e5e5e5",
   "color.border-strong": "#999999",
+  "color.primary": "#2563eb",
   "color.surface-sunken": "#f0f0f0",
 };
 
@@ -204,6 +205,7 @@ export const ELEMENT_ROLES: readonly ElementDeclaration[] = [
     "card",
     "alert",
     "table",
+    "prose",
   ]),
   ...scalarLeaves(reference, ["icon"]),
   ...scalarLeaves(elements, ["link"]),

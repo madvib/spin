@@ -1,10 +1,10 @@
 import { designLanguages } from "@spinjs/theme";
 import { elementGroups, elementTokens, FLOORS, ROLES, schemaFacts, themeSummaries, TYPES } from "../../src/markdown/theme-docs.ts";
-import { THEMES_SNIPPETS } from "../../src/pages/docs/themes/themes.snippets.ts";
+import { THEMES_SNIPPETS } from "../../src/pages/docs/theme/themes.snippets.ts";
 
 export function buildThemeMarkdown(routePath: string): string | undefined {
   switch (routePath) {
-    case "/docs/themes/overview": {
+    case "/docs/theme/overview": {
       const languages = themeSummaries()
         .map(
           (s) =>
@@ -53,7 +53,7 @@ export function buildThemeMarkdown(routePath: string): string | undefined {
         "```",
       ].join("\n");
     }
-    case "/docs/themes/palettes": {
+    case "/docs/theme/palettes": {
       const floors = FLOORS.map(
         (f) => `- \`${f.fg}\` on \`${f.bg}\`: **≥ ${f.min}:1**`,
       ).join("\n");
@@ -73,7 +73,7 @@ export function buildThemeMarkdown(routePath: string): string | undefined {
         floors,
       ].join("\n");
     }
-    case "/docs/themes/facets":
+    case "/docs/theme/facets":
       return [
         "## Alternate Palettes (`data-palette`)",
         "",
@@ -87,7 +87,7 @@ export function buildThemeMarkdown(routePath: string): string | undefined {
         THEMES_SNIPPETS.paletteFacet,
         "```",
       ].join("\n");
-    case "/docs/themes/density":
+    case "/docs/theme/density":
       return [
         "## Page-wide or Scoped Density (`data-spacing`)",
         "",
@@ -101,7 +101,7 @@ export function buildThemeMarkdown(routePath: string): string | undefined {
         THEMES_SNIPPETS.spacingFacet,
         "```",
       ].join("\n");
-    case "/docs/themes/modes":
+    case "/docs/theme/modes":
       return [
         "## Subtree Mode Scoping (`data-mode`)",
         "",
@@ -131,7 +131,7 @@ export function buildThemeMarkdown(routePath: string): string | undefined {
         THEMES_SNIPPETS.pickers,
         "```",
       ].join("\n");
-    case "/docs/themes/fonts":
+    case "/docs/theme/fonts":
       return [
         "## Automatic `@font-face` Generation (`$extensions.spin.fonts`)",
         "",
@@ -155,7 +155,7 @@ export function buildThemeMarkdown(routePath: string): string | undefined {
         THEMES_SNIPPETS.typeAlias,
         "```",
       ].join("\n");
-    case "/docs/themes/customization":
+    case "/docs/theme/customization":
       return [
         "## Per-Element Overrides",
         "",
@@ -171,7 +171,7 @@ export function buildThemeMarkdown(routePath: string): string | undefined {
         THEMES_SNIPPETS.elementOverride,
         "```",
       ].join("\n");
-    case "/docs/themes/validation": {
+    case "/docs/theme/validation": {
       const floors = FLOORS.map(
         (f) => `- \`${f.fg}\` on \`${f.bg}\`: **≥ ${f.min}:1**`,
       ).join("\n");
@@ -199,7 +199,7 @@ export function buildThemeMarkdown(routePath: string): string | undefined {
         "```",
       ].join("\n");
     }
-    case "/docs/themes/reference": {
+    case "/docs/theme/reference": {
       const roles = ROLES.map(
         (r) => `- \`${r.path}\` (\`${r.type}\`): ${r.doc}`,
       ).join("\n");
@@ -232,7 +232,7 @@ export function buildThemeMarkdown(routePath: string): string | undefined {
         "",
         "## Named Type Styles (13 Composite Type Styles)",
         "",
-        "Write `type-<name>` to spend one of these thirteen type styles — face, size, weight, tracking, leading, all at once, each declared as a composite `$type: \"typography\"` tuple in `font.style.<name>`. Elements and components read their default type style from their `.type` alias; `<a>` and `<strong>` are inline modifiers over inherited text, not type styles. The Typography guide (`/docs/styling/prose`) maps each type style to its default element with a live specimen.",
+        "Write `type-<name>` to spend one of these thirteen type styles — face, size, weight, tracking, leading, all at once, each declared as a composite `$type: \"typography\"` token in `font.style.<name>`. Elements and components read their default type style from their `.type` alias; `<a>` and `<strong>` are inline modifiers over inherited text, not type styles. The Typography guide (`/docs/primitives/prose`) maps each type style to its default element with a live specimen.",
         "",
         styles,
         "",

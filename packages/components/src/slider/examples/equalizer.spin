@@ -15,105 +15,95 @@ const air = slider({ value: [80], orientation: "vertical" });
     <span class="type-caption text-muted">Studio Preset</span>
   </div>
   <div class="grid grid-cols-5 gap-4">
-    <div class="flex flex-col items-center gap-2" {...sub.getRootProps()}>
+    <div {...sub.Root({ base: "flex flex-col items-center gap-2" })}>
       <span class="type-code text-muted">{sub.getThumbValue(0)}</span>
-      <div
-        class="relative flex h-36 w-4 touch-none flex-col items-center select-none"
-        {...sub.getControlProps()}>
-        <div
-          class="relative w-2 flex-1 overflow-hidden rounded-full bg-surface-sunken"
-          {...sub.getTrackProps()}>
-          <div class="absolute inset-x-0 rounded-full bg-primary"
-            {...sub.getRangeProps()}></div>
+      <div {...sub.Control({ base: "relative flex h-36 w-4 touch-none flex-col items-center select-none" })}>
+        <div {...sub.Track({ base: "relative w-2 flex-1 overflow-hidden rounded-full bg-surface-sunken" })}>
+          <div {...sub.Range({ base: "absolute inset-x-0 rounded-full bg-primary" })}></div>
         </div>
         <template for={sub.getThumbIndexes()} as={row} key={row}>
-          <span
-            class="absolute left-1/2 -mb-2 -ml-2 h-4 w-4 rounded-full border-2 border-solid border-primary bg-surface"
-            {...sub.getThumbProps(row)}></span>
-          <input {...sub.getHiddenInputProps(row)} />
+          <span {...sub.Thumb(row, {
+            base: "absolute left-1/2 -mb-2 -ml-2 h-4 w-4 rounded-full border-2 border-solid border-primary bg-surface",
+            focused: "ring-2 ring-border-strong",
+            dragging: "scale-110",
+            disabled: "opacity-50",
+          })}></span>
+          <input {...sub.HiddenInput(row)} />
         </template>
       </div>
-      <span class="text-muted" {...sub.getLabelProps()}>60Hz</span>
+      <span {...sub.Label({ base: "text-muted" })}>60Hz</span>
     </div>
-    <div class="flex flex-col items-center gap-2" {...low.getRootProps()}>
+    <div {...low.Root({ base: "flex flex-col items-center gap-2" })}>
       <span class="type-code text-muted">{low.getThumbValue(0)}</span>
-      <div
-        class="relative flex h-36 w-4 touch-none flex-col items-center select-none"
-        {...low.getControlProps()}>
-        <div
-          class="relative w-2 flex-1 overflow-hidden rounded-full bg-surface-sunken"
-          {...low.getTrackProps()}>
-          <div class="absolute inset-x-0 rounded-full bg-primary"
-            {...low.getRangeProps()}></div>
+      <div {...low.Control({ base: "relative flex h-36 w-4 touch-none flex-col items-center select-none" })}>
+        <div {...low.Track({ base: "relative w-2 flex-1 overflow-hidden rounded-full bg-surface-sunken" })}>
+          <div {...low.Range({ base: "absolute inset-x-0 rounded-full bg-primary" })}></div>
         </div>
         <template for={low.getThumbIndexes()} as={row} key={row}>
-          <span
-            class="absolute left-1/2 -mb-2 -ml-2 h-4 w-4 rounded-full border-2 border-solid border-primary bg-surface"
-            {...low.getThumbProps(row)}></span>
-          <input {...low.getHiddenInputProps(row)} />
+          <span {...low.Thumb(row, {
+            base: "absolute left-1/2 -mb-2 -ml-2 h-4 w-4 rounded-full border-2 border-solid border-primary bg-surface",
+            focused: "ring-2 ring-border-strong",
+            dragging: "scale-110",
+            disabled: "opacity-50",
+          })}></span>
+          <input {...low.HiddenInput(row)} />
         </template>
       </div>
-      <span class="text-muted" {...low.getLabelProps()}>250Hz</span>
+      <span {...low.Label({ base: "text-muted" })}>250Hz</span>
     </div>
-    <div class="flex flex-col items-center gap-2" {...mid.getRootProps()}>
+    <div {...mid.Root({ base: "flex flex-col items-center gap-2" })}>
       <span class="type-code text-muted">{mid.getThumbValue(0)}</span>
-      <div
-        class="relative flex h-36 w-4 touch-none flex-col items-center select-none"
-        {...mid.getControlProps()}>
-        <div
-          class="relative w-2 flex-1 overflow-hidden rounded-full bg-surface-sunken"
-          {...mid.getTrackProps()}>
-          <div class="absolute inset-x-0 rounded-full bg-primary"
-            {...mid.getRangeProps()}></div>
+      <div {...mid.Control({ base: "relative flex h-36 w-4 touch-none flex-col items-center select-none" })}>
+        <div {...mid.Track({ base: "relative w-2 flex-1 overflow-hidden rounded-full bg-surface-sunken" })}>
+          <div {...mid.Range({ base: "absolute inset-x-0 rounded-full bg-primary" })}></div>
         </div>
         <template for={mid.getThumbIndexes()} as={row} key={row}>
-          <span
-            class="absolute left-1/2 -mb-2 -ml-2 h-4 w-4 rounded-full border-2 border-solid border-primary bg-surface"
-            {...mid.getThumbProps(row)}></span>
-          <input {...mid.getHiddenInputProps(row)} />
+          <span {...mid.Thumb(row, {
+            base: "absolute left-1/2 -mb-2 -ml-2 h-4 w-4 rounded-full border-2 border-solid border-primary bg-surface",
+            focused: "ring-2 ring-border-strong",
+            dragging: "scale-110",
+            disabled: "opacity-50",
+          })}></span>
+          <input {...mid.HiddenInput(row)} />
         </template>
       </div>
-      <span class="text-muted" {...mid.getLabelProps()}>1kHz</span>
+      <span {...mid.Label({ base: "text-muted" })}>1kHz</span>
     </div>
-    <div class="flex flex-col items-center gap-2" {...high.getRootProps()}>
+    <div {...high.Root({ base: "flex flex-col items-center gap-2" })}>
       <span class="type-code text-muted">{high.getThumbValue(0)}</span>
-      <div
-        class="relative flex h-36 w-4 touch-none flex-col items-center select-none"
-        {...high.getControlProps()}>
-        <div
-          class="relative w-2 flex-1 overflow-hidden rounded-full bg-surface-sunken"
-          {...high.getTrackProps()}>
-          <div class="absolute inset-x-0 rounded-full bg-primary"
-            {...high.getRangeProps()}></div>
+      <div {...high.Control({ base: "relative flex h-36 w-4 touch-none flex-col items-center select-none" })}>
+        <div {...high.Track({ base: "relative w-2 flex-1 overflow-hidden rounded-full bg-surface-sunken" })}>
+          <div {...high.Range({ base: "absolute inset-x-0 rounded-full bg-primary" })}></div>
         </div>
         <template for={high.getThumbIndexes()} as={row} key={row}>
-          <span
-            class="absolute left-1/2 -mb-2 -ml-2 h-4 w-4 rounded-full border-2 border-solid border-primary bg-surface"
-            {...high.getThumbProps(row)}></span>
-          <input {...high.getHiddenInputProps(row)} />
+          <span {...high.Thumb(row, {
+            base: "absolute left-1/2 -mb-2 -ml-2 h-4 w-4 rounded-full border-2 border-solid border-primary bg-surface",
+            focused: "ring-2 ring-border-strong",
+            dragging: "scale-110",
+            disabled: "opacity-50",
+          })}></span>
+          <input {...high.HiddenInput(row)} />
         </template>
       </div>
-      <span class="text-muted" {...high.getLabelProps()}>4kHz</span>
+      <span {...high.Label({ base: "text-muted" })}>4kHz</span>
     </div>
-    <div class="flex flex-col items-center gap-2" {...air.getRootProps()}>
+    <div {...air.Root({ base: "flex flex-col items-center gap-2" })}>
       <span class="type-code text-muted">{air.getThumbValue(0)}</span>
-      <div
-        class="relative flex h-36 w-4 touch-none flex-col items-center select-none"
-        {...air.getControlProps()}>
-        <div
-          class="relative w-2 flex-1 overflow-hidden rounded-full bg-surface-sunken"
-          {...air.getTrackProps()}>
-          <div class="absolute inset-x-0 rounded-full bg-primary"
-            {...air.getRangeProps()}></div>
+      <div {...air.Control({ base: "relative flex h-36 w-4 touch-none flex-col items-center select-none" })}>
+        <div {...air.Track({ base: "relative w-2 flex-1 overflow-hidden rounded-full bg-surface-sunken" })}>
+          <div {...air.Range({ base: "absolute inset-x-0 rounded-full bg-primary" })}></div>
         </div>
         <template for={air.getThumbIndexes()} as={row} key={row}>
-          <span
-            class="absolute left-1/2 -mb-2 -ml-2 h-4 w-4 rounded-full border-2 border-solid border-primary bg-surface"
-            {...air.getThumbProps(row)}></span>
-          <input {...air.getHiddenInputProps(row)} />
+          <span {...air.Thumb(row, {
+            base: "absolute left-1/2 -mb-2 -ml-2 h-4 w-4 rounded-full border-2 border-solid border-primary bg-surface",
+            focused: "ring-2 ring-border-strong",
+            dragging: "scale-110",
+            disabled: "opacity-50",
+          })}></span>
+          <input {...air.HiddenInput(row)} />
         </template>
       </div>
-      <span class="text-muted" {...air.getLabelProps()}>16kHz</span>
+      <span {...air.Label({ base: "text-muted" })}>16kHz</span>
     </div>
   </div>
 </div>

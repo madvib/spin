@@ -2,7 +2,6 @@ import { test } from "bun:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 
-const dir = new URL("./examples/", import.meta.url);
 const read = (stem: string): string =>
   readFileSync(new URL(`./examples/${stem}.spin`, import.meta.url), "utf8");
 
@@ -29,16 +28,16 @@ test("every example renders the track, the fill, and one thumb per index", () =>
     const html = read(stem);
     if (html.includes("<include")) continue;
     assert.ok(
-      html.includes("getTrackProps()") && html.includes("getRangeProps()"),
+      /\w+\.Track\(/.test(html) && /\w+\.Range\(/.test(html),
       `${stem} must render the track and its fill`,
     );
     assert.ok(
-      html.includes("getThumbIndexes()") &&
-        html.includes("getThumbProps(row)"),
+      /\w+\.getThumbIndexes\(\)/.test(html) &&
+        /\w+\.Thumb\(row,/.test(html),
       `${stem} must render one thumb per index`,
     );
     assert.ok(
-      html.includes("getHiddenInputProps(row)"),
+      /\w+\.HiddenInput\(row\)/.test(html),
       `${stem} must carry each thumb's value in a hidden input`,
     );
   }
@@ -48,12 +47,17 @@ test("the marker specimens key their dots on the live value", () => {
   for (const stem of ["marks", "ticks"]) {
     const html = read(stem);
     assert.ok(
-      html.includes("getMarkerProps(row)"),
+      html.includes("s.Marker(row,"),
       `${stem} must place one marker per tick`,
     );
     assert.ok(
-      html.includes("machine.value[0]"),
+      html.includes("s.value[0]"),
       `${stem} must compare each tick against the live value so the dots follow the thumb`,
+    );
+    assert.ok(
+      html.includes('class={["absolute left-1/2 top-0') &&
+        html.includes('"bg-primary": row < (s.value[0] ?? 0)'),
+      `${stem} must colour under-value ticks through a class object, not a data-state selector`,
     );
   }
 });

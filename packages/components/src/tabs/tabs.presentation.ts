@@ -22,6 +22,9 @@ export type { TabsArgs, TabsState };
 
 /** Tabs definition: the DOM contract (data). */
 export type { TabsItem };
+type TabScope = ViewFor<TabsContext, TabsEvents, TabsState> & {
+  readonly slot?: TabsItem;
+};
 
 const enabledValues = (context: TabsContext): string[] =>
   context.items.map((item) => item.value);
@@ -48,8 +51,17 @@ export const def = {
   machine: (args: TabsArgs, authored) => tabsMachine(args, authored),
   start: "idle",
   parts: {
-    root: {},
+    root: {
+      variants: (scope: ViewFor<TabsContext, TabsEvents, TabsState>) => ({
+        horizontal: scope.context.orientation !== "vertical",
+        vertical: scope.context.orientation === "vertical",
+      }),
+    },
     list: {
+      variants: (scope: ViewFor<TabsContext, TabsEvents, TabsState>) => ({
+        horizontal: scope.context.orientation !== "vertical",
+        vertical: scope.context.orientation === "vertical",
+      }),
       attrs: (scope: ViewFor<TabsContext, TabsEvents, TabsState>) => ({
         role: "tablist",
         ...ariaOrientation(
@@ -58,6 +70,16 @@ export const def = {
       }),
     },
     trigger: {
+      variants: (scope: TabScope) => {
+        const row = scope.slot;
+        const selected = row !== undefined && scope.context.value === row.value;
+        return {
+          selected,
+          notSelected: !selected,
+          horizontal: scope.context.orientation !== "vertical",
+          vertical: scope.context.orientation === "vertical",
+        };
+      },
       attrs: (
         scope: ViewFor<TabsContext, TabsEvents, TabsState> & {
           readonly slot: TabsItem;
@@ -95,6 +117,16 @@ export const def = {
       },
     },
     content: {
+      variants: (scope: TabScope) => {
+        const row = scope.slot;
+        const selected = row !== undefined && scope.context.value === row.value;
+        return {
+          selected,
+          notSelected: !selected,
+          horizontal: scope.context.orientation !== "vertical",
+          vertical: scope.context.orientation === "vertical",
+        };
+      },
       attrs: (
         scope: ViewFor<TabsContext, TabsEvents, TabsState> & {
           readonly slot: TabsItem;

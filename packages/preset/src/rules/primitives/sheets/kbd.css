@@ -1,5 +1,6 @@
 kbd {
-  @apply type-code rounded-sm bg-surface-raised whitespace-nowrap;
+  @apply inline-flex items-center justify-center type-code rounded-sm bg-surface-raised whitespace-nowrap;
+  line-height: 1;
   padding: calc(var(--spacing-1) / 4) var(--spacing-1);
   color: var(--color-text);
   border: var(--border-width) solid var(--color-border);

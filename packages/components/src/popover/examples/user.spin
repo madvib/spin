@@ -4,9 +4,10 @@ import { popover } from "../popover.controller-def.ts";
 const ctl = popover();
 </script>
 
-<button {...ctl.getTriggerProps()}
+<button
   aria-label="Sarah Chen's profile"
-  class="bare relative inline-flex items-center justify-center rounded-full transition-colors hover:bg-surface">
+  {...ctl.Trigger({ base: "bare relative inline-flex items-center justify-center rounded-full transition-colors hover:bg-surface" })}
+>
   <span
     class="grid h-8 w-8 place-items-center rounded-full bg-primary type-caption-emphasized text-on-primary"
     aria-hidden="true">SC</span>
@@ -15,8 +16,7 @@ const ctl = popover();
     aria-hidden="true"></span>
 </button>
 
-<popover {...ctl.getContentProps()}
-  class="m-0 rounded-lg border bg-surface-raised shadow-lg position-area-bottom-span-right w-full max-w-[18rem]">
+<popover {...ctl.Content({ base: "m-0 rounded-lg border bg-surface-raised shadow-lg position-area-bottom-span-right w-full max-w-[18rem]" })}>
   <div class="border-b p-3">
     <div class="flex items-center gap-3">
       <span

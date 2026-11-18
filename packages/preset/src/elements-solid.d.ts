@@ -17,7 +17,6 @@ interface SpinElementAttributes {
   title?: string;
   children?: unknown;
   hidden?: boolean;
-  variant?: string;
   open?: boolean;
   disabled?: boolean;
   [attribute: string]: unknown;
@@ -29,6 +28,14 @@ declare module "solid-js" {
       "alert": SpinElementAttributes;
       "badge": SpinElementAttributes;
       "breadcrumbs": SpinElementAttributes;
+      "card": SpinElementAttributes;
+      "card-action": SpinElementAttributes;
+      "card-content": SpinElementAttributes;
+      "card-description": SpinElementAttributes;
+      "card-figure": SpinElementAttributes;
+      "card-footer": SpinElementAttributes;
+      "card-header": SpinElementAttributes;
+      "card-title": SpinElementAttributes;
       "checkbox": SpinElementAttributes;
       "field": SpinElementAttributes;
       "icon": SpinElementAttributes;

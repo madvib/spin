@@ -20,6 +20,10 @@ import type { TocEvents } from "./toc.events.ts";
 
 export type { TocArgs, TocItem, TocItemState, TocRow, TocState };
 
+type TocItemView = ViewFor<TocContext, TocEvents, TocState> & {
+  readonly slot: TocItem;
+};
+
 const neighbor = (
   context: TocContext,
   value: string,
@@ -57,12 +61,28 @@ export const def = {
       }),
     },
     indicator: {
+      variants: (scope) => ({
+        active: scope.context.activeIds.length > 0,
+        inactive: scope.context.activeIds.length === 0,
+      }),
       attrs: (scope: ViewFor<TocContext, TocEvents, TocState>) => ({
         "aria-hidden": "true",
         "data-active": scope.context.activeIds.length > 0 ? "" : undefined,
       }),
     },
     item: {
+      variants: (scope: TocItemView) => {
+        const row = scope.slot;
+        if (row === undefined) {
+          return { active: false, first: false, last: false };
+        }
+        const st = itemState(scope.context, row);
+        return {
+          active: st.active,
+          first: st.first,
+          last: st.last,
+        };
+      },
       attrs: (
         scope: ViewFor<TocContext, TocEvents, TocState> & {
           readonly slot: TocItem;
@@ -80,6 +100,19 @@ export const def = {
       },
     },
     link: {
+      variants: (scope: TocItemView) => {
+        const row = scope.slot;
+        if (row === undefined) {
+          return { active: false, deep: false, first: false, last: false };
+        }
+        const st = itemState(scope.context, row);
+        return {
+          active: st.active,
+          deep: st.depth > 2,
+          first: st.first,
+          last: st.last,
+        };
+      },
       attrs: (
         scope: ViewFor<TocContext, TocEvents, TocState> & {
           readonly slot: TocItem;

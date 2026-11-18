@@ -1,5 +1,6 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
+import type { PartStyleConfig } from "@spinjs/components/runtime";
 import type { EditableApi } from "./editable.presentation.ts";
 
 test("EditableApi promises the component's surface", () => {
@@ -14,15 +15,15 @@ test("EditableApi promises the component's surface", () => {
     "edit",
     "cancel",
     "submit",
-    "getRootProps",
-    "getAreaProps",
-    "getLabelProps",
-    "getInputProps",
-    "getPreviewProps",
-    "getEditTriggerProps",
-    "getControlProps",
-    "getSubmitTriggerProps",
-    "getCancelTriggerProps",
+    "Root",
+    "Area",
+    "Label",
+    "Input",
+    "Preview",
+    "EditTrigger",
+    "Control",
+    "SubmitTrigger",
+    "CancelTrigger",
   ];
   deepStrictEqual(keys.length, 19);
   type AssertExact<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false)
@@ -33,12 +34,23 @@ test("EditableApi promises the component's surface", () => {
     EditableApi["setValue"],
     (value: string) => void
   > = true;
-  const getInputPropsTyped: AssertExact<
-    EditableApi["getInputProps"],
-    () => Record<string, unknown>
+  const inputTyped: AssertExact<
+    EditableApi["Input"],
+    (
+      style?: PartStyleConfig<
+        | "edit"
+        | "preview"
+        | "placeholder"
+        | "hidden"
+        | "autoresize"
+        | "disabled"
+        | "invalid"
+        | "readonly"
+      >,
+    ) => Record<string, unknown>
   > = true;
   deepStrictEqual(
-    [stateTyped, setValueTyped, getInputPropsTyped].every(Boolean),
+    [stateTyped, setValueTyped, inputTyped].every(Boolean),
     true,
   );
 });

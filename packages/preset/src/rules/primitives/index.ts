@@ -3,9 +3,10 @@ import type { SpinRule } from "../../utils/lookup.ts";
 import { shippedOptionalVars } from "../../utils/theme-ref.ts";
 import {
   compileApplyPrimitives,
+  type AsyncUtilityResolver,
   type PrimitiveStyleSource,
   type UtilityResolver,
-} from "./apply-compiler.ts";
+} from "./compile-sheet.ts";
 import { PRIMITIVE_SHEET_CSS } from "./sheets.ts";
 
 const CONSUMER_VARS: Partial<Record<keyof typeof PRIMITIVE_SHEET_CSS, readonly string[]>> = {
@@ -44,9 +45,11 @@ export interface PrimitiveRuleOptions {
   readonly knownVars?: ReadonlySet<string>;
   readonly optionalVars?: ReadonlySet<string>;
   readonly resolveUtility?: UtilityResolver;
+  readonly resolveAsync?: AsyncUtilityResolver;
   readonly resolveTheme?: unknown;
   readonly skipMissing?: boolean;
   readonly includeProse?: boolean;
+  readonly primitiveMode?: "tag" | "class";
 }
 
 export function primitiveRules(
@@ -67,7 +70,9 @@ export function primitiveRules(
     knownVars: options.knownVars ?? defaultKnownVars(),
     optionalVars: options.optionalVars ?? shippedOptionalVars(),
     ...(options.resolveUtility !== undefined ? { resolveUtility: options.resolveUtility } : {}),
+    ...(options.resolveAsync !== undefined ? { resolveAsync: options.resolveAsync } : {}),
     ...(options.resolveTheme !== undefined ? { resolveTheme: options.resolveTheme } : {}),
     ...(options.skipMissing !== undefined ? { skipMissing: options.skipMissing } : {}),
+    ...(options.primitiveMode !== undefined ? { primitiveMode: options.primitiveMode } : {}),
   }).rules;
 }

@@ -20,6 +20,16 @@ import { CSS_WIDE_COLORS } from "@spinjs/theme";
  */
 export const COLOR_KEYWORDS = CSS_WIDE_COLORS;
 
+export const CSS_LENGTH_UNITS: readonly string[] = [
+  "px", "rem", "em", "ex", "ch", "cap", "ic", "lh", "rlh",
+  "cm", "mm", "in", "pt", "pc", "q",
+  "vh", "vw", "vi", "vb", "vmin", "vmax",
+  "svh", "svw", "svmin", "svmax",
+  "lvh", "lvw", "lvmin", "lvmax",
+  "dvh", "dvw", "dvmin", "dvmax",
+  "cqw", "cqb", "cqi", "cqh", "cqmin", "cqmax",
+];
+
 /**
  * Utilities with no token behind them, owned statically by the preset.
  *

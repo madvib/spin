@@ -18,5 +18,4 @@
 
 .panel [data-disabled] {
   @apply text-muted cursor-not-allowed;
-  opacity: var(--opacity-50, 0.55);
 }

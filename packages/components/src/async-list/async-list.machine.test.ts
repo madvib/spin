@@ -181,7 +181,7 @@ function mount(overrides: Readonly<Record<string, unknown>> = {}): Harness {
   };
 }
 
-const state = (api: AsyncListApi): unknown => api.getRootProps()["data-state"];
+const state = (api: AsyncListApi): unknown => api.Root()["data-state"];
 const labels = (api: AsyncListApi): readonly string[] =>
   api.getRows().map((row: AsyncListRow) => row.label);
 const values = (api: AsyncListApi): readonly string[] =>
@@ -259,7 +259,7 @@ test("Given autoReload / When the list mounts / Then the first page is fetched",
   deepStrictEqual(h.loadCalls[0]?.cursor, null, "and it starts from no cursor");
   deepStrictEqual(h.api.loading, true, "the api reports the load");
   deepStrictEqual(
-    h.api.getListProps()["aria-busy"],
+    h.api.List()["aria-busy"],
     true,
     "the list region announces it",
   );
@@ -374,7 +374,7 @@ test("Given a filtered list / When clearFilter runs / Then the filter empties", 
 test("Given a filter typed in the field / When the input fires / Then the machine hears it", async () => {
   const h = mount({ autoReload: true });
   await h.resolveLoad(0, MANIFEST, null);
-  const bag = h.api.getFilterInputProps();
+  const bag = h.api.FilterInput();
   const input = document.createElement("input");
   handler<(event: InputEvent) => void>(bag, "onInput")(typing(input, "bun"));
   deepStrictEqual(h.api.filterText, "bun", "the typed text is the machine's");
@@ -516,7 +516,7 @@ test("Given a failing load / When it rejects / Then the error is held and report
   );
   deepStrictEqual(h.failure.length, 1, "and reported once");
   deepStrictEqual(
-    h.api.getErrorProps()["data-state"],
+    h.api.Error()["data-state"],
     "error",
     "the error region states it",
   );
@@ -623,7 +623,7 @@ test("Given no autoReload / When the dependencies are unchanged / Then nothing l
 test("Given a list with a cursor / When the sentinel reports / Then the next page loads", async () => {
   const h = mount({ autoReload: true });
   await h.resolveLoad(0, MANIFEST, "page-2");
-  const bag = h.api.getSentinelProps();
+  const bag = h.api.Sentinel();
   deepStrictEqual(
     bag["data-more"],
     "",
@@ -642,7 +642,7 @@ test("Given a list with a cursor / When the sentinel reports / Then the next pag
 test("Given an exhausted list / When the sentinel is read / Then it is disarmed", async () => {
   const h = mount({ autoReload: true });
   await h.resolveLoad(0, MANIFEST, null);
-  const bag = h.api.getSentinelProps();
+  const bag = h.api.Sentinel();
   deepStrictEqual(bag["data-more"], undefined, "the sentinel is not armed");
   deepStrictEqual(bag["hidden"], true, "and it is hidden");
   h.dispose();
@@ -655,7 +655,7 @@ test("Given a loaded list / When the rows are read / Then each row is addressed"
   await h.resolveLoad(0, MANIFEST, "page-2");
   const row = h.api.getRows()[0];
   if (row === undefined) throw new Error("no row");
-  const bag = h.api.getItemProps(row);
+  const bag = h.api.Item(row);
   deepStrictEqual(
     bag["id"],
     "async-list:list:item:deno",
@@ -664,7 +664,7 @@ test("Given a loaded list / When the rows are read / Then each row is addressed"
   deepStrictEqual(bag["role"], "listitem", "and its role");
   deepStrictEqual(bag["data-value"], "deno", "with the value it is addressed by");
   deepStrictEqual(bag["data-index"], 0, "and its position");
-  const list = h.api.getListProps();
+  const list = h.api.List();
   deepStrictEqual(list["role"], "list", "the region is a list");
   deepStrictEqual(list["aria-busy"], false, "and idle");
   deepStrictEqual(list["data-empty"], undefined, "it is not empty");
@@ -674,22 +674,22 @@ test("Given a loaded list / When the rows are read / Then each row is addressed"
 test("Given a fresh list / When the parts are read / Then the empty state is armed", () => {
   const h = mount();
   deepStrictEqual(
-    h.api.getListProps()["data-empty"],
+    h.api.List()["data-empty"],
     "",
     "the list reports empty",
   );
   deepStrictEqual(
-    h.api.getEmptyProps()["data-empty"],
+    h.api.Empty()["data-empty"],
     "",
     "and so does the empty region",
   );
   deepStrictEqual(
-    h.api.getLoadMoreProps()["data-more"],
+    h.api.LoadMore()["data-more"],
     undefined,
     "load-more is not armed",
   );
   deepStrictEqual(
-    h.api.getSortTriggerProps({
+    h.api.SortTrigger({
       column: "name",
       direction: "ascending",
     })["aria-pressed"],
@@ -703,12 +703,12 @@ test("Given a sorted list / When the sort trigger is read / Then it reports the 
   const h = mount({ autoReload: true });
   await h.resolveLoad(0, MANIFEST, null);
   const ascending: SortTrigger = { column: "name", direction: "ascending" };
-  click(h.api.getSortTriggerProps(ascending));
+  click(h.api.SortTrigger(ascending));
   deepStrictEqual(state(h.api), "loading", "the trigger sorts");
-  const bag = h.api.getSortTriggerProps(ascending);
+  const bag = h.api.SortTrigger(ascending);
   deepStrictEqual(bag["aria-pressed"], true, "the active direction is pressed");
   deepStrictEqual(bag["data-active"], "", "and marked");
-  const other = h.api.getSortTriggerProps({
+  const other = h.api.SortTrigger({
     column: "name",
     direction: "descending",
   });
@@ -719,14 +719,14 @@ test("Given a sorted list / When the sort trigger is read / Then it reports the 
 test("Given a loaded list / When the progress part is read / Then it states the phase", async () => {
   const h = mount({ autoReload: true });
   deepStrictEqual(
-    h.api.getProgressProps()["data-state"],
+    h.api.Progress()["data-state"],
     "loading",
     "the bar tracks the phase",
   );
-  deepStrictEqual(h.api.getProgressProps()["aria-busy"], true, "and announces it");
+  deepStrictEqual(h.api.Progress()["aria-busy"], true, "and announces it");
   await h.resolveLoad(0, MANIFEST, null);
   deepStrictEqual(
-    h.api.getProgressProps()["data-state"],
+    h.api.Progress()["data-state"],
     "idle",
     "and follows it back",
   );
@@ -735,7 +735,7 @@ test("Given a loaded list / When the progress part is read / Then it states the 
 
 test("Given a filter / When the input part is read / Then it carries the text", () => {
   const h = mount({ initialFilterText: "deno" });
-  const bag = h.api.getFilterInputProps();
+  const bag = h.api.FilterInput();
   deepStrictEqual(
     bag["value"],
     "deno",
@@ -748,17 +748,17 @@ test("Given a filter / When the input part is read / Then it carries the text", 
 test("Given no filter / When the clear trigger is read / Then it is hidden", () => {
   const h = mount();
   deepStrictEqual(
-    h.api.getClearFilterProps()["hidden"],
+    h.api.ClearFilter()["hidden"],
     true,
     "an empty filter has nothing to clear",
   );
   const input = document.createElement("input");
-  handler<(event: InputEvent) => void>(h.api.getFilterInputProps(), "onInput")(
+  handler<(event: InputEvent) => void>(h.api.FilterInput(), "onInput")(
     typing(input, "deno"),
   );
   deepStrictEqual(h.api.filterText, "deno", "the typed text is the machine's");
   deepStrictEqual(
-    h.api.getClearFilterProps()["hidden"],
+    h.api.ClearFilter()["hidden"],
     false,
     "and a filled filter can be cleared",
   );

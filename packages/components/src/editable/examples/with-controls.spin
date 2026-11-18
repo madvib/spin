@@ -1,46 +1,20 @@
 <script lang="ts">
   import { editable } from "../editable.presentation.ts";
 
-  const machine = editable({ value: "Release v0.1.0 candidate" });
+  const s = editable({ value: "Release v0.1.0 candidate" });
 </script>
 
-<div class="w-full max-w-md" {...machine.getRootProps()}>
-  <label class="block" {...machine.getLabelProps()}>Release Tag</label>
+<div {...s.Root({ base: "w-full max-w-md" })}>
+  <label {...s.Label({ base: "block" })}>Release Tag</label>
   <div class="flex items-center gap-2">
-    <div class="min-w-0 flex-1 rounded-md border bg-surface-raised" {...machine.getAreaProps()}>
-      <span show={!machine.editing} class="block truncate cursor-text px-3 py-1 type-body" {...machine.getPreviewProps()}>{machine.valueText}</span>
-      <input show={machine.editing} class="bare w-full px-3 py-1" {...machine.getInputProps()} />
+    <div {...s.Area({ base: "min-w-0 flex-1 rounded-md border bg-surface-raised" })}>
+      <span show={!s.editing} {...s.Preview({ base: "block truncate cursor-text px-3 py-1 type-body" })}>{s.valueText}</span>
+      <input show={s.editing} {...s.Input({ base: "bare w-full px-3 py-1" })} />
     </div>
-    <div class="flex shrink-0 items-center gap-1" {...machine.getControlProps()}>
-      <button class="secondary s-sm" {...machine.getEditTriggerProps()}>Edit</button>
-      <button class="s-sm" {...machine.getSubmitTriggerProps()}>Save</button>
-      <button class="secondary s-sm" {...machine.getCancelTriggerProps()}>Cancel</button>
+    <div {...s.Control({ base: "flex shrink-0 items-center gap-1" })}>
+      <button {...s.EditTrigger({ base: "secondary s-sm inline-flex", edit: "hidden" })}>Edit</button>
+      <button {...s.SubmitTrigger({ base: "s-sm inline-flex", preview: "hidden" })}>Save</button>
+      <button {...s.CancelTrigger({ base: "secondary s-sm inline-flex", preview: "hidden" })}>Cancel</button>
     </div>
   </div>
 </div>
-
-<style>
-[data-part="edit"] {
-  @apply inline-flex;
-}
-
-[data-part="edit"][data-state="edit"] {
-  @apply hidden;
-}
-
-[data-part="submit"] {
-  @apply inline-flex;
-}
-
-[data-part="submit"][data-state="preview"] {
-  @apply hidden;
-}
-
-[data-part="cancel"] {
-  @apply inline-flex;
-}
-
-[data-part="cancel"][data-state="preview"] {
-  @apply hidden;
-}
-</style>

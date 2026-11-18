@@ -63,6 +63,10 @@ export const CONFIG_FILENAME = "config.json";
  */
 export const SHORTCUTS_FILENAME = "shortcuts.json";
 
+export const STYLES_FILENAME = "styles.css";
+export const PRIMITIVES_FILENAME = "primitives.json";
+export const PRIMITIVES_DIR = "primitives";
+
 /**
  * The file a project's build configuration is written to.
  *

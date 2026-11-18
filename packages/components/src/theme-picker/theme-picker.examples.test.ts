@@ -9,16 +9,16 @@ test("dropdown specimens bind the trigger-positioner-content chain", () => {
   for (const stem of ["basic", "compact"]) {
     const html = read(stem);
     assert.ok(
-      html.includes("getTriggerProps()"),
-      `${stem} example must bind getTriggerProps for the button`,
+      html.includes("s.Trigger({"),
+      `${stem} example must bind s.Trigger for the button`,
     );
     assert.ok(
-      html.includes("getPositionerProps()"),
-      `${stem} example must bind getPositionerProps for the popup`,
+      html.includes("s.Positioner({"),
+      `${stem} example must bind s.Positioner for the popup`,
     );
     assert.ok(
-      html.includes("getContentProps()"),
-      `${stem} example must bind getContentProps for the listbox`,
+      html.includes("s.Content({"),
+      `${stem} example must bind s.Content for the listbox`,
     );
   }
 });
@@ -27,11 +27,11 @@ test("every example binds items with state read from the machine", () => {
   for (const stem of ["basic", "cards", "compact", "swatches"]) {
     const html = read(stem);
     assert.ok(
-      html.includes("getItemProps(row)"),
-      `${stem} example must bind getItemProps for each theme`,
+      html.includes("s.Item(row,"),
+      `${stem} example must bind s.Item for each theme`,
     );
     assert.ok(
-      html.includes("machine.getItemState(row).selected"),
+      html.includes("s.getItemState(row).selected"),
       `${stem} example must read selection from getItemState`,
     );
   }
@@ -40,18 +40,16 @@ test("every example binds items with state read from the machine", () => {
 test("selected borders style each state in exactly one key", () => {
   for (const stem of ["cards", "swatches"]) {
     const html = read(stem);
-    const at = html.indexOf("getItemProps");
-    const tag = html.slice(html.lastIndexOf("<button", at), at);
+    const at = html.indexOf("s.Item(row, {");
+    const bag = html.slice(at, html.indexOf("})", at));
+    const base = bag.slice(bag.indexOf("base:"), bag.indexOf("selected:"));
     assert.ok(
-      !tag.includes("border-primary"),
-      `${stem} example must keep border color out of the static classes — a static border beats the conditional in the cascade`,
+      !base.includes("border-primary"),
+      `${stem} example must keep border color out of the static base — a static border beats the conditional in the cascade`,
     );
-    const style = html.slice(html.indexOf("<style>"));
     assert.ok(
-      /\[data-part="item"\]\[aria-selected="true"\]\s*\{\s*@apply[^}]*border-primary ring-1 ring-primary/.test(
-        style,
-      ),
-      `${stem} example must style the selected border via [data-part="item"][aria-selected="true"] in <style>`,
+      /selected:\s*"border-primary ring-1 ring-primary"/.test(bag),
+      `${stem} example must style the selected border via the selected variant on s.Item`,
     );
   }
 });

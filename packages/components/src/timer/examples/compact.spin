@@ -5,28 +5,33 @@ const machine = timer({
  targetMs: "900000",
 });
 </script>
-<div class="mx-auto w-full max-w-[20rem]" {...machine.getRootProps()}>
- <div class="flex items-center gap-3" {...machine.getAreaProps()}>
+<div {...machine.Root({ base: "mx-auto w-full max-w-[20rem]" })}>
+ <div {...machine.Area({ base: "flex items-center gap-3" })}>
   <div class="flex items-center gap-1 type-code tabular-nums">
    <template for={machine.getUnits()} as={unit} key={unit.type}>
     <div class="flex items-center gap-1"
      show={unit.type === "minutes" || unit.type === "seconds"}>
-     <div class="flex flex-col items-center" {...machine.getItemProps({ type: unit.type })}>
-      <span class="min-w-[2ch] text-center" {...machine.getItemValueProps({ type: unit.type })}>{machine.formattedTime[unit.type]}</span>
-     </div><span aria-hidden="true" class="text-muted" {...machine.getSeparatorProps({ after: unit.type, last: unit.last })}>:</span>
+     <div {...machine.Item({ type: unit.type }, {
+       base: "flex flex-col items-center",
+       hidden: "hidden",
+       visible: "flex",
+     })}>
+      <span {...machine.ItemValue({ type: unit.type }, { base: "min-w-[2ch] text-center" })}>{machine.formattedTime[unit.type]}</span>
+     </div><span aria-hidden="true" {...machine.Separator({ after: unit.type, last: unit.last }, {
+       base: "text-muted",
+       hidden: "hidden",
+       last: "hidden",
+     })}>:</span>
     </div>
    </template>
   </div>
-  <div class="flex items-center gap-1" {...machine.getControlProps()}>
+  <div {...machine.Control({ base: "flex items-center gap-1" })}>
    <button aria-label="Start"
-    class="ghost icon s-sm grid h-7 w-7 place-items-center"
-    {...machine.getActionTriggerProps({ action: "start" })}><span class="i-lucide-play type-caption"></span></button>
+    {...machine.ActionTrigger({ action: "start" }, { base: "grid h-7 w-7 place-items-center", start: "ghost icon s-sm" })}><span class="i-lucide-play type-caption"></span></button>
    <button aria-label="Pause"
-    class="ghost icon s-sm grid h-7 w-7 place-items-center"
-    {...machine.getActionTriggerProps({ action: "pause" })}><span class="i-lucide-pause type-caption"></span></button>
+    {...machine.ActionTrigger({ action: "pause" }, { base: "grid h-7 w-7 place-items-center", pause: "ghost icon s-sm" })}><span class="i-lucide-pause type-caption"></span></button>
    <button aria-label="Resume"
-    class="ghost icon s-sm grid h-7 w-7 place-items-center"
-    {...machine.getActionTriggerProps({ action: "resume" })}><span class="i-lucide-play type-caption"></span></button>
+    {...machine.ActionTrigger({ action: "resume" }, { base: "grid h-7 w-7 place-items-center", resume: "ghost icon s-sm" })}><span class="i-lucide-play type-caption"></span></button>
   </div>
  </div>
 </div>

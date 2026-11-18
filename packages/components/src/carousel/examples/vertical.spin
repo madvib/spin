@@ -1,7 +1,7 @@
 <script lang="ts">
 import { carousel } from "../carousel.presentation.ts";
 
-const machine = carousel({
+const s = carousel({
   items: [
     { value: "a", tag: "01 · Peak", label: "Alpine", content: "Thin air, steep lines." },
     { value: "b", tag: "02 · Coast", label: "Bay", content: "Salt, fog, gulls." },
@@ -11,12 +11,17 @@ const machine = carousel({
 });
 </script>
 
-<div
-  class="relative mx-auto w-full max-w-[32rem] rounded-lg border bg-surface-raised p-4"
-  {...machine.getRootProps()}>
-  <div {...machine.getItemGroupProps()}>
-    <template for={machine.getItemIndexes()} as={row} key={row.value}>
-      <div {...machine.getItemProps(row)}>
+<div {...s.Root({ base: "relative mx-auto w-full max-w-[32rem] rounded-lg border bg-surface-raised p-4" })}>
+  <div {...s.ItemGroup({
+    base: "flex select-none",
+    vertical: "flex-col h-40 snap-y snap-mandatory overflow-y-auto scroll-smooth",
+    dragging: "snap-none scroll-auto",
+  })}>
+    <template for={s.getItemIndexes()} as={row} key={row.value}>
+      <div {...s.Item(row, {
+        base: "h-full w-full shrink-0 min-w-0 snap-start transition-opacity duration-base ease-standard opacity-50",
+        inView: "opacity-100",
+      })}>
         <div
           class="flex h-full flex-col items-center justify-center rounded-md border bg-surface p-4 text-center">
           <span class="type-code text-primary">{row.tag}</span>
@@ -27,89 +32,41 @@ const machine = carousel({
     </template>
   </div>
 
-  <div {...machine.getAutoplayProgressProps()}>
-    <div {...machine.getAutoplayProgressFillProps()}></div>
+  <div {...s.AutoplayProgress({
+    base: "mt-2 h-1 overflow-hidden rounded-full bg-surface-raised opacity-0 transition-opacity duration-fast ease-standard pointer-events-none",
+    playing: "opacity-100",
+  })}>
+    <div {...s.AutoplayProgressFill({
+      base: "h-full w-full rounded-full bg-primary origin-left scale-x-0 transition-transform duration-fast ease-standard",
+      playing: "scale-x-100",
+    })}></div>
   </div>
 
-  <div class="flex items-center gap-2 pt-4" {...machine.getControlProps()}>
-    <button
-      class="ghost icon s-sm"
-      {...machine.getPrevTriggerProps()}>˄</button>
-    <div class="flex flex-1 items-center justify-center gap-1"
-      {...machine.getIndicatorGroupProps()}>
-      <template for={machine.getItemIndexes()} as={row} key={row.value}>
-        <button
-          class="bare"
-          {...machine.getIndicatorProps(row)}></button>
+  <div {...s.Control({ base: "flex items-center gap-2 pt-4" })}>
+    <button {...s.PrevTrigger({
+      base: "ghost icon s-sm",
+      focused: "ring-2 ring-border-strong",
+    })}>˄</button>
+    <div {...s.IndicatorGroup({ base: "flex flex-1 items-center justify-center gap-1" })}>
+      <template for={s.getItemIndexes()} as={row} key={row.value}>
+        <button {...s.Indicator(row, {
+          base: "bare h-2 w-2 rounded-full border bg-surface-raised transition-all duration-base ease-standard",
+          current: "h-4 w-2 bg-primary border-transparent",
+          focused: "ring-2 ring-border-strong",
+        })}></button>
       </template>
     </div>
-    <button
-      class="ghost icon s-sm"
-      {...machine.getAutoplayTriggerProps()}>▶</button>
-    <template for={machine.getProgressRows()} as={row} key={row.value}>
-      <span class="type-caption text-muted"
-        {...machine.getProgressTextProps()}>{row.value}</span>
+    <button {...s.AutoplayTrigger({
+      base: "ghost icon s-sm",
+      playing: "text-primary",
+      focused: "ring-2 ring-border-strong",
+    })}>▶</button>
+    <template for={s.getProgressRows()} as={row} key={row.value}>
+      <span {...s.ProgressText({ base: "type-caption text-muted" })}>{row.value}</span>
     </template>
-    <button
-      class="ghost icon s-sm"
-      {...machine.getNextTriggerProps()}>˅</button>
+    <button {...s.NextTrigger({
+      base: "ghost icon s-sm",
+      focused: "ring-2 ring-border-strong",
+    })}>˅</button>
   </div>
 </div>
-
-<style>
-[data-part="item-group"] {
-  @apply flex flex-col h-40 snap-y snap-mandatory overflow-y-auto scroll-smooth select-none;
-}
-
-[data-part="item-group"][data-dragging] {
-  @apply snap-none scroll-auto;
-}
-
-[data-part="item"] {
-  @apply h-full w-full shrink-0 min-w-0 snap-start transition-opacity duration-base ease-standard opacity-50;
-}
-
-[data-part="item"][data-inview] {
-  @apply opacity-100;
-}
-
-[data-part="autoplay-progress"] {
-  @apply mt-2 h-1 overflow-hidden rounded-full bg-surface-raised opacity-0 transition-opacity duration-fast ease-standard pointer-events-none;
-}
-
-[data-part="autoplay-progress"][data-state="playing"] {
-  @apply opacity-100;
-}
-
-[data-part="autoplay-progress-fill"] {
-  @apply h-full w-full rounded-full bg-primary origin-left scale-x-0 transition-transform duration-fast ease-standard;
-}
-
-[data-part="autoplay-progress-fill"][data-state="playing"] {
-  @apply scale-x-100;
-}
-
-[data-part="indicator"] {
-  @apply h-2 w-2 rounded-full border bg-surface-raised transition-all duration-base ease-standard;
-}
-
-[data-part="indicator"][aria-current="true"] {
-  @apply h-4 w-2 bg-primary border-transparent;
-}
-
-[data-part="indicator"][data-focus] {
-  @apply ring-2 ring-border-strong;
-}
-
-[data-part="autoplay-trigger"][data-playing] {
-  @apply text-primary;
-}
-
-[data-part="autoplay-trigger"][data-focus] {
-  @apply ring-2 ring-border-strong;
-}
-
-[data-part="prev-trigger"][data-focus], [data-part="next-trigger"][data-focus] {
-  @apply ring-2 ring-border-strong;
-}
-</style>

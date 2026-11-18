@@ -195,13 +195,13 @@ function mount(overrides: Readonly<Record<string, unknown>> = {}): Harness {
 }
 
 function thumb(api: SliderApi, index: number): Record<string, unknown> {
-  return api.getThumbProps(index);
+  return api.Thumb(index);
 }
 
 test("a track press jumps the thumb and the release commits", () => {
   const { api, events } = mount();
   deepStrictEqual(api.value, [0]);
-  const control = api.getControlProps();
+  const control = api.Control();
   pressHandle(control, press(210));
   // x=210 on a 10..410 track: 50% -> 50.
   deepStrictEqual(api.value, [50]);
@@ -266,7 +266,7 @@ test("arrows refuse without focus", () => {
 
 test("a disabled slider refuses presses and keys", () => {
   const { api, events } = mount({ disabled: true });
-  const control = api.getControlProps();
+  const control = api.Control();
   deepStrictEqual(dragParam(control).enabled, false);
   pressHandle(control, press(210));
   deepStrictEqual(api.value, [0]);

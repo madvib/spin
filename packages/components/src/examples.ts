@@ -18,7 +18,6 @@ const sources = import.meta.glob<string>(
 // Compiled: each example is its own element, registered by the element
 // transform as a side effect. Same glob, no `?raw`.
 import.meta.glob("./*/examples/*.spin", { eager: true });
-import.meta.glob("./*/*.spin", { eager: true });
 
 /** One example recipe: its stem and its source text. */
 export interface ExampleSource {

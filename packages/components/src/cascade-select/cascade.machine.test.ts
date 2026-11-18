@@ -257,7 +257,7 @@ function mount(
       if (drilled === undefined) throw new Error(`no row ${path.join(" / ")}`);
       return drilled;
     },
-    state: () => bridge.api.getContentProps()["data-state"],
+    state: () => bridge.api.Content()["data-state"],
     stack: () => bridge.api.getLevels().map((level) => level.path),
     write,
   };
@@ -275,22 +275,22 @@ test("Given a fresh cascade-select / When nothing is authored / Then closed idle
   deepStrictEqual(h.api.value, [], "the value starts empty");
   deepStrictEqual(h.api.highlightedValue, [], "nothing is highlighted");
   deepStrictEqual(
-    h.api.getTriggerProps()["aria-expanded"],
+    h.api.Trigger()["aria-expanded"],
     false,
     "the trigger reports collapsed",
   );
   deepStrictEqual(
-    h.api.getTriggerProps()["role"],
+    h.api.Trigger()["role"],
     "combobox",
     "the trigger is a combobox",
   );
   deepStrictEqual(
-    h.api.getTriggerProps()["aria-haspopup"],
+    h.api.Trigger()["aria-haspopup"],
     "listbox",
     "it owns a listbox",
   );
   deepStrictEqual(
-    h.api.getContentProps()["hidden"],
+    h.api.Content()["hidden"],
     true,
     "the content is hidden while closed",
   );
@@ -309,12 +309,12 @@ test("Given defaultOpen true / When the mount happens / Then open is the reachab
   deepStrictEqual(h.state(), "open", "defaultOpen seeds the open state");
   deepStrictEqual(h.api.open, true, "the api reports open");
   deepStrictEqual(
-    h.api.getTriggerProps()["aria-expanded"],
+    h.api.Trigger()["aria-expanded"],
     true,
     "the trigger reports expanded",
   );
   deepStrictEqual(
-    h.api.getContentProps()["hidden"],
+    h.api.Content()["hidden"],
     false,
     "the content is visible",
   );
@@ -322,23 +322,23 @@ test("Given defaultOpen true / When the mount happens / Then open is the reachab
 
 test("Given a closed select / When the trigger is focused / Then the machine takes the focused state", () => {
   const h = mount();
-  handler<() => void>(h.api.getTriggerProps(), "onFocus")();
+  handler<() => void>(h.api.Trigger(), "onFocus")();
   deepStrictEqual(h.state(), "closed", "focus alone does not open the panel");
   deepStrictEqual(h.api.focused, true, "the api reports the focused state");
   deepStrictEqual(
-    h.api.getControlProps()["data-focus"],
+    h.api.Control()["data-focus"],
     "",
     "the control carries data-focus",
   );
   deepStrictEqual(
-    h.api.getTriggerProps()["data-focus"],
+    h.api.Trigger()["data-focus"],
     "",
     "the trigger carries data-focus",
   );
-  handler<() => void>(h.api.getTriggerProps(), "onBlur")();
+  handler<() => void>(h.api.Trigger(), "onBlur")();
   deepStrictEqual(h.api.focused, false, "blur returns to idle");
   deepStrictEqual(
-    h.api.getControlProps()["data-focus"],
+    h.api.Control()["data-focus"],
     undefined,
     "the control loses data-focus",
   );
@@ -346,7 +346,7 @@ test("Given a closed select / When the trigger is focused / Then the machine tak
 
 test("Given a closed select / When the trigger is clicked / Then it opens and reports open-change", () => {
   const h = mount();
-  handler<(event: MouseEvent) => void>(h.api.getTriggerProps(), "onClick")(
+  handler<(event: MouseEvent) => void>(h.api.Trigger(), "onClick")(
     click(),
   );
   deepStrictEqual(h.state(), "open", "the click opens the panel");
@@ -360,10 +360,10 @@ test("Given a closed select / When the trigger is clicked / Then it opens and re
 
 test("Given an open select / When the trigger is clicked again / Then it closes on the focused state", () => {
   const h = mount();
-  handler<(event: MouseEvent) => void>(h.api.getTriggerProps(), "onClick")(
+  handler<(event: MouseEvent) => void>(h.api.Trigger(), "onClick")(
     click(),
   );
-  handler<(event: MouseEvent) => void>(h.api.getTriggerProps(), "onClick")(
+  handler<(event: MouseEvent) => void>(h.api.Trigger(), "onClick")(
     click(),
   );
   deepStrictEqual(h.state(), "closed", "the toggle closes the panel");
@@ -395,8 +395,8 @@ test("Given an open select / When the setOpen command runs / Then the panel foll
 
 test("Given a focused trigger / When ArrowDown arrives / Then it opens on the first root", () => {
   const h = mount();
-  handler<() => void>(h.api.getTriggerProps(), "onFocus")();
-  handler<(event: KeyboardEvent) => void>(h.api.getTriggerProps(), "onKeydown")(
+  handler<() => void>(h.api.Trigger(), "onFocus")();
+  handler<(event: KeyboardEvent) => void>(h.api.Trigger(), "onKeydown")(
     keyboard("ArrowDown"),
   );
   deepStrictEqual(h.state(), "open", "arrow down opens the panel");
@@ -414,8 +414,8 @@ test("Given a focused trigger / When ArrowDown arrives / Then it opens on the fi
 
 test("Given a focused trigger / When ArrowUp arrives / Then it opens on the last root", () => {
   const h = mount();
-  handler<() => void>(h.api.getTriggerProps(), "onFocus")();
-  handler<(event: KeyboardEvent) => void>(h.api.getTriggerProps(), "onKeydown")(
+  handler<() => void>(h.api.Trigger(), "onFocus")();
+  handler<(event: KeyboardEvent) => void>(h.api.Trigger(), "onKeydown")(
     keyboard("ArrowUp"),
   );
   deepStrictEqual(h.state(), "open", "arrow up opens the panel");
@@ -428,8 +428,8 @@ test("Given a focused trigger / When ArrowUp arrives / Then it opens on the last
 
 test("Given a focused trigger / When a disabled root is the only option / Then the highlight holds", () => {
   const h = mount([{ value: "only", label: "Only", disabled: true }]);
-  handler<() => void>(h.api.getTriggerProps(), "onFocus")();
-  handler<(event: KeyboardEvent) => void>(h.api.getTriggerProps(), "onKeydown")(
+  handler<() => void>(h.api.Trigger(), "onFocus")();
+  handler<(event: KeyboardEvent) => void>(h.api.Trigger(), "onKeydown")(
     keyboard("ArrowDown"),
   );
   deepStrictEqual(h.state(), "open", "the panel still opens");
@@ -442,9 +442,9 @@ test("Given a focused trigger / When a disabled root is the only option / Then t
 
 test("Given a focused trigger / When Enter or Space arrives / Then it opens on the first root", () => {
   const h = mount();
-  handler<() => void>(h.api.getTriggerProps(), "onFocus")();
+  handler<() => void>(h.api.Trigger(), "onFocus")();
   const keydown = handler<(event: KeyboardEvent) => void>(
-    h.api.getTriggerProps(),
+    h.api.Trigger(),
     "onKeydown",
   );
   keydown(keyboard("Enter"));
@@ -460,8 +460,8 @@ test("Given a focused trigger / When Enter or Space arrives / Then it opens on t
 
 test("Given a focused trigger / When ArrowLeft arrives / Then it opens with nothing highlighted", () => {
   const h = mount();
-  handler<() => void>(h.api.getTriggerProps(), "onFocus")();
-  handler<(event: KeyboardEvent) => void>(h.api.getTriggerProps(), "onKeydown")(
+  handler<() => void>(h.api.Trigger(), "onFocus")();
+  handler<(event: KeyboardEvent) => void>(h.api.Trigger(), "onKeydown")(
     keyboard("ArrowLeft"),
   );
   deepStrictEqual(h.state(), "open", "arrow left opens the panel");
@@ -470,8 +470,8 @@ test("Given a focused trigger / When ArrowLeft arrives / Then it opens with noth
 
 test("Given a focused trigger and rtl / When ArrowLeft arrives / Then the directions flip", () => {
   const h = mount(undefined, { dir: "rtl" });
-  handler<() => void>(h.api.getTriggerProps(), "onFocus")();
-  handler<(event: KeyboardEvent) => void>(h.api.getTriggerProps(), "onKeydown")(
+  handler<() => void>(h.api.Trigger(), "onFocus")();
+  handler<(event: KeyboardEvent) => void>(h.api.Trigger(), "onKeydown")(
     keyboard("ArrowLeft"),
   );
   deepStrictEqual(
@@ -480,7 +480,7 @@ test("Given a focused trigger and rtl / When ArrowLeft arrives / Then the direct
     "rtl maps the forward key to ArrowLeft",
   );
   h.api.setOpen(false);
-  handler<(event: KeyboardEvent) => void>(h.api.getTriggerProps(), "onKeydown")(
+  handler<(event: KeyboardEvent) => void>(h.api.Trigger(), "onKeydown")(
     keyboard("ArrowRight"),
   );
   deepStrictEqual(h.state(), "open", "arrow right still opens");
@@ -493,8 +493,8 @@ test("Given a focused trigger and rtl / When ArrowLeft arrives / Then the direct
 
 test("Given a focused trigger / When Alt+ArrowDown arrives / Then it opens plain", () => {
   const h = mount();
-  handler<() => void>(h.api.getTriggerProps(), "onFocus")();
-  handler<(event: KeyboardEvent) => void>(h.api.getTriggerProps(), "onKeydown")(
+  handler<() => void>(h.api.Trigger(), "onFocus")();
+  handler<(event: KeyboardEvent) => void>(h.api.Trigger(), "onKeydown")(
     keyboard("ArrowDown", true),
   );
   deepStrictEqual(h.state(), "open", "alt+arrow down opens the panel");
@@ -505,7 +505,7 @@ test("Given a trigger click that selected / When the panel opens again / Then th
   const h = mount();
   h.api.setValue([["asia", "india"]]);
   h.api.setOpen(false);
-  handler<(event: MouseEvent) => void>(h.api.getTriggerProps(), "onClick")(
+  handler<(event: MouseEvent) => void>(h.api.Trigger(), "onClick")(
     click(),
   );
   deepStrictEqual(h.state(), "open", "the click opens the panel");
@@ -522,7 +522,7 @@ test("Given an open panel / When the dismissable reports Escape / Then it closes
   const h = mount();
   h.api.setOpen(true);
   callback<() => void>(
-    h.api.getContentProps(),
+    h.api.Content(),
     "use:dismissable",
     "onEscape",
   )();
@@ -538,7 +538,7 @@ test("Given an open panel / When a press outside lands on an inert target / Then
   const h = mount();
   h.api.setOpen(true);
   callback<(event: PointerEvent) => void>(
-    h.api.getContentProps(),
+    h.api.Content(),
     "use:dismissable",
     "onOutside",
   )(outside(document.createElement("div")));
@@ -557,7 +557,7 @@ test("Given an open panel / When a press outside lands on a focusable target / T
   h.api.setOpen(true);
   const button = document.createElement("button");
   callback<(event: PointerEvent) => void>(
-    h.api.getContentProps(),
+    h.api.Content(),
     "use:dismissable",
     "onOutside",
   )(outside(button));
@@ -578,7 +578,7 @@ test("Given an open panel / When a press outside is a context menu / Then the ma
   const h = mount();
   h.api.setOpen(true);
   callback<(event: PointerEvent) => void>(
-    h.api.getContentProps(),
+    h.api.Content(),
     "use:dismissable",
     "onOutside",
   )(contextMenu(document.createElement("div")));
@@ -599,10 +599,10 @@ test("Given an open panel / When a press on the trigger is reported / Then it is
   const h = mount();
   h.api.setOpen(true);
   const trigger = document.createElement("button");
-  trigger.id = String(h.api.getTriggerProps()["id"]);
+  trigger.id = String(h.api.Trigger()["id"]);
   h.root.appendChild(trigger);
   callback<(event: PointerEvent) => void>(
-    h.api.getContentProps(),
+    h.api.Content(),
     "use:dismissable",
     "onOutside",
   )(outside(trigger));
@@ -619,10 +619,10 @@ test("Given an open panel / When a press on the clear trigger is reported / Then
   h.api.setValue([["asia"]]);
   h.api.setOpen(true);
   const clear = document.createElement("button");
-  clear.id = String(h.api.getClearTriggerProps()["id"]);
+  clear.id = String(h.api.ClearTrigger()["id"]);
   h.root.appendChild(clear);
   callback<(event: PointerEvent) => void>(
-    h.api.getContentProps(),
+    h.api.Content(),
     "use:dismissable",
     "onOutside",
   )(outside(clear));
@@ -638,7 +638,7 @@ test("Given an open panel / When focus leaves for something inside / Then it rep
   h.api.setOpen(true);
   const inside = document.createElement("div");
   h.root.appendChild(inside);
-  handler<(event: FocusEvent) => void>(h.api.getContentProps(), "onFocusOut")({
+  handler<(event: FocusEvent) => void>(h.api.Content(), "onFocusOut")({
     relatedTarget: inside,
   } as unknown as FocusEvent);
   deepStrictEqual(h.state(), "open", "focus inside the component is not outside");
@@ -648,7 +648,7 @@ test("Given an open panel / When focus leaves for something inside / Then it rep
 test("Given an open panel / When focus leaves the component / Then it closes without focus on the trigger", () => {
   const h = mount();
   h.api.setOpen(true);
-  handler<(event: FocusEvent) => void>(h.api.getContentProps(), "onFocusOut")({
+  handler<(event: FocusEvent) => void>(h.api.Content(), "onFocusOut")({
     relatedTarget: null,
   } as unknown as FocusEvent);
   deepStrictEqual(h.state(), "closed", "focus leaving dismisses the panel");
@@ -667,7 +667,7 @@ test("Given an open panel / When focus leaves the component / Then it closes wit
 
 test("Given a closed panel / When focus leaves it anyway / Then nothing reports", () => {
   const h = mount();
-  handler<(event: FocusEvent) => void>(h.api.getContentProps(), "onFocusOut")({
+  handler<(event: FocusEvent) => void>(h.api.Content(), "onFocusOut")({
     relatedTarget: null,
   } as unknown as FocusEvent);
   deepStrictEqual(
@@ -681,7 +681,7 @@ test("Given an open panel / When Tab arrives on the content / Then focus holds",
   const h = mount();
   h.api.setOpen(true);
   const event = keyboard("Tab");
-  handler<(event: KeyboardEvent) => void>(h.api.getContentProps(), "onKeydown")(
+  handler<(event: KeyboardEvent) => void>(h.api.Content(), "onKeydown")(
     event,
   );
   deepStrictEqual(event.defaultPrevented, true, "tab is trapped in the listbox");
@@ -699,7 +699,7 @@ test("Given an open panel with a highlight / When arrows move / Then the level w
   const h = mount();
   openAt(h, "asia");
   const keydown = handler<(event: KeyboardEvent) => void>(
-    h.api.getContentProps(),
+    h.api.Content(),
     "onKeydown",
   );
   keydown(keyboard("ArrowDown"));
@@ -722,7 +722,7 @@ test("Given loopFocus / When the highlight runs past the edge / Then it wraps", 
   const h = mount(undefined, { loopFocus: true });
   openAt(h, "asia");
   const keydown = handler<(event: KeyboardEvent) => void>(
-    h.api.getContentProps(),
+    h.api.Content(),
     "onKeydown",
   );
   keydown(keyboard("ArrowUp"));
@@ -743,7 +743,7 @@ test("Given a level with a disabled row / When arrows move / Then it is skipped"
   const h = mount();
   openAt(h, "asia", "china", "beijing");
   const keydown = handler<(event: KeyboardEvent) => void>(
-    h.api.getContentProps(),
+    h.api.Content(),
     "onKeydown",
   );
   keydown(keyboard("ArrowDown"));
@@ -767,7 +767,7 @@ test("Given a root level with a disabled row / When the first is taken / Then th
   ]);
   openAt(h);
   const keydown = handler<(event: KeyboardEvent) => void>(
-    h.api.getContentProps(),
+    h.api.Content(),
     "onKeydown",
   );
   keydown(keyboard("Home"));
@@ -778,7 +778,7 @@ test("Given an open panel with no highlight / When an arrow arrives / Then an ed
   const h = mount();
   openAt(h);
   const keydown = handler<(event: KeyboardEvent) => void>(
-    h.api.getContentProps(),
+    h.api.Content(),
     "onKeydown",
   );
   keydown(keyboard("ArrowDown"));
@@ -806,7 +806,7 @@ test("Given an open panel with a highlight / When Home and End arrive / Then the
   const h = mount();
   openAt(h, "asia", "china", "beijing");
   const keydown = handler<(event: KeyboardEvent) => void>(
-    h.api.getContentProps(),
+    h.api.Content(),
     "onKeydown",
   );
   keydown(keyboard("End"));
@@ -841,7 +841,7 @@ test("Given a highlighted branch / When ArrowRight arrives / Then the first enab
   const h = mount();
   openAt(h, "asia");
   const keydown = handler<(event: KeyboardEvent) => void>(
-    h.api.getContentProps(),
+    h.api.Content(),
     "onKeydown",
   );
   keydown(keyboard("ArrowRight"));
@@ -867,7 +867,7 @@ test("Given a highlighted leaf / When ArrowRight arrives / Then nothing moves", 
   const h = mount();
   openAt(h, "asia", "india", "haryana");
   const keydown = handler<(event: KeyboardEvent) => void>(
-    h.api.getContentProps(),
+    h.api.Content(),
     "onKeydown",
   );
   keydown(keyboard("ArrowRight"));
@@ -887,7 +887,7 @@ test("Given a highlight two levels deep / When ArrowLeft arrives / Then the pare
   const h = mount();
   openAt(h, "asia", "india", "haryana");
   const keydown = handler<(event: KeyboardEvent) => void>(
-    h.api.getContentProps(),
+    h.api.Content(),
     "onKeydown",
   );
   keydown(keyboard("ArrowLeft"));
@@ -907,7 +907,7 @@ test("Given a highlight at the root level / When ArrowLeft arrives / Then the pa
   const h = mount();
   openAt(h, "asia");
   const keydown = handler<(event: KeyboardEvent) => void>(
-    h.api.getContentProps(),
+    h.api.Content(),
     "onKeydown",
   );
   keydown(keyboard("ArrowLeft"));
@@ -930,7 +930,7 @@ test("Given a highlighted leaf / When Enter arrives / Then it selects, closes an
   const h = mount();
   openAt(h, "asia", "india", "haryana");
   const keydown = handler<(event: KeyboardEvent) => void>(
-    h.api.getContentProps(),
+    h.api.Content(),
     "onKeydown",
   );
   keydown(keyboard("Enter"));
@@ -963,7 +963,7 @@ test("Given a highlighted leaf / When Enter arrives / Then it selects, closes an
 test("Given a highlighted leaf and closeOnSelect false / When Enter arrives / Then it selects and stays open", () => {
   const h = mount(undefined, { closeOnSelect: false });
   openAt(h, "asia", "india", "haryana");
-  handler<(event: KeyboardEvent) => void>(h.api.getContentProps(), "onKeydown")(
+  handler<(event: KeyboardEvent) => void>(h.api.Content(), "onKeydown")(
     keyboard("Enter"),
   );
   deepStrictEqual(
@@ -982,7 +982,7 @@ test("Given a highlighted leaf and closeOnSelect false / When Enter arrives / Th
 test("Given a highlighted branch / When Enter arrives / Then it is not selectable", () => {
   const h = mount();
   openAt(h, "asia");
-  handler<(event: KeyboardEvent) => void>(h.api.getContentProps(), "onKeydown")(
+  handler<(event: KeyboardEvent) => void>(h.api.Content(), "onKeydown")(
     keyboard("Enter"),
   );
   deepStrictEqual(
@@ -996,7 +996,7 @@ test("Given a highlighted branch / When Enter arrives / Then it is not selectabl
 test("Given allowParentSelection and a highlighted branch / When Enter arrives / Then it selects and drills", () => {
   const h = mount(undefined, { allowParentSelection: true });
   openAt(h, "asia");
-  handler<(event: KeyboardEvent) => void>(h.api.getContentProps(), "onKeydown")(
+  handler<(event: KeyboardEvent) => void>(h.api.Content(), "onKeydown")(
     keyboard("Enter"),
   );
   deepStrictEqual(h.api.value, [["asia"]], "the branch itself is selected");
@@ -1011,7 +1011,7 @@ test("Given allowParentSelection and a highlighted branch / When Enter arrives /
 test("Given a clicked leaf / When it is clicked again under multiple / Then it deselects", () => {
   const h = mount(undefined, { multiple: true });
   openAt(h, "asia", "india", "haryana");
-  const bag = h.api.getItemProps(h.row("asia", "india", "haryana"));
+  const bag = h.api.Item(h.row("asia", "india", "haryana"));
   handler<() => void>(bag, "onClick")();
   deepStrictEqual(
     h.api.value,
@@ -1028,12 +1028,12 @@ test("Given multiple and two selections / When both are chosen / Then both paths
   const h = mount(undefined, { multiple: true });
   openAt(h);
   handler<() => void>(
-    h.api.getItemProps(h.row("asia", "india", "haryana")),
+    h.api.Item(h.row("asia", "india", "haryana")),
     "onClick",
   )();
   h.api.setHighlightValue(["europe", "france", "lyon"]);
   handler<() => void>(
-    h.api.getItemProps(h.row("europe", "france", "lyon")),
+    h.api.Item(h.row("europe", "france", "lyon")),
     "onClick",
   )();
   deepStrictEqual(h.api.value, [["asia", "india", "haryana"], [
@@ -1052,11 +1052,11 @@ test("Given allowParentSelection and multiple / When a branch is chosen / Then r
   const h = mount(undefined, { multiple: true, allowParentSelection: true });
   openAt(h);
   handler<() => void>(
-    h.api.getItemProps(h.row("europe", "france", "lyon")),
+    h.api.Item(h.row("europe", "france", "lyon")),
     "onClick",
   )();
   deepStrictEqual(h.api.value, [["europe", "france", "lyon"]], "a leaf is chosen");
-  handler<() => void>(h.api.getItemProps(h.row("europe")), "onClick")();
+  handler<() => void>(h.api.Item(h.row("europe")), "onClick")();
   deepStrictEqual(
     h.api.value,
     [["europe"]],
@@ -1068,7 +1068,7 @@ test("Given allowParentSelection and multiple / When a branch is chosen / Then r
 test("Given a clicked branch / When it is clicked / Then the value drills to it", () => {
   const h = mount();
   openAt(h);
-  handler<() => void>(h.api.getItemProps(h.row("asia")), "onClick")();
+  handler<() => void>(h.api.Item(h.row("asia")), "onClick")();
   deepStrictEqual(
     h.api.value,
     [],
@@ -1086,7 +1086,7 @@ test("Given a disabled row / When it is clicked / Then nothing happens", () => {
   const h = mount();
   openAt(h, "asia", "india");
   handler<() => void>(
-    h.api.getItemProps(h.row("asia", "india", "punjab")),
+    h.api.Item(h.row("asia", "india", "punjab")),
     "onClick",
   )();
   deepStrictEqual(h.api.value, [], "a disabled row selects nothing");
@@ -1101,7 +1101,7 @@ test("Given a disabled row / When a pointer moves over it / Then nothing highlig
   const h = mount(undefined, { highlightTrigger: "hover" });
   openAt(h, "asia", "india");
   const move = handler<(event: PointerEvent) => void>(
-    h.api.getItemProps(h.row("asia", "india", "punjab")),
+    h.api.Item(h.row("asia", "india", "punjab")),
     "onPointerMove",
   );
   move(pointer("mouse"));
@@ -1115,7 +1115,7 @@ test("Given a disabled row / When a pointer moves over it / Then nothing highlig
 test("Given a row / When a double click arrives / Then the panel closes", () => {
   const h = mount();
   openAt(h, "asia");
-  handler<() => void>(h.api.getItemProps(h.row("asia")), "onDoubleClick")();
+  handler<() => void>(h.api.Item(h.row("asia")), "onDoubleClick")();
   deepStrictEqual(h.state(), "closed", "a double click closes outright");
 });
 
@@ -1125,7 +1125,7 @@ test("Given highlightTrigger hover and a pointer over a branch / When it moves /
   const h = mount(undefined, { highlightTrigger: "hover" });
   openAt(h);
   handler<(event: PointerEvent) => void>(
-    h.api.getItemProps(h.row("asia")),
+    h.api.Item(h.row("asia")),
     "onPointerMove",
   )(pointer("mouse"));
   deepStrictEqual(
@@ -1140,7 +1140,7 @@ test("Given highlightTrigger hover and a pointer over a leaf / When it moves / T
   const h = mount(undefined, { highlightTrigger: "hover" });
   openAt(h);
   handler<(event: PointerEvent) => void>(
-    h.api.getItemProps(h.row("asia", "india", "haryana")),
+    h.api.Item(h.row("asia", "india", "haryana")),
     "onPointerMove",
   )(pointer("mouse"));
   deepStrictEqual(
@@ -1154,7 +1154,7 @@ test("Given highlightTrigger click / When a pointer moves over a row / Then the 
   const h = mount();
   openAt(h);
   handler<(event: PointerEvent) => void>(
-    h.api.getItemProps(h.row("asia")),
+    h.api.Item(h.row("asia")),
     "onPointerMove",
   )(pointer("mouse"));
   deepStrictEqual(
@@ -1168,7 +1168,7 @@ test("Given a non-mouse pointer over a row / When it moves / Then the highlight 
   const h = mount(undefined, { highlightTrigger: "hover" });
   openAt(h);
   handler<(event: PointerEvent) => void>(
-    h.api.getItemProps(h.row("asia")),
+    h.api.Item(h.row("asia")),
     "onPointerMove",
   )(pointer("touch"));
   deepStrictEqual(h.api.highlightedValue, [], "a touch pointer is not a hover");
@@ -1237,56 +1237,56 @@ test("Given an open panel / When the parts are read / Then the id scheme is casc
   const h = mount();
   openAt(h, "asia");
   deepStrictEqual(
-    h.api.getRootProps()["id"],
+    h.api.Root()["id"],
     `cascade:${h.id}`,
     "the root part is the bare namespace",
   );
-  deepStrictEqual(h.api.getLabelProps()["id"], h.part("label"), "the label part");
+  deepStrictEqual(h.api.Label()["id"], h.part("label"), "the label part");
   deepStrictEqual(
-    h.api.getControlProps()["id"],
+    h.api.Control()["id"],
     h.part("control"),
     "the control part",
   );
   deepStrictEqual(
-    h.api.getTriggerProps()["id"],
+    h.api.Trigger()["id"],
     h.part("trigger"),
     "the trigger part",
   );
   deepStrictEqual(
-    h.api.getContentProps()["id"],
+    h.api.Content()["id"],
     h.part("content"),
     "the content part",
   );
   deepStrictEqual(
-    h.api.getPositionerProps()["id"],
+    h.api.Positioner()["id"],
     h.part("positioner"),
     "the positioner part",
   );
   deepStrictEqual(
-    h.api.getClearTriggerProps()["id"],
+    h.api.ClearTrigger()["id"],
     h.part("clear-trigger"),
     "the clear trigger part",
   );
   deepStrictEqual(
-    h.api.getHiddenInputProps()["id"],
+    h.api.HiddenInput()["id"],
     h.part("hidden-input"),
     "the hidden input part",
   );
   const rootLevel = h.levels()[0];
   if (rootLevel === undefined) throw new Error("no root level");
   deepStrictEqual(
-    h.api.getListProps(rootLevel)["id"],
+    h.api.List(rootLevel)["id"],
     h.part("list:"),
     "the root list is the bare namespace",
   );
   const drilled = h.levels()[1];
   deepStrictEqual(
-    drilled === undefined ? "" : h.api.getListProps(drilled)["id"],
+    drilled === undefined ? "" : h.api.List(drilled)["id"],
     h.part("list:asia"),
     "the drilled list is keyed by its parent path",
   );
   deepStrictEqual(
-    h.api.getItemProps(h.row("asia", "india"))["id"],
+    h.api.Item(h.row("asia", "india"))["id"],
     h.part("item:asia,india"),
     "the item part is keyed by its value path",
   );
@@ -1295,7 +1295,7 @@ test("Given an open panel / When the parts are read / Then the id scheme is casc
 test("Given an open panel / When the item props are read / Then the treeitem contract follows the data", () => {
   const h = mount();
   openAt(h, "asia", "india");
-  const branch = h.api.getItemProps(h.row("asia"));
+  const branch = h.api.Item(h.row("asia"));
   deepStrictEqual(branch["role"], "treeitem", "every row is a treeitem");
   deepStrictEqual(branch["aria-haspopup"], "menu", "a branch declares a popup");
   deepStrictEqual(
@@ -1316,7 +1316,7 @@ test("Given an open panel / When the item props are read / Then the treeitem con
     "the highlighted row carries the attribute",
   );
   deepStrictEqual(branch["data-value"], "asia", "the row's own value");
-  const leaf = h.api.getItemProps(h.row("asia", "india", "haryana"));
+  const leaf = h.api.Item(h.row("asia", "india", "haryana"));
   deepStrictEqual(leaf["aria-haspopup"], undefined, "a leaf declares no popup");
   deepStrictEqual(leaf["aria-expanded"], false, "a leaf reports unexpanded");
   deepStrictEqual(
@@ -1325,7 +1325,7 @@ test("Given an open panel / When the item props are read / Then the treeitem con
     "an unhighlighted row carries nothing",
   );
   deepStrictEqual(leaf["data-type"], "leaf", "the row knows it is a leaf");
-  const disabled = h.api.getItemProps(h.row("asia", "india", "punjab"));
+  const disabled = h.api.Item(h.row("asia", "india", "punjab"));
   deepStrictEqual(disabled["aria-disabled"], true, "the disabled row reports it");
   deepStrictEqual(disabled["data-disabled"], "", "and carries the attribute");
 });
@@ -1336,33 +1336,33 @@ test("Given a selected row / When its parts are read / Then the indicator follow
   h.api.setValue([["asia", "india", "haryana"]]);
   const row = h.row("asia", "india", "haryana");
   deepStrictEqual(
-    h.api.getItemProps(row)["data-selected"],
+    h.api.Item(row)["data-selected"],
     "",
     "the row is selected",
   );
   deepStrictEqual(
-    h.api.getItemProps(row)["data-selected"],
+    h.api.Item(row)["data-selected"],
     "",
     "and reports the selection",
   );
   deepStrictEqual(
-    h.api.getItemIndicatorProps(row)["hidden"],
+    h.api.ItemIndicator(row)["hidden"],
     false,
     "its indicator shows",
   );
   deepStrictEqual(
-    h.api.getItemIndicatorProps(row)["data-selected"],
+    h.api.ItemIndicator(row)["data-selected"],
     "",
     "and the indicator follows",
   );
   deepStrictEqual(
-    h.api.getItemTextProps(row)["data-selected"],
+    h.api.ItemText(row)["data-selected"],
     "",
     "the text follows too",
   );
   const other = h.row("asia", "india", "karnataka");
   deepStrictEqual(
-    h.api.getItemIndicatorProps(other)["hidden"],
+    h.api.ItemIndicator(other)["hidden"],
     true,
     "its indicator hides",
   );
@@ -1371,7 +1371,7 @@ test("Given a selected row / When its parts are read / Then the indicator follow
 test("Given an open panel / When the content part is read / Then the listbox contract holds", () => {
   const h = mount();
   openAt(h, "asia", "india");
-  const content = h.api.getContentProps();
+  const content = h.api.Content();
   deepStrictEqual(content["role"], "listbox", "the content is a listbox");
   deepStrictEqual(content["tabIndex"], 0, "it takes focus");
   deepStrictEqual(
@@ -1397,14 +1397,14 @@ test("Given a multi-select / When the content part is read / Then it declares mu
   openAt(h);
   deepStrictEqual(h.api.multiple, true, "the api reports multiple");
   deepStrictEqual(
-    h.api.getContentProps()["aria-multiselectable"],
+    h.api.Content()["aria-multiselectable"],
     true,
     "the content declares it",
   );
-  deepStrictEqual(h.api.getContentProps()["aria-required"], true, "and required");
+  deepStrictEqual(h.api.Content()["aria-required"], true, "and required");
   const single = mount();
   deepStrictEqual(
-    single.api.getContentProps()["aria-multiselectable"],
+    single.api.Content()["aria-multiselectable"],
     false,
     "a single select reports false",
   );
@@ -1415,7 +1415,7 @@ test("Given an open panel / When the list part is read / Then it is a group with
   openAt(h, "asia");
   const level = h.levels()[1];
   if (level === undefined) throw new Error("no drilled level");
-  const props = h.api.getListProps(level);
+  const props = h.api.List(level);
   deepStrictEqual(props["role"], "group", "the level is a group");
   deepStrictEqual(props["aria-level"], 1, "and reports its depth");
   deepStrictEqual(props["data-depth"], 1, "and its depth attribute");
@@ -1423,7 +1423,7 @@ test("Given an open panel / When the list part is read / Then it is a group with
 
 test("Given a positioner / When its props are read / Then the geometry leaves as style properties", () => {
   const h = mount();
-  const style = h.api.getPositionerProps()["style"] as Record<string, string>;
+  const style = h.api.Positioner()["style"] as Record<string, string>;
   deepStrictEqual(
     style["minWidth"],
     "100%",
@@ -1431,12 +1431,12 @@ test("Given a positioner / When its props are read / Then the geometry leaves as
   );
   const above = mount(undefined, { placement: "top-start" });
   deepStrictEqual(
-    above.api.getPositionerProps()["data-side"],
+    above.api.Positioner()["data-side"],
     "top",
     "the side follows the placement",
   );
   deepStrictEqual(
-    h.api.getTriggerProps()["data-placement"],
+    h.api.Trigger()["data-placement"],
     "bottom-start",
     "the trigger carries the placement",
   );
@@ -1446,13 +1446,13 @@ test("Given a value / When the trigger part is read / Then the placeholder state
   const h = mount();
   h.api.setOpen(true);
   deepStrictEqual(
-    h.api.getTriggerProps()["data-placeholder-shown"],
+    h.api.Trigger()["data-placeholder-shown"],
     "",
     "nothing selected shows the placeholder state",
   );
   h.api.setValue([["asia"]]);
   deepStrictEqual(
-    h.api.getTriggerProps()["data-placeholder-shown"],
+    h.api.Trigger()["data-placeholder-shown"],
     undefined,
     "a selection clears it",
   );
@@ -1461,20 +1461,20 @@ test("Given a value / When the trigger part is read / Then the placeholder state
 test("Given a value / When the hidden input is read / Then it carries the hash a form submits", () => {
   const h = mount(undefined, { name: "location" });
   h.api.setValue([["asia", "india"]]);
-  const input = h.api.getHiddenInputProps();
+  const input = h.api.HiddenInput();
   deepStrictEqual(input["name"], "location", "the name crosses");
   deepStrictEqual(input["value"], "asia,india", "the value is the joined path");
   deepStrictEqual(input["hidden"], true, "and the input is hidden");
   h.api.setValue([["asia", "india"], ["europe", "france"]]);
   deepStrictEqual(
-    h.api.getHiddenInputProps()["value"],
+    h.api.HiddenInput()["value"],
     "asia,india, europe,france",
     "paths join after their segments",
   );
   const anonymous = mount();
   h.api.setValue([]);
   deepStrictEqual(
-    anonymous.api.getHiddenInputProps()["name"],
+    anonymous.api.HiddenInput()["name"],
     undefined,
     "an unnamed host gets no attribute",
   );
@@ -1512,28 +1512,28 @@ test("Given a disabled select / When the parts are read / Then every part report
   const h = mount(undefined, { disabled: true, readOnly: true, invalid: true });
   deepStrictEqual(h.api.disabled, true, "the api reports disabled");
   deepStrictEqual(
-    h.api.getTriggerProps()["disabled"],
+    h.api.Trigger()["disabled"],
     true,
     "the trigger is disabled",
   );
   deepStrictEqual(
-    h.api.getTriggerProps()["data-disabled"],
+    h.api.Trigger()["data-disabled"],
     "",
     "and reports it as data",
   );
-  deepStrictEqual(h.api.getTriggerProps()["data-readonly"], "", "readOnly too");
-  deepStrictEqual(h.api.getTriggerProps()["data-invalid"], "", "and invalid");
+  deepStrictEqual(h.api.Trigger()["data-readonly"], "", "readOnly too");
+  deepStrictEqual(h.api.Trigger()["data-invalid"], "", "and invalid");
   deepStrictEqual(
-    h.api.getRootProps()["data-invalid"],
+    h.api.Root()["data-invalid"],
     "",
     "the root reports invalid",
   );
   deepStrictEqual(
-    h.api.getHiddenInputProps()["disabled"],
+    h.api.HiddenInput()["disabled"],
     true,
     "the hidden input is disabled too",
   );
-  handler<(event: MouseEvent) => void>(h.api.getTriggerProps(), "onClick")(
+  handler<(event: MouseEvent) => void>(h.api.Trigger(), "onClick")(
     click(),
   );
   deepStrictEqual(h.state(), "closed", "a disabled trigger opens nothing");
@@ -1541,9 +1541,9 @@ test("Given a disabled select / When the parts are read / Then every part report
 
 test("Given a valid field / When the host marks it invalid / Then the parts report it", () => {
   const h = mount();
-  const before = h.api.getRootProps();
+  const before = h.api.Root();
   h.write("invalid", true);
-  const after = h.api.getRootProps();
+  const after = h.api.Root();
   deepStrictEqual(after["data-invalid"], "", "the root reports invalid");
   notStrictEqual(after, before, "the bag was rebuilt");
 });
@@ -1562,11 +1562,11 @@ test("Given a disabled fieldset / When the select is read / Then it reports disa
     true,
     "the fieldset's own disabled state reaches the api",
   );
-  handler<(event: MouseEvent) => void>(bridge.api.getTriggerProps(), "onClick")(
+  handler<(event: MouseEvent) => void>(bridge.api.Trigger(), "onClick")(
     click(),
   );
   deepStrictEqual(
-    bridge.api.getContentProps()["hidden"],
+    bridge.api.Content()["hidden"],
     true,
     "a disabled fieldset opens nothing",
   );
@@ -1576,7 +1576,7 @@ test("Given a disabled fieldset / When the select is read / Then it reports disa
 test("Given a read-only select / When a row is clicked / Then the value holds", () => {
   const h = mount(undefined, { readOnly: true });
   openAt(h);
-  handler<() => void>(h.api.getItemProps(h.row("asia")), "onClick")();
+  handler<() => void>(h.api.Item(h.row("asia")), "onClick")();
   deepStrictEqual(h.api.value, [], "a read-only select takes no selection");
 });
 
@@ -1640,11 +1640,11 @@ test("Given a selection / When the clear trigger is clicked / Then the value cle
   const h = mount();
   h.api.setValue([["asia"]]);
   deepStrictEqual(
-    h.api.getClearTriggerProps()["hidden"],
+    h.api.ClearTrigger()["hidden"],
     false,
     "the clear trigger shows",
   );
-  handler<(event: MouseEvent) => void>(h.api.getClearTriggerProps(), "onClick")(
+  handler<(event: MouseEvent) => void>(h.api.ClearTrigger(), "onClick")(
     click(),
   );
   deepStrictEqual(h.api.value, [], "the value clears");
@@ -1654,7 +1654,7 @@ test("Given a selection / When the clear trigger is clicked / Then the value cle
     "the set and the clear each report",
   );
   deepStrictEqual(
-    h.api.getClearTriggerProps()["hidden"],
+    h.api.ClearTrigger()["hidden"],
     true,
     "and it hides again",
   );
@@ -1669,7 +1669,7 @@ test("Given a host that scrolls its own content / When the reflex param is read 
   });
   h.api.setOpen(true);
   h.api.setHighlightValue(["asia", "india"]);
-  const param = h.api.getContentProps()["use:scroll-into-view"] as {
+  const param = h.api.Content()["use:scroll-into-view"] as {
     activeId(): string;
     reveal?: () => void;
   };
@@ -1686,7 +1686,7 @@ test("Given a host that scrolls its own content / When the reflex param is read 
   );
   const plain = mount();
   deepStrictEqual(
-    (plain.api.getContentProps()["use:scroll-into-view"] as {
+    (plain.api.Content()["use:scroll-into-view"] as {
       reveal?: () => void;
     }).reveal,
     undefined,
@@ -1754,7 +1754,7 @@ test("Given an open panel / When the highlight moves / Then the rows are the sam
   openAt(h, "asia");
   const before = h.api.getLevels();
   const keydown = handler<(event: KeyboardEvent) => void>(
-    h.api.getContentProps(),
+    h.api.Content(),
     "onKeydown",
   );
   keydown(keyboard("ArrowRight"));
@@ -1766,8 +1766,8 @@ test("Given an open panel / When the highlight moves / Then the rows are the sam
     "a drilled level's row keeps its identity",
   );
   deepStrictEqual(
-    h.api.getItemProps(h.row("asia"))["onClick"],
-    h.api.getItemProps(h.row("asia"))["onClick"],
+    h.api.Item(h.row("asia"))["onClick"],
+    h.api.Item(h.row("asia"))["onClick"],
     "the row handlers are not rebuilt per move",
   );
 });
@@ -1776,30 +1776,30 @@ test("Given an open panel / When nothing moves / Then re-reading the bags return
   const h = mount();
   openAt(h, "asia");
   deepStrictEqual(
-    h.api.getRootProps(),
-    h.api.getRootProps(),
+    h.api.Root(),
+    h.api.Root(),
     "the root bag is cached",
   );
   deepStrictEqual(
-    h.api.getTriggerProps(),
-    h.api.getTriggerProps(),
+    h.api.Trigger(),
+    h.api.Trigger(),
     "the trigger bag is cached",
   );
   deepStrictEqual(
-    h.api.getContentProps(),
-    h.api.getContentProps(),
+    h.api.Content(),
+    h.api.Content(),
     "the content bag is cached",
   );
   deepStrictEqual(
-    h.api.getItemProps(h.row("asia")),
-    h.api.getItemProps(h.row("asia")),
+    h.api.Item(h.row("asia")),
+    h.api.Item(h.row("asia")),
     "the item bag is cached",
   );
   deepStrictEqual(
-    h.api.getListProps(
+    h.api.List(
       h.levels()[0] ?? { depth: 0, path: [], key: "root", items: [] },
     ),
-    h.api.getListProps(
+    h.api.List(
       h.levels()[0] ?? { depth: 0, path: [], key: "root", items: [] },
     ),
     "the list bag is cached",
@@ -1810,25 +1810,25 @@ test("Given a moving highlight / When the item bag is read again / Then it follo
   const h = mount();
   openAt(h, "asia");
   deepStrictEqual(
-    h.api.getItemProps(h.row("asia"))["data-highlighted"],
+    h.api.Item(h.row("asia"))["data-highlighted"],
     "",
     "the highlighted row carries it",
   );
-  handler<(event: KeyboardEvent) => void>(h.api.getContentProps(), "onKeydown")(
+  handler<(event: KeyboardEvent) => void>(h.api.Content(), "onKeydown")(
     keyboard("ArrowDown"),
   );
   deepStrictEqual(
-    h.api.getItemProps(h.row("asia"))["data-highlighted"],
+    h.api.Item(h.row("asia"))["data-highlighted"],
     undefined,
     "the old row loses it",
   );
   deepStrictEqual(
-    h.api.getItemProps(h.row("europe"))["data-highlighted"],
+    h.api.Item(h.row("europe"))["data-highlighted"],
     "",
     "the new row carries it",
   );
   deepStrictEqual(
-    h.api.getItemProps(h.row("asia"))["aria-expanded"],
+    h.api.Item(h.row("asia"))["aria-expanded"],
     false,
     "the ancestor branch reports unexpanded",
   );

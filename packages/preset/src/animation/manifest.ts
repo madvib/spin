@@ -32,6 +32,7 @@ export const animationContract: AnimationContract = {
     "dialog-in",
     "fade-in",
     "ping",
+    "progress-busy",
     "progress-indeterminate",
     "pulse",
     "slide-up",

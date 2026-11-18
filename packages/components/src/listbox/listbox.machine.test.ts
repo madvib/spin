@@ -194,7 +194,7 @@ function mount(
     blocks: () => bridge.api.getBlocks(),
     press: (key, modifiers = {}) => {
       handler<(e: KeyboardEvent) => void>(
-        bridge.api.getContentProps(),
+        bridge.api.Content(),
         "onKeydown",
       )(keydown(key, modifiers));
     },
@@ -223,27 +223,27 @@ function mount(
       if (modifiers.alt !== undefined) inner.alt = modifiers.alt;
       if (modifiers.button !== undefined) inner.button = modifiers.button;
       handler<(e: MouseEvent) => void>(
-        bridge.api.getItemProps(find(value)),
+        bridge.api.Item(find(value)),
         "onClick",
       )(click(inner));
     },
     hoverRow: (value, pointerType = "mouse") => {
       handler<(e: PointerEvent) => void>(
-        bridge.api.getItemProps(find(value)),
+        bridge.api.Item(find(value)),
         "onPointermove",
       )(pointer(pointerType));
     },
     leaveRow: (value) => {
       handler<() => void>(
-        bridge.api.getItemProps(find(value)),
+        bridge.api.Item(find(value)),
         "onPointerleave",
       )();
     },
     focusContent: () => {
-      handler<() => void>(bridge.api.getContentProps(), "onFocus")();
+      handler<() => void>(bridge.api.Content(), "onFocus")();
     },
     blurContent: () => {
-      handler<() => void>(bridge.api.getContentProps(), "onBlur")();
+      handler<() => void>(bridge.api.Content(), "onBlur")();
     },
     write,
   };
@@ -474,18 +474,18 @@ test("aria contract on the content and the rows", () => {
   const h = mount(FRUIT_ITEMS);
   h.focusContent();
   h.press("ArrowDown");
-  const content = h.api.getContentProps() as Record<string, unknown>;
+  const content = h.api.Content() as Record<string, unknown>;
   deepStrictEqual(content["role"], "listbox");
   deepStrictEqual(content["tabindex"], "0");
   deepStrictEqual(
     content["aria-activedescendant"],
     "listbox:frameworks:item:banana",
   );
-  const row = h.api.getItemProps(h.row("banana")) as Record<string, unknown>;
+  const row = h.api.Item(h.row("banana")) as Record<string, unknown>;
   deepStrictEqual(row["role"], "option");
   deepStrictEqual(row["aria-selected"], "false");
   h.clickRow("banana");
-  const selected = h.api.getItemProps(h.row("banana")) as Record<
+  const selected = h.api.Item(h.row("banana")) as Record<
     string,
     unknown
   >;

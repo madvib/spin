@@ -296,7 +296,7 @@ export function Markdown(
           if (block.kind === "callout") {
             if (block.variant === "warning" || block.variant === "info") {
               return (
-                <alert variant={block.variant}>
+                <alert class={block.variant === "warning" ? "alert-warning" : "alert-accent"}>
                   <p>{inline(block.text)}</p>
                 </alert>
               );

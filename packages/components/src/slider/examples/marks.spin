@@ -1,60 +1,34 @@
 <script lang="ts">
 import { slider } from "../slider.presentation.ts";
 
-const machine = slider({ value: [50], markers: [0, 25, 50, 75, 100] });
+const s = slider({ value: [50], markers: [0, 25, 50, 75, 100] });
 </script>
 
-<div class="mx-auto w-full max-w-md" {...machine.getRootProps()}>
-  <div class="mb-4 type-code text-muted"
-    {...machine.getValueTextProps()}>{machine.valueText}</div>
-  <div
-    class="relative flex h-4 w-full touch-none items-center select-none"
-    {...machine.getControlProps()}
-  >
-    <div
-      class="relative h-2 w-full overflow-hidden rounded-full bg-surface-sunken"
-      {...machine.getTrackProps()}
-    >
-      <div
-        class="absolute inset-y-0 rounded-full bg-primary"
-        {...machine.getRangeProps()}
-      ></div>
+<div {...s.Root({ base: "mx-auto w-full max-w-md" })}>
+  <div {...s.ValueText({
+    base: "mb-4 type-code text-muted",
+    focused: "text-primary",
+  })}>{s.valueText}</div>
+  <div {...s.Control({ base: "relative flex h-4 w-full touch-none items-center select-none" })}>
+    <div {...s.Track({ base: "relative h-2 w-full overflow-hidden rounded-full bg-surface-sunken" })}>
+      <div {...s.Range({ base: "absolute inset-y-0 rounded-full bg-primary" })}></div>
     </div>
-    <template for={machine.getThumbIndexes()} as={row} key={row}>
-      <span
-        class="bare absolute top-1/2 -mt-2 -ml-2 h-4 w-4 rounded-full border-2 border-solid border-primary bg-surface"
-        {...machine.getThumbProps(row)}
-      ></span>
-      <input {...machine.getHiddenInputProps(row)} />
+    <template for={s.getThumbIndexes()} as={row} key={row}>
+      <span {...s.Thumb(row, {
+        base: "bare absolute top-1/2 -mt-2 -ml-2 h-4 w-4 rounded-full border-2 border-solid border-primary bg-surface",
+        focused: "ring-2 ring-border-strong",
+        dragging: "scale-110",
+        disabled: "opacity-50",
+      })}></span>
+      <input {...s.HiddenInput(row)} />
     </template>
   </div>
-  <div class="relative mt-2 h-8" {...machine.getMarkerGroupProps()}>
-    <template for={machine.getMarkers()} as={row} key={row}>
-      <span
-        class="absolute top-0 flex w-0 justify-center pt-4 type-caption text-muted"
-        {...machine.getMarkerProps(row)}
-      >
-        <span class="absolute left-1/2 top-0 ml-0 h-1 w-1 rounded-full bg-border-strong" data-state={row < (machine.value[0] ?? 0) ? "under-value" : "over-value"} aria-hidden="true"></span>
+  <div {...s.MarkerGroup({ base: "relative mt-2 h-8" })}>
+    <template for={s.getMarkers()} as={row} key={row}>
+      <span {...s.Marker(row, { base: "absolute top-0 flex w-0 justify-center pt-4 type-caption text-muted" })}>
+        <span class={["absolute left-1/2 top-0 ml-0 h-1 w-1 rounded-full bg-border-strong", { "bg-primary": row < (s.value[0] ?? 0) }]} aria-hidden="true"></span>
         {row}
       </span>
     </template>
   </div>
 </div>
-
-<style>
-[data-part="thumb"][data-focus] {
-  @apply ring-2 ring-border-strong;
-}
-
-[data-part="thumb"][data-dragging] {
-  @apply scale-110;
-}
-
-[data-part="thumb"][data-disabled] {
-  @apply opacity-50;
-}
-
-[data-part="marker"] [data-state="under-value"] {
-  @apply bg-primary;
-}
-</style>

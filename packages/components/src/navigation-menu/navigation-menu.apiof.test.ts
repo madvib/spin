@@ -1,3 +1,4 @@
+import type { PartStyleConfig } from "@spinjs/components/runtime";
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import type {
@@ -14,14 +15,17 @@ test("NavigationMenuApi promises the component's surface", () => {
     "show",
     "hide",
     "toggle",
-    "getRootProps",
+    "Root",
     "getItems",
-    "getListProps",
-    "getItemProps",
-    "getLinkProps",
-    "getItemContentProps",
+    "List",
+    "Item",
+    "Link",
+    "ItemContent",
+    "LinkIndicator",
+    "LinkIndicator",
+    "getLinkIndicatorIndexes",
   ];
-  deepStrictEqual(keys.length, 13);
+  deepStrictEqual(keys.length, 16);
   type AssertExact<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false)
     : false;
   const stateTyped: AssertExact<NavigationMenuApi["state"], "idle" | "open"> =
@@ -35,8 +39,15 @@ test("NavigationMenuApi promises the component's surface", () => {
     NavigationMenuApi["items"],
     readonly NavItemRecord[]
   > = true;
+  const linkIndicatorTyped: AssertExact<
+    NavigationMenuApi["LinkIndicator"],
+    (slot: NavItemRecord, style?: PartStyleConfig<"selected">) =>
+      Record<string, unknown>
+  > = true;
   deepStrictEqual(
-    [stateTyped, showTyped, valueTyped, itemsTyped].every(Boolean),
+    [stateTyped, showTyped, valueTyped, itemsTyped, linkIndicatorTyped].every(
+      Boolean,
+    ),
     true,
   );
 });

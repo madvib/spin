@@ -114,7 +114,9 @@ export function pageWindow(ctx: PaginationContext): (number | "ellipsis")[] {
   return pages;
 }
 
-export function pageOptions(ctx: PaginationContext): PaginationPageItem[] {
+export function pageOptions(
+  ctx: PaginationContext,
+): Extract<PaginationPageItem, { type: "page" }>[] {
   return range(1, totalPages(ctx)).map((value) => ({
     type: "page" as const,
     value,

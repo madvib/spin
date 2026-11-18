@@ -45,7 +45,6 @@ export { decisionOf, type Tier, TIER_BY_GROUP, tierInPlace, tiersForFamilies } f
 export {
   checkUtilitiesZone,
   type FileZone,
-  hostVariantStatus,
   projectUtilitiesMode,
   resolveFileZone,
   type UtilitiesMode,

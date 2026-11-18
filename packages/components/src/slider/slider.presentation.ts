@@ -97,6 +97,9 @@ export const def = {
     },
     valueText: {
       id: "value-text",
+      variants: (scope: ScopeLike) => ({
+        focused: scope.state === "focus",
+      }),
       attrs: (scope: ScopeLike) => ({
         "data-focus": scope.attr(scope.state === "focus"),
       }),
@@ -176,6 +179,13 @@ export const def = {
   slots: {
     thumb: {
       indexes: (context: SliderContext) => thumbIndexes(context.value.length),
+      variants: (scope: SlotLike<number>) => ({
+        focused: scope.state === "focus" &&
+          scope.context.focusedIndex === scope.slot,
+        dragging: scope.state === "dragging" &&
+          scope.context.focusedIndex === scope.slot,
+        disabled: scope.context.disabled === true,
+      }),
       attrs: (scope: SlotLike<number>) => {
         const context = scope.context;
         const value = context.value[scope.slot] ?? context.min;

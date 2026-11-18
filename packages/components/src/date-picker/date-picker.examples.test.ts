@@ -5,6 +5,11 @@ import { readFileSync, readdirSync } from "node:fs";
 const read = (stem: string): string =>
   readFileSync(new URL(`./examples/${stem}.spin`, import.meta.url), "utf8");
 
+const presentation = readFileSync(
+  new URL("./date-picker.presentation.ts", import.meta.url),
+  "utf8",
+);
+
 const STEMS = readdirSync(new URL("./examples/", import.meta.url))
   .filter((file) => file.endsWith(".spin"))
   .map((file) => file.slice(0, -".spin".length))
@@ -20,20 +25,32 @@ test("every example mounts the shared calendar", () => {
   }
 });
 
-test("the calendar styles cells from live attributes, never the row snapshot", () => {
+test("the calendar styles cells from live variants, never the row snapshot", () => {
   const html = read("appointment");
-  for (const selector of [
-    '[data-part="cell"][data-selected]',
-    '[data-part="cell"][data-in-range]',
-    '[data-part="cell"][aria-disabled="true"]',
-    '[data-part="cell"][data-outside]',
+  for (const variant of [
+    'selected: "bg-selected text-on-selected"',
+    'inRange: "bg-surface-sunken"',
+    'disabled: "pointer-events-none opacity-40"',
+    'outside: "opacity-60"',
   ]) {
     assert.ok(
-      html.includes(selector),
-      `the cell <style> must style ${selector} from the live attribute`,
+      html.includes(variant),
+      `the cell bag must declare ${variant} from the live cell state`,
     );
   }
+  for (const key of ["selected", "inRange", "outside", "disabled"]) {
+    assert.ok(
+      new RegExp(`${key}: cell\\.${key}`).test(presentation),
+      `the cell slot must derive its ${key} variant from the live cell`,
+    );
+  }
+  assert.ok(
+    html.includes("s.Cell(cell,") && html.includes("s.TriggerIndicator("),
+    "the grid must bind cell and trigger-indicator variant bags",
+  );
   for (const stale of [
+    "[data-part=",
+    "@apply",
     "getCellState",
     "cell.selected",
     "cell.inRange",

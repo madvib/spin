@@ -11,29 +11,33 @@ test("the example mounts the input with a minimal seed", () => {
     html.includes("dateInput({})"),
     "the example must seed nothing the component does not need",
   );
+  for (const part of ["Root(", "Label(", "Control(", "Segment(", "HiddenInput("]) {
+    assert.ok(
+      html.includes(`s.${part}`),
+      `the example must bind the ${part} part`,
+    );
+  }
   assert.ok(
-    html.includes("getRootProps()"),
-    "the example must bind the root",
-  );
-  assert.ok(
-    html.includes("getControlProps()"),
-    "the example must bind the segment group",
-  );
-  assert.ok(
-    html.includes("getHiddenInputProps()"),
-    "the example must bind the form value",
+    !/get\w*Props\(/.test(html),
+    "the example must bind noun-first part bags, not legacy prop getters",
   );
 });
 
 test("segments highlight one at a time and placeholders read muted", () => {
   const html = read("basic");
+  for (const variant of [
+    'active: "bg-primary text-on-primary"',
+    'placeholder: "text-muted"',
+    'separator: "px-0 select-none text-muted"',
+  ]) {
+    assert.ok(
+      html.includes(variant),
+      `the segment bag must declare ${variant} from the live state`,
+    );
+  }
   assert.ok(
-    html.includes('[data-part="segment"][data-state="active"]'),
-    "the highlight must key on the segment bag's data-state, not whole-input focus",
-  );
-  assert.ok(
-    html.includes("text-muted"),
-    "placeholders must read muted against filled segments",
+    !html.includes("[data-part=") && !html.includes("@apply"),
+    "visual conditions belong in part variants, not descendant selectors",
   );
   assert.ok(
     !html.includes("machine.activeSegment"),

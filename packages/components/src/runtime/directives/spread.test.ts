@@ -153,3 +153,19 @@ test("a bag-carried use: directive is consumed, never written as an attribute", 
   deepStrictEqual(el.getAttribute("data-x"), "1");
   deepStrictEqual(el.hasAttribute("use:unregistered-directive"), false);
 });
+
+test("a bag class merges with pre-existing host class via classOf and restores it when dropped", () => {
+  const el = document.createElement("button");
+  el.setAttribute("class", "mx-auto bg-surface");
+  document.body.appendChild(el);
+
+  const bag = signal<Record<string, unknown>>({ class: "bg-primary text-on-primary" });
+  bindSpread(el, () => bag());
+  deepStrictEqual(el.getAttribute("class"), "mx-auto bg-primary text-on-primary");
+
+  bag({ class: "" });
+  deepStrictEqual(el.getAttribute("class"), "mx-auto bg-surface");
+
+  bag({});
+  deepStrictEqual(el.getAttribute("class"), "mx-auto bg-surface");
+});

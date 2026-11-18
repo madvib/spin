@@ -23,7 +23,10 @@ export {
   CONFIG_FILES,
   CONFIG_FILENAME,
   ICONS_DIR,
+  PRIMITIVES_DIR,
+  PRIMITIVES_FILENAME,
   SHORTCUTS_FILENAME,
+  STYLES_FILENAME,
   UNO_FILENAME,
   initFiles,
   isWired,
@@ -108,6 +111,26 @@ export {
   projectSkillStatus,
   renderBrandSkill,
 } from "./skill.ts";
+export {
+  copyProjectPrimitive,
+  defaultStylesCss,
+  diffProjectPrimitive,
+  expandPrimitivesEntry,
+  hashPrimitiveCss,
+  listProjectPrimitives,
+  parseStylesEntry,
+  readPrimitivesRegistry,
+  readProjectPrimitiveFiles,
+  readStylesEntry,
+  updateProjectPrimitive,
+} from "./primitives.ts";
+export type {
+  ParsedStylesEntry,
+  PrimitiveDiffResult,
+  PrimitiveRegistry,
+  PrimitiveRegistryEntry,
+  ProjectPrimitiveStatus,
+} from "./primitives.ts";
 export {
   ISSUES_REL_PATH,
   IssueAnnotationSchema,

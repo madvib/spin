@@ -14,13 +14,10 @@ const ctl = hoverCard();
     <p
       class="text-muted">Current state: <span class="type-label" id="hc-state">Closed</span></p>
   </div>
-  <div class="flex items-center justify-center py-12"
-    {...ctl.getRootProps()}>
-    <span {...ctl.getTriggerProps()}
-      class="cursor-pointer rounded-lg border bg-surface-raised px-4 py-2 type-body transition-colors hover:bg-surface">Controlled Hover Card</span>
+  <div {...ctl.Root({ base: "flex items-center justify-center py-12" })}>
+    <span {...ctl.Trigger({ base: "cursor-pointer rounded-lg border bg-surface-raised px-4 py-2 type-body transition-colors hover:bg-surface" })}>Controlled Hover Card</span>
 
-    <div {...ctl.getContentProps()}
-      class="fixed m-0 rounded-lg border bg-surface-raised p-4 shadow-lg max-w-[20rem]">
+    <div {...ctl.Content({ base: "fixed m-0 rounded-lg border bg-surface-raised p-4 shadow-lg max-w-[20rem]" })}>
       <div class="flex flex-col gap-2">
         <strong>Controlled Hover Card</strong>
         <p

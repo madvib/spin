@@ -30,13 +30,15 @@ import "spin/components";
 
 ## `.spin` component syntax
 
-Each `.spin` component combines a `<script lang="ts">` setup block, an optional
-sanctioned `<style>` block, and reactive HTML template directives:
+Each `.spin` component combines a `<script lang="ts">` setup block and reactive HTML
+template directives, styling every part and slot inline through typed noun-first
+style bags (`{...s.Part({...})}` / `{...s.Slot(row, {...})}`) with no `<style>` block:
+
 ```html
 <script lang="ts">
 import { select } from "@spinjs/components";
 
-const machine = select({
+const s = select({
   value: "bun",
   items: [
     { value: "bun", label: "bun" },
@@ -44,35 +46,42 @@ const machine = select({
   ],
 });
 </script>
-<div {...machine.getRootProps()}>
-  <button {...machine.getTriggerProps()}>
-    <span {...machine.getValueTextProps()}>
-      <template for={machine.getSelectedRows()} as={row} key={row.value}>
+<div {...s.Root({ base: "relative w-64 max-w-full" })}>
+  <button {...s.Trigger({ base: "secondary w-full justify-between" })}>
+    <span {...s.ValueText()}>
+      <template for={s.getSelectedRows()} as={row} key={row.value}>
         <span>{row.label}</span>
       </template>
     </span>
   </button>
-  <div {...machine.getPositionerProps()}>
-    <panel {...machine.getContentProps()}>
-      <template for={machine.getRows()} as={row} key={row.value}>
-        <div {...machine.getItemProps(row)}>{row.label}</div>
+  <div {...s.Positioner({
+    base: "absolute left-0 top-full z-dropdown mt-1 w-full",
+    closed: "pointer-events-none invisible opacity-0",
+  })}>
+    <div {...s.Content({ base: "panel max-h-56 overflow-y-auto" })}>
+      <template for={s.getRows()} as={row} key={row.value}>
+        <div {...s.Item(row, {
+          base: "flex cursor-default items-center gap-2 rounded-md px-2 py-1",
+          highlighted: "bg-surface",
+          selected: "font-semibold",
+        })}>{row.label}</div>
       </template>
-    </panel>
+    </div>
   </div>
-  <select class="sr-only" {...machine.getHiddenSelectProps()}></select>
+  <select {...s.HiddenSelect({ base: "sr-only" })}></select>
 </div>
 ```
 
-- **Part prop spreads (`{...machine.getTriggerProps()}`):** wire
-  deterministic IDs, ARIA roles and states, keyboard handlers, and focus
-  management.
+- **Noun-first part & slot bags (`{...s.Trigger({...})}`, `{...s.Item(row, {...})}`):**
+  wire deterministic IDs, ARIA roles and states, keyboard handlers, focus
+  management, and typed variant classes resolved through `classOf` in
+  presentation declaration order.
 - **Reactive loops (`<template for={...} as={row} key={row.value}>`):**
   keyed fine-grained list rendering.
-- **Reactive conditionals (`<template if={machine.open}>`):** mount or
+- **Reactive conditionals (`<template if={s.open}>` / `show={...}`):** mount or
   toggle visibility from machine state.
-- **State selectors in `<style>` (`[data-state="open"]`, `[aria-current="true"]`):**
-  style state transitions via attribute selectors (`@apply` for paint/type/spacing/corners/elevation,
-  Lane-2 structural CSS with verified `var(--*)` theme tokens) rather than dynamic `class={[...]}` signal arrays.
+- **Class arrays (`base: ["...", { "text-semantic-error": cond }]`):** express
+  row-dependent overrides cleanly without string ternary comparands.
 ## Using a component
 
 Compiled elements are self-sufficient: typed props down, `CustomEvent`s up,
@@ -155,14 +164,6 @@ const ctl = spinController(element, select);
 ctl.commands.setOpen(true);
 console.log(ctl.state.value());
 ```
-
-## Variant attributes
-
-A variant is a class or a `variant` attribute — the same opt-in, two
-spellings. `<badge variant="primary">` and `<badge class="badge-primary">`
-wear the same tone; `<button class="subtle s-xs">` is a quiet toolbar
-control in the extra-small size, and `<button variant="subtle">` opts in
-the same way for a document that carries its variants as data.
 
 ## The MCP equivalents
 

@@ -155,7 +155,7 @@ describe("docs routes", () => {
     const llmsText = await llms.text();
     expect(llmsText).toContain("# Spin Documentation");
 
-    const md = await fetch(`${URL}/docs/themes/overview.md`);
+    const md = await fetch(`${URL}/docs/theme/overview.md`);
     expect(md.ok).toBe(true);
     expect(md.headers.get("content-type")).toContain("text/markdown");
     expect(md.headers.get("content-signal")).toContain("ai-input=yes");
@@ -168,7 +168,7 @@ describe("tables", () => {
   const TABLE_PAGES = [
     "/docs/getting-started/overview",
     "/docs/getting-started/paths",
-    "/docs/themes/reference",
+    "/docs/theme/reference",
     "/docs/tooling/cli",
     "/docs/tooling/lints",
     "/docs/tooling/mcp",
@@ -266,9 +266,9 @@ describe("components world", () => {
 });
 
 describe("guide demos", () => {
-  test("/docs/authoring/components mounts docs-select with live state", async () => {
+  test("/docs/components/overview mounts docs-select with live state", async () => {
     const page = await newPage();
-    await page.goto(`${URL}/docs/authoring/components`, {
+    await page.goto(`${URL}/docs/components/overview`, {
       waitUntil: "networkidle",
     });
     const demo = page.locator("#guide-components-demo");
@@ -281,9 +281,9 @@ describe("guide demos", () => {
     await page.close();
   }, 60000);
 
-  test("/docs/authoring/machines runs the signal demo", async () => {
+  test("/docs/components/machines runs the signal demo", async () => {
     const page = await newPage();
-    await page.goto(`${URL}/docs/authoring/machines`, {
+    await page.goto(`${URL}/docs/components/machines`, {
       waitUntil: "networkidle",
     });
     await page.getByRole("button", { name: "count(count() + 1)" }).click();

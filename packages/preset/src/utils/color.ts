@@ -25,7 +25,7 @@ import { COLOR_KEYWORDS } from "./vocabulary.ts";
  * `color-mix()` is here with the rest: it is how a colour is written when
  * two other colours meet, and it is still a colour written by hand.
  */
-const COLOR_FUNCTIONS: readonly string[] = [
+export const COLOR_FUNCTIONS: readonly string[] = [
   "rgb",
   "rgba",
   "hsl",
@@ -47,7 +47,7 @@ const COLOR_FUNCTIONS: readonly string[] = [
  * because CSS spells both, and `rebeccapurple` is here because CSS has
  * spelled it since 2014 and it is not going away.
  */
-const NAMED_COLORS: ReadonlySet<string> = new Set(
+export const NAMED_COLORS: ReadonlySet<string> = new Set(
   `
   aliceblue antiquewhite aqua aquamarine azure beige bisque black
   blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse

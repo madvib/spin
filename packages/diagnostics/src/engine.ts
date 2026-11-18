@@ -12,9 +12,7 @@
  * writer — the CLI's, the editor's — is the caller's.
  */
 
-import { basename } from "node:path";
 import { parseSync } from "oxc-parser";
-import { lintSanctionedCss } from "@spinjs/preset";
 import type {
   AttrValue,
   ComponentIr,
@@ -259,33 +257,11 @@ export async function lintMarkup(
   run: RuleRun,
 ): Promise<Diagnostic[]> {
   const blank = (match: string): string => match.replace(/[^\n]/g, " ");
-  const isSpinFile = filename.endsWith(".spin");
   const out: Diagnostic[] = [];
-  if (!isSpinFile && run.rules.includes("no-handwritten-tokens")) {
+  if (run.rules.includes("no-handwritten-tokens")) {
     out.push(...styleTagFindings(filename, code));
   }
   const runtime = await import("@spinjs/components/runtime").catch(() => undefined);
-  if (isSpinFile && runtime !== undefined) {
-    const style = runtime.extractStyle(code);
-    if (style !== null) {
-      const cssFindings = lintSanctionedCss(
-        { root: basename(filename, ".spin"), css: style.content },
-        run.answers.cssVars,
-        { optionalVars: run.answers.optionalCssVars },
-      );
-      for (const d of cssFindings) {
-        out.push({
-          file: filename,
-          ruleId: "spin/sanctioned-css",
-          messageId: d.code,
-          message: d.message,
-          line: style.startLine + d.line - 1,
-          column: d.line === 1 ? style.startColumn + d.column - 1 : d.column,
-          severity: "error",
-        });
-      }
-    }
-  }
   let prepared = code;
   if (filename.endsWith(".astro")) {
     prepared = prepared.replace(/^---[\s\S]*?---/, blank);
@@ -436,17 +412,6 @@ function lintComponentIr(
         attr.name === "className" ||
         attr.name === "classList",
     );
-    const variantAttr = node.attrs.find((attr) => attr.name === "variant");
-    const variantResting: string[] = [];
-    if (variantAttr !== undefined && variantAttr.value.kind === "static") {
-      for (const token of runtime.classTokensOf(variantAttr.value)) {
-        if (facts.variants.has(token)) {
-          variantResting.push(token);
-        } else if (facts.variants.has(`${node.tag}-${token}`)) {
-          variantResting.push(`${node.tag}-${token}`);
-        }
-      }
-    }
     const classResting: string[] = [];
     const conditional: string[][] = [];
     const elementGuarded = new Map<string, string[]>();
@@ -473,7 +438,31 @@ function lintComponentIr(
         classResting.push(...runtime.classTokensOf(val));
       }
     }
-    const resting: string[] = [...variantResting, ...classResting];
+    for (const spread of node.spreads) {
+      for (const entry of runtime.spreadStyleEntries(spread.expr)) {
+        if (entry.key === "base") {
+          try {
+            const parsed = parseSync("expr.ts", `(${entry.expr})`, {
+              lang: "ts",
+              sourceType: "module",
+            });
+            const stmt = parsed.program.body[0] as { expression?: unknown } | undefined;
+            collectExpressionBranches(
+              stmt?.expression,
+              classResting,
+              conditional,
+              true,
+              elementGuarded,
+            );
+          } catch {
+            classResting.push(...entry.tokens);
+          }
+        } else if (entry.tokens.length > 0) {
+          conditional.push([...entry.tokens]);
+        }
+      }
+    }
+    const resting: string[] = [...classResting];
     const all: string[] = [];
     const seenAll = new Set<string>();
     for (const cls of [...classResting, ...conditional.flat()]) {
@@ -497,7 +486,7 @@ function lintComponentIr(
         }
       }
     }
-    if (parsedBranches.all.length > 0 || variantResting.length > 0) {
+    if (parsedBranches.all.length > 0) {
       const ancestorFacts = ancestors.map((frame): AncestorFacts => ({
         tag: frame.tag,
         classes: frame.classes,

@@ -188,13 +188,13 @@ test("a dial press jumps the value and the release commits", () => {
   const { api, events } = mount();
   deepStrictEqual(api.value, 0);
   // Right of center: ~90 degrees.
-  pressControl(api.getControlProps(), press(210, 110));
+  pressControl(api.Control(), press(210, 110));
   deepStrictEqual(api.value, 90);
   assert(api.dragging);
   // Bottom of center: ~180.
-  dragParam(api.getControlProps()).onMove?.(move(110, 210, 210, 110));
+  dragParam(api.Control()).onMove?.(move(110, 210, 210, 110));
   deepStrictEqual(api.value, 180);
-  dragParam(api.getControlProps()).onEnd?.({ cancelled: false });
+  dragParam(api.Control()).onEnd?.({ cancelled: false });
   assert(!api.dragging);
   deepStrictEqual(events.valueChangeEnd.length, 1);
   deepStrictEqual(events.valueChangeEnd[0]?.value, 180);
@@ -202,16 +202,16 @@ test("a dial press jumps the value and the release commits", () => {
 
 test("arrows step the focused thumb and Home/End jump", () => {
   const { api } = mount();
-  handler<() => void>(api.getThumbProps(), "onFocus")();
-  handler<(e: KeyboardEvent) => void>(api.getThumbProps(), "onKeydown")(
+  handler<() => void>(api.Thumb(), "onFocus")();
+  handler<(e: KeyboardEvent) => void>(api.Thumb(), "onKeydown")(
     keydown("ArrowRight"),
   );
   deepStrictEqual(api.value, 1);
-  handler<(e: KeyboardEvent) => void>(api.getThumbProps(), "onKeydown")(
+  handler<(e: KeyboardEvent) => void>(api.Thumb(), "onKeydown")(
     keydown("End"),
   );
   deepStrictEqual(api.value, 359);
-  handler<(e: KeyboardEvent) => void>(api.getThumbProps(), "onKeydown")(
+  handler<(e: KeyboardEvent) => void>(api.Thumb(), "onKeydown")(
     keydown("Home"),
   );
   deepStrictEqual(api.value, 0);
@@ -219,7 +219,7 @@ test("arrows step the focused thumb and Home/End jump", () => {
 
 test("arrows refuse without focus", () => {
   const { api, events } = mount();
-  handler<(e: KeyboardEvent) => void>(api.getThumbProps(), "onKeydown")(
+  handler<(e: KeyboardEvent) => void>(api.Thumb(), "onKeydown")(
     keydown("ArrowRight"),
   );
   deepStrictEqual(api.value, 0);
@@ -228,10 +228,10 @@ test("arrows refuse without focus", () => {
 
 test("a disabled dial refuses presses and keys", () => {
   const { api, events } = mount({ disabled: true });
-  deepStrictEqual(dragParam(api.getControlProps()).enabled, false);
-  pressControl(api.getControlProps(), press(210, 110));
+  deepStrictEqual(dragParam(api.Control()).enabled, false);
+  pressControl(api.Control(), press(210, 110));
   deepStrictEqual(api.value, 0);
-  handler<(e: KeyboardEvent) => void>(api.getThumbProps(), "onKeydown")(
+  handler<(e: KeyboardEvent) => void>(api.Thumb(), "onKeydown")(
     keydown("ArrowRight"),
   );
   deepStrictEqual(api.value, 0);
@@ -263,7 +263,7 @@ test("constrainAngle wraps the top of the dial", () => {
 
 test("the thumb announces the reachable max", () => {
   const { api } = mount({ value: 45 });
-  const thumb = api.getThumbProps({ needle: true }) as Record<string, unknown>;
+  const thumb = api.Thumb({ needle: true }) as Record<string, unknown>;
   deepStrictEqual(thumb["aria-valuemax"], "359");
   deepStrictEqual(thumb["aria-valuemin"], "0");
 });

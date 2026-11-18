@@ -104,7 +104,7 @@ export interface Reading {
  *
  * A class the primitives define themselves is skipped: a variant is how a
  * primitive is told to change, and the theme's own variants are the
- * sanctioned way to spend it. A class under a state is skipped too: the
+ * way to spend it. A class under a state is skipped too: the
  * element's resting value is not the value the state sees, and comparing
  * the two would be comparing two different things.
  */

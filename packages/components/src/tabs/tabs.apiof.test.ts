@@ -12,10 +12,10 @@ test("TabsApi promises the component's surface", () => {
     "value",
     "items",
     "select",
-    "getRootProps",
-    "getListProps",
-    "getTriggerProps",
-    "getContentProps",
+    "Root",
+    "List",
+    "Trigger",
+    "Content",
   ];
   deepStrictEqual(keys.length, 8);
   // Derived member signatures: state union and typed command tuples.

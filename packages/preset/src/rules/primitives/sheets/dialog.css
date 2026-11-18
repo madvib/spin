@@ -22,7 +22,7 @@ dialog > header:first-of-type {
 }
 
 dialog > header:first-of-type > :is(h1, h2, h3) {
-  @apply m-0 min-w-0 ps-4 pt-4;
+  @apply m-0 min-w-0 ps-4 pe-8 pt-4;
   flex-grow: 1;
   margin-block-start: calc(var(--spacing-4) * -1);
   margin-inline-start: calc(var(--spacing-4) * -1);

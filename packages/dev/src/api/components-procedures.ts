@@ -9,15 +9,30 @@ import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import { implement } from "@orpc/server";
 import {
+  extractRootClaims,
+  parsePrimitiveSheet,
   primitiveComponents,
   primitiveCustomTags,
   primitiveReadsByGroup,
+  PRIMITIVE_SHEETS,
+  transformSheetToClassMode,
 } from "@spinjs/preset";
 import { componentExamples } from "@spinjs/preset";
 import { ELEMENT_ROLES } from "@spinjs/theme";
 import { EXAMPLE_ONLOAD } from "../examples/index.ts";
 import { componentsContract } from "./components-contract.ts";
-import { prefixOf, projectComponentFiles, readConfiguration, writeProjectComponentsDts } from "@spinjs/server/project";
+import {
+  copyProjectPrimitive,
+  diffProjectPrimitive,
+  listProjectPrimitives,
+  prefixOf,
+  projectComponentFiles,
+  readConfiguration,
+  readProjectPrimitiveFiles,
+  updateProjectPrimitive,
+  writeProjectComponentsDts,
+  type ProjectPrimitiveStatus,
+} from "@spinjs/server/project";
 import { tagForProjectFile } from "@spinjs/components/compiler";
 import { rootFor } from "@spinjs/server/procedures";
 export { componentsContract };
@@ -375,16 +390,115 @@ const buildSpinEntry = async (
   };
 };
 
+const SHIPPED_CSS_MAP: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.entries(PRIMITIVE_SHEETS).map(([name, sheet]) => [name, sheet.css]),
+);
+// The shipped version comes from the package manifest, never a literal, so
+// copied/updatable primitives track the installed @spinjs/dev release.
+const DEV_MANIFEST = createRequire(import.meta.url)("@spinjs/dev/package.json") as {
+  version?: unknown;
+};
+const SHIPPED_VERSION = typeof DEV_MANIFEST.version === "string" ? DEV_MANIFEST.version : "0.0.0";
+
+function customCssMetadata(name: string, css: string, file: string) {
+  const parsed = parsePrimitiveSheet(css, name);
+  const claims = new Set<string>();
+  for (const rule of parsed.rules) {
+    for (const claim of extractRootClaims(rule.selector)) claims.add(claim);
+  }
+  const tags: string[] = [];
+  const classes: string[] = [];
+  for (const claim of claims) {
+    if (claim.startsWith("tag:")) tags.push(claim.slice("tag:".length).split("[")[0]!);
+    else if (claim.startsWith("class:.")) classes.push(claim.slice("class:.".length));
+  }
+  const firstTag = tags[0];
+  const firstClass = classes[0];
+  const previewHtml = firstTag !== undefined
+    ? `<${firstTag}${firstClass ? ` class="${firstClass}"` : ""}>${name}</${firstTag}>`
+    : `<div class="${firstClass ?? name}">${name}</div>`;
+  return {
+    tags,
+    variants: classes,
+    examples: {
+      note: `Project primitive CSS in ${file}.`,
+      rows: [{ name: "Preview", html: previewHtml }],
+    },
+  };
+}
+
 const list = os.components.list.handler(async ({ input }) => {
   const moniker = await tagMoniker(input);
-  const cssEntries = listedPrimitives().map((entry) => ({
-    kind: "css" as const,
-    name: entry.name,
-    tags: entry.tags,
-    variants: entry.variants,
-    reads: entry.reads,
-    ...(entry.examples !== undefined ? { examples: entry.examples } : {}),
-  }));
+  let statusByName = new Map<string, ProjectPrimitiveStatus>();
+  let projectFilesByFile = new Map<string, { name: string; file: string; css: string }>();
+  let themesDir = "spin";
+  try {
+    const root = rootFor(input);
+    themesDir = (await readConfiguration(root)).themesDir;
+    const statuses = await listProjectPrimitives(root, SHIPPED_CSS_MAP, SHIPPED_VERSION, themesDir);
+    statusByName = new Map(statuses.map((s) => [s.name, s]));
+    const files = await readProjectPrimitiveFiles(root, themesDir);
+    projectFilesByFile = new Map(files.map((f) => [f.file, f]));
+  } catch {
+    // No project in scope: library listing only.
+  }
+
+  const cssEntries: {
+    kind: "css";
+    source?: "library" | "project";
+    origin?: "shipped" | "copied" | "custom";
+    file?: string;
+    active?: boolean;
+    updateAvailable?: boolean;
+    name: string;
+    tags: string[];
+    variants: string[];
+    reads: string[];
+    examples?: {
+      onLoad?: string;
+      note: string;
+      classes?: { name: string; kind: string; description: string }[];
+      rows: { name: string; html: string }[];
+    };
+  }[] = listedPrimitives().map((entry) => {
+    const status = statusByName.get(entry.name);
+    return {
+      kind: "css" as const,
+      source: "library" as const,
+      ...(status !== undefined
+        ? {
+          origin: status.origin,
+          active: status.active,
+          updateAvailable: status.updateAvailable,
+          ...(status.file !== undefined ? { file: status.file } : {}),
+        }
+        : { origin: "shipped" as const }),
+      name: entry.name,
+      tags: entry.tags,
+      variants: entry.variants,
+      reads: entry.reads,
+      ...(entry.examples !== undefined ? { examples: entry.examples } : {}),
+    };
+  });
+  for (const status of statusByName.values()) {
+    if (status.origin !== "custom" || status.file === undefined) continue;
+    const fileInfo = projectFilesByFile.get(status.file);
+    if (fileInfo === undefined) continue;
+    const meta = customCssMetadata(status.name, fileInfo.css, status.file);
+    cssEntries.push({
+      kind: "css",
+      source: "project",
+      origin: "custom",
+      file: status.file,
+      active: status.active,
+      updateAvailable: false,
+      name: status.name,
+      tags: meta.tags,
+      variants: meta.variants,
+      reads: [],
+      examples: meta.examples,
+    });
+  }
   const found = await discover();
   const librarySpin = await Promise.all(
     [...found.entries()].map(async ([name, entry]) => {
@@ -477,6 +591,21 @@ const contract = os.components.contract.handler(async ({ input }) => {
           note: "Project .spin component authored in spin/components.",
           rows: [projectRow(entry)],
         },
+      };
+    }
+    const config = await readConfiguration(root);
+    const files = await readProjectPrimitiveFiles(root, config.themesDir);
+    const custom = files.find((f) => f.name === name || f.name === input.name);
+    if (custom !== undefined) {
+      const meta = customCssMetadata(custom.name, custom.css, custom.file);
+      return {
+        kind: "css" as const,
+        name: custom.name,
+        tags: meta.tags,
+        variants: meta.variants,
+        reads: [],
+        component: [],
+        examples: meta.examples,
       };
     }
   } catch {
@@ -624,6 +753,110 @@ const copy = os.components.copy.handler(async ({ input }) => {
   }
 });
 
+const copyPrimitive = os.components.copyPrimitive.handler(async ({ input }) => {
+  const shipped = SHIPPED_CSS_MAP[input.name];
+  if (shipped === undefined) {
+    return {
+      file: null,
+      stylesFile: null,
+      error: `Unknown primitive: "${input.name}"`,
+    };
+  }
+  try {
+    const root = rootFor(input);
+    const config = await readConfiguration(root);
+    const res = await copyProjectPrimitive(
+      root,
+      input.name,
+      shipped,
+      Object.keys(SHIPPED_CSS_MAP),
+      SHIPPED_VERSION,
+      {
+        themesDir: config.themesDir,
+        toClassMode: transformSheetToClassMode,
+      },
+    );
+    return { file: res.file, stylesFile: res.stylesFile, error: null };
+  } catch (err) {
+    return {
+      file: null,
+      stylesFile: null,
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+});
+
+const primitiveDiff = os.components.primitiveDiff.handler(async ({ input }) => {
+  const shipped = SHIPPED_CSS_MAP[input.name];
+  if (shipped === undefined) {
+    return {
+      name: input.name,
+      file: null,
+      modified: false,
+      updateAvailable: false,
+      diff: "",
+      error: `Unknown primitive: "${input.name}"`,
+    };
+  }
+  try {
+    const root = rootFor(input);
+    const config = await readConfiguration(root);
+    const res = await diffProjectPrimitive(root, input.name, shipped, {
+      themesDir: config.themesDir,
+      toClassMode: transformSheetToClassMode,
+    });
+    return {
+      name: res.name,
+      file: res.file,
+      modified: res.modified,
+      updateAvailable: res.updateAvailable,
+      diff: res.diff,
+      error: null,
+    };
+  } catch (err) {
+    return {
+      name: input.name,
+      file: null,
+      modified: false,
+      updateAvailable: false,
+      diff: "",
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+});
+
+const updatePrimitive = os.components.updatePrimitive.handler(async ({ input }) => {
+  const shipped = SHIPPED_CSS_MAP[input.name];
+  if (shipped === undefined) {
+    return {
+      file: null,
+      version: null,
+      error: `Unknown primitive: "${input.name}"`,
+    };
+  }
+  try {
+    const root = rootFor(input);
+    const config = await readConfiguration(root);
+    const res = await updateProjectPrimitive(
+      root,
+      input.name,
+      shipped,
+      SHIPPED_VERSION,
+      {
+        themesDir: config.themesDir,
+        toClassMode: transformSheetToClassMode,
+      },
+    );
+    return { file: res.file, version: res.version, error: null };
+  } catch (err) {
+    return {
+      file: null,
+      version: null,
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+});
+
 export const componentsRouter = os.router({
   components: {
     list,
@@ -631,5 +864,8 @@ export const componentsRouter = os.router({
     tokens,
     examples,
     copy,
+    copyPrimitive,
+    primitiveDiff,
+    updatePrimitive,
   },
 });

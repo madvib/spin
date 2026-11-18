@@ -12,13 +12,10 @@ const ctl = hoverCard();
       <button class="secondary s-sm" data-placement-choice="bottom">Bottom</button>
     </div>
   </div>
-  <div class="flex items-center justify-center py-12"
-    {...ctl.getRootProps()}>
-    <span {...ctl.getTriggerProps()}
-      class="cursor-pointer rounded-lg bg-primary px-4 py-2 type-body text-on-primary">Hover for bottom positioning</span>
+  <div {...ctl.Root({ base: "flex items-center justify-center py-12" })}>
+    <span {...ctl.Trigger({ base: "cursor-pointer rounded-lg bg-primary px-4 py-2 type-body text-on-primary" })}>Hover for bottom positioning</span>
 
-    <div {...ctl.getContentProps()}
-      class="fixed m-0 rounded-lg border bg-surface-raised p-4 shadow-lg max-w-[20rem]">
+    <div {...ctl.Content({ base: "fixed m-0 rounded-lg border bg-surface-raised p-4 shadow-lg max-w-[20rem]" })}>
       <div class="flex flex-col gap-2">
         <strong>Custom Positioning</strong>
         <p

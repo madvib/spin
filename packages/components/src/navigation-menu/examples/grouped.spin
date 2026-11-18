@@ -1,7 +1,7 @@
 <script lang="ts">
 import { navigationMenu } from "../navigation-menu.presentation.ts";
 
-const machine = navigationMenu({
+const s = navigationMenu({
   items: [
     {
       value: "releases",
@@ -43,28 +43,24 @@ const machine = navigationMenu({
 });
 </script>
 
-<nav class="relative inline-flex" {...machine.getRootProps()}>
-  <ul class="row-list gap-1 rounded-lg border bg-surface" {...machine.getListProps()}>
-    <template for={machine.items} as={row} key={row.value}>
-      <li class="relative" {...machine.getItemProps(row)}>
-        <a
-          class="bare inline-flex items-center gap-1 rounded-md px-3 py-1 no-underline transition-colors duration-fast ease-decelerate hover:bg-surface-raised"
-          {...machine.getLinkProps(row)}
-        >
+<nav {...s.Root({ base: "relative inline-flex" })}>
+  <ul {...s.List({ base: "row-list gap-1 rounded-lg border bg-surface" })}>
+    <template for={s.items} as={row} key={row.value}>
+      <li {...s.Item(row, { base: "relative" })}>
+        <a {...s.Link(row, {
+          base: "bare inline-flex items-center gap-1 rounded-md px-3 py-1 no-underline transition-colors duration-fast ease-decelerate hover:bg-surface-raised",
+          selected: "bg-surface-raised text-primary shadow-sm",
+        })}>
           <span>{row.label}</span>
-          <span
-            aria-hidden="true"
-            class="i-lucide-chevron-down type-caption text-muted transition-transform duration-fast"
-          ></span>
+          <span {...s.LinkIndicator(row, { base: "i-lucide-chevron-down type-caption text-muted transition-transform duration-fast", selected: "rotate-180 text-primary" })}></span>
         </a>
 
-        <div
-          class="absolute left-0 top-full z-dropdown mt-2 w-64 origin-top-left rounded-lg border bg-surface-raised p-4 shadow-lg transition duration-fast ease-decelerate"
-          {...machine.getItemContentProps(row)}
-        >
+        <div {...s.ItemContent(row, {
+          base: "absolute left-0 top-full z-dropdown mt-2 w-64 origin-top-left rounded-lg border bg-surface-raised p-4 shadow-lg transition duration-fast ease-decelerate",
+        })}>
           <div class="flex items-center justify-between gap-2">
             <span class="uppercase text-muted">{row.category}</span>
-            <badge variant="info">{row.badge}</badge>
+            <badge class="badge-info">{row.badge}</badge>
           </div>
           <div class="grid gap-2 border-t pt-2">
            <div class="grid gap-1">
@@ -91,13 +87,3 @@ const machine = navigationMenu({
     </template>
   </ul>
 </nav>
-
-<style>
-[data-part="link"][data-selected] {
-  @apply bg-surface-raised text-primary shadow-sm;
-}
-
-[data-part="link"][data-selected] > [aria-hidden="true"] {
-  @apply rotate-180 text-primary;
-}
-</style>

@@ -4,14 +4,12 @@ import { popover } from "../popover.controller-def.ts";
 const ctl = popover();
 </script>
 
-<button {...ctl.getTriggerProps()}
-  class="inline-flex items-center justify-center ghost icon s-sm transition-colors hover:bg-surface">
+<button {...ctl.Trigger({ base: "inline-flex items-center justify-center ghost icon s-sm transition-colors hover:bg-surface" })}>
   <span class="i-lucide-settings icon-sm" aria-hidden="true"></span>
   <span class="sr-only">Settings</span>
 </button>
 
-<popover {...ctl.getContentProps()}
-  class="m-0 rounded-lg border bg-surface-raised shadow-lg position-area-bottom-span-right w-64 max-w-[16rem]">
+<popover {...ctl.Content({ base: "m-0 rounded-lg border bg-surface-raised shadow-lg position-area-bottom-span-right w-64 max-w-[16rem]" })}>
   <div class="border-b p-3">
     <p>Settings</p>
   </div>

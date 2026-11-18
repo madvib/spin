@@ -2,7 +2,6 @@ import { test } from "bun:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 
-const dir = new URL("./examples/", import.meta.url);
 const read = (stem: string): string =>
   readFileSync(new URL(`./examples/${stem}.spin`, import.meta.url), "utf8");
 
@@ -20,7 +19,7 @@ test("every specimen renders from the tooltip surface, never a data-variant orig
       `${stem} must not lean on data-variant classes the preset never emits`,
     );
     assert.ok(
-      html.includes("getContentProps"),
+      html.includes("{...ctl.Content("),
       `${stem} must spread the content bag that owns the position`,
     );
   }
@@ -29,7 +28,7 @@ test("every specimen renders from the tooltip surface, never a data-variant orig
 test("every specimen zeros the UA margin and anchors free of the layout", () => {
   for (const stem of STEMS) {
     const html = read(stem);
-    const at = html.indexOf("{...ctl.getContentProps()}");
+    const at = html.indexOf("{...ctl.Content(");
     assert.ok(at !== -1, `${stem} must spread the content bag`);
     const tag = html.slice(at, html.indexOf(">", at));
     assert.ok(

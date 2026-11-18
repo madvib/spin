@@ -194,6 +194,9 @@ export function attachStudioSandbox(
         try {
           const document = JSON.parse(text) as ThemeDocument;
           const generator = await createGenerator({
+            outputToCssLayers: {
+              cssLayerName: (layer) => (layer === "default" ? "utilities" : layer),
+            },
             presets: [spinPreset({ themes: { [name]: document } })],
           });
           const { css } = await generator.generate(

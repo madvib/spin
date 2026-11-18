@@ -28,6 +28,7 @@ import {
   buttonFixtureNote,
   buttonOnLoad,
 } from "./button.examples.ts";
+import { CARD_CLASSES, CARD_EXAMPLES, cardFixtureNote } from "./card.examples.ts";
 import {
   CHECKBOX_CLASSES,
   CHECKBOX_EXAMPLES,
@@ -69,6 +70,12 @@ import { METER_CLASSES, METER_EXAMPLES, meterFixtureNote } from "./meter.example
 import { PANEL_CLASSES, PANEL_EXAMPLES, panelFixtureNote } from "./panel.examples.ts";
 import { PROGRESS_CLASSES, PROGRESS_EXAMPLES, progressFixtureNote } from "./progress.examples.ts";
 import { RADIO_CLASSES, RADIO_EXAMPLES, radioFixtureNote } from "./radio.examples.ts";
+import {
+  RANGE_CLASSES,
+  RANGE_EXAMPLES,
+  rangeFixtureNote,
+  rangeOnLoad,
+} from "./range.examples.ts";
 import {
   PROSE_CLASSES,
   PROSE_EXAMPLES,
@@ -133,6 +140,7 @@ export const componentExamples: Readonly<Record<string, ComponentExamples>> = {
     classes: BUTTON_CLASSES,
     rows: BUTTON_EXAMPLES,
   },
+  card: { id: "card", note: cardFixtureNote, classes: CARD_CLASSES, rows: CARD_EXAMPLES },
   checkbox: {
     id: "checkbox",
     note: controlFixtureNote,
@@ -187,6 +195,13 @@ export const componentExamples: Readonly<Record<string, ComponentExamples>> = {
     note: progressFixtureNote,
     classes: PROGRESS_CLASSES,
     rows: PROGRESS_EXAMPLES,
+  },
+  range: {
+    id: "range",
+    note: rangeFixtureNote,
+    onLoad: rangeOnLoad,
+    classes: RANGE_CLASSES,
+    rows: RANGE_EXAMPLES,
   },
   prose: {
     id: "prose",

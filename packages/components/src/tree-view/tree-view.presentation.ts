@@ -415,6 +415,13 @@ export const def = {
     item: {
       indexes: (context: TreeContext) =>
         rowsOf(context.nodes, context.expandedValue),
+      variants: (scope: SlotLike<VisibleRow>) => {
+        const state = itemStateOf(scope, scope.slot);
+        return {
+          selected: state.selected,
+          notSelected: !state.selected,
+        };
+      },
       attrs: (scope: SlotLike<VisibleRow>) => {
         const row = scope.slot;
         const state = itemStateOf(scope, row);
@@ -478,6 +485,14 @@ export const def = {
     branchIndicator: {
       indexes: (context: TreeContext) =>
         rowsOf(context.nodes, context.expandedValue),
+      variants: (scope: SlotLike<VisibleRow>) => {
+        const state = itemStateOf(scope, scope.slot);
+        return {
+          branch: state.branch,
+          leaf: !state.branch,
+          expanded: state.expanded,
+        };
+      },
       attrs: (scope: SlotLike<VisibleRow>) => {
         const row = scope.slot;
         const state = itemStateOf(scope, row);

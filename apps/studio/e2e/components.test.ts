@@ -10,11 +10,13 @@
  */
 
 import assert, { deepStrictEqual } from "node:assert/strict";
+import { readFile, rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import type { Page } from "playwright-core";
 import { AUDIT_GLOBAL, auditInstallScript, type AuditResult } from "@spin/check";
 import { test, withPage } from "./harness.ts";
-import { studioUrl } from "./studio.ts";
-import { seatTheme } from "./themes.ts";
+import { appUrl, studioUrl } from "./studio.ts";
+import { projectRoot, seatTheme } from "./themes.ts";
 
 /** The clipboard the copy control's contract ends at. */
 const CLIPBOARD = ["clipboard-read", "clipboard-write"];
@@ -489,6 +491,81 @@ test("an opened picker panel stays inside the viewport", async () => {
       }
       await page.keyboard.press("Escape");
       await page.waitForTimeout(300);
+    }
+  });
+}, 300_000);
+
+/** Files the CSS-copy walk may create in the project under edit. */
+async function snapshot(files: readonly string[]): Promise<ReadonlyMap<string, string | null>> {
+  const entries = await Promise.all(files.map(async (file) => {
+    try {
+      return [file, await readFile(file, "utf8")] as const;
+    } catch {
+      return [file, null] as const;
+    }
+  }));
+  return new Map(entries);
+}
+
+async function restore(files: ReadonlyMap<string, string | null>): Promise<void> {
+  for (const [file, text] of files) {
+    if (text === null) await rm(file, { force: true });
+    else await writeFile(file, text, "utf8");
+  }
+}
+
+test("copy css to project, then a local primitive styles the app", async () => {
+  await withPage(async (page) => {
+    await open(page.page, "/components/button");
+    const root = await projectRoot(page);
+    assert(root !== "", "the daemon names no project for the studio to edit");
+    const primitiveFile = join(root, "spin/primitives/button.css");
+    const stylesFile = join(root, "spin/styles.css");
+    const registryFile = join(root, "spin/primitives.json");
+    const before = await snapshot([primitiveFile, stylesFile, registryFile]);
+    let app: Page | undefined;
+    try {
+      const copy = page.page.getByRole("button", { name: "copy css to project" });
+      assert.equal(await copy.count(), 1, "the shipped CSS primitive offers a copy");
+      const copiedTo = await page.eval<string>(`(async () => {
+        const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+        const button = [...document.querySelectorAll("button")].find((node) =>
+          (node.textContent ?? "").trim() === "copy css to project"
+        );
+        if (!button) return "no-copy";
+        button.click();
+        for (let i = 0; i < 100; i++) {
+          const text = (button.textContent ?? "").trim();
+          if (text !== "copy css to project") return text;
+          await wait(100);
+        }
+        return "never-answered";
+      })()`);
+      assert.equal(copiedTo, "spin/primitives/button.css");
+      const copied = await readFile(primitiveFile, "utf8");
+      assert(copied.includes("@apply"), "the copied sheet is the shipped primitive CSS");
+
+      await writeFile(
+        primitiveFile,
+        "button {\n  @apply bg-accent text-on-accent;\n  margin-top: 0;\n}\n",
+        "utf8",
+      );
+      app = await page.page.context().newPage();
+      await app.goto(`${appUrl()}/#/components/button`, { waitUntil: "load" });
+      await app.waitForSelector("button:not([class]):not([style])", { timeout: 15_000 });
+      await app.waitForFunction(() => {
+        const button = document.querySelector("button:not([class]):not([style])");
+        if (button === null) return false;
+        const probe = document.createElement("div");
+        document.body.append(probe);
+        probe.style.backgroundColor = "var(--color-accent)";
+        const matches = getComputedStyle(button).backgroundColor === getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return matches;
+      }, undefined, { timeout: 15_000 });
+    } finally {
+      await app?.close();
+      await restore(before);
     }
   });
 }, 300_000);

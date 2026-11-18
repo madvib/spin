@@ -21,6 +21,13 @@ export const def = {
   parts: {
     root: {},
     image: {
+      variants: (scope: ScopeLike) => {
+        const loaded = scope.state === "loaded";
+        return {
+          visible: loaded,
+          hidden: !loaded,
+        };
+      },
       attrs: (scope: ScopeLike) => {
         const src = scope.context.src;
         const loaded = scope.state === "loaded";
@@ -47,6 +54,13 @@ export const def = {
       },
     },
     fallback: {
+      variants: (scope: ScopeLike) => {
+        const loaded = scope.state === "loaded";
+        return {
+          hidden: loaded,
+          visible: !loaded,
+        };
+      },
       attrs: (scope: ScopeLike) => {
         const loaded = scope.state === "loaded";
         return {

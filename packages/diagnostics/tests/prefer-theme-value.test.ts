@@ -116,7 +116,7 @@ test("a utility over a decision the element does not own is free", () => {
 
 test("the primitives' own variants are not reported", () => {
   // A variant is how the primitive is told to change; a class that is one
-  // of them is the sanctioned way to spend it.
+  // of them is the way to spend it.
   deepStrictEqual(redundant("button", "secondary"), []);
   deepStrictEqual(override("button", "secondary"), []);
   // And what the variant claimed is not the base's: the ghost button has no

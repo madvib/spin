@@ -13,8 +13,8 @@ const STEMS = readdirSync(new URL("./examples/", import.meta.url))
 test("every example cycles through the trigger part", () => {
   for (const stem of STEMS) {
     assert.ok(
-      read(stem).includes("getTriggerProps()"),
-      `${stem} example must bind getTriggerProps so the button cycles modes`,
+      read(stem).includes("s.Trigger({"),
+      `${stem} example must bind s.Trigger so the button cycles modes`,
     );
   }
 });
@@ -40,7 +40,7 @@ test("every example shows exactly one icon per state", () => {
 test("every example clamps its icons to the resolved mode when single", () => {
   for (const stem of STEMS) {
     assert.ok(
-      read(stem).includes("machine.singleMode ? machine.resolvedMode"),
+      read(stem).includes("s.singleMode ? s.resolvedMode"),
       `${stem} example must depict the resolved mode when there is nothing to pick`,
     );
   }
@@ -48,11 +48,13 @@ test("every example clamps its icons to the resolved mode when single", () => {
 
 test("every example dims the trigger when disabled", () => {
   for (const stem of STEMS) {
+    const html = read(stem);
+    const trigger = html.slice(html.indexOf("s.Trigger({"));
     assert.ok(
-      /\[data-part="trigger"\]\[data-disabled\]\s*\{\s*@apply[^}]*opacity-50 cursor-not-allowed/.test(
-        read(stem),
+      /s\.Trigger\(\{[^}]*disabled:\s*"opacity-50 cursor-not-allowed"/.test(
+        trigger,
       ),
-      `${stem} example must dim the dead trigger via [data-part="trigger"][data-disabled] in <style>`,
+      `${stem} example must dim the dead trigger via the disabled variant on s.Trigger`,
     );
   }
 });
@@ -67,11 +69,11 @@ test("minimal hides on single-mode themes", () => {
 test("pill names the mode it wears", () => {
   const html = read("pill");
   assert.ok(
-    html.includes("getLabelProps()"),
-    "pill example must bind getLabelProps so the choice is visible text",
+    html.includes("s.Label()"),
+    "pill example must bind s.Label so the choice is visible text",
   );
   assert.ok(
-    html.includes("{machine.singleMode ? machine.resolvedMode : machine.value}"),
+    html.includes("{s.singleMode ? s.resolvedMode : s.value}"),
     "pill example must render the worn mode, clamped to resolved when single",
   );
 });

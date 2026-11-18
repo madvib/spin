@@ -78,18 +78,22 @@ export default defineConfig({
     row: "flex items-center gap-3",
   },
 });`,
-  firstMarkup: `<docs-card class="max-w-md">
-  <span slot="title">Team workspace</span>
-  <span slot="description">Invite collaborators and manage deploy keys.</span>
-  <label>
-    Workspace name
-    <input type="text" placeholder="Acme Engineering" />
-  </label>
-  <div slot="footer" class="justify-end gap-2">
+  firstMarkup: `<card class="max-w-md">
+  <card-header>
+    <card-title>Team workspace</card-title>
+    <card-description>Invite collaborators and manage deploy keys.</card-description>
+  </card-header>
+  <card-content>
+    <label>
+      Workspace name
+      <input type="text" placeholder="Acme Engineering" />
+    </label>
+  </card-content>
+  <card-footer class="justify-end gap-2">
     <button type="button" class="ghost">Cancel</button>
     <button type="button" class="primary">Create workspace</button>
-  </div>
-</docs-card>`,
+  </card-footer>
+</card>`,
   dev: `npm run dev`,
   mcpConfig: `{
   "mcpServers": {

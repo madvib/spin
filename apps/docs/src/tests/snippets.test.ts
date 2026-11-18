@@ -14,8 +14,8 @@ import {
 import { parseArgs } from "../../../../packages/dev/src/cli/main.ts";
 import { mountSpinApp } from "../../../../packages/dev/src/api/index.ts";
 import { GETTING_STARTED_SNIPPETS } from "../pages/docs/getting-started/getting-started.snippets.ts";
-import { THEMES_SNIPPETS } from "../pages/docs/themes/themes.snippets.ts";
-import { AUTHORING_SNIPPETS } from "../pages/docs/authoring/authoring.snippets.ts";
+import { THEMES_SNIPPETS } from "../pages/docs/theme/themes.snippets.ts";
+import { AUTHORING_SNIPPETS } from "../pages/docs/components/authoring.snippets.ts";
 import { TOOLING_SNIPPETS } from "../pages/docs/tooling/tooling.snippets.ts";
 import { PAIRS } from "../pages/docs/tooling/lints.specimens.ts";
 import {
@@ -127,7 +127,18 @@ describe("Per-subgroup docs snippets", () => {
   });
 });
 
-const STYLING_DIR = resolve(import.meta.dir, "../pages/docs/styling");
+const STYLING_DIRS = [
+  resolve(import.meta.dir, "../pages/docs/utilities"),
+  resolve(import.meta.dir, "../pages/docs/primitives"),
+] as const;
+
+function stylingPages(): readonly string[] {
+  return STYLING_DIRS.flatMap((dir) =>
+    readdirSync(dir)
+      .filter((file) => file.endsWith(".tsx"))
+      .map((file) => readFileSync(join(dir, file), "utf8")),
+  );
+}
 
 /**
  * The `type-<name>` classes the docs actually wear: `class="..."` and
@@ -160,8 +171,9 @@ function wornTypeClasses(sources: readonly string[]): ReadonlySet<string> {
 /**
  * Token paths a snippet or page states: `group.name` dotted paths under a
  * known theme group, inside backtick literals or prose code. Bare words
- * (`compact.spacing.json` filenames, `spin/<brand>/tokens.json` paths) are excluded
- * by requiring a real group root.
+ * and file names (`compact.spacing.json`, `button.css`, `card.css`,
+ * `spin/<brand>/tokens.json`) are not token paths — a real group root is
+ * required and a `.css` / `.json` file suffix disqualifies the candidate.
  */
 function statedTokenPaths(sources: readonly string[]): ReadonlySet<string> {
   const found = new Set<string>();
@@ -174,7 +186,8 @@ function statedTokenPaths(sources: readonly string[]): ReadonlySet<string> {
   for (const text of sources) {
     for (const m of text.matchAll(path)) {
       const candidate = (m[1] ?? "").replace(/\.+$/, "");
-      if (candidate !== "") found.add(candidate);
+      if (candidate === "" || /\.(?:css|json)$/i.test(candidate)) continue;
+      found.add(candidate);
     }
   }
   return found;
@@ -182,11 +195,8 @@ function statedTokenPaths(sources: readonly string[]): ReadonlySet<string> {
 
 describe("docs-to-catalog currency", () => {
   test("every worn type-<name> is an owned type style in the live catalog", () => {
-    const pages = readdirSync(STYLING_DIR)
-      .filter((file) => file.endsWith(".tsx"))
-      .map((file) => readFileSync(join(STYLING_DIR, file), "utf8"));
     const sources = [
-      ...pages,
+      ...stylingPages(),
       ...Object.values(THEMES_SNIPPETS),
     ];
     const worn = wornTypeClasses(sources);
@@ -211,11 +221,8 @@ describe("docs-to-catalog currency", () => {
   });
 
   test("every stated token path resolves in the live theme tree", () => {
-    const pages = readdirSync(STYLING_DIR)
-      .filter((file) => file.endsWith(".tsx"))
-      .map((file) => readFileSync(join(STYLING_DIR, file), "utf8"));
     const sources = [
-      ...pages,
+      ...stylingPages(),
       ...Object.values(THEMES_SNIPPETS),
     ];
     const stated = statedTokenPaths(sources);

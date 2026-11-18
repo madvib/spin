@@ -1,7 +1,7 @@
 <script lang="ts">
 import { select } from "../select.presentation.ts";
 
-const machine = select({
+const s = select({
   items: [
     { "value": "sarah", "label": "Sarah Johnson" },
     { "value": "michael", "label": "Michael Chen" },
@@ -11,114 +11,60 @@ const machine = select({
   ],
 });
 </script>
-<div class="relative w-64 max-w-full" {...machine.getRootProps()}>
-  <label
-    class="block transition-opacity duration-fast ease-decelerate"
-    {...machine.getLabelProps()}>Assign to</label>
+<div {...s.Root({ base: "relative w-64 max-w-full" })}>
+  <label {...s.Label({
+    base: "block transition-opacity duration-fast ease-decelerate",
+    disabled: "opacity-50",
+  })}>Assign to</label>
 
-  <div class="flex items-center gap-1" {...machine.getControlProps()}>
-    <button
-      class="bare"
-      {...machine.getTriggerProps()}
-    >
-      <span class="min-w-0 flex-1 truncate text-left"
-        {...machine.getValueTextProps()}>
-        <template for={machine.getSelectedRows()} as={row} key={row.value}>
+  <div {...s.Control({ base: "flex items-center gap-1" })}>
+    <button {...s.Trigger({
+      base: "bare flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md border bg-surface px-3 type-label transition-colors duration-fast ease-decelerate hover:bg-surface-raised",
+      open: "bg-surface-raised border-strong",
+      focused: "ring-2 ring-border-strong",
+      disabled: "opacity-50 cursor-not-allowed",
+    })}>
+      <span {...s.ValueText({ base: "min-w-0 flex-1 truncate text-left" })}>
+        <template for={s.getSelectedRows()} as={row} key={row.value}>
           <span>{row.label}</span>
         </template>
       </span>
-      <span
-        aria-hidden="true"
-        {...machine.getTriggerIndicatorProps()}
-      ><span class="i-lucide-chevron-down type-caption" aria-hidden="true"></span></span>
+      <span {...s.TriggerIndicator({
+        base: "shrink-0 text-muted transition-transform duration-fast ease-decelerate",
+        open: "rotate-180",
+      })}><span class="i-lucide-chevron-down type-caption" aria-hidden="true"></span></span>
     </button>
     <button
       aria-hidden="true"
       tabindex="-1"
-      class="flex h-6 w-6 shrink-0 items-center justify-center ghost icon s-sm text-muted transition-colors duration-fast ease-decelerate hover:bg-surface"
-      {...machine.getClearTriggerProps()}
+      {...s.ClearTrigger({
+        base: "flex h-6 w-6 shrink-0 items-center justify-center ghost icon s-sm text-muted transition-colors duration-fast ease-decelerate hover:bg-surface",
+      })}
     ><span class="i-lucide-x type-caption" aria-hidden="true"></span></button>
   </div>
 
-  <div
-    class="absolute z-dropdown left-0 top-full mt-1 w-full origin-top-left transition duration-fast ease-decelerate min-w-[12rem]"
-    {...machine.getPositionerProps()}
-  >
-    <div
-      class="max-h-56 overflow-y-auto overscroll-contain rounded-lg border bg-surface-raised p-1 shadow-lg"
-      {...machine.getContentProps()}
-    >
-      <div role="group" class="flex flex-col p-1" {...machine.getListProps()}>
-        <template for={machine.getRows()} as={row} key={row.value}>
-          <div
-            {...machine.getItemProps(row)}
-          >
-            <span class="min-w-0 flex-1 truncate"
-              {...machine.getItemTextProps(row)}>{row.label}</span>
-            <span
-              aria-hidden="true"
-              {...machine.getItemIndicatorProps(row)}
-            ><span class="i-lucide-check type-caption" aria-hidden="true"></span></span>
+  <div {...s.Positioner({
+    base: "absolute z-dropdown left-0 top-full mt-1 w-full origin-top-left transition duration-fast ease-decelerate min-w-[12rem]",
+    closed: "pointer-events-none invisible scale-95 opacity-0",
+  })}>
+    <div {...s.Content({ base: "max-h-56 overflow-y-auto overscroll-contain rounded-lg border bg-surface-raised p-1 shadow-lg" })}>
+      <div role="group" {...s.List({ base: "flex flex-col p-1" })}>
+        <template for={s.getRows()} as={row} key={row.value}>
+          <div {...s.Item(row, {
+            base: "flex cursor-default items-center gap-2 rounded-md px-2 py-1 type-body transition-colors duration-fast ease-decelerate",
+            highlighted: "bg-surface",
+            disabled: "opacity-50 pointer-events-none",
+          })}>
+            <span {...s.ItemText(row, { base: "min-w-0 flex-1 truncate" })}>{row.label}</span>
+            <span {...s.ItemIndicator(row, {
+              base: "shrink-0 text-primary opacity-0 transition-opacity duration-fast ease-decelerate",
+              selected: "opacity-100",
+            })}><span class="i-lucide-check type-caption" aria-hidden="true"></span></span>
           </div>
         </template>
       </div>
     </div>
   </div>
 
-  <select class="sr-only" {...machine.getHiddenSelectProps()}
-    aria-hidden="true"></select>
+  <select {...s.HiddenSelect({ base: "sr-only" })} aria-hidden="true"></select>
 </div>
-
-<style>
-[data-part="label"][data-disabled] {
-  @apply opacity-50;
-}
-
-[data-part="trigger"] {
-  @apply flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md border bg-surface px-3 type-label transition-colors duration-fast ease-decelerate hover:bg-surface-raised;
-}
-
-[data-part="trigger"][data-state="open"] {
-  @apply bg-surface-raised border-strong;
-}
-
-[data-part="trigger"][data-focused] {
-  @apply ring-2 ring-border-strong;
-}
-
-[data-part="trigger"][data-disabled] {
-  @apply opacity-50 cursor-not-allowed;
-}
-
-[data-part="triggerIndicator"] {
-  @apply shrink-0 text-muted transition-transform duration-fast ease-decelerate;
-}
-
-[data-part="triggerIndicator"][data-state="open"] {
-  @apply rotate-180;
-}
-
-[data-part="positioner"][data-state="closed"] {
-  @apply pointer-events-none invisible scale-95 opacity-0;
-}
-
-[data-part="item"] {
-  @apply flex cursor-default items-center gap-2 rounded-md px-2 py-1 type-body transition-colors duration-fast ease-decelerate;
-}
-
-[data-part="item"][data-highlighted] {
-  @apply bg-surface;
-}
-
-[data-part="item"][data-disabled] {
-  @apply opacity-50 pointer-events-none;
-}
-
-[data-part="itemIndicator"] {
-  @apply shrink-0 text-primary opacity-0 transition-opacity duration-fast ease-decelerate;
-}
-
-[data-part="itemIndicator"][data-selected] {
-  @apply opacity-100;
-}
-</style>

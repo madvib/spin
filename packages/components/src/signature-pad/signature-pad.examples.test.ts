@@ -13,11 +13,11 @@ const STEMS = readdirSync(new URL("./examples/", import.meta.url))
 test("every example renders the in-progress stroke while drawing", () => {
   for (const stem of STEMS) {
     assert.ok(
-      read(stem).includes("show={machine.drawing}"),
+      read(stem).includes("show={s.drawing}"),
       `${stem} example must render the live stroke or drawing is blind until release`,
     );
     assert.ok(
-      read(stem).includes("machine.currentPath"),
+      read(stem).includes("s.currentPath"),
       `${stem} example must bind the live stroke to currentPath`,
     );
   }
@@ -26,7 +26,7 @@ test("every example renders the in-progress stroke while drawing", () => {
 test("every example hides its guide once ink lands", () => {
   for (const stem of STEMS) {
     assert.ok(
-      read(stem).includes("show={machine.empty && !machine.drawing}"),
+      read(stem).includes("show={s.empty && !s.drawing}"),
       `${stem} example must gate its guide on empty-and-idle`,
     );
   }
@@ -35,7 +35,7 @@ test("every example hides its guide once ink lands", () => {
 test("every example hides its clear trigger on an empty pad", () => {
   for (const stem of STEMS) {
     assert.ok(
-      read(stem).includes("show={!machine.empty && !machine.drawing}"),
+      read(stem).includes("show={!s.empty && !s.drawing}"),
       `${stem} example must gate its clear trigger on committed ink`,
     );
   }
@@ -44,7 +44,7 @@ test("every example hides its clear trigger on an empty pad", () => {
 test("with-preview renders the committed strokes reactively", () => {
   const html = read("with-preview");
   assert.ok(
-    html.includes("show={!machine.empty}"),
+    html.includes("show={!s.empty}"),
     "with-preview must show its preview block once ink lands",
   );
   assert.ok(

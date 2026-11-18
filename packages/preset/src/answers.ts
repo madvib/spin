@@ -739,10 +739,7 @@ function namesElement(selector: string, tag: string): boolean {
 function namesWornClass(selector: string, cls: string): boolean {
   const escaped = cls.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const bare = new RegExp(`^\\.${escaped}$`);
-  const attr = new RegExp(`^\\[variant~="${escaped}"\\]$`);
-  return splitTop(selector).some((alternative) =>
-    bare.test(alternative.trim()) || attr.test(alternative.trim())
-  );
+  return splitTop(selector).some((alternative) => bare.test(alternative.trim()));
 }
 
 /**

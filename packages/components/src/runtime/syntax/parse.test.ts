@@ -64,3 +64,14 @@ test("parse-entities: invalid numeric refs left as-is", () => {
 test("parse-entities: plain text without ampersand unchanged", () => {
   deepStrictEqual(textOf("hello world"), "hello world");
 });
+
+test("spread parser respects escaped quotes and template literals inside spread args", () => {
+  const ir = parse(`<div {...s.ClearTrigger("Say \\"}\\"", { base: \`flex gap-2\` })}></div>`);
+  const node = ir.nodes[0];
+  if (!node || node.kind !== "element") throw new Error("expected element");
+  deepStrictEqual(node.spreads.length, 1);
+  deepStrictEqual(
+    node.spreads[0]?.expr,
+    's.ClearTrigger("Say \\"}\\"", { base: `flex gap-2` })',
+  );
+});

@@ -1,6 +1,6 @@
 type RuntimeSyntax = Pick<
   typeof import("@spinjs/components/runtime"),
-  "classTokens" | "expandVariantGroups" | "parse" | "stripStyle"
+  "classTokens" | "expandVariantGroups" | "parse" | "spreadStyleTokens"
 >;
 
 let syntaxCache: RuntimeSyntax | undefined | null;
@@ -20,7 +20,6 @@ import type { UserShortcuts } from "@unocss/core";
 import { engineAnswers } from "@spinjs/preset";
 import {
   deriveVocabulary,
-  hostVariantStatus,
   projectUtilitiesMode,
   rawTypeSeverity,
   type RawTypeSeverity,
@@ -81,10 +80,6 @@ export interface StrictClassesInput {
   readonly root: string;
   /** Where the dev warning goes. Builds throw instead. */
   readonly report: (message: string) => void;
-  /** Local helper classes scoped inside each `.spin` `<style>` block, keyed by project-relative path. */
-  readonly scopedClasses?: ReadonlyMap<string, ReadonlySet<string>>;
-  /** `:host(.variant)` classes scoped by the custom-element tag that declares them. */
-  readonly hostVariantsByTag?: ReadonlyMap<string, ReadonlySet<string>>;
 }
 
 /** One class that generates no CSS, and where it was written. */
@@ -186,7 +181,6 @@ export async function analyzeStrictClasses(
     hasShortcut: (name) => shortcutNames.has(name),
     tiers: tiersForFamilies(answers.families),
     coreOf: (cls) => coreOf(cls, prefixes),
-    ...(input.hostVariantsByTag === undefined ? {} : { hostVariantsByTag: input.hostVariantsByTag }),
   };
   const known = (token: string): boolean => {
     if (input.matched.has(token)) return true;
@@ -220,12 +214,7 @@ export async function analyzeStrictClasses(
     const file = relative(input.root, path).replace(/\\/g, "/");
     if (file.startsWith("..")) continue;
     const hostZoned = utilitiesMode === "layout" && resolveFileZone(input.root, path) === "host";
-    const scoped = input.scopedClasses?.get(file);
-    for (const { cls, tag } of taggedCandidatesInFile(path, text, runtime)) {
-      if (cls.length === 0 || /[{}]/.test(cls) || cls.endsWith("-")) continue;
-      const hostStatus = hostVariantStatus(cls, tag, input.hostVariantsByTag);
-      if (hostStatus === "match") continue;
-      if (scoped?.has(cls) === true) continue;
+    for (const { cls } of taggedCandidatesInFile(path, text, runtime)) {
       const core = coreOf(cls, prefixes);
       if (!core.startsWith("i-") && cls !== "group" && cls !== "peer" && !known(cls)) {
         const compounds = variantCompounds.get(cls);
@@ -423,7 +412,8 @@ function taggedCandidatesInFile(
 ): Array<{ cls: string; tag?: string }> {
   if ((path.endsWith(".spin") || path.endsWith(".html")) && runtime !== undefined) {
     try {
-      const stripped = runtime.stripStyle(text)
+      const stripped = text
+        .replace(/<style(\s[^>]*)?>[\s\S]*?<\/style>/g, "")
         .replace(/<!--[\s\S]*?-->/g, "")
         .replace(/<script(\s[^>]*)?>[\s\S]*?<\/script>\s*/g, "");
       const ir = runtime.parse(stripped);
@@ -434,6 +424,7 @@ function taggedCandidatesInFile(
             kind?: string;
             tag?: string;
             attrs?: Array<{ name: string; value: { kind: string; value?: string; expr?: string } }>;
+            spreads?: Array<{ expr: string }>;
             body?: readonly unknown[];
             children?: readonly unknown[];
           };
@@ -452,6 +443,11 @@ function taggedCandidatesInFile(
               for (const m of attr.value.expr.matchAll(/"([^"]*)"|'([^']*)'/g)) {
                 for (const cls of splitTokens(m[1] ?? m[2] ?? "", runtime)) out.push({ cls, tag: node.tag });
               }
+            }
+          }
+          for (const spread of node.spreads ?? []) {
+            for (const cls of runtime.spreadStyleTokens(spread.expr)) {
+              out.push({ cls, tag: node.tag });
             }
           }
           if (Array.isArray(node.children)) walk(node.children);

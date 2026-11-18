@@ -2,9 +2,8 @@
  * Two-zone authoring model: host templates vs. components.
  *
  * One source of truth for file zoning (`resolveFileZone`), project mode
- * (`projectUtilitiesMode`), token classification (`zoneKindOf`, `zoneDenies`),
- * and tag-scoped `:host(.variant)` ownership (`hostVariantStatus`). Consumed
- * identically by lints, LSP, and `strictClasses`.
+ * (`projectUtilitiesMode`), and token classification (`zoneKindOf`, `zoneDenies`).
+ * Consumed identically by lints, LSP, and `strictClasses`.
  */
 
 import { relative } from "node:path";
@@ -30,7 +29,6 @@ export interface ZoneVocabulary {
   readonly hasShortcut: (name: string) => boolean;
   readonly tiers: ReadonlyMap<string, Tier>;
   readonly coreOf: (cls: string) => string;
-  readonly hostVariantsByTag?: ReadonlyMap<string, ReadonlySet<string>>;
 }
 
 /** Whether a project file belongs to component styling (`componentsDir` / `primitivesDir`) or host markup. */
@@ -68,19 +66,6 @@ export function zoneVocabularyFromFacts(facts: Facts): ZoneVocabulary {
   };
 }
 
-/** Whether `:host(.cls)` variants belong to `tag`, another component's tag, or no component. */
-export function hostVariantStatus(
-  cls: string,
-  tag: string | undefined,
-  hostVariantsByTag?: ReadonlyMap<string, ReadonlySet<string>>,
-): "none" | "match" | "mismatch" {
-  if (hostVariantsByTag === undefined || hostVariantsByTag.size === 0) return "none";
-  if (tag !== undefined && hostVariantsByTag.get(tag)?.has(cls) === true) return "match";
-  for (const variants of hostVariantsByTag.values()) {
-    if (variants.has(cls)) return "mismatch";
-  }
-  return "none";
-}
 
 /** Classify a token for zone gating; `"unknown"` is left for closed-vocabulary checks. */
 export function zoneKindOf(cls: string, vocab: ZoneVocabulary): ZoneKind {

@@ -1,4 +1,10 @@
-import { defineController, signal } from "@spinjs/components/runtime";
+import {
+  attachPartClass,
+  defineController,
+  resolvePartStyle,
+  signal,
+  type PartStyleConfig,
+} from "@spinjs/components/runtime";
 import type { AnchorGeometry, AnchorPlacement } from "@spinjs/components/actions";
 
 /**
@@ -30,28 +36,16 @@ export interface HoverCardOpenChange {
   readonly open: boolean;
 }
 
-/** Authorship surface for recipe-check's reader rule (controllers do
- * not run defineComponent, so there is no synthesized manifest). */
-export const hoverCardManifest = {
-  parts: [],
-  slots: [],
-  readers: ["open"],
-  methods: [
-    "show",
-    "hide",
-    "getRootProps",
-    "getTriggerProps",
-    "getContentProps",
-  ],
-} as const;
+export type HoverCardOpenStyle = PartStyleConfig<"open" | "closed">;
+export type HoverCardDisabledStyle = PartStyleConfig<"open" | "closed" | "disabled">;
 
 export interface HoverCardApi {
   readonly open: boolean;
   show(): void;
   hide(): void;
-  getRootProps(): Record<string, unknown>;
-  getTriggerProps(): Record<string, unknown>;
-  getContentProps(): Record<string, unknown>;
+  Root(style?: HoverCardDisabledStyle): Record<string, unknown>;
+  Trigger(style?: HoverCardDisabledStyle): Record<string, unknown>;
+  Content(style?: HoverCardOpenStyle): Record<string, unknown>;
   setPlacement(next: "top" | "bottom" | "left" | "right"): void;
 }
 
@@ -71,6 +65,7 @@ let instanceCounter = 0;
 export function attachHoverCard(el: Element): HoverCardApi {
   const readOpen = (): boolean =>
     panelOf(el)?.matches(":popover-open") ?? false;
+  const openState = signal(false);
   const disabled = el.hasAttribute("disabled");
   const openDelay = intAttr(el, "open-delay", 600);
   const closeDelay = intAttr(el, "close-delay", 300);
@@ -90,9 +85,12 @@ export function attachHoverCard(el: Element): HoverCardApi {
   // The `toggle` event does not bubble, but a capture listener on the
   // element still sees it on the way down — the popover proof's shape.
   el.addEventListener("toggle", (event) => {
-    emit((event as ToggleEvent).newState === "open");
+    const next = (event as ToggleEvent).newState === "open";
+    openState(next);
+    emit(next);
   }, true);
 
+  const isOpen = (): boolean => (openState() ? true : readOpen());
   const show = (): void => {
     if (disabled) return;
     const panel = panelOf(el);
@@ -119,69 +117,96 @@ export function attachHoverCard(el: Element): HoverCardApi {
   const triggerId = `${instance}:trigger`;
   const panelId = `${instance}:panel`;
 
+  const root = (style?: HoverCardDisabledStyle): Record<string, unknown> => {
+    const open = isOpen();
+    return attachPartClass(
+      {
+        "data-scope": "hover-card",
+        "data-part": "root",
+        "data-state": open ? "open" : "closed",
+        ...(disabled ? {} : {
+          "use:hover-delay": {
+            openDelay,
+            closeDelay,
+            onOpen: show,
+            onClose: hide,
+          },
+        }),
+      },
+      resolvePartStyle(style, { open, closed: !open, disabled }),
+    );
+  };
+
+  const trigger = (style?: HoverCardDisabledStyle): Record<string, unknown> => {
+    const open = isOpen();
+    return attachPartClass(
+      {
+        id: triggerId,
+        "data-scope": "hover-card",
+        "data-part": "trigger",
+        "aria-expanded": open,
+        "aria-details": panelId,
+        "aria-haspopup": "dialog",
+        "data-state": open ? "open" : "closed",
+        ...(disabled ? { disabled: true } : {}),
+        onFocus: show,
+        onBlur: hide,
+      },
+      resolvePartStyle(style, { open, closed: !open, disabled }),
+    );
+  };
+
+  const content = (style?: HoverCardOpenStyle): Record<string, unknown> => {
+    const open = isOpen();
+    return attachPartClass(
+      {
+        id: panelId,
+        "data-scope": "hover-card",
+        "data-part": "content",
+        popover: "",
+        role: "dialog",
+        "data-state": open ? "open" : "closed",
+        get ["data-placement"](): AnchorPlacement {
+          return geometry().placement;
+        },
+        // The measured geometry rides the bag's style object: the anchor
+        // action measures, the bag carries the position, and the markup
+        // names no property.
+        style: {
+          left: `${geometry().x}px`,
+          top: `${geometry().y}px`,
+          minWidth: `${geometry().w}px`,
+        },
+        // positioning owned by use:anchor (direct writes)
+        "use:anchor": {
+          placement,
+          onGeometry: (next: AnchorGeometry) => geometry(next),
+        },
+      },
+      resolvePartStyle(style, { open, closed: !open }),
+    );
+  };
+
   return {
     get open(): boolean {
-      return readOpen();
+      return isOpen();
     },
     setPlacement(next: "top" | "bottom" | "left" | "right"): void {
       placement = next;
     },
     show,
     hide,
-    getRootProps: () => ({
-      "data-scope": "hover-card",
-      "data-part": "root",
-      "data-state": readOpen() ? "open" : "closed",
-      ...(disabled ? {} : {
-        "use:hover-delay": {
-          openDelay,
-          closeDelay,
-          onOpen: show,
-          onClose: hide,
-        },
-      }),
-    }),
-    getTriggerProps: () => ({
-      id: triggerId,
-      "data-scope": "hover-card",
-      "data-part": "trigger",
-      "aria-expanded": readOpen(),
-      "aria-details": panelId,
-      "aria-haspopup": "dialog",
-      "data-state": readOpen() ? "open" : "closed",
-      ...(disabled ? { disabled: true } : {}),
-      onFocus: show,
-      onBlur: hide,
-    }),
-    getContentProps: () => ({
-      id: panelId,
-      "data-scope": "hover-card",
-      "data-part": "content",
-      popover: "",
-      role: "dialog",
-      "data-state": readOpen() ? "open" : "closed",
-      get ["data-placement"](): AnchorPlacement {
-        return geometry().placement;
-      },
-      // The measured geometry rides the bag's style object: the anchor
-      // action measures, the bag carries the position, and the markup
-      // names no property.
-      style: {
-        left: `${geometry().x}px`,
-        top: `${geometry().y}px`,
-        minWidth: `${geometry().w}px`,
-      },
-      // positioning owned by use:anchor (direct writes)
-      "use:anchor": {
-        placement,
-        onGeometry: (next: AnchorGeometry) => geometry(next),
-      },
-    }),
+    Root: root,
+    Trigger: trigger,
+    Content: content,
   };
 }
 
 export const hoverCard = defineController({
   attach: attachHoverCard,
+  parts: ["root", "trigger", "content"],
+  readers: ["open"],
+  methods: ["show", "hide"],
   commands: ["show", "hide", "setPlacement"],
   events: {
     "open-change": {
@@ -190,3 +215,6 @@ export const hoverCard = defineController({
     },
   },
 });
+
+/** Authorship surface for recipe-check's reader rule. */
+export const hoverCardManifest = hoverCard.manifest;

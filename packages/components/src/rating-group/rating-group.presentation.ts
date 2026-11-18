@@ -113,6 +113,15 @@ export const def = {
   slots: {
     item: {
       indexes: (context: RatingGroupContext) => itemIndexes(context.count),
+      variants: (scope: SlotLike) => {
+        const state = itemState(scope.context, scope.slot);
+        return {
+          highlighted: state.highlighted,
+          disabled: scope.context.disabled === true,
+          readonly: scope.context.readOnly === true,
+          half: state.half,
+        };
+      },
       attrs: (scope: SlotLike) => {
         const index = scope.slot;
         const context = scope.context;

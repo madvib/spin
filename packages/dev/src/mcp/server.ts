@@ -67,16 +67,17 @@ export function buildSpinMcpServer(
     {
       title: "Components: primitives and machines",
       description:
-        "The component libraries: CSS primitives (tags, variants, token reads, component tokens, example markup) and machine components (statechart-driven elements with typed bridges, example markup, and copy-to-project). List both, read one component's contract, list a machine's examples, or copy a machine example into the project.",
+        "The component libraries: CSS primitives (tags, variants, token reads, component tokens, example markup) and machine components (statechart-driven elements with typed bridges, example markup, and copy-to-project). List both, read one component's contract, list a machine's examples, copy a machine example or CSS primitive into the project, and diff or update a copied CSS primitive.",
       inputSchema: {
-        action: z.enum(["list", "contract", "examples", "copy"]).describe(
+        action: z.enum(["list", "contract", "examples", "copy", "primitive_diff", "primitive_update"]).describe(
           "What to return.",
         ),
+        kind: z.enum(["spin", "css"]).optional().describe("copy: a machine example ('spin', default) or a shipped CSS primitive ('css')."),
         name: z
           .string()
           .optional()
           .describe(
-            "contract/examples/copy: a component name, e.g. 'button' or 'tree-view'.",
+            "contract/examples/copy/primitive_diff/primitive_update: a component name, e.g. 'button' or 'tree-view'.",
           ),
         example: z
           .string()
@@ -90,7 +91,7 @@ export function buildSpinMcpServer(
           ),
       },
     },
-    async ({ action, name, example, root }) => {
+    async ({ action, name, example, root, kind }) => {
       if (action === "list") {
         const listed = await client.components.list({});
         return json(
@@ -99,6 +100,16 @@ export function buildSpinMcpServer(
             kind: entry.kind,
             ...("source" in entry ? { source: entry.source } : {}),
             ...("copyTarget" in entry && entry.copyTarget !== undefined ? { copyTarget: entry.copyTarget } : {}),
+            ...(entry.kind === "css"
+              ? {
+                  ...("origin" in entry && entry.origin !== undefined ? { origin: entry.origin } : {}),
+                  ...("file" in entry && entry.file !== undefined ? { file: entry.file } : {}),
+                  ...("active" in entry && entry.active !== undefined ? { active: entry.active } : {}),
+                  ...("updateAvailable" in entry && entry.updateAvailable !== undefined
+                    ? { updateAvailable: entry.updateAvailable }
+                    : {}),
+                }
+              : {}),
             tags: entry.tags,
             variants: entry.variants,
             reads: entry.reads,
@@ -119,13 +130,39 @@ export function buildSpinMcpServer(
       if (action === "copy") {
         if (name === undefined) return failed("copy needs a component name");
         const bare = name.replace(/^(?:component-|spin-)/, "");
+        const target = root !== undefined ? { root } : {};
+        if (kind === "css") {
+          const copied = await client.components.copyPrimitive({ name: bare, ...target });
+          if (copied.error !== null) return failed(copied.error);
+          return json({ file: copied.file, stylesFile: copied.stylesFile });
+        }
         const copied = await client.components.copy({
           name: bare,
           ...(example !== undefined ? { example } : {}),
-          ...(root !== undefined ? { root } : {}),
+          ...target,
         });
         if (copied.error !== null) return failed(copied.error);
         return json({ file: copied.file, tag: copied.tag });
+      }
+      if (action === "primitive_diff") {
+        if (name === undefined) return failed("primitive_diff needs a component name");
+        const bare = name.replace(/^(?:component-|spin-)/, "");
+        const diff = await client.components.primitiveDiff({
+          name: bare,
+          ...(root !== undefined ? { root } : {}),
+        });
+        if (diff.error !== null) return failed(diff.error);
+        return json(diff);
+      }
+      if (action === "primitive_update") {
+        if (name === undefined) return failed("primitive_update needs a component name");
+        const bare = name.replace(/^(?:component-|spin-)/, "");
+        const updated = await client.components.updatePrimitive({
+          name: bare,
+          ...(root !== undefined ? { root } : {}),
+        });
+        if (updated.error !== null) return failed(updated.error);
+        return json(updated);
       }
       if (name === undefined) return failed("contract needs a component name");
       const resolved = await client.components.contract({ name });

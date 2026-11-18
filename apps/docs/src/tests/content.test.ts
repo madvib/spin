@@ -1,6 +1,7 @@
 import { describe, test } from "bun:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
+import { PRIMITIVE_SHEETS } from "@spinjs/preset";
 
 const ROOT = resolve(import.meta.dir, "../../../..");
 
@@ -48,6 +49,32 @@ function mentions(text: string): readonly Mention[] {
   return [...found.values()];
 }
 
+/**
+ * `spin/styles.css` imports are virtual stylesheets resolved by the plugin,
+ * not package subpath exports. Mirror the entry parser's vocabulary plus the
+ * live primitive sheet names so a missing sheet fails the docs gate.
+ */
+const VIRTUAL_STYLESHEETS: Readonly<Record<string, true>> = {
+  "reset.css": true,
+  "theme.css": true,
+  "utilities.css": true,
+  "primitives.css": true,
+  "primitives/class.css": true,
+};
+
+function isVirtualStylesheet(subpath: string): boolean {
+  if (VIRTUAL_STYLESHEETS[subpath] === true) return true;
+  const classSheet = /^primitives\/class\/([^/]+)\.css$/.exec(subpath);
+  if (classSheet !== null) {
+    return PRIMITIVE_SHEETS[classSheet[1] ?? ""] !== undefined;
+  }
+  const tagSheet = /^primitives\/([^/]+)\.css$/.exec(subpath);
+  if (tagSheet !== null) {
+    return PRIMITIVE_SHEETS[tagSheet[1] ?? ""] !== undefined;
+  }
+  return false;
+}
+
 describe("docs content package mentions", () => {
   test("every named package and subpath exists in the workspace", () => {
     const available = manifests();
@@ -61,6 +88,14 @@ describe("docs content package mentions", () => {
         const manifest = available.get(pkg);
         if (manifest === undefined) {
           throw new Error(`${file} names missing package ${pkg}`);
+        }
+        if (pkg === "@spinjs/dev" && subpath.endsWith(".css")) {
+          if (!isVirtualStylesheet(subpath)) {
+            throw new Error(
+              `${file} names ${pkg}/${subpath}, which is not a spin/styles.css stylesheet`,
+            );
+          }
+          continue;
         }
         if (subpath !== "") {
           if (manifest.exports?.[`./${subpath}`] === undefined) {

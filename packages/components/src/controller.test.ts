@@ -260,10 +260,10 @@ test("a compiled select observes HTML attributes and dispatches CustomEvents wit
 import { select } from "@spinjs/components/select";
 const ctl = select({ items: [{ value: "bun", label: "bun" }, { value: "npm", label: "npm" }] });
 </script>
-<div {...ctl.getRootProps()}>
-  <button {...ctl.getTriggerProps()}>{ctl.valueAsString}</button>
+<div {...ctl.Root()}>
+  <button {...ctl.Trigger()}>{ctl.valueAsString}</button>
   <template for={ctl.getRows()} as={row}>
-    <div {...ctl.getItemProps(row)}>{row.label}</div>
+    <div {...ctl.Item(row)}>{row.label}</div>
   </template>
 </div>`;
   const tag = "app-select";

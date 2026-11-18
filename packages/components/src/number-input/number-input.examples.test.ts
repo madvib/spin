@@ -14,16 +14,16 @@ test("every example wires the spinbutton behind its label", () => {
   for (const stem of STEMS) {
     const html = read(stem);
     assert.ok(
-      html.includes("getLabelProps()"),
+      html.includes("s.Label("),
       `${stem} must render the label that names the field`,
     );
     assert.ok(
-      html.includes("getInputProps()"),
+      html.includes("s.Input("),
       `${stem} must bind the spinbutton contract`,
     );
     assert.ok(
-      html.includes("getDecrementTriggerProps()") &&
-        html.includes("getIncrementTriggerProps()"),
+      html.includes("s.DecrementTrigger(") &&
+        html.includes("s.IncrementTrigger("),
       `${stem} must offer both spin triggers`,
     );
   }
@@ -33,7 +33,7 @@ test("every example reads the live value, never a static copy", () => {
   for (const stem of STEMS) {
     const html = read(stem);
     assert.ok(
-      html.includes("{machine.value}"),
+      html.includes("{s.value}"),
       `${stem} must render the value reader so spins show`,
     );
   }
@@ -43,11 +43,11 @@ test("the scrub specimens bind the rail and its cursor", () => {
   for (const stem of ["basic", "scrubber"]) {
     const html = read(stem);
     assert.ok(
-      html.includes("getScrubberProps()"),
+      html.includes("s.Scrubber("),
       `${stem} must bind the scrub rail`,
     );
     assert.ok(
-      html.includes("getCursorProps()"),
+      html.includes("s.Cursor("),
       `${stem} must render the cursor the rail places`,
     );
   }

@@ -1,37 +1,32 @@
 <script lang="ts">
 import { pagination } from "../pagination.presentation.ts";
 
-const machine = pagination({ count: 100, pageSize: 10, siblingCount: 1 });
+const s = pagination({ count: 100, pageSize: 10, siblingCount: 1 });
 </script>
 
-<nav class="flex w-full flex-wrap items-center justify-between gap-3"
-  {...machine.getRootProps()}>
-  <div class="type-body text-muted">Page {machine.page} of {machine.totalPages}</div>
+<nav {...s.Root({ base: "flex w-full flex-wrap items-center justify-between gap-3" })}>
+  <div class="type-body text-muted">Page {s.page} of {s.totalPages}</div>
   <div class="flex items-center gap-1">
     <button
-      class="secondary icon s-sm disabled:opacity-40"
-      {...machine.getFirstTriggerProps()}
+      {...s.FirstTrigger({ base: "secondary icon s-sm disabled:opacity-40" })}
     ><span aria-hidden="true">«</span></button>
     <button
-      class="secondary icon s-sm disabled:opacity-40"
-      {...machine.getPrevTriggerProps()}
+      {...s.PrevTrigger({ base: "secondary icon s-sm disabled:opacity-40" })}
     ><span aria-hidden="true">‹</span></button>
     <select
       class="h-7 min-w-20"
       aria-label="Go to page"
-      on:change={(event) => machine.setPage(event.target.value)}
+      on:change={(event) => s.setPage(Number(event.target.value))}
     >
-      <template for={machine.pageOptions} as={row} key={row.key}>
-        <option value={row.value} selected={row.value === machine.page}>{row.label}</option>
+      <template for={s.pageOptions} as={row} key={row.key}>
+        <option value={row.value} selected={row.value === s.page}>{row.label}</option>
       </template>
     </select>
     <button
-      class="secondary icon s-sm disabled:opacity-40"
-      {...machine.getNextTriggerProps()}
+      {...s.NextTrigger({ base: "secondary icon s-sm disabled:opacity-40" })}
     ><span aria-hidden="true">›</span></button>
     <button
-      class="secondary icon s-sm disabled:opacity-40"
-      {...machine.getLastTriggerProps()}
+      {...s.LastTrigger({ base: "secondary icon s-sm disabled:opacity-40" })}
     ><span aria-hidden="true">»</span></button>
   </div>
 </nav>

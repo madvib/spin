@@ -17,13 +17,14 @@ markup never repaints it.
 
 Brand tokens live in `spin/<brand>/tokens.json` — every override the brand
 states, over the design language its `$extends` names. (A monorepo may point
-`themesDir` elsewhere, e.g. `packages/ui/spin/`; the shape inside is the
-same.) `spin/config.json` holds project facts (`brand`, `componentsDir`,
-`primitivesDir`, `include`, `exclude`, `strictness`, `icons`), and
-`spin/shortcuts.json` holds real project compositions (empty shortcuts are
-forbidden). Never hardcode raw hex/pixel literals or inline `style="..."`
-attributes: a value the theme cannot name belongs in `tokens.json`, not in
-markup or CSS.
+`themesDir` elsewhere, e.g. `packages/ui/spin/`.) `spin/styles.css` is the
+stylesheet entry (`@import "@spinjs/dev/primitives.css"` or individual/class-mode
+imports plus local `./primitives/*.css` sheets). `spin/config.json` holds project
+facts (`brand`, `componentsDir`, `include`, `exclude`, `strictness`, `icons`),
+and `spin/shortcuts.json` holds real project compositions (empty shortcuts are
+forbidden). Never hardcode raw hex/pixel literals, raw `.css` imports outside
+`spin/styles.css`, or inline `style="..."` attributes: a value the theme cannot
+name belongs in `tokens.json`, not in markup or CSS.
 
 For incremental adoption in an existing codebase with legacy UI (e.g. Mantine
 or Tailwind), configure `include` / `exclude` globs in `spin/config.json`
@@ -58,7 +59,7 @@ text-on-primary`, `bg-surface-raised`), and named text voices
 class spends the whole tuple — face, size, weight, tracking, leading — at once.
 The exact catalog is [references/primitives.md](references/primitives.md).
 
-## `.spin` components & sanctioned `<style>`
+## `.spin` components & `spin/primitives/*.css`
 
 Never hand-roll combobox, select, dialog, menu, tabs, popover, or date-picker
 state and ARIA. List what ships and copy an example into `spin/components/`:
@@ -68,19 +69,17 @@ npx spin component list
 npx spin component copy <name> <example>
 ```
 
-Copying writes `spin/components/<name>/<example>.spin`. Register once via
-`import "spin/components"`, then use the custom element directly — typed props
-down, `CustomEvent`s up.
+Copying writes `spin/components/<name>/<example>.spin`. Style parts and slots
+inline using typed noun-first bags (`{...s.Trigger({ base: "...", open: "..." })}`),
+with no `<style>` block inside `.spin`. Register once via `import "spin/components"`,
+then use the custom element directly — typed props down, `CustomEvent`s up.
 
-Author state styling in a `.spin` component's `<style>` block using
-`[data-*]` / `[aria-*]` attribute selectors rather than dynamic
-`class={[...]}` signal arrays:
-- **Lane 1 (`@apply` required):** paint, typography, spacing, corners
-  (`rounded-control`), and elevation (`shadow-control`).
-- **Lane 2 (structural CSS):** `display`, `grid-template-*`, `appearance`,
-  `transform`, `outline`, `animation`/`@keyframes`, reading verified
-  `var(--*)` theme custom properties (no raw literals, no `!important`).
-
+Author custom CSS primitives in `spin/primitives/*.css` (copied via `spin primitive copy <name>`
+or imported from `spin/styles.css`) using standard CSS, CSS nesting, `@apply`,
+and verified `var(--*)` theme custom properties:
+- Composite typography (`--font-style-*`) must be spent via `@apply type-*`.
+- Raw hex/named colors, fixed length literals, `!important`, `@import`, and
+  cross-sheet selector collisions fail the build at the exact line.
 See [references/components.md](references/components.md) for syntax and
 framework usage.
 
@@ -88,5 +87,4 @@ framework usage.
 
 Run your linter (`npx oxlint .` or ESLint) — or the `spin mcp`
 `findings` / `component` / `utility` tools — and fix every finding (including
-`spin/sanctioned-css` in `.spin` `<style>` and `spin/primitives/*.css`)
-before finishing.
+`spin/themed-css` in `spin/primitives/*.css`) before finishing.

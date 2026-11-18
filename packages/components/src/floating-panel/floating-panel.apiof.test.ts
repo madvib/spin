@@ -15,13 +15,13 @@ test("FloatingPanelApi promises the component's surface", () => {
     "minimize",
     "maximize",
     "restore",
-    "getTriggerProps",
-    "getPositionerProps",
-    "getContentProps",
-    "getDragTriggerProps",
-    "getStageTriggerProps",
-    "getCloseTriggerProps",
-    "getResizeTriggerProps",
+    "Trigger",
+    "Positioner",
+    "Content",
+    "DragTrigger",
+    "StageTrigger",
+    "CloseTrigger",
+    "ResizeTrigger",
   ];
   deepStrictEqual(keys.length, 18);
   type AssertExact<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false)

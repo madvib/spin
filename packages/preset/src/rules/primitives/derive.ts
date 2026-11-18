@@ -19,7 +19,8 @@ import type { Variant } from "@unocss/core";
 import type { Theme, ThemeCssVar } from "@spinjs/theme/theme-types";
 import type { SpinRule } from "../../utils/lookup.ts";
 import { parseCssDeclarations } from "../../utils/css.ts";
-import { createUtilityResolver, eachVar, type UtilityResolver } from "./apply-compiler.ts";
+import { createUtilityResolver, type UtilityResolver } from "./compile-sheet.ts";
+import { eachVar } from "./validate-sheet.ts";
 import { cssVarName, indexTree, minimalLanguage, parseTokens, resolveAliases } from "@spinjs/theme";
 import { shippedOptionalVars } from "../../utils/theme-ref.ts";
 import { wind4Layers } from "../../wind4.ts";
@@ -1107,7 +1108,6 @@ async function writeElements(
     "  title?: string;",
     "  children?: unknown;",
     "  hidden?: boolean;",
-    "  variant?: string;",
     "  open?: boolean;",
     "  disabled?: boolean;",
     "  [attribute: string]: unknown;",

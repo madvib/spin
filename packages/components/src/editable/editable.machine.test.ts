@@ -146,15 +146,15 @@ function mount(overrides: Readonly<Record<string, unknown>> = {}): Harness {
 
   const bag = (part: Harness["bag"] extends never ? never : Parameters<Harness["bag"]>[0]): Record<string, unknown> => {
     switch (part) {
-      case "root": return bridge.api.getRootProps();
-      case "area": return bridge.api.getAreaProps();
-      case "label": return bridge.api.getLabelProps();
-      case "input": return bridge.api.getInputProps();
-      case "preview": return bridge.api.getPreviewProps();
-      case "control": return bridge.api.getControlProps();
-      case "edit": return bridge.api.getEditTriggerProps();
-      case "submit": return bridge.api.getSubmitTriggerProps();
-      case "cancel": return bridge.api.getCancelTriggerProps();
+      case "root": return bridge.api.Root();
+      case "area": return bridge.api.Area();
+      case "label": return bridge.api.Label();
+      case "input": return bridge.api.Input();
+      case "preview": return bridge.api.Preview();
+      case "control": return bridge.api.Control();
+      case "edit": return bridge.api.EditTrigger();
+      case "submit": return bridge.api.SubmitTrigger();
+      case "cancel": return bridge.api.CancelTrigger();
     }
   };
 

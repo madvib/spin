@@ -97,10 +97,12 @@ describe("every bundler shape", () => {
       );
       const byName = new Map(stages.map((stage) => [stage.name, stage]));
       // Vite/rollup-family adapters preserve `enforce`; farm compiles
-      // the factory into priority hooks and does not surface it.
+      // the factory into priority hooks and does not surface it. Both
+      // stages run pre: a relative `../spin/styles.css` import must be
+      // claimed before the core resolver treats it as a raw CSS file.
       if (name !== "farm") {
         assert.equal(byName.get("spin-components")?.enforce, "pre");
-        assert.equal(byName.get("spin")?.enforce, "post");
+        assert.equal(byName.get("spin")?.enforce, "pre");
       }
     });
   }

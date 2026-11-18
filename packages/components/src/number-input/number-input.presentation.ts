@@ -83,6 +83,12 @@ const canDecrement = (context: Ctx): boolean => {
   return (Number.isNaN(at) ? 0 : at) > context.min;
 };
 
+const incrementOff = (context: Ctx): boolean =>
+  disabledOf(context) || !canIncrement(context) || context.readOnly;
+
+const decrementOff = (context: Ctx): boolean =>
+  disabledOf(context) || !canDecrement(context) || context.readOnly;
+
 const roundToDpr = (value: number, dpr: number): number =>
   Math.floor(value * dpr + 0.5) / dpr;
 
@@ -286,6 +292,9 @@ export const def = {
       }),
     },
     label: {
+      variants: (scope: ScopeLike) => ({
+        disabled: disabledOf(scope.context),
+      }),
       attrs: (scope: ScopeLike) => ({
         dir: scope.context.dir,
         "data-required": scope.attr(scope.context.required),
@@ -297,6 +306,9 @@ export const def = {
       }),
     },
     control: {
+      variants: (scope: ScopeLike) => ({
+        disabled: disabledOf(scope.context),
+      }),
       attrs: (scope: ScopeLike) => {
         const context = scope.context;
         const spinning = context.spin !== null;
@@ -332,6 +344,11 @@ export const def = {
     },
     input: {
       id: "input",
+      variants: (scope: ScopeLike) => ({
+        disabled: disabledOf(scope.context),
+        focused: scope.state === "focused",
+        invalid: invalidOf(scope.context),
+      }),
       attrs: (scope: ScopeLike) => {
         const context = scope.context;
         const number = valueAsNumber(context);
@@ -369,9 +386,11 @@ export const def = {
     },
     decrementTrigger: {
       id: "decrement",
+      variants: (scope: ScopeLike) => ({
+        disabled: decrementOff(scope.context),
+      }),
       attrs: (scope: ScopeLike) => {
-        const off = disabledOf(scope.context) || !canDecrement(scope.context) ||
-          scope.context.readOnly;
+        const off = decrementOff(scope.context);
         return {
           dir: scope.context.dir,
           type: "button",
@@ -388,9 +407,11 @@ export const def = {
     },
     incrementTrigger: {
       id: "increment",
+      variants: (scope: ScopeLike) => ({
+        disabled: incrementOff(scope.context),
+      }),
       attrs: (scope: ScopeLike) => {
-        const off = disabledOf(scope.context) || !canIncrement(scope.context) ||
-          scope.context.readOnly;
+        const off = incrementOff(scope.context);
         return {
           dir: scope.context.dir,
           type: "button",
@@ -406,6 +427,10 @@ export const def = {
       },
     },
     scrubber: {
+      variants: (scope: ScopeLike) => ({
+        disabled: disabledOf(scope.context),
+        scrubbing: scope.state === "scrubbing",
+      }),
       attrs: (scope: ScopeLike) => ({
         dir: scope.context.dir,
         role: "presentation",

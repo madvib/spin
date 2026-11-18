@@ -19,7 +19,11 @@ import {
   totalPages,
 } from "./pagination.state.ts";
 import { pagination as paginationMachine } from "./pagination.machine.ts";
-import type { PaginationEvent, PaginationEvents } from "./pagination.events.ts";
+import type {
+  PaginationEvent,
+  PaginationEvents,
+  PaginationPageItem,
+} from "./pagination.events.ts";
 export type { PaginationArgs, PaginationState };
 
 type ScopeLike = ViewFor<PaginationContext, PaginationEvents, PaginationState>;
@@ -132,6 +136,14 @@ export const def = {
   slots: {
     item: {
       indexes: (context: PaginationContext) => windowItems(context),
+      variants: (scope: SlotLike<PaginationPageItem>) => {
+        const item = scope.slot;
+        return {
+          current: item.type === "page" && item.value === scope.context.page,
+          notCurrent: item.type === "page" && item.value !== scope.context.page,
+          hidden: item.type !== "page",
+        };
+      },
       attrs: (scope: SlotLike<ReturnType<typeof pageItems>[number]>) => {
         const item = scope.slot;
         if (item.type !== "page") {
@@ -152,6 +164,9 @@ export const def = {
     },
     ellipsis: {
       indexes: (context: PaginationContext) => windowItems(context),
+      variants: (scope: SlotLike<PaginationPageItem>) => ({
+        hidden: scope.slot.type !== "ellipsis",
+      }),
       attrs: (scope: SlotLike<ReturnType<typeof pageItems>[number]>) => {
         const item = scope.slot;
         if (item.type !== "ellipsis") {

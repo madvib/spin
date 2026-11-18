@@ -177,6 +177,9 @@ const def = {
   parts: {
     root: {},
     label: {
+      variants: (scope) => ({
+        disabled: scope.context.disabled === true,
+      }),
       attrs: (scope) => ({
         id: scope.id("label"),
         for: scope.id("hiddenInput"),
@@ -249,7 +252,12 @@ const def = {
       }),
     },
     thumb: {
-      attrs: (scope: ScopeLike, arg?: unknown) => {
+      variants: (scope) => ({
+        focused: scope.state === "focused",
+        dragging: scope.state === "dragging",
+        disabled: scope.context.disabled === true,
+      }),
+      attrs: (scope: ScopeLike, arg?: AngleSliderThumbSlotProps) => {
         const ctx = scope.context;
         const shown = displayAngle(ctx.value, ctx.dir);
         const slot = thumbSlot(arg);
@@ -335,12 +343,9 @@ const def = {
     },
     valueText: {
       id: "value-text",
-      attrs: (scope, arg) => {
-        void arg;
-        return {
-          id: scope.id("valueText"),
-        };
-      },
+      attrs: (scope) => ({
+        id: scope.id("valueText"),
+      }),
     },
     markerGroup: {
       id: "marker-group",
@@ -349,14 +354,19 @@ const def = {
   slots: {
     marker: {
       indexes: () => MARKERS,
+      variants: (
+        scope: SlotLike<AngleSliderMarkerSlotProps | number>,
+      ) => {
+        const slot = markerSlot(scope.slot);
+        const value = scope.context.value;
+        return {
+          underValue: slot.value < value,
+          overValue: slot.value > value,
+          atValue: slot.value === value,
+        };
+      },
       attrs: (
-        scope: SlotLike<
-          {
-            readonly value: number;
-            readonly radius?: number;
-            readonly diameter?: boolean;
-          }
-        >,
+        scope: SlotLike<AngleSliderMarkerSlotProps | number>,
       ) => {
         const slot = markerSlot(scope.slot);
         const context = scope.context;
@@ -370,19 +380,32 @@ const def = {
         return {
           id: scope.id("marker", slot.value),
           "data-state": state,
-          style: {
-            // Diameter markup centers itself; the bag keeps rotation only.
-            ...(slot.diameter === true
-              ? {
-                rotate: `${shown}deg`,
-              }
-              : {
-                ...rimPlacement(shown, radius),
-                rotate: `${shown}deg`,
-              }),
-          },
+          style: slot.diameter === true
+            ? { rotate: `${shown}deg` }
+            : {
+              ...rimPlacement(shown, radius),
+              rotate: `${shown}deg`,
+            },
         };
       },
+    },
+    markerTick: {
+      id: "marker-tick",
+      indexes: () => MARKERS,
+      variants: (
+        scope: SlotLike<AngleSliderMarkerSlotProps | number>,
+      ) => {
+        const slot = markerSlot(scope.slot);
+        const value = scope.context.value;
+        return {
+          underValue: slot.value < value,
+          overValue: slot.value > value,
+          atValue: slot.value === value,
+        };
+      },
+      attrs: () => ({
+        "aria-hidden": "true",
+      }),
     },
   },
   commands: {

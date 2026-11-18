@@ -77,10 +77,10 @@ function mount(overrides: Readonly<Record<string, unknown>> = {}): Harness {
 test("a load resolves to loaded and an error to error", () => {
   const { api, events } = mount();
   deepStrictEqual(api.status, "loading");
-  handler<() => void>(api.getImageProps(), "onLoad")();
+  handler<() => void>(api.Image(), "onLoad")();
   assert(api.loaded);
   deepStrictEqual(api.status, "loaded");
-  handler<() => void>(api.getImageProps(), "onError")();
+  handler<() => void>(api.Image(), "onError")();
   assert(!api.loaded);
   deepStrictEqual(api.status, "error");
   deepStrictEqual(events.statusChange.map((change) => change.status), [
@@ -91,15 +91,15 @@ test("a load resolves to loaded and an error to error", () => {
 
 test("an error recovers on load", () => {
   const { api } = mount();
-  handler<() => void>(api.getImageProps(), "onError")();
+  handler<() => void>(api.Image(), "onError")();
   deepStrictEqual(api.status, "error");
-  handler<() => void>(api.getImageProps(), "onLoad")();
+  handler<() => void>(api.Image(), "onLoad")();
   deepStrictEqual(api.status, "loaded");
 });
 
 test("a src change returns to loading", () => {
   const { api, events } = mount({ src: "a.png" });
-  handler<() => void>(api.getImageProps(), "onLoad")();
+  handler<() => void>(api.Image(), "onLoad")();
   deepStrictEqual(api.status, "loaded");
   api.setSrc("b.png");
   deepStrictEqual(api.status, "loading");
@@ -119,7 +119,7 @@ test("the imperative reports drive the states", () => {
 
 test("authored src seeds the image and a host write reloads it", () => {
   const { api, events, write } = mount({ src: "a.png" });
-  handler<() => void>(api.getImageProps(), "onLoad")();
+  handler<() => void>(api.Image(), "onLoad")();
   deepStrictEqual(api.status, "loaded");
   deepStrictEqual(events.statusChange.length, 1);
   write("src", "b.png");
@@ -128,24 +128,24 @@ test("authored src seeds the image and a host write reloads it", () => {
 
 test("image and fallback visibility invert across loading, loaded, and error states", () => {
   const { api } = mount({ src: "avatar.png" });
-  deepStrictEqual(api.getImageProps()["data-state"], "hidden");
-  deepStrictEqual(api.getFallbackProps()["data-state"], "visible");
+  deepStrictEqual(api.Image()["data-state"], "hidden");
+  deepStrictEqual(api.Fallback()["data-state"], "visible");
 
   api.setLoaded();
-  deepStrictEqual(api.getImageProps()["data-state"], "visible");
-  deepStrictEqual(api.getFallbackProps()["data-state"], "hidden");
+  deepStrictEqual(api.Image()["data-state"], "visible");
+  deepStrictEqual(api.Fallback()["data-state"], "hidden");
 
   api.setError();
   deepStrictEqual(api.status, "error");
-  deepStrictEqual(api.getImageProps()["data-state"], "hidden");
-  deepStrictEqual(api.getFallbackProps()["data-state"], "visible");
+  deepStrictEqual(api.Image()["data-state"], "hidden");
+  deepStrictEqual(api.Fallback()["data-state"], "visible");
 });
 
 test("the observer reports the node's live src, not the bag's captured one", () => {
   const { api } = mount({ src: "a.png" });
-  handler<() => void>(api.getImageProps(), "onLoad")();
+  handler<() => void>(api.Image(), "onLoad")();
   deepStrictEqual(api.src, "a.png");
-  const params = api.getImageProps()["use:observe"] as {
+  const params = api.Image()["use:observe"] as {
     onAttributes: (node: { getAttribute(name: string): string | null }) => void;
   };
   params.onAttributes({ getAttribute: () => "b.png" });
@@ -155,5 +155,5 @@ test("the observer reports the node's live src, not the bag's captured one", () 
 
 test("the fallback announces the label, not the initials", () => {
   const { api } = mount({ label: "Paula Aster", fallback: "PA" });
-  deepStrictEqual(api.getFallbackProps()["aria-label"], "Paula Aster");
+  deepStrictEqual(api.Fallback()["aria-label"], "Paula Aster");
 });

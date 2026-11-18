@@ -17,6 +17,8 @@
 export { asyncList } from "./async-list/async-list.presentation.ts";
 export { modePicker } from "./mode-picker/mode-picker.presentation.ts";
 export { themePicker } from "./theme-picker/theme-picker.presentation.ts";
+export { carousel } from "./carousel/carousel.presentation.ts";
+export { cascade } from "./cascade-select/cascade.presentation.ts";
 export { combobox } from "./combobox/combobox.presentation.ts";
 export { listbox } from "./listbox/listbox.presentation.ts";
 export { colorPicker } from "./color-picker/color-picker.presentation.ts";
@@ -125,7 +127,7 @@ export const COMPONENT_GROUPS: readonly ComponentCategory[] = [
     label: "Overlays",
     members: ["floating-panel", "hover-card", "popover", "toast", "tooltip"],
   },
-  { id: "layout", label: "Layout", members: ["card", "splitter"] },
+  { id: "layout", label: "Layout", members: ["splitter"] },
   { id: "media", label: "Media", members: ["image-cropper", "signature-pad"] },
 ];
 /** A purpose group filing both tiers side by side: primitives beside the
@@ -162,6 +164,7 @@ export const UNIFIED_COMPONENT_GROUPS: readonly ComponentCategory[] = [
       "meter",
       "label",
       "field",
+      "range",
       "component-angle-slider",
       "component-color-picker",
       "component-date-input",
@@ -205,7 +208,7 @@ export const UNIFIED_COMPONENT_GROUPS: readonly ComponentCategory[] = [
   {
     id: "containers-layout",
     label: "Containers & Layout",
-    members: ["component-card", "fieldset", "hr", "panel", "component-splitter"],
+    members: ["card", "fieldset", "hr", "panel", "component-splitter"],
   },
   {
     id: "display-media",

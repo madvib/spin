@@ -163,3 +163,41 @@ test("a broken composed theme is reported gate by gate", async () => {
     await rm(directory, { recursive: true });
   }
 });
+
+test("spin file spread style configs validate closed vocabulary and unpaired ink without false positives on domain args", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "spin-"));
+  try {
+    const file = join(directory, "select.spin");
+    await writeFile(file, "<button>Pick</button>\n");
+    const dirty = await lint(file, {
+      kind: "staged",
+      documents: [
+        {
+          path: file,
+          text: `<button {...s.Trigger({ base: "bare flex", open: "bg-bogus-500", disabled: "bg-primary text-on-secondary" })}>Pick</button>\n`,
+        },
+      ],
+    });
+    assert(
+      dirty.findings.some((f) => f.ruleId === "spin/closed-vocabulary" && f.message.includes("bg-bogus-500")),
+      `expected closed-vocabulary finding for bg-bogus-500, got ${JSON.stringify(dirty.findings)}`,
+    );
+    assert(
+      dirty.findings.some((f) => f.ruleId === "spin/no-unpaired-ink"),
+      `expected no-unpaired-ink finding for open/disabled bg-primary, got ${JSON.stringify(dirty.findings)}`,
+    );
+
+    const clean = await lint(file, {
+      kind: "staged",
+      documents: [
+        {
+          path: file,
+          text: `<button {...s.ClearTrigger("Clear signature", { base: "bare flex", open: "bg-primary text-on-primary" })}>Clear</button>\n`,
+        },
+      ],
+    });
+    deepStrictEqual(clean.findings, []);
+  } finally {
+    await rm(directory, { recursive: true });
+  }
+});

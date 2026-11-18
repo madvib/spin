@@ -124,7 +124,7 @@ export default function InboxPage() {
         <Show
           when={filtered().length > 0}
           fallback={
-            <studio-card>
+            <card>
               <div class="flex flex-col items-center gap-2 py-10 text-center">
                 <span class="i-lucide-inbox icon-lg text-muted" aria-hidden="true" />
                 <span class="type-body-emphasized">No {filter() === "all" ? "" : filter() + " "}issues</span>
@@ -132,28 +132,26 @@ export default function InboxPage() {
                   Use the Studio FAB → Annotate page on your running app to capture element feedback for coding agents.
                 </span>
               </div>
-            </studio-card>
+            </card>
           }
         >
           <div class="flex flex-col gap-3">
             <For each={filtered()}>
               {(item) => (
-                <studio-card>
-                  <div slot="header" class="flex-row items-start justify-between gap-4">
-                    <div class="flex min-w-0 flex-col gap-1">
-                      <div class="flex flex-wrap items-center gap-2">
-                        <span class="type-title">{item.title}</span>
-                        <badge variant={item.status === "open" ? "warning" : "success"}>
-                          {item.status}
-                        </badge>
-                      </div>
-                      <span class="flex flex-wrap items-center gap-2 type-label text-muted">
-                        <code>{item.route}</code>
-                        <span>·</span>
-                        <span>{item.id}</span>
-                      </span>
-                    </div>
-                    <div class="flex shrink-0 items-center gap-2">
+                <card>
+                  <card-header>
+                    <card-title class="flex flex-wrap items-center gap-2">
+                      <span>{item.title}</span>
+                      <badge class={item.status === "open" ? "badge-warning" : "badge-success"}>
+                        {item.status}
+                      </badge>
+                    </card-title>
+                    <card-description class="flex flex-wrap items-center gap-2">
+                      <code>{item.route}</code>
+                      <span>·</span>
+                      <span>{item.id}</span>
+                    </card-description>
+                    <card-action class="gap-2">
                       <button
                         type="button"
                         class="secondary s-xs"
@@ -168,9 +166,9 @@ export default function InboxPage() {
                       >
                         Delete
                       </button>
-                    </div>
-                  </div>
-                  <div class="flex flex-col gap-2">
+                    </card-action>
+                  </card-header>
+                  <card-content class="flex flex-col gap-2">
                     <For each={item.annotations}>
                       {(ann) => (
                         <div class="flex flex-col gap-1 rounded-md border bg-surface p-3">
@@ -184,8 +182,8 @@ export default function InboxPage() {
                         </div>
                       )}
                     </For>
-                  </div>
-                </studio-card>
+                  </card-content>
+                </card>
               )}
             </For>
           </div>

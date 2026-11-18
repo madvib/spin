@@ -200,7 +200,7 @@ const LIBRARY = [
         { name: "default", html: "<button>Ok</button>" },
         {
           name: "secondary",
-          html: '<button variant="secondary">Cancel</button>',
+          html: '<button class="secondary">Cancel</button>',
         },
       ],
     },

@@ -38,13 +38,17 @@ import { useParams } from "@solidjs/router";
 import "@spinjs/components/examples";
 import {
   copyComponentExample,
+  copyPrimitiveCss,
+  diffPrimitiveCss,
   displayComponentName,
   primitivesContract,
+  updatePrimitiveCss,
   type RpcExample,
 } from "../../lib/primitives.ts";
 import {
   activeMode,
   library,
+  refetchLibrary,
   registerMarkup,
   themeText,
 } from "../../lib/store.ts";
@@ -173,6 +177,36 @@ export default function ComponentPage() {
   };
   const [showApi, setShowApi] = createSignal(false);
   const [showClasses, setShowClasses] = createSignal(false);
+  const [copiedCss, setCopiedCss] = createSignal<string | null>(null);
+  const [diffText, setDiffText] = createSignal<string | null>(null);
+  const [showDiff, setShowDiff] = createSignal(false);
+
+  const copyCss = async (name: string): Promise<void> => {
+    const res = await copyPrimitiveCss(name);
+    if (res.error === null && res.file !== null) {
+      setCopiedCss(res.file);
+      refetchLibrary();
+    }
+  };
+  const toggleDiff = async (name: string): Promise<void> => {
+    if (showDiff()) {
+      setShowDiff(false);
+      return;
+    }
+    const res = await diffPrimitiveCss(name);
+    if (res.error === null) {
+      setDiffText(res.diff === "" ? "Matches upstream." : res.diff);
+      setShowDiff(true);
+    }
+  };
+  const applyUpdate = async (name: string): Promise<void> => {
+    const res = await updatePrimitiveCss(name);
+    if (res.error === null) {
+      setShowDiff(false);
+      setDiffText(null);
+      refetchLibrary();
+    }
+  };
 
   /**
    * Uno reads source text, which is how the chrome gets its CSS — but the
@@ -299,6 +333,34 @@ export default function ComponentPage() {
                     {copiedStarter() ?? `copy ${component.copyTarget}.spin`}
                   </button>
                 </Show>
+                <Show when={component.kind === "css" && (component.origin === undefined || component.origin === "shipped")}>
+                  <button
+                    type="button"
+                    class="secondary s-sm min-h-0 cursor-pointer type-caption hover:border-primary"
+                    onClick={() => void copyCss(component.name)}
+                  >
+                    {copiedCss() ?? "copy css to project"}
+                  </button>
+                </Show>
+                <Show when={component.kind === "css" && component.origin === "copied"}>
+                  <badge class="badge-neutral shrink-0">
+                    {component.file ?? "copied"}
+                  </badge>
+                </Show>
+                <Show when={component.kind === "css" && component.origin === "custom"}>
+                  <badge class="badge-accent shrink-0">
+                    {component.file ?? "project css"}
+                  </badge>
+                </Show>
+                <Show when={component.kind === "css" && component.origin === "copied" && component.updateAvailable === true}>
+                  <button
+                    type="button"
+                    class="primary s-sm min-h-0 cursor-pointer type-caption"
+                    onClick={() => void toggleDiff(component.name)}
+                  >
+                    {showDiff() ? "hide update" : "update available"}
+                  </button>
+                </Show>
                 <Show
                   when={component.kind === "spin" &&
                     component.manifest !== undefined &&
@@ -334,6 +396,24 @@ export default function ComponentPage() {
                 </badge>
               </div>
             </header>
+            <Show when={showDiff() && diffText() !== null}>
+              <div
+                data-studio-chrome=""
+                class="mb-4 stack-sm rounded-md border bg-surface-raised p-4"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <strong class="type-label">Upstream diff</strong>
+                  <button
+                    type="button"
+                    class="primary s-sm min-h-0 cursor-pointer type-caption"
+                    onClick={() => void applyUpdate(component.name)}
+                  >
+                    Apply upstream update
+                  </button>
+                </div>
+                <pre class="overflow-x-auto type-code text-muted">{diffText()}</pre>
+              </div>
+            </Show>
 
             <Show when={showClasses() && classRowsFor(component).length > 0}>
               <div

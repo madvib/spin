@@ -11,8 +11,8 @@ const kinds = (html: string): string[] =>
   tokenizeHtml(html).map((t) => `${t.type}:${t.value}`);
 
 test("a spread is one expression token, not an attribute name", () => {
-  const tokens = kinds(`<div {...slider.getRootProps()}>`);
-  assert(tokens.includes(`expr:{...slider.getRootProps()}`), tokens.join(" "));
+  const tokens = kinds(`<div {...slider.Root()}>`);
+  assert(tokens.includes(`expr:{...slider.Root()}`), tokens.join(" "));
   assert(!tokens.some((t) => t.startsWith("attr:")), tokens.join(" "));
 });
 
@@ -27,9 +27,8 @@ test("a spaced show expression survives formatting whole", () => {
 });
 
 test("attribute case survives display", () => {
-  const shown = formatExampleHtml(`<div {...slider.getRootProps()}></div>`);
-  assert(shown.includes("getRootProps"), shown);
-  assert(!shown.includes("getrootprops"), shown);
+  const shown = formatExampleHtml(`<div {...slider.Root()}></div>`);
+  assert.equal(shown, `<div {...slider.Root()}></div>`);
 });
 
 test("an inline expression is code, not prose", () => {
@@ -44,4 +43,59 @@ test("a bare brace value displays exactly as authored", () => {
     `<template for={x.getItems()} as={row} key={row}></template>`,
   );
   assert(shown.includes(`as={row}`), shown);
+});
+
+test("a .spin SFC formats into separated, readable sections", () => {
+  const source = `<script lang="ts">
+  import { ctl } from "@spinjs/components";
+
+  const c = ctl.button();
+</script>
+<div {...ctl.Root()}
+ class="a">
+  <span>Hi</span>
+  <button type="button" class="primary" id="save">Save</button>
+</div>
+<style>
+  .a {
+    color: red;
+  }
+</style>`;
+  const shown = formatExampleHtml(source);
+  assert.equal(
+    shown,
+    `<script lang="ts">
+import { ctl } from "@spinjs/components";
+
+const c = ctl.button();
+</script>
+
+<div {...ctl.Root()} class="a">
+  <span>Hi</span>
+  <button type="button" class="primary" id="save">Save</button>
+</div>
+
+<style>
+.a {
+  color: red;
+}
+</style>`,
+  );
+  assert.equal(formatExampleHtml(shown), shown);
+});
+
+test("self-closing includes, wrapped long attributes and spaced spreads format exactly", () => {
+  const source = `<include file="./basic.spin" />
+<div class="row row-span-2 col-span-4 gap-6 rounded-xl border border-subtle bg-surface p-6" {...machine.Dropzone({ disabled: true })}>
+  <span>Drop here</span>
+</div>`;
+  const expected = `<include file="./basic.spin" />
+<div
+  class="row row-span-2 col-span-4 gap-6 rounded-xl border border-subtle bg-surface p-6"
+  {...machine.Dropzone({ disabled: true })}
+>
+  <span>Drop here</span>
+</div>`;
+  assert.equal(formatExampleHtml(source), expected);
+  assert.equal(formatExampleHtml(expected), expected);
 });

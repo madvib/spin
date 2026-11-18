@@ -212,7 +212,7 @@ function mount(
     if (found === undefined) throw new Error(`no row ${value}`);
     return found;
   };
-  const inputBag = (): Record<string, unknown> => bridge.api.getInputProps();
+  const inputBag = (): Record<string, unknown> => bridge.api.Input();
   let consumed = false;
   return {
     api: bridge.api,
@@ -220,7 +220,7 @@ function mount(
     events,
     row: find,
     blocks: () => bridge.api.getBlocks(),
-    phase: () => bridge.api.getRootProps()["data-phase"] as string,
+    phase: () => bridge.api.Root()["data-phase"] as string,
     press: (key, modifiers) => {
       const event = keydown(key, modifiers);
       handler<(event: KeyboardEvent) => void>(inputBag(), "onKeydown")(event);
@@ -230,7 +230,7 @@ function mount(
       handler<(event: InputEvent) => void>(inputBag(), "onInput")(typing(text)),
     clickRow: (value, modifiers) => {
       handler<(event: MouseEvent) => void>(
-        bridge.api.getItemProps(find(value)),
+        bridge.api.Item(find(value)),
         "onClick",
       )(
         click(modifiers),
@@ -238,7 +238,7 @@ function mount(
     },
     hoverRow: (value, pointerType = "mouse") => {
       handler<(event: PointerEvent) => void>(
-        bridge.api.getItemProps(find(value)),
+        bridge.api.Item(find(value)),
         "onPointerMove",
       )(
         pointer(pointerType),
@@ -246,7 +246,7 @@ function mount(
     },
     leaveRow: (value) => {
       handler<() => void>(
-        bridge.api.getItemProps(find(value)),
+        bridge.api.Item(find(value)),
         "onPointerLeave",
       )();
     },
@@ -254,24 +254,24 @@ function mount(
     blurInput: () => handler<() => void>(inputBag(), "onBlur")(),
     clickTrigger: () =>
       handler<(event: MouseEvent) => void>(
-        bridge.api.getTriggerProps(),
+        bridge.api.Trigger(),
         "onClick",
       )(
         click(),
       ),
     clickClearTrigger: () =>
       handler<(event: MouseEvent) => void>(
-        bridge.api.getClearTriggerProps(),
+        bridge.api.ClearTrigger(),
         "onClick",
       )(click()),
     pressOutside: () =>
       handler<() => void>(
-        bridge.api.getRootProps(),
+        bridge.api.Root(),
         "use:dismissable" as never,
       )(),
     pressEscape: () =>
       handler<() => void>(
-        bridge.api.getRootProps(),
+        bridge.api.Root(),
         "use:dismissable" as never,
       )(),
     prevented: () => consumed,
@@ -292,7 +292,7 @@ const INPUT_TEXT = (h: Harness): string => h.api.inputValue;
 /** The layer's own callbacks, read out of the root bag the way the attach pass
  * hands them to the stdlib dismissable action. */
 const layer = (h: Harness): { onEscape: () => void; onOutside: () => void } =>
-  h.api.getRootProps()["use:dismissable"] as unknown as {
+  h.api.Root()["use:dismissable"] as unknown as {
     onEscape: () => void;
     onOutside: () => void;
   };
@@ -305,7 +305,7 @@ test("Given a fresh combobox / When nothing is authored / Then idle is the reach
   deepStrictEqual(h.api.open, false, "the api reports closed");
   deepStrictEqual(h.api.focused, false, "and unfocused");
   deepStrictEqual(
-    h.api.getInputProps()["aria-expanded"],
+    h.api.Input()["aria-expanded"],
     false,
     "the input agrees",
   );
@@ -373,7 +373,7 @@ test("Given defaultOpen / When the combobox mounts / Then suggesting is the reac
   );
   deepStrictEqual(h.api.open, true, "the api reports open");
   deepStrictEqual(
-    h.api.getInputProps()["aria-expanded"],
+    h.api.Input()["aria-expanded"],
     true,
     "the input agrees",
   );
@@ -441,7 +441,7 @@ test("Given a closed unfocused combobox with a selection / When the trigger is c
 
 test("Given a closed unfocused combobox / When the input is clicked / Then interacting is reachable with the input-click reason", () => {
   const h = mount(FRUIT_ITEMS);
-  handler<(event: MouseEvent) => void>(h.api.getInputProps(), "onClick")(
+  handler<(event: MouseEvent) => void>(h.api.Input(), "onClick")(
     click(),
   );
   deepStrictEqual(h.phase(), "interacting", "the input click opens the panel");
@@ -465,7 +465,7 @@ test("Given a closed unfocused combobox / When Enter arrives / Then nothing move
 
 test("Given openOnClick false / When the input is clicked / Then the panel stays closed", () => {
   const h = mount(FRUIT_ITEMS, { openOnClick: false });
-  handler<(event: MouseEvent) => void>(h.api.getInputProps(), "onClick")(
+  handler<(event: MouseEvent) => void>(h.api.Input(), "onClick")(
     click(),
   );
   deepStrictEqual(h.phase(), "idle", "the click is not a request to open");
@@ -1063,7 +1063,7 @@ test("Given a combobox / When clearValue runs without an argument / Then everyth
   deepStrictEqual(SELECTED(h), [], "the selection empties");
   deepStrictEqual(INPUT_TEXT(h), "", "and so does the field");
   deepStrictEqual(
-    h.api.getClearTriggerProps()["hidden"],
+    h.api.ClearTrigger()["hidden"],
     true,
     "the clear trigger hides itself",
   );
@@ -1092,13 +1092,13 @@ test("Given a combobox / When the clear trigger is clicked / Then the panel clos
 test("Given a combobox with nothing selected / When the clear trigger's props are read / Then it is hidden", () => {
   const h = mount(FRUIT_ITEMS);
   deepStrictEqual(
-    h.api.getClearTriggerProps()["hidden"],
+    h.api.ClearTrigger()["hidden"],
     true,
     "an empty selection hides the trigger",
   );
   h.api.selectValue("apple");
   deepStrictEqual(
-    h.api.getClearTriggerProps()["hidden"],
+    h.api.ClearTrigger()["hidden"],
     false,
     "a selection shows it",
   );
@@ -1347,11 +1347,11 @@ test("Given a closed combobox / When Home and End arrive / Then the panel does n
 
 test("Given an RTL combobox / When the props are read / Then every part reports the direction", () => {
   const h = mount(FRUIT_ITEMS, { dir: "rtl" });
-  deepStrictEqual(h.api.getRootProps()["dir"], "rtl", "the root reports it");
-  deepStrictEqual(h.api.getInputProps()["dir"], "rtl", "so does the input");
-  deepStrictEqual(h.api.getContentProps()["dir"], "rtl", "and the panel");
+  deepStrictEqual(h.api.Root()["dir"], "rtl", "the root reports it");
+  deepStrictEqual(h.api.Input()["dir"], "rtl", "so does the input");
+  deepStrictEqual(h.api.Content()["dir"], "rtl", "and the panel");
   const ltr = mount(FRUIT_ITEMS);
-  deepStrictEqual(ltr.api.getInputProps()["dir"], "ltr", "and the default is ltr");
+  deepStrictEqual(ltr.api.Input()["dir"], "ltr", "and the default is ltr");
 });
 
 // ---- the aria contract ----------------------------------------------------
@@ -1361,7 +1361,7 @@ test("Given a combobox / When the input's props are read / Then the combobox sem
     defaultHighlightedValue: "banana",
     placeholder: "Search",
   });
-  const input = h.api.getInputProps();
+  const input = h.api.Input();
   deepStrictEqual(input["role"], "combobox", "the input is the combobox");
   deepStrictEqual(input["type"], "text", "and a text field");
   deepStrictEqual(input["aria-expanded"], false, "a closed panel reports it");
@@ -1387,12 +1387,12 @@ test("Given a combobox / When the input's props are read / Then the combobox sem
   );
   h.api.setOpen(true);
   deepStrictEqual(
-    h.api.getInputProps()["aria-expanded"],
+    h.api.Input()["aria-expanded"],
     true,
     "an open panel reports it",
   );
   deepStrictEqual(
-    h.api.getInputProps()["aria-activedescendant"],
+    h.api.Input()["aria-activedescendant"],
     "combobox:frameworks:item:banana",
     "and the active descendant follows the highlight",
   );
@@ -1401,7 +1401,7 @@ test("Given a combobox / When the input's props are read / Then the combobox sem
 test("Given an inline completion / When the input's props are read / Then aria-autocomplete is both", () => {
   const h = mount(FRUIT_ITEMS, { inputBehavior: "autocomplete" });
   deepStrictEqual(
-    h.api.getInputProps()["aria-autocomplete"],
+    h.api.Input()["aria-autocomplete"],
     "both",
     "an inline completion announces both",
   );
@@ -1410,7 +1410,7 @@ test("Given an inline completion / When the input's props are read / Then aria-a
 test("Given an open combobox / When the content's props are read / Then the listbox semantics hold", () => {
   const h = mount(FRUIT_ITEMS, { multiple: true });
   h.api.setOpen(true);
-  const content = h.api.getContentProps();
+  const content = h.api.Content();
   deepStrictEqual(content["role"], "listbox", "the composite panel is a listbox");
   deepStrictEqual(
     content["aria-labelledby"],
@@ -1430,38 +1430,38 @@ test("Given an empty collection / When the content's props are read / Then the e
   const h = mount([]);
   deepStrictEqual(h.api.empty, true, "the api reports empty");
   deepStrictEqual(
-    h.api.getContentProps()["data-empty"],
+    h.api.Content()["data-empty"],
     "",
     "and the panel carries the flag",
   );
-  deepStrictEqual(h.api.getListProps()["data-empty"], "", "so does the list");
+  deepStrictEqual(h.api.List()["data-empty"], "", "so does the list");
 });
 
 test("Given a non-composite combobox / When the content's props are read / Then the panel is a dialog", () => {
   const h = mount(FRUIT_ITEMS, { composite: false, multiple: true });
   h.api.setOpen(true);
   deepStrictEqual(
-    h.api.getContentProps()["role"],
+    h.api.Content()["role"],
     "dialog",
     "the non-composite panel is a dialog",
   );
   deepStrictEqual(
-    h.api.getContentProps()["aria-multiselectable"],
+    h.api.Content()["aria-multiselectable"],
     undefined,
     "and announces nothing",
   );
   deepStrictEqual(
-    h.api.getListProps()["role"],
+    h.api.List()["role"],
     "listbox",
     "the list carries the listbox role",
   );
   deepStrictEqual(
-    h.api.getListProps()["aria-multiselectable"],
+    h.api.List()["aria-multiselectable"],
     true,
     "and the multi announcement",
   );
   deepStrictEqual(
-    h.api.getTriggerProps()["aria-haspopup"],
+    h.api.Trigger()["aria-haspopup"],
     "dialog",
     "the trigger announces a dialog",
   );
@@ -1470,7 +1470,7 @@ test("Given a non-composite combobox / When the content's props are read / Then 
 test("Given a row / When its props are read / Then the option semantics follow the state", () => {
   const h = mount(FRUIT_ITEMS, { defaultValue: "banana" });
   h.api.setOpen(true);
-  const selected = h.api.getItemProps(h.row("banana"));
+  const selected = h.api.Item(h.row("banana"));
   deepStrictEqual(selected["role"], "option", "the row is an option");
   deepStrictEqual(
     selected["aria-selected"],
@@ -1483,14 +1483,14 @@ test("Given a row / When its props are read / Then the option semantics follow t
     "combobox:frameworks:item:banana",
     "the id is the namespaced item id",
   );
-  const disabled = h.api.getItemProps(h.row("cherry"));
+  const disabled = h.api.Item(h.row("cherry"));
   deepStrictEqual(
     disabled["aria-disabled"],
     true,
     "the disabled row announces it",
   );
   deepStrictEqual(disabled["data-disabled"], "", "and carries the data flag");
-  const plain = h.api.getItemProps(h.row("apple"));
+  const plain = h.api.Item(h.row("apple"));
   deepStrictEqual(
     plain["aria-selected"],
     false,
@@ -1503,12 +1503,12 @@ test("Given a highlighted row / When its props are read / Then the highlight is 
   const h = mount(FRUIT_ITEMS, { defaultHighlightedValue: "date" });
   h.api.setOpen(true);
   deepStrictEqual(
-    h.api.getItemProps(h.row("date"))["data-highlighted"],
+    h.api.Item(h.row("date"))["data-highlighted"],
     "",
     "the row carries it",
   );
   deepStrictEqual(
-    h.api.getItemProps(h.row("apple"))["data-highlighted"],
+    h.api.Item(h.row("apple"))["data-highlighted"],
     undefined,
     "another row does not",
   );
@@ -1522,9 +1522,9 @@ test("Given a highlighted row / When its props are read / Then the highlight is 
 test("Given a group / When its props are read / Then the group semantics hold", () => {
   const h = mount(GROUPED_ITEMS);
   const block = h.blocks()[0]!;
-  const group = h.api.getItemGroupProps(block);
+  const group = h.api.ItemGroup(block);
   deepStrictEqual(group["role"], "group", "the block is a group");
-  const label = h.api.getItemGroupLabelProps(block);
+  const label = h.api.ItemGroupLabel(block);
   deepStrictEqual(
     group["aria-labelledby"],
     label["id"],
@@ -1542,7 +1542,7 @@ test("Given a group / When its props are read / Then the group semantics hold", 
 test("Given an unlabelled group / When its label's props are read / Then the label is hidden", () => {
   const h = mount(FRUIT_ITEMS);
   deepStrictEqual(
-    h.api.getItemGroupLabelProps(h.blocks()[0]!)["hidden"],
+    h.api.ItemGroupLabel(h.blocks()[0]!)["hidden"],
     true,
     "no label is hidden",
   );
@@ -1550,7 +1550,7 @@ test("Given an unlabelled group / When its label's props are read / Then the lab
 
 test("Given a combobox / When the trigger's props are read / Then the disclosure semantics hold", () => {
   const h = mount(FRUIT_ITEMS);
-  const trigger = h.api.getTriggerProps();
+  const trigger = h.api.Trigger();
   deepStrictEqual(trigger["type"], "button", "the trigger is a button");
   deepStrictEqual(trigger["aria-haspopup"], "listbox", "announcing a listbox");
   deepStrictEqual(
@@ -1566,7 +1566,7 @@ test("Given a combobox / When the trigger's props are read / Then the disclosure
   );
   deepStrictEqual(trigger["data-state"], "closed", "and it reports the state");
   h.api.setOpen(true);
-  const open = h.api.getTriggerProps();
+  const open = h.api.Trigger();
   deepStrictEqual(open["aria-expanded"], true, "expanded while the panel is up");
   deepStrictEqual(
     open["aria-controls"],
@@ -1579,12 +1579,12 @@ test("Given a combobox / When the trigger's props are read / Then the disclosure
 test("Given a focusable trigger / When its props are read / Then it is a tab stop", () => {
   const h = mount(FRUIT_ITEMS);
   deepStrictEqual(
-    h.api.getTriggerProps({ focusable: true })["tabIndex"],
+    h.api.Trigger({ focusable: true })["tabIndex"],
     undefined,
     "a focusable trigger is reachable",
   );
   deepStrictEqual(
-    h.api.getTriggerProps({ focusable: true })["data-focusable"],
+    h.api.Trigger({ focusable: true })["data-focusable"],
     "",
     "and announces it",
   );
@@ -1592,7 +1592,7 @@ test("Given a focusable trigger / When its props are read / Then it is a tab sto
 
 test("Given a combobox / When the label's props are read / Then it names the input", () => {
   const h = mount(FRUIT_ITEMS, { invalid: true, required: true });
-  const label = h.api.getLabelProps();
+  const label = h.api.Label();
   deepStrictEqual(
     label["htmlFor"],
     "combobox:frameworks:input",
@@ -1605,27 +1605,27 @@ test("Given a combobox / When the label's props are read / Then it names the inp
 test("Given a disabled combobox / When the props are read / Then every part reports it", () => {
   const h = mount(FRUIT_ITEMS, { disabled: true });
   deepStrictEqual(
-    h.api.getRootProps()["data-disabled"],
+    h.api.Root()["data-disabled"],
     "",
     "the root reports it",
   );
   deepStrictEqual(
-    h.api.getInputProps()["disabled"],
+    h.api.Input()["disabled"],
     true,
     "the input is disabled",
   );
   deepStrictEqual(
-    h.api.getInputProps()["data-disabled"],
+    h.api.Input()["data-disabled"],
     "",
     "and carries the flag",
   );
   deepStrictEqual(
-    h.api.getTriggerProps()["disabled"],
+    h.api.Trigger()["disabled"],
     true,
     "the trigger is disabled",
   );
   deepStrictEqual(
-    h.api.getContentProps()["data-disabled"],
+    h.api.Content()["data-disabled"],
     "",
     "the panel reports it",
   );
@@ -1635,12 +1635,12 @@ test("Given a disabled combobox / When the props are read / Then every part repo
 test("Given a readOnly combobox / When the props are read / Then every part reports it", () => {
   const h = mount(FRUIT_ITEMS, { readOnly: true });
   deepStrictEqual(
-    h.api.getRootProps()["data-readonly"],
+    h.api.Root()["data-readonly"],
     "",
     "the root reports it",
   );
   deepStrictEqual(
-    h.api.getInputProps()["readOnly"],
+    h.api.Input()["readOnly"],
     true,
     "the field is read-only",
   );
@@ -1649,18 +1649,18 @@ test("Given a readOnly combobox / When the props are read / Then every part repo
 test("Given an open combobox / When the trigger's indicator props are read / Then the disclosure indicator rotates", () => {
   const h = mount(FRUIT_ITEMS);
   deepStrictEqual(
-    h.api.getTriggerIndicatorProps()["data-state"],
+    h.api.TriggerIndicator()["data-state"],
     "closed",
     "shut, the indicator is closed",
   );
   h.api.setOpen(true);
   deepStrictEqual(
-    h.api.getTriggerIndicatorProps()["data-state"],
+    h.api.TriggerIndicator()["data-state"],
     "open",
     "and open, it rotates — the utility engine keys on the state",
   );
   deepStrictEqual(
-    h.api.getTriggerIndicatorProps()["aria-hidden"],
+    h.api.TriggerIndicator()["aria-hidden"],
     true,
     "the indicator is decorative",
   );
@@ -1668,7 +1668,7 @@ test("Given an open combobox / When the trigger's indicator props are read / The
 
 test("Given a combobox / When the positioner's props are read / Then the placement is the state the theme keys on", () => {
   const h = mount(FRUIT_ITEMS);
-  const closed = h.api.getPositionerProps();
+  const closed = h.api.Positioner();
   deepStrictEqual(
     closed["data-state"],
     "closed",
@@ -1682,7 +1682,7 @@ test("Given a combobox / When the positioner's props are read / Then the placeme
   deepStrictEqual(closed["data-side"], "bottom", "with the side it implies");
   const sided = mount(FRUIT_ITEMS, { placement: "top-start" });
   deepStrictEqual(
-    sided.api.getPositionerProps()["data-side"],
+    sided.api.Positioner()["data-side"],
     "top",
     "a compound placement reports its side",
   );
@@ -1720,7 +1720,7 @@ test("Given a closed combobox / When the layer's callbacks fire / Then nothing h
 test("Given an open combobox / When the scroll reflex's active id is read / Then it is the highlighted row's id", () => {
   const h = mount(FRUIT_ITEMS, { defaultHighlightedValue: "banana" });
   h.api.setOpen(true);
-  const reveal = h.api.getContentProps()["use:scroll-into-view"] as unknown as {
+  const reveal = h.api.Content()["use:scroll-into-view"] as unknown as {
     activeId: () => string;
   };
   deepStrictEqual(
@@ -1738,7 +1738,7 @@ test("Given an open combobox / When the scroll reflex's active id is read / Then
 
 test("Given a closed combobox with a highlight / When the scroll reflex's active id is read / Then nothing is revealed", () => {
   const h = mount(FRUIT_ITEMS, { defaultHighlightedValue: "banana" });
-  const reveal = h.api.getContentProps()["use:scroll-into-view"] as unknown as {
+  const reveal = h.api.Content()["use:scroll-into-view"] as unknown as {
     activeId: () => string;
   };
   deepStrictEqual(reveal.activeId(), "", "a shut panel reveals nothing");
@@ -1783,7 +1783,7 @@ test("Given two comboboxes on one page / When one moves / Then the other keeps i
 test("Given an open combobox / When the highlight moves / Then the rows and their handlers keep identity", () => {
   const h = mount(FRUIT_ITEMS);
   driving(h);
-  const before = h.api.getItemProps(h.row("banana"));
+  const before = h.api.Item(h.row("banana"));
   const rowsBefore = ALL_VALUES(h).map((value) => h.row(value));
   h.press("ArrowDown");
   const rowsAfter = ALL_VALUES(h).map((value) => h.row(value));
@@ -1795,7 +1795,7 @@ test("Given an open combobox / When the highlight moves / Then the rows and thei
   deepStrictEqual(rowsAfter[1] === rowsBefore[1], true, "so does the second");
   deepStrictEqual(
     handler<(event: MouseEvent) => void>(
-      h.api.getItemProps(h.row("banana")),
+      h.api.Item(h.row("banana")),
       "onClick",
     ),
     handler<(event: MouseEvent) => void>(before, "onClick"),
@@ -1806,14 +1806,14 @@ test("Given an open combobox / When the highlight moves / Then the rows and thei
 test("Given an open combobox / When the highlight moves / Then the item bag is rebuilt with the new fields", () => {
   const h = mount(FRUIT_ITEMS);
   driving(h);
-  const before = h.api.getItemProps(h.row("banana"));
+  const before = h.api.Item(h.row("banana"));
   deepStrictEqual(
     before["data-highlighted"],
     undefined,
     "banana starts unhighlighted",
   );
   h.press("ArrowDown");
-  const after = h.api.getItemProps(h.row("banana"));
+  const after = h.api.Item(h.row("banana"));
   deepStrictEqual(after["data-highlighted"], "", "and reports the highlight");
   deepStrictEqual(after === before, false, "so the bag was rebuilt");
 });
@@ -1822,25 +1822,25 @@ test("Given an open combobox / When nothing moves / Then re-reading a bag return
   const h = mount(FRUIT_ITEMS, { defaultValue: "apple" });
   h.api.setOpen(true);
   deepStrictEqual(
-    h.api.getItemProps(h.row("apple")),
-    h.api.getItemProps(h.row("apple")),
+    h.api.Item(h.row("apple")),
+    h.api.Item(h.row("apple")),
     "the item bag is stable",
   );
   deepStrictEqual(
-    h.api.getInputProps(),
-    h.api.getInputProps(),
+    h.api.Input(),
+    h.api.Input(),
     "so is the input bag",
   );
-  deepStrictEqual(h.api.getRootProps(), h.api.getRootProps(), "and the root bag");
+  deepStrictEqual(h.api.Root(), h.api.Root(), "and the root bag");
   deepStrictEqual(h.api.getBlocks()[0], h.api.getBlocks()[0], "and the block");
 });
 
 test("Given a combobox whose items change / When the bags are read again / Then they follow the new rows", () => {
   const h = mount([{ value: "apple", label: "Apple" }]);
-  const before = h.api.getItemProps(h.row("apple"));
+  const before = h.api.Item(h.row("apple"));
   h.write("items", [{ value: "pear", label: "Pear" }]);
   deepStrictEqual(ALL_VALUES(h), ["pear"], "the new collection renders");
-  const after = h.api.getItemProps(h.row("pear"));
+  const after = h.api.Item(h.row("pear"));
   deepStrictEqual(after["data-value"], "pear", "the new row carries its value");
   deepStrictEqual(after === before, false, "and is a different object");
 });
@@ -1865,13 +1865,13 @@ test("Given a combobox / When the root id is handed an already-namespaced one / 
     "combobox:outer:item:1",
   );
   deepStrictEqual(
-    bridge.api.getContentProps()["id"],
+    bridge.api.Content()["id"],
     "combobox:outer:item:1:content",
     "an already-namespaced id is used verbatim",
   );
   bridge.api.setHighlightValue("apple");
   deepStrictEqual(
-    bridge.api.getInputProps()["aria-activedescendant"],
+    bridge.api.Input()["aria-activedescendant"],
     "combobox:outer:item:1:item:apple",
     "and the item id follows it",
   );

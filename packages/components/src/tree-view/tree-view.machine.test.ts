@@ -144,9 +144,9 @@ test("tree-view: collapsed start exposes top-level rows with branch and leaf kin
   const readmeRow = h.rowOf("README.md");
   deepStrictEqual(h.api.isBranch(srcRow), true);
   deepStrictEqual(h.api.isBranch(readmeRow), false);
-  deepStrictEqual(h.api.getItemIconProps(srcRow)["data-kind"], "branch-closed");
-  deepStrictEqual(h.api.getItemIconProps(readmeRow)["data-kind"], "leaf");
-  deepStrictEqual(h.api.getRailProps(srcRow)["hidden"], true);
+  deepStrictEqual(h.api.ItemIcon(srcRow)["data-kind"], "branch-closed");
+  deepStrictEqual(h.api.ItemIcon(readmeRow)["data-kind"], "leaf");
+  deepStrictEqual(h.api.Rail(srcRow)["hidden"], true);
   h.dispose();
 });
 
@@ -154,7 +154,7 @@ test("tree-view: clicking a branch selects and toggles expansion when expandOnCl
   const h = setup();
   const srcRow = h.rowOf("src");
   const onClick = handler<(e: MouseEvent) => void>(
-    h.api.getBranchControlProps(srcRow),
+    h.api.BranchControl(srcRow),
     "onClick",
   );
   onClick(click());
@@ -166,10 +166,10 @@ test("tree-view: clicking a branch selects and toggles expansion when expandOnCl
     ["src", "components", "index.ts", "README.md"],
   );
   deepStrictEqual(
-    h.api.getItemIconProps(h.rowOf("src"))["data-kind"],
+    h.api.ItemIcon(h.rowOf("src"))["data-kind"],
     "branch-open",
   );
-  deepStrictEqual(h.api.getRailProps(h.rowOf("components"))["hidden"], false);
+  deepStrictEqual(h.api.Rail(h.rowOf("components"))["hidden"], false);
   deepStrictEqual(h.expandedChanges, [{ expandedValue: ["src"] }]);
   deepStrictEqual(h.selectionChanges, [{ selectedValue: ["src"] }]);
   h.dispose();
@@ -178,7 +178,7 @@ test("tree-view: clicking a branch selects and toggles expansion when expandOnCl
 test("tree-view: expandOnClick false selects a clicked branch without expanding it", () => {
   const h = setup({ expandOnClick: false });
   const onClick = handler<(e: MouseEvent) => void>(
-    h.api.getBranchControlProps(h.rowOf("src")),
+    h.api.BranchControl(h.rowOf("src")),
     "onClick",
   );
   onClick(click());
@@ -196,7 +196,7 @@ test("tree-view: ArrowRight expands a closed branch, then moves into its first c
   const h = setup();
   const press = (value: string, key: string, mods?: { shift?: boolean }) => {
     const fn = handler<(e: KeyboardEvent) => void>(
-      h.api.getBranchControlProps(h.rowOf(value)),
+      h.api.BranchControl(h.rowOf(value)),
       "onKeydown",
     );
     fn(keydown(key, mods));
@@ -229,7 +229,7 @@ test("tree-view: Home, End, and star (*) navigation across visible rows", () => 
   const h = setup({ defaultExpandedValue: ["src"] });
   const press = (value: string, key: string) => {
     const fn = handler<(e: KeyboardEvent) => void>(
-      h.api.getBranchControlProps(h.rowOf(value)),
+      h.api.BranchControl(h.rowOf(value)),
       "onKeydown",
     );
     fn(keydown(key));
@@ -262,7 +262,7 @@ test("tree-view: multiple selection supports Ctrl toggle, Shift extend, and chec
     mods?: { shift?: boolean; ctrl?: boolean },
   ) => {
     const fn = handler<(e: MouseEvent) => void>(
-      h.api.getBranchControlProps(h.rowOf(value)),
+      h.api.BranchControl(h.rowOf(value)),
       "onClick",
     );
     fn(click(mods));
@@ -277,7 +277,7 @@ test("tree-view: multiple selection supports Ctrl toggle, Shift extend, and chec
 
   // Shift+ArrowUp from README.md focuses index.ts and keeps multi-selection
   const onKeydown = handler<(e: KeyboardEvent) => void>(
-    h.api.getBranchControlProps(h.rowOf("components")),
+    h.api.BranchControl(h.rowOf("components")),
     "onKeydown",
   );
   onKeydown(keydown("ArrowDown", { shift: true }));
@@ -285,7 +285,7 @@ test("tree-view: multiple selection supports Ctrl toggle, Shift extend, and chec
 
   // Checkbox toggle
   const onCheck = handler<(e: MouseEvent) => void>(
-    h.api.getCheckboxProps(h.rowOf("index.ts")),
+    h.api.Checkbox(h.rowOf("index.ts")),
     "onClick",
   );
   onCheck(click());
@@ -301,7 +301,7 @@ test("tree-view: renaming a node submits on Enter and cancels on Escape", () => 
   deepStrictEqual(h.api.renamingValue, "README.md");
   deepStrictEqual(h.api.focusedValue, "README.md");
 
-  const renameBag = h.api.getRenameInputProps(h.rowOf("README.md"));
+  const renameBag = h.api.RenameInput(h.rowOf("README.md"));
   const onRenameKey = handler<(e: KeyboardEvent) => void>(
     renameBag,
     "onKeydown",
@@ -318,7 +318,7 @@ test("tree-view: renaming a node submits on Enter and cancels on Escape", () => 
   const submitEvent = keydown("Enter") as unknown as Record<string, unknown>;
   submitEvent["target"] = { value: "CONTRIBUTING.md" };
   const onRenameKey2 = handler<(e: KeyboardEvent) => void>(
-    h.api.getRenameInputProps(h.rowOf("README.md")),
+    h.api.RenameInput(h.rowOf("README.md")),
     "onKeydown",
   );
   onRenameKey2(submitEvent as unknown as KeyboardEvent);
@@ -345,7 +345,7 @@ test("tree-view: lazy branch loading grafts children and emits load-complete", a
   deepStrictEqual(h.api.isBranch(h.rowOf("remote")), true);
 
   const onClick = handler<(e: MouseEvent) => void>(
-    h.api.getBranchControlProps(h.rowOf("remote")),
+    h.api.BranchControl(h.rowOf("remote")),
     "onClick",
   );
   onClick(click());
@@ -381,7 +381,7 @@ test("tree-view: completing the same load twice grafts the children once", () =>
 
 test("tree-view: the branch control carries the id settled focus lands on", () => {
   const h = setup();
-  const bag = h.api.getBranchControlProps(h.rowOf("src")) as Record<string, unknown>;
+  const bag = h.api.BranchControl(h.rowOf("src")) as Record<string, unknown>;
   deepStrictEqual(
     bag["id"],
     "tree:test:item:src",

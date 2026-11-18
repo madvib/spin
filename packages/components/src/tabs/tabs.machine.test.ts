@@ -130,10 +130,10 @@ test("tabs bridge stamps per-slot trigger and content ids, roles, and aria links
   const first = h.api.items[0]!;
   const second = h.api.items[1]!;
 
-  const trig1 = h.api.getTriggerProps(first);
-  const trig2 = h.api.getTriggerProps(second);
-  const panel1 = h.api.getContentProps(first);
-  const panel2 = h.api.getContentProps(second);
+  const trig1 = h.api.Trigger(first);
+  const trig2 = h.api.Trigger(second);
+  const panel1 = h.api.Content(first);
+  const panel2 = h.api.Content(second);
 
   deepStrictEqual(trig1["id"], "tabs:t1:trigger:overview");
   deepStrictEqual(trig2["id"], "tabs:t1:trigger:metrics");
@@ -155,27 +155,27 @@ test("tabs bridge trigger click and keyboard roving navigation update active tab
   const h = mountTabs({ defaultValue: "overview" });
   const [, second, third] = h.api.items;
 
-  const clickSecond = h.api.getTriggerProps(second!)["onClick"] as () => void;
+  const clickSecond = h.api.Trigger(second!)["onClick"] as () => void;
   clickSecond();
   deepStrictEqual(h.api.value, "metrics");
   deepStrictEqual(h.changes, ["metrics"]);
 
   // ArrowRight from "metrics" selects "settings"
-  const keySecond = h.api.getTriggerProps(second!)["onKeydown"] as (
+  const keySecond = h.api.Trigger(second!)["onKeydown"] as (
     e: KeyboardEvent,
   ) => void;
   keySecond(keydown("ArrowRight"));
   deepStrictEqual(h.api.value, "settings");
 
   // With loopFocus: true (default), ArrowRight from last wraps to "overview"
-  const keyThird = h.api.getTriggerProps(third!)["onKeydown"] as (
+  const keyThird = h.api.Trigger(third!)["onKeydown"] as (
     e: KeyboardEvent,
   ) => void;
   keyThird(keydown("ArrowRight"));
   deepStrictEqual(h.api.value, "overview");
 
   // End jumps to "settings", Home jumps back to "overview"
-  const keyFirst = h.api.getTriggerProps(h.api.items[0]!)["onKeydown"] as (
+  const keyFirst = h.api.Trigger(h.api.items[0]!)["onKeydown"] as (
     e: KeyboardEvent,
   ) => void;
   keyFirst(keydown("End"));
@@ -189,14 +189,14 @@ test("tabs bridge loopFocus false stops at first and last tab boundaries", () =>
   const h = mountTabs({ defaultValue: "overview", loopFocus: false });
   const [first, , third] = h.api.items;
 
-  const keyFirst = h.api.getTriggerProps(first!)["onKeydown"] as (
+  const keyFirst = h.api.Trigger(first!)["onKeydown"] as (
     e: KeyboardEvent,
   ) => void;
   keyFirst(keydown("ArrowLeft"));
   deepStrictEqual(h.api.value, "overview");
 
   h.api.select("settings");
-  const keyThird = h.api.getTriggerProps(third!)["onKeydown"] as (
+  const keyThird = h.api.Trigger(third!)["onKeydown"] as (
     e: KeyboardEvent,
   ) => void;
   keyThird(keydown("ArrowRight"));
@@ -206,11 +206,11 @@ test("tabs bridge loopFocus false stops at first and last tab boundaries", () =>
 
 test("tabs bridge announces vertical orientation on the tablist", () => {
   const h = mountTabs({ defaultValue: "overview", orientation: "vertical" });
-  deepStrictEqual(h.api.getListProps()["aria-orientation"], "vertical");
+  deepStrictEqual(h.api.List()["aria-orientation"], "vertical");
   h.dispose();
   const flat = mountTabs({ defaultValue: "overview" });
   deepStrictEqual(
-    flat.api.getListProps()["aria-orientation"],
+    flat.api.List()["aria-orientation"],
     undefined,
     "a horizontal tablist needs no orientation announcement",
   );

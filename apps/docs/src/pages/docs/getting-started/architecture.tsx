@@ -13,7 +13,7 @@ const layerItems = (): readonly PropEntry[] => [
       <>
         Defines your colors, typography, spacing, corner radii, shadows, and
         motion in both light and dark modes. You shape it visually in{" "}
-        <A href="/docs/themes/overview">Studio</A> and check it into git.
+        <A href="/docs/theme/overview">Studio</A> and check it into git.
       </>
     ),
   },
@@ -24,7 +24,7 @@ const layerItems = (): readonly PropEntry[] => [
       <>
         Buttons, inputs, dialogs, tables, cards, badges, and alerts arrive
         styled from your theme with zero client JavaScript. Browse{" "}
-        <A href="/docs/styling/elements">HTML Elements</A>.
+        <A href="/docs/primitives/overview">HTML Elements</A>.
       </>
     ),
   },
@@ -35,7 +35,7 @@ const layerItems = (): readonly PropEntry[] => [
       <>
         Flexbox, grid, spacing, and surface classes position elements on the
         page using steps from your theme. Repeated layouts can be named once as{" "}
-        <A href="/docs/styling/utilities">Shortcuts</A>.
+        <A href="/docs/utilities/shortcuts">Shortcuts</A>.
       </>
     ),
   },
@@ -47,7 +47,7 @@ const layerItems = (): readonly PropEntry[] => [
         Accessible state machines for selects, comboboxes, menus, tabs, and date
         pickers that copy into your repository and work across React, Solid,
         Vue, Svelte, and HTML. See{" "}
-        <A href="/docs/authoring/components">Interactive Components</A>.
+        <A href="/docs/components/overview">Interactive Components</A>.
       </>
     ),
   },
@@ -94,14 +94,16 @@ export default function Architecture(): JSX.Element {
           <Code
             lang="html"
             title="Elements carry appearance; utilities arrange the layout"
-            code={`<docs-card class="max-w-md">
-  <span slot="title">Production environment</span>
-  <span slot="description">Automatic deploys from main are enabled.</span>
-  <div slot="footer" class="justify-end gap-2">
+            code={`<card class="max-w-md">
+  <card-header>
+    <card-title>Production environment</card-title>
+    <card-description>Automatic deploys from main are enabled.</card-description>
+  </card-header>
+  <card-footer class="justify-end gap-2">
     <button type="button" class="ghost">Pause</button>
     <button type="button" class="primary">Deploy now</button>
-  </div>
-</docs-card>`}
+  </card-footer>
+</card>`}
           />
         </div>
       </Section>

@@ -1,79 +1,84 @@
 alert {
-  @apply block flex-wrap rounded-control bg-surface-raised type-label;
+  @apply block flex-wrap rounded-surface bg-surface-raised type-label;
   padding-block: var(--alert-padding, var(--spacing-2));
   padding-inline: var(--alert-padding-inline, var(--spacing-4));
   color: var(--color-text);
   border: var(--border-width) solid var(--color-border);
-}
 
-alert[role="status"] {
-  border-inline-start-width: calc(var(--border-width) * 3);
-}
+  &:is([role="status"], [role="alert"]) {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
 
-alert[role="alert"] {
-  border-inline-start-width: calc(var(--border-width) * 5);
-  @apply type-weight-body-emphasized;
-}
+  &[role="status"] {
+    border-inline-start-width: calc(var(--border-width) * 3);
+  }
 
-alert.alert-accent, alert[variant~="accent"] {
-  border-inline-start-color: var(--color-accent);
-}
+  &[role="alert"] {
+    border-inline-start-width: calc(var(--border-width) * 5);
+    @apply type-weight-body-emphasized;
+  }
 
-alert.alert-accent-muted, alert[variant~="accent-muted"] {
-  border-inline-start-color: var(--color-accent);
-  background-color: color-mix(in oklab, var(--color-surface-raised, var(--color-surface)) 92%, var(--color-accent));
-}
+  &.alert-accent {
+    border-inline-start-color: var(--color-accent);
+  }
 
-alert.alert-success, alert[variant~="success"] {
-  border-inline-start-color: var(--color-semantic-success);
-}
+  &.alert-accent-muted {
+    border-inline-start-color: var(--color-accent);
+    background-color: color-mix(in oklab, var(--color-surface-raised, var(--color-surface)) 92%, var(--color-accent));
+  }
 
-alert.alert-success-muted, alert[variant~="success-muted"] {
-  border-inline-start-color: var(--color-semantic-success);
-  background-color: color-mix(in oklab, var(--color-surface-raised, var(--color-surface)) 92%, var(--color-semantic-success));
-}
+  &.alert-success {
+    border-inline-start-color: var(--color-semantic-success);
+  }
 
-alert.alert-warning, alert[variant~="warning"] {
-  border-inline-start-color: var(--color-semantic-warning);
-}
+  &.alert-success-muted {
+    border-inline-start-color: var(--color-semantic-success);
+    background-color: color-mix(in oklab, var(--color-surface-raised, var(--color-surface)) 92%, var(--color-semantic-success));
+  }
 
-alert.alert-warning-muted, alert[variant~="warning-muted"] {
-  border-inline-start-color: var(--color-semantic-warning);
-  background-color: color-mix(in oklab, var(--color-surface-raised, var(--color-surface)) 92%, var(--color-semantic-warning));
-}
+  &.alert-warning {
+    border-inline-start-color: var(--color-semantic-warning);
+  }
 
-alert.alert-danger, alert[variant~="danger"] {
-  border-inline-start-color: var(--color-semantic-error);
-}
+  &.alert-warning-muted {
+    border-inline-start-color: var(--color-semantic-warning);
+    background-color: color-mix(in oklab, var(--color-surface-raised, var(--color-surface)) 92%, var(--color-semantic-warning));
+  }
 
-alert.alert-danger-muted, alert[variant~="danger-muted"] {
-  border-inline-start-color: var(--color-semantic-error);
-  background-color: color-mix(in oklab, var(--color-surface-raised, var(--color-surface)) 92%, var(--color-semantic-error));
-}
+  &.alert-danger {
+    border-inline-start-color: var(--color-semantic-error);
+  }
 
-alert.alert-primary, alert[variant~="primary"] {
-  border-inline-start-color: var(--color-primary);
-}
+  &.alert-danger-muted {
+    border-inline-start-color: var(--color-semantic-error);
+    background-color: color-mix(in oklab, var(--color-surface-raised, var(--color-surface)) 92%, var(--color-semantic-error));
+  }
 
-alert.alert-primary-muted, alert[variant~="primary-muted"] {
-  border-inline-start-color: var(--color-primary);
-  background-color: color-mix(in oklab, var(--color-surface-raised, var(--color-surface)) 92%, var(--color-primary));
-}
+  &.alert-primary {
+    border-inline-start-color: var(--color-primary);
+  }
 
-alert.alert-secondary, alert[variant~="secondary"] {
-  border-inline-start-color: var(--color-secondary);
-}
+  &.alert-primary-muted {
+    border-inline-start-color: var(--color-primary);
+    background-color: color-mix(in oklab, var(--color-surface-raised, var(--color-surface)) 92%, var(--color-primary));
+  }
 
-alert.alert-secondary-muted, alert[variant~="secondary-muted"] {
-  border-inline-start-color: var(--color-secondary);
-  background-color: color-mix(in oklab, var(--color-surface-raised, var(--color-surface)) 92%, var(--color-secondary));
-}
+  &.alert-secondary {
+    border-inline-start-color: var(--color-secondary);
+  }
 
-alert.alert-neutral, alert[variant~="neutral"] {
-  border-inline-start-color: var(--color-border);
-}
+  &.alert-secondary-muted {
+    border-inline-start-color: var(--color-secondary);
+    background-color: color-mix(in oklab, var(--color-surface-raised, var(--color-surface)) 92%, var(--color-secondary));
+  }
 
-alert.alert-neutral-muted, alert[variant~="neutral-muted"] {
-  border-inline-start-color: var(--color-border);
-  background-color: color-mix(in oklab, var(--color-surface-raised, var(--color-surface)) 92%, var(--color-border));
+  &.alert-neutral {
+    border-inline-start-color: var(--color-border);
+  }
+
+  &.alert-neutral-muted {
+    border-inline-start-color: var(--color-border);
+    background-color: color-mix(in oklab, var(--color-surface-raised, var(--color-surface)) 92%, var(--color-border));
+  }
 }

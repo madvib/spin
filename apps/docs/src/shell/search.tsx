@@ -84,7 +84,7 @@ function buildIndex(): readonly SearchEntry[] {
     out.push({
       title: section.title,
       subtitle: section.blurb,
-      href: "/docs/styling/catalog",
+      href: "/docs/utilities/catalog",
       category: "Utility",
     });
   }
@@ -92,7 +92,7 @@ function buildIndex(): readonly SearchEntry[] {
     out.push({
       title: role.path,
       subtitle: role.doc,
-      href: "/docs/themes/reference",
+      href: "/docs/theme/reference",
       category: "Token",
     });
   }

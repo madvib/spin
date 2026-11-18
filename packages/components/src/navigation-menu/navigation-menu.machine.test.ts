@@ -76,7 +76,7 @@ function harness(initial: Record<string, unknown> = {}): Harness {
 const itemBag = (h: Harness, value: string): Record<string, unknown> => {
   const item = h.items.find((entry) => entry.value === value);
   if (item === undefined) throw new Error(`no item ${value}`);
-  return h.api.getItemProps(item);
+  return h.api.Item(item);
 };
 
 const open = (h: Harness, value: string): void => {
@@ -176,13 +176,13 @@ test("Given the content bag / When the item is not open / Then the panel is hidd
   const item = h.items[0];
   if (item === undefined) throw new Error("no item");
   deepStrictEqual(
-    h.api.getItemContentProps(item)["hidden"],
+    h.api.ItemContent(item)["hidden"],
     true,
     "the closed panel is hidden",
   );
   open(h, "docs");
   deepStrictEqual(
-    h.api.getItemContentProps(item)["hidden"],
+    h.api.ItemContent(item)["hidden"],
     false,
     "the open panel shows",
   );
@@ -263,7 +263,7 @@ test("Given the item bags / When read / Then aria-controls points at the panel",
   const h = harness();
   const item = h.items[0];
   if (item === undefined) throw new Error("no item");
-  const panelId = String(h.api.getItemContentProps(item)["id"]);
+  const panelId = String(h.api.ItemContent(item)["id"]);
   deepStrictEqual(
     String(itemBag(h, "docs")["aria-controls"]),
     panelId,

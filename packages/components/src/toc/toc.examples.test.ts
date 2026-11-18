@@ -14,20 +14,20 @@ test("every example binds the toc root, nav, title, and list", () => {
   for (const stem of STEMS) {
     const html = read(stem);
     assert.ok(
-      html.includes("getRootProps()"),
-      `${stem} example must bind getRootProps`,
+      html.includes("machine.Root("),
+      `${stem} example must bind machine.Root`,
     );
     assert.ok(
-      html.includes("getNavProps()"),
-      `${stem} example must bind getNavProps`,
+      html.includes("machine.Nav("),
+      `${stem} example must bind machine.Nav`,
     );
     assert.ok(
-      html.includes("getTitleProps()"),
-      `${stem} example must bind getTitleProps`,
+      html.includes("machine.Title("),
+      `${stem} example must bind machine.Title`,
     );
     assert.ok(
-      html.includes("getListProps()"),
-      `${stem} example must bind getListProps`,
+      html.includes("machine.List("),
+      `${stem} example must bind machine.List`,
     );
   }
 });
@@ -36,12 +36,32 @@ test("every example binds items and links per row", () => {
   for (const stem of STEMS) {
     const html = read(stem);
     assert.ok(
-      html.includes("getItemProps(row)"),
-      `${stem} example must bind getItemProps(row)`,
+      html.includes("machine.Item(row"),
+      `${stem} example must bind machine.Item(row)`,
     );
     assert.ok(
-      html.includes("getLinkProps(row)"),
-      `${stem} example must bind getLinkProps(row)`,
+      html.includes("machine.Link(row"),
+      `${stem} example must bind machine.Link(row)`,
+    );
+  }
+});
+
+test("every example declares link deep and active variants and no style block", () => {
+  for (const stem of STEMS) {
+    const html = read(stem);
+    const start = html.indexOf("machine.Link(row");
+    const link = html.slice(start, start + 400);
+    assert.ok(
+      link.includes("deep:"),
+      `${stem} link style config must carry the deep variant`,
+    );
+    assert.ok(
+      link.includes("active:"),
+      `${stem} link style config must carry the active variant`,
+    );
+    assert.ok(
+      !html.includes("<style"),
+      `${stem} example must not contain a <style> block`,
     );
   }
 });

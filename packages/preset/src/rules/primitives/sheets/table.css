@@ -13,18 +13,20 @@ table {
   border-bottom: var(--border-width) solid var(--table-rule, var(--color-border));
 }
 
-table :is(tbody, tfoot, thead) > tr:last-child > :is(td, th) {
-  border-bottom: none;
-}
+table {
+  & :is(tbody, tfoot, thead) > tr:last-child > :is(td, th) {
+    border-bottom: none;
+  }
 
-table :is(tbody, thead) > tr:first-child > * {
-  border-top: none;
-}
+  & :is(tbody, thead) > tr:first-child > * {
+    border-top: none;
+  }
 
-table tfoot > tr > :is(td, th) {
-  @apply type-weight-body-emphasized;
-  border-top: var(--border-width) solid var(--table-rule, var(--color-border));
-  border-bottom: none;
+  & tfoot > tr > :is(td, th) {
+    @apply type-weight-body-emphasized;
+    border-top: var(--border-width) solid var(--table-rule, var(--color-border));
+    border-bottom: none;
+  }
 }
 
 th {
@@ -34,8 +36,10 @@ th {
   border-bottom: var(--border-width) solid var(--table-rule, var(--color-border));
 }
 
-th[scope="col"][data-align="end"] {
-  text-align: end;
+th {
+  &[scope="col"][data-align="end"] {
+    text-align: end;
+  }
 }
 
 caption {
@@ -44,16 +48,21 @@ caption {
   padding-block-end: var(--spacing-2);
 }
 
-table.striped tbody > tr:nth-of-type(odd) > * {
-  background-color: var(--table-zebra, var(--color-surface-sunken));
+table {
+  &.striped tbody > tr:nth-of-type(odd) > * {
+    background-color: var(--table-zebra, var(--color-surface-sunken));
+  }
 }
 
 table.wrap {
   @apply min-w-0;
   table-layout: fixed;
 }
-table.wrap :is(td, th) {
-  @apply whitespace-normal;
-  vertical-align: top;
-  overflow-wrap: anywhere;
+
+table {
+  &.wrap :is(td, th) {
+    @apply whitespace-normal;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+  }
 }

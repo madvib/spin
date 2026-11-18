@@ -36,6 +36,8 @@ export interface FloatingPanelArgs {
   minSize?: string;
   maxSize?: string;
   stage?: string;
+  open?: boolean;
+  defaultOpen?: boolean;
   draggable?: boolean;
   resizable?: boolean;
   closeOnEscape?: boolean;

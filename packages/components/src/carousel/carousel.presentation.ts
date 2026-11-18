@@ -438,6 +438,11 @@ export const def = {
     },
     itemGroup: {
       id: "item-group",
+      variants: (scope) => ({
+        horizontal: scope.context.orientation !== "vertical",
+        vertical: scope.context.orientation === "vertical",
+        dragging: scope.context.dragStatus === "dragging",
+      }),
       attrs: (scope) => {
         const ctx = scope.context;
         const horizontal = scope.context.orientation !== "vertical";
@@ -497,6 +502,9 @@ export const def = {
     },
     prevTrigger: {
       id: "prev-trigger",
+      variants: (scope) => ({
+        focused: scope.context.focusedId === scope.id("prevTrigger"),
+      }),
       attrs: (scope) => {
         const ctx = scope.context;
         const can = ctx.loop || ctx.index > 0;
@@ -520,6 +528,9 @@ export const def = {
     },
     nextTrigger: {
       id: "next-trigger",
+      variants: (scope) => ({
+        focused: scope.context.focusedId === scope.id("nextTrigger"),
+      }),
       attrs: (scope) => {
         const ctx = scope.context;
         const can = ctx.loop || ctx.index < lastPageOf(ctx);
@@ -543,6 +554,10 @@ export const def = {
     },
     autoplayTrigger: {
       id: "autoplay-trigger",
+      variants: (scope) => ({
+        playing: scope.state === "autoplay",
+        focused: scope.context.focusedId === scope.id("autoplayTrigger"),
+      }),
       attrs: (scope) => {
         const playing = scope.state === "autoplay";
         return {
@@ -583,6 +598,9 @@ export const def = {
     },
     autoplayProgress: {
       id: "autoplay-progress",
+      variants: (scope) => ({
+        playing: scope.state === "autoplay",
+      }),
       attrs: (scope) => ({
         id: scope.id("autoplayProgress"),
         "data-state": scope.state === "autoplay" ? "playing" : "paused",
@@ -591,6 +609,9 @@ export const def = {
     },
     autoplayProgressFill: {
       id: "autoplay-progress-fill",
+      variants: (scope) => ({
+        playing: scope.state === "autoplay",
+      }),
       attrs: (scope) => ({
         "data-state": scope.state === "autoplay" ? "playing" : "paused",
       }),
@@ -599,6 +620,9 @@ export const def = {
   slots: {
     item: {
       indexes: (context) => indexedRows(context.slides),
+      variants: (scope: SlotLike<{ readonly index: number }>) => ({
+        inView: slideInView(scope, scope.slot.index),
+      }),
       attrs: (scope: SlotLike<{ readonly index: number }>, arg?: unknown) => {
         const item = scope.slot;
         const snap = snapOf(arg);
@@ -631,6 +655,13 @@ export const def = {
     },
     indicator: {
       indexes: (context) => indexedRows(context.slides),
+      variants: (
+        scope: SlotLike<{ readonly index: number; readonly label: string }>,
+      ) => ({
+        current: pageOf(scope.context, scope.slot.index) === scope.context.index,
+        focused: scope.context.focusedId ===
+          scope.id("indicator", scope.slot.index),
+      }),
       attrs: (
         scope: SlotLike<{ readonly index: number; readonly label: string }>,
         arg?: unknown,

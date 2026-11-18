@@ -31,7 +31,6 @@ import {
 } from "@spinjs/diagnostics";
 import { DEFAULT_SEMANTIC_OPTIONS } from "@spinjs/diagnostics";
 import { nearestSuggestion, suggestFor } from "@spinjs/build";
-import { extractStyle } from "@spinjs/components/runtime";
 /* ------------------------------------------------------------ the document -- */
 
 /** A document, as the editor holds it. */
@@ -375,17 +374,8 @@ export function completionsAt(
   });
 }
 
-function inCssContext(path: string, text: string, line: number, character: number): boolean {
-  if (path.endsWith(".css")) return true;
-  if (!path.endsWith(".spin")) return false;
-  const style = extractStyle(text);
-  if (style === null) return false;
-  const lines = style.content.split("\n");
-  const endLine = style.startLine + lines.length - 1;
-  const curLine = line + 1;
-  if (curLine < style.startLine || curLine > endLine) return false;
-  if (curLine === style.startLine && character + 1 < style.startColumn) return false;
-  return true;
+function inCssContext(path: string, _text: string, _line: number, _character: number): boolean {
+  return path.endsWith(".css");
 }
 
 function cssVarAt(text: string, line: number, character: number): string | undefined {

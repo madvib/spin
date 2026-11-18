@@ -2,38 +2,9 @@
  * Example markup and code, formatted and tokenized for the code view.
  */
 
-export function formatExampleHtml(html: string): string {
-  const collapsed = html.replace(
-    /src=(["'])data:[^"']*/g,
-    (_match, quote: string) => `src=${quote}data:…`,
-  );
-  const rawLines = collapsed.replace(/\t/g, "  ").split("\n");
-  while (rawLines.length > 0 && rawLines[0]!.trim() === "") rawLines.shift();
-  while (rawLines.length > 0 && rawLines[rawLines.length - 1]!.trim() === "") {
-    rawLines.pop();
-  }
-  const indents = rawLines
-    .filter((line) => line.trim() !== "")
-    .map((line) => line.match(/^\s*/)?.[0].length ?? 0);
-  const minAll = indents.length === 0 ? 0 : Math.min(...indents);
-  const restMin = indents.length > 1 ? Math.min(...indents.slice(1)) : 0;
-  const out: string[] = [];
-  let blank = 0;
-  for (let i = 0; i < rawLines.length; i++) {
-    const line = rawLines[i]!;
-    const strip = minAll > 0 ? minAll : i > 0 ? restMin : 0;
-    const lead = line.match(/^\s*/)?.[0].length ?? 0;
-    const text = line.slice(Math.min(strip, lead)).replace(/\s+$/, "");
-    if (text === "") {
-      blank++;
-      continue;
-    }
-    if (blank > 0 && out.length > 0) out.push("");
-    blank = 0;
-    out.push(text);
-  }
-  return out.join("\n");
-}
+import { matchBrace } from "@spinjs/components/runtime";
+
+export { formatExampleHtml } from "@spinjs/components/runtime";
 
 export type CodeTokenType =
   | "tag"
@@ -49,6 +20,7 @@ export type CodeTokenType =
   | "boolean"
   | "function"
   | "type"
+  | "expr"
   | "property"
   | "operator"
   | "plain";
@@ -357,6 +329,54 @@ export function tokenizeCss(source: string): readonly CodeToken[] {
   return out;
 }
 
+/**
+ * Just past the balanced `{...}` run beginning at `start`; quoted strings
+ * inside the run never end it. An unclosed run extends to the input's end.
+ */
+function expressionEnd(html: string, start: number): number {
+  const close = matchBrace(html, start, html.length);
+  return close >= html.length ? html.length : close + 1;
+}
+
+/**
+ * The next markup bracket, skipping complete `{...}` runs: an expression
+ * may contain `<` without opening a tag.
+ */
+function nextTagStart(html: string, from: number): number {
+  for (let i = from; i < html.length; i++) {
+    if (html[i] === "{") {
+      const close = matchBrace(html, i, html.length);
+      if (close < html.length) {
+        i = close;
+        continue;
+      }
+    }
+    if (html[i] === "<") return i;
+  }
+  return -1;
+}
+
+/** Text between tags, with inline `{...}` runs tokenized as expressions. */
+function pushTextRun(
+  out: CodeToken[],
+  html: string,
+  from: number,
+  to: number,
+): void {
+  let i = from;
+  while (i < to) {
+    const open = html.indexOf("{", i);
+    if (open === -1 || open >= to) {
+      if (to > i) out.push({ type: "text", value: html.slice(i, to) });
+      return;
+    }
+    if (open > i) out.push({ type: "text", value: html.slice(i, open) });
+    const stop = Math.min(expressionEnd(html, open), to);
+    out.push({ type: "expr", value: html.slice(open, stop) });
+    i = stop;
+  }
+}
+
 export function tokenizeHtml(html: string): readonly CodeToken[] {
   const out: CodeToken[] = [];
   const push = (type: CodeTokenType, value: string) => {
@@ -364,12 +384,12 @@ export function tokenizeHtml(html: string): readonly CodeToken[] {
   };
   let i = 0;
   while (i < html.length) {
-    const lt = html.indexOf("<", i);
+    const lt = nextTagStart(html, i);
     if (lt === -1) {
-      push("text", html.slice(i));
+      pushTextRun(out, html, i, html.length);
       break;
     }
-    if (lt > i) push("text", html.slice(i, lt));
+    if (lt > i) pushTextRun(out, html, i, lt);
     if (html.startsWith("<!--", lt)) {
       const end = html.indexOf("-->", lt + 4);
       const stop = end === -1 ? html.length : end + 3;
@@ -427,6 +447,12 @@ export function tokenizeHtml(html: string): readonly CodeToken[] {
         i += 1;
         continue;
       }
+      if (ch === "{") {
+        const stop = expressionEnd(html, i);
+        push("expr", html.slice(i, stop));
+        i = stop;
+        continue;
+      }
       let attrEnd = i;
       while (attrEnd < html.length && !NAME_STOP.test(html[attrEnd]!)) {
         attrEnd += 1;
@@ -436,6 +462,12 @@ export function tokenizeHtml(html: string): readonly CodeToken[] {
       if (html[i] === "=") {
         push("punct", "=");
         i += 1;
+        if (html[i] === "{") {
+          const stop = expressionEnd(html, i);
+          push("expr", html.slice(i, stop));
+          i = stop;
+          continue;
+        }
         const quote = html[i];
         if (quote === '"' || quote === "'") {
           const close = html.indexOf(quote, i + 1);
@@ -480,6 +512,7 @@ export const CODE_INK: Readonly<Record<CodeTokenType, string>> = {
   punct: "text-muted",
   // T5 (removed stutter): code-ink roles read the muted secondary ink.
   text: "text-muted",
+  expr: "text-link",
   keyword: "text-primary",
   "code-string": "text-semantic-success",
   number: "text-link",

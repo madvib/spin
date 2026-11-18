@@ -1,43 +1,40 @@
 <script lang="ts">
 import { motionStage } from "../../src/machines/motion-stage/motion-stage.presentation.ts";
 
-const machine = motionStage({});
+const s = motionStage({});
 </script>
 
-<div {...machine.getRootProps()}>
+<div {...s.Root()}>
   <div class="split items-center border-b pb-3">
-    <div class="row-sm items-center gap-2" {...machine.getToolbarProps()}>
+    <div {...s.Toolbar({ base: "row-sm items-center gap-2" })}>
       <button
-        class="secondary s-sm row-sm whitespace-nowrap"
         data-testid="motion-play"
-        {...machine.getPlayTriggerProps()}
+        {...s.PlayTrigger({ base: "secondary s-sm row-sm whitespace-nowrap" })}
       >
-        <span class="inline-block icon-sm i-lucide-play" show={machine.state === "idle"}></span>
-        <span class="inline-block icon-sm i-lucide-square" show={machine.state !== "idle"}></span>
-        <span>{machine.running ? "Stop" : "Play"}</span>
+        <span class="inline-block icon-sm i-lucide-play" show={s.state === "idle"}></span>
+        <span class="inline-block icon-sm i-lucide-square" show={s.state !== "idle"}></span>
+        <span>{s.running ? "Stop" : "Play"}</span>
       </button>
       <button
-        class="secondary s-sm row-sm whitespace-nowrap"
         data-testid="motion-loop"
         aria-label="Loop"
-        {...machine.getLoopTriggerProps()}
+        {...s.LoopTrigger({ base: "secondary s-sm row-sm whitespace-nowrap" })}
       >
         <span class="inline-block icon-sm i-lucide-repeat"></span>
-        <span>{machine.loop ? "On" : "Off"}</span>
+        <span>{s.loop ? "On" : "Off"}</span>
       </button>
       <button
-        class="secondary s-sm row-sm whitespace-nowrap"
         data-testid="motion-speed"
         aria-label="Playback speed"
-        {...machine.getSpeedTriggerProps()}
+        {...s.SpeedTrigger({ base: "secondary s-sm row-sm whitespace-nowrap" })}
       >
-        <span>{machine.speed}x</span>
+        <span>{s.speed}x</span>
       </button>
     </div>
   </div>
-  <ul class="flow-list divide-y" {...machine.getTrackListProps()}>
-    <template for={machine.getLanes()} as={lane} key={lane.id}>
-      <li class="stack-xs py-3" {...machine.getLaneProps(lane)}>
+  <ul {...s.TrackList({ base: "flow-list divide-y" })}>
+    <template for={s.getLanes()} as={lane} key={lane.id}>
+      <li {...s.Lane(lane, { base: "stack-xs py-3" })}>
         <div class="split flex-wrap items-center gap-3">
           <div class="row-sm flex-wrap items-baseline gap-2">
             <code>{lane.path}</code>
@@ -49,10 +46,7 @@ const machine = motionStage({});
           data-spin-preview=""
           class="h-4 overflow-hidden rounded-sm bg-surface-sunken"
         >
-          <div
-            class="h-full rounded-sm bg-primary"
-            {...machine.getLaneBarProps(lane)}
-          ></div>
+          <div {...s.LaneBar(lane, { base: "h-full rounded-sm bg-primary" })}></div>
         </div>
       </li>
     </template>

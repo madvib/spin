@@ -32,6 +32,16 @@ export type StepsComplete = { readonly step: number };
 type ScopeLike = ViewFor<StepsContext, StepsEvents, StepsState>;
 type SlotLike<R> = SlotViewFor<R, StepsContext, StepsEvents, StepsState>;
 
+/** The three visual states shared by every slotted step element. */
+const stepVariants = (scope: SlotLike<number>) => {
+  const state = itemState(scope.context, scope.slot);
+  return {
+    complete: state.completed,
+    current: state.current,
+    upcoming: state.incomplete,
+  };
+};
+
 const parseTitles = (raw: unknown): readonly string[] => {
   if (Array.isArray(raw)) {
     return raw.filter((item): item is string => typeof item === "string");
@@ -155,6 +165,7 @@ export const def = {
   slots: {
     item: {
       indexes: (context: StepsContext) => stepIndexes(context.count),
+      variants: stepVariants,
   attrs: (scope: SlotLike<number>) => {
     const index = scope.slot;
     const state = itemState(scope.context, index);
@@ -170,6 +181,7 @@ export const def = {
   },
   trigger: {
       indexes: (context: StepsContext) => stepIndexes(context.count),
+      variants: stepVariants,
   attrs: (scope: SlotLike<number>) => {
     const index = scope.slot;
     const state = itemState(scope.context, index);
@@ -211,6 +223,7 @@ export const def = {
     },
     indicator: {
       indexes: (context: StepsContext) => stepIndexes(context.count),
+      variants: stepVariants,
       attrs: (scope: SlotLike<number>) => {
         const index = scope.slot;
         const state = itemState(scope.context, index);
@@ -226,6 +239,7 @@ export const def = {
     },
     separator: {
       indexes: (context: StepsContext) => stepIndexes(context.count),
+      variants: stepVariants,
       attrs: (scope: SlotLike<number>) => {
         const index = scope.slot;
         const state = itemState(scope.context, index);

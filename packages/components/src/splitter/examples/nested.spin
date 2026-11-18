@@ -13,73 +13,46 @@ const inner = splitter({
 </script>
 
 <div class="h-60 w-full">
- <div class="gap-2" {...outer.getRootProps()}>
+ <div {...outer.Root({ base: "gap-2" })}>
   <template for={outer.getItems()} as={row} key={row.id}>
-   <div
-    {...outer.getItemProps(row)}
-   ><span class="p-2 type-caption text-muted" {...outer.getItemLabelProps(row)}>{row.id}</span><span
-   class="rounded-full bg-border-strong transition-all duration-fast ease-decelerate"
-   {...outer.getItemIndicatorProps(row)}
-  ></span><div
-    class="h-full w-full gap-2"
-    {...inner.getRootProps()}
-    show={row.id === "middle"}
-   >
-    <template for={inner.getItems()} as={cell} key={cell.id}>
-     <div
-      {...inner.getItemProps(cell)}
-     ><span class="p-2 type-caption text-muted" {...inner.getItemLabelProps(cell)}>{cell.id}</span><span
-     class="rounded-full bg-border-strong transition-all duration-fast ease-decelerate"
-     {...inner.getItemIndicatorProps(cell)}
-    ></span></div>
-    </template>
-   </div></div>
+   <div {...outer.Item(row, {
+     base: "min-h-0 min-w-0 rounded-md border bg-surface-raised transition-colors duration-fast ease-decelerate",
+     handle: "grid shrink-0 place-items-center border-transparent bg-transparent hover:bg-surface-sunken focus:bg-surface-sunken",
+     handleHorizontal: "w-2 cursor-col-resize",
+     handleVertical: "h-2 cursor-row-resize",
+   })}>
+    <span
+      show={row.id !== "middle"}
+      {...outer.ItemLabel(row, { base: "block p-2 type-caption text-muted", handle: "hidden" })}
+    >{row.id}</span>
+    <span {...outer.ItemIndicator(row, {
+      base: "hidden rounded-full bg-border-strong transition-all duration-fast ease-decelerate",
+      handle: "block",
+      horizontal: "h-8 w-1",
+      vertical: "h-1 w-8",
+    })}></span>
+    <div
+      {...inner.Root({ base: "h-full w-full gap-2" })}
+      show={row.id === "middle"}
+    >
+     <template for={inner.getItems()} as={cell} key={cell.id}>
+      <div {...inner.Item(cell, {
+        base: "min-h-0 min-w-0 rounded-md border bg-surface-raised transition-colors duration-fast ease-decelerate",
+        handle: "grid shrink-0 place-items-center border-transparent bg-transparent hover:bg-surface-sunken focus:bg-surface-sunken",
+        handleHorizontal: "w-2 cursor-col-resize",
+        handleVertical: "h-2 cursor-row-resize",
+      })}>
+       <span {...inner.ItemLabel(cell, { base: "block p-2 type-caption text-muted", handle: "hidden" })}>{cell.id}</span>
+       <span {...inner.ItemIndicator(cell, {
+         base: "hidden rounded-full bg-border-strong transition-all duration-fast ease-decelerate",
+         handle: "block",
+         horizontal: "h-8 w-1",
+         vertical: "h-1 w-8",
+       })}></span>
+      </div>
+     </template>
+    </div>
+   </div>
   </template>
  </div>
 </div>
-
-<style>
-[data-part="item"] {
-  @apply min-h-0 min-w-0 rounded-md border bg-surface-raised transition-colors duration-fast ease-decelerate;
-}
-
-[data-part="item"][data-type="handle"] {
-  @apply grid shrink-0 place-items-center border-transparent bg-transparent hover:bg-surface-sunken focus:bg-surface-sunken;
-}
-
-[data-part="item"][data-type="handle"][data-orientation="horizontal"] {
-  @apply w-2 cursor-col-resize;
-}
-
-[data-part="item"][data-type="handle"][data-orientation="vertical"] {
-  @apply h-2 cursor-row-resize;
-}
-
-[data-part="itemLabel"] {
-  @apply block;
-}
-
-[data-part="itemLabel"][data-type="handle"] {
-  @apply hidden;
-}
-
-[data-part="item"][data-id="middle"] [data-part="itemLabel"] {
-  @apply hidden;
-}
-
-[data-part="itemIndicator"] {
-  @apply hidden;
-}
-
-[data-part="itemIndicator"][data-type="handle"] {
-  @apply block;
-}
-
-[data-part="itemIndicator"][data-orientation="horizontal"] {
-  @apply h-8 w-1;
-}
-
-[data-part="itemIndicator"][data-orientation="vertical"] {
-  @apply h-1 w-8;
-}
-</style>

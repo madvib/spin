@@ -91,11 +91,11 @@ test("next and prev walk within the pages", () => {
   const { api, events } = mount();
   deepStrictEqual(api.page, 1);
   deepStrictEqual(api.totalPages, 10);
-  handler<(e: MouseEvent) => void>(api.getNextTriggerProps(), "onClick")(
+  handler<(e: MouseEvent) => void>(api.NextTrigger(), "onClick")(
     click(),
   );
   deepStrictEqual(api.page, 2);
-  handler<(e: MouseEvent) => void>(api.getPrevTriggerProps(), "onClick")(
+  handler<(e: MouseEvent) => void>(api.PrevTrigger(), "onClick")(
     click(),
   );
   deepStrictEqual(api.page, 1);
@@ -104,13 +104,13 @@ test("next and prev walk within the pages", () => {
 
 test("prev refuses page one and next refuses the last page", () => {
   const { api, events } = mount();
-  handler<(e: MouseEvent) => void>(api.getPrevTriggerProps(), "onClick")(
+  handler<(e: MouseEvent) => void>(api.PrevTrigger(), "onClick")(
     click(),
   );
   deepStrictEqual(api.page, 1);
   deepStrictEqual(events.pageChange.length, 0);
   api.setPage(10);
-  handler<(e: MouseEvent) => void>(api.getNextTriggerProps(), "onClick")(
+  handler<(e: MouseEvent) => void>(api.NextTrigger(), "onClick")(
     click(),
   );
   deepStrictEqual(api.page, 10);
@@ -128,11 +128,11 @@ test("out-of-range pages are refused", () => {
 
 test("first and last jump the ends", () => {
   const { api } = mount();
-  handler<(e: MouseEvent) => void>(api.getLastTriggerProps(), "onClick")(
+  handler<(e: MouseEvent) => void>(api.LastTrigger(), "onClick")(
     click(),
   );
   deepStrictEqual(api.page, 10);
-  handler<(e: MouseEvent) => void>(api.getFirstTriggerProps(), "onClick")(
+  handler<(e: MouseEvent) => void>(api.FirstTrigger(), "onClick")(
     click(),
   );
   deepStrictEqual(api.page, 1);
@@ -183,7 +183,7 @@ test("clicking a page item selects that page and updates pageRange", () => {
   const { api, events } = mount({ count: 95, pageSize: 10 });
   deepStrictEqual(api.pageRange, { start: 0, end: 10 });
 
-  const itemBag = api.getItemProps({
+  const itemBag = api.Item({
     type: "page",
     value: 10,
     key: "page-10",

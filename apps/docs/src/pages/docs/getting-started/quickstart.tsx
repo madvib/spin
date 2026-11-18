@@ -78,7 +78,7 @@ export default function Quickstart(): JSX.Element {
         <p class="max-w-prose text-muted">
           Ready to add interactive widgets like selects, comboboxes, menus, or
           date pickers? See{" "}
-          <A href="/docs/authoring/components">Interactive Components</A>. Using
+          <A href="/docs/components/overview">Interactive Components</A>. Using
           Claude Code, Cursor, or another AI editor? See{" "}
           <A href="/docs/tooling/mcp">MCP Server</A>.
         </p>

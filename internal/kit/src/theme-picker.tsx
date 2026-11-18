@@ -98,8 +98,8 @@ export function ThemePicker(props: ThemePickerProps = {}): JSX.Element {
     if (host === undefined) return;
     setAppearance(attachPopover(host));
   });
-  const triggerProps = (): Record<string, unknown> => appearance()?.getTriggerProps() ?? {};
-  const contentProps = (): Record<string, unknown> => appearance()?.getContentProps() ?? {};
+  const triggerProps = (): Record<string, unknown> => appearance()?.Trigger() ?? {};
+  const contentProps = (): Record<string, unknown> => appearance()?.Content() ?? {};
   const id = () => props.id ?? "kit-theme-picker";
   const activePaletteLabel = (): string | null => {
     const current = state.palette();

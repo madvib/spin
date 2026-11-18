@@ -17,11 +17,11 @@ test("DateInputApi promises the component's surface", () => {
     "setValue",
     "clearValue",
     "getSegments",
-    "getRootProps",
-    "getLabelProps",
-    "getControlProps",
-    "getSegmentProps",
-    "getHiddenInputProps",
+    "Root",
+    "Label",
+    "Control",
+    "Segment",
+    "HiddenInput",
   ];
   deepStrictEqual(keys.length, 13);
   // Derived member signatures: state union, typed command tuples, typed

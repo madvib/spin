@@ -219,6 +219,9 @@ export const def = {
   slots: {
     item: {
       indexes: (context: Ctx) => context.themes,
+      variants: (scope: SlotLike) => ({
+        selected: scope.context.value === scope.slot.value,
+      }),
       attrs: (scope: SlotLike) => {
         const row = scope.slot;
         const ctx = scope.context;

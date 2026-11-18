@@ -6,8 +6,7 @@
  * without re-deriving ownership from rule sources.
  */
 
-import { definePreset } from "@unocss/core";
-import type { Preset, UserShortcuts, Variant } from "@unocss/core";
+import { createGenerator, definePreset, type Preset, type UnoGenerator, type UserShortcuts, type Variant } from "@unocss/core";
 import type { Theme } from "@spinjs/theme/theme-types";
 import transformerDirectives from "@unocss/transformer-directives";
 import transformerVariantGroup from "@unocss/transformer-variant-group";
@@ -16,19 +15,22 @@ import type { ThemeDocument, TokenTree } from "@spinjs/theme";
 import { opacitySteps, shippedOptionalVars, themeRef, type ThemeRef } from "./utils/theme-ref.ts";
 import { primitiveContracts } from "./rules/primitives/manifest.ts";
 import { buildPreflights } from "./preflights.ts";
-import { spinRules } from "./rules/index.ts";
+import { primitiveOnlyRules, spinRules } from "./rules/index.ts";
 import { transitionDurations } from "./rules/transitions.ts";
 import {
   classObjectExtractor,
   elementExtractor,
+  partStyleExtractor,
   typeExtractor,
-  variantExtractor,
 } from "./extractors.ts";
 import { wind4Layers, wind4Theme } from "./wind4.ts";
 import { orGroup } from "./utils/factories.ts";
 import { styleNames, type SpinRule } from "./utils/lookup.ts";
-import { compileApplyPrimitives, createUtilityResolver, type PrimitiveStyleSource } from "./rules/primitives/apply-compiler.ts";
+import { compileApplyPrimitives, createUtilityResolver, type PrimitiveStyleSource } from "./rules/primitives/compile-sheet.ts";
 import { iconRules } from "./rules/primitives/icon.ts";
+import { PRIMITIVE_SHEETS } from "./rules/primitives/index.ts";
+import { parsePrimitiveSheet } from "./rules/primitives/parse-sheet.ts";
+import { checkSheetCollisions, transformSelectorToClassMode, type ClaimedSheetSelectors } from "./rules/primitives/scope-check.ts";
 import { internalControlSizingRules } from "./rules/sizing.ts";
 import { elementTypeRules } from "./rules/type.ts";
 import { breakpointEdges, spinVariants } from "./variants/index.ts";
@@ -75,11 +77,20 @@ export interface SpinPresetOptions {
    * code) still ship, matching `documentDefaults`.
    */
   primitives?: string[] | boolean;
+  /** Layers the project's `spin/styles.css` does not import. */
+  readonly omitLayers?: readonly ("reset" | "theme")[];
   /**
-   * Compiled sanctioned stylesheets, by root. A root named here replaces the
+   * Whether standalone utility rules are emitted. `@apply` inside primitive
+   * sheets still resolves against the full vocabulary; only class-rule output
+   * is suppressed for projects that do not import `utilities.css`.
+   */
+  readonly emitUtilities?: boolean;
+  /**
+   * Compiled themed stylesheets, by root. A root named here replaces the
    * built-in sheet for that primitive.
    */
   readonly primitiveStyles?: readonly PrimitiveStyleSource[];
+  readonly primitiveMode?: "tag" | "class";
   /**
    * The project's own compositions — Uno's `shortcuts` option, unchanged.
    *
@@ -126,7 +137,7 @@ export function createSpinFactory(
     (options: SpinPresetOptions = {}) => {
       if ("classless" in options) {
         throw new Error(
-          "spinPreset: `classless` was removed — primitives always claim their bare tags. Narrow with `primitives: [...]` instead.",
+          "spinPreset: `classless` was removed — use `spin/styles.css` and import `@spinjs/dev/primitives/class.css` for class-based opt-in.",
         );
       }
       const enabled: string[] | undefined = Array.isArray(options.primitives)
@@ -183,7 +194,7 @@ export function createSpinFactory(
       const primitiveRoots = componentRoots.filter((root) => !styledRoots.has(root));
       const merged = Object.values(trees).reduce<TokenTree>((all, t) => [...all, ...t], []);
       const vars = themeRef(merged);
-      // The sanctioned lane's name table: every `--` custom property the
+      // The themed lane's name table: every `--` custom property the
       // active themes declare, so lint tells a typo from a token.
       const knownVars = new Set(
         Object.entries(vars)
@@ -209,12 +220,71 @@ export function createSpinFactory(
         ],
         [...spinVariants({ breakpoints: edges }), ...(wind4.variants as Variant<Theme>[])],
       );
+      const primitiveMode = options.primitiveMode ?? "tag";
+      const customStyles = options.primitiveStyles ?? [];
+      if (customStyles.length > 0) {
+        const activeSheets: ClaimedSheetSelectors[] = [];
+        for (const root of primitiveRoots) {
+          const sheet = PRIMITIVE_SHEETS[root];
+          if (sheet === undefined) continue;
+          const parsed = parsePrimitiveSheet(sheet.css, sheet.root);
+          activeSheets.push({
+            root: sheet.root,
+            selectors: parsed.rules
+              .map((r) => primitiveMode === "class" ? transformSelectorToClassMode(r.selector, sheet.root) : r.selector)
+              .filter((s) => s !== ""),
+          });
+        }
+        for (const source of customStyles) {
+          const parsed = parsePrimitiveSheet(source.css, source.root);
+          activeSheets.push({
+            root: source.root,
+            selectors: parsed.rules
+              .map((r) => primitiveMode === "class" ? transformSelectorToClassMode(r.selector, source.root) : r.selector)
+              .filter((s) => s !== ""),
+          });
+        }
+        checkSheetCollisions(activeSheets);
+      }
+      let fallbackGen: Promise<UnoGenerator<Theme>> | undefined;
+      const resolveAsync = options.emitUtilities === false
+        ? async (util: string) => {
+            fallbackGen ??= createGenerator<Theme>({
+              presets: [{
+                name: "spin-utility-resolver",
+                theme: theme as unknown as Theme,
+                variants: [...spinVariants({ breakpoints: edges }), ...(wind4.variants as Variant<Theme>[])],
+                rules: [
+                  ...spinRules(componentRoots, steps, [], {
+                    knownVars,
+                    optionalVars,
+                    resolveUtility,
+                    resolveTheme: theme,
+                    skipMissing: knownVars.size === 0,
+                    includeProse: false,
+                  }),
+                  ...(wind4.rules as unknown as SpinRule[]),
+                ],
+              }],
+            });
+            const gen = await fallbackGen;
+            const parsed = await gen.parseToken(util);
+            if (parsed === undefined || parsed === null || parsed.length === 0) return undefined;
+            return parsed.map(([, selector, body, parent]) => ({
+              selector,
+              body,
+              parent: parent ?? undefined,
+            }));
+          }
+        : undefined;
       const compiled = compileApplyPrimitives(options.primitiveStyles ?? [], {
         knownVars,
         optionalVars,
         resolveUtility,
+        resolveAsync,
         resolveTheme: theme,
         skipMissing: knownVars.size === 0,
+        primitiveMode,
       });
       return {
         name: "spin",
@@ -230,9 +300,9 @@ export function createSpinFactory(
         // because a classless primitive needs it; it never touches classes.
         extractors: [
           classObjectExtractor,
+          partStyleExtractor,
           elementExtractor,
           typeExtractor,
-          variantExtractor,
         ],
         // Ours first. Uno keeps the first rule that MATCHES a token, and dynamic
         // rules are `unshift`ed onto the match list as they register — so
@@ -240,20 +310,34 @@ export function createSpinFactory(
         // makes ours the fallback wind4 is tried behind, which is the point: a
         // token we own resolves against our theme, and one we do not own falls
         // through.
-        rules: [
-          ...spinRules(componentRoots, steps, primitiveRoots, {
-            knownVars,
-            optionalVars,
-            resolveUtility,
-            resolveTheme: theme,
-            skipMissing: knownVars.size === 0,
-          }),
-          ...compiled.rules,
-          // wind4's rules read `theme` through their own nested vocabulary —
-          // `wind4Theme` above — so their `object` theme parameter is the seam
-          // working, not a type to unify.
-          ...(wind4.rules as unknown as SpinRule[]),
-        ],
+        rules: options.emitUtilities === false
+          ? [
+              ...primitiveOnlyRules(componentRoots, primitiveRoots, {
+                knownVars,
+                optionalVars,
+                resolveUtility,
+                resolveAsync,
+                resolveTheme: theme,
+                skipMissing: knownVars.size === 0,
+                primitiveMode,
+              }),
+              ...compiled.rules,
+            ]
+          : [
+              ...spinRules(componentRoots, steps, primitiveRoots, {
+                knownVars,
+                optionalVars,
+                resolveUtility,
+                resolveTheme: theme,
+                skipMissing: knownVars.size === 0,
+                primitiveMode,
+              }),
+              ...compiled.rules,
+              // wind4's rules read `theme` through their own nested vocabulary —
+              // `wind4Theme` above — so their `object` theme parameter is the seam
+              // working, not a type to unify.
+              ...(wind4.rules as unknown as SpinRule[]),
+            ],
         preflights: buildPreflights({
           trees,
           documents,
@@ -261,6 +345,7 @@ export function createSpinFactory(
           paletteDocuments,
           spacingTrees,
           keyframes: compiled.keyframes,
+          omitLayers: options.omitLayers,
         }),
         transformers: [transformerDirectives(), transformerVariantGroup()],
         // State variant precedence: UnoCSS sorts same-rule utilities by

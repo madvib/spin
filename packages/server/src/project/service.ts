@@ -13,6 +13,7 @@
 import { configurationIn } from "./configuration.ts";
 import { configScaffoldText, wireConfigText } from "./config-text.ts";
 import { writeProjectComponentsDts } from "./components.ts";
+import { defaultStylesCss } from "./primitives.ts";
 import {
   COMPONENTS_DIR,
   CONFIG_FILES,
@@ -20,7 +21,10 @@ import {
   defaultPrefix,
   initFiles,
   isWired,
+  PRIMITIVES_FILENAME,
   PROJECT_DIR,
+  SHORTCUTS_FILENAME,
+  STYLES_FILENAME,
 } from "./facts.ts";
 import { listIcons, readIcon, removeIcon, writeIcon } from "./icons.ts";
 import { installProjectSkills } from "./skill.ts";
@@ -623,6 +627,10 @@ export async function initProject(
       await mkdir(dirname(file), { recursive: true });
       await writeFile(file, text, "utf8");
     }
+    const stylesPath = join(dir, STYLES_FILENAME);
+    if (!(await exists(stylesPath))) {
+      await writeFile(stylesPath, defaultStylesCss(), "utf8");
+    }
     if (existing !== null) {
       if (!isWired(existingText!)) {
         await writeFile(existing, wireConfigText(existingText!, bundler, opts), "utf8");
@@ -807,7 +815,7 @@ export async function listThemes(root: string): Promise<ProjectTheme[]> {
   }
   const themes: ProjectTheme[] = [];
   for (const entry of entries.sort()) {
-    if (entry === CONFIG_FILENAME) continue;
+    if (entry === CONFIG_FILENAME || entry === SHORTCUTS_FILENAME || entry === PRIMITIVES_FILENAME) continue;
     // Only brand directories serve themes. Facet files and the project
     // files beside the brands are not themes and are skipped here.
     const stem = entry.endsWith(".json") ? entry.slice(0, -".json".length) : entry;

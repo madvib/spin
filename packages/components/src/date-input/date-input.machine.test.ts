@@ -130,12 +130,12 @@ test("Given a default ISO value / When started / Then the fields fill from it", 
 
 test("Given focus on the month / When digits type / Then the segment fills and advances", () => {
   const h = harness();
-  handler<() => void>(h.api.getSegmentProps(0), "onFocus")();
-  handler<(e: InputEvent) => void>(h.api.getSegmentProps(0), "onBeforeInput")(
+  handler<() => void>(h.api.Segment(0), "onFocus")();
+  handler<(e: InputEvent) => void>(h.api.Segment(0), "onBeforeInput")(
     beforeInput("1"),
   );
   deepStrictEqual(texts(h.api)[0], "01", "a partial digit shows padded");
-  handler<(e: InputEvent) => void>(h.api.getSegmentProps(0), "onBeforeInput")(
+  handler<(e: InputEvent) => void>(h.api.Segment(0), "onBeforeInput")(
     beforeInput("2"),
   );
   deepStrictEqual(texts(h.api)[0], "12", "the second digit completes the segment");
@@ -144,14 +144,14 @@ test("Given focus on the month / When digits type / Then the segment fills and a
 
 test("Given focus on a segment / When read / Then only that segment reports focused and the label links both levels", () => {
   const h = harness();
-  handler<() => void>(h.api.getSegmentProps(1), "onFocus")();
+  handler<() => void>(h.api.Segment(1), "onFocus")();
   deepStrictEqual(h.api.activeSegment, 1, "the day owns the focus");
-  handler<(e: FocusEvent) => void>(h.api.getSegmentProps(1), "onBlur")(
+  handler<(e: FocusEvent) => void>(h.api.Segment(1), "onBlur")(
     blurOutside(),
   );
   deepStrictEqual(h.api.activeSegment, -1, "a true blur clears the focus");
-  const label = h.api.getLabelProps() as Record<string, unknown>;
-  const control = h.api.getControlProps() as Record<string, unknown>;
+  const label = h.api.Label() as Record<string, unknown>;
+  const control = h.api.Control() as Record<string, unknown>;
   deepStrictEqual(
     control["aria-labelledby"],
     label["id"],
@@ -168,11 +168,11 @@ test("Given focus on a segment / When read / Then only that segment reports focu
 test("Given February 2024 / When the day exceeds the month / Then it clamps to the leap day", () => {
   const h = harness({ defaultValue: "2024-02-15" });
   // Month is segment 0, day is segment 1: focus the day and type 30.
-  handler<() => void>(h.api.getSegmentProps(1), "onFocus")();
-  handler<(e: InputEvent) => void>(h.api.getSegmentProps(1), "onBeforeInput")(
+  handler<() => void>(h.api.Segment(1), "onFocus")();
+  handler<(e: InputEvent) => void>(h.api.Segment(1), "onBeforeInput")(
     beforeInput("3"),
   );
-  handler<(e: InputEvent) => void>(h.api.getSegmentProps(1), "onBeforeInput")(
+  handler<(e: InputEvent) => void>(h.api.Segment(1), "onBeforeInput")(
     beforeInput("0"),
   );
   deepStrictEqual(texts(h.api)[1], "29", "February 2024 holds 29 days, not 30");
@@ -181,12 +181,12 @@ test("Given February 2024 / When the day exceeds the month / Then it clamps to t
 
 test("Given a focused segment / When ArrowUp fires / Then the field cycles within its limits", () => {
   const h = harness({ defaultValue: "2024-12-15" });
-  handler<() => void>(h.api.getSegmentProps(0), "onFocus")();
-  handler<(e: KeyboardEvent) => void>(h.api.getSegmentProps(0), "onKeyDown")(
+  handler<() => void>(h.api.Segment(0), "onFocus")();
+  handler<(e: KeyboardEvent) => void>(h.api.Segment(0), "onKeyDown")(
     keydown("ArrowUp"),
   );
   deepStrictEqual(texts(h.api)[0], "01", "December cycles to January");
-  handler<(e: KeyboardEvent) => void>(h.api.getSegmentProps(0), "onKeyDown")(
+  handler<(e: KeyboardEvent) => void>(h.api.Segment(0), "onKeyDown")(
     keydown("ArrowDown"),
   );
   deepStrictEqual(texts(h.api)[0], "12", "and back down to December");
@@ -195,8 +195,8 @@ test("Given a focused segment / When ArrowUp fires / Then the field cycles withi
 
 test("Given a complete date / When the value moves / Then value-change reports the ISO string", () => {
   const h = harness({ defaultValue: "2024-01-15" });
-  handler<() => void>(h.api.getSegmentProps(2), "onFocus")();
-  handler<(e: KeyboardEvent) => void>(h.api.getSegmentProps(2), "onKeyDown")(
+  handler<() => void>(h.api.Segment(2), "onFocus")();
+  handler<(e: KeyboardEvent) => void>(h.api.Segment(2), "onKeyDown")(
     keydown("ArrowUp"),
   );
   deepStrictEqual(h.changes.length, 1, "one change for the year move");
@@ -210,12 +210,12 @@ test("Given a complete date / When the value moves / Then value-change reports t
 
 test("Given a pasted ISO date / When it parses / Then the value replaces wholesale", () => {
   const h = harness();
-  handler<() => void>(h.api.getSegmentProps(0), "onFocus")();
-  handler<(e: ClipboardEvent) => void>(h.api.getSegmentProps(0), "onPaste")(
+  handler<() => void>(h.api.Segment(0), "onFocus")();
+  handler<(e: ClipboardEvent) => void>(h.api.Segment(0), "onPaste")(
     clipboard("2025-07-04"),
   );
   deepStrictEqual(h.api.valueAsString, "2025-07-04", "the pasted date lands");
-  handler<(e: ClipboardEvent) => void>(h.api.getSegmentProps(0), "onPaste")(
+  handler<(e: ClipboardEvent) => void>(h.api.Segment(0), "onPaste")(
     clipboard("not a date"),
   );
   deepStrictEqual(
@@ -228,8 +228,8 @@ test("Given a pasted ISO date / When it parses / Then the value replaces wholesa
 
 test("Given a min bound / When a paste lands below it / Then the value clamps to the bound", () => {
   const h = harness({ min: "2024-06-01" });
-  handler<() => void>(h.api.getSegmentProps(0), "onFocus")();
-  handler<(e: ClipboardEvent) => void>(h.api.getSegmentProps(0), "onPaste")(
+  handler<() => void>(h.api.Segment(0), "onFocus")();
+  handler<(e: ClipboardEvent) => void>(h.api.Segment(0), "onPaste")(
     clipboard("2024-01-15"),
   );
   deepStrictEqual(h.api.valueAsString, "2024-06-01", "the floor holds");
@@ -238,13 +238,13 @@ test("Given a min bound / When a paste lands below it / Then the value clamps to
 
 test("Given an empty segment / When Backspace fires / Then focus steps to the previous segment", () => {
   const h = harness({ defaultValue: "2024-01-15" });
-  handler<() => void>(h.api.getSegmentProps(1), "onFocus")();
-  handler<(e: KeyboardEvent) => void>(h.api.getSegmentProps(1), "onKeyDown")(
+  handler<() => void>(h.api.Segment(1), "onFocus")();
+  handler<(e: KeyboardEvent) => void>(h.api.Segment(1), "onKeyDown")(
     keydown("Backspace"),
   );
   // Day holds 15, so backspace clears it first; a second backspace steps back.
   deepStrictEqual(texts(h.api)[1], "dd", "the filled day clears first");
-  handler<(e: KeyboardEvent) => void>(h.api.getSegmentProps(1), "onKeyDown")(
+  handler<(e: KeyboardEvent) => void>(h.api.Segment(1), "onKeyDown")(
     keydown("Backspace"),
   );
   h.dispose();

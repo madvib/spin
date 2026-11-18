@@ -207,6 +207,14 @@ export const def = {
     // rebuilds when the fields it read move, so the state it carries
     // cannot go stale.
     progress: {
+      // The fill's state is coarse: a run in progress, one held, or a fresh
+      // clock. The width itself stays machine-owned in `attrs`; recipes key
+      // colors or emphasis on these variants.
+      variants: (scope: ScopeLike) => ({
+        running: scope.state === "running",
+        paused: scope.state === "paused",
+        idle: scope.state === "idle",
+      }),
       attrs: (scope: ScopeLike) => ({
         id: scope.id("progress"),
         "data-state": scope.state,
@@ -224,6 +232,14 @@ export const def = {
     item: {
       indexes: (context) =>
         showDays(context) ? UNITS_WITH_DAYS : UNITS_WITHOUT_DAYS,
+      // The days row has no digits until the run reaches it: the same
+      // condition the bag's `hidden` attribute uses, exposed as a style
+      // hook so a recipe can fold it into a part's own class.
+      variants: (scope: SlotLike<Pick<TimerUnit, "type">>) => {
+        const hidden = scope.slot.type === "days" &&
+          timeOf(scope.context).days === 0;
+        return { hidden, visible: !hidden };
+      },
       attrs: (scope: SlotLike<Pick<TimerUnit, "type">>) => {
         const unit = scope.slot.type;
         const value = timeOf(scope.context)[unit];
@@ -269,6 +285,16 @@ export const def = {
     separator: {
       indexes: (context: TimerContext) =>
         showDays(context) ? UNITS_WITH_DAYS : UNITS_WITHOUT_DAYS,
+      // The trailing separator and one following a still-hidden days row
+      // carry no text; `last` is named separately so a recipe can style the
+      // final mark without restating the row's `last` flag.
+      variants: (scope: SlotLike<TimerSeparator>) => {
+        const unit = separatorAfter(scope.slot);
+        const last = isLast(scope.slot);
+        const hidden = last ||
+          (unit === "days" && timeOf(scope.context).days === 0);
+        return { last, hidden };
+      },
       attrs: (scope: SlotLike<TimerSeparator>) => {
         const slot = scope.slot;
         const unit = separatorAfter(slot);
@@ -284,6 +310,18 @@ export const def = {
     actionTrigger: {
       id: "action-trigger",
       indexes: () => ACTIONS,
+      // The five verbs are distinct visuals even though they share one
+      // slot: each trigger keys its own appearance on the action it sends.
+      variants: (scope: SlotLike<TimerActionTrigger>) => {
+        const action = actionOf(scope.slot);
+        return {
+          start: action === "start",
+          pause: action === "pause",
+          resume: action === "resume",
+          reset: action === "reset",
+          restart: action === "restart",
+        };
+      },
       attrs: (scope: SlotLike<TimerActionTrigger>) => {
         const action = actionOf(scope.slot);
         if (VALID_ACTIONS[action] !== true) {

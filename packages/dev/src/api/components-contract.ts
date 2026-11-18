@@ -75,6 +75,11 @@ const ManifestSchema = v.object({
 
 const CssSummary = v.object({
   kind: v.literal("css"),
+  source: v.optional(v.picklist(["library", "project"])),
+  origin: v.optional(v.picklist(["shipped", "copied", "custom"])),
+  file: v.optional(v.string()),
+  active: v.optional(v.boolean()),
+  updateAvailable: v.optional(v.boolean()),
   name: v.string(),
   tags: v.array(v.string()),
   variants: v.array(v.string()),
@@ -89,7 +94,7 @@ const SpinSummary = v.object({
   tags: v.array(v.string()),
   variants: v.array(v.string()),
   reads: v.array(v.string()),
-  /** Set for starter `.spin` components (`card.spin`) where `copy` copies the root template. */
+  /** Set for starter `.spin` components where `copy` copies the root template. */
   copyTarget: v.optional(v.string()),
   manifest: ManifestSchema,
   examples: SpinExamples,
@@ -144,6 +149,27 @@ const CopyOutput = v.object({
   file: v.nullable(v.string()),
   /** The custom element tag the file registers (`<moniker>-<name>-<example>`). Null when the write failed. */
   tag: v.nullable(v.string()),
+  error: v.nullable(v.string()),
+});
+
+const CopyPrimitiveOutput = v.object({
+  file: v.nullable(v.string()),
+  stylesFile: v.nullable(v.string()),
+  error: v.nullable(v.string()),
+});
+
+const PrimitiveDiffOutput = v.object({
+  name: v.string(),
+  file: v.nullable(v.string()),
+  modified: v.boolean(),
+  updateAvailable: v.boolean(),
+  diff: v.string(),
+  error: v.nullable(v.string()),
+});
+
+const UpdatePrimitiveOutput = v.object({
+  file: v.nullable(v.string()),
+  version: v.nullable(v.string()),
   error: v.nullable(v.string()),
 });
 
@@ -207,6 +233,33 @@ export const copy = oc
     summary: "Copy a machine example into the project",
   });
 
+export const copyPrimitive = oc
+  .input(v.object({ name: ComponentName, root: v.optional(v.string()) }))
+  .output(CopyPrimitiveOutput)
+  .route({
+    method: "POST",
+    path: "/components/primitive/copy",
+    summary: "Copy a shipped primitive CSS sheet into the project",
+  });
+
+export const primitiveDiff = oc
+  .input(v.object({ name: ComponentName, root: v.optional(v.string()) }))
+  .output(PrimitiveDiffOutput)
+  .route({
+    method: "POST",
+    path: "/components/primitive/diff",
+    summary: "Compare a project primitive CSS sheet against upstream",
+  });
+
+export const updatePrimitive = oc
+  .input(v.object({ name: ComponentName, root: v.optional(v.string()) }))
+  .output(UpdatePrimitiveOutput)
+  .route({
+    method: "POST",
+    path: "/components/primitive/update",
+    summary: "Update a copied project primitive CSS sheet to upstream",
+  });
+
 export const componentsContract = {
   components: {
     list,
@@ -214,5 +267,8 @@ export const componentsContract = {
     tokens,
     examples,
     copy,
+    copyPrimitive,
+    primitiveDiff,
+    updatePrimitive,
   },
 };

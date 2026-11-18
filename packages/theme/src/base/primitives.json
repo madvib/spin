@@ -61,6 +61,16 @@
     "depth": {
       "$type": "number",
       "$value": 1.5
+    },
+    "checked-border": {
+      "$type": "color",
+      "$value": "{color.primary}",
+      "$description": "The checkbox edge when checked or mixed."
+    },
+    "shadow": {
+      "$type": "shadow",
+      "$value": "none",
+      "$description": "Resting shadow around the checkbox."
     }
   },
   "switch": {
@@ -68,6 +78,26 @@
     "depth": {
       "$type": "number",
       "$value": 1.5
+    },
+    "radius": {
+      "$type": "dimension",
+      "$value": "{radius.full}",
+      "$description": "Corner rounding for the switch track."
+    },
+    "thumb-radius": {
+      "$type": "dimension",
+      "$value": "{radius.full}",
+      "$description": "Corner rounding for the switch thumb."
+    },
+    "checked-border": {
+      "$type": "color",
+      "$value": "{color.primary}",
+      "$description": "The switch edge when checked."
+    },
+    "shadow": {
+      "$type": "shadow",
+      "$value": "none",
+      "$description": "Resting shadow around the switch."
     }
   },
   "tooltip": {
@@ -76,6 +106,14 @@
       "$type": "dimension",
       "$value": "16rem",
       "$description": "The widest a tooltip grows; past this the label wraps."
+    }
+  },
+  "prose": {
+    "$description": "The prose column's measure.",
+    "measure": {
+      "$type": "dimension",
+      "$value": "65ch",
+      "$description": "Maximum line length for long-form prose."
     }
   }
 }

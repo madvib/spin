@@ -1,13 +1,13 @@
 <script lang="ts">
   import { editable } from "../editable.presentation.ts";
 
-  const machine = editable({ value: "Click to edit inline note" });
+  const s = editable({ value: "Click to edit inline note" });
 </script>
 
-<div class="w-full max-w-md" {...machine.getRootProps()}>
-  <label class="mb-1 block" {...machine.getLabelProps()}>Inline Note</label>
-  <div class="relative rounded-md border bg-surface-raised" {...machine.getAreaProps()}>
-    <span show={!machine.editing} class="block min-w-0 cursor-text px-3 py-1 type-body hover:text-primary" {...machine.getPreviewProps()}>{machine.valueText}</span>
-    <input show={machine.editing} class="bare w-full px-3 py-1" {...machine.getInputProps()} />
+<div {...s.Root({ base: "w-full max-w-md" })}>
+  <label {...s.Label({ base: "mb-1 block" })}>Inline Note</label>
+  <div {...s.Area({ base: "relative rounded-md border bg-surface-raised" })}>
+    <span show={!s.editing} {...s.Preview({ base: "block min-w-0 cursor-text px-3 py-1 type-body hover:text-primary" })}>{s.valueText}</span>
+    <input show={s.editing} {...s.Input({ base: "bare w-full px-3 py-1" })} />
   </div>
 </div>

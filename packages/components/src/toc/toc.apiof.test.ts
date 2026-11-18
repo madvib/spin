@@ -13,13 +13,13 @@ test("TocApi promises the component's surface", () => {
     "setActiveIds",
     "setItems",
     "getItemState",
-    "getRootProps",
-    "getNavProps",
-    "getTitleProps",
-    "getListProps",
-    "getIndicatorProps",
-    "getItemProps",
-    "getLinkProps",
+    "Root",
+    "Nav",
+    "Title",
+    "List",
+    "Indicator",
+    "Item",
+    "Link",
   ];
   deepStrictEqual(keys.length, 16);
   type AssertExact<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false)

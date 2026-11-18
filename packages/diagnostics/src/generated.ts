@@ -201,7 +201,7 @@ function expandGroups(text: string, runtime: RuntimeSyntax | undefined): string[
 const PARSE_BUDGET_MS = 2000;
 
 /** The files a scope walk reads. */
-const SOURCE = /\.(?:tsx?|jsx?|mjs|cjs|vue|svelte|astro|html?)$/;
+const SOURCE = /\.(?:tsx?|jsx?|mjs|cjs|vue|svelte|astro|html?|spin)$/;
 
 /**
  * The classes a file's markup declares.
@@ -249,7 +249,7 @@ function classesIn(path: string, runtime: RuntimeSyntax | undefined): string[] {
   } catch {
     return [];
   }
-  if (/\.(?:html?|vue|svelte|astro)$/.test(path)) {
+  if (/\.(?:html?|spin|vue|svelte|astro)$/.test(path)) {
     try {
       const stripped = text
         .replace(/^---[\s\S]*?---/, "")

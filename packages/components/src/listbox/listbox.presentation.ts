@@ -358,6 +358,9 @@ export const def = {
       }),
     },
     label: {
+      variants: (scope: ScopeLike) => ({
+        disabled: scope.context.disabled === true,
+      }),
       attrs: (scope: ScopeLike) => ({
         dir: scope.context.dir,
         "data-disabled": scope.attr(scope.context.disabled),
@@ -365,6 +368,9 @@ export const def = {
     },
     valueText: {
       id: "value-text",
+      variants: (scope: ScopeLike) => ({
+        empty: rowsOf(scope.context).length === 0,
+      }),
       attrs: (scope: ScopeLike) => ({
         "data-empty": scope.attr(rowsOf(scope.context).length === 0),
       }),
@@ -405,6 +411,14 @@ export const def = {
     item: {
       id: "item",
       indexes: (context: ListboxContext) => rowsOf(context),
+      variants: (scope: SlotLike<ListboxRow>) => {
+        const state = itemStateOf(scope, scope.slot);
+        return {
+          highlighted: state.highlighted,
+          selected: state.selected,
+          disabled: state.disabled,
+        };
+      },
       attrs: (scope: SlotLike<ListboxRow>) => {
         const row = scope.slot;
         const state = itemStateOf(scope, row);

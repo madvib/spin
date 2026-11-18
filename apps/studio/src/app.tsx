@@ -48,7 +48,7 @@ import InboxPage from "./routes/inbox.tsx";
 import { createEffect, createSignal, For, onMount, Suspense, type Component } from "solid-js";
 import { useSpinController } from "@spinjs/components/solid";
 import { toast } from "@spinjs/components/toast";
-import "uno.css";
+import "../spin/styles.css";
 import PreviewStyles from "./components/PreviewStyles.tsx";
 import StudioError from "./components/StudioError.tsx";
 import TopBar from "./components/TopBar.tsx";
