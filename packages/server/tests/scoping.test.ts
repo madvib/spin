@@ -10,21 +10,18 @@ import {
   readProjectShortcutsFile,
 } from "../src/project/index.ts";
 
-test("isSpinScopedPath evaluates exclude over include and flat braces", () => {
-  const cfg = {
-    include: ["src/**/*.{ts,tsx}"],
-    exclude: ["src/legacy/**"],
-  };
+test("isSpinScopedPath governs all paths except those matched by exclude", () => {
+  const cfg = { exclude: ["src/legacy/**", "vendor/*.{ts,tsx}"] };
   deepStrictEqual(isSpinScopedPath("src/App.tsx", cfg), true);
   deepStrictEqual(isSpinScopedPath("src/ui/Button.ts", cfg), true);
+  deepStrictEqual(isSpinScopedPath("other/file.tsx", cfg), true);
   deepStrictEqual(isSpinScopedPath("src/legacy/MantineWidget.tsx", cfg), false);
   deepStrictEqual(isSpinScopedPath("src/legacy/deep/Card.tsx", cfg), false);
-  deepStrictEqual(isSpinScopedPath("other/file.tsx", cfg), false);
-  deepStrictEqual(isSpinScopedPath("src/App.tsx", { exclude: ["src/legacy/**"] }), true);
-  deepStrictEqual(isSpinScopedPath("src/legacy/MantineWidget.tsx", { exclude: ["src/legacy/**"] }), false);
+  deepStrictEqual(isSpinScopedPath("vendor/old.tsx", cfg), false);
+  deepStrictEqual(isSpinScopedPath("src/App.tsx", {}), true);
 });
 
-test("configIn parses include, exclude, and primitivesDir from spin/config.json", async () => {
+test("configIn parses exclude and primitivesDir from spin/config.json and strips include", async () => {
   const root = await mkdtemp(join(tmpdir(), "spin-cfg-"));
   try {
     await mkdir(join(root, "spin"), { recursive: true });
@@ -42,7 +39,6 @@ test("configIn parses include, exclude, and primitivesDir from spin/config.json"
       brand: "acme",
       componentsDir: "spin/components",
       primitivesDir: "spin/primitives",
-      include: ["src/**"],
       exclude: ["src/legacy/**"],
     });
   } finally {
@@ -57,6 +53,7 @@ test("foreignFiles permits spin/components/*.{spin,ts} and spin/primitives/*.css
     await mkdir(join(root, "spin/primitives"), { recursive: true });
     await mkdir(join(root, "spin/acme"), { recursive: true });
     await writeFile(join(root, "spin/components/select.spin"), "<button>x</button>");
+    await writeFile(join(root, "spin/index.ts"), "export const designSystem = () => ({ themes: {} });");
     await writeFile(join(root, "spin/components/nested/helper.ts"), "export const x = 1;");
     await writeFile(join(root, "spin/primitives/button.css"), "button { @apply p-4; }");
     await writeFile(join(root, "spin/stray.ts"), "export const y = 2;");

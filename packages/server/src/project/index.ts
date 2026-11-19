@@ -22,6 +22,8 @@ export {
   COMPONENTS_DIR,
   CONFIG_FILES,
   CONFIG_FILENAME,
+  DESIGN_SYSTEM_ENTRY_FILES,
+  INTEGRATION_FILES,
   ICONS_DIR,
   PRIMITIVES_DIR,
   PRIMITIVES_FILENAME,
@@ -54,6 +56,14 @@ export {
 } from "./service.ts";
 
 export { resolveProjectDir } from "./resolve-dir.ts";
+export {
+  cachedIntegration,
+  clearIntegrationCache,
+  findIntegrationFile,
+  loadSpinIntegration,
+  validateSpinIntegration,
+} from "./integration.ts";
+export type { LoadedSpinIntegration, SpinIntegration } from "./integration.ts";
 export {
   brandIconCollections,
   configIn,

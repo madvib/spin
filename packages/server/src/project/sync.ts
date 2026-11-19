@@ -16,7 +16,15 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import * as v from "valibot";
 import type { ShortcutDeclaration } from "./configuration.ts";
-import { CONFIG_FILES, CONFIG_FILENAME, ICONS_DIR, PROJECT_DIR, SHORTCUTS_FILENAME } from "./facts.ts";
+import {
+  CONFIG_FILES,
+  CONFIG_FILENAME,
+  DESIGN_SYSTEM_ENTRY_FILES,
+  ICONS_DIR,
+  INTEGRATION_FILES,
+  PROJECT_DIR,
+  SHORTCUTS_FILENAME,
+} from "./facts.ts";
 import { SpinShortcutsFileSchema, type SpinConfigFile } from "./schema.ts";
 
 export type { ShortcutDeclaration };
@@ -55,7 +63,12 @@ export function findProjectRootIn(
 ): string | undefined {
   let dir = directory;
   for (;;) {
-    if (isDirectory(join(dir, PROJECT_DIR))) return dir;
+    if (
+      isDirectory(join(dir, PROJECT_DIR)) ||
+      INTEGRATION_FILES.some((name) => existsSync(join(dir, name)))
+    ) {
+      return dir;
+    }
     if (ceiling !== undefined && dir === ceiling) return undefined;
     const parent = dirname(dir);
     if (parent === dir) return undefined;
@@ -229,6 +242,7 @@ export function foreignFiles(themesPath: string): readonly string[] {
         continue;
       }
       const rel = full.slice(themesPath.length + 1).replace(/\\/g, "/");
+      if (DESIGN_SYSTEM_ENTRY_FILES.includes(rel)) continue;
       if (rel.startsWith("components/") && /\.(?:spin|ts)$/.test(entry.name)) continue;
       if (rel.startsWith("primitives/") && entry.name.endsWith(".css")) continue;
       if (/\.(?:tsx?|mjs|js)$/.test(entry.name)) {
@@ -297,19 +311,18 @@ function matchesAnyGlob(relativePosixPath: string, globs: readonly string[]): bo
 }
 
 /**
- * Whether a project-relative POSIX path is within Spin's configured scope.
- * `exclude` wins over `include`; omitted or empty `include` admits all files not excluded.
+ * Whether a project-relative POSIX path is governed by Spin.
+ * All paths are governed unless matched by `exclude`.
  */
 export function isSpinScopedPath(
   relativePosixPath: string,
-  config: Pick<SpinConfigFile, "include" | "exclude">,
+  config: Pick<SpinConfigFile, "exclude">,
 ): boolean {
   const normalized = relativePosixPath.replace(/\\/g, "/").replace(/^\.\//, "");
   if (config.exclude !== undefined && config.exclude.length > 0) {
     if (matchesAnyGlob(normalized, config.exclude)) return false;
   }
-  if (config.include === undefined || config.include.length === 0) return true;
-  return matchesAnyGlob(normalized, config.include);
+  return true;
 }
 
 /**
@@ -355,7 +368,6 @@ export function configIn(root: string): SpinConfigFile {
     brand?: string;
     componentsDir?: string;
     primitivesDir?: string;
-    include?: string[];
     exclude?: string[];
     strictness?: "strict" | "balanced" | "lenient";
     utilities?: "layout" | "all";
@@ -364,9 +376,6 @@ export function configIn(root: string): SpinConfigFile {
   if (typeof record["brand"] === "string") out.brand = record["brand"];
   if (typeof record["componentsDir"] === "string") out.componentsDir = record["componentsDir"];
   if (typeof record["primitivesDir"] === "string") out.primitivesDir = record["primitivesDir"];
-  if (Array.isArray(record["include"])) {
-    out.include = record["include"].filter((x): x is string => typeof x === "string");
-  }
   if (Array.isArray(record["exclude"])) {
     out.exclude = record["exclude"].filter((x): x is string => typeof x === "string");
   }

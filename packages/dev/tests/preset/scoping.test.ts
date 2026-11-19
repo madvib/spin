@@ -109,10 +109,10 @@ test("empty shortcut in spin/shortcuts.json fails plugin load immediately", asyn
   }
 });
 
-test("spin/config.json include shields legacy files from extraction and strictClasses while migrated files and spin components stay governed", async () => {
+test("spin/config.json exclude shields legacy files from extraction and strictClasses while app files and spin components stay governed", async () => {
   const root = await fixture({
     "spin/local/tokens.json": JSON.stringify(designLanguages.minimal),
-    "spin/config.json": JSON.stringify({ include: ["src/migrated/**"] }),
+    "spin/config.json": JSON.stringify({ exclude: ["src/legacy/**"] }),
     "src/legacy/MantineWidget.tsx":
       'export const MantineWidget = () => <div className="mantine-Button-root">legacy</div>;\n',
     "src/legacy/legacy.spin":

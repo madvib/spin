@@ -23,6 +23,22 @@ export const PROJECT_DIR = "spin";
 
 export const COMPONENTS_DIR = "spin/components";
 
+/** Root-level integration module filenames, checked in priority order. */
+export const INTEGRATION_FILES: readonly string[] = [
+  "spin.ts",
+  "spin.mts",
+  "spin.js",
+  "spin.mjs",
+];
+
+/** Design-system entrypoint filenames allowed directly inside `spin/`. */
+export const DESIGN_SYSTEM_ENTRY_FILES: readonly string[] = [
+  "index.ts",
+  "index.mts",
+  "index.js",
+  "index.mjs",
+];
+
 export function defaultPrefix(packageName?: string): string {
   let base = packageName ?? "";
   const slash = base.lastIndexOf("/");
