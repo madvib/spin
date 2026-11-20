@@ -13,6 +13,7 @@ import {
 } from "@spinjs/preset";
 import { extractStyle } from "@spinjs/components/runtime";
 import {
+  cachedIntegration,
   CONFIG_FILENAME,
   PROJECT_DIR,
   configIn,
@@ -99,33 +100,47 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
         "spin.vite: `classless` was removed — use `spin/styles.css` and import `@spinjs/dev/primitives/class.css` for class-based opt-in.",
       );
     }
-    // No `themes` option means the project's own: the brand layer,
-    // forked by the configured directory at the root. Reading disk on
-    // every generate is cheap — a handful of small files — and means a
-    // theme forked while the server is running is live on the next
-    // generate rather than needing a restart.
+    // The project's integration: an explicit object or module path, an
+    // auto-discovered `spin.ts`, or the embedded `spin/` conventions.
+    // Explicit plugin options still win when provided; the integration is
+    // the default, not a second authority.
+    const { loadSpinIntegration, cachedIntegration } = await import("@spinjs/server/project");
+    await loadSpinIntegration(root, options.config).catch(() => undefined);
+    const loaded = cachedIntegration(root);
+    const moduleIntegration =
+      loaded !== undefined && (loaded.source === "module" || loaded.source === "explicit")
+        ? loaded.integration
+        : undefined;
+    // No `themes` option means the project's own: the design system layer,
+    // forked by the brand directory at its root. Reading disk on every
+    // generate is cheap — a handful of small files — and means a theme
+    // forked while the server is running is live on the next generate
+    // rather than needing a restart.
     const disk = options.themes === undefined
       ? await loadProjectBrand(root, options.themesDir)
       : { themes: {}, palettes: {}, spacings: {} };
     await warnForeignFiles(root, options.themesDir);
-    const shortcuts = await projectShortcuts(root, options.themesDir, options.shortcuts);
+    const shortcuts = await projectShortcuts(root, options.themesDir, options.shortcuts, moduleIntegration?.shortcuts);
     const themes = options.themes ??
       projectThemes(
-        options.extends?.themes ?? {},
+        { ...moduleIntegration?.themes, ...options.extends?.themes },
         disk.themes,
       );
     const palettes = options.themes === undefined
-      ? { ...options.extends?.palettes, ...disk.palettes }
+      ? { ...moduleIntegration?.palettes, ...options.extends?.palettes, ...disk.palettes }
       : {};
     const spacings = options.themes === undefined
-      ? { ...options.extends?.spacings, ...disk.spacings }
+      ? { ...moduleIntegration?.spacings, ...options.extends?.spacings, ...disk.spacings }
       : {};
     noteDiskDocuments(themes);
-    // The walk is expensive and content changes rarely; the safelist is
-    // rebuilt every time because an overlay write can introduce tokens
-    // whose utilities must resolve even though no file changed.
+    // The walk is expensive and content changes rarely, so the scan is
+    // cached and the stylesheet regenerates from it. An overlay change
+    // regenerates from the same scan — the content is unchanged, the
+    // theme documents behind the rules do not change.
     const spinConfig = configIn(root);
-    const componentsDir = options.componentsDir ?? options.extends?.componentsDir ?? spinConfig.componentsDir ?? "spin/components";
+    const exclude = moduleIntegration?.exclude ?? spinConfig.exclude;
+    const scopeConfig = { exclude };
+    const componentsDir = options.componentsDir ?? options.extends?.componentsDir ?? moduleIntegration?.componentsDir ?? spinConfig.componentsDir ?? "spin/components";
     const content = options.content ?? {};
     // The toolchain's own sources are content in every app: example modules
     // carry the glyph names and utilities the example markup spends, and the
@@ -165,14 +180,15 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       `${componentsDir}/**/*.{spin,ts,tsx}`,
     ];
     const rootPosix = root.replace(/\\/g, "/").replace(/\/$/, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const configExclude = (spinConfig.exclude ?? [])
+    const configExclude = (exclude ?? [])
       .flatMap(expandBraces)
       .map((glob) => new RegExp(`^${rootPosix}/${globToRegExp(glob).source.slice(1)}`));
     const include = content.pipeline?.include && content.pipeline.include.length > 0
       ? [...content.pipeline.include, /\.spin($|\?)/, /\.html($|\?)/]
       : [];
-    const exclude = [...(content.pipeline?.exclude ?? []), ...configExclude];
-    cachedFiles ??= await scanContent({ ...content, filesystem, pipeline: { ...content.pipeline, include, exclude } }, root);
+    const scanExclude = [...(content.pipeline?.exclude ?? []), ...configExclude];
+    cachedFiles ??= await scanContent({ ...content, filesystem, pipeline: { ...content.pipeline, include, exclude: scanExclude } }, root);
+
     // `include` narrows governance to migrated paths, but `componentsDir`
     // stays governed unless `exclude` names it: a component the plugin
     // compiles is always linted, even when the surrounding tree is legacy.
@@ -184,9 +200,9 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     );
     const governed = (rel: string): boolean => {
       if (rel.startsWith("..")) return true;
-      if (isSpinScopedPath(rel, spinConfig)) return true;
+      if (isSpinScopedPath(rel, scopeConfig)) return true;
       const underComponents = rel === componentsDirPosix || rel.startsWith(`${componentsDirPosix}/`);
-      return underComponents && isSpinScopedPath(rel, { exclude: spinConfig.exclude });
+      return underComponents && isSpinScopedPath(rel, scopeConfig);
     };
     const governedFiles: ContentMap = new Map();
     const primitiveStyles: PrimitiveStyleSource[] = [];
@@ -280,8 +296,8 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
         }
       }
     } else {
-      const primitivesDir = spinConfig.primitivesDir ?? "spin/primitives";
-      const primitivesPath = join(root, primitivesDir);
+      const rawPrimitivesDir = moduleIntegration?.primitivesDir ?? spinConfig.primitivesDir ?? "spin/primitives";
+      const primitivesPath = isAbsolute(rawPrimitivesDir) ? rawPrimitivesDir : join(root, rawPrimitivesDir);
       const primitiveFiles = (await readdir(primitivesPath).catch(() => [] as string[]))
         .filter((entry) => entry.endsWith(".css"))
         .sort();
@@ -395,6 +411,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       if (
         path.endsWith(".css") ||
         path.endsWith(".spin") ||
+        /(^|\/)spin\.(ts|mts|js|mjs)$/.test(path) ||
         (path.endsWith(".json") && isProjectJson(path))
       ) {
         cachedFiles = null;
@@ -427,7 +444,8 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
         const entryDir = (options.themesDir ?? "spin").replace(/\\/g, "/").replace(/\/+$/, "");
         if (!rel.startsWith("..") && rel !== `${entryDir}/styles.css`) {
           const spinConfig = configIn(root);
-          if (isSpinScopedPath(rel, spinConfig)) {
+          const scope = { exclude: cachedIntegration(root)?.integration.exclude ?? spinConfig.exclude };
+          if (isSpinScopedPath(rel, scope)) {
             throw new Error(
               `[spin] raw CSS file "${rel}" cannot be imported directly — compose primitives through ${entryDir}/styles.css or exclude legacy CSS in spin/config.json`,
             );

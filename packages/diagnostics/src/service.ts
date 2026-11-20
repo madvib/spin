@@ -247,11 +247,13 @@ async function serviceAnswers(files: readonly string[]): Promise<EngineAnswers> 
   const first = files[0];
   const root = first === undefined ? "" : judgedRoot(first);
   const loaded = root === "" ? undefined : cachedIntegration(root);
-  const themes = loaded !== undefined && (loaded.source === "module" || loaded.source === "explicit")
-    ? loaded.integration.themes
+  const usesModule = loaded !== undefined && (loaded.source === "module" || loaded.source === "explicit");
+  const diskThemes = first === undefined ? {} : readProjectThemesAt(themesRootOf(first));
+  const themes = usesModule
+    ? { ...loaded.integration.themes, ...diskThemes }
     : first === undefined
     ? {}
-    : readProjectThemesAt(themesRootOf(first));
+    : diskThemes;
   return engineAnswers([
     ...Object.values(designLanguages),
     ...Object.values(themes),
@@ -277,17 +279,17 @@ async function warmFiles(files: readonly string[]): Promise<void> {
     }
     const classes = await candidatesIn(group);
     const loaded = root === "" ? undefined : cachedIntegration(root);
-    if (loaded !== undefined && (loaded.source === "module" || loaded.source === "explicit")) {
+    const usesModule = loaded !== undefined && (loaded.source === "module" || loaded.source === "explicit");
+    if (usesModule) {
       for (const expansion of Object.values(loaded.integration.shortcuts ?? {})) {
         for (const part of expansion.split(/\s+/).filter(Boolean)) classes.add(part);
       }
-    } else {
-      const themesRoot = themesRootOf(group[0] as string);
-      for (
-        const parts of Object.values(readProjectShortcuts(themesRoot).shortcuts)
-      ) {
-        for (const part of parts) classes.add(part);
-      }
+    }
+    const themesRoot = themesRootOf(group[0] as string);
+    for (
+      const parts of Object.values(readProjectShortcuts(themesRoot).shortcuts)
+    ) {
+      for (const part of parts) classes.add(part);
     }
     if (classes.size === 0) continue;
     await warmVocabulary(root, classes);

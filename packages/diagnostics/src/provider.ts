@@ -164,10 +164,17 @@ export function factsForFile(filename: string, answers?: EngineAnswers): Facts {
   if (cached !== undefined) return cached;
 
   if (usesModule) {
-    const themes = loaded.integration.themes;
-    const shortcutMap: Record<string, string[]> = {};
+    // The integration is the design system layer; the project's own disk
+    // forks it by name, exactly like the build's projectThemes merge.
+    const diskThemes = readProjectThemesAt(themesRoot);
+    const themes = { ...loaded.integration.themes, ...diskThemes };
+    const declared = readProjectShortcuts(themesRoot);
+    const shortcutMap: Record<string, readonly string[]> = {};
     for (const [name, expansion] of Object.entries(loaded.integration.shortcuts ?? {})) {
       shortcutMap[name] = expansion.split(/\s+/).filter(Boolean);
+    }
+    for (const [name, parts] of Object.entries(declared.shortcuts)) {
+      shortcutMap[name] = parts;
     }
     const iconCollections = new Set<string>();
     const declaredCollection = loaded.integration.icons?.collection;
@@ -178,9 +185,11 @@ export function factsForFile(filename: string, answers?: EngineAnswers): Facts {
       themes,
       answers ?? selfAnswers(themes),
       vocabularyOf(root) ?? new Set<string>(),
-      { shortcuts: shortcutMap, unreadable: false },
+      declared.unreadable
+        ? { shortcuts: shortcutMap, unreadable: true, error: declared.error }
+        : { shortcuts: shortcutMap, unreadable: false },
       [],
-      iconCollections,
+      new Set([...iconCollections, ...brandIconCollections(themesRoot)]),
       savedIconGlyphs(themesRoot),
     );
     factsByRoot.set(key, facts);

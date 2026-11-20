@@ -8,6 +8,8 @@ import {
 } from "@spinjs/server/project";
 import { parseTokens, type ThemeDocument } from "@spinjs/theme";
 
+import type { SpinIntegration } from "@spinjs/server/project";
+
 export interface SpinPluginOptions {
   /**
    * The documents to serve verbatim. Omitted, the project serves the brand
@@ -15,6 +17,15 @@ export interface SpinPluginOptions {
    * overlay overrides whichever set is in play while the studio is open.
    */
   readonly themes?: Record<string, ThemeDocument>;
+  /**
+   * The project's integration: an explicit value, a module path, or omitted
+   * to auto-discover `spin.{ts,mts,js,mjs}` at the project root (falling
+   * back to the embedded `spin/` directory). The integration supplies the
+   * design system's themes, shortcuts, component directory, governance
+   * scope, and strictness. Explicit `themes`, `extends`, `shortcuts`, and
+   * `componentsDir` options still win when provided.
+   */
+  readonly config?: string | SpinIntegration;
   /**
    * The shared brand this project builds on: theme documents as imported
    * values plus the brand's components directory. `componentsDir` here is
@@ -179,6 +190,7 @@ export async function projectShortcuts(
   root: string,
   themesDir: string | undefined,
   option: UserShortcuts | undefined,
+  base?: Record<string, string>,
 ): Promise<UserShortcuts | undefined> {
   const resolved = await resolveProjectDir(root, themesDir ?? "spin", "themes").catch(() => null);
   const declared = resolved === null || resolved.file
@@ -191,11 +203,12 @@ export async function projectShortcuts(
     );
   }
   const names = Object.keys(declared.shortcuts);
-  if (names.length === 0) return option;
-  const table: Record<string, string> = {};
+  const fileTable: Record<string, string> = {};
   for (const name of names) {
-    table[name] = declared.shortcuts[name]?.join(" ") ?? "";
+    fileTable[name] = declared.shortcuts[name]?.join(" ") ?? "";
   }
+  const table = { ...base, ...fileTable };
+  if (Object.keys(table).length === 0) return option;
   if (option === undefined) return table;
   return { ...table, ...option } as UserShortcuts;
 }

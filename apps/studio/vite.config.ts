@@ -5,7 +5,7 @@ import presetIcons from "@unocss/preset-icons";
 import { mountSpinApp } from "@spinjs/dev/api";
 import { spin } from "@spinjs/dev/vite";
 import lucide from "@iconify-json/lucide/icons.json" with { type: "json" };
-import studioTheme from "./theme.json" with { type: "json" };
+
 
 /**
  * The studio's own compositions live in `spin/shortcuts.json` beside its
@@ -38,10 +38,10 @@ export default defineConfig(({ command }) => ({
   },
   plugins: [
     spin.vite({
-      // The chrome is themed by the studio's own static theme. Project
-      // themes are injected at runtime by the preview surface, so editing one
-      // cannot restyle the tool doing the editing.
-      themes: { studio: studioTheme },
+      // The chrome is themed by the studio's own static theme in
+      // `spin.ts`. Project themes are injected at runtime by the preview
+      // surface, so editing one cannot restyle the tool doing the
+      // editing.
       // The compositions the studio's own pages share live in
       // `spin/shortcuts.json`; the `shortcuts` option stays for what JSON
       // cannot spell.

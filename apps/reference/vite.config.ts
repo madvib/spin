@@ -3,7 +3,7 @@ import { defineConfig } from "vite";
 import solid from "vite-plugin-solid";
 import presetIcons from "@unocss/preset-icons";
 import { spin } from "@spinjs/dev/vite";
-import { designLanguages } from "@spinjs/theme";
+
 import lucide from "@iconify-json/lucide/icons.json" with { type: "json" };
 const here = import.meta.dirname!;
 
@@ -24,11 +24,10 @@ export default defineConfig({
   plugins: [
     solid(),
     spin.vite({
-      // The reference renders every language, forked by `spin/<brand>/`
-      // at this root — the same files the studio edits — so a theme change
-      // in the studio re-themes this app. Languages arrive as values
-      // through `extends`, never by silent merge.
-      extends: { themes: designLanguages },
+      // The reference renders every language, forked by `spin/<brand/>`
+      // at this root — the same files the studio edits — so a theme
+      // change in the studio re-themes this app. Languages arrive
+      // through `spin.ts`, never by silent merge.
       presets: [
         presetIcons({
           extraProperties: { display: "inline-block", "vertical-align": "middle" },
