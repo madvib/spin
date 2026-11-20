@@ -7,9 +7,13 @@ import { designLanguages } from "@spinjs/theme";
 import {
   cachedIntegration,
   clearIntegrationCache,
+  copyTheme,
   findIntegrationFile,
   findProjectRootIn,
+  listThemes,
   loadSpinIntegration,
+  readTheme,
+  writeTheme,
 } from "../src/project/index.ts";
 
 const MINIMAL = designLanguages["minimal"]!;
@@ -201,6 +205,35 @@ test("loadSpinIntegration fails loudly on unknown brand or malformed export", as
       clearIntegrationCache(noDefault);
       await rm(noDefault, { recursive: true, force: true });
     }
+  } finally {
+    clearIntegrationCache(root);
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("project theme service serves read-only brand themes from spin.ts and forks explicitly", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-int-service-"));
+  try {
+    await writeFile(
+      join(root, "spin.ts"),
+      `export default { themes: { marketing: ${JSON.stringify(MINIMAL)} }, brand: "marketing" };\n`,
+    );
+    const listed = await listThemes(root);
+    deepStrictEqual(listed.map((t) => [t.name, t.origin]), [["marketing", "brand"]]);
+
+    const read = await readTheme(root, "marketing");
+    assert(read.text !== null && read.text.includes("$description"));
+
+    const refused = await writeTheme(root, "marketing", read.text);
+    assert.match(refused.error ?? "", /read-only/);
+
+    const forked = await copyTheme(root, "marketing", "campaign");
+    deepStrictEqual(forked.error, null);
+    const after = await listThemes(root);
+    deepStrictEqual(
+      after.map((t) => [t.name, t.origin]),
+      [["campaign", "local"], ["marketing", "brand"]],
+    );
   } finally {
     clearIntegrationCache(root);
     await rm(root, { recursive: true, force: true });

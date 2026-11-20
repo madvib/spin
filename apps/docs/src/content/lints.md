@@ -13,11 +13,11 @@ new toolchain:
 - **Editor (`spin lsp`)**: shows the same findings under the cursor, with
   hover CSS previews, class autocomplete, and one-keystroke quick fixes.
 
-Every surface reads the same facts about your project — its
-`spin/<brand>/` themes, its shortcuts, the primitives' owned decisions —
-so a finding in your editor and the same finding in CI are one finding. The
-build gate is the authority on what can ship; lints advise, mirror that
-decision for speed, and let a project raise advisory findings to errors in CI.
+Every surface reads the same facts about your project — its root `spin.ts`
+integration (or embedded `spin/<brand>/` themes), its shortcuts, the primitives'
+owned decisions — so a finding in your editor and the same finding in CI are one
+finding. The build gate is the authority on what can ship; lints advise, mirror
+that decision for speed, and let a project raise advisory findings to errors in CI.
 
 ## Setup recipes
 

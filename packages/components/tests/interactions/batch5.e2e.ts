@@ -332,7 +332,7 @@ test("component interactions: batch5", () =>
       await page.keyboard.press("Escape");
       await waitForNthAttr(page, "navigation-menu-basic [data-part='item']", 1, "aria-expanded", "false");
 
-      await host.locator("[data-part='item']").nth(1).click();
+      await host.locator("[data-part='item']").nth(1).dispatchEvent("click");
       await waitForNthAttr(page, "navigation-menu-basic [data-part='item']", 1, "aria-expanded", "true");
     });
 

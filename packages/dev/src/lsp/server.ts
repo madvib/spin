@@ -13,6 +13,7 @@
 
 import { z } from "zod";
 import { engineAnswers } from "@spinjs/preset";
+import { loadSpinIntegration, cachedIntegration } from "@spinjs/server/project";
 import type { EngineAnswers } from "@spinjs/diagnostics";
 import { readProjectThemes } from "@spinjs/diagnostics";
 import {
@@ -164,7 +165,7 @@ export async function handleMessage(
         held.text,
         parsed.data.position.line,
         parsed.data.position.character,
-        answersFor(state),
+        await answersFor(state),
       );
       return [{ id: message.id, result: hovered ?? null }];
     }
@@ -179,7 +180,7 @@ export async function handleMessage(
         held.text,
         parsed.data.position.line,
         parsed.data.position.character,
-        answersFor(state),
+        await answersFor(state),
       );
       return [{ id: message.id, result: { isIncomplete: false, items } }];
     }
@@ -193,7 +194,7 @@ export async function handleMessage(
         parsed.data.textDocument.uri,
         held,
         parsed.data.range,
-        answersFor(state),
+        await answersFor(state),
       );
       return [{ id: message.id, result: actions }];
     }
@@ -211,9 +212,17 @@ export async function handleMessage(
 }
 
 /** What the style engine answers for the server's root, filled once. */
-function answersFor(state: LspState): EngineAnswers {
+async function answersFor(state: LspState): Promise<EngineAnswers> {
   if (state.answers === undefined) {
-    state.answers = engineAnswers(Object.values(readProjectThemes(state.root)));
+    await loadSpinIntegration(state.root).catch(() => undefined);
+    const loaded = cachedIntegration(state.root);
+    const themes = {
+      ...(loaded !== undefined && (loaded.source === "module" || loaded.source === "explicit")
+        ? loaded.integration.themes
+        : {}),
+      ...readProjectThemes(state.root),
+    };
+    state.answers = engineAnswers(Object.values(themes));
   }
   return state.answers;
 }
@@ -226,7 +235,7 @@ async function diagnose(state: LspState, uri: string): Promise<LspOutgoing[]> {
     return [{ method: "textDocument/publishDiagnostics", params: { uri, diagnostics: [] } }];
   }
   try {
-    const diagnostics = await diagnosticsFor(uri, held, answersFor(state));
+    const diagnostics = await diagnosticsFor(uri, held, await answersFor(state));
     return [{ method: "textDocument/publishDiagnostics", params: { uri, diagnostics } }];
   } catch {
     // A document the lint cannot read gets no diagnostics, not a broken

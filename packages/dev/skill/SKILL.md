@@ -15,21 +15,21 @@ markup never repaints it.
 ## How Spin divides UI work
 
 Brand tokens live in `spin/<brand>/tokens.json` — every override the brand
-states, over the design language its `$extends` names. (A monorepo may point
-`themesDir` elsewhere, e.g. `packages/ui/spin/`.) `spin/styles.css` is the
-stylesheet entry (`@import "@spinjs/dev/primitives.css"` or individual/class-mode
-imports plus local `./primitives/*.css` sheets). `spin/config.json` holds project
-facts (`brand`, `componentsDir`, `include`, `exclude`, `strictness`, `icons`),
-and `spin/shortcuts.json` holds real project compositions (empty shortcuts are
-forbidden). Never hardcode raw hex/pixel literals, raw `.css` imports outside
-`spin/styles.css`, or inline `style="..."` attributes: a value the theme cannot
-name belongs in `tokens.json`, not in markup or CSS.
+states, over the design language its `$extends` names. An app or monorepo
+package wires its design system once in a root `spin.ts` module (auto-discovered
+by `spin.vite()`, oxlint, ESLint, `spin lsp`, Studio, and `spin mcp`), or uses
+an embedded `spin/` directory directly. `spin/styles.css` is the stylesheet
+entry (`@import "@spinjs/dev/primitives.css"` or individual/class-mode imports
+plus local `./primitives/*.css` sheets). `spin/shortcuts.json` holds real
+project compositions (empty shortcuts are forbidden). Never hardcode raw
+hex/pixel literals, raw `.css` imports outside `spin/styles.css`, or inline
+`style="..."` attributes: a value the theme cannot name belongs in
+`tokens.json`, not in markup or CSS.
 
 For incremental adoption in an existing codebase with legacy UI (e.g. Mantine
-or Tailwind), configure `include` / `exclude` globs in `spin/config.json`
-so Spin governs only migrated paths — never suppress foreign classes with empty
-shortcuts.
-
+or Tailwind), set `exclude` globs in `spin.ts` (or `spin/config.json`) so Spin
+skips legacy paths while governing everything else — never suppress foreign
+classes with empty shortcuts.
 ## Primitives & semantic role molecules first
 
 Write native HTML and Spin custom elements instead of Tailwind `<div>` soup,

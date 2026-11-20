@@ -153,3 +153,55 @@ test("the shared reader and hover agree on attribute and bag sites", async () =>
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test("LSP server resolves spin.ts-only projects for diagnostics, hover, and tier-filtered completion", async () => {
+  const { createState, handleMessage } = await import("../../src/lsp/server.ts");
+  const { clearIntegrationCache } = await import("@spinjs/server/project");
+  const root = await mkdtemp(join(tmpdir(), "spin-lsp-int-"));
+  try {
+    await mkdir(join(root, "src"), { recursive: true });
+    await writeFile(
+      join(root, "spin.ts"),
+      `export default { themes: { minimal: ${JSON.stringify(designLanguages.minimal)} }, utilities: ["layout", "spacing"] };\n`,
+    );
+    const file = join(root, "src/App.tsx");
+    const text = `export const App = () => <div className="bg-primary flex">x</div>;\n`;
+    await writeFile(file, text);
+
+    const state = createState(root);
+    const uri = `file://${file}`;
+    const opened = await handleMessage(state, {
+      jsonrpc: "2.0",
+      method: "textDocument/didOpen",
+      params: { textDocument: { uri, languageId: "typescriptreact", version: 1, text } },
+    });
+    const published = opened[0] as { params?: { diagnostics?: { message: string }[] } } | undefined;
+    ok(
+      published?.params?.diagnostics?.some((d) => d.message.includes("bg-primary")),
+      "didOpen reports skin utility denied by spin.ts tiers",
+    );
+
+    const atBg = text.indexOf("bg-primary") + 3;
+    const hovered = await handleMessage(state, {
+      jsonrpc: "2.0",
+      id: 2,
+      method: "textDocument/hover",
+      params: { textDocument: { uri }, position: { line: 0, character: atBg } },
+    });
+    const hoverVal = (hovered[0] as { result?: { contents?: { value?: string } } })?.result?.contents?.value ?? "";
+    ok(hoverVal.includes("background-color"), `hover resolves CSS from spin.ts: ${hoverVal}`);
+
+    const atFlex = text.indexOf("flex") + 2;
+    const completed = await handleMessage(state, {
+      jsonrpc: "2.0",
+      id: 3,
+      method: "textDocument/completion",
+      params: { textDocument: { uri }, position: { line: 0, character: atFlex } },
+    });
+    const labels = ((completed[0] as { result?: { items?: { label: string }[] } })?.result?.items ?? []).map((i) => i.label);
+    ok(labels.includes("flex"), "completion includes allowed layout utilities");
+  } finally {
+    clearIntegrationCache(root);
+    await rm(root, { recursive: true, force: true });
+  }
+});

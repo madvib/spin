@@ -316,6 +316,29 @@ async function servedVerbatim(
 }
 
 /**
+ * The brand layer a project builds on: the `spin.ts` integration when the
+ * project declares one, else the `extends` value the build configuration
+ * names. The local disk forks it by name, matching the plugin.
+ */
+async function brandLayer(
+  root: string,
+  config: ProjectConfiguration | null,
+): Promise<Record<string, unknown>> {
+  const { loadSpinIntegration, cachedIntegration } = await import("./integration.ts");
+  await loadSpinIntegration(root).catch(() => undefined);
+  const loaded = cachedIntegration(root);
+  if (
+    loaded !== undefined &&
+    (loaded.source === "module" || loaded.source === "explicit") &&
+    Object.keys(loaded.integration.themes).length > 0
+  ) {
+    return { ...loaded.integration.themes };
+  }
+  if (config === null) return {};
+  return brandThemes(root, config);
+}
+
+/**
  * The brand layer the project's configuration names, by theme name.
  *
  * The daemon follows the consumer's `extends` in whichever shape it
@@ -845,7 +868,7 @@ export async function listThemes(root: string): Promise<ProjectTheme[]> {
     });
   }
   const forked = new Set(themes.map((theme) => theme.name));
-  const brand = config === null ? {} : await brandThemes(root, config);
+  const brand = await brandLayer(root, config);
   for (const [name, document] of Object.entries(brand)) {
     if (forked.has(name)) continue;
     themes.push({ name, text: themeJson(document), file: null, origin: "brand" });
@@ -863,10 +886,21 @@ export async function listThemes(root: string): Promise<ProjectTheme[]> {
  */
 export async function listFacets(root: string): Promise<ProjectFacet[]> {
   const { loadProjectBrand } = await import("./brand.ts");
+  const { loadSpinIntegration, cachedIntegration } = await import("./integration.ts");
+  await loadSpinIntegration(root).catch(() => undefined);
+  const loaded = cachedIntegration(root);
   const facets = await loadProjectBrand(root);
+  const palettes = new Set<string>([
+    ...Object.keys(loaded?.integration.palettes ?? {}),
+    ...Object.keys(facets.palettes),
+  ]);
+  const spacings = new Set<string>([
+    ...Object.keys(loaded?.integration.spacings ?? {}),
+    ...Object.keys(facets.spacings),
+  ]);
   const out: ProjectFacet[] = [
-    ...Object.keys(facets.palettes).map((name) => ({ name, kind: "palette" as const })),
-    ...Object.keys(facets.spacings).map((name) => ({ name, kind: "spacing" as const })),
+    ...[...palettes].map((name) => ({ name, kind: "palette" as const })),
+    ...[...spacings].map((name) => ({ name, kind: "spacing" as const })),
   ];
   return out.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
 }
@@ -901,7 +935,7 @@ export async function readTheme(
     if (resolved === null) throw new Error("no such theme");
     return { text: await readFile(resolved, "utf8") };
   } catch {
-    const brand = config === null ? {} : await brandThemes(root, config);
+    const brand = await brandLayer(root, config);
     const document = brand[name];
     return { text: document === undefined ? null : themeJson(document) };
   }
@@ -935,7 +969,7 @@ export async function writeTheme(
     return { error: verbatimRefusal(config, name) };
   }
   if ((await themeFile(dir, name)) === null) {
-    const brand = config === null ? {} : await brandThemes(root, config);
+    const brand = await brandLayer(root, config);
     if (brand[name] !== undefined) {
       return {
         error:
@@ -1031,7 +1065,7 @@ export async function removeTheme(
   }
   const resolved = await themeFile(dir, name);
   if (resolved === null) {
-    const brand = config === null ? {} : await brandThemes(root, config);
+    const brand = await brandLayer(root, config);
     if (brand[name] !== undefined) {
       return {
         error:
@@ -1082,7 +1116,7 @@ export async function copyTheme(
     try {
       text = await readFile(source, "utf8");
     } catch {
-      const brand = config === null ? {} : await brandThemes(root, config);
+      const brand = await brandLayer(root, config);
       const document = brand[from];
       if (document === undefined) {
         throw new Error(`no theme named ${from}`);
