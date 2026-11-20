@@ -195,7 +195,7 @@ export async function readProjectPrimitiveFiles(
 ): Promise<Array<{ name: string; file: string; css: string }>> {
   const out: Array<{ name: string; file: string; css: string }> = [];
   const seen = new Set<string>();
-  const entry = await readStylesEntry(root, themesDir);
+  const entry = await readStylesEntry(root, undefined, themesDir);
 
   if (entry !== null) {
     const parsed = parseStylesEntry(entry.css);
@@ -239,7 +239,7 @@ export async function listProjectPrimitives(
   themesDir: string = PROJECT_DIR,
 ): Promise<ProjectPrimitiveStatus[]> {
   const registry = await readPrimitivesRegistry(root, themesDir);
-  const entry = await readStylesEntry(root, themesDir);
+  const entry = await readStylesEntry(root, undefined, themesDir);
   const parsed = entry !== null ? parseStylesEntry(entry.css) : null;
   const projectFiles = await readProjectPrimitiveFiles(root, themesDir);
   const byFile = new Map(projectFiles.map((f) => [f.file, f]));
@@ -342,7 +342,7 @@ export async function expandPrimitivesEntry(
   shippedNames: readonly string[],
   themesDir: string = PROJECT_DIR,
 ): Promise<{ path: string; expanded: boolean }> {
-  const existing = await readStylesEntry(root, themesDir);
+  const existing = await readStylesEntry(root, undefined, themesDir);
   const stylesPath = join(root, themesDir, STYLES_FILENAME);
   const source = existing?.css ?? defaultStylesCss();
   const parsed = parseStylesEntry(source);
@@ -388,14 +388,14 @@ export async function copyProjectPrimitive(
   },
 ): Promise<{ file: string; stylesFile: string }> {
   const themesDir = options?.themesDir ?? PROJECT_DIR;
-  const existing = await readStylesEntry(root, themesDir);
+  const existing = await readStylesEntry(root, undefined, themesDir);
   const parsedBefore = existing !== null ? parseStylesEntry(existing.css) : null;
   const isClassMode =
     parsedBefore?.primitivesBarrel === "class" ||
     (parsedBefore?.shippedClass.includes(name) ?? false);
 
   await expandPrimitivesEntry(root, shippedNames, themesDir);
-  const updatedEntry = (await readStylesEntry(root, themesDir))!;
+  const updatedEntry = (await readStylesEntry(root, undefined, themesDir))!;
   const stylesDir = dirname(updatedEntry.path);
   const relToRoot = `${themesDir}/${PRIMITIVES_DIR}/${name}.css`;
   const targetPath = join(root, relToRoot);
@@ -461,7 +461,7 @@ export async function diffProjectPrimitive(
 ): Promise<PrimitiveDiffResult> {
   const themesDir = options?.themesDir ?? PROJECT_DIR;
   const registry = await readPrimitivesRegistry(root, themesDir);
-  const entry = await readStylesEntry(root, themesDir);
+  const entry = await readStylesEntry(root, undefined, themesDir);
   const parsed = entry !== null ? parseStylesEntry(entry.css) : null;
   const isClassMode =
     parsed?.primitivesBarrel === "class" ||
@@ -516,7 +516,7 @@ export async function updateProjectPrimitive(
 ): Promise<{ file: string; version: string }> {
   const themesDir = options?.themesDir ?? PROJECT_DIR;
   const registry = await readPrimitivesRegistry(root, themesDir);
-  const entry = await readStylesEntry(root, themesDir);
+  const entry = await readStylesEntry(root, undefined, themesDir);
   const parsed = entry !== null ? parseStylesEntry(entry.css) : null;
   const isClassMode =
     parsed?.primitivesBarrel === "class" ||
