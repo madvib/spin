@@ -58,6 +58,7 @@ export {
 } from "./shortcuts.ts";
 export { decisionOf, type Tier, TIER_BY_GROUP, tierInPlace, tiersForFamilies } from "./tiers.ts";
 export {
+  checkAppShortcutTiers,
   checkUtilitiesZone,
   type FileZone,
   projectStrictness,

@@ -15,13 +15,13 @@ import type { Dirent, Stats } from "node:fs";
 import { readdir, readFile, stat } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { validateThemedCss } from "@spinjs/preset";
-import { configIn, SHORTCUTS_FILENAME } from "@spinjs/server/project";
+import { cachedIntegration, configIn, SHORTCUTS_FILENAME } from "@spinjs/server/project";
 import { DEFAULT_SEMANTIC_OPTIONS, type SemanticOptions } from "./core.ts";
 import {
   candidatesIn,
   warmVocabulary,
 } from "./generated.ts";
-import { forgetFacts, isFileInScope, judgedRoot, rootOf, themesRootOf } from "./provider.ts";
+import { factsForFile, forgetFacts, isFileInScope, judgedRoot, rootOf, themesRootOf } from "./provider.ts";
 import { readProjectShortcuts } from "./shortcuts.ts";
 import {
   type Diagnostic,
@@ -30,6 +30,11 @@ import {
   parseFile,
   type RuleRun,
 } from "./engine.ts";
+import {
+  checkAppShortcutTiers,
+  projectUtilitiesPolicy,
+  zoneVocabularyFromFacts,
+} from "./zone.ts";
 import type { RenderedFinding, RenderedHarness } from "./check.ts";
 import { RULE_NAMES, type RuleName } from "./rules.ts";
 import type { EngineAnswers } from "./engine-types.ts";
@@ -314,6 +319,32 @@ export async function lintFiles(
   const findings: Diagnostic[] = [];
   const unreadable: string[] = [];
   const missing: string[] = [];
+
+  // App shortcuts are declared in spin.ts, so they fail there even when unspent.
+  const appShortcutChecked = new Set<string>();
+  for (const file of files) {
+    if (!isFileInScope(file)) continue;
+    const root = judgedRoot(file);
+    if (root === "" || appShortcutChecked.has(root)) continue;
+    appShortcutChecked.add(root);
+    const loaded = cachedIntegration(root);
+    const appShortcuts = loaded?.integration.appShortcuts;
+    if (appShortcuts === undefined || Object.keys(appShortcuts).length === 0) continue;
+    const policy = projectUtilitiesPolicy(root);
+    if (policy === "*") continue;
+    const vocab = zoneVocabularyFromFacts(factsForFile(file, run.answers));
+    for (const { shortcut, cls } of checkAppShortcutTiers(appShortcuts, policy, vocab)) {
+      findings.push({
+        file: loaded?.file ?? "spin.ts",
+        ruleId: "spin/closed-vocabulary",
+        messageId: "zone",
+        message: `App shortcut "${shortcut}" spends ${cls}, outside the app's utilities tiers.`,
+        line: 1,
+        column: 1,
+        severity: "error",
+      });
+    }
+  }
 
   // A declaration that names its own error fails the lint at the file that
   // declares it, once per project — even when no linted file wears a class.

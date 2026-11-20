@@ -8,6 +8,7 @@
  */
 
 import type { UnpluginOptions } from "unplugin";
+import { isAbsolute, relative } from "node:path";
 import {
   renderComponentsModule,
   resolveIncludes,
@@ -15,13 +16,20 @@ import {
   tagForComponentSource,
   tagForProjectFile,
   transformMarkup,
+  type ComponentFramework,
   type ActionImports,
 } from "@spinjs/components/compiler";
 import { primitiveCustomTags } from "@spinjs/preset";
 import {
+  cachedIntegration,
+  loadSpinIntegration,
   prefixForFile,
   projectComponentFiles,
+  renderComponentsDts,
+  resolveProjectDir,
   writeProjectComponentsDts,
+  type LoadedSpinIntegration,
+  type SpinIntegration,
 } from "@spinjs/server/project";
 
 /**
@@ -42,27 +50,134 @@ export interface SpinComponentsOptions {
 export { SPIN_COMPONENTS_ID, tagForProjectFile };
 export { projectComponentFiles, writeProjectComponentsDts };
 
+async function projectFrameworks(projectRoot: string): Promise<readonly ComponentFramework[]> {
+  const fs = await import("node:fs/promises");
+  const path = await import("node:path");
+  try {
+    const manifest = JSON.parse(
+      await fs.readFile(path.join(projectRoot, "package.json"), "utf8"),
+    ) as {
+      dependencies?: Record<string, string>;
+      devDependencies?: Record<string, string>;
+      peerDependencies?: Record<string, string>;
+    };
+    const deps = {
+      ...manifest.dependencies,
+      ...manifest.devDependencies,
+      ...manifest.peerDependencies,
+    };
+    const found: ComponentFramework[] = [];
+    if ("react" in deps) found.push("react");
+    if ("solid-js" in deps) found.push("solid");
+    if ("svelte" in deps) found.push("svelte");
+    if ("vue" in deps) found.push("vue");
+    return found.length > 0 ? found : ["react", "solid"];
+  } catch {
+    return ["react", "solid"];
+  }
+}
+
 export function spinComponentsStage(options: SpinComponentsOptions = {}): UnpluginOptions {
   const actionsDir = "actions";
   const componentsDir = options.componentsDir ?? "spin/components";
   let projectRoot = process.cwd();
   let cachedPrefix: string | undefined;
+  let loadedIntegration: LoadedSpinIntegration | undefined;
+  let integration: SpinIntegration | undefined;
+  const integrationOf = async (): Promise<SpinIntegration | undefined> => {
+    if (options.prefix !== undefined && options.componentsDir !== undefined) return undefined;
+    const loaded = cachedIntegration(projectRoot) ?? await loadSpinIntegration(projectRoot);
+    if (loaded !== loadedIntegration) {
+      loadedIntegration = loaded;
+      integration = loaded.integration;
+      cachedPrefix = undefined;
+    }
+    return integration;
+  };
+  const componentDirsOf = async (): Promise<string[]> => {
+    const cfg = await integrationOf();
+    const dirs = options.componentsDir !== undefined
+      ? [options.componentsDir]
+      : cfg?.componentsDirs?.length ? [...cfg.componentsDirs] : [cfg?.componentsDir ?? componentsDir];
+    return dirs.map((dir) =>
+      isAbsolute(dir) ? relative(projectRoot, dir).split("\\").join("/") : dir,
+    );
+  };
   const prefixOf = async (file: string): Promise<string> => {
+    const cfg = await integrationOf();
+    const prefix = options.prefix ?? cfg?.prefix;
+    if (prefix !== undefined) return prefix;
     if (cachedPrefix !== undefined) return cachedPrefix;
     cachedPrefix = await prefixForFile(file, options);
     return cachedPrefix;
   };
-  const isUnderDir = (file: string, dir: string): boolean =>
-    file.split("/").join("/").includes(`/${dir}/`);
-  const resolvedDirOf = async (): Promise<string> => {
-    const { resolveProjectDir } = await import("@spinjs/server/project");
-    return (await resolveProjectDir(projectRoot, componentsDir, "components")).path;
+  const resolvedDirFor = async (file?: string): Promise<string> => {
+    const clean = file?.split("?")[0]?.replace(/\\/g, "/");
+    const dirs = await componentDirsOf();
+    for (const dir of dirs) {
+      const resolved = (await resolveProjectDir(projectRoot, dir, "components")).path.replace(/\\/g, "/");
+      if (clean !== undefined && (clean === resolved || clean.startsWith(`${resolved}/`))) return resolved;
+    }
+    return (await resolveProjectDir(projectRoot, dirs[0] ?? componentsDir, "components")).path;
+  };
+  const underDirOf = async (file: string): Promise<boolean> => {
+    const clean = file.split("?")[0]!.replace(/\\/g, "/");
+    for (const dir of await componentDirsOf()) {
+      const resolved = (await resolveProjectDir(projectRoot, dir, "components")).path.replace(/\\/g, "/");
+      if (clean === resolved || clean.startsWith(`${resolved}/`)) return true;
+    }
+    return false;
+  };
+  const componentFilesOf = async (): Promise<Array<{ file: string; dir: string }>> => {
+    const path = await import("node:path");
+    const prefix = await prefixOf(`${projectRoot}/package.json`);
+    const out: Array<{ file: string; dir: string }> = [];
+    const owners = new Map<string, string>();
+    const seen = new Set<string>();
+    for (const dir of await componentDirsOf()) {
+      const resolved = (await resolveProjectDir(projectRoot, dir, "components")).path;
+      for (const file of await projectComponentFiles(projectRoot, dir)) {
+        const abs = path.resolve(projectRoot, file);
+        if (seen.has(abs)) continue;
+        seen.add(abs);
+        const tag = tagForProjectFile(abs.replace(/\\/g, "/"), resolved.replace(/\\/g, "/"), prefix);
+        const owner = owners.get(tag);
+        if (owner !== undefined && owner !== dir) {
+          throw new Error(`[spin] custom-element tag "${tag}" is claimed by both ${owner} and ${dir}`);
+        }
+        owners.set(tag, dir);
+        out.push({ file, dir: resolved });
+      }
+    }
+    return out;
   };
   const writeDts = async (): Promise<void> => {
-    await writeProjectComponentsDts(projectRoot, {
-      ...options,
-      primitiveTags: primitiveCustomTags(),
-    });
+    const dirs = await componentDirsOf();
+    const prefix = await prefixOf(`${projectRoot}/package.json`);
+    if (dirs.length <= 1) {
+      await writeProjectComponentsDts(projectRoot, {
+        ...options,
+        componentsDir: dirs[0] ?? componentsDir,
+        prefix,
+      });
+      return;
+    }
+    const fs = await import("node:fs/promises");
+    const path = await import("node:path");
+    const tags = (await componentFilesOf()).map(({ file, dir }) =>
+      tagForProjectFile(path.resolve(projectRoot, file), dir, prefix),
+    );
+    const body = renderComponentsDts(tags, await projectFrameworks(projectRoot), primitiveCustomTags());
+    let srcIsDir = false;
+    try {
+      srcIsDir = (await fs.stat(path.join(projectRoot, "src"))).isDirectory();
+    } catch {
+    }
+    const out = srcIsDir
+      ? path.join(projectRoot, "src", "spin-components.d.ts")
+      : path.join((await resolveProjectDir(projectRoot, dirs[0]!, "components")).path, "components.d.ts");
+    await fs.mkdir(path.dirname(out), { recursive: true });
+    if ((await fs.readFile(out, "utf8").catch(() => "")) !== body) await fs.writeFile(out, body);
   };
   return {
     name: "spin-components",
@@ -105,8 +220,9 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
         return undefined;
       }
       if (
-        (id.startsWith(`${componentsDir}/`) || id.startsWith(`/${componentsDir}/`)) &&
-        id.endsWith(".spin")
+        id.endsWith(".spin") &&
+        (await componentDirsOf()).some((dir) =>
+          id.startsWith(`${dir}/`) || id.startsWith(`/${dir}/`))
       ) {
         const path = await import("node:path");
         const rel = id.startsWith("/") ? id.slice(1) : id;
@@ -127,7 +243,7 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
     },
     async load(id) {
       if (id === `\0${SPIN_COMPONENTS_ID}`) {
-        const files = await projectComponentFiles(projectRoot, componentsDir);
+        const files = (await componentFilesOf()).map(({ file }) => file);
         return renderComponentsModule(files);
       }
       const real = id.split("?")[0]!;
@@ -140,17 +256,13 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
       return id.endsWith("?spin-component");
     },
     async transform(source, id) {
-      if (isUnderDir(id.split("?")[0]!, componentsDir)) void writeDts();
+      const file = id.split("?")[0]!;
+      if (await underDirOf(file)) await writeDts();
       const fs = await import("node:fs/promises");
       const path = await import("node:path");
       const readFile = (file: string): Promise<string> => fs.readFile(file, "utf8");
       const code = await resolveIncludes(source, id, readFile);
-      const file = id.split("?")[0]!;
-      const tag = tagForComponentSource(
-        file,
-        isUnderDir(file, componentsDir) ? componentsDir : await resolvedDirOf(),
-        await prefixOf(file),
-      );
+      const tag = tagForComponentSource(file, await resolvedDirFor(file), await prefixOf(file));
       const dir = file.split("/").slice(0, -1).join("/");
       const findActions = async (
         start: string,

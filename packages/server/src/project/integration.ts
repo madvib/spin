@@ -21,6 +21,7 @@ import {
   COMPONENTS_DIR,
   INTEGRATION_FILES,
   PRIMITIVES_DIR,
+  MANIFEST_GEN_FILENAME,
   PROJECT_DIR,
   STYLES_FILENAME,
 } from "./facts.ts";
@@ -217,6 +218,43 @@ function mtimeOf(file: string): number {
     return -1;
   }
 }
+function inDir(dir: string, file: string): boolean {
+  return file === dir || file.startsWith(`${dir}/`);
+}
+
+function localDsDirs(absRoot: string, dsRoot: string | undefined): string[] {
+  const dirs = [join(absRoot, PROJECT_DIR).replace(/\\/g, "/")];
+  if (dsRoot !== undefined) {
+    const dir = (isAbsolute(dsRoot) ? dsRoot : resolve(absRoot, dsRoot)).replace(/\\/g, "/");
+    if (!dir.includes("/node_modules/")) dirs.push(dir);
+  }
+  return [...new Set(dirs)];
+}
+
+function moduleStamp(absRoot: string, moduleFile: string, dsRoot: string | undefined): string {
+  const files = [moduleFile];
+  for (const dir of localDsDirs(absRoot, dsRoot)) {
+    files.push(join(dir, MANIFEST_GEN_FILENAME), join(dir, "index.ts"));
+  }
+  return `module:${files.map((file) => `${file}:${mtimeOf(file)}`).join("|")}`;
+}
+
+function clearTransitiveModuleCache(
+  absRoot: string,
+  moduleFile: string,
+  dsRoot: string | undefined,
+): void {
+  const cache = createRequire(import.meta.url).cache;
+  if (cache === undefined) return;
+  const dirs = localDsDirs(absRoot, dsRoot);
+  const target = moduleFile.replace(/\\/g, "/");
+  for (const key of Object.keys(cache)) {
+    const file = (key.split("?")[0] ?? key).replace(/\\/g, "/");
+    if (file === target || (dirs.some((dir) => inDir(dir, file)) && !file.includes("/node_modules/"))) {
+      delete cache[key];
+    }
+  }
+}
 
 /**
  * Synchronous read of the last integration loaded for `root`.
@@ -272,18 +310,15 @@ export async function loadSpinIntegration(
     : findIntegrationFile(absRoot);
 
   if (moduleFile !== null) {
-    const stamp = `module:${moduleFile}:${mtimeOf(moduleFile)}`;
     const hit = integrationCache.get(absRoot);
+    const dsRoot = hit?.loaded.integration.dsRoot;
+    const stamp = moduleStamp(absRoot, moduleFile, dsRoot);
     if (hit !== undefined && hit.stamp === stamp) return hit.loaded;
 
     if (!existsSync(moduleFile)) {
       throw new Error(`[spin] integration file not found: ${moduleFile}`);
     }
-    // Clear Bun's module cache entry and append mtime query for Node's ESM cache.
-    const req = createRequire(import.meta.url);
-    if (req.cache !== undefined && moduleFile in req.cache) {
-      delete req.cache[moduleFile];
-    }
+    clearTransitiveModuleCache(absRoot, moduleFile, dsRoot);
     const url = `${pathToFileURL(moduleFile).href}?t=${mtimeOf(moduleFile)}`;
     const mod = await import(url) as Record<string, unknown>;
     const raw = mod["default"];

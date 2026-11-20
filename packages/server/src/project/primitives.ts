@@ -117,14 +117,22 @@ export function parseStylesEntry(css: string): ParsedStylesEntry {
 
 export async function readStylesEntry(
   root: string,
+  explicitFile?: string,
   themesDir: string = PROJECT_DIR,
 ): Promise<{ path: string; css: string } | null> {
-  const path = join(root, themesDir, STYLES_FILENAME);
-  try {
-    return { path, css: await readFile(path, "utf8") };
-  } catch {
-    return null;
+  const candidates: string[] = [];
+  if (explicitFile !== undefined && explicitFile !== "") {
+    candidates.push(resolve(root, explicitFile));
   }
+  candidates.push(join(root, themesDir, STYLES_FILENAME));
+  for (const path of candidates) {
+    try {
+      return { path, css: await readFile(path, "utf8") };
+    } catch {
+      continue;
+    }
+  }
+  return null;
 }
 
 export async function readPrimitivesRegistry(

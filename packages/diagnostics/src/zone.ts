@@ -7,6 +7,7 @@
  */
 
 import { isAbsolute, relative, resolve } from "node:path";
+import { expandVariantGroups } from "@spinjs/components/runtime";
 import { cachedIntegration, configIn } from "@spinjs/server/project";
 import type { ClassFacts, Facts, Finding, Strictness } from "./core.ts";
 import { judgedRoot, rootOf } from "./provider.ts";
@@ -114,6 +115,22 @@ export function zoneDenies(mode: UtilitiesMode | UtilitiesPolicy, kind: ZoneKind
     return !mode.includes("structure") && !mode.includes("type-voice");
   }
   return !mode.includes(kind);
+}
+
+/** Denied utility tokens an app-level shortcut spends under the tier policy. */
+export function checkAppShortcutTiers(
+  appShortcuts: Record<string, string> | undefined,
+  policy: UtilitiesPolicy,
+  vocab: ZoneVocabulary,
+): Array<{ shortcut: string; cls: string }> {
+  if (policy === "*" || appShortcuts === undefined) return [];
+  const out: Array<{ shortcut: string; cls: string }> = [];
+  for (const [shortcut, expansion] of Object.entries(appShortcuts)) {
+    for (const cls of expandVariantGroups(expansion).split(/\s+/).filter(Boolean)) {
+      if (zoneDenies(policy, zoneKindOf(cls, vocab))) out.push({ shortcut, cls });
+    }
+  }
+  return out;
 }
 
 /** Check whether application templates wear utilities outside their allowed tiers. */

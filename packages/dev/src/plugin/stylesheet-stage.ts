@@ -14,8 +14,10 @@ import {
 import { extractStyle } from "@spinjs/components/runtime";
 import {
   cachedIntegration,
+  clearIntegrationCache,
   CONFIG_FILENAME,
   PROJECT_DIR,
+  PRIMITIVES_DIR,
   configIn,
   expandBraces,
   globToRegExp,
@@ -90,6 +92,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
   // collections are parsed lazily per glyph, so holding one instance costs
   // a handful of file lookups rather than five parsed datasets.
   let cachedIcons: Preset | null | undefined;
+  let watchedDsRoot: string | undefined;
 
   // The dev server exists only while vite serves; both overlay writes and
   // disk changes funnel through it to refresh the generated module.
@@ -112,6 +115,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       loaded !== undefined && (loaded.source === "module" || loaded.source === "explicit")
         ? loaded.integration
         : undefined;
+    watchedDsRoot = moduleIntegration?.dsRoot;
     // No `themes` option means the project's own: the design system layer,
     // forked by the brand directory at its root. Reading disk on every
     // generate is cheap — a handful of small files — and means a theme
@@ -142,6 +146,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     const include = moduleIntegration?.include ?? spinConfig.include;
     const scopeConfig = { include };
     const componentsDir = options.componentsDir ?? options.extends?.componentsDir ?? moduleIntegration?.componentsDir ?? spinConfig.componentsDir ?? "spin/components";
+    const localPrimitivesDir = spinConfig.primitivesDir ?? join(PROJECT_DIR, PRIMITIVES_DIR);
     const content = options.content ?? {};
     // The toolchain's own sources are content in every app: example modules
     // carry the glyph names and utilities the example markup spends, and the
@@ -175,37 +180,51 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
         ? [`${machines}/*/examples/*.spin`, `${machines}/*/*.spin`, `${machines}/index.{ts,js}`]
         : []),
     ];
+    const governedDirs = [...new Set([
+      ...(moduleIntegration?.componentsDirs ?? [componentsDir]),
+      ...(moduleIntegration?.primitivesDirs ?? []),
+      localPrimitivesDir,
+    ].map((raw) => {
+      const value = raw.replace(/\\/g, "/").replace(/\/+$/, "");
+      return (isAbsolute(value) || /^[A-Za-z]:\//.test(value)
+        ? relative(root, value)
+        : value.replace(/^\.\//, "")).replace(/\\/g, "/");
+    }).filter((dir) => dir !== "" && dir !== "."))];
     const filesystem = [
       ...internal,
       ...(content.filesystem ?? []),
       `${componentsDir}/**/*.{spin,ts,tsx}`,
+      ...governedDirs.map((dir) => `${dir}/**/*.{spin,ts,tsx}`),
     ];
     const rootPosix = root.replace(/\\/g, "/").replace(/\/$/, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const dsPrefix = governedDirs
+      .filter((dir) => !dir.startsWith(".."))
+      .map((dir) => dir.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+      .join("|");
     const configExclude = splitIncludeGlobs(include).negatives
       .flatMap(expandBraces)
-      .map((glob) => new RegExp(`^${rootPosix}/${globToRegExp(glob).source.slice(1)}`));
+      .map((glob) => new RegExp(
+        `^${dsPrefix === "" ? "" : `(?!${rootPosix}/(?:${dsPrefix})(/|$))`}${rootPosix}/${globToRegExp(glob).source.slice(1)}`,
+      ));
     const scanInclude = content.pipeline?.include && content.pipeline.include.length > 0
       ? [...content.pipeline.include, /\.spin($|\?)/, /\.html($|\?)/]
       : [];
     const scanExclude = [...(content.pipeline?.exclude ?? []), ...configExclude];
     cachedFiles ??= await scanContent({ ...content, filesystem, pipeline: { ...content.pipeline, include: scanInclude, exclude: scanExclude } }, root);
 
-    // `include` narrows governance to migrated paths; components are always
-    // governed because the plugin compiles them regardless of app scope.
-    const rawComponentsDir = componentsDir.replace(/\\/g, "/").replace(/\/$/, "");
-    const componentsDirPosix = (
-      rawComponentsDir.startsWith("/") || /^[A-Za-z]:\//.test(rawComponentsDir)
-        ? relative(root, rawComponentsDir).replace(/\\/g, "/")
-        : rawComponentsDir.replace(/^\.\//, "")
-    );
+    // `include` narrows governance to migrated paths; integration component
+    // and primitive trees are governed regardless of app scope.
     const governed = (rel: string): boolean => {
       if (rel.startsWith("..")) return true;
       if (isSpinScopedPath(rel, scopeConfig)) return true;
-      const underComponents = rel === componentsDirPosix || rel.startsWith(`${componentsDirPosix}/`);
-      return underComponents;
+      return governedDirs.some((dir) => rel === dir || rel.startsWith(`${dir}/`));
     };
     const governedFiles: ContentMap = new Map();
+    const primitiveSources = new Map<string, PrimitiveStyleSource>();
     const primitiveStyles: PrimitiveStyleSource[] = [];
+    const addPrimitive = (name: string, css: string): void => {
+      primitiveSources.set(name, { root: name, css });
+    };
     const files = cachedFiles;
     for (const [path, text] of files) {
       const rel = relative(root, path).replace(/\\/g, "/");
@@ -225,7 +244,31 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     let omitLayers: readonly ("reset" | "theme")[] | undefined;
     let emitUtilities = true;
     const entryDir = options.themesDir ?? "spin";
-    const stylesEntry = await readStylesEntry(root, entryDir);
+    const localStylesEntry = await readStylesEntry(root, undefined, entryDir);
+    const stylesEntry = localStylesEntry ?? await readStylesEntry(root, moduleIntegration?.stylesFile, entryDir);
+    const stylesLabel = stylesEntry === null
+      ? `${entryDir}/styles.css`
+      : relative(root, stylesEntry.path).replace(/\\/g, "/");
+    const primitiveDirs = [
+      ...(moduleIntegration?.primitivesDirs ?? []),
+      ...(moduleIntegration?.primitivesDir === undefined ? [] : [moduleIntegration.primitivesDir]),
+      localPrimitivesDir,
+    ];
+    const seenPrimitiveDirs = new Set<string>();
+    for (const raw of primitiveDirs) {
+      const dir = isAbsolute(raw) ? raw : join(root, raw);
+      const key = resolve(dir);
+      if (seenPrimitiveDirs.has(key)) continue;
+      seenPrimitiveDirs.add(key);
+      const primitiveFiles = (await readdir(dir).catch(() => [] as string[]))
+        .filter((file) => file.endsWith(".css"))
+        .sort();
+      for (const file of primitiveFiles) {
+        const css = await readFile(join(dir, file), "utf8");
+        if (css.trim().length === 0) continue;
+        addPrimitive(basename(file, ".css"), css);
+      }
+    }
 
     if (stylesEntry !== null) {
       const parsedEntry = parseStylesEntry(stylesEntry.css);
@@ -236,12 +279,12 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       emitUtilities = parsedEntry.utilities;
       if (parsedEntry.unknownImports.length > 0) {
         throw new Error(
-          `${entryDir}/styles.css: unsupported @import "${parsedEntry.unknownImports[0]}" — only @spinjs/dev/* stylesheets and local ./primitives/*.css sheets are allowed`,
+          `${stylesLabel}: unsupported @import "${parsedEntry.unknownImports[0]}" — only @spinjs/dev/* stylesheets and local ./primitives/*.css sheets are allowed`,
         );
       }
       if (parsedEntry.extraCss.length > 0) {
         throw new Error(
-          `${entryDir}/styles.css is the import manifest — move CSS rules into ${entryDir}/primitives/<name>.css and @import it`,
+          `${stylesLabel} is the import manifest — move CSS rules into ${entryDir}/primitives/<name>.css and @import it`,
         );
       }
 
@@ -252,17 +295,14 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
         const normalizedRoot = resolve(root);
         if (target !== normalizedRoot && !target.startsWith(`${normalizedRoot}/`)) {
           throw new Error(
-            `${entryDir}/styles.css: @import "${spec}" escapes the project root`,
+            `${stylesLabel}: @import "${spec}" escapes the project root`,
           );
         }
         if (seenLocal.has(target)) continue;
         seenLocal.add(target);
         const css = await readFile(target, "utf8");
         if (css.trim().length === 0) continue;
-        primitiveStyles.push({
-          root: basename(target, ".css"),
-          css,
-        });
+        addPrimitive(basename(target, ".css"), css);
       }
 
       if (
@@ -270,7 +310,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
         (parsedEntry.shippedTag.length > 0 || parsedEntry.shippedClass.length > 0)
       ) {
         throw new Error(
-          `${entryDir}/styles.css: a barrel primitives import cannot be combined with per-primitive imports — use either the barrel or named primitive sheets`,
+          `${stylesLabel}: a barrel primitives import cannot be combined with per-primitive imports — use either the barrel or named primitive sheets`,
         );
       }
       if (parsedEntry.primitivesBarrel !== null) {
@@ -287,29 +327,13 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
         for (const name of parsedEntry.shippedClass) {
           const shipped = PRIMITIVE_SHEETS[name];
           if (shipped === undefined) {
-            throw new Error(`${entryDir}/styles.css: unknown primitive "${name}"`);
+            throw new Error(`${stylesLabel}: unknown primitive "${name}"`);
           }
-          primitiveStyles.push({
-            root: name,
-            css: transformSheetToClassMode(shipped.css, name),
-          });
+          addPrimitive(name, transformSheetToClassMode(shipped.css, name));
         }
       }
-    } else {
-      const rawPrimitivesDir = moduleIntegration?.primitivesDir ?? spinConfig.primitivesDir ?? "spin/primitives";
-      const primitivesPath = isAbsolute(rawPrimitivesDir) ? rawPrimitivesDir : join(root, rawPrimitivesDir);
-      const primitiveFiles = (await readdir(primitivesPath).catch(() => [] as string[]))
-        .filter((entry) => entry.endsWith(".css"))
-        .sort();
-      for (const file of primitiveFiles) {
-        const css = await readFile(join(primitivesPath, file), "utf8");
-        if (css.trim().length === 0) continue;
-        primitiveStyles.push({
-          root: basename(file, ".css"),
-          css,
-        });
-      }
     }
+    primitiveStyles.push(...primitiveSources.values());
     cachedSources ??= joinContent(governedFiles);
     const safelist = emitUtilities ? catalogUtilities(resolveThemes(themes)) : [];
     // the browser graph stays clean because index.ts carries no `node:`.
@@ -408,14 +432,23 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     watchChange(id: string) {
       const path = (id.split("?")[0] ?? id).replace(/\\/g, "/");
       if (path.includes("/node_modules/")) return;
+      const roots = [join(root, PROJECT_DIR).replace(/\\/g, "/")];
+      const dsRoot = watchedDsRoot ?? cachedIntegration(root)?.integration.dsRoot;
+      if (dsRoot !== undefined) {
+        const dir = (isAbsolute(dsRoot) ? dsRoot : resolve(root, dsRoot)).replace(/\\/g, "/");
+        if (!dir.includes("/node_modules/")) roots.push(dir);
+      }
+      const integrationChange = roots.some((dir) => path.startsWith(`${dir}/`)) ||
+        /(^|\/)spin\.(ts|mts|js|mjs)$/.test(path);
       if (
         path.endsWith(".css") ||
         path.endsWith(".spin") ||
-        /(^|\/)spin\.(ts|mts|js|mjs)$/.test(path) ||
+        integrationChange ||
         (path.endsWith(".json") && isProjectJson(path))
       ) {
         cachedFiles = null;
         cachedSources = null;
+        if (integrationChange) clearIntegrationCache(root);
         invalidateStylesheet();
       }
     },

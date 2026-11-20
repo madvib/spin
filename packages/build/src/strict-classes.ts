@@ -19,6 +19,7 @@ import { relative } from "node:path";
 import type { UserShortcuts } from "@unocss/core";
 import { engineAnswers } from "@spinjs/preset";
 import {
+  checkAppShortcutTiers,
   classifyStrictToken,
   coreName,
   deriveVocabulary,
@@ -28,6 +29,7 @@ import {
   tiersForFamilies,
   type ZoneVocabulary,
 } from "@spinjs/diagnostics";
+import { cachedIntegration } from "@spinjs/server/project";
 import type { ContentMap } from "./content.ts";
 import {
   parseTokens,
@@ -143,6 +145,8 @@ export async function analyzeStrictClasses(
   const vocabulary = new Set<string>([...oracle.utilities, ...oracle.variants]);
   const shortcutNames = new Set(Object.keys(input.shortcuts ?? {}));
   const utilitiesPolicy = projectUtilitiesPolicy(input.root);
+  const loaded = cachedIntegration(input.root);
+  const appShortcuts = loaded?.integration.appShortcuts;
   const zoneVocab: ZoneVocabulary = {
     variants: oracle.variants,
     hasShortcut: (name) => shortcutNames.has(name),
@@ -202,6 +206,17 @@ export async function analyzeStrictClasses(
       }
     }
   }
+  if (utilitiesPolicy !== "*" && appShortcuts !== undefined && Object.keys(appShortcuts).length > 0) {
+    const file = loaded?.file ?? "spin.ts";
+    for (const { shortcut, cls } of checkAppShortcutTiers(appShortcuts, utilitiesPolicy, zoneVocab)) {
+      const named = `${shortcut} (${cls})`;
+      const key = `${file}\u0000${named}`;
+      if (seenZone.has(key)) continue;
+      seenZone.add(key);
+      zoned.push({ file, cls: named });
+    }
+  }
+
   const suggest = (cls: string): string | undefined => {
     const style = suggestTypeStyle(coreName(cls, prefixes), values);
     return style ?? suggestFor(cls, prefixes, vocabulary);
