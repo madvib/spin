@@ -10,17 +10,15 @@
  * facts from the same place.
  */
 
-import { existsSync, readFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { engineAnswers } from "@spinjs/preset";
 import { designLanguages, type ThemeDocument } from "@spinjs/theme";
 import {
-  CONFIG_FILES,
   brandIconCollections,
   cachedIntegration,
   configIn,
-  configurationIn,
   isSpinScopedPath,
+  PROJECT_DIR,
   savedIconGlyphs,
 } from "@spinjs/server/project";
 import type { Facts } from "./core.ts";
@@ -31,7 +29,7 @@ import {
   projectRootFor,
   readProjectThemesAt,
 } from "./project.ts";
-import { findConfigRoot, readProjectShortcuts } from "./shortcuts.ts";
+import { readProjectShortcuts } from "./shortcuts.ts";
 import { resolveFileZone } from "./zone.ts";
 import type { EngineAnswers } from "./engine-types.ts";
 
@@ -40,9 +38,6 @@ const factsByRoot = new Map<string, Facts>();
 
 /** The project root per directory, for the same reason. */
 const rootByDirectory = new Map<string, string | undefined>();
-
-/** The build root per directory, for the same reason. */
-const buildByDirectory = new Map<string, string | undefined>();
 
 /** The themes directory per directory, for the same reason. */
 const themesByDirectory = new Map<string, string>();
@@ -93,59 +88,31 @@ export function isComponentFile(filename: string | undefined): boolean {
 }
 
 /**
- * The root whose build configuration sits beside this file's project,
- * found once per directory.
- *
- * The configuration names the themes directory, so its directory is the
- * base the project's paths resolve against.
- */
-export function buildRootOf(filename: string): string | undefined {
-  const directory = dirname(filename);
-  if (buildByDirectory.has(directory)) {
-    return buildByDirectory.get(directory);
-  }
-  const root = findConfigRoot(filename);
-  buildByDirectory.set(directory, root);
-  return root;
-}
-
-/**
  * The themes directory a file is judged by.
  *
- * The build configuration beside the file names it — the default `spin/`
- * when nothing does — resolved against the configuration's own directory
- * when one is found, else the file's project. Every surface reads the
- * same directory the build reads, so a custom `themesDir` in a monorepo
- * is judged where it lives rather than where the default points.
+ * The project's integration names its design-system root — the default
+ * `spin/` when it declares none — resolved against the project the file
+ * belongs to. Every surface reads the directory the build reads, so a
+ * design system kept elsewhere is judged where it lives.
  */
 export function themesRootOf(filename: string): string {
   const directory = dirname(filename);
   const cached = themesByDirectory.get(directory);
   if (cached !== undefined) return cached;
-  const build = buildRootOf(filename);
-  const base = build ?? judgedRoot(filename);
-  const resolved = join(base, themesDirValue(build));
+  const root = judgedRoot(filename);
+  const dsRoot = root === "" ? undefined : cachedIntegration(root)?.integration.dsRoot;
+  const resolved = dsRoot === undefined || dsRoot === ""
+    ? join(root, PROJECT_DIR)
+    : isAbsolute(dsRoot) ? dsRoot : resolve(root, dsRoot);
   themesByDirectory.set(directory, resolved);
   return resolved;
-}
-
-/** The `themesDir` the build configuration at a root declares, or the default. */
-function themesDirValue(build: string | undefined): string {
-  if (build === undefined) return "spin";
-  try {
-    const file = CONFIG_FILES.find((name) => existsSync(join(build, name)));
-    if (file === undefined) return "spin";
-    return configurationIn(readFileSync(join(build, file), "utf8"), file).themesDir;
-  } catch {
-    return "spin";
-  }
 }
 
 /**
  * The facts for the file being linted.
  *
  * The themes and the shortcuts come from the file's own themes directory —
- * the one the build configuration beside the file names. A file outside
+ * the one its project's integration names. A file outside
  * any project falls back to the design languages: the vocabulary a project
  * serves before it forks a theme of its own.
  *

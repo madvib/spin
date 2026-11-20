@@ -114,7 +114,7 @@ test("extends layers the brand under the local disk, fork by name", async () => 
       "utf8",
     );
     const stages = spin.vite({
-      extends: { themes: { brand: designLanguages.editorial } },
+      config: { themes: { brand: designLanguages.editorial } },
       content: { filesystem: [`${root}/src/**/*.html`] },
     }) as unknown as ViteOptions[];
     const plugin = await stylesheetStage(stages);

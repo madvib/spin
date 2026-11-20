@@ -17,8 +17,6 @@
  */
 
 import { ICONS_DIR, PROJECT_DIR } from "./facts.ts";
-import { CONFIG_FILES } from "./facts.ts";
-import { configurationIn } from "./configuration.ts";
 import type {
   IconAttribution,
   ProjectIcon,
@@ -38,23 +36,16 @@ const NAME = /^[a-z0-9][a-z0-9-]*$/i;
 
 /** The directory one project's icons live in. */
 async function dirOf(root: string): Promise<string> {
-  const { readFile } = await import("node:fs/promises");
-  const { existsSync } = await import("node:fs");
-  const { join } = await import("node:path");
+  const { isAbsolute, join, relative, resolve } = await import("node:path");
   const { resolveProjectDir } = await import("./resolve-dir.ts");
-  let themesDir = PROJECT_DIR;
-  const file = CONFIG_FILES.find((name) => existsSync(join(root, name)));
-  if (file !== undefined) {
-    try {
-      const text = await readFile(join(root, file), "utf8");
-      themesDir = configurationIn(text, file).themesDir || PROJECT_DIR;
-    } catch {
-      // Fall back to the default themes directory.
-    }
-  }
+  const { cachedIntegration } = await import("./integration.ts");
+  const dsRoot = cachedIntegration(root)?.integration.dsRoot;
+  const themesDir = dsRoot === undefined
+    ? PROJECT_DIR
+    : relative(root, isAbsolute(dsRoot) ? dsRoot : resolve(root, dsRoot))
+      .replace(/\\/g, "/");
   // Icons are always the project's own, beside its local themes tree —
-  // or beside the default directory when the configured value names a
-  // single file rather than a directory.
+  // or beside the default directory when that root names a single file.
   const resolved = await resolveProjectDir(root, themesDir, "themes");
   return resolved.file
     ? join(root, PROJECT_DIR, ICONS_DIR)

@@ -159,6 +159,7 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
         ...options,
         componentsDir: dirs[0] ?? componentsDir,
         prefix,
+        primitiveTags: primitiveCustomTags(),
       });
       return;
     }

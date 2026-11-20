@@ -15,7 +15,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import * as v from "valibot";
-import type { ShortcutDeclaration } from "./configuration.ts";
 import {
   CONFIG_FILES,
   CONFIG_FILENAME,
@@ -27,7 +26,21 @@ import {
 } from "./facts.ts";
 import { SpinShortcutsFileSchema, type SpinConfigFile } from "./schema.ts";
 
-export type { ShortcutDeclaration };
+/**
+ * The shortcuts a project declares.
+ *
+ * `unreadable` is the answer "there is a declaration here and I could not
+ * read it". It is not the same as "there are no shortcuts": one is a project
+ * that composes nothing, the other is a vocabulary this cannot see.
+ */
+export interface ShortcutDeclaration {
+  /** Each shortcut's name, and the classes it expands to. */
+  readonly shortcuts: Readonly<Record<string, readonly string[]>>;
+  /** Whether a declaration was found that could not be read. */
+  readonly unreadable: boolean;
+  /** Specific error message when a declaration is structurally invalid (e.g. empty shortcut). */
+  readonly error?: string;
+}
 
 /** Whether a path is a directory. */
 function isDirectory(path: string): boolean {

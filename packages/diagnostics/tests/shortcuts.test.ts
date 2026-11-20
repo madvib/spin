@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import { readProjectShortcutsFile } from "@spinjs/server/project";
+import { loadSpinIntegration, readProjectShortcutsFile } from "@spinjs/server/project";
 import { designLanguages } from "@spinjs/theme";
 import {
   checkClosedVocabulary,
@@ -152,7 +152,7 @@ test("the lint learns the shortcuts of the project a file belongs to", async () 
   }
 });
 
-test("a custom themesDir is judged where it lives", async () => {
+test("a design-system root from spin.ts is judged where it lives", async () => {
   const root = await mkdtemp(join(tmpdir(), "spin-"));
   try {
     await mkdir(join(root, "packages", "ui", "spin"), { recursive: true });
@@ -162,9 +162,10 @@ test("a custom themesDir is judged where it lives", async () => {
       JSON.stringify({ "my-stack": "flex flex-col gap-4" }),
     );
     await writeFile(
-      join(root, "vite.config.ts"),
-      `import { spin } from "@spinjs/dev/vite";\nexport default { plugins: [spin.vite({ themesDir: "packages/ui/spin" })] };\n`,
+      join(root, "spin.ts"),
+      `export default { themes: {}, dsRoot: "./packages/ui/spin" };\n`,
     );
+    await loadSpinIntegration(root);
     await writeFile(join(root, "src", "page.tsx"), `export const x = 1;\n`);
     const file = join(root, "src", "page.tsx");
     const declared = await candidatesIn([file]);

@@ -33,7 +33,6 @@ export const spin = createUnplugin<SpinPluginOptions | undefined, true>(
     if (hasComponents) {
       stages.push(
         spinComponentsStage({
-          componentsDir: options.componentsDir ?? options.extends?.componentsDir,
           prefix: options.prefix,
         }),
       );

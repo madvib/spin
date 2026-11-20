@@ -10,7 +10,7 @@
  * would follow it into a bundle that must never touch a disk.
  */
 
-import { configurationIn } from "./configuration.ts";
+import type { ProjectConfiguration } from "./types.ts";
 import { configScaffoldText, wireConfigText } from "./config-text.ts";
 import { writeProjectComponentsDts } from "./components.ts";
 import { defaultStylesCss } from "./primitives.ts";
@@ -29,10 +29,6 @@ import {
 import { listIcons, readIcon, removeIcon, writeIcon } from "./icons.ts";
 import { installProjectSkills } from "./skill.ts";
 import { copyBrandDirectory, createBrand, getBrand, renameBrand, setBrandDesignLanguage, setBrandPalette, setBrandType } from "./brand-service.ts";
-import type {
-  ProjectConfiguration,
-  ThemeRecordDeclaration,
-} from "./types.ts";
 import type {
   InitProjectOptions,
   ProjectFacet,
@@ -201,213 +197,28 @@ async function themesDirOf(
 /** The build configs — the ones where spin may be wired. */
 const BUILD_CONFIGS: readonly string[] = CONFIG_FILES;
 
-/**
- * One export of one module, loaded from the project root.
- *
- * Resolution runs from the root the way the bundler runs from the
- * configuration: a relative source lands beside the config, a bare one
- * in the root's `node_modules`. JSON loads by read rather than import
- * so the Node daemon serves it the same way the Bun one does.
- */
-async function loadExport(
-  root: string,
-  source: string,
-  exportName: string,
-): Promise<unknown> {
-  const { createRequire } = await import("node:module");
-  const { join } = await import("node:path");
-  const { pathToFileURL } = await import("node:url");
-  const resolved = createRequire(join(root, "package.json")).resolve(source);
-  if (resolved.endsWith(".json")) {
-    const { readFile } = await import("node:fs/promises");
-    const document = JSON.parse(await readFile(resolved, "utf8")) as Record<
-      string,
-      unknown
-    >;
-    return exportName === "default" ? document : document[exportName];
-  }
-  const module = await import(pathToFileURL(resolved).href) as Record<
-    string,
-    unknown
-  >;
-  return exportName === "default" ? module.default : module[exportName];
-}
 
 /**
- * A declared themes record, loaded.
+ * The brand layer a project builds on: the integration it declares.
  *
- * A per-key map loads each entry from its import; a whole-record
- * import loads as one. Anything that cannot be followed or loaded is
- * skipped loudly — the plugin serves a document there, and the daemon
- * says it cannot see it rather than serving nothing quietly.
+ * Only an explicit or `spin.ts` integration contributes a brand layer;
+ * the local disk forks it by name, matching the plugin. An embedded
+ * project serves its own disk themes and has no separate brand above it.
  */
-async function loadThemeRecord(
-  root: string,
-  where: string,
-  scope: string,
-  record: ThemeRecordDeclaration,
-): Promise<Record<string, unknown>> {
-  if (record.kind === "record") {
-    if (record.value === null) {
-      console.warn(`[spin] ${where}: could not follow ${scope}, skipping it`);
-      return {};
-    }
-    try {
-      const value = await loadExport(
-        root,
-        record.value.source,
-        record.value.exportName,
-      );
-      if (value === null || typeof value !== "object") {
-        throw new Error("not a record");
-      }
-      return value as Record<string, unknown>;
-    } catch {
-      console.warn(
-        `[spin] ${where}: could not load ${scope} from '${record.value.source}', skipping it`,
-      );
-      return {};
-    }
-  }
-  const docs: Record<string, unknown> = {};
-  for (const entry of record.entries) {
-    if (entry.value === null) {
-      console.warn(
-        `[spin] ${where}: could not follow ${scope} entry '${entry.key}', skipping it`,
-      );
-      continue;
-    }
-    try {
-      const document = await loadExport(
-        root,
-        entry.value.source,
-        entry.value.exportName,
-      );
-      if (document === null || typeof document !== "object") {
-        throw new Error("not a document");
-      }
-      docs[entry.key] = document;
-    } catch {
-      console.warn(
-        `[spin] ${where}: could not load ${scope} theme '${entry.key}' from '${entry.value.source}', skipping it`,
-      );
-    }
-  }
-  return docs;
-}
-
-/**
- * The verbatim `themes:` map the configuration declares, loaded.
- *
- * A declared map replaces the whole stack exactly as the plugin does:
- * the daemon serves what this loads and nothing else.
- */
-async function servedVerbatim(
-  root: string,
-  config: ProjectConfiguration,
-): Promise<Record<string, unknown>> {
-  if (config.verbatimThemes === null) return {};
-  return await loadThemeRecord(
-    root,
-    config.file ?? "configuration",
-    "themes",
-    config.verbatimThemes,
-  );
-}
-
-/**
- * The brand layer a project builds on: the `spin.ts` integration when the
- * project declares one, else the `extends` value the build configuration
- * names. The local disk forks it by name, matching the plugin.
- */
-async function brandLayer(
-  root: string,
-  config: ProjectConfiguration | null,
-): Promise<Record<string, unknown>> {
+async function brandLayer(root: string): Promise<Record<string, unknown>> {
   const { loadSpinIntegration, cachedIntegration } = await import("./integration.ts");
   await loadSpinIntegration(root);
   const loaded = cachedIntegration(root);
   if (
-    loaded !== undefined &&
-    (loaded.source === "module" || loaded.source === "explicit") &&
-    Object.keys(loaded.integration.themes).length > 0
+    loaded === undefined ||
+    (loaded.source !== "module" && loaded.source !== "explicit") ||
+    Object.keys(loaded.integration.themes).length === 0
   ) {
-    return { ...loaded.integration.themes };
-  }
-  if (config === null) return {};
-  return brandThemes(root, config);
-}
-
-/**
- * The brand layer the project's configuration names, by theme name.
- *
- * The daemon follows the consumer's `extends` in whichever shape it
- * takes: a brand value's `themes` record or an inline record. The
- * layer is what the local disk forks — the same merge the plugin
- * serves, so the studio lists what the app renders. A brand that
- * cannot be loaded or followed is served as nothing, loudly: the
- * daemon logs which file it could not follow and serves the local
- * disk alone.
- */
-async function brandThemes(
-  root: string,
-  config: ProjectConfiguration,
-): Promise<Record<string, unknown>> {
-  const declared = config.extends;
-  const where = config.file ?? "configuration";
-  if (declared === null) return {};
-  if (declared.kind === "unresolved") {
-    console.warn(
-      `[spin] ${where}: could not follow extends, serving local themes only`,
-    );
     return {};
   }
-  if (declared.kind === "inline") {
-    return await loadThemeRecord(root, where, "extends", declared.record);
-  }
-  try {
-    const value = await loadExport(
-      root,
-      declared.value.source,
-      declared.value.exportName,
-    ) as { readonly themes?: unknown } | null;
-    const themes = value?.themes;
-    if (themes === null || typeof themes !== "object") return {};
-    return themes as Record<string, unknown>;
-  } catch {
-    console.warn(
-      `[spin] ${where}: could not load extends from '${declared.value.source}', serving local themes only`,
-    );
-    return {};
-  }
+  return { ...loaded.integration.themes };
 }
 
-/**
- * Why a write to `name` is refused when the configuration declares its
- * themes verbatim.
- *
- * A declared name is read-only here: its document lives in the module
- * the configuration imports (or in the configuration itself, when the
- * daemon cannot follow the value), and a local file would never be
- * served. An undeclared name would not be served either — the verbatim
- * map replaces the whole stack, so a new file lands nowhere.
- */
-function verbatimRefusal(config: ProjectConfiguration, name: string): string {
-  const declared = config.verbatimThemes;
-  if (declared?.kind === "record" && declared.value != null) {
-    return `Theme '${name}' is read-only here; it is served from '${declared.value.source}'.`;
-  }
-  const entry = declared?.kind === "entries"
-    ? declared.entries.find((ref) => ref.key === name)
-    : undefined;
-  if (entry?.value != null) {
-    return `Theme '${name}' is read-only here; it is served from '${entry.value.source}'.`;
-  }
-  if (entry !== undefined) {
-    return `Theme '${name}' is read-only here; it is served from '${config.file}'.`;
-  }
-  return `Theme '${name}' would not be served: '${config.file}' declares its themes verbatim.`;
-}
 /** A theme document as the text written for it. */
 function themeJson(document: unknown): string {
   return JSON.stringify(document, null, 2) + "\n";
@@ -762,75 +573,40 @@ export async function detectBundler(root: string): Promise<string> {
 }
 
 /**
- * The Uno options a project's build configuration declares.
+ * The local directories and prefix a project builds with.
  *
- * The project that has no configuration declares none: an empty declaration
- * is an answer, not a failure.
+ * A build configuration is a module: loading one to answer a question about
+ * a class would run a build. The integration the project declares — or the
+ * `spin/` conventions when it declares none — is the one source of these
+ * facts, shared by the build and every surface that reads the project.
  */
 export async function readConfiguration(
   root: string,
 ): Promise<ProjectConfiguration> {
-  const { readFile } = await import("node:fs/promises");
-  const { join } = await import("node:path");
-  const { existsSync } = await import("node:fs");
-  const file = CONFIG_FILES.find((name) => existsSync(join(root, name)));
-  if (file === undefined) {
-    return {
-      file: null,
-      content: [],
-      mount: null,
-      themesDir: PROJECT_DIR,
-      componentsDir: COMPONENTS_DIR,
-      prefix: null,
-      extends: null,
-      verbatimThemes: null,
-      unreadableFields: [],
-      unreadable: false,
-    };
-  }
-  let text: string;
-  try {
-    text = await readFile(join(root, file), "utf8");
-  } catch {
-    return {
-      file,
-      content: [],
-      mount: null,
-      themesDir: PROJECT_DIR,
-      componentsDir: COMPONENTS_DIR,
-      prefix: null,
-      extends: null,
-      verbatimThemes: null,
-      unreadableFields: [],
-      unreadable: true,
-    };
-  }
-  const config = configurationIn(text, file);
-  for (const field of config.unreadableFields) {
-    console.warn(`[spin] ${file}: unreadable ${field}, using default`);
-  }
-  return config;
+  const { isAbsolute, relative } = await import("node:path");
+  const { loadSpinIntegration } = await import("./integration.ts");
+  const loaded = await loadSpinIntegration(root);
+  const declared = loaded.integration.componentsDir ?? COMPONENTS_DIR;
+  // An embedded integration resolves its directory against the root; every
+  // consumer joins this value to the root, so keep it project-relative.
+  const componentsDir = (isAbsolute(declared) ? relative(root, declared) : declared)
+    .replace(/\\/g, "/");
+  return {
+    themesDir: PROJECT_DIR,
+    componentsDir,
+    prefix: loaded.integration.prefix ?? null,
+  };
 }
 
 /**
  * The themes a project holds: what the build serves.
  *
- * A configuration that declares its themes verbatim replaces the whole
- * stack exactly as the plugin does: the list is the loaded documents
- * and nothing else. Otherwise one brand directory each: a brand the
- * project has not forked still reads from the brand layer, and a fork
- * replaces its entry rather than joining it.
+ * One brand directory each: a brand the project has not forked still reads
+ * from the brand layer, and a fork replaces its entry rather than joining it.
  */
 export async function listThemes(root: string): Promise<ProjectTheme[]> {
   const { readdir, readFile } = await import("node:fs/promises");
   const { basename, join } = await import("node:path");
-  const config = await readConfiguration(root).catch(() => null);
-  if (config?.verbatimThemes != null) {
-    const docs = await servedVerbatim(root, config);
-    return Object.entries(docs)
-      .map(([name, document]) => ({ name, text: themeJson(document), file: null as string | null, origin: "verbatim" as const }))
-      .sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
-  }
   const { path: dir, file, display } = await themesDirOf(root);
   let entries: string[] = [];
   if (file) {
@@ -868,7 +644,7 @@ export async function listThemes(root: string): Promise<ProjectTheme[]> {
     });
   }
   const forked = new Set(themes.map((theme) => theme.name));
-  const brand = await brandLayer(root, config);
+  const brand = await brandLayer(root);
   for (const [name, document] of Object.entries(brand)) {
     if (forked.has(name)) continue;
     themes.push({ name, text: themeJson(document), file: null, origin: "brand" });
@@ -880,9 +656,7 @@ export async function listThemes(root: string): Promise<ProjectTheme[]> {
  * The facets a project holds: palette and spacing files composing over bases.
  *
  * Served from the loader, not the directory: `loadProjectBrand` already
- * files flat and brand-dir facets under their axis, shape-checked. Verbatim
- * themes carry no facets — the list is the loader's, and the loader reads
- * no directory for a verbatim project.
+ * files flat and brand-dir facets under their axis, shape-checked.
  */
 export async function listFacets(root: string): Promise<ProjectFacet[]> {
   const { loadProjectBrand } = await import("./brand.ts");
@@ -908,10 +682,8 @@ export async function listFacets(root: string): Promise<ProjectFacet[]> {
 /**
  * One theme, as the text it is written as.
  *
- * A configuration that declares its themes verbatim reads them from the
- * declared imports. Otherwise the project's own file first, then the
- * brand layer: a project inherits the brand rather than restating it,
- * so a theme it has not forked still reads.
+ * The project's own file first, then the brand layer: a project inherits the
+ * brand rather than restating it, so a theme it has not forked still reads.
  */
 export async function readTheme(
   root: string,
@@ -920,12 +692,6 @@ export async function readTheme(
   const { path: dir, file } = await themesDirOf(root);
   const { readFile } = await import("node:fs/promises");
   const { basename } = await import("node:path");
-  const config = await readConfiguration(root).catch(() => null);
-  if (config?.verbatimThemes != null) {
-    const docs = await servedVerbatim(root, config);
-    const document = docs[name];
-    return { text: document === undefined ? null : themeJson(document) };
-  }
   try {
     if (file) {
       if (basename(dir, ".json") !== name) throw new Error("other theme");
@@ -935,7 +701,7 @@ export async function readTheme(
     if (resolved === null) throw new Error("no such theme");
     return { text: await readFile(resolved, "utf8") };
   } catch {
-    const brand = await brandLayer(root, config);
+    const brand = await brandLayer(root);
     const document = brand[name];
     return { text: document === undefined ? null : themeJson(document) };
   }
@@ -964,12 +730,8 @@ export async function writeTheme(
   if (file) {
     return { error: `cannot write into '${display}': it names one file` };
   }
-  const config = await readConfiguration(root).catch(() => null);
-  if (config?.verbatimThemes != null) {
-    return { error: verbatimRefusal(config, name) };
-  }
   if ((await themeFile(dir, name)) === null) {
-    const brand = await brandLayer(root, config);
+    const brand = await brandLayer(root);
     if (brand[name] !== undefined) {
       return {
         error:
@@ -1059,13 +821,9 @@ export async function removeTheme(
   if (file) {
     return { error: `cannot remove from '${display}': it names one file` };
   }
-  const config = await readConfiguration(root).catch(() => null);
-  if (config?.verbatimThemes != null) {
-    return { error: verbatimRefusal(config, name) };
-  }
   const resolved = await themeFile(dir, name);
   if (resolved === null) {
-    const brand = await brandLayer(root, config);
+    const brand = await brandLayer(root);
     if (brand[name] !== undefined) {
       return {
         error:
@@ -1088,9 +846,7 @@ export async function removeTheme(
  *
  * The copy is the text, so a fork copies byte for byte. A source the project
  * has not forked is a brand theme, and it answers for a name the project
- * never wrote — the copy is the explicit fork a write refuses to be. A
- * verbatim configuration reads its source from the declared imports and
- * refuses every target, because a new file would never be served.
+ * never wrote — the copy is the explicit fork a write refuses to be.
  */
 export async function copyTheme(
   root: string,
@@ -1103,10 +859,6 @@ export async function copyTheme(
   if (file) {
     return { error: `cannot copy into '${display}': it names one file` };
   }
-  const config = await readConfiguration(root).catch(() => null);
-  if (config?.verbatimThemes != null) {
-    return { error: verbatimRefusal(config, to) };
-  }
   try {
     // Read first so a missing source is an error, not an empty file.
     // A brand source copies its identity file: the fork starts where the
@@ -1116,7 +868,7 @@ export async function copyTheme(
     try {
       text = await readFile(source, "utf8");
     } catch {
-      const brand = await brandLayer(root, config);
+      const brand = await brandLayer(root);
       const document = brand[from];
       if (document === undefined) {
         throw new Error(`no theme named ${from}`);

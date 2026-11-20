@@ -271,7 +271,7 @@ export function createDesignSystem<
     const shortcuts = { ...state.shortcuts, ...call.shortcuts };
     const integration = {
       themes,
-      dsRoot: manifest.root,
+      ...(manifest.root !== "" ? { dsRoot: manifest.root } : {}),
       componentsDir: state.componentsDirs.at(-1),
       componentsDirs: state.componentsDirs,
       primitivesDir: state.primitivesDirs.at(-1),

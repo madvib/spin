@@ -42,52 +42,13 @@ async function projectWith(name: string, text: string): Promise<string> {
   return dir;
 }
 
-/** A root whose configuration extends a brand module holding one theme. */
+/** A root whose integration declares a brand theme in `spin.ts`. */
 async function projectWithBrand(): Promise<string> {
   const dir = await root();
   await mkdir(join(dir, "spin"));
   await writeFile(
-    join(dir, "brand.ts"),
-    `export const acmeBrand = { themes: { halide: { color: { primary: { $value: "#123456" } } } } };\n`,
-    "utf8",
-  );
-  await writeFile(
-    join(dir, "vite.config.ts"),
-    `import { acmeBrand } from "./brand.ts";\nimport { spin } from "@spinjs/dev/vite";\nexport default { plugins: [spin.vite({ extends: acmeBrand })] };\n`,
-    "utf8",
-  );
-  return dir;
-}
-
-/** A root whose configuration declares its themes verbatim from a JSON module. */
-async function projectVerbatim(): Promise<string> {
-  const dir = await root();
-  await mkdir(join(dir, "spin"));
-  await writeFile(
-    join(dir, "halide.json"),
-    JSON.stringify({ color: { primary: { $value: "#123456" } } }),
-    "utf8",
-  );
-  await writeFile(
-    join(dir, "vite.config.ts"),
-    `import halide from "./halide.json";\nimport { spin } from "@spinjs/dev/vite";\nexport default { plugins: [spin.vite({ themes: { halide } })] };\n`,
-    "utf8",
-  );
-  return dir;
-}
-
-/** A root whose configuration extends an inline record import. */
-async function projectWithRecord(): Promise<string> {
-  const dir = await root();
-  await mkdir(join(dir, "spin"));
-  await writeFile(
-    join(dir, "records.ts"),
-    `export const records = { halide: { color: { primary: { $value: "#123456" } } } };\n`,
-    "utf8",
-  );
-  await writeFile(
-    join(dir, "vite.config.ts"),
-    `import { records } from "./records.ts";\nimport { spin } from "@spinjs/dev/vite";\nexport default { plugins: [spin.vite({ extends: { themes: records } })] };\n`,
+    join(dir, "spin.ts"),
+    `export default { themes: { halide: { color: { primary: { $value: "#123456" } } } }, brand: "halide" };\n`,
     "utf8",
   );
   return dir;
@@ -351,62 +312,15 @@ test("a forked brand theme writes like any local file", async () => {
   deepStrictEqual((await readTheme(dir, "halide")).text, '{"edited":true}');
 });
 
-test("an inline record extends serves the imported record", async () => {
-  const dir = await projectWithRecord();
+test("an integration theme reads as the integration serves it", async () => {
+  const dir = await projectWithBrand();
 
   const listed = await listThemes(dir);
   deepStrictEqual(listed.map((theme) => theme.name), ["halide"]);
   deepStrictEqual(listed[0]?.file, null);
-  const written = await writeTheme(dir, "halide", "{}");
-  deepStrictEqual(
-    written.error,
-    "Brand theme 'halide' is read-only here; save as a local theme to fork it.",
-  );
-});
-
-test("a verbatim configuration serves its declared documents", async () => {
-  const dir = await projectVerbatim();
-  await mkdir(join(dir, "spin", "acme"));
-  await writeFile(join(dir, "spin", "acme", "tokens.json"), '{"own":true}', "utf8");
-
-  const listed = await listThemes(dir);
-  deepStrictEqual(listed.map((theme) => theme.name), ["halide"]);
-  deepStrictEqual(listed[0]?.file, null);
-  const document = JSON.parse(listed[0]?.text ?? "{}") as Record<string, unknown>;
-  assert(document["color"] !== undefined, "the declared document reads");
-
+  deepStrictEqual(listed[0]?.origin, "brand");
   const read = await readTheme(dir, "halide");
   deepStrictEqual(read.text, listed[0]?.text);
-});
-
-test("a write to a verbatim theme names where it is served from", async () => {
-  const dir = await projectVerbatim();
-
-  const written = await writeTheme(dir, "halide", "{}");
-  deepStrictEqual(
-    written.error,
-    "Theme 'halide' is read-only here; it is served from './halide.json'.",
-  );
-});
-
-test("a write to an undeclared name under verbatim says it would not serve", async () => {
-  const dir = await projectVerbatim();
-
-  const written = await writeTheme(dir, "fresh", "{}");
-  deepStrictEqual(
-    written.error,
-    "Theme 'fresh' would not be served: 'vite.config.ts' declares its themes verbatim.",
-  );
-});
-
-test("a copy under verbatim is refused like a write", async () => {
-  const dir = await projectVerbatim();
-
-  const copied = await copyTheme(dir, "halide", "fork");
-  deepStrictEqual(
-    copied.error,
-    "Theme 'fork' would not be served: 'vite.config.ts' declares its themes verbatim.",
-  );
 });
 
 test("an operation about one root leaves another root alone", async () => {
@@ -503,7 +417,7 @@ test("init codemods an existing vite.config.js without a plugins array in place"
   deepStrictEqual((await detectProject(dir)).wired, true);
 });
 
-test("init and configuration respect custom themesDir, componentsDir, and prefix", async () => {
+test("init writes the directories it was asked for", async () => {
   const dir = await root();
 
   const made = await initProject({
@@ -515,15 +429,32 @@ test("init and configuration respect custom themesDir, componentsDir, and prefix
     prefix: "coffee",
   });
   deepStrictEqual(made.error, null);
+  const tokens = await readFile(join(dir, "design", "themes", "acme", "tokens.json"), "utf8");
+  assert(tokens.length > 0, "the brand is written where init was asked");
+  const styles = await readFile(join(dir, "design", "themes", "styles.css"), "utf8");
+  assert(styles.length > 0, "the stylesheet manifest is written there too");
+  const config = await readFile(join(dir, "vite.config.ts"), "utf8");
+  deepStrictEqual(isWired(config), true);
+});
 
-  const cfg = await readConfiguration(dir);
-  deepStrictEqual(cfg.themesDir, "design/themes");
-  deepStrictEqual(cfg.componentsDir, "src/ui");
-  deepStrictEqual(cfg.prefix, "coffee");
+test("configuration resolves from the integration and local conventions", async () => {
+  const dir = await root();
+  deepStrictEqual(await readConfiguration(dir), {
+    themesDir: "spin",
+    componentsDir: "spin/components",
+    prefix: null,
+  });
 
-  const report = await detectProject(dir);
-  deepStrictEqual(report.spin, true);
-  deepStrictEqual(report.themes, ["acme"]);
+  await writeFile(
+    join(dir, "spin.ts"),
+    `export default { themes: {}, prefix: "coffee", componentsDir: "src/ui" };\n`,
+    "utf8",
+  );
+  deepStrictEqual(await readConfiguration(dir), {
+    themesDir: "spin",
+    componentsDir: "src/ui",
+    prefix: "coffee",
+  });
 });
 test("a listed theme names where it is served from", async () => {
   const dir = await projectWithBrand();
@@ -535,11 +466,11 @@ test("a listed theme names where it is served from", async () => {
   deepStrictEqual(byName, { acme: "local", halide: "brand" });
 });
 
-test("a verbatim listing names its entries verbatim", async () => {
-  const dir = await projectVerbatim();
+test("an integration theme lists with the brand origin", async () => {
+  const dir = await projectWithBrand();
 
   const listed = await listThemes(dir);
-  deepStrictEqual(listed.map((theme) => theme.origin), ["verbatim"]);
+  deepStrictEqual(listed.map((theme) => [theme.name, theme.origin]), [["halide", "brand"]]);
 });
 
 test("a written config reads back with the file that holds it", async () => {

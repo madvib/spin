@@ -105,9 +105,9 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       );
     }
     // The project's integration: an explicit object or module path, an
-    // auto-discovered `spin.ts`, or the embedded `spin/` conventions.
-    // Explicit plugin options still win when provided; the integration is
-    // the default, not a second authority.
+    // auto-discovered `spin.ts`, or the embedded `spin/` conventions. It is
+    // the one source of the design system's directories and documents;
+    // explicit `themes` and `shortcuts` options win when provided.
     const { loadSpinIntegration, cachedIntegration } = await import("@spinjs/server/project");
     await loadSpinIntegration(root, options.config);
     const loaded = cachedIntegration(root);
@@ -122,20 +122,17 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     // forked while the server is running is live on the next generate
     // rather than needing a restart.
     const disk = options.themes === undefined
-      ? await loadProjectBrand(root, options.themesDir)
+      ? await loadProjectBrand(root)
       : { themes: {}, palettes: {}, spacings: {} };
-    await warnForeignFiles(root, options.themesDir);
-    const shortcuts = await projectShortcuts(root, options.themesDir, options.shortcuts, moduleIntegration?.shortcuts);
+    await warnForeignFiles(root);
+    const shortcuts = await projectShortcuts(root, options.shortcuts, moduleIntegration?.shortcuts);
     const themes = options.themes ??
-      projectThemes(
-        { ...moduleIntegration?.themes, ...options.extends?.themes },
-        disk.themes,
-      );
+      projectThemes({ ...moduleIntegration?.themes }, disk.themes);
     const palettes = options.themes === undefined
-      ? { ...moduleIntegration?.palettes, ...options.extends?.palettes, ...disk.palettes }
+      ? { ...moduleIntegration?.palettes, ...disk.palettes }
       : {};
     const spacings = options.themes === undefined
-      ? { ...moduleIntegration?.spacings, ...options.extends?.spacings, ...disk.spacings }
+      ? { ...moduleIntegration?.spacings, ...disk.spacings }
       : {};
     noteDiskDocuments(themes);
     // The walk is expensive and content changes rarely, so the scan is
@@ -145,7 +142,10 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     const spinConfig = configIn(root);
     const include = moduleIntegration?.include ?? spinConfig.include;
     const scopeConfig = { include };
-    const componentsDir = options.componentsDir ?? options.extends?.componentsDir ?? moduleIntegration?.componentsDir ?? spinConfig.componentsDir ?? "spin/components";
+    const declaredComponentsDir = moduleIntegration?.componentsDir ?? spinConfig.componentsDir ?? "spin/components";
+    const componentsDir = (isAbsolute(declaredComponentsDir)
+      ? relative(root, declaredComponentsDir)
+      : declaredComponentsDir).replace(/\\/g, "/");
     const localPrimitivesDir = spinConfig.primitivesDir ?? join(PROJECT_DIR, PRIMITIVES_DIR);
     const content = options.content ?? {};
     // The toolchain's own sources are content in every app: example modules
@@ -243,7 +243,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     let presetPrimitiveMode: "tag" | "class" | undefined;
     let omitLayers: readonly ("reset" | "theme")[] | undefined;
     let emitUtilities = true;
-    const entryDir = options.themesDir ?? "spin";
+    const entryDir = PROJECT_DIR;
     const localStylesEntry = await readStylesEntry(root, undefined, entryDir);
     const stylesEntry = localStylesEntry ?? await readStylesEntry(root, moduleIntegration?.stylesFile, entryDir);
     const stylesLabel = stylesEntry === null
@@ -386,10 +386,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
   function isProjectJson(path: string): boolean {
     const rel = relative(root, path).replace(/\\/g, "/");
     if (rel === ".." || rel.startsWith("../") || isAbsolute(rel)) return false;
-    const themesDir = (options.themesDir ?? PROJECT_DIR)
-      .replace(/\\/g, "/")
-      .replace(/^\.\//, "")
-      .replace(/\/+$/, "");
+    const themesDir = PROJECT_DIR;
     return rel === `${PROJECT_DIR}/${CONFIG_FILENAME}` ||
       rel === themesDir ||
       rel.startsWith(`${themesDir}/`);
@@ -459,7 +456,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       const cleanId = id.split("?")[0] ?? id;
       if (cleanId.endsWith("/styles.css") || cleanId === "styles.css") {
         const baseDir = importer !== undefined && !importer.startsWith("\0") ? dirname(importer) : root;
-        const entryFile = resolve(root, options.themesDir ?? "spin", "styles.css");
+        const entryFile = resolve(root, PROJECT_DIR, "styles.css");
         if (resolve(baseDir, cleanId) === entryFile) return VIRTUAL_ID;
       }
       return null;
@@ -474,7 +471,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
         options.strictClasses !== false
       ) {
         const rel = relative(root, cleanId).replace(/\\/g, "/");
-        const entryDir = (options.themesDir ?? "spin").replace(/\\/g, "/").replace(/\/+$/, "");
+        const entryDir = PROJECT_DIR.replace(/\\/g, "/").replace(/\/+$/, "");
         if (!rel.startsWith("..") && rel !== `${entryDir}/styles.css`) {
           const spinConfig = configIn(root);
           const scope = { include: cachedIntegration(root)?.integration.include ?? spinConfig.include };

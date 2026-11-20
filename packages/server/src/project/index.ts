@@ -89,10 +89,11 @@ export {
   isSpinScopedPath,
   readProjectShortcutsFile,
   savedIconGlyphs,
-  themeTextsIn,
   splitIncludeGlobs,
+  themeTextsIn,
   themeTextsInAt,
 } from "./sync.ts";
+export type { ShortcutDeclaration } from "./sync.ts";
 export {
   clearOverlay,
   hasOverlay,
@@ -175,24 +176,7 @@ export type {
   IssueStatus,
 } from "./issues.ts";
 
-export {
-  configurationIn,
-  contentIn,
-  extendsIn,
-  mountIn,
-  themesIn,
-} from "./configuration.ts";
-export type {
-  ContentDeclaration,
-  ShortcutDeclaration,
-} from "./configuration.ts";
-export type {
-  ExtendsDeclaration,
-  ImportedValue,
-  ProjectConfiguration,
-  ThemeRecordDeclaration,
-  VerbatimThemeRef,
-} from "./types.ts";
+export type { ProjectConfiguration } from "./types.ts";
 export type {
   BrandCreateOptions,
   BrandIssue,

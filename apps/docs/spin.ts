@@ -1,7 +1,3 @@
-import { demoPalettes, demoSpacings, designLanguages } from "@spinjs/theme";
+import spin from "@spinjs/dev/design-system";
 
-export default {
-  themes: { ...designLanguages },
-  palettes: { ...demoPalettes },
-  spacings: { ...demoSpacings },
-};
+export default spin({ brand: "*" });

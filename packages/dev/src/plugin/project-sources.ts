@@ -3,6 +3,7 @@ import type { ContentOptions } from "@spinjs/build";
 import { describeCatalog } from "@spinjs/preset";
 import {
   foreignFiles,
+  PROJECT_DIR,
   readProjectShortcutsFile,
   resolveProjectDir,
 } from "@spinjs/server/project";
@@ -13,7 +14,7 @@ import type { SpinIntegration } from "@spinjs/server/project";
 export interface SpinPluginOptions {
   /**
    * The documents to serve verbatim. Omitted, the project serves the brand
-   * layer (`extends.themes`), forked by `spin/*.json` at its root. The
+   * layer its integration declares, forked by `spin/<brand>/` on disk. The
    * overlay overrides whichever set is in play while the studio is open.
    */
   readonly themes?: Record<string, ThemeDocument>;
@@ -21,23 +22,11 @@ export interface SpinPluginOptions {
    * The project's integration: an explicit value, a module path, or omitted
    * to auto-discover `spin.{ts,mts,js,mjs}` at the project root (falling
    * back to the embedded `spin/` directory). The integration supplies the
-   * design system's themes, shortcuts, component directory, governance
-   * scope, and strictness. Explicit `themes`, `extends`, `shortcuts`, and
-   * `componentsDir` options still win when provided.
+   * design system's themes, shortcuts, component directories, governance
+   * scope, and strictness. Explicit `themes` and `shortcuts` options still
+   * win when provided.
    */
   readonly config?: string | SpinIntegration;
-  /**
-   * The shared brand this project builds on: theme documents as imported
-   * values plus the brand's components directory. `componentsDir` here is
-   * an absolute path or one relative to the consumer root, exactly like
-   * the top-level option — the plugin never guesses package internals.
-   */
-  readonly extends?: {
-    readonly themes?: Record<string, ThemeDocument>;
-    readonly palettes?: Record<string, ThemeDocument>;
-    readonly spacings?: Record<string, ThemeDocument>;
-    readonly componentsDir?: string;
-  };
   /** Presets to compose alongside ours — icons are the usual reason. */
   readonly presets?: readonly Preset[];
   /**
@@ -117,21 +106,9 @@ export interface SpinPluginOptions {
    */
   readonly launcher?: boolean;
   /**
-   * Project directory holding theme documents, resolved against the
-   * project root. Default `"spin"`. Local paths only — shared trees
-   * arrive through `extends`, never through this path.
-   */
-  readonly themesDir?: string;
-  /**
-   * Project directory holding user-authored `.spin` components, resolved
-   * against the project root. Default `"spin/components"`. Local paths
-   * only — shared trees arrive through `extends`, never through this
-   * path.
-   */
-  readonly componentsDir?: string;
-  /**
-   * Custom-element prefix for files under `componentsDir`. Defaults to the
-   * sanitized project `package.json` name, else `"app"`.
+   * Custom-element prefix for project components. Defaults to the
+   * integration's prefix, else the sanitized project `package.json` name,
+   * else `"app"`.
    */
   readonly prefix?: string;
 }
@@ -188,18 +165,17 @@ export function projectThemes(
  */
 export async function projectShortcuts(
   root: string,
-  themesDir: string | undefined,
   option: UserShortcuts | undefined,
   base?: Record<string, string>,
 ): Promise<UserShortcuts | undefined> {
-  const resolved = await resolveProjectDir(root, themesDir ?? "spin", "themes").catch(() => null);
+  const resolved = await resolveProjectDir(root, PROJECT_DIR, "themes").catch(() => null);
   const declared = resolved === null || resolved.file
     ? { shortcuts: {}, unreadable: false }
     : readProjectShortcutsFile(resolved.path);
   if (declared.unreadable) {
     throw new Error(
       declared.error ??
-        `[spin] ${resolved === null ? themesDir ?? "spin" : resolved.path}/shortcuts.json is invalid: expected {"name": "classes"} — fix it or remove it.`,
+        `[spin] ${resolved === null ? PROJECT_DIR : resolved.path}/shortcuts.json is invalid: expected {"name": "classes"} — fix it or remove it.`,
     );
   }
   const names = Object.keys(declared.shortcuts);
@@ -221,8 +197,8 @@ export async function projectShortcuts(
  * project file in the wrong place. Said aloud on every generate, the way
  * the strict gate reports, so it moves out.
  */
-export async function warnForeignFiles(root: string, themesDir: string | undefined): Promise<void> {
-  const resolved = await resolveProjectDir(root, themesDir ?? "spin", "themes").catch(() => null);
+export async function warnForeignFiles(root: string): Promise<void> {
+  const resolved = await resolveProjectDir(root, PROJECT_DIR, "themes").catch(() => null);
   if (resolved === null || resolved.file) return;
   for (const file of foreignFiles(resolved.path)) {
     console.warn(

@@ -15,9 +15,7 @@ import type { SpinPluginOptions } from "../../src/plugin/project-sources.ts";
  * matrix: later slices extend the loop with dev/build and dir-combo
  * cells. A second loop drives `uno.css` through every shape whose hooks
  * are visible and asserts the brand's token lands in the sheet — the
- * options are not just carried, they generate. (`spinPreset` is
- * deliberately absent: it is the stylesheet alone, takes explicit
- * `themes`, and has no `extends` to plumb.)
+ * options are not just carried, they generate.
  */
 const brandDoc = JSON.parse(JSON.stringify(minimalLanguage)) as Record<
   string,
@@ -32,10 +30,8 @@ const brand = {
 } as unknown as Record<string, ThemeDocument>;
 
 const OPTIONS: SpinPluginOptions = {
-  extends: { themes: brand, componentsDir: "lib/brand" },
-  componentsDir: "spin/components",
+  themes: brand,
   prefix: "acme",
-  themesDir: "spin-nonexistent",
   safelist: false,
   // These builds assert sheet content, not class discipline: they run
   // with a fixture theme over the whole monorepo, so the class gate
@@ -144,8 +140,7 @@ describe("every bundler shape", () => {
 
   it("generates no brand token without a brand theme", async () => {
     const stages = stagesOf(spin.vite({
-      extends: { themes: {} },
-      themesDir: "spin-nonexistent",
+      themes: {},
       safelist: false,
       strictClasses: false,
     }));

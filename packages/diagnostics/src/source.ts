@@ -512,9 +512,11 @@ export async function declareShortcut(
   name: string,
   classes: readonly string[],
 ): Promise<ShortcutOutcome> {
-  const { CONFIG_FILES } = await import("@spinjs/server/project");
-  const { configurationIn } = await import("@spinjs/server/project");
-  const themesRoot = shortcutsRoot(root, CONFIG_FILES, configurationIn);
+  const { cachedIntegration, PROJECT_DIR } = await import("@spinjs/server/project");
+  const dsRoot = cachedIntegration(root)?.integration.dsRoot;
+  const themesRoot = dsRoot === undefined
+    ? join(resolve(root), PROJECT_DIR)
+    : isAbsolute(dsRoot) ? dsRoot : resolve(root, dsRoot);
   const file = join(themesRoot, "shortcuts.json");
   let table: Record<string, unknown> = {};
   try {
@@ -555,36 +557,6 @@ export async function declareShortcut(
   return { name, error: null, file: relative(root, file) };
 }
 
-/**
- * The themes directory a shortcut is declared in.
- *
- * The build configuration above the root names it — the default `spin/`
- * when nothing does — resolved against the configuration's own directory
- * when one is found, else the root itself.
- */
-function shortcutsRoot(
-  root: string,
-  configFiles: readonly string[],
-  configurationIn: (text: string, file: string | null) => { themesDir: string },
-): string {
-  let directory = resolve(root);
-  for (;;) {
-    for (const name of configFiles) {
-      const candidate = join(directory, name);
-      if (existsSync(candidate)) {
-        try {
-          const value = configurationIn(readFileSync(candidate, "utf8"), name).themesDir;
-          return join(directory, value);
-        } catch {
-          return join(directory, "spin");
-        }
-      }
-    }
-    const parent = resolve(directory, "..");
-    if (parent === directory) return join(resolve(root), "spin");
-    directory = parent;
-  }
-}
 
 
 /* ------------------------------------------------------------------ inside -- */

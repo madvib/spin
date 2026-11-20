@@ -116,12 +116,8 @@ describe("daemon project.themes over HTTP", () => {
       join(branded, "brand.json"),
     );
     writeFileSync(
-      join(branded, "brand.ts"),
-      `import doc from "./brand.json";\nexport const acmeBrand = { themes: { brand: doc } };\n`,
-    );
-    writeFileSync(
-      join(branded, "vite.config.ts"),
-      `import { acmeBrand } from "./brand.ts";\nimport { spin } from "@spinjs/dev/vite";\nexport default { plugins: [spin.vite({ extends: acmeBrand })] };\n`,
+      join(branded, "spin.ts"),
+      `import doc from "./brand.json";\nexport default { themes: { brand: doc } };\n`,
     );
     try {
       const served = await client.project.themes.read({
