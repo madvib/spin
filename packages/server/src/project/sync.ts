@@ -310,18 +310,34 @@ function matchesAnyGlob(relativePosixPath: string, globs: readonly string[]): bo
     .some((glob) => globToRegExp(glob).test(relativePosixPath));
 }
 
+/** Split `include` into governed positives and negation patterns. */
+export function splitIncludeGlobs(include?: readonly string[]): {
+  readonly positives: string[];
+  readonly negatives: string[];
+} {
+  const positives: string[] = [];
+  const negatives: string[] = [];
+  for (const glob of include ?? []) {
+    if (glob.startsWith("!")) negatives.push(glob.slice(1));
+    else positives.push(glob);
+  }
+  return { positives, negatives };
+}
+
 /**
  * Whether a project-relative POSIX path is governed by Spin.
- * All paths are governed unless matched by `exclude`.
+ * All paths are governed unless `include` narrows them by positive or
+ * negation globs.
  */
 export function isSpinScopedPath(
   relativePosixPath: string,
-  config: { readonly exclude?: readonly string[] },
+  config: { readonly include?: readonly string[] },
 ): boolean {
   const normalized = relativePosixPath.replace(/\\/g, "/").replace(/^\.\//, "");
-  if (config.exclude !== undefined && config.exclude.length > 0) {
-    if (matchesAnyGlob(normalized, config.exclude)) return false;
-  }
+  if (config.include === undefined || config.include.length === 0) return true;
+  const { positives, negatives } = splitIncludeGlobs(config.include);
+  if (positives.length > 0 && !matchesAnyGlob(normalized, positives)) return false;
+  if (negatives.length > 0 && matchesAnyGlob(normalized, negatives)) return false;
   return true;
 }
 
@@ -368,7 +384,7 @@ export function configIn(root: string): SpinConfigFile {
     brand?: string;
     componentsDir?: string;
     primitivesDir?: string;
-    exclude?: string[];
+    include?: string[];
     strictness?: "strict" | "balanced" | "lenient";
     utilities?: "layout" | "all";
     icons?: { collection?: string };
@@ -376,8 +392,8 @@ export function configIn(root: string): SpinConfigFile {
   if (typeof record["brand"] === "string") out.brand = record["brand"];
   if (typeof record["componentsDir"] === "string") out.componentsDir = record["componentsDir"];
   if (typeof record["primitivesDir"] === "string") out.primitivesDir = record["primitivesDir"];
-  if (Array.isArray(record["exclude"])) {
-    out.exclude = record["exclude"].filter((x): x is string => typeof x === "string");
+  if (Array.isArray(record["include"])) {
+    out.include = record["include"].filter((x): x is string => typeof x === "string");
   }
   if (
     record["strictness"] === "strict" ||

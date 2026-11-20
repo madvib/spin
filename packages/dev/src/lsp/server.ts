@@ -103,6 +103,27 @@ export async function handleMessage(
   state: LspState,
   message: LspIncoming,
 ): Promise<LspOutgoing[]> {
+  try {
+    return await dispatch(state, message);
+  } catch (error) {
+    // A broken spin.ts must not take the server down: the load logs the
+    // cause, and a request learns of it under its own id.
+    return isRequest(message)
+      ? [{
+          id: message.id,
+          error: {
+            code: -32603,
+            message: error instanceof Error ? error.message : String(error),
+          },
+        }]
+      : [];
+  }
+}
+
+async function dispatch(
+  state: LspState,
+  message: LspIncoming,
+): Promise<LspOutgoing[]> {
   switch (message.method) {
     case "initialize": {
       if (!isRequest(message)) return [];
@@ -214,7 +235,14 @@ export async function handleMessage(
 /** What the style engine answers for the server's root, filled once. */
 async function answersFor(state: LspState): Promise<EngineAnswers> {
   if (state.answers === undefined) {
-    await loadSpinIntegration(state.root).catch(() => undefined);
+    try {
+      await loadSpinIntegration(state.root);
+    } catch (error) {
+      console.error(
+        `[spin lsp] failed to load spin integration: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      throw error;
+    }
     const loaded = cachedIntegration(state.root);
     const themes = {
       ...(loaded !== undefined && (loaded.source === "module" || loaded.source === "explicit")

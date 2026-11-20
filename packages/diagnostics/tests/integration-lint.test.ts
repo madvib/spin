@@ -11,12 +11,12 @@ import { loadSpinIntegration } from "@spinjs/server/project";
 /**
  * A project governed only by `spin.ts`: no `spin/` directory, no Spin
  * options in any linter config. The integration selects layout-only
- * utility tiers and excludes the legacy tree.
+ * utility tiers and keeps every path but the legacy tree in scope.
  */
 const SPIN_TS = `export default {
   themes: {},
   utilities: ["layout", "spacing"],
-  exclude: ["src/legacy/**"],
+  include: ["**/*", "!src/legacy/**"],
 };
 `;
 
@@ -52,7 +52,7 @@ test("spin.ts alone governs vocabulary, tiers, and scope across service, oxlint,
     await loadSpinIntegration(root);
 
     // Service: the unknown class and the skin utility are reported in the
-    // governed file; the excluded legacy file is silent.
+    // governed file; the legacy tree the include negation drops is silent.
     const report = await lintFiles(
       [join(root, "src/App.tsx"), join(root, "src/legacy/Old.tsx")],
       undefined,

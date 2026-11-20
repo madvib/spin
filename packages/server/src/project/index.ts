@@ -23,8 +23,9 @@ export {
   CONFIG_FILES,
   CONFIG_FILENAME,
   DESIGN_SYSTEM_ENTRY_FILES,
-  INTEGRATION_FILES,
   ICONS_DIR,
+  INTEGRATION_FILES,
+  MANIFEST_GEN_FILENAME,
   PRIMITIVES_DIR,
   PRIMITIVES_FILENAME,
   SHORTCUTS_FILENAME,
@@ -35,6 +36,18 @@ export {
   PROJECT_DIR,
   defaultPrefix,
 } from "./facts.ts";
+export {
+  createDesignSystem,
+  generateDesignSystemManifest,
+  writeDesignSystemManifest,
+} from "./design-system.ts";
+export type {
+  DesignSystem,
+  DesignSystemCallOptions,
+  DesignSystemManifest,
+  DesignSystemOptions,
+  DesignSystemStrictness,
+} from "./design-system.ts";
 
 export {
   copyTheme,
@@ -77,6 +90,7 @@ export {
   readProjectShortcutsFile,
   savedIconGlyphs,
   themeTextsIn,
+  splitIncludeGlobs,
   themeTextsInAt,
 } from "./sync.ts";
 export {

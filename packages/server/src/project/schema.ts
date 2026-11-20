@@ -70,8 +70,8 @@ export const SpinConfigFileSchema = v.object({
   componentsDir: v.optional(v.string()),
   /** Project directory holding user-authored themed primitive stylesheets. Default `"spin/primitives"`. */
   primitivesDir: v.optional(v.string()),
-  /** Glob patterns of project-relative paths excluded from Spin linting and class checks. */
-  exclude: v.optional(v.array(v.string())),
+  /** Glob patterns of project-relative paths governed by Spin. `"!"` prefixes exclude paths; omitted means all paths. */
+  include: v.optional(v.array(v.string())),
   /** How much the semantic rules report. Default `"strict"`. */
   strictness: v.optional(v.picklist(["strict", "balanced", "lenient"])),
   /** Whether host templates allow all Spin utilities or only layout + spacing. Default `"all"`. */

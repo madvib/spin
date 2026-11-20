@@ -8,20 +8,41 @@ import {
   foreignFiles,
   isSpinScopedPath,
   readProjectShortcutsFile,
+  splitIncludeGlobs,
 } from "../src/project/index.ts";
 
-test("isSpinScopedPath governs all paths except those matched by exclude", () => {
-  const cfg = { exclude: ["src/legacy/**", "vendor/*.{ts,tsx}"] };
-  deepStrictEqual(isSpinScopedPath("src/App.tsx", cfg), true);
-  deepStrictEqual(isSpinScopedPath("src/ui/Button.ts", cfg), true);
-  deepStrictEqual(isSpinScopedPath("other/file.tsx", cfg), true);
-  deepStrictEqual(isSpinScopedPath("src/legacy/MantineWidget.tsx", cfg), false);
-  deepStrictEqual(isSpinScopedPath("src/legacy/deep/Card.tsx", cfg), false);
-  deepStrictEqual(isSpinScopedPath("vendor/old.tsx", cfg), false);
+test("isSpinScopedPath governs every path when include is omitted or empty", () => {
   deepStrictEqual(isSpinScopedPath("src/App.tsx", {}), true);
+  deepStrictEqual(isSpinScopedPath("src/legacy/Old.tsx", { include: [] }), true);
 });
 
-test("configIn parses exclude and primitivesDir from spin/config.json and strips include", async () => {
+test("isSpinScopedPath opts into positive globs and refuses paths outside them", () => {
+  const cfg = { include: ["src/migrated/**"] };
+  deepStrictEqual(isSpinScopedPath("src/migrated/App.tsx", cfg), true);
+  deepStrictEqual(isSpinScopedPath("src/migrated/deep/Card.tsx", cfg), true);
+  deepStrictEqual(isSpinScopedPath("src/legacy/Old.tsx", cfg), false);
+  deepStrictEqual(isSpinScopedPath("vendor/widget.ts", cfg), false);
+});
+
+test("isSpinScopedPath honors negation globs and combined include globs", () => {
+  const negations = { include: ["!src/legacy/**", "!vendor/*.{ts,tsx}"] };
+  deepStrictEqual(isSpinScopedPath("src/App.tsx", negations), true);
+  deepStrictEqual(isSpinScopedPath("./src/ui/Button.ts", negations), true);
+  deepStrictEqual(isSpinScopedPath("src/legacy/deep/Card.tsx", negations), false);
+  deepStrictEqual(isSpinScopedPath("vendor/old.tsx", negations), false);
+
+  const combined = { include: ["src/**", "!src/legacy/**"] };
+  deepStrictEqual(isSpinScopedPath("src/App.tsx", combined), true);
+  deepStrictEqual(isSpinScopedPath("src/legacy/Old.tsx", combined), false);
+  deepStrictEqual(isSpinScopedPath("other/file.ts", combined), false);
+
+  deepStrictEqual(splitIncludeGlobs(["src/**", "!src/legacy/**"]), {
+    positives: ["src/**"],
+    negatives: ["src/legacy/**"],
+  });
+});
+
+test("configIn parses include and primitivesDir from spin/config.json", async () => {
   const root = await mkdtemp(join(tmpdir(), "spin-cfg-"));
   try {
     await mkdir(join(root, "spin"), { recursive: true });
@@ -31,15 +52,14 @@ test("configIn parses exclude and primitivesDir from spin/config.json and strips
         brand: "acme",
         componentsDir: "spin/components",
         primitivesDir: "spin/primitives",
-        include: ["src/**"],
-        exclude: ["src/legacy/**"],
+        include: ["src/migrated/**"],
       }),
     );
     deepStrictEqual(configIn(root), {
       brand: "acme",
       componentsDir: "spin/components",
       primitivesDir: "spin/primitives",
-      exclude: ["src/legacy/**"],
+      include: ["src/migrated/**"],
     });
   } finally {
     await rm(root, { recursive: true, force: true });

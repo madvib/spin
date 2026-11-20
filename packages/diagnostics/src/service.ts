@@ -274,7 +274,7 @@ async function warmFiles(files: readonly string[]): Promise<void> {
   }
   for (const [root, group] of byRoot) {
     if (root !== "") {
-      await loadSpinIntegration(root).catch(() => undefined);
+      await loadSpinIntegration(root);
       forgetFacts(root);
     }
     const classes = await candidatesIn(group);
@@ -432,7 +432,7 @@ function isSpinConfig(code: string): boolean {
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return false;
   const keys = new Set(Object.keys(parsed));
   if (keys.has("$extends") || keys.has("$description")) return false;
-  return ["brand", "componentsDir", "primitivesDir", "exclude", "strictness", "utilities", "icons"]
+  return ["brand", "componentsDir", "primitivesDir", "include", "strictness", "utilities", "icons"]
     .some((key) => keys.has(key));
 }
 

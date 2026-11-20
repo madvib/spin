@@ -111,6 +111,10 @@
     "./examples": {
       "types": "./src/examples/index.ts",
       "default": "./src/examples/index.ts"
+    },
+    "./design-system": {
+      "types": "./src/design-system.ts",
+      "default": "./src/design-system.ts"
     }
   },
   "files": [
@@ -272,6 +276,10 @@
       "./examples": {
         "types": "./dist/examples/index.d.ts",
         "default": "./dist/examples/index.js"
+      },
+      "./design-system": {
+        "types": "./dist/design-system.d.ts",
+        "default": "./dist/design-system.js"
       }
     }
   },

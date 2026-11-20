@@ -12,6 +12,7 @@ import {
   findProjectRootIn,
   listThemes,
   loadSpinIntegration,
+  validateSpinIntegration,
   readTheme,
   writeTheme,
 } from "../src/project/index.ts";
@@ -41,7 +42,7 @@ test("loadSpinIntegration loads embedded spin/ conventions when no spin.ts exist
         brand: "acme",
         utilities: "layout",
         strictness: "balanced",
-        exclude: ["src/legacy/**"],
+        include: ["**/*", "!src/legacy/**"],
       }),
     );
     await writeFile(join(root, "spin/shortcuts.json"), JSON.stringify({ "stack-md": "flex flex-col gap-4" }));
@@ -52,7 +53,7 @@ test("loadSpinIntegration loads embedded spin/ conventions when no spin.ts exist
     deepStrictEqual(loaded.integration.brand, "acme");
     deepStrictEqual(loaded.integration.utilities, ["layout", "spacing"]);
     deepStrictEqual(loaded.integration.strictness, "balanced");
-    deepStrictEqual(loaded.integration.exclude, ["src/legacy/**"]);
+    deepStrictEqual(loaded.integration.include, ["**/*", "!src/legacy/**"]);
     deepStrictEqual(loaded.integration.shortcuts, { "stack-md": "flex flex-col gap-4" });
     assert("acme" in loaded.integration.themes);
     deepStrictEqual(cachedIntegration(root)?.integration.brand, "acme");
@@ -71,7 +72,7 @@ test("loadSpinIntegration imports root spin.ts calling a local ./spin/index.ts d
       join(root, "spin/index.ts"),
       `import marketing from "./marketing/tokens.json" with { type: "json" };
 import { join } from "node:path";
-export function designSystem(opts: { brand: "marketing"; utilities?: readonly string[] | "*"; exclude?: readonly string[] }) {
+export function designSystem(opts: { brand: "marketing"; utilities?: readonly string[] | "*"; include?: readonly string[] }) {
   return {
     themes: { marketing },
     brand: opts.brand,
@@ -79,7 +80,7 @@ export function designSystem(opts: { brand: "marketing"; utilities?: readonly st
     componentsDir: join(import.meta.dirname, "components"),
     primitivesDir: join(import.meta.dirname, "primitives"),
     utilities: opts.utilities,
-    exclude: opts.exclude,
+    include: opts.include,
   };
 }
 `,
@@ -90,7 +91,7 @@ export function designSystem(opts: { brand: "marketing"; utilities?: readonly st
 export default designSystem({
   brand: "marketing",
   utilities: ["layout", "spacing"],
-  exclude: ["src/legacy/**"],
+  include: ["src/migrated/**"],
 });
 `,
     );
@@ -103,7 +104,7 @@ export default designSystem({
     deepStrictEqual(loaded.integration.componentsDir, join(root, "spin/components"));
     deepStrictEqual(loaded.integration.primitivesDir, join(root, "spin/primitives"));
     deepStrictEqual(loaded.integration.utilities, ["layout", "spacing"]);
-    deepStrictEqual(loaded.integration.exclude, ["src/legacy/**"]);
+    deepStrictEqual(loaded.integration.include, ["src/migrated/**"]);
     assert("marketing" in loaded.integration.themes);
     deepStrictEqual(cachedIntegration(root)?.file, join(root, "spin.ts"));
   } finally {
@@ -208,6 +209,36 @@ test("loadSpinIntegration fails loudly on unknown brand or malformed export", as
   } finally {
     clearIntegrationCache(root);
     await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("validateSpinIntegration accepts and checks the full integration contract", () => {
+  const integration = validateSpinIntegration({
+    themes: {},
+    dsRoot: "spin/design",
+    componentsDirs: ["spin/components", "packages/ui/src"],
+    primitivesDirs: ["spin/primitives"],
+    appShortcuts: { "cmd-k": "flex gap-4" },
+    include: ["src/migrated/**", "!src/legacy/**"],
+  }, "test");
+  deepStrictEqual(integration.dsRoot, "spin/design");
+  deepStrictEqual(integration.componentsDirs, ["spin/components", "packages/ui/src"]);
+  deepStrictEqual(integration.primitivesDirs, ["spin/primitives"]);
+  deepStrictEqual(integration.appShortcuts, { "cmd-k": "flex gap-4" });
+  deepStrictEqual(integration.include, ["src/migrated/**", "!src/legacy/**"]);
+
+  const malformed: readonly [string, unknown, RegExp][] = [
+    ["dsRoot", 3, /"dsRoot" must be a string/],
+    ["componentsDirs", "spin/components", /"componentsDirs" must be an array of strings/],
+    ["primitivesDirs", [1], /"primitivesDirs" must be an array of strings/],
+    ["appShortcuts", { "cmd-k": 2 }, /"appShortcuts" must be a record of strings/],
+    ["include", "src/legacy/**", /"include" must be an array of glob strings/],
+  ];
+  for (const [field, value, pattern] of malformed) {
+    assert.throws(
+      () => validateSpinIntegration({ themes: {}, [field]: value }, "test"),
+      pattern,
+    );
   }
 });
 

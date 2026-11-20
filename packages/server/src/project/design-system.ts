@@ -1,0 +1,463 @@
+/**
+ * Design systems: named token documents composed into a SpinIntegration.
+ */
+
+import { readFile, readdir, stat, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { isDesignLanguage, mergeThemeDocuments } from "@spinjs/theme";
+import type { ThemeDocument } from "@spinjs/theme";
+import { MANIFEST_GEN_FILENAME } from "./facts.ts";
+import type { SpinIntegration } from "./integration.ts";
+
+export type DesignSystemStrictness = "strict" | "balanced" | "lenient";
+
+export interface DesignSystemManifest<
+  Brands extends Record<string, ThemeDocument> = Record<string, ThemeDocument>,
+  Palettes extends Record<string, ThemeDocument> = Record<string, ThemeDocument>,
+  Spacings extends Record<string, ThemeDocument> = Record<string, ThemeDocument>,
+> {
+  readonly root: string;
+  readonly brands: Brands;
+  readonly palettes?: Palettes;
+  readonly spacings?: Spacings;
+  readonly prefix?: string;
+  readonly shortcuts?: Record<string, string>;
+  readonly icons?: { readonly collection?: string };
+  readonly componentsDir?: string;
+  readonly componentsDirs?: readonly string[];
+  readonly primitivesDir?: string;
+  readonly primitivesDirs?: readonly string[];
+  readonly stylesFile?: string;
+  readonly utilities?: readonly string[] | "*";
+  readonly strictness?: DesignSystemStrictness;
+  readonly include?: readonly string[];
+}
+
+export interface DesignSystemCallOptions<BrandName extends string = string> {
+  readonly brand?: BrandName | "*";
+  readonly shortcuts?: Record<string, string>;
+}
+
+export interface DesignSystemOptions {
+  readonly extends?: DesignSystem;
+  readonly prefix?: string;
+  readonly shortcuts?: Record<string, string>;
+  readonly icons?: { readonly collection?: string };
+  readonly componentsDir?: string;
+  readonly componentsDirs?: readonly string[];
+  readonly primitivesDir?: string;
+  readonly primitivesDirs?: readonly string[];
+  readonly stylesFile?: string;
+  readonly utilities?: readonly string[] | "*";
+  readonly strictness?: DesignSystemStrictness;
+  readonly include?: readonly string[];
+}
+
+export interface DesignSystem<
+  Brands extends Record<string, ThemeDocument> = Record<string, ThemeDocument>,
+  Palettes extends Record<string, ThemeDocument> = Record<string, ThemeDocument>,
+  Spacings extends Record<string, ThemeDocument> = Record<string, ThemeDocument>,
+> {
+  (
+    options?: DesignSystemCallOptions<Extract<keyof Brands, string>>,
+  ): SpinIntegration;
+  readonly kind: "spin-design-system";
+  readonly root: string;
+  readonly prefix?: string;
+  readonly brands: Brands;
+  readonly palettes: Palettes;
+  readonly spacings: Spacings;
+  readonly shortcuts: Record<string, string>;
+  readonly icons: { readonly collection?: string };
+  readonly componentsDirs: readonly string[];
+  readonly primitivesDirs: readonly string[];
+  readonly stylesFile?: string;
+}
+
+interface StateLayer {
+  readonly brands?: Record<string, ThemeDocument>;
+  readonly palettes?: Record<string, ThemeDocument>;
+  readonly spacings?: Record<string, ThemeDocument>;
+  readonly prefix?: string;
+  readonly shortcuts?: Record<string, string>;
+  readonly icons?: { readonly collection?: string };
+  readonly componentsDir?: string;
+  readonly componentsDirs?: readonly string[];
+  readonly primitivesDir?: string;
+  readonly primitivesDirs?: readonly string[];
+  readonly stylesFile?: string;
+  readonly utilities?: readonly string[] | "*";
+  readonly strictness?: DesignSystemStrictness;
+  readonly include?: readonly string[];
+}
+
+interface MutableState {
+  brands: Record<string, ThemeDocument>;
+  palettes: Record<string, ThemeDocument>;
+  spacings: Record<string, ThemeDocument>;
+  prefix: string | undefined;
+  shortcuts: Record<string, string>;
+  icons: { collection?: string };
+  componentsDirs: readonly string[];
+  primitivesDirs: readonly string[];
+  stylesFile: string | undefined;
+  utilities: readonly string[] | "*" | undefined;
+  strictness: DesignSystemStrictness | undefined;
+  include: readonly string[] | undefined;
+}
+
+const parents = new WeakMap<DesignSystem, DesignSystem | undefined>();
+
+function uniqueDirs(
+  ...groups: (readonly string[] | string | undefined)[]
+): readonly string[] {
+  const out: string[] = [];
+  for (const group of groups) {
+    if (group === undefined) continue;
+    const values = typeof group === "string" ? [group] : group;
+    for (const value of values) {
+      if (!out.includes(value)) out.push(value);
+    }
+  }
+  return out;
+}
+
+function mergeLayer(state: MutableState, layer: StateLayer): void {
+  if (layer.brands !== undefined) Object.assign(state.brands, layer.brands);
+  if (layer.palettes !== undefined) Object.assign(state.palettes, layer.palettes);
+  if (layer.spacings !== undefined) Object.assign(state.spacings, layer.spacings);
+  if (layer.shortcuts !== undefined) Object.assign(state.shortcuts, layer.shortcuts);
+  if (layer.icons !== undefined) Object.assign(state.icons, layer.icons);
+  state.componentsDirs = uniqueDirs(
+    state.componentsDirs,
+    layer.componentsDirs,
+    layer.componentsDir,
+  );
+  state.primitivesDirs = uniqueDirs(
+    state.primitivesDirs,
+    layer.primitivesDirs,
+    layer.primitivesDir,
+  );
+  if (layer.prefix !== undefined) state.prefix = layer.prefix;
+  if (layer.stylesFile !== undefined) state.stylesFile = layer.stylesFile;
+  if (layer.utilities !== undefined) state.utilities = layer.utilities;
+  if (layer.strictness !== undefined) state.strictness = layer.strictness;
+  if (layer.include !== undefined) state.include = layer.include;
+}
+
+function isBuiltinLanguage(name: string): boolean {
+  return name === "base" || isDesignLanguage(name);
+}
+
+function customParents(
+  name: string,
+  brands: Record<string, ThemeDocument>,
+): readonly string[] {
+  const found: string[] = [];
+  const visited = new Set<string>([name]);
+  let document = brands[name];
+  while (document !== undefined) {
+    const parent = document["$extends"];
+    if (typeof parent !== "string" || isBuiltinLanguage(parent)) break;
+    if (visited.has(parent)) {
+      throw new Error(`[spin] design system: circular $extends chain at "${parent}"`);
+    }
+    if (!Object.hasOwn(brands, parent)) {
+      throw new Error(
+        `[spin] design system: brand "${name}" extends unknown brand "${parent}"`,
+      );
+    }
+    visited.add(parent);
+    found.push(parent);
+    document = brands[parent];
+  }
+  return found;
+}
+
+function resolveBrand(
+  document: ThemeDocument,
+  brands: Record<string, ThemeDocument>,
+  visited: ReadonlySet<string> = new Set(),
+): ThemeDocument {
+  const parent = document["$extends"];
+  if (typeof parent !== "string" || isBuiltinLanguage(parent)) return document;
+  if (visited.has(parent)) {
+    throw new Error(`[spin] design system: circular $extends chain at "${parent}"`);
+  }
+  const base = brands[parent];
+  if (base === undefined) {
+    throw new Error(
+      `[spin] design system: unknown $extends brand "${parent}" — expected a design system brand or a design language`,
+    );
+  }
+  const next = new Set(visited);
+  next.add(parent);
+  return mergeThemeDocuments(resolveBrand(base, brands, next), document);
+}
+
+export function createDesignSystem<
+  Brands extends Record<string, ThemeDocument> = Record<string, ThemeDocument>,
+  Palettes extends Record<string, ThemeDocument> = Record<string, ThemeDocument>,
+  Spacings extends Record<string, ThemeDocument> = Record<string, ThemeDocument>,
+>(
+  manifest: DesignSystemManifest<Brands, Palettes, Spacings>,
+  options: DesignSystemOptions = {},
+): DesignSystem<Brands, Palettes, Spacings> {
+  const ancestors: DesignSystem[] = [];
+  const visited = new Set<DesignSystem>();
+  for (let cursor = options.extends; cursor !== undefined;) {
+    if (visited.has(cursor)) {
+      throw new Error("[spin] design system: circular extends chain");
+    }
+    visited.add(cursor);
+    ancestors.unshift(cursor);
+    cursor = parents.get(cursor);
+  }
+
+  const state: MutableState = {
+    brands: {},
+    palettes: {},
+    spacings: {},
+    prefix: undefined,
+    shortcuts: {},
+    icons: {},
+    componentsDirs: [],
+    primitivesDirs: [],
+    stylesFile: undefined,
+    utilities: undefined,
+    strictness: undefined,
+    include: undefined,
+  };
+  for (const ancestor of ancestors) mergeLayer(state, ancestor);
+  mergeLayer(state, manifest);
+  mergeLayer(state, options);
+
+  const available = Object.keys(state.brands).sort();
+
+  function invoke(
+    call: DesignSystemCallOptions<Extract<keyof Brands, string>> = {},
+  ): SpinIntegration {
+    const requested = call.brand;
+    const selected =
+      requested === undefined && available.length === 1
+        ? [available[0]!]
+        : requested === undefined || requested === "*"
+          ? available
+          : [requested];
+    if (requested !== undefined && requested !== "*" && !Object.hasOwn(state.brands, requested)) {
+      throw new Error(
+        `[spin] design system: unknown brand "${requested}" — available brands: ${available.join(", ")}`,
+      );
+    }
+
+    const parentNames = new Set<string>();
+    for (const name of selected) {
+      for (const parent of customParents(name, state.brands)) parentNames.add(parent);
+    }
+    const themes: Record<string, ThemeDocument> = {};
+    for (const name of selected) {
+      themes[name] = resolveBrand(state.brands[name]!, state.brands);
+    }
+    for (const name of parentNames) {
+      themes[name] = resolveBrand(state.brands[name]!, state.brands);
+    }
+
+    const brand =
+      requested === undefined || requested === "*"
+        ? available.length === 1
+          ? available[0]
+          : undefined
+        : requested;
+    const shortcuts = { ...state.shortcuts, ...call.shortcuts };
+    const integration = {
+      themes,
+      dsRoot: manifest.root,
+      componentsDir: state.componentsDirs.at(-1),
+      componentsDirs: state.componentsDirs,
+      primitivesDir: state.primitivesDirs.at(-1),
+      primitivesDirs: state.primitivesDirs,
+      shortcuts,
+      icons: state.icons,
+      utilities: state.utilities,
+      strictness: state.strictness,
+      include: state.include,
+      stylesFile: state.stylesFile,
+      prefix: state.prefix,
+      brand,
+      appShortcuts:
+        call.shortcuts !== undefined && Object.keys(call.shortcuts).length > 0
+          ? call.shortcuts
+          : undefined,
+      palettes: Object.keys(state.palettes).length > 0 ? state.palettes : undefined,
+      spacings: Object.keys(state.spacings).length > 0 ? state.spacings : undefined,
+    };
+    return integration;
+  }
+
+  const designSystem: DesignSystem<Brands, Palettes, Spacings> = Object.assign(
+    invoke,
+    {
+      kind: "spin-design-system" as const,
+      root: manifest.root,
+      prefix: state.prefix,
+      brands: state.brands as Brands,
+      palettes: state.palettes as Palettes,
+      spacings: state.spacings as Spacings,
+      shortcuts: { ...state.shortcuts },
+      icons: { ...state.icons },
+      componentsDirs: [...state.componentsDirs],
+      primitivesDirs: [...state.primitivesDirs],
+      stylesFile: state.stylesFile,
+    },
+  );
+  parents.set(designSystem, options.extends);
+  return designSystem;
+}
+
+interface GeneratedImport {
+  readonly name: string;
+  readonly specifier: string;
+}
+
+async function isFile(path: string): Promise<boolean> {
+  try {
+    return (await stat(path)).isFile();
+  } catch {
+    return false;
+  }
+}
+
+async function isDirectory(path: string): Promise<boolean> {
+  try {
+    return (await stat(path)).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+async function filesIn(dir: string): Promise<readonly string[]> {
+  try {
+    return (await readdir(dir, { withFileTypes: true }))
+      .filter((entry) => entry.isFile())
+      .map((entry) => entry.name)
+      .sort();
+  } catch {
+    return [];
+  }
+}
+
+function iconCollection(value: unknown): string | undefined {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return undefined;
+  }
+  if (!("icons" in value)) return undefined;
+  const icons: unknown = value.icons;
+  if (typeof icons !== "object" || icons === null || Array.isArray(icons)) {
+    return undefined;
+  }
+  if (!("collection" in icons)) return undefined;
+  const collection: unknown = icons.collection;
+  return typeof collection === "string" ? collection : undefined;
+}
+
+function variableName(parts: readonly string[]): string {
+  const raw = parts.map((part) => part.replace(/[^A-Za-z0-9_$]/g, "_")).join("_");
+  return /^[A-Za-z_$]/.test(raw) ? raw : `_${raw}`;
+}
+
+export async function generateDesignSystemManifest(
+  spinDir: string,
+): Promise<string> {
+  const brandDirs = (await readdir(spinDir, { withFileTypes: true }))
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
+  const imports: GeneratedImport[] = [];
+  const used = new Set<string>();
+  const addImport = (specifier: string, parts: readonly string[]): string => {
+    const base = variableName(parts);
+    let name = base;
+    let suffix = 2;
+    while (used.has(name)) name = `${base}${suffix++}`;
+    used.add(name);
+    imports.push({ name, specifier });
+    return name;
+  };
+
+  const brands: string[] = [];
+  const palettes: string[] = [];
+  const spacings: string[] = [];
+  let collection: string | undefined;
+
+  for (const brand of brandDirs) {
+    const dir = join(spinDir, brand);
+    if (!(await isFile(join(dir, "tokens.json")))) continue;
+    const tokens = addImport(`./${brand}/tokens.json`, [brand, "tokens"]);
+    brands.push(`    ${JSON.stringify(brand)}: ${tokens},`);
+
+    if (collection === undefined && (await isFile(join(dir, "brand.json")))) {
+      const parsed: unknown = JSON.parse(
+        await readFile(join(dir, "brand.json"), "utf8"),
+      );
+      collection = iconCollection(parsed);
+    }
+
+    for (const file of await filesIn(join(dir, "themes"))) {
+      if (file.endsWith(".palette.json")) {
+        const name = file.slice(0, -".palette.json".length);
+        const token = addImport(`./${brand}/themes/${file}`, [brand, name, "palette"]);
+        palettes.push(`    ${JSON.stringify(name)}: ${token},`);
+      } else if (file.endsWith(".spacing.json")) {
+        const name = file.slice(0, -".spacing.json".length);
+        const token = addImport(`./${brand}/themes/${file}`, [brand, name, "spacing"]);
+        spacings.push(`    ${JSON.stringify(name)}: ${token},`);
+      }
+    }
+  }
+
+  const shortcuts = (await isFile(join(spinDir, "shortcuts.json")))
+    ? addImport("./shortcuts.json", ["shortcuts"])
+    : undefined;
+  const hasStyles = await isFile(join(spinDir, "styles.css"));
+  const hasComponents = await isDirectory(join(spinDir, "components"));
+  const hasPrimitives = await isDirectory(join(spinDir, "primitives"));
+
+  const lines = ["// Generated by Spin. Do not edit."];
+  for (const item of imports) {
+    lines.push(
+      `import ${item.name} from ${JSON.stringify(item.specifier)} with { type: "json" };`,
+    );
+  }
+  lines.push("", "export default {", "  root: import.meta.dirname,");
+  lines.push("  brands: {", ...brands, "  } as const,");
+  if (palettes.length > 0) {
+    lines.push("  palettes: {", ...palettes.sort(), "  } as const,");
+  }
+  if (spacings.length > 0) {
+    lines.push("  spacings: {", ...spacings.sort(), "  } as const,");
+  }
+  if (collection !== undefined) {
+    lines.push(`  icons: { collection: ${JSON.stringify(collection)} } as const,`);
+  }
+  if (shortcuts !== undefined) lines.push(`  shortcuts,`);
+  if (hasStyles) lines.push(`  stylesFile: "./styles.css",`);
+  if (hasComponents) lines.push(`  componentsDirs: ["./components"] as const,`);
+  if (hasPrimitives) lines.push(`  primitivesDirs: ["./primitives"] as const,`);
+  lines.push("} as const;");
+  return `${lines.join("\n")}\n`;
+}
+
+export async function writeDesignSystemManifest(
+  spinDir: string,
+): Promise<string> {
+  const text = await generateDesignSystemManifest(spinDir);
+  const target = join(spinDir, MANIFEST_GEN_FILENAME);
+  let previous: string | undefined;
+  try {
+    previous = await readFile(target, "utf8");
+  } catch {
+    previous = undefined;
+  }
+  if (previous !== text) await writeFile(target, text, "utf8");
+  return target;
+}

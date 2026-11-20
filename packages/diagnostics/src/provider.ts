@@ -83,8 +83,8 @@ export function isFileInScope(filename: string | undefined): boolean {
   const rel = relative(root, filename).replace(/\\/g, "/");
   if (rel.startsWith("..")) return true;
   const loaded = cachedIntegration(root)?.integration;
-  const exclude = loaded?.exclude ?? configIn(root).exclude;
-  return isSpinScopedPath(rel, { exclude });
+  const include = loaded?.include ?? configIn(root).include;
+  return isSpinScopedPath(rel, { include });
 }
 
 /** Whether a file holds component styles: under `componentsDir` or `primitivesDir`. */

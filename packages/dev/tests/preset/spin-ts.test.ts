@@ -46,9 +46,9 @@ async function loadCss(root: string, options?: Parameters<typeof spin.vite>[0]):
   return css as string;
 }
 
-test("spin.ts supplies themes and scope with zero plugin options", async () => {
+test("spin.ts include negation governs the app and leaves legacy files out of scope", async () => {
   const root = await fixture({
-    "spin.ts": spinTs(`, exclude: ["src/legacy/**"]`),
+    "spin.ts": spinTs(`, include: ["!src/legacy/**"]`),
     "src/App.tsx":
       'export const App = () => <div className="flex gap-4">ok</div>;\n',
     "src/legacy/Old.tsx":
@@ -57,13 +57,38 @@ test("spin.ts supplies themes and scope with zero plugin options", async () => {
   try {
     const css = await loadCss(root);
     assert.match(css, /\.flex/);
-    // The excluded legacy file stays silent, but the same class in a
+    // The legacy tree stays silent, but the same class in a
     // governed file fails the build.
     await writeFile(
       join(root, "src/App.tsx"),
       'export const App = () => <div className="zzz-unknown-xyz">bad</div>;\n',
     );
     await assert.rejects(loadCss(root), /zzz-unknown-xyz/);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("omitted include governs legacy files too", async () => {
+  const root = await fixture({
+    "spin.ts": spinTs(""),
+    "src/legacy/Old.tsx":
+      'export const Old = () => <div className="zzz-unknown-xyz">legacy</div>;\n',
+  });
+  try {
+    await assert.rejects(loadCss(root), /zzz-unknown-xyz/);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("malformed spin.ts fails the build loudly instead of falling back to embedded spin", async () => {
+  const root = await fixture({
+    "spin.ts": "export default { themes: {}, brand: 42 };\n",
+    "src/App.tsx": 'export const App = () => <div className="flex gap-4">ok</div>;\n',
+  });
+  try {
+    await assert.rejects(loadCss(root), /"brand" must be a non-empty string/);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

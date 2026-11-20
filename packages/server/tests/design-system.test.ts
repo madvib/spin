@@ -1,0 +1,229 @@
+import { mkdir, mkdtemp, rm, stat, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { test } from "bun:test";
+import assert, { deepStrictEqual, equal, ok, throws } from "node:assert/strict";
+import { demoPalettes, designLanguages, parseTokens } from "@spinjs/theme";
+import spin from "@spinjs/dev/design-system";
+import {
+  createDesignSystem,
+  generateDesignSystemManifest,
+  MANIFEST_GEN_FILENAME,
+  writeDesignSystemManifest,
+} from "../src/project/index.ts";
+import type { DesignSystemManifest } from "../src/project/index.ts";
+
+const MINIMAL = designLanguages["minimal"]!;
+const MATERIAL = designLanguages["material"]!;
+const AURORA = demoPalettes["aurora"]!;
+const BOTANICAL = demoPalettes["botanical"]!;
+
+test("single-brand design system auto-selects its only brand", () => {
+  const ds = createDesignSystem({ root: "/project/spin", brands: { acme: MINIMAL } });
+  equal(ds.kind, "spin-design-system");
+  const integration = ds();
+  deepStrictEqual(Object.keys(integration.themes), ["acme"]);
+  equal(integration.brand, "acme");
+  equal(integration.dsRoot, "/project/spin");
+});
+
+test("multi-brand design system selects the requested brand or all brands", () => {
+  const ds = createDesignSystem({
+    root: "/project/spin",
+    brands: { acme: MINIMAL, studio: MATERIAL },
+  });
+  deepStrictEqual(Object.keys(ds({ brand: "acme" }).themes), ["acme"]);
+  equal(ds({ brand: "acme" }).brand, "acme");
+  equal(ds({ brand: "studio" }).brand, "studio");
+
+  const all = ds({ brand: "*" });
+  deepStrictEqual(Object.keys(all.themes).sort(), ["acme", "studio"]);
+  equal(all.brand, undefined);
+  deepStrictEqual(Object.keys(ds().themes).sort(), ["acme", "studio"]);
+});
+
+test("unknown brand throws with the available brands", () => {
+  const ds = createDesignSystem({
+    root: "/project/spin",
+    brands: { acme: MINIMAL, studio: MATERIAL },
+  });
+  throws(
+    // @ts-expect-error runtime guard for untyped JS callers passing an unknown brand
+    () => ds({ brand: "ghost" }),
+    /unknown brand "ghost" — available brands: acme, studio/,
+  );
+});
+
+test("extends inherits brands, palettes, shortcuts, and directories", () => {
+  const parent = createDesignSystem({
+    root: "/parent/spin",
+    brands: { acme: MINIMAL, studio: MATERIAL },
+    palettes: { aurora: AURORA },
+    shortcuts: { "parent-stack": "flex gap-2" },
+    componentsDirs: ["components/base"],
+    primitivesDirs: ["primitives/base"],
+    stylesFile: "base.css",
+  });
+  const child = createDesignSystem(
+    {
+      root: "/child/spin",
+      brands: { child: MINIMAL },
+      palettes: { botanical: BOTANICAL },
+      shortcuts: { "child-stack": "grid gap-4" },
+      componentsDirs: ["components/child"],
+      primitivesDirs: ["primitives/child"],
+    },
+    { extends: parent },
+  );
+
+  deepStrictEqual(Object.keys(child.brands).sort(), ["acme", "child", "studio"]);
+  deepStrictEqual(Object.keys(child.palettes).sort(), ["aurora", "botanical"]);
+  deepStrictEqual(child.shortcuts, {
+    "parent-stack": "flex gap-2",
+    "child-stack": "grid gap-4",
+  });
+  deepStrictEqual(child.componentsDirs, ["components/base", "components/child"]);
+  deepStrictEqual(child.primitivesDirs, ["primitives/base", "primitives/child"]);
+  equal(child.stylesFile, "base.css");
+
+  const integration = child({ brand: "*" });
+  equal(integration.componentsDir, "components/child");
+  equal(integration.primitivesDir, "primitives/child");
+  equal(integration.dsRoot, "/child/spin");
+  equal(integration.stylesFile, "base.css");
+});
+
+test("call shortcuts override design-system shortcuts and stay in appShortcuts", () => {
+  const ds = createDesignSystem({
+    root: "/project/spin",
+    brands: { acme: MINIMAL },
+    shortcuts: { stack: "flex gap-2", base: "p-2" },
+  });
+  const integration = ds({ shortcuts: { stack: "grid gap-4", local: "p-4" } });
+  deepStrictEqual(integration.shortcuts, {
+    stack: "grid gap-4",
+    base: "p-2",
+    local: "p-4",
+  });
+  deepStrictEqual(integration.appShortcuts, {
+    stack: "grid gap-4",
+    local: "p-4",
+  });
+  equal(ds().appShortcuts, undefined);
+});
+
+test("custom $extends brands resolve to documents parseTokens accepts", () => {
+  const ds = createDesignSystem({
+    root: "/project/spin",
+    brands: {
+      acme: {
+        $extends: "minimal",
+        color: { brand: { $type: "color", $value: "#112233" } },
+      },
+      child: {
+        $extends: "acme",
+        color: { accent: { $type: "color", $value: "#445566" } },
+      },
+    },
+  });
+  const integration = ds({ brand: "child" });
+  deepStrictEqual(Object.keys(integration.themes).sort(), ["acme", "child"]);
+  equal(integration.themes["child"]!["$extends"], "minimal");
+  equal(parseTokens(integration.themes["child"]!).ok, true);
+});
+
+test("circular brand $extends chains are refused", () => {
+  const ds = createDesignSystem({
+    root: "/project/spin",
+    brands: { a: { $extends: "b" }, b: { $extends: "a" } },
+  });
+  throws(() => ds({ brand: "a" }), /circular \$extends chain/);
+});
+
+test("generated manifest round-trips through createDesignSystem", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-ds-gen-"));
+  const spinDir = join(root, "spin");
+  try {
+    await mkdir(join(spinDir, "acme/themes"), { recursive: true });
+    await mkdir(join(spinDir, "components"), { recursive: true });
+    await mkdir(join(spinDir, "primitives"), { recursive: true });
+    await writeFile(join(spinDir, "acme/tokens.json"), JSON.stringify(MINIMAL));
+    await writeFile(
+      join(spinDir, "acme/brand.json"),
+      JSON.stringify({ name: "acme", icons: { collection: "lucide" } }),
+    );
+    await writeFile(
+      join(spinDir, "acme/themes/ocean.palette.json"),
+      JSON.stringify(MINIMAL),
+    );
+    await writeFile(
+      join(spinDir, "acme/themes/compact.spacing.json"),
+      JSON.stringify(MINIMAL),
+    );
+    await writeFile(
+      join(spinDir, "shortcuts.json"),
+      JSON.stringify({ "gen-stack": "flex gap-2" }),
+    );
+    await writeFile(join(spinDir, "styles.css"), "/* generated */\n");
+
+    const text = await generateDesignSystemManifest(spinDir);
+    assert.match(
+      text,
+      /import acme_tokens from "\.\/acme\/tokens\.json" with \{ type: "json" \};/,
+    );
+    ok(text.includes("root: import.meta.dirname"));
+    ok(text.includes("} as const;"));
+    equal(await generateDesignSystemManifest(spinDir), text);
+
+    const file = await writeDesignSystemManifest(spinDir);
+    equal(file, join(spinDir, MANIFEST_GEN_FILENAME));
+    const firstStamp = (await stat(file)).mtimeMs;
+    await writeDesignSystemManifest(spinDir);
+    equal((await stat(file)).mtimeMs, firstStamp);
+
+    // The generated file exists only after writeDesignSystemManifest runs.
+    const loaded: unknown = await import(
+      `${pathToFileURL(file).href}?v=${Date.now()}`
+    );
+    if (typeof loaded !== "object" || loaded === null || !("default" in loaded)) {
+      throw new Error("generated manifest has no default export");
+    }
+    const exported: unknown = loaded.default;
+    if (
+      typeof exported !== "object" ||
+      exported === null ||
+      !("root" in exported) ||
+      typeof exported.root !== "string" ||
+      !("brands" in exported) ||
+      typeof exported.brands !== "object" ||
+      exported.brands === null
+    ) {
+      throw new Error("generated manifest is not a design system manifest");
+    }
+    // The generator emits this shape; runtime checks above guard the boundary.
+    const generated = exported as DesignSystemManifest;
+    const integration = createDesignSystem(generated)({ brand: "acme" });
+    deepStrictEqual(Object.keys(integration.themes), ["acme"]);
+    deepStrictEqual(Object.keys(integration.palettes ?? {}), ["ocean"]);
+    deepStrictEqual(Object.keys(integration.spacings ?? {}), ["compact"]);
+    deepStrictEqual(integration.icons, { collection: "lucide" });
+    deepStrictEqual(integration.shortcuts, { "gen-stack": "flex gap-2" });
+    deepStrictEqual(integration.componentsDirs, ["./components"]);
+    deepStrictEqual(integration.primitivesDirs, ["./primitives"]);
+    equal(integration.stylesFile, "./styles.css");
+    equal(integration.dsRoot, spinDir);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("built-in Spin design system selects shipped languages", () => {
+  equal(spin.kind, "spin-design-system");
+  equal(spin.root, "");
+  const integration = spin({ brand: "editorial" });
+  deepStrictEqual(Object.keys(integration.themes), ["editorial"]);
+  equal(integration.brand, "editorial");
+  ok(Object.keys(integration.palettes ?? {}).length > 0);
+  ok(Object.keys(integration.spacings ?? {}).length > 0);
+});

@@ -30,10 +30,10 @@ async function fixture(files: Record<string, string>): Promise<string> {
   return root;
 }
 
-test("spin/config.json exclude shields legacy files from strictClasses and lintFiles while unexcluded files fail", async () => {
+test("spin/config.json include negation shields legacy files from strictClasses and lintFiles while governed files fail", async () => {
   const root = await fixture({
     "spin/local/tokens.json": JSON.stringify(designLanguages.minimal),
-    "spin/config.json": JSON.stringify({ exclude: ["src/legacy/**"] }),
+    "spin/config.json": JSON.stringify({ include: ["**/*", "!src/legacy/**"] }),
     "src/legacy/MantineWidget.tsx":
       'export const MantineWidget = () => <div className="mantine-Button-root">legacy</div>;\n',
     "src/App.tsx":
@@ -60,10 +60,10 @@ test("spin/config.json exclude shields legacy files from strictClasses and lintF
   }
 });
 
-test("unexcluded unknown class fails strictClasses and lintFiles offers non-destructive exclude remedy", async () => {
+test("governed unknown class fails strictClasses and lintFiles offers a non-destructive include remedy", async () => {
   const root = await fixture({
     "spin/local/tokens.json": JSON.stringify(designLanguages.minimal),
-    "spin/config.json": JSON.stringify({ exclude: ["src/legacy/**"] }),
+    "spin/config.json": JSON.stringify({ include: ["**/*", "!src/legacy/**"] }),
     "src/App.tsx":
       'export const App = () => <div className="mantine-Button-root">unexcluded</div>;\n',
   });
@@ -109,10 +109,10 @@ test("empty shortcut in spin/shortcuts.json fails plugin load immediately", asyn
   }
 });
 
-test("spin/config.json exclude shields legacy files from extraction and strictClasses while app files and spin components stay governed", async () => {
+test("spin/config.json opt-in include governs migrated files and spin components while legacy files stay out of extraction", async () => {
   const root = await fixture({
     "spin/local/tokens.json": JSON.stringify(designLanguages.minimal),
-    "spin/config.json": JSON.stringify({ exclude: ["src/legacy/**"] }),
+    "spin/config.json": JSON.stringify({ include: ["src/migrated/**"] }),
     "src/legacy/MantineWidget.tsx":
       'export const MantineWidget = () => <div className="mantine-Button-root">legacy</div>;\n',
     "src/legacy/legacy.spin":

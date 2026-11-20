@@ -325,7 +325,7 @@ async function brandLayer(
   config: ProjectConfiguration | null,
 ): Promise<Record<string, unknown>> {
   const { loadSpinIntegration, cachedIntegration } = await import("./integration.ts");
-  await loadSpinIntegration(root).catch(() => undefined);
+  await loadSpinIntegration(root);
   const loaded = cachedIntegration(root);
   if (
     loaded !== undefined &&
@@ -887,7 +887,7 @@ export async function listThemes(root: string): Promise<ProjectTheme[]> {
 export async function listFacets(root: string): Promise<ProjectFacet[]> {
   const { loadProjectBrand } = await import("./brand.ts");
   const { loadSpinIntegration, cachedIntegration } = await import("./integration.ts");
-  await loadSpinIntegration(root).catch(() => undefined);
+  await loadSpinIntegration(root);
   const loaded = cachedIntegration(root);
   const facets = await loadProjectBrand(root);
   const palettes = new Set<string>([

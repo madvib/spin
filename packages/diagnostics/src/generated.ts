@@ -360,7 +360,7 @@ export async function warmArgvScope(argv: readonly string[] = process.argv.slice
   }
   for (const [root, group] of byScopeRoot) {
     if (root !== "") {
-      await loadSpinIntegration(root).catch(() => undefined);
+      await loadSpinIntegration(root);
       forgetFacts(root);
     }
     const candidates = group.length > 0 ? await candidatesIn(group) : new Set<string>();

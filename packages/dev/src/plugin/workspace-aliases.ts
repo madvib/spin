@@ -236,6 +236,11 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
       targets: [pkg("../skill/index.ts")],
     },
     {
+      find: "@spinjs/dev/design-system",
+      replacement: pkg("../design-system.ts"),
+      targets: [pkg("../design-system.ts")],
+    },
+    {
       find: /^@spinjs\/dev\/(.+)$/,
       replacement: `${source.spinSrc}$1`,
       targets: [pkg("./plugin.ts")],

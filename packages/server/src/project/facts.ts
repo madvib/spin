@@ -31,12 +31,15 @@ export const INTEGRATION_FILES: readonly string[] = [
   "spin.mjs",
 ];
 
+export const MANIFEST_GEN_FILENAME = "manifest.gen.ts";
+
 /** Design-system entrypoint filenames allowed directly inside `spin/`. */
 export const DESIGN_SYSTEM_ENTRY_FILES: readonly string[] = [
   "index.ts",
   "index.mts",
   "index.js",
   "index.mjs",
+  MANIFEST_GEN_FILENAME,
 ];
 
 export function defaultPrefix(packageName?: string): string {

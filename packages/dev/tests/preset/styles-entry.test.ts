@@ -99,7 +99,7 @@ test("spin/styles.css enforces selector collision across local and shipped impor
 test("governed CSS import guard rejects raw .css files unless excluded", async () => {
   const root = await fixture({
     "spin/local/tokens.json": JSON.stringify(designLanguages.minimal),
-    "spin/config.json": JSON.stringify({ exclude: ["src/legacy/**"] }),
+    "spin/config.json": JSON.stringify({ include: ["!src/legacy/**"] }),
     "src/hack.css": ".hack { color: red; }\n",
     "src/legacy/vendor.css": ".legacy { color: blue; }\n",
   });

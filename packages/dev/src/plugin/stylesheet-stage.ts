@@ -26,6 +26,7 @@ import {
   parseStylesEntry,
   readStylesEntry,
   resolveThemes,
+  splitIncludeGlobs,
 } from "@spinjs/server/project";
 import {
   catalogUtilities,
@@ -105,7 +106,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     // Explicit plugin options still win when provided; the integration is
     // the default, not a second authority.
     const { loadSpinIntegration, cachedIntegration } = await import("@spinjs/server/project");
-    await loadSpinIntegration(root, options.config).catch(() => undefined);
+    await loadSpinIntegration(root, options.config);
     const loaded = cachedIntegration(root);
     const moduleIntegration =
       loaded !== undefined && (loaded.source === "module" || loaded.source === "explicit")
@@ -138,8 +139,8 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     // regenerates from the same scan — the content is unchanged, the
     // theme documents behind the rules do not change.
     const spinConfig = configIn(root);
-    const exclude = moduleIntegration?.exclude ?? spinConfig.exclude;
-    const scopeConfig = { exclude };
+    const include = moduleIntegration?.include ?? spinConfig.include;
+    const scopeConfig = { include };
     const componentsDir = options.componentsDir ?? options.extends?.componentsDir ?? moduleIntegration?.componentsDir ?? spinConfig.componentsDir ?? "spin/components";
     const content = options.content ?? {};
     // The toolchain's own sources are content in every app: example modules
@@ -180,18 +181,17 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       `${componentsDir}/**/*.{spin,ts,tsx}`,
     ];
     const rootPosix = root.replace(/\\/g, "/").replace(/\/$/, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const configExclude = (exclude ?? [])
+    const configExclude = splitIncludeGlobs(include).negatives
       .flatMap(expandBraces)
       .map((glob) => new RegExp(`^${rootPosix}/${globToRegExp(glob).source.slice(1)}`));
-    const include = content.pipeline?.include && content.pipeline.include.length > 0
+    const scanInclude = content.pipeline?.include && content.pipeline.include.length > 0
       ? [...content.pipeline.include, /\.spin($|\?)/, /\.html($|\?)/]
       : [];
     const scanExclude = [...(content.pipeline?.exclude ?? []), ...configExclude];
-    cachedFiles ??= await scanContent({ ...content, filesystem, pipeline: { ...content.pipeline, include, exclude: scanExclude } }, root);
+    cachedFiles ??= await scanContent({ ...content, filesystem, pipeline: { ...content.pipeline, include: scanInclude, exclude: scanExclude } }, root);
 
-    // `include` narrows governance to migrated paths, but `componentsDir`
-    // stays governed unless `exclude` names it: a component the plugin
-    // compiles is always linted, even when the surrounding tree is legacy.
+    // `include` narrows governance to migrated paths; components are always
+    // governed because the plugin compiles them regardless of app scope.
     const rawComponentsDir = componentsDir.replace(/\\/g, "/").replace(/\/$/, "");
     const componentsDirPosix = (
       rawComponentsDir.startsWith("/") || /^[A-Za-z]:\//.test(rawComponentsDir)
@@ -202,7 +202,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       if (rel.startsWith("..")) return true;
       if (isSpinScopedPath(rel, scopeConfig)) return true;
       const underComponents = rel === componentsDirPosix || rel.startsWith(`${componentsDirPosix}/`);
-      return underComponents && isSpinScopedPath(rel, scopeConfig);
+      return underComponents;
     };
     const governedFiles: ContentMap = new Map();
     const primitiveStyles: PrimitiveStyleSource[] = [];
@@ -444,10 +444,10 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
         const entryDir = (options.themesDir ?? "spin").replace(/\\/g, "/").replace(/\/+$/, "");
         if (!rel.startsWith("..") && rel !== `${entryDir}/styles.css`) {
           const spinConfig = configIn(root);
-          const scope = { exclude: cachedIntegration(root)?.integration.exclude ?? spinConfig.exclude };
+          const scope = { include: cachedIntegration(root)?.integration.include ?? spinConfig.include };
           if (isSpinScopedPath(rel, scope)) {
             throw new Error(
-              `[spin] raw CSS file "${rel}" cannot be imported directly — compose primitives through ${entryDir}/styles.css or exclude legacy CSS in spin/config.json`,
+              `[spin] raw CSS file "${rel}" cannot be imported directly — compose primitives through ${entryDir}/styles.css or narrow "include" in spin/config.json`,
             );
           }
         }

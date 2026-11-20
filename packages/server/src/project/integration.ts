@@ -32,14 +32,18 @@ export interface SpinIntegration {
   readonly spacings?: Record<string, ThemeDocument>;
   readonly brand?: string;
   readonly prefix?: string;
+  readonly dsRoot?: string;
   readonly componentsDir?: string;
+  readonly componentsDirs?: readonly string[];
   readonly primitivesDir?: string;
+  readonly primitivesDirs?: readonly string[];
   readonly stylesFile?: string;
   readonly shortcuts?: Record<string, string>;
+  readonly appShortcuts?: Record<string, string>;
   readonly icons?: { readonly collection?: string };
   readonly utilities?: readonly string[] | "*";
   readonly strictness?: "strict" | "balanced" | "lenient";
-  readonly exclude?: readonly string[];
+  readonly include?: readonly string[];
 }
 
 export interface LoadedSpinIntegration {
@@ -106,13 +110,25 @@ export function validateSpinIntegration(value: unknown, label: string): SpinInte
   if (prefix !== undefined && typeof prefix !== "string") {
     throw new Error(`[spin] ${label}: "prefix" must be a string`);
   }
+  const dsRoot = value["dsRoot"];
+  if (dsRoot !== undefined && typeof dsRoot !== "string") {
+    throw new Error(`[spin] ${label}: "dsRoot" must be a string`);
+  }
   const componentsDir = value["componentsDir"];
   if (componentsDir !== undefined && typeof componentsDir !== "string") {
     throw new Error(`[spin] ${label}: "componentsDir" must be a string`);
   }
+  const componentsDirs = value["componentsDirs"];
+  if (componentsDirs !== undefined && !isStringArray(componentsDirs)) {
+    throw new Error(`[spin] ${label}: "componentsDirs" must be an array of strings`);
+  }
   const primitivesDir = value["primitivesDir"];
   if (primitivesDir !== undefined && typeof primitivesDir !== "string") {
     throw new Error(`[spin] ${label}: "primitivesDir" must be a string`);
+  }
+  const primitivesDirs = value["primitivesDirs"];
+  if (primitivesDirs !== undefined && !isStringArray(primitivesDirs)) {
+    throw new Error(`[spin] ${label}: "primitivesDirs" must be an array of strings`);
   }
   const stylesFile = value["stylesFile"];
   if (stylesFile !== undefined && typeof stylesFile !== "string") {
@@ -142,6 +158,12 @@ export function validateSpinIntegration(value: unknown, label: string): SpinInte
   if (utilities !== undefined && utilities !== "*" && !isStringArray(utilities)) {
     throw new Error(`[spin] ${label}: "utilities" must be "*" or an array of utility tier names`);
   }
+  const appShortcuts = value["appShortcuts"];
+  if (appShortcuts !== undefined) {
+    if (!isPlainRecord(appShortcuts) || !Object.values(appShortcuts).every((v) => typeof v === "string")) {
+      throw new Error(`[spin] ${label}: "appShortcuts" must be a record of strings`);
+    }
+  }
   const strictness = value["strictness"];
   if (
     strictness !== undefined &&
@@ -153,9 +175,9 @@ export function validateSpinIntegration(value: unknown, label: string): SpinInte
       `[spin] ${label}: "strictness" must be "strict", "balanced", or "lenient"`,
     );
   }
-  const exclude = value["exclude"];
-  if (exclude !== undefined && !isStringArray(exclude)) {
-    throw new Error(`[spin] ${label}: "exclude" must be an array of glob strings`);
+  const include = value["include"];
+  if (include !== undefined && !isStringArray(include)) {
+    throw new Error(`[spin] ${label}: "include" must be an array of glob strings`);
   }
 
   return {
@@ -164,14 +186,18 @@ export function validateSpinIntegration(value: unknown, label: string): SpinInte
     ...(spacings === undefined ? {} : { spacings }),
     ...(brand === undefined ? {} : { brand }),
     ...(prefix === undefined ? {} : { prefix }),
+    ...(dsRoot === undefined ? {} : { dsRoot }),
     ...(componentsDir === undefined ? {} : { componentsDir }),
+    ...(componentsDirs === undefined ? {} : { componentsDirs }),
     ...(primitivesDir === undefined ? {} : { primitivesDir }),
+    ...(primitivesDirs === undefined ? {} : { primitivesDirs }),
     ...(stylesFile === undefined ? {} : { stylesFile }),
     ...(shortcuts === undefined ? {} : { shortcuts: shortcuts as Record<string, string> }),
+    ...(appShortcuts === undefined ? {} : { appShortcuts: appShortcuts as Record<string, string> }),
     ...(icons === undefined ? {} : { icons: icons as { readonly collection?: string } }),
     ...(utilities === undefined ? {} : { utilities }),
     ...(strictness === undefined ? {} : { strictness }),
-    ...(exclude === undefined ? {} : { exclude }),
+    ...(include === undefined ? {} : { include }),
   };
 }
 
@@ -278,7 +304,13 @@ export async function loadSpinIntegration(
   // Embedded `spin/` conventions fallback.
   const cfg = configIn(absRoot);
   const spinRoot = join(absRoot, PROJECT_DIR);
-  const brandFacets = await loadProjectBrand(absRoot, PROJECT_DIR);
+  // Embedded `spin/` themes may be invalid while being linted or analyzed;
+  // only an explicit or `spin.ts` module fails loudly here.
+  const brandFacets = await loadProjectBrand(absRoot, PROJECT_DIR).catch(() => ({
+    themes: {},
+    palettes: {},
+    spacings: {},
+  }));
   const shortcutsDecl = readProjectShortcutsFile(spinRoot);
   const shortcuts: Record<string, string> = {};
   for (const [name, tokens] of Object.entries(shortcutsDecl.shortcuts)) {
@@ -301,7 +333,7 @@ export async function loadSpinIntegration(
     ...(cfg.icons === undefined ? {} : { icons: cfg.icons }),
     ...(utilities === undefined ? {} : { utilities }),
     ...(cfg.strictness === undefined ? {} : { strictness: cfg.strictness }),
-    ...(cfg.exclude === undefined ? {} : { exclude: cfg.exclude }),
+    ...(cfg.include === undefined ? {} : { include: cfg.include }),
   };
 
   const loaded: LoadedSpinIntegration = {
