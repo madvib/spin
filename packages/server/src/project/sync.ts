@@ -316,7 +316,7 @@ function matchesAnyGlob(relativePosixPath: string, globs: readonly string[]): bo
  */
 export function isSpinScopedPath(
   relativePosixPath: string,
-  config: Pick<SpinConfigFile, "exclude">,
+  config: { readonly exclude?: readonly string[] },
 ): boolean {
   const normalized = relativePosixPath.replace(/\\/g, "/").replace(/^\.\//, "");
   if (config.exclude !== undefined && config.exclude.length > 0) {

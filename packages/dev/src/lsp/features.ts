@@ -21,7 +21,7 @@ import {
   lintFiles,
   lintTree,
   parseFile,
-  projectUtilitiesMode,
+  projectUtilitiesPolicy,
   resolveFileZone,
   rootOf,
   RULE_NAMES,
@@ -259,9 +259,10 @@ export function hoverAt(
   if (declarations.size > 0) {
     const body = [...declarations].map(([property, value]) => `  ${property}: ${value};`).join("\n");
     const root = rootOf(path);
-    const zoned = projectUtilitiesMode(root) === "layout" &&
+    const policy = projectUtilitiesPolicy(root);
+    const zoned = policy !== "*" &&
       resolveFileZone(root, path) === "host" &&
-      zoneDenies("layout", zoneKindOf(found.word, zoneVocabularyFromFacts(facts)));
+      zoneDenies(policy, zoneKindOf(found.word, zoneVocabularyFromFacts(facts)));
     return {
       contents: {
         kind: "markdown",
@@ -362,10 +363,11 @@ export function completionsAt(
   if (facts.shortcuts === null) return [];
   const names = new Set<string>([...facts.utilities, ...facts.variants, ...facts.shortcuts.keys()]);
   const root = rootOf(path);
-  if (projectUtilitiesMode(root) === "layout" && resolveFileZone(root, path) === "host") {
+  const policy = projectUtilitiesPolicy(root);
+  if (policy !== "*" && resolveFileZone(root, path) === "host") {
     const vocab = zoneVocabularyFromFacts(facts);
     for (const name of names) {
-      if (zoneDenies("layout", zoneKindOf(name, vocab))) names.delete(name);
+      if (zoneDenies(policy, zoneKindOf(name, vocab))) names.delete(name);
     }
   }
   const spent = new Set<string>();

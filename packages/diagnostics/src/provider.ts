@@ -14,7 +14,15 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { engineAnswers } from "@spinjs/preset";
 import { designLanguages, type ThemeDocument } from "@spinjs/theme";
-import { CONFIG_FILES, brandIconCollections, configIn, configurationIn, isSpinScopedPath, savedIconGlyphs } from "@spinjs/server/project";
+import {
+  CONFIG_FILES,
+  brandIconCollections,
+  cachedIntegration,
+  configIn,
+  configurationIn,
+  isSpinScopedPath,
+  savedIconGlyphs,
+} from "@spinjs/server/project";
 import type { Facts } from "./core.ts";
 import { projectFacts } from "./project-vocabulary.ts";
 import { vocabularyOf } from "./generated.ts";
@@ -67,14 +75,16 @@ export function rootOf(filename: string): string | undefined {
   return root;
 }
 
-/** Whether a file is within the project's configured `spin/config.json` scope. */
+/** Whether a file is within the project's configured governance scope. */
 export function isFileInScope(filename: string | undefined): boolean {
   if (filename === undefined || filename === "" || filename.startsWith("<")) return true;
   const root = rootOf(filename);
   if (root === undefined) return true;
   const rel = relative(root, filename).replace(/\\/g, "/");
   if (rel.startsWith("..")) return true;
-  return isSpinScopedPath(rel, configIn(root));
+  const loaded = cachedIntegration(root)?.integration;
+  const exclude = loaded?.exclude ?? configIn(root).exclude;
+  return isSpinScopedPath(rel, { exclude });
 }
 
 /** Whether a file holds component styles: under `componentsDir` or `primitivesDir`. */
@@ -144,21 +154,43 @@ function themesDirValue(build: string | undefined): string {
  */
 export function factsForFile(filename: string, answers?: EngineAnswers): Facts {
   const root = judgedRoot(filename);
+  const loaded = root === "" ? undefined : cachedIntegration(root);
+  const usesModule = loaded !== undefined && (loaded.source === "module" || loaded.source === "explicit");
   const themesRoot = themesRootOf(filename);
-  // One cache per project AND per themes directory: the vocabulary and the
-  // shortcuts are two different reads, and two projects may share one root
-  // while serving different themes.
   const vocabState = vocabularyOf(root) !== undefined ? "v" : "0";
-  const key = `${root}\u0000${themesRoot}\u0000${vocabState}`;
+  const integrationTag = usesModule ? `i:${loaded.file ?? "explicit"}` : "d";
+  const key = `${root}\u0000${themesRoot}\u0000${vocabState}\u0000${integrationTag}`;
   const cached = factsByRoot.get(key);
   if (cached !== undefined) return cached;
+
+  if (usesModule) {
+    const themes = loaded.integration.themes;
+    const shortcutMap: Record<string, string[]> = {};
+    for (const [name, expansion] of Object.entries(loaded.integration.shortcuts ?? {})) {
+      shortcutMap[name] = expansion.split(/\s+/).filter(Boolean);
+    }
+    const iconCollections = new Set<string>();
+    const declaredCollection = loaded.integration.icons?.collection;
+    if (typeof declaredCollection === "string" && declaredCollection !== "") {
+      iconCollections.add(declaredCollection);
+    }
+    const facts = projectFacts(
+      themes,
+      answers ?? selfAnswers(themes),
+      vocabularyOf(root) ?? new Set<string>(),
+      { shortcuts: shortcutMap, unreadable: false },
+      [],
+      iconCollections,
+      savedIconGlyphs(themesRoot),
+    );
+    factsByRoot.set(key, facts);
+    return facts;
+  }
+
   const themes = readProjectThemesAt(themesRoot);
   const facts = projectFacts(
     themes,
     answers ?? selfAnswers(themes),
-    // The project's own vocabulary when it has been asked for one: the
-    // classes the preset produces beyond the catalog are the classes THIS
-    // project writes, and a project is judged by its own source.
     vocabularyOf(root) ?? new Set<string>(),
     readProjectShortcuts(themesRoot),
     [],
@@ -179,7 +211,8 @@ export function factsForFile(filename: string, answers?: EngineAnswers): Facts {
 function projectIconCollections(root: string, themesRoot: string): ReadonlySet<string> {
   const out = new Set<string>(brandIconCollections(themesRoot));
   try {
-    const collection = configIn(root).icons?.collection;
+    const collection = cachedIntegration(root)?.integration.icons?.collection ??
+      configIn(root).icons?.collection;
     if (typeof collection === "string" && collection !== "") out.add(collection);
   } catch {
     // No configuration: brands alone declare the set.

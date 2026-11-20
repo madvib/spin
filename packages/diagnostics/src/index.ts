@@ -60,9 +60,12 @@ export { decisionOf, type Tier, TIER_BY_GROUP, tierInPlace, tiersForFamilies } f
 export {
   checkUtilitiesZone,
   type FileZone,
+  projectStrictness,
   projectUtilitiesMode,
+  projectUtilitiesPolicy,
   resolveFileZone,
   type UtilitiesMode,
+  type UtilitiesPolicy,
   zoneDenies,
   zoneKindOf,
   zoneVocabularyFromFacts,

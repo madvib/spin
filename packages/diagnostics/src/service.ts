@@ -242,9 +242,16 @@ export async function lint(
 async function serviceAnswers(files: readonly string[]): Promise<EngineAnswers> {
   const { engineAnswers } = await import("@spinjs/preset");
   const { designLanguages } = await import("@spinjs/theme");
+  const { cachedIntegration } = await import("@spinjs/server/project");
   const { readProjectThemesAt } = await import("./project.ts");
   const first = files[0];
-  const themes = first === undefined ? {} : readProjectThemesAt(themesRootOf(first));
+  const root = first === undefined ? "" : judgedRoot(first);
+  const loaded = root === "" ? undefined : cachedIntegration(root);
+  const themes = loaded !== undefined && (loaded.source === "module" || loaded.source === "explicit")
+    ? loaded.integration.themes
+    : first === undefined
+    ? {}
+    : readProjectThemesAt(themesRootOf(first));
   return engineAnswers([
     ...Object.values(designLanguages),
     ...Object.values(themes),
@@ -253,15 +260,9 @@ async function serviceAnswers(files: readonly string[]): Promise<EngineAnswers> 
 
 /**
  * The vocabulary of the files' own projects, before they are judged.
- *
- * Grouped by project root: each project is judged by the classes its own
- * source declares, not by some other tree's. Shortcut expansions ride
- * along: a project that writes only `my-stack` still produces the
- * utilities it expands to. A project asked about before its classes
- * were known forgets its facts, so the next read takes the warmed
- * vocabulary.
  */
 async function warmFiles(files: readonly string[]): Promise<void> {
+  const { cachedIntegration, loadSpinIntegration } = await import("@spinjs/server/project");
   const byRoot = new Map<string, string[]>();
   for (const file of files) {
     const root = judgedRoot(file);
@@ -270,12 +271,23 @@ async function warmFiles(files: readonly string[]): Promise<void> {
     byRoot.set(root, list);
   }
   for (const [root, group] of byRoot) {
+    if (root !== "") {
+      await loadSpinIntegration(root).catch(() => undefined);
+      forgetFacts(root);
+    }
     const classes = await candidatesIn(group);
-    const themesRoot = themesRootOf(group[0] as string);
-    for (
-      const parts of Object.values(readProjectShortcuts(themesRoot).shortcuts)
-    ) {
-      for (const part of parts) classes.add(part);
+    const loaded = root === "" ? undefined : cachedIntegration(root);
+    if (loaded !== undefined && (loaded.source === "module" || loaded.source === "explicit")) {
+      for (const expansion of Object.values(loaded.integration.shortcuts ?? {})) {
+        for (const part of expansion.split(/\s+/).filter(Boolean)) classes.add(part);
+      }
+    } else {
+      const themesRoot = themesRootOf(group[0] as string);
+      for (
+        const parts of Object.values(readProjectShortcuts(themesRoot).shortcuts)
+      ) {
+        for (const part of parts) classes.add(part);
+      }
     }
     if (classes.size === 0) continue;
     await warmVocabulary(root, classes);
@@ -418,7 +430,7 @@ function isSpinConfig(code: string): boolean {
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return false;
   const keys = new Set(Object.keys(parsed));
   if (keys.has("$extends") || keys.has("$description")) return false;
-  return ["brand", "componentsDir", "primitivesDir", "include", "exclude", "strictness", "utilities", "icons"]
+  return ["brand", "componentsDir", "primitivesDir", "exclude", "strictness", "utilities", "icons"]
     .some((key) => keys.has(key));
 }
 

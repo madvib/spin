@@ -344,8 +344,9 @@ function scopeFiles(entries: readonly string[]): string[] {
  */
 export async function warmArgvScope(argv: readonly string[] = process.argv.slice(2)): Promise<void> {
   const files = scopeFiles(argv);
-  if (files.length === 0) return;
   const { findProjectRootIn, projectRootFor } = await import("./project.ts");
+  const { cachedIntegration, loadSpinIntegration } = await import("@spinjs/server/project");
+  const { forgetFacts } = await import("./provider.ts");
   const toolRoot = findProjectRootIn(process.cwd(), process.cwd()) ?? "";
   const byScopeRoot = new Map<string, string[]>();
   for (const file of files) {
@@ -354,8 +355,23 @@ export async function warmArgvScope(argv: readonly string[] = process.argv.slice
     list.push(file);
     byScopeRoot.set(root, list);
   }
+  if (byScopeRoot.size === 0 && toolRoot !== "") {
+    byScopeRoot.set(toolRoot, []);
+  }
   for (const [root, group] of byScopeRoot) {
-    await warmVocabulary(root, await candidatesIn(group));
+    if (root !== "") {
+      await loadSpinIntegration(root).catch(() => undefined);
+      forgetFacts(root);
+    }
+    const candidates = group.length > 0 ? await candidatesIn(group) : new Set<string>();
+    const loaded = root === "" ? undefined : cachedIntegration(root);
+    for (const expansion of Object.values(loaded?.integration.shortcuts ?? {})) {
+      for (const token of expansion.split(/\s+/).filter(Boolean)) candidates.add(token);
+    }
+    if (candidates.size > 0) {
+      await warmVocabulary(root, candidates);
+      forgetFacts(root);
+    }
   }
 }
 

@@ -22,7 +22,7 @@ import {
   classifyStrictToken,
   coreName,
   deriveVocabulary,
-  projectUtilitiesMode,
+  projectUtilitiesPolicy,
   resolveFileZone,
   suggestTypeStyle,
   tiersForFamilies,
@@ -142,7 +142,7 @@ export async function analyzeStrictClasses(
   const values = oracle.values;
   const vocabulary = new Set<string>([...oracle.utilities, ...oracle.variants]);
   const shortcutNames = new Set(Object.keys(input.shortcuts ?? {}));
-  const utilitiesMode = projectUtilitiesMode(input.root);
+  const utilitiesPolicy = projectUtilitiesPolicy(input.root);
   const zoneVocab: ZoneVocabulary = {
     variants: oracle.variants,
     hasShortcut: (name) => shortcutNames.has(name),
@@ -172,7 +172,7 @@ export async function analyzeStrictClasses(
   for (const [path, text] of input.files) {
     const file = relative(input.root, path).replace(/\\/g, "/");
     if (file.startsWith("..")) continue;
-    const hostZoned = utilitiesMode === "layout" && resolveFileZone(input.root, path) === "host";
+    const hostZoned = utilitiesPolicy !== "*" && resolveFileZone(input.root, path) === "host";
     for (const { cls } of taggedCandidatesInFile(path, text, runtime)) {
       const { dead, zoneDenied } = classifyStrictToken({
         cls,
@@ -181,6 +181,7 @@ export async function analyzeStrictClasses(
         matched: input.matched,
         hostZoned,
         zoneVocab,
+        utilitiesPolicy,
       });
       if (dead) {
         const compounds = variantCompounds.get(cls);

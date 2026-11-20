@@ -13,7 +13,7 @@
  */
 
 import { checkClosedVocabulary } from "./closed-vocabulary.ts";
-import { checkUtilitiesZone } from "./zone.ts";
+import { checkUtilitiesZone, projectStrictness } from "./zone.ts";
 import { THEME_STYLE_PROPERTIES } from "./vocabulary.ts";
 import {
   DEFAULT_SEMANTIC_OPTIONS,
@@ -28,7 +28,7 @@ import { checkNoRedundantClass } from "./no-redundant-class.ts";
 import { checkPreferElement } from "./prefer-element.ts";
 import { checkPreferThemeValue, checkTypeStyleClashes } from "./prefer-theme-value.ts";
 import type { EngineAnswers } from "./engine-types.ts";
-import { factsForFile, isFileInScope } from "./provider.ts";
+import { factsForFile, isFileInScope, rootOf } from "./provider.ts";
 import { ancestorsOf } from "./scope.ts";
 /* ------------------------------------------------------------ the shapes -- */
 
@@ -1106,8 +1106,13 @@ export function semanticOptions(context: GateContext): SemanticOptions {
     strictness?: unknown;
     semanticTags?: unknown;
   };
+  const filename = context.filename;
+  const projectLevel = filename === undefined || filename === ""
+    ? undefined
+    : projectStrictness(rootOf(filename));
   return {
     strictness: oneOf(raw.strictness, STRICTNESS) ??
+      projectLevel ??
       DEFAULT_SEMANTIC_OPTIONS.strictness,
     semanticTags: oneOf(raw.semanticTags, SEMANTIC_TAGS) ??
       DEFAULT_SEMANTIC_OPTIONS.semanticTags,

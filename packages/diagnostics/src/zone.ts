@@ -6,15 +6,16 @@
  * Consumed identically by lints, LSP, and `strictClasses`.
  */
 
-import { relative } from "node:path";
-import { configIn } from "@spinjs/server/project";
-import type { ClassFacts, Facts, Finding } from "./core.ts";
+import { isAbsolute, relative, resolve } from "node:path";
+import { cachedIntegration, configIn } from "@spinjs/server/project";
+import type { ClassFacts, Facts, Finding, Strictness } from "./core.ts";
 import { judgedRoot, rootOf } from "./provider.ts";
 import { coreName } from "./semantic.ts";
 import type { Tier } from "./tiers.ts";
 
 export type FileZone = "component" | "host";
 export type UtilitiesMode = "layout" | "all";
+export type UtilitiesPolicy = "*" | readonly string[];
 
 export type ZoneKind =
   | "variant"
@@ -23,7 +24,6 @@ export type ZoneKind =
   | "type-voice"
   | Tier
   | "unknown";
-
 export interface ZoneVocabulary {
   readonly variants: ReadonlySet<string>;
   readonly hasShortcut: (name: string) => boolean;
@@ -39,23 +39,41 @@ export function resolveFileZone(
   if (root === undefined || filename === undefined || filename === "" || filename.startsWith("<")) {
     return "host";
   }
-  const rel = relative(root, filename).replace(/\\/g, "/");
-  if (rel.startsWith("..")) return "host";
+  const absFile = resolve(filename);
+  const loaded = cachedIntegration(root)?.integration;
   const config = configIn(root);
-  const dirs = [config.componentsDir ?? "spin/components", config.primitivesDir ?? "spin/primitives"];
-  for (const dir of dirs) {
-    const clean = dir.replace(/\\/g, "/").replace(/\/$/, "").replace(/^\.\//, "");
-    if (rel === clean || rel.startsWith(`${clean}/`)) return "component";
+  const rawDirs = [
+    loaded?.componentsDir ?? config.componentsDir ?? "spin/components",
+    loaded?.primitivesDir ?? config.primitivesDir ?? "spin/primitives",
+  ];
+  for (const dir of rawDirs) {
+    const absDir = isAbsolute(dir) ? resolve(dir) : resolve(root, dir);
+    const rel = relative(absDir, absFile).replace(/\\/g, "/");
+    if (rel === "" || (!rel.startsWith("..") && !isAbsolute(rel))) return "component";
   }
   return "host";
 }
 
-/** The project's configured host-template utility mode (`"layout"` or `"all"`). */
-export function projectUtilitiesMode(root: string | undefined): UtilitiesMode {
-  if (root === undefined || root === "") return "all";
-  return configIn(root).utilities ?? "all";
+/** The project's allowed utility tiers (`"*"` for all, or an array of tier names). */
+export function projectUtilitiesPolicy(root: string | undefined): UtilitiesPolicy {
+  if (root === undefined || root === "") return "*";
+  const loaded = cachedIntegration(root)?.integration;
+  if (loaded?.utilities !== undefined) return loaded.utilities;
+  const mode = configIn(root).utilities;
+  if (mode === "layout") return ["layout", "spacing"];
+  return "*";
 }
 
+/** The project's configured host-template utility mode (`"layout"` or `"all"`). */
+export function projectUtilitiesMode(root: string | undefined): UtilitiesMode {
+  return projectUtilitiesPolicy(root) === "*" ? "all" : "layout";
+}
+
+/** The project's configured semantic strictness, or undefined when unset. */
+export function projectStrictness(root: string | undefined): Strictness | undefined {
+  if (root === undefined || root === "") return undefined;
+  return cachedIntegration(root)?.integration.strictness ?? configIn(root).strictness;
+}
 /** Build a `ZoneVocabulary` from already-computed project `Facts`. */
 export function zoneVocabularyFromFacts(facts: Facts): ZoneVocabulary {
   return {
@@ -85,12 +103,20 @@ const LAYOUT_DENIES: ReadonlySet<ZoneKind> = new Set<ZoneKind>([
   "type-voice",
 ]);
 
-/** Whether a utility mode rejects a token kind in host templates. */
-export function zoneDenies(mode: UtilitiesMode, kind: ZoneKind): boolean {
-  return mode === "layout" && LAYOUT_DENIES.has(kind);
+/** Whether a utility mode or tier policy rejects a token kind in application templates. */
+export function zoneDenies(mode: UtilitiesMode | UtilitiesPolicy, kind: ZoneKind): boolean {
+  if (mode === "all" || mode === "*") return false;
+  if (mode === "layout") return LAYOUT_DENIES.has(kind);
+  if (kind === "variant" || kind === "shortcut" || kind === "icon" || kind === "unknown") {
+    return false;
+  }
+  if (kind === "type-voice") {
+    return !mode.includes("structure") && !mode.includes("type-voice");
+  }
+  return !mode.includes(kind);
 }
 
-/** Check whether host templates under `utilities: "layout"` wear paint/type utilities. */
+/** Check whether application templates wear utilities outside their allowed tiers. */
 export function checkUtilitiesZone(
   facts: Facts,
   node: ClassFacts,
@@ -98,18 +124,19 @@ export function checkUtilitiesZone(
 ): Finding[] {
   if (!facts.readable || facts.shortcuts === null) return [];
   const root = rootOf(filename) ?? judgedRoot(filename);
-  if (projectUtilitiesMode(root) !== "layout") return [];
+  const policy = projectUtilitiesPolicy(root);
+  if (policy === "*") return [];
   if (resolveFileZone(root, filename) !== "host") return [];
   const vocab = zoneVocabularyFromFacts(facts);
   const out: Finding[] = [];
   for (const cls of node.classes) {
-    if (!zoneDenies("layout", zoneKindOf(cls, vocab))) continue;
+    if (!zoneDenies(policy, zoneKindOf(cls, vocab))) continue;
     out.push({
       messageId: "zone",
       data: { cls },
       position: node.position,
       remedy:
-        "Host templates allow layout utilities, primitives, and `.spin` components; move visual styling into a `.spin` component or `spin/primitives/`.",
+        "Application templates only allow configured utility tiers, primitives, and `.spin` components; move visual styling into a `.spin` component or `spin/primitives/`.",
     });
   }
   return out;

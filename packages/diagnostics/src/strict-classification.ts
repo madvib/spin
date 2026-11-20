@@ -8,7 +8,7 @@
 
 import type { Facts } from "./core.ts";
 import { coreName } from "./semantic.ts";
-import { zoneDenies, zoneKindOf, type ZoneVocabulary } from "./zone.ts";
+import { type UtilitiesPolicy, zoneDenies, zoneKindOf, type ZoneVocabulary } from "./zone.ts";
 
 /**
  * Whether an icon glyph is inside the project's icon set.
@@ -55,6 +55,7 @@ export interface StrictTokenInput {
   readonly matched: ReadonlySet<string>;
   readonly hostZoned: boolean;
   readonly zoneVocab: ZoneVocabulary;
+  readonly utilitiesPolicy?: UtilitiesPolicy;
 }
 
 /** The verdict for one token, before the caller's own variant-compound check. */
@@ -75,7 +76,7 @@ export interface StrictTokenClassification {
  * shortcut parts pass `hostZoned: false` and ignore it.
  */
 export function classifyStrictToken(input: StrictTokenInput): StrictTokenClassification {
-  const { cls, prefixes, vocabulary, matched, hostZoned, zoneVocab } = input;
+  const { cls, prefixes, vocabulary, matched, hostZoned, zoneVocab, utilitiesPolicy } = input;
   const core = coreName(cls, prefixes);
   const known = matched.has(cls) || vocabulary.has(cls) || matched.has(core) || vocabulary.has(core);
   const exempt = core.startsWith("i-") || cls === "group" || cls === "peer";
@@ -83,6 +84,6 @@ export function classifyStrictToken(input: StrictTokenInput): StrictTokenClassif
     core,
     known,
     dead: !exempt && !known,
-    zoneDenied: hostZoned && zoneDenies("layout", zoneKindOf(cls, zoneVocab)),
+    zoneDenied: hostZoned && zoneDenies(utilitiesPolicy ?? "layout", zoneKindOf(cls, zoneVocab)),
   };
 }
