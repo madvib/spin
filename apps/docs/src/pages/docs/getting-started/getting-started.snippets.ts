@@ -14,18 +14,40 @@ export default {
   declareCss: `// Auto-generated in src/spin-components.d.ts by the bundler plugin
 declare module "spin/styles.css";
 declare module "spin/components";`,
-  brandExport: `// packages/brand/src/spin.ts
-import tokens from "../spin/acme/tokens.json" with { type: "json" };
+  baseIntegration: `import spin from "@spinjs/dev/design-system";
 
-export const brand = {
-  themes: { acme: tokens },
-};`,
-  viteExtends: `import { spin } from "@spinjs/dev/vite";
-import { brand } from "@acme/brand";
+export default spin({
+  brand: "editorial",
+  utilities: ["layout", "spacing"],
+});`,
+  customDsManifest: `// spin/index.ts (your spin/ dir or design-system package)
+import { createDesignSystem } from "@spinjs/dev/design-system";
+import manifest from "./manifest.gen.ts";
 
-export default {
-  plugins: [spin.vite({ extends: brand })],
-};`,
+export default createDesignSystem(manifest);`,
+  customDsIntegration: `// spin.ts (app root)
+import designSystem from "@acme/design"; // or "./spin/index.ts"
+
+export default designSystem({
+  brand: "acme",
+  utilities: ["layout", "spacing"],
+  include: ["src/**", "!src/legacy/**"],
+});`,
+  dsExtends: `// spin/index.ts — extend another design system
+import { createDesignSystem } from "@spinjs/dev/design-system";
+import base from "@acme/base-design";
+import manifest from "./manifest.gen.ts";
+
+export default createDesignSystem(manifest, {
+  extends: base,
+  prefix: "acme",
+});`,
+  includeNegation: `// spin.ts — govern new app code, leave legacy files alone
+import designSystem from "@acme/design";
+
+export default designSystem({
+  include: ["!src/legacy/**"],
+});`,
   studio: `import { spin } from "@spinjs/dev/vite";
 
 export default {
@@ -71,12 +93,12 @@ export default defineConfig({
   presets: [spinPreset({ themes: { acme: brandTheme } })],
 });`,
   viteOptions: `spin.vite({
-  themesDir: "spin",
-  componentsDir: "src/components/ui",
-  shortcuts: {
-    stack: "flex flex-col gap-4",
-    row: "flex items-center gap-3",
-  },
+  config: "./spin.ts",
+  // presets: [presetIcons()], // compose extra UnoCSS presets
+  icons: true,
+  content: { filesystem: ["src/**/*.{ts,tsx,html}"] },
+  safelist: true,
+  studio: true,
 });`,
   firstMarkup: `<card class="max-w-md">
   <card-header>

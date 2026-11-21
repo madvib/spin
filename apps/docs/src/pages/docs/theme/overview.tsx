@@ -87,10 +87,10 @@ const CLI_STEPS: readonly PropEntry[] = [
 
 const SEATING_ITEMS: readonly PropEntry[] = [
   {
-    name: "1. brand in spin/config.json",
+    name: "1. brand in spin.ts",
     badge: "Project default",
     description:
-      "When spin/config.json names a brand that exists in the resolved theme set, that theme is seated as the root default.",
+      "The brand selected by the auto-discovered spin.ts integration is seated as the root default.",
   },
   {
     name: "2. Remembered Studio selection",
@@ -292,16 +292,17 @@ export default function ThemesOverview(): JSX.Element {
 
       <Section id="project" title="Project files and seating order">
         <p class="max-w-prose">
-          A Spin project stores its brand in the <code>spin/</code> directory
-          at the project root. Each brand directory registers one theme, and
-          the project config controls which theme paints the page by default
-          and the order themes appear in pickers:
+          A Spin project declares its integration in <code>spin.ts</code> at
+          the project root. Brands live in <code>spin/</code> for embedded
+          design systems, or in a design-system package imported by{" "}
+          <code>spin.ts</code>. The integration's <code>brand</code> chooses the
+          default theme:
         </p>
         <div class="my-3">
           <Code
             code={THEMES_SNIPPETS.studioConfig}
-            lang="json"
-            title="spin/config.json"
+            lang="ts"
+            title="spin.ts"
           />
         </div>
         <PropList items={SEATING_ITEMS} />
@@ -349,34 +350,42 @@ export default function ThemesOverview(): JSX.Element {
         </p>
       </Section>
 
-      <Section id="extends" title="Optional skins and shared brands">
+      <Section id="extends" title="Optional skins and shared design systems">
         <p class="max-w-prose">
           One brand with two modes covers most applications. When your app
           offers user-selectable color skins — seasonal palettes, team colors,
-          white-label variants — add more themes and list them in the project
-          config. Multi-app teams can also publish a shared brand package and
-          pass it to any bundler adapter. Local brand files layer on top of a
-          shared package: a local theme with the same name overrides the shared
-          one, and saving a shared theme in the Studio forks it into{" "}
-          <code>spin/</code>.
+          white-label variants — add more themes to your design system.
+          Multi-app teams publish a design system built with{" "}
+          <code>createDesignSystem</code> and import it in each app's{" "}
+          <code>spin.ts</code>. Studio edits only the current project's own
+          files; upstream design system packages are read-only from consumers.
         </p>
         <div class="my-3">
           <Code
             code={THEMES_SNIPPETS.viteSharedBrand}
             lang="ts"
-            title="vite.config.ts"
+            title="packages/design/spin/index.ts"
           />
         </div>
         <div class="my-3">
           <Code
             code={THEMES_SNIPPETS.bundlerPlugin}
             lang="ts"
-            title="Any bundler adapter"
+            title="apps/web/spin.ts (plus vite.config.ts)"
+          />
+        </div>
+        <div class="my-3">
+          <Code
+            code={THEMES_SNIPPETS.sharedBrandExtends}
+            lang="ts"
+            title="spin/index.ts (extending package)"
           />
         </div>
         <p class="max-w-prose">
-          Prefer the terminal? The same file is what{" "}
-          <code>npx spin init</code> writes by default — no flags needed.
+          The bundler config stays tool wiring only:{" "}
+          <code>plugins: [spin.vite()]</code>. Prefer the terminal?{" "}
+          <code>npx spin init</code> writes that file and a starter{" "}
+          <code>spin.ts</code> by default — no flags needed.
         </p>
       </Section>
     </main>

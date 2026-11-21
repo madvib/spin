@@ -2,11 +2,10 @@
  * Code snippets for the Themes subgroup (`/docs/theme/*`).
  */
 export const THEMES_SNIPPETS = {
-  studioConfig: `{
-  "brand": "minimal",
-  "strictness": "balanced",
-  "icons": { "collection": "lucide" }
-}`,
+  studioConfig: `// spin.ts — auto-discovered by Vite, lints, LSP, Studio, and MCP
+import spin from "@spinjs/dev/design-system";
+
+export default spin({ brand: "minimal" });`,
   sparseExtends: `{
   "$extends": "minimal",
   "modes": ["light", "dark"],
@@ -54,18 +53,20 @@ export const THEMES_SNIPPETS = {
     "6": { "$value": "1rem" }
   }
 }`,
-  brandLayers: `spin/
-  config.json                  # Project facts: brand, componentsDir, strictness, icons
-  shortcuts.json               # Optional shared class compositions
-  reference.json               # Optional global scale overrides (color ramps, spacing steps)
+  brandLayers: `spin.ts                     # App integration (project root, auto-discovered)
+spin/
+  index.ts                 # createDesignSystem(manifest) — embedded design system
+  manifest.gen.ts          # Generated from the brand files below
+  shortcuts.json           # Optional shared class compositions
+  reference.json           # Optional global scale overrides (color ramps, spacing steps)
   acme/
-    brand.json                 # Brand definition: { "name": "acme" }
-    tokens.json                # Every token override: "$extends", faces, type styles, palette, shape
+    brand.json             # Brand definition: { "name": "acme" }
+    tokens.json            # Every token override: "$extends", faces, type styles, palette, shape
     themes/
       catppuccin.palette.json  # Optional palette facet (data-palette="catppuccin")
       compact.spacing.json     # Optional spacing facet (data-spacing="compact")
   icons/
-    <name>.svg                 # Saved icon glyphs`,
+    <name>.svg             # Saved icon glyphs`,
   compositeStyle: `{
   "font": {
     "style": {
@@ -92,29 +93,29 @@ export const THEMES_SNIPPETS = {
     }
   }
 }`,
-  viteSharedBrand: `import { defineConfig } from "vite";
-import { spin } from "@spinjs/dev/vite";
-import { designLanguages } from "@spinjs/dev/theme";
-import { acmeBrand } from "@acme/brand-theme";
+  viteSharedBrand: `// packages/design/spin/index.ts
+import { createDesignSystem } from "@spinjs/dev/design-system";
+import manifest from "./manifest.gen.ts";
 
-export default defineConfig({
-  plugins: [
-    spin.vite({
-      // Share a company brand package, or mount design languages directly:
-      extends: acmeBrand,
-      // extends: { themes: designLanguages },
-    }),
-  ],
+export default createDesignSystem(manifest);`,
+  sharedBrandExtends: `// spin/index.ts — extend an upstream design system
+import { createDesignSystem } from "@spinjs/dev/design-system";
+import base from "@acme/base-design";
+import manifest from "./manifest.gen.ts";
+
+export default createDesignSystem(manifest, {
+  extends: base,
+  prefix: "acme",
 });`,
-  bundlerPlugin: `import { spin } from "@spinjs/dev/vite";
-// spin.vite(), spin.rspack(), spin.webpack(), spin.bun(), and the rest
-// all share one options surface: { extends, themes, themesDir, shortcuts }.
+  bundlerPlugin: `// apps/web/spin.ts — auto-discovered by Vite, lints, LSP, Studio, and MCP
+import designSystem from "@acme/design";
 
-export const plugins = [
-  spin.vite({
-    // extends: { themes: designLanguages },
-  }),
-];`,
+export default designSystem({
+  brand: "acme",
+  include: ["src/**", "!src/legacy/**"],
+});
+
+// vite.config.ts stays tool wiring only: plugins: [spin.vite()]`,
   modeToken: `{
   "$description": "Editorial palette with warm paper and crimson ink.",
   "modes": ["light", "dark"],

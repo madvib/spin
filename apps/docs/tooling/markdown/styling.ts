@@ -450,7 +450,7 @@ export function buildStylingMarkdown(routePath: string): string | undefined {
       PRIMITIVES_SNIPPETS.classMode,
       "```",
       "",
-      "Scope the lint rules to migrated folders in `spin/config.json` while older routes convert; the [Incremental Adoption](/docs/getting-started/paths) guide walks through that sequence. Continue with [Using primitives](/docs/primitives/using) and [Your own CSS](/docs/primitives/custom-css).",
+      "Scope the lint rules to migrated folders via `include` in `spin.ts` while older routes convert; the [Incremental Adoption](/docs/getting-started/paths) guide walks through that sequence. Continue with [Using primitives](/docs/primitives/using) and [Your own CSS](/docs/primitives/custom-css).",
     ].join("\n");
   }
   if (routePath === "/docs/primitives/using") {

@@ -35,6 +35,9 @@ export interface DesignSystemManifest<
 
 export interface DesignSystemCallOptions<BrandName extends string = string> {
   readonly brand?: BrandName | "*";
+  readonly utilities?: readonly string[] | "*";
+  readonly strictness?: DesignSystemStrictness;
+  readonly include?: readonly string[];
   readonly shortcuts?: Record<string, string>;
 }
 
@@ -278,9 +281,9 @@ export function createDesignSystem<
       primitivesDirs: state.primitivesDirs,
       shortcuts,
       icons: state.icons,
-      utilities: state.utilities,
-      strictness: state.strictness,
-      include: state.include,
+      utilities: call.utilities ?? state.utilities,
+      strictness: call.strictness ?? state.strictness,
+      include: call.include ?? state.include,
       stylesFile: state.stylesFile,
       prefix: state.prefix,
       brand,

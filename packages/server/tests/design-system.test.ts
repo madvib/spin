@@ -35,7 +35,16 @@ test("multi-brand design system selects the requested brand or all brands", () =
   });
   deepStrictEqual(Object.keys(ds({ brand: "acme" }).themes), ["acme"]);
   equal(ds({ brand: "acme" }).brand, "acme");
-  equal(ds({ brand: "studio" }).brand, "studio");
+  const studio = ds({
+    brand: "studio",
+    utilities: ["layout", "spacing"],
+    strictness: "lenient",
+    include: ["src/**", "!src/legacy/**"],
+  });
+  equal(studio.brand, "studio");
+  deepStrictEqual(studio.utilities, ["layout", "spacing"]);
+  equal(studio.strictness, "lenient");
+  deepStrictEqual(studio.include, ["src/**", "!src/legacy/**"]);
 
   const all = ds({ brand: "*" });
   deepStrictEqual(Object.keys(all.themes).sort(), ["acme", "studio"]);

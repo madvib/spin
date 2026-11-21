@@ -34,7 +34,29 @@ export default function Quickstart(): JSX.Element {
         </div>
       </Section>
 
-      <Section id="styles" title="2. Import your stylesheet">
+      <Section id="integration" title="2. Declare your design system">
+        <p class="max-w-prose">
+          Add <code>spin.ts</code> at the project root. Vite, oxlint, ESLint,
+          the Spin language server, Studio, and MCP all discover it
+          automatically. The built-in design system works with no{" "}
+          <code>spin/</code> directory:
+        </p>
+        <div class="my-3">
+          <Code
+            code={GETTING_STARTED_SNIPPETS.baseIntegration}
+            lang="ts"
+            title="spin.ts"
+          />
+        </div>
+        <p class="max-w-prose text-muted">
+          To use your own design system, call <code>createDesignSystem</code>{" "}
+          from <code>@spinjs/dev/design-system</code> in{" "}
+          <code>spin/index.ts</code> and import it here instead. See{" "}
+          <A href="/docs/getting-started/install">Bundler Setup</A>.
+        </p>
+      </Section>
+
+      <Section id="styles" title="3. Import your stylesheet">
         <p class="max-w-prose">
           Add Spin's virtual stylesheet once in your application entry file:
         </p>
@@ -47,7 +69,7 @@ export default function Quickstart(): JSX.Element {
         </div>
       </Section>
 
-      <Section id="studio" title="3. Shape your brand in Studio">
+      <Section id="studio" title="4. Shape your brand in Studio">
         <p class="max-w-prose">
           Start your dev server (on Vite, Studio mounts automatically alongside
           your app) or launch Studio standalone from the terminal. Pick a
@@ -63,7 +85,7 @@ export default function Quickstart(): JSX.Element {
         </div>
       </Section>
 
-      <Section id="markup" title="4. Write your first UI">
+      <Section id="markup" title="5. Write your first UI">
         <p class="max-w-prose">
           Standard HTML controls and Spin surfaces render styled from your brand
           immediately, arranged with familiar flex, grid, and spacing utilities:

@@ -4,6 +4,7 @@
 import type { JSX } from "solid-js";
 import { A } from "@solidjs/router";
 import { Code, PageHeader, PropList, Section, type PropEntry } from "../../../ui/index.ts";
+import { GETTING_STARTED_SNIPPETS } from "./getting-started.snippets.ts";
 
 const TOKENS_ONLY_CONFIG = `/* spin/styles.css — theme and utilities without restyling bare HTML tags */
 @import "@spinjs/dev/reset.css";
@@ -18,12 +19,6 @@ const SCOPED_PRIMITIVES_CONFIG = `/* spin/styles.css — opt into specific eleme
 @import "@spinjs/dev/utilities.css";`;
 
 const COPY_SINGLE_COMPONENT = `npx spin component copy combobox basic`;
-
-const SHARED_BRAND_CONFIG = `import { brand } from "@acme/design-system";
-
-spin.vite({
-  extends: brand,
-})`;
 
 const ROLLOUT_STAGES: readonly PropEntry[] = [
   {
@@ -45,10 +40,10 @@ const ROLLOUT_STAGES: readonly PropEntry[] = [
       "Copy a single accessible combobox, select, or date picker into your app without replacing the rest of your existing widget library.",
   },
   {
-    name: "Stage 4 · Scope lint rules to migrated folders",
-    badge: "oxlint / ESLint",
+    name: "Stage 4 · Scope governance to migrated folders",
+    badge: "spin.ts include",
     description:
-      "Enable Spin's lint rules on migrated directories first so new screens stay consistent while older routes finish converting.",
+      "Use include with ! negation globs in spin.ts to keep legacy folders out of builds and lints; omit include to govern every app file (design-system files are always governed).",
   },
 ];
 
@@ -117,17 +112,50 @@ export default function Paths(): JSX.Element {
         </div>
       </Section>
 
-      <Section id="monorepo" title="4. Share one brand across a monorepo">
+      <Section id="monorepo" title="4. Share one design system across a monorepo">
         <p class="max-w-prose">
-          When a marketing site, product app, and docs site live in one
-          workspace, export your brand from a shared package and pass it to{" "}
-          <code>extends</code> so every app stays visually aligned:
+          Publish a design system package built with{" "}
+          <code>createDesignSystem</code> from a generated manifest. Each app
+          imports it in its own root <code>spin.ts</code>, so every app stays
+          visually aligned while Studio edits remain local to the current
+          project — upstream design system packages are read-only from
+          consumers:
+        </p>
+        <div class="my-3 grid gap-3 lg:grid-cols-2">
+          <Code
+            code={GETTING_STARTED_SNIPPETS.customDsManifest}
+            lang="ts"
+            title="packages/design/spin/index.ts"
+          />
+          <Code
+            code={GETTING_STARTED_SNIPPETS.customDsIntegration}
+            lang="ts"
+            title="apps/web/spin.ts"
+          />
+        </div>
+        <p class="max-w-prose">
+          To layer one design system on another, extend it at creation time:
         </p>
         <div class="my-3">
           <Code
-            code={SHARED_BRAND_CONFIG}
+            code={GETTING_STARTED_SNIPPETS.dsExtends}
             lang="ts"
-            title="vite.config.ts"
+            title="spin/index.ts (extending package)"
+          />
+        </div>
+      </Section>
+
+      <Section id="scope" title="5. Scope governance to migrated folders">
+        <p class="max-w-prose">
+          Set <code>include</code> in <code>spin.ts</code> with <code>!</code>{" "}
+          negation globs to leave legacy paths untouched. Omit it and every app
+          file is governed; design-system files are always governed:
+        </p>
+        <div class="my-3">
+          <Code
+            code={GETTING_STARTED_SNIPPETS.includeNegation}
+            lang="ts"
+            title="spin.ts"
           />
         </div>
       </Section>

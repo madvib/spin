@@ -27,7 +27,7 @@ Author UI in this project with Spin: checked semantic primitives, role molecules
 
 - **Primitives & \`spin/styles.css\` first:** Write native controls (\`<button>\`, \`<input>\`, \`<select>\`, \`<dialog>\`, \`<label>\`) and semantic primitives (\`<card>\`, \`<panel>\`, \`<field>\`, \`<badge>\`) styled by the brand (or class mode via \`@spinjs/dev/primitives/class.css\`). Spend role molecules (\`rounded-control\`, \`rounded-surface\`, \`rounded-badge\`, \`shadow-control\`, \`border-control\`, \`type-*\`) instead of \`div\` soup or raw scales. Copy shipped primitives locally with \`spin primitive copy <name>\` and wire custom CSS through \`spin/styles.css\`.
 - **\`.spin\` components & \`spin/primitives/*.css\`:** Author components in \`spin/components/*.spin\` (or copy statechart examples from \`@spinjs/components\` via \`spin component copy\`), styling parts inline via typed noun-first bags (\`{...s.Trigger({ base: "...", open: "..." })}\`) with no \`<style>\` block in \`.spin\`. Put custom CSS primitives in \`spin/primitives/*.css\` using standard CSS, CSS nesting, \`@apply\`, and verified \`var(--*)\` theme tokens (\`@apply type-*\` for composite typography).
-- **Scoped incremental adoption:** Configure \`include\` and \`exclude\` in \`spin/config.json\` for legacy non-Spin files instead of suppressing unknown classes with empty shortcuts in \`spin/shortcuts.json\` (which the build rejects). Raw hex/pixel literals and unmanifested \`.css\` imports are forbidden.
+- **Scoped incremental adoption:** Configure \`include\` (with \`!\` negations) in the \`designSystem({ ... })\` call in root \`spin.ts\` for legacy non-Spin files instead of suppressing unknown classes with empty shortcuts in \`spin/shortcuts.json\` (which the build rejects). Raw hex/pixel literals and unmanifested \`.css\` imports are forbidden.
 ## Brand
 
 - Read and edit the brand's token layers in \`${brandDir}/\`. Keep light and dark modes serving together, and keep the contract scales shared across themes.
@@ -36,7 +36,7 @@ Author UI in this project with Spin: checked semantic primitives, role molecules
 ## Verify
 
 - Run \`spin mcp\` (via \`.mcp.json\`) when an agent session needs the project's RPC surface: components, utilities, icons, and findings.
-- Run the linter before finishing: fix every finding (including \`spin/themed-css\` in \`spin/primitives/*.css\`), or scope legacy files via \`spin/config.json\`.
+- Run the linter before finishing: fix every finding (including \`spin/themed-css\` in \`spin/primitives/*.css\`), or scope legacy files via \`include\` in \`spin.ts\`.
 `;
 }
 

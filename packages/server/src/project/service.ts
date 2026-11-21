@@ -235,6 +235,20 @@ async function exists(path: string): Promise<boolean> {
   }
 }
 
+/** Brand mutations keep the generated manifest in step with the code that declares them. */
+async function refreshDesignSystemManifest(root: string): Promise<void> {
+  const { existsSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const spinDir = join(root, PROJECT_DIR);
+  if (
+    !existsSync(join(spinDir, "index.ts")) &&
+    !existsSync(join(spinDir, "manifest.gen.ts"))
+  ) return;
+  // Disk-bound module: a static import would pull node: into the browser bundle.
+  const { writeDesignSystemManifest } = await import("./design-system.ts");
+  await writeDesignSystemManifest(spinDir);
+}
+
 /**
  * The file a theme name reads and writes: the brand directory's tokens.
  *
@@ -379,6 +393,8 @@ export async function initProject(
 ): Promise<WriteResult> {
   const { mkdir, readFile, writeFile } = await import("node:fs/promises");
   const { join } = await import("node:path");
+  // Disk-bound module: a static import would pull node: into the browser bundle.
+  const { writeDesignSystemManifest } = await import("./design-system.ts");
   try {
     const bundler = options.bundler ?? "vite";
     const linter = options.linter ?? (await detectLinter(options.root)) ?? "none";
@@ -396,11 +412,6 @@ export async function initProject(
         // No manifest or unreadable: leave prefix unset.
       }
     }
-    const opts = {
-      themesDir,
-      componentsDir,
-      ...(prefix === undefined ? {} : { prefix }),
-    };
     if (bundler === "unocss") {
       return {
         error:
@@ -423,6 +434,10 @@ export async function initProject(
     }
     const dir = join(options.root, themesDir);
     await mkdir(dir, { recursive: true });
+    const spinDir = join(options.root, PROJECT_DIR);
+    await mkdir(spinDir, { recursive: true });
+    const configPath = join(dir, CONFIG_FILENAME);
+    const hadConfig = await exists(configPath);
     // The brand leads: `create` first so no stub exists to collide with,
     // then the build files, then the design language stamps its `$extends`
     // over the identical stub the files step wrote.
@@ -449,8 +464,13 @@ export async function initProject(
         root: options.root,
         name: options.name,
         themesDir,
+        seat: false,
       });
       if (created.error !== null) return created;
+    }
+    if (!hadConfig && await exists(configPath)) {
+      const { rm } = await import("node:fs/promises");
+      await rm(configPath);
     }
     const files = initFiles({
       name: options.name,
@@ -471,12 +491,30 @@ export async function initProject(
     if (!(await exists(stylesPath))) {
       await writeFile(stylesPath, defaultStylesCss(), "utf8");
     }
+    await writeDesignSystemManifest(spinDir);
+    const indexFile = join(spinDir, "index.ts");
+    if (!(await exists(indexFile))) {
+      const prefixArg = prefix === undefined ? "" : `, { prefix: ${JSON.stringify(prefix)} }`;
+      await writeFile(
+        indexFile,
+        `import { createDesignSystem } from "@spinjs/dev/design-system";\nimport manifest from "./manifest.gen.ts";\n\nexport default createDesignSystem(manifest${prefixArg});\n`,
+        "utf8",
+      );
+    }
+    const entryFile = join(options.root, "spin.ts");
+    if (!(await exists(entryFile))) {
+      await writeFile(
+        entryFile,
+        `import designSystem from "./spin/index.ts";\n\nexport default designSystem({\n  brand: ${JSON.stringify(options.name)},\n});\n`,
+        "utf8",
+      );
+    }
     if (existing !== null) {
       if (!isWired(existingText!)) {
-        await writeFile(existing, wireConfigText(existingText!, bundler, opts), "utf8");
+        await writeFile(existing, wireConfigText(existingText!, bundler), "utf8");
       }
     } else {
-      const scaffold = configScaffoldText(bundler, opts);
+      const scaffold = configScaffoldText(bundler);
       await writeFile(join(options.root, scaffold.filename), scaffold.text, "utf8");
     }
     const mcpPath = join(options.root, ".mcp.json");
@@ -744,6 +782,7 @@ export async function writeTheme(
     const resolved = (await themeFile(dir, name)) ?? join(dir, name, "tokens.json");
     await mkdir(join(dir, name), { recursive: true });
     await writeFile(resolved, text, "utf8");
+    await refreshDesignSystemManifest(root);
     return { error: null };
   } catch (err) {
     return { error: err instanceof Error ? err.message : String(err) };
@@ -835,6 +874,7 @@ export async function removeTheme(
     // A brand directory goes whole: its layers are one theme.
     const target = join(dir, name);
     await rm(target, { recursive: true });
+    await refreshDesignSystemManifest(root);
     return { error: null };
   } catch (err) {
     return { error: err instanceof Error ? err.message : String(err) };
@@ -887,6 +927,7 @@ export async function copyTheme(
     const target = join(dir, to, "tokens.json");
     await mkdir(join(dir, to), { recursive: true });
     await writeFile(target, text, "utf8");
+    await refreshDesignSystemManifest(root);
     return { error: null };
   } catch (err) {
     return { error: err instanceof Error ? err.message : String(err) };

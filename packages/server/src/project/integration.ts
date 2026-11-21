@@ -320,20 +320,34 @@ export async function loadSpinIntegration(
     }
     clearTransitiveModuleCache(absRoot, moduleFile, dsRoot);
     const url = `${pathToFileURL(moduleFile).href}?t=${mtimeOf(moduleFile)}`;
-    const mod = await import(url) as Record<string, unknown>;
-    const raw = mod["default"];
-    if (raw === undefined) {
-      throw new Error(`[spin] ${moduleFile}: missing default export`);
+    let mod: Record<string, unknown> | null = null;
+    try {
+      mod = await import(url) as Record<string, unknown>;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      const uninstalledSelf =
+        explicit === undefined &&
+        existsSync(join(absRoot, PROJECT_DIR)) &&
+        (message.includes("'@spinjs/dev/design-system'") ||
+          message.includes('"@spinjs/dev/design-system"') ||
+          message.includes("'@spinjs/dev'"));
+      if (!uninstalledSelf) throw error;
     }
-    const integration = validateSpinIntegration(raw, moduleFile);
-    const loaded: LoadedSpinIntegration = {
-      root: absRoot,
-      file: moduleFile,
-      source: "module",
-      integration,
-    };
-    integrationCache.set(absRoot, { stamp, loaded });
-    return loaded;
+    if (mod !== null) {
+      const raw = mod["default"];
+      if (raw === undefined) {
+        throw new Error(`[spin] ${moduleFile}: missing default export`);
+      }
+      const integration = validateSpinIntegration(raw, moduleFile);
+      const loaded: LoadedSpinIntegration = {
+        root: absRoot,
+        file: moduleFile,
+        source: "module",
+        integration,
+      };
+      integrationCache.set(absRoot, { stamp, loaded });
+      return loaded;
+    }
   }
 
   // Embedded `spin/` conventions fallback.

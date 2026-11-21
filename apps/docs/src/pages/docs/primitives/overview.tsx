@@ -76,8 +76,9 @@ export default function PrimitivesOverview(): JSX.Element {
           <Code code={SNIPS.staged} lang="css" title="Import one primitive at a time" />
         </div>
         <p class="max-w-prose">
-          You can also scope the lint rules to migrated folders in{" "}
-          <code>spin/config.json</code> while older routes finish converting. The{" "}
+          You can also scope the lint rules to migrated folders via{" "}
+          <code>include</code> in <code>spin.ts</code> while older routes finish
+          converting. The{" "}
           <A href="/docs/getting-started/paths">adoption guide</A> walks through
           that sequence.
         </p>

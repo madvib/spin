@@ -85,21 +85,25 @@ const commandItems = (): readonly PropEntry[] => [
 
 const pluginOptions = (): readonly PropEntry[] => [
   {
-    name: "themes",
-    badge: "Record<string, ThemeDocument>",
+    name: "config",
+    badge: "string | SpinConfig",
     description: (
       <>
-        Explicit theme documents to serve verbatim. When omitted, the plugin
-        serves <code>extends.themes</code> overlaid with{" "}
-        <code>spin/&lt;brand&gt;/</code> from the project root.
+        Explicit integration value or module path. When omitted, the plugin
+        auto-discovers <code>spin.ts</code> at the project root (falling back to
+        embedded <code>spin/</code> conventions).
       </>
     ),
   },
   {
-    name: "extends",
-    badge: "{ themes?, componentsDir? }",
-    description:
-      "Shared brand layer imported as values, overlaid by the project's local spin/<brand>/ and spin/components/**/*.spin.",
+    name: "themes",
+    badge: "Record<string, ThemeDocument>",
+    description: (
+      <>
+        Explicit theme documents to serve verbatim, replacing the integration
+        and local <code>spin/&lt;brand&gt;/</code> stack.
+      </>
+    ),
   },
   {
     name: "presets",
@@ -158,18 +162,6 @@ const pluginOptions = (): readonly PropEntry[] => [
     badge: "boolean",
     defaultValue: "true",
     description: "Injects the floating Studio overlay launcher in dev mode.",
-  },
-  {
-    name: "themesDir",
-    badge: "string",
-    defaultValue: '"spin"',
-    description: "Local project directory holding DTCG theme JSON files.",
-  },
-  {
-    name: "componentsDir",
-    badge: "string",
-    defaultValue: '"spin/components"',
-    description: "Local project directory holding authored .spin components.",
   },
   {
     name: "prefix",

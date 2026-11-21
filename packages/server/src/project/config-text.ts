@@ -9,29 +9,15 @@ export function spinConfig(options: SpinConfigOptions = {}) {
   return { spin: true, include: [...options.include ?? []] };
 }
 
-function scaffoldArg(options?: { themesDir?: string; componentsDir?: string; prefix?: string }): string {
-  const parts: string[] = [];
-  if (options?.themesDir !== undefined && options.themesDir !== "spin") {
-    parts.push(`themesDir: ${JSON.stringify(options.themesDir)}`);
-  }
-  if (options?.componentsDir !== undefined && options.componentsDir !== "spin/components") {
-    parts.push(`componentsDir: ${JSON.stringify(options.componentsDir)}`);
-  }
-  if (options?.prefix !== undefined && options.prefix !== "") {
-    parts.push(`prefix: ${JSON.stringify(options.prefix)}`);
-  }
-  return parts.length ? `({ ${parts.join(", ")} })` : "()";
-}
 
 export function configScaffoldText(
   bundler: string = "vite",
-  options?: {
+  _options?: {
     readonly themesDir?: string;
     readonly componentsDir?: string;
     readonly prefix?: string;
   },
 ): { filename: string; text: string } {
-  const suffix = scaffoldArg(options);
   switch (bundler) {
     case "rspack":
       return {
@@ -40,7 +26,7 @@ export function configScaffoldText(
 import { spin } from "@spinjs/dev/vite";
 
 export default defineConfig({
-  plugins: [spin.rspack${suffix}],
+  plugins: [spin.rspack()],
 });
 `,
       };
@@ -50,7 +36,7 @@ export default defineConfig({
         text: `import { spin } from "@spinjs/dev/vite";
 
 export default {
-  plugins: [spin.webpack${suffix}],
+  plugins: [spin.webpack()],
 };
 `,
       };
@@ -60,7 +46,7 @@ export default {
         text: `import { spin } from "@spinjs/dev/vite";
 
 export default {
-  plugins: [spin.rollup${suffix}],
+  plugins: [spin.rollup()],
 };
 `,
       };
@@ -71,7 +57,7 @@ export default {
 import { defineConfig } from "rolldown";
 
 export default defineConfig({
-  plugins: [spin.rolldown${suffix}],
+  plugins: [spin.rolldown()],
 });
 `,
       };
@@ -80,7 +66,7 @@ export default defineConfig({
         filename: "spin.config.ts",
         text: `import { spin } from "@spinjs/dev/vite";
 
-export const plugins = [spin.esbuild${suffix}];
+export const plugins = [spin.esbuild()];
 `,
       };
     case "bun":
@@ -88,7 +74,7 @@ export const plugins = [spin.esbuild${suffix}];
         filename: "spin.config.ts",
         text: `import { spin } from "@spinjs/dev/vite";
 
-export const plugins = [spin.bun${suffix}];
+export const plugins = [spin.bun()];
 `,
       };
     case "vite":
@@ -99,7 +85,7 @@ export const plugins = [spin.bun${suffix}];
 import { spin } from "@spinjs/dev/vite";
 
 export default defineConfig({
-  plugins: [spin.vite${suffix}],
+  plugins: [spin.vite()],
 });
 `,
       };
@@ -109,7 +95,7 @@ export default defineConfig({
 export function wireConfigText(
   source: string,
   bundler: string,
-  options?: {
+  _options?: {
     readonly themesDir?: string;
     readonly componentsDir?: string;
     readonly prefix?: string;
@@ -124,9 +110,8 @@ export function wireConfigText(
       "spin init cannot wire a CommonJS webpack/rollup config; use an ESM config or add the plugin manually.",
     );
   }
-  const suffix = scaffoldArg(options);
   const importLine = 'import { spin } from "@spinjs/dev/vite";';
-  const call = `spin.${bundler}${suffix}`;
+  const call = `spin.${bundler}()`;
   let result = source;
   const importRegex = /^import\b[\s\S]*?;\s*$/gm;
   let lastEnd = 0;

@@ -4,6 +4,7 @@
 import { A } from "@solidjs/router";
 import type { JSX } from "solid-js";
 import { Code, PageHeader, PropList, Section, type PropEntry } from "../../../ui/index.ts";
+import { GETTING_STARTED_SNIPPETS } from "./getting-started.snippets.ts";
 
 const layerItems = (): readonly PropEntry[] => [
   {
@@ -76,6 +77,39 @@ export default function Architecture(): JSX.Element {
         <PropList items={layerItems()} />
       </Section>
 
+      <Section id="configuration" title="Two configuration surfaces">
+        <p class="max-w-prose">
+          <code>vite.config.ts</code> (or the matching Rspack, webpack, Rollup,
+          Rolldown, esbuild, or Bun config) only wires tooling:{" "}
+          <code>plugins: [spin.vite()]</code>, with optional <code>config</code>,{" "}
+          <code>presets</code>, <code>icons</code>, <code>content</code>,{" "}
+          <code>safelist</code>, and <code>studio</code> settings. Your app's
+          semantic contract lives in a root <code>spin.ts</code>, discovered
+          automatically by Vite, oxlint, ESLint, the Spin language server,
+          Studio, and MCP.
+        </p>
+        <p class="max-w-prose">
+          The built-in design system needs no <code>spin/</code> directory:
+        </p>
+        <div class="my-3">
+          <Code
+            code={GETTING_STARTED_SNIPPETS.baseIntegration}
+            lang="ts"
+            title="spin.ts"
+          />
+        </div>
+        <p class="max-w-prose">
+          Custom design systems call <code>createDesignSystem(manifest)</code>{" "}
+          from <code>@spinjs/dev/design-system</code> and can extend another
+          design system with{" "}
+          <code>{"{ extends: base, prefix: \"acme\" }"}</code>.{" "}
+          <code>include</code> with <code>!</code> negation globs scopes
+          governance to migrated folders; omitted, all app files are governed
+          and design-system files are always governed. Studio edits only the
+          current project's own files — upstream packages stay read-only.
+        </p>
+      </Section>
+
       <Section id="ownership" title="Elements handle appearance; utilities handle layout">
         <p class="max-w-prose">
           In Spin, standard HTML tags and custom surfaces carry their own visual
@@ -113,8 +147,9 @@ export default function Architecture(): JSX.Element {
           <li>
             <strong>Shape your brand in Studio.</strong> Pick one of six
             starting design languages, tune colors, typefaces, and spacing
-            against live previews, and save to your project's <code>spin/</code>{" "}
-            folder.
+            against live previews, and save to your project's own files (the{" "}
+            <code>spin/</code> folder for embedded brands). Upstream design
+            system packages are read-only to consumers.
           </li>
           <li>
             <strong>Compile only what you use.</strong> During development and

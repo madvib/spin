@@ -206,11 +206,15 @@ export default function Install(): JSX.Element {
         <PropList items={PACKAGE_ITEMS} />
       </Section>
 
-      <Section id="wire" title="2. Add the bundler plugin">
+      <Section id="wire" title="2. Wire your bundler">
         <p class="max-w-prose">
-          Running <code>npx spin init</code> configures your bundler
-          automatically. To set it up by hand, add the plugin below and import{" "}
-          <code>spin/styles.css</code> once in your app entry:
+          Running <code>npx spin init</code> wires the plugin automatically.
+          The bundler config is tool wiring only: <code>plugins: [spin.vite()]</code>
+          with optional <code>config</code>, <code>presets</code>,{" "}
+          <code>icons</code>, <code>content</code>, <code>safelist</code>, and{" "}
+          <code>studio</code> options. Your brand and governance live in{" "}
+          <code>spin.ts</code>. Import <code>spin/styles.css</code> once in your
+          app entry:
         </p>
         <div class="my-4">
           <BundlerPicker />
@@ -224,19 +228,71 @@ export default function Install(): JSX.Element {
         </div>
       </Section>
 
-      <Section id="layout" title="3. What gets added to your project (and when)">
+      <Section id="integration" title="3. Declare your design system in spin.ts">
+        <p class="max-w-prose">
+          Add <code>spin.ts</code> at your project root. Vite, oxlint, ESLint,
+          the Spin language server, Studio, and MCP auto-discover this one
+          module. In the first minute, use Spin's built-in design system
+          directly — no <code>spin/</code> directory is needed:
+        </p>
+        <div class="my-3">
+          <Code
+            code={GETTING_STARTED_SNIPPETS.baseIntegration}
+            lang="ts"
+            title="spin.ts (project root)"
+          />
+        </div>
+        <p class="max-w-prose">
+          For a custom design system, generate a manifest and export it from
+          your <code>spin/</code> directory or a package such as{" "}
+          <code>@acme/design</code>. The root <code>spin.ts</code> then picks a
+          brand and scopes which files Spin governs:
+        </p>
+        <div class="my-3 grid gap-3 lg:grid-cols-2">
+          <Code
+            code={GETTING_STARTED_SNIPPETS.customDsManifest}
+            lang="ts"
+            title="spin/index.ts"
+          />
+          <Code
+            code={GETTING_STARTED_SNIPPETS.customDsIntegration}
+            lang="ts"
+            title="spin.ts (app root)"
+          />
+        </div>
+        <p class="max-w-prose">
+          A design system can extend another with{" "}
+          <code>{"createDesignSystem(manifest, { extends: base, prefix: \"acme\" })"}</code>.
+          Studio edits only the current project's own files; upstream design
+          system packages are read-only from consumers.
+        </p>
+        <div class="my-3">
+          <Code
+            code={GETTING_STARTED_SNIPPETS.dsExtends}
+            lang="ts"
+            title="spin/index.ts (extending package)"
+          />
+        </div>
+      </Section>
+
+      <Section id="layout" title="4. What gets added to your project (and when)">
         <p class="max-w-prose">
           Spin keeps its footprint explicit — nothing is added until a specific
-          step needs it, and every directory path can be customized in plugin
-          options:
+          step needs it:
         </p>
         <PropList
           items={[
             {
+              name: "spin.ts",
+              badge: "created on spin init or by hand",
+              description:
+                "The app's integration module: brand, utilities, include scope, and design-system choice. Auto-discovered by Vite, oxlint, ESLint, the LSP, Studio, and MCP.",
+            },
+            {
               name: "spin/",
               badge: "created on spin init",
               description:
-                "Holds your brand's theme files. Shaped visually in Studio or edited directly in git (customizable via themesDir).",
+                "Holds your brand's theme files, styles entry, shortcuts, and vendored components. Optional — the built-in design system needs no spin/ directory, and custom design systems can live in a package.",
             },
             {
               name: ".mcp.json",
@@ -256,8 +312,7 @@ export default function Install(): JSX.Element {
               description: (
                 <>
                   Created only when you copy an interactive component into your
-                  project (defaults to <code>spin/components/</code>,
-                  customizable via <code>componentsDir</code>). See{" "}
+                  project (defaults to <code>spin/components/</code>). See{" "}
                   <A href="/docs/components/overview">Interactive Components</A>.
                 </>
               ),
@@ -265,8 +320,8 @@ export default function Install(): JSX.Element {
           ]}
         />
         <p class="max-w-prose text-muted">
-          See <A href="/docs/tooling/cli">CLI &amp; Build Options</A> for all
-          custom directory and shortcut settings, or{" "}
+          See <A href="/docs/tooling/cli">CLI &amp; Build Options</A> for the
+          bundler plugin options, or{" "}
           <A href="/docs/getting-started/paths">Incremental Adoption</A> to roll
           Spin into an existing codebase step by step.
         </p>
