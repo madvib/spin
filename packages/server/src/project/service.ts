@@ -30,6 +30,7 @@ import { installProjectSkills } from "./skill.ts";
 import { copyBrandDirectory, createBrand, getBrand, renameBrand, setBrandDesignLanguage, setBrandPalette, setBrandType } from "./brand-service.ts";
 import type {
   InitProjectOptions,
+  ProjectDesignSystem,
   ProjectFacet,
   ProjectReport,
   ProjectTheme,
@@ -278,14 +279,38 @@ async function themeFile(dir: string, name: string): Promise<string | null> {
  * of "is this a spin project" without being the mark of one: a project can
  * hold themes it has not wired up yet.
  */
+async function packageNameNear(dir: string): Promise<string | undefined> {
+  const { readFile } = await import("node:fs/promises");
+  const { dirname, join, resolve } = await import("node:path");
+  let current = resolve(dir);
+  for (let depth = 0; depth < 3; depth++) {
+    try {
+      const pkg = JSON.parse(await readFile(join(current, "package.json"), "utf8")) as {
+        name?: unknown;
+      };
+      if (typeof pkg.name === "string" && pkg.name.length > 0) return pkg.name;
+    } catch {
+      // Walk up one level (e.g. `<pkg>/spin` -> `<pkg>/package.json`).
+    }
+    const parent = dirname(current);
+    if (parent === current) break;
+    current = parent;
+  }
+  return undefined;
+}
+
 export async function detectProject(root: string): Promise<ProjectReport> {
   const { readdir, readFile, stat } = await import("node:fs/promises");
-  const { join, basename } = await import("node:path");
+  const { join, basename, isAbsolute, relative, resolve } = await import("node:path");
   const { existsSync } = await import("node:fs");
+  const { findIntegrationFile, loadSpinIntegration } = await import("./integration.ts");
+  const absRoot = resolve(root);
   const { path: here, file } = await themesDirOf(root);
-  const hasSpin = existsSync(here);
+  const hasSpinDir = existsSync(here);
+  const integrationPath = findIntegrationFile(absRoot);
+  const hasSpin = hasSpinDir || integrationPath !== null;
   let themes: string[] = [];
-  if (hasSpin) {
+  if (hasSpinDir) {
     if (file) {
       themes = basename(here).endsWith(".json") ? [basename(here)] : [];
     } else {
@@ -324,12 +349,66 @@ export async function detectProject(root: string): Promise<ProjectReport> {
       wired = false;
     }
   }
+
+  const loaded = hasSpin
+    ? await loadSpinIntegration(absRoot).catch(() => undefined)
+    : undefined;
+  const integration = loaded?.integration;
+  const dsRoot = integration?.dsRoot !== undefined && integration.dsRoot !== ""
+    ? resolve(absRoot, integration.dsRoot)
+    : undefined;
+  const dsOutsideRoot = dsRoot !== undefined && (() => {
+    const rel = relative(absRoot, dsRoot).replace(/\\/g, "/");
+    return rel === ".." || rel.startsWith("../") || isAbsolute(rel);
+  })();
+  const usesBuiltinDs = loaded?.source === "module" && dsRoot === undefined && themes.length === 0;
+  const isConsumer = loaded?.source === "module" && (dsOutsideRoot || usesBuiltinDs);
+  const role: "design-system" | "consumer" = isConsumer ? "consumer" : "design-system";
+  const integrationFile = integrationPath === null
+    ? null
+    : relative(absRoot, integrationPath).replace(/\\/g, "/");
+
+  let designSystem: ProjectDesignSystem | undefined;
+  if (isConsumer) {
+    if (dsRoot !== undefined) {
+      const name = (await packageNameNear(dsRoot)) ?? basename(dsRoot);
+      designSystem = { name, root: dsRoot, external: true };
+    } else {
+      designSystem = { name: "@spinjs/dev/design-system", root: null, external: true };
+    }
+  } else if (hasSpin) {
+    const localDsRoot = dsRoot ?? (hasSpinDir ? here : null);
+    const name = (await packageNameNear(absRoot)) ?? basename(absRoot);
+    designSystem = { name, root: localDsRoot, external: false };
+  }
+
+  const policy = {
+    ...(integration?.brand === undefined ? {} : { brand: integration.brand }),
+    ...(integration?.utilities === undefined
+      ? {}
+      : {
+          utilities: integration.utilities === "*"
+            ? ("*" as const)
+            : [...integration.utilities],
+        }),
+    ...(integration?.strictness === undefined ? {} : { strictness: integration.strictness }),
+    ...(integration?.include === undefined ? {} : { include: [...integration.include] }),
+    ...(integration?.prefix === undefined ? {} : { prefix: integration.prefix }),
+  };
+
   return {
     root,
     spin: hasSpin,
     uno: wiredName !== undefined,
     wired,
     themes,
+    topology: {
+      role,
+      writable: role === "design-system",
+      integrationFile,
+      ...(designSystem === undefined ? {} : { designSystem }),
+      policy,
+    },
   };
 }
 

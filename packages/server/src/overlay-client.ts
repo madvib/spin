@@ -61,6 +61,7 @@ export const OVERLAY_SCRIPT =
 
   function applyFabCorner(corner) {
     fabCorner = FAB_CORNERS.indexOf(corner) !== -1 ? corner : "bottom-right";
+    fab.dataset.corner = fabCorner;
     fab.style.top = fabCorner.indexOf("top-") === 0 ? "16px" : "";
     fab.style.bottom = fabCorner.indexOf("bottom-") === 0 ? "16px" : "";
     fab.style.left = fabCorner.indexOf("-left") !== -1 ? "16px" : "";
@@ -100,118 +101,24 @@ export const OVERLAY_SCRIPT =
     "style",
     "position:fixed;inset:0;z-index:2147483000;display:none;overflow:hidden;",
   );
-  host.dataset.mode = "modal";
-  host.innerHTML = [
+  const frameSrc = studioPath +
+    (studioPath.indexOf("?") === -1 ? "?" : "&") +
+    "app=" + encodeURIComponent(location.origin);
+  host.innerHTML =
     '<iframe title="Spin theme studio" data-spin-studio ' +
-      'style="display:block;width:100%;height:100%;border:none" src="' + studioPath +
-      (studioPath.indexOf("?") === -1 ? "?" : "&") + "app=" +
-      encodeURIComponent(location.origin) + "&mode=" + host.dataset.mode + '"></iframe>',
-  ].join("");
+    'style="display:block;width:100%;height:100%;border:none" src="' + frameSrc + '"></iframe>';
 
-  // The drawer's live width: a grip on the inner edge, dragged to
-  // resize. Pointer events on the frame go dark mid-drag, so the move
-  // never drops into the studio when the pointer crosses it.
-  const grip = document.createElement("div");
-  grip.setAttribute("aria-hidden", "true");
-  grip.setAttribute(
-    "style",
-    "position:absolute;top:0;bottom:0;width:6px;cursor:col-resize;z-index:1;display:none;",
-  );
-  host.appendChild(grip);
-  let dragging = false;
-  grip.addEventListener("pointerdown", function (event) {
-    dragging = true;
-    grip.setPointerCapture(event.pointerId);
-    const frame = host.querySelector("[data-spin-studio]");
-    if (frame) frame.style.pointerEvents = "none";
-    event.preventDefault();
-  });
-  grip.addEventListener("pointermove", function (event) {
-    if (!dragging) return;
-    const rect = host.getBoundingClientRect();
-    const raw = side === "left" ? event.clientX - rect.left : rect.right - event.clientX;
-    const next = Math.min(window.innerWidth * 0.85, Math.max(360, raw));
-    host.style.width = next + "px";
-    try {
-      localStorage.setItem("spin-drawer-width", next + "px");
-    } catch {
-      // Private mode keeps the session width.
-    }
-  });
-  function endDrag() {
-    if (!dragging) return;
-    dragging = false;
-    const frame = host.querySelector("[data-spin-studio]");
-    if (frame) frame.style.pointerEvents = "";
-  }
-  grip.addEventListener("pointerup", endDrag);
-  grip.addEventListener("pointercancel", endDrag);
   let open = false;
-  function syncGrip(mode) {
-    const drawer = mode === "drawer";
-    grip.style.display = drawer && open ? "block" : "none";
-    grip.style.left = side === "left" ? "" : "0";
-    grip.style.right = side === "left" ? "0" : "";
-    if (!drawer) endDrag();
-  }
   function setOpen(next) {
     open = next;
     host.style.display = next ? "block" : "none";
     fab.style.display = next ? "none" : "flex";
     fab.setAttribute("aria-expanded", String(next));
-    syncGrip(host.dataset.mode);
   }
-  let side = "right";
-  try {
-    side = localStorage.getItem("spin-dock-side") === "left" ? "left" : "right";
-  } catch {
-    // Private mode keeps the default.
-  }
-  function setMode(mode) {
-    host.dataset.mode = mode;
-    const edge = side === "left"
-      ? "top:0;left:0;bottom:0;"
-      : "top:0;right:0;bottom:0;";
-    let width = "38%";
-    try {
-      width = localStorage.getItem("spin-drawer-width") ?? "38%";
-    } catch {
-      // Private mode keeps the default.
-    }
-    host.setAttribute(
-      "style",
-      mode === "drawer"
-        ? "position:fixed;" + edge + "z-index:2147483000;width:" + width + ";" +
-          "min-width:360px;max-width:85vw;display:" + (open ? "block" : "none") + ";overflow:hidden;"
-        : "position:fixed;inset:0;z-index:2147483000;display:" + (open ? "block" : "none") +
-          ";overflow:hidden;",
-    );
-    syncGrip(mode);
-    const frame = host.querySelector("[data-spin-studio]");
-    if (frame) {
-      frame.contentWindow?.postMessage(
-        "spin:mode-" + host.dataset.mode,
-        "*",
-      );
-    }
-  }
-  function setSide(next) {
-    side = next;
-    setMode(host.dataset.mode);
-  }
-  // The studio owns its toggles and talks back: close and mode switch
-  // arrive on the window (postMessage never fires on the document), and
-  // the shell obeys without chrome of its own. No iframe reload — the
-  // studio re-branches its own layout on the mode message.
+  // The studio owns its close and FAB corner controls and talks back over postMessage.
   window.addEventListener("message", function (event) {
     if (event.source === host.querySelector("[data-spin-studio]")?.contentWindow) {
       if (event.data === "spin:close") setOpen(false);
-      if (event.data === "spin:drawer" || event.data === "spin:modal") {
-        setMode(event.data === "spin:drawer" ? "drawer" : "modal");
-      }
-      if (event.data === "spin:side-left" || event.data === "spin:side-right") {
-        setSide(event.data === "spin:side-left" ? "left" : "right");
-      }
       if (typeof event.data === "string" && event.data.indexOf("spin:fab-") === 0) {
         applyFabCorner(event.data.slice("spin:fab-".length));
       }
@@ -277,12 +184,16 @@ export const OVERLAY_SCRIPT =
   openStudioBtn.setAttribute("data-spin-action", "studio");
   openStudioBtn.setAttribute("style", menuBtnStyle);
   openStudioBtn.textContent = "Open Studio";
+  const openTabBtn = document.createElement("button");
+  openTabBtn.type = "button";
+  openTabBtn.setAttribute("data-spin-action", "studio-tab");
+  openTabBtn.setAttribute("style", menuBtnStyle);
+  openTabBtn.textContent = "Open in new tab";
   const annotateBtn = document.createElement("button");
   annotateBtn.type = "button";
   annotateBtn.setAttribute("data-spin-action", "annotate");
   annotateBtn.setAttribute("style", menuBtnStyle);
   annotateBtn.textContent = "Annotate page";
-  const cornerRow = document.createElement("div");
   cornerRow.setAttribute(
     "style",
     "display:flex;align-items:center;justify-content:space-between;gap:4px;padding:6px 6px 2px;border-top:1px solid rgba(255,255,255,0.12);margin-top:2px;",
@@ -310,6 +221,7 @@ export const OVERLAY_SCRIPT =
   }
   cornerRow.appendChild(cornerBtns);
   fabMenu.appendChild(openStudioBtn);
+  fabMenu.appendChild(openTabBtn);
   fabMenu.appendChild(annotateBtn);
   fabMenu.appendChild(cornerRow);
 
@@ -329,6 +241,10 @@ export const OVERLAY_SCRIPT =
   openStudioBtn.addEventListener("click", function () {
     setMenuOpen(false);
     setOpen(true);
+  });
+  openTabBtn.addEventListener("click", function () {
+    setMenuOpen(false);
+    window.open(studioPath, "_blank", "noopener");
   });
   document.addEventListener("click", function (event) {
     if (!menuOpen) return;

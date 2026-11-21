@@ -46,18 +46,51 @@ export const ProjectFacetSchema = v.object({
 
 export type ProjectFacet = v.InferOutput<typeof ProjectFacetSchema>;
 
+/** Project integration policy resolved from `spin.ts`. */
+export const ProjectPolicySchema = v.object({
+  brand: v.optional(v.string()),
+  utilities: v.optional(v.union([v.literal("*"), v.array(v.string())])),
+  strictness: v.optional(v.picklist(["strict", "balanced", "lenient"])),
+  include: v.optional(v.array(v.string())),
+  prefix: v.optional(v.string()),
+});
+
+export type ProjectPolicy = v.InferOutput<typeof ProjectPolicySchema>;
+
+/** Design system metadata referenced by a project. */
+export const ProjectDesignSystemSchema = v.object({
+  name: v.string(),
+  root: v.nullable(v.string()),
+  external: v.boolean(),
+});
+
+export type ProjectDesignSystem = v.InferOutput<typeof ProjectDesignSystemSchema>;
+
+/** Whether this root authors a design system or consumes one via `spin.ts`. */
+export const ProjectTopologySchema = v.object({
+  role: v.picklist(["design-system", "consumer"]),
+  writable: v.boolean(),
+  integrationFile: v.nullable(v.string()),
+  designSystem: v.optional(ProjectDesignSystemSchema),
+  policy: ProjectPolicySchema,
+});
+
+export type ProjectTopology = v.InferOutput<typeof ProjectTopologySchema>;
+
 /** What a project root looks like. */
 export const ProjectReportSchema = v.object({
   /** The root that was examined. */
   root: v.string(),
-  /** Whether the `spin/` directory is there — the mark of a spin project. */
+  /** Whether `spin/` or `spin.ts` is present — the mark of a spin project. */
   spin: v.boolean(),
-  /** Whether an uno config is there, which is where the preset gets wired. */
+  /** Whether a bundler config is present, where the plugin gets wired. */
   uno: v.boolean(),
-  /** Whether the uno config names the spin preset. */
+  /** Whether the bundler config names the spin plugin. */
   wired: v.boolean(),
-  /** The themes `spin/` holds, if it holds any. */
+  /** Local brand names in `spin/`, if any. */
   themes: v.array(v.string()),
+  /** Resolved design-system vs. consumer-app topology and `spin.ts` policy. */
+  topology: v.optional(ProjectTopologySchema),
 });
 
 export type ProjectReport = v.InferOutput<typeof ProjectReportSchema>;

@@ -560,3 +560,62 @@ test("a brand facet carrying the wrong tokens is refused with its file", async (
   );
 });
 
+
+test("detectProject classifies embedded design systems vs external and built-in consumer apps", async () => {
+  const localDs = await root();
+  await mkdir(join(localDs, "spin", "acme"), { recursive: true });
+  await writeFile(join(localDs, "package.json"), JSON.stringify({ name: "@acme/design" }), "utf8");
+  await writeFile(
+    join(localDs, "spin", "acme", "tokens.json"),
+    JSON.stringify({ $extends: "minimal", modes: ["light", "dark"] }),
+    "utf8",
+  );
+  const dsReport = await detectProject(localDs);
+  deepStrictEqual(dsReport.topology?.role, "design-system");
+  deepStrictEqual(dsReport.topology?.writable, true);
+  deepStrictEqual(dsReport.topology?.designSystem?.name, "@acme/design");
+  deepStrictEqual(dsReport.topology?.designSystem?.external, false);
+
+  const consumer = await root();
+  await writeFile(
+    join(consumer, "spin.ts"),
+    [
+      `export default {`,
+      `  themes: { acme: { $extends: "minimal", modes: ["light", "dark"] } },`,
+      `  dsRoot: ${JSON.stringify(join(localDs, "spin"))},`,
+      `  brand: "acme",`,
+      `  utilities: ["layout", "spacing"],`,
+      `  strictness: "strict",`,
+      `  include: ["src/**", "!src/legacy/**"],`,
+      `};`,
+      ``,
+    ].join("\n"),
+    "utf8",
+  );
+  const appReport = await detectProject(consumer);
+  deepStrictEqual(appReport.spin, true);
+  deepStrictEqual(appReport.topology?.role, "consumer");
+  deepStrictEqual(appReport.topology?.writable, false);
+  deepStrictEqual(appReport.topology?.integrationFile, "spin.ts");
+  deepStrictEqual(appReport.topology?.designSystem?.name, "@acme/design");
+  deepStrictEqual(appReport.topology?.designSystem?.external, true);
+  deepStrictEqual(appReport.topology?.policy, {
+    brand: "acme",
+    utilities: ["layout", "spacing"],
+    strictness: "strict",
+    include: ["src/**", "!src/legacy/**"],
+  });
+
+  const builtinConsumer = await root();
+  await writeFile(
+    join(builtinConsumer, "spin.ts"),
+    `export default { themes: { minimal: { $extends: "minimal", modes: ["light", "dark"] } }, brand: "minimal" };\n`,
+    "utf8",
+  );
+  const builtinReport = await detectProject(builtinConsumer);
+  deepStrictEqual(builtinReport.spin, true);
+  deepStrictEqual(builtinReport.topology?.role, "consumer");
+  deepStrictEqual(builtinReport.topology?.writable, false);
+  deepStrictEqual(builtinReport.topology?.designSystem?.name, "@spinjs/dev/design-system");
+  deepStrictEqual(builtinReport.topology?.designSystem?.external, true);
+});
