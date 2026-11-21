@@ -29,8 +29,12 @@ import {
   themeSummaries,
   themeText,
   type ThemeSummary,
+  projectRole,
+  projectTopology,
+  projectWritable,
 } from "../lib/store.ts";
 import { refetchProjectThemes } from "../components/Settings.tsx";
+import { PolicyCard } from "../components/PolicyCard.tsx";
 import {
   copyTheme,
   initProject,
@@ -53,22 +57,30 @@ function ThemeCardMenu(props: {
   onDuplicate: () => void;
   onDiscard: () => void;
   onDelete: () => void;
+  writable: boolean;
   confirmingName: string | null;
 }) {
   createEffect(() => {
     const text = seed(props.summary.name) ?? "";
     ensureDraftFontStyles(facesOf(text));
   });
+
+  /** Only inspection survives a read-only upstream design system. */
+  const items = createMemo(() => {
+    const all = themeCardMenuItems(
+      props.summary,
+      seed(props.summary.name) ?? "",
+      activeName(),
+      props.confirmingName,
+    );
+    return props.writable ? all : all.filter((item) => item.value === "reload");
+  });
   return (
     <studio-theme-menu
-      prop:items={themeCardMenuItems(
-        props.summary,
-        seed(props.summary.name) ?? "",
-        activeName(),
-        props.confirmingName,
-      )}
+      prop:items={items()}
       on:select={(event: CustomEvent<{ value: string }>) => {
         const value = event.detail.value;
+        if (!props.writable && value !== "reload") return;
         if (value === "reload") props.onReload();
         else if (value === "add-light") props.onToggleMode("light", true);
         else if (value === "remove-light") props.onToggleMode("light", false);
@@ -128,6 +140,8 @@ export default function BrandPage() {
   const [facetModalOpen, setFacetModalOpen] = createSignal(false);
   const [confirming, setConfirming] = createSignal<string | null>(null);
   const [deleteProblems, setDeleteProblems] = createSignal<Record<string, string>>({});
+  const readOnly = () => !projectWritable();
+  const upstream = () => projectTopology()?.designSystem?.name ?? activeName();
 
   async function duplicate(theme: string): Promise<void> {
     try {
@@ -261,6 +275,17 @@ export default function BrandPage() {
       title="Brand"
       note="Manage your brand identity in spin/<brand>/, its parent design language, authored token layers, and runtime facets."
     >
+
+      <Show when={readOnly()}>
+        <div class="stack-sm panel" aria-label="Read-only brand policy">
+          <PolicyCard />
+          <p class="text-muted">
+            {projectRole() === "consumer" ? "Consumer app" : "Read-only project"}{" "}
+            — brands and tokens come from {upstream()}. Inspect the layers and
+            facets below; edits belong in the design system project.
+          </p>
+        </div>
+      </Show>
       <Section
         title={brand()?.name ?? activeName()}
         fact={brand() !== undefined ? `spin/${brand()!.name}/` : "design language preview"}
@@ -281,18 +306,20 @@ export default function BrandPage() {
                     to write <code>spin/&lt;brand&gt;/tokens.json</code>.
                   </p>
                 </div>
-                <div class="row-sm">
-                  <A href="/init" role="button" class="primary">
-                    Create your brand
-                  </A>
-                  <button
-                    type="button"
-                    class="secondary"
-                    onClick={() => void quickScaffold()}
-                  >
-                    Scaffold default brand
-                  </button>
-                </div>
+                <Show when={projectWritable()}>
+                  <div class="row-sm">
+                    <A href="/init" role="button" class="primary">
+                      Create your brand
+                    </A>
+                    <button
+                      type="button"
+                      class="secondary"
+                      onClick={() => void quickScaffold()}
+                    >
+                      Scaffold default brand
+                    </button>
+                  </div>
+                </Show>
               </div>
             </Frame>
           }
@@ -310,37 +337,39 @@ export default function BrandPage() {
                   Directory: <code>spin/{brand()?.name ?? activeName()}/</code>
                 </p>
               </div>
-              <div class="row-sm flex-wrap">
-                <Show when={brand()}>
-                  <label class="flex flex-row flex-nowrap items-center gap-2">
-                    <span class="type-caption text-muted">Rename to</span>
-                    <input
-                      type="text"
-                      class="w-36"
-                      placeholder="new-name"
-                      aria-label="New brand name"
-                      value={nextBrand()}
-                      onInput={(event) => {
-                        setNextBrand(event.currentTarget.value);
-                        setRenameProblem(null);
-                      }}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter") void rename();
-                      }}
-                    />
-                  </label>
-                  <button
-                    type="button"
-                    class="secondary s-sm"
-                    onClick={() => void rename()}
-                  >
-                    Rename
-                  </button>
-                </Show>
-                <A href="/init" role="button" class="secondary s-sm">
-                  Create another brand
-                </A>
-              </div>
+              <Show when={projectWritable()}>
+                <div class="row-sm flex-wrap">
+                  <Show when={brand()}>
+                    <label class="flex flex-row flex-nowrap items-center gap-2">
+                      <span class="type-caption text-muted">Rename to</span>
+                      <input
+                        type="text"
+                        class="w-36"
+                        placeholder="new-name"
+                        aria-label="New brand name"
+                        value={nextBrand()}
+                        onInput={(event) => {
+                          setNextBrand(event.currentTarget.value);
+                          setRenameProblem(null);
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter") void rename();
+                        }}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      class="secondary s-sm"
+                      onClick={() => void rename()}
+                    >
+                      Rename
+                    </button>
+                  </Show>
+                  <A href="/init" role="button" class="secondary s-sm">
+                    Create another brand
+                  </A>
+                </div>
+              </Show>
             </div>
             <Show when={renameProblem()}>
               {(message) => (
@@ -386,6 +415,7 @@ export default function BrandPage() {
                 <button
                   type="button"
                   aria-pressed={selected()}
+                  disabled={readOnly()}
                   onClick={() => changeDesignLanguage(lang)}
                   class="bare flex flex-col items-start gap-1 rounded-lg border bg-surface-raised p-3 text-left transition-colors hover:border-strong"
                   classList={{
@@ -461,13 +491,15 @@ export default function BrandPage() {
                 alternative color scheme over your brand, or a spacing facet for
                 compact/comfortable density.
               </p>
-              <button
-                type="button"
-                class="secondary s-sm"
-                onClick={() => setFacetModalOpen(true)}
-              >
-                New palette
-              </button>
+              <Show when={projectWritable()}>
+                <button
+                  type="button"
+                  class="secondary s-sm"
+                  onClick={() => setFacetModalOpen(true)}
+                >
+                  New palette
+                </button>
+              </Show>
             </div>
             <Show
               when={(facets()?.length ?? 0) > 0}
@@ -572,6 +604,7 @@ export default function BrandPage() {
                       </Show>
                       <ThemeCardMenu
                         summary={summary}
+                        writable={projectWritable()}
                         onReload={() => void reload(summary.name)}
                         onToggleMode={(mode, add) => {
                           const text = seed(summary.name) ?? "";
@@ -653,7 +686,7 @@ export default function BrandPage() {
       </Show>
 
 
-      <Show when={facetModalOpen()}>
+      <Show when={facetModalOpen() && projectWritable()}>
         <dialog
           aria-label="New palette"
           class="stack panel w-[56rem] max-w-[calc(100vw-2rem)]"

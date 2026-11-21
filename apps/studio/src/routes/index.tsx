@@ -27,6 +27,8 @@ import {
   projectFailure,
   refetchBrand,
   refetchProject,
+  projectRole,
+  projectWritable,
   refetchThemes,
   registerMarkup,
   setActiveName,
@@ -38,6 +40,7 @@ import {
   listFacets,
   problemText,
 } from "../lib/themes.ts";
+import { PolicyCard } from "../components/PolicyCard.tsx";
 import { Badge } from "../components/Concern.tsx";
 import { groupTokens, toPx } from "../lib/tokens.ts";
 import type { TokenRow } from "../lib/tokens.ts";
@@ -62,6 +65,19 @@ const BRAND_LAYER_SLOTS: readonly {
   { file: "tokens.json", label: "Identity & roles", href: "/tokens/colors" },
   { file: "../reference.json", label: "Reference scales", href: "/tokens/spacing" },
 ];
+
+/** The classes the live stage wears, so the preview sheet generates for them. */
+const STAGE_MARKUP = [
+  '<button class="primary">',
+  '<button class="secondary">',
+  '<button class="ghost">',
+  '<badge class="badge-success">',
+  '<badge class="badge-warning">',
+  '<badge class="badge-info">',
+  '<badge class="badge-danger">',
+  '<badge class="badge-neutral">',
+  '<span class="type-brand type-display type-lead type-body type-caption">',
+].join("\n");
 
 export default function OverviewPage() {
   const summaries = createMemo(() => themeSummaries());
@@ -124,6 +140,7 @@ export default function OverviewPage() {
     const markup = samples()
       .map((sample) => sample.row.html)
       .concat(faces().map((face) => `<span class="${face.paint}"></span>`))
+      .concat(STAGE_MARKUP)
       .join("\n");
     registerMarkup(markup);
   });
@@ -164,9 +181,11 @@ export default function OverviewPage() {
             <A href="/brand" role="button" class="secondary s-sm">
               Manage brand
             </A>
-            <A href="/init" role="button" class="primary s-sm">
-              New brand
-            </A>
+            <Show when={projectWritable()}>
+              <A href="/init" role="button" class="primary s-sm">
+                New brand
+              </A>
+            </Show>
           </div>
         </header>
 
@@ -210,6 +229,99 @@ export default function OverviewPage() {
               </Show>
             </section>
           )}
+        </Show>
+
+        <Show
+          when={projectRole() === "consumer"}
+          fallback={
+            <BrandStage
+              name={brand()?.name ?? activeName()}
+              mode={activeMode()}
+              chips={ladder()}
+              faces={faces()}
+            />
+          }
+        >
+          <PolicyCard />
+          <section class="stack-sm" aria-label="Live Brand Preview">
+            <div class="split">
+              <h2>Live Brand Preview</h2>
+              <span class="type-caption text-muted">
+                {brand()?.name ?? activeName()} · {activeMode()}
+              </span>
+            </div>
+            <div
+              data-theme={activeName()}
+              data-mode={activeMode()}
+              data-spin-preview=""
+              class="flex flex-wrap items-center gap-3 rounded-lg border bg-surface p-4"
+            >
+              <span class="type-brand">{brand()?.name ?? activeName()}</span>
+              <For each={palette().slice(0, 4)}>
+                {(chip) => (
+                  <span
+                    class={`${chip.paint} h-4 w-10 rounded-sm border`}
+                    title={`${chip.label} ${chip.value}`}
+                  />
+                )}
+              </For>
+              <For each={faces().slice(0, 2)}>
+                {(face) => <span class={face.paint}>Aa</span>}
+              </For>
+            </div>
+          </section>
+          <section class="stack-sm" aria-label="Consumer workbenches">
+            <div class="split">
+              <h2>Where to work</h2>
+              <span class="type-caption text-muted">
+                Upstream tokens are read-only; diagnostics are local.
+              </span>
+            </div>
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <A
+                href="/diagnostics"
+                class="stack-sm rounded-lg border bg-surface-raised p-4 no-underline transition-colors hover:border-strong"
+              >
+                <span class="row-sm">
+                  <span class="i-lucide-activity icon-md text-primary" aria-hidden="true" />
+                  <span class="type-label">Diagnostics</span>
+                </span>
+                <span class="type-caption text-muted">
+                  {themeIssues().length} theme checks, source lints, and the
+                  policy behind them.
+                </span>
+                <span class="type-caption">Open the report →</span>
+              </A>
+              <A
+                href="/components"
+                class="stack-sm rounded-lg border bg-surface-raised p-4 no-underline transition-colors hover:border-strong"
+              >
+                <span class="row-sm">
+                  <span class="i-lucide-layout-grid icon-md text-primary" aria-hidden="true" />
+                  <span class="type-label">Components (Usage Catalog)</span>
+                </span>
+                <span class="type-caption text-muted">
+                  {primitiveCount() + machineCount()} primitives and machines
+                  with copyable usage markup.
+                </span>
+                <span class="type-caption">Browse the catalog →</span>
+              </A>
+              <A
+                href="/tokens/colors"
+                class="stack-sm rounded-lg border bg-surface-raised p-4 no-underline transition-colors hover:border-strong"
+              >
+                <span class="row-sm">
+                  <span class="i-lucide-eye icon-md text-primary" aria-hidden="true" />
+                  <span class="type-label">Tokens (Read-only Inspect)</span>
+                </span>
+                <span class="type-caption text-muted">
+                  Upstream colors, type, and scales — inspect the resolved
+                  values without writing into them.
+                </span>
+                <span class="type-caption">Inspect tokens →</span>
+              </A>
+            </div>
+          </section>
         </Show>
 
         <section
@@ -345,6 +457,102 @@ export default function OverviewPage() {
         </section>
       </div>
     </div>
+  );
+}
+
+/** A composed UI sample in the active brand, on the isolated preview surface. */
+function BrandStage(props: {
+  name: string;
+  mode: string;
+  chips: readonly Chip[];
+  faces: readonly Face[];
+}) {
+  return (
+    <section class="stack-sm" aria-label="Live Brand Stage">
+      <div class="split">
+        <h2>Live Brand Stage</h2>
+        <span class="type-caption text-muted">
+          Composed in <code>{props.name}</code> · {props.mode}
+        </span>
+      </div>
+      <div
+        data-theme={props.name}
+        data-mode={props.mode}
+        data-spin-preview=""
+        class="overflow-hidden rounded-lg border bg-surface shadow-sm"
+      >
+        <div data-testid="brand-stage" class="stack-sm">
+          <div class="split flex-wrap border-b bg-surface-raised px-4 py-3">
+            <div class="row-sm">
+              <span class="i-lucide-palette icon-md text-primary" aria-hidden="true" />
+              <span class="type-brand">{props.name}</span>
+            </div>
+            <badge class="badge-neutral">{props.mode} mode</badge>
+          </div>
+          <div class="grid gap-4 p-4 lg:grid-cols-3">
+            <div class="stack-sm lg:col-span-2">
+              <div class="stack-xs">
+                <span class="type-overline uppercase text-muted">The brand at work</span>
+                <div class="type-display">{DISPLAY}</div>
+                <div class="type-lead text-muted">{PANGRAM}</div>
+              </div>
+              <div class="row-sm flex-wrap">
+                <button type="button" class="primary">Primary action</button>
+                <button type="button" class="secondary">Secondary</button>
+                <button type="button" class="ghost">Ghost</button>
+              </div>
+              <div class="stack-xs">
+                <label for="brand-stage-field">Project name</label>
+                <input
+                  id="brand-stage-field"
+                  type="text"
+                  placeholder="Aurora design system"
+                />
+                <span class="type-caption text-muted">
+                  Fields read the brand's own ink and edge.
+                </span>
+              </div>
+              <div class="row-sm flex-wrap">
+                <badge class="badge-success">Ready</badge>
+                <badge class="badge-warning">Review</badge>
+                <badge class="badge-info">In progress</badge>
+                <badge class="badge-danger">Blocked</badge>
+              </div>
+            </div>
+            <div class="stack-sm">
+              <span class="type-overline uppercase text-muted">Surfaces</span>
+              <div class="grid gap-2">
+                <For each={props.chips}>
+                  {(chip) => (
+                    <div class="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-surface-raised px-3 py-2">
+                      <span class="type-caption text-muted">{chip.label}</span>
+                      <span class="type-code">{chip.value}</span>
+                      <span
+                        class={`${chip.paint} h-4 w-10 rounded-sm border`}
+                        title={chip.value}
+                      />
+                    </div>
+                  )}
+                </For>
+              </div>
+              <span class="type-overline uppercase text-muted">
+                Typographic voices
+              </span>
+              <For each={props.faces}>
+                {(face) => (
+                  <div class="stack-xs">
+                    <span class="type-caption text-muted">
+                      {face.slot} · {face.role}
+                    </span>
+                    <span class={face.paint}>{DISPLAY.slice(0, 28)}</span>
+                  </div>
+                )}
+              </For>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 
