@@ -21,11 +21,14 @@ import type { StudioRoute } from "../lib/routes.ts";
 import { GROUPS } from "../routes/themes.tsx";
 import { hostPath } from "../lib/client.ts";
 import { studioBase } from "../lib/mount.ts";
+import { activeBrand, library, projectWritable } from "../lib/store.ts";
 const HOVER_OPEN_MS = 150;
 const HOVER_CLOSE_MS = 100;
 
-const CARD =
-  "flex items-center gap-2 rounded-md px-2 py-1 text-muted no-underline transition-colors hover:bg-surface-sunken";
+const CARD_GRID = "grid grid-cols-1 gap-2 sm:grid-cols-2";
+const CARD_TILE = "flex h-8 w-8 shrink-0 items-center justify-center rounded-md border bg-surface text-primary";
+const CARD_LINK = "bare flex min-w-0 items-start gap-2 rounded-lg border border-transparent bg-surface-raised p-2 text-left no-underline transition-colors hover:border-primary hover:bg-surface-sunken";
+const CARD_ROW = "flex items-center gap-2 rounded-md px-2 py-1 text-muted no-underline transition-colors hover:bg-surface-sunken";
 
 /** A card the route table does not own: a section anchor, a kind filter. */
 interface OwnedCard {
@@ -34,6 +37,71 @@ interface OwnedCard {
   readonly label: string;
   readonly icon: string;
   readonly description: string;
+  readonly badge?: () => string | undefined;
+}
+
+function NavCard(props: {
+  readonly href: string;
+  readonly value: string;
+  readonly label: string;
+  readonly icon: string;
+  readonly description: string;
+  readonly badge?: () => string | undefined;
+  readonly testId?: string;
+  readonly onFollow: () => void;
+}) {
+  return (
+    <A
+      href={hostPath(props.href)}
+      role="menuitem"
+      aria-label={props.label}
+      data-value={props.value}
+      data-testid={props.testId}
+      class={CARD_LINK}
+      onClick={() => props.onFollow()}
+    >
+      <span class={CARD_TILE} aria-hidden="true">
+        <span class={`icon-sm ${props.icon}`} />
+      </span>
+      <span class="flex min-w-0 flex-1 flex-col gap-1">
+        <span class="flex min-w-0 items-center gap-2">
+          <span class="min-w-0 truncate type-label text-primary">{props.label}</span>
+          <Show when={props.badge?.()}>
+            {(badge) => (
+              <span class="shrink-0 whitespace-nowrap rounded-full border bg-surface px-2 py-1 type-caption text-muted">
+                {badge()}
+              </span>
+            )}
+          </Show>
+        </span>
+        <span class="truncate type-caption text-muted">{props.description}</span>
+      </span>
+    </A>
+  );
+}
+
+function componentCounts(): { readonly css: number; readonly spin: number } | undefined {
+  const listed = library();
+  if (listed === undefined) return undefined;
+  let css = 0;
+  let spin = 0;
+  for (const entry of listed) {
+    if (entry.kind === "css") css += 1;
+    else spin += 1;
+  }
+  return { css, spin };
+}
+
+function routeBadge(route: StudioRoute): string | undefined {
+  if (route.path === "/tokens") return `${GROUPS.length} groups`;
+  if (route.path === "/components") {
+    const counts = componentCounts();
+    return counts === undefined ? undefined : `${counts.css} CSS · ${counts.spin} .spin`;
+  }
+  if (route.path === "/brand") {
+    return projectWritable() ? activeBrand()?.name : "Read-only";
+  }
+  return undefined;
 }
 
 
@@ -44,6 +112,10 @@ const COMPONENT_CARDS: readonly OwnedCard[] = [
     label: "All",
     icon: "i-lucide-layout-dashboard",
     description: "Every CSS primitive and .spin component",
+    badge: () => {
+      const counts = componentCounts();
+      return counts === undefined ? undefined : `${counts.css} CSS · ${counts.spin} .spin`;
+    },
   },
   {
     href: "/components?kind=css",
@@ -51,6 +123,10 @@ const COMPONENT_CARDS: readonly OwnedCard[] = [
     label: "CSS Primitives",
     icon: "i-lucide-box",
     description: "Zero-JS HTML element styles and token reads",
+    badge: () => {
+      const counts = componentCounts();
+      return counts === undefined ? undefined : `${counts.css}`;
+    },
   },
   {
     href: "/components?kind=spin",
@@ -58,6 +134,10 @@ const COMPONENT_CARDS: readonly OwnedCard[] = [
     label: ".spin Components",
     icon: "i-lucide-square-mouse-pointer",
     description: "Multi-part and statechart-driven .spin SFCs",
+    badge: () => {
+      const counts = componentCounts();
+      return counts === undefined ? undefined : `${counts.spin}`;
+    },
   },
 ];
 
@@ -69,37 +149,29 @@ const TYPE_TABS: readonly { readonly path: string; readonly label: string }[] = 
 
 function RouteCard(props: { route: StudioRoute; onFollow: () => void }) {
   return (
-    <A
-      href={hostPath(props.route.path)}
-      role="menuitem"
-      data-value={props.route.path}
-      class={CARD}
-      onClick={() => props.onFollow()}
-    >
-      <span
-        class={`inline-block shrink-0 icon-sm text-muted ${props.route.icon}`}
-        aria-hidden="true"
-      />
-      <span class="min-w-0 truncate type-label">{props.route.label}</span>
-    </A>
+    <NavCard
+      href={props.route.path}
+      value={props.route.path}
+      label={props.route.label}
+      icon={props.route.icon}
+      description={props.route.description}
+      badge={() => routeBadge(props.route)}
+      onFollow={props.onFollow}
+    />
   );
 }
 
 function OwnedRouteCard(props: { card: OwnedCard; onFollow: () => void }) {
   return (
-    <A
-      href={hostPath(props.card.href)}
-      role="menuitem"
-      data-value={props.card.value}
-      class={CARD}
-      onClick={() => props.onFollow()}
-    >
-      <span
-        class={`inline-block shrink-0 icon-sm text-muted ${props.card.icon}`}
-        aria-hidden="true"
-      />
-      <span class="min-w-0 truncate type-label">{props.card.label}</span>
-    </A>
+    <NavCard
+      href={props.card.href}
+      value={props.card.value}
+      label={props.card.label}
+      icon={props.card.icon}
+      description={props.card.description}
+      badge={props.card.badge}
+      onFollow={props.onFollow}
+    />
   );
 }
 
@@ -283,7 +355,7 @@ export default function StudioNav() {
             <span>{areaLabel()}</span>
           </span>
           <div slot="cards">
-            <div class="flex flex-col gap-1" role="menu" aria-label="Navigate">
+            <div class={CARD_GRID} role="menu" aria-label="Navigate">
               <For each={CONCERNS}>
                 {(route) => <RouteCard route={route} onFollow={close} />}
               </For>
@@ -313,19 +385,17 @@ export default function StudioNav() {
               </button>
               <Show when={openCrumb() === "area"}>
                 <div class="absolute left-0 top-full z-dropdown pt-1">
-                  <div class="flex w-40 flex-col gap-1 rounded-lg border bg-surface-raised p-2 shadow-lg" role="menu" aria-label="Tokens">
+                  <div class={`${CARD_GRID} rounded-lg border bg-surface-raised p-3 shadow-lg`} role="menu" aria-label="Tokens">
                     <For each={GROUPS}>
-                      {([path, label, icon]) => (
-                        <A
-                          href={hostPath(path)}
-                          role="menuitem"
-                          data-value={path}
-                          class={CARD}
-                          onClick={close}
-                        >
-                          <span class={`inline-block shrink-0 icon-sm text-muted ${icon}`} aria-hidden="true" />
-                          <span class="min-w-0 truncate type-label">{label}</span>
-                        </A>
+                      {([path, label, icon, description]) => (
+                        <NavCard
+                          href={path}
+                          value={path}
+                          label={label}
+                          icon={icon}
+                          description={description}
+                          onFollow={close}
+                        />
                       )}
                     </For>
                   </div>
@@ -364,7 +434,7 @@ export default function StudioNav() {
                           href={hostPath(tab.path)}
                           role="menuitem"
                           data-value={tab.path}
-                          class={CARD}
+                          class={CARD_ROW}
                           onClick={close}
                         >
                           <span class="min-w-0 truncate type-label">{tab.label}</span>
@@ -401,7 +471,7 @@ export default function StudioNav() {
               </button>
               <Show when={openCrumb() === "area"}>
                 <div class="absolute left-0 top-full z-dropdown pt-1">
-                  <div class="flex w-40 flex-col gap-1 rounded-lg border bg-surface-raised p-2 shadow-lg" role="menu" aria-label="Components">
+                  <div class={`${CARD_GRID} rounded-lg border bg-surface-raised p-3 shadow-lg`} role="menu" aria-label="Components">
                     <For each={COMPONENT_CARDS}>
                       {(card) => <OwnedRouteCard card={card} onFollow={close} />}
                     </For>

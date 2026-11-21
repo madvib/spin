@@ -29,7 +29,6 @@ import {
   unifiedComponentGroups,
 } from "../../lib/primitives.ts";
 import { library } from "../../lib/store.ts";
-import { inDrawer } from "../../lib/host.ts";
 import { Marker } from "../../components/Concern.tsx";
 const ICONS: Readonly<Record<string, string>> = Object.fromEntries([
   ...primitiveElements.map((element) => [element.name, element.icon] as const),
@@ -39,7 +38,6 @@ const ICONS: Readonly<Record<string, string>> = Object.fromEntries([
 ]);
 export default function ComponentsIndex() {
   const location = useLocation();
-  const drawer = createMemo(() => inDrawer());
   const activeKind = createMemo((): "all" | "css" | "spin" => {
     const kind = new URLSearchParams(location.search).get("kind");
     if (kind === "css" || kind === "primitive") return "css";
@@ -81,13 +79,7 @@ export default function ComponentsIndex() {
                     <Marker />
                     <span>{group.label}</span>
                   </h2>
-                  <div
-                    class="grid gap-4"
-                    classList={{
-                      "grid-cols-2": drawer(),
-                      "sm:grid-cols-2 lg:grid-cols-3": !drawer(),
-                    }}
-                  >
+                  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     <For each={group.rows}>
                       {(row) => (
                         <A

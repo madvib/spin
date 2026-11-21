@@ -8,7 +8,6 @@ import {
   unifiedComponentGroups,
 } from "../lib/primitives.ts";
 import { library } from "../lib/store.ts";
-import { inDrawer } from "../lib/host.ts";
 import { studioBase } from "../lib/mount.ts";
 import StudioSelect from "../components/StudioSelect.tsx";
 const ICONS: Readonly<Record<string, string>> = Object.fromEntries([
@@ -88,29 +87,6 @@ const RAIL_LINK =
 const RAIL_BAND =
   "mt-4 mb-2 flex items-center gap-2 px-2 py-1 type-body-emphasized normal-case first:mt-0";
 
-/**
- * The row, as the drawer wears it.
- *
- * The drawer has no room for a column: the list becomes a strip above the
- * page it navigates, and a row that filled the width would be a row that
- * fills the drawer instead. The state is the same state — a raised surface, a
- * strong edge, full ink — so a reader who knows the rail knows it collapsed.
- */
-const DRAWER_LINK =
-  "inline-flex items-center gap-1 rounded-md border border-solid border-transparent px-2 py-1 type-body no-underline text-muted hover:border-primary hover:bg-surface-raised data-[current]:border-primary data-[current]:bg-surface-sunken";
-
-/**
- * The group heading, as the drawer wears it.
- *
- * The drawer stacks the groups — a heading, and then the rows it names — so
- * the heading is a heading: a size above the rows under it, a heavier
- * weight, and the page's own ink rather than the muted step. A heading
- * beside its rows, at their size and their quietness, is one more row, and
- * the reader loses the one thing the group was there to say.
- */
-const DRAWER_BAND =
-  "type-body-emphasized normal-case";
-
 /** One row of the list: the component it names, and the glyph it wears. */
 interface Row {
   /** The element's name, as the library lists it. */
@@ -121,8 +97,6 @@ interface Row {
 
 /** The rail's list, as a stable component the split can place. */
 function NavBody(props: {
-  drawer: () => boolean;
-  navClass: () => string;
   listClass: () => string;
   query: () => string;
   setQuery: (query: string) => void;
@@ -177,22 +151,18 @@ function NavBody(props: {
               </p>
             }
           >
-            <div
-              class={props.drawer() ? "flex flex-col gap-3" : "flex flex-col"}
-            >
+            <div class="flex flex-col">
               <For each={props.groups()}>
                 {(group) => (
                   <>
-                    {props.drawer()
-                      ? <div class={DRAWER_BAND}>{group.label}</div>
-                      : <div class={RAIL_BAND}>{group.label}</div>}
+                    <div class={RAIL_BAND}>{group.label}</div>
                     <ul class={props.listClass()}>
                       <For each={group.rows}>
                         {(row) => (
                           <li>
                             <A
                               href={`/components/${encodeURIComponent(row.name)}`}
-                              class={props.drawer() ? DRAWER_LINK : RAIL_LINK}
+                              class={RAIL_LINK}
                               data-current={props.path() ===
                                   `/components/${encodeURIComponent(row.name)}` ||
                                   props.path() === `/components/${row.name}`
@@ -242,7 +212,6 @@ function routePath(pathname: string): string {
 
 export default function ComponentsLayout(props: { children?: JSX.Element }) {
   const location = useLocation();
-  const drawer = () => inDrawer();
   const [query, setQuery] = createSignal("");
   const parseKind = (search: string): "all" | "css" | "spin" => {
     const k = new URLSearchParams(search).get("kind");
@@ -282,56 +251,16 @@ export default function ComponentsLayout(props: { children?: JSX.Element }) {
     unifiedComponentGroups(library() ?? [], kindFilter(), query(), ICONS)
   );
 
-  /**
-   * The rail's own shape, and the page's beside it.
-   *
-   * The drawer has no room for a column: the list becomes a strip above the
-   * page it navigates. A narrow WINDOW has no room for one either — a
-   * thirteen-rem column beside a page that is four hundred pixels wide
-   * leaves the page a sliver and pushes its cards off the screen — so the
-   * window lays the rail out as a strip until there is room for a column.
-   * The strip is the drawer's layout, so a reader who has seen one knows
-   * the other.
-   */
+  /** A narrow window lays the rail out as a strip until it can be a column. */
   const navClass = () =>
-    drawer()
-      ? "flex shrink-0 flex-col gap-2 border-b bg-surface-raised p-3"
-      : "flex w-full shrink-0 flex-col gap-3 border-b bg-surface-raised p-4 lg:w-[13rem] lg:border-b-0 lg:border-r lg:overflow-y-auto";
+    "flex w-full shrink-0 flex-col gap-3 border-b bg-surface-raised p-4 lg:w-[13rem] lg:border-b-0 lg:border-r lg:overflow-y-auto";
   const listClass = () =>
-    drawer()
-      ? "flex flex-wrap gap-x-2 gap-y-1 flow-list"
-      : "flex flex-wrap gap-x-2 gap-y-1 flow-list lg:flex-col lg:flex-nowrap lg:gap-1";
+    "flex flex-wrap gap-x-2 gap-y-1 flow-list lg:flex-col lg:flex-nowrap lg:gap-1";
 
   return (
-    <Show
-      when={!inDrawer()}
-      fallback={
-        <div class="flex min-h-0 flex-col">
-          <nav data-studio-chrome="" aria-label="Components" class={navClass()}>
-            <NavBody
-              drawer={drawer}
-              navClass={navClass}
-              listClass={listClass}
-              query={query}
-              setQuery={setQuery}
-              kindFilter={kindFilter}
-              setKindFilter={pickKind}
-              needle={needle}
-              total={total}
-              shown={shown}
-              groups={groups}
-              path={() => routePath(location.pathname)}
-            />
-          </nav>
-          {props.children}
-        </div>
-      }
-    >
       <div class="flex min-h-0 flex-1 flex-col lg:flex-row">
         <nav data-studio-chrome="" aria-label="Components" class={navClass()}>
           <NavBody
-            drawer={drawer}
-            navClass={navClass}
             listClass={listClass}
             query={query}
             setQuery={setQuery}
@@ -348,6 +277,5 @@ export default function ComponentsLayout(props: { children?: JSX.Element }) {
           {props.children}
         </div>
       </div>
-    </Show>
   );
 }

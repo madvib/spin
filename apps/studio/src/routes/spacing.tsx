@@ -13,7 +13,6 @@ import { groupTokens, toPx } from "../lib/tokens.ts";
 import type { TokenRow } from "../lib/tokens.ts";
 import { activeMode, activeTree } from "../lib/store.ts";
 import { createLockstep } from "../lib/lockstep.ts";
-import { inDrawer } from "../lib/host.ts";
 /**
  * Spacing — the scale, and what each step is for.
  *
@@ -114,13 +113,7 @@ export default function SpacingPage() {
             </p>
           }
         >
-          <div
-            class={
-              inDrawer()
-                ? "stack-lg"
-                : "grid items-start gap-6 lg:grid-cols-2"
-            }
-          >
+          <div class="grid items-start gap-6 lg:grid-cols-2">
             <Frame class="min-w-0 p-2">
               <ul class="flex flex-col divide-y">
                 <For each={ramp()}>
@@ -209,10 +202,7 @@ export default function SpacingPage() {
               </ul>
             </Frame>
 
-            <div
-              class="min-w-0"
-              classList={{ "lg:sticky lg:top-4": !inDrawer() }}
-            >
+            <div class="min-w-0 lg:sticky lg:top-4">
               <Show when={selected()}>
                 {(entry) => {
                   const shownVal = () =>

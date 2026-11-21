@@ -3,7 +3,6 @@ import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import { ColorField } from "../components/ColorField.tsx";
 import { ReferencePicker } from "../components/ReferencePicker.tsx";
 import { contrastRatio, generateScale, toHex } from "@spinjs/theme";
-import { inDrawer } from "../lib/host.ts";
 import {
   activeMode,
   activeModes,
@@ -85,7 +84,6 @@ export default function ColorsPage() {
 
   function select(path: string): void {
     setEditing(path);
-    if (!inDrawer()) return;
     picker?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
@@ -93,9 +91,7 @@ export default function ColorsPage() {
     <ConcernPage
       title="Colors"
     >
-      <div
-        class={inDrawer() ? "stack-lg" : "grid items-start gap-6 lg:grid-cols-2"}
-      >
+      <div class="grid items-start gap-6 lg:grid-cols-2">
         <div class="stack-lg min-w-0">
           <For each={FAMILIES}>
             {(family, index) => {
@@ -127,11 +123,7 @@ export default function ColorsPage() {
           <InUse />
         </div>
 
-        <div
-          ref={picker}
-          class="min-w-0"
-          classList={{ "lg:sticky lg:top-4": !inDrawer() }}
-        >
+        <div ref={picker} class="min-w-0 lg:sticky lg:top-4">
           <RolePicker
             role={editingRole()}
             allRoles={roles()}

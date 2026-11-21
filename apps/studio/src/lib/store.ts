@@ -37,6 +37,7 @@ import {
   problemText,
   type BrandFacts,
   type ProjectReport,
+  type ProjectTopology,
   saveTheme,
   type StudioTheme,
 } from "./themes.ts";
@@ -112,6 +113,21 @@ const [projectData, { refetch: refetchProjectResource }] = createResource(
  * background refetch keeps the resolved project on screen. */
 export function project(): ProjectReport | undefined {
   return projectData.state === "refreshing" ? projectData.latest : projectData();
+}
+
+/** The topology the daemon resolved, when it answered. */
+export function projectTopology(): ProjectTopology | undefined {
+  return project()?.topology;
+}
+
+/** Which side of the design-system boundary this project sits on. */
+export function projectRole(): "design-system" | "consumer" {
+  return projectTopology()?.role ?? "design-system";
+}
+
+/** Whether this project may write its themes. Consuming apps inherit upstream. */
+export function projectWritable(): boolean {
+  return projectTopology()?.writable ?? true;
 }
 
 /** Why the project could not be read, when it could not be read. */

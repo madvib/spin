@@ -61,7 +61,6 @@ import {
 } from "../lib/icons.ts";
 import { createLockstep, type Lockstep } from "../lib/lockstep.ts";
 import { activeMode, activeTree } from "../lib/store.ts";
-import { inDrawer } from "../lib/host.ts";
 import { groupTokens } from "../lib/tokens.ts";
 
 /** One size step the theme states, with the value it is worth right now. */
@@ -702,86 +701,44 @@ export default function IconsPage() {
         </Show>
       </header>
 
-      <Show
-        when={!inDrawer()}
-        fallback={
-          <div class="flex min-h-0 flex-1 flex-col gap-4 p-4">
-            <div class="drawer-flow">
-              <BrowserContent
-                tab={tab()}
-                query={query()}
-                picked={picked()}
-                results={results()}
-                loading={currentCatalog() === undefined}
-                errored={catalog.error !== undefined}
-                copied={copied()}
-                chosen={activeGlyph()}
-                box={box()}
-                onChoose={(entry) => {
-                  setChosen(entry);
-                  void copy(entry);
-                }}
-                saved={currentSaved()}
-                onSelectSaved={selectSaved}
-                onUnkeep={(name) => void unkeep(name)}
-              />
-            </div>
-            <InspectorAside
-              chosen={activeGlyph()}
-              steps={steps()}
-              box={box()}
-              kept={kept()}
-              copied={copied()}
-              notice={notice()}
-              onCopy={(entry) => void copy(entry)}
-              onKeep={(entry) => void keep(entry)}
-              saved={currentSaved()}
-              onUnkeep={(name) => void unkeep(name)}
-              onOpenLibrary={() => setTab("library")}
-              sizes={iconSizes}
-            />
-          </div>
-        }
-      >
-        <studio-split-pane class="flex min-h-0 flex-1 p-4 sm:p-6">
-          <div slot="primary" class="drawer-scroll h-full min-h-0 overflow-y-auto pr-2">
-            <BrowserContent
-              tab={tab()}
-              query={query()}
-              picked={picked()}
-              results={results()}
-              loading={currentCatalog() === undefined}
-              errored={catalog.error !== undefined}
-              copied={copied()}
-              chosen={activeGlyph()}
-              box={box()}
-              onChoose={(entry) => {
-                setChosen(entry);
-                void copy(entry);
-              }}
-              saved={currentSaved()}
-              onSelectSaved={selectSaved}
-              onUnkeep={(name) => void unkeep(name)}
-            />
-          </div>
-          <div slot="secondary" class="flex h-full min-h-0 flex-col pl-2">
-            <InspectorAside
-              chosen={activeGlyph()}
-              steps={steps()}
-              box={box()}
-              kept={kept()}
-              copied={copied()}
-              notice={notice()}
-              onCopy={(entry) => void copy(entry)}
-              onKeep={(entry) => void keep(entry)}
-              saved={currentSaved()}
-              onUnkeep={(name) => void unkeep(name)}
-              onOpenLibrary={() => setTab("library")}
-              sizes={iconSizes}
-            />
-          </div>
-        </studio-split-pane>
-      </Show>
+      <studio-split-pane class="flex min-h-0 flex-1 p-4 sm:p-6">
+        <div slot="primary" class="drawer-scroll h-full min-h-0 overflow-y-auto pr-2">
+          <BrowserContent
+            tab={tab()}
+            query={query()}
+            picked={picked()}
+            results={results()}
+            loading={currentCatalog() === undefined}
+            errored={catalog.error !== undefined}
+            copied={copied()}
+            chosen={activeGlyph()}
+            box={box()}
+            onChoose={(entry) => {
+              setChosen(entry);
+              void copy(entry);
+            }}
+            saved={currentSaved()}
+            onSelectSaved={selectSaved}
+            onUnkeep={(name) => void unkeep(name)}
+          />
+        </div>
+        <div slot="secondary" class="flex h-full min-h-0 flex-col pl-2">
+          <InspectorAside
+            chosen={activeGlyph()}
+            steps={steps()}
+            box={box()}
+            kept={kept()}
+            copied={copied()}
+            notice={notice()}
+            onCopy={(entry) => void copy(entry)}
+            onKeep={(entry) => void keep(entry)}
+            saved={currentSaved()}
+            onUnkeep={(name) => void unkeep(name)}
+            onOpenLibrary={() => setTab("library")}
+            sizes={iconSizes}
+          />
+        </div>
+      </studio-split-pane>
     </div>
   );
 }

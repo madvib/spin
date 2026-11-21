@@ -60,7 +60,6 @@ import {
   lastNotice,
   lastRefusal,
 } from "./lib/store.ts";
-import { inDrawer } from "./lib/host.ts";
 import { installShortcuts } from "./lib/shortcuts.ts";
 
 /**
@@ -218,15 +217,8 @@ export default function App() {
             // Declared, not inherited: <html> is stamped light in index.html
             // and never changes, so a themed host that stays quiet inherits
             // the document root's ink instead of its own.
-            class="flex flex-col bg-surface"
-            // Modal: the shell is exactly one viewport and clips, so the
-            // DOCUMENT never scrolls. Drawer: the shell grows with the page
-            // and the host's frame scrolls it, which is the only scroll that
-            // works there.
-            classList={{
-              "h-screen overflow-hidden": !inDrawer(),
-              "min-h-full": inDrawer(),
-            }}
+            // The shell is one viewport; its panes own the scroll.
+            class="flex h-screen min-h-0 flex-col overflow-hidden bg-surface"
           >
             {
               /* The studio's own boundary. It sits INSIDE the themed shell,
@@ -236,24 +228,14 @@ export default function App() {
                 show you its own error is a tool you cannot trust. */
             }
             <StudioError>
-              <div
-                class="flex min-w-0 flex-1 flex-col"
-                classList={{ "min-h-0": !inDrawer() }}
-              >
+              <div class="flex min-h-0 min-w-0 flex-1 flex-col">
                 <TopBar />
-                <main
-                  class="flex min-w-0 flex-1 flex-col"
-                  classList={{ "min-h-0": !inDrawer() }}
-                >
+                <main class="flex min-h-0 min-w-0 flex-1 flex-col">
                   <ToastTray />
                   <div
                     data-theme={activeName()}
                     data-mode={activeMode()}
-                    data-spin-preview="" class="flex min-w-0 flex-1 flex-col bg-surface"
-                    classList={{
-                      "min-h-0": !inDrawer(),
-                      "overflow-y-auto": !inDrawer(),
-                    }}
+                    data-spin-preview="" class="drawer-scroll flex min-w-0 flex-1 flex-col overflow-y-auto bg-surface"
                   >
                     <PreviewStyles />
                     <Suspense>{props.children}</Suspense>

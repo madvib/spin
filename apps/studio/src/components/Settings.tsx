@@ -1,13 +1,13 @@
 /**
- * The studio's own controls: the theme under edit, the mode it is shown in,
- * and the edge the host's drawer takes.
+ * The studio's own controls: the theme under edit and the mode it is shown in.
  *
- * All three are studio elements (`apps/studio/src/lib/components/`), each
- * delegating to a `@spinjs/components` machine. The studio binds the
- * project's own facts — names, modes, the seat — and the machine owns
- * open/highlight/select. The preview surface scopes `data-theme`/`data-mode`
- * to `[data-spin-preview]` while the chrome stays in `studio`, so all three bind
- * with document sync off.
+ * Both are studio elements (`apps/studio/src/lib/components/`), each delegating
+ * to a `@spinjs/components` machine. The studio binds the project's own facts —
+ * names and modes — and the machine owns open/highlight/select.
+ *
+ * The preview surface scopes `data-theme`/`data-mode` to `[data-spin-preview]`
+ * while the chrome stays in `studio`, so both bind with document sync off.
+ *
  */
 
 import { createEffect, createResource } from "solid-js";
@@ -16,11 +16,9 @@ import {
   activeBrand,
   activeModes,
   activeName,
-  dockSide,
   modeChoice,
   setActiveMode,
   setActiveName,
-  setDockSide,
   systemMode,
 } from "../lib/store.ts";
 import { fabCorner, setFabCorner, type FabCorner } from "../lib/overlay-sync.ts";
@@ -136,30 +134,6 @@ export function ModePicker() {
   );
 }
 
-/**
- * Which edge the host's drawer takes.
- *
- * The studio does not know where the host will put it, so it asks: the host
- * answers with a message and the layout re-branches in place. A handedness
- * choice rather than a session one, so it is remembered.
- */
-export function DrawerEdge() {
-  const apply = (side: string): void => {
-    if (side !== "left" && side !== "right") return;
-    setDockSide(side);
-    globalThis.parent.postMessage(`spin:side-${side}`, "*");
-  };
-  return (
-    <studio-drawer-edge
-      id="studio-drawer-edge"
-      prop:value={[dockSide()]}
-      on:value-change={(event: CustomEvent<{ value: readonly string[] }>) => {
-        const next = event.detail.value[0];
-        if (next !== undefined) apply(next);
-      }}
-    />
-  );
-}
 
 export function FabCornerPicker() {
   const apply = (corner: string): void => {

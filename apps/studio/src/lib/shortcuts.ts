@@ -28,6 +28,7 @@ import {
   canRedo,
   canUndo,
   isDirty,
+  projectWritable,
   redo,
   saveThemeToDisk,
   undo,
@@ -61,6 +62,8 @@ export function installShortcuts(): () => void {
     if (!(event.metaKey || event.ctrlKey) || event.altKey) return;
     // A dialog is a mode: the page behind it is not the work.
     if (document.querySelector("dialog[open]") !== null) return;
+    // A consumer app has no document verbs: its themes belong upstream.
+    if (!projectWritable()) return;
 
     const key = event.key.toLowerCase();
     if (key === "s") {

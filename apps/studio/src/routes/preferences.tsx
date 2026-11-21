@@ -1,10 +1,9 @@
-import { createMemo, For, Show } from "solid-js";
+import { createMemo, For } from "solid-js";
 import AgentSkillsSection from "../components/AgentSkillsSection.tsx";
-import { Badge, ConcernPage, Frame, Section } from "../components/Concern.tsx";
-import { DrawerEdge, FabCornerPicker } from "../components/Settings.tsx";
-import { inDrawer } from "../lib/host.ts";
+import { ConcernPage, Frame, Section } from "../components/Concern.tsx";
+import { FabCornerPicker } from "../components/Settings.tsx";
 import { fabCorner } from "../lib/overlay-sync.ts";
-import { dockSide, project, registry } from "../lib/store.ts";
+import { project, registry } from "../lib/store.ts";
 import { paletteChips } from "../lib/overview.ts";
 import studioTheme from "../../theme.json" with { type: "json" };
 
@@ -13,7 +12,6 @@ import studioTheme from "../../theme.json" with { type: "json" };
  * contains.
  */
 export default function PreferencesPage() {
-  const side = () => dockSide();
   const studioChips = createMemo(() =>
     paletteChips(JSON.stringify(studioTheme), "light")
   );
@@ -60,34 +58,6 @@ export default function PreferencesPage() {
       </Section>
 
       <Section
-        title="Drawer edge"
-        fact={side()}
-        note="The host's drawer takes one edge or the other. The studio asks the host rather than guessing, and the choice is remembered."
-        aside={
-          <Show when={!inDrawer()}>
-            <Badge tone="info">no effect in a window</Badge>
-          </Show>
-        }
-      >
-        <Frame>
-          <div class="flex flex-wrap items-start gap-6">
-            <div class="flex gap-4">
-              <EdgeFigure edge="left" chosen={side() === "left"} />
-              <EdgeFigure edge="right" chosen={side() === "right"} />
-            </div>
-            <div class="stack-sm min-w-[12rem] flex-1">
-              <DrawerEdge />
-              <p class="text-muted">
-                The studio asks the host which edge it is on rather than
-                guessing from its own width, so a drawer on the right is a
-                drawer on the right.
-              </p>
-            </div>
-          </div>
-        </Frame>
-      </Section>
-
-      <Section
         title="Studio launcher position"
         fact={fabCorner()}
         note="Corner where the floating Studio pill sits on your app. You can also drag the pill directly to any corner."
@@ -126,19 +96,3 @@ export default function PreferencesPage() {
   );
 }
 
-function EdgeFigure(props: { edge: "left" | "right"; chosen: boolean }) {
-  const strip = () =>
-    `w-8 shrink-0 rounded-sm ${
-      props.chosen ? "bg-primary" : "bg-surface-sunken"
-    }`;
-  return (
-    <figure class="stack-sm w-24">
-      <div class="flex h-24 gap-1 rounded-md border bg-surface p-1">
-        {props.edge === "left" && <div class={strip()} />}
-        <div class="flex-1 rounded-sm bg-surface-sunken" />
-        {props.edge === "right" && <div class={strip()} />}
-      </div>
-      <figcaption class="text-center">{props.edge}</figcaption>
-    </figure>
-  );
-}

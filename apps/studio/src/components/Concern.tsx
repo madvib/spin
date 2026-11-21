@@ -1,6 +1,5 @@
 import { createMemo, Show } from "solid-js";
 import type { JSX } from "solid-js";
-import { inDrawer } from "../lib/host.ts";
 import { tokenStatus } from "../lib/live-edit.ts";
 import {
   activeBrand,
@@ -72,9 +71,7 @@ export function ConcernPage(props: {
   return (
     <div
       data-studio-chrome=""
-      class={inDrawer()
-        ? "drawer-flow bg-surface p-4 sm:p-6"
-        : "drawer-scroll overflow-y-auto bg-surface p-4 sm:p-6"}
+      class="drawer-scroll overflow-y-auto bg-surface p-4 sm:p-6"
     >
       <div class="mx-auto stack-lg max-w-screen-lg">
         <header class="stack-sm">

@@ -17,7 +17,6 @@ import {
 } from "solid-js";
 import { designLanguages, type DesignLanguageName, typeSuggestions } from "@spinjs/theme";
 import { A, useNavigate } from "@solidjs/router";
-import { inDrawer } from "../lib/host.ts";
 import {
   project,
   refetchBrand,
@@ -193,11 +192,7 @@ export default function InitPage() {
   }
 
   return (
-    <div
-      class={inDrawer()
-        ? "drawer-flow bg-surface p-4 sm:p-6"
-        : "drawer-scroll overflow-y-auto bg-surface p-4 sm:p-6"}
-    >
+    <div class="drawer-scroll overflow-y-auto bg-surface p-4 sm:p-6">
       <div class="mx-auto stack-lg max-w-[72rem]">
         <ConcernPage title="Create your brand">
           <ol class="flex flex-wrap items-center gap-2" aria-label="Brand steps">

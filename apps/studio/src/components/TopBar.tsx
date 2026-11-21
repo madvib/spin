@@ -59,11 +59,13 @@ import {
   revertToSaved,
   saveLanguageAsProjectTheme,
   saveThemeToDisk,
+  project,
+  projectRole,
+  projectWritable,
   undo,
 } from "../lib/store.ts";
 import { pendingAgentDrafts } from "../lib/overlay-sync.ts";
 import { problemText } from "../lib/themes.ts";
-import { inDrawer } from "../lib/host.ts";
 import { refetchProjectThemes } from "./Settings.tsx";
 import SeatPill from "./SeatPill.tsx";
 import StudioNav from "./StudioNav.tsx";
@@ -107,6 +109,8 @@ export default function TopBar() {
   const diverged = () => divergedFromDisk(theme());
   /** The agent draft awaiting review on the edited theme, if one arrived. */
   const draft = () => pendingAgentDrafts()[theme()];
+  /** The upstream design system a consumer app reads. */
+  const dsName = () => project()?.topology?.designSystem?.name ?? "design system";
   const [reviewOpen, setReviewOpen] = createSignal(false);
   const [copyName, setCopyName] = createSignal("");
   const [copyProblem, setCopyProblem] = createSignal<string | null>(null);
@@ -166,11 +170,6 @@ export default function TopBar() {
     <header
       aria-label="Document controls"
       class={BAR}
-      classList={{
-        // The drawer is a page the host scrolls, so the bar has to hold
-        // its place at the top of it — the same promise the rail makes.
-        "sticky top-0 z-dropdown": inDrawer(),
-      }}
     >
       {
         /*
@@ -188,6 +187,12 @@ export default function TopBar() {
       </div>
 
       <div class="flex shrink-0 items-center justify-end gap-2">
+        <Show when={projectRole() === "consumer"}>
+          <span data-testid="project-role-badge" class="inline-flex items-center gap-1 rounded-full border bg-surface px-2 py-1 type-caption text-muted">
+            <span class="i-lucide-lock icon-sm" aria-hidden="true" />
+            <span>App → {dsName()}</span>
+          </span>
+        </Show>
         <div class={VERBS}>
           <Show when={draft() !== undefined}>
             <span class="relative inline-flex items-center">
@@ -242,7 +247,7 @@ export default function TopBar() {
               </Show>
             </span>
           </Show>
-          <div data-testid="edit-pill" class={EDIT_PILL}>
+          <Show when={projectWritable()}><div data-testid="edit-pill" class={EDIT_PILL}>
             <Show when={diverged()}>
               <span class="relative inline-flex items-center">
                 <button
@@ -343,7 +348,7 @@ export default function TopBar() {
                   : "Saved"}
               </tooltip>
             </span>
-          </div>
+          </div></Show>
           <SeatPill />
           <StudioOverflow />
         </div>

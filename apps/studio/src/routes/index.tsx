@@ -17,7 +17,6 @@ import type { JSX } from "solid-js";
 import { A } from "@solidjs/router";
 import { toHex } from "@spinjs/theme";
 import { refetchProjectThemes } from "../components/Settings.tsx";
-import { inDrawer } from "../lib/host.ts";
 import {
   activeBrand,
   activeMode,
@@ -152,11 +151,7 @@ export default function OverviewPage() {
   }
 
   return (
-    <div
-      class={inDrawer()
-        ? "drawer-flow bg-surface p-4 sm:p-6"
-        : "drawer-scroll overflow-y-auto bg-surface p-4 sm:p-6"}
-    >
+    <div class="drawer-scroll overflow-y-auto bg-surface p-4 sm:p-6">
       <div class="mx-auto stack max-w-[72rem]">
         <header class="split flex-wrap">
           <div class="stack-xs">
@@ -219,17 +214,9 @@ export default function OverviewPage() {
 
         <section
           aria-label="Active Brand"
-          class="grid gap-4 rounded-lg border bg-surface-raised p-4 grid-cols-1"
-          classList={{
-            "lg:grid-cols-12": !inDrawer(),
-          }}
+          class="grid grid-cols-1 gap-4 rounded-lg border bg-surface-raised p-4 lg:grid-cols-12"
         >
-          <div
-            class="stack-sm justify-between"
-            classList={{
-              "lg:col-span-5": !inDrawer(),
-            }}
-          >
+          <div class="stack-sm justify-between lg:col-span-5">
             <div class="stack-xs">
               <div class="row-sm flex-wrap">
                 <span class="type-overline uppercase text-muted">Brand</span>
@@ -297,13 +284,7 @@ export default function OverviewPage() {
             </Show>
           </div>
 
-          <div
-            class="grid gap-2 grid-cols-1"
-            classList={{
-              "sm:grid-cols-2": !inDrawer(),
-              "lg:col-span-7": !inDrawer(),
-            }}
-          >
+          <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:col-span-7">
             <For each={BRAND_LAYER_SLOTS}>
               {(slot) => {
                 const matching = () =>
@@ -342,13 +323,7 @@ export default function OverviewPage() {
               6 groups · resolved from <code>spin/{brand()?.name ?? activeName()}/</code>
             </span>
           </div>
-          <div
-            class="grid gap-3 grid-cols-1"
-            classList={{
-              "sm:grid-cols-2": !inDrawer(),
-              "xl:grid-cols-3": !inDrawer(),
-            }}
-          >
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             <ColorGroupCard chips={palette()} steps={ladder()} />
             <TypeCard faces={faces()} />
             <SpaceCard steps={space()} fill={acting()} />
@@ -359,12 +334,7 @@ export default function OverviewPage() {
         </section>
 
         <section class="stack-sm" aria-label="Components and Diagnostics">
-          <div
-            class="grid gap-3 grid-cols-1"
-            classList={{
-              "sm:grid-cols-2": !inDrawer(),
-            }}
-          >
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <ComponentsCard
               samples={samples()}
               primitives={primitiveCount()}

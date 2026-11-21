@@ -17,7 +17,7 @@ const s = menu({});
     })}><span class="inline-block icon-sm i-lucide-chevron-down" aria-hidden="true"></span></span>
   </button>
   <div {...s.Positioner({ base: "absolute left-0 z-dropdown" })}>
-    <div {...s.Content({ base: "w-40 rounded-lg border bg-surface-raised p-2 shadow-lg" })}>
+    <div {...s.Content({ base: "w-prose max-w-full rounded-lg border bg-surface-raised p-3 shadow-lg" })}>
       <slot name="cards"></slot>
     </div>
   </div>

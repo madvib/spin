@@ -28,6 +28,31 @@ export interface StudioTheme {
   origin?: "local" | "brand" | "verbatim";
 }
 
+/** The `spin.ts` policy a project applies to its utilities. */
+export interface ProjectPolicy {
+  readonly brand?: string;
+  readonly utilities?: "*" | readonly string[];
+  readonly strictness?: "strict" | "balanced" | "lenient";
+  readonly include?: readonly string[];
+  readonly prefix?: string;
+}
+
+/** The upstream design system a consumer app reads. */
+export interface ProjectDesignSystem {
+  readonly name: string;
+  readonly root: string | null;
+  readonly external: boolean;
+}
+
+/** Which side of the DS boundary this project sits on, and what it may write. */
+export interface ProjectTopology {
+  readonly role: "design-system" | "consumer";
+  readonly writable: boolean;
+  readonly integrationFile: string | null;
+  readonly designSystem?: ProjectDesignSystem;
+  readonly policy: ProjectPolicy;
+}
+
 /**
  * What a project root looks like to the daemon.
  *
@@ -47,6 +72,8 @@ export interface ProjectReport {
   readonly wired: boolean;
   /** The themes `spin/` holds, if it holds any. */
   readonly themes: readonly string[];
+  /** Resolved design-system vs. consumer-app topology and `spin.ts` policy. */
+  readonly topology?: ProjectTopology;
 }
 
 /**
