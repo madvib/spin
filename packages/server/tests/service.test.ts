@@ -20,11 +20,9 @@ import {
   isWired,
   listThemes,
   loadProjectBrand,
-  readConfig,
   readConfiguration,
   readTheme,
   removeTheme,
-  writeConfig,
   writeTheme,
 } from "@spinjs/server/project";
 import { parseTokens } from "@spinjs/theme";
@@ -471,84 +469,6 @@ test("an integration theme lists with the brand origin", async () => {
 
   const listed = await listThemes(dir);
   deepStrictEqual(listed.map((theme) => [theme.name, theme.origin]), [["halide", "brand"]]);
-});
-
-test("a written config reads back with the file that holds it", async () => {
-  const dir = await root();
-
-  const written = await writeConfig(dir, {
-    brand: "halide",
-    componentsDir: "src/ui",
-    strictness: "balanced",
-    icons: { collection: "lucide" },
-  });
-  deepStrictEqual(written.error, null);
-
-  const read = await readConfig(dir);
-  deepStrictEqual(read.config, {
-    brand: "halide",
-    componentsDir: "src/ui",
-    strictness: "balanced",
-    icons: { collection: "lucide" },
-  });
-  deepStrictEqual(read.file, join("spin", "config.json"));
-
-  const onDisk = await readFile(join(dir, "spin", "config.json"), "utf8");
-  deepStrictEqual(
-    onDisk,
-    `${JSON.stringify({ brand: "halide", componentsDir: "src/ui", strictness: "balanced", icons: { collection: "lucide" } }, null, 2)}\n`,
-  );
-});
-
-test("a project that never wrote a config reads the empty default", async () => {
-  const dir = await projectWith("acme", '{"own":true}');
-
-  const read = await readConfig(dir);
-  deepStrictEqual(read.config, {});
-  deepStrictEqual(read.file, null);
-});
-
-test("a half written config reads as the empty default, over its file", async () => {
-  const dir = await projectWith("acme", '{"own":true}');
-  await writeFile(join(dir, "spin", "config.json"), '{"brand":', "utf8");
-
-  const read = await readConfig(dir);
-  deepStrictEqual(read.config, {});
-  deepStrictEqual(read.file, join("spin", "config.json"));
-});
-
-test("a seating key the schema does not name is stripped, never kept", async () => {
-  const dir = await root();
-  await mkdir(join(dir, "spin"));
-  await writeFile(
-    join(dir, "spin", "config.json"),
-    JSON.stringify({ brand: "halide", activeTheme: "halide", themeOrder: ["halide"] }),
-    "utf8",
-  );
-
-  const read = await readConfig(dir);
-  deepStrictEqual(read.config, { brand: "halide" });
-  deepStrictEqual(read.file, join("spin", "config.json"));
-});
-
-test("a config write creates the spin directory the project did not have", async () => {
-  const dir = await root();
-
-  const written = await writeConfig(dir, { brand: "halide" });
-  deepStrictEqual(written.error, null);
-
-  const read = await readConfig(dir);
-  deepStrictEqual(read.config, { brand: "halide" });
-});
-
-test("config.json is not served as a theme", async () => {
-  const dir = await projectWith("halide", "{}");
-  await writeConfig(dir, { brand: "halide" });
-
-  const listed = await listThemes(dir);
-  deepStrictEqual(listed.map((theme) => theme.name), ["halide"]);
-  const report = await detectProject(dir);
-  deepStrictEqual(report.themes, ["halide"]);
 });
 
 test("a brand directory composes its layers over its design language", async () => {

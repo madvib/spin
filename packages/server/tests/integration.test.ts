@@ -36,24 +36,15 @@ test("loadSpinIntegration loads embedded spin/ conventions when no spin.ts exist
   try {
     await mkdir(join(root, "spin/acme"), { recursive: true });
     await writeFile(join(root, "spin/acme/tokens.json"), JSON.stringify(MINIMAL));
-    await writeFile(
-      join(root, "spin/config.json"),
-      JSON.stringify({
-        brand: "acme",
-        utilities: "layout",
-        strictness: "balanced",
-        include: ["**/*", "!src/legacy/**"],
-      }),
-    );
     await writeFile(join(root, "spin/shortcuts.json"), JSON.stringify({ "stack-md": "flex flex-col gap-4" }));
 
     const loaded = await loadSpinIntegration(root);
     deepStrictEqual(loaded.source, "embedded");
     deepStrictEqual(loaded.file, null);
     deepStrictEqual(loaded.integration.brand, "acme");
-    deepStrictEqual(loaded.integration.utilities, ["layout", "spacing"]);
-    deepStrictEqual(loaded.integration.strictness, "balanced");
-    deepStrictEqual(loaded.integration.include, ["**/*", "!src/legacy/**"]);
+    deepStrictEqual(loaded.integration.utilities, undefined);
+    deepStrictEqual(loaded.integration.componentsDir, join(root, "spin/components"));
+    deepStrictEqual(loaded.integration.primitivesDir, join(root, "spin/primitives"));
     deepStrictEqual(loaded.integration.shortcuts, { "stack-md": "flex flex-col gap-4" });
     assert("acme" in loaded.integration.themes);
     deepStrictEqual(cachedIntegration(root)?.integration.brand, "acme");

@@ -20,7 +20,7 @@ const commandItems = (): readonly PropEntry[] => [
       </>
     ),
     detail:
-      "Flags: --name, --language, --linter oxlint|eslint|none, --skill, --bundler, --themes-dir, --components-dir, --prefix, --vendor, --from, --url, --root, -y / --yes",
+      "Flags: --name, --language, --linter oxlint|eslint|none, --skill, --bundler, --prefix, --vendor, --from, --url, --root, -y / --yes",
   },
   {
     name: "spin studio",

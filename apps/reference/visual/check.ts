@@ -121,7 +121,7 @@ async function projectThemes(): Promise<
         const parsed = JSON.parse(
           await readFile(`${directory}/${entry.name}`, "utf8"),
         ) as Record<string, unknown>;
-        // spin/shortcuts.json and config.json live here too; they are not themes.
+        // spin/shortcuts.json lives here too; it is not a theme.
         if (!("color" in parsed || "$type" in parsed || "name" in parsed)) continue;
         out[entry.name.replace(/\.json$/, "")] =
           parsed as Parameters<typeof themeModes>[0];

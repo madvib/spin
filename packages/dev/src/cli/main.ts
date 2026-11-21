@@ -40,8 +40,6 @@ export interface InitCommand {
   readonly language: string;
   /** The bundler the generated build config wires. Defaults to `"vite"`. */
   readonly bundler?: string;
-  readonly themesDir?: string;
-  readonly componentsDir?: string;
   readonly prefix?: string;
   /** Vendor the full design language text instead of a sparse `$extends` document. */
   readonly vendor?: boolean;
@@ -170,8 +168,6 @@ Usage:
   --name <name>          the first theme's file stem (default: default)
   --language <language>  minimal | editorial | material | neobrutalist | neumorphic | glassmorphic (default: editorial)
   --bundler <bundler>    vite | rspack | webpack | rollup | rolldown | esbuild | bun | unocss (default: detected)
-  --themes-dir <dir>     themes directory (default: spin)
-  --components-dir <dir> components directory (default: spin/components)
   --vendor               vendor the full design language text instead of a sparse document
   --linter <linter>      oxlint | eslint | none (default: detected, else oxlint)
   --skill                write the project agent skill (default: .agents/skills/spin)
@@ -246,8 +242,6 @@ function parseInit(argv: readonly string[]): Command {
   let name: string | undefined;
   let language: string | undefined;
   let bundler: string | undefined;
-  let themesDir: string | undefined;
-  let componentsDir: string | undefined;
   let prefix: string | undefined;
   let vendor: boolean | undefined;
   let linter: "oxlint" | "eslint" | "none" | undefined;
@@ -273,12 +267,6 @@ function parseInit(argv: readonly string[]): Command {
         break;
       case "bundler":
         bundler = argument.value as string;
-        break;
-      case "themes-dir":
-        themesDir = argument.value as string;
-        break;
-      case "components-dir":
-        componentsDir = argument.value as string;
         break;
       case "prefix":
         prefix = argument.value as string;
@@ -333,8 +321,6 @@ function parseInit(argv: readonly string[]): Command {
     name: name ?? "default",
     language: language ?? "editorial",
     ...(bundler === undefined ? {} : { bundler }),
-    ...(themesDir === undefined ? {} : { themesDir }),
-    ...(componentsDir === undefined ? {} : { componentsDir }),
     ...(prefix === undefined ? {} : { prefix }),
     ...(vendor === undefined ? {} : { vendor }),
     ...(linter === undefined ? {} : { linter }),
@@ -895,8 +881,6 @@ async function runInit(
       name,
       language,
       ...(bundler === undefined ? {} : { bundler: bundler as "vite" }),
-      ...(command.themesDir === undefined ? {} : { themesDir: command.themesDir }),
-      ...(command.componentsDir === undefined ? {} : { componentsDir: command.componentsDir }),
       ...(command.prefix === undefined ? {} : { prefix: command.prefix }),
       ...(command.vendor === undefined ? {} : { vendor: command.vendor }),
       ...(linter === undefined ? {} : { linter }),
@@ -1094,7 +1078,7 @@ async function warnForeignFiles(root: string, warn: (line: string) => void): Pro
     const resolved = await resolveProjectDir(root, value, "themes").catch(() => null);
     if (resolved === null || resolved.file) return;
     for (const file of foreignFiles(resolved.path)) {
-      warn(`${join(value, file)} is code inside the themes directory: themes hold DTCG JSON, config.json, shortcuts.json, and icons/ — move it out.`);
+      warn(`${join(value, file)} is code inside the themes directory: themes hold DTCG JSON, shortcuts.json, styles.css, and icons/ — move it out.`);
     }
   } catch {
     // No themes directory: nothing foreign in it.

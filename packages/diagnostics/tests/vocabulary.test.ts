@@ -87,7 +87,7 @@ test("a class nothing produces carries no deletion edit and names the exclude re
   deepStrictEqual(finding?.fix, undefined);
   deepStrictEqual(
     finding?.remedy,
-    "Replace `p-72` with Spin utilities or a semantic primitive. If this file contains legacy non-Spin UI, add its path to `exclude` in `spin/config.json` instead of suppressing with shortcuts.",
+    "Replace `p-72` with Spin utilities or a semantic primitive. If this file contains legacy non-Spin UI, exclude its path via `!` negations in `include` in `spin.ts` instead of suppressing with shortcuts.",
   );
 });
 

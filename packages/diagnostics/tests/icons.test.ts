@@ -12,10 +12,10 @@ import { candidatesIn, warmVocabulary } from "../src/generated.ts";
  * A brand that declares its icon set holds icon classes to it.
  *
  * Glyphs come from the icon preset, not the token vocabulary — so a
- * project that names no collection spends whatever resolves. A project
- * that declares one in a brand's `brand.json` (or the project's
- * `config.json`) holds every `i-*` class to that set: a glyph from
- * another collection is outside the icon set, and the rule says so.
+ * project that names no collection spends whatever resolves. A brand that
+ * declares one in its `brand.json` holds every `i-*` class to the union
+ * of the declared sets: a glyph from another collection is outside the
+ * icon set, and the rule says so.
  * A glyph the project saved to `spin/icons/` passes by its exact name,
  * whatever set it came from.
  */
@@ -106,26 +106,24 @@ test("a project that declares no set spends whatever resolves", async () => {
   }
 });
 
-test("the project's config names the default set", async () => {
+test("every brand's declared set is held to", async () => {
   const root = await mkdtemp(join(tmpdir(), "spin-"));
   try {
-    await mkdir(join(root, "spin", "acme"), { recursive: true });
-    await writeFile(
-      join(root, "spin", "acme", "tokens.json"),
-      JSON.stringify({ $extends: "minimal", modes: ["light", "dark"] }),
-    );
-    await writeFile(
-      join(root, "spin", "acme", "brand.json"),
-      JSON.stringify({ name: "acme" }),
-    );
-    await writeFile(
-      join(root, "spin", "config.json"),
-      JSON.stringify({ brand: "acme", icons: { collection: "tabler" } }),
-    );
+    for (const [name, collection] of [["acme", "lucide"], ["beta", "tabler"]] as const) {
+      await mkdir(join(root, "spin", name), { recursive: true });
+      await writeFile(
+        join(root, "spin", name, "tokens.json"),
+        JSON.stringify({ $extends: "minimal", modes: ["light", "dark"] }),
+      );
+      await writeFile(
+        join(root, "spin", name, "brand.json"),
+        JSON.stringify({ name, icons: { collection } }),
+      );
+    }
     await mkdir(join(root, "src"));
     await writeFile(join(root, "src", "page.tsx"), `export const x = 1;\n`);
     const facts = await factsOf(root);
-    deepStrictEqual(reported(facts, "i-tabler-home i-lucide-home"), ["i-lucide-home"]);
+    deepStrictEqual(reported(facts, "i-tabler-home i-lucide-home i-heroicons-home"), ["i-heroicons-home"]);
   } finally {
     await rm(root, { recursive: true });
   }

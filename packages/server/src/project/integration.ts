@@ -25,7 +25,7 @@ import {
   PROJECT_DIR,
   STYLES_FILENAME,
 } from "./facts.ts";
-import { configIn, readProjectShortcutsFile } from "./sync.ts";
+import { readProjectShortcutsFile } from "./sync.ts";
 
 export interface SpinIntegration {
   readonly themes: Record<string, ThemeDocument>;
@@ -273,14 +273,6 @@ export function clearIntegrationCache(root?: string): void {
   }
 }
 
-function normalizeUtilities(
-  mode: "layout" | "all" | undefined,
-): readonly string[] | "*" | undefined {
-  if (mode === "layout") return ["layout", "spacing"];
-  if (mode === "all") return "*";
-  return undefined;
-}
-
 /**
  * Load and cache a project's `SpinIntegration`:
  * 1. Explicit object or module path (bundler escape hatch).
@@ -351,7 +343,6 @@ export async function loadSpinIntegration(
   }
 
   // Embedded `spin/` conventions fallback.
-  const cfg = configIn(absRoot);
   const spinRoot = join(absRoot, PROJECT_DIR);
   // Embedded `spin/` themes may be invalid while being linted or analyzed;
   // only an explicit or `spin.ts` module fails loudly here.
@@ -365,26 +356,19 @@ export async function loadSpinIntegration(
   for (const [name, tokens] of Object.entries(shortcutsDecl.shortcuts)) {
     shortcuts[name] = tokens.join(" ");
   }
-  const utilities = normalizeUtilities(cfg.utilities);
-  const componentsDir = cfg.componentsDir ?? COMPONENTS_DIR;
-  const primitivesDir = cfg.primitivesDir ?? join(PROJECT_DIR, PRIMITIVES_DIR);
+  const brand = Object.keys(brandFacets.themes).sort()[0];
   const stylesCandidate = join(spinRoot, STYLES_FILENAME);
 
   const integration: SpinIntegration = {
     themes: brandFacets.themes,
     ...(Object.keys(brandFacets.palettes).length > 0 ? { palettes: brandFacets.palettes } : {}),
     ...(Object.keys(brandFacets.spacings).length > 0 ? { spacings: brandFacets.spacings } : {}),
-    ...(cfg.brand === undefined ? {} : { brand: cfg.brand }),
-    componentsDir: isAbsolute(componentsDir) ? componentsDir : join(absRoot, componentsDir),
-    primitivesDir: isAbsolute(primitivesDir) ? primitivesDir : join(absRoot, primitivesDir),
+    ...(brand === undefined ? {} : { brand }),
+    componentsDir: join(absRoot, COMPONENTS_DIR),
+    primitivesDir: join(absRoot, PROJECT_DIR, PRIMITIVES_DIR),
     ...(existsSync(stylesCandidate) ? { stylesFile: stylesCandidate } : {}),
     ...(Object.keys(shortcuts).length > 0 ? { shortcuts } : {}),
-    ...(cfg.icons === undefined ? {} : { icons: cfg.icons }),
-    ...(utilities === undefined ? {} : { utilities }),
-    ...(cfg.strictness === undefined ? {} : { strictness: cfg.strictness }),
-    ...(cfg.include === undefined ? {} : { include: cfg.include }),
   };
-
   const loaded: LoadedSpinIntegration = {
     root: absRoot,
     file: null,

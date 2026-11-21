@@ -62,29 +62,6 @@ export const ProjectReportSchema = v.object({
 
 export type ProjectReport = v.InferOutput<typeof ProjectReportSchema>;
 
-/** What `spin/config.json` holds, when it holds anything. Unknown keys stripped, never rejected. */
-export const SpinConfigFileSchema = v.object({
-  /** The project's brand: the `spin/<brand>/` directory the project serves by default. */
-  brand: v.optional(v.string()),
-  /** Project directory holding user-authored components. Default `"spin/components"`. */
-  componentsDir: v.optional(v.string()),
-  /** Project directory holding user-authored themed primitive stylesheets. Default `"spin/primitives"`. */
-  primitivesDir: v.optional(v.string()),
-  /** Glob patterns of project-relative paths governed by Spin. `"!"` prefixes exclude paths; omitted means all paths. */
-  include: v.optional(v.array(v.string())),
-  /** How much the semantic rules report. Default `"strict"`. */
-  strictness: v.optional(v.picklist(["strict", "balanced", "lenient"])),
-  /** Whether host templates allow all Spin utilities or only layout + spacing. Default `"all"`. */
-  utilities: v.optional(v.picklist(["layout", "all"])),
-  /** The project's icons: the collection the lint holds icon classes to. */
-  icons: v.optional(v.object({
-    /** The iconify collection the project's icon classes come from, e.g. `"lucide"`. */
-    collection: v.optional(v.string()),
-  })),
-});
-
-export type SpinConfigFile = v.InferOutput<typeof SpinConfigFileSchema>;
-
 /** What `spin/shortcuts.json` holds: each composition's name, and the classes it expands to. */
 export const SpinShortcutsFileSchema = v.record(v.string(), v.string());
 
@@ -151,14 +128,12 @@ export type BrandReport = v.InferOutput<typeof BrandReportSchema>;
 export const BrandCreateOptionsSchema = v.object({
   /** The project root the brand is created in. */
   root: v.string(),
-  /** The brand's name: the `spin/<brand>/` directory and the seating key. */
+  /** The brand's name: the `spin/<brand>/` directory it lives in. */
   name: BrandNameSchema,
   /** Plain text on the brand definition file. Brand metadata, nothing more. */
   description: v.optional(v.string()),
   /** The themes directory. Defaults to `"spin"`. */
   themesDir: v.optional(v.string()),
-  /** Seat the brand in `spin/config.json` as the project's brand. Defaults to true. */
-  seat: v.optional(v.boolean()),
 });
 
 export type BrandCreateOptions = v.InferOutput<typeof BrandCreateOptionsSchema>;

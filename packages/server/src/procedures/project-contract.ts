@@ -22,7 +22,6 @@ import {
   ProjectFacetSchema,
   ProjectReportSchema,
   ProjectThemeSchema,
-  SpinConfigFileSchema,
   ThemeNameSchema,
 } from "../project/index.ts";
 
@@ -120,24 +119,6 @@ export const createFacet = oc
     summary: "Write one facet file, shape-checked before write",
   });
 
-export const readConfig = oc
-  .input(ProjectInput)
-  .output(v.object({ config: SpinConfigFileSchema, file: v.nullable(v.string()) }))
-  .route({
-    method: "GET",
-    path: "/project/config/read",
-    summary: "Read spin/config.json, or the empty config",
-  });
-
-export const writeConfig = oc
-  .input(v.object({ config: SpinConfigFileSchema, root: v.optional(v.string()) }))
-  .output(v.object({ error: v.nullable(v.string()) }))
-  .route({
-    method: "POST",
-    path: "/project/config/write",
-    summary: "Write spin/config.json",
-  });
-
 /**
  * Whether a root is a spin project.
  *
@@ -188,7 +169,7 @@ export const createBrand = oc
   .route({
     method: "POST",
     path: "/project/brand/create",
-    summary: "Create a brand: its directory, its definition, and its config seating",
+    summary: "Create a brand: its directory and its definition",
   });
 
 export const setBrandDesignLanguage = oc
@@ -246,7 +227,7 @@ export const renameBrand = oc
   .route({
     method: "POST",
     path: "/project/brand/rename",
-    summary: "Rename a brand: its directory, its seating, and the name inside",
+    summary: "Rename a brand: its directory and the name inside",
   });
 
 export const skillStatus = oc
@@ -319,10 +300,6 @@ export const projectContract = {
       copy: copyTheme,
       createFacet,
       facets: listFacets,
-    },
-    config: {
-      read: readConfig,
-      write: writeConfig,
     },
     skills: {
       status: skillStatus,

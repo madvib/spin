@@ -83,7 +83,7 @@ test("the findings cross the wire, grouped by the rule that said them", async ()
     deepStrictEqual(unknown.file, "src/app.tsx");
     deepStrictEqual(
       unknown.remedy,
-      "Replace `not-a-class` with Spin utilities or a semantic primitive. If this file contains legacy non-Spin UI, add its path to `exclude` in `spin/config.json` instead of suppressing with shortcuts.",
+      "Replace `not-a-class` with Spin utilities or a semantic primitive. If this file contains legacy non-Spin UI, exclude its path via `!` negations in `include` in `spin.ts` instead of suppressing with shortcuts.",
     );
     deepStrictEqual(unknown.fixable, false);
     deepStrictEqual(report.files, 2);

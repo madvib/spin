@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
+import { clearIntegrationCache, loadSpinIntegration } from "@spinjs/server/project";
 import shippedLanguage from "../../theme/src/languages/editorial.json" with {
   type: "json",
 };
@@ -73,11 +74,11 @@ async function zonedProject(utilities?: "layout" | "all"): Promise<string> {
   await mkdir(join(root, "src"), { recursive: true });
   await writeFile(join(root, "spin/brand/tokens.json"), JSON.stringify(shippedLanguage));
   await writeFile(
-    join(root, "spin/config.json"),
-    JSON.stringify({
-      brand: "brand",
-      ...(utilities === undefined ? {} : { utilities }),
-    }),
+    join(root, "spin.ts"),
+    `export default ${JSON.stringify({
+      themes: { brand: shippedLanguage },
+      ...(utilities === undefined ? {} : { utilities: utilities === "all" ? "*" : ["layout", "spacing"] }),
+    })};\n`,
   );
   await writeFile(
     join(root, "src/Page.tsx"),
@@ -95,6 +96,7 @@ async function zonedProject(utilities?: "layout" | "all"): Promise<string> {
     join(root, "spin/primitives/custom.css"),
     ".custom { @apply bg-primary; }\n",
   );
+  await loadSpinIntegration(root);
   forgetFacts(root);
   return root;
 }
@@ -137,19 +139,28 @@ test("utilities:layout gates skin in host templates while allowing layout, varia
     const zoneMessages = report.findings.filter((f) => f.messageId === "zone");
     deepStrictEqual(zoneMessages.length, 2);
   } finally {
+    clearIntegrationCache(root);
     await rm(root, { recursive: true, force: true });
   }
 });
 
-test("invalid utilities value in spin/config.json is flagged by lintFiles", async () => {
+test("an invalid utilities value in spin.ts is rejected loudly by lintFiles", async () => {
   const root = await zonedProject("all");
   try {
-    const cfg = join(root, "spin/config.json");
-    await writeFile(cfg, JSON.stringify({ brand: "brand", utilities: "strict" }, null, 2));
-    const report = await lintFiles([cfg]);
-    assert.equal(report.findings.length, 1);
-    assert.equal(report.findings[0]?.ruleId, "spin/config");
+    await writeFile(
+      join(root, "spin.ts"),
+      `export default ${JSON.stringify({
+        themes: { brand: shippedLanguage },
+        utilities: "strict",
+      })};\n`,
+    );
+    clearIntegrationCache(root);
+    await assert.rejects(
+      lintFiles([join(root, "src/Page.tsx")]),
+      /"utilities" must be "\*" or an array of utility tier names/,
+    );
   } finally {
+    clearIntegrationCache(root);
     await rm(root, { recursive: true, force: true });
   }
 });

@@ -310,15 +310,13 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
       ...generated,
       ...props.files,
       "vent.config.ts": ventConfig(framework),
-      "spin/config.json": `${JSON.stringify(
-        {
-          brand: "playground",
-          strictness: "balanced",
-          icons: { collection: "lucide" },
-        },
-        null,
-        2,
-      )}\n`,
+      "spin.ts": `export default {
+  themes: {},
+  brand: "playground",
+  strictness: "balanced",
+  icons: { collection: "lucide" },
+};
+`,
       "spin/playground/brand.json": `${JSON.stringify(
         { name: "Playground" },
         null,

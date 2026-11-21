@@ -243,7 +243,7 @@ export async function analyzeStrictClasses(
       : [];
     if (parts.length === 0) {
       throw new Error(
-        `[spin] Empty shortcut "${name}" is forbidden — shortcuts must expand to real Spin utilities. Exclude legacy non-Spin files via spin/config.json "exclude" instead.`,
+        `[spin] Empty shortcut "${name}" is forbidden — shortcuts must expand to real Spin utilities. Scope legacy non-Spin files via "include" negations in spin.ts instead.`,
       );
     }
     for (const part of parts) {

@@ -63,16 +63,6 @@ export function defaultPrefix(packageName?: string): string {
 export const ICONS_DIR = "icons";
 
 /**
- * The file a project's own configuration lives in, under its directory.
- *
- * Project facts the plugin options cannot express: the brand, the
- * components directory, the lint strictness, the icon collection. Unknown
- * keys are ignored, and a file that does not parse counts as absent — a
- * half written config must not cost the reader the themes the project has.
- */
-export const CONFIG_FILENAME = "config.json";
-
-/**
  * The file a project's own compositions live in, under its themes directory.
  *
  * Each shortcut's name and the classes it expands to, as JSON — the one

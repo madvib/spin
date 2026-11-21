@@ -21,7 +21,6 @@
 export {
   COMPONENTS_DIR,
   CONFIG_FILES,
-  CONFIG_FILENAME,
   DESIGN_SYSTEM_ENTRY_FILES,
   ICONS_DIR,
   INTEGRATION_FILES,
@@ -60,11 +59,9 @@ export {
   listThemes,
   projectService,
   prefixOf,
-  readConfig,
   readConfiguration,
   readTheme,
   removeTheme,
-  writeConfig,
   writeTheme,
 } from "./service.ts";
 
@@ -79,7 +76,6 @@ export {
 export type { LoadedSpinIntegration, SpinIntegration } from "./integration.ts";
 export {
   brandIconCollections,
-  configIn,
   expandBraces,
   findConfigRoot,
   findProjectRoot,
@@ -195,7 +191,6 @@ export type {
   SavedIcon,
   OpenState,
   OverlayState,
-  SpinConfigFile,
   SpinShortcutsFile,
   ThemeDocuments,
   WriteResult,
@@ -220,7 +215,6 @@ export {
   SavedIconSchema,
   OpenStateSchema,
   OverlayStateSchema,
-  SpinConfigFileSchema,
   SpinShortcutsFileSchema,
   ThemeDocumentsSchema,
   ThemeNameSchema,

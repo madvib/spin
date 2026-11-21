@@ -8,7 +8,7 @@
 
 import { isAbsolute, relative, resolve } from "node:path";
 import { expandVariantGroups } from "@spinjs/components/runtime";
-import { cachedIntegration, configIn } from "@spinjs/server/project";
+import { cachedIntegration } from "@spinjs/server/project";
 import type { ClassFacts, Facts, Finding, Strictness } from "./core.ts";
 import { judgedRoot, rootOf } from "./provider.ts";
 import { coreName } from "./semantic.ts";
@@ -17,6 +17,8 @@ import type { Tier } from "./tiers.ts";
 export type FileZone = "component" | "host";
 export type UtilitiesMode = "layout" | "all";
 export type UtilitiesPolicy = "*" | readonly string[];
+
+const DEFAULT_UTILITIES_POLICY: readonly string[] = ["layout", "spacing"];
 
 export type ZoneKind =
   | "variant"
@@ -42,10 +44,11 @@ export function resolveFileZone(
   }
   const absFile = resolve(filename);
   const loaded = cachedIntegration(root)?.integration;
-  const config = configIn(root);
   const rawDirs = [
-    loaded?.componentsDir ?? config.componentsDir ?? "spin/components",
-    loaded?.primitivesDir ?? config.primitivesDir ?? "spin/primitives",
+    ...(loaded?.componentsDirs ?? []),
+    loaded?.componentsDir ?? "spin/components",
+    ...(loaded?.primitivesDirs ?? []),
+    loaded?.primitivesDir ?? "spin/primitives",
   ];
   for (const dir of rawDirs) {
     const absDir = isAbsolute(dir) ? resolve(dir) : resolve(root, dir);
@@ -58,11 +61,19 @@ export function resolveFileZone(
 /** The project's allowed utility tiers (`"*"` for all, or an array of tier names). */
 export function projectUtilitiesPolicy(root: string | undefined): UtilitiesPolicy {
   if (root === undefined || root === "") return "*";
-  const loaded = cachedIntegration(root)?.integration;
-  if (loaded?.utilities !== undefined) return loaded.utilities;
-  const mode = configIn(root).utilities;
-  if (mode === "layout") return ["layout", "spacing"];
-  return "*";
+  const utilities: unknown = cachedIntegration(root)?.integration.utilities;
+  if (utilities === undefined) return "*";
+  if (utilities === "*" || utilities === "all") return "*";
+  if (utilities === "layout") return DEFAULT_UTILITIES_POLICY;
+  if (Array.isArray(utilities)) {
+    const tiers: string[] = [];
+    for (const value of utilities as readonly unknown[]) {
+      if (typeof value !== "string") return DEFAULT_UTILITIES_POLICY;
+      tiers.push(value);
+    }
+    return tiers;
+  }
+  return DEFAULT_UTILITIES_POLICY;
 }
 
 /** The project's configured host-template utility mode (`"layout"` or `"all"`). */
@@ -73,7 +84,7 @@ export function projectUtilitiesMode(root: string | undefined): UtilitiesMode {
 /** The project's configured semantic strictness, or undefined when unset. */
 export function projectStrictness(root: string | undefined): Strictness | undefined {
   if (root === undefined || root === "") return undefined;
-  return cachedIntegration(root)?.integration.strictness ?? configIn(root).strictness;
+  return cachedIntegration(root)?.integration.strictness;
 }
 /** Build a `ZoneVocabulary` from already-computed project `Facts`. */
 export function zoneVocabularyFromFacts(facts: Facts): ZoneVocabulary {

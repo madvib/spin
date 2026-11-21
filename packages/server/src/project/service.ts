@@ -17,7 +17,6 @@ import { defaultStylesCss } from "./primitives.ts";
 import {
   COMPONENTS_DIR,
   CONFIG_FILES,
-  CONFIG_FILENAME,
   defaultPrefix,
   initFiles,
   isWired,
@@ -34,7 +33,6 @@ import type {
   ProjectFacet,
   ProjectReport,
   ProjectTheme,
-  SpinConfigFile,
   WriteResult,
 } from "./schema.ts";
 
@@ -295,7 +293,6 @@ export async function detectProject(root: string): Promise<ProjectReport> {
         const entries = await readdir(here);
         const listed: string[] = [];
         for (const entry of entries) {
-          if (entry === CONFIG_FILENAME) continue;
           // A brand directory reads as its name: the build serves the
           // composed layers under it, so the report names the brand.
           // Anything else the shape does not name is unlisted.
@@ -436,8 +433,6 @@ export async function initProject(
     await mkdir(dir, { recursive: true });
     const spinDir = join(options.root, PROJECT_DIR);
     await mkdir(spinDir, { recursive: true });
-    const configPath = join(dir, CONFIG_FILENAME);
-    const hadConfig = await exists(configPath);
     // The brand leads: `create` first so no stub exists to collide with,
     // then the build files, then the design language stamps its `$extends`
     // over the identical stub the files step wrote.
@@ -448,7 +443,6 @@ export async function initProject(
         root: options.root,
         name: options.name,
         themesDir,
-        seat: false,
       });
       if (created.error !== null) return created;
       await rm(stubDir, { recursive: true, force: true });
@@ -464,13 +458,8 @@ export async function initProject(
         root: options.root,
         name: options.name,
         themesDir,
-        seat: false,
       });
       if (created.error !== null) return created;
-    }
-    if (!hadConfig && await exists(configPath)) {
-      const { rm } = await import("node:fs/promises");
-      await rm(configPath);
     }
     const files = initFiles({
       name: options.name,
@@ -658,7 +647,7 @@ export async function listThemes(root: string): Promise<ProjectTheme[]> {
   }
   const themes: ProjectTheme[] = [];
   for (const entry of entries.sort()) {
-    if (entry === CONFIG_FILENAME || entry === SHORTCUTS_FILENAME || entry === PRIMITIVES_FILENAME) continue;
+    if (entry === SHORTCUTS_FILENAME || entry === PRIMITIVES_FILENAME) continue;
     // Only brand directories serve themes. Facet files and the project
     // files beside the brands are not themes and are skipped here.
     const stem = entry.endsWith(".json") ? entry.slice(0, -".json".length) : entry;
@@ -933,79 +922,6 @@ export async function copyTheme(
     return { error: err instanceof Error ? err.message : String(err) };
   }
 }
-/**
- * The project's own configuration: the parsed `spin/config.json`.
- *
- * The same coercions as the synchronous reader — unknown keys ignored,
- * malformed entries dropped — because the empty config is a valid config,
- * not a refusal. `file` names the file when it exists, so a client can
- * tell an author their values are defaults rather than written.
- */
-export async function readConfig(
-  root: string,
-): Promise<{ readonly config: { readonly brand?: string; readonly componentsDir?: string; readonly strictness?: "strict" | "balanced" | "lenient"; readonly icons?: { readonly collection?: string } }; readonly file: string | null }> {
-  const { readFile } = await import("node:fs/promises");
-  const { join } = await import("node:path");
-  const path = join(root, PROJECT_DIR, CONFIG_FILENAME);
-  let text: string;
-  try {
-    text = await readFile(path, "utf8");
-  } catch {
-    return { config: {}, file: null };
-  }
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    return { config: {}, file: join(PROJECT_DIR, CONFIG_FILENAME) };
-  }
-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-    return { config: {}, file: join(PROJECT_DIR, CONFIG_FILENAME) };
-  }
-  const record = parsed as Record<string, unknown>;
-  const config: { brand?: string; componentsDir?: string; strictness?: "strict" | "balanced" | "lenient"; icons?: { collection?: string } } = {};
-  if (typeof record["brand"] === "string") config.brand = record["brand"];
-  if (typeof record["componentsDir"] === "string") config.componentsDir = record["componentsDir"];
-  if (
-    record["strictness"] === "strict" ||
-    record["strictness"] === "balanced" ||
-    record["strictness"] === "lenient"
-  ) {
-    config.strictness = record["strictness"];
-  }
-  const icons = record["icons"];
-  if (typeof icons === "object" && icons !== null && !Array.isArray(icons)) {
-    const collection = (icons as Record<string, unknown>)["collection"];
-    if (typeof collection === "string") config.icons = { collection };
-  }
-  return { config, file: join(PROJECT_DIR, CONFIG_FILENAME) };
-}
-
-/**
- * Writes the project's own configuration.
- *
- * The `spin/` directory is created rather than demanded, the same as a
- * first theme write. Shape only is validated against the config schema —
- * a `brand` that names no served brand still writes.
- */
-export async function writeConfig(
-  root: string,
-  config: SpinConfigFile,
-): Promise<WriteResult> {
-  const { mkdir, writeFile } = await import("node:fs/promises");
-  const { join } = await import("node:path");
-  try {
-    await mkdir(join(root, PROJECT_DIR), { recursive: true });
-    await writeFile(
-      join(root, PROJECT_DIR, CONFIG_FILENAME),
-      `${JSON.stringify(config, null, 2)}\n`,
-      "utf8",
-    );
-    return { error: null };
-  } catch (err) {
-    return { error: err instanceof Error ? err.message : String(err) };
-  }
-}
 
 
 /**
@@ -1060,10 +976,6 @@ export const projectService = {
     copy: copyTheme,
     createFacet,
     facets: listFacets,
-  },
-  config: {
-    read: readConfig,
-    write: writeConfig,
   },
   icons: {
     list: listIcons,

@@ -21,13 +21,12 @@ import {
   validatePaletteFacet,
   validateSpacingFacet,
 } from "@spinjs/theme";
-import { CONFIG_FILENAME } from "./facts.ts";
 import { resolveProjectDir } from "./resolve-dir.ts";
 
 /**
  * The three axes a project serves, classified by suffix.
  *
- * `<name>.json` (excluding `config.json`) is a base theme served under
+ * `<name>.json` is a base theme served under
  * `[data-theme]`; `<name>.palette.json` is a palette facet served under
  * `[data-palette]`; `<name>.spacing.json` is a spacing facet served under
  * `[data-spacing]`. The three touch disjoint custom properties, so a palette
@@ -155,7 +154,7 @@ function fileFacet(
  * the file that carries them.
  *
  * Only brand directories serve themes. The project files beside them —
- * `config.json`, `shortcuts.json`, the global `reference.json` — are read
+ * `shortcuts.json`, the global `reference.json` — are read
  * where they belong, never as themes, and anything else the shape does
  * not name is not served.
  */
@@ -184,7 +183,6 @@ export async function loadProjectBrand(
   // deterministically: a later brand's facet of the same name wins.
   const brands: string[] = [];
   for (const entry of entries.sort()) {
-    if (entry === CONFIG_FILENAME) continue;
     if (entry === "shortcuts.json") continue;
     if (entry === "reference.json") continue;
     const full = join(resolved.path, entry);

@@ -76,7 +76,7 @@ test("a finding says what is wrong and what to do about it", async () => {
     );
     deepStrictEqual(
       unknown.remedy,
-      "Replace `not-a-class` with Spin utilities or a semantic primitive. If this file contains legacy non-Spin UI, add its path to `exclude` in `spin/config.json` instead of suppressing with shortcuts.",
+      "Replace `not-a-class` with Spin utilities or a semantic primitive. If this file contains legacy non-Spin UI, exclude its path via `!` negations in `include` in `spin.ts` instead of suppressing with shortcuts.",
     );
     deepStrictEqual(unknown.fixable, false);
   } finally {

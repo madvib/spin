@@ -13,9 +13,9 @@
 
 import type { Dirent, Stats } from "node:fs";
 import { readdir, readFile, stat } from "node:fs/promises";
-import { basename, dirname, join, relative, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { validateThemedCss } from "@spinjs/preset";
-import { cachedIntegration, configIn, SHORTCUTS_FILENAME } from "@spinjs/server/project";
+import { cachedIntegration, SHORTCUTS_FILENAME } from "@spinjs/server/project";
 import { DEFAULT_SEMANTIC_OPTIONS, type SemanticOptions } from "./core.ts";
 import {
   candidatesIn,
@@ -378,13 +378,19 @@ export async function lintFiles(
     if (file.endsWith(".css")) {
       const root = rootOf(file);
       const rel = root === undefined ? file.replace(/\\/g, "/") : relative(root, file).replace(/\\/g, "/");
-      const primitivesDir = (root === undefined ? "spin/primitives" : configIn(root).primitivesDir ?? "spin/primitives")
-        .replace(/\\/g, "/")
-        .replace(/\/+$/, "");
-      if (
-        rel.startsWith(`${primitivesDir}/`) ||
-        (root === undefined && rel.includes(`/${primitivesDir}/`))
-      ) {
+      const rawDirs = root === undefined
+        ? ["spin/primitives"]
+        : [
+            ...(cachedIntegration(root)?.integration.primitivesDirs ?? []),
+            cachedIntegration(root)?.integration.primitivesDir ?? "spin/primitives",
+          ];
+      const isPrimitiveCss = rawDirs.some((dir) => {
+        const relDir = (root !== undefined && isAbsolute(dir) ? relative(root, dir) : dir)
+          .replace(/\\/g, "/")
+          .replace(/\/+$/, "");
+        return rel.startsWith(`${relDir}/`) || (root === undefined && rel.includes(`/${relDir}/`));
+      });
+      if (isPrimitiveCss) {
         const stem = basename(file, ".css");
         const cssFindings = validateThemedCss(
           { root: stem, css: code },

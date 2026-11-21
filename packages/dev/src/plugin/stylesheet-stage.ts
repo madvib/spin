@@ -15,10 +15,8 @@ import { extractStyle } from "@spinjs/components/runtime";
 import {
   cachedIntegration,
   clearIntegrationCache,
-  CONFIG_FILENAME,
   PROJECT_DIR,
   PRIMITIVES_DIR,
-  configIn,
   expandBraces,
   globToRegExp,
   isSpinScopedPath,
@@ -139,14 +137,13 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     // cached and the stylesheet regenerates from it. An overlay change
     // regenerates from the same scan — the content is unchanged, the
     // theme documents behind the rules do not change.
-    const spinConfig = configIn(root);
-    const include = moduleIntegration?.include ?? spinConfig.include;
+    const include = moduleIntegration?.include;
     const scopeConfig = { include };
-    const declaredComponentsDir = moduleIntegration?.componentsDir ?? spinConfig.componentsDir ?? "spin/components";
+    const declaredComponentsDir = moduleIntegration?.componentsDir ?? "spin/components";
     const componentsDir = (isAbsolute(declaredComponentsDir)
       ? relative(root, declaredComponentsDir)
       : declaredComponentsDir).replace(/\\/g, "/");
-    const localPrimitivesDir = spinConfig.primitivesDir ?? join(PROJECT_DIR, PRIMITIVES_DIR);
+    const localPrimitivesDir = moduleIntegration?.primitivesDir ?? join(PROJECT_DIR, PRIMITIVES_DIR);
     const content = options.content ?? {};
     // The toolchain's own sources are content in every app: example modules
     // carry the glyph names and utilities the example markup spends, and the
@@ -382,13 +379,12 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     return scanned.css;
   }
 
-  /** The JSON the generator reads: the configured themes tree and the config file. */
+  /** The JSON the generator reads: the configured themes tree. */
   function isProjectJson(path: string): boolean {
     const rel = relative(root, path).replace(/\\/g, "/");
     if (rel === ".." || rel.startsWith("../") || isAbsolute(rel)) return false;
     const themesDir = PROJECT_DIR;
-    return rel === `${PROJECT_DIR}/${CONFIG_FILENAME}` ||
-      rel === themesDir ||
+    return rel === themesDir ||
       rel.startsWith(`${themesDir}/`);
   }
 
@@ -473,11 +469,10 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
         const rel = relative(root, cleanId).replace(/\\/g, "/");
         const entryDir = PROJECT_DIR.replace(/\\/g, "/").replace(/\/+$/, "");
         if (!rel.startsWith("..") && rel !== `${entryDir}/styles.css`) {
-          const spinConfig = configIn(root);
-          const scope = { include: cachedIntegration(root)?.integration.include ?? spinConfig.include };
+          const scope = { include: cachedIntegration(root)?.integration.include };
           if (isSpinScopedPath(rel, scope)) {
             throw new Error(
-              `[spin] raw CSS file "${rel}" cannot be imported directly — compose primitives through ${entryDir}/styles.css or narrow "include" in spin/config.json`,
+              `[spin] raw CSS file "${rel}" cannot be imported directly — compose primitives through ${entryDir}/styles.css or narrow "include" in spin.ts`,
             );
           }
         }

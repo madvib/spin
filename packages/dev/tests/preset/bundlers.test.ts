@@ -27,6 +27,18 @@ test("unplugin bundler adapters instantiate spin plugin stages cleanly", () => {
   assert.equal(typeof rspackPlugin.apply, "function");
 });
 
+type PluginStage = {
+  readonly name?: string;
+  readonly config: () => Promise<{ server: { fs: { allow: string[] } } }>;
+  readonly configResolved: (config: { root: string; command?: string }) => void;
+  readonly resolveId: (
+    this: { resolve?: (spec: string) => Promise<{ id: string }> },
+    id: string,
+    importer?: string,
+  ) => string | null | Promise<string | null>;
+  readonly load: (id: string) => string | null | Promise<string | null>;
+};
+
 test("plugin stages operate from a non-file ESM module URL using standard ESM and bundler resolution", async () => {
   const { mkdtemp, mkdir, rm, writeFile } = await import("node:fs/promises");
   const { tmpdir } = await import("node:os");
@@ -68,10 +80,6 @@ test("plugin stages operate from a non-file ESM module URL using standard ESM an
       JSON.stringify({ name: "demo-app", type: "module" }),
     );
     await writeFile(
-      join(root, "spin/config.json"),
-      JSON.stringify({ brand: "editorial", strictness: "balanced" }),
-    );
-    await writeFile(
       join(root, "spin/editorial/brand.json"),
       JSON.stringify({ name: "Editorial" }),
     );
@@ -87,7 +95,7 @@ test("plugin stages operate from a non-file ESM module URL using standard ESM an
     const stages = mod.spin.vite({
       strictClasses: false,
       content: { filesystem: ["src/**/*.html"] },
-    }) as Array<Record<string, any>>;
+    }) as unknown as PluginStage[];
     assert.equal(stages.length, 2);
 
     const componentsStage = stages.find((s) => s.name === "spin-components")!;
@@ -99,8 +107,8 @@ test("plugin stages operate from a non-file ESM module URL using standard ESM an
     styleStage.configResolved({ root, command: "build" });
     componentsStage.configResolved({ root });
 
-    const virtualCssId = styleStage.resolveId("spin/styles.css");
-    const css = String(await styleStage.load(virtualCssId));
+    const virtualCssId = await styleStage.resolveId.call({}, "spin/styles.css");
+    const css = String(await styleStage.load(virtualCssId!));
     assert.equal(css.includes("--color-primary:"), true);
     assert.equal(css.includes("0 0 24 24"), true);
 

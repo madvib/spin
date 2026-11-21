@@ -57,8 +57,6 @@ export function buildGettingStartedMarkdown(routePath: string): string | undefin
         "- `--name` (default `default`): First theme name written to `spin/<brand>/tokens.json`.",
         "- `--language` (default `editorial`): Shipped design language to seed from (`minimal`, `editorial`, `material`, `neobrutalist`, `neumorphic`, `glassmorphic`).",
         "- `--bundler` (default `auto-detected`): Target bundler config (`vite`, `rspack`, `webpack`, `rollup`, `rolldown`, `esbuild`, `bun`).",
-        "- `--themes-dir` (default `spin/`): Directory where DTCG theme JSON documents live.",
-        "- `--components-dir` (default `spin/components/`): Directory where project `.spin` components live.",
         "- `--prefix` (default `derived` from `package.json` name, fallback `app`): Custom-element tag prefix.",
         "- `--vendor`: Vendor the full design language text instead of a sparse `$extends` document.",
         "- `--from`: Seed from an existing brand directory instead of a design language.",

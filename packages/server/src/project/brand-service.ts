@@ -25,10 +25,23 @@ import {
   type PaletteSeed,
   type ThemeDocument,
 } from "@spinjs/theme";
-import { CONFIG_FILENAME, PROJECT_DIR } from "./facts.ts";
+import { MANIFEST_GEN_FILENAME, PROJECT_DIR } from "./facts.ts";
 import { resolveProjectDir } from "./resolve-dir.ts";
 import type { BrandCreateOptions, BrandReport, BrandWriteResult, WriteResult } from "./schema.ts";
 
+
+/** Brand mutations keep the generated manifest in step with the brands on disk. */
+async function refreshBrandManifest(spinDir: string): Promise<void> {
+  // Disk-bound modules: static imports would pull node: into the browser bundle.
+  const { existsSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  if (
+    !existsSync(join(spinDir, "index.ts")) &&
+    !existsSync(join(spinDir, MANIFEST_GEN_FILENAME))
+  ) return;
+  const { writeDesignSystemManifest } = await import("./design-system.ts");
+  await writeDesignSystemManifest(spinDir);
+}
 
 /** What `setPalette` seeds from: one primary, and the ramp behind it. */
 export interface BrandPaletteSeed {
@@ -119,13 +132,12 @@ function parentOf(tagged: readonly { file: string; layer: ThemeDocument }[]): { 
 }
 
 /**
- * Makes a brand: the directory, the definition, and the project's brand.
+ * Makes a brand: its directory and its definition.
  *
- * The brand starts with no tokens — `create` writes the directory, the
- * `brand.json` definition, and the project's `brand` when the project names
- * none yet, and the design language, palette, and type follow as their own
- * procedures. A brand that already exists is a collision, refused naming
- * the brand: `create` never overwrites a brand someone saved.
+ * The brand starts with no tokens — `create` writes the directory and the
+ * `brand.json` definition; the design language, palette, and type follow
+ * as their own procedures. A brand that already exists is a collision,
+ * refused naming the brand: `create` never overwrites a brand someone saved.
  */
 export async function createBrand(options: BrandCreateOptions): Promise<BrandWriteResult> {
   const { mkdir, writeFile, readFile } = await import("node:fs/promises");
@@ -162,19 +174,7 @@ export async function createBrand(options: BrandCreateOptions): Promise<BrandWri
       definition["description"] = options.description;
     }
     await writeFile(definitionFile, themeJson(definition), "utf8");
-    if (options.seat !== false) {
-      const configFile = join(dir, CONFIG_FILENAME);
-      let config: Record<string, unknown> = {};
-      try {
-        config = JSON.parse(await readFile(configFile, "utf8")) as Record<string, unknown>;
-        if (typeof config !== "object" || config === null || Array.isArray(config)) config = {};
-      } catch {
-        config = {};
-      }
-      if (typeof config["brand"] !== "string") {
-        await writeFile(configFile, themeJson({ ...config, brand: options.name }), "utf8");
-      }
-    }
+    await refreshBrandManifest(dir);
     return { error: null };
   } catch (err) {
     return { error: err instanceof Error ? err.message : String(err) };
@@ -182,11 +182,10 @@ export async function createBrand(options: BrandCreateOptions): Promise<BrandWri
 }
 
 /**
- * Renames a brand: the directory, the project's brand, and the name inside.
+ * Renames a brand: its directory and the name inside.
  *
- * The `spin/<brand>/` directory moves, the config's `brand` entry naming
- * the old brand moves with it, the `brand.json` `name` moves, and any layer
- * `$extends` naming the old brand moves too (brands extend design
+ * The `spin/<brand>/` directory moves, the `brand.json` `name` moves, and
+ * any layer `$extends` naming the old brand moves too (brands extend design
  * languages, so usually a no-op — still walked, refusing nothing). A
  * missing source and a colliding target are refused in the create voice.
  */
@@ -241,15 +240,7 @@ export async function renameBrand(
         await writeFile(entry.file, themeJson({ ...entry.layer, $extends: to }), "utf8");
       }
     }
-    const configFile = join(dir, CONFIG_FILENAME);
-    try {
-      const config = JSON.parse(await readFile(configFile, "utf8")) as Record<string, unknown>;
-      if (config["brand"] === brand) {
-        await writeFile(configFile, themeJson({ ...config, brand: to }), "utf8");
-      }
-    } catch {
-      // No config to reseat.
-    }
+    await refreshBrandManifest(dir);
     return { error: null };
   } catch (err) {
     return { error: err instanceof Error ? err.message : String(err) };
@@ -303,7 +294,7 @@ export async function setBrandDesignLanguage(
 /**
  * Copies one brand directory to seed another: the `--from` escape hatch.
  * A whole directory, not a composed document: the copy keeps the sparse
- * layers, the definition, and the seating intent, so the new brand starts
+ * layers, the definition, so the new brand starts
  * where the old one is. Refuses when the source holds no brand or the
  * target already exists — an escape hatch copies, never overwrites.
  */
@@ -313,7 +304,7 @@ export async function copyBrandDirectory(
   name: string,
   themesDir?: string,
 ): Promise<WriteResult> {
-  const { cp, mkdir, readFile, stat, writeFile } = await import("node:fs/promises");
+  const { cp, mkdir, stat } = await import("node:fs/promises");
   const { join } = await import("node:path");
   if (!BRAND_NAME.test(name)) {
     return { error: `a brand name is a file stem, and "${name}" is not one` };
@@ -339,17 +330,7 @@ export async function copyBrandDirectory(
     }
     await mkdir(target, { recursive: true });
     await cp(source, target, { recursive: true });
-    const configFile = join(dir, CONFIG_FILENAME);
-    let config: Record<string, unknown> = {};
-    try {
-      config = JSON.parse(await readFile(configFile, "utf8")) as Record<string, unknown>;
-      if (typeof config !== "object" || config === null || Array.isArray(config)) config = {};
-    } catch {
-      config = {};
-    }
-    if (typeof config["brand"] !== "string") {
-      await writeFile(configFile, themeJson({ ...config, brand: name }), "utf8");
-    }
+    await refreshBrandManifest(dir);
     return { error: null };
   } catch (err) {
     return { error: err instanceof Error ? err.message : String(err) };

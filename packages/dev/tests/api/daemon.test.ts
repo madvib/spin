@@ -365,22 +365,6 @@ describe("daemon project.themes over HTTP", () => {
     deepStrictEqual(res.status, 200, "the daemon answers its own procedures");
   });
 
-  it("writes a config and reads it back, over HTTP", async () => {
-    // The project's facts persist through the daemon, not around it: the
-    // write lands in spin/config.json and the read names the file, so a
-    // client can tell an author their values are written rather than default.
-    const wrote = await client.project.config.write({
-      config: { brand: "acme", strictness: "balanced" },
-    });
-    deepStrictEqual(wrote.error, null);
-    const read = await client.project.config.read({});
-    deepStrictEqual(read.config, {
-      brand: "acme",
-      strictness: "balanced",
-    });
-    deepStrictEqual(read.file, "spin/config.json");
-  });
-
   it("serves the studio entry with mount-absolute assets on a nested route", async () => {
     // The bundle's asset references are relative (`./assets/…`): served
     // verbatim on `/studio/themes/type`, the browser resolves them against

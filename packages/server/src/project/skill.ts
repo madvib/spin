@@ -3,9 +3,9 @@
  * generating `<brand>-brand/SKILL.md` from the project's live brand files.
  */
 
-import { PROJECT_DIR, SHORTCUTS_FILENAME } from "./facts.ts";
+import { COMPONENTS_DIR, PROJECT_DIR, SHORTCUTS_FILENAME } from "./facts.ts";
+import { loadSpinIntegration } from "./integration.ts";
 import { readProjectShortcutsFile } from "./sync.ts";
-import { readConfig } from "./service.ts";
 
 export const KNOWN_SKILL_DIRS = [
   ".agents/skills",
@@ -65,15 +65,32 @@ async function resolveSkillDir(
   return { path: absTarget, relative: rel.replace(/\\/g, "/") };
 }
 
+/** The declared brand and components directory, when the integration can be read. */
+async function declaredProjectFacts(root: string): Promise<{
+  brand?: string;
+  componentsDir?: string;
+}> {
+  try {
+    const { integration } = await loadSpinIntegration(root);
+    return {
+      ...(integration.brand === undefined ? {} : { brand: integration.brand }),
+      ...(integration.componentsDir === undefined ? {} : { componentsDir: integration.componentsDir }),
+    };
+  } catch {
+    // A broken integration leaves the general skill to directory discovery.
+    return {};
+  }
+}
+
 export async function renderBrandSkill(
   root: string,
   brandDir?: string,
 ): Promise<{ brand: string; text: string } | null> {
   const { readdir, readFile } = await import("node:fs/promises");
-  const { basename, join } = await import("node:path");
-  const { config } = await readConfig(root);
-  const resolvedBrandDir = brandDir ?? (config.brand ? `${PROJECT_DIR}/${config.brand}` : undefined);
-  let brand = config.brand ?? (resolvedBrandDir ? basename(resolvedBrandDir) : undefined);
+  const { basename, isAbsolute, join, relative } = await import("node:path");
+  const facts = await declaredProjectFacts(root);
+  const resolvedBrandDir = brandDir ?? (facts.brand ? `${PROJECT_DIR}/${facts.brand}` : undefined);
+  let brand = facts.brand ?? (resolvedBrandDir ? basename(resolvedBrandDir) : undefined);
 
   if (brand === undefined) {
     const entries = await readdir(join(root, PROJECT_DIR), { withFileTypes: true }).catch(() => []);
@@ -82,10 +99,12 @@ export async function renderBrandSkill(
   }
   if (brand === undefined) return null;
 
-  const dir = resolvedBrandDir ? join(root, resolvedBrandDir) : join(root, PROJECT_DIR, brand);
+  const dir = resolvedBrandDir
+    ? (isAbsolute(resolvedBrandDir) ? resolvedBrandDir : join(root, resolvedBrandDir))
+    : join(root, PROJECT_DIR, brand);
   let language = "editorial";
   let modes: string[] = ["light", "dark"];
-  let collection = config.icons?.collection ?? "lucide";
+  let collection = "lucide";
   let stroke: string | undefined;
 
   try {
@@ -118,8 +137,10 @@ export async function renderBrandSkill(
     shortcuts = Object.keys(declared.shortcuts).sort();
   }
 
-  const componentsDir = config.componentsDir ?? "spin/components";
-  const componentFiles = (await readdir(join(root, componentsDir)).catch(() => [] as string[]))
+  const componentsDir = facts.componentsDir ?? COMPONENTS_DIR;
+  const componentsPath = isAbsolute(componentsDir) ? componentsDir : join(root, componentsDir);
+  const relDir = relative(root, componentsPath).replace(/\\/g, "/");
+  const componentFiles = (await readdir(componentsPath).catch(() => [] as string[]))
     .filter((file) => file.endsWith(".spin"))
     .map((file) => file.replace(/\.spin$/, ""))
     .sort();
@@ -146,7 +167,7 @@ export async function renderBrandSkill(
   }
 
   if (componentFiles.length > 0) {
-    lines.push(``, `## Project Components (\`${componentsDir}/\`)`, ``);
+    lines.push(``, `## Project Components (\`${relDir}/\`)`, ``);
     for (const name of componentFiles) {
       lines.push(`- \`${name}\``);
     }
@@ -170,10 +191,10 @@ export async function installProjectSkills(options: {
     return { written: [], error: resolved.error };
   }
 
-  const { config } = await readConfig(options.root);
+  const facts = await declaredProjectFacts(options.root);
   const brandDir =
     options.brandDir ??
-    (config.brand ? `${PROJECT_DIR}/${config.brand}` : `${PROJECT_DIR}/default`);
+    (facts.brand ? `${PROJECT_DIR}/${facts.brand}` : `${PROJECT_DIR}/default`);
   const written: string[] = [];
 
   if (options.general !== false) {

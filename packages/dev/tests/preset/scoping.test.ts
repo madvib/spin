@@ -30,10 +30,10 @@ async function fixture(files: Record<string, string>): Promise<string> {
   return root;
 }
 
-test("spin/config.json include negation shields legacy files from strictClasses and lintFiles while governed files fail", async () => {
+test("spin.ts include negation shields legacy files from strictClasses and lintFiles while governed files fail", async () => {
   const root = await fixture({
     "spin/local/tokens.json": JSON.stringify(designLanguages.minimal),
-    "spin/config.json": JSON.stringify({ include: ["**/*", "!src/legacy/**"] }),
+    "spin.ts": 'export default { themes: {}, utilities: "*", include: ["**/*", "!src/legacy/**"] };\n',
     "src/legacy/MantineWidget.tsx":
       'export const MantineWidget = () => <div className="mantine-Button-root">legacy</div>;\n',
     "src/App.tsx":
@@ -63,7 +63,7 @@ test("spin/config.json include negation shields legacy files from strictClasses 
 test("governed unknown class fails strictClasses and lintFiles offers a non-destructive include remedy", async () => {
   const root = await fixture({
     "spin/local/tokens.json": JSON.stringify(designLanguages.minimal),
-    "spin/config.json": JSON.stringify({ include: ["**/*", "!src/legacy/**"] }),
+    "spin.ts": 'export default { themes: {}, include: ["**/*", "!src/legacy/**"] };\n',
     "src/App.tsx":
       'export const App = () => <div className="mantine-Button-root">unexcluded</div>;\n',
   });
@@ -80,7 +80,10 @@ test("governed unknown class fails strictClasses and lintFiles offers a non-dest
     const lintReport = await lintFiles([join(root, "src/App.tsx")]);
     deepStrictEqual(lintReport.findings.length, 1);
     deepStrictEqual(lintReport.findings[0]?.fix, undefined);
-    assert.match(lintReport.findings[0]?.remedy ?? "", /spin\/config\.json/);
+    assert.deepStrictEqual(
+      lintReport.findings[0]?.remedy,
+      "Replace `mantine-Button-root` with Spin utilities or a semantic primitive. If this file contains legacy non-Spin UI, exclude its path via `!` negations in `include` in `spin.ts` instead of suppressing with shortcuts.",
+    );
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -109,10 +112,10 @@ test("empty shortcut in spin/shortcuts.json fails plugin load immediately", asyn
   }
 });
 
-test("spin/config.json opt-in include governs migrated files and spin components while legacy files stay out of extraction", async () => {
+test("spin.ts opt-in include governs migrated files and spin components while legacy files stay out of extraction", async () => {
   const root = await fixture({
     "spin/local/tokens.json": JSON.stringify(designLanguages.minimal),
-    "spin/config.json": JSON.stringify({ include: ["src/migrated/**"] }),
+    "spin.ts": 'export default { themes: {}, utilities: "*", include: ["src/migrated/**"] };\n',
     "src/legacy/MantineWidget.tsx":
       'export const MantineWidget = () => <div className="mantine-Button-root">legacy</div>;\n',
     "src/legacy/legacy.spin":
@@ -156,10 +159,10 @@ test("spin/config.json opt-in include governs migrated files and spin components
   }
 });
 
-test("spin/config.json utilities:layout gates skin to components and never hides behind dead classes", async () => {
+test("spin.ts utilities:layout gates skin to components and never hides behind dead classes", async () => {
   const root = await fixture({
     "spin/local/tokens.json": JSON.stringify(designLanguages.minimal),
-    "spin/config.json": JSON.stringify({ utilities: "layout" }),
+    "spin.ts": 'export default { themes: {}, utilities: ["layout", "spacing"] };\n',
     "spin/components/panel.spin":
       '<div class="bg-surface-raised p-4 rounded-surface"><slot></slot></div>\n',
     "src/Host.tsx":

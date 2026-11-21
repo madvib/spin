@@ -4,9 +4,10 @@ import { join } from "node:path";
 import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
 import {
-  configIn,
+  clearIntegrationCache,
   foreignFiles,
   isSpinScopedPath,
+  loadSpinIntegration,
   readProjectShortcutsFile,
   splitIncludeGlobs,
 } from "../src/project/index.ts";
@@ -42,26 +43,20 @@ test("isSpinScopedPath honors negation globs and combined include globs", () => 
   });
 });
 
-test("configIn parses include and primitivesDir from spin/config.json", async () => {
+test("loadSpinIntegration reads scoping declared in spin.ts", async () => {
   const root = await mkdtemp(join(tmpdir(), "spin-cfg-"));
   try {
-    await mkdir(join(root, "spin"), { recursive: true });
     await writeFile(
-      join(root, "spin/config.json"),
-      JSON.stringify({
-        brand: "acme",
-        componentsDir: "spin/components",
-        primitivesDir: "spin/primitives",
-        include: ["src/migrated/**"],
-      }),
+      join(root, "spin.ts"),
+      `export default { themes: {}, include: ["src/migrated/**"], primitivesDir: "spin/primitives", componentsDir: "spin/components" };\n`,
     );
-    deepStrictEqual(configIn(root), {
-      brand: "acme",
-      componentsDir: "spin/components",
-      primitivesDir: "spin/primitives",
-      include: ["src/migrated/**"],
-    });
+    const loaded = await loadSpinIntegration(root);
+    deepStrictEqual(loaded.source, "module");
+    deepStrictEqual(loaded.integration.include, ["src/migrated/**"]);
+    deepStrictEqual(loaded.integration.primitivesDir, "spin/primitives");
+    deepStrictEqual(loaded.integration.componentsDir, "spin/components");
   } finally {
+    clearIntegrationCache(root);
     await rm(root, { recursive: true, force: true });
   }
 });

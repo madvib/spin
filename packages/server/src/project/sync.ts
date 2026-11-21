@@ -17,14 +17,13 @@ import { dirname, join } from "node:path";
 import * as v from "valibot";
 import {
   CONFIG_FILES,
-  CONFIG_FILENAME,
   DESIGN_SYSTEM_ENTRY_FILES,
   ICONS_DIR,
   INTEGRATION_FILES,
   PROJECT_DIR,
   SHORTCUTS_FILENAME,
 } from "./facts.ts";
-import { SpinShortcutsFileSchema, type SpinConfigFile } from "./schema.ts";
+import { SpinShortcutsFileSchema } from "./schema.ts";
 
 /**
  * The shortcuts a project declares.
@@ -232,9 +231,9 @@ export function savedIconGlyphs(themesPath: string): ReadonlySet<string> {
 /**
  * The code files inside a themes directory, relative to it.
  *
- * A themes directory holds DTCG JSON, `config.json`, `shortcuts.json`,
- * and `icons/` — a `.ts`, `.tsx`, `.js`, or `.mjs` file inside it is a
- * project file in the wrong place, said aloud so it can move out.
+ * A themes directory holds DTCG JSON, `shortcuts.json`, and `icons/` — a
+ * `.ts`, `.tsx`, `.js`, or `.mjs` file inside it is a project file in the
+ * wrong place, said aloud so it can move out.
  */
 export function foreignFiles(themesPath: string): readonly string[] {
   const out: string[] = [];
@@ -355,78 +354,6 @@ export function isSpinScopedPath(
 }
 
 /**
- * The project's own configuration: the parsed `spin/config.json`.
- *
- * Project facts only — the brand, the components directory, the lint
- * strictness, the icon collection. Missing, unreadable, or unparsable all
- * answer the empty config: unknown keys ignored, shape coerced, never an
- * error.
- */
-const configCache = new Map<string, { stamp: number; config: SpinConfigFile }>();
-
-export function configIn(root: string): SpinConfigFile {
-  const file = join(root, PROJECT_DIR, CONFIG_FILENAME);
-  let stamp = -1;
-  try {
-    stamp = statSync(file).mtimeMs;
-  } catch {
-    stamp = -1;
-  }
-  const hit = configCache.get(root);
-  if (hit !== undefined && hit.stamp === stamp) return hit.config;
-  if (stamp === -1) {
-    const empty: SpinConfigFile = {};
-    configCache.set(root, { stamp, config: empty });
-    return empty;
-  }
-  let text: string;
-  try {
-    text = readFileSync(file, "utf8");
-  } catch {
-    return {};
-  }
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    return {};
-  }
-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return {};
-  const record = parsed as Record<string, unknown>;
-  const out: {
-    brand?: string;
-    componentsDir?: string;
-    primitivesDir?: string;
-    include?: string[];
-    strictness?: "strict" | "balanced" | "lenient";
-    utilities?: "layout" | "all";
-    icons?: { collection?: string };
-  } = {};
-  if (typeof record["brand"] === "string") out.brand = record["brand"];
-  if (typeof record["componentsDir"] === "string") out.componentsDir = record["componentsDir"];
-  if (typeof record["primitivesDir"] === "string") out.primitivesDir = record["primitivesDir"];
-  if (Array.isArray(record["include"])) {
-    out.include = record["include"].filter((x): x is string => typeof x === "string");
-  }
-  if (
-    record["strictness"] === "strict" ||
-    record["strictness"] === "balanced" ||
-    record["strictness"] === "lenient"
-  ) {
-    out.strictness = record["strictness"];
-  }
-  if (record["utilities"] === "layout" || record["utilities"] === "all") {
-    out.utilities = record["utilities"];
-  }
-  const icons = record["icons"];
-  if (typeof icons === "object" && icons !== null && !Array.isArray(icons)) {
-    const collection = (icons as Record<string, unknown>)["collection"];
-    if (typeof collection === "string") out.icons = { collection };
-  }
-  configCache.set(root, { stamp, config: out });
-  return out;
-}
-/**
  * The shortcuts a project's themes directory declares.
  *
  * The table in `shortcuts.json`, validated as JSON: each name splits to
@@ -460,7 +387,7 @@ export function readProjectShortcutsFile(themesRoot: string): ShortcutDeclaratio
         return {
           shortcuts: {},
           unreadable: true,
-          error: `Empty shortcut "${name}" in spin/shortcuts.json is forbidden — shortcuts must expand to real Spin utilities. Exclude legacy non-Spin files via spin/config.json "exclude" instead.`,
+          error: `Empty shortcut "${name}" in spin/shortcuts.json is forbidden — shortcuts must expand to real Spin utilities. Scope legacy non-Spin files via "include" negations in spin.ts instead.`,
         };
       }
       shortcuts[name] = str.split(/\s+/).filter(Boolean);

@@ -13,8 +13,8 @@ describe("project agent skill installation", () => {
     mkdirSync(join(root, "spin", "acme"), { recursive: true });
     mkdirSync(join(root, "spin", "components"), { recursive: true });
     writeFileSync(
-      join(root, "spin", "config.json"),
-      JSON.stringify({ brand: "acme", componentsDir: "spin/components" }),
+      join(root, "spin.ts"),
+      `export default { themes: { acme: {} }, brand: "acme", componentsDir: ${JSON.stringify(join(root, "spin", "components"))} };\n`,
     );
     writeFileSync(
       join(root, "spin", "acme", "brand.json"),
@@ -59,6 +59,7 @@ describe("project agent skill installation", () => {
     assert(brandText.includes("`phosphor` (outline)"));
     assert(brandText.includes("`page-shell`"));
     assert(brandText.includes("`menu`"));
+    assert(brandText.includes("## Project Components (`spin/components/`)"));
 
     const status = await projectSkillStatus(root);
     const claude = status.dirs.find((d) => d.dir === ".claude/skills");

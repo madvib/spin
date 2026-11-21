@@ -281,7 +281,7 @@ test("the organization lists the catalog under reader intent", async () => {
  *
  * Studio-called (`apps/studio/src`): `theme.tokens.*`, `project.brand.*`,
  * `project.themes.{write,remove,copy,createFacet,facets}`,
- * `project.config.{read,write}`, `project.skills.{status,install}`,
+ * `project.skills.{status,install}`,
  * `components.tokens`, `preview.css`, `overlay.{set,get,studioPing}`,
  * `fonts.catalog`, `icons.collections`, `icons.saved.*`,
  * `findings.{list,fix,corpus,order,shortcut}` (also used by `spin lsp`).
@@ -302,8 +302,6 @@ const INTERNAL: ReadonlySet<string> = new Set([
   "project.themes.copy",
   "project.themes.createFacet",
   "project.themes.facets",
-  "project.config.read",
-  "project.config.write",
   "project.skills.status",
   "project.skills.install",
   "components.tokens",

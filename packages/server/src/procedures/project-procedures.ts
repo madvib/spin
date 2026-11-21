@@ -71,7 +71,6 @@ export const projectRouter = os.router({
           name: input.name,
           ...(input.description === undefined ? {} : { description: input.description }),
           ...(input.themesDir === undefined ? {} : { themesDir: input.themesDir }),
-          ...(input.seat === undefined ? {} : { seat: input.seat }),
         })
       ),
 
@@ -166,16 +165,6 @@ export const projectRouter = os.router({
 
       facets: os.project.themes.facets.handler(({ input }) =>
         projectService.themes.facets(rootFor(input))
-      ),
-    },
-
-    config: {
-      read: os.project.config.read.handler(({ input }) =>
-        projectService.config.read(rootFor(input))
-      ),
-
-      write: os.project.config.write.handler(({ input }) =>
-        projectService.config.write(rootFor(input), input.config)
       ),
     },
 

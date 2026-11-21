@@ -75,18 +75,6 @@ export function attachStudioSandbox(
           wired: true,
           themes: [...themes.keys()],
         };
-      case "project/config/read":
-        return {
-          config: { brand: activeTheme },
-          file: "spin/config.json",
-        };
-      case "project/config/write": {
-        const cfg = input["config"] as { brand?: string } | undefined;
-        if (typeof cfg?.brand === "string" && themes.has(cfg.brand)) {
-          activeTheme = cfg.brand;
-        }
-        return { error: null };
-      }
       case "project/themes/list":
         return listThemes();
       case "project/themes/read": {

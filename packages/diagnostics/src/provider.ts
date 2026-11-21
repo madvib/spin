@@ -16,7 +16,6 @@ import { designLanguages, type ThemeDocument } from "@spinjs/theme";
 import {
   brandIconCollections,
   cachedIntegration,
-  configIn,
   isSpinScopedPath,
   PROJECT_DIR,
   savedIconGlyphs,
@@ -77,8 +76,7 @@ export function isFileInScope(filename: string | undefined): boolean {
   if (root === undefined) return true;
   const rel = relative(root, filename).replace(/\\/g, "/");
   if (rel.startsWith("..")) return true;
-  const loaded = cachedIntegration(root)?.integration;
-  const include = loaded?.include ?? configIn(root).include;
+  const include = cachedIntegration(root)?.integration.include;
   return isSpinScopedPath(rel, { include });
 }
 
@@ -180,19 +178,13 @@ export function factsForFile(filename: string, answers?: EngineAnswers): Facts {
 /**
  * The icon collections a project declares.
  *
- * Each brand's `brand.json` may name its set, and the project's
- * `config.json` may name the default: the union is what the lint holds
- * icon classes to. Nothing declared means unenforced.
+ * Each brand's `brand.json` may name its set; the union is what the lint
+ * holds icon classes to. Nothing declared means unenforced.
  */
 function projectIconCollections(root: string, themesRoot: string): ReadonlySet<string> {
   const out = new Set<string>(brandIconCollections(themesRoot));
-  try {
-    const collection = cachedIntegration(root)?.integration.icons?.collection ??
-      configIn(root).icons?.collection;
-    if (typeof collection === "string" && collection !== "") out.add(collection);
-  } catch {
-    // No configuration: brands alone declare the set.
-  }
+  const collection = cachedIntegration(root)?.integration.icons?.collection;
+  if (typeof collection === "string" && collection !== "") out.add(collection);
   return out;
 }
 

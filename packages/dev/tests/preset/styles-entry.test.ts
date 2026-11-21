@@ -99,7 +99,7 @@ test("spin/styles.css enforces selector collision across local and shipped impor
 test("governed CSS import guard rejects raw .css files unless excluded", async () => {
   const root = await fixture({
     "spin/local/tokens.json": JSON.stringify(designLanguages.minimal),
-    "spin/config.json": JSON.stringify({ include: ["!src/legacy/**"] }),
+    "spin.ts": `export default { themes: {}, include: ["!src/legacy/**"] };\n`,
     "src/hack.css": ".hack { color: red; }\n",
     "src/legacy/vendor.css": ".legacy { color: blue; }\n",
   });
@@ -109,6 +109,9 @@ test("governed CSS import guard rejects raw .css files unless excluded", async (
   }) as unknown as ViteOptions[];
   const plugin = await stylesheetStage(stages);
   plugin.configResolved?.({ root, command: "build" });
+  // The stylesheet load owns the async integration discovery; the CSS guard
+  // reads the warmed cache on the synchronous hook.
+  await plugin.load!((await plugin.resolveId!("uno.css"))!);
 
   assert.throws(
     () => plugin.load!(`${root}/src/hack.css`),

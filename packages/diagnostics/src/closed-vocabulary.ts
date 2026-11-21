@@ -79,7 +79,7 @@ export function checkClosedVocabulary(
       ...(suggestion !== undefined ? { fix: replacementOf(node, index, suggestion) } : {}),
       remedy: suggestion !== undefined
         ? "Did you mean `" + suggestion + "`? Drop `" + cls + "` and wear the style instead."
-        : `Replace \`${cls}\` with Spin utilities or a semantic primitive. If this file contains legacy non-Spin UI, add its path to \`exclude\` in \`spin/config.json\` instead of suppressing with shortcuts.`,
+        : `Replace \`${cls}\` with Spin utilities or a semantic primitive. If this file contains legacy non-Spin UI, exclude its path via \`!\` negations in \`include\` in \`spin.ts\` instead of suppressing with shortcuts.`,
     });
   }
   return out;
