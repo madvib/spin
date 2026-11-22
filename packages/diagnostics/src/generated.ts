@@ -274,18 +274,40 @@ function classesIn(path: string, runtime: RuntimeSyntax | undefined): string[] {
       for (const cls of expandGroups(quoted, runtime)) out.push(cls);
       continue;
     }
-    for (const cls of staticClasses(match[3] ?? "")) out.push(cls);
+    for (const cls of templateClasses(match[3] ?? "", runtime)) out.push(cls);
   }
   for (
     const match of text.matchAll(
       /(?:class|className|classList)\s*=\s*\{([\s\S]*?)\}(?=\s+[a-zA-Z_:/-]|\s*\/?>)/g,
     )
   ) {
-    for (const literal of (match[1] ?? "").matchAll(/"([^"]*)"|'([^']*)'/g)) {
-      const value = literal[1] ?? literal[2] ?? "";
-      for (const cls of expandGroups(value, runtime)) out.push(cls);
+    for (const literal of (match[1] ?? "").matchAll(/"([^"]*)"|'([^']*)'|`([^`]*)`/g)) {
+      const quoted = literal[1] ?? literal[2];
+      if (quoted !== undefined) {
+        for (const cls of expandGroups(quoted, runtime)) out.push(cls);
+        continue;
+      }
+      for (const cls of templateClasses(literal[3] ?? "", runtime)) out.push(cls);
     }
   }
+  return out;
+}
+
+/**
+ * The classes a template literal spells, holes apart.
+ *
+ * A template's static text is still authored classes; the holes are the
+ * author's arithmetic, read apart from them like everywhere else. A quoted
+ * literal nested in a hole (`${size ?? "h-[24rem]"}`) still names its
+ * classes, so those are read too — otherwise the vocabulary misses a class
+ * the rules plainly see.
+ */
+function templateClasses(text: string, runtime: RuntimeSyntax | undefined): string[] {
+  const out: string[] = [];
+  for (const inner of text.matchAll(/"([^"]*)"|'([^']*)'/g)) {
+    for (const cls of expandGroups(inner[1] ?? inner[2] ?? "", runtime)) out.push(cls);
+  }
+  for (const cls of staticClasses(text)) out.push(cls);
   return out;
 }
 

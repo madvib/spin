@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "bun:test";
-import { deepStrictEqual } from "node:assert/strict";
+import assert, { deepStrictEqual } from "node:assert/strict";
 import {
   candidatesIn,
   resolveWind4Tokens,
@@ -88,6 +88,30 @@ test("warming a scope resolves the named files and nothing beside them", async (
     deepStrictEqual(
       [...(vocabularyOf(judged) ?? [])].filter((c) => c.startsWith("w-[")).sort(),
       ["w-[19rem]"],
+    );
+  } finally {
+    await rm(root, { recursive: true });
+  }
+});
+
+test("warming reads classes from quoted and template arms alike", async () => {
+  // The rules read an AST, so `className={cond ? 'a' : `b ${x}`}` reports
+  // both arms; the warmer must ask about both too, or the vocabulary it
+  // builds cannot vouch for a class the rules plainly see.
+  const root = await mkdtemp(join(tmpdir(), "spin-"));
+  try {
+    await mkdir(join(root, "src"));
+    const file = join(root, "src", "arms.tsx");
+    await writeFile(
+      file,
+      `export function A({ on, extra }: { on: boolean; extra?: string }) {\n` +
+        `  return <div className={on ? "max-h-[85vh] overflow-y-auto" : \`max-h-[70vh] overflow-y-auto \${extra ?? "h-[24rem]"}\`} />;\n` +
+        `}\n`,
+    );
+    const seen = await candidatesIn([file]);
+    assert(
+      seen.has("max-h-[85vh]") && seen.has("max-h-[70vh]") && seen.has("h-[24rem]"),
+      `quoted, template, and nested-quoted arms are candidates, saw: ${[...seen].sort().join(", ")}`,
     );
   } finally {
     await rm(root, { recursive: true });
