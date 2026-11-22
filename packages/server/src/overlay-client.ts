@@ -194,6 +194,7 @@ export const OVERLAY_SCRIPT =
   annotateBtn.setAttribute("data-spin-action", "annotate");
   annotateBtn.setAttribute("style", menuBtnStyle);
   annotateBtn.textContent = "Annotate page";
+  const cornerRow = document.createElement("div");
   cornerRow.setAttribute(
     "style",
     "display:flex;align-items:center;justify-content:space-between;gap:4px;padding:6px 6px 2px;border-top:1px solid rgba(255,255,255,0.12);margin-top:2px;",

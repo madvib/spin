@@ -44,6 +44,9 @@
     "@spinjs/theme": "workspace:*",
     "valibot": "catalog:"
   },
+  "devDependencies": {
+    "linkedom": "^0.18.0"
+  },
   "scripts": {
     "test": "bun test src/",
     "lint": "bunx oxlint@1.85.0 --config ../../.oxlintrc.json src/",
