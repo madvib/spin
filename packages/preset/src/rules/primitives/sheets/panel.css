@@ -2,6 +2,10 @@
   @apply block w-full bg-surface-raised border rounded-surface shadow-lg p-2;
   backdrop-filter: blur(var(--surface-blur));
   -webkit-backdrop-filter: blur(var(--surface-blur));
+
+  &[popover]:not(:popover-open) {
+    display: none;
+  }
 }
 
 .panel-list {

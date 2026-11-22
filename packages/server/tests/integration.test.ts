@@ -31,6 +31,20 @@ test("findProjectRootIn discovers a root marked only by spin.ts", async () => {
   }
 });
 
+test("findProjectRootIn skips non-Spin app helper folders named spin/", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-int-helper-"));
+  try {
+    await mkdir(join(root, "spin/acme"), { recursive: true });
+    await writeFile(join(root, "spin/acme/tokens.json"), JSON.stringify(MINIMAL));
+    await mkdir(join(root, "src/lib/spin"), { recursive: true });
+    await writeFile(join(root, "src/lib/spin/register.ts"), "export {};\n");
+    await mkdir(join(root, "src/lib/components"), { recursive: true });
+    deepStrictEqual(findProjectRootIn(join(root, "src/lib/components"), root), root);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test("loadSpinIntegration loads embedded spin/ conventions when no spin.ts exists", async () => {
   const root = await mkdtemp(join(tmpdir(), "spin-int-embedded-"));
   try {

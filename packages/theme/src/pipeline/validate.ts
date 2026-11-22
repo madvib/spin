@@ -165,11 +165,26 @@ function leafIssues(leaf: TokenLeaf, index: TokenIndex): ValidationIssue[] {
     return issues;
   }
 
+  if (isLeadingPath(path)) {
+    if (typeof leaf.value !== "number" || !Number.isFinite(leaf.value)) {
+      issues.push({
+        path,
+        message: `leading must be a unitless number (e.g. 1.5), got ${JSON.stringify(leaf.value)} — CSS calc() multiplies font-size by leading`,
+      });
+      return issues;
+    }
+  }
+
   const rule = VALUE_RULES[leaf.type];
   const message = rule?.(leaf.value);
   if (message !== undefined) issues.push({ path, message });
 
   return issues;
+}
+
+function isLeadingPath(path: string): boolean {
+  return path.startsWith("font.leading.") ||
+    (path.startsWith("font.style.") && path.endsWith(".leading"));
 }
 
 /** Duplicate custom property names silently drop a token, so they are an issue. */

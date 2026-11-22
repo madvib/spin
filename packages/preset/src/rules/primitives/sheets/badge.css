@@ -1,6 +1,7 @@
 badge {
   @apply inline-flex items-center gap-1 w-fit rounded-badge type-label ps-2 pe-2 pt-1 pb-1;
   line-height: 1;
+  color: var(--color-text);
   border: var(--badge-edge, var(--border-width)) solid var(--color-border);
 
   &.badge-primary {

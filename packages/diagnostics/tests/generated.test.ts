@@ -38,6 +38,11 @@ test("the resolver answers for the candidates it is given and keeps them", async
 test("a file under the tool's tree is rooted at its own spin directory", async () => {
   const probe = join(process.cwd(), `.tmp-ceiling-${process.pid}`);
   try {
+    await mkdir(join(probe, "spin", "acme"), { recursive: true });
+    await writeFile(
+      join(probe, "spin", "acme", "tokens.json"),
+      JSON.stringify({ color: { primary: { $value: "#c8102e" } } }),
+    );
     await mkdir(join(probe, "spin", "src"), { recursive: true });
     await writeFile(join(probe, "spin", "src", "page.tsx"), "export const x = 1;\n");
     deepStrictEqual(
@@ -52,6 +57,11 @@ test("a file under the tool's tree is rooted at its own spin directory", async (
 test("a file outside the tool's tree walks unbounded, as before", async () => {
   const outer = await mkdtemp(join(tmpdir(), "spin-"));
   try {
+    await mkdir(join(outer, "spin", "acme"), { recursive: true });
+    await writeFile(
+      join(outer, "spin", "acme", "tokens.json"),
+      JSON.stringify({ color: { primary: { $value: "#c8102e" } } }),
+    );
     await mkdir(join(outer, "spin", "src"), { recursive: true });
     await writeFile(join(outer, "spin", "src", "page.tsx"), "export const x = 1;\n");
     deepStrictEqual(

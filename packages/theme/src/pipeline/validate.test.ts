@@ -213,3 +213,22 @@ test("an unchecked type accepts any non-empty value", () => {
     "a checked type keeps its rule",
   );
 });
+
+test("font.leading and font.style.*.leading reject dimensions with units", () => {
+  const parsed = parseTokens({
+    font: {
+      leading: {
+        $type: "dimension",
+        normal: { $value: "1.5em" },
+        tight: { $value: 1.25 },
+      },
+    },
+  });
+  if (!parsed.ok) throw new Error(parsed.error);
+  const issues = validateTokens(parsed.tree).issues;
+  deepStrictEqual(
+    issues.map((issue) => issue.path),
+    ["font.leading.normal"],
+  );
+  assert(issues[0]!.message.includes("unitless number"));
+});

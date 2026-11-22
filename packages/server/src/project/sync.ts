@@ -20,8 +20,11 @@ import {
   DESIGN_SYSTEM_ENTRY_FILES,
   ICONS_DIR,
   INTEGRATION_FILES,
+  PRIMITIVES_DIR,
+  PRIMITIVES_FILENAME,
   PROJECT_DIR,
   SHORTCUTS_FILENAME,
+  STYLES_FILENAME,
 } from "./facts.ts";
 import { SpinShortcutsFileSchema } from "./schema.ts";
 
@@ -50,11 +53,54 @@ function isDirectory(path: string): boolean {
   }
 }
 
+const SPIN_DIR_MARKERS = new Set([
+  "config.json",
+  SHORTCUTS_FILENAME,
+  STYLES_FILENAME,
+  PRIMITIVES_FILENAME,
+  "reference.json",
+  ICONS_DIR,
+  PRIMITIVES_DIR,
+  "components",
+  ...DESIGN_SYSTEM_ENTRY_FILES,
+]);
+
+/**
+ * Whether a `spin/` directory is a Spin project root rather than an unrelated
+ * application helper folder (such as `src/lib/spin/`). An empty directory still
+ * counts so freshly created project folders match before their first file lands.
+ */
+function isSpinProjectDir(spinDir: string): boolean {
+  if (!isDirectory(spinDir)) return false;
+  let entries: { name: string; isDirectory(): boolean }[];
+  try {
+    entries = readdirSync(spinDir, { withFileTypes: true });
+  } catch {
+    return false;
+  }
+  if (entries.length === 0) return true;
+  for (const entry of entries) {
+    if (SPIN_DIR_MARKERS.has(entry.name)) return true;
+    if (
+      entry.isDirectory() &&
+      (existsSync(join(spinDir, entry.name, "tokens.json")) ||
+        existsSync(join(spinDir, entry.name, "brand.json")))
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
  * The project root a file belongs to, if there is one.
  *
-  * The nearest ancestor holding a `spin/` directory wins. A file outside any
-  * project has no root, and the vocabulary falls back to the design languages.
+ * The nearest ancestor holding a Spin project marker wins: a `spin.ts`
+ * integration module, or a `spin/` directory that carries project files
+ * (brand tokens, config, shortcuts, styles, components). A bare `spin/`
+ * folder with none of those is an app helper directory, not a project.
+ * A file outside any project has no root, and the vocabulary falls back
+ * to the design languages.
  */
 export function findProjectRoot(from: string): string | undefined {
   return findProjectRootIn(dirname(from));
@@ -76,7 +122,7 @@ export function findProjectRootIn(
   let dir = directory;
   for (;;) {
     if (
-      isDirectory(join(dir, PROJECT_DIR)) ||
+      isSpinProjectDir(join(dir, PROJECT_DIR)) ||
       INTEGRATION_FILES.some((name) => existsSync(join(dir, name)))
     ) {
       return dir;
