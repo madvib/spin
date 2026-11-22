@@ -214,7 +214,7 @@ export interface SpinAppOptions {
  * `apps/studio/dist`. Either path with an `index.html` wins — an explicit
  * `studioDir` still overrides both.
  */
-export function defaultStudioDir(): string | undefined {
+export function defaultStudioDir(moduleUrl: string = import.meta.url): string | undefined {
   // Sync on purpose: `createSpinApp` builds the Hono app inline, and the
   // probe is two existence checks on paths that are usually absent. An
   // async default would push asynchrony into every dev-server mount.
@@ -222,17 +222,21 @@ export function defaultStudioDir(): string | undefined {
   const { dirname, join } = process.getBuiltinModule("node:path");
   const { fileURLToPath } = process.getBuiltinModule("node:url");
   const { createRequire } = process.getBuiltinModule("node:module");
-  const here = dirname(fileURLToPath(import.meta.url));
+  const here = dirname(fileURLToPath(moduleUrl));
   const candidates: string[] = [
-    // A published install carries the bundle beside the procedures.
+    // Published `@spinjs/dev` bundles flat chunks directly into `dist/`,
+    // while `src/api/index.ts` and nested `dist/api/index.js` sit one level
+    // deeper. Check both relative shapes before walking up the workspace.
+    join(here, "studio"),
     join(here, "..", "studio"),
   ];
   // This checkout builds the studio beside the packages, not inside them.
-  // The workspace root is the first ancestor whose manifest declares
-  // workspaces — found by walking package boundaries, not by counting
-  // directory levels.
+  // Also check `dist/studio` beside `@spinjs/dev/package.json` so a
+  // published install always resolves its bundled studio regardless of
+  // where the calling chunk was emitted.
   try {
-    let dir = dirname(createRequire(import.meta.url).resolve("@spinjs/dev/package.json"));
+    let dir = dirname(createRequire(moduleUrl).resolve("@spinjs/dev/package.json"));
+    candidates.push(join(dir, "dist", "studio"));
     for (let depth = 0; depth < 6; depth++) {
       candidates.push(join(dir, "apps/studio/dist"));
       const parent = dirname(dir);

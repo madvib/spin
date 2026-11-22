@@ -12,9 +12,15 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { type Daemon, startDaemon } from "@spinjs/server/daemon";
 import { parseTokens, themeModes, validateTokens } from "@spinjs/theme";
-import { createSpinApp, createSpinClient, type SpinClient } from "../../src/api/index.ts";
+import {
+  createSpinApp,
+  createSpinClient,
+  defaultStudioDir,
+  type SpinClient,
+} from "../../src/api/index.ts";
 
 /**
  * The production path for theme add/remove/rename, end to end: a real daemon
@@ -393,6 +399,29 @@ describe("daemon project.themes over HTTP", () => {
       await root.text(),
       '<script src="/studio/assets/app.js"></script><link href="/studio/assets/app.css">',
     );
+  });
+
+  it("finds dist/studio from both flat dist/ chunks and nested dist/api/ modules", () => {
+    // Published `@spinjs/dev` bundles flat chunks directly into `dist/` (e.g.
+    // `dist/plugin.js`), while `dist/api/index.js` sits one level deeper. Both
+    // must locate `dist/studio/index.html` without falling through to 404.
+    const pkg = mkdtempSync(join(tmpdir(), "spin-studio-dir-"));
+    try {
+      const studio = join(pkg, "dist", "studio");
+      mkdirSync(join(pkg, "dist", "api"), { recursive: true });
+      mkdirSync(studio, { recursive: true });
+      writeFileSync(join(studio, "index.html"), "<!doctype html>");
+      deepStrictEqual(
+        defaultStudioDir(pathToFileURL(join(pkg, "dist", "plugin.js")).href),
+        studio,
+      );
+      deepStrictEqual(
+        defaultStudioDir(pathToFileURL(join(pkg, "dist", "api", "index.js")).href),
+        studio,
+      );
+    } finally {
+      rmSync(pkg, { recursive: true, force: true });
+    }
   });
 
   it("refuses a name that escapes the themes directory", async () => {
