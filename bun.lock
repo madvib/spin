@@ -92,7 +92,7 @@
     },
     "packages/build": {
       "name": "@spinjs/build",
-      "version": "0.2.0-alpha.2",
+      "version": "0.3.0",
       "dependencies": {
         "@spinjs/components": "workspace:*",
         "@spinjs/diagnostics": "workspace:*",
@@ -105,7 +105,7 @@
     },
     "packages/components": {
       "name": "@spinjs/components",
-      "version": "0.2.0-alpha.2",
+      "version": "0.3.0",
       "dependencies": {
         "alien-signals": "^3.2.1",
         "linkedom": "^0.18.0",
@@ -123,7 +123,7 @@
     },
     "packages/dev": {
       "name": "@spinjs/dev",
-      "version": "0.2.0-alpha.2",
+      "version": "0.3.0",
       "bin": {
         "spin": "./dist/cli/main.js",
       },
@@ -174,7 +174,7 @@
     },
     "packages/diagnostics": {
       "name": "@spinjs/diagnostics",
-      "version": "0.2.0-alpha.2",
+      "version": "0.3.0",
       "dependencies": {
         "@spinjs/components": "workspace:*",
         "@spinjs/preset": "workspace:*",
@@ -194,10 +194,11 @@
     },
     "packages/preset": {
       "name": "@spinjs/preset",
-      "version": "0.2.0-alpha.2",
+      "version": "0.3.0",
       "dependencies": {
         "@orpc/contract": "catalog:",
         "@orpc/server": "catalog:",
+        "@spinjs/components": "workspace:*",
         "@spinjs/theme": "workspace:*",
         "@unocss/core": "66.10.5",
         "@unocss/preset-wind4": "66.10.5",
@@ -217,7 +218,7 @@
     },
     "packages/server": {
       "name": "@spinjs/server",
-      "version": "0.2.0-alpha.2",
+      "version": "0.3.0",
       "dependencies": {
         "@iconify-json/carbon": "^1.2.28",
         "@iconify-json/lucide": "^1.2.0",
@@ -230,10 +231,13 @@
         "@spinjs/theme": "workspace:*",
         "valibot": "catalog:",
       },
+      "devDependencies": {
+        "linkedom": "^0.18.0",
+      },
     },
     "packages/theme": {
       "name": "@spinjs/theme",
-      "version": "0.2.0-alpha.2",
+      "version": "0.3.0",
       "dependencies": {
         "@orpc/contract": "catalog:",
         "@orpc/server": "catalog:",

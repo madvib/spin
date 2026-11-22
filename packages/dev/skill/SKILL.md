@@ -26,16 +26,22 @@ Another design system can be layered with
 `createDesignSystem(manifest, { extends: base, prefix: "acme" })`. Studio edits
 only the current project's own files; upstream design-system packages are
 read-only from consumers. `spin/styles.css` is the stylesheet
-entry (`@import "@spinjs/dev/primitives.css"` or individual/class-mode imports
-plus local `./primitives/*.css` sheets). `spin/shortcuts.json` holds real
+entry: an import manifest (`@import "@spinjs/dev/primitives.css"` or
+individual/class-mode imports plus local `./primitives/*.css` sheets), never
+authored rules — extra CSS there fails the build and belongs in a primitive.
+`spin/shortcuts.json` holds real
 project compositions (empty shortcuts are forbidden). Never hardcode raw
 hex/pixel literals, raw `.css` imports outside `spin/styles.css`, or inline
 `style="..."` attributes: a value the theme cannot name belongs in
-`tokens.json`, not in markup or CSS.
+`tokens.json`, not in markup or CSS. A project primitive must not claim a
+shipped selector (`body`, prose tags): document paint outside every vocabulary
+lives in an ungoverned file, excluded via `include` below.
 
 For incremental adoption in an existing codebase with legacy UI (e.g. Mantine
 or Tailwind), set `include` in `spin.ts` with `!` negation globs, e.g.
-`["src/**", "!src/legacy/**"]` or `["!src/legacy/**"]`. Omitted `include`
+`["src/**", "!src/legacy/**"]` or `["!src/legacy/**"]`. A `spin.ts` that only
+narrows scope keeps everything else embedded — `{ themes, brand, include }`
+over the on-disk brands, no design-system authoring needed. Omitted `include`
 governs all app files; design-system files are always governed. Never suppress
 foreign classes with empty shortcuts.
 
