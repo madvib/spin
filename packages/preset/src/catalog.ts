@@ -138,6 +138,13 @@ export function describeCatalog(tree: TokenTree): CatalogSection[] {
           ["m-", "mx-", "my-", "mt-", "mr-", "mb-", "ml-", "ms-", "me-"],
           namesIn(theme, "spacing"),
         ),
+        // UnoCSS core negates margin utilities at match time, so the
+        // negative steps generate though no rule names them: the catalog
+        // names them too, or the lint reports what the build emits.
+        ...prefixed(
+          ["-m-", "-mx-", "-my-", "-mt-", "-mr-", "-mb-", "-ml-", "-ms-", "-me-"],
+          namesIn(theme, "spacing"),
+        ),
         ...MARGIN_AUTO_NAMES,
       ],
     },

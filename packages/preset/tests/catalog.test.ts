@@ -52,6 +52,32 @@ test("every utility the catalog names actually generates", async () => {
   );
 });
 
+test("the margin section names negative steps", async () => {
+  // UnoCSS core negates margin utilities at match time, so `-ml-4`
+  // generates — but a catalog that never names it teaches the lint to
+  // report a class the build happily emits.
+  const parsed = parseTokens(THEME);
+  if (!parsed.ok) throw new Error(parsed.error);
+  const margin = describeCatalog(parsed.tree).find((s) => s.id === "margin");
+  const step = margin?.utilities
+    .find((utility) => utility.startsWith("ml-"))
+    ?.slice("ml-".length);
+  assert(step !== undefined && step.length > 0, "the theme has a spacing step");
+  deepStrictEqual(
+    margin?.utilities.includes(`-ml-${step}`),
+    true,
+    `the catalog names -ml-${step} beside ml-${step}`,
+  );
+  const uno = await createGenerator({
+    presets: [spinPreset({ themes: { default: THEME } })],
+  });
+  const { css } = await uno.generate(`-ml-${step}`);
+  assert(
+    claims(css, `-ml-${step}`),
+    "the named negative margin actually generates",
+  );
+});
+
 test("a theme with no scales is described honestly", () => {
   // Roles without scales. The families that need a scale have nothing to
   // describe, so the catalog must not claim them — a reference listing `p-4`

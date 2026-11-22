@@ -452,7 +452,10 @@ function taggedCandidatesInFile(
       for (const cls of splitTokens(literal[1] ?? literal[2] ?? "", runtime)) out.push({ cls, tag });
     }
   }
-  for (const match of text.matchAll(/<([a-z][a-z0-9-]*)[^>]*\svariant\s*=\s*"([^"]*)"/g)) {
+  // `variant=` is a class site on bare lowercase tags (spin elements wear
+  // their variant as a class). A member expression (`<form.Root>`) is always
+  // a framework component, so its `variant` prop is not one.
+  for (const match of text.matchAll(/<([a-z][a-z0-9-]*)(?![\w.])[^>]*\svariant\s*=\s*"([^"]*)"/g)) {
     const tag = match[1];
     for (const cls of splitTokens(match[2] ?? "", runtime)) out.push({ cls, tag });
   }

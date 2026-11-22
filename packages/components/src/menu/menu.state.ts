@@ -4,6 +4,7 @@ export interface MenuItemData {
   readonly value: string;
   readonly label: string;
   readonly shortcut?: string | undefined;
+  readonly icon?: string | undefined;
   readonly disabled?: boolean | undefined;
   readonly checked?: boolean | undefined;
   readonly children?: readonly MenuEntry[] | undefined;
@@ -23,6 +24,7 @@ export interface MenuRow {
   readonly value: string;
   readonly label: string;
   readonly shortcut: string;
+  readonly icon: string | undefined;
   readonly disabled: boolean;
   readonly checked: boolean | undefined;
   readonly children: readonly MenuEntry[];
@@ -78,11 +80,13 @@ function parseEntry(raw: unknown): MenuEntry | undefined {
     value: string;
     label: string;
     shortcut?: string;
+    icon?: string;
     disabled?: boolean;
     checked?: boolean;
     children?: readonly MenuEntry[];
   } = { value, label };
   if (typeof record["shortcut"] === "string") row.shortcut = record["shortcut"];
+  if (typeof record["icon"] === "string") row.icon = record["icon"];
   if (typeof record["disabled"] === "boolean") {
     row.disabled = record["disabled"];
   }

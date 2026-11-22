@@ -142,10 +142,11 @@ function sameEntries(
       return sameEntries(entry.items, other.items);
     }
     if (!("value" in entry) || !("value" in other)) return false;
-    if (entry.value !== other.value || entry.label !== other.label) {
-      return false;
-    }
     if (entry.shortcut !== other.shortcut) return false;
+    if ("icon" in entry || "icon" in other) {
+      if (!("icon" in entry) || !("icon" in other)) return false;
+      if (entry.icon !== other.icon) return false;
+    }
     if (entry.disabled !== other.disabled) return false;
     if (entry.checked !== other.checked) return false;
     return sameEntries(entry.children ?? [], other.children ?? []);

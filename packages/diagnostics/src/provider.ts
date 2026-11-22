@@ -25,6 +25,7 @@ import { projectFacts } from "./project-vocabulary.ts";
 import { vocabularyOf } from "./generated.ts";
 import {
   findProjectRootIn,
+  projectPrimitiveClasses,
   projectRootFor,
   readProjectThemesAt,
 } from "./project.ts";
@@ -127,6 +128,12 @@ export function factsForFile(filename: string, answers?: EngineAnswers): Facts {
   const key = `${root}\u0000${themesRoot}\u0000${vocabState}\u0000${integrationTag}`;
   const cached = factsByRoot.get(key);
   if (cached !== undefined) return cached;
+  // The project's own primitive sheets are vocabulary too: a class
+  // `spin/primitives/*.css` claims is a class the build generates.
+  const generated = new Set<string>([
+    ...vocabularyOf(root) ?? [],
+    ...projectPrimitiveClasses(root),
+  ]);
 
   if (usesModule) {
     // The integration is the design system layer; the project's own disk
@@ -149,7 +156,7 @@ export function factsForFile(filename: string, answers?: EngineAnswers): Facts {
     const facts = projectFacts(
       themes,
       answers ?? selfAnswers(themes),
-      vocabularyOf(root) ?? new Set<string>(),
+      generated,
       declared.unreadable
         ? { shortcuts: shortcutMap, unreadable: true, error: declared.error }
         : { shortcuts: shortcutMap, unreadable: false },
@@ -165,7 +172,7 @@ export function factsForFile(filename: string, answers?: EngineAnswers): Facts {
   const facts = projectFacts(
     themes,
     answers ?? selfAnswers(themes),
-    vocabularyOf(root) ?? new Set<string>(),
+    generated,
     readProjectShortcuts(themesRoot),
     [],
     projectIconCollections(root, themesRoot),

@@ -39,9 +39,6 @@ import type { MenuEvents } from "./menu.events.ts";
 type ScopeLike = ViewFor<MenuContext, MenuEvents, MenuState>;
 type SlotLike<R> = SlotViewFor<R, MenuContext, MenuEvents, MenuState>;
 
-/** The trigger exclusion travels in the dismissable action's params
- * (excludeId/excludeParent) — no def-side DOM query. */
-
 const toRow = (entry: MenuEntry): MenuRow | undefined => {
   if (!("value" in entry)) return undefined;
   const checked = entry.checked;
@@ -49,12 +46,12 @@ const toRow = (entry: MenuEntry): MenuRow | undefined => {
     value: entry.value,
     label: entry.label,
     shortcut: entry.shortcut ?? "",
+    icon: entry.icon,
     disabled: entry.disabled === true,
     checked: checked === undefined ? undefined : checked === true,
     children: entry.children ?? [],
   };
 };
-
 const rowsByEntries = new WeakMap<readonly MenuEntry[], readonly MenuRow[]>();
 
 const rowsOf = (entries: readonly MenuEntry[]): readonly MenuRow[] => {

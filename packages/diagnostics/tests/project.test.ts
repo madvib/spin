@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import { findProjectRoot, readProjectThemes } from "../src/project.ts";
+import { factsForFile } from "../src/provider.ts";
 
 /**
  * The project is found the way the rest of the system finds it.
@@ -67,6 +68,36 @@ test("a theme that does not parse is skipped, not thrown on", async () => {
       JSON.stringify({ color: { primary: { $value: "#c8102e" } } }),
     );
     deepStrictEqual(Object.keys(readProjectThemes(root)), ["acme"]);
+  } finally {
+    await rm(root, { recursive: true });
+  }
+});
+
+test("the project's own primitive classes are vocabulary", async () => {
+  // A class a spin/primitives/*.css sheet defines is a class the project
+  // produces — the build generates it — so the closed vocabulary knows it
+  // the way it knows the project's shortcuts.
+  const root = await mkdtemp(join(tmpdir(), "spin-"));
+  try {
+    await mkdir(`${root}/spin/acme`, { recursive: true });
+    await writeFile(
+      `${root}/spin/acme/tokens.json`,
+      JSON.stringify({ color: { primary: { $value: "#c8102e" } } }),
+    );
+    await mkdir(`${root}/spin/primitives`, { recursive: true });
+    await writeFile(
+      `${root}/spin/primitives/app.css`,
+      `.no-scrollbar {
+  scrollbar-width: none;
+}
+`,
+    );
+    await mkdir(`${root}/src`, { recursive: true });
+    await writeFile(`${root}/src/page.tsx`, `export const x = 1;\n`);
+    deepStrictEqual(
+      factsForFile(`${root}/src/page.tsx`).utilities.has("no-scrollbar"),
+      true,
+    );
   } finally {
     await rm(root, { recursive: true });
   }
