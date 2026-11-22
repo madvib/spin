@@ -183,7 +183,7 @@ function LibraryBrowser(props: {
                   </button>
                   <button
                     type="button"
-                    class="secondary s-sm shrink-0 type-caption text-muted"
+                    class="secondary s-sm shrink-0 type-caption"
                     aria-label={`Remove ${icon.name} from the library`}
                     onClick={() => props.onUnkeep(icon.name)}
                   >
@@ -444,7 +444,7 @@ function InspectorAside(props: {
                     </div>
                     <button
                       type="button"
-                      class="secondary s-sm shrink-0 type-caption text-muted"
+                      class="secondary s-sm shrink-0 type-caption"
                       aria-label={`Remove ${icon.name} from the library`}
                       onClick={() => props.onUnkeep(icon.name)}
                     >
@@ -655,7 +655,7 @@ export default function IconsPage() {
                     classList={{
                       "border-primary": size() ===
                         step.step,
-                      "border text-muted": size() !== step.step,
+                      border: size() !== step.step,
                     }}
                     onClick={() => setSize(step.step)}
                   >

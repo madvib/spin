@@ -37,6 +37,7 @@ import {
   hoverCandidates,
   type HoverPoint,
   hoverPoint,
+  domSettled,
 } from "./page.ts";
 import {
   allMarked,
@@ -378,6 +379,7 @@ class Driver {
     // boots, the theme check fires, and the report says what it saw.
     await this.#waitFor(this.#config.page.renderReady.toString());
     await this.#waitFor(animationsSettled.toString());
+    await this.#waitFor(domSettled.toString());
   }
 
   /** Polls a page-side predicate until it is true, or until the deadline. */

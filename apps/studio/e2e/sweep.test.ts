@@ -155,14 +155,16 @@ test("Gate A: split panes and sidebars fit the viewport on /icons and /component
     }>(
       `(() => {
         const nav = document.querySelector('nav[aria-label="Components"]');
-        const scroller = document.querySelector(".drawer-scroll");
-        const navRect = nav?.getBoundingClientRect();
+        const rail = nav?.closest("aside");
+        const preview = document.querySelector("section [data-spin-preview]");
+        const scroller = preview?.closest(".drawer-scroll");
+        const railRect = rail?.getBoundingClientRect();
         const rect = scroller?.getBoundingClientRect();
         return {
           bottom: rect?.bottom ?? -1,
           viewport: window.innerHeight,
           pane: scroller instanceof HTMLElement ? scroller.clientHeight : -1,
-          gap: navRect && rect ? Math.abs(rect.left - navRect.right) : -1,
+          gap: railRect && rect ? Math.abs(rect.left - railRect.right) : -1,
         };
       })()`,
     );

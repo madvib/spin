@@ -805,7 +805,7 @@ function RoleCardView(props: {
       {/* Whole-card click selects the primary role */}
       <button
         type="button"
-        class="bare absolute inset-0 z-0 cursor-pointer"
+        class="bare absolute inset-0 z-0 min-w-full cursor-pointer"
         title={`Edit ${name()}`}
         aria-label={`Edit ${name()}`}
         aria-current={selectedFill() ? "true" : undefined}

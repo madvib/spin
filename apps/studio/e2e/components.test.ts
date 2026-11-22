@@ -32,30 +32,37 @@ interface SectionState {
   readonly copy: number;
 }
 
-/** Every section's state, read in one pass. */
+/** Every example section's state, read in one pass. */
 async function states(page: Page): Promise<readonly SectionState[]> {
-  return await page.evaluate((selector) => {
-    const sections = [...document.querySelectorAll(selector)]
+  return await page.evaluate(() => {
+    const sections = [...document.querySelectorAll("#app section")].filter(
+      (section) =>
+        ![...document.querySelectorAll("#app section")].some(
+          (other) => other !== section && section.contains(other),
+        ),
+    );
+    return sections
       .filter((section) =>
         [...section.querySelectorAll("button[aria-pressed]")].some((button) =>
           ["Preview", "Code"].includes((button.textContent ?? "").trim())
         )
-      );
-    return sections.map((section) => ({
-      name: (section.querySelector(".type-label")?.textContent ?? "").trim(),
-      switch: [...section.querySelectorAll("button[aria-pressed]")]
-        .filter((button) =>
-          ["Preview", "Code"].includes((button.textContent ?? "").trim())
-        )
-        .map((button) => [
-          (button.textContent ?? "").trim(),
-          button.getAttribute("aria-pressed"),
-        ]),
-      showsCode: section.querySelector("pre") !== null,
-      copy: section.querySelectorAll('button[aria-label^="Copy the "]').length,
-    }));
-  }, SECTIONS);
+      )
+      .map((section) => ({
+        name: (section.querySelector(".type-label")?.textContent ?? "").trim(),
+        switch: [...section.querySelectorAll("button[aria-pressed]")]
+          .filter((button) =>
+            ["Preview", "Code"].includes((button.textContent ?? "").trim())
+          )
+          .map((button) => [
+            (button.textContent ?? "").trim(),
+            button.getAttribute("aria-pressed"),
+          ] as const),
+        showsCode: section.querySelector("pre") !== null,
+        copy: section.querySelectorAll('button[aria-label^="Copy the "]').length,
+      }));
+  });
 }
+
 
 /** Open a route and wait for the page to be the page. */
 async function open(page: Page, route: string): Promise<void> {
@@ -96,13 +103,17 @@ async function open(page: Page, route: string): Promise<void> {
 async function showCode(page: Page, index: number): Promise<void> {
   const showing = await page.evaluate(
     async ({ selector, at }) => {
+      const all = [...document.querySelectorAll(selector)];
+      const inner = all.filter(
+        (section) =>
+          !all.some((other) => other !== section && section.contains(other)),
+      );
       const code = () => {
-        const sections = [...document.querySelectorAll(selector)]
-          .filter((section) =>
-            [...section.querySelectorAll("button[aria-pressed]")].some(
-              (button) => (button.textContent ?? "").trim() === "Code",
-            )
-          );
+        const sections = inner.filter((section) =>
+          [...section.querySelectorAll("button[aria-pressed]")].some(
+            (button) => (button.textContent ?? "").trim() === "Code",
+          ),
+        );
         return [
           ...(sections[at]?.querySelectorAll("button[aria-pressed]") ?? []),
         ].find((button) => (button.textContent ?? "").trim() === "Code");
@@ -274,12 +285,19 @@ test("the copy belongs to the code it copies", async () => {
     }
 
     // The control that is pressed is the one in the section showing markup.
-    await page
-      .locator("#app section")
-      .filter({ has: page.locator("pre") })
-      .first()
-      .locator('button[aria-label^="Copy the "]')
-      .click();
+    const clicked = await page.evaluate(() => {
+      const all = [...document.querySelectorAll("#app section")];
+      const inner = all.filter(
+        (section) =>
+          !all.some((other) => other !== section && section.contains(other)),
+      );
+      const showing = inner.find((s) => s.querySelector("pre") !== null);
+      const button = showing?.querySelector('button[aria-label^="Copy the "]');
+      if (!(button instanceof HTMLButtonElement)) return "no-button";
+      button.click();
+      return "clicked";
+    });
+    assert(clicked === "clicked", "the showing section carries no copy control");
 
     // It says it copied, and the clipboard holds the block's own markup.
     const claim = await page
@@ -300,9 +318,12 @@ test("the copy belongs to the code it copies", async () => {
     deepStrictEqual(claim, "Copied", "the control does not say it copied");
 
     const copied = await page.evaluate(async () => {
-      const section = [...document.querySelectorAll("#app section")].find((s) =>
-        s.querySelector("pre") !== null
-      );
+      const all = [...document.querySelectorAll("#app section")];
+      const section = all
+        .filter(
+          (s) => !all.some((o) => o !== s && s.contains(o)),
+        )
+        .find((s) => s.querySelector("pre") !== null);
       return {
         clipboard: await navigator.clipboard.readText(),
         shown: section?.querySelector("pre")?.textContent ?? "",
@@ -340,7 +361,18 @@ test("every component renders legible non-empty upgraded specimens", async () =>
     for (const route of routes) {
       await open(page, `/components/${route}`);
       const stages = await page.evaluate(() => {
-        const previews = [...document.querySelectorAll("#app section [data-spin-preview]")];
+        // Innermost sections only: the workbench wraps the examples in a
+        // page section, and the canvas itself wears a preview surface.
+        const sections = [...document.querySelectorAll("#app section")];
+        const inner = sections.filter(
+          (section) =>
+            !sections.some(
+              (other) => other !== section && section.contains(other),
+            ),
+        );
+        const previews = inner.flatMap((section) => [
+          ...section.querySelectorAll("[data-spin-preview]"),
+        ]);
         return previews.map((preview) => {
           const first = preview.firstElementChild;
           const rect = preview.getBoundingClientRect();
@@ -525,6 +557,22 @@ test("copy css to project, then a local primitive styles the app", async () => {
     const before = await snapshot([primitiveFile, stylesFile, registryFile]);
     let app: Page | undefined;
     try {
+      const opened = await page.eval<string>(`(async () => {
+        const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+        for (let i = 0; i < 50; i++) {
+          const tab = [...document.querySelectorAll('button[role="tab"]')].find((b) =>
+            (b.textContent ?? "").trim().startsWith("Source")
+          );
+          if (tab instanceof HTMLButtonElement) {
+            tab.click();
+            await wait(400);
+            if (document.querySelector('aside[aria-label="Inspector"]')?.textContent?.includes("Custom element tags") === true) return "opened";
+          }
+          await wait(200);
+        }
+        return "absent";
+      })()`);
+      assert.equal(opened, "opened", "the Source tab never opened");
       const copy = page.page.getByRole("button", { name: "copy css to project" });
       assert.equal(await copy.count(), 1, "the shipped CSS primitive offers a copy");
       const copiedTo = await page.eval<string>(`(async () => {

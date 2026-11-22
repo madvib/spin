@@ -144,7 +144,7 @@ async function scaffoldLinterAndSkill(
     brandDir: string;
   },
 ): Promise<void> {
-  const { mkdir, readFile, readdir, writeFile } = await import("node:fs/promises");
+  const { readFile, readdir, writeFile } = await import("node:fs/promises");
   const { join } = await import("node:path");
   if (options.linter === "oxlint") {
     const path = join(root, ".oxlintrc.json");
@@ -361,24 +361,22 @@ export async function detectProject(root: string): Promise<ProjectReport> {
     const rel = relative(absRoot, dsRoot).replace(/\\/g, "/");
     return rel === ".." || rel.startsWith("../") || isAbsolute(rel);
   })();
-  const usesBuiltinDs = loaded?.source === "module" && dsRoot === undefined && themes.length === 0;
-  const isConsumer = loaded?.source === "module" && (dsOutsideRoot || usesBuiltinDs);
+  const isConsumer = loaded?.source === "module" && dsOutsideRoot;
   const role: "design-system" | "consumer" = isConsumer ? "consumer" : "design-system";
   const integrationFile = integrationPath === null
     ? null
     : relative(absRoot, integrationPath).replace(/\\/g, "/");
 
   let designSystem: ProjectDesignSystem | undefined;
-  if (isConsumer) {
-    if (dsRoot !== undefined) {
-      const name = (await packageNameNear(dsRoot)) ?? basename(dsRoot);
-      designSystem = { name, root: dsRoot, external: true };
-    } else {
-      designSystem = { name: "@spinjs/dev/design-system", root: null, external: true };
-    }
+  if (isConsumer && dsRoot !== undefined) {
+    const name = (await packageNameNear(dsRoot)) ?? basename(dsRoot);
+    designSystem = { name, root: dsRoot, external: true };
   } else if (hasSpin) {
     const localDsRoot = dsRoot ?? (hasSpinDir ? here : null);
-    const name = (await packageNameNear(absRoot)) ?? basename(absRoot);
+    const usesBuiltinStarter = loaded?.source === "module" && dsRoot === undefined && themes.length === 0;
+    const name = usesBuiltinStarter
+      ? "@spinjs/dev/design-system"
+      : (await packageNameNear(absRoot)) ?? basename(absRoot);
     designSystem = { name, root: localDsRoot, external: false };
   }
 

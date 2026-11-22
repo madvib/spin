@@ -133,7 +133,7 @@ export function WorkbenchShell(props: {
   );
   const rightBody = (): JSX.Element => (
     <div class="min-h-0 flex-1 overflow-y-auto p-4">
-      <Show when={activeTab()}>{(entry) => entry().content()}</Show>
+      <Show when={activeTab()} keyed>{(entry) => entry.content()}</Show>
     </div>
   );
 

@@ -269,13 +269,7 @@ export function setActiveName(name: string): void {
   remember("spin-theme", name);
 }
 
-export type FabCorner = "top-left" | "top-right" | "bottom-left" | "bottom-right";
-
-const [dockSide, setDockSideSignal] = createSignal<"left" | "right">(
-  stored("spin-dock-side") === "left" ? "left" : "right",
-);
-
-export { activeName, dockSide };
+export { activeName };
 const [brandData, { refetch: refetchBrandResource }] = createResource(
   () => {
     const root = project()?.root;
@@ -382,16 +376,6 @@ export function systemMode(): Mode {
 export function setActiveMode(mode: ModeChoice): void {
   setChosenMode(mode);
   remember("spin-mode", mode);
-}
-
-/** The drawer edge. Persisted: a handedness choice, not a session one. */
-export function setDockSide(side: "left" | "right"): void {
-  setDockSideSignal(side);
-  try {
-    localStorage.setItem("spin-dock-side", side);
-  } catch {
-    // Private mode: the session keeps it.
-  }
 }
 
 /**

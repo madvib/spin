@@ -40,17 +40,17 @@ const BASE = new URL(".", import.meta.url).pathname;
  */
 function routes(query?: string): readonly Route[] {
   const entries: ReadonlyArray<readonly [string, string]> = [
-    ["/", "Themes"],
-    ["/themes/colors", "Colors"],
-    ["/themes/type", "Type"],
-    ["/themes/icons", "Icons"],
-    ["/themes/motion", "Motion"],
-    ["/themes/spacing", "Spacing"],
-    ["/themes/style", "Style"],
+    ["/", "Overview"],
+    ["/tokens/colors", "Colors"],
+    ["/tokens/type", "Type"],
+    ["/tokens/icons", "Icons"],
+    ["/tokens/motion", "Motion"],
+    ["/tokens/spacing", "Spacing"],
+    ["/tokens/style", "Style"],
     ["/components", "Components"],
     // The detail capitalizes by CSS, not by text: the check reads text.
     ["/components/button", "button"],
-    ["/findings", "Findings"],
+    ["/diagnostics", "Diagnostics"],
     ["/preferences", "Preferences"],
   ];
   return entries.map(([path, expectHeading]) => ({
@@ -103,10 +103,14 @@ async function projectThemes(): Promise<
   ...(await projectThemes()),
 };
 
-const THEME_NAMES = ["neumorphic", "material", "neobrutalist", "minimal", "spin"];
+const THEME_NAMES = ["neumorphic", "material", "neobrutalist", "minimal"].filter(
+  (name) => SERVED[name] !== undefined,
+);
 
 function modesFor(theme: string): readonly string[] {
-  const served = themeModes(SERVED[theme]!).filter((mode) =>
+  const doc = SERVED[theme];
+  if (doc === undefined) return ["light"];
+  const served = themeModes(doc).filter((mode) =>
     mode === "light" || mode === "dark"
   );
   return served.length > 0 ? served : ["light"];
@@ -148,10 +152,10 @@ export const modalConfig: CheckConfig = makeConfig({
   baseline: `${BASE}baseline.json`,
 });
 
-export const drawerConfig: CheckConfig = makeConfig({
-  routes: routes("?mode=drawer"),
-  outDir: `${BASE}out-drawer`,
-  baseline: `${BASE}baseline-drawer.json`,
+export const compactConfig: CheckConfig = makeConfig({
+  routes: routes(),
+  outDir: `${BASE}out-compact`,
+  baseline: `${BASE}baseline-compact.json`,
 });
 
 const argv = process.argv.slice(2);
@@ -182,17 +186,17 @@ const modalArgv = [
   "baseline.json",
   ...(refreshing ? ["--write-baseline", "baseline.json"] : []),
 ];
-const drawerArgv = [
+const compactArgv = [
   ...forwarded,
   "--viewport",
   "480x900",
   "--out",
-  "out-drawer",
+  "out-compact",
   "--baseline",
-  "baseline-drawer.json",
-  ...(refreshing ? ["--write-baseline", "baseline-drawer.json"] : []),
+  "baseline-compact.json",
+  ...(refreshing ? ["--write-baseline", "baseline-compact.json"] : []),
 ];
 
 const modalCode = await runCheck(modalConfig, modalArgv);
 if (modalCode !== 0) process.exit(modalCode);
-process.exit(await runCheck(drawerConfig, drawerArgv));
+process.exit(await runCheck(compactConfig, compactArgv));

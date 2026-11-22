@@ -1106,7 +1106,21 @@ async function chromeSurface(page: StudioPage): Promise<string | null> {
     })()`,
   );
 }
-
+/** The colour the studio's own raised surface paints, as the browser resolves it. */
+async function chromeRaised(page: StudioPage): Promise<string | null> {
+  return await page.eval<string | null>(
+    `(() => {
+      const chrome = document.querySelector('[data-theme="studio"]');
+      if (!chrome) return null;
+      const probe = document.createElement("div");
+      probe.style.background = "var(--color-surface-raised)";
+      chrome.appendChild(probe);
+      const painted = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return painted;
+    })()`,
+  );
+}
 test("the rail marks the row the pointer is on, and lets it go when the pointer parks", async () => {
   await withPage(async (page) => {
     await openStudio(page);
@@ -1114,10 +1128,12 @@ test("the rail marks the row the pointer is on, and lets it go when the pointer 
     await page.settle(300);
     const resting = await rowBackground(page);
     assert(resting !== null, "the nav draws no row for the findings page");
+    const card = await chromeRaised(page);
+    assert(card !== null, "the studio's chrome wears no raised surface of its own");
     deepStrictEqual(
       resting,
-      "rgba(0, 0, 0, 0)",
-      "the nav row wears a paint of its own at rest",
+      card,
+      "the nav card wears a paint of its own at rest",
     );
 
     const hovered = await page.hover('studio-nav [role="menuitem"][data-value="/diagnostics"]');

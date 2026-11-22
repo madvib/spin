@@ -606,16 +606,16 @@ test("detectProject classifies embedded design systems vs external and built-in 
     include: ["src/**", "!src/legacy/**"],
   });
 
-  const builtinConsumer = await root();
+  const builtinStarter = await root();
   await writeFile(
-    join(builtinConsumer, "spin.ts"),
+    join(builtinStarter, "spin.ts"),
     `export default { themes: { minimal: { $extends: "minimal", modes: ["light", "dark"] } }, brand: "minimal" };\n`,
     "utf8",
   );
-  const builtinReport = await detectProject(builtinConsumer);
+  const builtinReport = await detectProject(builtinStarter);
   deepStrictEqual(builtinReport.spin, true);
-  deepStrictEqual(builtinReport.topology?.role, "consumer");
-  deepStrictEqual(builtinReport.topology?.writable, false);
+  deepStrictEqual(builtinReport.topology?.role, "design-system");
+  deepStrictEqual(builtinReport.topology?.writable, true);
   deepStrictEqual(builtinReport.topology?.designSystem?.name, "@spinjs/dev/design-system");
-  deepStrictEqual(builtinReport.topology?.designSystem?.external, true);
+  deepStrictEqual(builtinReport.topology?.designSystem?.external, false);
 });

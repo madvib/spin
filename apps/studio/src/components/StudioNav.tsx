@@ -181,8 +181,8 @@ export default function StudioNav() {
   const ctl = useSpinController(el, menu);
   const [openCrumb, setOpenCrumb] = createSignal<"area" | "section" | null>(null);
   createEffect(() => {
-    location.pathname;
-    location.search;
+    void location.pathname;
+    void location.search;
     ctl.commands.close();
     setOpenCrumb(null);
   });

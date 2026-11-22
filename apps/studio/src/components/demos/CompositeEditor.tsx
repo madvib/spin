@@ -182,7 +182,7 @@ function Panel(props: {
         aria-expanded={open()}
         aria-label={props.label}
         title={props.label}
-        class="secondary s-sm row-sm min-w-0 gap-2 text-muted hover:border-primary"
+        class="secondary s-sm row-sm min-w-0 gap-2 hover:border-primary"
         onClick={() => {
           if (open()) hide();
           else show();

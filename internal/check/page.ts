@@ -30,6 +30,40 @@ export function animationsSettled(): boolean {
   });
 }
 
+/**
+ * True once the document stops changing under the audit.
+ *
+ * Routes fetch their data after the heading paints: the registry, the icon
+ * catalog, and Uno's generated rules all arrive after renderReady, and each
+ * arrival re-renders or restyles what is on screen. A node measured mid-storm
+ * wears transitional colours — a different measurement every run. The audit
+ * must see the page the author sees, so the check waits for half a second
+ * with no DOM mutations and no computed-style drift before it measures.
+ */
+export async function domSettled(): Promise<boolean> {
+  let touched = false;
+  const observer = new MutationObserver(() => {
+    touched = true;
+  });
+  observer.observe(document, { childList: true, subtree: true });
+  const key = (): string => {
+    const body = getComputedStyle(document.body);
+    const preview = document.querySelector("[data-spin-preview]");
+    const surface = preview === null ? null : getComputedStyle(preview);
+    return [
+      body.backgroundColor,
+      body.color,
+      surface?.backgroundColor ?? "",
+      surface?.color ?? "",
+    ].join("|");
+  };
+  const before = key();
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  const stable = key() === before && touched === false;
+  observer.disconnect();
+  return stable;
+}
+
 export interface HoverCandidate {
   readonly index: number;
   readonly label: string;

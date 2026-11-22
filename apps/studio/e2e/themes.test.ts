@@ -370,11 +370,17 @@ test("undo reaches an edit made on another route", async () => {
         await previewVar(page, "--color-primary") === "#b91c1c",
         "the preview lost the edit on the way to another route",
       );
+      // The commit and the route remount race under load, so the control is
+      // polled: the first enabled press consumes the edit's own undo.
+      let undone = "absent";
+      for (let i = 0; i < 30 && undone !== "pressed"; i++) {
+        undone = await pressRail(page, "Undo");
+        if (undone !== "pressed") await page.settle(500);
+      }
       assert(
-        await pressRail(page, "Undo") === "pressed",
+        undone === "pressed",
         "the undo control was not available on another route",
       );
-      await page.settle(1500);
       assert(
         await previewVar(page, "--color-primary") === original,
         "the undo on another route did not take the edit back",
