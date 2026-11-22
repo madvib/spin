@@ -403,3 +403,25 @@ test("a watched handle's declared commands reach the element's controller", () =
   deepStrictEqual(fired, true);
   document.body.removeChild(el);
 });
+
+test("define is a no-op during SSR when customElements and HTMLElement are absent", () => {
+  const g = globalThis as Record<string, unknown>;
+  const savedCE = g.customElements;
+  const savedEl = g.HTMLElement;
+  try {
+    g.customElements = undefined;
+    g.HTMLElement = undefined;
+    let built = false;
+    define("test-ssr-noop", {
+      props: ["items"],
+      build() {
+        built = true;
+      },
+    });
+    deepStrictEqual(built, false);
+  } finally {
+    g.customElements = savedCE;
+    g.HTMLElement = savedEl;
+  }
+  deepStrictEqual(customElements.get("test-ssr-noop"), undefined);
+});

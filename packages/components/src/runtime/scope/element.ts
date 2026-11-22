@@ -167,6 +167,12 @@ export function uniqueId(tag: string): string {
  * it creates dies with the element.
  */
 export function define(tag: string, spec: ElementSpec): void {
+  // SSR modules import `spin/components` statically so the client registers
+  // elements before hydration (preventing frameworks like React 19 from
+  // stringifying object props before upgrade). No-op when no DOM exists.
+  if (typeof customElements === "undefined" || typeof HTMLElement === "undefined") {
+    return;
+  }
   const propNames = spec.props ?? [];
   const parsers = spec.attributes ?? {};
   const observed: Record<string, { readonly prop: string; readonly parser: AttributeParser }> = {};
