@@ -1,5 +1,11 @@
 import { designLanguages } from "@spinjs/theme";
-import { elementGroups, elementTokens, FLOORS, ROLES, schemaFacts, themeSummaries, TYPES } from "../../src/markdown/theme-docs.ts";
+import {
+  elementGroups,
+  elementTokens,
+  ROLES,
+  TYPES,
+  themeSummaries,
+} from "../../src/markdown/theme-docs.ts";
 import { THEMES_SNIPPETS } from "../../src/pages/docs/theme/themes.snippets.ts";
 
 export function buildThemeMarkdown(routePath: string): string | undefined {
@@ -7,93 +13,188 @@ export function buildThemeMarkdown(routePath: string): string | undefined {
     case "/docs/theme/overview": {
       const languages = themeSummaries()
         .map(
-          (s) =>
-            `- **\`${s.name}\`** (${s.modes.join(", ")}): ${s.thesis ?? ""}`,
+          (summary) =>
+            `- **\`${summary.name}\`** (${summary.modes.join(", ")}): ${summary.thesis ?? ""}`,
         )
         .join("\n");
       return [
-        "## Designing in the Studio",
+        "## The theme is the design contract",
         "",
-        "Click the floating **Studio** button in your running Vite app (or run `npx spin studio`) to create and edit your brand visually against your live UI. Edits preview in memory and save to the current project's own files (`spin/<brand>/tokens.json` for embedded brands); upstream design system packages are read-only from consumers.",
+        "A Spin theme is not a stylesheet. It is the set of decisions that every stylesheet, utility, primitive, and copied component reads. Colors, typography, spacing, radii, shadows, motion, and element defaults are declared once as universal tokens.",
         "",
-        "## Design Languages",
+        "This is the design system the rest of Spin spends. Start with the [Design systems guide](/docs/getting-started/design-systems) for the model, or use [Studio](/studio) to shape it visually.",
+        "",
+        "A **design language** is a complete shipped design. A **brand** names that language and stores only its own overrides. A **facet** changes one axis—palette or spacing—while inheriting the rest. The **resolved theme** is what the browser wears after the active brand, facet, and mode are composed into CSS custom properties.",
+        "",
+        "## Start from a complete design language",
         "",
         languages,
         "",
-        "New projects start from a design language without copying it: write a sparse document naming the language in `\"$extends\"` with only your own overrides (`--vendor` writes a standalone snapshot instead):",
+        "A brand stays small because it inherits the language:",
         "",
         "```json",
         THEMES_SNIPPETS.sparseExtends,
         "```",
         "",
-        "## Four Axes That Compose (`data-theme` / `data-palette` / `data-spacing` / `data-mode`)",
+        "Use `--vendor` only when you need a standalone snapshot of the full language.",
         "",
-        "The base theme decides the whole look (`data-theme`), a palette facet swaps only the ink (`data-palette`, from `*.palette.json`), a spacing facet swaps only the rhythm (`data-spacing`, from `*.spacing.json`), and the mode picks the light or dark answer for the ink (`data-mode`). Set all four on the page root:",
+        "## Four axes compose without collision",
+        "",
+        "`data-theme` selects the brand, `data-palette` swaps color roles, `data-spacing` swaps the spacing scale, and `data-mode` picks the light or dark resolution. Each axis owns a different part of the design, so they layer instead of overwriting one another.",
         "",
         "```html",
         THEMES_SNIPPETS.composedAxes,
         "```",
         "",
-        "Axes nest in subtrees — a dense sidebar keeps the page ink while tightening its own spacing:",
+        "The same attributes work on nested sections:",
         "",
         "```html",
         THEMES_SNIPPETS.nestedFacets,
         "```",
         "",
-        "## Application integration (`spin.ts`)",
+        "## Choose the authoring surface",
         "",
-        "The auto-discovered root `spin.ts` selects the design system, brand, utilities, and `include` scope. Bundler config stays tool wiring only (`plugins: [spin.vite()]`):",
+        "Studio previews edits in memory, checks contrast and scale invariants, and saves the same token files you would edit by hand. Both paths write the same contract; neither creates a separate runtime theme system.",
+        "",
+        "```ts",
+        THEMES_SNIPPETS.studioConfig,
+        "```",
+      ].join("\n");
+    }
+    case "/docs/theme/customization":
+      return [
+        "## One brand directory, focused layers",
+        "",
+        "A brand starts with `tokens.json`. Add palette, density, and element files only when those concerns need their own source.",
+        "",
+        "```text",
+        THEMES_SNIPPETS.brandLayers,
+        "```",
+        "",
+        "The root `spin.ts` selects the design system and brand. Bundler config remains tool wiring.",
         "",
         "```ts",
         THEMES_SNIPPETS.studioConfig,
         "```",
         "",
-        "## Shared design systems (`createDesignSystem`)",
+        "## Override only what changes",
         "",
-        "```ts",
-        THEMES_SNIPPETS.viteSharedBrand,
+        "Name the design language with `$extends`, then state the decisions that make the brand distinct.",
+        "",
+        "```json",
+        THEMES_SNIPPETS.sparseExtends,
         "```",
         "",
-        "```ts",
-        THEMES_SNIPPETS.bundlerPlugin,
+        "## Tokens become variables and utilities",
+        "",
+        "- `color.primary` becomes `--color-primary` and the `bg-primary`, `text-primary`, and `border-primary` utilities.",
+        "- `spacing.4` becomes `--spacing-4` and the spacing, sizing, and inset utilities that read it.",
+        "- `radius.md` becomes `--radius-md` and the rounded utilities and element rules that spend it.",
+        "- `shadow.md` becomes `--shadow-md` and the elevation utilities and floating surfaces that spend it.",
+        "",
+        "## Change an element without changing the scale",
+        "",
+        "Per-element tokens handle focused exceptions such as card padding, badge edges, or checkbox depth.",
+        "",
+        "```json",
+        THEMES_SNIPPETS.elementOverride,
         "```",
         "",
-        "To extend another design system:",
+        "Re-point a `.type` alias when an element should use another named type style.",
         "",
-        "```ts",
-        THEMES_SNIPPETS.sharedBrandExtends,
+        "```json",
+        THEMES_SNIPPETS.typeAlias,
+        "```",
+        "",
+        "Palette facets live in `spin/<brand>/themes/*.palette.json`; density facets live in `spin/<brand>/themes/*.spacing.json`. They change one axis and inherit everything else.",
+      ].join("\n");
+    case "/docs/theme/palettes":
+      return [
+        "## Color is organized by job",
+        "",
+        "Spin organizes color into surfaces, actions, status, and structure. Markup names a semantic role; the theme supplies the value.",
+        "",
+        "## Every fill carries its foreground",
+        "",
+        "A button is only readable when its fill and text work together. Spin pairs every colored fill with a foreground role and validates the pair in every declared mode. Markup spends the pair directly, for example `bg-primary text-on-primary`.",
+        "",
+        "## Shape the palette visually or in code",
+        "",
+        "Studio can seed light and dark palettes from one primary color and shows contrast while you edit. In code, change the role in `spin/<brand>/tokens.json`; the same validation runs in the linter, CLI, and build path.",
+        "",
+        "Use `*.palette.json` for an alternate colorway. It overrides color roles without copying typography, spacing, shape, or motion.",
+      ].join("\n");
+    case "/docs/theme/fonts":
+      return [
+        "## Spend a complete type style at once",
+        "",
+        "A named `type-*` style is a tuple of family, size, weight, tracking, and leading. Native elements read their default style; use a named class when a component needs another level of hierarchy.",
+        "",
+        "```html",
+        '<span class="type-overline text-primary">Release 2.4</span>\n<h1>Faster regional edge builds</h1>\n<p class="type-lead text-muted">Zero-downtime rollouts.</p>',
+        "```",
+        "",
+        "## Load fonts through the theme",
+        "",
+        "Declare self-hosted or remote `.woff2` sources under `$extensions.spin.fonts`, then map them to semantic family roles such as `sans`, `heading`, `mono`, `serif`, and `brand`.",
+        "",
+        "```json",
+        THEMES_SNIPPETS.webFonts,
+        "```",
+        "",
+        "## Change the hierarchy, not every element",
+        "",
+        "Adjust a named style when the whole product should change. Re-point an element's `.type` alias when only one semantic element should use another style.",
+        "",
+        "```json",
+        THEMES_SNIPPETS.compositeStyle,
+        "```",
+        "",
+        "```json",
+        THEMES_SNIPPETS.typeAlias,
         "```",
       ].join("\n");
-    }
-    case "/docs/theme/palettes": {
-      const floors = FLOORS.map(
-        (f) => `- \`${f.fg}\` on \`${f.bg}\`: **≥ ${f.min}:1**`,
-      ).join("\n");
+    case "/docs/theme/modes":
       return [
-        "## Why Fills and Inks Travel in Pairs",
+        "## Markup names roles; the mode supplies values",
         "",
-        "Every painted fill role (`color.primary`, `color.secondary`, `color.accent`, `color.semantic.{success,warning,error,info}`, `color.selected`, `color.disabled`) owns a paired foreground ink (`color.on-primary`, `color.on-secondary`, etc.) verified against WCAG contrast floors across light and dark modes. `spin/no-unpaired-ink` flags any template that paints a fill (`bg-primary`) without its matching foreground ink (`text-on-primary`).",
+        "Dark mode is the same semantic design resolved with different color, shadow, and focus values. Markup keeps using `bg-surface`, `text-muted`, and `border`; `data-mode=\"dark\"` updates the custom properties for the document or a container.",
         "",
-        "## Neutral Ramps and Role Aliases",
+        "```html",
+        THEMES_SNIPPETS.subtreeMode,
+        "```",
+        "",
+        "## Override only the tokens that change",
+        "",
+        "A token's `$value` is its base. Add `$modes.dark` only when that token needs a different value. Aliases resolve inside the active mode.",
         "",
         "```json",
         THEMES_SNIPPETS.modeToken,
         "```",
         "",
-        "## Enforced WCAG Contrast Floors",
+        "## Mode changes must not move the layout",
         "",
-        floors,
+        "Color, shadow, and focus geometry may vary by mode. Spacing, typography, radius, border width, motion, breakpoints, icon sizes, and stacking stay constant. The invariance check rejects overrides that would move the layout.",
+        "",
+        "## Switch modes from your UI",
+        "",
+        "```ts",
+        THEMES_SNIPPETS.pickers,
+        "```",
       ].join("\n");
-    }
     case "/docs/theme/facets":
       return [
-        "## Alternate Palettes (`data-palette`)",
+        "## One brand, many colorways",
+        "",
+        "A palette facet overrides color roles and inherits typography, spacing, shape, motion, and behavior. Set `data-palette=\"<name>\"` on the document or a container; mode still composes with it.",
         "",
         "```html",
         THEMES_SNIPPETS.composedSubtree,
         "```",
         "",
-        "## Authoring a Palette File (`*.palette.json`)",
+        "## Author the colorway as a focused file",
+        "",
+        "Add `<name>.palette.json` inside `spin/<brand>/themes/`. Declare only the color roles that change; Spin validates every fill-and-ink pair in light and dark mode.",
         "",
         "```json",
         THEMES_SNIPPETS.paletteFacet,
@@ -101,158 +202,89 @@ export function buildThemeMarkdown(routePath: string): string | undefined {
       ].join("\n");
     case "/docs/theme/density":
       return [
-        "## Page-wide or Scoped Density (`data-spacing`)",
+        "## Density changes rhythm, not identity",
+        "",
+        "A density facet swaps the spacing scale while keeping the brand's color, type, shape, and motion intact. Set `data-spacing=\"compact\"` or `data-spacing=\"spacious\"` on the document or a container.",
         "",
         "```html",
         THEMES_SNIPPETS.nestedFacets,
         "```",
         "",
-        "## Authoring a Spacing Scale (`*.spacing.json`)",
+        "## Define the scale as a focused file",
+        "",
+        "Create `*.spacing.json` inside `spin/<brand>/themes/`. Override only the steps that change; every spacing utility and component padding token that reads them follows.",
         "",
         "```json",
         THEMES_SNIPPETS.spacingFacet,
         "```",
       ].join("\n");
-    case "/docs/theme/modes":
+    case "/docs/theme/validation":
       return [
-        "## Subtree Mode Scoping (`data-mode`)",
+        "## The same checks, wherever you work",
         "",
-        "```html",
-        THEMES_SNIPPETS.subtreeMode,
-        "```",
-        "",
-        "## Palettes and Density Compose with Modes (`data-palette` / `data-spacing`)",
-        "",
-        "A palette facet swaps the ink a subtree wears and a spacing facet swaps the rhythm it spends; both layer over the base theme and nest with `data-mode`:",
-        "",
-        "```html",
-        THEMES_SNIPPETS.composedSubtree,
-        "```",
-        "",
-        "## Token Overrides & Alias Resolution (`$modes`)",
-        "",
-        "Only palette tokens (`color.*`, `shadow.*`, `focus.*`, and per-element color or shadow tokens) accept `$modes` — spacing, typography, radius, and motion tokens are mode-invariant and rejected by the schema:",
-        "",
-        "```json",
-        THEMES_SNIPPETS.modeToken,
-        "```",
-        "",
-        "## Switching Themes & Modes in UI",
-        "",
-        "```ts",
-        THEMES_SNIPPETS.pickers,
-        "```",
-      ].join("\n");
-    case "/docs/theme/fonts":
-      return [
-        "## Automatic `@font-face` Generation (`$extensions.spin.fonts`)",
-        "",
-        "```json",
-        THEMES_SNIPPETS.webFonts,
-        "```",
-        "",
-        "## Thirteen Type Styles (`font.style.<name>`, `$type: \"typography\"`)",
-        "",
-        "Each named type style is a composite tuple of family, size, weight, tracking, and leading, spent with `type-<name>`. Thirteen ship with every language (`display`, `title`, `heading`, `subtitle`, `lead`, `body`, `body-emphasized`, `quote`, `code`, `label`, `caption`, `caption-emphasized`, `overline`):",
-        "",
-        "```json",
-        THEMES_SNIPPETS.compositeStyle,
-        "```",
-        "",
-        "## Type Style Assignment (`.type` aliases)",
-        "",
-        "Elements read their default type style from a `.type` alias: `element.h1.type` reads `{font.style.display}` in `elements.json`, `element.blockquote.type` reads `{font.style.quote}`. `<a>` and `<strong>` are inline modifiers over inherited text, not type styles — a link adds only paint (`color.link`, `link.underline`, `link.offset`), strong reads the `body-emphasized` weight:",
-        "",
-        "```json",
-        THEMES_SNIPPETS.typeAlias,
-        "```",
-      ].join("\n");
-    case "/docs/theme/customization":
-      return [
-        "## Per-Element Overrides",
-        "",
-        "Elements read their default type style from their `.type` alias (`h1` reads `{font.style.display}`, `p` reads `{font.style.body}`); re-point a target in `elements.json` instead of forking a global scale:",
-        "",
-        "```json",
-        THEMES_SNIPPETS.typeAlias,
-        "```",
-        "",
-        "Per-element geometry and paint tokens (pill radii, deeper card shadows) stay beside the type style:",
-        "",
-        "```json",
-        THEMES_SNIPPETS.elementOverride,
-        "```",
-      ].join("\n");
-    case "/docs/theme/validation": {
-      const floors = FLOORS.map(
-        (f) => `- \`${f.fg}\` on \`${f.bg}\`: **≥ ${f.min}:1**`,
-      ).join("\n");
-      return [
-        "## Lint and CLI Theme Commands (`npx oxlint`)",
+        "Studio checks edits live, the linter brings findings into your editor and CI, and the CLI gives you a direct view of a brand and its issues. All three run the same validation pipeline.",
         "",
         "```bash",
         THEMES_SNIPPETS.cliAnalyze,
         "```",
         "",
-        "## Enforced WCAG Contrast Floors",
+        "## What the validator protects",
         "",
-        floors,
+        "- **Completeness:** valid DTCG, resolvable aliases, closed token types, and required roles.",
+        "- **Legibility:** every required foreground-and-background pair clears its WCAG floor in every mode.",
+        "- **Scales:** spacing and type-size ramps increase in order.",
+        "- **Motion:** ordered durations, valid easing, and safe looping timing.",
+        "- **Modes:** overrides name declared modes and do not repeat the base value without a reason.",
+        "- **Invariance:** only appearance roles vary by mode, so switching never moves the layout.",
         "",
-        "## Programmatic Validation (`validateTheme`)",
+        "## Validate programmatically",
         "",
         "```ts",
         THEMES_SNIPPETS.validateTheme,
         "```",
         "",
-        "## Reading Token Values in JavaScript (`resolveTheme`)",
+        "## Read resolved values in JavaScript",
         "",
         "```ts",
         THEMES_SNIPPETS.resolveTheme,
         "```",
       ].join("\n");
-    }
     case "/docs/theme/reference": {
       const roles = ROLES.map(
-        (r) => `- \`${r.path}\` (\`${r.type}\`): ${r.doc}`,
+        (role) => `- \`${role.path}\` (\`${role.type}\`): ${role.doc}`,
       ).join("\n");
-      const elGroups = elementGroups()
+      const elementList = elementGroups()
         .map(
-          (g) =>
-            `- **\`${g}\`**: ${elementTokens(g)
-              .map((t) => `\`${t.path}\` (${t.type})`)
+          (group) =>
+            `- **\`${group}\`**: ${elementTokens(group)
+              .map((token) => `\`${token.path}\` (${token.type})`)
               .join(", ")}`,
         )
         .join("\n");
-      const editorialDoc = designLanguages.editorial as unknown as Record<string, unknown>;
-      const fontGroup = editorialDoc["font"] as Record<string, unknown> | undefined;
-      const styleGroup = fontGroup?.["style"] as
-        | Record<string, unknown>
-        | undefined;
-      const styles = Object.keys(styleGroup ?? {})
-        .filter((key) => !key.startsWith("$"))
-        .sort()
-        .map((name) => `- \`type-${name}\` (from \`font.style.${name}\`)`)
-        .join("\n");
+      const editorial = designLanguages.editorial as unknown as Record<string, unknown>;
+      const font = editorial["font"] as Record<string, unknown> | undefined;
+      const styles = font?.["style"] as Record<string, unknown> | undefined;
+      const styleNames = Object.keys(styles ?? {})
+        .filter((name) => !name.startsWith("$"))
+        .sort();
       return [
-        "## Supported `$type` Values",
+        "## Supported `$type` values",
         "",
-        TYPES.map((t) => `- \`${t}\``).join("\n"),
+        TYPES.map((type) => `- \`${type}\``).join("\n"),
         "",
-        "## Required Roles",
+        "## Required roles",
         "",
         roles,
         "",
-        "## Named Type Styles (13 Composite Type Styles)",
+        `## Named type styles (${styleNames.length})`,
         "",
-        "Write `type-<name>` to spend one of these thirteen type styles — face, size, weight, tracking, leading, all at once, each declared as a composite `$type: \"typography\"` token in `font.style.<name>`. Elements and components read their default type style from their `.type` alias; `<a>` and `<strong>` are inline modifiers over inherited text, not type styles. The Typography guide (`/docs/primitives/prose`) maps each type style to its default element with a live specimen.",
+        "Each named style is a composite typography tuple spent with `type-<name>`. Elements and components read their default style from a `.type` alias.",
         "",
-        styles,
+        styleNames.map((name) => `- \`type-${name}\` (from \`font.style.${name}\`)`).join("\n"),
         "",
-        "## Per-Element Token Overrides",
+        "## Per-element token overrides",
         "",
-        "Type arrives through named styles now — no element carries weight, case, or tracking tokens of its own.",
-        "",
-        elGroups,
+        elementList,
       ].join("\n");
     }
     default:

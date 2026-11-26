@@ -68,12 +68,16 @@ export default function PreviewStyles() {
     return typeof rendered === "object" ? rendered.error : undefined;
   };
   const previewHost = () =>
-    document.querySelector("[data-theme][data-mode] > div");
+    document.querySelector<HTMLElement>(
+      "[data-spin-preview][data-theme][data-mode]",
+    );
 
   createEffect(() => {
-    previewHost();
+    const host = previewHost();
     const rendered = css();
-    if (rendered === undefined) return;
+    const ready = !css.loading && typeof rendered === "string";
+    host?.removeAttribute("data-preview-ready");
+    if (!ready || rendered === undefined) return;
     let tag = document.getElementById("spin-preview");
     if (!tag) {
       tag = document.createElement("style");
@@ -90,9 +94,8 @@ export default function PreviewStyles() {
         document.head.appendChild(tag);
       }
     }
-    // A failed generation leaves the last good stylesheet in place and says
-    // so, rather than wiping the preview to nothing.
-    tag.textContent = typeof rendered === "string" ? rendered : "";
+    tag.textContent = rendered;
+    host?.setAttribute("data-preview-ready", "");
   });
 
   createEffect(() => {

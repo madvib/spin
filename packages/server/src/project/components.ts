@@ -67,7 +67,10 @@ const sanitizePrefix = (raw: string): string => {
   let base = raw;
   const slash = base.lastIndexOf("/");
   if (slash >= 0) base = base.slice(slash + 1);
-  const out = base.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  const out = base
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
   return out === "" || out === "workspace" ? "app" : out;
 };
 
@@ -86,20 +89,19 @@ export async function prefixForFile(
       try {
         const raw = await fs.readFile(path.join(dir, "package.json"), "utf8");
         const manifest: unknown = JSON.parse(raw);
-        const name = typeof manifest === "object" && manifest !== null && "name" in manifest
-          ? (manifest as { name?: unknown }).name
-          : undefined;
+        const name =
+          typeof manifest === "object" && manifest !== null && "name" in manifest
+            ? (manifest as { name?: unknown }).name
+            : undefined;
         if (typeof name === "string" && name.length > 0) {
           return sanitizePrefix(name);
         }
-      } catch {
-      }
+      } catch {}
       const parent = path.dirname(dir);
       if (parent === dir) break;
       dir = parent;
     }
-  } catch {
-  }
+  } catch {}
   return "app";
 }
 
@@ -140,7 +142,7 @@ async function projectFrameworks(projectRoot: string): Promise<readonly Componen
     };
     const found: ComponentFramework[] = [];
     if ("react" in deps) found.push("react");
-    if ("solid-js" in deps) found.push("solid");
+    if ("solid-js" in deps) found.push("@solidjs/web" in deps ? "solid2" : "solid");
     if ("svelte" in deps) found.push("svelte");
     if ("vue" in deps) found.push("vue");
     return found.length > 0 ? found : ["react", "solid"];
@@ -166,9 +168,7 @@ export async function writeProjectComponentsDts(
   }
   if (mode.onlyIfSrcExists && !srcIsDir) return;
   const files = await projectComponentFiles(projectRoot, componentsDir);
-  const probe = files.length > 0
-    ? `${projectRoot}/${files[0]}`
-    : `${projectRoot}/package.json`;
+  const probe = files.length > 0 ? `${projectRoot}/${files[0]}` : `${projectRoot}/package.json`;
   const prefix = await prefixForFile(probe, options);
   const resolved = (await resolveProjectDir(projectRoot, componentsDir, "components")).path;
   const outEarly = srcIsDir
@@ -182,45 +182,58 @@ export async function writeProjectComponentsDts(
     }
   }
   const outDir = path.dirname(outEarly);
-  const entries: ComponentDtsEntry[] = await Promise.all(files.map(async (file) => {
-    const tag = tagForProjectFile(`${projectRoot}/${file}`, resolved, prefix);
-    try {
-      const html = await fs.readFile(path.join(projectRoot, file), "utf8");
-      const body = extractScript(html);
-      if (body === undefined) return { tag, bindings: [] as ComponentDtsBinding[] };
-      const script = stripScript(body);
-      const byLocal = new Map<string, ComponentDtsBinding>();
-      for (const match of script.module.matchAll(/import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*["']([^"']+)["']/g)) {
-        const specifier = match[2] ?? "";
-        const named = (match[1] ?? "").split(",").map((part) => part.trim()).filter((part) => part.length > 0);
-        for (const part of named) {
-          const pieces = part.split(/\s+as\s+/).map((piece) => piece.trim());
-          const importedName = pieces[0] ?? "";
-          const local = pieces[1] ?? importedName;
-          if (importedName === "" || local === "") continue;
-          let importSource = specifier;
-          if (importSource.startsWith(".")) {
-            const htmlDir = path.dirname(path.join(projectRoot, file));
-            const absolute = path.resolve(htmlDir, importSource);
-            const relative = path.relative(outDir, absolute).split(path.sep).join("/");
-            importSource = relative.startsWith(".") ? relative : `./${relative}`;
+  const entries: ComponentDtsEntry[] = await Promise.all(
+    files.map(async (file) => {
+      const tag = tagForProjectFile(`${projectRoot}/${file}`, resolved, prefix);
+      try {
+        const html = await fs.readFile(path.join(projectRoot, file), "utf8");
+        const body = extractScript(html);
+        if (body === undefined) return { tag, bindings: [] as ComponentDtsBinding[] };
+        const script = stripScript(body);
+        const byLocal = new Map<string, ComponentDtsBinding>();
+        for (const match of script.module.matchAll(
+          /import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*["']([^"']+)["']/g,
+        )) {
+          const specifier = match[2] ?? "";
+          const named = (match[1] ?? "")
+            .split(",")
+            .map((part) => part.trim())
+            .filter((part) => part.length > 0);
+          for (const part of named) {
+            const pieces = part.split(/\s+as\s+/).map((piece) => piece.trim());
+            const importedName = pieces[0] ?? "";
+            const local = pieces[1] ?? importedName;
+            if (importedName === "" || local === "") continue;
+            let importSource = specifier;
+            if (importSource.startsWith(".")) {
+              const htmlDir = path.dirname(path.join(projectRoot, file));
+              const absolute = path.resolve(htmlDir, importSource);
+              const relative = path.relative(outDir, absolute).split(path.sep).join("/");
+              importSource = relative.startsWith(".") ? relative : `./${relative}`;
+            }
+            byLocal.set(local, { importSource, importedName });
           }
-          byLocal.set(local, { importSource, importedName });
         }
-      }
-      const bindings: ComponentDtsBinding[] = [];
-      for (const call of script.calls) {
-        const found = byLocal.get(call.factory);
-        if (found === undefined) continue;
-        if (!bindings.some((seen) => seen.importSource === found.importSource && seen.importedName === found.importedName)) {
-          bindings.push(found);
+        const bindings: ComponentDtsBinding[] = [];
+        for (const call of script.calls) {
+          const found = byLocal.get(call.factory);
+          if (found === undefined) continue;
+          if (
+            !bindings.some(
+              (seen) =>
+                seen.importSource === found.importSource &&
+                seen.importedName === found.importedName,
+            )
+          ) {
+            bindings.push(found);
+          }
         }
+        return { tag, bindings };
+      } catch {
+        return { tag, bindings: [] as ComponentDtsBinding[] };
       }
-      return { tag, bindings };
-    } catch {
-      return { tag, bindings: [] as ComponentDtsBinding[] };
-    }
-  }));
+    }),
+  );
   const body = renderComponentsDts(
     entries,
     await projectFrameworks(projectRoot),

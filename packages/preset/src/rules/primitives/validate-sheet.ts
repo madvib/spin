@@ -1,4 +1,5 @@
 import valueParser, { type FunctionNode, type Node as ValueNode } from "postcss-value-parser";
+import selectorParser from "postcss-selector-parser";
 import { COLOR_FUNCTIONS, NAMED_COLORS } from "../../utils/color.ts";
 import { CSS_LENGTH_UNITS } from "../../utils/vocabulary.ts";
 import {
@@ -48,9 +49,7 @@ export function eachVar(value: string): VarRead[] {
   const parsed = valueParser(value);
   parsed.walk((node) => {
     if (node.type !== "function" || node.value.toLowerCase() !== "var") return;
-    const meaningful = node.nodes.filter(
-      (n) => n.type !== "space" && n.type !== "comment",
-    );
+    const meaningful = node.nodes.filter((n) => n.type !== "space" && n.type !== "comment");
     const first = meaningful[0];
     if (first === undefined || first.type !== "word") return;
     if (!/^--[a-zA-Z0-9-_]+$/.test(first.value)) return;
@@ -104,7 +103,13 @@ function lintValueNodes(
   inColorMix: boolean,
 ): Omit<ThemedCssDiagnostic, "line" | "column"> | undefined {
   for (const node of nodes) {
-    if (node.type === "comment" || node.type === "space" || node.type === "div" || node.type === "string" || node.type === "unicode-range") {
+    if (
+      node.type === "comment" ||
+      node.type === "space" ||
+      node.type === "div" ||
+      node.type === "string" ||
+      node.type === "unicode-range"
+    ) {
       continue;
     }
 
@@ -160,11 +165,7 @@ function lintValueNodes(
         const unit = dim.unit.toLowerCase();
         const amount = Number(dim.number);
         const fullViewport = amount === 100 && (unit === "vw" || unit === "vh");
-        if (
-          LENGTH_UNITS[unit] === true &&
-          amount !== 0 &&
-          !fullViewport
-        ) {
+        if (LENGTH_UNITS[unit] === true && amount !== 0 && !fullViewport) {
           return {
             code: "raw-literal",
             message: `raw literal "${word}" in "${prop}: ${fullValue}" (${scope}) is forbidden — spend a theme token`,
@@ -279,9 +280,77 @@ export function validateParsedSheet(
   return diagnostics;
 }
 
+export interface PrimitiveOwnershipIssue {
+  readonly selector: string;
+  readonly message: string;
+}
+
+function leadingClaims(selector: string): readonly string[] {
+  const ast = selectorParser().astSync(selector);
+  const claims = new Set<string>();
+  for (const branch of ast.nodes) {
+    const compound: selectorParser.Node[] = [];
+    for (const node of branch.nodes) {
+      if (node.type === "combinator") break;
+      compound.push(node);
+    }
+    const tags: string[] = [];
+    const classes: string[] = [];
+    const attrs: string[] = [];
+    for (const node of compound) {
+      if (node.type === "tag") tags.push(node.value);
+      else if (node.type === "class") classes.push(node.value);
+      else if (
+        node.type === "attribute" &&
+        (node.attribute === "type" || node.attribute === "role")
+      ) {
+        attrs.push(`[${node.attribute}=${node.value?.replace(/^["']|["']$/g, "") ?? "*"}]`);
+      } else if (node.type === "pseudo" && (node.value === ":is" || node.value === ":where")) {
+        for (const inner of node.nodes) {
+          for (const claim of leadingClaims(inner.toString())) claims.add(claim);
+        }
+      }
+    }
+    for (const tag of tags) claims.add(`tag:${tag}${attrs.sort().join("")}`);
+    for (const name of classes) claims.add(`class:.${name}`);
+  }
+  return [...claims];
+}
+
+/** A local primitive must own a root; global document CSS is not a primitive. */
+export function validatePrimitiveOwnership(
+  root: string,
+  css: string,
+  shipped: Readonly<Record<string, { readonly css: string }>> = {},
+): readonly PrimitiveOwnershipIssue[] {
+  const parsed = parsePrimitiveSheet(css, root);
+  const shippedRoot = shipped[root];
+  const allowed = new Set<string>(
+    shippedRoot === undefined
+      ? [`tag:${root}`, `class:.${root}`]
+      : parsePrimitiveSheet(shippedRoot.css, root).rules.flatMap((rule) =>
+          leadingClaims(rule.selector),
+        ),
+  );
+  const issues: PrimitiveOwnershipIssue[] = [];
+  for (const rule of parsed.rules) {
+    const claims = leadingClaims(rule.selector);
+    if (claims.some((claim) => allowed.has(claim))) continue;
+    issues.push({
+      selector: rule.selector,
+      message: `selector ${JSON.stringify(rule.selector)} does not claim primitive root ${JSON.stringify(root)} — document and browser rules belong in reset/theme layers or utilities`,
+    });
+  }
+  return issues;
+}
+
 /** Parse and validate primitive CSS without compiling rules. */
 export function validateThemedCss(
-  source: { readonly root: string; readonly css: string; readonly consumerVars?: readonly string[] },
+  source: {
+    readonly root: string;
+    readonly css: string;
+    readonly consumerVars?: readonly string[];
+  },
   knownVars: ReadonlySet<string>,
   options?: ValidateOptions,
 ): ThemedCssDiagnostic[] {

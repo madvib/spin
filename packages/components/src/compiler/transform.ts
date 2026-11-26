@@ -33,17 +33,19 @@ const sanitizePrefix = (raw: string): string => {
   let base = raw;
   const slash = base.lastIndexOf("/");
   if (slash >= 0) base = base.slice(slash + 1);
-  const out = base.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  const out = base
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
   return out === "" || out === "workspace" ? "app" : out;
 };
 
 /** The tag a project file registers, shared by the transform and the type writer. */
-export function tagForProjectFile(
-  file: string,
-  componentsDir: string,
-  prefix: string,
-): string {
-  const stem = file.split("/").pop()!.replace(/\.spin$/, "");
+export function tagForProjectFile(file: string, componentsDir: string, prefix: string): string {
+  const stem = file
+    .split("/")
+    .pop()!
+    .replace(/\.spin$/, "");
   const parts = file.split("/");
   const at = parts.lastIndexOf(componentsDir.split("/").pop()!);
   const segments = at < 0 ? [] : parts.slice(at + 1, -1);
@@ -52,21 +54,21 @@ export function tagForProjectFile(
 }
 
 /** The custom-element tag a `.spin` source file compiles to, whether example or project. */
-export function tagForComponentSource(
-  file: string,
-  componentsDir: string,
-  prefix: string,
-): string {
+export function tagForComponentSource(file: string, componentsDir: string, prefix: string): string {
   const clean = file.split("?")[0]!.replace(/\\/g, "/");
-  const stem = clean.split("/").pop()!.replace(/\.spin$/, "");
+  const stem = clean
+    .split("/")
+    .pop()!
+    .replace(/\.spin$/, "");
   const parts = clean.split("/");
   const parentDir = parts.slice(-2, -1)[0] ?? "";
   const grandparent = parts.slice(-3, -2)[0] ?? "";
-  const machine = parentDir === "examples"
-    ? (grandparent.startsWith("spin-")
-      ? grandparent.slice("spin-".length)
-      : grandparent)
-    : "";
+  const machine =
+    parentDir === "examples"
+      ? grandparent.startsWith("spin-")
+        ? grandparent.slice("spin-".length)
+        : grandparent
+      : "";
   if (machine.length > 0) return `${machine}-${stem}`;
   if (parentDir === stem && grandparent === "src") return `spin-${stem}`;
   const cleanDir = componentsDir.replace(/\\/g, "/").replace(/\/$/, "").replace(/^\.\//, "");
@@ -77,14 +79,12 @@ export function tagForComponentSource(
 }
 
 /** The body of the virtual registration module: one side-effect import per file. */
-export function renderComponentsModule(
-  files: readonly string[],
-): string {
+export function renderComponentsModule(files: readonly string[]): string {
   return files.map((file) => `import "/${file}";`).join("\n") + "\n";
 }
 
 /** A framework the project's component tags are typed for. */
-export type ComponentFramework = "react" | "solid" | "svelte" | "vue";
+export type ComponentFramework = "react" | "solid" | "solid2" | "svelte" | "vue";
 
 /** One `<script>` factory import a project's component tag is typed from. */
 export interface ComponentDtsBinding {
@@ -119,7 +119,13 @@ export function renderComponentsDts(
     }
     const list = byTag.get(entry.tag) ?? [];
     for (const binding of entry.bindings ?? []) {
-      if (!list.some((seen) => seen.importSource === binding.importSource && seen.importedName === binding.importedName)) {
+      if (
+        !list.some(
+          (seen) =>
+            seen.importSource === binding.importSource &&
+            seen.importedName === binding.importedName,
+        )
+      ) {
         list.push(binding);
       }
     }
@@ -128,12 +134,12 @@ export function renderComponentsDts(
   const allTags = [...byTag.keys()].sort();
   const typedTags = allTags.filter((tag) => (byTag.get(tag) ?? []).length > 0);
   if (typedTags.length === 0) {
-    const globalEntries = allTags.map((tag) =>
-      `    "${tag}": HTMLElement & SpinProjectComponentAttributes;`
-    ).join("\n");
-    const jsxEntries = allTags.map((tag) =>
-      `      "${tag}": SpinProjectComponentAttributes;`
-    ).join("\n");
+    const globalEntries = allTags
+      .map((tag) => `    "${tag}": HTMLElement & SpinProjectComponentAttributes;`)
+      .join("\n");
+    const jsxEntries = allTags
+      .map((tag) => `      "${tag}": SpinProjectComponentAttributes;`)
+      .join("\n");
     const out = [
       "/**",
       " * The project's own components, for TypeScript — every framework, and none.",
@@ -189,10 +195,22 @@ export function renderComponentsDts(
         "",
       );
     }
+    if (frameworks.includes("solid2")) {
+      out.push(
+        'declare module "@solidjs/web/jsx-runtime" {',
+        "  namespace JSX {",
+        "    interface IntrinsicElements {",
+        jsxEntries,
+        "    }",
+        "  }",
+        "}",
+        "",
+      );
+    }
     if (frameworks.includes("vue")) {
-      const vueEntries = allTags.map((tag) =>
-        `    "${tag}": SpinProjectComponentAttributes;`
-      ).join("\n");
+      const vueEntries = allTags
+        .map((tag) => `    "${tag}": SpinProjectComponentAttributes;`)
+        .join("\n");
       out.push(
         'declare module "vue" {',
         "  interface GlobalComponents {",
@@ -203,9 +221,9 @@ export function renderComponentsDts(
       );
     }
     if (frameworks.includes("svelte")) {
-      const svelteEntries = allTags.map((tag) =>
-        `    "${tag}": SpinProjectComponentAttributes;`
-      ).join("\n");
+      const svelteEntries = allTags
+        .map((tag) => `    "${tag}": SpinProjectComponentAttributes;`)
+        .join("\n");
       out.push(
         'declare module "svelte/elements" {',
         "  export interface SvelteHTMLElements {",
@@ -224,32 +242,51 @@ export function renderComponentsDts(
   const eventsOf = (tag: string): string =>
     (byTag.get(tag) ?? []).map((binding) => `SpinElementEvents<${typeofOf(binding)}>`).join(" & ");
   const commandsOf = (tag: string): string =>
-    (byTag.get(tag) ?? []).map((binding) => `SpinElementCommands<${typeofOf(binding)}>`).join(" & ");
-  const globalEntries = allTags.map((tag) =>
-    (byTag.get(tag) ?? []).length === 0
-      ? `    "${tag}": HTMLElement & SpinProjectComponentAttributes;`
-      : `    "${tag}": HTMLElement & ${propsOf(tag)} & ${commandsOf(tag)};`
-  ).join("\n");
-  const reactEntries = allTags.map((tag) =>
-    (byTag.get(tag) ?? []).length === 0
-      ? `      "${tag}": SpinProjectComponentAttributes;`
-      : `      "${tag}": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElementTagNameMap["${tag}"]>, HTMLElementTagNameMap["${tag}"]> & ${propsOf(tag)} & { [K in keyof (${eventsOf(tag)}) as \`on\${K & string}\`]?: (event: (${eventsOf(tag)})[K]) => void };`
-  ).join("\n");
-  const solidEntries = allTags.map((tag) =>
-    (byTag.get(tag) ?? []).length === 0
-      ? `      "${tag}": SpinProjectComponentAttributes;`
-      : `      "${tag}": Omit<JSX.HTMLAttributes<HTMLElementTagNameMap["${tag}"]>, \`on:\${keyof (${eventsOf(tag)}) & string}\`> & ${propsOf(tag)} & { [K in keyof (${propsOf(tag)}) as \`prop:\${K & string}\`]?: (${propsOf(tag)})[K] } & { [K in keyof (${eventsOf(tag)}) as \`on:\${K & string}\`]?: (event: (${eventsOf(tag)})[K] & { currentTarget: HTMLElementTagNameMap["${tag}"]; target: Element }) => void };`
-  ).join("\n");
-  const vueEntries = allTags.map((tag) =>
-    (byTag.get(tag) ?? []).length === 0
-      ? `    "${tag}": SpinProjectComponentAttributes;`
-      : `    "${tag}": import("vue").DefineComponent<${propsOf(tag)} & { [K in keyof (${eventsOf(tag)}) as \`on\${Capitalize<K & string>}\` | \`on\${K & string}\`]?: (event: (${eventsOf(tag)})[K]) => void }>;`
-  ).join("\n");
-  const svelteEntries = allTags.map((tag) =>
-    (byTag.get(tag) ?? []).length === 0
-      ? `    "${tag}": SpinProjectComponentAttributes;`
-      : `    "${tag}": Omit<import("svelte/elements").HTMLAttributes<HTMLElementTagNameMap["${tag}"]>, \`on\${keyof (${eventsOf(tag)}) & string}\` | \`on:\${keyof (${eventsOf(tag)}) & string}\`> & ${propsOf(tag)} & { [K in keyof (${eventsOf(tag)}) as \`on\${K & string}\` | \`on:\${K & string}\`]?: (event: (${eventsOf(tag)})[K]) => void };`
-  ).join("\n");
+    (byTag.get(tag) ?? [])
+      .map((binding) => `SpinElementCommands<${typeofOf(binding)}>`)
+      .join(" & ");
+  const globalEntries = allTags
+    .map((tag) =>
+      (byTag.get(tag) ?? []).length === 0
+        ? `    "${tag}": HTMLElement & SpinProjectComponentAttributes;`
+        : `    "${tag}": HTMLElement & ${propsOf(tag)} & ${commandsOf(tag)};`,
+    )
+    .join("\n");
+  const reactEntries = allTags
+    .map((tag) =>
+      (byTag.get(tag) ?? []).length === 0
+        ? `      "${tag}": SpinProjectComponentAttributes;`
+        : `      "${tag}": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElementTagNameMap["${tag}"]>, HTMLElementTagNameMap["${tag}"]> & ${propsOf(tag)} & { [K in keyof (${eventsOf(tag)}) as \`on\${K & string}\`]?: (event: (${eventsOf(tag)})[K]) => void };`,
+    )
+    .join("\n");
+  const solidEntries = allTags
+    .map((tag) =>
+      (byTag.get(tag) ?? []).length === 0
+        ? `      "${tag}": SpinProjectComponentAttributes;`
+        : `      "${tag}": Omit<JSX.HTMLAttributes<HTMLElementTagNameMap["${tag}"]>, \`on:\${keyof (${eventsOf(tag)}) & string}\`> & ${propsOf(tag)} & { [K in keyof (${propsOf(tag)}) as \`prop:\${K & string}\`]?: (${propsOf(tag)})[K] } & { [K in keyof (${eventsOf(tag)}) as \`on:\${K & string}\`]?: (event: (${eventsOf(tag)})[K] & { currentTarget: HTMLElementTagNameMap["${tag}"]; target: Element }) => void };`,
+    )
+    .join("\n");
+  const solid2Entries = allTags
+    .map((tag) =>
+      (byTag.get(tag) ?? []).length === 0
+        ? `      "${tag}": SpinProjectComponentAttributes;`
+        : `      "${tag}": Omit<JSX.HTMLAttributes<HTMLElementTagNameMap["${tag}"]>, \`on:\${keyof (${eventsOf(tag)}) & string}\` | \`on\${Capitalize<keyof (${eventsOf(tag)}) & string>}\`> & ${propsOf(tag)} & { [K in keyof (${propsOf(tag)}) as \`prop:\${K & string}\`]?: (${propsOf(tag)})[K] } & { [K in keyof (${eventsOf(tag)}) as \`on\${Capitalize<K & string>}\`]?: (event: (${eventsOf(tag)})[K] & { currentTarget: HTMLElementTagNameMap["${tag}"]; target: Element }) => void } & { [K in keyof (${eventsOf(tag)}) as \`on:\${K & string}\`]?: (event: (${eventsOf(tag)})[K] & { currentTarget: HTMLElementTagNameMap["${tag}"]; target: Element }) => void };`,
+    )
+    .join("\n");
+  const vueEntries = allTags
+    .map((tag) =>
+      (byTag.get(tag) ?? []).length === 0
+        ? `    "${tag}": SpinProjectComponentAttributes;`
+        : `    "${tag}": import("vue").DefineComponent<${propsOf(tag)} & { [K in keyof (${eventsOf(tag)}) as \`on\${Capitalize<K & string>}\` | \`on\${K & string}\`]?: (event: (${eventsOf(tag)})[K]) => void }>;`,
+    )
+    .join("\n");
+  const svelteEntries = allTags
+    .map((tag) =>
+      (byTag.get(tag) ?? []).length === 0
+        ? `    "${tag}": SpinProjectComponentAttributes;`
+        : `    "${tag}": Omit<import("svelte/elements").HTMLAttributes<HTMLElementTagNameMap["${tag}"]>, \`on\${keyof (${eventsOf(tag)}) & string}\` | \`on:\${keyof (${eventsOf(tag)}) & string}\`> & ${propsOf(tag)} & { [K in keyof (${eventsOf(tag)}) as \`on\${K & string}\` | \`on:\${K & string}\`]?: (event: (${eventsOf(tag)})[K]) => void };`,
+    )
+    .join("\n");
   const out = [
     "/**",
     " * The project's own components, for TypeScript — every framework, and none.",
@@ -306,6 +343,18 @@ export function renderComponentsDts(
       "",
     );
   }
+  if (frameworks.includes("solid2")) {
+    out.push(
+      'declare module "@solidjs/web/jsx-runtime" {',
+      "  namespace JSX {",
+      "    interface IntrinsicElements {",
+      solid2Entries,
+      "    }",
+      "  }",
+      "}",
+      "",
+    );
+  }
   if (frameworks.includes("vue")) {
     out.push(
       'declare module "vue" {',
@@ -352,21 +401,21 @@ export async function resolveIncludes(
     if (m === null) break;
     const target = m[1]!;
     const path = target.startsWith("/") ? target.slice(1) : `${dir}/${target}`;
-    const resolved = path.split("/").reduce((parts, part) => {
-      if (part === "..") return parts.slice(0, -1);
-      if (part === ".") return parts;
-      return [...parts, part];
-    }, [] as string[]).join("/");
+    const resolved = path
+      .split("/")
+      .reduce((parts, part) => {
+        if (part === "..") return parts.slice(0, -1);
+        if (part === ".") return parts;
+        return [...parts, part];
+      }, [] as string[])
+      .join("/");
     let included: string;
     try {
       included = await readFile(resolved);
     } catch {
-      throw new Error(
-        `spin-components: ${id} includes ${target}, which is not there`,
-      );
+      throw new Error(`spin-components: ${id} includes ${target}, which is not there`);
     }
-    const body = included
-      .replace(/<script(\s[^>]*)?>[\s\S]*?<\/script>\s*/, "");
+    const body = included.replace(/<script(\s[^>]*)?>[\s\S]*?<\/script>\s*/, "");
     code = code.replace(m[0], body);
   }
   return code;
@@ -397,16 +446,13 @@ export function transformMarkup(source: string, input: TransformInput): string {
   }
   const code = expandVariantGroups(withoutComments);
   const scriptSource = extractScript(code);
-  const script = scriptSource === undefined
-    ? undefined
-    : stripScript(scriptSource);
-  const markup = scriptSource === undefined
-    ? code
-    : code.replace(/<script(\s[^>]*)?>[\s\S]*?<\/script>\s*/g, "");
+  const script = scriptSource === undefined ? undefined : stripScript(scriptSource);
+  const markup =
+    scriptSource === undefined
+      ? code
+      : code.replace(/<script(\s[^>]*)?>[\s\S]*?<\/script>\s*/g, "");
   if (/<!doctype/i.test(markup)) {
-    throw new Error(
-      `spin-components: ${input.id} looks like a document, not a component`,
-    );
+    throw new Error(`spin-components: ${input.id} looks like a document, not a component`);
   }
   const ir = parse(markup);
   const { js } = emit(ir);
@@ -419,11 +465,9 @@ export function transformMarkup(source: string, input: TransformInput): string {
     .replace(/void ctx;\n/, "");
   const scriptImports: string[] = [];
   if (script !== undefined) {
-    for (
-      const m of script.module.matchAll(
-        /^\s*import(?:\s|\{|\*)[\s\S]*?from\s*["'][^"']+["']\s*;?/gm,
-      )
-    ) {
+    for (const m of script.module.matchAll(
+      /^\s*import(?:\s|\{|\*)[\s\S]*?from\s*["'][^"']+["']\s*;?/gm,
+    )) {
       scriptImports.push(m[0].trim());
     }
   }
@@ -437,28 +481,29 @@ export function transformMarkup(source: string, input: TransformInput): string {
       const component = `${binding.factory}`;
       scriptCalls.push(
         `  const ${bridge}Events = Object.fromEntries(Object.entries(${component}.events ?? {}).map(([eventName, contract]) => [contract.on, (details) => { el.dispatchEvent(new CustomEvent(eventName, { detail: contract.detail(details), bubbles: true })); }]));\n` +
-        `  const ${bridge}Script = ${binding.args || "{}"};\n` +
-        `  const ${bridge}Props = () => { const p = { ...${bridge}Script, ...props, ...${bridge}Events }; delete p["@@resolve"]; delete p["@@slots"]; p["@@authored"] = (name) => authored(name) || name in ${bridge}Script; return p; };\n` +
+          `  const ${bridge}Script = ${binding.args || "{}"};\n` +
+          `  const ${bridge}Props = () => { const p = { ...${bridge}Script, ...props, ...${bridge}Events }; delete p["@@resolve"]; delete p["@@slots"]; p["@@authored"] = (name) => authored(name) || name in ${bridge}Script; return p; };\n` +
           `  const ${bridge} = watch(${component}, () => "createBridge" in ${component}\n` +
           `    ? ${component}.createBridge(${bridge}Props, () => el, bridgeId(el, ${JSON.stringify(input.tag)}, ${JSON.stringify(binding.name)}))\n` +
           `    : { api: ${component}.attach(el), dispose() {} }, ${component}.commands, ${JSON.stringify(binding.name)});\n` +
           `  values[${JSON.stringify(binding.name)}] = ${bridge}.api;\n` +
-          `  for (const command of ${component}.commands ?? []) el[command] = (...args) => ${bridge}.api[command](...args);\n`
+          `  for (const command of ${component}.commands ?? []) el[command] = (...args) => ${bridge}.api[command](...args);\n`,
       );
     }
   }
   const hasConsume = scriptCalls.length > 0;
   const hasBindings = scriptBindings.length > 0;
   const componentRefs = scriptBindings.map((b) => b.factory);
-  const fieldsExpr = hasConsume && componentRefs.length > 0
-    ? `[...new Set([${componentRefs.map((c) => `...(${c}.fields ?? [])`).join(", ")}])]`
-    : "[]";
+  const fieldsExpr =
+    hasConsume && componentRefs.length > 0
+      ? `[...new Set([${componentRefs.map((c) => `...(${c}.fields ?? [])`).join(", ")}])]`
+      : "[]";
   const buildParams = hasConsume ? "el, props, watch, consume, authored" : "el";
   const runtimeImport = hasConsume
-    ? `import { define, uniqueId, projectSlots } from "@spinjs/components/runtime";`
-    : `import { define, projectSlots } from "@spinjs/components/runtime";`;
+    ? `import { ACTIONS, define, uniqueId, projectSlots } from "@spinjs/components/runtime";`
+    : `import { ACTIONS, define, projectSlots } from "@spinjs/components/runtime";`;
   const bridgeIdHelper = hasBindings
-    ? "const bridgeId = (el, tag, name) => el.id !== \"\" ? `${el.id}:${name}` : uniqueId(`${tag}-${name}`);"
+    ? 'const bridgeId = (el, tag, name) => el.id !== "" ? `${el.id}:${name}` : uniqueId(`${tag}-${name}`);'
     : "";
   const attributesExpr = hasBindings
     ? `, attributes: Object.assign({}, ${componentRefs.map((c) => `${c}.attributes ?? {}`).join(", ")})`
@@ -471,7 +516,7 @@ export function transformMarkup(source: string, input: TransformInput): string {
     runtimeImport,
     input.actions.imports,
     ...scriptImports,
-    `const actions = { ${input.actions.entries.join(", ")} };`,
+    `const actions = { ...ACTIONS${input.actions.entries.length > 0 ? `, ${input.actions.entries.join(", ")}` : ""} };`,
     ...(bridgeIdHelper === "" ? [] : [bridgeIdHelper]),
     body,
     `/* spin-components v1 ${input.tag} */`,

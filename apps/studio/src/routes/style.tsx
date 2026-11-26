@@ -11,7 +11,7 @@ import {
 import { actingColour, tokenValue } from "../lib/overview.ts";
 import { borderUtilityOf, groupTokens } from "../lib/tokens.ts";
 import type { TokenRow } from "../lib/tokens.ts";
-import { activeMode, activeTree, projectTopology, projectWritable } from "../lib/store.ts";
+import { activeMode, activeTree, projectTopology, activeThemeWritable } from "../lib/store.ts";
 import { editToken } from "../lib/editing.ts";
 import { createLockstep, type Lockstep } from "../lib/lockstep.ts";
 import { TokenGroupNav } from "./themes.tsx";
@@ -135,7 +135,7 @@ export default function StylePage() {
   );
 
   const readOnly = (): JSX.Element => (
-    <Show when={!projectWritable()}>
+    <Show when={!activeThemeWritable()}>
       <div
         class="rounded-md border bg-surface-sunken p-2 type-caption text-muted"
         data-testid="upstream-readonly-notice"
@@ -207,7 +207,7 @@ export default function StylePage() {
             <h1>Style</h1>
             <div class="row-sm">
               <badge class="badge-primary shrink-0">{activeMode()}</badge>
-              <Show when={!projectWritable()}>
+              <Show when={!activeThemeWritable()}>
                 <badge
                   class="badge-neutral shrink-0"
                   data-testid="upstream-readonly"

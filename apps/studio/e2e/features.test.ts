@@ -159,7 +159,7 @@ interface SavedIcon {
   };
 }
 
-/** The icons the project has saved — what the `savedIcon` tool lists. */
+/** The icons the project has saved through the Studio library. */
 function savedIcons(): Promise<SavedIcon[]> {
   return call<SavedIcon[]>("icons/saved/list");
 }
@@ -837,7 +837,7 @@ test("the saved icons library keeps what the studio saved, and the api lists it"
         "the file does not say where the glyph came from",
       );
 
-      // and the api lists what the studio saved — the `savedIcon` tool's answer
+      // and the api lists what the studio saved through the icon library
       const listed = await until(
         savedIcons,
         (icons) => icons.some((icon) => icon.name === GLYPH),

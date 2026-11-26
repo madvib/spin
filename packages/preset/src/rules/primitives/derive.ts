@@ -28,11 +28,7 @@ import { spinVariants } from "../../variants/index.ts";
 import { spinRules } from "../index.ts";
 import { internalControlSizingRules } from "../sizing.ts";
 import { elementTypeRules } from "../type.ts";
-import {
-  elementNamed,
-  PRIMITIVE_CATEGORIES,
-  PRIMITIVE_ELEMENTS,
-} from "./categories.ts";
+import { elementNamed, PRIMITIVE_CATEGORIES, PRIMITIVE_ELEMENTS } from "./categories.ts";
 import { iconRules } from "./icon.ts";
 import { PRIMITIVE_SHEETS, primitiveRules } from "./index.ts";
 import {
@@ -90,9 +86,7 @@ function createProbeTheme(): { theme: unknown; paths: Set<string> } {
   ];
   /** True when every tuple field is declared under `path`. */
   const isTuple = (path: string[]): boolean =>
-    TUPLE_SPREAD.every(([field]) =>
-      declaredVars.has(cssVarName([...path, field]))
-    );
+    TUPLE_SPREAD.every(([field]) => declaredVars.has(cssVarName([...path, field])));
   const makeProxy = (path: string[]): unknown => {
     // A declared tuple spreads its five declarations: spreading reads the
     // enumerable keys, and each key's read records the leaf path. Field
@@ -115,31 +109,31 @@ function createProbeTheme(): { theme: unknown; paths: Set<string> } {
         },
       });
     }
-    const target = Object.defineProperties({}, {
-      valueOf: { value: () => PROBE_VALUE },
-      toString: { value: () => PROBE_VALUE },
-      [Symbol.toPrimitive]: { value: () => PROBE_VALUE },
-    });
-    return new Proxy(
-      target,
+    const target = Object.defineProperties(
+      {},
       {
-        get(target, prop) {
-          if (typeof prop === "symbol") return target[prop as never];
-          const segment = path.length === 0 && String(prop) === "colors" ? "color" : String(prop);
-          const newPath = [...path, segment];
-          paths.add(newPath.join("."));
-          // absent, and the rule that reads it takes the other branch. A
-          // path that prefixes a declared variable is a group tunnel, not a
-          // miss: `theme.font.style` is no token, but `theme.font.style.body`
-          // is, so the tunnel stays open.
-          const name = cssVarName(newPath);
-          if (!declaredVars.has(name) && !isPrefixOfDeclared(newPath)) {
-            return undefined;
-          }
-          return makeProxy(newPath);
-        },
+        valueOf: { value: () => PROBE_VALUE },
+        toString: { value: () => PROBE_VALUE },
+        [Symbol.toPrimitive]: { value: () => PROBE_VALUE },
       },
     );
+    return new Proxy(target, {
+      get(target, prop) {
+        if (typeof prop === "symbol") return target[prop as never];
+        const segment = path.length === 0 && String(prop) === "colors" ? "color" : String(prop);
+        const newPath = [...path, segment];
+        paths.add(newPath.join("."));
+        // absent, and the rule that reads it takes the other branch. A
+        // path that prefixes a declared variable is a group tunnel, not a
+        // miss: `theme.font.style` is no token, but `theme.font.style.body`
+        // is, so the tunnel stays open.
+        const name = cssVarName(newPath);
+        if (!declaredVars.has(name) && !isPrefixOfDeclared(newPath)) {
+          return undefined;
+        }
+        return makeProxy(newPath);
+      },
+    });
   };
   return { theme: makeProxy([]), paths };
 }
@@ -201,14 +195,10 @@ function extractSelectors(yields: unknown[]): string[] {
       // Object yield: selector function is under a Symbol key. Spreads of
       // `ctx.symbols` — which several rules use, so a computed key lands on a
       // SYMBOL, not a string — keep that key, so both are checked.
-      for (
-        const sym of [
-          ...Object.getOwnPropertySymbols(y),
-          ...(Object.keys(y) as (string | symbol)[]).filter((k) =>
-            typeof k === "symbol"
-          ),
-        ]
-      ) {
+      for (const sym of [
+        ...Object.getOwnPropertySymbols(y),
+        ...(Object.keys(y) as (string | symbol)[]).filter((k) => typeof k === "symbol"),
+      ]) {
         const value = (y as Record<symbol, unknown>)[sym];
         if (typeof value === "function") {
           selectors.push((value as () => string)());
@@ -279,19 +269,16 @@ function extractPainted(yields: unknown[]): Painted[] {
     if (typeof y !== "object") continue;
     const record = y as Record<string | symbol, unknown>;
     const body = record[BODY_SYMBOL];
-    const properties = typeof body === "string"
-      ? [...Object.keys(y), ...parseCssDeclarations(body).map(([prop]) => prop)]
-      : Object.keys(y);
+    const properties =
+      typeof body === "string"
+        ? [...Object.keys(y), ...parseCssDeclarations(body).map(([prop]) => prop)]
+        : Object.keys(y);
     // Spreads of `ctx.symbols` — which several rules use, so a computed key
     // lands on a SYMBOL, not a string — keep that key, so both are checked.
-    for (
-      const sym of [
-        ...Object.getOwnPropertySymbols(y),
-        ...(Object.keys(y) as (string | symbol)[]).filter((k) =>
-          typeof k === "symbol"
-        ),
-      ]
-    ) {
+    for (const sym of [
+      ...Object.getOwnPropertySymbols(y),
+      ...(Object.keys(y) as (string | symbol)[]).filter((k) => typeof k === "symbol"),
+    ]) {
       const value = record[sym];
       if (typeof value !== "function") continue;
       out.push({
@@ -420,9 +407,9 @@ function reachedBy(selector: string): Reached[] {
   const out: Reached[] = [];
   for (const alternative of splitTopLevel(selector)) {
     const compounds = compoundsOf(alternative);
-    const where: Placement = combinatorsOf(alternative).some((combinator) =>
-        combinator === " " || combinator === ">"
-      )
+    const where: Placement = combinatorsOf(alternative).some(
+      (combinator) => combinator === " " || combinator === ">",
+    )
       ? "descendant"
       : "global";
     const subject = compounds[compounds.length - 1];
@@ -572,10 +559,7 @@ function runRule(
     // for derivation: a crash here means the contract is silently incomplete,
     // and a silent skip is how a component ends up claiming no tags. So the
     // reason is reported rather than swallowed.
-    console.error(
-      `derive: ${label ?? "rule"} threw:`,
-      String(error).slice(0, 120),
-    );
+    console.error(`derive: ${label ?? "rule"} threw:`, String(error).slice(0, 120));
   }
   return yields;
 }
@@ -630,9 +614,10 @@ export const declaredVars: ReadonlySet<string> = (() => {
     // — the exact failure this was built to prevent, wearing the costume of a
     // check that passed.
     throw new Error(
-      `derive: cannot read the baseline theme, so reads cannot be filtered: ${
-        String(error).slice(0, 160)
-      }`,
+      `derive: cannot read the baseline theme, so reads cannot be filtered: ${String(error).slice(
+        0,
+        160,
+      )}`,
     );
   }
 })();
@@ -673,9 +658,7 @@ export function deriveScope(name: string, claim?: Claim): PrimitiveScope {
     for (const painted of extractPainted(runRule(rule, probe, name))) {
       const keys = paintsPseudoElement(painted.selector)
         ? []
-        : painted.properties
-          .map(paintKeyOf)
-          .filter((key): key is PaintKey => key !== undefined);
+        : painted.properties.map(paintKeyOf).filter((key): key is PaintKey => key !== undefined);
       for (const { tag, where } of reachedBy(painted.selector)) {
         const key = `${tag}:${where}`;
         reached.add(key);
@@ -687,15 +670,11 @@ export function deriveScope(name: string, claim?: Claim): PrimitiveScope {
     }
   }
   const undeclared = [...reached]
-    .filter((key) =>
-      !declared.paints.some((paint) => `${paint.tag}:${paint.where}` === key)
-    )
+    .filter((key) => !declared.paints.some((paint) => `${paint.tag}:${paint.where}` === key))
     .sort();
   if (undeclared.length > 0) {
     throw new Error(
-      `${name}: the rules paint ${
-        undeclared.join(", ")
-      }, which the scope does not declare`,
+      `${name}: the rules paint ${undeclared.join(", ")}, which the scope does not declare`,
     );
   }
   return {
@@ -715,9 +694,7 @@ export function deriveScope(name: string, claim?: Claim): PrimitiveScope {
  * not observed here: it is hand knowledge, like the component tokens, and it
  * is read out of the authored taxonomy rather than out of the rules.
  */
-export function deriveRuleContract(
-  name: string,
-): {
+export function deriveRuleContract(name: string): {
   variants: string[];
   reads: ThemeCssVar[];
   tags: string[];
@@ -773,9 +750,7 @@ export function deriveRuleContract(
     reads,
     tags,
     scope,
-    ...(element === undefined
-      ? {}
-      : { category: element.category, icon: element.icon }),
+    ...(element === undefined ? {} : { category: element.category, icon: element.icon }),
   };
 }
 
@@ -819,11 +794,9 @@ function renderArray(key: string, values: readonly string[]): string {
   if (`    ${key}: [${inline}],`.length <= 80) {
     return `    ${key}: [${inline}],`;
   }
-  return [
-    `    ${key}: [`,
-    ...values.map((v) => `      ${JSON.stringify(v)},`),
-    "    ],",
-  ].join("\n");
+  return [`    ${key}: [`, ...values.map((v) => `      ${JSON.stringify(v)},`), "    ],"].join(
+    "\n",
+  );
 }
 
 /**
@@ -839,10 +812,11 @@ function renderScope(scope: PrimitiveScope): string {
     "    scope: {",
     `      self: ${JSON.stringify(scope.self)},`,
     "      paints: [",
-    ...scope.paints.map((paint) =>
-      `        { tag: ${JSON.stringify(paint.tag)}, where: ${
-        JSON.stringify(paint.where)
-      }, owns: [${paint.owns.map((own) => JSON.stringify(own)).join(", ")}] },`
+    ...scope.paints.map(
+      (paint) =>
+        `        { tag: ${JSON.stringify(paint.tag)}, where: ${JSON.stringify(
+          paint.where,
+        )}, owns: [${paint.owns.map((own) => JSON.stringify(own)).join(", ")}] },`,
     ),
     "      ],",
     "    },",
@@ -865,9 +839,7 @@ const NO_AUTHORED: Authored = {
  */
 function parseAuthored(text: string): Map<string, Authored> {
   const out = new Map<string, Authored>();
-  const block = /export const primitiveContracts[^=]*= \{([\s\S]*?)\n\};/.exec(
-    text,
-  );
+  const block = /export const primitiveContracts[^=]*= \{([\s\S]*?)\n\};/.exec(text);
   if (!block) return out;
   const body = block[1] as string;
   const parts = body.split(/\n(?= {2}[\w-]+: \{)/).slice(1);
@@ -875,23 +847,20 @@ function parseAuthored(text: string): Map<string, Authored> {
     const name = /^ {2}([\w-]+): \{/.exec(part)?.[1];
     if (!name) continue;
     const header = /\/\*[\s\S]*?\*\/\n(?= {2}[\w-]+: \{)/.exec(part)?.[0] ?? "";
-    const comment = / {2}\/\*[\s\S]*?\*\/\n(?= {2}[\w-]+:)/.exec(part)?.[0] ??
-      "";
+    const comment = / {2}\/\*[\s\S]*?\*\/\n(?= {2}[\w-]+:)/.exec(part)?.[0] ?? "";
     out.set(name, {
       header: header.replace(/\n+$/, ""),
       // A comment on its own lines above `component` is part of the authored
       // field: lose it here and the next codegen run deletes it for good.
       component:
-        /^(?: {4}\/\/.*\n)* {4}component: \[[\s\S]*?\],/m.exec(part)?.[0] ??
-          "    component: [],",
+        /^(?: {4}\/\/.*\n)* {4}component: \[[\s\S]*?\],/m.exec(part)?.[0] ?? "    component: [],",
       comment: comment.replace(/\n+$/, ""),
     });
   }
   return out;
 }
 
-const DECL =
-  "export const primitiveContracts: Record<string, PrimitiveContract> = {";
+const DECL = "export const primitiveContracts: Record<string, PrimitiveContract> = {";
 
 const DEFAULT_HEADER = `/**
  * Primitives manifest — each component's contract with the theme: \`tags\`,
@@ -910,15 +879,15 @@ const DEFAULT_HEADER = `/**
  * component claims, what it spends, and where it is filed.
  */
 function renderTaxonomy(): string {
-  const categories = PRIMITIVE_CATEGORIES.map((category) =>
-    `  { id: ${JSON.stringify(category.id)}, label: ${
-      JSON.stringify(category.label)
-    } },`
+  const categories = PRIMITIVE_CATEGORIES.map(
+    (category) =>
+      `  { id: ${JSON.stringify(category.id)}, label: ${JSON.stringify(category.label)} },`,
   );
-  const elements = PRIMITIVE_ELEMENTS.map((element) =>
-    `  { name: ${JSON.stringify(element.name)}, category: ${
-      JSON.stringify(element.category)
-    }, icon: ${JSON.stringify(element.icon)} },`
+  const elements = PRIMITIVE_ELEMENTS.map(
+    (element) =>
+      `  { name: ${JSON.stringify(element.name)}, category: ${JSON.stringify(
+        element.category,
+      )}, icon: ${JSON.stringify(element.icon)} },`,
   );
   return [
     "/**",
@@ -996,14 +965,11 @@ export async function writeManifest(to: URL = MANIFEST_OUT): Promise<void> {
   // emitting `component: []` would lose the one piece of hand knowledge in the
   // file, and it would look like a successful run.
   if (existing.length > 0 && authored.size === 0) {
-    throw new Error(
-      "could not read the authored fields out of the checked-in manifest",
-    );
+    throw new Error("could not read the authored fields out of the checked-in manifest");
   }
 
   const headerEnd = existing.indexOf(DECL);
-  const header = existing.slice(0, headerEnd).trimEnd() ||
-    DEFAULT_HEADER.trimEnd();
+  const header = existing.slice(0, headerEnd).trimEnd() || DEFAULT_HEADER.trimEnd();
   // Everything below the declaration is hand-maintained — the readers the
   // studio and the lint join on — so it is carried over verbatim.
   const close = existing.indexOf("\n};", headerEnd);
@@ -1014,9 +980,7 @@ export async function writeManifest(to: URL = MANIFEST_OUT): Promise<void> {
   const contracts = deriveContracts();
   const names = [...contracts.keys()].sort();
   const blocks = names.map((name) => {
-    const derived = contracts.get(name) as ReturnType<
-      typeof deriveRuleContract
-    >;
+    const derived = contracts.get(name) as ReturnType<typeof deriveRuleContract>;
     const mine = authored.get(name) ?? NO_AUTHORED;
     return [
       mine.comment,
@@ -1032,12 +996,12 @@ export async function writeManifest(to: URL = MANIFEST_OUT): Promise<void> {
       ...(derived.category === undefined
         ? []
         : [`    category: ${JSON.stringify(derived.category)},`]),
-      ...(derived.icon === undefined
-        ? []
-        : [`    icon: ${JSON.stringify(derived.icon)},`]),
+      ...(derived.icon === undefined ? [] : [`    icon: ${JSON.stringify(derived.icon)},`]),
       mine.component,
       "  },",
-    ].filter((line) => line !== "").join("\n");
+    ]
+      .filter((line) => line !== "")
+      .join("\n");
   });
 
   await writeFile(
@@ -1076,6 +1040,7 @@ const ELEMENTS_DIR = new URL("../../", import.meta.url);
 const FRAMEWORKS = [
   { name: "react", module: '"react"', file: "elements-react.d.ts" },
   { name: "solid", module: '"solid-js"', file: "elements-solid.d.ts" },
+  { name: "solid2", module: '"@solidjs/web/jsx-runtime"', file: "elements-solid2.d.ts" },
   { name: "svelte", module: '"svelte/elements"', file: "elements-svelte.d.ts" },
   { name: "vue", module: '"vue"', file: "elements-vue.d.ts" },
 ] as const;
@@ -1096,9 +1061,7 @@ async function writeElements(
   contracts: Map<string, ReturnType<typeof deriveRuleContract>>,
 ): Promise<void> {
   const tags = primitiveCustomTags(Object.fromEntries(contracts));
-  const domEntries = tags.map((tag) =>
-    `    "${tag}": HTMLElement;`
-  ).join("\n");
+  const domEntries = tags.map((tag) => `    "${tag}": HTMLElement;`).join("\n");
   const attributes = [
     "/** What every spin element accepts: the element's own attributes. */",
     "interface SpinElementAttributes {",
@@ -1179,14 +1142,40 @@ function frameworkModule(
   ];
   if (name === "vue") {
     const entries = tags.map((tag) => `    "${tag}": SpinElementAttributes;`).join("\n");
-    return [...head, `declare module ${module} {`, "  interface GlobalComponents {", entries, "  }", "}", ""].join("\n");
+    return [
+      ...head,
+      `declare module ${module} {`,
+      "  interface GlobalComponents {",
+      entries,
+      "  }",
+      "}",
+      "",
+    ].join("\n");
   }
   if (name === "svelte") {
     const entries = tags.map((tag) => `    "${tag}": SpinElementAttributes;`).join("\n");
-    return [...head, `declare module ${module} {`, "  export interface SvelteHTMLElements {", entries, "  }", "}", ""].join("\n");
+    return [
+      ...head,
+      `declare module ${module} {`,
+      "  export interface SvelteHTMLElements {",
+      entries,
+      "  }",
+      "}",
+      "",
+    ].join("\n");
   }
   const entries = tags.map((tag) => `      "${tag}": SpinElementAttributes;`).join("\n");
-  return [...head, `declare module ${module} {`, "  namespace JSX {", "    interface IntrinsicElements {", entries, "    }", "  }", "}", ""].join("\n");
+  return [
+    ...head,
+    `declare module ${module} {`,
+    "  namespace JSX {",
+    "    interface IntrinsicElements {",
+    entries,
+    "    }",
+    "  }",
+    "}",
+    "",
+  ].join("\n");
 }
 
 if (import.meta.main) {

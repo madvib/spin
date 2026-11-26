@@ -1,11 +1,9 @@
 /**
- * Themes Customization: token-to-utility mapping, palette roles, spatial scales, and per-element overrides.
+ * Theme Files: author the design contract directly in code.
  */
 import { A } from "@solidjs/router";
-import { For } from "solid-js";
 import type { JSX } from "solid-js";
-import { Chip, Code, PageHeader, PropList, Section, type PropEntry } from "../../../ui/index.ts";
-import { elementGroups, elementTokens } from "../../../markdown/theme-docs.ts";
+import { Code, PageHeader, PropList, Section, type PropEntry } from "../../../ui/index.ts";
 import { THEMES_SNIPPETS } from "./themes.snippets.ts";
 
 const MAPPING_ITEMS: readonly PropEntry[] = [
@@ -13,104 +11,41 @@ const MAPPING_ITEMS: readonly PropEntry[] = [
     name: "color.primary → --color-primary",
     badge: "bg-primary / text-primary / border-primary",
     description:
-      "Every color role becomes a CSS variable and a set of utilities: backgrounds, inks, borders, and outlines all spend the same token.",
+      "A color role becomes a CSS variable and the utilities that spend it. Markup names the role; the theme supplies the value.",
   },
   {
     name: "spacing.4 → --spacing-4",
     badge: "p-4 / m-4 / gap-4",
     description:
-      "Every spatial step becomes a variable spent by padding, margin, and gap utilities — one scale, three axes.",
+      "A spatial step becomes the shared value for padding, margin, gap, sizing, and inset utilities.",
   },
   {
     name: "radius.md → --radius-md",
     badge: "rounded-md",
     description:
-      "Every corner step becomes a variable spent by rounded-* utilities and by element rules (cards, buttons, inputs).",
+      "A shape step becomes the value spent by rounded-* utilities and element rules.",
   },
   {
     name: "shadow.md → --shadow-md",
     badge: "shadow-md",
     description:
-      "Every elevation step becomes a variable spent by shadow-* utilities and floating surfaces (dropdowns, popovers, dialogs).",
+      "An elevation step becomes the value spent by shadow-* utilities and floating surfaces.",
   },
 ];
-
-const BRAND_LAYER_ITEMS: readonly PropEntry[] = [
-  {
-    name: "spin/<brand>/tokens.json",
-    badge: "Brand core",
-    description:
-      "Every token override the brand states: \"$extends\" (the starting design language), font faces ($extensions.spin.fonts), the 13 named font.style.* tuples, semantic color roles with $modes.dark, element type assignments (element.h1.type), semantic role tokens (radius.control, shadow.surface), per-primitive slots (card.padding, badge.edge), and brand shape/motion.",
-  },
-  {
-    name: "spin/reference.json",
-    badge: "Reference scales",
-    description:
-      "Optional global layer for raw color ramps (color.neutral.50–900) and spatial or typographic scale steps that semantic tokens alias via {path}. Composes under every brand.",
-  },
-  {
-    name: "spin/<brand>/themes/*.palette.json",
-    badge: "Palette facets",
-    description:
-      "Optional runtime palette swaps served under data-palette, shape-checked on load.",
-  },
-  {
-    name: "spin/<brand>/themes/*.spacing.json",
-    badge: "Spacing facets",
-    description:
-      "Optional runtime spacing swaps served under data-spacing, shape-checked on load.",
-  },
-];
-
-const SCALE_ITEMS: readonly PropEntry[] = [
-  {
-    name: "spacing",
-    badge: "0 · 1 .. 64",
-    description:
-      "Monotonically increasing spatial scale spent by p-*, m-*, and gap-*. Steps must strictly increase from spacing.1 upward.",
-  },
-  {
-    name: "radius",
-    badge: "none · sm · md · lg · full",
-    description:
-      "Corner rounding steps consumed by rounded-* utilities and element rules (cards, buttons, inputs, dialogs).",
-  },
-  {
-    name: "border & focus",
-    badge: "width · width-2 · width-4 · width-8",
-    description:
-      "Stroke widths for dividers and outlines, plus focus.width and focus.offset for keyboard focus rings.",
-  },
-  {
-    name: "shadow",
-    badge: "sm · md · lg",
-    description:
-      "Elevation shadows consumed by shadow-* utilities and floating surfaces (dropdowns, popovers, dialogs).",
-  },
-  {
-    name: "motion",
-    badge: "fast · base · slow · loop + easing.*",
-    description:
-      "Transition durations (fast ≤ base ≤ slow, with loop ≥ 250ms) and cubic-bezier easing curves (standard, decelerate, accelerate, linear).",
-  },
-];
-
 
 export default function ThemesCustomization(): JSX.Element {
-  const groups = elementGroups();
-
   return (
     <main class="flex flex-col">
       <PageHeader
         title="Theme Files"
-        lede="Edit your spin/<brand>/ JSON files directly in code and customize individual elements when needed."
+        lede="Edit the design contract directly; Spin compiles it into CSS."
       />
 
-      <Section id="layers" title="Files inside spin/<brand>/">
+      <Section id="layout" title="One brand directory, focused layers">
         <p class="max-w-prose">
-          A brand directory starts with a single <code>tokens.json</code> file
-          and grows into focused layer files only when you override specific
-          scales, HTML element type assignments, or individual primitives:
+          A brand starts with <code>tokens.json</code>. Add palette, density, and
+          element files only when those concerns need their own source. The
+          generated manifest keeps the layers aligned.
         </p>
         <div class="my-3">
           <Code
@@ -119,88 +54,89 @@ export default function ThemesCustomization(): JSX.Element {
             title="Brand directory layout"
           />
         </div>
-        <PropList items={BRAND_LAYER_ITEMS} />
-      </Section>
-      <Section id="mapping" title="How tokens become CSS variables and utilities">
         <p class="max-w-prose">
-          A token path is a contract: the segments join with{" "}
-          <code>-</code> to form the CSS custom property name, and the
-          utilities spend that variable. Learn one row of this cheat sheet and
-          the rest of the theme reads the same way:
+          The root <code>spin.ts</code> selects the design system and brand. The
+          bundler config remains tool wiring; it does not hold design decisions.
         </p>
-        <PropList items={MAPPING_ITEMS} />
+        <div class="my-3">
+          <Code
+            code={THEMES_SNIPPETS.studioConfig}
+            lang="ts"
+            title="spin.ts"
+          />
+        </div>
       </Section>
 
-      <Section id="palette" title="Palette roles & paired inks">
+      <Section id="overrides" title="Override only what changes">
         <p class="max-w-prose">
-          Color roles (<code>color.surface</code>, <code>color.primary</code>),
-          their paired foreground inks (<code>color.on-primary</code>,{" "}
-          <code>color.on-semantic-success</code>), neutral ramps (
-          <code>color.neutral.50</code>–<code>900</code>), and WCAG contrast
-          floors live in the dedicated{" "}
-          <A href="/docs/theme/palettes">Colors</A> guide.
+          Name the design language with <code>$extends</code>, then state the
+          decisions that make the brand distinct. Everything else continues to
+          resolve from the language.
+        </p>
+        <div class="my-3">
+          <Code
+            code={THEMES_SNIPPETS.sparseExtends}
+            lang="json"
+            title="spin/acme/tokens.json"
+          />
+        </div>
+        <p class="max-w-prose text-muted">
+          A full vendored snapshot is available through <code>--vendor</code>, but
+          it gives up the automatic benefit of language improvements.
         </p>
       </Section>
 
-      <Section id="scales" title="Spatial scales, shape, and motion">
+      <Section id="mapping" title="Tokens become variables and utilities">
         <p class="max-w-prose">
-          Every spacing utility (<code>p-4</code>, <code>gap-6</code>), radius
-          utility (<code>rounded-md</code>), shadow (<code>shadow-lg</code>),
-          and transition (<code>duration-fast ease-standard</code>) reads its
-          value from your theme's scales. Adjusting{" "}
-          <code>radius.md</code> from <code>6px</code> to <code>0px</code>{" "}
-          sharpens every card, input, and button across the app in one edit.
-          Typography — families, the <code>2xs</code>–<code>display</code>{" "}
-          scale, weights, and tracking — lives on the dedicated{" "}
-          <A href="/docs/theme/fonts">Typography</A> guide.
+          The token path is the contract. Its segments become the CSS custom
+          property name, and the closed utility vocabulary spends that property.
+          Learn these four patterns and the rest of the theme reads the same way.
         </p>
-        <PropList items={SCALE_ITEMS} />
+        <div class="my-3">
+          <PropList items={MAPPING_ITEMS} />
+        </div>
       </Section>
 
-      <Section id="elements" title="Per-element overrides">
+      <Section id="elements" title="Change an element without changing the scale">
         <p class="max-w-prose">
-          By default, elements derive their appearance from semantic role
-          tokens (controls spend <code>radius.control</code> and{" "}
-          <code>shadow.control</code>), and each element reads its style from
-          its <code>.type</code> token — <code>element.h1.type</code> reads{" "}
-          <code>display</code>, <code>element.p.type</code> reads{" "}
-          <code>body</code>. When you want to give a specific element its
-          own character — such as custom card padding or checkbox depth —
-          without altering the global scales, declare optional per-element
-          tokens; when you want an element to use another style,
-          re-point its <code>.type</code> alias instead:
+          Global scales keep the product coherent. Per-element tokens handle the
+          exceptions: a card that needs more padding, a badge with a sharper edge,
+          or a checkbox with a different depth.
         </p>
         <div class="my-3">
           <Code
             code={THEMES_SNIPPETS.elementOverride}
             lang="json"
-            title="Per-element token overrides"
+            title="Per-element overrides"
           />
         </div>
+        <p class="max-w-prose">
+          Typography follows the same rule. Re-point an element's{" "}
+          <code>.type</code> alias when you want it to use another named style
+          instead of forking the global type scale.
+        </p>
         <div class="my-3">
           <Code
             code={THEMES_SNIPPETS.typeAlias}
             lang="json"
-            title="Type aliases in spin/<brand>/tokens.json"
+            title="Type aliases"
           />
         </div>
-        <p class="max-w-prose text-muted">
-           Spin supports per-element overrides on {groups.length} element
-          groups (see the full list in{" "}
-          <A href="/docs/theme/reference#element-tokens">
-            Token Reference — Per-element tokens
-          </A>
-          ):
+      </Section>
+
+      <Section id="facets" title="Keep variations in their own files">
+        <p class="max-w-prose">
+          Palette facets live in <code>spin/&lt;brand&gt;/themes/*.palette.json</code>. Density
+          facets live in <code>spin/&lt;brand&gt;/themes/*.spacing.json</code>. They change one axis
+          and inherit everything else, so a new colorway never becomes a second
+          brand to maintain.
         </p>
-        <div class="mt-2 flex flex-wrap gap-2">
-          <For each={groups}>
-            {(group) => (
-              <Chip>
-                {group}.* ({elementTokens(group).length})
-              </Chip>
-            )}
-          </For>
-        </div>
+        <p class="max-w-prose text-muted">
+          See <A href="/docs/theme/facets">Alternate Palettes</A> and{" "}
+          <A href="/docs/theme/density">Density</A>. The complete token and
+          per-element catalog lives in{" "}
+          <A href="/docs/theme/reference">Token Reference</A>.
+        </p>
       </Section>
     </main>
   );

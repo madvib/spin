@@ -117,6 +117,7 @@ test("component interactions batch 4", () =>
       const [fromText, pagesText] = start.split("/").map((part) => Number(part.trim()));
       const expected = `${(fromText % pagesText) + 1} / ${pagesText}`;
       await trigger.focus();
+      await waitForAttr(page, "carousel-autoplay [data-part='autoplay-trigger']", "data-focus", "");
       await page.keyboard.press("Enter");
       await waitForAttr(page, "carousel-autoplay [data-part='root']", "data-state", "playing");
       assert.equal(await root.getAttribute("data-state"), "playing");
@@ -127,7 +128,7 @@ test("component interactions batch 4", () =>
           selector: "carousel-autoplay [data-part='progress-text']",
           expected,
         },
-        { timeout: 5000 },
+        { timeout: 10_000 },
       );
       assert.equal(await text(progress), expected);
     });

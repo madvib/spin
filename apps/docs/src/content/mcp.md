@@ -1,14 +1,10 @@
-<!-- Spin MCP server: what `spin mcp` gives a coding agent. -->
+`spin mcp` connects coding agents to the project's real component, utility, icon, diagnostic, and issue data. Agents query the same contracts the build uses instead of guessing class names or component APIs.
 
-**`spin mcp` connects Claude Code, Cursor, VS Code Copilot, Windsurf, or any
-MCP client directly to your project's brand tokens, HTML elements,
-interactive components, and lint checks** — so agents write valid Spin markup
-on the first pass instead of inventing classes.
+MCP is not required to build or ship a Spin app. It is the agent integration surface.
 
 ## Quick setup
 
-`npx spin init` writes `.mcp.json` for you. Or add Spin to an existing
-config:
+`npx spin init` writes `.mcp.json` for you. Or add Spin to an existing MCP client config:
 
 ```json
 {
@@ -21,32 +17,54 @@ config:
 }
 ```
 
-Then scaffold the project's agent skill so agents know your workflow before
-calling a tool:
+To scaffold the project skill as well:
 
 ```bash
 npx spin init --skill
 ```
 
-That writes `.agents/skills/spin/SKILL.md` with your project's brand,
-component, and verification conventions.
+That writes `.agents/skills/spin/SKILL.md` with the project's brand, component, and verification conventions.
 
 ## Common agent workflows
 
-Ask your agent to do any of these once Spin is connected:
+### Build a screen from the design system
 
-**Build screens from your brand.** The agent queries `component` for the
-exact tags and variants and `utility` for the exact class names, writes the
-markup, then runs `findings` to verify zero errors — no invented classes,
-no guessed variants.
+The agent calls `utility` for the classes the active theme can produce, `component` for primitive and machine contracts, then writes markup and runs `findings` to verify it.
 
-**Add an interactive widget.** The agent inspects a machine's contract with
-`component`, copies the template into `spin/components/`, and uses the
-compiled element directly — typed props and `CustomEvent`s, reaching for
-`useSpinController` or `spinController` only for imperative commands.
+### Add an interactive component
 
-**Create or tune a brand.** The agent uses `brand_*` and `token` tools to
-create brands, change design languages, seed palettes, set type pairings,
-and edit tokens — with automatic WCAG contrast validation before anything
-is written to `spin/<brand>/`.
+The agent reads the machine contract with `component`, copies the example into `spin/components/`, and uses the compiled custom element directly. Props and events stay on the element; controllers are only for commands and state reads.
 
+### Find and use icons
+
+The agent searches the installed collections with `icon` and fetches a glyph's inline SVG when needed.
+
+### Resolve project findings
+
+The agent lists findings, applies a supported fix, reads repeated class patterns, puts class lists in order, or declares a project shortcut.
+
+### Work through UI issues
+
+The agent reads and creates annotated issues, then resolves or reopens them as work progresses.
+
+### Stage a brand draft in Studio
+
+When Studio is active, `brand_draft` stages token, palette, or typography changes in the in-memory overlay. Nothing is written to disk until a human reviews the draft in Studio and chooses **Approve & Save**.
+
+## Tools
+
+- **`component`** — list primitives and machines, read contracts and examples, copy examples or CSS primitives, and diff or update copied primitives.
+- **`utility`** — list the utility classes a selected theme can produce, grouped by intent.
+- **`icon`** — search installed icon collections or fetch a glyph's inline SVG body.
+- **`findings`** — list, fix, and derive from lint findings; inspect repetitions, order class lists, or declare shortcuts.
+- **`issues`** — list, create, resolve, or reopen annotated UI issues in `.spin/issues.json`.
+- **`brand_draft`** — stage a brand draft in Studio's overlay. Available only while Studio is active.
+
+## Resources
+
+Read-only clients can query:
+
+- `spin://project` — the project summary and wiring.
+- `spin://themes/{name}` — one theme as DTCG JSON.
+- `spin://findings` — the current project findings.
+- `spin://issues` — the annotated UI issue inbox.

@@ -72,21 +72,20 @@ export {
   type ViewFor,
 } from "./component/define.ts";
 /**
- * The machine-def contract: what a `<name>.machine-def.ts` module provides.
+ * The machine contract: what a `<name>.presentation.ts` module provides.
  *
- * `machine` + `connect` are Zag's pair, opaque here — the runtime never
- * imports Zag. `events` is the authored out-side: each CustomEvent name maps
- * to the Zag callback prop that fires it and the detail mapper. The plugin
- * codegen turns each entry into a machine prop that dispatches on `el`.
- * A misspelled `on` never fires, so machine-defs annotate against this
- * rather than widening to `unknown`.
+ * `createBridge` builds the live api from scope props; `events` is the
+ * authored out-side: each CustomEvent name maps to the callback prop that
+ * fires it and the detail mapper. The plugin codegen turns each entry into
+ * a machine prop that dispatches on `el`. A misspelled `on` never fires,
+ * so presentations annotate against this rather than widening to `unknown`.
  */
 export interface MachineEventContract<TDetail = unknown> {
-  /** The Zag callback prop name, e.g. `onValueChange`. */
+  /** The callback prop name, e.g. `onValueChange`. */
   readonly on: string;
   /**
-   * Maps Zag's callback payload to the event's `detail`. `any` in, typed
-   * out: Zag's payload shapes are per-machine and untyped at this seam,
+   * Maps the callback payload to the event's `detail`. `any` in, typed
+   * out: payload shapes are per-machine and untyped at this seam,
    * so the mapper narrows and the event carries the narrowed type.
    */
   readonly detail: (change: any) => TDetail;
@@ -196,6 +195,7 @@ export {
 
 
 export { createAction, runAction, type ElementAction, type SlotLookup } from "./directives/use.ts";
+export { ACTIONS } from "./actions/index.ts";
 export { on } from "./directives/use.ts";
 export {
   bindAttr,

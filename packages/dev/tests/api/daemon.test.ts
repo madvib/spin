@@ -399,6 +399,30 @@ describe("daemon project.themes over HTTP", () => {
       await root.text(),
       '<script src="/studio/assets/app.js"></script><link href="/studio/assets/app.css">',
     );
+    const asset = await app.request("/studio/assets/app.js");
+    deepStrictEqual(await asset.text(), "ok");
+    for (const response of [res, root, asset]) {
+      deepStrictEqual(
+        response.headers.get("cross-origin-resource-policy"),
+        "cross-origin",
+        "studio resources load inside a cross-origin-isolated parent",
+      );
+      deepStrictEqual(
+        response.headers.get("access-control-allow-origin"),
+        "*",
+        "cross-origin studio navigation is allowed",
+      );
+      deepStrictEqual(
+        response.headers.get("cross-origin-opener-policy"),
+        "same-origin",
+        "the studio keeps its opener relationship isolated",
+      );
+      deepStrictEqual(
+        response.headers.get("cross-origin-embedder-policy"),
+        "require-corp",
+        "the studio opts into the isolated embedding context",
+      );
+    }
   });
 
   it("finds dist/studio from both flat dist/ chunks and nested dist/api/ modules", () => {

@@ -1,5 +1,5 @@
-import type { DefinedComponent } from "@spinjs/components/runtime";
 import {
+  type ControllerDefinition,
   type ControllerFor,
   type ElementTarget,
   type SpinControllerHandle,
@@ -17,9 +17,12 @@ import {
  * <script setup lang="ts">
  * import { ref } from "vue";
  * import { useSpinController } from "@spinjs/components/vue";
- * const drawerEl = ref<HTMLElement | null>(null);
- * const drawer = useSpinController(drawerEl);
+ * import { select } from "@spinjs/components";
+ * const el = ref<HTMLElement | null>(null);
+ * const selection = useSpinController(el, select);
+ * selection.commands.setOpen(true);
  * </script>
+ * <acme-select-basic :ref="selection.ref" />
  * ```
  */
 
@@ -27,38 +30,18 @@ export type ElementSource =
   | { readonly value?: Element | null | undefined }
   | (() => Element | null | undefined);
 
-export interface VueSpinController<
-  TCommands extends object = object,
-  TState extends object = Record<string, () => unknown>,
-> {
-  readonly current: SpinControllerHandle<TCommands, TState>;
-}
-
-export function useSpinController<D extends DefinedComponent<any, any, any>>(
-  def: D,
-): { readonly current: ControllerFor<D> };
-export function useSpinController<D extends DefinedComponent<any, any, any>>(
+export function useSpinController<D extends ControllerDefinition>(def: D): ControllerFor<D>;
+export function useSpinController<D extends ControllerDefinition>(
   target: ElementTarget,
   def: D,
-): { readonly current: ControllerFor<D> };
+): ControllerFor<D>;
 export function useSpinController<
   TCommands extends object = object,
   TState extends object = Record<string, () => unknown>,
->(
-  elRef: ElementTarget,
-  handle?: object,
-): VueSpinController<TCommands, TState>;
+>(elRef: ElementTarget, handle?: object): SpinControllerHandle<TCommands, TState>;
 export function useSpinController(
-  target: ElementTarget | DefinedComponent<any, any, any>,
+  target: ElementTarget | ControllerDefinition,
   handleOrDef?: object,
 ): unknown {
-  const ctl = spinController(
-    target as ElementTarget,
-    handleOrDef as object,
-  ) as SpinControllerHandle<object, Record<string, () => unknown>>;
-  return {
-    get current(): unknown {
-      return ctl;
-    },
-  };
+  return spinController(target as ElementTarget, handleOrDef as object);
 }

@@ -1563,13 +1563,13 @@ export const RULE_NAMES = Object.keys(RULES) as RuleName[];
 /**
  * What each rule is for.
  *
- * The two mirrors echo the build's hard gate into the editor for speed: they
- * are conveniences, not the gate itself, and turning one off changes nothing
- * the build enforces. The other four are advisory style checks.
+ * `closed-vocabulary` echoes the build's hard gate into the editor for speed:
+ * it is a convenience, not the gate itself, and turning it off changes nothing
+ * the build enforces. The other five are advisory style checks.
  */
 export const RULE_ROLES: Record<RuleName, "foundation-mirror" | "advisory"> = {
   "closed-vocabulary": "foundation-mirror",
-  "no-handwritten-tokens": "foundation-mirror",
+  "no-handwritten-tokens": "advisory",
   "no-redundant-class": "advisory",
   "prefer-theme-value": "advisory",
   "prefer-element": "advisory",

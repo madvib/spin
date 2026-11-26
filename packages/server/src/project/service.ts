@@ -27,7 +27,15 @@ import {
 } from "./facts.ts";
 import { listIcons, readIcon, removeIcon, writeIcon } from "./icons.ts";
 import { installProjectSkills } from "./skill.ts";
-import { copyBrandDirectory, createBrand, getBrand, renameBrand, setBrandDesignLanguage, setBrandPalette, setBrandType } from "./brand-service.ts";
+import {
+  copyBrandDirectory,
+  createBrand,
+  getBrand,
+  renameBrand,
+  setBrandDesignLanguage,
+  setBrandPalette,
+  setBrandType,
+} from "./brand-service.ts";
 import type {
   InitProjectOptions,
   ProjectDesignSystem,
@@ -40,9 +48,8 @@ import type {
 /**
  * The rules an oxlint scaffold carries, all on error.
  *
- * `closed-vocabulary` and `no-handwritten-tokens` are foundation mirrors:
- * editor-speed echoes of the build's hard gate. Removing them from lint
- * config leaves build safety intact.
+ * `closed-vocabulary` is a foundation mirror: an editor-speed echo of the
+ * build's hard gate. Removing it from lint config leaves build safety intact.
  */
 const SPIN_OXLINT_RULES: Record<string, string> = {
   "spin/closed-vocabulary": "error",
@@ -60,9 +67,7 @@ const SPIN_OXLINT_RULES: Record<string, string> = {
  * Nothing found answers `undefined` — the caller, not the probe, decides
  * the default — so a greenfield temp dir never invents a linter.
  */
-export async function detectLinter(
-  root: string,
-): Promise<"oxlint" | "eslint" | undefined> {
+export async function detectLinter(root: string): Promise<"oxlint" | "eslint" | undefined> {
   const { readdir, readFile } = await import("node:fs/promises");
   const { join } = await import("node:path");
   try {
@@ -79,7 +84,10 @@ export async function detectLinter(
     ) {
       return "eslint";
     }
-    let manifest: { dependencies?: Record<string, string>; devDependencies?: Record<string, string> };
+    let manifest: {
+      dependencies?: Record<string, string>;
+      devDependencies?: Record<string, string>;
+    };
     try {
       manifest = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
     } catch {
@@ -105,14 +113,14 @@ function withSpinOxlint(existing: unknown): Record<string, unknown> {
       ? { ...(existing as Record<string, unknown>) }
       : {};
   const seen = new Set(
-    Array.isArray(config["jsPlugins"])
-      ? (config["jsPlugins"] as unknown[]).map(String)
-      : [],
+    Array.isArray(config["jsPlugins"]) ? (config["jsPlugins"] as unknown[]).map(String) : [],
   );
   seen.add("@spinjs/dev/diagnostics");
   config["jsPlugins"] = [...seen];
   const rules =
-    typeof config["rules"] === "object" && config["rules"] !== null && !Array.isArray(config["rules"])
+    typeof config["rules"] === "object" &&
+    config["rules"] !== null &&
+    !Array.isArray(config["rules"])
       ? { ...(config["rules"] as Record<string, unknown>) }
       : {};
   for (const [rule, severity] of Object.entries(SPIN_OXLINT_RULES)) {
@@ -127,7 +135,6 @@ const SPIN_ESLINT_CONFIG = `import spin from "@spinjs/dev/eslint";
 
 export default [...spin.configs.recommended];
 `;
-
 
 /**
  * Scaffolds the linter config and the project skill a fresh project keeps.
@@ -179,7 +186,7 @@ async function scaffoldLinterAndSkill(
   }
 }
 
- /** The project's configured themes directory, resolved to the filesystem. */
+/** The project's configured themes directory, resolved to the filesystem. */
 async function themesDirOf(
   root: string,
 ): Promise<{ path: string; file: boolean; display: string }> {
@@ -195,7 +202,6 @@ async function themesDirOf(
 }
 /** The build configs — the ones where spin may be wired. */
 const BUILD_CONFIGS: readonly string[] = CONFIG_FILES;
-
 
 /**
  * The brand layer a project builds on: the integration it declares.
@@ -239,10 +245,8 @@ async function refreshDesignSystemManifest(root: string): Promise<void> {
   const { existsSync } = await import("node:fs");
   const { join } = await import("node:path");
   const spinDir = join(root, PROJECT_DIR);
-  if (
-    !existsSync(join(spinDir, "index.ts")) &&
-    !existsSync(join(spinDir, "manifest.gen.ts"))
-  ) return;
+  if (!existsSync(join(spinDir, "index.ts")) && !existsSync(join(spinDir, "manifest.gen.ts")))
+    return;
   // Disk-bound module: a static import would pull node: into the browser bundle.
   const { writeDesignSystemManifest } = await import("./design-system.ts");
   await writeDesignSystemManifest(spinDir);
@@ -259,7 +263,7 @@ async function themeFile(dir: string, name: string): Promise<string | null> {
   const { stat } = await import("node:fs/promises");
   const brand = join(dir, name, "tokens.json");
   try {
-    if ((await stat(join(dir, name))).isDirectory() && await exists(brand)) {
+    if ((await stat(join(dir, name))).isDirectory() && (await exists(brand))) {
       return brand;
     }
   } catch {
@@ -323,10 +327,7 @@ export async function detectProject(root: string): Promise<ProjectReport> {
           // Anything else the shape does not name is unlisted.
           try {
             const full = join(here, entry);
-            if (
-              (await stat(full)).isDirectory() &&
-              existsSync(join(full, "tokens.json"))
-            ) {
+            if ((await stat(full)).isDirectory() && existsSync(join(full, "tokens.json"))) {
               listed.push(entry);
             }
           } catch {
@@ -350,22 +351,22 @@ export async function detectProject(root: string): Promise<ProjectReport> {
     }
   }
 
-  const loaded = hasSpin
-    ? await loadSpinIntegration(absRoot).catch(() => undefined)
-    : undefined;
+  const loaded = hasSpin ? await loadSpinIntegration(absRoot).catch(() => undefined) : undefined;
   const integration = loaded?.integration;
-  const dsRoot = integration?.dsRoot !== undefined && integration.dsRoot !== ""
-    ? resolve(absRoot, integration.dsRoot)
-    : undefined;
-  const dsOutsideRoot = dsRoot !== undefined && (() => {
-    const rel = relative(absRoot, dsRoot).replace(/\\/g, "/");
-    return rel === ".." || rel.startsWith("../") || isAbsolute(rel);
-  })();
+  const dsRoot =
+    integration?.dsRoot !== undefined && integration.dsRoot !== ""
+      ? resolve(absRoot, integration.dsRoot)
+      : undefined;
+  const dsOutsideRoot =
+    dsRoot !== undefined &&
+    (() => {
+      const rel = relative(absRoot, dsRoot).replace(/\\/g, "/");
+      return rel === ".." || rel.startsWith("../") || isAbsolute(rel);
+    })();
   const isConsumer = loaded?.source === "module" && dsOutsideRoot;
   const role: "design-system" | "consumer" = isConsumer ? "consumer" : "design-system";
-  const integrationFile = integrationPath === null
-    ? null
-    : relative(absRoot, integrationPath).replace(/\\/g, "/");
+  const integrationFile =
+    integrationPath === null ? null : relative(absRoot, integrationPath).replace(/\\/g, "/");
 
   let designSystem: ProjectDesignSystem | undefined;
   if (isConsumer && dsRoot !== undefined) {
@@ -373,10 +374,11 @@ export async function detectProject(root: string): Promise<ProjectReport> {
     designSystem = { name, root: dsRoot, external: true };
   } else if (hasSpin) {
     const localDsRoot = dsRoot ?? (hasSpinDir ? here : null);
-    const usesBuiltinStarter = loaded?.source === "module" && dsRoot === undefined && themes.length === 0;
+    const usesBuiltinStarter =
+      loaded?.source === "module" && dsRoot === undefined && themes.length === 0;
     const name = usesBuiltinStarter
       ? "@spinjs/dev/design-system"
-      : (await packageNameNear(absRoot)) ?? basename(absRoot);
+      : ((await packageNameNear(absRoot)) ?? basename(absRoot));
     designSystem = { name, root: localDsRoot, external: false };
   }
 
@@ -385,9 +387,7 @@ export async function detectProject(root: string): Promise<ProjectReport> {
     ...(integration?.utilities === undefined
       ? {}
       : {
-          utilities: integration.utilities === "*"
-            ? ("*" as const)
-            : [...integration.utilities],
+          utilities: integration.utilities === "*" ? ("*" as const) : [...integration.utilities],
         }),
     ...(integration?.strictness === undefined ? {} : { strictness: integration.strictness }),
     ...(integration?.include === undefined ? {} : { include: [...integration.include] }),
@@ -434,21 +434,22 @@ export async function findExistingConfigFile(
 ): Promise<string | null> {
   const { access } = await import("node:fs/promises");
   const { join } = await import("node:path");
-  const base = bundler === "vite"
-    ? "vite.config"
-    : bundler === "rspack"
-    ? "rspack.config"
-    : bundler === "webpack"
-    ? "webpack.config"
-    : bundler === "rollup"
-    ? "rollup.config"
-    : bundler === "rolldown"
-    ? "rolldown.config"
-    : bundler === "esbuild" || bundler === "bun"
-    ? "spin.config"
-    : bundler === "unocss"
-    ? "uno.config"
-    : `${bundler}.config`;
+  const base =
+    bundler === "vite"
+      ? "vite.config"
+      : bundler === "rspack"
+        ? "rspack.config"
+        : bundler === "webpack"
+          ? "webpack.config"
+          : bundler === "rollup"
+            ? "rollup.config"
+            : bundler === "rolldown"
+              ? "rolldown.config"
+              : bundler === "esbuild" || bundler === "bun"
+                ? "spin.config"
+                : bundler === "unocss"
+                  ? "uno.config"
+                  : `${bundler}.config`;
   const exts = [".ts", ".mts", ".js", ".mjs", ".cjs"];
   for (const ext of exts) {
     const path = join(root, `${base}${ext}`);
@@ -462,9 +463,7 @@ export async function findExistingConfigFile(
   return null;
 }
 
-export async function initProject(
-  options: InitProjectOptions,
-): Promise<WriteResult> {
+export async function initProject(options: InitProjectOptions): Promise<WriteResult> {
   const { mkdir, readFile, writeFile } = await import("node:fs/promises");
   const { join } = await import("node:path");
   // Disk-bound module: a static import would pull node: into the browser bundle.
@@ -477,9 +476,7 @@ export async function initProject(
     let prefix = options.prefix;
     if (prefix === undefined) {
       try {
-        const manifest = JSON.parse(
-          await readFile(join(options.root, "package.json"), "utf8"),
-        );
+        const manifest = JSON.parse(await readFile(join(options.root, "package.json"), "utf8"));
         const derived = defaultPrefix(manifest?.name);
         if (derived !== "app") prefix = derived;
       } catch {
@@ -493,9 +490,7 @@ export async function initProject(
       };
     }
     const existing = await findExistingConfigFile(options.root, bundler);
-    const existingText = existing === null
-      ? null
-      : await readFile(existing, "utf8");
+    const existingText = existing === null ? null : await readFile(existing, "utf8");
     if (
       existingText !== null &&
       (bundler === "webpack" || bundler === "rollup") &&
@@ -523,12 +518,7 @@ export async function initProject(
       });
       if (created.error !== null) return created;
       await rm(stubDir, { recursive: true, force: true });
-      const copied = await copyBrandDirectory(
-        options.root,
-        options.from,
-        options.name,
-        themesDir,
-      );
+      const copied = await copyBrandDirectory(options.root, options.from, options.name, themesDir);
       if (copied.error !== null) return copied;
     } else {
       const created = await createBrand({
@@ -545,13 +535,15 @@ export async function initProject(
       themesDir,
       vendor: options.vendor,
     });
-    const { dirname } = await import("node:path");
-    for (const [rel, text] of Object.entries(files)) {
-      // The build config scaffolds beside the themes directory, not in it.
-      if (!rel.startsWith(`${options.name}/`)) continue;
-      const file = join(dir, rel);
-      await mkdir(dirname(file), { recursive: true });
-      await writeFile(file, text, "utf8");
+    if (options.from === undefined) {
+      const { dirname } = await import("node:path");
+      for (const [rel, text] of Object.entries(files)) {
+        // The build config scaffolds beside the themes directory, not in it.
+        if (!rel.startsWith(`${options.name}/`)) continue;
+        const file = join(dir, rel);
+        await mkdir(dirname(file), { recursive: true });
+        await writeFile(file, text, "utf8");
+      }
     }
     const stylesPath = join(dir, STYLES_FILENAME);
     if (!(await exists(stylesPath))) {
@@ -644,19 +636,20 @@ export async function detectBundler(root: string): Promise<string> {
   const { join } = await import("node:path");
   try {
     const names = await readdir(root);
-    for (
-      const [file, bundler] of [
-        ["vite.config.", "vite"],
-        ["rspack.config.", "rspack"],
-        ["webpack.config.", "webpack"],
-        ["rolldown.config.", "rolldown"],
-        ["rollup.config.", "rollup"],
-        ["uno.config.", "unocss"],
-      ] as const
-    ) {
+    for (const [file, bundler] of [
+      ["vite.config.", "vite"],
+      ["rspack.config.", "rspack"],
+      ["webpack.config.", "webpack"],
+      ["rolldown.config.", "rolldown"],
+      ["rollup.config.", "rollup"],
+      ["uno.config.", "unocss"],
+    ] as const) {
       if (names.some((name) => name.startsWith(file))) return bundler;
     }
-    let manifest: { dependencies?: Record<string, string>; devDependencies?: Record<string, string> };
+    let manifest: {
+      dependencies?: Record<string, string>;
+      devDependencies?: Record<string, string>;
+    };
     try {
       manifest = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
     } catch {
@@ -684,17 +677,17 @@ export async function detectBundler(root: string): Promise<string> {
  * `spin/` conventions when it declares none — is the one source of these
  * facts, shared by the build and every surface that reads the project.
  */
-export async function readConfiguration(
-  root: string,
-): Promise<ProjectConfiguration> {
+export async function readConfiguration(root: string): Promise<ProjectConfiguration> {
   const { isAbsolute, relative } = await import("node:path");
   const { loadSpinIntegration } = await import("./integration.ts");
   const loaded = await loadSpinIntegration(root);
   const declared = loaded.integration.componentsDir ?? COMPONENTS_DIR;
   // An embedded integration resolves its directory against the root; every
   // consumer joins this value to the root, so keep it project-relative.
-  const componentsDir = (isAbsolute(declared) ? relative(root, declared) : declared)
-    .replace(/\\/g, "/");
+  const componentsDir = (isAbsolute(declared) ? relative(root, declared) : declared).replace(
+    /\\/g,
+    "/",
+  );
   return {
     themesDir: PROJECT_DIR,
     componentsDir,
@@ -753,7 +746,7 @@ export async function listThemes(root: string): Promise<ProjectTheme[]> {
     if (forked.has(name)) continue;
     themes.push({ name, text: themeJson(document), file: null, origin: "brand" });
   }
-  return themes.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+  return themes.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 }
 
 /**
@@ -780,7 +773,7 @@ export async function listFacets(root: string): Promise<ProjectFacet[]> {
     ...[...palettes].map((name) => ({ name, kind: "palette" as const })),
     ...[...spacings].map((name) => ({ name, kind: "spacing" as const })),
   ];
-  return out.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+  return out.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 }
 
 /**
@@ -823,11 +816,7 @@ export async function readTheme(
  * read-only here, and a save must not silently fork it. The fork is an
  * explicit copy, not a side effect of editing.
  */
-export async function writeTheme(
-  root: string,
-  name: string,
-  text: string,
-): Promise<WriteResult> {
+export async function writeTheme(root: string, name: string, text: string): Promise<WriteResult> {
   const { path: dir, file, display } = await themesDirOf(root);
   const { mkdir, writeFile } = await import("node:fs/promises");
   const { join } = await import("node:path");
@@ -838,8 +827,7 @@ export async function writeTheme(
     const brand = await brandLayer(root);
     if (brand[name] !== undefined) {
       return {
-        error:
-          `Brand theme '${name}' is read-only here; save as a local theme to fork it.`,
+        error: `Brand theme '${name}' is read-only here; save as a local theme to fork it.`,
       };
     }
   }
@@ -885,19 +873,19 @@ export async function createFacet(
       return undefined;
     }
   })();
-  const report = kind === "palette"
-    ? validatePaletteFacet(
-      tokens as Parameters<typeof validatePaletteFacet>[0],
-      ...(baseDoc === undefined ? [] : [baseDoc as Parameters<typeof validatePaletteFacet>[1]]),
-    )
-    : validateSpacingFacet(
-      tokens as Parameters<typeof validateSpacingFacet>[0],
-      ...(baseDoc === undefined ? [] : [baseDoc as Parameters<typeof validateSpacingFacet>[1]]),
-    );
+  const report =
+    kind === "palette"
+      ? validatePaletteFacet(
+          tokens as Parameters<typeof validatePaletteFacet>[0],
+          ...(baseDoc === undefined ? [] : [baseDoc as Parameters<typeof validatePaletteFacet>[1]]),
+        )
+      : validateSpacingFacet(
+          tokens as Parameters<typeof validateSpacingFacet>[0],
+          ...(baseDoc === undefined ? [] : [baseDoc as Parameters<typeof validateSpacingFacet>[1]]),
+        );
   if (!report.valid) {
-    const details = report.error ?? report.issues
-      .map((issue) => `${issue.path}: ${issue.message}`)
-      .join("; ");
+    const details =
+      report.error ?? report.issues.map((issue) => `${issue.path}: ${issue.message}`).join("; ");
     return { error: `spin: facet "${name}.${kind}.json" is invalid: ${details}` };
   }
   try {
@@ -916,10 +904,7 @@ export async function createFacet(
  * reported missing: there is no local file to remove, and the brand is
  * read-only here.
  */
-export async function removeTheme(
-  root: string,
-  name: string,
-): Promise<WriteResult> {
+export async function removeTheme(root: string, name: string): Promise<WriteResult> {
   const { path: dir, file, display } = await themesDirOf(root);
   const { rm } = await import("node:fs/promises");
   const { join } = await import("node:path");
@@ -931,8 +916,7 @@ export async function removeTheme(
     const brand = await brandLayer(root);
     if (brand[name] !== undefined) {
       return {
-        error:
-          `Brand theme '${name}' is read-only here; save as a local theme to fork it.`,
+        error: `Brand theme '${name}' is read-only here; save as a local theme to fork it.`,
       };
     }
   }
@@ -954,11 +938,7 @@ export async function removeTheme(
  * has not forked is a brand theme, and it answers for a name the project
  * never wrote — the copy is the explicit fork a write refuses to be.
  */
-export async function copyTheme(
-  root: string,
-  from: string,
-  to: string,
-): Promise<WriteResult> {
+export async function copyTheme(root: string, from: string, to: string): Promise<WriteResult> {
   const { path: dir, file, display } = await themesDirOf(root);
   const { mkdir, readFile, writeFile } = await import("node:fs/promises");
   const { join } = await import("node:path");
@@ -1000,7 +980,6 @@ export async function copyTheme(
   }
 }
 
-
 /**
  * The moniker a project's component tags carry: its configured prefix, or
  * its package name when it never configured one. Null when the root names
@@ -1013,9 +992,9 @@ export async function prefixOf(root: string): Promise<string | null> {
   const configured = (await readConfiguration(root)).prefix;
   if (configured !== null && configured.length > 0) return configured;
   try {
-    const manifest = JSON.parse(
-      await readFile(join(root, "package.json"), "utf8"),
-    ) as { name?: unknown };
+    const manifest = JSON.parse(await readFile(join(root, "package.json"), "utf8")) as {
+      name?: unknown;
+    };
     if (typeof manifest.name === "string" && manifest.name.length > 0) {
       const derived = defaultPrefix(manifest.name);
       if (derived !== "app") return derived;

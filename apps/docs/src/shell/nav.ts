@@ -3,14 +3,8 @@
  * subgrouped `/docs/*` handbook rail, and the unified `/components/*`
  * taxonomy rail.
  */
-import {
-  COMPONENT_ICONS,
-  UNIFIED_COMPONENT_GROUPS,
-} from "@spinjs/components";
-import {
-  primitiveContracts,
-  primitiveElements,
-} from "@spinjs/preset";
+import { COMPONENT_ICONS, UNIFIED_COMPONENT_GROUPS } from "@spinjs/components";
+import { primitiveContracts, primitiveElements, PRIMITIVE_SHEETS } from "@spinjs/preset";
 
 export interface NavLink {
   readonly title: string;
@@ -57,136 +51,117 @@ export const DOCS_GROUPS: readonly NavGroup[] = [
     label: "Getting Started",
     items: [
       {
-        title: "Introduction",
+        title: "Why Spin",
         href: "/docs/getting-started/overview",
-        summary:
-          "What Spin includes, how it compares to stitching together separate styling and widget libraries, and where to start.",
+        summary: "A design system and portable component runtime for humans and coding agents.",
       },
       {
         title: "How Spin Works",
         href: "/docs/getting-started/architecture",
         summary:
-          "How themes, native HTML elements, layout utilities, and interactive components fit together.",
+          "How universal tokens, atomic utilities, primitives, behavior, and verification form one contract.",
+      },
+      {
+        title: "Design systems",
+        href: "/docs/getting-started/design-systems",
+        summary: "The contract Spin creates first, how apps consume it, and how teams share it.",
       },
       {
         title: "Quickstart",
         href: "/docs/getting-started/quickstart",
-        summary:
-          "Install the two packages, initialize your project, and launch the live Studio in two minutes.",
+        summary: "Go from an empty Vite + React screen to themed, verified UI.",
       },
       {
         title: "Bundler Setup",
         href: "/docs/getting-started/install",
-        summary:
-          "Configure Spin in Vite, Rspack, webpack, Rollup, Rolldown, esbuild, Bun, or UnoCSS.",
+        summary: "Wire the build once and keep the design contract in spin.ts.",
       },
       {
-        title: "Incremental Adoption",
+        title: "Adopting Spin",
         href: "/docs/getting-started/paths",
         summary:
-          "Adopt Spin gradually in an existing app: start with tokens and utilities, opt in to HTML elements, or add single components.",
+          "Bring tokens, primitives, components, and enforcement into an existing product one layer at a time.",
       },
     ],
   },
   {
     id: "theme",
-    label: "Theme",
+    label: "Themes & Tokens",
     items: [
       {
-        title: "Studio",
+        title: "Themes & Tokens",
         href: "/docs/theme/overview",
         summary:
-          "Create and edit your brand visually inside your running app, starting from one of six design languages.",
-      },
-      {
-        title: "Colors",
-        href: "/docs/theme/palettes",
-        summary:
-          "Semantic surface, action, and status colors with paired foreground text that stays readable in every mode.",
-      },
-      {
-        title: "Dark Mode",
-        href: "/docs/theme/modes",
-        summary:
-          "Support light and dark appearances across the whole page or scoped to a single section without dark: utility clutter.",
-      },
-      {
-        title: "Typography",
-        href: "/docs/theme/fonts",
-        summary:
-          "Load web fonts and apply consistent heading, body, label, and monospace text styles.",
-      },
-      {
-        title: "Alternate Palettes",
-        href: "/docs/theme/facets",
-        summary:
-          "Offer multiple colorways for your brand or re-theme individual sections without duplicating typography or spacing.",
-      },
-      {
-        title: "Density",
-        href: "/docs/theme/density",
-        summary:
-          "Adjust padding and layout spacing globally or inside dense tables, sidebars, and toolbars.",
+          "The design contract: languages, brands, facets, resolved themes, and the axes that compose.",
       },
       {
         title: "Theme Files",
         href: "/docs/theme/customization",
         summary:
-          "Edit your spin/<brand>/ JSON files directly in code and customize individual elements when needed.",
+          "Author token overrides, per-element decisions, and focused palette or density files.",
       },
       {
-        title: "Contrast Checks",
+        title: "Colors",
+        href: "/docs/theme/palettes",
+        summary:
+          "Semantic surfaces, actions, status colors, paired inks, and contrast-checked palettes.",
+      },
+      {
+        title: "Typography",
+        href: "/docs/theme/fonts",
+        summary: "Named type styles, font loading, and hierarchy without one-off utility stacks.",
+      },
+      {
+        title: "Light & Dark Modes",
+        href: "/docs/theme/modes",
+        summary: "Resolve one design for light and dark without dark: overrides or layout shift.",
+      },
+      {
+        title: "Alternate Palettes",
+        href: "/docs/theme/facets",
+        summary: "Change a colorway without duplicating typography, spacing, shape, or behavior.",
+      },
+      {
+        title: "Density",
+        href: "/docs/theme/density",
+        summary: "Swap the spacing scale for compact tools or spacious pages.",
+      },
+      {
+        title: "Theme Validation",
         href: "/docs/theme/validation",
-        summary:
-          "Automatic contrast, scale, and completeness checks in Studio, your editor, and CI.",
-      },
-      {
-        title: "Token Reference",
-        href: "/docs/theme/reference",
-        summary:
-          "Complete catalog of color roles, typography, spacing, radius, shadow, and element tokens.",
+        summary: "Catch broken contrast, scales, motion, modes, and structure before the browser.",
       },
     ],
   },
   {
     id: "utilities",
-    label: "Utilities",
+    label: "Styling & Utilities",
     items: [
       {
         title: "Utility Classes",
         href: "/docs/utilities/overview",
-        summary:
-          "Tailwind-compatible layout and surface classes backed by your theme and verified at build time.",
+        summary: "A familiar atomic language with a closed, theme-backed vocabulary.",
       },
       {
         title: "Layout",
         href: "/docs/utilities/layout",
         summary:
-          "Padding, gaps, sizing, responsive breakpoints, and CSS anchor positioning.",
+          "Spacing, sizing, responsive breakpoints, positioning, anchors, icons, and bare controls.",
       },
       {
         title: "Surfaces",
         href: "/docs/utilities/surfaces",
-        summary:
-          "Backgrounds, borders, text roles, and opacity modifiers that adapt automatically to dark mode.",
+        summary: "Semantic color roles, borders, text tones, opacity, and scoped modes.",
       },
       {
         title: "Motion",
         href: "/docs/utilities/motion",
-        summary:
-          "Theme-timed transitions, entrance animations, and automatic reduced-motion support.",
+        summary: "Theme-backed transitions, easing, entrances, and reduced-motion protection.",
       },
       {
         title: "Shortcuts",
         href: "/docs/utilities/shortcuts",
-        summary:
-          "Define reusable layout class combinations once in your bundler config.",
-      },
-      {
-        title: "Utility Reference",
-        href: "/docs/utilities/catalog",
-        summary:
-          "Searchable reference of every utility class available in Spin.",
+        summary: "Name the utility compositions your project repeats in spin/shortcuts.json.",
       },
     ],
   },
@@ -197,26 +172,22 @@ export const DOCS_GROUPS: readonly NavGroup[] = [
       {
         title: "Overview",
         href: "/docs/primitives/overview",
-        summary:
-          "Spin ships 26 stylesheets for ordinary HTML tags. Start here.",
+        summary: `${Object.keys(PRIMITIVE_SHEETS).length} styled element contracts, one explicit import manifest.`,
       },
       {
         title: "Using primitives",
         href: "/docs/primitives/using",
-        summary:
-          "Pick a tag, choose a class when you want a different look, and change the design in your theme.",
+        summary: "Write native tags, choose closed variants, and keep layout in utilities.",
       },
       {
-        title: "Your own CSS",
+        title: "Custom primitives",
         href: "/docs/primitives/custom-css",
-        summary:
-          "Replace a shipped stylesheet or write your own in spin/primitives.",
+        summary: "Copy, replace, or author a stylesheet without leaving the theme contract.",
       },
       {
         title: "Prose",
         href: "/docs/primitives/prose",
-        summary:
-          "Readable headings, paragraphs, lists, blockquotes, and code blocks for articles and docs.",
+        summary: "Document typography, inline modifiers, and list behavior from the theme.",
       },
     ],
   },
@@ -225,40 +196,64 @@ export const DOCS_GROUPS: readonly NavGroup[] = [
     label: "Components",
     items: [
       {
-        title: "Interactive Components",
+        title: "Interactive components",
         href: "/docs/components/overview",
         summary:
-          "Copy accessible selects, comboboxes, dialogs, and date pickers into your repo for React, Solid, Vue, Svelte, or HTML.",
+          "Copy, register, render, and style portable behavior without coupling it to application logic.",
       },
       {
-        title: "State Machines",
+        title: "Controllers",
+        href: "/docs/components/controllers",
+        summary: "The host-side API for imperative commands and reactive state across frameworks.",
+      },
+      {
+        title: "Actions",
+        href: "/docs/components/actions",
+        summary: "Reusable DOM behavior with an element-scoped update and destroy lifecycle.",
+      },
+      {
+        title: "State machines & runtime",
         href: "/docs/components/machines",
-        summary:
-          "Use Spin's headless statecharts directly when building custom interactive widgets.",
+        summary: "Signals, statecharts, and defineComponent for custom interactive behavior.",
       },
     ],
   },
   {
     id: "tooling",
-    label: "Tooling",
+    label: "Tooling & Agents",
     items: [
       {
-        title: "Lint Rules",
+        title: "Build gate & lints",
         href: "/docs/tooling/lints",
+        summary: "Production enforcement, configurable advisory rules, and the language server.",
+      },
+      {
+        title: "MCP & coding agents",
+        href: "/docs/tooling/mcp",
         summary:
-          "Catch hardcoded colors, unknown classes, and unreadable contrast pairs in oxlint or ESLint.",
+          "Connect agents to real component, utility, icon, finding, issue, and Studio draft data.",
+      },
+    ],
+  },
+  {
+    id: "reference",
+    label: "Reference",
+    items: [
+      {
+        title: "Token Reference",
+        href: "/docs/theme/reference",
+        summary:
+          "Complete catalog of color roles, typography, spacing, radius, shadow, and element tokens.",
+      },
+      {
+        title: "Utility Catalog",
+        href: "/docs/utilities/catalog",
+        summary: "Searchable reference of every utility class available in Spin.",
       },
       {
         title: "CLI Reference",
         href: "/docs/tooling/cli",
-        summary:
-          "Command flags, bundler plugin options, and package exports.",
-      },
-      {
-        title: "MCP Server",
-        href: "/docs/tooling/mcp",
-        summary:
-          "Connect coding agents to your live tokens, components, and diagnostics.",
+        summary: "Command flags, bundler plugin options, and package exports.",
       },
     ],
   },
@@ -270,13 +265,12 @@ export interface DocsPageEntry extends NavLink {
   readonly groupLabel: string;
 }
 
-export const ALL_DOCS_PAGES: readonly DocsPageEntry[] = DOCS_GROUPS.flatMap(
-  (group) =>
-    group.items.map((item) => ({
-      ...item,
-      groupId: group.id,
-      groupLabel: group.label,
-    })),
+export const ALL_DOCS_PAGES: readonly DocsPageEntry[] = DOCS_GROUPS.flatMap((group) =>
+  group.items.map((item) => ({
+    ...item,
+    groupId: group.id,
+    groupLabel: group.label,
+  })),
 );
 
 /** Look up a docs page entry and its previous/next neighbors by pathname. */
@@ -300,7 +294,6 @@ export const LEGACY_DOCS_REDIRECTS: Readonly<Record<string, string>> = {
   "/docs": "/docs/getting-started/overview",
   "/docs/getting-started": "/docs/getting-started/overview",
   "/docs/themes": "/docs/theme/overview",
-  "/docs/primitives": "/docs/primitives/overview",
   "/docs/authoring": "/docs/components/overview",
   "/docs/tooling": "/docs/tooling/lints",
   "/start": "/docs/getting-started/overview",
@@ -358,7 +351,7 @@ const MACHINES = new Set(
   UNIFIED_COMPONENT_GROUPS.flatMap((group) =>
     group.members
       .filter((member) => member.startsWith("component-"))
-      .map((member) => member.slice("component-".length))
+      .map((member) => member.slice("component-".length)),
   ),
 );
 function unifiedHref(member: string): string {
@@ -374,15 +367,14 @@ function unifiedKnown(member: string): boolean {
   const bare = member.replace(/^component-/, "");
   return MACHINES.has(bare) || bare in primitiveContracts;
 }
-export const COMPONENT_GROUPS: readonly ComponentNavGroup[] =
-  UNIFIED_COMPONENT_GROUPS.map((group) => ({
+export const COMPONENT_GROUPS: readonly ComponentNavGroup[] = UNIFIED_COMPONENT_GROUPS.map(
+  (group) => ({
     id: group.id,
     label: group.label,
-    items: group.members
-      .filter(unifiedKnown)
-      .map((member) => ({
-        name: member.replace(/^component-/, ""),
-        icon: unifiedIcon(member),
-        href: unifiedHref(member),
-      })),
-  })).filter((group) => group.items.length > 0);
+    items: group.members.filter(unifiedKnown).map((member) => ({
+      name: member.replace(/^component-/, ""),
+      icon: unifiedIcon(member),
+      href: unifiedHref(member),
+    })),
+  }),
+).filter((group) => group.items.length > 0);

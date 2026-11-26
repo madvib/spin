@@ -21,10 +21,7 @@ async function project(manifest: Record<string, unknown>): Promise<string> {
   await mkdir(join(root, "src"), { recursive: true });
   await mkdir(join(root, "spin", "components", "greet"), { recursive: true });
   await writeFile(join(root, "package.json"), JSON.stringify(manifest));
-  await writeFile(
-    join(root, "spin", "components", "greet", "basic.spin"),
-    "<button>Hi</button>\n",
-  );
+  await writeFile(join(root, "spin", "components", "greet", "basic.spin"), "<button>Hi</button>\n");
   return root;
 }
 
@@ -51,6 +48,17 @@ test("a Solid project keeps its Solid JSX", async () => {
   await writeProjectComponentsDts(root);
   const dts = await readFile(join(root, "src", "spin-components.d.ts"), "utf8");
   deepStrictEqual(declaredModules(dts), ["solid-js"]);
+});
+
+test("a Solid 2 project is typed for @solidjs/web", async () => {
+  const root = await project({
+    name: "probe",
+    dependencies: { "solid-js": "^2.0.0-rc.21" },
+    devDependencies: { "@solidjs/web": "2.0.0-rc.21" },
+  });
+  await writeProjectComponentsDts(root);
+  const dts = await readFile(join(root, "src", "spin-components.d.ts"), "utf8");
+  deepStrictEqual(declaredModules(dts), ["@solidjs/web/jsx-runtime"]);
 });
 
 test("a manifest that names no framework falls back to React and Solid", async () => {

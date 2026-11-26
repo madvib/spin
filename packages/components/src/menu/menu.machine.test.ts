@@ -1132,6 +1132,26 @@ test("Given a closed menu / When the host writes new items / Then opening lists 
   );
 });
 
+test("Given a closed menu / When the host changes a row's value and label / Then readers return the new row", () => {
+  const h = mount(FLAT);
+  h.write("items", [
+    { value: "other", label: "Other" },
+    { separator: true },
+    { value: "copy", label: "Confirm copy" },
+    { value: "cut", label: "Cut", disabled: true },
+  ]);
+  const rows = h.api.getBlocks().flatMap((block) => h.api.getRows(block));
+  deepStrictEqual(
+    rows.map((row) => [row.value, row.label]),
+    [
+      ["other", "Other"],
+      ["copy", "Confirm copy"],
+      ["cut", "Cut"],
+    ],
+    "same-length item updates keep their new identity and copy",
+  );
+});
+
 test("Given the menu component / When the compiler reads its fields / Then items is host-writable", () => {
   deepStrictEqual(
     (menu.fields as readonly string[]).includes("items"),

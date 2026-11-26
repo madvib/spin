@@ -1,20 +1,14 @@
 /**
  * The spin MCP server: a thin client over the daemon's RPC.
  *
- * The default surface is three authoring tools (`component`, `icon`,
- * `utility`) plus read-only resources (`spin://project`, `spin://themes/{name}`).
- * When Studio is active on the daemon, `brand_draft` is also registered so
- * agents can stage in-memory brand drafts for Studio review without touching disk.
+ * Authoring tools cover components, utilities, icons, findings, issues, and
+ * in-memory Studio drafts. `brand_draft` checks live Studio presence when called.
  */
 
 import { createRequire } from "node:module";
 import { z } from "zod";
 import type { SpinClient } from "../api/index.ts";
-import {
-  mergeThemeDocuments,
-  seedPalette,
-  type ThemeDocument,
-} from "@spinjs/theme";
+import { mergeThemeDocuments, seedPalette, type ThemeDocument } from "@spinjs/theme";
 import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
 
 /** What every tool answers with: text content, and whether it failed. */
@@ -35,19 +29,18 @@ function json(value: unknown): ToolResult {
 /** A tool refusal: a sentence, plus whatever a caller branches on. */
 function failed(error: string, data: Record<string, unknown> = {}): ToolResult {
   return {
-    content: [{
-      type: "text",
-      text: JSON.stringify({ error, ...data }, null, 2),
-    }],
+    content: [
+      {
+        type: "text",
+        text: JSON.stringify({ error, ...data }, null, 2),
+      },
+    ],
     isError: true,
   };
 }
 
 /** Build the MCP server bound to one daemon. */
-export function buildSpinMcpServer(
-  client: SpinClient,
-  options?: { studioActive?: boolean },
-): McpServer {
+export function buildSpinMcpServer(client: SpinClient): McpServer {
   // The published version rides the package manifest, never a literal: the
   // server answers with the version of the `@spinjs/dev` that built it.
   // `createRequire` resolves through the workspace member in this checkout
@@ -69,26 +62,26 @@ export function buildSpinMcpServer(
       description:
         "The component libraries: CSS primitives (tags, variants, token reads, component tokens, example markup) and machine components (statechart-driven elements with typed bridges, example markup, and copy-to-project). List both, read one component's contract, list a machine's examples, copy a machine example or CSS primitive into the project, and diff or update a copied CSS primitive.",
       inputSchema: {
-        action: z.enum(["list", "contract", "examples", "copy", "primitive_diff", "primitive_update"]).describe(
-          "What to return.",
-        ),
-        kind: z.enum(["spin", "css"]).optional().describe("copy: a machine example ('spin', default) or a shipped CSS primitive ('css')."),
+        action: z
+          .enum(["list", "contract", "examples", "copy", "primitive_diff", "primitive_update"])
+          .describe("What to return."),
+        kind: z
+          .enum(["spin", "css"])
+          .optional()
+          .describe(
+            "copy: a machine example ('spin', default) or a shipped CSS primitive ('css').",
+          ),
         name: z
           .string()
           .optional()
           .describe(
             "contract/examples/copy/primitive_diff/primitive_update: a component name, e.g. 'button' or 'tree-view'.",
           ),
-        example: z
-          .string()
-          .optional()
-          .describe("copy: the example name, e.g. 'basic'."),
+        example: z.string().optional().describe("copy: the example name, e.g. 'basic'."),
         root: z
           .string()
           .optional()
-          .describe(
-            "copy: the project root to write into (defaults to the daemon root).",
-          ),
+          .describe("copy: the project root to write into (defaults to the daemon root)."),
       },
     },
     async ({ action, name, example, root, kind }) => {
@@ -101,9 +94,13 @@ export function buildSpinMcpServer(
             ...("source" in entry ? { source: entry.source } : {}),
             ...(entry.kind === "css"
               ? {
-                  ...("origin" in entry && entry.origin !== undefined ? { origin: entry.origin } : {}),
+                  ...("origin" in entry && entry.origin !== undefined
+                    ? { origin: entry.origin }
+                    : {}),
                   ...("file" in entry && entry.file !== undefined ? { file: entry.file } : {}),
-                  ...("active" in entry && entry.active !== undefined ? { active: entry.active } : {}),
+                  ...("active" in entry && entry.active !== undefined
+                    ? { active: entry.active }
+                    : {}),
                   ...("updateAvailable" in entry && entry.updateAvailable !== undefined
                     ? { updateAvailable: entry.updateAvailable }
                     : {}),
@@ -206,13 +203,8 @@ export function buildSpinMcpServer(
         collection: z
           .string()
           .optional()
-          .describe(
-            "search: one collection prefix; body: the glyph's, e.g. 'lucide'.",
-          ),
-        name: z
-          .string()
-          .optional()
-          .describe("body: the glyph name, e.g. 'layout-dashboard'."),
+          .describe("search: one collection prefix; body: the glyph's, e.g. 'lucide'."),
+        name: z.string().optional().describe("body: the glyph name, e.g. 'layout-dashboard'."),
         limit: z
           .number()
           .int()
@@ -226,12 +218,8 @@ export function buildSpinMcpServer(
       if (action === "search") {
         const needle = query?.trim().toLowerCase() ?? "";
         const rows = (await client.icons.catalog({}))
-          .filter((row) =>
-            collection === undefined || row.collection === collection
-          )
-          .filter((row) =>
-            needle === "" || row.name.toLowerCase().includes(needle)
-          );
+          .filter((row) => collection === undefined || row.collection === collection)
+          .filter((row) => needle === "" || row.name.toLowerCase().includes(needle));
         return json({
           matching: rows.length,
           icons: rows.slice(0, limit ?? 40),
@@ -248,132 +236,117 @@ export function buildSpinMcpServer(
     },
   );
 
-  if (options?.studioActive === true) {
-    server.registerTool(
-      "brand_draft",
-      {
-        title: "Stage a brand draft in Studio",
-        description:
-          "Stage proposed brand token, palette, or typography changes into Studio's in-memory overlay without writing to disk. Only available while Studio is active.",
-        inputSchema: {
-          brand: z.string().describe("The brand or theme name to stage a draft for."),
-          tokensJson: z
-            .string()
-            .optional()
-            .describe("Complete DTCG JSON document text to stage."),
-          palette: z
-            .object({
-              primary: z.string().describe("Primary color seed (hex/oklch)."),
-              neutral: z
-                .string()
-                .optional()
-                .describe("Optional neutral ramp seed."),
-            })
-            .optional()
-            .describe("Palette seeds to apply onto the current brand document."),
-          type: z
-            .object({
-              display: z.string().optional().describe("Display font family."),
-              body: z.string().optional().describe("Body font family."),
-              mono: z.string().optional().describe("Monospace font family."),
-            })
-            .optional()
-            .describe("Typography families to apply onto the current brand document."),
-        },
+  server.registerTool(
+    "brand_draft",
+    {
+      title: "Stage a brand draft in Studio",
+      description:
+        "Stage proposed brand token, palette, or typography changes into Studio's in-memory overlay without writing to disk. Requires Studio to be active.",
+      inputSchema: {
+        brand: z.string().describe("The brand or theme name to stage a draft for."),
+        tokensJson: z.string().optional().describe("Complete DTCG JSON document text to stage."),
+        palette: z
+          .object({
+            primary: z.string().describe("Primary color seed (hex/oklch)."),
+            neutral: z.string().optional().describe("Optional neutral ramp seed."),
+          })
+          .optional()
+          .describe("Palette seeds to apply onto the current brand document."),
+        type: z
+          .object({
+            display: z.string().optional().describe("Display font family."),
+            body: z.string().optional().describe("Body font family."),
+            mono: z.string().optional().describe("Monospace font family."),
+          })
+          .optional()
+          .describe("Typography families to apply onto the current brand document."),
       },
-      async ({ brand, tokensJson, palette, type }) => {
-        const status = await client.overlay.status({});
-        if (!status.studioActive) {
-          return failed(
-            "Studio is not active; start Studio to stage brand drafts.",
-          );
+    },
+    async ({ brand, tokensJson, palette, type }) => {
+      const status = await client.overlay.status({});
+      if (!status.studioActive) {
+        return failed("Studio is not active; start Studio to stage brand drafts.");
+      }
+
+      let nextText = tokensJson;
+      if (nextText === undefined) {
+        const currentOverlay = await client.overlay.get({});
+        const overlaid = currentOverlay.themes[brand];
+        let baseText: string | null =
+          overlaid !== undefined ? JSON.stringify(overlaid, null, 2) : null;
+        if (baseText === null) {
+          const read = await client.project.themes.read({ name: brand });
+          baseText = read.text;
+        }
+        if (baseText === null) {
+          return failed(`no theme named "${brand}" in this project`);
         }
 
-        let nextText = tokensJson;
-        if (nextText === undefined) {
-          const currentOverlay = await client.overlay.get({});
-          const overlaid = currentOverlay.themes[brand];
-          let baseText: string | null = overlaid !== undefined
-            ? JSON.stringify(overlaid, null, 2)
-            : null;
-          if (baseText === null) {
-            const read = await client.project.themes.read({ name: brand });
-            baseText = read.text;
-          }
-          if (baseText === null) {
-            return failed(`no theme named "${brand}" in this project`);
-          }
+        let workingDoc = JSON.parse(baseText) as ThemeDocument & {
+          $extends?: string;
+          modes?: string[];
+        };
 
-          let workingDoc = JSON.parse(baseText) as ThemeDocument & {
+        if (palette !== undefined) {
+          const language =
+            typeof workingDoc.$extends === "string" ? workingDoc.$extends : "editorial";
+          const seeded = seedPalette(language, {
+            primary: palette.primary,
+            ...(palette.neutral === undefined ? {} : { neutral: palette.neutral }),
+          });
+          if (seeded.layer === undefined) {
+            return failed(seeded.issues.join("; "));
+          }
+          workingDoc = mergeThemeDocuments(workingDoc, seeded.layer) as ThemeDocument & {
             $extends?: string;
             modes?: string[];
           };
-
-          if (palette !== undefined) {
-            const language = typeof workingDoc.$extends === "string"
-              ? workingDoc.$extends
-              : "editorial";
-            const seeded = seedPalette(language, {
-              primary: palette.primary,
-              ...(palette.neutral === undefined
-                ? {}
-                : { neutral: palette.neutral }),
-            });
-            if (seeded.layer === undefined) {
-              return failed(seeded.issues.join("; "));
-            }
-            workingDoc = mergeThemeDocuments(
-              workingDoc,
-              seeded.layer,
-            ) as ThemeDocument & { $extends?: string; modes?: string[] };
-          }
-
-          if (type !== undefined) {
-            const family: Record<string, { $type: "fontFamily"; $value: string }> = {};
-            if (type.display !== undefined) {
-              family.display = { $type: "fontFamily", $value: type.display };
-            }
-            if (type.body !== undefined) {
-              family.body = { $type: "fontFamily", $value: type.body };
-            }
-            if (type.mono !== undefined) {
-              family.mono = { $type: "fontFamily", $value: type.mono };
-            }
-            if (Object.keys(family).length > 0) {
-              workingDoc = mergeThemeDocuments(workingDoc, {
-                font: { family },
-              } as ThemeDocument) as ThemeDocument & {
-                $extends?: string;
-                modes?: string[];
-              };
-            }
-          }
-
-          nextText = JSON.stringify(workingDoc, null, 2);
         }
 
-        const analysis = await client.theme.analyze({ text: nextText });
-        if (analysis.error !== null) return failed(analysis.error);
+        if (type !== undefined) {
+          const family: Record<string, { $type: "fontFamily"; $value: string }> = {};
+          if (type.display !== undefined) {
+            family.heading = { $type: "fontFamily", $value: type.display };
+          }
+          if (type.body !== undefined) {
+            family.body = { $type: "fontFamily", $value: type.body };
+          }
+          if (type.mono !== undefined) {
+            family.mono = { $type: "fontFamily", $value: type.mono };
+          }
+          if (Object.keys(family).length > 0) {
+            workingDoc = mergeThemeDocuments(workingDoc, {
+              font: { family },
+            } as ThemeDocument) as ThemeDocument & {
+              $extends?: string;
+              modes?: string[];
+            };
+          }
+        }
 
-        const currentOverlay = await client.overlay.get({});
-        await client.overlay.set({
-          themes: {
-            ...currentOverlay.themes,
-            [brand]: JSON.parse(nextText) as ThemeDocument,
-          },
-        });
-        const after = await client.overlay.status({});
-        return json({
-          drafted: true,
-          brand,
-          dirty: after.dirty,
-          issues: analysis.issues,
-          message:
-            "Draft staged in Studio; approve and save in Studio to write to disk.",
-        });
-      },
-    );
-  }
+        nextText = JSON.stringify(workingDoc, null, 2);
+      }
+
+      const analysis = await client.theme.analyze({ text: nextText });
+      if (analysis.error !== null) return failed(analysis.error);
+
+      const currentOverlay = await client.overlay.get({});
+      await client.overlay.set({
+        themes: {
+          ...currentOverlay.themes,
+          [brand]: JSON.parse(nextText) as ThemeDocument,
+        },
+      });
+      const after = await client.overlay.status({});
+      return json({
+        drafted: true,
+        brand,
+        dirty: after.dirty,
+        issues: analysis.issues,
+        message: "Draft staged in Studio; approve and save in Studio to write to disk.",
+      });
+    },
+  );
 
   server.registerResource(
     "project",
@@ -428,28 +401,31 @@ export function buildSpinMcpServer(
       description:
         "List, create, resolve, or reopen annotated UI issues stored in .spin/issues.json.",
       inputSchema: {
-        action: z.enum(["list", "create", "resolve", "reopen"]).describe(
-          "Action to perform on the local issues inbox.",
-        ),
+        action: z
+          .enum(["list", "create", "resolve", "reopen"])
+          .describe("Action to perform on the local issues inbox."),
         id: z.string().optional().describe("Issue id for resolve/reopen."),
         title: z.string().optional().describe("Optional title for create."),
         route: z.string().optional().describe("Route URL for create, e.g. '/login'."),
-        annotations: z.array(
-          z.object({
-            selector: z.string(),
-            boundingBox: z.object({
-              x: z.number(),
-              y: z.number(),
-              width: z.number(),
-              height: z.number(),
+        annotations: z
+          .array(
+            z.object({
+              selector: z.string(),
+              boundingBox: z.object({
+                x: z.number(),
+                y: z.number(),
+                width: z.number(),
+                height: z.number(),
+              }),
+              route: z.string(),
+              tag: z.string(),
+              classes: z.string().optional(),
+              component: z.string().optional(),
+              comment: z.string(),
             }),
-            route: z.string(),
-            tag: z.string(),
-            classes: z.string().optional(),
-            component: z.string().optional(),
-            comment: z.string(),
-          }),
-        ).optional().describe("Element annotations for create."),
+          )
+          .optional()
+          .describe("Element annotations for create."),
       },
     },
     async ({ action, id, title, route, annotations }) => {
@@ -458,9 +434,10 @@ export function buildSpinMcpServer(
       }
       if (action === "resolve" || action === "reopen") {
         if (!id) return failed(`${action} requires an issue id`);
-        const res = action === "resolve"
-          ? await client.issues.resolve({ id })
-          : await client.issues.reopen({ id });
+        const res =
+          action === "resolve"
+            ? await client.issues.resolve({ id })
+            : await client.issues.reopen({ id });
         if (res.issue === null) return failed(`no issue with id "${id}"`);
         return json(res);
       }
@@ -494,9 +471,9 @@ export function buildSpinMcpServer(
       description:
         "List, fix, and derive from the advisories the lints report about the project's own source: list findings, apply one fix, read the corpus, order a file's class lists, or declare a shortcut.",
       inputSchema: {
-        action: z.enum(["list", "fix", "corpus", "order", "shortcut"]).describe(
-          "What to do with the project's findings.",
-        ),
+        action: z
+          .enum(["list", "fix", "corpus", "order", "shortcut"])
+          .describe("What to do with the project's findings."),
         root: z.string().optional().describe("Project root (defaults to the daemon root)."),
         file: z.string().optional().describe("fix/order: the file, as the project spells it."),
         ruleId: z.string().optional().describe("fix: the rule that said the finding."),
@@ -515,7 +492,12 @@ export function buildSpinMcpServer(
         return json(await client.findings.corpus(target));
       }
       if (action === "fix") {
-        if (file === undefined || ruleId === undefined || line === undefined || column === undefined) {
+        if (
+          file === undefined ||
+          ruleId === undefined ||
+          line === undefined ||
+          column === undefined
+        ) {
           return failed("fix requires file, ruleId, line, and column");
         }
         return json(await client.findings.fix({ file, ruleId, line, column, ...target }));
@@ -550,12 +532,7 @@ export function buildSpinMcpServer(
   return server;
 }
 
-/** Build the MCP server, gating Studio-only tools on live Studio presence. */
-export async function createSpinMcpServer(
-  client: SpinClient,
-): Promise<McpServer> {
-  const status = await client.overlay
-    .status({})
-    .catch(() => ({ studioActive: false }));
-  return buildSpinMcpServer(client, { studioActive: status.studioActive });
+/** Build the MCP server bound to one daemon. */
+export async function createSpinMcpServer(client: SpinClient): Promise<McpServer> {
+  return buildSpinMcpServer(client);
 }

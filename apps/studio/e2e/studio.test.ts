@@ -13,6 +13,7 @@
  */
 
 import assert, { deepStrictEqual } from "node:assert/strict";
+import { designLanguages, parseTokens, valuesInMode } from "@spinjs/theme";
 import { CHILD_PATHS, ROUTE_PATHS } from "../src/lib/routes.ts";
 import { test, withPage, withWatcher } from "./harness.ts";
 import {
@@ -22,6 +23,66 @@ import {
   valueAt,
 } from "./studio.ts";
 import { seatTheme } from "./themes.ts";
+import { renderReady } from "../visual/pages.ts";
+
+test("visual readiness waits for the preview stylesheet", async () => {
+  await withPage(async (page) => {
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const previewCss = "**/__spin/rpc/preview/css";
+    const continuations: Promise<void>[] = [];
+    await page.page.route(previewCss, async (route) => {
+      const continuation = held.then(() => route.continue());
+      continuations.push(continuation);
+      await continuation;
+    });
+    try {
+      await page.page.goto(`${studioUrl()}/tokens/style`, {
+        waitUntil: "domcontentloaded",
+      });
+      await page.page.waitForSelector("#app h1");
+      const pending = await page.eval(`(${renderReady.toString()})()`);
+      assert.equal(
+        pending,
+        false,
+        "a heading without its preview stylesheet is not visually ready",
+      );
+      release();
+      assert.equal(
+        await seatTheme(page, "minimal"),
+        "seated",
+        "minimal never seated for the token assertion",
+      );
+      assert.equal(
+        await page.chooseMode("light"),
+        "pressed",
+        "light never chose for the token assertion",
+      );
+      await page.page.waitForFunction(`(${renderReady.toString()})()`, null, {
+        timeout: 15_000,
+      });
+      const primary = await page.eval<string>(
+        `(() => {
+          const pane = document.querySelector("[data-spin-preview][data-theme][data-mode]");
+          return pane ? getComputedStyle(pane).getPropertyValue("--color-primary").trim() : "";
+        })()`,
+      );
+      const parsed = parseTokens(designLanguages.minimal);
+      assert(parsed.ok, "the minimal theme parses");
+      deepStrictEqual(
+        primary,
+        valuesInMode(parsed.tree, "light").get("color.primary"),
+        "visual readiness means the preview resolves the theme's declared token",
+      );
+    } finally {
+      release();
+      await Promise.allSettled(continuations);
+      await page.page.unroute(previewCss);
+    }
+  });
+});
 
 test("every route renders", async (t) => {
   await withPage(async (page) => {

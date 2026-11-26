@@ -12,7 +12,7 @@ import {
 import { actingColour, tokenValue } from "../lib/overview.ts";
 import { groupTokens, toPx } from "../lib/tokens.ts";
 import type { TokenRow } from "../lib/tokens.ts";
-import { activeMode, activeTree, projectTopology, projectWritable } from "../lib/store.ts";
+import { activeMode, activeTree, projectTopology, activeThemeWritable } from "../lib/store.ts";
 import { TokenGroupNav } from "./themes.tsx";
 import { createLockstep } from "../lib/lockstep.ts";
 /** Spacing — the scale as one ramp, and each step as padding and gap. */
@@ -80,7 +80,7 @@ export default function SpacingPage() {
 
   const inspector = (): JSX.Element => (
     <div class="stack">
-      <Show when={!projectWritable()}>
+      <Show when={!activeThemeWritable()}>
         <div
           class="rounded-md border bg-surface-sunken p-2 type-caption text-muted"
           data-testid="upstream-readonly-notice"
@@ -171,7 +171,7 @@ export default function SpacingPage() {
             <h1>Spacing</h1>
             <div class="row-sm">
               <badge class="badge-primary shrink-0">{activeMode()}</badge>
-              <Show when={!projectWritable()}>
+              <Show when={!activeThemeWritable()}>
                 <badge
                   class="badge-neutral shrink-0"
                   data-testid="upstream-readonly"

@@ -3,7 +3,7 @@
  */
 
 import { readFile, readdir, stat, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { isAbsolute, join, resolve } from "node:path";
 import { isDesignLanguage, mergeThemeDocuments } from "@spinjs/theme";
 import type { ThemeDocument } from "@spinjs/theme";
 import { MANIFEST_GEN_FILENAME } from "./facts.ts";
@@ -61,9 +61,7 @@ export interface DesignSystem<
   Palettes extends Record<string, ThemeDocument> = Record<string, ThemeDocument>,
   Spacings extends Record<string, ThemeDocument> = Record<string, ThemeDocument>,
 > {
-  (
-    options?: DesignSystemCallOptions<Extract<keyof Brands, string>>,
-  ): SpinIntegration;
+  (options?: DesignSystemCallOptions<Extract<keyof Brands, string>>): SpinIntegration;
   readonly kind: "spin-design-system";
   readonly root: string;
   readonly prefix?: string;
@@ -111,9 +109,7 @@ interface MutableState {
 
 const parents = new WeakMap<DesignSystem, DesignSystem | undefined>();
 
-function uniqueDirs(
-  ...groups: (readonly string[] | string | undefined)[]
-): readonly string[] {
+function uniqueDirs(...groups: (readonly string[] | string | undefined)[]): readonly string[] {
   const out: string[] = [];
   for (const group of groups) {
     if (group === undefined) continue;
@@ -123,6 +119,35 @@ function uniqueDirs(
     }
   }
   return out;
+}
+
+function rootedPath(root: string, value: string): string {
+  if (root === "" || isAbsolute(value)) return value;
+  return resolve(root, value);
+}
+
+function rootedDirs(
+  root: string,
+  ...groups: (readonly string[] | string | undefined)[]
+): readonly string[] {
+  return uniqueDirs(
+    ...groups.map((group) => {
+      if (group === undefined) return undefined;
+      const values = typeof group === "string" ? [group] : group;
+      return values.map((value) => rootedPath(root, value));
+    }),
+  );
+}
+
+function rootedLayer(layer: StateLayer, root: string): StateLayer {
+  return {
+    ...layer,
+    componentsDir: undefined,
+    componentsDirs: rootedDirs(root, layer.componentsDirs, layer.componentsDir),
+    primitivesDir: undefined,
+    primitivesDirs: rootedDirs(root, layer.primitivesDirs, layer.primitivesDir),
+    stylesFile: layer.stylesFile === undefined ? undefined : rootedPath(root, layer.stylesFile),
+  };
 }
 
 function mergeLayer(state: MutableState, layer: StateLayer): void {
@@ -152,10 +177,7 @@ function isBuiltinLanguage(name: string): boolean {
   return name === "base" || isDesignLanguage(name);
 }
 
-function customParents(
-  name: string,
-  brands: Record<string, ThemeDocument>,
-): readonly string[] {
+function customParents(name: string, brands: Record<string, ThemeDocument>): readonly string[] {
   const found: string[] = [];
   const visited = new Set<string>([name]);
   let document = brands[name];
@@ -166,9 +188,7 @@ function customParents(
       throw new Error(`[spin] design system: circular $extends chain at "${parent}"`);
     }
     if (!Object.hasOwn(brands, parent)) {
-      throw new Error(
-        `[spin] design system: brand "${name}" extends unknown brand "${parent}"`,
-      );
+      throw new Error(`[spin] design system: brand "${name}" extends unknown brand "${parent}"`);
     }
     visited.add(parent);
     found.push(parent);
@@ -206,6 +226,7 @@ export function createDesignSystem<
   manifest: DesignSystemManifest<Brands, Palettes, Spacings>,
   options: DesignSystemOptions = {},
 ): DesignSystem<Brands, Palettes, Spacings> {
+  const root = manifest.root === "" ? "" : resolve(manifest.root);
   const ancestors: DesignSystem[] = [];
   const visited = new Set<DesignSystem>();
   for (let cursor = options.extends; cursor !== undefined;) {
@@ -232,8 +253,8 @@ export function createDesignSystem<
     include: undefined,
   };
   for (const ancestor of ancestors) mergeLayer(state, ancestor);
-  mergeLayer(state, manifest);
-  mergeLayer(state, options);
+  mergeLayer(state, rootedLayer(manifest, root));
+  mergeLayer(state, rootedLayer(options, root));
 
   const available = Object.keys(state.brands).sort();
 
@@ -274,7 +295,7 @@ export function createDesignSystem<
     const shortcuts = { ...state.shortcuts, ...call.shortcuts };
     const integration = {
       themes,
-      ...(manifest.root !== "" ? { dsRoot: manifest.root } : {}),
+      ...(root !== "" ? { dsRoot: root } : {}),
       componentsDir: state.componentsDirs.at(-1),
       componentsDirs: state.componentsDirs,
       primitivesDir: state.primitivesDirs.at(-1),
@@ -297,22 +318,19 @@ export function createDesignSystem<
     return integration;
   }
 
-  const designSystem: DesignSystem<Brands, Palettes, Spacings> = Object.assign(
-    invoke,
-    {
-      kind: "spin-design-system" as const,
-      root: manifest.root,
-      prefix: state.prefix,
-      brands: state.brands as Brands,
-      palettes: state.palettes as Palettes,
-      spacings: state.spacings as Spacings,
-      shortcuts: { ...state.shortcuts },
-      icons: { ...state.icons },
-      componentsDirs: [...state.componentsDirs],
-      primitivesDirs: [...state.primitivesDirs],
-      stylesFile: state.stylesFile,
-    },
-  );
+  const designSystem: DesignSystem<Brands, Palettes, Spacings> = Object.assign(invoke, {
+    kind: "spin-design-system" as const,
+    root,
+    prefix: state.prefix,
+    brands: state.brands as Brands,
+    palettes: state.palettes as Palettes,
+    spacings: state.spacings as Spacings,
+    shortcuts: { ...state.shortcuts },
+    icons: { ...state.icons },
+    componentsDirs: [...state.componentsDirs],
+    primitivesDirs: [...state.primitivesDirs],
+    stylesFile: state.stylesFile,
+  });
   parents.set(designSystem, options.extends);
   return designSystem;
 }
@@ -368,9 +386,7 @@ function variableName(parts: readonly string[]): string {
   return /^[A-Za-z_$]/.test(raw) ? raw : `_${raw}`;
 }
 
-export async function generateDesignSystemManifest(
-  spinDir: string,
-): Promise<string> {
+export async function generateDesignSystemManifest(spinDir: string): Promise<string> {
   const brandDirs = (await readdir(spinDir, { withFileTypes: true }))
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
@@ -399,9 +415,7 @@ export async function generateDesignSystemManifest(
     brands.push(`    ${JSON.stringify(brand)}: ${tokens},`);
 
     if (collection === undefined && (await isFile(join(dir, "brand.json")))) {
-      const parsed: unknown = JSON.parse(
-        await readFile(join(dir, "brand.json"), "utf8"),
-      );
+      const parsed: unknown = JSON.parse(await readFile(join(dir, "brand.json"), "utf8"));
       collection = iconCollection(parsed);
     }
 
@@ -427,9 +441,7 @@ export async function generateDesignSystemManifest(
 
   const lines = ["// Generated by Spin. Do not edit."];
   for (const item of imports) {
-    lines.push(
-      `import ${item.name} from ${JSON.stringify(item.specifier)} with { type: "json" };`,
-    );
+    lines.push(`import ${item.name} from ${JSON.stringify(item.specifier)} with { type: "json" };`);
   }
   lines.push("", "export default {", "  root: import.meta.dirname,");
   lines.push("  brands: {", ...brands, "  } as const,");
@@ -450,9 +462,7 @@ export async function generateDesignSystemManifest(
   return `${lines.join("\n")}\n`;
 }
 
-export async function writeDesignSystemManifest(
-  spinDir: string,
-): Promise<string> {
+export async function writeDesignSystemManifest(spinDir: string): Promise<string> {
   const text = await generateDesignSystemManifest(spinDir);
   const target = join(spinDir, MANIFEST_GEN_FILENAME);
   let previous: string | undefined;

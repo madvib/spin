@@ -29,7 +29,8 @@ export function pageState(): FrameState {
  * has to look at.
  */
 export function renderReady(): boolean {
-  return document.querySelector("#app h1") !== null;
+  return document.querySelector("#app h1") !== null &&
+    document.querySelector("[data-spin-preview][data-preview-ready]") !== null;
 }
 
 /**

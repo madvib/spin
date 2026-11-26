@@ -1,20 +1,26 @@
 type RuntimeSyntax = Pick<
   typeof import("@spinjs/components/runtime"),
-  "classTokens" | "expandVariantGroups" | "parse" | "spreadStyleTokens"
+  "classTokensOf" | "expandVariantGroups" | "parse" | "spreadStyleTokens"
 >;
 
 let syntaxCache: RuntimeSyntax | undefined | null;
 async function syntax(): Promise<RuntimeSyntax | undefined> {
   if (syntaxCache === undefined) {
-    syntaxCache = await import("@spinjs/components/runtime").catch(() => null) ?? null;
+    syntaxCache =
+      (await import("@spinjs/components/runtime").catch(() => null)) ?? null;
   }
   return syntaxCache ?? undefined;
 }
 
-function splitTokens(text: string, runtime: RuntimeSyntax | undefined): string[] {
-  const expanded = runtime === undefined ? text : runtime.expandVariantGroups(text);
+function splitTokens(
+  text: string,
+  runtime: RuntimeSyntax | undefined,
+): string[] {
+  const expanded =
+    runtime === undefined ? text : runtime.expandVariantGroups(text);
   return expanded.split(/\s+/).filter((token) => token.length > 0);
 }
+import type { AttrValue, Node } from "@spinjs/components/runtime";
 import { relative } from "node:path";
 import type { UserShortcuts } from "@unocss/core";
 import { engineAnswers } from "@spinjs/preset";
@@ -31,10 +37,7 @@ import {
 } from "@spinjs/diagnostics";
 import { cachedIntegration } from "@spinjs/server/project";
 import type { ContentMap } from "./content.ts";
-import {
-  parseTokens,
-  type ThemeDocument,
-} from "@spinjs/theme";
+import { parseTokens, type ThemeDocument } from "@spinjs/theme";
 
 /**
  * The build's unknown-class error (`strictClasses`).
@@ -53,11 +56,11 @@ export interface StrictClassesInput {
    * The toolchain's own sources (kit, primitive examples, machine
    * recipes) are content in every app so their utilities resolve,
    * but they are not the project's to answer for: the preset ships
-  * no compositions and each app declares its own, so judging
-  * internal files by the app's shortcuts would flag the
-  * toolchain's vocabulary as the project's typo. Only files at
-  * or under the root are checked; the toolchain's own tree is
-  * covered by `scripts/uno-class-check.ts` instead.
+   * no compositions and each app declares its own, so judging
+   * internal files by the app's shortcuts would flag the
+   * toolchain's vocabulary as the project's typo. Only files at
+   * or under the root are checked; the toolchain's own tree is
+   * covered by `scripts/uno-class-check.ts` instead.
    */
   /** The tokens the generator resolved. */
   readonly matched: ReadonlySet<string>;
@@ -106,7 +109,9 @@ export interface StrictAnalysis {
  * Runs one vocabulary + file-scan pass producing both findings together so
  * dead-class warnings/errors never hide zone violations.
  */
-export async function checkStrictClasses(input: StrictClassesInput): Promise<void> {
+export async function checkStrictClasses(
+  input: StrictClassesInput,
+): Promise<void> {
   if (input.strict === false) return;
   const { dead, zoned } = await analyzeStrictClasses(input);
   const messages: string[] = [];
@@ -158,11 +163,9 @@ export async function analyzeStrictClasses(
   const zoned: ZoneViolation[] = [];
   const variantCompounds = new Map<string, Set<string>>();
   for (const [, text] of input.files) {
-    for (
-      const match of text.matchAll(
-        /<([a-z][a-z0-9-]*)[^>]*\svariant\s*=\s*"([^"]*)"/g,
-      )
-    ) {
+    for (const match of text.matchAll(
+      /<([a-z][a-z0-9-]*)[^>]*\svariant\s*=\s*"([^"]*)"/g,
+    )) {
       const element = match[1] as string;
       for (const token of (match[2] ?? "").split(/\s+/)) {
         if (token.length === 0) continue;
@@ -176,7 +179,8 @@ export async function analyzeStrictClasses(
   for (const [path, text] of input.files) {
     const file = relative(input.root, path).replace(/\\/g, "/");
     if (file.startsWith("..")) continue;
-    const hostZoned = utilitiesPolicy !== "*" && resolveFileZone(input.root, path) === "host";
+    const hostZoned =
+      utilitiesPolicy !== "*" && resolveFileZone(input.root, path) === "host";
     for (const { cls } of taggedCandidatesInFile(path, text, runtime)) {
       const { dead, zoneDenied } = classifyStrictToken({
         cls,
@@ -189,8 +193,10 @@ export async function analyzeStrictClasses(
       });
       if (dead) {
         const compounds = variantCompounds.get(cls);
-        const resolvedViaVariant = compounds !== undefined &&
-          ([...compounds].some((c) => input.matched.has(c)) || input.matched.has(cls));
+        const resolvedViaVariant =
+          compounds !== undefined &&
+          ([...compounds].some((c) => input.matched.has(c)) ||
+            input.matched.has(cls));
         if (!resolvedViaVariant) {
           const files = seenDead.get(cls) ?? new Set<string>();
           files.add(file);
@@ -206,9 +212,17 @@ export async function analyzeStrictClasses(
       }
     }
   }
-  if (utilitiesPolicy !== "*" && appShortcuts !== undefined && Object.keys(appShortcuts).length > 0) {
+  if (
+    utilitiesPolicy !== "*" &&
+    appShortcuts !== undefined &&
+    Object.keys(appShortcuts).length > 0
+  ) {
     const file = loaded?.file ?? "spin.ts";
-    for (const { shortcut, cls } of checkAppShortcutTiers(appShortcuts, utilitiesPolicy, zoneVocab)) {
+    for (const { shortcut, cls } of checkAppShortcutTiers(
+      appShortcuts,
+      utilitiesPolicy,
+      zoneVocab,
+    )) {
       const named = `${shortcut} (${cls})`;
       const key = `${file}\u0000${named}`;
       if (seenZone.has(key)) continue;
@@ -222,7 +236,9 @@ export async function analyzeStrictClasses(
     return style ?? suggestFor(cls, prefixes, vocabulary);
   };
   const dead: DeadClass[] = [];
-  for (const [cls, files] of [...seenDead].sort(([a], [b]) => a < b ? -1 : 1)) {
+  for (const [cls, files] of [...seenDead].sort(([a], [b]) =>
+    a < b ? -1 : 1,
+  )) {
     const suggestion = suggest(cls);
     for (const file of [...files].sort()) {
       dead.push({
@@ -234,13 +250,15 @@ export async function analyzeStrictClasses(
     }
   }
   for (const [name, value] of Object.entries(input.shortcuts ?? {})) {
-    const parts = typeof value === "string"
-      ? value.split(/\s+/).filter(Boolean)
-      : Array.isArray(value)
-      ? (value as readonly unknown[]).filter((part): part is string =>
-        typeof part === "string" && part.trim() !== ""
-      )
-      : [];
+    const parts =
+      typeof value === "string"
+        ? value.split(/\s+/).filter(Boolean)
+        : Array.isArray(value)
+          ? (value as readonly unknown[]).filter(
+              (part): part is string =>
+                typeof part === "string" && part.trim() !== "",
+            )
+          : [];
     if (parts.length === 0) {
       throw new Error(
         `[spin] Empty shortcut "${name}" is forbidden — shortcuts must expand to real Spin utilities. Scope legacy non-Spin files via "include" negations in spin.ts instead.`,
@@ -266,7 +284,9 @@ export async function analyzeStrictClasses(
       }
     }
   }
-  zoned.sort((a, b) => a.file < b.file ? -1 : a.file > b.file ? 1 : a.cls < b.cls ? -1 : 1);
+  zoned.sort((a, b) =>
+    a.file < b.file ? -1 : a.file > b.file ? 1 : a.cls < b.cls ? -1 : 1,
+  );
   return { dead, zoned };
 }
 
@@ -287,8 +307,9 @@ export async function zoneViolations(
 /** The error a zone violation fails the build with. */
 export function formatZoneError(violations: readonly ZoneViolation[]): string {
   const shown = violations.slice(0, 20);
-  const lines = shown.map((entry) =>
-    `[spin] \`${entry.cls}\` in ${entry.file} paints in a host template — utilities: "layout" allows layout utilities, primitives, and \`.spin\` components there. Move visual styling into a \`.spin\` component or \`spin/primitives/\`.`
+  const lines = shown.map(
+    (entry) =>
+      `[spin] \`${entry.cls}\` in ${entry.file} paints in a host template — utilities: "layout" allows layout utilities, primitives, and \`.spin\` components there. Move visual styling into a \`.spin\` component or \`spin/primitives/\`.`,
   );
   if (violations.length > shown.length) {
     lines.push(`…and ${violations.length - shown.length} more.`);
@@ -356,9 +377,9 @@ export function formatStrictClassesError(dead: readonly DeadClass[]): string {
   const lines = shown.map((entry) =>
     entry.shortcut === undefined
       ? entry.suggestion === undefined
-      ? `[spin] \`${entry.cls}\` in ${entry.file} generates no CSS — it is not in the spin vocabulary. Drop it.`
-      : `[spin] \`${entry.cls}\` in ${entry.file} generates no CSS — it is not in the spin vocabulary. Did you mean \`${entry.suggestion}\`?`
-      : `[spin] \`${entry.shortcut}\` in ${entry.file} expands to \`${entry.cls}\`, which the theme cannot produce. The shortcut would style nothing.`
+        ? `[spin] \`${entry.cls}\` in ${entry.file} generates no CSS — it is not in the spin vocabulary. Drop it.`
+        : `[spin] \`${entry.cls}\` in ${entry.file} generates no CSS — it is not in the spin vocabulary. Did you mean \`${entry.suggestion}\`?`
+      : `[spin] \`${entry.shortcut}\` in ${entry.file} expands to \`${entry.cls}\`, which the theme cannot produce. The shortcut would style nothing.`,
   );
   if (dead.length > shown.length) {
     lines.push(`…and ${dead.length - shown.length} more.`);
@@ -367,7 +388,11 @@ export function formatStrictClassesError(dead: readonly DeadClass[]): string {
 }
 
 /** Every class a file means, in the file's own order. */
-export function candidatesInFile(path: string, text: string, runtime?: RuntimeSyntax): string[] {
+export function candidatesInFile(
+  path: string,
+  text: string,
+  runtime?: RuntimeSyntax,
+): string[] {
   return taggedCandidatesInFile(path, text, runtime).map((entry) => entry.cls);
 }
 
@@ -376,7 +401,10 @@ function taggedCandidatesInFile(
   text: string,
   runtime?: RuntimeSyntax,
 ): Array<{ cls: string; tag?: string }> {
-  if ((path.endsWith(".spin") || path.endsWith(".html")) && runtime !== undefined) {
+  if (
+    (path.endsWith(".spin") || path.endsWith(".html")) &&
+    runtime !== undefined
+  ) {
     try {
       const stripped = text
         .replace(/<style(\s[^>]*)?>[\s\S]*?<\/style>/g, "")
@@ -384,39 +412,31 @@ function taggedCandidatesInFile(
         .replace(/<script(\s[^>]*)?>[\s\S]*?<\/script>\s*/g, "");
       const ir = runtime.parse(stripped);
       const out: Array<{ cls: string; tag?: string }> = [];
-      const walk = (nodes: readonly unknown[]): void => {
-        for (const raw of nodes) {
-          const node = raw as {
-            kind?: string;
-            tag?: string;
-            attrs?: Array<{ name: string; value: { kind: string; value?: string; expr?: string } }>;
-            spreads?: Array<{ expr: string }>;
-            body?: readonly unknown[];
-            children?: readonly unknown[];
-          };
-          if (node.kind === "for" && Array.isArray(node.body)) {
+      const walk = (nodes: readonly Node[]): void => {
+        for (const node of nodes) {
+          if (node.kind === "for") {
             walk(node.body);
             continue;
           }
-          if (node.kind !== "element" || typeof node.tag !== "string") continue;
-          for (const attr of node.attrs ?? []) {
-            if (attr.name !== "class" && attr.name !== "className" && attr.name !== "classList" && attr.name !== "variant") {
+          if (node.kind !== "element") continue;
+          for (const attr of node.attrs) {
+            if (
+              attr.name !== "class" &&
+              attr.name !== "className" &&
+              attr.name !== "classList" &&
+              attr.name !== "variant"
+            ) {
               continue;
             }
-            if (attr.value.kind === "static" && typeof attr.value.value === "string") {
-              for (const cls of splitTokens(attr.value.value, runtime)) out.push({ cls, tag: node.tag });
-            } else if (typeof attr.value.expr === "string") {
-              for (const m of attr.value.expr.matchAll(/"([^"]*)"|'([^']*)'/g)) {
-                for (const cls of splitTokens(m[1] ?? m[2] ?? "", runtime)) out.push({ cls, tag: node.tag });
-              }
-            }
+            for (const cls of runtime.classTokensOf(attr.value))
+              out.push({ cls, tag: node.tag });
           }
-          for (const spread of node.spreads ?? []) {
+          for (const spread of node.spreads) {
             for (const cls of runtime.spreadStyleTokens(spread.expr)) {
               out.push({ cls, tag: node.tag });
             }
           }
-          if (Array.isArray(node.children)) walk(node.children);
+          walk(node.children);
         }
       };
       walk(ir.nodes);
@@ -435,29 +455,40 @@ function taggedCandidatesInFile(
   };
   for (const match of prose.matchAll(CLASS_ATTRIBUTE)) {
     const idx = match.index ?? 0;
-    const before = idx === 0 ? "" : prose[idx - 1] ?? "";
+    const before = idx === 0 ? "" : (prose[idx - 1] ?? "");
     if (before === '"' || before === "'" || before === "`") continue;
     const tag = tagBefore(idx);
     const quoted = match[1] ?? match[2];
     const list = quoted !== undefined ? quoted : staticText(match[3] ?? "");
     for (const cls of splitTokens(list, runtime)) out.push({ cls, tag });
   }
-  for (
-    const match of text.matchAll(
-      /(?:class|className)\s*=\s*\{\s*\[([\s\S]*?)\]\s*\}/g,
-    )
-  ) {
+  for (const match of text.matchAll(
+    /(?:class|className)\s*=\s*\{\s*\[([\s\S]*?)\]\s*\}/g,
+  )) {
     const tag = tagBefore(match.index ?? 0);
-    for (const literal of (match[1] ?? "").matchAll(/"([^"]*)"|'([^']*)'/g)) {
-      for (const cls of splitTokens(literal[1] ?? literal[2] ?? "", runtime)) out.push({ cls, tag });
-    }
+    const expr = `[${match[1] ?? ""}]`;
+    const tokens =
+      runtime === undefined
+        ? Array.from(expr.matchAll(/"([^"]*)"|'([^']*)'/g)).flatMap(
+            (literal) =>
+              splitTokens(literal[1] ?? literal[2] ?? "", runtime),
+          )
+        : runtime.classTokensOf({
+            kind: "expr",
+            expr,
+            span: { start: 0, end: 0 },
+          } satisfies AttrValue);
+    for (const cls of tokens) out.push({ cls, tag });
   }
   // `variant=` is a class site on bare lowercase tags (spin elements wear
   // their variant as a class). A member expression (`<form.Root>`) is always
   // a framework component, so its `variant` prop is not one.
-  for (const match of text.matchAll(/<([a-z][a-z0-9-]*)(?![\w.])[^>]*\svariant\s*=\s*"([^"]*)"/g)) {
+  for (const match of text.matchAll(
+    /<([a-z][a-z0-9-]*)(?![\w.])[^>]*\svariant\s*=\s*"([^"]*)"/g,
+  )) {
     const tag = match[1];
-    for (const cls of splitTokens(match[2] ?? "", runtime)) out.push({ cls, tag });
+    for (const cls of splitTokens(match[2] ?? "", runtime))
+      out.push({ cls, tag });
   }
   return out;
 }
@@ -496,4 +527,3 @@ function staticText(text: string): string {
   }
   return out;
 }
-

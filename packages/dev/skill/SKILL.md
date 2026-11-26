@@ -1,113 +1,144 @@
 ---
 name: spin
 description: |
-  Build and verify UI in a Spin project using semantic HTML primitives,
-  layout utilities, @spinjs/components statechart machines, build/check
-  verification, advisory spin linter rules, and spin mcp.
+  Build and verify UI in a Spin project from its design system: semantic
+  primitives, atomic utilities, portable components, Studio, MCP, and the
+  production build gate.
+---
 
 # Building UI with Spin
 
-Spin projects own a Brand: the token documents made by a design system and
-selected by a root `spin.ts` integration. Use Spin's built-in design system
-(`spin` from `@spinjs/dev/design-system`) or call `createDesignSystem(manifest)`
-for a custom one. The user shapes the brand in Studio, or you shape it through
-the `spin mcp` brand tools. Either way, markup spends the Brand — markup never
-repaints it.
+Spin starts with a design system. Tokens define the visual contract; utilities,
+primitives, and components spend it. Markup never repaints the design system.
 
-## How Spin divides UI work
+## Start with the project
 
-Brand tokens live in `spin/<brand>/tokens.json` — every override the brand
-states, over the design language its `$extends` names. An app or monorepo
-package declares its design system once in a root `spin.ts` module
-(auto-discovered by Vite, oxlint, ESLint, `spin lsp`, Studio, and `spin mcp`),
-or uses an embedded `spin/` directory directly. Bundler config only wires the
-plugin (`plugins: [spin.vite()]`); it does not hold the brand or app scope.
-Another design system can be layered with
-`createDesignSystem(manifest, { extends: base, prefix: "acme" })`. Studio edits
-only the current project's own files; upstream design-system packages are
-read-only from consumers. `spin/styles.css` is the stylesheet
-entry: an import manifest (`@import "@spinjs/dev/primitives.css"` or
-individual/class-mode imports plus local `./primitives/*.css` sheets), never
-authored rules — extra CSS there fails the build and belongs in a primitive.
-`spin/shortcuts.json` holds real
-project compositions (empty shortcuts are forbidden). Never hardcode raw
-hex/pixel literals, raw `.css` imports outside `spin/styles.css`, or inline
-`style="..."` attributes: a value the theme cannot name belongs in
-`tokens.json`, not in markup or CSS. A project primitive must not claim a
-shipped selector (`body`, prose tags): document paint outside every vocabulary
-lives in an ungoverned file, excluded via `include` below.
+- Read the root `spin.ts` integration. It selects the design system, brand,
+  utilities, component directories, and governance scope.
+- Use Studio for visual authoring and review. It is the intended human surface;
+  do not begin by inventing DTCG JSON.
+- Use `@spinjs/dev/design-system` for the built-in system or
+  `createDesignSystem(manifest)` for a custom package.
+- Static shortcuts live in `spin/shortcuts.json`.
+- `spin/styles.css` is the import manifest. It selects reset, theme, primitives,
+  utilities, and local primitive sheets; authored rules belong in
+  `spin/primitives/*.css`.
 
-For incremental adoption in an existing codebase with legacy UI (e.g. Mantine
-or Tailwind), set `include` in `spin.ts` with `!` negation globs, e.g.
-`["src/**", "!src/legacy/**"]` or `["!src/legacy/**"]`. A `spin.ts` that only
-narrows scope keeps everything else embedded — `{ themes, brand, include }`
-over the on-disk brands, no design-system authoring needed. Omitted `include`
-governs all app files; design-system files are always governed. Never suppress
-foreign classes with empty shortcuts.
+For incremental adoption, narrow `include` in `spin.ts` with positive globs and
+`!` exclusions. Omitted `include` governs every app file; design-system files are
+always governed.
 
-## Primitives & semantic role molecules first
+## Primitives first
 
-Write native HTML and Spin custom elements instead of Tailwind `<div>` soup,
-and they arrive styled from the theme: `<button>`, `<input>`, `<select>`,
-`<label>`, `<dialog>`, `<table>`, `<h1>`–`<h6>`, `<p>`, `<hr>`, and
-the `<card>`, `<card-header>`, `<card-title>`, `<card-description>`,
-`<card-action>`, `<card-content>`, `<card-footer>`, `<field>`,
-`<badge>`, `<alert>`, `<panel>`, `<stat>` family.
+Write native HTML and Spin custom elements instead of rebuilding controls from
+generic containers:
 
-Never paint over an element's owned skin or typography with utility classes.
-`<button class="bg-primary">` fails `spin/prefer-theme-value`: write
-`<button class="primary">` — the closed variant the primitive declares. Use
-`.s-xs` / `.s-sm` / `.s-lg` for size variants, `.subtle` for a quiet
-bordered control, and `.ghost` / `.card-ghost` / `.bare` only when
-deliberately clearing chrome.
+```html
+<button type="button" class="primary">Save change</button>
+<input type="text" />
+<card>
+  <card-header>
+    <card-title>Release</card-title>
+  </card-header>
+</card>
+```
 
-## Utilities & role molecules for layout and surfaces
+A primitive owns its visual baseline. Use its declared variants and size steps;
+do not repaint its skin or typography with utilities. Change the theme token when
+the decision should apply everywhere.
 
-Spend semantic role molecules (`rounded-control`, `rounded-surface`,
-`rounded-badge`, `shadow-control`, `shadow-surface`, `border-control`),
-arrangement utilities (`flex`, `grid`, `items-center`, `justify-between`,
-`gap-*`, `p-*`, `w-*`, `max-w-*`), paired surfaces (`bg-primary
-text-on-primary`, `bg-surface-raised`), and named text voices
-(`type-display`, `type-lead`, `type-body`, `type-label`, `type-caption`,
-`type-overline`, `type-code`, `type-stat`, `type-brand`). One `type-*`
-class spends the whole tuple — face, size, weight, tracking, leading — at once.
-The exact catalog is [references/primitives.md](references/primitives.md).
+## Utilities compose the layout
 
-## `.spin` components & `spin/primitives/*.css`
+Use atomic classes for arrangement, spacing, sizing, surfaces, and motion:
 
-Never hand-roll combobox, select, dialog, menu, tabs, popover, or date-picker
-state and ARIA. List what ships and copy an example into `spin/components/`:
+```html
+<div class="flex items-center justify-between gap-4 rounded-lg border bg-surface p-4">
+  <strong>Release pipeline</strong>
+  <button type="button" class="primary">Promote</button>
+</div>
+```
+
+Spend semantic roles and named styles: `bg-primary text-on-primary`,
+`bg-surface-raised`, `text-muted`, `type-body`, `type-label`, `type-code`.
+
+Every utility must resolve through the theme. Bracketed numbers are for local
+geometry; bracketed colors and font sizes do not resolve. Put design values in
+the theme and spend them through roles or named styles.
+
+## Components carry interaction
+
+Do not hand-roll select, combobox, menu, dialog, tabs, popover, or date-picker
+state and ARIA. Copy an example:
 
 ```bash
 npx spin component list
-npx spin component copy <name> <example>
+npx spin component contract select
+npx spin component copy select basic
 ```
 
-Copying writes `spin/components/<name>/<example>.spin`. Style parts and slots
-inline using typed noun-first bags (`{...s.Trigger({ base: "...", open: "..." })}`),
-with no `<style>` block inside `.spin`. Register once via `import "spin/components"`,
-then use the custom element directly — typed props down, `CustomEvent`s up.
+The file lands at `spin/components/select/basic.spin`. With the `acme` prefix it
+compiles to `<acme-select-basic>`. Register before framework render or hydration:
 
-Author custom CSS primitives in `spin/primitives/*.css` (copied via `spin primitive copy <name>`
-or imported from `spin/styles.css`) using standard CSS, CSS nesting, `@apply`,
-and verified `var(--*)` theme custom properties:
-- Composite typography (`--font-style-*`) must be spent via `@apply type-*`.
-- Raw hex/named colors, fixed length literals, `!important`, `@import`, and
-  cross-sheet selector collisions fail the build at the exact line.
-See [references/components.md](references/components.md) for syntax and
-framework usage.
+```ts
+import "spin/components";
+```
 
-## Closed-loop verification
+Props and `CustomEvent`s live on the element. A part call such as `s.Trigger()`
+returns its behavior bag; the object passed to it carries theme-backed utility
+classes.
 
-Lead with the build and check: run the project's build (`vite build` with
-`spin.vite()`) and its check command when one is configured, and require both
-to pass before finishing. The build gate is the authority on closed
-vocabulary — a class the theme cannot produce fails a production build with
-no lint config involved.
+Use a controller binding only for imperative commands or reactive state reads:
 
-Lints are advisory quality gates and editor-speed mirrors, not the safety
-gate. Run your linter (`npx oxlint .` or ESLint), or the `spin mcp`
-`findings list` tool, and fix every finding with `findings fix` (including
-`spin/themed-css` in `spin/primitives/*.css`) before finishing. Generated
-lint config sets the mirror rules to `error` so editors see the build's
-finding sooner; removing them from lint config does not weaken the build.
+```ts
+import { spinController } from "@spinjs/components/controller";
+import { select } from "@spinjs/components";
+
+const selection = spinController(element, select);
+selection.commands.setOpen(true);
+const open = selection.state.open();
+```
+
+Actions provide element-scoped DOM behavior with `update` and `destroy`
+lifecycles. They may mutate the node and write measured runtime geometry, but not
+visual styles. Release every listener, timer, and observer.
+
+## Custom primitives
+
+Copy a shipped primitive or create a focused stylesheet under
+`spin/primitives/`, then import it from `spin/styles.css`. Use standard CSS,
+nesting, `@apply`, and theme custom properties.
+
+Do not claim a shipped selector in a second active sheet. Do not write raw
+colors, fixed visual sizes, `!important`, or direct CSS imports outside the
+manifest.
+
+## Agent tools
+
+Use `spin mcp` when the client supports MCP:
+
+- `component` — list, inspect, copy, diff, and update components.
+- `utility` — list the classes a theme can produce.
+- `icon` — search collections and fetch SVG bodies.
+- `findings` — list, fix, and derive from lint findings.
+- `issues` — work through annotated UI issues.
+- `brand_draft` — stage changes in Studio for human review; available only while
+  Studio is active.
+
+Never invent tool names. Read `spin://project`, `spin://themes/{name}`,
+`spin://findings`, or `spin://issues` when the client needs project facts.
+
+## Verification
+
+Run the project's production build and its check command before finishing. The
+build gate rejects classes the theme cannot produce.
+
+Run the configured linter or `spin lsp` for earlier feedback:
+
+- `spin/closed-vocabulary` mirrors the build's vocabulary check.
+- The other rules are advisory: redundant classes, theme overrides, semantic
+  elements, paired inks, and handwritten theme values.
+- Advisory rules can be raised to errors in CI; removing them does not weaken the
+  build.
+
+A screen is complete when it uses the design system, compiles cleanly, and keeps
+behavior in primitives or components rather than ad-hoc application code.

@@ -28,21 +28,17 @@ import {
   refetchBrand,
   refetchProject,
   projectRole,
-  projectWritable,
+  activeThemeWritable,
   refetchThemes,
   registerMarkup,
   setActiveName,
   themeSummaries,
   themeText,
 } from "../lib/store.ts";
-import {
-  initProject,
-  listFacets,
-  problemText,
-} from "../lib/themes.ts";
+import { initProject, listFacets, problemText } from "../lib/themes.ts";
 import { PolicyCard } from "../components/PolicyCard.tsx";
 import { Badge } from "../components/Concern.tsx";
-import { groupTokens, toPx } from "../lib/tokens.ts";
+import { groupTokens, styleGroups, toPx } from "../lib/tokens.ts";
 import type { TokenRow } from "../lib/tokens.ts";
 import { authoredLeafCount } from "../lib/theme.ts";
 import { checks } from "../lib/floors.ts";
@@ -81,9 +77,7 @@ const STAGE_MARKUP = [
 
 export default function OverviewPage() {
   const summaries = createMemo(() => themeSummaries());
-  const active = createMemo(() =>
-    summaries().find((summary) => summary.name === activeName())
-  );
+  const active = createMemo(() => summaries().find((summary) => summary.name === activeName()));
   const brand = () => activeBrand();
   const [facets] = createResource(listFacets);
   const layers = () => Object.entries(brand()?.layers ?? {});
@@ -94,9 +88,7 @@ export default function OverviewPage() {
     if (fromBrand !== undefined) return fromBrand;
     try {
       const parsed = JSON.parse(themeText()) as Record<string, unknown>;
-      return typeof parsed["$extends"] === "string"
-        ? parsed["$extends"]
-        : undefined;
+      return typeof parsed["$extends"] === "string" ? parsed["$extends"] : undefined;
     } catch {
       return undefined;
     }
@@ -108,33 +100,22 @@ export default function OverviewPage() {
   });
 
   const palette = createMemo(() => paletteChips(themeText(), activeMode()));
-  const acting = () =>
-    palette().find((chip) => chip.path === "color.primary")?.value;
+  const acting = () => palette().find((chip) => chip.path === "color.primary")?.value;
   const ladder = createMemo(() => surfaceSteps(themeText(), activeMode()));
   const faces = createMemo(() => faceSpecimens(themeText(), activeMode()));
-  const radius = createMemo(() =>
-    groupTokens(activeTree(), [["radius"]], activeMode())
-  );
-  const shadow = createMemo(() =>
-    groupTokens(activeTree(), [["shadow"]], activeMode())
-  );
+  const radius = createMemo(() => groupTokens(activeTree(), [["radius"]], activeMode()));
+  const shadow = createMemo(() => groupTokens(activeTree(), [["shadow"]], activeMode()));
   const space = createMemo(() => spaceSteps(themeText(), activeMode()));
   const durations = createMemo(() =>
     groupTokens(activeTree(), [["motion", "duration"]], activeMode()).filter(
       (row) => row.value !== "",
-    )
+    ),
   );
-  const iconSteps = createMemo(() =>
-    groupTokens(activeTree(), [["icon"]], activeMode())
-  );
+  const iconSteps = createMemo(() => groupTokens(activeTree(), [["icon"]], activeMode()));
   const samples = createMemo(() => elementSamples(library() ?? []));
 
-  const primitiveCount = createMemo(
-    () => (library() ?? []).filter((c) => c.kind === "css").length,
-  );
-  const machineCount = createMemo(
-    () => (library() ?? []).filter((c) => c.kind === "spin").length,
-  );
+  const primitiveCount = createMemo(() => (library() ?? []).filter((c) => c.kind === "css").length);
+  const machineCount = createMemo(() => (library() ?? []).filter((c) => c.kind === "spin").length);
 
   createEffect(() => {
     const markup = samples()
@@ -181,7 +162,7 @@ export default function OverviewPage() {
             <A href="/brand" role="button" class="secondary s-sm">
               Manage brand
             </A>
-            <Show when={projectWritable()}>
+            <Show when={activeThemeWritable()}>
               <A href="/init" role="button" class="primary s-sm">
                 New brand
               </A>
@@ -194,8 +175,8 @@ export default function OverviewPage() {
             <section class="stack-sm panel" aria-label="No project">
               <h2>There is no project here</h2>
               <p class="text-muted">
-                The studio edits a project on disk, and the daemon it is talking
-                to is not serving one: {problemText(failure())}
+                The studio edits a project on disk, and the daemon it is talking to is not serving
+                one: {problemText(failure())}
               </p>
             </section>
           )}
@@ -206,19 +187,14 @@ export default function OverviewPage() {
             <section class="stack-sm panel" aria-label="First run">
               <h2>This folder is not a spin project yet</h2>
               <p class="text-muted">
-                A project is a folder with a <code>spin/&lt;brand&gt;/</code>{" "}
-                directory in it. The daemon is serving{" "}
-                <code class="break-all">{report().root}</code>.
+                A project is a folder with a <code>spin/&lt;brand&gt;/</code> directory in it. The
+                daemon is serving <code class="break-all">{report().root}</code>.
               </p>
               <div class="row-sm">
                 <A href="/init" role="button" class="primary">
                   Create your brand
                 </A>
-                <button
-                  type="button"
-                  class="secondary"
-                  onClick={() => void init()}
-                >
+                <button type="button" class="secondary" onClick={() => void init()}>
                   Scaffold default brand
                 </button>
               </div>
@@ -265,9 +241,7 @@ export default function OverviewPage() {
                   />
                 )}
               </For>
-              <For each={faces().slice(0, 2)}>
-                {(face) => <span class={face.paint}>Aa</span>}
-              </For>
+              <For each={faces().slice(0, 2)}>{(face) => <span class={face.paint}>Aa</span>}</For>
             </div>
           </section>
           <section class="stack-sm" aria-label="Consumer workbenches">
@@ -287,8 +261,7 @@ export default function OverviewPage() {
                   <span class="type-label">Diagnostics</span>
                 </span>
                 <span class="type-caption text-muted">
-                  {themeIssues().length} theme checks, source lints, and the
-                  policy behind them.
+                  {themeIssues().length} theme checks, source lints, and the policy behind them.
                 </span>
                 <span class="type-caption">Open the report →</span>
               </A>
@@ -301,8 +274,8 @@ export default function OverviewPage() {
                   <span class="type-label">Components (Usage Catalog)</span>
                 </span>
                 <span class="type-caption text-muted">
-                  {primitiveCount() + machineCount()} primitives and machines
-                  with copyable usage markup.
+                  {primitiveCount() + machineCount()} primitives and machines with copyable usage
+                  markup.
                 </span>
                 <span class="type-caption">Browse the catalog →</span>
               </A>
@@ -315,8 +288,8 @@ export default function OverviewPage() {
                   <span class="type-label">Tokens (Read-only Inspect)</span>
                 </span>
                 <span class="type-caption text-muted">
-                  Upstream colors, type, and scales — inspect the resolved
-                  values without writing into them.
+                  Upstream colors, type, and scales — inspect the resolved values without writing
+                  into them.
                 </span>
                 <span class="type-caption">Inspect tokens →</span>
               </A>
@@ -336,8 +309,7 @@ export default function OverviewPage() {
                   {(lang) => <Badge tone="primary">extends {lang()}</Badge>}
                 </Show>
                 <Badge tone="info">
-                  {(facets()?.length ?? 0)}{" "}
-                  {(facets()?.length ?? 0) === 1 ? "facet" : "facets"}
+                  {facets()?.length ?? 0} {(facets()?.length ?? 0) === 1 ? "facet" : "facets"}
                 </Badge>
               </div>
               <div class="split">
@@ -349,30 +321,20 @@ export default function OverviewPage() {
                 <code>
                   {brand() !== undefined
                     ? `spin/${brand()!.name}/`
-                    : active()?.file ?? "design language"}
+                    : (active()?.file ?? "design language")}
                 </code>
               </div>
               <span class="type-caption text-muted">
                 {active()?.tokens ?? 0}{" "}
-                {(active()?.tokens ?? 0) === 1
-                  ? "authored token"
-                  : "authored tokens"}{" "}
-                · {active()?.composed ?? 0} composed across{" "}
-                {(active()?.swatches ?? []).length || 2} modes
+                {(active()?.tokens ?? 0) === 1 ? "authored token" : "authored tokens"} ·{" "}
+                {active()?.composed ?? 0} composed across {(active()?.swatches ?? []).length || 2}{" "}
+                modes
               </span>
             </div>
 
-            <Show
-              when={(active()?.swatches ?? []).some(
-                (group) => group.chips.length > 0,
-              )}
-            >
+            <Show when={(active()?.swatches ?? []).some((group) => group.chips.length > 0)}>
               <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <For
-                  each={(active()?.swatches ?? []).filter(
-                    (group) => group.chips.length > 0,
-                  )}
-                >
+                <For each={(active()?.swatches ?? []).filter((group) => group.chips.length > 0)}>
                   {(group) => (
                     <div class="flex items-center gap-2 rounded-md border bg-surface px-2 py-1">
                       <span class="w-10 shrink-0 type-caption-emphasized uppercase text-muted">
@@ -399,12 +361,10 @@ export default function OverviewPage() {
           <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:col-span-7">
             <For each={BRAND_LAYER_SLOTS}>
               {(slot) => {
-                const matching = () =>
-                  layers().filter(([file]) => file === slot.file);
+                const matching = () => layers().filter(([file]) => file === slot.file);
                 const authoredCount = () =>
                   matching().reduce(
-                    (sum, [, doc]) =>
-                      sum + authoredLeafCount(JSON.stringify(doc)),
+                    (sum, [, doc]) => sum + authoredLeafCount(JSON.stringify(doc)),
                     0,
                   );
                 return (
@@ -437,7 +397,10 @@ export default function OverviewPage() {
           </div>
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             <ColorGroupCard chips={palette()} steps={ladder()} />
-            <TypeCard faces={faces()} />
+            <TypeCard
+              faces={faces()}
+              styles={activeTree() === undefined ? 0 : styleGroups(activeTree()!).length}
+            />
             <SpaceCard steps={space()} fill={acting()} />
             <ShapeCard radius={radius()} shadow={shadow()} />
             <MotionCard durations={durations()} fill={acting()} />
@@ -497,17 +460,19 @@ function BrandStage(props: {
                 <div class="type-lead text-muted">{PANGRAM}</div>
               </div>
               <div class="row-sm flex-wrap">
-                <button type="button" class="primary">Primary action</button>
-                <button type="button" class="secondary">Secondary</button>
-                <button type="button" class="ghost">Ghost</button>
+                <button type="button" class="primary">
+                  Primary action
+                </button>
+                <button type="button" class="secondary">
+                  Secondary
+                </button>
+                <button type="button" class="ghost">
+                  Ghost
+                </button>
               </div>
               <div class="stack-xs">
                 <label for="brand-stage-field">Project name</label>
-                <input
-                  id="brand-stage-field"
-                  type="text"
-                  placeholder="Aurora design system"
-                />
+                <input id="brand-stage-field" type="text" placeholder="Aurora design system" />
                 <span class="type-caption text-muted">
                   Fields read the brand's own ink and edge.
                 </span>
@@ -527,17 +492,12 @@ function BrandStage(props: {
                     <div class="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-surface-raised px-3 py-2">
                       <span class="type-caption text-muted">{chip.label}</span>
                       <span class="type-code">{chip.value}</span>
-                      <span
-                        class={`${chip.paint} h-4 w-10 rounded-sm border`}
-                        title={chip.value}
-                      />
+                      <span class={`${chip.paint} h-4 w-10 rounded-sm border`} title={chip.value} />
                     </div>
                   )}
                 </For>
               </div>
-              <span class="type-overline uppercase text-muted">
-                Typographic voices
-              </span>
+              <span class="type-overline uppercase text-muted">Typographic voices</span>
               <For each={props.faces}>
                 {(face) => (
                   <div class="stack-xs">
@@ -582,24 +542,17 @@ function ConcernCard(props: {
             />
           </A>
         </h3>
-        <Show when={props.meta}>
-          {(m) => <span class="type-caption text-muted">{m()}</span>}
-        </Show>
+        <Show when={props.meta}>{(m) => <span class="type-caption text-muted">{m()}</span>}</Show>
       </div>
       <div class="flex min-h-0 flex-1 flex-col justify-end">{props.children}</div>
     </article>
   );
 }
 
-function ColorGroupCard(props: {
-  chips: readonly Chip[];
-  steps: readonly Chip[];
-}) {
-  const recessed = () =>
-    props.steps.find((step) => step.path === "color.surface-sunken");
+function ColorGroupCard(props: { chips: readonly Chip[]; steps: readonly Chip[] }) {
+  const recessed = () => props.steps.find((step) => step.path === "color.surface-sunken");
   const page = () => props.steps.find((step) => step.path === "color.surface");
-  const raised = () =>
-    props.steps.find((step) => step.path === "color.surface-raised");
+  const raised = () => props.steps.find((step) => step.path === "color.surface-raised");
 
   return (
     <ConcernCard
@@ -641,9 +594,7 @@ function ColorGroupCard(props: {
                     }}
                   >
                     <span class="type-caption">{item.label}</span>
-                    <span class="type-code">
-                      {toHex(item.chip?.value ?? "") ?? ""}
-                    </span>
+                    <span class="type-code">{toHex(item.chip?.value ?? "") ?? ""}</span>
                   </div>
                 )}
               </For>
@@ -663,12 +614,12 @@ const SPECIMEN: Record<string, string> = {
   serif: PANGRAM,
 };
 
-function TypeCard(props: { faces: readonly Face[] }) {
+function TypeCard(props: { faces: readonly Face[]; styles: number }) {
   return (
     <ConcernCard
       path="/tokens/type/styles"
       title="Type"
-      meta="13 styles · faces · ramps"
+      meta={`${props.styles} styles · faces · ramps`}
     >
       <Show
         when={props.faces.length > 0}
@@ -691,10 +642,7 @@ function TypeCard(props: { faces: readonly Face[] }) {
   );
 }
 
-function ShapeCard(props: {
-  radius: readonly TokenRow[];
-  shadow: readonly TokenRow[];
-}) {
+function ShapeCard(props: { radius: readonly TokenRow[]; shadow: readonly TokenRow[] }) {
   const empty = () => props.radius.length + props.shadow.length === 0;
   return (
     <ConcernCard
@@ -704,9 +652,7 @@ function ShapeCard(props: {
     >
       <Show
         when={!empty()}
-        fallback={
-          <p class="text-muted">No radius or shadow steps declared yet.</p>
-        }
+        fallback={<p class="text-muted">No radius or shadow steps declared yet.</p>}
       >
         <div class="stack-xs">
           <div class="flex items-center gap-2 rounded-md bg-surface-sunken p-2">
@@ -727,9 +673,7 @@ function ShapeCard(props: {
             <div class="split flex-wrap gap-2 type-caption text-muted">
               <span>Elevation steps</span>
               <div class="row-sm flex-wrap">
-                <For each={props.shadow}>
-                  {(row) => <code>{row.path.split(".").pop()}</code>}
-                </For>
+                <For each={props.shadow}>{(row) => <code>{row.path.split(".").pop()}</code>}</For>
               </div>
             </div>
           </Show>
@@ -739,19 +683,11 @@ function ShapeCard(props: {
   );
 }
 
-function SpaceCard(props: {
-  steps: readonly TokenRow[];
-  fill: string | undefined;
-}) {
-  const longest = () =>
-    Math.max(1, ...props.steps.map((row) => toPx(row.value) ?? 0));
+function SpaceCard(props: { steps: readonly TokenRow[]; fill: string | undefined }) {
+  const longest = () => Math.max(1, ...props.steps.map((row) => toPx(row.value) ?? 0));
 
   return (
-    <ConcernCard
-      path="/tokens/spacing"
-      title="Spacing"
-      meta={`${props.steps.length} scale steps`}
-    >
+    <ConcernCard path="/tokens/spacing" title="Spacing" meta={`${props.steps.length} scale steps`}>
       <Show
         when={props.steps.length > 0}
         fallback={<p class="text-muted">No spacing steps declared yet.</p>}
@@ -772,9 +708,7 @@ function SpaceCard(props: {
             </For>
           </div>
           <div class="flex flex-wrap justify-between gap-1">
-            <For each={props.steps}>
-              {(row) => <code>{row.path.split(".").pop()}</code>}
-            </For>
+            <For each={props.steps}>{(row) => <code>{row.path.split(".").pop()}</code>}</For>
           </div>
         </div>
       </Show>
@@ -782,10 +716,7 @@ function SpaceCard(props: {
   );
 }
 
-function MotionCard(props: {
-  durations: readonly TokenRow[];
-  fill: string | undefined;
-}) {
+function MotionCard(props: { durations: readonly TokenRow[]; fill: string | undefined }) {
   const [run, setRun] = createSignal(0);
 
   return (
@@ -809,9 +740,7 @@ function MotionCard(props: {
               <For each={props.durations.slice(0, 4)}>
                 {(row) => (
                   <div class="flex items-center gap-2">
-                    <code class="w-12 shrink-0 truncate">
-                      {row.path.split(".").pop()}
-                    </code>
+                    <code class="w-12 shrink-0 truncate">{row.path.split(".").pop()}</code>
                     <div class="h-5 flex-1 overflow-hidden rounded-sm bg-surface-sunken">
                       <div
                         class="flex h-full w-14 items-center rounded-sm px-2 animate-fade-in"
@@ -849,7 +778,10 @@ function IconsGroupCard(props: { steps: readonly TokenRow[] }) {
             <span class="inline-block icon-md i-lucide-palette text-muted" aria-hidden="true" />
             <span class="inline-block icon-md i-lucide-type text-muted" aria-hidden="true" />
             <span class="inline-block icon-md i-lucide-layers text-muted" aria-hidden="true" />
-            <span class="inline-block icon-md i-lucide-shield-check text-muted" aria-hidden="true" />
+            <span
+              class="inline-block icon-md i-lucide-shield-check text-muted"
+              aria-hidden="true"
+            />
           </div>
           <span class="type-caption text-muted">Lucide</span>
         </div>
@@ -895,12 +827,8 @@ function ComponentsCard(props: {
           </For>
         </Show>
         <div class="split type-caption text-muted">
-          <A href="/components?kind=css">
-            Browse {props.primitives} CSS primitives →
-          </A>
-          <A href="/components?kind=spin">
-            Browse {props.machines} .spin components →
-          </A>
+          <A href="/components?kind=css">Browse {props.primitives} CSS primitives →</A>
+          <A href="/components?kind=spin">Browse {props.machines} .spin components →</A>
         </div>
       </div>
     </ConcernCard>
@@ -912,7 +840,7 @@ function DiagnosticsCard(props: { issueCount: number }) {
     <ConcernCard
       path="/diagnostics"
       title="Diagnostics"
-      meta={props.issueCount === 0 ? "All checks passing" : `${props.issueCount} theme issues`}
+      meta={props.issueCount === 0 ? "Theme checks passing" : `${props.issueCount} theme issues`}
     >
       <div class="stack-xs">
         <div class="split rounded-md border bg-surface px-3 py-2">
@@ -921,7 +849,7 @@ function DiagnosticsCard(props: { issueCount: number }) {
           </span>
           <Badge tone={props.issueCount === 0 ? "primary" : "warning"}>
             {props.issueCount === 0
-              ? "Passing"
+              ? "Theme passing"
               : `${props.issueCount} ${props.issueCount === 1 ? "issue" : "issues"}`}
           </Badge>
         </div>

@@ -4,7 +4,7 @@ export const PRIMITIVES_SNIPPETS = {
 @import "@spinjs/dev/theme.css";
 @import "@spinjs/dev/primitives.css";
 @import "@spinjs/dev/utilities.css";`,
-  appImport: `import "../spin/styles.css";`,
+  appImport: `import "spin/styles.css";`,
   allOff: `/* spin/styles.css — omit primitives.css to leave native tags unstyled */
 @import "@spinjs/dev/reset.css";
 @import "@spinjs/dev/theme.css";

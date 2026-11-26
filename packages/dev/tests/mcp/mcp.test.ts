@@ -1,12 +1,6 @@
 import assert, { deepStrictEqual } from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type Daemon, startDaemon } from "@spinjs/server/daemon";
@@ -23,9 +17,11 @@ import { buildSpinMcpServer, createSpinMcpServer } from "../../src/mcp/server.ts
  */
 
 function textOf(result: unknown): string {
-  const content = (result as {
-    content?: Array<{ type: string; text?: string }>;
-  }).content;
+  const content = (
+    result as {
+      content?: Array<{ type: string; text?: string }>;
+    }
+  ).content;
   const first = content?.[0];
   if (first?.text === undefined) {
     throw new Error(`no text content: ${JSON.stringify(result)}`);
@@ -49,20 +45,11 @@ describe("the spin MCP server", () => {
 
     const minimalParsed = parseTokens(JSON.stringify(designLanguages.minimal));
     if (!minimalParsed.ok) throw new Error(minimalParsed.error);
-    const moded = setToken(
-      minimalParsed.tree,
-      ["color", "primary"],
-      "#8db9fa",
-      undefined,
-      "dark",
-    );
+    const moded = setToken(minimalParsed.tree, ["color", "primary"], "#8db9fa", undefined, "dark");
     assert(moded.ok, "fixture override expected to hold");
     const sample = JSON.parse(treeToJson(moded.tree)) as Record<string, unknown>;
     sample.modes = ["light", "dark"];
-    writeFileSync(
-      join(dir, "spin", "sample", "tokens.json"),
-      JSON.stringify(sample, null, 2),
-    );
+    writeFileSync(join(dir, "spin", "sample", "tokens.json"), JSON.stringify(sample, null, 2));
 
     daemon = await startDaemon({
       root: dir,
@@ -85,12 +72,23 @@ describe("the spin MCP server", () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  it("exposes only component, icon, and utility when Studio is inactive", async () => {
+  it("keeps brand_draft discoverable and refuses it when Studio is inactive", async () => {
     const listed = await mcp.listTools();
-    deepStrictEqual(
-      listed.tools.map((t) => t.name).sort(),
-      ["component", "findings", "icon", "issues", "utility"],
-    );
+    deepStrictEqual(listed.tools.map((t) => t.name).sort(), [
+      "brand_draft",
+      "component",
+      "findings",
+      "icon",
+      "issues",
+      "utility",
+    ]);
+    const refused = jsonOf(
+      await mcp.callTool({
+        name: "brand_draft",
+        arguments: { brand: "sample", palette: { primary: "#0f766e" } },
+      }),
+    ) as { error?: string };
+    deepStrictEqual(refused.error, "Studio is not active; start Studio to stage brand drafts.");
   });
 
   it("lists components and reads a component contract", async () => {
@@ -181,10 +179,7 @@ describe("the spin MCP server", () => {
 
     const themeRes = await mcp.readResource({ uri: "spin://themes/sample" });
     const themeText = (themeRes.contents[0] as { text?: string } | undefined)?.text;
-    deepStrictEqual(
-      themeText,
-      readFileSync(join(dir, "spin", "sample", "tokens.json"), "utf8"),
-    );
+    deepStrictEqual(themeText, readFileSync(join(dir, "spin", "sample", "tokens.json"), "utf8"));
   });
   it("registers brand_draft when Studio is active and stages drafts in overlay without touching disk", async () => {
     const originalDisk = readFileSync(join(dir, "spin", "sample", "tokens.json"), "utf8");
@@ -194,17 +189,18 @@ describe("the spin MCP server", () => {
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     const studioMcp = new Client({ name: "spin-mcp-studio-test", version: "0.0.0" });
     const server = await createSpinMcpServer(rpc);
-    await Promise.all([
-      server.connect(serverTransport),
-      studioMcp.connect(clientTransport),
-    ]);
+    await Promise.all([server.connect(serverTransport), studioMcp.connect(clientTransport)]);
 
     try {
       const listed = await studioMcp.listTools();
-      deepStrictEqual(
-        listed.tools.map((t) => t.name).sort(),
-        ["brand_draft", "component", "findings", "icon", "issues", "utility"],
-      );
+      deepStrictEqual(listed.tools.map((t) => t.name).sort(), [
+        "brand_draft",
+        "component",
+        "findings",
+        "icon",
+        "issues",
+        "utility",
+      ]);
 
       const drafted = jsonOf(
         await studioMcp.callTool({
@@ -224,6 +220,10 @@ describe("the spin MCP server", () => {
       const overlay = await rpc.overlay.get({});
       deepStrictEqual(overlay.open, true);
       deepStrictEqual(overlay.dirty, ["sample"]);
+      const draftedTheme = overlay.themes.sample as {
+        font?: { family?: Record<string, { $value?: string }> };
+      };
+      deepStrictEqual(draftedTheme.font?.family?.heading?.$value, "Space Grotesk");
 
       const afterDisk = readFileSync(join(dir, "spin", "sample", "tokens.json"), "utf8");
       deepStrictEqual(afterDisk, originalDisk);
@@ -278,11 +278,10 @@ describe("the spin MCP server", () => {
   it("spin mcp CLI stays alive over stdio and answers initialize", async () => {
     const { spawn } = await import("node:child_process");
     // Reuses suite temp project `dir`
-    const child = spawn(
-      process.execPath,
-      ["packages/dev/src/cli/main.ts", "mcp", "--root", dir],
-      { cwd: process.cwd(), stdio: ["pipe", "pipe", "pipe"] },
-    );
+    const child = spawn(process.execPath, ["packages/dev/src/cli/main.ts", "mcp", "--root", dir], {
+      cwd: process.cwd(),
+      stdio: ["pipe", "pipe", "pipe"],
+    });
     const out = await new Promise<string>((resolve, reject) => {
       let buf = "";
       const timer = setTimeout(() => {

@@ -1,169 +1,145 @@
 /**
- * How Spin Works: clear mental model for themes, HTML elements, utilities, and interactive components.
+ * How Spin Works: one design language from tokens to interactive UI.
  */
 import { A } from "@solidjs/router";
 import type { JSX } from "solid-js";
-import { Code, PageHeader, PropList, Section, type PropEntry } from "../../../ui/index.ts";
+import { Code, PageHeader, Section } from "../../../ui/index.ts";
 import { GETTING_STARTED_SNIPPETS } from "./getting-started.snippets.ts";
-
-const layerItems = (): readonly PropEntry[] => [
-  {
-    name: "1. Brand & Theme",
-    badge: "Studio",
-    description: (
-      <>
-        Defines your colors, typography, spacing, corner radii, shadows, and
-        motion in both light and dark modes. You shape it visually in{" "}
-        <A href="/docs/theme/overview">Studio</A> and check it into git.
-      </>
-    ),
-  },
-  {
-    name: "2. HTML Elements",
-    badge: "CSS only",
-    description: (
-      <>
-        Buttons, inputs, dialogs, tables, cards, badges, and alerts arrive
-        styled from your theme with zero client JavaScript. Browse{" "}
-        <A href="/docs/primitives/overview">HTML Elements</A>.
-      </>
-    ),
-  },
-  {
-    name: "3. Layout Utilities",
-    badge: "CSS only",
-    description: (
-      <>
-        Flexbox, grid, spacing, and surface classes position elements on the
-        page using steps from your theme. Repeated layouts can be named once as{" "}
-        <A href="/docs/utilities/shortcuts">Shortcuts</A>.
-      </>
-    ),
-  },
-  {
-    name: "4. Interactive Components",
-    badge: "Statecharts",
-    description: (
-      <>
-        Accessible state machines for selects, comboboxes, menus, tabs, and date
-        pickers that copy into your repository and work across React, Solid,
-        Vue, Svelte, and HTML. See{" "}
-        <A href="/docs/components/overview">Interactive Components</A>.
-      </>
-    ),
-  },
-  {
-    name: "5. Lints & Checks",
-    badge: "Editor & CI",
-    description: (
-      <>
-        Contrast gates verify every color pair in your theme, and static lints
-        flag unknown classes or conflicting overrides before they ship. See{" "}
-        <A href="/docs/tooling/lints">Lints &amp; Guardrails</A>.
-      </>
-    ),
-  },
-];
 
 export default function Architecture(): JSX.Element {
   return (
     <main class="flex flex-col">
       <PageHeader
         title="How Spin Works"
-        lede="How your theme, HTML elements, layout utilities, and interactive components divide the work."
+        lede="One design language, from universal tokens to verified interactive UI."
       />
 
-      <Section id="layers" title="The five pieces">
-        <PropList items={layerItems()} />
-      </Section>
-
-      <Section id="configuration" title="Two configuration surfaces">
+      <Section id="contract" title="Design becomes an executable contract">
         <p class="max-w-prose">
-          <code>vite.config.ts</code> (or the matching Rspack, webpack, Rollup,
-          Rolldown, esbuild, or Bun config) only wires tooling:{" "}
-          <code>plugins: [spin.vite()]</code>, with optional <code>config</code>,{" "}
-          <code>presets</code>, <code>icons</code>, <code>content</code>,{" "}
-          <code>safelist</code>, and <code>studio</code> settings. Your app's
-          semantic contract lives in a root <code>spin.ts</code>, discovered
-          automatically by Vite, oxlint, ESLint, the Spin language server,
-          Studio, and MCP.
+          Spin is built around a simple contract: design decisions become code,
+          and that code stays inside the design.
         </p>
         <p class="max-w-prose">
-          The built-in design system needs no <code>spin/</code> directory:
+          Most stacks split the work across a theme file, a utility framework, a
+          component library, and a set of checks that only see part of the
+          picture. Spin connects those layers into one design system:
         </p>
-        <div class="my-3">
+        <p class="max-w-prose text-muted">
+          That system is the foundation of the whole product. The{" "}
+          <A href="/docs/getting-started/design-systems">Design systems guide</A>{" "}
+          explains what Spin creates and how apps consume it;{" "}
+          <A href="/studio">Studio</A> is its visual workbench for humans.
+        </p>
+        <div class="my-4">
           <Code
-            code={GETTING_STARTED_SNIPPETS.baseIntegration}
-            lang="ts"
-            title="spin.ts"
+            code={GETTING_STARTED_SNIPPETS.systemFlow}
+            lang="md"
+            title="The Spin stack"
           />
         </div>
         <p class="max-w-prose">
-          Custom design systems call <code>createDesignSystem(manifest)</code>{" "}
-          from <code>@spinjs/dev/design-system</code> and can extend another
-          design system with{" "}
-          <code>{"{ extends: base, prefix: \"acme\" }"}</code>.{" "}
-          <code>include</code> with <code>!</code> negation globs scopes
-          governance to migrated folders; omitted, all app files are governed
-          and design-system files are always governed. Studio edits only the
-          current project's own files — upstream packages stay read-only.
+          Humans set the creative direction. Coding agents compose inside the
+          same boundaries. The build proves that the result still belongs to the
+          design system.
         </p>
       </Section>
 
-      <Section id="ownership" title="Elements handle appearance; utilities handle layout">
+      <Section id="tokens" title="1. Universal tokens hold the design">
         <p class="max-w-prose">
-          In Spin, standard HTML tags and custom surfaces carry their own visual
-          design — padding, borders, focus rings, hover states, and typography
-          all come straight from your theme. Utility classes arrange those
-          elements on the screen with grids, flex rows, gaps, and widths.
+          Colors, typography, spacing, radii, shadows, motion, and element
+          defaults are declared once as tokens. They are portable design data,
+          not framework-specific constants.
         </p>
         <p class="max-w-prose">
-          When a control needs different emphasis, pick one of its built-in
-          variants like <code>primary</code>, <code>secondary</code>,{" "}
-          <code>ghost</code>, or <code>danger</code>. When you want every button
-          or card across your product to look rounder, tighter, or bolder,
-          adjust it once in Studio and every screen updates together.
+          The same token feeds a utility class, a primitive stylesheet, a copied
+          component, and Studio. Change it at the source and every layer that
+          reads it follows. That is what keeps design close to code without
+          turning every screen into a separate design decision.
         </p>
-        <div class="my-3">
+      </Section>
+
+      <Section id="utilities" title="2. Atomic utilities make the design composable">
+        <p class="max-w-prose">
+          Spin uses Tailwind-style utility syntax because it gives coding agents
+          a familiar language for composing layouts, spacing, surfaces, and
+          responsive behavior.
+        </p>
+        <p class="max-w-prose">
+          The difference from raw CSS is enforcement. A utility only exists if
+          the theme can produce it. A typo does not become a dead class that
+          ships silently; it becomes a build finding with the file and the
+          nearest valid name.
+        </p>
+      </Section>
+
+      <Section id="primitives" title="3. Primitives provide designed building blocks">
+        <p class="max-w-prose">
+          Utilities arrange a screen. Primitives give semantic HTML a designed
+          starting point: buttons, inputs, tables, dialogs, headings, cards,
+          alerts, and the rest of the element vocabulary.
+        </p>
+        <p class="max-w-prose">
+          Those elements already carry deliberate typography, spacing, shape,
+          focus, and state styles from the theme. An agent starts from a real
+          building block instead of rebuilding the same visual decisions in a
+          stack of generic elements.
+        </p>
+      </Section>
+
+      <Section id="runtime" title="4. The portable runtime carries interaction">
+        <p class="max-w-prose">
+          The hardest parts of UI are often behavioral: open and closed,
+          selected and highlighted, dragging and settling, focus moving between
+          elements, keyboard interaction, and ARIA relationships that stay
+          correct as the interface changes.
+        </p>
+        <p class="max-w-prose">
+          Spin's portable component runtime carries that behavior with the
+          component. It works across frameworks through standard custom
+          elements, so interaction is not tied to application logic or a
+          particular UI framework.
+        </p>
+      </Section>
+
+      <Section id="verification" title="5. The build keeps the contract honest">
+        <p class="max-w-prose">
+          Spin does not rely on agents remembering every token and variant. The
+          production build checks the classes your app actually uses and fails
+          when the theme cannot produce them. Theme validation catches broken
+          design decisions before they reach the browser.
+        </p>
+        <p class="max-w-prose">
+          Editor and CI checks bring the same facts forward earlier, but the
+          build remains the release boundary.
+        </p>
+      </Section>
+
+      <Section id="ownership" title="Design owns the look. Code owns the product.">
+        <p class="max-w-prose">
+          This separation is the point. The design system owns color,
+          typography, spacing, shape, motion, and element defaults. Application
+          code owns composition and behavior. A copied component keeps those
+          responsibilities explicit: its behavior bag supplies IDs, ARIA,
+          events, and focus; its style bag supplies theme-backed utility classes.
+        </p>
+        <div class="my-4">
           <Code
+            code={GETTING_STARTED_SNIPPETS.partBags}
             lang="html"
-            title="Elements carry appearance; utilities arrange the layout"
-            code={`<card class="max-w-md">
-  <card-header>
-    <card-title>Production environment</card-title>
-    <card-description>Automatic deploys from main are enabled.</card-description>
-  </card-header>
-  <card-footer class="justify-end gap-2">
-    <button type="button" class="ghost">Pause</button>
-    <button type="button" class="primary">Deploy now</button>
-  </card-footer>
-</card>`}
+            title="A component part carries behavior and style"
           />
         </div>
+        <p class="max-w-prose">
+          The result is UI that is easier to generate, easier to keep
+          consistent, and easier to change without rewriting the product.
+        </p>
       </Section>
 
-      <Section id="flow" title="From Studio to the browser">
-        <ol class="flex max-w-prose flex-col gap-3">
-          <li>
-            <strong>Shape your brand in Studio.</strong> Pick one of six
-            starting design languages, tune colors, typefaces, and spacing
-            against live previews, and save to your project's own files (the{" "}
-            <code>spin/</code> folder for embedded brands). Upstream design
-            system packages are read-only to consumers.
-          </li>
-          <li>
-            <strong>Compile only what you use.</strong> During development and
-            production builds, the bundler plugin compiles your theme and scans
-            your templates to emit CSS only for the elements and utilities your
-            app actually renders.
-          </li>
-          <li>
-            <strong>Verify in editor and CI.</strong> If a color tweak breaks
-            readability or a template uses a class outside your theme scale,
-            Studio and <code>oxlint</code> point straight to the fix.
-          </li>
-        </ol>
-      </Section>
+      <p class="max-w-prose text-muted">
+        Ready to build? Follow the <A href="/docs/getting-started/quickstart">Quickstart</A>.
+        Bringing Spin into an existing product? Read{" "}
+        <A href="/docs/getting-started/paths">Adopting Spin</A>.
+      </p>
     </main>
   );
 }

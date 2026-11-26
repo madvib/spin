@@ -2,14 +2,21 @@
   "name": "@spinjs/components",
   "version": "0.3.0",
   "description": "The machine components: headless statecharts with typed bridges, framework adapters, and vendored examples.",
-  "type": "module",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/madvib/spin.git"
   },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "type": "module",
   "sideEffects": [
     "./src/examples.ts",
+    "./dist/examples.js",
+    "./dist/**/examples/*.js",
     "*.spin"
   ],
   "exports": {
@@ -226,27 +233,7 @@
       "default": "./src/examples.ts"
     }
   },
-  "files": [
-    "dist",
-    "README.md",
-    "LICENSE"
-  ],
-  "dependencies": {
-    "alien-signals": "^3.2.1",
-    "linkedom": "^0.18.0",
-    "perfect-freehand": "^1.2.3"
-  },
-  "peerDependencies": {
-    "react": "^19.0.0",
-    "solid-js": "^1.9.0"
-  },
-  "devDependencies": {
-    "@types/react": "^19.0.0",
-    "@unocss/core": "66.10.5",
-    "@spinjs/dev": "workspace:*"
-  },
   "publishConfig": {
-    "access": "public",
     "exports": {
       ".": {
         "types": "./dist/index.d.ts",
@@ -460,12 +447,33 @@
         "types": "./dist/examples.d.ts",
         "default": "./dist/examples.js"
       }
-    }
+    },
+    "access": "public"
   },
   "scripts": {
     "test": "bun test src/",
     "test:interactions": "bun test --max-concurrency 1 --timeout 120000 ./tests/interactions/*.e2e.ts",
     "lint": "bunx oxlint@1.85.0 --config ../../.oxlintrc.json src/",
     "fmt": "bunx oxfmt@0.78.0 --write ."
+  },
+  "dependencies": {
+    "alien-signals": "^3.2.1",
+    "perfect-freehand": "^1.2.3"
+  },
+  "devDependencies": {
+    "@spinjs/dev": "workspace:*",
+    "@types/react": "^19.0.0",
+    "@unocss/core": "66.10.5",
+    "linkedom": "^0.18.0"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "solid-js": "^1.9.0",
+    "linkedom": "^0.18.0"
+  },
+  "peerDependenciesMeta": {
+    "react": { "optional": true },
+    "solid-js": { "optional": true },
+    "linkedom": { "optional": true }
   }
 }

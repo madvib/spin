@@ -1,15 +1,14 @@
 /**
  * A project's themes or components directory, resolved to the filesystem.
  *
- * Either value in the configuration is a local path (`spin`,
- * `spin/components`) joined to the project root. Shared trees do not
- * arrive through paths — they arrive through `extends`, as imported
- * values — so a value that looks like a package specifier is refused
- * with the redirect rather than resolved.
+ * A local path (`spin`, `spin/components`) resolves against the project root.
+ * A design-system package may supply an absolute path, which is preserved.
+ * Values that look like package specifiers are refused with the redirect:
+ * shared trees arrive through `extends`, as imported values.
  *
- * A value naming one file resolves to that file as the whole tree — a
- * single theme document, a single recipe. A value naming nothing yet
- * resolves to the joined path anyway: `init` creates it.
+ * A value naming one file resolves to that file as the whole tree — a single
+ * theme document, a single recipe. A missing value still resolves to its local
+ * path so `init` can create it.
  */
 
 /** A resolved directory: the path, and whether it is one file. */
@@ -23,7 +22,7 @@ export interface ResolvedDir {
 /**
  * The directory a configuration value names, on the filesystem.
  *
- * Local paths join the root unchanged. A value that looks like a
+ * Local paths resolve against the root; absolute paths are preserved. A value that looks like a
  * specifier — a leading `@`, or a first segment under the root's
  * `node_modules` — throws naming the `extends` it should have been:
  * shared trees arrive as values, never as paths.
@@ -34,9 +33,9 @@ export async function resolveProjectDir(
   kind: "themes" | "components",
 ): Promise<ResolvedDir> {
   void kind;
-  const { join } = await import("node:path");
+  const { join, resolve } = await import("node:path");
   const { stat } = await import("node:fs/promises");
-  const path = join(root, value);
+  const path = resolve(root, value);
   try {
     return { path, file: (await stat(path)).isFile() };
   } catch {
@@ -53,9 +52,7 @@ export async function resolveProjectDir(
       }
     }
     if (specifier) {
-      throw new Error(
-        `[spin] shared trees arrive through extends, not paths: '${value}'`,
-      );
+      throw new Error(`[spin] shared trees arrive through extends, not paths: '${value}'`);
     }
     return { path, file: false };
   }

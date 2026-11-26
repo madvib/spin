@@ -31,8 +31,8 @@ export default function Lints(): JSX.Element {
   return (
     <main class="flex flex-col">
       <PageHeader
-        title="Lints & Guardrails"
-        lede="One rule engine behind your bundler, linter, and editor — unknown classes and conflicting overrides fail before they ship."
+        title="Build gate & lints"
+        lede="The production build enforces the contract; lints and the LSP bring the same facts forward."
       />
       <Markdown text={lintsMd} />
 

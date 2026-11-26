@@ -34,7 +34,10 @@ async function stylesheetStage(
 
 async function fixture(files: Record<string, string>): Promise<string> {
   const root = await mkdtemp(join(import.meta.dir, ".tmp-strict-"));
-  await writeFile(join(root, "package.json"), JSON.stringify({ name: "probe" }));
+  await writeFile(
+    join(root, "package.json"),
+    JSON.stringify({ name: "probe" }),
+  );
   for (const [name, text] of Object.entries(files)) {
     const path = join(root, name);
     await mkdir(join(path, ".."), { recursive: true });
@@ -45,14 +48,12 @@ async function fixture(files: Record<string, string>): Promise<string> {
 
 function vocabulary(): Set<string> {
   const trees = Object.values(designLanguages).flatMap((document) => {
-    const parsed = parseTokens(
-      document as Parameters<typeof parseTokens>[0],
-    );
+    const parsed = parseTokens(document as Parameters<typeof parseTokens>[0]);
     return parsed.ok ? [parsed.tree] : [];
   });
   return new Set([
     ...trees.flatMap((tree) =>
-      describeCatalog(tree).flatMap((section) => section.utilities)
+      describeCatalog(tree).flatMap((section) => section.utilities),
     ),
     ...primitiveVariants(),
     ...animationVariants(),
@@ -167,8 +168,9 @@ test("the same project warns in dev and still serves the sheet", async () => {
       console.warn = original;
     }
     assert(
-      warnings.some((warning) =>
-        warning.includes("bg-primry") && warning.includes("bg-primary")
+      warnings.some(
+        (warning) =>
+          warning.includes("bg-primry") && warning.includes("bg-primary"),
       ),
     );
   } finally {
@@ -260,7 +262,11 @@ test("a shortcut that spends a dead class is reported against the shortcut", asy
     shortcuts: { mine: "p-4 bogus-xyz" },
     root: "/r",
   });
-  assert(dead.some((entry) => entry.shortcut === "mine" && entry.cls === "bogus-xyz"));
+  assert(
+    dead.some(
+      (entry) => entry.shortcut === "mine" && entry.cls === "bogus-xyz",
+    ),
+  );
   assert.match(
     formatStrictClassesError(dead),
     /`mine` in the project configuration expands to `bogus-xyz`/,
@@ -270,28 +276,61 @@ test("a shortcut that spends a dead class is reported against the shortcut", asy
 test("computed class names stay silent and unexpanded groups expand", async () => {
   const runtime = await import("@spinjs/components/runtime");
   assert.deepEqual(
-    candidatesInFile("a.tsx", '<div class={`p-4 ${tone}`}>x</div>', runtime),
+    candidatesInFile("a.tsx", "<div class={`p-4 ${tone}`}>x</div>", runtime),
     ["p-4"],
   );
   assert.deepEqual(
-    candidatesInFile("a.tsx", '<div class={tone}>x</div>', runtime),
+    candidatesInFile("a.tsx", "<div class={tone}>x</div>", runtime),
     [],
   );
   assert(
-    candidatesInFile("a.tsx", '<div class="hover:(p-4 m-2)">x</div>', runtime).includes(
-      "hover:p-4",
-    ),
+    candidatesInFile(
+      "a.tsx",
+      '<div class="hover:(p-4 m-2)">x</div>',
+      runtime,
+    ).includes("hover:p-4"),
   );
   assert.deepEqual(
-    candidatesInFile("a.tsx", '<div class={`p-4 ${tone}`}>x</div>'),
+    candidatesInFile("a.tsx", "<div class={`p-4 ${tone}`}>x</div>"),
     ["p-4"],
   );
+});
+
+test("class-object keys are classes and condition literals stay silent", async () => {
+  const runtime = await import("@spinjs/components/runtime");
+  const markup =
+    '<div class={["flex", { "text-primary": row.name.endsWith(".tsx"), "text-muted": !row.name.endsWith(".tsx") }]}></div>';
+  assert.deepEqual(candidatesInFile("tree.html", markup, runtime), [
+    "flex",
+    "text-primary",
+    "text-muted",
+  ]);
+  assert.deepEqual(candidatesInFile("tree.tsx", markup, runtime), [
+    "flex",
+    "text-primary",
+    "text-muted",
+  ]);
+});
+
+test("class-array logical arms are checked as worn classes", async () => {
+  const runtime = await import("@spinjs/components/runtime");
+  const markup =
+    '<button class={["flex", active && "bg-primary", disabled ? "opacity-50" : "opacity-25"]}>Go</button>';
+  assert.deepEqual(candidatesInFile("button.spin", markup, runtime), [
+    "flex",
+    "bg-primary",
+    "opacity-50",
+    "opacity-25",
+  ]);
 });
 
 test("the suggestion keeps the variant and stays silent on noise", () => {
   const vocab = vocabulary();
   const prefixes = new Set(["hover:", "focus:", "md:"]);
-  assert.equal(suggestFor("hover:bg-primry", prefixes, vocab), "hover:bg-primary");
+  assert.equal(
+    suggestFor("hover:bg-primry", prefixes, vocab),
+    "hover:bg-primary",
+  );
   assert.equal(nearestSuggestion("xyzzy-qqq-zzz", vocab), undefined);
 });
 
@@ -308,11 +347,11 @@ test("checkStrictClasses throws in builds and warns in dev", async () => {
   );
   await assert.rejects(
     checkStrictClasses({
-        ...base,
-        strict: true,
-        envMode: "dev",
-        report: () => {},
-      }),
+      ...base,
+      strict: true,
+      envMode: "dev",
+      report: () => {},
+    }),
     /bogus-xyz/,
   );
   const warnings: string[] = [];

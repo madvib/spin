@@ -86,7 +86,7 @@ const rimPlacement = (
   return { left: `${left}%`, top: `${top}%` };
 };
 
-const textProp = (raw: unknown): string => typeof raw === "string" ? raw : "";
+const textProp = (raw: unknown): string => (typeof raw === "string" ? raw : "");
 
 /** A marker's slot may be the bare index, whose number is the value. */
 const markerSlot = (
@@ -275,19 +275,20 @@ const def = {
             min: "0",
             now: String(ctx.value),
           }),
-          "data-disabled": scope.attr(ctx.disabled === true),
-          tabindex: scope.context.readOnly === true || isInteractive(ctx)
-            ? "0"
-            : undefined,
+          tabindex:
+            scope.context.readOnly === true || isInteractive(ctx)
+              ? "0"
+              : undefined,
           // Dot mode positions a rim point for markup to center on; needle
           // mode rotates the markup's own centered line instead.
-          style: slot.needle === true
-            ? {
-              rotate: `${shown}deg`,
-            }
-            : {
-              ...rimPlacement(shown, slot.radius ?? 40),
-            },
+          style:
+            slot.needle === true
+              ? {
+                  rotate: `${shown}deg`,
+                }
+              : {
+                  ...rimPlacement(shown, slot.radius ?? 40),
+                },
           onFocus: (): void => {
             scope.send({ type: "THUMB.FOCUS" });
           },
@@ -354,9 +355,7 @@ const def = {
   slots: {
     marker: {
       indexes: () => MARKERS,
-      variants: (
-        scope: SlotLike<AngleSliderMarkerSlotProps | number>,
-      ) => {
+      variants: (scope: SlotLike<AngleSliderMarkerSlotProps | number>) => {
         const slot = markerSlot(scope.slot);
         const value = scope.context.value;
         return {
@@ -365,36 +364,27 @@ const def = {
           atValue: slot.value === value,
         };
       },
-      attrs: (
-        scope: SlotLike<AngleSliderMarkerSlotProps | number>,
-      ) => {
+      attrs: (scope: SlotLike<AngleSliderMarkerSlotProps | number>) => {
         const slot = markerSlot(scope.slot);
         const context = scope.context;
         const shown = displayAngle(slot.value, context.dir);
         const radius = slot.radius ?? 46;
-        const state = slot.value < context.value
-          ? "under-value"
-          : slot.value > context.value
-          ? "over-value"
-          : "at-value";
         return {
           id: scope.id("marker", slot.value),
-          "data-state": state,
-          style: slot.diameter === true
-            ? { rotate: `${shown}deg` }
-            : {
-              ...rimPlacement(shown, radius),
-              rotate: `${shown}deg`,
-            },
+          style:
+            slot.diameter === true
+              ? { rotate: `${shown}deg` }
+              : {
+                  ...rimPlacement(shown, radius),
+                  rotate: `${shown}deg`,
+                },
         };
       },
     },
     markerTick: {
       id: "marker-tick",
       indexes: () => MARKERS,
-      variants: (
-        scope: SlotLike<AngleSliderMarkerSlotProps | number>,
-      ) => {
+      variants: (scope: SlotLike<AngleSliderMarkerSlotProps | number>) => {
         const slot = markerSlot(scope.slot);
         const value = scope.context.value;
         return {
@@ -449,9 +439,8 @@ const def = {
       watch: (context: AngleSliderContext) => [context.value],
       detail: (watched: readonly unknown[]) => {
         const value = watched[0];
-        const degrees = typeof value === "number" && Number.isFinite(value)
-          ? value
-          : 0;
+        const degrees =
+          typeof value === "number" && Number.isFinite(value) ? value : 0;
         return { value: degrees, valueAsDegree: `${degrees}deg` };
       },
     },
@@ -461,9 +450,8 @@ const def = {
       watch: (context: AngleSliderContext) => [context.value],
       detail: (watched: readonly unknown[]) => {
         const value = watched[0];
-        const degrees = typeof value === "number" && Number.isFinite(value)
-          ? value
-          : 0;
+        const degrees =
+          typeof value === "number" && Number.isFinite(value) ? value : 0;
         return { value: degrees, valueAsDegree: `${degrees}deg` };
       },
     },

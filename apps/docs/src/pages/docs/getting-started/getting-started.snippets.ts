@@ -4,6 +4,77 @@
 export const GETTING_STARTED_SNIPPETS = {
   install: `npm install -D @spinjs/dev\nnpm install @spinjs/components`,
   init: `npx spin init`,
+  projectTree: `vite.config.ts
+spin.ts
+spin/index.ts
+spin/manifest.gen.ts
+spin/<brand>/tokens.json
+spin/styles.css
+.mcp.json`,
+  systemFlow: `Universal tokens
+  ↓
+Atomic utilities + semantic primitives
+  ↓
+Portable component runtime
+  ↓
+Production verification`,
+  reactEntry: `import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import "spin/styles.css";
+import App from "./App.tsx";
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);`,
+  reactScreen: `export default function App() {
+  return (
+    <main className="mx-auto flex max-w-xl flex-col gap-6 p-8">
+      <div className="flex flex-col gap-2">
+        <h1>Create a release</h1>
+        <p className="text-muted">
+          Name the release, then hand it to your deploy pipeline.
+        </p>
+      </div>
+      <label className="flex flex-col gap-2">
+        Release name
+        <input defaultValue="Autumn launch" />
+      </label>
+      <div className="flex justify-end gap-3">
+        <button type="button" className="secondary">Save draft</button>
+        <button type="button" className="primary">Create release</button>
+      </div>
+    </main>
+  );
+}`,
+  devBuild: `npm run dev
+npm run build`,
+  utilitiesOnlyStyles: `@import "@spinjs/dev/reset.css";
+@import "@spinjs/dev/theme.css";
+@import "@spinjs/dev/utilities.css";`,
+  selectivePrimitiveStyles: `@import "@spinjs/dev/reset.css";
+@import "@spinjs/dev/theme.css";
+@import "@spinjs/dev/primitives/button.css";
+@import "@spinjs/dev/primitives/badge.css";
+@import "@spinjs/dev/utilities.css";`,
+  classPrimitiveMarkup: `<button type="button" className="button primary">
+  Save change
+</button>`,
+  staticShortcuts: `{
+  "stack": "flex flex-col gap-4",
+  "row": "flex items-center gap-4",
+  "split": "flex items-center justify-between gap-4"
+}`,
+  copyComponent: `npx spin component copy combobox basic`,
+  migrationScope: `import designSystem from "./spin/index.ts";
+
+export default designSystem({
+  include: ["src/checkout/**", "src/account/**", "!src/account/legacy/**"],
+});`,
+  partBags: `<button {...s.Trigger({ base: "secondary", open: "bg-surface-raised" })}>
+  Options
+</button>`,
   studioServe: `npx spin studio`,
   vite: `import { spin } from "@spinjs/dev/vite";
 

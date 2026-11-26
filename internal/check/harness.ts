@@ -58,7 +58,7 @@ import { STROBE_FLOOR_MS } from "@spinjs/theme";
 const MIN_CONTRAST = 4.5;
 /**
  * An endless animation below this is a strobe: a sweep nobody can follow.
-  * The number is the theme contract's (`STROBE_FLOOR_MS`): every language's
+ * The number is the theme contract's (`STROBE_FLOOR_MS`): every language's
  * loop duration holds it, and this check holds what rendered to it.
  */
 const STROBE_MS = STROBE_FLOOR_MS;
@@ -75,6 +75,20 @@ function parseViewport(value: string): { width: number; height: number } {
 
 const RENDER_TIMEOUT_MS = 20000;
 const NAV_SETTLE_MS = 150;
+
+function pageWentAway(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    error.message.includes("Execution context was destroyed")
+  );
+}
+
+class DocumentChanged extends Error {}
+
+interface LoadedDocument {
+  readonly ready: boolean;
+  readonly documentVersion: number;
+}
 
 export type CheckName =
   | "contrast"
@@ -104,7 +118,7 @@ const CHECKS: readonly CheckName[] = [
  *
  * A check earns fatality by being right: it fails on nothing, so a failure
  * means something. Every check in `CHECKS` — `state-contrast` included — has
-  * earned fatality across all six languages and their modes.
+ * earned fatality across all six languages and their modes.
  */
 const ADVISORY_CHECKS: readonly CheckName[] = [];
 
@@ -187,15 +201,16 @@ export interface PageAdapter {
   /** What the rendered page looks like to someone reading it. */
   readonly pageState: () => FrameState;
   /** Seeds the theme and mode the way the app itself stores them. */
-  readonly seedTheme: (
-    seed: { readonly theme: string; readonly mode: string },
-  ) => void | Promise<void>;
+  readonly seedTheme: (seed: {
+    readonly theme: string;
+    readonly mode: string;
+  }) => void | Promise<void>;
   /** The geometry claims a route is held to; routes with none carry none. */
   readonly geometryClaimsFor: (hash: string) => readonly string[];
   /** The claims, measured where they render. */
-  readonly geometryAudit: (
-    options: { readonly claims: readonly string[] },
-  ) => readonly GeometryClaim[];
+  readonly geometryAudit: (options: {
+    readonly claims: readonly string[];
+  }) => readonly GeometryClaim[];
 }
 
 /** What the harness cannot know: the app it is checking. */
@@ -314,28 +329,28 @@ class Driver {
    * anywhere at all.
    */
   #pointerParked = true;
+  #documentVersion = 0;
 
-  constructor(
-    page: Page,
-    log: PageLog,
-    options: Options,
-    config: CheckConfig,
-  ) {
+  constructor(page: Page, log: PageLog, options: Options, config: CheckConfig) {
     this.#page = page;
     this.#log = log;
     this.#options = options;
     this.#config = config;
+    page.on("framenavigated", (frame) => {
+      if (frame === page.mainFrame()) this.#documentVersion++;
+    });
   }
 
   async evalPage<T>(expression: string): Promise<T> {
-    return await this.#page.evaluate(expression) as T;
+    return (await this.#page.evaluate(expression)) as T;
   }
 
   /** A page-side function, called with a JSON argument. */
   async #call<T>(source: string, args?: unknown): Promise<T> {
-    const expression = args === undefined
-      ? `(${source})()`
-      : `(async () => await (${source})(${JSON.stringify(args)}))()`;
+    const expression =
+      args === undefined
+        ? `(${source})()`
+        : `(async () => await (${source})(${JSON.stringify(args)}))()`;
     return await this.evalPage<T>(expression);
   }
 
@@ -365,28 +380,35 @@ class Driver {
    * measured as this one. The blank is waited for rather than assumed, because
    * the frame it replaces is alive until the navigation commits.
    */
-  async #load(url: string): Promise<void> {
-    await this.#page.goto("about:blank", {
-      waitUntil: "domcontentloaded",
-      timeout: RENDER_TIMEOUT_MS,
-    }).catch(() => {});
+  async #load(url: string): Promise<LoadedDocument> {
+    await this.#page
+      .goto("about:blank", {
+        waitUntil: "domcontentloaded",
+        timeout: RENDER_TIMEOUT_MS,
+      })
+      .catch(() => {});
     await this.#waitFor(blankDocument.toString());
-    await this.#page.goto(url, {
-      waitUntil: "domcontentloaded",
-      timeout: RENDER_TIMEOUT_MS,
-    }).catch(() => {});
-    // A route that never paints is a finding below, not a dead run: the app
-    // boots, the theme check fires, and the report says what it saw.
-    await this.#waitFor(this.#config.page.renderReady.toString());
+    await this.#page
+      .goto(url, {
+        waitUntil: "domcontentloaded",
+        timeout: RENDER_TIMEOUT_MS,
+      })
+      .catch(() => {});
+    const ready = await this.#waitFor(this.#config.page.renderReady.toString());
     await this.#waitFor(animationsSettled.toString());
     await this.#waitFor(domSettled.toString());
+    return { ready, documentVersion: this.#documentVersion };
   }
 
   /** Polls a page-side predicate until it is true, or until the deadline. */
   async #waitFor(source: string): Promise<boolean> {
     const deadline = Date.now() + RENDER_TIMEOUT_MS;
     while (Date.now() < deadline) {
-      if (await this.#call<boolean>(source)) return true;
+      try {
+        if (await this.#call<boolean>(source)) return true;
+      } catch (error) {
+        if (!pageWentAway(error)) throw error;
+      }
       await sleep(50);
     }
     return false;
@@ -413,16 +435,20 @@ class Driver {
     const audit = () => {
       const isPainted = (el: Element): boolean => {
         const box = el as HTMLElement;
-        return box.offsetWidth > 0 || box.offsetHeight > 0 ||
-          el.getClientRects().length > 0;
+        return (
+          box.offsetWidth > 0 ||
+          box.offsetHeight > 0 ||
+          el.getClientRects().length > 0
+        );
       };
       const label = (el: Element): string => {
         const tag = el.tagName.toLowerCase();
         const part = el.getAttribute("data-part");
         return part === null ? tag : `${tag}[data-part=${part}]`;
       };
-      const parts = [...document.querySelectorAll<HTMLElement>("[data-scope]")]
-        .filter(isPainted);
+      const parts = [
+        ...document.querySelectorAll<HTMLElement>("[data-scope]"),
+      ].filter(isPainted);
       const bad: string[] = [];
       const referenceAttributes = [
         "aria-labelledby",
@@ -453,7 +479,9 @@ class Driver {
           const tabindex = el.getAttribute("tabindex");
           const explicit = tabindex !== null && /^\d+$/.test(tabindex);
           const tag = el.tagName.toLowerCase();
-          const native = tag === "button" || tag === "input" ||
+          const native =
+            tag === "button" ||
+            tag === "input" ||
             (tag === "a" && el.hasAttribute("href"));
           if (!explicit && !native) {
             bad.push(`${label(el)}: role=${role} not focusable`);
@@ -463,44 +491,80 @@ class Driver {
       for (const [id, count] of ids) {
         if (count > 1) bad.push(`duplicate id ${id} on ${count} parts`);
       }
-      return [{
-        id: "aria-integrity",
-        ok: bad.length === 0,
-        detail: bad.length === 0
-          ? `${parts.length} machine parts: ARIA references resolve, ids unique`
-          : bad.join(", "),
-      }];
+      return [
+        {
+          id: "aria-integrity",
+          ok: bad.length === 0,
+          detail:
+            bad.length === 0
+              ? `${parts.length} machine parts: ARIA references resolve, ids unique`
+              : bad.join(", "),
+        },
+      ];
     };
     type Claim = { id: string; ok: boolean; detail: string };
     return await this.#call<readonly Claim[]>(audit.toString());
   }
 
   async check(matrix: Matrix): Promise<ComboResult> {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await this.#checkOnce(matrix);
+      } catch (error) {
+        // A dev-server reload invalidates measurements from the departing document.
+        if (
+          attempt >= 2 ||
+          (!(error instanceof DocumentChanged) && !pageWentAway(error))
+        ) {
+          throw error;
+        }
+      }
+    }
+  }
+
+  async #checkOnce(matrix: Matrix): Promise<ComboResult> {
     const { route, theme, mode } = matrix;
     const findings: Finding[] = [];
     this.#log.reset();
-    await this.#load(routeUrl(this.#options.url, route));
+    let loaded = await this.#load(routeUrl(this.#options.url, route));
+    let ready = loaded.ready;
+    let documentVersion = loaded.documentVersion;
     await this.neutralPointer();
     let state = await this.#call<FrameState>(
       this.#config.page.pageState.toString(),
     );
+    if (documentVersion !== this.#documentVersion) throw new DocumentChanged();
 
     // A boot that beat the theme write reads null; one reload is about
     // catching that race, not about tolerating a wrong rendering.
-    if (state.theme !== theme || state.mode !== mode) {
-      await this.#load(routeUrl(this.#options.url, route));
+    if (ready && (state.theme !== theme || state.mode !== mode)) {
+      loaded = await this.#load(routeUrl(this.#options.url, route));
+      ready = loaded.ready;
+      documentVersion = loaded.documentVersion;
       await this.neutralPointer();
       state = await this.#call<FrameState>(
         this.#config.page.pageState.toString(),
       );
+      if (documentVersion !== this.#documentVersion) throw new DocumentChanged();
     }
     // A theme or mode that still did not take means everything below
     // measures some other rendering, so the run stops instead of reporting
     // a lie.
-    if (state.theme !== theme || state.mode !== mode) {
+    if (ready && (state.theme !== theme || state.mode !== mode)) {
       throw new Error(
         `${route.hash} · ${theme}/${mode}: rendered as ${state.theme}/${state.mode}`,
       );
+    }
+    if (!ready) {
+      findings.push({
+        route: route.hash,
+        theme,
+        mode,
+        check: "render-defect",
+        subject: "render readiness",
+        detail: `page did not become ready within ${RENDER_TIMEOUT_MS}ms`,
+        state: "rest",
+      });
     }
     findings.push(
       ...renderDefects(route, state, theme, mode, this.#config.errorText),
@@ -520,15 +584,16 @@ class Driver {
     }
 
     for (const claim of await this.aria(route)) {
-      if (!claim.ok) findings.push({
-        route: route.hash,
-        theme,
-        mode,
-        check: "aria",
-        subject: claim.id,
-        detail: claim.detail,
-        state: "rest",
-      });
+      if (!claim.ok)
+        findings.push({
+          route: route.hash,
+          theme,
+          mode,
+          check: "aria",
+          subject: claim.id,
+          detail: claim.detail,
+          state: "rest",
+        });
     }
 
     const rested = await this.audit(null);
@@ -587,10 +652,12 @@ class Driver {
     // A capture nobody looks at is storage, not evidence: the screenshot
     // exists to show a human what a finding looked like, so a combo with
     // no findings keeps none.
-    const screenshot = findings.length === 0
-      ? null
-      : await this.screenshot(screenshotName(matrix));
+    const screenshot =
+      findings.length === 0
+        ? null
+        : await this.screenshot(screenshotName(matrix));
 
+    if (documentVersion !== this.#documentVersion) throw new DocumentChanged();
     return {
       matrix,
       measured: rested.measured,
@@ -619,12 +686,12 @@ class Driver {
     }
     const expression = [
       "(() => {",
-      `const el = document.querySelectorAll(${
-        JSON.stringify(root.selector)
-      })[${root.index}] ?? null;`,
-      `const result = globalThis.${AUDIT_GLOBAL}({ ...${
-        JSON.stringify(options)
-      }, root: el });`,
+      `const el = document.querySelectorAll(${JSON.stringify(
+        root.selector,
+      )})[${root.index}] ?? null;`,
+      `const result = globalThis.${AUDIT_GLOBAL}({ ...${JSON.stringify(
+        options,
+      )}, root: el });`,
       "return { findings: result.findings, measured: result.measured,",
       '         unresolved: result.unresolved, hovered: el !== null && el.matches(":hover") };',
       "})()",
@@ -666,9 +733,7 @@ class Driver {
    * header is never hovered, and a finding about a hover that never happened
    * is a finding about nothing.
    */
-  private async stateContrast(
-    matrix: Matrix,
-  ): Promise<{
+  private async stateContrast(matrix: Matrix): Promise<{
     readonly states: number;
     readonly findings: readonly Finding[];
   }> {
@@ -725,13 +790,12 @@ class Driver {
     point: HoverPoint | null,
   ): Promise<{
     readonly states: number;
-    readonly findings:
-      readonly (Omit<Finding, "route" | "theme" | "mode" | "check">)[];
-  }> {
-    const findings: (Omit<
+    readonly findings: readonly Omit<
       Finding,
       "route" | "theme" | "mode" | "check"
-    >)[] = [];
+    >[];
+  }> {
+    const findings: Omit<Finding, "route" | "theme" | "mode" | "check">[] = [];
     let states = 0;
     // The pointer is over the control.
     let onControl = false;
@@ -861,9 +925,9 @@ class Driver {
     const resting = state === "rest" || state === "disabled";
     const expression = [
       "(() => {",
-      `const all = [...document.querySelectorAll(${
-        JSON.stringify(allMarked())
-      })];`,
+      `const all = [...document.querySelectorAll(${JSON.stringify(
+        allMarked(),
+      )})];`,
       `const el = all[${index}] ?? null;`,
       "const exclude = el === null ? []",
       "  : all.filter((other) => other !== el && el.contains(other));",
@@ -871,22 +935,23 @@ class Driver {
       // last control left focused is let go of first.
       ...(resting
         ? [
-          "const active = document.activeElement;",
-          "if (active instanceof HTMLElement) active.blur();",
-        ]
+            "const active = document.activeElement;",
+            "if (active instanceof HTMLElement) active.blur();",
+          ]
         : []),
-      `const result = globalThis.${AUDIT_GLOBAL}({ ...${
-        JSON.stringify(options)
-      }, root: el, includeInactive: true, exclude });`,
+      `const result = globalThis.${AUDIT_GLOBAL}({ ...${JSON.stringify(
+        options,
+      )}, root: el, includeInactive: true, exclude });`,
       "return { findings: result.findings,",
-      `         reached: el !== null && el.matches(${
-        JSON.stringify(STATE_PSEUDO[state])
-      }) };`,
+      `         reached: el !== null && el.matches(${JSON.stringify(
+        STATE_PSEUDO[state],
+      )}) };`,
       "})()",
     ].join("\n");
-    const result = await this.evalPage<
-      { findings: readonly AuditFinding[]; reached: boolean }
-    >(expression);
+    const result = await this.evalPage<{
+      findings: readonly AuditFinding[];
+      reached: boolean;
+    }>(expression);
     return {
       reached: result.reached,
       findings: result.reached
@@ -969,9 +1034,9 @@ function toFinding(
         ...base,
         check: "contrast",
         subject: `${audit.selector} "${audit.sample}"`,
-        detail: `${
-          audit.ratio.toFixed(2)
-        }:1 — ${audit.color} on ${audit.background}`,
+        detail: `${audit.ratio.toFixed(
+          2,
+        )}:1 — ${audit.color} on ${audit.background}`,
       };
     case "zero-area-interactive":
       return {
@@ -1014,7 +1079,7 @@ async function readBaseline(path: string): Promise<Baseline | null> {
     };
     return {
       findings: Array.isArray(parsed.findings)
-        ? parsed.findings as Finding[]
+        ? (parsed.findings as Finding[])
         : [],
     };
   } catch {
@@ -1136,7 +1201,9 @@ async function report(
   );
   const probes = results.reduce((sum, result) => sum + result.hovered, 0);
   const states = results.reduce((sum, result) => sum + result.states, 0);
-  const captured = results.filter((result) => result.screenshot !== null).length;
+  const captured = results.filter(
+    (result) => result.screenshot !== null,
+  ).length;
 
   console.log(
     `\nspin visual check — ${results.length} combos over ` +
@@ -1158,10 +1225,10 @@ async function report(
     const result = !ran
       ? "skipped"
       : entry.count === 0
-      ? "ok"
-      : isFatal(check, options)
-      ? "FAIL"
-      : "REPORT";
+        ? "ok"
+        : isFatal(check, options)
+          ? "FAIL"
+          : "REPORT";
     console.log(
       `${check.padEnd(22)}  ${String(entry.count).padStart(8)}  ` +
         `${String(entry.combos.size).padStart(6)}  ${result}`,
@@ -1177,9 +1244,10 @@ async function report(
     );
     if (groups.length === 0) continue;
     console.log(
-      `\n${isFatal(check, options) ? "FAIL" : "REPORT"} ${check} — ${
-        groups.reduce((sum, g) => sum + g.findings.length, 0)
-      } findings in ${groups.length} places`,
+      `\n${isFatal(check, options) ? "FAIL" : "REPORT"} ${check} — ${groups.reduce(
+        (sum, g) => sum + g.findings.length,
+        0,
+      )} findings in ${groups.length} places`,
     );
     for (const group of groups) {
       const first = group.findings[0];
@@ -1212,9 +1280,9 @@ async function report(
     return { added: findings.length, removed: 0, addedFindings: findings };
   }
   const diff = diffAgainst(baseline, findings);
-  const advisory =
-    diff.addedFindings.filter((finding) => !isFatal(finding.check, options))
-      .length;
+  const advisory = diff.addedFindings.filter(
+    (finding) => !isFatal(finding.check, options),
+  ).length;
   console.log(
     `\nbaseline ${options.baseline}: ${baseline.findings.length} findings known`,
   );
@@ -1304,7 +1372,7 @@ function selectRoutes(
   const routes = config.routes();
   if (filters.length === 0) return routes;
   return routes.filter((route) =>
-    filters.some((filter) => route.hash.includes(filter))
+    filters.some((filter) => route.hash.includes(filter)),
   );
 }
 
@@ -1345,9 +1413,10 @@ export async function runCheck(
     console.log(usage(config).trimEnd());
     return 0;
   }
-  const viewport = last(args.values.get("viewport")) === undefined
-    ? VIEWPORT
-    : parseViewport(last(args.values.get("viewport")) ?? "");
+  const viewport =
+    last(args.values.get("viewport")) === undefined
+      ? VIEWPORT
+      : parseViewport(last(args.values.get("viewport")) ?? "");
   const options: Options = {
     url: last(args.values.get("url")) ?? config.defaultUrl,
     routes: selectRoutes(config, args.values.get("route") ?? []),
@@ -1363,15 +1432,17 @@ export async function runCheck(
       config.baseDir,
       last(args.values.get("out")) ?? config.outDir,
     ),
-    baseline: args.present.has("no-baseline") ? null : resolvePath(
-      config.baseDir,
-      last(args.values.get("baseline")) ?? config.baseline,
-    ),
+    baseline: args.present.has("no-baseline")
+      ? null
+      : resolvePath(
+          config.baseDir,
+          last(args.values.get("baseline")) ?? config.baseline,
+        ),
     writeBaseline: args.present.has("write-baseline")
       ? resolvePath(
-        config.baseDir,
-        last(args.values.get("write-baseline")) ?? config.baseline,
-      )
+          config.baseDir,
+          last(args.values.get("write-baseline")) ?? config.baseline,
+        )
       : null,
     allowBaseline: args.present.has("allow-baseline"),
     chrome: last(args.values.get("chrome")),
@@ -1394,12 +1465,13 @@ export async function runCheck(
     return 2;
   }
 
-  const browser = options.firefox !== undefined
-    ? await firefox.launch({ executablePath: options.firefox })
-    : await chromium.launch({
-      executablePath: options.chrome,
-      args: ["--no-sandbox", "--disable-dev-shm-usage"],
-    });
+  const browser =
+    options.firefox !== undefined
+      ? await firefox.launch({ executablePath: options.firefox })
+      : await chromium.launch({
+          executablePath: options.chrome,
+          args: ["--no-sandbox", "--disable-dev-shm-usage"],
+        });
   try {
     const page = await browser.newPage({ viewport });
     // The audit lives in the document, not in the call: each combo loads a
@@ -1450,7 +1522,7 @@ export async function runCheck(
       .filter((finding) => isFatal(finding.check, options));
     if (fatal.length === 0) return 0;
     const fatalAdded = diff.addedFindings.filter((finding) =>
-      isFatal(finding.check, options)
+      isFatal(finding.check, options),
     ).length;
     return options.allowBaseline && fatalAdded === 0 ? 0 : 1;
   } finally {
@@ -1473,8 +1545,10 @@ async function checkReachable(url: string): Promise<string | null> {
     return null;
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    return `the app under test is not reachable at ${url} (${reason}). ` +
-      `Start it first: bun run serve`;
+    return (
+      `the app under test is not reachable at ${url} (${reason}). ` +
+      `Start it first: bun run serve`
+    );
   } finally {
     clearTimeout(timer);
   }

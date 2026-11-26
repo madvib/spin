@@ -1,5 +1,5 @@
 /**
- * Alternate Palettes guide: offering multiple brand colorways or re-theming subtrees.
+ * Alternate Palettes: change one axis without forking the theme.
  */
 import { A } from "@solidjs/router";
 import type { JSX } from "solid-js";
@@ -26,21 +26,21 @@ export default function ThemesFacets(): JSX.Element {
     <main class="flex flex-col">
       <PageHeader
         title="Alternate Palettes"
-        lede="Offer multiple colorways for your brand or re-theme individual sections without duplicating typography or spacing."
+        lede="Change the colorway without duplicating the design."
       />
 
-      <Section id="overview" title="Multiple colorways, one design system">
+      <Section id="model" title="One brand, many colorways">
         <p class="max-w-prose">
-          When your product offers user-selectable accent themes, workspace
-          branding, or high-contrast sections, duplicating your entire theme
-          means maintaining multiple copies of your fonts, spacing scale, and
-          component shapes. An alternate palette overrides only colors (in both
-          light and dark modes) while inheriting everything else from your brand.
+          A palette facet overrides color roles and inherits everything else from
+          the brand: typography, spacing, shape, motion, and component behavior.
+          That makes seasonal themes, workspace branding, and high-contrast
+          sections variations of one design instead of separate themes to
+          maintain.
         </p>
         <p class="max-w-prose">
-          Apply <code>data-palette="&lt;name&gt;"</code> on{" "}
-          <code>&lt;html&gt;</code> to switch the whole app, or place it on any
-          container to re-color a single card, callout, or sidebar:
+          Set <code>data-palette="&lt;name&gt;"</code> on the document to switch
+          the whole product, or on a container to recolor one part of the page.
+          Mode still composes with it.
         </p>
         <div class="my-4">
           <Specimen
@@ -71,13 +71,12 @@ export default function ThemesFacets(): JSX.Element {
         </div>
       </Section>
 
-      <Section id="authoring" title="Creating a palette file">
+      <Section id="authoring" title="Author the colorway as a focused file">
         <p class="max-w-prose">
-          Add a <code>&lt;name&gt;.palette.json</code> file inside{" "}
-          <code>spin/&lt;brand&gt;/themes/</code>. Spin checks every foreground
-          and background pair in both light and dark modes automatically — just
-          like your base brand. Looking to adjust layout tightness instead? See{" "}
-          <A href="/docs/theme/density">Density</A>.
+          Add <code>&lt;name&gt;.palette.json</code> inside{" "}
+          <code>spin/&lt;brand&gt;/themes/</code>. Declare only the color roles that
+          change. Spin validates every fill-and-ink pair in light and dark mode
+          before the palette is served.
         </p>
         <div class="my-3">
           <Code
@@ -87,6 +86,12 @@ export default function ThemesFacets(): JSX.Element {
           />
         </div>
       </Section>
+
+      <p class="max-w-prose text-muted">
+        Need a tighter layout instead of a new colorway? See{" "}
+        <A href="/docs/theme/density">Density</A>. For the base palette roles, see{" "}
+        <A href="/docs/theme/palettes">Colors</A>.
+      </p>
     </main>
   );
 }

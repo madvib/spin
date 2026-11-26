@@ -78,20 +78,85 @@ test("the margin section names negative steps", async () => {
   );
 });
 
+test("the interactivity section names positive and negative translate utilities and they generate", async () => {
+  const parsed = parseTokens(THEME);
+  if (!parsed.ok) throw new Error(parsed.error);
+  const interactivity = describeCatalog(parsed.tree).find(
+    (s) => s.id === "interactivity",
+  );
+  const expected = [
+    "translate-x-0",
+    "translate-y-0",
+    "-translate-x-full",
+    "-translate-y-px",
+    "translate-x-1/2",
+    "-translate-x-4",
+  ];
+  for (const cls of expected) {
+    deepStrictEqual(
+      interactivity?.utilities.includes(cls),
+      true,
+      `the catalog names ${cls}`,
+    );
+  }
+  const uno = await createGenerator({
+    presets: [spinPreset({ themes: { default: THEME } })],
+  });
+  const { css } = await uno.generate(expected.join(" "));
+  for (const cls of expected) {
+    assert(claims(css, cls), `${cls} generates CSS`);
+  }
+  assert(
+    css.includes("--spin-translate-x:-100%") ||
+      css.includes("--spin-translate-x:calc(100% * -1)"),
+    "-translate-x-full negates the x axis",
+  );
+  assert(
+    css.includes(
+      "translate:var(--spin-translate-x,0) var(--spin-translate-y,0)",
+    ) ||
+      css.includes(
+        "translate:var(--spin-translate-x, 0) var(--spin-translate-y, 0)",
+      ),
+    "negative utilities leave the composed translate expression intact",
+  );
+  assert(
+    css.includes("var(--spacing-4)"),
+    "-translate-x-4 uses Spin's --spacing-4 token instead of wind4's undefined --spacing",
+  );
+});
+
+test("translate utility names do not resolve inherited object properties", async () => {
+  const uno = await createGenerator({
+    presets: [spinPreset({ themes: { default: THEME } })],
+  });
+  const { matched } = await uno.generate(
+    "translate-x-__proto__ translate-x-constructor translate-x-toString translate-x-4",
+  );
+  deepStrictEqual(
+    [...matched],
+    ["translate-x-4"],
+    "only the declared spacing step matches",
+  );
+});
+
 test("a theme with no scales is described honestly", () => {
   // Roles without scales. The families that need a scale have nothing to
   // describe, so the catalog must not claim them — a reference listing `p-4`
   // for a theme with no spacing scale would be telling a user to write a
   // class that does nothing.
-  const rolesOnly = expandExtends({ $extends: "minimal" }) as unknown as Record<string, unknown>;
+  const rolesOnly = expandExtends({ $extends: "minimal" }) as unknown as Record<
+    string,
+    unknown
+  >;
   delete rolesOnly["spacing"];
   const parsed = parseTokens(rolesOnly);
   if (!parsed.ok) throw new Error(parsed.error);
   const padding = describeCatalog(parsed.tree).find((s) => s.id === "padding");
   deepStrictEqual(padding?.utilities, [], "no spacing scale, nothing to claim");
 
-  const background = describeCatalog(parsed.tree).find((s) =>
-    s.id === "background"
+  const background = describeCatalog(parsed.tree).find(
+    (s) => s.id === "background",
   );
   assert(
     (background?.utilities.length ?? 0) > 0,
@@ -130,8 +195,11 @@ test("the catalog reflects the theme, not a fixed inventory", () => {
   // multiplier — so it names what it saw rather than a number it guessed.
   const added = describeCatalog(withTwo.tree)
     .flatMap((s) => s.utilities)
-    .filter((u) =>
-      !describeCatalog(withOne.tree).flatMap((s) => s.utilities).includes(u)
+    .filter(
+      (u) =>
+        !describeCatalog(withOne.tree)
+          .flatMap((s) => s.utilities)
+          .includes(u),
     );
   deepStrictEqual(
     added.sort(),

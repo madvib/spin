@@ -356,6 +356,43 @@ test("standard CSS nesting flattens with & and descendant selectors", async () =
   deepStrictEqual(declarationsOf(ruleFor(emitted, "div.probe > span").body), { color: "var(--color-text-muted)" });
 });
 
+test("compiled primitives register translate channels when utility scanning is off", async () => {
+  const uno = await createGenerator({
+    presets: [
+      spinPreset({
+        theme: designLanguages.minimal,
+        emitUtilities: false,
+        primitiveStyles: [
+          {
+            root: "probe",
+            css: "div.probe { @apply translate-x-4; }",
+          },
+        ],
+      }),
+    ],
+  });
+  const { css } = await uno.generate('<div class="probe">x</div>', {
+    preflights: true,
+  });
+  assert.match(
+    css,
+    /@property --spin-translate-x\s*\{[^}]*inherits:\s*false;[^}]*initial-value:\s*0px/,
+    "the compiled translate utility spends a non-inheriting axis channel",
+  );
+  assert.match(
+    css,
+    /--spin-translate-x:\s*var\(--spacing-4\)/,
+    "the compiled primitive still emits its translate utility",
+  );
+  deepStrictEqual(
+    [...css.matchAll(/\/\* layer: ([^*]+) \*\//g)].map((match) =>
+      (match[1] as string).trim()
+    ),
+    ["reset", "theme", "primitives"],
+    "compiled translate channels do not create a utilities-only layer",
+  );
+});
+
 test("selector-based collision fails loudly regardless of filename", async () => {
   await assert.rejects(
     async () =>
@@ -409,7 +446,7 @@ test("class mode transforms native tag selectors to class opt-in without touchin
 });
 
 for (const name of Object.keys(designLanguages) as Array<keyof typeof designLanguages>) {
-  test(`all 26 sheets compile with zero missing utilities under ${name}`, async () => {
+  test(`all ${Object.keys(PRIMITIVE_SHEETS).length} sheets compile with zero missing utilities under ${name}`, async () => {
     const uno = await createGenerator({
       outputToCssLayers: SPIN_CSS_LAYERS,
       presets: [
@@ -419,7 +456,7 @@ for (const name of Object.keys(designLanguages) as Array<keyof typeof designLang
       ],
     });
     const tokens = [
-      "<alert><badge><breadcrumbs><button class='primary'><details><dialog><fieldset><hr><kbd><label><meter><progress><prose><h1></h1></prose><swatch><table class='striped'></table><tooltip>",
+      "<alert><badge><breadcrumbs><button class='primary'><card></card><details><dialog><fieldset><hr><kbd><label><meter><progress><prose><h1></h1></prose><swatch><table class='striped'></table><tooltip>",
       '<input type="text"><input type="checkbox"><input type="radio"><input type="range"><input type="checkbox" role="switch">',
       '<div class="breadcrumbs join panel skeleton stat-row stat visually-hidden"></div>',
     ].join(" ");

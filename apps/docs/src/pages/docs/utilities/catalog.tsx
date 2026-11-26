@@ -278,8 +278,8 @@ export default function Catalog(): JSX.Element {
   return (
     <main class="flex flex-col">
       <PageHeader
-        title="Utility Reference"
-        lede="Quick lookup for Spin's layout, spacing, surface, typography, and motion utility classes."
+        title="Utility Catalog"
+        lede="Complete lookup for Spin's layout, spacing, surface, typography, and motion utilities."
       />
 
       <div class="mb-6">

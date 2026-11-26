@@ -41,9 +41,12 @@ function handler<H>(bag: Record<string, unknown>, key: string): H {
  */
 function keydown(
   key: string,
-  modifiers: Readonly<
-    { shift?: boolean; meta?: boolean; ctrl?: boolean; alt?: boolean }
-  > = {},
+  modifiers: Readonly<{
+    shift?: boolean;
+    meta?: boolean;
+    ctrl?: boolean;
+    alt?: boolean;
+  }> = {},
 ): KeyboardEvent {
   const made: Record<string, unknown> = {
     key,
@@ -63,15 +66,13 @@ const pointer = (pointerType: string): PointerEvent =>
   ({ pointerType }) as PointerEvent;
 
 const click = (
-  modifiers: Readonly<
-    {
-      shift?: boolean;
-      meta?: boolean;
-      ctrl?: boolean;
-      alt?: boolean;
-      button?: number;
-    }
-  > = {},
+  modifiers: Readonly<{
+    shift?: boolean;
+    meta?: boolean;
+    ctrl?: boolean;
+    alt?: boolean;
+    button?: number;
+  }> = {},
 ): MouseEvent =>
   ({
     shiftKey: modifiers.shift === true,
@@ -105,28 +106,32 @@ interface Harness {
   /** A keystroke on the trigger, the closed panel's focus point. */
   press(
     key: string,
-    modifiers?: Readonly<
-      { shift?: boolean; meta?: boolean; ctrl?: boolean; alt?: boolean }
-    >,
+    modifiers?: Readonly<{
+      shift?: boolean;
+      meta?: boolean;
+      ctrl?: boolean;
+      alt?: boolean;
+    }>,
   ): void;
   /** A keystroke on the content, the open panel's focus point. */
   pressContent(
     key: string,
-    modifiers?: Readonly<
-      { shift?: boolean; meta?: boolean; ctrl?: boolean; alt?: boolean }
-    >,
+    modifiers?: Readonly<{
+      shift?: boolean;
+      meta?: boolean;
+      ctrl?: boolean;
+      alt?: boolean;
+    }>,
   ): void;
   clickRow(
     value: string,
-    modifiers?: Readonly<
-      {
-        shift?: boolean;
-        meta?: boolean;
-        ctrl?: boolean;
-        alt?: boolean;
-        button?: number;
-      }
-    >,
+    modifiers?: Readonly<{
+      shift?: boolean;
+      meta?: boolean;
+      ctrl?: boolean;
+      alt?: boolean;
+      button?: number;
+    }>,
   ): void;
   hoverRow(value: string): void;
   leaveRow(value: string): void;
@@ -163,17 +168,14 @@ function mount(
   };
   write("items", items);
   for (const [name, value] of Object.entries(overrides)) write(name, value);
-  write(
-    "onValueChange",
-    (change: SelectValueChange) => events.valueChange.push(change),
+  write("onValueChange", (change: SelectValueChange) =>
+    events.valueChange.push(change),
   );
-  write(
-    "onHighlightChange",
-    (change: SelectHighlightChange) => events.highlightChange.push(change),
+  write("onHighlightChange", (change: SelectHighlightChange) =>
+    events.highlightChange.push(change),
   );
-  write(
-    "onOpenChange",
-    (change: SelectOpenChange) => events.openChange.push(change),
+  write("onOpenChange", (change: SelectOpenChange) =>
+    events.openChange.push(change),
   );
   write("onSelect", (change: SelectSelect) => events.select.push(change));
   const bridge = createSelectBridge(
@@ -193,10 +195,8 @@ function mount(
     if (found === undefined) throw new Error(`no row ${value}`);
     return found;
   };
-  const triggerBag = (): Record<string, unknown> =>
-    bridge.api.Trigger();
-  const contentBag = (): Record<string, unknown> =>
-    bridge.api.Content();
+  const triggerBag = (): Record<string, unknown> => bridge.api.Trigger();
+  const contentBag = (): Record<string, unknown> => bridge.api.Content();
   /** The layer's own callbacks, read out of the content bag the way the attach
    * pass hands them to the stdlib dismissable action. */
   const dismiss = (): {
@@ -212,12 +212,8 @@ function mount(
     root,
     events,
     row: find,
-    mode:
-      () => (bridge.api.open
-        ? "open"
-        : bridge.api.focused
-        ? "focused"
-        : "idle"),
+    mode: () =>
+      bridge.api.open ? "open" : bridge.api.focused ? "focused" : "idle",
     press: (key, modifiers) => {
       const event = keydown(key, modifiers);
       handler<(event: KeyboardEvent) => void>(triggerBag(), "onKeyDown")(event);
@@ -230,23 +226,16 @@ function mount(
       handler<(event: MouseEvent) => void>(
         bridge.api.Item(find(value)),
         "onClick",
-      )(
-        click(modifiers),
-      );
+      )(click(modifiers));
     },
     hoverRow: (value) => {
       handler<(event: PointerEvent) => void>(
         bridge.api.Item(find(value)),
         "onPointerMove",
-      )(
-        pointer("mouse"),
-      );
+      )(pointer("mouse"));
     },
     leaveRow: (value) => {
-      handler<() => void>(
-        bridge.api.Item(find(value)),
-        "onPointerLeave",
-      )();
+      handler<() => void>(bridge.api.Item(find(value)), "onPointerLeave")();
     },
     focusTrigger: () => handler<() => void>(triggerBag(), "onFocus")(),
     blurTrigger: () => handler<() => void>(triggerBag(), "onBlur")(),
@@ -258,9 +247,11 @@ function mount(
         "onClick",
       )(click()),
     pressOutside: (target: Element | null = null, button = 0): void => {
-      dismiss().onOutside(
-        { target, button, pointerType: "mouse" } as unknown as PointerEvent,
-      );
+      dismiss().onOutside({
+        target,
+        button,
+        pointerType: "mouse",
+      } as unknown as PointerEvent);
     },
     pressEscape: () => dismiss().onEscape(),
     write,
@@ -327,7 +318,11 @@ test("Given a select / When the hidden select's options are read / Then they car
     ["Apple", "Banana", "Cherry", "Date"],
     "with its label",
   );
-  deepStrictEqual(options.value, [], "the empty selection is the select's value");
+  deepStrictEqual(
+    options.value,
+    [],
+    "the empty selection is the select's value",
+  );
   deepStrictEqual(options.multiple, false, "a single select posts one value");
   h.api.selectValue("banana");
   deepStrictEqual(
@@ -347,6 +342,11 @@ test("Given a select / When the hidden select's options are read / Then they car
 
 test("Given a select / When setOpen and close run / Then the panel follows and the bags report it", () => {
   const h = mount(FRUIT_ITEMS);
+  deepStrictEqual(
+    h.api.Trigger()["aria-controls"],
+    h.api.Content().id,
+    "the closed combobox controls its mounted listbox",
+  );
   h.api.setOpen(true);
   deepStrictEqual(h.mode(), "open", "setOpen opens the panel");
   deepStrictEqual(
@@ -354,16 +354,18 @@ test("Given a select / When setOpen and close run / Then the panel follows and t
     "open",
     "the root bag reports open",
   );
+  deepStrictEqual(h.api.Trigger()["data-state"], "open", "so does the trigger");
   deepStrictEqual(
-    h.api.Trigger()["data-state"],
-    "open",
-    "so does the trigger",
+    h.api.Trigger()["aria-expanded"],
+    true,
+    "and the trigger announces the open panel",
   );
   deepStrictEqual(
-    h.api.Content()["hidden"],
-    false,
-    "and the content is shown",
+    h.api.Trigger()["aria-controls"],
+    h.api.Content().id,
+    "the trigger controls the mounted content",
   );
+  deepStrictEqual(h.api.Content()["hidden"], false, "and the content is shown");
   deepStrictEqual(HIGHLIGHTED(h), "apple", "with the first row adopted");
   h.api.close();
   deepStrictEqual(h.mode(), "idle", "close returns to idle");
@@ -372,11 +374,57 @@ test("Given a select / When setOpen and close run / Then the panel follows and t
     "closed",
     "the root bag reports closed",
   );
+  deepStrictEqual(h.api.Content()["hidden"], true, "and the content is hidden");
   deepStrictEqual(
-    h.api.Content()["hidden"],
-    true,
-    "and the content is hidden",
+    h.api.Trigger()["aria-controls"],
+    h.api.Content().id,
+    "closing keeps the combobox's listbox relationship",
   );
+});
+
+test("select part classes carry focus, invalid, and placeholder variants", () => {
+  const h = mount(FRUIT_ITEMS, { invalid: true });
+  const triggerStyle = {
+    base: "button",
+    focused: "ring-2",
+    invalid: "border-error",
+    disabled: "opacity-50",
+  };
+  const valueStyle = {
+    base: "value",
+    placeholder: "opacity-70",
+    invalid: "text-error",
+    disabled: "opacity-60",
+  };
+  deepStrictEqual(h.api.Trigger(triggerStyle)["class"], "button border-error");
+  deepStrictEqual(
+    h.api.ValueText(valueStyle)["class"],
+    "value opacity-70 text-error",
+  );
+
+  h.focusTrigger();
+  deepStrictEqual(
+    h.api.Trigger(triggerStyle)["class"],
+    "button ring-2 border-error",
+  );
+
+  h.api.setValue(["apple"]);
+  deepStrictEqual(h.api.ValueText(valueStyle)["class"], "value text-error");
+});
+
+test("select root and value classes carry readonly and disabled variants", () => {
+  const h = mount(FRUIT_ITEMS, { readOnly: true, disabled: true });
+  const rootStyle = {
+    base: "root",
+    readonly: "cursor-default",
+    disabled: "opacity-60",
+  };
+  const valueStyle = { base: "value", disabled: "opacity-60" };
+  deepStrictEqual(
+    h.api.Root(rootStyle)["class"],
+    "root cursor-default opacity-60",
+  );
+  deepStrictEqual(h.api.ValueText(valueStyle)["class"], "value opacity-60");
 });
 
 test("Given a closed select / When toggle runs / Then the panel flips both ways", () => {
@@ -448,7 +496,11 @@ test("Given an open select / When a row is clicked / Then the clicked row is sel
     "the open panel highlights the first row",
   );
   h.clickRow("date");
-  deepStrictEqual(SELECTED(h), ["date"], "the click selects the row it landed on");
+  deepStrictEqual(
+    SELECTED(h),
+    ["date"],
+    "the click selects the row it landed on",
+  );
   deepStrictEqual(h.mode(), "focused", "and closeOnSelect closes the panel");
 });
 
@@ -469,7 +521,11 @@ test("Given a focused select / When Enter or the arrows arrive / Then the panel 
   h.api.close();
   h.focusTrigger();
   h.press("ArrowDown");
-  deepStrictEqual(HIGHLIGHTED(h), "apple", "and ArrowDown opens with the first");
+  deepStrictEqual(
+    HIGHLIGHTED(h),
+    "apple",
+    "and ArrowDown opens with the first",
+  );
 });
 
 test("Given a focused single select / When the closed arrows arrive / Then the selection moves in the collection", () => {
@@ -526,7 +582,11 @@ test("Given an open select / When the content arrows arrive / Then the highlight
   h.pressContent("Home");
   deepStrictEqual(HIGHLIGHTED(h), "apple", "and Home to the first");
   h.pressContent("b");
-  deepStrictEqual(HIGHLIGHTED(h), "banana", "typeahead matches the label prefix");
+  deepStrictEqual(
+    HIGHLIGHTED(h),
+    "banana",
+    "typeahead matches the label prefix",
+  );
   h.pressContent("B");
   deepStrictEqual(HIGHLIGHTED(h), "banana", "case-insensitively");
 });
@@ -570,7 +630,11 @@ test("Given a multiple select / When a row is clicked / Then it accumulates and 
 test("Given a select whose selection and highlight vanish / When the collection changes / Then both are dropped", () => {
   const h = mount(FRUIT_ITEMS, { defaultValue: "banana" });
   h.api.setOpen(true);
-  deepStrictEqual(HIGHLIGHTED(h), "banana", "the open panel adopts the selection");
+  deepStrictEqual(
+    HIGHLIGHTED(h),
+    "banana",
+    "the open panel adopts the selection",
+  );
   h.write("items", [
     { value: "apple", label: "Apple" },
     { value: "cherry", label: "Cherry" },

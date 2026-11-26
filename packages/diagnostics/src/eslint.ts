@@ -20,13 +20,7 @@
  */
 
 import { warmIfLinterHost } from "./generated.ts";
-import {
-  type GateNode,
-  type GateRule,
-  type GateSchema,
-  RULE_NAMES,
-  RULES,
-} from "./rules.ts";
+import { type GateNode, type GateRule, type GateSchema, RULE_NAMES, RULES } from "./rules.ts";
 
 /**
  * The shape ESLint's flat config reads a rule in.
@@ -105,7 +99,7 @@ export const ruleNames = RULE_NAMES;
 await warmIfLinterHost();
 
 export const plugin: EslintPlugin = {
-  meta: { name: "spin", version: "0.1.0" },
+  meta: { name: "spin", version: "0.3.0" },
   rules,
   configs: {},
 };

@@ -1,5 +1,5 @@
 /**
- * Custom CSS primitives, explained without internal tooling vocabulary.
+ * Custom primitives: copy, replace, or author a theme-bound stylesheet.
  */
 import type { JSX } from "solid-js";
 import { A } from "@solidjs/router";
@@ -10,69 +10,71 @@ export default function PrimitivesCustomCss(): JSX.Element {
   return (
     <main class="flex flex-col">
       <PageHeader
-        title="Your own CSS"
-        lede="Put a CSS file in your project and Spin will apply it. Use it to replace one of the stylesheets we ship, or to style something of your own."
+        title="Custom primitives"
+        lede="Own the stylesheet without giving up the theme contract."
       />
 
-      <Section id="where" title="Copy one or write your own">
+      <Section id="copy" title="Copy a shipped primitive when it is close">
         <p class="max-w-prose">
-          Run <code>npx spin primitive copy button</code> to copy our button
-          stylesheet into <code>spin/primitives/button.css</code> and swap its{" "}
-          <code>@import</code> line in <code>spin/styles.css</code>. From that
-          moment on, your copy is ordinary project CSS — Spin tracks the upstream
-          version in <code>spin/primitives.json</code> so Studio and{" "}
-          <code>spin primitive diff</code> can offer updates later without ever
-          overwriting your edits.
+          Run <code>npx spin primitive copy button</code> to copy the button stylesheet into{" "}
+          <code>spin/primitives/button.css</code> and replace its import. The copy is yours to edit.
+        </p>
+        <p class="max-w-prose">
+          Spin tracks the upstream version in <code>spin/primitives.json</code>, so{" "}
+          <code>spin primitive diff</code> and update remain available without overwriting your
+          changes.
         </p>
         <div class="my-3">
           <Code code={SNIPS.copyCmd} lang="bash" title="Copy a shipped primitive" />
         </div>
       </Section>
 
-      <Section id="writing" title="Writing the stylesheet">
+      <Section id="write" title="Write standard CSS that spends theme values">
         <p class="max-w-prose">
-          It is standard CSS (including CSS nesting) plus <code>@apply</code>{" "}
-          for theme-backed utilities and <code>type-*</code> styles. Every color,
-          size, radius, and shadow comes from your theme — either through{" "}
-          <code>@apply</code> or directly via <code>var(--*)</code>.
+          A custom primitive is standard CSS, including nesting, plus <code>@apply</code> for
+          theme-backed utilities and named type styles. Colors, sizes, radii, and shadows still come
+          from the theme.
         </p>
         <div class="my-3">
           <Code code={SNIPS.customSheet} lang="css" title="spin/primitives/button.css" />
         </div>
         <p class="max-w-prose">
-          Hardcoded colors, fixed pixel sizes, and <code>!important</code> break
-          theme switching and dark mode, so the build stops and points at the
-          exact line:
+          A raw color, fixed pixel size, or <code>!important</code> breaks the contract. The build
+          points at the exact line instead of letting the stylesheet silently escape the theme.
         </p>
         <div class="my-3">
-          <Code code={SNIPS.rejected} lang="css" title="These lines fail the build" />
+          <Code code={SNIPS.rejected} lang="css" title="Values the build refuses" />
         </div>
       </Section>
 
-      <Section id="new" title="Adding something new">
+      <Section id="new" title="Add a new primitive as a focused file">
         <p class="max-w-prose">
-          To add a custom primitive, create a CSS file anywhere under{" "}
-          <code>spin/primitives/</code> and import it in{" "}
-          <code>spin/styles.css</code>. The filename is just for you and Studio —
-          the selectors inside decide what it styles, and the build stops if two
-          active files claim the same element or class.
+          Create a CSS file under <code>spin/primitives/</code> and import it from{" "}
+          <code>spin/styles.css</code>. The filename is the primitive&apos;s root:
+          <code>callout.css</code> owns <code>callout</code> or <code>.callout</code>. Selected
+          roots emit even when a framework adds the class at runtime.
         </p>
-        <div class="my-3 grid min-w-0 gap-3">
+        <div class="my-3">
           <Code code={SNIPS.customSheetNewRoot} lang="css" title="spin/primitives/callout.css" />
         </div>
         <p class="max-w-prose">
-          Direct CSS imports outside <code>spin/styles.css</code> are blocked in
-          governed folders so raw unthemed stylesheets cannot sneak past the
-          theme.
+          Spin rejects sheets that claim another root, duplicate an active root, or use global
+          document and browser rules. Selection, scrollbars, native control resets, and color-scheme
+          defaults ship in the reset/theme layers; hiding scrollbars uses{" "}
+          <code>scrollbar-none</code>.
         </p>
       </Section>
 
-      <Section id="more" title="More detail">
+      <Section id="boundary" title="Keep the import manifest as the only entry">
         <p class="max-w-prose">
-          For the exact rules a stylesheet has to follow, see{" "}
-          <A href="/docs/tooling/lints">the lint guide</A>. For what the shipped
-          stylesheets cover, see{" "}
-          <A href="/components?kind=primitives">the components catalog</A>.
+          Direct CSS imports outside <code>spin/styles.css</code> are blocked in governed folders.
+          Compose primitives through the manifest so the build, lints, and Studio all see the same
+          active set.
+        </p>
+        <p class="max-w-prose text-muted">
+          The exact stylesheet rules live in{" "}
+          <A href="/docs/tooling/lints">Lints &amp; Guardrails</A>. The shipped set lives in{" "}
+          <A href="/components?kind=css">the component catalog</A>.
         </p>
       </Section>
     </main>

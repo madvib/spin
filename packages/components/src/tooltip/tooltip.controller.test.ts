@@ -35,16 +35,20 @@ function mount(attrs: string): { el: HTMLElement } {
   panel.matches = (selector: string): boolean =>
     selector === ":popover-open" ? stub.open : nativeMatches(selector);
   const fireToggle = (newState: string): void => {
+    const before = new CustomEvent("beforetoggle", { bubbles: true });
+    (before as unknown as { newState: string }).newState = newState;
+    panel.dispatchEvent(before);
+    stub.open = newState === "open";
     const event = new CustomEvent("toggle", { bubbles: true });
     (event as unknown as { newState: string }).newState = newState;
     panel.dispatchEvent(event);
   };
   panel.showPopover = (): void => {
-    stub.open = true;
+    if (stub.open) return;
     fireToggle("open");
   };
   panel.hidePopover = (): void => {
-    stub.open = false;
+    if (!stub.open) return;
     fireToggle("closed");
   };
   document.body.appendChild(el);
@@ -126,6 +130,69 @@ test("setPlacement feeds the anchor's next measure", () => {
   const anchor = content["use:anchor"] as Record<string, unknown>;
   deepStrictEqual(anchor["placement"], "left");
   el.remove();
+});
+
+test("beforetoggle moves the trigger state before the native popover closes", () => {
+  const { el } = mount("");
+  const api = attachTooltip(el);
+  const trigger = el.querySelector("#t")!;
+  const panel = el.querySelector("#p")!;
+  const owner = scope();
+  try {
+    owner.run(() => {
+      bindSpread(trigger, () => api.Trigger());
+      api.show();
+      deepStrictEqual(trigger.getAttribute("data-state"), "open");
+      const before = new CustomEvent("beforetoggle", { bubbles: true });
+      (before as unknown as { newState: string }).newState = "closed";
+      panel.dispatchEvent(before);
+      deepStrictEqual(trigger.getAttribute("data-state"), "closed");
+    });
+  } finally {
+    owner.dispose();
+    el.remove();
+  }
+});
+
+test("a canceled beforetoggle restores closed state and allows a later open", async () => {
+  const { el } = mount("");
+  const api = attachTooltip(el);
+  const trigger = el.querySelector("#t")!;
+  const panel = el.querySelector("#p")!;
+  const seen: boolean[] = [];
+  const cancel = (event: Event): void => event.preventDefault();
+  el.addEventListener("open-change", (event) => {
+    seen.push((event as CustomEvent).detail.open);
+  });
+  panel.addEventListener("beforetoggle", cancel);
+  const owner = scope();
+  try {
+    owner.run(async () => {
+      bindSpread(trigger, () => api.Trigger());
+      const before = new CustomEvent("beforetoggle", {
+        bubbles: true,
+        cancelable: true,
+      });
+      (before as unknown as { newState: string }).newState = "open";
+      panel.dispatchEvent(before);
+      const deadline = Date.now() + 1000;
+      while (
+        trigger.getAttribute("data-state") !== "closed" &&
+        Date.now() < deadline
+      ) {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      deepStrictEqual(api.open, false);
+      deepStrictEqual(trigger.getAttribute("data-state"), "closed");
+      panel.removeEventListener("beforetoggle", cancel);
+      api.show();
+      deepStrictEqual(api.open, true);
+      deepStrictEqual(seen, [true, false, true]);
+    });
+  } finally {
+    owner.dispose();
+    el.remove();
+  }
 });
 
 test("Trigger and Content parts resolve styles reactively and preserve data-placement getter", () => {

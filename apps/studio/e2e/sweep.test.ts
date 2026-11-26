@@ -16,7 +16,14 @@ import { type StudioPage, studioUrl } from "./studio.ts";
 import { ROUTE_PATHS } from "../src/lib/routes.ts";
 import { seatTheme } from "./themes.ts";
 
-const THEMES = ["neumorphic", "material", "neobrutalist", "minimal", "editorial", "glassmorphic"] as const;
+const THEMES = [
+  "neumorphic",
+  "material",
+  "neobrutalist",
+  "minimal",
+  "editorial",
+  "glassmorphic",
+] as const;
 
 const CONCERNS = [
   "/themes/colors",
@@ -49,16 +56,13 @@ async function open(page: StudioPage, route: string): Promise<void> {
   }
 }
 
-test("Gate A: every theme renders every route with no dead scroll and no errors", async () => {
-  await withPage(async (studio) => {
-    const failures: string[] = [];
-    for (const theme of THEMES) {
+for (const theme of THEMES) {
+  test(`Gate A: ${theme} renders every concern route with no dead scroll and no errors`, async () => {
+    await withPage(async (studio) => {
+      const failures: string[] = [];
       await open(studio, "/");
       const seated = await seatTheme(studio, theme);
-      assert(
-        seated === "seated",
-        `the picker never seated ${theme} (got ${seated})`,
-      );
+      assert(seated === "seated", `the picker never seated ${theme} (got ${seated})`);
       for (const route of CONCERNS) {
         const errors: string[] = [];
         const failed: string[] = [];
@@ -66,9 +70,7 @@ test("Gate A: every theme renders every route with no dead scroll and no errors"
           errors.push(String(error));
         };
         const onResponse = (response: { status: () => number; url: () => string }): void => {
-          if (
-            response.url().includes("/__spin/rpc") && response.status() >= 400
-          ) {
+          if (response.url().includes("/__spin/rpc") && response.status() >= 400) {
             failed.push(`${response.status()} ${response.url()}`);
           }
         };
@@ -112,10 +114,10 @@ test("Gate A: every theme renders every route with no dead scroll and no errors"
           studio.page.off("response" as never, onResponse as never);
         }
       }
-    }
-    assert(failures.length === 0, `geometry failures:\n${failures.join("\n")}`);
-  });
-}, 300_000);
+      assert(failures.length === 0, `geometry failures:\n${failures.join("\n")}`);
+    });
+  }, 180_000);
+}
 
 test("Gate A: split panes and sidebars fit the viewport on /icons and /components/button", async () => {
   await withPage(async (studio) => {
@@ -141,10 +143,7 @@ test("Gate A: split panes and sidebars fit the viewport on /icons and /component
       iconsFit.bottom <= iconsFit.viewport + 2,
       `/icons split pane overflows the viewport (${iconsFit.bottom} > ${iconsFit.viewport})`,
     );
-    assert(
-      iconsFit.pane > 200,
-      `/icons scrollable pane is ${iconsFit.pane}px tall`,
-    );
+    assert(iconsFit.pane > 200, `/icons scrollable pane is ${iconsFit.pane}px tall`);
 
     await open(studio, "/components/button");
     const compFit = await studio.eval<{
@@ -173,10 +172,7 @@ test("Gate A: split panes and sidebars fit the viewport on /icons and /component
       compFit.bottom <= compFit.viewport + 2,
       `/components/button stage overflows the viewport (${compFit.bottom} > ${compFit.viewport})`,
     );
-    assert(
-      compFit.pane > 200,
-      `/components/button scrollable stage is ${compFit.pane}px tall`,
-    );
+    assert(compFit.pane > 200, `/components/button scrollable stage is ${compFit.pane}px tall`);
     assert(
       compFit.gap >= 0 && compFit.gap <= 2,
       `/components/button leaves a ${compFit.gap}px gap between sidebar and stage`,
@@ -184,30 +180,72 @@ test("Gate A: split panes and sidebars fit the viewport on /icons and /component
   });
 });
 
+/** One DOM count, plus the pending work that can still change it. */
+interface SlotProbe {
+  count: string;
+  /** Placeholder glyphs still waiting on an RPC; zero once they have landed. */
+  pending?: string;
+}
+
+/**
+ * Read a slot count only once the page has stopped changing it. The icons
+ * grid streams one RPC per glyph behind placeholder spans, so an immediate
+ * read sees a partially projected grid and mistakes arrival for loss.
+ */
+async function settledCount(
+  studio: StudioPage,
+  route: string,
+  probe: SlotProbe,
+): Promise<number> {
+  const deadline = Date.now() + 20_000;
+  let previous: number | undefined;
+  let quiet = 0;
+  for (;;) {
+    const count = await studio.eval<number>(`(() => ${probe.count})()`);
+    const pending = probe.pending === undefined
+      ? 0
+      : await studio.eval<number>(`(() => ${probe.pending})()`);
+    if (pending === 0 && count === previous) {
+      if (++quiet >= 3) return count;
+    } else {
+      quiet = 0;
+    }
+    previous = count;
+    if (Date.now() >= deadline) {
+      throw new Error(`${route} slots never settled (${count}, ${pending} pending)`);
+    }
+    await studio.settle(200);
+  }
+}
+
 test("Gate B: window focus and refetch preserve projected slots", async () => {
   await withPage(async (studio) => {
-    const probes: Record<string, string> = {
-      "/themes/icons":
-        `document.querySelector("studio-split-pane")?.querySelectorAll("svg").length ?? 0`,
-      "/components/button":
-        `document.querySelectorAll("[data-spin-preview]").length`,
-      "/components/component-slider":
-        `document.querySelectorAll("[data-spin-preview]").length`,
-      "/themes/motion": `document.querySelectorAll('input[type="range"]').length`,
+    const glyphPlaceholders =
+      `document.querySelectorAll('studio-split-pane [slot="primary"] span.block.h-6.w-6[aria-hidden="true"]').length`;
+    const probes: Record<string, SlotProbe> = {
+      "/themes/icons": {
+        count: `document.querySelector("studio-split-pane")?.querySelectorAll("svg").length ?? 0`,
+        pending: glyphPlaceholders,
+      },
+      "/components/button": {
+        count: `document.querySelectorAll("[data-spin-preview]").length`,
+      },
+      "/components/component-slider": {
+        count: `document.querySelectorAll("[data-spin-preview]").length`,
+      },
+      "/themes/motion": {
+        count: `document.querySelectorAll('input[type="range"]').length`,
+      },
     };
     for (const [route, probe] of Object.entries(probes)) {
       await open(studio, route);
-      const before = await studio.eval<number>(`(() => ${probe})()`);
+      const before = await settledCount(studio, route, probe);
       assert(before > 0, `${route} renders nothing to preserve`);
       await studio.eval<null>(
         `(() => { window.dispatchEvent(new Event("focus")); return null; })()`,
       );
-      await studio.settle(1500);
-      const after = await studio.eval<number>(`(() => ${probe})()`);
-      assert(
-        after === before,
-        `${route} lost projected content on focus (${before} → ${after})`,
-      );
+      const after = await settledCount(studio, route, probe);
+      assert(after === before, `${route} lost projected content on focus (${before} → ${after})`);
     }
   });
 });
@@ -216,9 +254,7 @@ test("Gate C: range inputs are grooves, not pills", async () => {
   await withPage(async (studio) => {
     for (const route of ["/themes/spacing", "/themes/style", "/themes/motion"]) {
       await open(studio, route);
-      const boxes = await studio.eval<
-        readonly { height: number; width: number }[]
-      >(
+      const boxes = await studio.eval<readonly { height: number; width: number }[]>(
         `(() => [...document.querySelectorAll('input[type="range"]')].map((el) => {
           const r = el.getBoundingClientRect();
           return { height: r.height, width: r.width };
@@ -226,14 +262,8 @@ test("Gate C: range inputs are grooves, not pills", async () => {
       );
       assert(boxes.length > 0, `${route} renders no range inputs`);
       for (const [index, box] of boxes.entries()) {
-        assert(
-          box.height <= 20,
-          `${route} range ${index} is ${box.height}px tall`,
-        );
-        assert(
-          box.width >= 60,
-          `${route} range ${index} is ${box.width}px wide`,
-        );
+        assert(box.height <= 20, `${route} range ${index} is ${box.height}px tall`);
+        assert(box.width >= 60, `${route} range ${index} is ${box.width}px wide`);
       }
     }
   });
@@ -247,9 +277,7 @@ test("Gate C: combobox inputs have borders and non-zero trigger icons", async ()
     };
     for (const [route, tag] of Object.entries(probes)) {
       await open(studio, route);
-      const states = await studio.eval<
-        readonly { border: string; icon: number }[]
-      >(
+      const states = await studio.eval<readonly { border: string; icon: number }[]>(
         `(() => [...document.querySelectorAll(${JSON.stringify(tag)})].map((host) => {
           const input = host.querySelector("input");
           const icon = host.querySelector(".i-lucide-chevron-down");
@@ -266,10 +294,7 @@ test("Gate C: combobox inputs have borders and non-zero trigger icons", async ()
           state.border !== "0px" && state.border !== "missing",
           `${route} ${tag} ${index} input has no visible border (${state.border})`,
         );
-        assert(
-          state.icon >= 10,
-          `${route} ${tag} ${index} trigger icon is ${state.icon}px`,
-        );
+        assert(state.icon >= 10, `${route} ${tag} ${index} trigger icon is ${state.icon}px`);
       }
     }
   });

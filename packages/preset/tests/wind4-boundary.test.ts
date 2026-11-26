@@ -63,14 +63,13 @@ test("a variant prefix in front of a bare tag styles no element", async () => {
   // The primitive rules refuse variant handlers outright: a tag under a
   // prefix is a token no rule answers, so the sheet carries nothing for it —
   // no bare-tag rule leaked through, and no prefixed tag selector either.
+  const uno = await createGenerator({
+    presets: [spinPreset({ themes: { default: theme } })],
+  });
   for (const tag of TAGS) {
     for (const prefix of PREFIXES) {
-      const css = await sheetFor(`${prefix}${tag}`);
-      deepStrictEqual(
-        selectorsOf(css),
-        [],
-        `${prefix}${tag} styles something it must not`,
-      );
+      const { css } = await uno.generate(`${prefix}${tag}`, { preflights: false });
+      deepStrictEqual(selectorsOf(css), [], `${prefix}${tag} styles something it must not`);
     }
   }
 });
@@ -81,11 +80,7 @@ test("JS syntax around a bare tag styles no element", async () => {
   // is arithmetic, not a class. The sheet carries nothing for either.
   for (const token of ["!select", "select!", "-card", "label!"]) {
     const css = await sheetFor(token);
-    deepStrictEqual(
-      selectorsOf(css),
-      [],
-      `${token} styles something it must not`,
-    );
+    deepStrictEqual(selectorsOf(css), [], `${token} styles something it must not`);
   }
 });
 
@@ -95,10 +90,7 @@ test("a bare tag without a prefix still claims its element", async () => {
   // generator that styles nothing at all.
   for (const tag of TAGS) {
     const css = await sheetFor(`<${tag}>`);
-    assert(
-      selectorsOf(css).length > 0,
-      `<${tag}> claims no element`,
-    );
+    assert(selectorsOf(css).length > 0, `<${tag}> claims no element`);
   }
 });
 
@@ -122,10 +114,7 @@ test("a utility variant scopes its own class", async () => {
     `focus:border-strong must paint the strong edge:\n${focus}`,
   );
   const responsive = await sheetFor("md:flex");
-  assert(
-    responsive.includes(".md\\:flex"),
-    `md: must carry its class:\n${responsive}`,
-  );
+  assert(responsive.includes(".md\\:flex"), `md: must carry its class:\n${responsive}`);
   assert(
     /@media[^{]*min-width:\s*48rem/.test(responsive),
     `md: must carry the theme's own width as a literal:\n${responsive}`,
@@ -136,21 +125,15 @@ test("a token the vocabulary refuses emits nothing", async () => {
   // `from-primary` reads variables nothing defines; `fill-[#000]` carries a
   // raw colour; `dark:` is a theme patch wearing a utility's clothes, in
   // every spelling wind4 offers. Each is refused, and the sheet is empty.
-  for (
-    const token of [
-      "from-primary",
-      "fill-[#000]",
-      "dark:flex",
-      ".dark:flex",
-      "@dark:flex",
-      "not-dark:flex",
-    ]
-  ) {
+  for (const token of [
+    "from-primary",
+    "fill-[#000]",
+    "dark:flex",
+    ".dark:flex",
+    "@dark:flex",
+    "not-dark:flex",
+  ]) {
     const css = await sheetFor(token);
-    deepStrictEqual(
-      selectorsOf(css),
-      [],
-      `${token} emits a rule the vocabulary refuses`,
-    );
+    deepStrictEqual(selectorsOf(css), [], `${token} emits a rule the vocabulary refuses`);
   }
 });

@@ -86,10 +86,16 @@ export const primitiveContracts: Record<string, PrimitiveContract> = {
   a11y: {
     tags: [],
     variants: ["visually-hidden"],
-    reads: ["--border-width", "--color-focus-ring", "--focus-offset", "--focus-width"],
+    reads: [
+      "--border-width",
+      "--color-focus-ring",
+      "--focus-offset",
+      "--focus-width",
+    ],
     scope: {
       self: "a11y",
-      paints: [],
+      paints: [
+      ],
     },
     component: [],
   },
@@ -138,11 +144,7 @@ export const primitiveContracts: Record<string, PrimitiveContract> = {
     scope: {
       self: "alert",
       paints: [
-        {
-          tag: "alert",
-          where: "global",
-          owns: ["background", "corner", "edge", "face", "ink", "size", "tracking", "weight"],
-        },
+        { tag: "alert", where: "global", owns: ["background", "corner", "edge", "face", "ink", "size", "tracking", "weight"] },
       ],
     },
     category: "feedback",
@@ -216,11 +218,7 @@ export const primitiveContracts: Record<string, PrimitiveContract> = {
     scope: {
       self: "badge",
       paints: [
-        {
-          tag: "badge",
-          where: "global",
-          owns: ["background", "corner", "edge", "face", "ink", "size", "tracking", "weight"],
-        },
+        { tag: "badge", where: "global", owns: ["background", "corner", "edge", "face", "ink", "size", "tracking", "weight"] },
       ],
     },
     category: "feedback",
@@ -229,7 +227,12 @@ export const primitiveContracts: Record<string, PrimitiveContract> = {
   },
   breadcrumbs: {
     tags: ["a", "li"],
-    variants: ["breadcrumbs", "breadcrumbs-arrow", "breadcrumbs-box", "breadcrumbs-list"],
+    variants: [
+      "breadcrumbs",
+      "breadcrumbs-arrow",
+      "breadcrumbs-box",
+      "breadcrumbs-list",
+    ],
     reads: [
       "--border-width",
       "--color-border",
@@ -336,22 +339,7 @@ export const primitiveContracts: Record<string, PrimitiveContract> = {
     scope: {
       self: "button",
       paints: [
-        {
-          tag: "button",
-          where: "global",
-          owns: [
-            "background",
-            "corner",
-            "decoration",
-            "edge",
-            "elevation",
-            "face",
-            "ink",
-            "size",
-            "tracking",
-            "weight",
-          ],
-        },
+        { tag: "button", where: "global", owns: ["background", "corner", "decoration", "edge", "elevation", "face", "ink", "size", "tracking", "weight"] },
         { tag: "button", where: "descendant", owns: ["background", "corner", "edge", "ink"] },
         { tag: "span", where: "global", owns: [] },
       ],
@@ -404,11 +392,7 @@ export const primitiveContracts: Record<string, PrimitiveContract> = {
         { tag: "card", where: "global", owns: ["background", "corner", "edge", "elevation"] },
         { tag: "card-action", where: "global", owns: [] },
         { tag: "card-content", where: "global", owns: [] },
-        {
-          tag: "card-description",
-          where: "global",
-          owns: ["face", "ink", "size", "tracking", "weight"],
-        },
+        { tag: "card-description", where: "global", owns: ["face", "ink", "size", "tracking", "weight"] },
         { tag: "card-figure", where: "global", owns: ["edge"] },
         { tag: "card-footer", where: "global", owns: [] },
         { tag: "card-header", where: "global", owns: [] },
@@ -455,11 +439,7 @@ export const primitiveContracts: Record<string, PrimitiveContract> = {
     scope: {
       self: "checkbox",
       paints: [
-        {
-          tag: "input",
-          where: "global",
-          owns: ["background", "corner", "edge", "elevation", "ink"],
-        },
+        { tag: "input", where: "global", owns: ["background", "corner", "edge", "elevation", "ink"] },
       ],
     },
     category: "inputs",
@@ -499,11 +479,7 @@ export const primitiveContracts: Record<string, PrimitiveContract> = {
       paints: [
         { tag: "details", where: "global", owns: ["background", "corner", "edge"] },
         { tag: "details", where: "descendant", owns: [] },
-        {
-          tag: "summary",
-          where: "global",
-          owns: ["background", "corner", "edge", "ink", "weight"],
-        },
+        { tag: "summary", where: "global", owns: ["background", "corner", "edge", "ink", "weight"] },
         { tag: "summary", where: "descendant", owns: ["edge"] },
       ],
     },
@@ -535,11 +511,7 @@ export const primitiveContracts: Record<string, PrimitiveContract> = {
     scope: {
       self: "dialog",
       paints: [
-        {
-          tag: "dialog",
-          where: "global",
-          owns: ["background", "corner", "edge", "elevation", "ink", "opacity"],
-        },
+        { tag: "dialog", where: "global", owns: ["background", "corner", "edge", "elevation", "ink", "opacity"] },
         { tag: "footer", where: "descendant", owns: [] },
         { tag: "h1", where: "descendant", owns: [] },
         { tag: "h2", where: "descendant", owns: [] },
@@ -599,51 +571,9 @@ export const primitiveContracts: Record<string, PrimitiveContract> = {
     scope: {
       self: "field",
       paints: [
-        {
-          tag: "input",
-          where: "global",
-          owns: [
-            "background",
-            "corner",
-            "edge",
-            "elevation",
-            "face",
-            "ink",
-            "size",
-            "tracking",
-            "weight",
-          ],
-        },
-        {
-          tag: "select",
-          where: "global",
-          owns: [
-            "background",
-            "corner",
-            "edge",
-            "elevation",
-            "face",
-            "ink",
-            "size",
-            "tracking",
-            "weight",
-          ],
-        },
-        {
-          tag: "textarea",
-          where: "global",
-          owns: [
-            "background",
-            "corner",
-            "edge",
-            "elevation",
-            "face",
-            "ink",
-            "size",
-            "tracking",
-            "weight",
-          ],
-        },
+        { tag: "input", where: "global", owns: ["background", "corner", "edge", "elevation", "face", "ink", "size", "tracking", "weight"] },
+        { tag: "select", where: "global", owns: ["background", "corner", "edge", "elevation", "face", "ink", "size", "tracking", "weight"] },
+        { tag: "textarea", where: "global", owns: ["background", "corner", "edge", "elevation", "face", "ink", "size", "tracking", "weight"] },
       ],
     },
     category: "inputs",
@@ -695,7 +625,9 @@ export const primitiveContracts: Record<string, PrimitiveContract> = {
     ],
     scope: {
       self: "hr",
-      paints: [{ tag: "hr", where: "global", owns: ["edge"] }],
+      paints: [
+        { tag: "hr", where: "global", owns: ["edge"] },
+      ],
     },
     category: "containers",
     icon: "i-lucide-minus",
@@ -714,7 +646,8 @@ export const primitiveContracts: Record<string, PrimitiveContract> = {
     ],
     scope: {
       self: "icon",
-      paints: [],
+      paints: [
+      ],
     },
     category: "typography",
     icon: "i-lucide-image",
@@ -736,7 +669,8 @@ export const primitiveContracts: Record<string, PrimitiveContract> = {
     reads: ["--border-width", "--radius-control", "--radius-none"],
     scope: {
       self: "join",
-      paints: [],
+      paints: [
+      ],
     },
     category: "actions",
     icon: "i-lucide-rows-3",
@@ -761,21 +695,7 @@ export const primitiveContracts: Record<string, PrimitiveContract> = {
     scope: {
       self: "kbd",
       paints: [
-        {
-          tag: "kbd",
-          where: "global",
-          owns: [
-            "background",
-            "corner",
-            "edge",
-            "elevation",
-            "face",
-            "ink",
-            "size",
-            "tracking",
-            "weight",
-          ],
-        },
+        { tag: "kbd", where: "global", owns: ["background", "corner", "edge", "elevation", "face", "ink", "size", "tracking", "weight"] },
       ],
     },
     category: "actions",
@@ -832,11 +752,7 @@ export const primitiveContracts: Record<string, PrimitiveContract> = {
     scope: {
       self: "meter",
       paints: [
-        {
-          tag: "meter",
-          where: "global",
-          owns: ["background", "corner", "edge", "face", "size", "tracking", "weight"],
-        },
+        { tag: "meter", where: "global", owns: ["background", "corner", "edge", "face", "size", "tracking", "weight"] },
       ],
     },
     category: "inputs",
@@ -859,7 +775,9 @@ export const primitiveContracts: Record<string, PrimitiveContract> = {
     ],
     scope: {
       self: "panel",
-      paints: [{ tag: "hr", where: "descendant", owns: [] }],
+      paints: [
+        { tag: "hr", where: "descendant", owns: [] },
+      ],
     },
     category: "containers",
     icon: "i-lucide-panel-top",
@@ -882,7 +800,9 @@ export const primitiveContracts: Record<string, PrimitiveContract> = {
     ],
     scope: {
       self: "progress",
-      paints: [{ tag: "progress", where: "global", owns: ["background", "corner", "edge"] }],
+      paints: [
+        { tag: "progress", where: "global", owns: ["background", "corner", "edge"] },
+      ],
     },
     category: "feedback",
     icon: "i-lucide-loader",
@@ -1079,16 +999,8 @@ export const primitiveContracts: Record<string, PrimitiveContract> = {
         { tag: "abbr", where: "global", owns: ["decoration"] },
         { tag: "b", where: "global", owns: ["weight"] },
         { tag: "blockquote", where: "global", owns: ["face", "size", "tracking", "weight"] },
-        {
-          tag: "body",
-          where: "global",
-          owns: ["background", "face", "ink", "size", "tracking", "weight"],
-        },
-        {
-          tag: "code",
-          where: "global",
-          owns: ["background", "corner", "face", "ink", "size", "tracking", "weight"],
-        },
+        { tag: "body", where: "global", owns: ["background", "face", "ink", "size", "tracking", "weight"] },
+        { tag: "code", where: "global", owns: ["background", "corner", "face", "ink", "size", "tracking", "weight"] },
         { tag: "dd", where: "global", owns: [] },
         { tag: "dl", where: "global", owns: [] },
         { tag: "dt", where: "global", owns: ["face", "size", "tracking", "weight"] },
@@ -1154,11 +1066,7 @@ export const primitiveContracts: Record<string, PrimitiveContract> = {
     scope: {
       self: "radio",
       paints: [
-        {
-          tag: "input",
-          where: "global",
-          owns: ["background", "corner", "edge", "elevation", "ink"],
-        },
+        { tag: "input", where: "global", owns: ["background", "corner", "edge", "elevation", "ink"] },
       ],
     },
     category: "inputs",
@@ -1189,11 +1097,7 @@ export const primitiveContracts: Record<string, PrimitiveContract> = {
     scope: {
       self: "range",
       paints: [
-        {
-          tag: "input",
-          where: "global",
-          owns: ["background", "corner", "edge", "elevation", "ink"],
-        },
+        { tag: "input", where: "global", owns: ["background", "corner", "edge", "elevation", "ink"] },
       ],
     },
     category: "inputs",
@@ -1222,7 +1126,8 @@ export const primitiveContracts: Record<string, PrimitiveContract> = {
     ],
     scope: {
       self: "skeleton",
-      paints: [],
+      paints: [
+      ],
     },
     category: "feedback",
     icon: "i-lucide-square-dashed",
@@ -1253,7 +1158,8 @@ export const primitiveContracts: Record<string, PrimitiveContract> = {
     ],
     scope: {
       self: "stat",
-      paints: [],
+      paints: [
+      ],
     },
     category: "display",
     icon: "i-lucide-sigma",
@@ -1272,7 +1178,9 @@ export const primitiveContracts: Record<string, PrimitiveContract> = {
     ],
     scope: {
       self: "swatch",
-      paints: [{ tag: "swatch", where: "global", owns: ["background", "corner", "edge"] }],
+      paints: [
+        { tag: "swatch", where: "global", owns: ["background", "corner", "edge"] },
+      ],
     },
     category: "display",
     icon: "i-lucide-palette",
@@ -1305,11 +1213,7 @@ export const primitiveContracts: Record<string, PrimitiveContract> = {
     scope: {
       self: "switch",
       paints: [
-        {
-          tag: "input",
-          where: "global",
-          owns: ["background", "corner", "edge", "elevation", "ink"],
-        },
+        { tag: "input", where: "global", owns: ["background", "corner", "edge", "elevation", "ink"] },
       ],
     },
     category: "inputs",
@@ -1360,18 +1264,10 @@ export const primitiveContracts: Record<string, PrimitiveContract> = {
       self: "table",
       paints: [
         { tag: "caption", where: "global", owns: ["face", "ink", "size", "tracking", "weight"] },
-        {
-          tag: "table",
-          where: "global",
-          owns: ["edge", "face", "ink", "size", "tracking", "weight"],
-        },
+        { tag: "table", where: "global", owns: ["edge", "face", "ink", "size", "tracking", "weight"] },
         { tag: "td", where: "global", owns: ["edge"] },
         { tag: "td", where: "descendant", owns: ["edge", "weight"] },
-        {
-          tag: "th",
-          where: "global",
-          owns: ["background", "edge", "face", "ink", "size", "tracking", "weight"],
-        },
+        { tag: "th", where: "global", owns: ["background", "edge", "face", "ink", "size", "tracking", "weight"] },
         { tag: "th", where: "descendant", owns: ["edge", "weight"] },
       ],
     },
@@ -1404,11 +1300,7 @@ export const primitiveContracts: Record<string, PrimitiveContract> = {
     scope: {
       self: "tooltip",
       paints: [
-        {
-          tag: "tooltip",
-          where: "global",
-          owns: ["background", "corner", "edge", "face", "ink", "size", "tracking", "weight"],
-        },
+        { tag: "tooltip", where: "global", owns: ["background", "corner", "edge", "face", "ink", "size", "tracking", "weight"] },
       ],
     },
     category: "feedback",

@@ -1,6 +1,5 @@
 /**
- * Motion & Transitions: theme-backed durations, easing curves, entrance animations,
- * and automatic reduced-motion support.
+ * Motion: theme-backed transitions, entrances, and reduced-motion protection.
  */
 import { A } from "@solidjs/router";
 import { createSignal, For } from "solid-js";
@@ -23,37 +22,37 @@ const ENTRANCE_SNIPPET = `<card class="animate-slide-up max-w-sm">
   </card-header>
 </card>`;
 
-export default function StylingAnimation(): JSX.Element {
+export default function StylingMotion(): JSX.Element {
   const [enabled, setEnabled] = createSignal(true);
   const [entranceKey, setEntranceKey] = createSignal(0);
-  const [activeAnim, setActiveAnim] = createSignal<string>(
+  const [activeAnimation, setActiveAnimation] = createSignal<string>(
     animationContract.variants[0] ?? "animate-fade-in",
   );
   const [replayKey, setReplayKey] = createSignal(0);
 
-  const triggerAnimation = (variant: string) => {
-    setActiveAnim(variant);
-    setReplayKey((k) => k + 1);
+  const replay = (variant: string): void => {
+    setActiveAnimation(variant);
+    setReplayKey((key) => key + 1);
   };
 
   return (
     <main class="flex flex-col">
       <PageHeader
         title="Motion"
-        lede="Durations, easing curves, and entrance animations driven by your theme, with automatic reduced-motion support."
+        lede="Timing and easing from the theme, with reduced-motion protection built in."
       />
 
-      <Section id="state-vs-entrances" title="State transitions and entrance animations">
+      <Section id="model" title="Motion is part of the design contract">
         <p class="max-w-prose">
-          Instead of scattering one-off millisecond numbers across templates,
-          motion utilities read your theme's duration steps (
-          <code>duration-fast</code>, <code>duration-base</code>,{" "}
-          <code>duration-slow</code>) and easing curves (
-          <code>ease-standard</code>, <code>ease-decelerate</code>). Pair
-          transition classes for interactive state changes, or add an{" "}
-          <code>animate-*</code> class when a card, toast, or dialog mounts:
+          A transition is not just a millisecond value. Duration and easing decide
+          how an interface feels. Spin names both in the theme, so a state change
+          uses the same motion language as every other component.
         </p>
-
+        <p class="max-w-prose">
+          Pair <code>transition-*</code>, <code>duration-*</code>, and{" "}
+          <code>ease-*</code> for interactive state changes. Add an{" "}
+          <code>animate-*</code> class when something enters the page.
+        </p>
         <div class="my-3 flex flex-col gap-4">
           <Specimen
             title="Interactive state transition"
@@ -62,14 +61,13 @@ export default function StylingAnimation(): JSX.Element {
               <button
                 type="button"
                 aria-pressed={enabled()}
-                onClick={() => setEnabled((v) => !v)}
+                onClick={() => setEnabled((value) => !value)}
                 class="bare cursor-pointer rounded-md border px-4 py-2 type-label transition-colors duration-fast ease-standard aria-[pressed=true]:border-primary aria-[pressed=true]:bg-primary aria-[pressed=true]:text-on-primary aria-[pressed=false]:bg-surface-raised"
               >
                 {enabled() ? "Notifications enabled" : "Enable notifications"}
               </button>
             }
           />
-
           <Specimen
             title="Entrance animation"
             code={ENTRANCE_SNIPPET}
@@ -77,7 +75,7 @@ export default function StylingAnimation(): JSX.Element {
               <button
                 type="button"
                 class="secondary s-sm"
-                onClick={() => setEntranceKey((k) => k + 1)}
+                onClick={() => setEntranceKey((key) => key + 1)}
               >
                 Replay entrance
               </button>
@@ -100,9 +98,11 @@ export default function StylingAnimation(): JSX.Element {
         </div>
       </Section>
 
-      <Section id="gallery" title="Built-in keyframe animations">
+      <Section id="animations" title="Preview the shipped animations">
         <p class="max-w-prose">
-          Click any animation class below to preview it live:
+          The animation set is small and purposeful: entrances, loops, and status
+          motion that cover common interface behavior without becoming a general
+          animation library.
         </p>
         <div class="my-3 flex flex-col gap-3 rounded-lg border bg-surface-raised p-4">
           <div class="flex flex-wrap gap-2">
@@ -110,12 +110,8 @@ export default function StylingAnimation(): JSX.Element {
               {(variant) => (
                 <button
                   type="button"
-                  class={
-                    activeAnim() === variant
-                      ? "primary s-sm type-code"
-                      : "secondary s-sm type-code"
-                  }
-                  onClick={() => triggerAnimation(variant)}
+                  class={activeAnimation() === variant ? "primary s-sm type-code" : "secondary s-sm type-code"}
+                  onClick={() => replay(variant)}
                 >
                   {variant}
                 </button>
@@ -126,9 +122,9 @@ export default function StylingAnimation(): JSX.Element {
             <For each={[replayKey()]}>
               {() => (
                 <div
-                  class={`rounded-md border bg-surface-raised px-4 py-3 shadow-sm ${activeAnim()}`}
+                  class={`rounded-md border bg-surface-raised px-4 py-3 shadow-sm ${activeAnimation()}`}
                 >
-                  <code>{activeAnim()}</code>
+                  <code>{activeAnimation()}</code>
                 </div>
               )}
             </For>
@@ -136,14 +132,17 @@ export default function StylingAnimation(): JSX.Element {
         </div>
       </Section>
 
-      <Section id="reduced-motion" title="Automatic reduced-motion protection">
+      <Section id="reduced-motion" title="Reduced motion is the default contract">
         <p class="max-w-prose">
-          Spin includes a global <code>prefers-reduced-motion: reduce</code>{" "}
-          preflight out of the box. When a visitor enables reduced motion in
-          their OS settings, animations and transitions collapse automatically
-          without requiring extra utility classes on every component. To tune
-          your brand's durations and bezier curves visually, open Motion in{" "}
-          <A href="/studio">Theme Studio</A>.
+          Spin's preflight collapses animations and transitions when the visitor
+          asks for reduced motion. Components do not need a separate media-query
+          class, and looping motion is constrained by the theme's strobe-safety
+          rules.
+        </p>
+        <p class="max-w-prose text-muted">
+          Tune durations and easing in <A href="/studio">Studio</A> or in{" "}
+          <code>spin/&lt;brand&gt;/tokens.json</code>. The complete utility list
+          lives in the <A href="/docs/utilities/catalog">Utility Catalog</A>.
         </p>
       </Section>
     </main>

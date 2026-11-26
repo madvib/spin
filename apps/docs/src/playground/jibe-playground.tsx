@@ -163,8 +163,8 @@ function workspaceFiles(
         private: true,
         type: "module",
         dependencies: {
-          "@spinjs/components": "^0.2.0-alpha.2",
-          "@spinjs/dev": "^0.2.0-alpha.2",
+          "@spinjs/components": "^0.3.0",
+          "@spinjs/dev": "^0.3.0",
           ...wiring.deps,
         },
       },

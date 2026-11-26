@@ -1,9 +1,4 @@
-import {
-  type EventMap,
-  interpret,
-  type Machine,
-  type Service,
-} from "../machine/fsm/machine.ts";
+import { type EventMap, interpret, type Machine, type Service } from "../machine/fsm/machine.ts";
 import { computed, effect, scope, untrack } from "../core/signal.ts";
 import {
   type AnyEvent,
@@ -76,10 +71,10 @@ export function attachPartClass(
   const existing = typeof bag["class"] === "string" ? bag["class"] : undefined;
   const merged = existing === undefined ? cls : classOf([existing, cls]);
   if (merged.length === 0) return bag;
-  const copy = Object.defineProperties(
-    {},
-    Object.getOwnPropertyDescriptors(bag),
-  ) as Record<string, unknown>;
+  const copy = Object.defineProperties({}, Object.getOwnPropertyDescriptors(bag)) as Record<
+    string,
+    unknown
+  >;
   copy["class"] = merged;
   return copy;
 }
@@ -89,9 +84,7 @@ export function attachPartClass(
  * writes `value` owns it, and the element marks the write so the bridge can
  * tell a live prop from a coerced default.
  */
-export function authoredProps(
-  props: () => Record<string, unknown>,
-): (name: string) => boolean {
+export function authoredProps(props: () => Record<string, unknown>): (name: string) => boolean {
   return (name) => {
     const predicate = props()["@@authored"];
     return typeof predicate === "function" ? predicate(name) : false;
@@ -99,10 +92,7 @@ export function authoredProps(
 }
 
 /** A callback prop, when the host wrote a function for it. */
-export function pickCallback<T>(
-  props: Record<string, unknown>,
-  name: string,
-): T | undefined {
+export function pickCallback<T>(props: Record<string, unknown>, name: string): T | undefined {
   const value = props[name];
   return typeof value === "function" ? (value as T) : undefined;
 }
@@ -168,10 +158,8 @@ export type DefinedComponent<
   Api extends object,
   A = unknown,
   Events extends Record<string, CustomEvent> = Record<string, CustomEvent>,
-> =
-  & ((args?: A) => Api)
-  & Omit<MachineDef, "createBridge">
-  & {
+> = ((args?: A) => Api) &
+  Omit<MachineDef, "createBridge"> & {
     readonly name: string;
     readonly fields: readonly string[];
     readonly attributes?: Readonly<Record<string, AttributeParser>>;
@@ -192,35 +180,48 @@ export type DefinedComponent<
   };
 
 /** The props a defined component's element accepts, all optional. */
-export type SpinElementProps<D> = D extends DefinedComponent<infer _Api, infer A, infer _Events>
-  ? Partial<A & {}>
-  : {};
+export type SpinElementProps<D> =
+  D extends DefinedComponent<infer _Api, infer A, infer _Events> ? Partial<A & {}> : {};
 
 /** The CustomEvents a defined or controller def's element dispatches. */
-export type SpinElementEvents<D> = D extends DefinedComponent<infer _Api, infer _A, infer Events>
-  ? Events
-  : D extends { readonly __events?: infer Events }
-    ? Events extends Record<string, CustomEvent> ? Events : CustomEventsOf<D>
-  : CustomEventsOf<D>;
+export type SpinElementEvents<D> =
+  D extends DefinedComponent<infer _Api, infer _A, infer Events>
+    ? Events
+    : D extends { readonly __events?: infer Events }
+      ? Events extends Record<string, CustomEvent>
+        ? Events
+        : CustomEventsOf<D>
+      : CustomEventsOf<D>;
 
-/** The callable members of an api, minus prop getters and noun-first part builders. */
-export type SpinElementCommands<D> = D extends DefinedComponent<infer Api extends object, infer _A, infer _E>
-  ? {
-    readonly [K in keyof Api as K extends `get${string}Props` | `get${string}Indexes` ? never
-      : K extends Capitalize<K & string> ? never
-      : Api[K] extends (...args: infer _Args) => unknown ? K : never]: Api[K];
-  }
-  : D extends { attach(el: Element): infer Api extends object }
+/** The callable members of an api, minus getters and noun-first part builders. */
+export type SpinElementCommands<D> =
+  D extends DefinedComponent<infer Api extends object, infer _A, infer _E>
     ? {
-      readonly [K in keyof Api as K extends `get${string}Props` | `get${string}Indexes` ? never
-        : K extends Capitalize<K & string> ? never
-        : Api[K] extends (...args: infer _Args) => unknown ? K : never]: Api[K];
-    }
-  : {};
+        readonly [
+          K in keyof Api as K extends `get${string}`
+            ? never
+            : K extends Capitalize<K & string>
+              ? never
+              : Api[K] extends (...args: infer _Args) => unknown
+                ? K
+                : never
+        ]: Api[K];
+      }
+    : D extends { attach(el: Element): infer Api extends object }
+      ? {
+          readonly [
+            K in keyof Api as K extends `get${string}`
+              ? never
+              : K extends Capitalize<K & string>
+                ? never
+                : Api[K] extends (...args: infer _Args) => unknown
+                  ? K
+                  : never
+          ]: Api[K];
+        }
+      : {};
 
-export function defineComponent<
-  const D extends ComponentDef<any, any, any, any, any, any, any>,
->(
+export function defineComponent<const D extends ComponentDef<any, any, any, any, any, any, any>>(
   def: D,
 ): D extends ComponentDef<infer _C, infer _E, infer _P, infer A, infer _S, any, any>
   ? DefinedComponent<ApiOf<D>, A, CustomEventsOf<D>>
@@ -232,9 +233,7 @@ export function defineComponent<
   A = unknown,
   S extends string = string,
   Events extends Record<string, CustomEvent> = Record<string, CustomEvent>,
->(
-  def: ComponentDef<C, E, Record<string, unknown>, A, S>,
-): DefinedComponent<Api, A, Events>;
+>(def: ComponentDef<C, E, Record<string, unknown>, A, S>): DefinedComponent<Api, A, Events>;
 export function defineComponent(
   def: ComponentDef<object, EventMap, Record<string, unknown>, unknown, string>,
 ): DefinedComponent<object, unknown> {
@@ -296,17 +295,11 @@ export function defineComponent(
       return true;
     };
 
-    const readCallbacks = (): Record<
-      string,
-      (...args: readonly unknown[]) => void
-    > => {
+    const readCallbacks = (): Record<string, (...args: readonly unknown[]) => void> => {
       const raw = props();
       const out: Record<string, (...args: readonly unknown[]) => void> = {};
       for (const event of Object.values(def.events)) {
-        const found = pickCallback<(...args: readonly unknown[]) => void>(
-          raw,
-          event.prop,
-        );
+        const found = pickCallback<(...args: readonly unknown[]) => void>(raw, event.prop);
         if (found !== undefined) out[event.prop] = found;
       }
       return out;
@@ -316,7 +309,7 @@ export function defineComponent(
       svc: Service<object, EventMap, string>,
       callbacks: Record<string, (...args: readonly unknown[]) => void>,
       kind: "move" | "commit",
-      event: { type: string } & Record<string, unknown> | undefined,
+      event: ({ type: string } & Record<string, unknown>) | undefined,
       beforeSnapshot: { context: object; state: string } | undefined,
       parsed: Record<string, unknown>,
       source?: string,
@@ -332,10 +325,16 @@ export function defineComponent(
           const before = beforeSnapshot?.context;
           if (event === undefined || before === undefined) continue;
           const beforeState = beforeSnapshot?.state ?? state;
-          const payload = defEvent.select(event, before, context, {
-            was: beforeState,
-            is: state,
-          }, source);
+          const payload = defEvent.select(
+            event,
+            before,
+            context,
+            {
+              was: beforeState,
+              is: state,
+            },
+            source,
+          );
           if (payload !== null) {
             if (Array.isArray(payload)) {
               for (const report of payload) callbacks[defEvent.prop]?.(report);
@@ -393,9 +392,7 @@ export function defineComponent(
 
     const ensureService = (): Service<object, EventMap, string> => {
       if (service !== undefined) return service;
-      const startState = typeof def.start === "function"
-        ? def.start(props(), authored)
-        : def.start;
+      const startState = typeof def.start === "function" ? def.start(props(), authored) : def.start;
       service = owner.run(() => {
         const svc = interpret(machineOf()).start(startState);
         refresh(svc);
@@ -410,9 +407,9 @@ export function defineComponent(
 
     const dispatch = (event: { type: string } & Record<string, unknown>): void => {
       send(
-        (def.dispatch !== undefined
-          ? def.dispatch(event, props())
-          : event) as { type: string } & Record<string, unknown>,
+        (def.dispatch !== undefined ? def.dispatch(event, props()) : event) as {
+          type: string;
+        } & Record<string, unknown>,
       );
     };
 
@@ -449,8 +446,7 @@ export function defineComponent(
 
       for (const [name, reader] of Object.entries(def.readers ?? {})) {
         Object.defineProperty(built, name, {
-          get: () =>
-            reader.read(svc.state.context, svc.state.value, props(), root),
+          get: () => reader.read(svc.state.context, svc.state.value, props(), root),
           enumerable: true,
         });
       }
@@ -464,13 +460,7 @@ export function defineComponent(
 
       for (const [name, method] of Object.entries(def.methods ?? {})) {
         built[name] = (...args: readonly unknown[]) =>
-          method.call(
-            svc.state.context,
-            svc.state.value,
-            args,
-            props(),
-            resolveId,
-          );
+          method.call(svc.state.context, svc.state.value, args, props(), resolveId);
       }
 
       const liveProps = new Proxy({} as Record<string, unknown>, {
@@ -478,9 +468,7 @@ export function defineComponent(
         has: (_target, key) => typeof key === "string" && key in props(),
       });
 
-      const viewFor = (
-        slot?: unknown,
-      ): Record<string, unknown> => {
+      const viewFor = (slot?: unknown): Record<string, unknown> => {
         const view: Record<string, unknown> = {
           props: liveProps,
           context: svc.state.context,
@@ -525,18 +513,17 @@ export function defineComponent(
                 id: resolveId(part === "root" ? "" : part),
                 "data-scope": def.name,
                 "data-part": segment,
-                ...(partDef.attrs === undefined
-                  ? {}
-                  : partDef.attrs(baseView as never, undefined)),
+                ...(partDef.attrs === undefined ? {} : partDef.attrs(baseView as never, undefined)),
               }));
               cached = () => run();
               zeroArgBags.set(part, cached);
             }
             const bag = cached();
             if (style === undefined) return bag;
-            const variants = partDef.variants !== undefined && styleHasVariantKeys(style)
-              ? partDef.variants(baseView as never, undefined)
-              : undefined;
+            const variants =
+              partDef.variants !== undefined && styleHasVariantKeys(style)
+                ? partDef.variants(baseView as never, undefined)
+                : undefined;
             return attachPartClass(bag, resolvePartStyle(style, variants));
           }
           const stamped = {
@@ -545,16 +532,18 @@ export function defineComponent(
             "data-part": segment,
           };
           const view = viewFor(raw);
-          const bag = partDef.attrs === undefined
-            ? stamped
-            : {
-              ...stamped,
-              ...partDef.attrs(view as never, raw as never),
-            };
+          const bag =
+            partDef.attrs === undefined
+              ? stamped
+              : {
+                  ...stamped,
+                  ...partDef.attrs(view as never, raw as never),
+                };
           if (style === undefined) return bag;
-          const variants = partDef.variants !== undefined && styleHasVariantKeys(style)
-            ? partDef.variants(view as never, raw as never)
-            : undefined;
+          const variants =
+            partDef.variants !== undefined && styleHasVariantKeys(style)
+              ? partDef.variants(view as never, raw as never)
+              : undefined;
           return attachPartClass(bag, resolvePartStyle(style, variants));
         };
         built[cap] = buildPart;
@@ -563,34 +552,39 @@ export function defineComponent(
       for (const [slotName, slotDef] of Object.entries(def.slots ?? {})) {
         const cap = `${slotName[0]?.toUpperCase() ?? ""}${slotName.slice(1)}`;
         const segment = slotDef.id ?? slotName;
-        const buildSlot = (slot: unknown, ...callArgs: readonly unknown[]): Record<string, unknown> => {
+        const buildSlot = (
+          slot: unknown,
+          ...callArgs: readonly unknown[]
+        ): Record<string, unknown> => {
           const view = viewFor(slot);
           const argOrStyle = callArgs[0];
           const hasExplicitStyle = callArgs.length >= 2;
           const attrArg = hasExplicitStyle ? argOrStyle : undefined;
-          const style = (hasExplicitStyle
-            ? callArgs[1]
-            : isStyleConfig(argOrStyle, slotDef.variants as never, view)
-            ? argOrStyle
-            : undefined) as PartStyleConfig<string> | undefined;
+          const style = (
+            hasExplicitStyle
+              ? callArgs[1]
+              : isStyleConfig(argOrStyle, slotDef.variants as never, view)
+                ? argOrStyle
+                : undefined
+          ) as PartStyleConfig<string> | undefined;
           const attrs = slotDef.attrs(view as never, attrArg as never);
-          const bag = slotDef.stamp === false
-            ? attrs
-            : {
-              "data-scope": def.name,
-              "data-part": segment,
-              ...attrs,
-            };
+          const bag =
+            slotDef.stamp === false
+              ? attrs
+              : {
+                  "data-scope": def.name,
+                  "data-part": segment,
+                  ...attrs,
+                };
           if (style === undefined) return bag;
-          const variants = slotDef.variants !== undefined && styleHasVariantKeys(style)
-            ? slotDef.variants(view as never, attrArg as never)
-            : undefined;
+          const variants =
+            slotDef.variants !== undefined && styleHasVariantKeys(style)
+              ? slotDef.variants(view as never, attrArg as never)
+              : undefined;
           return attachPartClass(bag, resolvePartStyle(style, variants));
         };
         built[cap] = buildSlot;
-        const indexesMemo = computed(() =>
-          slotDef.indexes(svc.state.context as never, props())
-        );
+        const indexesMemo = computed(() => slotDef.indexes(svc.state.context as never, props()));
         built[`get${cap}Indexes`] = () => indexesMemo();
       }
 
@@ -668,21 +662,11 @@ export function defineComponent(
               );
             }
           }
-          if (
-            syncResult.events.length === 0 && reconciled.length === 0 &&
-            derivedMoved
-          ) {
-            notify(
-              svc,
-              readCallbacks(),
-              "commit",
-              undefined,
-              beforeContext,
-              props(),
-            );
+          if (syncResult.events.length === 0 && reconciled.length === 0 && derivedMoved) {
+            notify(svc, readCallbacks(), "commit", undefined, beforeContext, props());
           }
         });
-      })
+      }),
     );
 
     const proxy = new Proxy({} as Record<string, unknown>, {
@@ -690,10 +674,7 @@ export function defineComponent(
       has: (_target, key) => Reflect.has(ensureConnect(), key as string),
       ownKeys: () => Reflect.ownKeys(ensureConnect()),
       getOwnPropertyDescriptor: (_target, key) => {
-        const descriptor = Reflect.getOwnPropertyDescriptor(
-          ensureConnect(),
-          key as string,
-        );
+        const descriptor = Reflect.getOwnPropertyDescriptor(ensureConnect(), key as string);
         if (descriptor === undefined) return undefined;
         return { ...descriptor, configurable: true };
       },
@@ -721,10 +702,15 @@ export function defineComponent(
   let probedContext: Record<string, unknown> | undefined;
   if (def.machine !== undefined) {
     try {
-      const probed = (def.machine as (args: Record<string, unknown>, authored: (name: string) => boolean) => {
-        fields: Record<string, unknown>;
-        initialState: { context: Record<string, unknown> };
-      })(def.args === undefined ? {} : (def.args({}) as Record<string, unknown>), () => false);
+      const probed = (
+        def.machine as (
+          args: Record<string, unknown>,
+          authored: (name: string) => boolean,
+        ) => {
+          fields: Record<string, unknown>;
+          initialState: { context: Record<string, unknown> };
+        }
+      )(def.args === undefined ? {} : (def.args({}) as Record<string, unknown>), () => false);
       for (const key of Object.keys(probed.fields)) fieldSet.add(key);
       for (const key of Object.keys(probed.initialState.context)) {
         fieldSet.add(key);
@@ -775,6 +761,6 @@ export function defineComponent(
     commands: Object.keys(def.commands),
     events,
     manifest,
-  // deno-lint-ignore no-explicit-any
+    // deno-lint-ignore no-explicit-any
   }) as any;
 }

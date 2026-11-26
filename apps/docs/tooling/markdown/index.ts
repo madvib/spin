@@ -12,11 +12,15 @@ const DOCS_ROOT = resolve(import.meta.dirname, "../..");
 
 const CONTENT_MD_FOR_ROUTE: Readonly<Record<string, string>> = {
   "/docs/getting-started/overview": "start.md",
+  "/docs/getting-started/design-systems": "design-systems.md",
   "/docs/utilities/shortcuts": "css-edges.md",
   "/docs/components/overview": "components.md",
   "/docs/components/machines": "machines.md",
+  "/docs/components/actions": "actions.md",
+  "/docs/components/controllers": "controllers.md",
   "/docs/tooling/lints": "lints.md",
   "/docs/tooling/mcp": "mcp.md",
+  "/docs/tooling/cli": "cli.md",
 };
 
 export function buildMarkdownForRoute(routePath: string): string | undefined {

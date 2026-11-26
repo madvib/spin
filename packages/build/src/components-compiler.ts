@@ -68,7 +68,7 @@ async function projectFrameworks(projectRoot: string): Promise<readonly Componen
     };
     const found: ComponentFramework[] = [];
     if ("react" in deps) found.push("react");
-    if ("solid-js" in deps) found.push("solid");
+    if ("solid-js" in deps) found.push("@solidjs/web" in deps ? "solid2" : "solid");
     if ("svelte" in deps) found.push("svelte");
     if ("vue" in deps) found.push("vue");
     return found.length > 0 ? found : ["react", "solid"];
@@ -86,7 +86,7 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
   let integration: SpinIntegration | undefined;
   const integrationOf = async (): Promise<SpinIntegration | undefined> => {
     if (options.prefix !== undefined && options.componentsDir !== undefined) return undefined;
-    const loaded = cachedIntegration(projectRoot) ?? await loadSpinIntegration(projectRoot);
+    const loaded = cachedIntegration(projectRoot) ?? (await loadSpinIntegration(projectRoot));
     if (loaded !== loadedIntegration) {
       loadedIntegration = loaded;
       integration = loaded.integration;
@@ -96,9 +96,12 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
   };
   const componentDirsOf = async (): Promise<string[]> => {
     const cfg = await integrationOf();
-    const dirs = options.componentsDir !== undefined
-      ? [options.componentsDir]
-      : cfg?.componentsDirs?.length ? [...cfg.componentsDirs] : [cfg?.componentsDir ?? componentsDir];
+    const dirs =
+      options.componentsDir !== undefined
+        ? [options.componentsDir]
+        : cfg?.componentsDirs?.length
+          ? [...cfg.componentsDirs]
+          : [cfg?.componentsDir ?? componentsDir];
     return dirs.map((dir) =>
       isAbsolute(dir) ? relative(projectRoot, dir).split("\\").join("/") : dir,
     );
@@ -115,15 +118,22 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
     const clean = file?.split("?")[0]?.replace(/\\/g, "/");
     const dirs = await componentDirsOf();
     for (const dir of dirs) {
-      const resolved = (await resolveProjectDir(projectRoot, dir, "components")).path.replace(/\\/g, "/");
-      if (clean !== undefined && (clean === resolved || clean.startsWith(`${resolved}/`))) return resolved;
+      const resolved = (await resolveProjectDir(projectRoot, dir, "components")).path.replace(
+        /\\/g,
+        "/",
+      );
+      if (clean !== undefined && (clean === resolved || clean.startsWith(`${resolved}/`)))
+        return resolved;
     }
     return (await resolveProjectDir(projectRoot, dirs[0] ?? componentsDir, "components")).path;
   };
   const underDirOf = async (file: string): Promise<boolean> => {
     const clean = file.split("?")[0]!.replace(/\\/g, "/");
     for (const dir of await componentDirsOf()) {
-      const resolved = (await resolveProjectDir(projectRoot, dir, "components")).path.replace(/\\/g, "/");
+      const resolved = (await resolveProjectDir(projectRoot, dir, "components")).path.replace(
+        /\\/g,
+        "/",
+      );
       if (clean === resolved || clean.startsWith(`${resolved}/`)) return true;
     }
     return false;
@@ -140,10 +150,16 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
         const abs = path.resolve(projectRoot, file);
         if (seen.has(abs)) continue;
         seen.add(abs);
-        const tag = tagForProjectFile(abs.replace(/\\/g, "/"), resolved.replace(/\\/g, "/"), prefix);
+        const tag = tagForProjectFile(
+          abs.replace(/\\/g, "/"),
+          resolved.replace(/\\/g, "/"),
+          prefix,
+        );
         const owner = owners.get(tag);
         if (owner !== undefined && owner !== dir) {
-          throw new Error(`[spin] custom-element tag "${tag}" is claimed by both ${owner} and ${dir}`);
+          throw new Error(
+            `[spin] custom-element tag "${tag}" is claimed by both ${owner} and ${dir}`,
+          );
         }
         owners.set(tag, dir);
         out.push({ file, dir: resolved });
@@ -168,15 +184,21 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
     const tags = (await componentFilesOf()).map(({ file, dir }) =>
       tagForProjectFile(path.resolve(projectRoot, file), dir, prefix),
     );
-    const body = renderComponentsDts(tags, await projectFrameworks(projectRoot), primitiveCustomTags());
+    const body = renderComponentsDts(
+      tags,
+      await projectFrameworks(projectRoot),
+      primitiveCustomTags(),
+    );
     let srcIsDir = false;
     try {
       srcIsDir = (await fs.stat(path.join(projectRoot, "src"))).isDirectory();
-    } catch {
-    }
+    } catch {}
     const out = srcIsDir
       ? path.join(projectRoot, "src", "spin-components.d.ts")
-      : path.join((await resolveProjectDir(projectRoot, dirs[0]!, "components")).path, "components.d.ts");
+      : path.join(
+          (await resolveProjectDir(projectRoot, dirs[0]!, "components")).path,
+          "components.d.ts",
+        );
     await fs.mkdir(path.dirname(out), { recursive: true });
     if ((await fs.readFile(out, "utf8").catch(() => "")) !== body) await fs.writeFile(out, body);
   };
@@ -195,9 +217,7 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
       if (id === SPIN_COMPONENTS_ID || id === `\0${SPIN_COMPONENTS_ID}`) {
         return `\0${SPIN_COMPONENTS_ID}`;
       }
-      if (
-        id.startsWith("@spinjs/components/") && id.endsWith(".spin")
-      ) {
+      if (id.startsWith("@spinjs/components/") && id.endsWith(".spin")) {
         if (import.meta.url.startsWith("file:")) {
           const path = await import("node:path");
           const { createRequire } = await import("node:module");
@@ -206,14 +226,14 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
           );
           return `${path.join(machines, id.slice("@spinjs/components/".length))}?spin-component`;
         }
-        const resolveHook = typeof this === "object" && this !== null
-          ? Reflect.get(this, "resolve")
-          : undefined;
+        const resolveHook =
+          typeof this === "object" && this !== null ? Reflect.get(this, "resolve") : undefined;
         if (typeof resolveHook === "function") {
           const resolved: unknown = await resolveHook.call(this, id, importer, { skipSelf: true });
-          const resolvedId = typeof resolved === "object" && resolved !== null
-            ? Reflect.get(resolved, "id")
-            : undefined;
+          const resolvedId =
+            typeof resolved === "object" && resolved !== null
+              ? Reflect.get(resolved, "id")
+              : undefined;
           if (typeof resolvedId === "string") {
             return `${resolvedId.split("?")[0]}?spin-component`;
           }
@@ -222,17 +242,16 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
       }
       if (
         id.endsWith(".spin") &&
-        (await componentDirsOf()).some((dir) =>
-          id.startsWith(`${dir}/`) || id.startsWith(`/${dir}/`))
+        (await componentDirsOf()).some(
+          (dir) => id.startsWith(`${dir}/`) || id.startsWith(`/${dir}/`),
+        )
       ) {
         const path = await import("node:path");
         const rel = id.startsWith("/") ? id.slice(1) : id;
         return `${path.resolve(projectRoot, rel)}?spin-component`;
       }
       if (id.includes("?raw") || id.includes("?url")) return undefined;
-      if (
-        id.endsWith(".spin") && importer && !importer.includes("node_modules")
-      ) {
+      if (id.endsWith(".spin") && importer && !importer.includes("node_modules")) {
         const path = await import("node:path");
         const real = path.resolve(path.dirname(importer.split("?")[0]!), id);
         return `${real}?spin-component`;
@@ -265,17 +284,14 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
       const code = await resolveIncludes(source, id, readFile);
       const tag = tagForComponentSource(file, await resolvedDirFor(file), await prefixOf(file));
       const dir = file.split("/").slice(0, -1).join("/");
-      const findActions = async (
-        start: string,
-      ): Promise<string | undefined> => {
+      const findActions = async (start: string): Promise<string | undefined> => {
         let current = start;
         for (let depth = 0; depth < 4; depth++) {
           try {
             const entries = await fs.readdir(path.join(current, actionsDir));
             void entries;
             return path.join(current, actionsDir);
-          } catch {
-          }
+          } catch {}
           const parent = path.dirname(current);
           if (parent === current) return undefined;
           current = parent;
@@ -285,6 +301,8 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
       const actionsPath = await findActions(dir);
       let actionImports = "";
       const actionNames: string[] = [];
+      const toKebab = (name: string): string =>
+        name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
       try {
         if (!actionsPath) throw new Error("no actions");
         const files = await fs.readdir(actionsPath);
@@ -292,15 +310,13 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
           if (!f.endsWith(".action.ts")) continue;
           const mod = `./${path.relative(dir, actionsPath)}/${f}`;
           const src = await fs.readFile(path.join(actionsPath, f), "utf8");
-          const names = [...src.matchAll(/export const (\w+)/g)].map((m) =>
-            m[1]!
-          );
+          const names = [...src.matchAll(/export const (\w+)/g)].map((m) => m[1]!);
           for (const name of names) {
             const alias = `${name}_${actionNames.length}`;
-            actionImports += `import { ${name} as ${alias} } from ${
-              JSON.stringify(mod)
-            };\n`;
+            actionImports += `import { ${name} as ${alias} } from ${JSON.stringify(mod)};\n`;
             actionNames.push(`${JSON.stringify(name)}: ${alias}`);
+            const kebab = toKebab(name);
+            if (kebab !== name) actionNames.push(`${JSON.stringify(kebab)}: ${alias}`);
           }
         }
       } catch {

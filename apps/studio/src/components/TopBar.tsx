@@ -61,7 +61,7 @@ import {
   saveThemeToDisk,
   project,
   projectRole,
-  projectWritable,
+  activeThemeWritable,
   undo,
 } from "../lib/store.ts";
 import { pendingAgentDrafts } from "../lib/overlay-sync.ts";
@@ -247,7 +247,7 @@ export default function TopBar() {
               </Show>
             </span>
           </Show>
-          <Show when={projectWritable()}><div data-testid="edit-pill" class={EDIT_PILL}>
+          <Show when={activeThemeWritable()}><div data-testid="edit-pill" class={EDIT_PILL}>
             <Show when={diverged()}>
               <span class="relative inline-flex items-center">
                 <button

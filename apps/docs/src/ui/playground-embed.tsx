@@ -92,7 +92,7 @@ export function PlaygroundEmbed(props: {
           kind="module"
           url={`/examples/${props.framework ?? "solid"}/index.js`}
           subject={recipe().subject}
-          height={props.height ?? "h-[19rem]"}
+          height={props.height ?? "h-[22rem]"}
         />
         <Show when={showCode()}>
           <CodeFrame

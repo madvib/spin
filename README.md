@@ -1,20 +1,26 @@
 # Spin
 
-Design tokens, styled HTML elements, layout utilities, and portable UI statecharts for modern web apps.
+Spin creates a design system, then turns it into styled HTML, atomic utilities, and portable interactive components with the build checks that keep them consistent.
 
-> **Status: Public Alpha (`0.2.0-alpha.2`)** — Core architecture, Theme Studio, HTML primitives, layout utilities, and 38 interactive components work today under the MIT license. Expect minor API and token refinements before 1.0.
+> **Public Alpha · 0.3.0** — Spin includes a theme engine, HTML primitives, layout utilities, and 38 interactive components under the MIT license. Expect API and token refinements before 1.0.
 
 ## Why Spin
 
-Frontend stacks usually split UI across three disconnected layers: a utility CSS library, a headless widget kit, and a custom theme file held together by code review. Spin unifies them without locking you into a framework-specific component black box:
+Most teams do not need another component library. They need their colors, typography, spacing, element defaults, and interactive behavior to agree.
 
-- **Theme Studio** — Pick a starting design language, shape your palette, typography, spacing, and dark mode visually against live components, and save git-friendly JSON files to `spin/`.
-- **Styled HTML elements** — Standard tags (`<button>`, `<input>`, `<dialog>`, `<table>`) and lightweight custom surfaces (`<card>`, `<badge>`, `<alert>`) arrive styled from your theme with zero client JS.
-- **Layout utilities** — Arrange screens with familiar flexbox, grid, spacing, surface, and radius classes backed by your theme scale. Unknown classes fail loudly instead of silently doing nothing.
-- **Portable statechart components** — Copy accessible templates for selects, comboboxes, menus, tabs, date pickers, and floating panels into your repository and bind them in React, Solid, Vue, Svelte, or plain HTML.
-- **Static checks & MCP server** — Built-in lints verify contrast ratios and catch conflicting overrides in your editor and CI, while the MCP server exposes your live tokens and components to coding agents.
+That agreement is hard to maintain when a utility framework, a widget kit, and a theme file each make part of the decision. Spin replaces that handoff with one design contract:
+
+- **Design system** — Colors, typography, spacing, radii, shadows, motion, and element defaults in one source of truth.
+- **Studio** — The visual workbench where designers shape that contract against real UI.
+- **Primitives and utilities** — Semantic HTML and page layout that spend the resolved theme.
+- **Interactive components** — Portable behavior styled by the same design vocabulary.
+- **Production build and checks** — Compilation and verification that keep generated UI inside the contract.
+
+Start in Studio if you are shaping the design. Start with the Quickstart if you want to build a screen. Coding agents spend the same contract.
 
 ## Quickstart
+
+Run these commands in an existing Vite + React project:
 
 ```sh
 npm install -D @spinjs/dev
@@ -22,17 +28,66 @@ npm install @spinjs/components
 npx spin init
 ```
 
-Wire the plugin in `vite.config.ts` (Rspack, webpack, Rollup, Rolldown, esbuild, Bun, and UnoCSS are also supported):
+Answer the initializer's prompts for your brand and design language, and accept the detected Vite setup. `spin init` creates or updates:
 
-```ts
-import { spin } from "@spinjs/dev/vite";
+- `vite.config.ts` with `spin.vite()` already wired. Do not add the plugin again.
+- `spin.ts`, `spin/index.ts`, and `spin/manifest.gen.ts` to select and load your local design system.
+- `spin/<brand>/` with `brand.json` and `tokens.json`, plus `spin/styles.css`.
+- `.mcp.json` for optional agent tooling.
+- `src/spin-components.d.ts` when `src/` exists; builds refresh these generated types.
 
-export default {
-  plugins: [spin.vite()],
-};
+The initializer may also add a linter config or an optional agent skill based on your answers. Edit your app files and the token overrides in `spin/<brand>/tokens.json` when you want code-level control. Leave the generated manifest, declarations, and plugin wiring alone.
+
+Start the dev server and open Studio to shape the brand visually against real components. You can keep the generated defaults and continue without editing JSON.
+
+Add the virtual stylesheet once in `src/main.tsx`:
+
+```tsx
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import "spin/styles.css";
+import App from "./App.tsx";
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);
 ```
 
-Import the virtual stylesheet once in your app entry (`import "spin/styles.css";`), start your dev server (or run `npx spin studio`), and write clean HTML.
+Replace `src/App.tsx` with a small screen. React uses `className`:
+
+```tsx
+export default function App() {
+  return (
+    <main className="mx-auto flex max-w-xl flex-col gap-6 p-8">
+      <div className="flex flex-col gap-2">
+        <h1>Create a release</h1>
+        <p className="text-muted">
+          Name the release, then hand it to your deploy pipeline.
+        </p>
+      </div>
+      <label className="flex flex-col gap-2">
+        Release name
+        <input defaultValue="Autumn launch" />
+      </label>
+      <div className="flex justify-end gap-3">
+        <button type="button" className="secondary">Save draft</button>
+        <button type="button" className="primary">Create release</button>
+      </div>
+    </main>
+  );
+}
+```
+
+Run the normal Vite commands:
+
+```sh
+npm run dev
+npm run build
+```
+
+The dev server reports classes your theme cannot produce. The production build fails on them, so fix the reported file and class before shipping.
 
 ## Packages
 

@@ -1,8 +1,14 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import plugin from "../src/index.ts";
+import { RULE_ROLES } from "../src/rules.ts";
 import { engineAnswers } from "@spinjs/preset";
 import { designLanguages } from "@spinjs/theme";
+
+test("only closed vocabulary mirrors the production build gate", () => {
+  deepStrictEqual(RULE_ROLES["closed-vocabulary"], "foundation-mirror");
+  deepStrictEqual(RULE_ROLES["no-handwritten-tokens"], "advisory");
+});
 
 test("the plugin reads the dial from the linter's context", () => {
   // The option travels through the plugin API the way a linter delivers

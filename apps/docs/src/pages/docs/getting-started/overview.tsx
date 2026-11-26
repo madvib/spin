@@ -14,24 +14,34 @@ const NEXT: readonly {
   readonly blurb: string;
 }[] = [
   {
-    title: "How Spin Works",
-    href: "/docs/getting-started/architecture",
-    blurb: "See how your theme, HTML elements, utilities, and interactive components fit together.",
-  },
-  {
     title: "Quickstart",
     href: "/docs/getting-started/quickstart",
-    blurb: "Install Spin, initialize a brand, and open the visual Studio in two minutes.",
+    blurb: "Install Spin and render a small React screen with Vite.",
+  },
+  {
+    title: "Design systems",
+    href: "/docs/getting-started/design-systems",
+    blurb: "See the contract Spin creates before it creates UI.",
+  },
+  {
+    title: "How Spin Works",
+    href: "/docs/getting-started/architecture",
+    blurb: "See what the theme, primitives, utilities, components, and build each own.",
+  },
+  {
+    title: "Studio",
+    href: "/studio",
+    blurb: "Shape the design system visually against real interfaces.",
+  },
+  {
+    title: "Adopting Spin",
+    href: "/docs/getting-started/paths",
+    blurb: "Bring Spin into an existing app one layer at a time.",
   },
   {
     title: "Bundler Setup",
     href: "/docs/getting-started/install",
-    blurb: "Wire the plugin into Vite, Rspack, webpack, Rollup, Rolldown, esbuild, or Bun.",
-  },
-  {
-    title: "Incremental Adoption",
-    href: "/docs/getting-started/paths",
-    blurb: "Bring Spin into an existing app gradually — tokens and utilities first, elements and components as you go.",
+    blurb: "Review generated wiring or configure another supported bundler.",
   },
 ];
 
@@ -39,8 +49,8 @@ export default function GettingStartedOverview(): JSX.Element {
   return (
     <main class="flex flex-col">
       <PageHeader
-        title="Introduction"
-        lede="What Spin includes, how it replaces stitched-together styling stacks, and where to start."
+        title="Why Spin"
+        lede="A design system and portable component runtime for humans and coding agents."
         playgroundExample="elements-form"
       />
       <Markdown text={startMd} />

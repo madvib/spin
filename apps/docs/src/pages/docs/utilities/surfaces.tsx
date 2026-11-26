@@ -1,6 +1,5 @@
 /**
- * Surfaces & Opacity (Utilities): practical guide to background, border, text,
- * opacity-modifier, and scoped mode classes in markup.
+ * Surfaces: semantic color roles, opacity, and scoped modes.
  */
 import { A } from "@solidjs/router";
 import { createSignal, For } from "solid-js";
@@ -16,19 +15,19 @@ const SURFACE_CARDS: readonly {
 }[] = [
   {
     name: "Page canvas",
-    usage: "Default app background and primary reading ink.",
+    usage: "The default ground for the application and its reading ink.",
     boxClass: "border bg-surface",
     classes: ["bg-surface", "border"],
   },
   {
     name: "Raised surface",
-    usage: "Elevated cards, headers, menus, and floating panels.",
+    usage: "Cards, headers, menus, and floating panels above the page.",
     boxClass: "border bg-surface-raised shadow-sm",
     classes: ["bg-surface-raised", "shadow-sm"],
   },
   {
     name: "Sunken well",
-    usage: "Segmented tab tracks, code wells, and recessed toolbars.",
+    usage: "Segmented tracks, code wells, and recessed toolbars.",
     boxClass: "border bg-surface-sunken",
     classes: ["bg-surface-sunken", "text-muted"],
   },
@@ -57,10 +56,8 @@ const SCOPED_MODE_SNIPPET = `<div data-mode="dark" class="rounded-lg border bg-s
   </div>
 </div>`;
 
-export default function StylingColor(): JSX.Element {
-  const [scopedMode, setScopedMode] = createSignal<"light" | "dark" | null>(
-    null,
-  );
+export default function StylingSurfaces(): JSX.Element {
+  const [scopedMode, setScopedMode] = createSignal<"light" | "dark" | null>(null);
   const activeScopedMode = (): "light" | "dark" =>
     scopedMode() ?? (mode() === "dark" ? "light" : "dark");
 
@@ -68,15 +65,19 @@ export default function StylingColor(): JSX.Element {
     <main class="flex flex-col">
       <PageHeader
         title="Surfaces"
-        lede="Apply surface layers, borders, text tones, and opacity modifiers in your templates."
+        lede="Compose color roles without guessing raw values."
       />
 
-      <Section id="layers" title="Surface elevation">
+      <Section id="layers" title="Surfaces create hierarchy">
         <p class="max-w-prose">
-          Three surface utilities handle most container backgrounds — the base
-          page canvas, raised cards and bars above it, and sunken wells recessed
-          into it. Body text inherits the default foreground color automatically;
-          add <code>text-muted</code> for secondary labels and metadata.
+          Most interfaces need three grounds: the page canvas, raised surfaces
+          above it, and sunken wells inside it. Spin names those roles so markup
+          stays semantic and the theme can change the geometry of the hierarchy.
+        </p>
+        <p class="max-w-prose">
+          Body text inherits the default foreground. Add <code>text-muted</code>{" "}
+          for secondary labels, or pair a colored fill with its declared{" "}
+          <code>text-on-*</code> role.
         </p>
         <div class="my-3 grid gap-3 sm:grid-cols-3">
           <For each={SURFACE_CARDS}>
@@ -90,7 +91,7 @@ export default function StylingColor(): JSX.Element {
                 </div>
                 <div class="flex flex-wrap gap-1 px-1 pb-1">
                   <For each={item.classes}>
-                    {(cls) => <code>{cls}</code>}
+                    {(className) => <code>{className}</code>}
                   </For>
                 </div>
               </div>
@@ -99,12 +100,12 @@ export default function StylingColor(): JSX.Element {
         </div>
       </Section>
 
-      <Section id="alpha" title="Opacity modifiers">
+      <Section id="alpha" title="Opacity modifies a role; it does not invent one">
         <p class="max-w-prose">
-          Add a <code>/0</code> to <code>/100</code> percentage to any
-          background, text, or border color class — such as{" "}
-          <code>bg-surface/80</code> for a translucent sticky header or{" "}
-          <code>bg-primary/10</code> for a subtle highlight tint:
+          Add a percentage from <code>/0</code> to <code>/100</code> to a color
+          utility. Use <code>bg-surface/80</code> for a translucent header or{" "}
+          <code>bg-primary/10</code> for a quiet highlight. The underlying role
+          still comes from the theme.
         </p>
         <div class="my-3 grid grid-cols-2 gap-2 rounded-lg border bg-surface-raised p-4 sm:grid-cols-3 lg:grid-cols-6">
           <For each={ALPHA_STEPS}>
@@ -112,7 +113,7 @@ export default function StylingColor(): JSX.Element {
               <div class="flex flex-col gap-2 rounded-md border bg-surface p-2">
                 <div class={`h-12 w-full rounded-sm border ${step.swatchClass}`} />
                 <div class="flex items-center justify-between gap-1">
-                  <code class="whitespace-nowrap">{step.utility}</code>
+                  <code>{step.utility}</code>
                   <small>{step.pct}</small>
                 </div>
               </div>
@@ -121,12 +122,15 @@ export default function StylingColor(): JSX.Element {
         </div>
       </Section>
 
-      <Section id="scoped-mode" title="Scoping light or dark subtrees">
+      <Section id="modes" title="Modes change the values, not the markup">
         <p class="max-w-prose">
-          Color classes adapt automatically to dark mode without repeating{" "}
-          <code>dark:</code> prefixes on every element. If a single sidebar,
-          hero banner, or preview frame needs to stay dark inside a light page
-          (or vice versa), set <code>data-mode</code> on that container:
+          Write each color role once. Light and dark mode resolve it differently
+          through <code>data-mode</code>, so there is no second set of{" "}
+          <code>dark:</code> classes to maintain.
+        </p>
+        <p class="max-w-prose">
+          Set <code>data-mode</code> on a container when one part of the page needs
+          the opposite appearance. The same utilities repaint inside that subtree.
         </p>
         <div class="my-3">
           <Specimen
@@ -136,22 +140,14 @@ export default function StylingColor(): JSX.Element {
               <>
                 <button
                   type="button"
-                  class={
-                    activeScopedMode() === "light"
-                      ? "primary s-sm"
-                      : "secondary s-sm"
-                  }
+                  class={activeScopedMode() === "light" ? "primary s-sm" : "secondary s-sm"}
                   onClick={() => setScopedMode("light")}
                 >
                   Light
                 </button>
                 <button
                   type="button"
-                  class={
-                    activeScopedMode() === "dark"
-                      ? "primary s-sm"
-                      : "secondary s-sm"
-                  }
+                  class={activeScopedMode() === "dark" ? "primary s-sm" : "secondary s-sm"}
                   onClick={() => setScopedMode("dark")}
                 >
                   Dark
@@ -167,9 +163,7 @@ export default function StylingColor(): JSX.Element {
                 <div class="flex items-center justify-between gap-3 rounded-md border bg-surface-raised p-3">
                   <div>
                     <strong>Scoped {activeScopedMode()} preview</strong>
-                    <small class="block">
-                      Same utility classes, inverted subtree
-                    </small>
+                    <small class="block">Same utilities, different resolution</small>
                   </div>
                   <badge class="badge-success">Live</badge>
                 </div>
@@ -177,11 +171,13 @@ export default function StylingColor(): JSX.Element {
             }
           />
         </div>
-        <p class="max-w-prose text-muted">
-          To customize your brand's palette roles or check contrast ratios, see{" "}
-          <A href="/docs/theme/palettes">Colors</A>.
-        </p>
       </Section>
+
+      <p class="max-w-prose text-muted">
+        Change the roles themselves in <A href="/docs/theme/palettes">Colors</A>.
+        Browse every surface utility in the{" "}
+        <A href="/docs/utilities/catalog">Utility Catalog</A>.
+      </p>
     </main>
   );
 }

@@ -14,7 +14,7 @@
       }
       body {
         box-sizing: border-box;
-        padding: 24px;
+        padding: clamp(var(--spacing-2), 4vmin, var(--spacing-6));
         background: var(--color-surface);
         color: var(--color-text);
         font-family: var(--font-family-body, var(--font-family-sans, system-ui));
@@ -23,7 +23,11 @@
         display: none;
       }
       #root {
-        overflow: auto;
+        overflow: hidden;
+      }
+      #root fieldset {
+        min-inline-size: 0;
+        margin-inline: 0;
       }
     </style>
   </head>

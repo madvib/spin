@@ -12,7 +12,7 @@
  */
 
 import assert from "node:assert/strict";
-import { readdir, rm, rmdir, stat } from "node:fs/promises";
+import { readFile, readdir, rm, rmdir, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { CHILD_PATHS, ROUTE_PATHS } from "../src/lib/routes.ts";
 import { test, withPage } from "./harness.ts";
@@ -343,6 +343,7 @@ test("overview: create by copy, fork, reload, seat, delete", async () => {
       assert(reloaded === "answered", `the reload walk says ${reloaded}`);
 
       // Fork minimal via its card menu, then delete the fork by its card.
+      const beforeFork = new Set((await listedThemes(page)).map((theme) => theme.name));
       const forked = await page.eval<string>(
         `(async () => {
           const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -351,20 +352,30 @@ test("overview: create by copy, fork, reload, seat, delete", async () => {
           );
           if (!card) return "no-card";
           const menu = card.querySelector("studio-theme-menu");
-          const trigger = menu ? menu.querySelector("button") : null;
-          if (!trigger) return "no-menu";
+          const trigger = menu ? menu.querySelector('[data-testid="theme-menu"]') : null;
+          if (!(trigger instanceof HTMLElement)) return "no-menu";
           trigger.click();
           await wait(400);
           const dup = [...menu.querySelectorAll('[role="menuitem"], [role="menuitemradio"], [role="option"]')].find((b) => (b.textContent ?? "").trim() === "Duplicate");
           if (!dup) return "no-fork";
           dup.click();
-          await wait(1500);
           return "forked";
         })()`,
       );
       assert(forked === "forked", `the fork walk says ${forked}`);
-      const names = (await listedThemes(page)).map((theme) => theme.name);
-      const forkName = names.find((name) => name.startsWith("minimal-") && name !== "minimal");
+      // The copy writes over RPC, and the registry lists the fork only once
+      // the project serves it. Wait for that answer instead of a fixed
+      // sleep, and name the fork from the registry rather than guessing.
+      let forkName: string | undefined;
+      let names: string[] = [];
+      const forkBy = Date.now() + 15_000;
+      while (forkName === undefined && Date.now() < forkBy) {
+        names = (await listedThemes(page)).map((theme) => theme.name);
+        forkName = names.find((name) =>
+          name.startsWith("minimal-") && name !== "minimal" && !beforeFork.has(name)
+        );
+        if (forkName === undefined) await page.settle(150);
+      }
       assert(forkName !== undefined, `no fork of minimal appeared: ${names.join(",")}`);
       assert(await there(themeFile(root, forkName)), "the fork never landed on disk");
       const backToSilk = await seatTheme(page, "minimal");
@@ -504,26 +515,40 @@ test("type: font commit on a scratch theme, then discard and delete", async () =
       const seated = await seatTheme(page, name);
       assert(seated === "seated", `the scratch theme never seated: ${seated}`);
       await page.goto(`${studioUrl()}/themes/type/faces`);
-
-      const committed = await page.eval<string>(
-        `(async () => {
-          const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-          const input = [...document.querySelectorAll('input[data-testid="font-combobox-input"]')][0];
-          if (!(input instanceof HTMLInputElement)) return "no-field";
-          input.focus();
-          input.select();
-          if (!document.execCommand("insertText", false, "Inter")) return "untyped";
-          for (let i = 0; i < 40; i++) {
-            const list = document.querySelector('studio-font-combobox [role="listbox"]');
-            if (list && list.querySelectorAll('[role="option"]').length > 0) break;
-            await wait(100);
-          }
-          input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-          input.blur();
-          await wait(1000);
-          return document.querySelector('button[aria-label="Discard changes"]') !== null ? "dirty" : "clean";
-        })()`,
+      // The face rows and their combobox arrive with the registry: wait for
+      // the field an author would type into, not for a fixed slice of time.
+      const field = page.page
+        .locator('studio-font-combobox input[data-testid="font-combobox-input"]')
+        .first();
+      await field.waitFor({ state: "visible", timeout: 15_000 });
+      await field.click();
+      await field.press("ControlOrMeta+a");
+      await page.page.keyboard.type("Inter");
+      // The catalogue answers with options; Enter commits only after the
+      // list the author is choosing from is on screen.
+      await page.page.waitForFunction(
+        () => {
+          const list = document.querySelector(
+            'studio-font-combobox [role="listbox"]',
+          );
+          return (list?.querySelectorAll('[role="option"]').length ?? 0) > 0;
+        },
+        undefined,
+        { timeout: 15_000 },
       );
+      await page.page.keyboard.press("Enter");
+      let committed = "clean";
+      try {
+        await page.page.waitForFunction(
+          () =>
+            document.querySelector('button[aria-label="Discard changes"]') !== null,
+          undefined,
+          { timeout: 15_000 },
+        );
+        committed = "dirty";
+      } catch {
+        // The document never became dirty; the assertion names the result.
+      }
       assert(committed === "dirty", `the font commit never dirtied the document: ${committed}`);
       const discarded = await pressRail(page, "Discard changes");
       assert(discarded === "pressed", `discard never pressed: ${discarded}`);
@@ -669,14 +694,18 @@ test("style: first value per section commits and resets, link toggles flip", asy
       await field.press("ControlOrMeta+a");
       await page.page.keyboard.type(next);
       await page.page.keyboard.press("Enter");
-      const reset = section.locator('button[title^="Reset "]:not([disabled])').first();
-      for (let i = 0; i < 40 && (await reset.count()) === 0; i++) {
-        await page.settle(100);
-      }
-      assert(
-        (await reset.count()) === 1,
-        `the ${title} commit never armed a reset (wrote "${next}")`,
+      await page.page.waitForFunction(
+        (family) => {
+          const section = document.querySelector(
+            `main section[data-e2e-family="${family}"]`,
+          );
+          const reset = section?.querySelector('button[title^="Reset "]');
+          return reset instanceof HTMLButtonElement && !reset.disabled;
+        },
+        title,
+        { timeout: 15_000 },
       );
+      const reset = section.locator('button[title^="Reset "]:not([disabled])').first();
       await reset.click();
       await page.settle(600);
     }
@@ -960,7 +989,7 @@ test("components: filter narrows and clears, rail links land", async () => {
   });
 }, 300_000);
 
-test("component detail: code switch both ways, copy to project and take away", async () => {
+test("component detail: code switch both ways, copy to project", async () => {
   await withPage(async (page) => {
     const { noisy } = watchNoise(page);
     await openStudio(page);
@@ -996,6 +1025,8 @@ test("component detail: code switch both ways, copy to project and take away", a
 
     await page.goto(`${studioUrl()}/components/slider`);
 
+    const declarations = join(root, "src", "spin-components.d.ts");
+    const declaredBefore = await readFile(declarations, "utf8");
     const copied = await page.eval<string>(
       `(async () => {
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -1016,11 +1047,18 @@ test("component detail: code switch both ways, copy to project and take away", a
     // The button wears the tag (`<reference-slider-basic>`); the file lands
     // under the component's own directory by example stem.
     const stem = copied.slice("tag:<".length, -">".length).split("-").pop() ?? "";
+    const tag = copied.slice("tag:<".length, -">".length);
     const file = join(root, "spin/components/slider", `${stem}.spin`);
     try {
       assert(await there(file), `the copied example never landed: ${file}`);
+      const declaredCopied = await readFile(declarations, "utf8");
+      assert(
+        declaredCopied.includes(`"${tag}"`),
+        `the copied component's generated declarations omit ${tag}`,
+      );
     } finally {
       await take(file);
+      await writeFile(declarations, declaredBefore, "utf8");
     }
     assertQuiet(noisy, "the component detail walk");
   });
@@ -1047,7 +1085,7 @@ test.skip("findings: the empty states render with no fixture", async () => {
         }
         const titles = [...document.querySelectorAll("main h2")].map((h) => (h.textContent ?? "").trim());
         const text = document.querySelector("main")?.innerText ?? "";
-        return titles.join("|") + " :: " + text.slice(0, 1200).replace(/\s+/g, " ");
+        return titles.join("|") + " :: " + text.slice(0, 1200).replace(/\\s+/g, " ");
       })()`,
     );
     for (const section of ["The lints", "Repetition", "Class order"]) {
@@ -1173,18 +1211,34 @@ test("compact: every route renders, navigates, seats, acts, and fits", async () 
     assert((await pressRail(page, "Discard changes")) === "pressed", "compact discard never pressed");
 
     await page.goto(`${studioUrl()}/tokens/type/faces`);
-    const comboOpened = await page.eval<string>(
-      `(async () => {
-        const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-        const input = [...document.querySelectorAll('input[data-testid="font-combobox-input"]')][0];
-        if (!(input instanceof HTMLInputElement)) return "no-field";
-        input.focus();
-        input.click();
-        await wait(800);
-        return "opened";
-      })()`,
-    );
-    assert(comboOpened === "opened", "compact font field never opened");
+    const compactField = page.page
+      .locator('studio-font-combobox input[data-testid="font-combobox-input"]')
+      .first();
+    await compactField.waitFor({ state: "visible", timeout: 15_000 });
+    await compactField.click();
+    let comboOpened = "closed";
+    try {
+      await page.page.waitForFunction(
+        () => {
+          const input = document.querySelector(
+            'studio-font-combobox input[data-testid="font-combobox-input"]',
+          );
+          const panel = document.querySelector(
+            'studio-font-combobox [role="listbox"]',
+          );
+          return (
+            input?.getAttribute("aria-expanded") === "true" &&
+            panel?.getAttribute("data-state") === "open"
+          );
+        },
+        undefined,
+        { timeout: 10_000 },
+      );
+      comboOpened = "opened";
+    } catch {
+      // The panel never reported itself open; the assertion names the result.
+    }
+    assert(comboOpened === "opened", `compact font field never opened: ${comboOpened}`);
 
     await page.goto(`${studioUrl()}/tokens/spacing`);
     const rowSelected = await page.eval<string>(

@@ -7,6 +7,7 @@ import { parseHTML } from "@spinjs/components/testing";
 import { attrParsers, define } from "./element.ts";
 import { effect, signal } from "../core/signal.ts";
 import { controllerOf } from "./table.ts";
+import { bindSpread } from "../directives/spread.ts";
 
 /**
  * The element's tests are about lifetime, not rendering.
@@ -392,7 +393,15 @@ test("a watched handle's declared commands reach the element's controller", () =
   let fired = false;
   define("test-command-bridge", {
     build({ watch }) {
-      watch(handle, () => ({ fire() { fired = true; } }), ["fire"]);
+      watch(
+        handle,
+        () => ({
+          fire() {
+            fired = true;
+          },
+        }),
+        ["fire"],
+      );
     },
   });
   const el = document.createElement("test-command-bridge");
@@ -424,4 +433,360 @@ test("define is a no-op during SSR when customElements and HTMLElement are absen
     g.HTMLElement = savedEl;
   }
   deepStrictEqual(customElements.get("test-ssr-noop"), undefined);
+});
+
+test("connectedCallback keeps mounted and external ARIA refs when an internal part is omitted", () => {
+  define("test-aria-prune", {
+    build({ el }) {
+      const trigger = el.ownerDocument.createElement("button");
+      trigger.setAttribute("data-scope", "select");
+      trigger.setAttribute(
+        "aria-labelledby",
+        "select:s1:label select:s1:value-text external-heading",
+      );
+      const valueText = el.ownerDocument.createElement("span");
+      valueText.id = "select:s1:value-text";
+      valueText.setAttribute("data-part", "value-text");
+      const solo = el.ownerDocument.createElement("button");
+      solo.setAttribute("data-scope", "color-picker");
+      solo.id = "color-picker:c1:trigger";
+      solo.setAttribute("data-part", "trigger");
+      solo.setAttribute(
+        "aria-labelledby",
+        "color-picker:c1:label external-heading",
+      );
+      el.append(trigger, valueText, solo);
+    },
+  });
+  const host = document.createElement("test-aria-prune");
+  document.body.appendChild(host);
+  const [trigger, solo] = [...host.querySelectorAll("button")];
+  deepStrictEqual(
+    trigger!.getAttribute("aria-labelledby"),
+    "select:s1:value-text external-heading",
+  );
+  deepStrictEqual(solo!.getAttribute("aria-labelledby"), "external-heading");
+  host.remove();
+});
+
+test("a remount adopts current authored ARIA refs instead of the previous mount's refs", async () => {
+  define("test-aria-remount", {
+    build({ el }) {
+      if (el.querySelector("[data-part=label]") !== null) return;
+      const label = el.ownerDocument.createElement("span");
+      label.id = "select:s1:first";
+      label.setAttribute("data-part", "label");
+      el.appendChild(label);
+    },
+  });
+  const host = document.createElement("test-aria-remount");
+  host.setAttribute("data-scope", "select");
+  host.setAttribute("aria-labelledby", "select:s1:first external-heading");
+  document.body.appendChild(host);
+  deepStrictEqual(
+    host.getAttribute("aria-labelledby"),
+    "select:s1:first external-heading",
+  );
+
+  document.body.removeChild(host);
+  await Promise.resolve();
+  host.setAttribute("aria-labelledby", "select:s1:second external-heading");
+  const second = document.createElement("span");
+  second.id = "select:s1:second";
+  host.appendChild(second);
+  document.body.appendChild(host);
+
+  deepStrictEqual(
+    host.getAttribute("aria-labelledby"),
+    "select:s1:second external-heading",
+  );
+  host.remove();
+});
+
+test("authored internal ARIA refs survive unrelated spread updates", () => {
+  const className = signal("first");
+  define("test-aria-authored", {
+    build({ el }) {
+      const label = el.ownerDocument.createElement("span");
+      label.id = "select:s-authored:label";
+      const trigger = el.ownerDocument.createElement("button");
+      trigger.setAttribute("data-scope", "select");
+      trigger.setAttribute("aria-labelledby", label.id);
+      bindSpread(trigger, () => ({ class: className() }));
+      el.append(label, trigger);
+    },
+  });
+  const host = document.createElement("test-aria-authored");
+  document.body.appendChild(host);
+  const trigger = host.querySelector("button")!;
+  deepStrictEqual(
+    trigger.getAttribute("aria-labelledby"),
+    "select:s-authored:label",
+  );
+  deepStrictEqual(trigger.getAttribute("class"), "first");
+
+  className("second");
+  deepStrictEqual(
+    trigger.getAttribute("aria-labelledby"),
+    "select:s-authored:label",
+  );
+  deepStrictEqual(trigger.getAttribute("class"), "second");
+  host.remove();
+});
+
+test("a connected authored ARIA ref follows later edits across DOM reconciliation", async () => {
+  define("test-aria-authored-live", {
+    build({ el }) {
+      const first = el.ownerDocument.createElement("span");
+      first.id = "select:s-live:first";
+      first.setAttribute("data-part", "label");
+      const second = el.ownerDocument.createElement("span");
+      second.id = "select:s-live:second";
+      second.setAttribute("data-part", "value-text");
+      el.append(first, second);
+    },
+  });
+  const host = document.createElement("test-aria-authored-live");
+  host.setAttribute("data-scope", "select");
+  host.setAttribute("aria-labelledby", "select:s-live:first external-heading");
+  document.body.appendChild(host);
+  deepStrictEqual(
+    host.getAttribute("aria-labelledby"),
+    "select:s-live:first external-heading",
+  );
+
+  host.setAttribute("aria-labelledby", "select:s-live:second external-help");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  deepStrictEqual(
+    host.getAttribute("aria-labelledby"),
+    "select:s-live:second external-help",
+    "the connected author's new reference is adopted",
+  );
+
+  const later = document.createElement("span");
+  later.id = "select:s-live:later";
+  host.appendChild(later);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  deepStrictEqual(
+    host.getAttribute("aria-labelledby"),
+    "select:s-live:second external-help",
+    "a later DOM reconciliation keeps the authored reference",
+  );
+  host.remove();
+});
+
+test("ARIA pruning preserves another instance's same-scope external id", () => {
+  define("test-aria-instance-prefix", {
+    build({ el }) {
+      const trigger = el.ownerDocument.createElement("button");
+      trigger.setAttribute("data-scope", "select");
+      trigger.id = "select:s-owned:trigger";
+      trigger.setAttribute("data-part", "trigger");
+      trigger.setAttribute(
+        "aria-labelledby",
+        "select:s-owned:label select:s-other:label external-heading",
+      );
+      const label = el.ownerDocument.createElement("span");
+      label.id = "select:s-owned:value-text";
+      label.setAttribute("data-part", "value-text");
+      el.append(trigger, label);
+    },
+  });
+  const host = document.createElement("test-aria-instance-prefix");
+  document.body.appendChild(host);
+  const trigger = host.querySelector("button")!;
+  deepStrictEqual(
+    trigger.getAttribute("aria-labelledby"),
+    "select:s-other:label external-heading",
+    "only this instance's missing internal id is pruned",
+  );
+  host.remove();
+});
+
+test("ARIA refs on a subtree inserted after connection are adopted and pruned", async () => {
+  define("test-aria-inserted", {
+    build() {},
+  });
+  const host = document.createElement("test-aria-inserted");
+  document.body.appendChild(host);
+  const trigger = document.createElement("button");
+  trigger.setAttribute("data-scope", "select");
+  trigger.id = "select:s-insert:trigger";
+  trigger.setAttribute("data-part", "trigger");
+  trigger.setAttribute(
+    "aria-labelledby",
+    "select:s-insert:label external-heading",
+  );
+  host.appendChild(trigger);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  deepStrictEqual(
+    trigger.getAttribute("aria-labelledby"),
+    "external-heading",
+    "a newly inserted authored subtree prunes its missing internal ref",
+  );
+
+  const label = document.createElement("span");
+  label.id = "select:s-insert:label";
+  label.setAttribute("data-part", "label");
+  host.appendChild(label);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  deepStrictEqual(
+    trigger.getAttribute("aria-labelledby"),
+    "select:s-insert:label external-heading",
+    "the adopted ref follows its target when the target arrives",
+  );
+
+  label.remove();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  deepStrictEqual(
+    trigger.getAttribute("aria-labelledby"),
+    "external-heading",
+    "the adopted ref drops its target when the target leaves",
+  );
+  host.remove();
+});
+
+test("an external edit to a managed ARIA ref survives until the machine changes it", async () => {
+  const desired = signal<string | undefined>("select:s-managed:first");
+  const manages = signal(true);
+  const className = signal("first");
+  define("test-aria-managed-edit", {
+    build({ el }) {
+      const first = el.ownerDocument.createElement("span");
+      first.id = "select:s-managed:first";
+      first.setAttribute("data-part", "label");
+      const second = el.ownerDocument.createElement("span");
+      second.id = "select:s-managed:second";
+      second.setAttribute("data-part", "value-text");
+      const trigger = el.ownerDocument.createElement("button");
+      trigger.setAttribute("data-scope", "select");
+      trigger.id = "select:s-managed:trigger";
+      trigger.setAttribute("data-part", "trigger");
+      bindSpread(trigger, () => {
+        const value = desired();
+        return {
+          ...(manages() ? { "aria-labelledby": value } : {}),
+          class: className(),
+        };
+      });
+      el.append(first, second, trigger);
+    },
+  });
+  const host = document.createElement("test-aria-managed-edit");
+  document.body.appendChild(host);
+  const trigger = host.querySelector("button")!;
+  trigger.setAttribute("aria-labelledby", "external-heading");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  deepStrictEqual(
+    trigger.getAttribute("aria-labelledby"),
+    "external-heading",
+    "an external edit becomes the authored reference",
+  );
+
+  className("second");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  deepStrictEqual(
+    trigger.getAttribute("aria-labelledby"),
+    "external-heading",
+    "an unrelated machine update leaves the authored reference alone",
+  );
+
+  desired(undefined);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  deepStrictEqual(
+    trigger.hasAttribute("aria-labelledby"),
+    false,
+    "an explicit machine value reclaims the attribute",
+  );
+
+  trigger.setAttribute("aria-labelledby", "external-again");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  className("third");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  deepStrictEqual(
+    trigger.getAttribute("aria-labelledby"),
+    "external-again",
+    "an unchanged managed absence leaves the authored reference alone",
+  );
+
+  manages(false);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  deepStrictEqual(
+    trigger.hasAttribute("aria-labelledby"),
+    false,
+    "the machine reclaims the attribute when it stops managing the reference",
+  );
+
+  manages(true);
+  desired("select:s-managed:second");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  deepStrictEqual(
+    trigger.getAttribute("aria-labelledby"),
+    "select:s-managed:second",
+    "a changed machine reference reclaims the attribute",
+  );
+  host.remove();
+});
+
+test("ARIA references follow internal parts that mount and unmount after connection", async () => {
+  const phase = signal<"label" | "label-description" | "external">("label");
+  const desired = {
+    "aria-labelledby": "select:s1:label select:s1:value-text external-heading",
+    "aria-describedby": "select:s1:description external-help",
+  };
+  define("test-aria-live", {
+    build({ el }) {
+      const trigger = el.ownerDocument.createElement("button");
+      trigger.setAttribute("data-scope", "select");
+      bindSpread(trigger, () => {
+        phase();
+        return desired;
+      });
+      const label = el.ownerDocument.createElement("span");
+      label.id = "select:s1:label";
+      label.setAttribute("data-part", "label");
+      const valueText = el.ownerDocument.createElement("span");
+      valueText.id = "select:s1:value-text";
+      valueText.setAttribute("data-part", "value-text");
+      const description = el.ownerDocument.createElement("span");
+      description.id = "select:s1:description";
+      description.setAttribute("data-part", "description");
+      trigger.append(label, valueText);
+      el.append(trigger);
+      effect(() => {
+        const current = phase();
+        if (current === "external") {
+          label.remove();
+          valueText.remove();
+          description.remove();
+        } else {
+          trigger.append(label, valueText);
+          if (current === "label-description") trigger.append(description);
+          else description.remove();
+        }
+      });
+    },
+  });
+  const host = document.createElement("test-aria-live");
+  document.body.appendChild(host);
+  const trigger = host.querySelector("button")!;
+
+  deepStrictEqual(
+    trigger.getAttribute("aria-labelledby"),
+    "select:s1:label select:s1:value-text external-heading",
+  );
+  deepStrictEqual(trigger.getAttribute("aria-describedby"), "external-help");
+
+  phase("label-description");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  deepStrictEqual(
+    trigger.getAttribute("aria-describedby"),
+    "select:s1:description external-help",
+  );
+
+  phase("external");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  deepStrictEqual(trigger.getAttribute("aria-labelledby"), "external-heading");
+  deepStrictEqual(trigger.getAttribute("aria-describedby"), "external-help");
+  host.remove();
 });

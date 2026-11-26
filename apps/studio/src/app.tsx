@@ -54,12 +54,7 @@ import StudioError from "./components/StudioError.tsx";
 import TopBar from "./components/TopBar.tsx";
 import { REDIRECTS, type RoutePath, ROUTES } from "./lib/routes.ts";
 
-import {
-  activeMode,
-  activeName,
-  lastNotice,
-  lastRefusal,
-} from "./lib/store.ts";
+import { activeMode, activeName, lastNotice, lastRefusal } from "./lib/store.ts";
 import { installShortcuts } from "./lib/shortcuts.ts";
 
 /**
@@ -106,7 +101,8 @@ type RouteEntry = (typeof ROUTES)[number];
  */
 type ChildPath = RouteEntry extends {
   children: readonly (infer Child)[];
-} ? `${RouteEntry["path"]}${Child & string}`
+}
+  ? `${RouteEntry["path"]}${Child & string}`
   : never;
 
 /** The page each child pattern renders, keyed by the path it becomes. */
@@ -146,7 +142,6 @@ function Redirect(props: { to: string }) {
   return null;
 }
 
-
 /**
  * Refusals and notices as toasts, bottom-left: an error interrupts, so it
  * interrupts there — the banner it replaces stuck to the top of every
@@ -155,7 +150,7 @@ function Redirect(props: { to: string }) {
  */
 function ToastTray() {
   const [element, setElement] = createSignal<HTMLElement>();
-  const ctl = useSpinController(element, toast);
+  const toastBinding = useSpinController(element, toast);
   const live = new Set<string>();
   createEffect(() => {
     const refusal = lastRefusal();
@@ -170,7 +165,7 @@ function ToastTray() {
     for (const [id, toast] of want) {
       if (live.has(id)) continue;
       live.add(id);
-        ctl.commands.create({
+      toastBinding.commands.create({
         id,
         title: toast.title,
         description: toast.description,
@@ -181,14 +176,10 @@ function ToastTray() {
     for (const id of [...live]) {
       if (want.has(id)) continue;
       live.delete(id);
-      ctl.commands.dismiss(id);
+      toastBinding.commands.dismiss(id);
     }
   });
-  return (
-    <studio-toast-tray
-      ref={(el: HTMLElement) => setElement(el)}
-    />
-  );
+  return <studio-toast-tray ref={(el: HTMLElement) => setElement(el)} />;
 }
 
 export default function App() {
@@ -204,10 +195,8 @@ export default function App() {
       root={(props) => (
         <MetaProvider>
           <Title>spin theme studio</Title>
-          {
-            /* The chrome is themed by the studio, never by the project, so a
-              broken project theme cannot break the tool. */
-          }
+          {/* The chrome is themed by the studio, never by the project, so a
+              broken project theme cannot break the tool. */}
           <div
             data-theme={STUDIO_THEME}
             // The studio's theme, never the project's, but the picker's mode:
@@ -220,13 +209,11 @@ export default function App() {
             // The shell is one viewport; its panes own the scroll.
             class="flex h-screen min-h-0 flex-col overflow-hidden bg-surface"
           >
-            {
-              /* The studio's own boundary. It sits INSIDE the themed shell,
+            {/* The studio's own boundary. It sits INSIDE the themed shell,
                 so a failure is drawn with the studio's surfaces and ink
                 rather than in an unstyled page — and so the chrome around it
                 survives: the studio is broken, not gone. A tool that cannot
-                show you its own error is a tool you cannot trust. */
-            }
+                show you its own error is a tool you cannot trust. */}
             <StudioError>
               <div class="flex min-h-0 min-w-0 flex-1 flex-col">
                 <TopBar />
@@ -235,7 +222,8 @@ export default function App() {
                   <div
                     data-theme={activeName()}
                     data-mode={activeMode()}
-                    data-spin-preview="" class="drawer-scroll flex min-w-0 flex-1 flex-col overflow-y-auto bg-surface"
+                    data-spin-preview=""
+                    class="drawer-scroll flex min-w-0 flex-1 flex-col overflow-y-auto bg-surface"
                   >
                     <PreviewStyles />
                     <Suspense>{props.children}</Suspense>
@@ -247,35 +235,26 @@ export default function App() {
         </MetaProvider>
       )}
     >
-      {
-        /* The router renders the same table the nav and the links read, so
+      {/* The router renders the same table the nav and the links read, so
           a route cannot exist without the nav being able to name it, and a
           path cannot be written here that the table has not declared. A
           route's children come from its entry: the index (`""`) and the
           detail pattern (`/:name`) are both children, and both are pages the
-          record above must have. */
-      }
+          record above must have. */}
       <For each={ROUTES}>
         {(route) => (
           <Route path={route.path} component={PAGES[route.path]}>
             {("children" in route ? route.children : []).map((child) => (
-              <Route
-                path={child}
-                component={childPage(route.path, child)}
-              />
+              <Route path={child} component={childPage(route.path, child)} />
             ))}
           </Route>
         )}
       </For>
-      {
-        /* The folded group paths redirect to their sub-views: a bookmark
+      {/* The folded group paths redirect to their sub-views: a bookmark
           written against the old shape lands on the same page, and the
-          address bar tells the truth about where it is. */
-      }
+          address bar tells the truth about where it is. */}
       <For each={Object.entries(REDIRECTS)}>
-        {([from, to]) => (
-          <Route path={from} component={() => <Redirect to={to} />} />
-        )}
+        {([from, to]) => <Route path={from} component={() => <Redirect to={to} />} />}
       </For>
     </Router>
   );

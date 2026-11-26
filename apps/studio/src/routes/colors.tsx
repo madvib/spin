@@ -10,7 +10,7 @@ import {
   activeTree,
   lastRefusal,
   projectTopology,
-  projectWritable,
+  activeThemeWritable,
   refusalFor,
   setActiveMode,
   themeText,
@@ -108,7 +108,7 @@ export default function ColorsPage() {
 
   const inspector = (): JSX.Element => (
     <div ref={picker} class="stack">
-      <Show when={!projectWritable()}>
+      <Show when={!activeThemeWritable()}>
         <div
           class="rounded-md border bg-surface-sunken p-2 type-caption text-muted"
           data-testid="upstream-readonly-notice"
@@ -177,7 +177,7 @@ export default function ColorsPage() {
             <h1>Colors</h1>
             <div class="row-sm">
               <badge class="badge-primary shrink-0">{mode()}</badge>
-              <Show when={!projectWritable()}>
+              <Show when={!activeThemeWritable()}>
                 <badge
                   class="badge-neutral shrink-0"
                   data-testid="upstream-readonly"

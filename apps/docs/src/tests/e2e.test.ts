@@ -4,10 +4,12 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { firefox, type Browser, type Page } from "playwright-core";
+import { PRIMITIVE_SHEETS } from "@spinjs/preset";
 import { DOCS_GROUPS, TOP_SECTIONS } from "../shell/nav.ts";
 
 const PORT = Number(process.env.DOCS_PORT ?? "5221");
 const URL = `http://localhost:${PORT}`;
+const PREVIEW = process.env.DOCS_PREVIEW === "1";
 const FIREFOX =
   process.env.SPIN_FIREFOX ??
   `${process.env.HOME}/.cache/ms-playwright/firefox-1572/firefox/firefox`;
@@ -25,11 +27,7 @@ async function waitForServer(url: string, timeoutMs: number): Promise<void> {
     try {
       const response = await fetch(url);
       const text = await response.text();
-      if (
-        response.ok &&
-        text.includes('id="app"') &&
-        text.includes("/src/main.tsx")
-      ) {
+      if (response.ok && text.includes('id="app"') && (PREVIEW || text.includes("/src/main.tsx"))) {
         return;
       }
     } catch {
@@ -44,7 +42,7 @@ async function waitForServer(url: string, timeoutMs: number): Promise<void> {
 
 beforeAll(async () => {
   server = Bun.spawn(
-    ["bun", "--bun", "vite", "dev", "--port", String(PORT), "--strictPort"],
+    ["bun", "--bun", "vite", PREVIEW ? "preview" : "dev", "--port", String(PORT), "--strictPort"],
     {
       cwd: `${import.meta.dir}/../..`,
       stdout: "ignore",
@@ -53,27 +51,35 @@ beforeAll(async () => {
   );
   await waitForServer(URL, 90000);
   browser = await firefox.launch({ executablePath: FIREFOX });
-  // Vite serves the shell before its dep optimizer finishes the jibe SDK:
-  // the first navigation can fail the dynamic import while the transform
-  // is still cold. Retry until the landing page renders its heading.
-  const warm = await browser.newPage();
-  try {
-    const warmStart = Date.now();
-    for (;;) {
-      await warm.goto(URL, { waitUntil: "networkidle" });
-      const h1 = await warm.locator("main h1, h1").first().textContent().catch(() => null);
-      if (h1 !== null && h1.trim().length > 0) {
-        await warm.goto(`${URL}/docs/getting-started/overview`, { waitUntil: "networkidle" });
-        await warm.waitForTimeout(800);
-        break;
+  if (!PREVIEW) {
+    // Vite serves the shell before its dep optimizer finishes the jibe SDK:
+    // the first navigation can fail the dynamic import while the transform
+    // is still cold. Retry until the landing page renders its heading.
+    const warm = await browser.newPage();
+    try {
+      const warmStart = Date.now();
+      for (;;) {
+        await warm.goto(URL, { waitUntil: "networkidle" });
+        const h1 = await warm
+          .locator("main h1, h1")
+          .first()
+          .textContent()
+          .catch(() => null);
+        if (h1 !== null && h1.trim().length > 0) {
+          await warm.goto(`${URL}/docs/getting-started/overview`, {
+            waitUntil: "networkidle",
+          });
+          await warm.waitForTimeout(800);
+          break;
+        }
+        if (Date.now() - warmStart > 90000) {
+          throw new Error("docs landing never rendered its heading");
+        }
+        await new Promise((resolve) => setTimeout(resolve, 2000));
       }
-      if (Date.now() - warmStart > 90000) {
-        throw new Error("docs landing never rendered its heading");
-      }
-      await new Promise((resolve) => setTimeout(resolve, 2000));
+    } finally {
+      await warm.close();
     }
-  } finally {
-    await warm.close();
   }
 }, 180000);
 
@@ -148,19 +154,40 @@ describe("docs routes", () => {
     await page.close();
   }, 60000);
 
+  test("the legacy primitives route resolves to the primitives guide", async () => {
+    const page = await newPage();
+    await page.goto(`${URL}/docs/primitives`, { waitUntil: "domcontentloaded" });
+    await page.waitForURL("**/docs/primitives/overview");
+    expect(new globalThis.URL(page.url()).pathname).toBe("/docs/primitives/overview");
+    await page.close();
+  }, 30000);
+
   test("Markdown for Agents serves /llms.txt and .md endpoints", async () => {
     const llms = await fetch(`${URL}/llms.txt`);
     expect(llms.ok).toBe(true);
     expect(llms.headers.get("content-type")).toContain("text/markdown");
     const llmsText = await llms.text();
     expect(llmsText).toContain("# Spin Documentation");
+    const primitiveCount = Object.keys(PRIMITIVE_SHEETS).length;
+    expect(primitiveCount).toBeGreaterThan(0);
+    expect(llmsText).toContain(`${primitiveCount} CSS primitives`);
+    expect(llmsText).toContain("spin/shortcuts.json");
+    expect(llmsText).toContain("/docs/utilities/shortcuts");
 
     const md = await fetch(`${URL}/docs/theme/overview.md`);
     expect(md.ok).toBe(true);
     expect(md.headers.get("content-type")).toContain("text/markdown");
     expect(md.headers.get("content-signal")).toContain("ai-input=yes");
     const mdText = await md.text();
-    expect(mdText).toContain('title: "Studio · Spin Docs"');
+    expect(mdText).toContain('title: "Themes & Tokens · Spin Docs"');
+
+    const negotiated = await fetch(`${URL}/docs/theme/overview`, {
+      headers: { Accept: "text/markdown" },
+    });
+    expect(negotiated.ok).toBe(true);
+    expect(negotiated.headers.get("content-type")).toContain("text/markdown");
+    expect(negotiated.headers.get("vary")).toContain("Accept");
+    expect(await negotiated.text()).toContain('title: "Themes & Tokens · Spin Docs"');
   }, 30000);
 });
 
@@ -266,18 +293,82 @@ describe("components world", () => {
 });
 
 describe("guide demos", () => {
-  test("/docs/components/overview mounts docs-select with live state", async () => {
+  test("inline previews fit without internal scrolling and use themed scrollbars", async () => {
     const page = await newPage();
-    await page.goto(`${URL}/docs/components/overview`, {
+    await page.goto(`${URL}/docs/getting-started/overview`, {
+      waitUntil: "domcontentloaded",
+    });
+    await page.waitForSelector('iframe[title="Spin example"]');
+    const deadline = Date.now() + 10_000;
+    let frame = page.frames().find((candidate) => candidate.url().endsWith("/examples/shell.html"));
+    while (frame === undefined && Date.now() < deadline) {
+      await page.waitForTimeout(50);
+      frame = page.frames().find((candidate) => candidate.url().endsWith("/examples/shell.html"));
+    }
+    expect(frame).toBeDefined();
+    await frame!.waitForSelector("fieldset");
+    const preview = await frame!.evaluate(() => {
+      const root = document.querySelector<HTMLElement>("#root");
+      if (root === null) throw new Error("preview root is missing");
+      return {
+        clientWidth: root.clientWidth,
+        scrollWidth: root.scrollWidth,
+        clientHeight: root.clientHeight,
+        scrollHeight: root.scrollHeight,
+        overflow: getComputedStyle(root).overflow,
+      };
+    });
+    expect(preview.scrollWidth).toBeLessThanOrEqual(preview.clientWidth + 1);
+    expect(preview.scrollHeight).toBeLessThanOrEqual(preview.clientHeight + 1);
+    expect(preview.overflow).toBe("hidden");
+    const scrollbar = await page.evaluate(() => {
+      let scroller = document.querySelector<HTMLElement>("main");
+      while (scroller !== null && getComputedStyle(scroller).overflowY !== "auto") {
+        scroller = scroller.parentElement;
+      }
+      if (scroller === null) throw new Error("docs content scroller is missing");
+      const probe = document.createElement("div");
+      probe.style.scrollbarColor = "var(--color-border-strong) var(--color-surface-sunken)";
+      document.body.append(probe);
+      const expected = getComputedStyle(probe).scrollbarColor;
+      probe.remove();
+      return {
+        actual: getComputedStyle(scroller).scrollbarColor,
+        expected,
+      };
+    });
+    expect(scrollbar.actual).toBe(scrollbar.expected);
+    await page.close();
+  }, 60000);
+
+  test("code snippets wrap instead of scrolling horizontally", async () => {
+    const page = await newPage();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${URL}/docs/getting-started/architecture`, {
+      waitUntil: "domcontentloaded",
+    });
+    const pre = page.locator("main pre").first();
+    await pre.waitFor({ state: "visible" });
+    const metrics = await pre.evaluate((element) => ({
+      clientWidth: element.clientWidth,
+      scrollWidth: element.scrollWidth,
+      whiteSpace: getComputedStyle(element).whiteSpace,
+    }));
+    expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth + 1);
+    expect(metrics.whiteSpace).toBe("pre-wrap");
+    await page.close();
+  }, 60000);
+
+  test("/docs/components/controllers mounts docs-select with live state", async () => {
+    const page = await newPage();
+    await page.goto(`${URL}/docs/components/controllers`, {
       waitUntil: "networkidle",
     });
     const demo = page.locator("#guide-components-demo");
     await demo.waitFor({ state: "attached" });
-    await page
-      .getByRole("button", { name: "ctl.commands.setOpen(true)" })
-      .click();
+    await page.getByRole("button", { name: "setOpen(true)" }).click();
     const body = await page.locator("main").first().innerText();
-    expect(body).toContain("ctl.state.value");
+    expect(body).toContain("state.value");
     await page.close();
   }, 60000);
 
@@ -315,7 +406,7 @@ describe("search and studio", () => {
   test("/studio embeds the interactive Studio sandbox with the single bar", async () => {
     const page = await newPage();
     await page.goto(`${URL}/studio`, {
-      waitUntil: "networkidle",
+      waitUntil: "domcontentloaded",
     });
     const frame = page.frameLocator("main iframe");
     const bar = frame.locator("#app header").first();
@@ -327,9 +418,7 @@ describe("search and studio", () => {
     expect(barBox).not.toBeNull();
     expect(navBox).not.toBeNull();
     expect(navBox!.y).toBeGreaterThanOrEqual(barBox!.y);
-    expect(navBox!.y + navBox!.height).toBeLessThanOrEqual(
-      barBox!.y + barBox!.height + 1,
-    );
+    expect(navBox!.y + navBox!.height).toBeLessThanOrEqual(barBox!.y + barBox!.height + 1);
     await page.close();
   }, 90000);
 });

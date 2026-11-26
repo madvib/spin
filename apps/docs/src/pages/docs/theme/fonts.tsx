@@ -1,5 +1,5 @@
 /**
- *Typography guide: loading web fonts, font roles, and named text styles.
+ * Typography: named styles, font loading, and hierarchy.
  */
 import { A } from "@solidjs/router";
 import type { JSX } from "solid-js";
@@ -19,45 +19,43 @@ export default function ThemesFonts(): JSX.Element {
     <main class="flex flex-col">
       <PageHeader
         title="Typography"
-        lede="Load web fonts and apply consistent heading, body, label, and monospace text styles."
+        lede="A hierarchy of named styles, not a collection of one-off utilities."
       />
 
-      <Section id="styles" title="Named text styles">
+      <Section id="styles" title="Spend a complete type style at once">
         <p class="max-w-prose">
-          Instead of repeating <code>text-sm font-medium leading-snug tracking-wide</code>{" "}
-          on every label or heading, Spin gives you semantic text classes that
-          apply font family, size, weight, line height, and letter spacing
-          together. Native tags (<code>&lt;h1&gt;</code>–<code>&lt;h6&gt;</code>,{" "}
-          <code>&lt;p&gt;</code>, <code>&lt;code&gt;</code>,{" "}
-          <code>&lt;label&gt;</code>) already receive their default style
-          automatically; reach for a <code>type-*</code> class whenever a UI
-          element needs a specific hierarchy level:
+          A heading is more than a font size. It is a family, weight, size,
+          tracking, and line height that work together. Spin declares that tuple
+          as a named style and exposes it as one <code>type-*</code> utility.
+        </p>
+        <p class="max-w-prose">
+          Native elements already read their default style. Use a named class when
+          a component needs a different level of hierarchy.
         </p>
         <div class="my-3">
           <Code
             code={TEXT_UTILITY_EXAMPLE}
             lang="html"
-            title="Using named text styles"
+            title="Using named type styles"
           />
         </div>
         <p class="max-w-prose text-muted">
-          Common styles include <code>type-display</code>,{" "}
-          <code>type-title</code>, <code>type-heading</code>,{" "}
-          <code>type-subtitle</code>, <code>type-lead</code>,{" "}
-          <code>type-body</code>, <code>type-body-emphasized</code>,{" "}
-          <code>type-label</code>, <code>type-caption</code>,{" "}
-          <code>type-overline</code>, and <code>type-code</code>. See live
-          specimens on <A href="/docs/primitives/prose">Prose</A>.
+          Common styles include <code>type-display</code>, <code>type-title</code>,{" "}
+          <code>type-heading</code>, <code>type-subtitle</code>,{" "}
+          <code>type-lead</code>, <code>type-body</code>,{" "}
+          <code>type-body-emphasized</code>, <code>type-label</code>,{" "}
+          <code>type-caption</code>, <code>type-overline</code>, and{" "}
+          <code>type-code</code>. See live specimens in{" "}
+          <A href="/docs/primitives/prose">Prose</A>.
         </p>
       </Section>
 
-      <Section id="loading" title="Loading web fonts">
+      <Section id="loading" title="Load fonts through the theme">
         <p class="max-w-prose">
-          In Studio's <strong>Type</strong> workbench, pick any typeface from
-          the built-in Fontsource catalog to preview it live across your app and
-          save its <code>@font-face</code> declaration automatically. You can
-          also point to self-hosted <code>.woff2</code> files in{" "}
-          <code>spin/&lt;brand&gt;/tokens.json</code>:
+          Studio can preview Fontsource faces and write their declarations for
+          you. In code, declare self-hosted or remote <code>.woff2</code> sources
+          under <code>$extensions.spin.fonts</code>, then map them to semantic
+          family roles.
         </p>
         <div class="my-3">
           <Code
@@ -66,25 +64,39 @@ export default function ThemesFonts(): JSX.Element {
             title="spin/acme/tokens.json"
           />
         </div>
+        <p class="max-w-prose">
+          Roles such as <code>sans</code>, <code>heading</code>, <code>mono</code>,{" "}
+          <code>serif</code>, and <code>brand</code> keep the rest of the theme
+          independent from a particular font file.
+        </p>
       </Section>
 
-      <Section id="roles" title="Font families and customizing styles">
+      <Section id="customizing" title="Change the hierarchy, not every element">
         <p class="max-w-prose">
-          Themes map loaded fonts to clear roles — <code>sans</code> (UI and
-          body), <code>heading</code> (display and section titles),{" "}
-          <code>mono</code> (code and metrics), plus optional{" "}
-          <code>serif</code> and <code>brand</code>. Updating a role in Studio
-          or <code>tokens.json</code> updates every element and{" "}
-          <code>type-*</code> utility that references it:
+          Adjust a named style when the whole product should change. Re-point an
+          element's <code>.type</code> alias when only one semantic element should
+          use another style.
         </p>
         <div class="my-3">
           <Code
             code={THEMES_SNIPPETS.compositeStyle}
             lang="json"
-            title="Customizing a text style in spin/acme/tokens.json"
+            title="Customizing a named type style"
+          />
+        </div>
+        <div class="my-3">
+          <Code
+            code={THEMES_SNIPPETS.typeAlias}
+            lang="json"
+            title="Assigning styles to elements"
           />
         </div>
       </Section>
+
+      <p class="max-w-prose text-muted">
+        The complete list of named styles and token paths lives in{" "}
+        <A href="/docs/theme/reference">Token Reference</A>.
+      </p>
     </main>
   );
 }

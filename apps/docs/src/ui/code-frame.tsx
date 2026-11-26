@@ -83,7 +83,7 @@ export function CodeFrame(props: {
           </button>
         </Show>
       </div>
-      <pre class="max-w-full overflow-x-auto rounded-none border-0 bg-surface p-4 type-code">
+      <pre class="max-w-full whitespace-pre-wrap break-words rounded-none border-0 bg-surface p-4 type-code">
         <code>
           <For each={tokens()}>
             {(token) => (

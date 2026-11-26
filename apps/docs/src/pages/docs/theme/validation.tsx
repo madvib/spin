@@ -1,48 +1,47 @@
 /**
- * Themes Validation: linter integration, CLI analysis, the six validation checks, and runtime JS reads.
+ * Theme Validation: catch broken design decisions before the browser.
  */
-import { For } from "solid-js";
+import { A } from "@solidjs/router";
 import type { JSX } from "solid-js";
 import { Code, PageHeader, PropList, Section, type PropEntry } from "../../../ui/index.ts";
-import { FLOORS } from "../../../markdown/theme-docs.ts";
 import { THEMES_SNIPPETS } from "./themes.snippets.ts";
 
 const CHECK_ITEMS: readonly PropEntry[] = [
   {
-    name: "completeness",
-    badge: "Schema & required roles",
+    name: "Completeness",
+    badge: "valid contract",
     description:
-      "Verifies valid DTCG structure, closed $type names, resolvable {path} aliases, and the presence of all required base color, typography, spacing, radius, shadow, and motion tokens.",
+      "The document parses as DTCG, aliases resolve, token types are closed, and every required design role is present.",
   },
   {
-    name: "legibility",
-    badge: "WCAG contrast floors",
+    name: "Legibility",
+    badge: "contrast floors",
     description:
-      "Checks every required foreground/background pair in every declared mode against its minimum WCAG contrast ratio (4.5:1 for body text, status inks, and button labels; 3:1 for muted text and focus rings).",
+      "Every required foreground-and-background pair clears its WCAG floor in every declared mode.",
   },
   {
-    name: "scales",
-    badge: "Monotonic ramps",
+    name: "Scales",
+    badge: "ordered ramps",
     description:
-      "Ensures spacing.1 through spacing.64 and font.size.2xs through font.size.display increase strictly from step to step.",
+      "Spacing and type-size steps increase in order, so the scale behaves predictably when markup composes it.",
   },
   {
-    name: "motion",
-    badge: "Duration & strobe safety",
+    name: "Motion",
+    badge: "safe timing",
     description:
-      "Checks that motion.duration.fast ≤ base ≤ slow, easing curves are valid, and motion.duration.loop is at least 250ms (≤ 4 Hz) to prevent photosensitivity strobing.",
+      "Durations are ordered, easing curves are valid, and looping motion stays below the strobe threshold.",
   },
   {
-    name: "modes",
-    badge: "Mode declarations",
+    name: "Modes",
+    badge: "declared appearances",
     description:
-      "Rejects $modes entries for modes the theme's root modes array does not list, and flags mode overrides whose value is identical to the base $value.",
+      "Mode overrides name modes the theme declares and do not repeat the base value without a reason.",
   },
   {
-    name: "invariance",
-    badge: "Zero layout shift",
+    name: "Invariance",
+    badge: "zero layout shift",
     description:
-      "Ensures only color.*, shadow.*, and focus.{width,offset} vary across modes so switching between light and dark never shifts layout geometry.",
+      "Only appearance roles vary by mode; spacing, typography, radius, and motion stay structurally constant.",
   },
 ];
 
@@ -50,18 +49,15 @@ export default function ThemesValidation(): JSX.Element {
   return (
     <main class="flex flex-col">
       <PageHeader
-        title="Contrast Checks"
-        lede="Automatic contrast, scale, and completeness checks in Studio, your editor, and CI."
+        title="Theme Validation"
+        lede="Catch broken design decisions before they reach the browser."
       />
 
-      <Section id="cli" title="Lint and CLI analysis">
+      <Section id="workflow" title="The same checks, wherever you work">
         <p class="max-w-prose">
-          Run <code>npx oxlint .</code> in CI or locally to validate{" "}
-          <code>spin/&lt;brand&gt;/</code> themes together with your source files: a
-          contrast pair below its floor or a missing required role surfaces as
-          a lint diagnostic with the exact token path. To inspect themes on
-          their own, <code>npx spin brand list</code> prints every resolved
-          theme and <code>npx spin brand analyze</code> reports every issue:
+          Studio checks edits while you make them. The linter brings the same
+          findings into your editor and CI. The CLI gives you a direct view of a
+          brand and its issues.
         </p>
         <div class="my-3">
           <Code
@@ -70,43 +66,28 @@ export default function ThemesValidation(): JSX.Element {
             title="Lint and theme commands"
           />
         </div>
+        <p class="max-w-prose">
+          All three surfaces run the same theme validation pipeline, so a finding
+          does not change meaning depending on where you see it.
+        </p>
       </Section>
 
-      <Section id="checks" title="The six validation checks">
-        <p class="max-w-prose">
-          The Studio, your linter, and{" "}
-          <code>npx spin brand analyze</code> all run the same{" "}
-          <code>validateTheme</code> pipeline from{" "}
-          <code>@spinjs/dev/theme</code>:
-        </p>
-        <PropList items={CHECK_ITEMS} />
-
-        <h3 id="contrast-floors">
-          Enforced WCAG contrast pairs ({FLOORS.length})
-        </h3>
-        <p class="max-w-prose text-muted">
-          Every pair below is checked in every mode the theme declares:
-        </p>
-        <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <For each={FLOORS}>
-            {(floor) => (
-              <div class="flex items-center justify-between gap-2 rounded-md border bg-surface-raised px-3 py-2 type-code">
-                <span class="truncate">
-                  {floor.fg}{" "}
-                  <span class="text-muted">on</span> {floor.bg}
-                </span>
-                <span class="badge shrink-0">≥ {floor.min}:1</span>
-              </div>
-            )}
-          </For>
+      <Section id="checks" title="What the validator protects">
+        <div class="my-3">
+          <PropList items={CHECK_ITEMS} />
         </div>
+        <p class="max-w-prose text-muted">
+          Exact contrast floors, required roles, and token paths live in{" "}
+          <A href="/docs/theme/reference">Token Reference</A>. This page explains
+          what each check is for; the reference is the lookup table.
+        </p>
       </Section>
 
-      <Section id="programmatic" title="Validating in TypeScript">
+      <Section id="programmatic" title="Validate agent-authored or user-supplied themes">
         <p class="max-w-prose">
-          Import <code>validateTheme</code> from{" "}
-          <code>@spinjs/dev/theme</code> to validate user-supplied or
-          agent-authored theme documents in your own tests or build scripts:
+          Import <code>validateTheme</code> from <code>@spinjs/dev/theme</code> when
+          your own tests, build scripts, or agent workflows need to validate a
+          theme document before saving it.
         </p>
         <div class="my-3">
           <Code
@@ -117,20 +98,17 @@ export default function ThemesValidation(): JSX.Element {
         </div>
       </Section>
 
-      <Section id="runtime" title="Reading token values in JavaScript">
+      <Section id="runtime" title="Read resolved values when CSS is not enough">
         <p class="max-w-prose">
-          In CSS and HTML, tokens are consumed via custom properties (
-          <code>var(--color-primary)</code>). When you need resolved hex or
-          pixel values in JavaScript — for <code>&lt;canvas&gt;</code>, WebGL,
-          charting libraries, or <code>&lt;meta name="theme-color"&gt;</code>{" "}
-          — use <code>resolveTheme(editorialLanguage, "dark")</code> from{" "}
-          <code>@spinjs/dev/theme</code>:
+          Markup, CSS, and components consume custom properties. Use{" "}
+          <code>resolveTheme</code> when JavaScript needs the concrete value for a
+          canvas, chart, document metadata, or another runtime API.
         </p>
         <div class="my-3">
           <Code
             code={THEMES_SNIPPETS.resolveTheme}
             lang="ts"
-            title="Reading tokens with resolveTheme and parseTokens"
+            title="Reading resolved token values"
           />
         </div>
       </Section>

@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { test } from "bun:test";
@@ -32,10 +32,7 @@ test("the retired lint command points at the linters", () => {
     thrown = error;
   }
   deepStrictEqual(thrown instanceof CliUsageError, true);
-  deepStrictEqual(
-    (thrown as Error).message.includes("oxlint or ESLint"),
-    true,
-  );
+  deepStrictEqual((thrown as Error).message.includes("oxlint or ESLint"), true);
 });
 
 test("a command the CLI does not know is a usage error", () => {
@@ -69,6 +66,8 @@ test("the init command carries its flags", () => {
     "rspack",
     "--root",
     "/tmp/x",
+    "--from",
+    "existing-brand",
     "--yes",
   ]);
   deepStrictEqual(command.kind, "init");
@@ -77,6 +76,7 @@ test("the init command carries its flags", () => {
   deepStrictEqual(command.language, "nordic");
   deepStrictEqual(command.bundler, "rspack");
   deepStrictEqual(command.root, "/tmp/x");
+  deepStrictEqual(command.from, "existing-brand");
   deepStrictEqual(command.yes, true);
 });
 
@@ -89,15 +89,7 @@ test("the studio command defaults to the current directory", () => {
 });
 
 test("the studio command carries its port and host", () => {
-  const command = parseArgs([
-    "studio",
-    "--root",
-    "/tmp/x",
-    "--port",
-    "8080",
-    "--host",
-    "0.0.0.0",
-  ]);
+  const command = parseArgs(["studio", "--root", "/tmp/x", "--port", "8080", "--host", "0.0.0.0"]);
   deepStrictEqual(command.kind, "studio");
   if (command.kind !== "studio") return;
   deepStrictEqual(command.root, "/tmp/x");
@@ -176,7 +168,18 @@ test("init writes a theme and a bundler config into a fresh root", async () => {
   try {
     const lines: string[] = [];
     const code = await run(
-      ["init", "--root", dir, "--name", "brand", "--language", "neobrutalist", "--bundler", "rspack", "--yes"],
+      [
+        "init",
+        "--root",
+        dir,
+        "--name",
+        "brand",
+        "--language",
+        "neobrutalist",
+        "--bundler",
+        "rspack",
+        "--yes",
+      ],
       (line) => lines.push(line),
       () => {},
     );
@@ -194,6 +197,34 @@ test("init writes a theme and a bundler config into a fresh root", async () => {
   }
 });
 
+test("init --from preserves the copied brand document", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "spin-cli-from-"));
+  try {
+    const sourceDir = join(dir, "spin", "source");
+    await mkdir(sourceDir, { recursive: true });
+    const source =
+      JSON.stringify(
+        {
+          $extends: "minimal",
+          modes: ["light", "dark"],
+          color: { primary: { $type: "color", $value: "#123456" } },
+        },
+        null,
+        2,
+      ) + "\n";
+    await writeFile(join(sourceDir, "tokens.json"), source);
+    const code = await run(
+      ["init", "--root", dir, "--name", "copied", "--from", "source", "--yes"],
+      () => {},
+      () => {},
+    );
+    deepStrictEqual(code, 0);
+    deepStrictEqual(await readFile(join(dir, "spin", "copied", "tokens.json"), "utf8"), source);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 test("init refuses an unknown design language", async () => {
   const dir = await mkdtemp(join(tmpdir(), "spin-cli-init-bad-"));
   try {
@@ -205,7 +236,9 @@ test("init refuses an unknown design language", async () => {
     );
     deepStrictEqual(code, 2, "the unknown language refuses");
     deepStrictEqual(
-      warns.some((line) => line.includes("unknown design language") && line.includes("neobrutalist")),
+      warns.some(
+        (line) => line.includes("unknown design language") && line.includes("neobrutalist"),
+      ),
       true,
       "the refusal names the language and the valid set",
     );
@@ -224,6 +257,13 @@ test("help answers as a command and as a flag", async () => {
     );
     deepStrictEqual(code, 0);
     deepStrictEqual(lines[0]?.startsWith("spin — "), true);
+    const text = lines.join("\n");
+    deepStrictEqual(text.includes("--prefix <prefix>"), true);
+    deepStrictEqual(text.includes("Commands:"), true);
+    deepStrictEqual(text.includes("init        scaffold a project"), true);
+    deepStrictEqual(text.includes("Options for init:"), true);
+    deepStrictEqual(text.includes("Options for primitive:"), true);
+    deepStrictEqual(text.includes("--format <text|json>"), true);
   }
 });
 
@@ -232,9 +272,16 @@ test("the brand command refuses an unknown action", async () => {
   // and an action it does not know is a usage error, not a document.
   const lines: string[] = [];
   const warns: string[] = [];
-  const code = await run(["brand", "scaffold"], (line) => lines.push(line), (line) => warns.push(line));
+  const code = await run(
+    ["brand", "scaffold"],
+    (line) => lines.push(line),
+    (line) => warns.push(line),
+  );
   deepStrictEqual(code, 2);
-  deepStrictEqual(warns.some((line) => line.includes("list, analyze, or rename")), true);
+  deepStrictEqual(
+    warns.some((line) => line.includes("list, analyze, or rename")),
+    true,
+  );
 });
 
 test("the brand analyze judges one theme and fails on an invalid one", async () => {
@@ -245,7 +292,9 @@ test("the brand analyze judges one theme and fails on an invalid one", async () 
     const { designLanguages } = await import("@spinjs/theme");
     const doc = structuredClone(designLanguages.minimal) as unknown as Record<string, unknown>;
     delete (doc["color"] as Record<string, unknown>)["text"];
-    await import("node:fs/promises").then((fs) => fs.mkdir(join(dir, "spin", "broken"), { recursive: true }));
+    await import("node:fs/promises").then((fs) =>
+      fs.mkdir(join(dir, "spin", "broken"), { recursive: true }),
+    );
     await writeFile(join(dir, "spin", "broken", "tokens.json"), JSON.stringify(doc, null, 2));
     const lines: string[] = [];
     const code = await run(
@@ -255,7 +304,10 @@ test("the brand analyze judges one theme and fails on an invalid one", async () 
     );
     deepStrictEqual(code, 1);
     deepStrictEqual(lines[0], "broken");
-    deepStrictEqual(lines.some((line) => line.includes("color.text")), true);
+    deepStrictEqual(
+      lines.some((line) => line.includes("color.text")),
+      true,
+    );
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -267,8 +319,13 @@ test("brand analyze names code files inside the themes directory", async () => {
   const dir = await mkdtemp(join(tmpdir(), "spin-cli-theme-"));
   try {
     const { designLanguages } = await import("@spinjs/theme");
-    await import("node:fs/promises").then((fs) => fs.mkdir(join(dir, "spin", "fine"), { recursive: true }));
-    await writeFile(join(dir, "spin", "fine", "tokens.json"), JSON.stringify(designLanguages.minimal, null, 2));
+    await import("node:fs/promises").then((fs) =>
+      fs.mkdir(join(dir, "spin", "fine"), { recursive: true }),
+    );
+    await writeFile(
+      join(dir, "spin", "fine", "tokens.json"),
+      JSON.stringify(designLanguages.minimal, null, 2),
+    );
     await writeFile(join(dir, "spin", "theme.ts"), "export const x = 1;\n");
     const warns: string[] = [];
     const code = await run(
@@ -278,7 +335,11 @@ test("brand analyze names code files inside the themes directory", async () => {
     );
     deepStrictEqual(code, 0);
     deepStrictEqual(
-      warns.some((line) => line.includes(join("spin", "theme.ts")) && line.includes("code inside the themes directory")),
+      warns.some(
+        (line) =>
+          line.includes(join("spin", "theme.ts")) &&
+          line.includes("code inside the themes directory"),
+      ),
       true,
     );
   } finally {
@@ -297,11 +358,18 @@ test("the theme analyze without a name compares the corpus across themes", async
     const full = structuredClone(designLanguages.minimal) as unknown as Record<string, unknown>;
     const narrow = structuredClone(full) as Record<string, Record<string, unknown>>;
     (full["spacing"] as Record<string, unknown>)["32"] = { $value: "8rem", $type: "dimension" };
-    await import("node:fs/promises").then((fs) => fs.mkdir(join(split, "spin", "full"), { recursive: true }));
-    await import("node:fs/promises").then((fs) => fs.mkdir(join(split, "spin", "narrow"), { recursive: true }));
+    await import("node:fs/promises").then((fs) =>
+      fs.mkdir(join(split, "spin", "full"), { recursive: true }),
+    );
+    await import("node:fs/promises").then((fs) =>
+      fs.mkdir(join(split, "spin", "narrow"), { recursive: true }),
+    );
     await writeFile(join(split, "spin", "full", "tokens.json"), JSON.stringify(full, null, 2));
     await writeFile(join(split, "spin", "narrow", "tokens.json"), JSON.stringify(narrow, null, 2));
-    await writeFile(join(split, "app.tsx"), `export function App() {\n  return <div className="p-32">hi</div>;\n}\n`);
+    await writeFile(
+      join(split, "app.tsx"),
+      `export function App() {\n  return <div className="p-32">hi</div>;\n}\n`,
+    );
     const lines: string[] = [];
     const code = await run(
       ["brand", "analyze", "--root", split],
@@ -309,9 +377,18 @@ test("the theme analyze without a name compares the corpus across themes", async
       () => {},
     );
     deepStrictEqual(code, 1);
-    deepStrictEqual(lines[0], "Cross-theme: every class your project wears must resolve under every shipped theme — switching themes never unstyles markup.");
-    deepStrictEqual(lines.some((line) => line.includes("p-32") && line.includes("narrow")), true);
-    deepStrictEqual(lines.some((line) => line.includes("full")), true);
+    deepStrictEqual(
+      lines[0],
+      "Cross-theme: every class your project wears must resolve under every shipped theme — switching themes never unstyles markup.",
+    );
+    deepStrictEqual(
+      lines.some((line) => line.includes("p-32") && line.includes("narrow")),
+      true,
+    );
+    deepStrictEqual(
+      lines.some((line) => line.includes("full")),
+      true,
+    );
     const json: string[] = [];
     const jsonCode = await run(
       ["brand", "analyze", "--root", split, "--format", "json"],
@@ -337,9 +414,17 @@ test("the theme analyze without a name compares the corpus across themes", async
   const good = await mkdtemp(join(tmpdir(), "spin-cli-theme-"));
   try {
     const { designLanguages: shipped } = await import("@spinjs/theme");
-    await import("node:fs/promises").then((fs) => fs.mkdir(join(good, "spin", "fine"), { recursive: true }));
-    await writeFile(join(good, "spin", "fine", "tokens.json"), JSON.stringify(shipped.minimal, null, 2));
-    await writeFile(join(good, "app.tsx"), `export function App() {\n  return <div className="flex gap-2">hi</div>;\n}\n`);
+    await import("node:fs/promises").then((fs) =>
+      fs.mkdir(join(good, "spin", "fine"), { recursive: true }),
+    );
+    await writeFile(
+      join(good, "spin", "fine", "tokens.json"),
+      JSON.stringify(shipped.minimal, null, 2),
+    );
+    await writeFile(
+      join(good, "app.tsx"),
+      `export function App() {\n  return <div className="flex gap-2">hi</div>;\n}\n`,
+    );
     const lines: string[] = [];
     const code = await run(
       ["brand", "analyze", "--root", good],
@@ -348,7 +433,10 @@ test("the theme analyze without a name compares the corpus across themes", async
     );
     deepStrictEqual(code, 0);
     deepStrictEqual(lines.length, 2);
-    deepStrictEqual(lines[0], "Cross-theme: every class your project wears must resolve under every shipped theme — switching themes never unstyles markup.");
+    deepStrictEqual(
+      lines[0],
+      "Cross-theme: every class your project wears must resolve under every shipped theme — switching themes never unstyles markup.",
+    );
   } finally {
     await rm(good, { recursive: true, force: true });
   }

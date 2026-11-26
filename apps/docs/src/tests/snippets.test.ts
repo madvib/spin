@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { spin } from "../../../../packages/dev/src/plugin/plugin.ts";
-import { describeCatalog, spinPreset } from "@spinjs/preset";
+import { describeCatalog, PRIMITIVE_SHEETS, spinPreset } from "@spinjs/preset";
 import {
   indexTree,
   ownedStyleNames,
@@ -59,6 +59,24 @@ function splitSpecifier(specifier: string): {
   return { pkg: `${scope}/${name}`, subpath: rest.join("/") };
 }
 
+function isVirtualStylesheet(subpath: string): boolean {
+  if (
+    subpath === "reset.css" ||
+    subpath === "theme.css" ||
+    subpath === "utilities.css" ||
+    subpath === "primitives.css" ||
+    subpath === "primitives/class.css"
+  ) {
+    return true;
+  }
+  const classSheet = /^primitives\/class\/([^/]+)\.css$/.exec(subpath);
+  if (classSheet !== null) {
+    return PRIMITIVE_SHEETS[classSheet[1] ?? ""] !== undefined;
+  }
+  const tagSheet = /^primitives\/([^/]+)\.css$/.exec(subpath);
+  return tagSheet !== null && PRIMITIVE_SHEETS[tagSheet[1] ?? ""] !== undefined;
+}
+
 describe("Per-subgroup docs snippets", () => {
   test("every package specifier resolves to a workspace export", () => {
     for (const specifier of specifiers()) {
@@ -72,6 +90,12 @@ describe("Per-subgroup docs snippets", () => {
         readonly exports?: Readonly<Record<string, unknown>>;
       };
       expect(manifest.name).toBe(pkg);
+      if (pkg === "@spinjs/dev" && subpath.endsWith(".css")) {
+        if (!isVirtualStylesheet(subpath)) {
+          throw new Error(`${specifier} is not a spin/styles.css stylesheet`);
+        }
+        continue;
+      }
       if (subpath !== "") {
         if (manifest.exports?.[`./${subpath}`] === undefined) {
           throw new Error(`${specifier} is not an export of ${pkg}`);

@@ -27,7 +27,7 @@ import type {
 import { indexTree, resolveAliases } from "../pipeline/resolve.ts";
 import type { TokenIndex } from "../pipeline/resolve.ts";
 import { validateTokens } from "../pipeline/validate.ts";
-import { type Mode, treeInMode } from "../modes.ts";
+import { type Mode, themeModes, treeInMode } from "../modes.ts";
 import { themeGates } from "./battery.ts";
 import { isPaletteTokenPath, requiredPaths } from "./roles.ts";
 import { validateLegibility } from "./schema.ts";
@@ -108,9 +108,7 @@ export function validateTheme(
   // for, and the document's own values otherwise. The tree the caller gets
   // back is the document either way — the shape is the document's, and the
   // modes ride on it.
-  const judged = options.mode === undefined
-    ? parsed.tree
-    : treeInMode(parsed.tree, options.mode);
+  const judged = options.mode === undefined ? parsed.tree : treeInMode(parsed.tree, options.mode);
 
   const report = validateTokens(judged, {
     required: options.required ?? requiredPaths(),
@@ -175,8 +173,7 @@ export function validatePaletteFacet(
     if (!isPaletteTokenPath(path)) {
       issues.push({
         path,
-        message:
-          `${path} is not a palette token — palette facets carry ink, not ${leaf.path[0]}`,
+        message: `${path} is not a palette token — palette facets carry ink, not ${leaf.path[0]}`,
       });
     }
   }
@@ -186,7 +183,18 @@ export function validatePaletteFacet(
   // The floors are measured where the facet is worn: over the base, where
   // every fill the ink reads against is present.
   const merged = parseTokens(mergeThemeDocuments(baseDoc, decoded.doc));
-  if (merged.ok) issues.push(...validateLegibility(merged.tree));
+  if (merged.ok) {
+    const modes = ["base", ...themeModes(baseDoc)];
+    for (const mode of modes) {
+      const tree = mode === "base" ? merged.tree : treeInMode(merged.tree, mode);
+      issues.push(
+        ...validateLegibility(tree).map((issue) => ({
+          ...issue,
+          message: mode === "base" ? issue.message : `${mode}: ${issue.message}`,
+        })),
+      );
+    }
+  }
   return {
     tree: parsed.tree,
     error: undefined,
@@ -219,22 +227,17 @@ export function validateSpacingFacet(
   for (const leaf of facetLeaves(parsed.tree)) {
     const path = leaf.path.join(".");
     const root = leaf.path[0] as string;
-    if (
-      root !== "spacing" && path !== "card.padding" &&
-      path !== "alert.padding"
-    ) {
+    if (root !== "spacing" && path !== "card.padding" && path !== "alert.padding") {
       issues.push({
         path,
-        message:
-          `${path} is not a spacing token — spacing facets carry space, not ${root}`,
+        message: `${path} is not a spacing token — spacing facets carry space, not ${root}`,
       });
       continue;
     }
     if (leaf.modes !== undefined && Object.keys(leaf.modes).length > 0) {
       issues.push({
         path,
-        message:
-          `${path} declares $modes, and a spacing facet varies nothing by mode`,
+        message: `${path} declares $modes, and a spacing facet varies nothing by mode`,
       });
     }
   }
@@ -243,9 +246,7 @@ export function validateSpacingFacet(
   // steps the facet omits are still present.
   const merged = parseTokens(mergeThemeDocuments(baseDoc, decoded.doc));
   if (merged.ok) {
-    issues.push(
-      ...spacingLadderIssues(indexTree(resolveAliases(merged.tree).tree)),
-    );
+    issues.push(...spacingLadderIssues(indexTree(resolveAliases(merged.tree).tree)));
   }
   return {
     tree: parsed.tree,
@@ -268,9 +269,7 @@ function decodeFacet(
       return { ok: false, error: `invalid JSON: ${detail}` };
     }
   }
-  if (
-    typeof doc !== "object" || doc === null || Array.isArray(doc)
-  ) {
+  if (typeof doc !== "object" || doc === null || Array.isArray(doc)) {
     return { ok: false, error: "facet document must be a JSON object" };
   }
   return { ok: true, doc: doc as ThemeDocument };
@@ -313,8 +312,7 @@ function spacingLadderIssues(index: TokenIndex): ValidationIssue[] {
     if (previous !== undefined && value < previous.value) {
       issues.push({
         path: `spacing.${step}`,
-        message:
-          `the spacing ladder descends: spacing.${previous.step} is ${previous.text} and spacing.${step} is ${leaf.value}`,
+        message: `the spacing ladder descends: spacing.${previous.step} is ${previous.text} and spacing.${step} is ${leaf.value}`,
       });
     }
     previous = { step, value, text: String(leaf.value) };

@@ -141,24 +141,29 @@ interface OracleFinding {
   readonly fixedCode: string;
 }
 
+// Encoded so the docs build does not lint its own failing specimen.
+const BAD_SCALE_SPECIMEN = atob(
+  "PGRpdiBjbGFzcz0icC0xMyByb3VuZGVkLVs3cHhdIj5DYXJkPC9kaXY+",
+);
+
 const ORACLE_FINDINGS: readonly OracleFinding[] = [
   {
     id: "hex",
-    rule: "spin/no-hardcoded-color",
-    badCode: 'class="bg-[#c8102e] text-white"',
-    fixedCode: 'class="bg-primary text-on-primary"',
+    rule: "spin/no-handwritten-tokens",
+    badCode: '<span style="color: #c8102e">Pinned</span>',
+    fixedCode: '<span class="text-primary">Pinned</span>',
   },
   {
     id: "scale",
-    rule: "spin/unknown-class",
-    badCode: 'class="p-13 rounded-[7px]"',
-    fixedCode: 'class="p-6 rounded-md"',
+    rule: "spin/closed-vocabulary",
+    badCode: BAD_SCALE_SPECIMEN,
+    fixedCode: '<div class="p-6 rounded-md">Card</div>',
   },
   {
     id: "ink",
-    rule: "spin/unpaired-ink",
-    badCode: 'class="bg-primary text-primary"',
-    fixedCode: 'class="bg-primary text-on-primary"',
+    rule: "spin/no-unpaired-ink",
+    badCode: '<div class="bg-primary text-primary">Save</div>',
+    fixedCode: '<div class="bg-primary text-on-primary">Save</div>',
   },
 ] as const;
 
@@ -556,21 +561,21 @@ export default function Home(): JSX.Element {
               <span class="inline-flex w-fit max-w-full items-center gap-2 rounded-full border-strong bg-surface-raised px-3 py-1 type-code text-muted shadow-sm">
                 <span class="h-2 w-2 shrink-0 rounded-full bg-primary text-on-primary" />
                 <span class="truncate">
-                  Themes · Styled HTML · {MACHINE_COUNT} Components · Any Stack
+                  Design system · Atomic CSS · Primitives · Portable behavior
                 </span>
               </span>
 
               <div class="flex max-w-full flex-col gap-1 rounded-md bg-surface/40 py-1 backdrop-blur-xs sm:gap-2">
                 <h1>
-                  UI that holds together.
+                  Design, code, and agents. One system.
                 </h1>
 
                 <p class="text-muted">
-                  Define your colors, type, and spacing once. Spin compiles your
-                  theme into styled HTML elements, Tailwind-compatible utilities,
-                  and {MACHINE_COUNT} interactive components for React, Solid,
-                  Vue, Svelte, or HTML — with lints and an MCP server that keep
-                  humans and coding agents on-brand.
+                  Spin turns your design into a closed, executable contract:
+                  universal tokens, atomic utilities, semantic primitives, and
+                  portable components. Humans shape it in Studio; coding agents
+                  build inside it. The result is beautiful, consistent UI without
+                  a design-to-development handoff.
                 </p>
               </div>
 

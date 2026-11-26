@@ -42,16 +42,21 @@ import {
   type StudioTheme,
 } from "./themes.ts";
 import { spinClient, spinClientAt } from "./client.ts";
-import { clearAgentDraft, noteAgentDraft, notePushedOverlay, pendingAgentDrafts, pullExternalOverlayDrafts } from "./overlay-sync.ts";
+import { canEditTheme } from "./write-policy.ts";
+import {
+  clearAgentDraft,
+  noteAgentDraft,
+  notePushedOverlay,
+  pendingAgentDrafts,
+  pullExternalOverlayDrafts,
+} from "./overlay-sync.ts";
 
 /**
  * Every theme the project serves, at load. Refresh is explicit: the user picks it up.
  * Module scope, because there is no server: the studio is a static bundle,
  * so the browser is the only place this ever runs.
  */
-const [registryData, { refetch: refetchResource }] = createResource(
-  listProjectThemes,
-);
+const [registryData, { refetch: refetchResource }] = createResource(listProjectThemes);
 
 /** The registry, or `undefined` before it answers. A background refetch
  * keeps the resolved list on screen: `<Suspense>` must not tear the route
@@ -105,9 +110,7 @@ if (typeof window !== "undefined") {
  * assumes: a folder that is not a project renders exactly like one until
  * something writes to it and fails.
  */
-const [projectData, { refetch: refetchProjectResource }] = createResource(
-  currentProject,
-);
+const [projectData, { refetch: refetchProjectResource }] = createResource(currentProject);
 
 /** The project the daemon serves, or `undefined` before it answers. A
  * background refetch keeps the resolved project on screen. */
@@ -128,6 +131,12 @@ export function projectRole(): "design-system" | "consumer" {
 /** Whether this project may write its themes. Consuming apps inherit upstream. */
 export function projectWritable(): boolean {
   return projectTopology()?.writable ?? true;
+}
+
+/** Upstream themes stay read-only; a consumer's local fork is its own file. */
+export function activeThemeWritable(): boolean {
+  const theme = registry()?.find((entry) => entry.name === activeName());
+  return canEditTheme(projectWritable(), theme);
 }
 
 /** Why the project could not be read, when it could not be read. */
@@ -181,9 +190,7 @@ createEffect(() => {
  * The side list and the component page both need it, and a resource per
  * caller would fetch the payload twice for one page load.
  */
-const [libraryData, { refetch: refetchLibraryResource }] = createResource(
-  listPrimitives,
-);
+const [libraryData, { refetch: refetchLibraryResource }] = createResource(listPrimitives);
 
 /** Every component the API knows, or `undefined` before it answers. A
  * background refetch keeps the resolved list on screen. */
@@ -252,9 +259,7 @@ function remember(key: string, value: string): void {
   }
 }
 
-const [activeName, setActiveNameSignal] = createSignal(
-  stored("spin-theme") ?? "",
-);
+const [activeName, setActiveNameSignal] = createSignal(stored("spin-theme") ?? "");
 
 /**
  * Seat a theme, and remember the seat.
@@ -289,7 +294,6 @@ export function refetchBrand(): void {
   void refetchBrandResource();
 }
 
-
 /**
  * The mode the author chose, kept across themes.
  *
@@ -311,9 +315,7 @@ function modeChoiceFrom(value: string | undefined): ModeChoice {
   return value === "dark" || value === "system" ? value : "light";
 }
 
-const [chosenMode, setChosenMode] = createSignal<ModeChoice>(
-  modeChoiceFrom(stored("spin-mode")),
-);
+const [chosenMode, setChosenMode] = createSignal<ModeChoice>(modeChoiceFrom(stored("spin-mode")));
 
 /**
  * What the operating system asks for.
@@ -322,22 +324,16 @@ const [chosenMode, setChosenMode] = createSignal<ModeChoice>(
  * `system`, and the reading is live: an author who switches their machine
  * to dark sees the studio follow, without touching the studio at all.
  */
-const [osMode, setOsMode] = createSignal<Mode>(
-  systemPrefersDark() ? "dark" : "light",
-);
+const [osMode, setOsMode] = createSignal<Mode>(systemPrefersDark() ? "dark" : "light");
 
 /** Whether the system asks for a dark studio. */
 function systemPrefersDark(): boolean {
-  return typeof matchMedia === "function" &&
-    matchMedia("(prefers-color-scheme: dark)").matches;
+  return typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches;
 }
 
 if (typeof window !== "undefined" && typeof matchMedia === "function") {
   const query = matchMedia("(prefers-color-scheme: dark)");
-  query.addEventListener(
-    "change",
-    () => setOsMode(query.matches ? "dark" : "light"),
-  );
+  query.addEventListener("change", () => setOsMode(query.matches ? "dark" : "light"));
 }
 
 /**
@@ -420,9 +416,7 @@ createEffect(() => {
 
 /** Seed the editor from the registry entry when it first becomes visible. */
 export function seed(name: string): string | undefined {
-  const fromDisk = registry()?.find(
-    (theme: StudioTheme) => theme.name === name,
-  )?.text;
+  const fromDisk = registry()?.find((theme: StudioTheme) => theme.name === name)?.text;
   if (fromDisk === undefined) return docs()[name];
   if (docs()[name] === undefined) {
     setDocs((prev) => ({ ...prev, [name]: fromDisk }));
@@ -555,9 +549,7 @@ const [buildFailure, setBuildFailure] = createSignal<string | undefined>();
  */
 export function lastRefusal(): string | undefined {
   const path = lastRefused();
-  const message = path === undefined
-    ? undefined
-    : refusals()[activeName()]?.[path];
+  const message = path === undefined ? undefined : refusals()[activeName()]?.[path];
   return message ?? buildFailure();
 }
 
@@ -695,11 +687,7 @@ export function setThemeTextFor(
   next: string,
   touched: readonly string[] = [],
 ): boolean {
-  const refused = editRefusal(
-    (docs()[name] ?? seed(name) ?? ""),
-    next,
-    touched,
-  );
+  const refused = editRefusal(docs()[name] ?? seed(name) ?? "", next, touched);
   // The rule is the theme's, not the studio's: the same judgement
   // `spinPreset` applies when it generates, so the two cannot disagree.
   // What is refused is the edit that BREAKS the theme — a problem the
@@ -752,6 +740,8 @@ export function setThemeText(next: string, touched: readonly string[] = []): boo
  * edit retries. Unparseable text never reaches the cell; the document the
  * app shows is always one the preset can generate from.
  */
+const overlayWrites = new Map<string, Promise<void>>();
+
 async function pushOverlay(name: string, text: string): Promise<void> {
   // The overlay is what the running app wears, and the app's stylesheet is
   // generated from it — in development, in the SAME process the studio's own
@@ -769,18 +759,29 @@ async function pushOverlay(name: string, text: string): Promise<void> {
   } catch {
     return;
   }
+  const write = async (): Promise<void> => {
+    try {
+      // The overlay belongs to the process showing it. Mounted, that is this
+      // origin; standalone, it is the app `?app=` names — a second server
+      // with its own cell, which this origin's overlay would never reach.
+      const base = new URLSearchParams(location.search).get("app");
+      const client =
+        base !== null
+          ? await spinClientAt(new URL("/__spin/rpc", base).toString())
+          : await spinClient();
+      notePushedOverlay(name, document);
+      await client.overlay.set({ themes: { [name]: document } });
+    } catch {
+      // Preview channel only; the text is the source of truth.
+    }
+  };
+  const previous = overlayWrites.get(name) ?? Promise.resolve();
+  const next = previous.then(write);
+  overlayWrites.set(name, next);
   try {
-    // The overlay belongs to the process showing it. Mounted, that is this
-    // origin; standalone, it is the app `?app=` names — a second server
-    // with its own cell, which this origin's overlay would never reach.
-    const base = new URLSearchParams(location.search).get("app");
-    const client = base !== null
-      ? await spinClientAt(new URL("/__spin/rpc", base).toString())
-      : await spinClient();
-    notePushedOverlay(name, document);
-    await client.overlay.set({ themes: { [name]: document } });
-  } catch {
-    // Preview channel only; the text is the source of truth.
+    await next;
+  } finally {
+    if (overlayWrites.get(name) === next) overlayWrites.delete(name);
   }
 }
 
@@ -987,8 +988,7 @@ export async function saveThemeToDisk(name: string): Promise<SaveOutcome> {
     setOnDisk((prev) => ({ ...prev, [name]: disk }));
   }
 
-  const moved = fileMoved(saved()[name], disk) ||
-    (disk === undefined && hasProjectFile(name));
+  const moved = fileMoved(saved()[name], disk) || (disk === undefined && hasProjectFile(name));
   if (moved) {
     const problem = `${name} changed on disk — reload from disk first.`;
     noteRefusal(problem);
@@ -1092,9 +1092,9 @@ export function activeLadders(): CompositeLadders {
 export function activeComponents(): string[] | undefined {
   try {
     const doc = JSON.parse(themeText()) as Record<string, unknown>;
-    const spin = ((doc["$extensions"] ?? {}) as Record<string, unknown>)[
-      "spin"
-    ] as Record<string, unknown> | undefined;
+    const spin = ((doc["$extensions"] ?? {}) as Record<string, unknown>)["spin"] as
+      | Record<string, unknown>
+      | undefined;
     const components = spin?.["components"];
     if (
       Array.isArray(components) &&
@@ -1161,9 +1161,7 @@ export function themeSummaries(): ThemeSummary[] {
   return themeOrder().map((theme: StudioTheme) => {
     const text = seed(theme.name) ?? theme.text;
     const state = analyzeTheme(text);
-    const leaves = state.tree
-      ? Object.values(indexTree(state.tree).leaves)
-      : [];
+    const leaves = state.tree ? Object.values(indexTree(state.tree).leaves) : [];
     return {
       name: theme.name,
       file: theme.file,
@@ -1175,9 +1173,7 @@ export function themeSummaries(): ThemeSummary[] {
       valid: state.error === undefined && state.issues.length === 0,
       issues: [
         ...(state.error ? [state.error] : []),
-        ...state.issues.map((issue) =>
-          `${issue.path || "(document)"}: ${issue.message}`
-        ),
+        ...state.issues.map((issue) => `${issue.path || "(document)"}: ${issue.message}`),
       ],
       swatches: summarySwatches(text),
     };
@@ -1215,6 +1211,6 @@ createEffect(() => {
     failure === undefined
       ? undefined
       : `${name} does not build: ${failure}. The last good stylesheet is ` +
-        "still in force — fix the token and the theme comes back.",
+          "still in force — fix the token and the theme comes back.",
   );
 });

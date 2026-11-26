@@ -1,13 +1,4 @@
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  For,
-  Match,
-  on,
-  Show,
-  Switch,
-} from "solid-js";
+import { createEffect, createMemo, createSignal, For, Match, on, Show, Switch } from "solid-js";
 import { useSpinController } from "@spinjs/components/solid";
 import { combobox } from "@spinjs/components/combobox";
 import { colorPicker } from "@spinjs/components/color-picker";
@@ -23,11 +14,7 @@ import {
   themeText,
 } from "../../lib/store.ts";
 import { paintPreview } from "../../lib/preview.ts";
-import {
-  declaredValue,
-  rangeProgress,
-  tokenPath,
-} from "../../lib/live-edit.ts";
+import { declaredValue, rangeProgress, tokenPath } from "../../lib/live-edit.ts";
 import { removeToken } from "../../lib/editing.ts";
 import { isCompositeType } from "../../lib/tokens.ts";
 import { tokenValue } from "../../lib/overview.ts";
@@ -40,10 +27,9 @@ function isBezierValue(value: string): boolean {
 }
 
 function isShadowValue(value: string): boolean {
-  return /^\s*(-?\d+(?:\.\d+)?(?:px|rem|em|%)?)\s+(-?\d+(?:\.\d+)?(?:px|rem|em|%)?)\s+(\d+(?:\.\d+)?(?:px|rem|em|%)?)(?:\s+(-?\d+(?:\.\d+)?(?:px|rem|em|%)?))?\s+((?:#|rgb|hsl|oklch|var\(|color\(|[a-zA-Z]).*)$/
-    .test(
-      value.trim(),
-    );
+  return /^\s*(-?\d+(?:\.\d+)?(?:px|rem|em|%)?)\s+(-?\d+(?:\.\d+)?(?:px|rem|em|%)?)\s+(\d+(?:\.\d+)?(?:px|rem|em|%)?)(?:\s+(-?\d+(?:\.\d+)?(?:px|rem|em|%)?))?\s+((?:#|rgb|hsl|oklch|var\(|color\(|[a-zA-Z]).*)$/.test(
+    value.trim(),
+  );
 }
 
 function cleanNum(n: number): number {
@@ -90,22 +76,14 @@ function controlRange(
     return { min: 0, max: 1, step: 0.05 };
   }
   if (label?.startsWith("z-index.")) {
-    const step =
-      own.n >= 100 && own.n % 100 === 0
-        ? 100
-        : own.n >= 10 && own.n % 10 === 0
-          ? 10
-          : 1;
+    const step = own.n >= 100 && own.n % 100 === 0 ? 100 : own.n >= 10 && own.n % 10 === 0 ? 10 : 1;
     return { min: base.min, max: Math.max(base.max, 1000), step };
   }
   if (label?.startsWith("breakpoint.") && own.unit === "px") {
     const step = own.n % 32 === 0 ? 32 : 16;
     return { min: 320, max: Math.max(base.max, 1920), step };
   }
-  if (
-    (label?.startsWith("border.") || label?.startsWith("focus.")) &&
-    own.unit === "px"
-  ) {
+  if ((label?.startsWith("border.") || label?.startsWith("focus.")) && own.unit === "px") {
     const step = Number.isInteger(own.n) ? 1 : 0.5;
     return { min: 0, max: Math.max(base.max, 16), step };
   }
@@ -126,12 +104,7 @@ function controlRange(
     };
   }
   if (own.unit === "ms") {
-    const step =
-      own.n >= 500 && own.n % 50 === 0
-        ? 50
-        : own.n % 10 === 0
-          ? 10
-          : 1;
+    const step = own.n >= 500 && own.n % 50 === 0 ? 50 : own.n % 10 === 0 ? 10 : 1;
     const min = own.n > 0 ? Math.max(base.min, step) : base.min;
     return { min, max: base.max, step };
   }
@@ -236,8 +209,7 @@ export default function ValueInput(props: {
    * the token across a render — is the fallback.
    */
   const controlId = () =>
-    props.id ??
-      (props.label === undefined ? undefined : `token-${props.label}`);
+    props.id ?? (props.label === undefined ? undefined : `token-${props.label}`);
   return (
     <div data-studio-chrome="" class="row-sm flex-wrap gap-2">
       <Switch fallback={<TextControl {...props} id={controlId()} />}>
@@ -254,12 +226,7 @@ export default function ValueInput(props: {
         <Match when={isBezierValue(props.value)}>
           <BezierEditor value={props.value} onCommit={props.onCommit} />
         </Match>
-        <Match
-          when={
-            props.type === "textTransform" ||
-            props.label?.endsWith(".case")
-          }
-        >
+        <Match when={props.type === "textTransform" || props.label?.endsWith(".case")}>
           <TextTransformControl
             value={props.value}
             onCommit={props.onCommit}
@@ -294,7 +261,7 @@ export default function ValueInput(props: {
  * The reset: the token back to the value the theme declares.
  *
  * The value the theme declares is the PROJECT's document — the file the
-  * project holds, or the language it has not forked — and never the studio's
+ * project holds, or the language it has not forked — and never the studio's
  * own theme: the studio wears its own theme, and a reset that put a token
  * back to the studio's value would move the project towards the tool.
  *
@@ -310,8 +277,7 @@ function ResetButton(props: {
 }) {
   const path = () => tokenPath(props.id, props.label);
   /** The project's own document for the theme being edited. */
-  const projectText = () =>
-    registry()?.find((theme) => theme.name === activeName())?.text;
+  const projectText = () => registry()?.find((theme) => theme.name === activeName())?.text;
   /** What the theme declares for this token, in the mode being edited. */
   const declared = () => {
     const token = path();
@@ -327,15 +293,13 @@ function ResetButton(props: {
     return declaredValue(themeText(), token, activeMode());
   };
   /** True when the token was created in this session and did not exist on disk. */
-  const createdInSession = () =>
-    declared() === undefined && currentDeclared() !== undefined;
+  const createdInSession = () => declared() === undefined && currentDeclared() !== undefined;
   const inert = () => {
     if (createdInSession()) return false;
     const value = declared();
     return value === undefined || value === props.value;
   };
-  const title = () =>
-    `Reset ${path() ?? "this token"} to the value the theme declares`;
+  const title = () => `Reset ${path() ?? "this token"} to the value the theme declares`;
   return (
     <button
       type="button"
@@ -359,13 +323,9 @@ function ResetButton(props: {
   );
 }
 /** The spin picker as a swatch: a press opens the panel, a committed move writes the token. */
-function ColorSwatch(props: {
-  value: string;
-  onCommit: (value: string) => boolean;
-  id?: string;
-}) {
+function ColorSwatch(props: { value: string; onCommit: (value: string) => boolean; id?: string }) {
   const [element, setElement] = createSignal<HTMLElement>();
-  const ctl = useSpinController(element, colorPicker);
+  const colorBinding = useSpinController(element, colorPicker);
   return (
     <studio-color-picker
       ref={(el: HTMLElement) => setElement(el)}
@@ -374,25 +334,26 @@ function ColorSwatch(props: {
       prop:format="hex"
       on:value-change-end={(event: CustomEvent<{ value: string }>) => {
         const ok = props.onCommit(event.detail.value);
-        if (!ok) ctl.commands.setValue(props.value);
+        if (!ok) colorBinding.commands.setValue(props.value);
       }}
     />
   );
 }
 
- /** A color: the picker is the path, the text is for values it cannot express. */
-function ColorControl(props: {
-  value: string;
-  onCommit: (value: string) => boolean;
-  id?: string;
-}) {
+/** A color: the picker is the path, the text is for values it cannot express. */
+function ColorControl(props: { value: string; onCommit: (value: string) => boolean; id?: string }) {
   const hex = () => asHex(props.value);
   const [draft, setDraft] = createSignal(props.value);
   // The document is the source of truth: undo, redo, a reset, a reload or a
   // picker elsewhere moves the value, and a field holding the old spelling is
   // a field lying about the document. `on` so the effect answers the value
   // rather than the draft the author is typing.
-  createEffect(on(() => props.value, (value) => setDraft(value)));
+  createEffect(
+    on(
+      () => props.value,
+      (value) => setDraft(value),
+    ),
+  );
   return (
     <Show
       // The hex itself, not a boolean: `<Show>` hands its children the `when`
@@ -423,11 +384,7 @@ function ColorControl(props: {
     >
       {(current) => (
         <>
-          <ColorSwatch
-            id={props.id}
-            value={String(current())}
-            onCommit={props.onCommit}
-          />
+          <ColorSwatch id={props.id} value={String(current())} onCommit={props.onCommit} />
           <code>{props.value}</code>
         </>
       )}
@@ -454,10 +411,7 @@ function CheckControl(props: {
         onChange={(event) => {
           // A refused commit reports it, and the box goes back to what the
           // document says — the same honesty the colour and track keep.
-          if (
-            props.onCommit(event.currentTarget.checked ? "true" : "false") ===
-              false
-          ) {
+          if (props.onCommit(event.currentTarget.checked ? "true" : "false") === false) {
             event.currentTarget.checked = checked();
           }
         }}
@@ -491,12 +445,7 @@ function CheckControl(props: {
  * value under a pointer that has moved, so the two disagree and the value
  * walks backwards while the finger walks forwards.
  */
-const TEXT_TRANSFORM_OPTIONS = [
-  "none",
-  "uppercase",
-  "lowercase",
-  "capitalize",
-] as const;
+const TEXT_TRANSFORM_OPTIONS = ["none", "uppercase", "lowercase", "capitalize"] as const;
 
 function TextTransformControl(props: {
   value: string;
@@ -550,12 +499,7 @@ function RangeControl(props: {
 }) {
   const current = () => measure(props.value);
   const range = () =>
-    controlRange(
-      props.value,
-      props.group ?? [props.value],
-      props.label,
-      props.type,
-    );
+    controlRange(props.value, props.group ?? [props.value], props.label, props.type);
   // value once the gesture is over.
   const [draft, setDraft] = createSignal<string | undefined>(undefined);
   let textInput: HTMLInputElement | undefined;
@@ -572,12 +516,9 @@ function RangeControl(props: {
   const shown = () => draft() ?? props.proposed ?? props.value;
   const shownNumber = () => measure(shown())?.n;
   // How far along the value is, as the share of the travel the fill paints.
-  const progress = () =>
-    rangeProgress(shownNumber() ?? range().min, range().min, range().max);
+  const progress = () => rangeProgress(shownNumber() ?? range().min, range().min, range().max);
   const isStepperOnly = () =>
-    /^(font|icon|breakpoint|border|focus|opacity|z-index)\./.test(
-      props.label ?? "",
-    ) ||
+    /^(font|icon|breakpoint|border|focus|opacity|z-index)\./.test(props.label ?? "") ||
     props.label === "radius.none" ||
     props.label === "radius.full";
 
@@ -585,9 +526,7 @@ function RangeControl(props: {
     const m = measure(shown());
     if (m === undefined) return;
     const r = range();
-    const target = cleanNum(
-      Math.min(r.max, Math.max(r.min, m.n + dir * r.step)),
-    );
+    const target = cleanNum(Math.min(r.max, Math.max(r.min, m.n + dir * r.step)));
     const next = formatStepped(props.value, target, r.step, r.min);
     if (next === props.value) return;
     props.onCommit(next);
@@ -596,13 +535,7 @@ function RangeControl(props: {
   return (
     <Show
       when={current()}
-      fallback={
-        <TextControl
-          value={props.value}
-          onCommit={props.onCommit}
-          id={props.id}
-        />
-      }
+      fallback={<TextControl value={props.value} onCommit={props.onCommit} id={props.id} />}
     >
       <div class="row-sm items-center gap-2">
         <Show when={!isStepperOnly()}>
@@ -665,15 +598,11 @@ function RangeControl(props: {
           </button>
           <input
             ref={textInput}
-            id={isStepperOnly()
-              ? props.id
-              : props.id === undefined
-              ? undefined
-              : `${props.id}-text`}
+            id={
+              isStepperOnly() ? props.id : props.id === undefined ? undefined : `${props.id}-text`
+            }
             type="text"
-            aria-label={props.label === undefined
-              ? "Token value"
-              : `${props.label} value`}
+            aria-label={props.label === undefined ? "Token value" : `${props.label} value`}
             class="w-24 shrink-0 text-center tabular-nums"
             value={shown()}
             onKeyDown={(event) => {
@@ -681,9 +610,7 @@ function RangeControl(props: {
               event.preventDefault();
               const raw = event.currentTarget.value.trim();
               const unit = current()?.unit ?? "";
-              const next = /^-?\d+(?:\.\d+)?$/.test(raw) && unit !== ""
-                ? `${raw}${unit}`
-                : raw;
+              const next = /^-?\d+(?:\.\d+)?$/.test(raw) && unit !== "" ? `${raw}${unit}` : raw;
               if (next === props.value) return;
               if (!props.onCommit(next) && textInput !== undefined) {
                 textInput.value = props.value;
@@ -692,9 +619,7 @@ function RangeControl(props: {
             onChange={(event) => {
               const raw = event.currentTarget.value.trim();
               const unit = current()?.unit ?? "";
-              const next = /^-?\d+(?:\.\d+)?$/.test(raw) && unit !== ""
-                ? `${raw}${unit}`
-                : raw;
+              const next = /^-?\d+(?:\.\d+)?$/.test(raw) && unit !== "" ? `${raw}${unit}` : raw;
               if (next === props.value) return;
               if (!props.onCommit(next) && textInput !== undefined) {
                 textInput.value = props.value;
@@ -721,22 +646,21 @@ function RangeControl(props: {
 }
 
 /** Free text, for values with nothing structured to control. */
-function TextControl(props: {
-  value: string;
-  onCommit: (value: string) => boolean;
-  id?: string;
-}) {
+function TextControl(props: { value: string; onCommit: (value: string) => boolean; id?: string }) {
   const multiline = () =>
-    props.value.includes("(") ||
-    props.value.includes(",") ||
-    props.value.length > 24;
+    props.value.includes("(") || props.value.includes(",") || props.value.length > 24;
   const [draft, setDraft] = createSignal(props.value);
   // The document is the source of truth. A field that kept the word it had
   // when it mounted is a field that disagrees with the document the moment
   // the author presses undo, redo or reset — and the word it shows is the
   // one they will next act on. `on` so typing is not undone by the effect's
   // own read.
-  createEffect(on(() => props.value, (value) => setDraft(value)));
+  createEffect(
+    on(
+      () => props.value,
+      (value) => setDraft(value),
+    ),
+  );
   const paths = () => Object.keys(indexTree(activeTree()).leaves);
   const isShadow = (v: string) => v.includes("px") && v.split(" ").length >= 3;
   return (
@@ -771,10 +695,7 @@ function TextControl(props: {
           }}
         />
         <Show when={isShadow(draft())}>
-          <div
-            class="h-8 w-16 rounded-md bg-surface-raised"
-            style={{ "box-shadow": draft() }}
-          />
+          <div class="h-8 w-16 rounded-md bg-surface-raised" style={{ "box-shadow": draft() }} />
         </Show>
       </div>
     </Show>
@@ -805,21 +726,22 @@ function ReferenceField(props: {
       const kind = path.startsWith("color.")
         ? "color"
         : path.startsWith("font.family.")
-        ? "family"
-        : path.startsWith("font.size.")
-        ? "size"
-        : path.startsWith("font.weight.")
-        ? "weight"
-        : path.startsWith("font.tracking.")
-        ? "tracking"
-        : path.startsWith("font.leading.")
-        ? "leading"
-        : "value";
-      const meta: Record<string, string> | undefined = resolved === undefined
-        ? undefined
-        : kind === "color"
-        ? { kind, swatch: resolved }
-        : { kind, sample: resolved };
+          ? "family"
+          : path.startsWith("font.size.")
+            ? "size"
+            : path.startsWith("font.weight.")
+              ? "weight"
+              : path.startsWith("font.tracking.")
+                ? "tracking"
+                : path.startsWith("font.leading.")
+                  ? "leading"
+                  : "value";
+      const meta: Record<string, string> | undefined =
+        resolved === undefined
+          ? undefined
+          : kind === "color"
+            ? { kind, swatch: resolved }
+            : { kind, sample: resolved };
       return {
         value: `{${path}}`,
         label: `{${path}}`,

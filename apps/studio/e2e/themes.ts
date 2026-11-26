@@ -264,19 +264,27 @@ export async function deleteFromCard(
       }
       if (!card) return "no-card";
       const menu = card.querySelector("studio-theme-menu");
-      const trigger = menu ? menu.querySelector("button") : null;
-      if (!trigger) return "no-delete-control";
+      const trigger = menu?.querySelector('[data-testid="theme-menu"]');
+      if (!(trigger instanceof HTMLElement)) return "no-delete-control";
       trigger.click();
       await wait(400);
       const remove = [...menu.querySelectorAll('[role="menuitem"], [role="menuitemradio"], [role="option"]')].find((b) => (b.textContent ?? "").trim() === "Delete");
       if (!remove) return "no-delete-control";
       remove.click();
       await wait(400);
-      if (trigger.getAttribute("aria-expanded") !== "true") {
-        trigger.click();
-        await wait(400);
+      const armedCard = findCard();
+      const armedMenu = armedCard?.querySelector("studio-theme-menu");
+      const armedTrigger = armedMenu?.querySelector('[data-testid="theme-menu"]');
+      if (!(armedTrigger instanceof HTMLElement)) return "no-delete-control";
+      if (armedTrigger.getAttribute("aria-expanded") !== "true") {
+        armedTrigger.click();
       }
-      const confirm = [...menu.querySelectorAll('[role="menuitem"], [role="menuitemradio"], [role="option"]')].find((b) => (b.textContent ?? "").trim() === "Confirm delete?");
+      const confirmBy = Date.now() + 5000;
+      let confirm = null;
+      while (confirm === null && Date.now() < confirmBy) {
+        confirm = [...armedMenu.querySelectorAll('[role="menuitem"], [role="menuitemradio"], [role="option"]')].find((b) => (b.textContent ?? "").trim() === "Confirm delete?") ?? null;
+        if (confirm === null) await wait(100);
+      }
       if (!confirm) return "no-delete-confirm";
       confirm.click();
       await wait(1500);

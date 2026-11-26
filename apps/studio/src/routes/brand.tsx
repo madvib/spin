@@ -113,7 +113,7 @@ const LAYER_GUIDE: readonly {
     file: "tokens.json",
     role: "Brand identity",
     description:
-      "Every token override the brand states: parent design language ($extends), font faces, 13 named font.style.* tuples, semantic color roles with light/dark modes, element type assignments, per-primitive slots, and shape.",
+      "Every token override the brand states: parent design language ($extends), font faces, named font.style.* tuples, semantic color roles with light/dark modes, element type assignments, per-primitive slots, and shape.",
     href: "/tokens/colors",
     linkLabel: "Edit in Tokens →",
   },

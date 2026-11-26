@@ -1,108 +1,45 @@
 /**
-  * Themes Overview: one brand theme with light and dark modes, the Studio vs. CLI
-  * setup walkthrough, the language switcher, and optional multi-theme skins.
+ * Themes & Tokens: the design contract from language to resolved theme.
  */
 import { A } from "@solidjs/router";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { setTheme, theme } from "@spinjs/kit";
-import { Chip, Code, PageHeader, PropList, Section, type PropEntry } from "../../../ui/index.ts";
+import {
+  Chip,
+  Code,
+  PageHeader,
+  PropList,
+  Section,
+  type PropEntry,
+} from "../../../ui/index.ts";
 import { themeSummaries, type ThemeSummary } from "../../../markdown/theme-docs.ts";
 import { THEMES_SNIPPETS } from "./themes.snippets.ts";
 
-const VOCABULARY_ITEMS: readonly PropEntry[] = [
+const MODEL_ITEMS: readonly PropEntry[] = [
   {
-    name: "Design Language",
+    name: "Design language",
     badge: "starting point",
     description:
-      "One of six built-in looks — quiet minimal, printed editorial, tonal material, loud neobrutalist, soft neumorphic, frosted glassmorphic. Supplies the baseline your brand builds on; never a theme you ship as-is.",
+      "A complete shipped design: color roles, type, spacing, shape, motion, and element defaults. Your brand builds on it without copying it.",
   },
   {
     name: "Brand",
     badge: "spin/<brand>/",
     description:
-      "Your project's own design identity in git — your colors, typography, spacing, and dark mode, shaped in Studio or your code editor.",
+      "The decisions your product owns. A sparse tokens.json names its design language and states only the overrides that make the design yours.",
   },
   {
     name: "Facet",
     badge: "optional overlay",
     description:
-      "A palette or density variation that layers over your brand at runtime: a seasonal palette, a compact sidebar — without duplicating the brand.",
+      "A palette or spacing scale that changes one axis while inheriting the rest of the brand. Use it for seasonal colorways, compact tools, or scoped sections.",
   },
   {
-    name: "Resolved Theme",
+    name: "Resolved theme",
     badge: "what the browser wears",
     description:
-      "What the page actually paints: your brand plus any active palette, density, and light-or-dark choice, resolved into CSS variables.",
-  },
-];
-
-const STUDIO_STEPS: readonly PropEntry[] = [
-  {
-    name: "1. Click the Studio button",
-    badge: "live overlay",
-    description:
-      "Start your dev server and click the floating Studio button in the bottom-right corner of your app (or run npx spin studio standalone).",
-  },
-  {
-    name: "2. Create your brand in 4 steps (/init)",
-    badge: "Brand → Language → Color → Type",
-    description:
-      "Name your brand, pick one of the six starting looks, seed your palette from one primary color, and choose a font pairing and icons.",
-  },
-  {
-    name: "3. Tune with live contrast and scale feedback",
-    badge: "workbenches",
-    description:
-      "Step through Color, Type, Spacing, Style, Motion, and Icons. Every fill-and-ink pair shows its live contrast ratio with a one-click Fix button.",
-  },
-  {
-    name: "4. Save to spin/<brand>/",
-    badge: "git-diffable",
-    description:
-      "Edits preview live first. Pressing Save writes clean files into spin/<brand>/ that diff, review, and merge like code.",
-  },
-];
-
-const CLI_STEPS: readonly PropEntry[] = [
-  {
-    name: "1. Scaffold a project",
-    badge: "npx spin init",
-    description:
-      "From an empty folder, answer two prompts and get a wired project with your first brand serving light and dark modes.",
-  },
-  {
-    name: "2. Edit the files directly",
-    badge: "spin/<brand>/",
-    description:
-      "Prefer an editor to the visual Studio? Change a value, save, and the dev server rebuilds. Run the linter to catch mistakes.",
-  },
-  {
-    name: "3. Check before shipping",
-    badge: "lint & analyze",
-    description:
-      "The same checks the Studio runs live are available from the terminal, so CI can gate on them.",
-  },
-];
-
-const SEATING_ITEMS: readonly PropEntry[] = [
-  {
-    name: "1. brand in spin.ts",
-    badge: "Project default",
-    description:
-      "The brand selected by the auto-discovered spin.ts integration is seated as the root default.",
-  },
-  {
-    name: "2. Remembered Studio selection",
-    badge: "Dev session",
-    description:
-      "During local development, the theme last selected in the Studio stays active across reloads.",
-  },
-  {
-    name: "3. First brand, sorted by name",
-    badge: "Fallback",
-    description:
-      "If no brand is set, Spin seats the first brand directory in spin/, sorted by name.",
+      "The brand plus the active palette, density, and mode, resolved into CSS custom properties. Markup reads roles; the browser receives concrete values.",
   },
 ];
 
@@ -119,7 +56,11 @@ const SWATCH_ROLES: readonly {
   },
   { label: "text", bgClass: "bg-text", path: "color.text" },
   { label: "primary", bgClass: "bg-primary", path: "color.primary" },
-  { label: "secondary", bgClass: "bg-secondary", path: "color.secondary" },
+  {
+    label: "secondary",
+    bgClass: "bg-secondary",
+    path: "color.secondary",
+  },
   { label: "accent", bgClass: "bg-accent", path: "color.accent" },
 ];
 
@@ -136,50 +77,46 @@ export default function ThemesOverview(): JSX.Element {
   return (
     <main class="flex flex-col">
       <PageHeader
-        title="Studio"
-        lede="Create and edit your brand visually inside your running app, starting from one of six design languages."
+        title="Themes & Tokens"
+        lede="One source of truth for everything the browser paints."
       />
 
-      <Section id="vocabulary" title="Design Language, Brand, Facet, and Theme">
+      <Section id="contract" title="The theme is the design contract">
         <p class="max-w-prose">
-          Spin separates the starting physics you inherit from the brand your
-          repository owns and the runtime attributes the browser wears:
+          A Spin theme is not a stylesheet. It is the set of decisions that every
+          stylesheet, utility, primitive, and copied component reads.
         </p>
-        <PropList items={VOCABULARY_ITEMS} />
-      </Section>
-      <Section id="studio" title="Studio vs. CLI setup">
+        <p class="max-w-prose text-muted">
+          This is the design system the rest of Spin spends. Start with the{" "}
+          <A href="/docs/getting-started/design-systems">Design systems guide</A>{" "}
+          for the model, or use <A href="/studio">Studio</A> to shape it visually.
+        </p>
         <p class="max-w-prose">
-          You do not write theme JSON by hand unless you want to. Spin ships
-          with a live visual editor — the <A href="/studio">Studio</A> — that
-          mounts directly beside your app during development. Any adjustment
-          to a color role, font family, spacing step, or corner radius repaints
-          your running application immediately before touching disk.
+          Colors, typography, spacing, radii, shadows, motion, and element
+          defaults are declared once as universal tokens. Change a token at the
+          source and every layer that spends it follows. That is how design stays
+          close to code without turning each screen into a new design exercise.
         </p>
-        <PropList items={STUDIO_STEPS} />
-        <p class="max-w-prose">
-          Prefer the terminal? <code>npx spin init</code> scaffolds the same
-          project, and every check the Studio runs live is also available from{" "}
-          <code>npx oxlint</code> and <code>npx spin brand analyze</code>:
-        </p>
-        <PropList items={CLI_STEPS} />
-        <p class="max-w-prose">
-          Try the live editor on the <A href="/studio">Studio page</A>, or
-          connect a coding agent via the{" "}
-          <A href="/docs/tooling/mcp">MCP Server</A> so it can read and mutate
-          tokens through the same validation pipeline.
-        </p>
+        <div class="my-4">
+          <PropList items={MODEL_ITEMS} />
+        </div>
       </Section>
 
-      <Section id="languages" title="Six starting design languages">
+      <Section id="languages" title="Start from a complete design language">
         <p class="max-w-prose">
-          Spin ships six starting looks. Select one below to inspect its
-          palette and character, or preview it across this documentation site.
-          Your brand starts from the one you pick — then becomes its own thing.
+          Spin ships six design languages. Each one is a working design system,
+          not a palette preset: it includes type, spacing, shape, motion, and
+          element defaults that work together.
+        </p>
+        <p class="max-w-prose">
+          Select one to inspect its character. Your brand names the language it
+          extends and stores only its own overrides, so improvements to the
+          language can flow through without maintaining a full copy.
         </p>
 
         <div class="my-4 flex flex-col gap-4 rounded-lg border bg-surface-raised p-4">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
-            <div class="flex flex-wrap items-center gap-2">
+            <div class="flex flex-wrap items-center gap-1">
               <For each={languages}>
                 {(item) => {
                   const isSelected = () => selected().name === item.name;
@@ -212,21 +149,16 @@ export default function ThemesOverview(): JSX.Element {
 
           <div class="flex flex-col gap-3">
             <div class="flex flex-wrap items-baseline justify-between gap-2">
-              <span class="type-body-emphasized">
-                {selected().name}
-              </span>
+              <span class="type-body-emphasized">{selected().name}</span>
               <div class="flex flex-wrap items-center gap-1">
                 <For each={selected().modes}>
-                  {(m) => <Chip>{m}</Chip>}
+                  {(item) => <Chip>{item}</Chip>}
                 </For>
               </div>
             </div>
             <Show when={selected().thesis}>
-              <p class="max-w-prose text-muted">
-                {selected().thesis}
-              </p>
+              <p class="max-w-prose text-muted">{selected().thesis}</p>
             </Show>
-
             <div
               data-theme={selected().name}
               data-mode={selected().modes[0] ?? "light"}
@@ -235,15 +167,13 @@ export default function ThemesOverview(): JSX.Element {
               <For each={SWATCH_ROLES}>
                 {(role) => {
                   const swatch = () =>
-                    selected().palette.find((s) => s.path === role.path);
+                    selected().palette.find((item) => item.path === role.path);
                   return (
                     <div class="flex flex-col gap-1">
                       <div
                         class={`h-8 w-full rounded-sm border ${role.bgClass}`}
                       />
-                      <span class="type-caption-emphasized">
-                        {role.label}
-                      </span>
+                      <span class="type-caption-emphasized">{role.label}</span>
                       <span class="truncate type-code text-muted">
                         {swatch()?.value ?? "—"}
                       </span>
@@ -252,14 +182,11 @@ export default function ThemesOverview(): JSX.Element {
                 }}
               </For>
             </div>
-
             <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <For each={selected().signature}>
                 {(entry) => (
                   <div class="flex flex-col gap-1 rounded-sm border bg-surface p-2">
-                    <span class="type-code text-muted">
-                      {entry.path}
-                    </span>
+                    <span class="type-code text-muted">{entry.path}</span>
                     <span class="truncate type-caption-emphasized">
                       {entry.value}
                     </span>
@@ -271,9 +198,8 @@ export default function ThemesOverview(): JSX.Element {
         </div>
 
         <p class="max-w-prose">
-          Languages are starting points, not copies to keep. Your brand names
-          its language and states only its own decisions — the language stays
-          shipped, so an improvement to it reaches every brand built on it:
+          A brand stays small because it inherits the language. State the language
+          and the decisions that change:
         </p>
         <div class="my-3">
           <Code
@@ -282,21 +208,50 @@ export default function ThemesOverview(): JSX.Element {
             title="spin/acme/tokens.json"
           />
         </div>
-        <p class="max-w-prose">
-          Pass <code>--vendor</code> to <code>npx spin init</code> only when
-          you need a standalone snapshot you can edit in full. When you fork
-          a language in the Studio and hit <strong>Save</strong>, it writes a
-          copy into your brand directory that your project owns.
+        <p class="max-w-prose text-muted">
+          Use <code>--vendor</code> only when you need a standalone snapshot of the
+          full language. Most brands should keep the sparse <code>$extends</code>{" "}
+          relationship.
         </p>
       </Section>
 
-      <Section id="project" title="Project files and seating order">
+      <Section id="axes" title="Four axes compose without collision">
         <p class="max-w-prose">
-          A Spin project declares its integration in <code>spin.ts</code> at
-          the project root. Brands live in <code>spin/</code> for embedded
-          design systems, or in a design-system package imported by{" "}
-          <code>spin.ts</code>. The integration's <code>brand</code> chooses the
-          default theme:
+          A page can change its theme, palette, density, and mode independently.
+          Each axis owns a different part of the resolved design, so they layer
+          instead of overwriting one another:
+        </p>
+        <div class="my-3">
+          <Code
+            code={THEMES_SNIPPETS.composedAxes}
+            lang="html"
+            title="Composing theme, palette, density, and mode"
+          />
+        </div>
+        <p class="max-w-prose">
+          The same attributes work on a nested section. A compact sidebar can keep
+          the page's color and type while tightening its spacing; a callout can
+          use another palette without duplicating the brand.
+        </p>
+        <div class="my-3">
+          <Code
+            code={THEMES_SNIPPETS.nestedFacets}
+            lang="html"
+            title="Scoped composition"
+          />
+        </div>
+      </Section>
+
+      <Section id="authoring" title="Choose the authoring surface">
+        <p class="max-w-prose">
+          Use <A href="/studio">Studio</A> when you want visual feedback while
+          changing the design. It previews edits in memory, checks contrast and
+          scale invariants, and saves the same token files you would edit by hand.
+        </p>
+        <p class="max-w-prose">
+          Use your editor when you want direct control over the JSON, reviews, and
+          merges. Both paths write the same contract; neither creates a separate
+          runtime theme system.
         </p>
         <div class="my-3">
           <Code
@@ -305,89 +260,16 @@ export default function ThemesOverview(): JSX.Element {
             title="spin.ts"
           />
         </div>
-        <PropList items={SEATING_ITEMS} />
       </Section>
 
-      <Section id="axes" title="Four axes that compose">
-        <p class="max-w-prose">
-          A Spin page wears four independent decisions, each set with its own
-          attribute on the page or on any nested section. The brand decides the
-          whole look, a palette swaps only the ink, a density swaps only the
-          rhythm, and the mode picks the light or dark answer for the ink.
-          Because each axis writes its own variables, they layer without
-          clashing — set all four on the page root:
-        </p>
-        <div class="my-3">
-          <Code
-            code={THEMES_SNIPPETS.composedAxes}
-            lang="html"
-            title="Composing all four axes"
-          />
-        </div>
-        <p class="max-w-prose">
-          Axes nest too: a dense sidebar keeps the page's theme and ink while
-          tightening its own spacing, and a marketing panel previews another
-          palette inside the same page:
-        </p>
-        <div class="my-3">
-          <Code
-            code={THEMES_SNIPPETS.nestedFacets}
-            lang="html"
-            title="Subtree facets"
-          />
-        </div>
-        <p class="max-w-prose">
-          Next, see{" "}
-          <A href="/docs/theme/customization">Brand Files</A> for
-          the files inside your brand directory,{" "}
-          <A href="/docs/theme/palettes">Color &amp; Contrast</A> for
-          fill/ink pairs and contrast floors,{" "}
-          <A href="/docs/theme/modes">Light &amp; Dark Modes</A> for{" "}
-          per-mode ink and subtree scoping,{" "}
-          <A href="/docs/theme/facets">Palettes &amp; Density</A> for{" "}
-          subtree palette and density overlays, or{" "}
-          <A href="/docs/theme/fonts">Typography &amp; Voices</A>.
-        </p>
-      </Section>
-
-      <Section id="extends" title="Optional skins and shared design systems">
-        <p class="max-w-prose">
-          One brand with two modes covers most applications. When your app
-          offers user-selectable color skins — seasonal palettes, team colors,
-          white-label variants — add more themes to your design system.
-          Multi-app teams publish a design system built with{" "}
-          <code>createDesignSystem</code> and import it in each app's{" "}
-          <code>spin.ts</code>. Studio edits only the current project's own
-          files; upstream design system packages are read-only from consumers.
-        </p>
-        <div class="my-3">
-          <Code
-            code={THEMES_SNIPPETS.viteSharedBrand}
-            lang="ts"
-            title="packages/design/spin/index.ts"
-          />
-        </div>
-        <div class="my-3">
-          <Code
-            code={THEMES_SNIPPETS.bundlerPlugin}
-            lang="ts"
-            title="apps/web/spin.ts (plus vite.config.ts)"
-          />
-        </div>
-        <div class="my-3">
-          <Code
-            code={THEMES_SNIPPETS.sharedBrandExtends}
-            lang="ts"
-            title="spin/index.ts (extending package)"
-          />
-        </div>
-        <p class="max-w-prose">
-          The bundler config stays tool wiring only:{" "}
-          <code>plugins: [spin.vite()]</code>. Prefer the terminal?{" "}
-          <code>npx spin init</code> writes that file and a starter{" "}
-          <code>spin.ts</code> by default — no flags needed.
-        </p>
-      </Section>
+      <p class="max-w-prose text-muted">
+        Continue with <A href="/docs/theme/customization">Theme Files</A>, then
+        use <A href="/docs/theme/palettes">Colors</A>,{" "}
+        <A href="/docs/theme/fonts">Typography</A>, and{" "}
+        <A href="/docs/theme/modes">Light &amp; Dark Modes</A> to shape the
+        individual axes. The complete token list lives in{" "}
+        <A href="/docs/theme/reference">Token Reference</A>.
+      </p>
     </main>
   );
 }

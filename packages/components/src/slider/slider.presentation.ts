@@ -43,9 +43,8 @@ const trackValue = (
   const rect = measure("track");
   if (rect === null) return null;
   if (orientation === "vertical") {
-    const percent = rect.height <= 0
-      ? 0
-      : (rect.bottom - clientY) / rect.height;
+    const percent =
+      rect.height <= 0 ? 0 : (rect.bottom - clientY) / rect.height;
     return valueOfPercent(context, Math.min(1, Math.max(0, percent)));
   }
   const raw = rect.width <= 0 ? 0 : (clientX - rect.left) / rect.width;
@@ -100,9 +99,6 @@ export const def = {
       variants: (scope: ScopeLike) => ({
         focused: scope.state === "focus",
       }),
-      attrs: (scope: ScopeLike) => ({
-        "data-focus": scope.attr(scope.state === "focus"),
-      }),
     },
     control: {
       attrs: (scope: ScopeLike) => ({
@@ -155,7 +151,7 @@ export const def = {
       attrs: (scope: ScopeLike) => {
         const context = scope.context;
         const percents = context.value.map((value) =>
-          percentOf(context, value)
+          percentOf(context, value),
         );
         const origin = context.origin;
         // Single-thumb ranges start at the origin edge, not the thumb: a
@@ -168,9 +164,9 @@ export const def = {
           style: vertical
             ? { bottom: `${low}%`, height: `calc(${high}% - ${low}%)` }
             : {
-              insetInlineStart: `${low}%`,
-              width: `calc(${high}% - ${low}%)`,
-            },
+                insetInlineStart: `${low}%`,
+                width: `calc(${high}% - ${low}%)`,
+              },
         };
       },
     },
@@ -180,9 +176,10 @@ export const def = {
     thumb: {
       indexes: (context: SliderContext) => thumbIndexes(context.value.length),
       variants: (scope: SlotLike<number>) => ({
-        focused: scope.state === "focus" &&
-          scope.context.focusedIndex === scope.slot,
-        dragging: scope.state === "dragging" &&
+        focused:
+          scope.state === "focus" && scope.context.focusedIndex === scope.slot,
+        dragging:
+          scope.state === "dragging" &&
           scope.context.focusedIndex === scope.slot,
         disabled: scope.context.disabled === true,
       }),
@@ -197,9 +194,6 @@ export const def = {
           id: scope.id("thumb", scope.slot),
           "data-index": String(scope.slot),
           draggable: "false",
-          "data-disabled": scope.attr(context.disabled === true),
-          "data-focus": scope.attr(scope.state === "focus" && context.focusedIndex === scope.slot),
-          "data-dragging": scope.attr(scope.state === "dragging" && context.focusedIndex === scope.slot),
           ...ariaDisabled(context.disabled ? "true" : undefined),
           ...ariaOrientation(
             orientation === "horizontal" || orientation === "vertical"
@@ -276,10 +270,11 @@ export const def = {
             const horizontal = scope.context.orientation === "horizontal";
             // Direction is platform truth, read at event time from the
             // element that received the key — never stored, never a prop.
-            const rtl = (event.target instanceof Element) &&
+            const rtl =
+              event.target instanceof Element &&
               event.target.ownerDocument?.defaultView?.getComputedStyle(
-                  event.target,
-                ).direction === "rtl";
+                event.target,
+              ).direction === "rtl";
             switch (event.key) {
               case "ArrowUp":
                 if (!horizontal) keyed("ARROW_INC");
@@ -339,9 +334,12 @@ export const def = {
         const name = typeof arg === "string" ? arg : "";
         return {
           id: scope.id("input", index),
-          name: name.length > 0
-            ? (context.value.length > 1 ? `${name}[]` : name)
-            : undefined,
+          name:
+            name.length > 0
+              ? context.value.length > 1
+                ? `${name}[]`
+                : name
+              : undefined,
           form: undefined,
           type: "text",
           hidden: true,

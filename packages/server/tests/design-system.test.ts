@@ -10,6 +10,7 @@ import {
   createDesignSystem,
   generateDesignSystemManifest,
   MANIFEST_GEN_FILENAME,
+  resolveProjectDir,
   writeDesignSystemManifest,
 } from "../src/project/index.ts";
 import type { DesignSystemManifest } from "../src/project/index.ts";
@@ -64,7 +65,7 @@ test("unknown brand throws with the available brands", () => {
   );
 });
 
-test("extends inherits brands, palettes, shortcuts, and directories", () => {
+test("extends inherits brands, palettes, shortcuts, and directories", async () => {
   const parent = createDesignSystem({
     root: "/parent/spin",
     brands: { acme: MINIMAL, studio: MATERIAL },
@@ -92,15 +93,25 @@ test("extends inherits brands, palettes, shortcuts, and directories", () => {
     "parent-stack": "flex gap-2",
     "child-stack": "grid gap-4",
   });
-  deepStrictEqual(child.componentsDirs, ["components/base", "components/child"]);
-  deepStrictEqual(child.primitivesDirs, ["primitives/base", "primitives/child"]);
-  equal(child.stylesFile, "base.css");
+  deepStrictEqual(child.componentsDirs, [
+    "/parent/spin/components/base",
+    "/child/spin/components/child",
+  ]);
+  deepStrictEqual(child.primitivesDirs, [
+    "/parent/spin/primitives/base",
+    "/child/spin/primitives/child",
+  ]);
+  equal(child.stylesFile, "/parent/spin/base.css");
 
   const integration = child({ brand: "*" });
-  equal(integration.componentsDir, "components/child");
-  equal(integration.primitivesDir, "primitives/child");
+  equal(integration.componentsDir, "/child/spin/components/child");
+  equal(integration.primitivesDir, "/child/spin/primitives/child");
   equal(integration.dsRoot, "/child/spin");
-  equal(integration.stylesFile, "base.css");
+  equal(integration.stylesFile, "/parent/spin/base.css");
+  deepStrictEqual(
+    (await resolveProjectDir("/consumer", integration.componentsDir!, "components")).path,
+    "/child/spin/components/child",
+  );
 });
 
 test("call shortcuts override design-system shortcuts and stay in appShortcuts", () => {
@@ -162,25 +173,13 @@ test("generated manifest round-trips through createDesignSystem", async () => {
       join(spinDir, "acme/brand.json"),
       JSON.stringify({ name: "acme", icons: { collection: "lucide" } }),
     );
-    await writeFile(
-      join(spinDir, "acme/themes/ocean.palette.json"),
-      JSON.stringify(MINIMAL),
-    );
-    await writeFile(
-      join(spinDir, "acme/themes/compact.spacing.json"),
-      JSON.stringify(MINIMAL),
-    );
-    await writeFile(
-      join(spinDir, "shortcuts.json"),
-      JSON.stringify({ "gen-stack": "flex gap-2" }),
-    );
+    await writeFile(join(spinDir, "acme/themes/ocean.palette.json"), JSON.stringify(MINIMAL));
+    await writeFile(join(spinDir, "acme/themes/compact.spacing.json"), JSON.stringify(MINIMAL));
+    await writeFile(join(spinDir, "shortcuts.json"), JSON.stringify({ "gen-stack": "flex gap-2" }));
     await writeFile(join(spinDir, "styles.css"), "/* generated */\n");
 
     const text = await generateDesignSystemManifest(spinDir);
-    assert.match(
-      text,
-      /import acme_tokens from "\.\/acme\/tokens\.json" with \{ type: "json" \};/,
-    );
+    assert.match(text, /import acme_tokens from "\.\/acme\/tokens\.json" with \{ type: "json" \};/);
     ok(text.includes("root: import.meta.dirname"));
     ok(text.includes("} as const;"));
     equal(await generateDesignSystemManifest(spinDir), text);
@@ -192,9 +191,7 @@ test("generated manifest round-trips through createDesignSystem", async () => {
     equal((await stat(file)).mtimeMs, firstStamp);
 
     // The generated file exists only after writeDesignSystemManifest runs.
-    const loaded: unknown = await import(
-      `${pathToFileURL(file).href}?v=${Date.now()}`
-    );
+    const loaded: unknown = await import(`${pathToFileURL(file).href}?v=${Date.now()}`);
     if (typeof loaded !== "object" || loaded === null || !("default" in loaded)) {
       throw new Error("generated manifest has no default export");
     }
@@ -218,9 +215,9 @@ test("generated manifest round-trips through createDesignSystem", async () => {
     deepStrictEqual(Object.keys(integration.spacings ?? {}), ["compact"]);
     deepStrictEqual(integration.icons, { collection: "lucide" });
     deepStrictEqual(integration.shortcuts, { "gen-stack": "flex gap-2" });
-    deepStrictEqual(integration.componentsDirs, ["./components"]);
-    deepStrictEqual(integration.primitivesDirs, ["./primitives"]);
-    equal(integration.stylesFile, "./styles.css");
+    deepStrictEqual(integration.componentsDirs, [join(spinDir, "components")]);
+    deepStrictEqual(integration.primitivesDirs, [join(spinDir, "primitives")]);
+    equal(integration.stylesFile, join(spinDir, "styles.css"));
     equal(integration.dsRoot, spinDir);
   } finally {
     await rm(root, { recursive: true, force: true });

@@ -60,12 +60,10 @@ test("the utilities with no table behind them still emit", () => {
 });
 
 test("a declaration states at least one property", () => {
-  for (
-    const [name, decls] of [
-      ...Object.entries(STATIC_DECLS),
-      ...Object.entries(GRID_DECLS),
-    ]
-  ) {
+  for (const [name, decls] of [
+    ...Object.entries(STATIC_DECLS),
+    ...Object.entries(GRID_DECLS),
+  ]) {
     assert(Object.keys(decls).length > 0, `"${name}" declares no properties`);
   }
 });
@@ -79,9 +77,7 @@ test("an opacity utility resolves through the theme's own step", async () => {
   if (!parsed.ok) throw new Error(parsed.error);
   const base = parseTokens(expandExtends({ $extends: "minimal" }));
   if (!base.ok) throw new Error(base.error);
-  const document = JSON.parse(
-    treeToJson([...base.tree, ...parsed.tree]),
-  );
+  const document = JSON.parse(treeToJson([...base.tree, ...parsed.tree]));
   const uno = await createGenerator({
     presets: [spinPreset({ themes: { default: document } })],
   });
@@ -93,9 +89,12 @@ test("an opacity utility resolves through the theme's own step", async () => {
 });
 
 test("grid tracks are fixed counts, spans mirror them", () => {
-  deepStrictEqual(STATIC_DECLS["grid-cols-none"] ?? GRID_DECLS["grid-cols-none"], {
-    "grid-template-columns": "none",
-  });
+  deepStrictEqual(
+    STATIC_DECLS["grid-cols-none"] ?? GRID_DECLS["grid-cols-none"],
+    {
+      "grid-template-columns": "none",
+    },
+  );
   deepStrictEqual(GRID_DECLS["col-span-4"]?.["grid-column"], "span 4 / span 4");
   deepStrictEqual(GRID_DECLS["col-span-full"]?.["grid-column"], "1 / -1");
 });
@@ -173,18 +172,18 @@ function readsAToken(value: string): boolean {
 test("the utilities a component spends emit the declaration it needs", async () => {
   // One case per family a component reaches for, each mirroring a real
   // declaration in the primitives: a colour, a logical spacing edge, a radius,
-  // a transform, and a capitalisation. The assertion is the DECISION — a
+  // a CSS translate, and a capitalisation. The assertion is the DECISION — a
   // utility goes in, it sets this property, and a token-driven value defers
   // to the browser — not a list of emitted names.
   //
-  // `transformed` marks the cases whose value must read a token. Naming WHICH
-  // token would only break the suite when a token is renamed while the
-  // behaviour under test is untouched.
+  // `tokenDriven` marks the cases whose value must read a custom property.
+  // Naming WHICH token would only break the suite when a token is renamed
+  // while the behaviour under test is untouched.
   const cases: [utility: string, property: string, tokenDriven: boolean][] = [
     ["bg-surface-raised", "background-color", true],
     ["ps-4", "padding-inline-start", true],
     ["rounded-lg", "border-radius", true],
-    ["translate-x-2", "transform", true],
+    ["translate-x-2", "translate", true],
     ["uppercase", "text-transform", false],
   ];
   for (const [utility, property, tokenDriven] of cases) {
@@ -239,13 +238,11 @@ test("a utility we own resolves through our token", async () => {
     variants: wind4Layers().variants as never,
   });
   const { css } = await uno.generate("p-4 bg-surface-raised rounded-lg");
-  for (
-    const [utility, property] of [
-      ["p-4", "padding"],
-      ["bg-surface-raised", "background-color"],
-      ["rounded-lg", "border-radius"],
-    ] as [string, string][]
-  ) {
+  for (const [utility, property] of [
+    ["p-4", "padding"],
+    ["bg-surface-raised", "background-color"],
+    ["rounded-lg", "border-radius"],
+  ] as [string, string][]) {
     const value = declarationsFor(css, utility)[property];
     assert(value !== undefined, `${utility} sets no ${property}:\n${css}`);
     for (const [, read] of value.matchAll(/var\(\s*(--[\w-]+)/g)) {

@@ -54,7 +54,7 @@ function paletteSignal(open: () => boolean, setOpen: (open: boolean) => void): v
 export default function CommandPalette() {
   const navigate = useNavigate();
   const [element, setElement] = createSignal<HTMLElement>();
-  const ctl = useSpinController(element, combobox);
+  const comboboxBinding = useSpinController(element, combobox);
   const [open, setOpen] = createSignal(false);
   paletteSignal(open, setOpen);
 
@@ -79,7 +79,7 @@ export default function CommandPalette() {
     out.push(
       {
         value: "token-group:/tokens/type/styles",
-        label: "Type: Styles — 13 named typography tuples & HTML element map",
+        label: "Type: Styles — named typography tuples & HTML element map",
         group: "Token Groups",
         run: () => navigate("/tokens/type/styles"),
       },
@@ -97,9 +97,7 @@ export default function CommandPalette() {
       },
     );
     const allThemes = registry() ?? [];
-    const localThemes = allThemes.filter(
-      (t) => t.file !== null || !(t.name in designLanguages),
-    );
+    const localThemes = allThemes.filter((t) => t.file !== null || !(t.name in designLanguages));
     const shownThemes = localThemes.length > 0 ? localThemes : allThemes;
     for (const theme of shownThemes) {
       out.push({
@@ -155,9 +153,10 @@ export default function CommandPalette() {
     if (tree !== undefined) {
       for (const leaf of Object.values(indexTree(tree).leaves)) {
         const path = leaf.path.join(".");
-        const val = typeof leaf.value === "string" || typeof leaf.value === "number"
-          ? ` · ${leaf.value}`
-          : "";
+        const val =
+          typeof leaf.value === "string" || typeof leaf.value === "number"
+            ? ` · ${leaf.value}`
+            : "";
         out.push({
           value: `token:${path}`,
           label: `${path}${val}`,
@@ -173,17 +172,17 @@ export default function CommandPalette() {
   const visible = createMemo(() => {
     const query = filter().trim().toLowerCase();
     if (query === "") {
-      return rows().filter((row) =>
-        row.group === "Areas" ||
-        row.group === "Token Groups" ||
-        row.group === "Brand & Mode"
+      return rows().filter(
+        (row) =>
+          row.group === "Areas" || row.group === "Token Groups" || row.group === "Brand & Mode",
       );
     }
     return rows()
-      .filter((row) =>
-        row.label.toLowerCase().includes(query) ||
-        row.group.toLowerCase().includes(query) ||
-        row.value.toLowerCase().includes(query)
+      .filter(
+        (row) =>
+          row.label.toLowerCase().includes(query) ||
+          row.group.toLowerCase().includes(query) ||
+          row.value.toLowerCase().includes(query),
       )
       .slice(0, 48);
   });
@@ -195,8 +194,8 @@ export default function CommandPalette() {
     }
     // The list renders inside the open dialog: open the machine and focus
     // the input so typing filters immediately.
-    ctl.commands.setOpen(true);
-    ctl.commands.focus();
+    comboboxBinding.commands.setOpen(true);
+    comboboxBinding.commands.focus();
   });
   return (
     <>
@@ -210,9 +209,7 @@ export default function CommandPalette() {
           onClick={() => setOpen(true)}
         >
           <span class="i-lucide-search h-4 w-4 shrink-0" aria-hidden="true" />
-          <span class="hidden flex-1 truncate text-left type-caption md:inline">
-            Search…
-          </span>
+          <span class="hidden flex-1 truncate text-left type-caption md:inline">Search…</span>
           <kbd class="hidden md:inline">⌘K</kbd>
         </button>
       </span>
@@ -235,7 +232,11 @@ export default function CommandPalette() {
           >
             <studio-command-palette
               ref={(el: HTMLElement) => setElement(el)}
-              prop:items={visible().map((row) => ({ value: row.value, label: row.label, group: row.group }))}
+              prop:items={visible().map((row) => ({
+                value: row.value,
+                label: row.label,
+                group: row.group,
+              }))}
               on:input-value-change={(event: CustomEvent<{ inputValue: string }>) => {
                 setFilter(event.detail.inputValue);
               }}

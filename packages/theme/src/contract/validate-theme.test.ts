@@ -1,11 +1,7 @@
 import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
 import { minimalLanguage } from "../languages/index.ts";
-import {
-  validatePaletteFacet,
-  validateSpacingFacet,
-  validateTheme,
-} from "./validate-theme.ts";
+import { validatePaletteFacet, validateSpacingFacet, validateTheme } from "./validate-theme.ts";
 import type { ThemeReport } from "./validate-theme.ts";
 
 /**
@@ -41,31 +37,20 @@ function withValue(text: string, path: string, value: unknown): string {
   for (const segment of segments.slice(0, -1)) {
     node = node[segment] as Record<string, unknown>;
   }
-  const leaf = node[segments[segments.length - 1] as string] as Record<
-    string,
-    unknown
-  >;
+  const leaf = node[segments[segments.length - 1] as string] as Record<string, unknown>;
   leaf["$value"] = value;
   return JSON.stringify(doc, null, 2);
 }
 
 /** The document as text, with one token's value in one mode. */
-function inMode(
-  text: string,
-  path: string,
-  mode: string,
-  value: unknown,
-): string {
+function inMode(text: string, path: string, mode: string, value: unknown): string {
   const doc = JSON.parse(text) as Record<string, unknown>;
   const segments = path.split(".");
   let node = doc;
   for (const segment of segments.slice(0, -1)) {
     node = node[segment] as Record<string, unknown>;
   }
-  const leaf = node[segments[segments.length - 1] as string] as Record<
-    string,
-    unknown
-  >;
+  const leaf = node[segments[segments.length - 1] as string] as Record<string, unknown>;
   leaf["$modes"] = {
     ...(leaf["$modes"] as Record<string, unknown> | undefined),
     [mode]: value,
@@ -77,9 +62,7 @@ function inMode(
 function issueAt(report: ThemeReport, path: string) {
   const found = report.issues.find((issue) => issue.path === path);
   if (!found) {
-    throw new Error(
-      `expected an issue at "${path}", got: ${JSON.stringify(report.issues)}`,
-    );
+    throw new Error(`expected an issue at "${path}", got: ${JSON.stringify(report.issues)}`);
   }
   return found;
 }
@@ -139,23 +122,16 @@ test("a document that is not JSON is reported as such", () => {
 test("the floors are measured in the mode the theme is judged in", () => {
   // A palette is re-picked in dark, and a pair that reads on white can vanish
   // on charcoal. Judged in dark, the theme is judged as it reads there.
-  const dark = validateTheme(
-    inMode(complete(), "color.primary", "dark", "#111111"),
-    { mode: "dark" },
-  );
+  const dark = validateTheme(inMode(complete(), "color.primary", "dark", "#111111"), {
+    mode: "dark",
+  });
 
   deepStrictEqual(dark.valid, false);
-  assert(
-    issueAt(dark, "color.on-primary").message.includes(
-      "text needs 4.5:1",
-    ),
-  );
+  assert(issueAt(dark, "color.on-primary").message.includes("text needs 4.5:1"));
 
   // And the base document still passes: the light pair is untouched by the
   // dark override, and a theme is judged in the mode it is read.
-  const light = validateTheme(
-    inMode(complete(), "color.primary", "dark", "#111111"),
-  );
+  const light = validateTheme(inMode(complete(), "color.primary", "dark", "#111111"));
   deepStrictEqual(light.valid, true);
 });
 
@@ -225,6 +201,23 @@ test("a palette facet carrying ink and modes is valid", () => {
   deepStrictEqual(report.issues, []);
 });
 
+test("a palette facet is judged in every mode of its base", () => {
+  const report = validatePaletteFacet(
+    {
+      color: {
+        $type: "color",
+        primary: {
+          $value: "#2563eb",
+          $modes: { dark: "#111923" },
+        },
+      },
+    },
+    minimalLanguage,
+  );
+  deepStrictEqual(report.valid, false);
+  assert(issueAt(report, "color.on-primary").message.includes("dark:"));
+});
+
 test("a palette facet carrying spacing is reported at that token", () => {
   const report = validatePaletteFacet({
     spacing: { $type: "dimension", 4: { $value: "1rem" } },
@@ -262,9 +255,7 @@ test("a spacing facet carrying color is reported at that token", () => {
   });
 
   deepStrictEqual(report.valid, false);
-  assert(
-    issueAt(report, "color.primary").message.includes("not a spacing token"),
-  );
+  assert(issueAt(report, "color.primary").message.includes("not a spacing token"));
 });
 
 test("a spacing facet carrying $modes is reported at that token", () => {

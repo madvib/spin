@@ -4,11 +4,11 @@ import {
   deleteToken as dropToken,
 } from "./theme";
 import type { EditSlot } from "./theme";
-import { activeMode, noteRefusal, projectTopology, projectWritable, setThemeText, themeText } from "./store";
+import { activeMode, activeThemeWritable, noteRefusal, projectTopology, setThemeText, themeText } from "./store";
 import type { SpinFontDeclaration } from "./fonts";
 /** A consumer app inspects upstream tokens; writes belong in the design system. */
 function refuseUpstream(): boolean {
-  if (projectWritable()) return false;
+  if (activeThemeWritable()) return false;
   noteRefusal(
     `Read-only upstream design system (${projectTopology()?.designSystem?.name ?? "external"}) — edit tokens in the design system project.`,
   );

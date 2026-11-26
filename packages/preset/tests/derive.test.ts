@@ -15,23 +15,15 @@ import { writeManifest } from "../src/rules/primitives/derive.ts";
  * checked-in file for the reader instead of rewriting it.
  */
 
-const MANIFEST = new URL(
-  "../src/rules/primitives/manifest.ts",
-  import.meta.url,
-);
+const MANIFEST = new URL("../src/rules/primitives/manifest.ts", import.meta.url);
 
 test("a regen keeps the comment above an authored field", async () => {
-  const copy = await mkdtemp(join(tmpdir(),"spin-")) + "/manifest.ts";
+  const copy = (await mkdtemp(join(tmpdir(), "spin-"))) + "/manifest.ts";
   try {
     await copyFile(MANIFEST, copy);
     await writeManifest(pathToFileURL(copy));
-    const badge = /^ {2}badge: \{[\s\S]*?\n {2}\},/m.exec(
-      await readFile(copy, "utf8"),
-    )?.[0] ?? "";
-    assert(
-      badge.includes('"badge"'),
-      `the badge entry survives the regen:\n${badge}`,
-    );
+    const badge = /^ {2}badge: \{[\s\S]*?\n {2}\},/m.exec(await readFile(copy, "utf8"))?.[0] ?? "";
+    assert(badge.includes('"badge"'), `the badge entry survives the regen:\n${badge}`);
   } finally {
     await rm(copy);
   }
@@ -44,14 +36,12 @@ test("each framework module names its framework and the tags", async () => {
   // the wrong visitor.
   const dir = new URL("../src/", import.meta.url);
   const universal = await readFile(new URL("elements.d.ts", dir), "utf8");
-  deepStrictEqual(
-    universal.match(/declare (?:module|global)/g),
-    ["declare global"],
-  );
+  deepStrictEqual(universal.match(/declare (?:module|global)/g), ["declare global"]);
   assert(universal.includes('"badge": HTMLElement;'), "the DOM map names the tags");
   const cases = [
     ["elements-react.d.ts", 'declare module "react"', "IntrinsicElements"],
     ["elements-solid.d.ts", 'declare module "solid-js"', "IntrinsicElements"],
+    ["elements-solid2.d.ts", 'declare module "@solidjs/web/jsx-runtime"', "IntrinsicElements"],
     ["elements-svelte.d.ts", 'declare module "svelte/elements"', "SvelteHTMLElements"],
     ["elements-vue.d.ts", 'declare module "vue"', "GlobalComponents"],
   ] as const;

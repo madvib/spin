@@ -39,6 +39,50 @@ test("a class list's tokens are its strings and its objects' keys", () => {
   deepStrictEqual(classTokens(ir), ["p-72", "rounded-md"]);
 });
 
+test("a class list's conditional arms contribute their string literals", () => {
+  const ir = parse(
+    `<button class={["flex", active && "bg-primary", disabled ? "opacity-50" : "opacity-25"]}>Go</button>`,
+  );
+  deepStrictEqual(classTokens(ir), [
+    "flex",
+    "bg-primary",
+    "opacity-50",
+    "opacity-25",
+  ]);
+});
+
+test("a class list's conditions do not contribute comparison literals", () => {
+  const ir = parse(
+    `<button class={[mode === "disabled" && "opacity-50", active ? "bg-primary" : "bg-surface"]}>Go</button>`,
+  );
+  deepStrictEqual(classTokens(ir), ["opacity-50", "bg-primary", "bg-surface"]);
+});
+
+test("conditional object arms contribute keys, not comparison literals", () => {
+  const ir = parse(
+    `<button class={[active && { "bg-primary": mode === "x" }, !active ? { "bg-surface": mode === "y" } : ""]}>Go</button>`,
+  );
+  deepStrictEqual(classTokens(ir), ["bg-primary", "bg-surface"]);
+});
+
+test("template class arms omit interpolation holes", () => {
+  const ir = parse(
+    "<button class={[`flex ${tone}`, `p-4 ${active ? \"m-2\" : \"\"}`]}>Go</button>",
+  );
+  deepStrictEqual(classTokens(ir), ["flex", "p-4"]);
+});
+
+test("nested templates in class expressions contribute only static template text", () => {
+  const direct = parse(
+    "<button class={`flex ${active ? `plain` : \"\"} text-primary`}>Go</button>",
+  );
+  deepStrictEqual(classTokens(direct), ["flex", "text-primary"]);
+  const list = parse(
+    "<button class={[`flex ${active ? `plain` : \"\"} text-primary`, \"p-2\"]}>Go</button>",
+  );
+  deepStrictEqual(classTokens(list), ["flex", "text-primary", "p-2"]);
+});
+
 test("part spread style configs extract base, variant values, and ClassInput keys without domain args", () => {
   const ir = parse(`
     <div {...s.Root({ base: "relative w-64", open: "hover:(bg-surface border)" })}>

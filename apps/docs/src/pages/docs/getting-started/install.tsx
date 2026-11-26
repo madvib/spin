@@ -1,5 +1,5 @@
 /**
- * Bundler Setup: package roles, reactive bundler config tabs, and project files with clear lifecycle.
+ * Bundler Setup: wire the build once; keep design and scope in spin.ts.
  */
 import { createSignal, For } from "solid-js";
 import type { JSX } from "solid-js";
@@ -30,9 +30,8 @@ const bundlerList = (): readonly BundlerTab[] => [
     code: GETTING_STARTED_SNIPPETS.vite,
     note: (
       <>
-        Compiles your theme and utility CSS, builds any{" "}
-        <A href="/docs/components/overview">interactive HTML components</A> in
-        your project, and mounts Studio during local development.
+        Compiles the theme and utility CSS, builds project components, and mounts
+        Studio during local development.
       </>
     ),
   },
@@ -43,9 +42,8 @@ const bundlerList = (): readonly BundlerTab[] => [
     code: GETTING_STARTED_SNIPPETS.rspack,
     note: (
       <>
-        Compiles your theme stylesheet and any{" "}
-        <A href="/docs/components/overview">interactive HTML components</A>{" "}
-        during Rspack dev and production builds.
+        Compiles theme styles and project components during Rspack development
+        and production builds.
       </>
     ),
   },
@@ -56,9 +54,7 @@ const bundlerList = (): readonly BundlerTab[] => [
     code: GETTING_STARTED_SNIPPETS.webpack,
     note: (
       <>
-        Compiles your theme stylesheet and any{" "}
-        <A href="/docs/components/overview">interactive HTML components</A>{" "}
-        during webpack builds.
+        Compiles theme styles and project components during webpack builds.
       </>
     ),
   },
@@ -69,9 +65,7 @@ const bundlerList = (): readonly BundlerTab[] => [
     code: GETTING_STARTED_SNIPPETS.rollup,
     note: (
       <>
-        Compiles your theme stylesheet and any{" "}
-        <A href="/docs/components/overview">interactive HTML components</A>{" "}
-        in Rollup bundles.
+        Compiles theme styles and project components in Rollup bundles.
       </>
     ),
   },
@@ -82,35 +76,29 @@ const bundlerList = (): readonly BundlerTab[] => [
     code: GETTING_STARTED_SNIPPETS.rolldown,
     note: (
       <>
-        Compiles your theme stylesheet and any{" "}
-        <A href="/docs/components/overview">interactive HTML components</A>{" "}
-        in Rolldown bundles.
+        Compiles theme styles and project components in Rolldown bundles.
       </>
     ),
   },
   {
     id: "esbuild",
     name: "esbuild",
-    file: "spin.config.ts",
+    file: "esbuild.config.ts",
     code: GETTING_STARTED_SNIPPETS.esbuild,
     note: (
       <>
-        Compiles your theme stylesheet and any{" "}
-        <A href="/docs/components/overview">interactive HTML components</A>{" "}
-        for esbuild pipelines.
+        Compiles theme styles and project components for esbuild pipelines.
       </>
     ),
   },
   {
     id: "bun",
     name: "Bun",
-    file: "spin.config.ts",
+    file: "build.ts",
     code: GETTING_STARTED_SNIPPETS.bun,
     note: (
       <>
-        Compiles your theme stylesheet and any{" "}
-        <A href="/docs/components/overview">interactive HTML components</A>{" "}
-        for Bun bundler builds.
+        Compiles theme styles and project components for Bun bundler builds.
       </>
     ),
   },
@@ -121,7 +109,7 @@ const bundlerList = (): readonly BundlerTab[] => [
     code: GETTING_STARTED_SNIPPETS.unocss,
     note: (
       <>
-        Stylesheet-only preset for existing UnoCSS setups — pass your brand
+        Stylesheet-only preset for an existing UnoCSS setup. Pass the brand
         theme document directly to <code>spinPreset</code>.
       </>
     ),
@@ -177,13 +165,13 @@ const PACKAGE_ITEMS: readonly PropEntry[] = [
     name: "@spinjs/dev",
     badge: "devDependency",
     description:
-      "Build-time toolchain: bundler plugins, theme compiler, visual Studio, CLI, editor LSP, lints, and MCP server.",
+      "Bundler plugins, theme compiler, visual Studio, CLI, editor LSP, lints, and MCP server.",
   },
   {
     name: "@spinjs/components",
     badge: "dependency",
     description:
-      "Headless statechart machines and lightweight client runtime with React, Solid, Vue, Svelte, and vanilla DOM bindings.",
+      "Portable statechart components and the lightweight runtime behind React, Solid, Vue, Svelte, and DOM adapters.",
   },
 ];
 
@@ -192,10 +180,10 @@ export default function Install(): JSX.Element {
     <main class="flex flex-col">
       <PageHeader
         title="Bundler Setup"
-        lede="Configure Spin in Vite, Rspack, webpack, Rollup, Rolldown, esbuild, Bun, or an existing UnoCSS setup."
+        lede="Wire the build once. Keep design and scope in spin.ts."
       />
 
-      <Section id="packages" title="1. Install the packages">
+      <Section id="packages" title="1. Install the two packages">
         <div class="mb-4">
           <Code
             code={GETTING_STARTED_SNIPPETS.install}
@@ -206,126 +194,99 @@ export default function Install(): JSX.Element {
         <PropList items={PACKAGE_ITEMS} />
       </Section>
 
-      <Section id="wire" title="2. Wire your bundler">
+      <Section id="wire" title="2. Let init wire your bundler">
         <p class="max-w-prose">
-          Running <code>npx spin init</code> wires the plugin automatically.
-          The bundler config is tool wiring only: <code>plugins: [spin.vite()]</code>
-          with optional <code>config</code>, <code>presets</code>,{" "}
-          <code>icons</code>, <code>content</code>, <code>safelist</code>, and{" "}
-          <code>studio</code> options. Your brand and governance live in{" "}
-          <code>spin.ts</code>. Import <code>spin/styles.css</code> once in your
-          app entry:
+          <code>npx spin init</code> detects your bundler and writes the plugin
+          wiring for you. Use the picker below when you are configuring a bundler
+          by hand or adding Spin to an existing UnoCSS setup.
         </p>
         <div class="my-4">
           <BundlerPicker />
         </div>
-        <div class="mt-3">
-          <Code
-            code={GETTING_STARTED_SNIPPETS.entry}
-            lang="ts"
-            title="src/main.ts"
-          />
-        </div>
+        <p class="max-w-prose">
+          The bundler config is tool wiring. Your brand, utilities, component
+          directories, and migration scope live in the root{" "}
+          <code>spin.ts</code> integration.
+        </p>
       </Section>
 
-      <Section id="integration" title="3. Declare your design system in spin.ts">
+      <Section id="integration" title="3. Keep the design contract in spin.ts">
         <p class="max-w-prose">
-          Add <code>spin.ts</code> at your project root. Vite, oxlint, ESLint,
-          the Spin language server, Studio, and MCP auto-discover this one
-          module. In the first minute, use Spin's built-in design system
-          directly — no <code>spin/</code> directory is needed:
+          A generated project already has this file. For a manual setup, select
+          the built-in design system directly:
         </p>
         <div class="my-3">
           <Code
             code={GETTING_STARTED_SNIPPETS.baseIntegration}
             lang="ts"
-            title="spin.ts (project root)"
+            title="spin.ts"
           />
         </div>
         <p class="max-w-prose">
-          For a custom design system, generate a manifest and export it from
-          your <code>spin/</code> directory or a package such as{" "}
-          <code>@acme/design</code>. The root <code>spin.ts</code> then picks a
-          brand and scopes which files Spin governs:
+          Vite, oxlint, ESLint, the language server, Studio, and MCP discover the
+          same integration. There is no second configuration surface for the
+          design system.
         </p>
-        <div class="my-3 grid gap-3 lg:grid-cols-2">
-          <Code
-            code={GETTING_STARTED_SNIPPETS.customDsManifest}
-            lang="ts"
-            title="spin/index.ts"
-          />
-          <Code
-            code={GETTING_STARTED_SNIPPETS.customDsIntegration}
-            lang="ts"
-            title="spin.ts (app root)"
-          />
-        </div>
-        <p class="max-w-prose">
-          A design system can extend another with{" "}
-          <code>{"createDesignSystem(manifest, { extends: base, prefix: \"acme\" })"}</code>.
-          Studio edits only the current project's own files; upstream design
-          system packages are read-only from consumers.
-        </p>
-        <div class="my-3">
-          <Code
-            code={GETTING_STARTED_SNIPPETS.dsExtends}
-            lang="ts"
-            title="spin/index.ts (extending package)"
-          />
-        </div>
       </Section>
 
-      <Section id="layout" title="4. What gets added to your project (and when)">
+      <Section id="lifecycle" title="4. Know what you edit">
         <p class="max-w-prose">
-          Spin keeps its footprint explicit — nothing is added until a specific
-          step needs it:
+          Spin keeps the project surface explicit. Authors edit the design and
+          application files; the toolchain owns generated wiring.
         </p>
         <PropList
           items={[
             {
               name: "spin.ts",
-              badge: "created on spin init or by hand",
+              badge: "edit",
               description:
-                "The app's integration module: brand, utilities, include scope, and design-system choice. Auto-discovered by Vite, oxlint, ESLint, the LSP, Studio, and MCP.",
+                "Selects the design system and brand, and scopes which app files Spin governs.",
             },
             {
-              name: "spin/",
-              badge: "created on spin init",
+              name: "spin/<brand>/tokens.json",
+              badge: "edit",
               description:
-                "Holds your brand's theme files, styles entry, shortcuts, and vendored components. Optional — the built-in design system needs no spin/ directory, and custom design systems can live in a package.",
+                "Holds your token overrides. Change design decisions here or use Studio; both write the same source of truth.",
             },
             {
-              name: ".mcp.json",
-              badge: "created on spin init",
+              name: "spin/styles.css",
+              badge: "edit when adopting",
               description:
-                "Optional MCP server config so Claude Code, Cursor, and other coding agents can query your live theme and components.",
+                "Controls which reset, theme, primitive, and utility layers ship. Remove or expand primitive imports during migration.",
+            },
+            {
+              name: "spin/index.ts + manifest.gen.ts",
+              badge: "generated",
+              description:
+                "Assemble the design system and register brand files. Spin refreshes the manifest when the project changes.",
             },
             {
               name: "src/spin-components.d.ts",
-              badge: "auto-generated on dev/build",
+              badge: "generated",
               description:
-                "TypeScript module declarations for Spin's virtual stylesheet and any interactive components in your project.",
+                "Type declarations for the virtual stylesheet and copied project components. Dev and build refresh it.",
             },
             {
-              name: "Interactive component folder",
-              badge: "created when you copy a component",
-              description: (
-                <>
-                  Created only when you copy an interactive component into your
-                  project (defaults to <code>spin/components/</code>). See{" "}
-                  <A href="/docs/components/overview">Interactive Components</A>.
-                </>
-              ),
+              name: ".mcp.json",
+              badge: "optional",
+              description:
+                "Connects coding agents to the project. It does not affect the build or the browser output.",
+            },
+            {
+              name: "spin/components/",
+              badge: "created on copy",
+              description:
+                "Holds copied .spin components. Nothing is added until you ask for a component.",
             },
           ]}
         />
-        <p class="max-w-prose text-muted">
-          See <A href="/docs/tooling/cli">CLI &amp; Build Options</A> for the
-          bundler plugin options, or{" "}
-          <A href="/docs/getting-started/paths">Incremental Adoption</A> to roll
-          Spin into an existing codebase step by step.
-        </p>
       </Section>
+
+      <p class="max-w-prose text-muted">
+        See <A href="/docs/tooling/cli">CLI Reference</A> for every flag and
+        plugin option, or <A href="/docs/getting-started/paths">Adopting Spin</A>{" "}
+        to bring the contract into an existing codebase one layer at a time.
+      </p>
     </main>
   );
 }

@@ -1,6 +1,6 @@
 import { controllerOf, type SpinController } from "@spinjs/components/runtime";
 import { effect, scope, signal } from "@spinjs/components/runtime";
-import type { DefinedComponent } from "@spinjs/components/runtime";
+import type { ControllerDef, DefinedComponent } from "@spinjs/components/runtime";
 
 /**
  * The app-controller surface: `{ commands, state, ref, subscribe }`, for whichever
@@ -29,24 +29,53 @@ export type ElementTarget =
   | null
   | undefined;
 
-/** Prop-getter names never surface as commands. */
-export type PropGetterName = `get${string}Props` | `get${string}Indexes`;
-
-/** The callable members of an api, minus prop getters. */
+/** Getters and noun-first part/slot builders never surface as commands. */
 export type CommandsOf<Api extends object> = {
-  readonly [K in keyof Api as K extends PropGetterName ? never
-    : Api[K] extends (...args: infer _Args) => unknown ? K : never]: Api[K];
+  readonly [
+    K in keyof Api as K extends `get${string}`
+      ? never
+      : K extends Capitalize<K & string>
+        ? never
+        : Api[K] extends (...args: infer _Args) => unknown
+          ? K
+          : never
+  ]: Api[K];
 };
 
 /** The readable members of an api, as reactive thunks. */
 export type StateOf<Api extends object> = {
-  readonly [K in keyof Api as Api[K] extends (...args: infer _Args) => unknown ? never : K]: () => Api[K];
+  readonly [
+    K in keyof Api as Api[K] extends (...args: infer _Args) => unknown ? never : K
+  ]: () => Api[K];
 };
 
-/** The inferred handle for a `DefinedComponent`. */
-export type ControllerFor<D> = D extends DefinedComponent<infer Api extends object, infer _A, infer _Events>
-  ? SpinControllerHandle<CommandsOf<Api>, StateOf<Api>>
-  : never;
+export type ControllerDefinition =
+  | DefinedComponent<any, any, any>
+  | (ControllerDef<any> & (() => unknown));
+
+type CommandNames<D> = D extends { readonly commands?: readonly (infer K extends string)[] }
+  ? K
+  : D extends { readonly manifest: { readonly commands: readonly (infer K extends string)[] } }
+    ? K
+    : never;
+
+type ReaderNames<D> = D extends { readonly readers?: readonly (infer K extends string)[] }
+  ? K
+  : D extends { readonly manifest: { readonly readers: readonly (infer K extends string)[] } }
+    ? K
+    : never;
+
+type ControllerHandle<D, Api extends object> = SpinControllerHandle<
+  Pick<CommandsOf<Api>, Extract<keyof CommandsOf<Api>, CommandNames<D>>>,
+  Pick<StateOf<Api>, Extract<keyof StateOf<Api>, ReaderNames<D>>>
+>;
+
+export type ControllerFor<D> =
+  D extends DefinedComponent<infer Api extends object, infer _A, infer _Events>
+    ? ControllerHandle<D, Api>
+    : D extends ControllerDef<infer Api extends object>
+      ? ControllerHandle<D, Api>
+      : never;
 
 /** What a host holds when it holds a spin component. */
 export interface SpinControllerHandle<
@@ -57,7 +86,7 @@ export interface SpinControllerHandle<
   readonly commands: TCommands;
   /** Reactive reads of the component's observable state. */
   readonly state: TState;
-  /** The element setter for JSX `ref={ctl.ref}`; feeds resolution. */
+  /** The element setter for JSX `ref={binding.ref}`; feeds resolution. */
   readonly ref: (el: Element | null | undefined) => void;
   /** Re-run `listener` on any state move; returns a disposer. */
   subscribe(listener: () => void): () => void;
@@ -72,35 +101,30 @@ function resolveTarget(target: ElementTarget): Element | undefined {
   return target as Element;
 }
 
+function isControllerDefinition(value: unknown): value is ControllerDefinition {
+  if (typeof value !== "function") return false;
+  const definition = value as unknown as Record<string, unknown>;
+  return "createBridge" in definition || "attach" in definition;
+}
+
 /** The handle for `target` — never nullish; resolution happens at call time. */
-export function spinController<D extends DefinedComponent<any, any, any>>(
-  def: D,
-): ControllerFor<D>;
-export function spinController<D extends DefinedComponent<any, any, any>>(
+export function spinController<D extends ControllerDefinition>(def: D): ControllerFor<D>;
+export function spinController<D extends ControllerDefinition>(
   target: ElementTarget,
   def: D,
 ): ControllerFor<D>;
 export function spinController<
   TCommands extends object = object,
   TState extends object = Record<string, () => unknown>,
->(
-  target: ElementTarget,
-  handle?: object,
-): SpinControllerHandle<TCommands, TState>;
+>(target: ElementTarget, handle?: object): SpinControllerHandle<TCommands, TState>;
 export function spinController(
-  target: ElementTarget | DefinedComponent<any, any, any>,
+  target: ElementTarget | ControllerDefinition,
   handleOrDef?: object,
 ): SpinControllerHandle<object, Record<string, () => unknown>> {
-  const isDef = (value: unknown): value is DefinedComponent<any, any, any> =>
-    typeof value === "function" &&
-    "createBridge" in (value as unknown as Record<string, unknown>);
-  const targetArg: ElementTarget = isDef(target)
-    ? undefined
-    : (target as ElementTarget);
+  const targetIsDefinition = isControllerDefinition(target);
+  const targetArg: ElementTarget = targetIsDefinition ? undefined : (target as ElementTarget);
   const node = signal<Element | undefined>(resolveTarget(targetArg));
-  const handle = isDef(handleOrDef)
-    ? (handleOrDef as unknown as object)
-    : handleOrDef;
+  const handle = targetIsDefinition ? target : handleOrDef;
   const resolveController = (): SpinController | undefined => {
     const el = node() ?? resolveTarget(targetArg);
     return el === undefined ? undefined : controllerOf(el, handle);
@@ -114,10 +138,7 @@ export function spinController(
     has: (_t, key: string) => key in (resolveController()?.commands ?? {}),
     ownKeys: () => Reflect.ownKeys(resolveController()?.commands ?? {}),
     getOwnPropertyDescriptor: (_t, key: string) => {
-      const descriptor = Reflect.getOwnPropertyDescriptor(
-        resolveController()?.commands ?? {},
-        key,
-      );
+      const descriptor = Reflect.getOwnPropertyDescriptor(resolveController()?.commands ?? {}, key);
       if (descriptor === undefined) {
         return { configurable: true, enumerable: true };
       }
@@ -133,10 +154,7 @@ export function spinController(
     has: (_t, key: string) => key in (resolveController()?.state ?? {}),
     ownKeys: () => Reflect.ownKeys(resolveController()?.state ?? {}),
     getOwnPropertyDescriptor: (_t, key: string) => {
-      const descriptor = Reflect.getOwnPropertyDescriptor(
-        resolveController()?.state ?? {},
-        key,
-      );
+      const descriptor = Reflect.getOwnPropertyDescriptor(resolveController()?.state ?? {}, key);
       if (descriptor === undefined) {
         return { configurable: true, enumerable: true };
       }
@@ -162,7 +180,7 @@ export function spinController(
             return;
           }
           listener();
-        })
+        }),
       );
       return () => owner.dispose();
     },

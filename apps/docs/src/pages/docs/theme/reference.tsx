@@ -304,9 +304,9 @@ export default function ThemesReference(): JSX.Element {
 
       <Section id="styles" title="Named type styles">
         <p class="max-w-prose">
-          Write <code>type-&lt;name&gt;</code> to spend one of these thirteen
-          styles — the face, the size, the weight, the tracking, the leading,
-          all at once, each declared as a composite{" "}
+          Write <code>type-&lt;name&gt;</code> to spend one of these{" "}
+          {fontStyleEntries().length} styles — the face, the size, the weight,
+          the tracking, the leading, all at once, each declared as a composite{" "}
           <code>$type: "typography"</code> tuple in{" "}
           <code>font.style.&lt;name&gt;</code>. The table reads the active
           language, so switching languages rewrites it; every style, its

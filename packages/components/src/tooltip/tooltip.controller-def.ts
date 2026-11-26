@@ -50,7 +50,8 @@ let instanceCounter = 0;
 export function attachTooltip(el: Element): TooltipApi {
   const readOpen = (): boolean =>
     panelOf(el)?.matches(":popover-open") ?? false;
-  const openState = signal(false);
+  const openState = signal(readOpen());
+  let reported: boolean | undefined;
 
   const emit = (open: boolean): void => {
     el.dispatchEvent(
@@ -58,15 +59,26 @@ export function attachTooltip(el: Element): TooltipApi {
     );
   };
 
-  // The `toggle` event does not bubble, but a capture listener on the
-  // element still sees it on the way down — the popover proof's shape.
-  el.addEventListener("toggle", (event) => {
-    const next = (event as ToggleEvent).newState === "open";
+  const updateOpen = (next: boolean): void => {
     openState(next);
+    if (reported === next) return;
+    reported = next;
     emit(next);
+  };
+
+  // `beforetoggle` makes the control follow the native popover synchronously;
+  // `toggle` remains the fallback for engines that only report after the change.
+  el.addEventListener("beforetoggle", (event) => {
+    updateOpen((event as ToggleEvent).newState === "open");
+    queueMicrotask(() => {
+      if (event.defaultPrevented) updateOpen(readOpen());
+    });
+  }, true);
+  el.addEventListener("toggle", (event) => {
+    updateOpen((event as ToggleEvent).newState === "open");
   }, true);
 
-  const isOpen = (): boolean => (openState() ? true : readOpen());
+  const isOpen = (): boolean => openState();
   const show = (): void => {
     const panel = panelOf(el);
     if (panel === null || panel.matches(":popover-open")) return;

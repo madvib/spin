@@ -92,7 +92,9 @@ const move = (
  * The drag param a handle's bag carries. The runtime arms the gesture only
  * while the param is enabled, so the press helper honors that.
  */
-const dragParam = (bag: Record<string, unknown>): {
+const dragParam = (
+  bag: Record<string, unknown>,
+): {
   enabled?: boolean;
   onStart?: (press: DragPress) => void;
   onMove?: (delta: DragDelta) => void;
@@ -151,17 +153,14 @@ function mount(overrides: Readonly<Record<string, unknown>> = {}): Harness {
     else source(value);
   };
   for (const [name, value] of Object.entries(overrides)) write(name, value);
-  write(
-    "onValueChange",
-    (details: SliderValueChange) => events.valueChange.push(details),
+  write("onValueChange", (details: SliderValueChange) =>
+    events.valueChange.push(details),
   );
-  write(
-    "onValueChangeEnd",
-    (details: SliderValueChangeEnd) => events.valueChangeEnd.push(details),
+  write("onValueChangeEnd", (details: SliderValueChangeEnd) =>
+    events.valueChangeEnd.push(details),
   );
-  write(
-    "onFocusChange",
-    (details: SliderFocusChange) => events.focusChange.push(details),
+  write("onFocusChange", (details: SliderFocusChange) =>
+    events.focusChange.push(details),
   );
   // The control handler measures against the live track node; linkedom
   // cannot serve getElementById for this tree, so the track rect is pinned
@@ -238,28 +237,65 @@ test("the api's state names the machine's mode", () => {
   deepStrictEqual(api.state, "focus", "the focus moves the mode");
 });
 
+test("slider part classes follow focus, drag, and disabled variants", () => {
+  const { api } = mount();
+  const thumbStyle = {
+    base: "h-4 w-4",
+    focused: "ring-2",
+    dragging: "scale-110",
+    disabled: "opacity-50",
+  };
+  deepStrictEqual(
+    api.ValueText({ base: "type-code", focused: "text-primary" })["class"],
+    "type-code",
+  );
+  deepStrictEqual(api.Thumb(0, thumbStyle)["class"], "h-4 w-4");
+
+  handler<() => void>(thumb(api, 0), "onFocus")();
+  deepStrictEqual(
+    api.ValueText({ base: "type-code", focused: "text-primary" })["class"],
+    "type-code text-primary",
+  );
+  deepStrictEqual(api.Thumb(0, thumbStyle)["class"], "h-4 w-4 ring-2");
+
+  pressHandle(thumb(api, 0), press(110));
+  deepStrictEqual(api.Thumb(0, thumbStyle)["class"], "h-4 w-4 scale-110");
+  dragParam(thumb(api, 0)).onEnd?.({ cancelled: false });
+  deepStrictEqual(api.Thumb(0, thumbStyle)["class"], "h-4 w-4 ring-2");
+
+  const disabled = mount({ disabled: true });
+  deepStrictEqual(
+    disabled.api.Thumb(0, thumbStyle)["class"],
+    "h-4 w-4 opacity-50",
+  );
+});
+
 test("arrows step the focused thumb and Home/End jump", () => {
   const { api } = mount();
   handler<() => void>(thumb(api, 0), "onFocus")();
-  handler<(e: KeyboardEvent) => void>(thumb(api, 0), "onKeydown")(
-    keydown("ArrowRight"),
-  );
+  handler<(e: KeyboardEvent) => void>(
+    thumb(api, 0),
+    "onKeydown",
+  )(keydown("ArrowRight"));
   deepStrictEqual(api.value, [1]);
-  handler<(e: KeyboardEvent) => void>(thumb(api, 0), "onKeydown")(
-    keydown("End"),
-  );
+  handler<(e: KeyboardEvent) => void>(
+    thumb(api, 0),
+    "onKeydown",
+  )(keydown("End"));
   deepStrictEqual(api.value, [100]);
-  handler<(e: KeyboardEvent) => void>(thumb(api, 0), "onKeydown")(
-    keydown("Home"),
-  );
+  handler<(e: KeyboardEvent) => void>(
+    thumb(api, 0),
+    "onKeydown",
+  )(keydown("Home"));
   deepStrictEqual(api.value, [0]);
 });
 
 test("arrows refuse without focus", () => {
   const { api, events } = mount();
-  handler<(e: KeyboardEvent) => void>(thumb(api, 0), "onKeydown")(
-    keydown("ArrowRight"),
-  );
+  handler<(e: KeyboardEvent) => void>(
+    thumb(api, 0),
+    "onKeydown",
+  )(keydown("ArrowRight"));
   deepStrictEqual(api.value, [0]);
   deepStrictEqual(events.valueChange.length, 0);
 });
@@ -270,9 +306,10 @@ test("a disabled slider refuses presses and keys", () => {
   deepStrictEqual(dragParam(control).enabled, false);
   pressHandle(control, press(210));
   deepStrictEqual(api.value, [0]);
-  handler<(e: KeyboardEvent) => void>(thumb(api, 0), "onKeydown")(
-    keydown("ArrowRight"),
-  );
+  handler<(e: KeyboardEvent) => void>(
+    thumb(api, 0),
+    "onKeydown",
+  )(keydown("ArrowRight"));
   deepStrictEqual(api.value, [0]);
   deepStrictEqual(events.valueChange.length, 0);
 });
@@ -323,8 +360,9 @@ test("thumb percents feed the geometry channel", () => {
 test("shift+arrow moves by the parsed large step, not the raw prop", () => {
   const { api } = mount({ defaultValue: [50] });
   handler<() => void>(thumb(api, 0), "onFocus")();
-  handler<(e: KeyboardEvent) => void>(thumb(api, 0), "onKeydown")(
-    keydown("ArrowRight", true),
-  );
+  handler<(e: KeyboardEvent) => void>(
+    thumb(api, 0),
+    "onKeydown",
+  )(keydown("ArrowRight", true));
   deepStrictEqual(api.value, [60], "largeStep defaults to 10x step");
 });

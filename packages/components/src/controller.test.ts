@@ -2,6 +2,7 @@ import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/components/testing";
 import {
+  ACTIONS,
   bindActionProps,
   bindAttr,
   bindFor,
@@ -22,15 +23,22 @@ import {
 } from "@spinjs/components/runtime";
 import { transformMarkup } from "./compiler/transform.ts";
 import { select } from "./select/select.presentation.ts";
-import { spinController } from "./controller.ts";
+import { spinController, type ControllerFor, type SpinControllerHandle } from "./controller.ts";
+
+type _AssertNoPartBuilder = "Trigger" extends keyof ControllerFor<typeof select>["commands"] ? never : true;
+type _AssertSetOpen = "setOpen" extends keyof ControllerFor<typeof select>["commands"] ? true : never;
+const _noPartBuilder: _AssertNoPartBuilder = true;
+const _hasSetOpen: _AssertSetOpen = true;
+import { popover } from "./popover/popover.controller-def.ts";
 import { useSpinController as useReactSpinController } from "./react/react.ts";
 import { useSpinController as useVueSpinController } from "./vue/vue.ts";
 import { spinController as createSvelteSpinController } from "./svelte/svelte.ts";
 import { useSpinController as useSolidSpinController } from "./solid/solid.ts";
 
-const win = parseHTML(
-  "<!doctype html><html><body></body></html>",
-) as unknown as Record<string, Record<string, unknown>>;
+const win = parseHTML("<!doctype html><html><body></body></html>") as unknown as Record<
+  string,
+  Record<string, unknown>
+>;
 const windowRecord = win as unknown as {
   document: Document;
   customElements: CustomElementRegistry;
@@ -63,16 +71,16 @@ function element(): Element {
 
 test("spinController commands no-op and state reads undefined before connect", () => {
   const el = element();
-  const ctl = spinController<{ show(): void }, { open: () => boolean }>(el);
-  ctl.commands.show();
-  deepStrictEqual(ctl.state.open(), undefined);
-  deepStrictEqual(Object.keys(ctl.commands).length, 0);
-  deepStrictEqual(Object.keys(ctl.state).length, 0);
+  const binding = spinController<{ show(): void }, { open: () => boolean }>(el);
+  binding.commands.show();
+  deepStrictEqual(binding.state.open(), undefined);
+  deepStrictEqual(Object.keys(binding.commands).length, 0);
+  deepStrictEqual(Object.keys(binding.state).length, 0);
 });
 
 test("spinController resolves commands and state once provided", () => {
   const el = element();
-  const ctl = spinController<{ show(): void }, { open: () => boolean }>(el);
+  const binding = spinController<{ show(): void }, { open: () => boolean }>(el);
   let open = false;
   const controller: SpinController = {
     commands: {
@@ -83,10 +91,10 @@ test("spinController resolves commands and state once provided", () => {
     state: { open: () => open },
   };
   provideController(el, () => controller);
-  deepStrictEqual(typeof ctl.commands.show, "function");
-  ctl.commands.show();
+  deepStrictEqual(typeof binding.commands.show, "function");
+  binding.commands.show();
   deepStrictEqual(open, true);
-  deepStrictEqual(ctl.state.open(), true);
+  deepStrictEqual(binding.state.open(), true);
 });
 
 test("spinController with a handle resolves the ancestor's provided controller", () => {
@@ -107,32 +115,31 @@ test("spinController with a handle resolves the ancestor's provided controller",
     }),
     handle,
   );
-  const ctl = spinController<{ show(): void }, { open: () => boolean }>(
-    child,
-    handle,
-  );
-  ctl.commands.show();
+  const binding = spinController<{ show(): void }, { open: () => boolean }>(child, handle);
+  binding.commands.show();
   deepStrictEqual(open, true);
-  deepStrictEqual(ctl.state.open(), true);
+  deepStrictEqual(binding.state.open(), true);
 });
 
 test("spinController follows ref set after creation", () => {
   const el = element();
-  const ctl = spinController<{ show(): void }, { open: () => boolean }>(
-    undefined,
-  );
+  const binding = spinController<{ show(): void }, { open: () => boolean }>(undefined);
   let open = false;
   provideController(el, () => ({
-    commands: { show: () => { open = true; } },
+    commands: {
+      show: () => {
+        open = true;
+      },
+    },
     state: { open: () => open },
   }));
-  ctl.ref(el);
-  ctl.commands.show();
+  binding.ref(el);
+  binding.commands.show();
   deepStrictEqual(open, true);
-  deepStrictEqual(ctl.state.open(), true);
+  deepStrictEqual(binding.state.open(), true);
 });
 
-test("solid useSpinController returns a callable non-nullable handle", () => {
+test("solid useSpinController returns the direct binding", () => {
   const el = element();
   let open = false;
   provideController(el, () => ({
@@ -143,17 +150,14 @@ test("solid useSpinController returns a callable non-nullable handle", () => {
     },
     state: { open: () => open },
   }));
-  const ctl = useSolidSpinController<{ show(): void }, { open: () => boolean }>(
-    () => el,
-  );
-  ctl().commands.show();
+  const binding = useSolidSpinController<{ show(): void }, { open: () => boolean }>(() => el);
+  deepStrictEqual(typeof binding, "object");
+  binding.commands.show();
   deepStrictEqual(open, true);
-  deepStrictEqual(ctl().state.open(), true);
-  ctl.commands.show();
-  deepStrictEqual(ctl.state.open(), true);
+  deepStrictEqual(binding.state.open(), true);
 });
 
-test("vue useSpinController reads the element ref and resolves commands", () => {
+test("vue useSpinController returns the direct binding", () => {
   const el = element();
   let open = false;
   provideController(el, () => ({
@@ -164,12 +168,12 @@ test("vue useSpinController reads the element ref and resolves commands", () => 
     },
     state: { open: () => open },
   }));
-  const vue = useVueSpinController<{ show(): void }, { open: () => boolean }>({
+  const binding = useVueSpinController<{ show(): void }, { open: () => boolean }>({
     value: el,
   });
-  vue.current.commands.show();
+  binding.commands.show();
   deepStrictEqual(open, true);
-  deepStrictEqual(vue.current.state.open(), true);
+  deepStrictEqual(binding.state.open(), true);
 });
 
 test("react useSpinController reads the ref object and resolves commands", () => {
@@ -183,15 +187,15 @@ test("react useSpinController reads the ref object and resolves commands", () =>
     },
     state: { open: () => open },
   }));
-  const ctl = useReactSpinController<{ show(): void }, { open: () => boolean }>({
+  const binding = useReactSpinController<{ show(): void }, { open: () => boolean }>({
     current: el,
   });
-  ctl.commands.show();
+  binding.commands.show();
   deepStrictEqual(open, true);
-  deepStrictEqual(ctl.state.open(), true);
+  deepStrictEqual(binding.state.open(), true);
 });
 
-test("svelte spinController action attaches the element and store reads the handle", () => {
+test("svelte spinController store emits the direct binding", () => {
   const el = element();
   let open = false;
   provideController(el, () => ({
@@ -202,19 +206,46 @@ test("svelte spinController action attaches the element and store reads the hand
     },
     state: { open: () => open },
   }));
-  const svelte = createSvelteSpinController<{ show(): void }, { open: () => boolean }>();
-  const seen: (typeof svelte.ctl)[] = [];
-  const unsub = svelte.subscribe((ctl) => seen.push(ctl));
-  const { destroy } = svelte.action(el);
-  svelte.ctl.commands.show();
+  const binding = createSvelteSpinController<{ show(): void }, { open: () => boolean }>();
+  const seen: SpinControllerHandle<{ show(): void }, { open: () => boolean }>[] = [];
+  const unsub = binding.subscribe((value) => seen.push(value));
+  const { destroy } = binding.action(el);
+  const current = seen.at(-1);
+  if (current === undefined) throw new Error("Svelte binding was not emitted");
+  current.commands.show();
   deepStrictEqual(open, true);
-  deepStrictEqual(seen.length >= 2, true);
-  deepStrictEqual(seen.every((ctl) => ctl === svelte.ctl), true);
+  deepStrictEqual(seen.length, 2);
+  deepStrictEqual(
+    seen.every((value) => value === current),
+    true,
+  );
   destroy();
   open = false;
-  svelte.ctl.commands.show();
+  current.commands.show();
   deepStrictEqual(open, false);
   unsub();
+});
+
+test("spinController accepts a platform controller definition", () => {
+  const el = element();
+  const binding = spinController(popover);
+  let open = false;
+  provideController(
+    el,
+    () => ({
+      commands: {
+        show: () => {
+          open = true;
+        },
+      },
+      state: { open: () => open },
+    }),
+    popover,
+  );
+  binding.ref(el);
+  binding.commands.show();
+  deepStrictEqual(open, true);
+  deepStrictEqual(binding.state.open(), true);
 });
 
 test("spinController subscribe re-runs on state moves and stops after dispose", async () => {
@@ -224,9 +255,9 @@ test("spinController subscribe re-runs on state moves and stops after dispose", 
     commands: {},
     state: { open: () => open() },
   }));
-  const ctl = spinController(el);
+  const binding = spinController(el);
   let runs = 0;
-  const stop = ctl.subscribe(() => runs++);
+  const stop = binding.subscribe(() => runs++);
   deepStrictEqual(runs, 0);
   open(true);
   await Promise.resolve();
@@ -237,8 +268,32 @@ test("spinController subscribe re-runs on state moves and stops after dispose", 
   deepStrictEqual(runs, 1);
 });
 
+test("svelte spinController store re-notifies on state moves after mount", async () => {
+  const el = element();
+  const open = signal(false);
+  provideController(el, () => ({
+    commands: {},
+    state: { open: () => open() },
+  }));
+  const binding = createSvelteSpinController<object, { open: () => boolean }>();
+  let runs = 0;
+  const unsub = binding.subscribe(() => runs++);
+  deepStrictEqual(runs, 1);
+  const { destroy } = binding.action(el);
+  deepStrictEqual(runs, 2);
+  open(true);
+  await Promise.resolve();
+  deepStrictEqual(runs, 3);
+  unsub();
+  open(false);
+  await Promise.resolve();
+  deepStrictEqual(runs, 3);
+  destroy();
+});
+
 test("a compiled select observes HTML attributes and dispatches CustomEvents with no handle", () => {
   const RUNTIME = {
+    ACTIONS,
     define,
     own,
     runAction,
@@ -258,12 +313,12 @@ test("a compiled select observes HTML attributes and dispatches CustomEvents wit
   };
   const SOURCE = `<script lang="ts">
 import { select } from "@spinjs/components/select";
-const ctl = select({ items: [{ value: "bun", label: "bun" }, { value: "npm", label: "npm" }] });
+const binding = select({ items: [{ value: "bun", label: "bun" }, { value: "npm", label: "npm" }] });
 </script>
-<div {...ctl.Root()}>
-  <button {...ctl.Trigger()}>{ctl.valueAsString}</button>
-  <template for={ctl.getRows()} as={row}>
-    <div {...ctl.Item(row)}>{row.label}</div>
+<div {...binding.Root()}>
+  <button {...binding.Trigger()}>{binding.valueAsString}</button>
+  <template for={binding.getRows()} as={row}>
+    <div {...binding.Item(row)}>{row.label}</div>
   </template>
 </div>`;
   const tag = "app-select";

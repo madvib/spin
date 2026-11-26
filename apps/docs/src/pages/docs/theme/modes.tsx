@@ -1,68 +1,35 @@
 /**
- * Themes Modes: light and dark mode resolution, subtree scoping, mode invariance, and mode pickers.
+ * Light & Dark Modes: one design resolved for different appearances.
  */
 import { A } from "@solidjs/router";
 import type { JSX } from "solid-js";
 import { mode, theme } from "@spinjs/kit";
-import {
-  Code,
-  PageHeader,
-  PropList,
-  Section,
-  SplitExample,
-  type PropEntry,
-} from "../../../ui/index.ts";
+import { Code, PageHeader, Section, SplitExample } from "../../../ui/index.ts";
 import { THEMES_SNIPPETS } from "./themes.snippets.ts";
-
-const MODE_RULES: readonly PropEntry[] = [
-  {
-    name: "modes: [\"light\", \"dark\"]",
-    badge: "Root declaration",
-    description:
-      "Declares which modes the theme supports. Omit modes and Spin defaults to [\"light\", \"dark\"] when any token has $modes.dark, or [\"light\"] otherwise. A dark-first terminal theme can declare [\"dark\"].",
-  },
-  {
-    name: "$modes.dark / $modes.light",
-    badge: "Token override",
-    description:
-      "Overrides a token's $value in that mode. Tokens that do not need to change in dark mode omit $modes and inherit their base $value.",
-  },
-  {
-    name: "{path} alias resolution",
-    badge: "Per-mode",
-    description:
-      "Aliases resolve within the active mode. If color.surface points to {color.neutral.50} and color.neutral.50 defines $modes.dark, color.surface automatically picks up the dark neutral.",
-  },
-  {
-    name: "--spin-modes",
-    badge: "CSS metadata",
-    description:
-      "Emitted on each [data-theme] block so a mode picker knows whether a theme supports both light and dark or is single-mode.",
-  },
-];
 
 export default function ThemesModes(): JSX.Element {
   const oppositeMode = () => (mode() === "dark" ? "light" : "dark");
   const demoTheme = () => theme();
+
   return (
     <main class="flex flex-col">
       <PageHeader
-        title="Dark Mode"
-        lede="Support light and dark appearances across the whole page or scoped to a single section without dark: utility clutter."
+        title="Light & Dark Modes"
+        lede="A new resolution of the same design, not a second theme."
       />
 
-      <Section id="modes" title="How modes work">
+      <Section id="model" title="Markup names roles; the mode supplies values">
         <p class="max-w-prose">
-          In Spin, you write your markup once using semantic roles (
-          <code>bg-surface</code>, <code>text-muted</code>,{" "}
-          <code>border</code>). You never write{" "}
-          <code>dark:bg-slate-900 dark:text-slate-100</code> in templates.
-          When <code>data-mode="dark"</code> is set on{" "}
-          <code>&lt;html&gt;</code> — or on a specific container — the CSS
-          custom properties update in place and every element inside that
-          subtree repaints automatically.
+          A dark theme is not a pile of <code>dark:</code> overrides. It is the
+          same semantic design resolved with different color, shadow, and focus
+          values.
         </p>
-
+        <p class="max-w-prose">
+          Markup keeps using <code>bg-surface</code>, <code>text-muted</code>, and{" "}
+          <code>border</code>. Set <code>data-mode="dark"</code> on the document or
+          a container and the CSS custom properties update in place. Everything
+          inside that subtree repaints without changing the markup.
+        </p>
         <div class="my-4">
           <SplitExample
             title={`Live subtree scoping — page is ${mode()}, inner card is ${oppositeMode()}`}
@@ -79,9 +46,7 @@ export default function ThemesModes(): JSX.Element {
                 <span class="type-code text-muted">
                   data-mode="{mode()}" (page)
                 </span>
-                <p class="text-muted">
-                  Inherits the page's current mode.
-                </p>
+                <p class="text-muted">Inherits the page's current mode.</p>
                 <div class="flex items-center gap-2 pt-1">
                   <button type="button" class="primary">Primary</button>
                   <span class="badge">Badge</span>
@@ -108,15 +73,12 @@ export default function ThemesModes(): JSX.Element {
         </div>
       </Section>
 
-      <Section id="overrides" title="Studio vs. theme JSON ($modes)">
+      <Section id="overrides" title="Override only the tokens that change">
         <p class="max-w-prose">
-          You rarely hand-write <code>$modes</code>. In the Studio's{" "}
-          <strong>Color</strong> view, light and dark render side by side:
-          editing a role while the dark preview is active writes the{" "}
-          <code>$modes.dark</code> override into{" "}
-          <code>spin/&lt;brand&gt;/tokens.json</code> for you. The JSON below is what
-          the Studio saves — the same document you can edit by hand when you
-          prefer an editor:
+          A token's <code>$value</code> is its base. Add <code>$modes.dark</code>{" "}
+          when that token needs a different value in dark mode. Tokens that do not
+          change inherit the base value, and aliases resolve inside the active
+          mode.
         </p>
         <div class="my-3">
           <Code
@@ -125,58 +87,40 @@ export default function ThemesModes(): JSX.Element {
             title="spin/acme/tokens.json"
           />
         </div>
-        <PropList items={MODE_RULES} />
-      </Section>
-
-      <Section id="facets" title="Composing with palette and density facets">
         <p class="max-w-prose">
-          Need to swap the entire color palette (<code>data-palette</code>) or
-          tighten spatial density (<code>data-spacing</code>) alongside{" "}
-          <code>data-mode</code>? See{" "}
-          <A href="/docs/theme/facets">Palettes &amp; Density</A> for
-          how palette and spacing overlays layer
-          over your brand on the page or inside nested sections.
+          Studio writes these overrides when you edit a role in the dark preview.
+          The JSON is the same document you can edit and review by hand.
         </p>
       </Section>
 
-      <Section id="invariance" title="Mode invariance">
+      <Section id="invariance" title="Mode changes must not move the layout">
         <p class="max-w-prose">
-          A mode switch must never cause layout shift or text reflow.
-          Reskinning a mode only swaps ink and elevation:{" "}
-          <code>color.*</code> roles repaint surfaces and text,{" "}
-          <code>shadow.*</code> re-grades elevation for the darker backdrop,
-          and <code>focus.*</code> may adjust ring geometry for contrast.
-          Everything structural — typography and spatial scales — stays
-          constant, so paragraphs never re-wrap when the user flips modes:
+          Switching appearance should never reflow a paragraph or resize a
+          control. Spin therefore allows mode overrides only for roles that can
+          change appearance without changing structure: color, shadow, and focus
+          geometry.
         </p>
         <ul class="max-w-prose">
           <li>
-            <strong>Allowed to vary by mode:</strong> <code>color.*</code>,{" "}
-            <code>shadow.*</code>, per-element color tokens (such as{" "}
-            <code>table.rule</code> or <code>table.zebra</code>), and focus
-            ring geometry (<code>focus.width</code>, <code>focus.offset</code>
+            <strong>May vary:</strong> <code>color.*</code>, <code>shadow.*</code>,
+            per-element color and shadow tokens, and focus ring geometry.
           </li>
           <li>
-            <strong>Mode-invariant (must stay constant):</strong>{" "}
-            <code>spacing.*</code>, <code>font.*</code>, <code>radius.*</code>,{" "}
-            <code>border.*</code>, <code>motion.*</code>,{" "}
-            <code>breakpoint.*</code>, <code>icon.*</code>, and{" "}
-            <code>z-index.*</code>. Placing <code>$modes</code> on a spacing
-            or typography token is rejected by the{" "}
-            <A href="/docs/theme/validation#checks">invariance check</A>.
+            <strong>Stay constant:</strong> spacing, typography, radius, border
+            width, motion, breakpoints, icon sizes, and stacking.
           </li>
         </ul>
+        <p class="max-w-prose text-muted">
+          The invariance check rejects a <code>$modes</code> override on a token
+          that would move the layout.
+        </p>
       </Section>
 
-      <Section id="switching" title="Switching modes in your UI">
+      <Section id="switching" title="Switch modes from your UI">
         <p class="max-w-prose">
-          Copy a ready-made control from{" "}
-          <code>@spinjs/components/mode-picker</code> into your app with{" "}
-          <code>npx spin component copy mode-picker basic</code> — it reads{" "}
-          <code>--spin-themes</code> and <code>--spin-modes</code> directly
-          from the generated stylesheet. Or drive the mode yourself: Spin
-          reads <code>data-mode</code> on <code>&lt;html&gt;</code>, so one
-          dataset assignment flips the whole page:
+          Copy the mode picker when you want a ready-made control, or set the
+          dataset directly. Spin reads <code>data-mode</code> from the document,
+          so one assignment changes the whole page.
         </p>
         <div class="my-3">
           <Code
@@ -186,6 +130,12 @@ export default function ThemesModes(): JSX.Element {
           />
         </div>
       </Section>
+
+      <p class="max-w-prose text-muted">
+        Palette and density facets compose with mode. See{" "}
+        <A href="/docs/theme/facets">Alternate Palettes</A> and{" "}
+        <A href="/docs/theme/density">Density</A>.
+      </p>
     </main>
   );
 }

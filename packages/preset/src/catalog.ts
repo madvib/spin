@@ -4,19 +4,23 @@ import { namesIn, styleNames } from "./utils/lookup.ts";
 import { SHADOW_NAMES } from "./rules/shadow.ts";
 import { borderNames } from "./rules/border.ts";
 import { STACKING_NAMES } from "./rules/stacking.ts";
-import { BACKDROP_BLUR_NAMES, DISPLAY_NAMES, VISIBILITY_NAMES } from "./rules/display.ts";
+import {
+  BACKDROP_BLUR_NAMES,
+  DISPLAY_NAMES,
+  VISIBILITY_NAMES,
+} from "./rules/display.ts";
 import { divideNames } from "./rules/divide.ts";
 import { GRID_NAMES } from "./rules/grid.ts";
-import { INTERACTIVITY_NAMES } from "./rules/interactivity.ts";
+import {
+  INTERACTIVITY_NAMES,
+  TRANSLATE_KEYWORDS,
+} from "./rules/interactivity.ts";
 import { LAYOUT_NAMES } from "./rules/layout.ts";
 import { OVERFLOW_NAMES } from "./rules/overflow.ts";
 import { POSITION_NAMES } from "./rules/position.ts";
 import { SIZING_NAMES } from "./rules/sizing.ts";
 import { GUTTER_NAMES, MARGIN_AUTO_NAMES } from "./rules/spacing.ts";
-import {
-  TEXT_DECORATION_NAMES,
-  TEXT_NAMES,
-} from "./rules/text.ts";
+import { TEXT_DECORATION_NAMES, TEXT_NAMES } from "./rules/text.ts";
 
 import { TRANSITION_NAMES, transitionDurations } from "./rules/transitions.ts";
 import { TYPOGRAPHY_NAMES } from "./rules/typography.ts";
@@ -64,7 +68,8 @@ function catalogStyleNames(theme: Record<string, string>): string[] {
 export function describeCatalog(tree: TokenTree): CatalogSection[] {
   const theme = themeRef(tree);
   const zones = themeGroupZones();
-  const zone = (group: string, fallback: TokenZone): TokenZone => zones[group] ?? fallback;
+  const zone = (group: string, fallback: TokenZone): TokenZone =>
+    zones[group] ?? fallback;
   const colorNames = namesIn(theme, "color");
   return [
     {
@@ -90,7 +95,7 @@ export function describeCatalog(tree: TokenTree): CatalogSection[] {
           ["text-"],
           colorNames
             .filter((name) => name !== "text")
-            .map((name) => name === "text-muted" ? "muted" : name),
+            .map((name) => (name === "text-muted" ? "muted" : name)),
         ),
         "text-transparent",
         "text-current",
@@ -110,8 +115,8 @@ export function describeCatalog(tree: TokenTree): CatalogSection[] {
               name === "border-strong"
                 ? "strong"
                 : name === "border-control"
-                ? "control"
-                : name,
+                  ? "control"
+                  : name,
             ),
         ),
         "border-transparent",
@@ -142,7 +147,17 @@ export function describeCatalog(tree: TokenTree): CatalogSection[] {
         // negative steps generate though no rule names them: the catalog
         // names them too, or the lint reports what the build emits.
         ...prefixed(
-          ["-m-", "-mx-", "-my-", "-mt-", "-mr-", "-mb-", "-ml-", "-ms-", "-me-"],
+          [
+            "-m-",
+            "-mx-",
+            "-my-",
+            "-mt-",
+            "-mr-",
+            "-mb-",
+            "-ml-",
+            "-ms-",
+            "-me-",
+          ],
           namesIn(theme, "spacing"),
         ),
         ...MARGIN_AUTO_NAMES,
@@ -153,10 +168,7 @@ export function describeCatalog(tree: TokenTree): CatalogSection[] {
       title: "Gap",
       tier: zone("spacing", "layout"),
       utilities: [
-        ...prefixed(
-          ["gap-", "gap-x-", "gap-y-"],
-          namesIn(theme, "spacing"),
-        ),
+        ...prefixed(["gap-", "gap-x-", "gap-y-"], namesIn(theme, "spacing")),
         ...GUTTER_NAMES,
       ],
     },
@@ -180,7 +192,10 @@ export function describeCatalog(tree: TokenTree): CatalogSection[] {
       id: "shadow",
       title: "Shadow",
       tier: zone("shadow", "skin"),
-      utilities: [...SHADOW_NAMES, ...prefixed(["shadow-"], namesIn(theme, "shadow"))],
+      utilities: [
+        ...SHADOW_NAMES,
+        ...prefixed(["shadow-"], namesIn(theme, "shadow")),
+      ],
     },
     {
       id: "layout",
@@ -215,7 +230,11 @@ export function describeCatalog(tree: TokenTree): CatalogSection[] {
       id: "display",
       title: "Display",
       tier: "layout",
-      utilities: [...DISPLAY_NAMES, ...VISIBILITY_NAMES, ...BACKDROP_BLUR_NAMES],
+      utilities: [
+        ...DISPLAY_NAMES,
+        ...VISIBILITY_NAMES,
+        ...BACKDROP_BLUR_NAMES,
+      ],
     },
     {
       id: "text",
@@ -224,7 +243,9 @@ export function describeCatalog(tree: TokenTree): CatalogSection[] {
       // TEXT_NAMES minus the decoration family, which has its own section:
       // the groups are tiers and decisions, not display labels, and
       // `underline` in two groups would paint the wrong decision.
-      utilities: TEXT_NAMES.filter((name) => !TEXT_DECORATION_NAMES.includes(name)),
+      utilities: TEXT_NAMES.filter(
+        (name) => !TEXT_DECORATION_NAMES.includes(name),
+      ),
     },
     {
       id: "typography",
@@ -248,7 +269,12 @@ export function describeCatalog(tree: TokenTree): CatalogSection[] {
       tier: zone("opacity", "skin"),
       utilities: prefixed(["opacity-"], namesIn(theme, "opacity")),
     },
-    { id: "overflow", title: "Overflow", tier: "layout", utilities: [...OVERFLOW_NAMES] },
+    {
+      id: "overflow",
+      title: "Overflow",
+      tier: "layout",
+      utilities: [...OVERFLOW_NAMES],
+    },
     {
       id: "position",
       title: "Position",
@@ -292,7 +318,20 @@ export function describeCatalog(tree: TokenTree): CatalogSection[] {
       id: "interactivity",
       title: "Interactivity",
       tier: "layout",
-      utilities: [...INTERACTIVITY_NAMES],
+      utilities: [
+        ...INTERACTIVITY_NAMES,
+        ...prefixed(
+          ["translate-x-", "translate-y-"],
+          [...namesIn(theme, "spacing"), ...Object.keys(TRANSLATE_KEYWORDS)],
+        ),
+        ...prefixed(
+          ["-translate-x-", "-translate-y-"],
+          [
+            ...namesIn(theme, "spacing").filter((step) => step !== "0"),
+            ...Object.keys(TRANSLATE_KEYWORDS),
+          ],
+        ),
+      ],
     },
     {
       id: "divide",

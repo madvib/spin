@@ -52,8 +52,10 @@ test("spin/styles.css imports decide shipped primitives, class mode, and opt-out
       '@import "@spinjs/dev/utilities.css";',
       "",
     ].join("\n"),
-    "spin/primitives/callout.css": ".callout {\n  @apply bg-surface-raised border rounded-md p-4;\n}\n",
-    "src/index.html": '<button class="button primary mt-4">Go</button><div class="callout">Note</div><badge>x</badge>\n',
+    "spin/primitives/callout.css":
+      ".callout {\n  @apply bg-surface-raised border rounded-md p-4;\n}\n",
+    "src/index.html":
+      '<button class="button primary mt-4">Go</button><div class="callout">Note</div><badge>x</badge>\n',
   });
 
   const stages = spin.vite({
@@ -73,7 +75,7 @@ test("spin/styles.css imports decide shipped primitives, class mode, and opt-out
   assert(primSection.includes(".button{") && primSection.includes(".callout{"));
 });
 
-test("spin/styles.css enforces selector collision across local and shipped imports", async () => {
+test("spin/styles.css rejects a local sheet that claims another primitive root", async () => {
   const root = await fixture({
     "spin/local/tokens.json": JSON.stringify(designLanguages.minimal),
     "spin/styles.css": [
@@ -92,7 +94,7 @@ test("spin/styles.css enforces selector collision across local and shipped impor
   plugin.configResolved?.({ root, command: "build" });
   await assert.rejects(
     () => Promise.resolve(plugin.load!("/__uno.css")),
-    /claims "tag:button"/,
+    /does not claim primitive root "foo"/,
   );
 });
 
@@ -227,10 +229,10 @@ test("project spin/primitives/*.css still emits when utilities.css is omitted", 
       '@import "@spinjs/dev/reset.css";',
       '@import "@spinjs/dev/theme.css";',
       '@import "@spinjs/dev/primitives.css";',
-      '@import "./primitives/pager.css";',
+      '@import "./primitives/pager-dot.css";',
       "",
     ].join("\n"),
-    "spin/primitives/pager.css": [
+    "spin/primitives/pager-dot.css": [
       '.pager-dot[aria-current="true"] {',
       "  @apply w-4;",
       "}",

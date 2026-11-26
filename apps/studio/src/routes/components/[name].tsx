@@ -24,6 +24,7 @@ import {
 } from "../../lib/primitives.ts";
 import {
   activeMode,
+  activeThemeWritable,
   library,
   projectTopology,
   projectWritable,
@@ -235,7 +236,7 @@ export default function ComponentPage() {
 
   const tokensContent = (): JSX.Element => (
     <div class="stack-sm">
-      <Show when={!projectWritable()}>
+      <Show when={!activeThemeWritable()}>
         <div
           class="rounded-md border bg-surface-sunken p-2 type-caption text-muted"
           data-testid="upstream-readonly-notice"
@@ -273,7 +274,7 @@ export default function ComponentPage() {
                         {entry.type} · falls back to {entry.value}
                       </span>
                       <Show
-                        when={projectWritable()}
+                        when={activeThemeWritable()}
                         fallback={<Badge tone="warning">read-only</Badge>}
                       >
                         <Badge tone="warning">not declared</Badge>
@@ -298,7 +299,7 @@ export default function ComponentPage() {
                 {(currentRow) => (
                   <TokenRow
                     row={currentRow()}
-                    onEdit={projectWritable() ? editToken : () => false}
+                    onEdit={activeThemeWritable() ? editToken : () => false}
                     variable={currentRow().variable}
                     group={siblingsFor(entry.path)}
                   />

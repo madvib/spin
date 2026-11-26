@@ -11,7 +11,7 @@ export function ColorField(props: {
   label?: string;
 }) {
   const [element, setElement] = createSignal<HTMLElement>();
-  const ctl = useSpinController(element, colorPicker);
+  const colorBinding = useSpinController(element, colorPicker);
   // The trigger is stable across document changes: the panel's hex input
   // is the machine's, and the props above own it, so no draft element is
   // needed to drop stale panel state. The hidden input follows the
@@ -32,7 +32,7 @@ export function ColorField(props: {
           prop:format="hex"
           on:value-change-end={(event: CustomEvent<{ value: string }>) => {
             const ok = props.onCommit(event.detail.value);
-            if (!ok) ctl.commands.setValue(props2.current);
+            if (!ok) colorBinding.commands.setValue(props2.current);
           }}
         />
         <Show when={props.id !== undefined || props.label !== undefined}>
@@ -41,7 +41,9 @@ export function ColorField(props: {
             id={props.id}
             aria-label={props.label}
             value={props2.current}
-            ref={(el) => { hidden = el as HTMLInputElement; }}
+            ref={(el) => {
+              hidden = el as HTMLInputElement;
+            }}
             tabIndex={-1}
             class="sr-only"
             onChange={(e) => {

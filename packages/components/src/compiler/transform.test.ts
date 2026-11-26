@@ -1,6 +1,7 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/components/testing";
+import ts from "typescript";
 
 // The shim installs its own globals; declaring them here keeps linkedom's
 // Window out of the shared program, exactly as element.test.ts does.
@@ -13,6 +14,7 @@ import {
   transformMarkup,
 } from "./transform.ts";
 import {
+  ACTIONS,
   bindActionProps,
   bindAttr,
   bindFor,
@@ -26,6 +28,7 @@ import {
   projectSlots,
   provideController,
   runAction,
+  scope,
   signal,
   text,
   uniqueId,
@@ -45,6 +48,7 @@ const EMPTY_ACTIONS = { imports: "", entries: [] as readonly string[] };
 
 /** The runtime symbols the generated module imports. */
 const RUNTIME = {
+  ACTIONS,
   define,
   own,
   runAction,
@@ -74,7 +78,9 @@ const machine = list({ items: [{ label: "seed" }] });
 async function compile(tag: string): Promise<string> {
   const id = `/virtual/${tag}.spin?spin-component`;
   const code = transformMarkup(
-    await resolveIncludes(SOURCE, id, async () => { throw new Error("no files in test"); }),
+    await resolveIncludes(SOURCE, id, async () => {
+      throw new Error("no files in test");
+    }),
     { id, tag, actions: EMPTY_ACTIONS },
   );
   const generated = code
@@ -91,11 +97,7 @@ async function compile(tag: string): Promise<string> {
     fields: ["items"],
     commands: [],
     events: {},
-    createBridge: (
-      props: () => Record<string, unknown>,
-      _root: () => Element,
-      _id: string,
-    ) => {
+    createBridge: (props: () => Record<string, unknown>, _root: () => Element, _id: string) => {
       const items = signal<readonly { label: string }[]>(
         (props()["items"] as { label: string }[]) ?? [],
       );
@@ -115,8 +117,7 @@ async function compile(tag: string): Promise<string> {
 type Item = { label: string };
 type ListElement = HTMLElement & { items?: Item[] };
 
-const rows = (el: HTMLElement) =>
-  [...el.querySelectorAll("p")].map((p) => p.textContent);
+const rows = (el: HTMLElement) => [...el.querySelectorAll("p")].map((p) => p.textContent);
 
 test("a script-bound bridge renders its seed items", async () => {
   const tag = await compile("spin-script-seed");
@@ -168,6 +169,30 @@ test("the generated types name every tag in the DOM map and the named frameworks
 test("an unnamed framework set falls back to React and Solid", () => {
   const dts = renderComponentsDts(["studio-a"]);
   deepStrictEqual(declaredModules(dts), ["react", "solid-js"]);
+});
+
+test("Solid 2 reads the tags through its web JSX runtime", () => {
+  const dts = renderComponentsDts(["studio-a"], ["solid2"]);
+  deepStrictEqual(declaredModules(dts), ["@solidjs/web/jsx-runtime"]);
+  deepStrictEqual(dts.includes('"studio-a": SpinProjectComponentAttributes;'), true);
+  const typed = renderComponentsDts(
+    [
+      {
+        tag: "ui-select",
+        bindings: [{ importSource: "@spinjs/components/select", importedName: "select" }],
+      },
+    ],
+    ["solid2"],
+  );
+  deepStrictEqual(typed.includes("on${Capitalize<keyof"), true);
+  const diagnostics = ts.transpileModule(typed, {
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ESNext },
+    reportDiagnostics: true,
+  }).diagnostics ?? [];
+  deepStrictEqual(
+    diagnostics.map((diagnostic) => ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n")),
+    [],
+  );
 });
 
 test("svelte reads the tags through its elements module", () => {
@@ -231,3 +256,56 @@ test("tagForComponentSource resolves example and project .spin paths uniformly",
   );
 });
 
+test("built-in use: actions resolve from the registry in .spin markup", () => {
+  const g = globalThis as unknown as Record<string, unknown>;
+  const addedRaf = typeof g["requestAnimationFrame"] !== "function";
+  const addedCancel = typeof g["cancelAnimationFrame"] !== "function";
+  if (addedRaf) {
+    g["requestAnimationFrame"] = () => 0;
+  }
+  if (addedCancel) {
+    g["cancelAnimationFrame"] = () => {};
+  }
+  const code = transformMarkup(`<div use:dismissable={{ armedByFrame: false, onEscape }}></div>`, {
+    id: "/virtual/spin-action-builtin.spin?spin-component",
+    tag: "spin-action-builtin",
+    actions: EMPTY_ACTIONS,
+  });
+  const generated =
+    code
+      .replace(/^import .*$/gm, "")
+      .replace(/^export default .*$/m, "")
+      .replace("export function create", "function create") + "\nreturn { create, actions };";
+  const names = [...Object.keys(RUNTIME)];
+  const args: unknown[] = [...Object.values(RUNTIME)];
+  const { create, actions } = new Function(...names, generated)(...args) as {
+    create: (
+      actions: Record<string, unknown>,
+      values: Record<string, unknown>,
+      host: unknown,
+    ) => { nodes: Node[] };
+    actions: Record<string, unknown>;
+  };
+  let escapes = 0;
+  const onEscape = () => {
+    escapes++;
+  };
+  const owner = scope();
+  const { nodes } = owner.run(() => create(actions, { onEscape }, document.body));
+  for (const node of nodes) document.body.appendChild(node);
+  try {
+    const WindowEvent = (window as unknown as { Event: typeof Event }).Event;
+    const event = new WindowEvent("keydown", { bubbles: true }) as unknown as Record<
+      string,
+      unknown
+    >;
+    event["key"] = "Escape";
+    document.dispatchEvent(event as unknown as Event);
+    deepStrictEqual(escapes, 1);
+  } finally {
+    for (const node of nodes) node.parentNode?.removeChild(node);
+    owner.dispose();
+    if (addedRaf) delete g["requestAnimationFrame"];
+    if (addedCancel) delete g["cancelAnimationFrame"];
+  }
+});

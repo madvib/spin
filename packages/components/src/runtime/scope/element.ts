@@ -20,6 +20,7 @@ import {
   coerceObjectArrayItems,
   coerceString,
 } from "../props.ts";
+import { adoptAriaRefs, clearAriaRefs, observeAriaRefs } from "../aria.ts";
 
 /** Turns an attribute's string into the value the component reads. */
 export type AttributeParser = (value: string | null) => unknown;
@@ -66,7 +67,12 @@ export interface BuildContext {
   /** Resolve a handle to its instance, walking up the scope chain. */
   resolve<T>(handle: Handle): T | undefined;
   /** Instantiate (on first call) and register a handle in this scope. */
-  watch<T>(handle: Handle, factory: Factory<T>, commands?: readonly string[], name?: string): T;
+  watch<T>(
+    handle: Handle,
+    factory: Factory<T>,
+    commands?: readonly string[],
+    name?: string,
+  ): T;
   /** Consume a handle from the nearest ancestor that provides it. */
   consume<T>(handle: Handle): T | undefined;
   /**
@@ -139,9 +145,20 @@ export function runInElement<T>(el: Element, fn: () => T): T {
   return owner === undefined ? fn() : owner.run(fn);
 }
 
+export function hostOfPart(node: Element): Element {
+  for (
+    let current: Element | null = node;
+    current !== null;
+    current = current.parentElement
+  ) {
+    if (elementScopes.has(current as HTMLElement)) return current;
+  }
+  return node;
+}
+
 function authoredFor(el: HTMLElement): Set<string> {
   let set = authoredProps.get(el);
-  if (!set) authoredProps.set(el, set = new Set());
+  if (!set) authoredProps.set(el, (set = new Set()));
   return set;
 }
 
@@ -170,12 +187,18 @@ export function define(tag: string, spec: ElementSpec): void {
   // SSR modules import `spin/components` statically so the client registers
   // elements before hydration (preventing frameworks like React 19 from
   // stringifying object props before upgrade). No-op when no DOM exists.
-  if (typeof customElements === "undefined" || typeof HTMLElement === "undefined") {
+  if (
+    typeof customElements === "undefined" ||
+    typeof HTMLElement === "undefined"
+  ) {
     return;
   }
   const propNames = spec.props ?? [];
   const parsers = spec.attributes ?? {};
-  const observed: Record<string, { readonly prop: string; readonly parser: AttributeParser }> = {};
+  const observed: Record<
+    string,
+    { readonly prop: string; readonly parser: AttributeParser }
+  > = {};
   for (const [prop, parser] of Object.entries(parsers)) {
     observed[prop] = { prop, parser };
     const lower = prop.toLowerCase();
@@ -189,7 +212,7 @@ export function define(tag: string, spec: ElementSpec): void {
 
   function storeFor(el: HTMLElement): PropStore {
     let store = stores.get(el);
-    if (!store) stores.set(el, store = new Map());
+    if (!store) stores.set(el, (store = new Map()));
     return store;
   }
 
@@ -209,7 +232,7 @@ export function define(tag: string, spec: ElementSpec): void {
   function propFor(el: HTMLElement, name: string): Signal {
     const store = storeFor(el);
     let value = store.get(name);
-    if (!value) store.set(name, value = signal<unknown>(undefined));
+    if (!value) store.set(name, (value = signal<unknown>(undefined)));
     return value;
   }
 
@@ -224,8 +247,7 @@ export function define(tag: string, spec: ElementSpec): void {
       // with no panels. Unset keys stay readable (`get` materializes
       // them) but do not spread; the bridge subscribes to set keys plus
       // whatever the host writes later.
-      has: (_target, key) =>
-        typeof key === "string" && storeFor(el).has(key),
+      has: (_target, key) => typeof key === "string" && storeFor(el).has(key),
       ownKeys: () => {
         const store = storeFor(el);
         const out: string[] = [];
@@ -257,9 +279,8 @@ export function define(tag: string, spec: ElementSpec): void {
       // shadow, so `build` reads what the host wrote.
       for (const name of propNames) {
         const own = Object.getOwnPropertyDescriptor(this, name);
-        if (
-          own === undefined || own.get !== undefined || own.set !== undefined
-        ) continue;
+        if (own === undefined || own.get !== undefined || own.set !== undefined)
+          continue;
         const value = own.value;
         delete (this as unknown as Record<string, unknown>)[name];
         authoredFor(this).add(name);
@@ -285,14 +306,14 @@ export function define(tag: string, spec: ElementSpec): void {
       // without computed style (happy-dom) keeps the plain default.
       if (this.style.display === "") {
         const view = this.ownerDocument.defaultView;
-        const placed = typeof view?.getComputedStyle === "function"
-          ? view.getComputedStyle(this).display
-          : "inline";
+        const placed =
+          typeof view?.getComputedStyle === "function"
+            ? view.getComputedStyle(this).display
+            : "inline";
         if (placed === "inline") this.style.display = "block";
       }
-      const parentScope = this.parentElement !== null
-        ? scopeOf(this.parentElement)
-        : undefined;
+      const parentScope =
+        this.parentElement !== null ? scopeOf(this.parentElement) : undefined;
       const owner = scope(parentScope);
       this.#scope = owner;
       elementScopes.set(this, owner);
@@ -312,9 +333,17 @@ export function define(tag: string, spec: ElementSpec): void {
           scope: owner,
           resolve: (handle) => table.resolve(handle),
           watch: (handle, factory, commands, name) => {
-            const peers = (table as unknown as { namesOf(handle: object): readonly string[] }).namesOf(handle);
-            if ((name ?? "") === "" && peers.length > 0 && !peers.includes("")) {
-              throw new Error(`[spin] ${tag}: two bindings share one machine; pass a binding name`);
+            const peers = (
+              table as unknown as { namesOf(handle: object): readonly string[] }
+            ).namesOf(handle);
+            if (
+              (name ?? "") === "" &&
+              peers.length > 0 &&
+              !peers.includes("")
+            ) {
+              throw new Error(
+                `[spin] ${tag}: two bindings share one machine; pass a binding name`,
+              );
             }
             return table.watch(handle, factory, commands, name);
           },
@@ -322,6 +351,8 @@ export function define(tag: string, spec: ElementSpec): void {
           authored: (name) => authoredFor(this).has(name),
         });
       });
+      adoptAriaRefs(this);
+      observeAriaRefs(this);
     }
 
     disconnectedCallback(): void {
@@ -333,6 +364,7 @@ export function define(tag: string, spec: ElementSpec): void {
         this.#scope?.dispose();
         this.#scope = undefined;
         this.#table = undefined;
+        clearAriaRefs(this);
       });
     }
 

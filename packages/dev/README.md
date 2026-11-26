@@ -1,13 +1,16 @@
 # @spinjs/dev
 
-The Spin toolchain: the bundler plugin, the theme engine, the Studio, the
-CLI, the daemon API, the lint front ends, the LSP, and the MCP server. A
-devDependency — it builds your app but never ships in it.
+The Spin toolchain: design-system compiler, bundler plugins, theme engine, Studio, CLI, project API, diagnostics, LSP, MCP server, and shipped agent skill. A devDependency—it builds your app but never ships in the browser bundle.
 
 ```sh
 npm install -D @spinjs/dev
 npm install @spinjs/components
+npx spin init
 ```
+
+`spin init` detects the bundler, creates the first brand, writes `spin.ts` and the design-system entry, creates `spin/styles.css`, and scaffolds optional lint, MCP, and skill configuration.
+
+For a manual Vite setup:
 
 ```ts
 import { spin } from "@spinjs/dev/vite";
@@ -17,38 +20,57 @@ export default {
 };
 ```
 
-One `spin.vite()` call wires the whole chain: the `spin/styles.css`
-stylesheet, the `spin/components/*.spin` transform into custom elements,
-the generated component types, theme discovery from `spin/<brand>/`, and the
-Studio beside your dev server. The same options work in all seven shapes:
-`spin.vite()`, `spin.rspack()`, `spin.webpack()`, `spin.rollup()`,
-`spin.rolldown()`, `spin.esbuild()`, and `spin.bun()`.
+The same options work through `spin.vite()`, `spin.rspack()`, `spin.webpack()`, `spin.rollup()`, `spin.rolldown()`, `spin.esbuild()`, and `spin.bun()`.
 
-Shape your brand visually with `npx spin studio`, or scaffold from the
-terminal with `npx spin init --language editorial`.
+## Studio and the design system
+
+Studio is the visual workbench for shaping the design system against real UI:
+
+```bash
+npx spin studio
+```
+
+Vite mounts Studio beside the app automatically. Standalone mode serves the same workbench and project API for other bundlers or no bundler at all.
+
+The design-system contract lives in `spin.ts` and the brand files it selects. The bundler config is tool wiring; it does not hold visual decisions.
 
 ## The CLI
 
-```
-spin init        make a project: a brand, and a build config that wires spin
-spin studio      open the standalone theme editor
-spin brand       read the brands: list, analyze, or rename
-spin component   read the components: list, contract, or copy an example
-spin mcp         run the agent server over stdio
+```text
+spin init        scaffold a project and its first brand
+spin studio      open the standalone workbench
+spin brand       list, analyze, compare, migrate, or rename brands
+spin component   list, inspect, or copy machine components
+spin primitive   list, expand, copy, diff, or update CSS primitives
+spin mcp         run the coding-agent server over stdio
 spin lsp         run the language server over stdio
 ```
 
+## Build gate and diagnostics
+
+Production builds reject classes the design system cannot produce. Oxlint, ESLint, the LSP, Studio diagnostics, and MCP findings expose the same project facts earlier in the workflow.
+
+`spin/closed-vocabulary` mirrors the build's vocabulary check. The remaining rules are advisory and configurable: redundant classes, theme overrides, semantic elements, paired inks, and handwritten theme values.
+
+## MCP and skill
+
+The MCP server exposes `component`, `utility`, `icon`, `findings`, `issues`, and the Studio-only `brand_draft` tool. Read-only resources include `spin://project`, `spin://themes/{name}`, `spin://findings`, and `spin://issues`.
+
+The shipped skill teaches agents to work from the design system, prefer primitives, compose with atomic utilities, copy components instead of hand-rolling behavior, and finish with the production build.
+
 ## Subpaths
 
-- `@spinjs/dev/vite` — the unplugin, in all seven bundler shapes.
-- `@spinjs/dev/preset` — the UnoCSS preset, `spinPreset`.
-- `@spinjs/dev/elements`, `/elements/react`, `/elements/solid`, `/elements/svelte`, `/elements/vue` — generated custom-element declarations: the DOM map, plus one module augmentation per framework.
-- `@spinjs/dev/theme` — the theme engine: parsing, validation, design languages, facets.
+- `@spinjs/dev/vite` — the unplugin entry in all seven bundler shapes.
+- `@spinjs/dev/preset` and `/preset/css` — the UnoCSS preset and CSS helpers.
+- `@spinjs/dev/elements` and framework variants — custom-element declarations.
+- `@spinjs/dev/theme` and `/theme/base` — token parsing, validation, languages, and facets.
+- `@spinjs/dev/design-system` — the built-in design system and `createDesignSystem`.
+- `@spinjs/dev/diagnostics` — the shared diagnostics engine and rule metadata.
 - `@spinjs/dev/eslint` — the ESLint flat-config plugin.
-- `@spinjs/dev/cli` — the `spin` command.
-- `@spinjs/dev/api` — the daemon API, including `mountSpinApp`.
-- `@spinjs/dev/mcp` — the agent server entry.
-- `@spinjs/dev/lsp` — the language server surface.
-- `@spinjs/dev/skill` — the house skill assembly.
-- `@spinjs/dev/examples` — the component onload examples.
-- `@spinjs/dev/compositions` — shared composition shapes.
+- `@spinjs/dev/cli` — the command runner and argument parser.
+- `@spinjs/dev/api` and `/api/client` — project procedures and typed client.
+- `@spinjs/dev/mcp` — the coding-agent server.
+- `@spinjs/dev/lsp` — the language server.
+- `@spinjs/dev/skill` and `/skill/authoring` — the shipped skill and reference generation.
+- `@spinjs/dev/compositions` — project composition shapes.
+- `@spinjs/dev/examples` — component example recipes.

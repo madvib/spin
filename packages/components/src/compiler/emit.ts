@@ -98,7 +98,13 @@ function scopeExpr(expr: string, bound: Set<string>): string {
   let out = expr;
   for (const name of names.sort((a, b) => b.length - a.length)) {
     const re = new RegExp(`(?<![A-Za-z0-9_$."])${name}(?![A-Za-z0-9_$])`, "g");
-    out = out.replace(re, `values.${name}`);
+    out = out.replace(re, (match, offset: number, str: string) => {
+      const behind = str.slice(0, offset);
+      const ahead = str.slice(offset + match.length);
+      if (/[{,]\s*$/.test(behind) && /^\s*:/.test(ahead)) return match;
+      if (/[{,]\s*$/.test(behind) && /^\s*[,}]/.test(ahead)) return `${name}: values.${name}`;
+      return `values.${name}`;
+    });
   }
   return out;
 }

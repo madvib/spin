@@ -1,6 +1,5 @@
 /**
- * Machines & Signals: `@spinjs/components/runtime` signals, statecharts, `defineComponent`,
- * `defineController`, and DOM actions.
+ * State machines and runtime: build custom behavior when the browser does not own it.
  */
 import { createSignal } from "solid-js";
 import type { JSX } from "solid-js";
@@ -15,8 +14,8 @@ function SignalDemo(): JSX.Element {
   const [log, setLog] = createSignal<readonly string[]>([]);
   const [shown, setShown] = createSignal(0);
   effect(() => {
-    setLog((prev) =>
-      [`count: ${count()}, doubled: ${doubled()}`, ...prev].slice(0, 4),
+    setLog((previous) =>
+      [`count: ${count()}, doubled: ${doubled()}`, ...previous].slice(0, 4)
     );
     setShown(count());
   });
@@ -24,36 +23,21 @@ function SignalDemo(): JSX.Element {
     <div class="grid gap-4 rounded-lg border bg-surface-raised p-4 md:grid-cols-2">
       <div>
         <p>
-          Count: <code>{shown()}</code> · Doubled:{" "}
-          <code>{shown() * 2}</code>
+          Count: <code>{shown()}</code> · Doubled: <code>{shown() * 2}</code>
         </p>
         <div class="mt-3 flex flex-wrap gap-2">
-          <button
-            type="button"
-            class="secondary s-sm"
-            onClick={() => count(count() + 1)}
-          >
+          <button type="button" class="secondary s-sm" onClick={() => count(count() + 1)}>
             count(count() + 1)
           </button>
-          <button
-            type="button"
-            class="secondary s-sm"
-            onClick={() => count(0)}
-          >
+          <button type="button" class="secondary s-sm" onClick={() => count(0)}>
             count(0)
           </button>
         </div>
       </div>
       <div>
-        <p class="uppercase text-muted">
-          Effect log (newest first)
-        </p>
+        <p class="uppercase text-muted">Effect log (newest first)</p>
         <ul class="flow-list">
-          {log().map((entry) => (
-            <li>
-              <code>{entry}</code>
-            </li>
-          ))}
+          {log().map((entry) => <li><code>{entry}</code></li>)}
         </ul>
       </div>
     </div>
@@ -64,19 +48,16 @@ export default function AuthoringMachines(): JSX.Element {
   return (
     <main class="flex flex-col">
       <PageHeader
-        title="State Machines"
-        lede="Use Spin's headless statecharts directly when building custom interactive widgets."
+        title="State machines & runtime"
+        lede="Build custom behavior when the browser does not own the state."
       />
       <Markdown text={machinesMd} />
-
       <Section id="demo" title="Signals, live">
         <p class="max-w-prose">
-          The counter below runs on <code>@spinjs/components/runtime</code>'s own{" "}
-          <code>signal</code>, <code>computed</code>, and <code>effect</code>.
+          The counter runs on the runtime's own <code>signal</code>,{" "}
+          <code>computed</code>, and <code>effect</code> primitives.
         </p>
-        <div class="mt-3">
-          <SignalDemo />
-        </div>
+        <div class="mt-3"><SignalDemo /></div>
       </Section>
     </main>
   );

@@ -1,6 +1,6 @@
 import type { RefObject } from "react";
-import type { DefinedComponent } from "@spinjs/components/runtime";
 import {
+  type ControllerDefinition,
   type ControllerFor,
   type ElementTarget,
   type SpinControllerHandle,
@@ -24,32 +24,24 @@ import {
  *
  * ```tsx
  * const el = useRef<HTMLElement>(null);
- * const popover = useSpinController<PopoverCommands>(el);
- * return <spin-popover ref={el} />;
- * popover.commands.show();
+ * const selection = useSpinController(el, select);
+ * return <acme-select-basic ref={el} />;
+ * selection.commands.setOpen(true);
  * ```
  */
 
-export function useSpinController<D extends DefinedComponent<any, any, any>>(
-  def: D,
-): ControllerFor<D>;
-export function useSpinController<D extends DefinedComponent<any, any, any>>(
+export function useSpinController<D extends ControllerDefinition>(def: D): ControllerFor<D>;
+export function useSpinController<D extends ControllerDefinition>(
   target: ElementTarget,
   def: D,
 ): ControllerFor<D>;
 export function useSpinController<
   TCommands extends object = object,
   TState extends object = Record<string, () => unknown>,
->(
-  el: ElementTarget,
-  handle?: object,
-): SpinControllerHandle<TCommands, TState>;
+>(el: ElementTarget, handle?: object): SpinControllerHandle<TCommands, TState>;
 export function useSpinController(
-  target: ElementTarget | DefinedComponent<any, any, any>,
+  target: ElementTarget | ControllerDefinition,
   handleOrDef?: object,
 ): unknown {
-  return spinController(
-    target as unknown as RefObject<Element | null>,
-    handleOrDef as object,
-  );
+  return spinController(target as unknown as RefObject<Element | null>, handleOrDef as object);
 }

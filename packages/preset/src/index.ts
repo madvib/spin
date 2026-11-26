@@ -80,18 +80,18 @@ export {
   componentExamples,
   examplesFor,
 } from "./rules/primitives/examples-index.ts";
-export type {
-  ClassDoc,
-  ClassDocKind,
-  FixtureExample,
-} from "./rules/primitives/example.ts";
+export type { ClassDoc, ClassDocKind, FixtureExample } from "./rules/primitives/example.ts";
 export {
   compileApplyPrimitives,
   type CompiledPrimitiveRule,
   type PrimitiveStyleSource,
 } from "./rules/primitives/compile-sheet.ts";
 export type { ThemedCssDiagnostic } from "./rules/primitives/parse-sheet.ts";
-export { validateThemedCss } from "./rules/primitives/validate-sheet.ts";
+export {
+  validatePrimitiveOwnership,
+  validateThemedCss,
+  type PrimitiveOwnershipIssue,
+} from "./rules/primitives/validate-sheet.ts";
 export { PRIMITIVE_SHEETS } from "./rules/primitives/index.ts";
 export { parsePrimitiveSheet } from "./rules/primitives/parse-sheet.ts";
 export {
@@ -100,8 +100,7 @@ export {
   transformSheetToClassMode,
 } from "./rules/primitives/scope-check.ts";
 export const SPIN_CSS_LAYERS = {
-  cssLayerName: (layer: string): string =>
-    layer === "default" ? "utilities" : layer,
+  cssLayerName: (layer: string): string => (layer === "default" ? "utilities" : layer),
 } as const;
 
 export type { ThemeDocument } from "@spinjs/theme";
@@ -125,10 +124,7 @@ export {
   primitiveReadsByGroup,
   primitiveVariants,
 } from "./rules/primitives/manifest.ts";
-export type {
-  PrimitiveCategory,
-  PrimitiveElement,
-} from "./rules/primitives/categories.ts";
+export type { PrimitiveCategory, PrimitiveElement } from "./rules/primitives/categories.ts";
 /**
  * The decisions an element's look is made of, and the property each one is
  * read from.

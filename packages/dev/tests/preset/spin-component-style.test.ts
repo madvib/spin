@@ -57,7 +57,7 @@ test(".spin <style> fails plugin sheet generation", async () => {
 test("project spin/primitives/*.css compiles into @layer primitives via Uno shared sheet", async () => {
   const root = await fixture({
     "spin/local/tokens.json": JSON.stringify(minimalLanguage),
-    "spin/primitives/pager.css": [
+    "spin/primitives/pager-dot.css": [
       '.pager-dot[aria-current="true"] {',
       "  @apply w-4;",
       "}",
@@ -91,7 +91,7 @@ test("project spin/primitives/*.css compiles into @layer primitives via Uno shar
 test("card primitive emits surface CSS under card tag", async () => {
   const root = await fixture({
     "spin/local/tokens.json": JSON.stringify(minimalLanguage),
-    "src/App.tsx": 'export const App = () => <card><card-title>Hi</card-title></card>;\n',
+    "src/App.tsx": "export const App = () => <card><card-title>Hi</card-title></card>;\n",
   });
   try {
     const stages = spin.vite({

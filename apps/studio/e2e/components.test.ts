@@ -340,6 +340,13 @@ test("the copy belongs to the code it copies", async () => {
 test("every component renders legible non-empty upgraded specimens", async () => {
   await withPage(async (studio) => {
     const page = studio.page;
+    const avatar = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+      "base64",
+    );
+    await page.route("https://i.pravatar.cc/**", (route) =>
+      route.fulfill({ status: 200, contentType: "image/png", body: avatar })
+    );
     await page.addInitScript({ content: auditInstallScript() });
     await open(page, "/components/button");
     // Silk serves both modes: single-mode themes hide specimens that

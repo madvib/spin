@@ -15,7 +15,7 @@ import { dirname } from "node:path";
 
 import assert, { deepStrictEqual } from "node:assert/strict";
 import { test, withPage } from "./harness.ts";
-import { type StudioPage, studioUrl } from "./studio.ts";
+import { type StudioPage, studioUrl, valueAt } from "./studio.ts";
 import {
   badgeLabel,
   cardText,
@@ -42,6 +42,42 @@ async function primaryFor(page: StudioPage): Promise<string> {
     `document.querySelector("[data-spin-preview]")?.getAttribute("data-mode") ?? null`,
   );
   return `[id="token-color.primary-${mode ?? "light"}"]`;
+}
+
+/**
+ * Wait until a real hook reports the value a gesture should have produced.
+ *
+ * The studio pushes theme documents to the overlay behind the controls, and
+ * the preview is repainted from that document. A fixed sleep reads whichever
+ * side of the queue happens to be ready; the hook's own answer is the verdict.
+ */
+async function waitForValue<T>(
+  page: StudioPage,
+  read: () => Promise<T>,
+  expected: T,
+  timeoutMs = 10_000,
+): Promise<T> {
+  const deadline = Date.now() + timeoutMs;
+  let seen = await read();
+  while (seen !== expected && Date.now() < deadline) {
+    await page.settle(200);
+    seen = await read();
+  }
+  return seen;
+}
+
+/** The primary colour in the overlay the preview is generated from. */
+async function overlayPrimary(
+  page: StudioPage,
+  theme: string,
+  mode: string | null,
+): Promise<string | null> {
+  const state = await page.overlay(studioUrl());
+  return valueAt(
+    state.themes[theme],
+    ["color", "primary"],
+    mode === "dark" ? "dark" : undefined,
+  );
 }
 
 /** Whether a file is there. */
@@ -355,20 +391,48 @@ test("undo reaches an edit made on another route", async () => {
       await createThroughStudio(page, name);
       await page.followRail("/themes/colors");
       await page.settle(1200);
+      const worn = await previewMode(page);
       const original = await tokenValue(page, await primaryFor(page));
       assert(original !== null, "the colour control is not on the page");
       assert(
         await writeToken(page, await primaryFor(page), "#b91c1c") === "written",
         "the colour control took no value",
       );
-      await page.settle(1500);
+      // The edit's push to the overlay is queued behind the control's
+      // commit. Wait for the document the preview reads, and for the pane
+      // painted from it, before walking away from the route that made it.
+      assert(
+        await waitForValue(
+          page,
+          () => overlayPrimary(page, name, worn),
+          "#b91c1c",
+        ) === "#b91c1c",
+        "the preview's source never took the edit",
+      );
+      await waitForValue(
+        page,
+        () => previewVar(page, "--color-primary"),
+        "#b91c1c",
+      );
 
       // the walk to another route keeps the edit
       await page.followRail("/themes/spacing");
-      await page.settle(1200);
+      await waitForValue(
+        page,
+        () => previewVar(page, "--color-primary"),
+        "#b91c1c",
+      );
       assert(
         await previewVar(page, "--color-primary") === "#b91c1c",
         "the preview lost the edit on the way to another route",
+      );
+      // The bar's history follows the document, not the route. Wait for the
+      // undo the edit recorded before pressing it: a control that is merely
+      // on the page says nothing about whether the commit reached history.
+      await waitForValue(
+        page,
+        async () => (await railState(page)).undo,
+        true,
       );
       // The commit and the route remount race under load, so the control is
       // polled: the first enabled press consumes the edit's own undo.
@@ -380,6 +444,21 @@ test("undo reaches an edit made on another route", async () => {
       assert(
         undone === "pressed",
         "the undo control was not available on another route",
+      );
+      // Undo moves the document first, then pushes it to the overlay; the
+      // pane repaints from that document. Wait for both hooks — the redo
+      // control is the bar's word that a step was consumed — before taking
+      // the pane's value as a verdict on the gesture.
+      await waitForValue(page, async () => (await railState(page)).redo, true);
+      await waitForValue(
+        page,
+        () => overlayPrimary(page, name, worn),
+        original,
+      );
+      await waitForValue(
+        page,
+        () => previewVar(page, "--color-primary"),
+        original,
       );
       assert(
         await previewVar(page, "--color-primary") === original,

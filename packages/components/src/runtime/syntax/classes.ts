@@ -12,16 +12,41 @@
 
 import type { Attr, AttrValue, ComponentIr, Node } from "./ir.ts";
 import { expandVariantGroups } from "./expand-groups.ts";
-import { skipQuoted } from "./braces.ts";
+import { matchBrace, skipQuoted } from "./braces.ts";
+
+function templateText(text: string): string {
+  let out = "";
+  let i = 0;
+  while (i < text.length) {
+    const hole = text.indexOf("${", i);
+    if (hole === -1) {
+      out += text.slice(i);
+      break;
+    }
+    out += text.slice(i, hole);
+    const close = matchBrace(text, hole + 1, text.length);
+    out += " ";
+    i = close + 1;
+  }
+  return out;
+}
 
 /** The string literals an expression holds. */
 function literalsOf(expression: string): string[] {
   const out: string[] = [];
-  const pattern = /"([^"]*)"|'([^']*)'|`([^`]*)`/g;
-  let match: RegExpExecArray | null;
-  while ((match = pattern.exec(expression)) !== null) {
-    const value = match[1] ?? match[2] ?? match[3];
-    if (value !== undefined && value.length > 0) out.push(value);
+  let i = 0;
+  while (i < expression.length) {
+    const quote = expression[i];
+    if (quote !== '"' && quote !== "'" && quote !== "`") {
+      i++;
+      continue;
+    }
+    const end = skipQuoted(expression, i, expression.length);
+    if (expression[end - 1] !== quote) break;
+    const raw = expression.slice(i + 1, end - 1);
+    const value = quote === "`" ? templateText(raw) : raw;
+    if (value.length > 0) out.push(value);
+    i = end;
   }
   return out;
 }
@@ -77,9 +102,129 @@ function listPartsOf(literal: string): ClassPart[] {
     }
     if (text.startsWith("{")) {
       out.push({ kind: "object", keys: objectKeysOf(text) });
+      continue;
+    }
+    for (const literal of resultLiteralsOf(text)) {
+      out.push({ kind: "string", value: literal });
     }
   }
   return out;
+}
+
+function resultLiteralsOf(expression: string): string[] {
+  let text = expression.trim();
+  while (text.startsWith("(") && text.endsWith(")")) {
+    let depth = 0;
+    let closesAtEnd = true;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i]!;
+      if (ch === '"' || ch === "'" || ch === "`") {
+        i = skipQuoted(text, i, text.length) - 1;
+        continue;
+      }
+      if (ch === "(") depth++;
+      else if (ch === ")") {
+        depth--;
+        if (depth === 0 && i !== text.length - 1) {
+          closesAtEnd = false;
+          break;
+        }
+      }
+    }
+    if (!closesAtEnd) break;
+    text = text.slice(1, -1).trim();
+  }
+
+  if (text.startsWith("{") && text.endsWith("}")) {
+    return objectKeysOf(text);
+  }
+  const ternary = ternaryArms(text);
+  if (ternary !== undefined) {
+    return [
+      ...resultLiteralsOf(ternary[0]),
+      ...resultLiteralsOf(ternary[1]),
+    ];
+  }
+  const logical = splitLogical(text);
+  if (logical.length > 1) return logical.flatMap(resultLiteralsOf);
+  if (topLevelComparison(text)) return [];
+  return literalsOf(text);
+}
+
+function ternaryArms(expression: string): readonly [string, string] | undefined {
+  let depth = 0;
+  let question = -1;
+  let nested = 0;
+  for (let i = 0; i < expression.length; i++) {
+    const ch = expression[i]!;
+    if (ch === '"' || ch === "'" || ch === "`") {
+      i = skipQuoted(expression, i, expression.length) - 1;
+      continue;
+    }
+    if (ch === "(" || ch === "[" || ch === "{") depth++;
+    else if (ch === ")" || ch === "]" || ch === "}") depth--;
+    else if (depth === 0 && ch === "?" && expression[i + 1] !== ".") {
+      if (question === -1) question = i;
+      else nested++;
+    } else if (depth === 0 && ch === ":" && question !== -1) {
+      if (nested === 0) {
+        return [
+          expression.slice(question + 1, i).trim(),
+          expression.slice(i + 1).trim(),
+        ];
+      }
+      nested--;
+    }
+  }
+  return undefined;
+}
+
+function splitLogical(expression: string): readonly string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < expression.length; i++) {
+    const ch = expression[i]!;
+    if (ch === '"' || ch === "'" || ch === "`") {
+      i = skipQuoted(expression, i, expression.length) - 1;
+      continue;
+    }
+    if (ch === "(" || ch === "[" || ch === "{") depth++;
+    else if (ch === ")" || ch === "]" || ch === "}") depth--;
+    else if (depth === 0) {
+      const pair = expression.slice(i, i + 2);
+      if (pair === "&&" || pair === "||" || pair === "??") {
+        out.push(expression.slice(start, i).trim());
+        i++;
+        start = i + 1;
+      }
+    }
+  }
+  out.push(expression.slice(start).trim());
+  return out;
+}
+
+function topLevelComparison(expression: string): boolean {
+  let depth = 0;
+  for (let i = 0; i < expression.length; i++) {
+    const ch = expression[i]!;
+    if (ch === '"' || ch === "'" || ch === "`") {
+      i = skipQuoted(expression, i, expression.length) - 1;
+      continue;
+    }
+    if (ch === "(" || ch === "[" || ch === "{") depth++;
+    else if (ch === ")" || ch === "]" || ch === "}") depth--;
+    else if (depth === 0) {
+      const triple = expression.slice(i, i + 3);
+      const pair = expression.slice(i, i + 2);
+      if (
+        triple === "===" || triple === "!==" ||
+        pair === "==" || pair === "!=" || pair === "<=" || pair === ">=" ||
+        ch === "<" || ch === ">"
+      ) return true;
+    }
+  }
+  return false;
 }
 
 /** The parts of a value, at its top level. */

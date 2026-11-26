@@ -1,5 +1,6 @@
 {
   "$extends": "base",
+  "$description": "Soft aluminum surfaces, extruded controls, gentle inner shadows, and Chakra Petch paired with Space Grotesk.",
   "$extensions": {
     "spin": {
       "fonts": [

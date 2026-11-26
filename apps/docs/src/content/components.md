@@ -1,131 +1,93 @@
-<!-- USER COPY SLOT: components-intro — your own component philosophy, or the default below. -->
+Spin components separate **behavior** from **application logic**. A machine owns interaction state; your app supplies props and listens for events. The design system owns appearance. The compiled element is the boundary between them.
 
-## The CLI workflow
+Start with the [Design systems guide](/docs/getting-started/design-systems) for the contract these components spend.
 
-List available components, inspect a component's machine contract, and copy its `.spin` template into your project:
+## Choose the right layer
+
+Use a native element or primitive when the browser already owns the behavior. Use a machine component when JavaScript must manage states such as open and closed, selected and highlighted, dragging and settling, or commit and revert.
+
+## Copy, register, render
+
+Copy the example you need:
 
 ```bash
-npx spin component list
-npx spin component contract select
 npx spin component copy select basic
 ```
 
-Copying writes `spin/components/select/basic.spin`. On the next build or dev start, the Spin plugin compiles it into `<app-select-basic>` (using your configured `--prefix`) and updates `src/spin-components.d.ts`.
+The file lands at `spin/components/select/basic.spin`. With the `acme` prefix, the next dev start or build compiles it to `<acme-select-basic>` and refreshes `src/spin-components.d.ts`.
 
-## Registering project components
-
-Import the virtual module once in your application entry to register all compiled custom elements in `spin/components/**/*.spin`:
+Register every project component before your framework renders or hydrates:
 
 ```ts
-// src/main.ts
+// src/main.tsx
 import "spin/components";
 ```
 
-## `.spin` template syntax
-
-Each `.spin` component combines a `<script lang="ts">` setup block and reactive HTML template directives, styling every part and slot inline through typed noun-first bags (`{...s.Part({...})}`):
-
-```html
-<script lang="ts">
-import { select } from "@spinjs/components";
-
-const s = select({
-  value: "bun",
-  items: [
-    { value: "bun", label: "bun" },
-    { value: "npm", label: "npm" },
-  ],
-});
-</script>
-<div {...s.Root({ base: "relative w-64 max-w-full" })}>
-  <button {...s.Trigger({ base: "secondary w-full justify-between" })}>
-    <span {...s.ValueText()}>
-      <template for={s.getSelectedRows()} as={row} key={row.value}>
-        <span>{row.label}</span>
-      </template>
-    </span>
-  </button>
-  <div {...s.Positioner({
-    base: "absolute left-0 top-full z-dropdown mt-1 w-full",
-    closed: "pointer-events-none invisible opacity-0",
-  })}>
-    <div {...s.Content({ base: "panel max-h-56 overflow-y-auto" })}>
-      <template for={s.getRows()} as={row} key={row.value}>
-        <div {...s.Item(row, {
-          base: "flex cursor-default items-center gap-2 rounded-md px-2 py-1",
-          highlighted: "bg-surface",
-          selected: "font-semibold",
-        })}>{row.label}</div>
-      </template>
-    </div>
-  </div>
-  <select {...s.HiddenSelect({ base: "sr-only" })}></select>
-</div>
-```
-
-- **Noun-first part & slot bags (`{...s.Trigger({...})}`, `{...s.Item(row, {...})}`):** Wire deterministic IDs, ARIA roles/states, keyboard handlers, focus management, and typed variant classes merged through `classOf`.
-- **Reactive loops (`<template for={...} as={row} key={row.value}>`):** Keyed fine-grained list rendering.
-- **Reactive conditionals (`<template if={s.open}>` / `show={...}`):** Mount or toggle visibility from machine state.
-- **Class arrays (`class={["base", { "bg-surface": s.open }]}` or `base: ["...", { ... }]`):** Toggle utility classes from state booleans or row expressions.
-- **Directives (`on:click={...}`, `use:anchor={...}`):** Attach DOM listeners and actions from `@spinjs/components/actions`.
-## Using a component
-
-Compiled elements are self-sufficient: typed props down, `CustomEvent`s up,
-`observedAttributes` for HTML — zero controller imports or effects.
+Then render the custom element directly. Props go down; `CustomEvent`s come back.
 
 ```tsx
-// Solid
-<app-select
-  prop:items={[{ value: "bun", label: "bun" }]}
-  prop:value={["bun"]}
-  on:value-change={(event) => console.log(event.detail.value)}
+// React 19
+<acme-select-basic
+  items={[{ value: "apple", label: "Apple" }]}
+  value="apple"
+  onvalue-change={(event) => console.log(event.detail.value)}
 />
 ```
 
 ```tsx
-// React 19
-<app-select
-  items={[{ value: "bun", label: "bun" }]}
-  value="bun"
-  onvalue-change={(event) => console.log(event.detail.value)}
+// Solid
+<acme-select-basic
+  prop:items={[{ value: "apple", label: "Apple" }]}
+  prop:value="apple"
+  on:value-change={(event) => console.log(event.detail.value)}
 />
 ```
 
 ```vue
 <!-- Vue -->
-<app-select
-  :items="[{ value: 'bun', label: 'bun' }]"
-  value="bun"
+<acme-select-basic
+  :items="[{ value: 'apple', label: 'Apple' }]"
+  value="apple"
   @value-change="(event) => console.log(event.detail.value)"
 />
 ```
 
 ```svelte
 <!-- Svelte -->
-<app-select
-  items={[{ value: "bun", label: "bun" }]}
-  value="bun"
+<acme-select-basic
+  items={[{ value: "apple", label: "Apple" }]}
+  value="apple"
   onvalue-change={(event) => console.log(event.detail.value)}
 />
 ```
 
-## Imperative commands and reactive state
+**Registration order matters for object props.** If a framework renders before the custom element upgrades, it can stringify an object prop. When you cannot guarantee registration before render or hydration, assign object properties after mount instead.
 
-Reach for a handle only to call imperative `commands.*` or read reactive
-`state.*` — never for props or events, which live on the element.
+## Behavior bags and style bags
 
-```tsx
-// React, Solid, Vue — useSpinController
-import { useSpinController } from "@spinjs/components/solid";
-import { select } from "@spinjs/components";
+A copied `.spin` template calls noun-first part bags:
 
-const ctl = useSpinController(element, select);
-ctl.commands.setOpen(true);
+```html
+<button {...s.Trigger()}>Choose</button>
 ```
 
-```ts
-// Controller, Svelte — spinController
-import { spinController } from "@spinjs/components/controller";
+That bag supplies IDs, ARIA attributes, event handlers, focus behavior, and directives. Pass a style config to add theme-backed utility classes:
+
+```html
+<button {...s.Trigger({
+  base: "bare flex h-8 items-center gap-2 rounded-md border bg-surface px-3",
+  open: "bg-surface-raised",
+})}>Choose</button>
 ```
 
-<!-- USER COPY SLOT: components-close — framework notes or migration guidance. -->
+`base` always applies. Keys such as `open` are typed variants supplied by the component. Repeated parts take their slot identity first: `s.Item(row, { base: "...", selected: "..." })`.
+
+Keep accessibility and interaction in the behavior bag. Keep visual decisions in the style config as utilities—not inline styles or handwritten colors.
+
+## Controllers are optional
+
+Most screens need no controller. Use one when surrounding code needs an imperative command or a reactive state read. Props and events still live on the element.
+
+See [Controllers](/docs/components/controllers) for the runtime API and framework adapters, and [Actions](/docs/components/actions) for reusable DOM behavior.
+
+The per-component contracts, props, events, commands, and examples live in the [component catalog](/components).

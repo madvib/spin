@@ -44,7 +44,7 @@ test("plugin stages operate from a non-file ESM module URL using standard ESM an
   const { tmpdir } = await import("node:os");
   const { join, resolve } = await import("node:path");
 
-  const httpsModuleUrl = "https://cdn.example.com/@spinjs/dev@0.2.0-alpha.2/dist/plugin/plugin.js";
+  const httpsModuleUrl = "https://cdn.example.com/@spinjs/dev@0.3.0/dist/plugin/plugin.js";
   const blobModule = async <T>(entry: string): Promise<T> => {
     const built = await Bun.build({
       entrypoints: [resolve(import.meta.dir, entry)],

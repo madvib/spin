@@ -1,14 +1,19 @@
 {
   "name": "@spinjs/preset",
   "version": "0.3.0",
-  "description": "The Uno renderer: preset, vocabulary, primitives, and the checker's engine answers.",
   "private": true,
-  "type": "module",
+  "description": "The Uno renderer: preset, vocabulary, primitives, and the checker's engine answers.",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/madvib/spin.git"
   },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "type": "module",
   "exports": {
     ".": {
       "types": "./src/index.ts",
@@ -23,6 +28,9 @@
     "./elements/solid": {
       "types": "./src/elements-solid.d.ts"
     },
+    "./elements/solid2": {
+      "types": "./src/elements-solid2.d.ts"
+    },
     "./elements/svelte": {
       "types": "./src/elements-svelte.d.ts"
     },
@@ -34,11 +42,12 @@
       "default": "./src/utils/css.ts"
     }
   },
-  "files": [
-    "dist",
-    "README.md",
-    "LICENSE"
-  ],
+  "scripts": {
+    "test": "bun test src/",
+    "lint": "bunx oxlint@1.85.0 --config ../../.oxlintrc.json src/",
+    "fmt": "bunx oxfmt@0.78.0 --write .",
+    "codegen": "bun run src/rules/primitives/codegen-sheets.ts && bun run src/rules/primitives/derive.ts && bunx oxfmt@0.78.0 --write src/rules/primitives/manifest.ts"
+  },
   "dependencies": {
     "@orpc/contract": "catalog:",
     "@orpc/server": "catalog:",
@@ -52,12 +61,6 @@
     "postcss-selector-parser": "^7.2.1",
     "postcss-value-parser": "^4.2.0",
     "valibot": "catalog:"
-  },
-  "scripts": {
-    "test": "bun test src/",
-    "lint": "bunx oxlint@1.85.0 --config ../../.oxlintrc.json src/",
-    "fmt": "bunx oxfmt@0.78.0 --write .",
-    "codegen": "bun run src/rules/primitives/codegen-sheets.ts && bun run src/rules/primitives/derive.ts && bunx oxfmt@0.78.0 --write src/rules/primitives/manifest.ts"
   },
   "devDependencies": {
     "@spinjs/server": "workspace:*",

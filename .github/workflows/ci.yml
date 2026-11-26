@@ -23,9 +23,23 @@ jobs:
       - run: bun run build:dist
       - run: bun run check:dist
 
-
-      - name: Install Chromium for visual checks
-        run: bunx playwright@1.63.0 install --with-deps chromium
+      - name: Install Chromium and Firefox for browser checks
+        run: bun node_modules/playwright-core/cli.js install --with-deps chromium firefox
+      - name: Vite integration
+        run: bun test --timeout 120000 packages/dev/tests/e2e/primitives-vite.test.ts
+      - name: Docs end-to-end
+        run: DOCS_PREVIEW=1 bun run test:docs:e2e
+      - name: Studio end-to-end
+        run: |
+          (cd apps/studio && bun run dev -- --port 5196 --strictPort > /tmp/spin-studio-e2e.log 2>&1) &
+          (cd apps/reference && bun run dev -- --port 5197 --strictPort > /tmp/spin-reference-e2e.log 2>&1) &
+          for port in 5196 5197; do
+            for i in $(seq 1 60); do
+              if curl -fsS "http://127.0.0.1:${port}/" > /dev/null; then break; fi
+              sleep 1
+            done
+          done
+          STUDIO_URL=http://127.0.0.1:5196 APP_URL=http://127.0.0.1:5197 bun run e2e
       - name: Visual geometry + ARIA check (representative matrix)
         run: |
           cd apps/reference
@@ -34,4 +48,4 @@ jobs:
             if curl -fsS http://127.0.0.1:5195/ > /dev/null; then break; fi
             sleep 1
           done
-          bun run visual -- --url http://127.0.0.1:5195 --themes minimal --themes material --themes neobrutalist --route components/details --route components/badge --route components/checkbox --route components/component-select --route components/component-tabs --route components/component-menu --route components/component-angle-slider --no-hover --no-state-contrast --allow-baseline
+          bun run visual -- --url http://127.0.0.1:5195 --themes minimal --themes material --themes neobrutalist --route components/details --route components/badge --route components/checkbox --route components/component-select --route components/component-tabs --route components/component-menu --route components/component-angle-slider --route components/component-color-picker --route components/component-slider --no-hover --no-state-contrast --allow-baseline
