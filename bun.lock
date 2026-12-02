@@ -108,18 +108,24 @@
       "version": "0.3.0",
       "dependencies": {
         "alien-signals": "^3.2.1",
-        "linkedom": "^0.18.0",
         "perfect-freehand": "^1.2.3",
       },
       "devDependencies": {
         "@spinjs/dev": "workspace:*",
         "@types/react": "^19.0.0",
         "@unocss/core": "66.10.5",
+        "linkedom": "^0.18.0",
       },
       "peerDependencies": {
+        "linkedom": "^0.18.0",
         "react": "^19.0.0",
         "solid-js": "^1.9.0",
       },
+      "optionalPeers": [
+        "linkedom",
+        "react",
+        "solid-js",
+      ],
     },
     "packages/dev": {
       "name": "@spinjs/dev",
@@ -171,6 +177,9 @@
       "peerDependencies": {
         "@spinjs/components": "workspace:*",
       },
+      "optionalPeers": [
+        "@spinjs/components",
+      ],
     },
     "packages/diagnostics": {
       "name": "@spinjs/diagnostics",
