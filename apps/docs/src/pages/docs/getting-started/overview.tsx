@@ -16,32 +16,32 @@ const NEXT: readonly {
   {
     title: "Quickstart",
     href: "/docs/getting-started/quickstart",
-    blurb: "Install Spin and render a small React screen with Vite.",
+    blurb: "Add Spin to a React app and build a form.",
   },
   {
     title: "Design systems",
     href: "/docs/getting-started/design-systems",
-    blurb: "See the contract Spin creates before it creates UI.",
+    blurb: "Create a theme and share it between projects.",
   },
   {
     title: "How Spin Works",
     href: "/docs/getting-started/architecture",
-    blurb: "See what the theme, primitives, utilities, components, and build each own.",
+    blurb: "Learn how themes, styles, and components fit together.",
   },
   {
     title: "Studio",
     href: "/studio",
-    blurb: "Shape the design system visually against real interfaces.",
+    blurb: "Change colors, fonts, and spacing in the visual editor.",
   },
   {
     title: "Adopting Spin",
     href: "/docs/getting-started/paths",
-    blurb: "Bring Spin into an existing app one layer at a time.",
+    blurb: "Add Spin gradually to an existing app.",
   },
   {
     title: "Bundler Setup",
     href: "/docs/getting-started/install",
-    blurb: "Review generated wiring or configure another supported bundler.",
+    blurb: "Configure Vite, webpack, Rollup, or another bundler.",
   },
 ];
 
@@ -49,8 +49,8 @@ export default function GettingStartedOverview(): JSX.Element {
   return (
     <main class="flex flex-col">
       <PageHeader
-        title="Why Spin"
-        lede="A design system and portable component runtime for humans and coding agents."
+        title="What is Spin?"
+        lede="Styles for HTML, interactive components, and a visual theme editor."
         playgroundExample="elements-form"
       />
       <Markdown text={startMd} />

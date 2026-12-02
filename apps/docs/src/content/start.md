@@ -1,23 +1,27 @@
-Most teams do not need another component library. They need their colors, typography, spacing, element defaults, and interactive behavior to agree.
+Spin styles ordinary HTML elements, so a `<button>` or `<input>` has a usable appearance as soon as you set it up. Use utility classes to arrange them on a page.
 
-You feel the mismatch when a button uses one radius, a card uses another, and a select brings its own focus ring. Fixing each screen by hand takes time, and the next theme change opens the same work again.
+For more involved controls, such as a searchable select, Spin provides working examples with keyboard and focus handling. You can copy an example into your project and change its markup without building that behavior yourself.
 
-Spin starts with the design system. It turns visual decisions into one executable contract, then carries that contract into utilities, primitives, and interactive components. Design and code stop being separate handoffs.
+Choose a starting theme, then adjust its colors, fonts, and spacing in Studio, Spin's visual editor. Your changes apply to both the HTML elements and the interactive components.
 
-## One connected path
+Follow the [Quickstart](/docs/getting-started/quickstart) to add Spin to a React app and build a small form.
 
-1. **The design system** holds colors, typography, spacing, radii, shadows, motion, and element defaults.
-2. **Studio** gives humans a visual workbench for shaping that system against real UI.
-3. **Utilities and primitives** spend the resolved theme in semantic HTML and page layout.
-4. **Interactive components** add accessible behavior while using the same design vocabulary.
-5. **The production build** compiles the layers together and fails when markup escapes the contract.
+## What should I use?
 
-Change a decision once and the interface follows. Humans set the creative direction; coding agents compose inside the same boundaries.
+| I want to… | Start with… |
+| --- | --- |
+| Add a button, input, or table | Native HTML and [primitives](/docs/primitives/overview) |
+| Arrange a page or size a region | [Layout utilities](/docs/utilities/layout) |
+| Change colors, type, or shape across the app | [Theme files](/docs/theme/customization) or [Studio](/studio) |
+| Add a select, menu, or other managed interaction | [Interactive components](/docs/components/overview) |
+| Change the default styling of one kind of element | [Custom primitives](/docs/primitives/custom-css) |
+| Control a component from outside it | [Controllers](/docs/components/controllers), when props and events are not enough |
+| Understand a build error or lint finding | [Build gate and lints](/docs/tooling/lints) |
 
-## Start with the surface you need
+## Checking your work
 
-Designers can start in [Studio](/studio). Developers can start with the [Quickstart](/docs/getting-started/quickstart) and generated defaults. Agents can work from the same tokens, utilities, primitives, and component contracts.
+The production build reports classes it cannot generate, such as a misspelled utility. It checks the classes it finds in your source files; dynamically constructed class names may not be detected. See [Build gate and lints](/docs/tooling/lints) for what the build checks and how to fix a finding.
 
-The [Design systems guide](/docs/getting-started/design-systems) explains the model. You do not need to author DTCG JSON or a shared package before you can build something real.
+Adding Spin to an existing app? The [adoption guide](/docs/getting-started/paths) shows how to introduce it gradually.
 
 > **Public Alpha · 0.3.0** — Spin includes a theme engine, Studio, HTML primitives, layout utilities, and 38 interactive components under the MIT license. Expect API and token refinements before 1.0.

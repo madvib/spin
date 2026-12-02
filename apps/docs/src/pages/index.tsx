@@ -561,21 +561,20 @@ export default function Home(): JSX.Element {
               <span class="inline-flex w-fit max-w-full items-center gap-2 rounded-full border-strong bg-surface-raised px-3 py-1 type-code text-muted shadow-sm">
                 <span class="h-2 w-2 shrink-0 rounded-full bg-primary text-on-primary" />
                 <span class="truncate">
-                  Design system · Atomic CSS · Primitives · Portable behavior
+                  HTML styles · Utilities · Components · Studio
                 </span>
               </span>
 
               <div class="flex max-w-full flex-col gap-1 rounded-md bg-surface/40 py-1 backdrop-blur-xs sm:gap-2">
                 <h1>
-                  Design, code, and agents. One system.
+                  Build interfaces with HTML and a shared theme.
                 </h1>
 
                 <p class="text-muted">
-                  Spin turns your design into a closed, executable contract:
-                  universal tokens, atomic utilities, semantic primitives, and
-                  portable components. Humans shape it in Studio; coding agents
-                  build inside it. The result is beautiful, consistent UI without
-                  a design-to-development handoff.
+                  Spin styles native HTML elements and provides utility classes
+                  for layout. For controls such as selects and menus, copy an
+                  interactive component into your project. Change colors and
+                  fonts in Studio, Spin's visual theme editor.
                 </p>
               </div>
 
@@ -716,12 +715,12 @@ export default function Home(): JSX.Element {
               </span>
               <div class="flex max-w-full flex-col gap-1 rounded-md bg-surface/40 py-1 backdrop-blur-xs sm:gap-2">
                 <h2>
-                  Restyle your app without touching markup.
+                  Change colors and fonts in one place.
                 </h2>
                 <p class="text-muted">
-                  Swap palettes, typefaces, radii, or shadows in one place and
-                  every element, utility, and component follows — with light
-                  and dark contrast verified at build time.
+                  Set colors, typefaces, radii, and shadows in your theme.
+                  Elements, utilities, and components use those values wherever
+                  they reference them.
                 </p>
               </div>
 
@@ -798,17 +797,17 @@ export default function Home(): JSX.Element {
               class="pointer-events-auto my-auto flex w-full min-w-0 max-w-full flex-col items-start gap-2 sm:gap-3"
             >
               <span class="type-code uppercase text-primary">
-                02 · Styling · Token-Bound Utilities
+                02 · Styling · Utility classes
               </span>
               <div class="flex max-w-full flex-col gap-1 rounded-md bg-surface/40 py-1 backdrop-blur-xs sm:gap-2">
                 <h2>
-                  Tailwind syntax, locked to your tokens.
+                  Arrange a page with utility classes.
                 </h2>
                 <p class="text-muted">
-                  Write the classes you already know — <code>p-4</code>,{" "}
-                  <code>bg-surface-raised</code>, <code>rounded-lg</code> —
-                  wired to your theme. Off-scale values and raw hex codes
-                  generate no CSS.
+                  Use classes such as <code>p-4</code>,{" "}
+                  <code>bg-surface-raised</code>, and <code>rounded-lg</code>.
+                  Their values come from your theme. The production build
+                  reports classes it cannot generate.
                 </p>
               </div>
 
@@ -866,7 +865,7 @@ export default function Home(): JSX.Element {
                 >
                   <div class="flex items-center justify-between gap-3">
                     <strong>
-                      Brand-true surface
+                      Themed surface
                     </strong>
                     <badge
                       class={
@@ -885,7 +884,7 @@ export default function Home(): JSX.Element {
 
                 <div class="flex items-center justify-between gap-4 type-caption">
                   <span class="type-code text-muted">
-                    Closed token scale
+                    Theme values only
                   </span>
                   <A
                     href="/docs/utilities/catalog"
@@ -912,13 +911,13 @@ export default function Home(): JSX.Element {
               </span>
               <div class="flex max-w-full flex-col gap-1 rounded-md bg-surface/40 py-1 backdrop-blur-xs sm:gap-2">
                 <h2>
-                  Write standard HTML. Skip the class soup.
+                  Use HTML elements with built-in styles.
                 </h2>
                 <p class="text-muted">
-                  Native tags like <code>&lt;button&gt;</code>,{" "}
-                  <code>&lt;input&gt;</code>, <code>&lt;dialog&gt;</code>, and{" "}
-                  <code>&lt;table&gt;</code> arrive styled by your theme —
-                  clean markup with zero wrapper classes.
+                  Write <code>&lt;button&gt;</code>,{" "}
+                  <code>&lt;input&gt;</code>, <code>&lt;dialog&gt;</code>, or{" "}
+                  <code>&lt;table&gt;</code> without an extra wrapper. Their
+                  default styles come from your theme.
                 </p>
               </div>
 
@@ -1004,12 +1003,12 @@ export default function Home(): JSX.Element {
               </span>
               <div class="flex max-w-full flex-col gap-1 rounded-md bg-surface/40 py-1 backdrop-blur-xs sm:gap-2">
                 <h2>
-                  Interactive components for any framework.
+                  Add a select, menu, or dialog.
                 </h2>
                 <p class="text-muted">
-                  Selects, comboboxes, dialogs, menus, tabs, and date pickers —
-                  driven by statecharts, styled by your theme, and mounted in
-                  React, Solid, Vue, Svelte, or HTML.
+                  Copy a component into your project and edit its markup.
+                  The component handles interaction and uses your theme; you
+                  can render it in React, Solid, Vue, Svelte, or HTML.
                 </p>
               </div>
 
@@ -1065,12 +1064,11 @@ export default function Home(): JSX.Element {
               </span>
               <div class="flex max-w-full flex-col gap-1 rounded-md bg-surface/40 py-1 backdrop-blur-xs sm:gap-2">
                 <h2>
-                  Guardrails for humans and coding agents.
+                  Find styling mistakes before shipping.
                 </h2>
                 <p class="text-muted">
-                  Spin's linter, theme contract gates, and MCP server catch
-                  invalid classes, hardcoded hex colors, and broken contrast
-                  automatically.
+                  The build reports unknown classes. Lints can also flag
+                  hardcoded colors and other issues while you work.
                 </p>
               </div>
 
@@ -1154,12 +1152,12 @@ export default function Home(): JSX.Element {
               </span>
               <div class="flex max-w-full flex-col gap-1 rounded-md bg-surface/40 py-1 backdrop-blur-xs sm:gap-2">
                 <h2>
-                  Edit your theme against the live app.
+                  Edit your theme in Studio.
                 </h2>
                 <p class="text-muted">
-                  Spin Studio mounts beside your dev server: tweak palettes,
-                  type, icons, or spacing and watch real pages repaint before
-                  saving to <code>spin/</code>.
+                  Open Studio from your development server to change colors,
+                  fonts, and spacing. Preview your changes and save them to
+                  your project's theme files.
                 </p>
               </div>
 
