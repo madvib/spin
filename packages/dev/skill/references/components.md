@@ -41,7 +41,7 @@ classes:
 - `base` always applies.
 - Variant keys such as `open` and `disabled` are typed by the component.
 - Repeated parts take their slot identity first: `s.Item(row, { ... })`.
-- `<template for>` renders keyed rows; `<template if>` mounts conditionally.
+- `<template for={...} as={...} key={...}>` renders keyed rows; `show={condition}` mounts or removes an element.
 - `on:*` attaches events; `use:*` attaches actions.
 
 Do not add `<style>` blocks inside `.spin`.
@@ -103,11 +103,13 @@ remain on the element.
 
 ## Actions
 
-Attach built-in behavior with `use:name`:
+Attach built-in behavior with `use:name`. For a select instance named `s`, this panel closes on Escape or an outside pointer:
 
 ```html
-<div use:dismissable={{ onEscape: () => close(), onOutside: () => close() }}></div>
+<div show={s.open} use:dismissable={{ onEscape: () => s.setOpen(false), onOutside: () => s.setOpen(false) }}>Panel content</div>
 ```
+
+The select's `Content` part already supplies dismissal behavior; do not attach it there a second time.
 
 Create custom actions in a nearby `actions/*.action.ts` file:
 
@@ -115,7 +117,7 @@ Create custom actions in a nearby `actions/*.action.ts` file:
 import { createAction } from "@spinjs/components/actions";
 
 export const markBusy = createAction<{ busy: boolean }>((node, param) => {
-  const apply = ({ busy }: { busy: boolean }) => node.toggleAttribute("aria-busy", busy);
+  const apply = ({ busy }: { busy: boolean }) => node.setAttribute("aria-busy", String(busy));
   apply(param);
   return { update: apply };
 });

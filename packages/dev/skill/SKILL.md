@@ -24,9 +24,10 @@ primitives, and components spend it. Markup never repaints the design system.
   utilities, and local primitive sheets; authored rules belong in
   `spin/primitives/*.css`.
 
-For incremental adoption, narrow `include` in `spin.ts` with positive globs and
-`!` exclusions. Omitted `include` governs every app file; design-system files are
-always governed.
+While Spin coexists with another UI system, `include` in `spin.ts` can scope
+governance to Spin-owned files. An excluded file is not verified by Spin.
+When migration is complete, remove exclusions for the migrated code. Omitted
+`include` governs every app file; design-system files are always governed.
 
 ## Primitives first
 
@@ -41,6 +42,19 @@ generic containers:
     <card-title>Release</card-title>
   </card-header>
 </card>
+```
+
+For an exclusive accordion, let the browser own disclosure state:
+
+```html
+<details name="faq">
+  <summary>When does the release ship?</summary>
+  <p>After the checks pass.</p>
+</details>
+<details name="faq">
+  <summary>How do I roll back?</summary>
+  <p>Promote the previous release.</p>
+</details>
 ```
 
 A primitive owns its visual baseline. Use its declared variants and size steps;
@@ -68,7 +82,13 @@ the theme and spend them through roles or named styles.
 ## Components carry interaction
 
 Do not hand-roll select, combobox, menu, dialog, tabs, popover, or date-picker
-state and ARIA. Copy an example:
+state and ARIA.
+
+The host framework supplies layout, application data, and orchestration; the
+native element or Spin component owns widget state, focus, keyboard behavior,
+and ARIA. Render compiled elements directly and listen for their events.
+
+Copy an example:
 
 ```bash
 npx spin component list
@@ -107,6 +127,10 @@ visual styles. Release every listener, timer, and observer.
 Copy a shipped primitive or create a focused stylesheet under
 `spin/primitives/`, then import it from `spin/styles.css`. Use standard CSS,
 nesting, `@apply`, and theme custom properties.
+
+A custom primitive is a reusable design-system element, not a stylesheet for a
+single screen. First use a shipped primitive and theme-backed layout utilities;
+create a sheet only when the design system needs a reusable visual baseline.
 
 Do not claim a shipped selector in a second active sheet. Do not write raw
 colors, fixed visual sizes, `!important`, or direct CSS imports outside the
