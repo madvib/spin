@@ -26,7 +26,7 @@ import {
   STYLES_FILENAME,
 } from "./facts.ts";
 import { listIcons, readIcon, removeIcon, writeIcon } from "./icons.ts";
-import { installProjectSkills } from "./skill.ts";
+import { installProjectSkills, resolveSkillDir } from "./skill.ts";
 import {
   copyBrandDirectory,
   createBrand,
@@ -112,11 +112,14 @@ function withSpinOxlint(existing: unknown): Record<string, unknown> {
     typeof existing === "object" && existing !== null && !Array.isArray(existing)
       ? { ...(existing as Record<string, unknown>) }
       : {};
-  const seen = new Set(
-    Array.isArray(config["jsPlugins"]) ? (config["jsPlugins"] as unknown[]).map(String) : [],
+  const plugins: unknown[] = Array.isArray(config["jsPlugins"]) ? [...config["jsPlugins"]] : [];
+  const installed = plugins.some((entry) =>
+    entry === "@spinjs/dev/diagnostics" ||
+    (typeof entry === "object" && entry !== null && "specifier" in entry &&
+      entry.specifier === "@spinjs/dev/diagnostics"),
   );
-  seen.add("@spinjs/dev/diagnostics");
-  config["jsPlugins"] = [...seen];
+  if (!installed) plugins.push("@spinjs/dev/diagnostics");
+  config["jsPlugins"] = plugins;
   const rules =
     typeof config["rules"] === "object" &&
     config["rules"] !== null &&
@@ -136,6 +139,34 @@ const SPIN_ESLINT_CONFIG = `import spin from "@spinjs/dev/eslint";
 export default [...spin.configs.recommended];
 `;
 
+async function readOxlintConfig(root: string): Promise<unknown> {
+  const { readFile } = await import("node:fs/promises");
+  const { join } = await import("node:path");
+  let text: string;
+  try {
+    text = await readFile(join(root, ".oxlintrc.json"), "utf8");
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") return undefined;
+    throw new Error("Cannot read .oxlintrc.json; fix its permissions before running spin init.", { cause: error });
+  }
+  let config: unknown;
+  try {
+    config = JSON.parse(text);
+  } catch (error) {
+    throw new Error("Cannot merge .oxlintrc.json; use strict JSON or configure the Spin plugin manually.", { cause: error });
+  }
+  if (typeof config !== "object" || config === null || Array.isArray(config)) {
+    throw new Error("Cannot merge .oxlintrc.json; the config must be a JSON object.");
+  }
+  if ("jsPlugins" in config && !Array.isArray(config.jsPlugins)) {
+    throw new Error("Cannot merge .oxlintrc.json; jsPlugins must be an array.");
+  }
+  if ("rules" in config && (typeof config.rules !== "object" || config.rules === null || Array.isArray(config.rules))) {
+    throw new Error("Cannot merge .oxlintrc.json; rules must be an object.");
+  }
+  return config;
+}
+
 /**
  * Scaffolds the linter config and the project skill a fresh project keeps.
  * Linter files land only for the effective linter; an existing eslint
@@ -151,16 +182,11 @@ async function scaffoldLinterAndSkill(
     brandDir: string;
   },
 ): Promise<void> {
-  const { readFile, readdir, writeFile } = await import("node:fs/promises");
+  const { readdir, writeFile } = await import("node:fs/promises");
   const { join } = await import("node:path");
   if (options.linter === "oxlint") {
     const path = join(root, ".oxlintrc.json");
-    let existing: unknown;
-    try {
-      existing = JSON.parse(await readFile(path, "utf8"));
-    } catch {
-      existing = undefined;
-    }
+    const existing = await readOxlintConfig(root);
     await writeFile(path, JSON.stringify(withSpinOxlint(existing), null, 2) + "\n", "utf8");
   } else if (options.linter === "eslint") {
     const names = await readdir(root).catch(() => [] as string[]);
@@ -176,13 +202,14 @@ async function scaffoldLinterAndSkill(
     }
   }
   if (options.skill) {
-    await installProjectSkills({
+    const installed = await installProjectSkills({
       root,
       skillDir: options.skillDir ?? ".agents/skills",
       general: true,
       brandSkill: options.brandSkill === true,
       brandDir: options.brandDir,
     });
+    if (installed.error !== null) throw new Error(installed.error);
   }
 }
 
@@ -471,6 +498,11 @@ export async function initProject(options: InitProjectOptions): Promise<WriteRes
   try {
     const bundler = options.bundler ?? "vite";
     const linter = options.linter ?? (await detectLinter(options.root)) ?? "none";
+    if (linter === "oxlint") await readOxlintConfig(options.root);
+    if (options.skill === true) {
+      const skillDir = await resolveSkillDir(options.root, options.skillDir ?? ".agents/skills");
+      if ("error" in skillDir) throw new Error(skillDir.error);
+    }
     const themesDir = options.themesDir ?? PROJECT_DIR;
     const componentsDir = options.componentsDir ?? COMPONENTS_DIR;
     let prefix = options.prefix;

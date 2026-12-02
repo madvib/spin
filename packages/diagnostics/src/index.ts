@@ -23,7 +23,7 @@
  */
 
 import { RULES } from "./rules.ts";
-import { warmIfLinterHost } from "./generated.ts";
+export { warmIfLinterHost } from "./generated.ts";
 
 export * from "./core.ts";
 export { coreName } from "./semantic.ts";
@@ -172,12 +172,6 @@ export {
  * in `./eslint.ts` is the same rules under the same names; only the shape
  * around them differs.
  */
-// oxlint's `jsPlugins: ["@spinjs/diagnostics"]` loads this entry and runs
-// visitors synchronously; under a linter the named scope warms before the
-// first visitor runs, and library callers (`spin lsp`, bundler) warm
-// per-project or skip warming so import stays fast.
-await warmIfLinterHost();
-
 export default {
   meta: { name: "spin" },
   rules: RULES,

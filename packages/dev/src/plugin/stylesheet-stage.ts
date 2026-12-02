@@ -3,7 +3,7 @@ import { type UnpluginOptions } from "unplugin";
 import { defaultIconsPreset } from "./icons-preset.ts";
 import { spinAliases, spinWorkspaceRoot } from "./workspace-aliases.ts";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
-import { readdir, readFile } from "node:fs/promises";
+import { readdir } from "node:fs/promises";
 import { type ContentMap, checkStrictClasses, joinContent, scanContent } from "@spinjs/build";
 import {
   PRIMITIVE_SHEETS,
@@ -20,11 +20,13 @@ import {
   PRIMITIVES_DIR,
   expandBraces,
   globToRegExp,
+  isProjectSource,
   isSpinScopedPath,
   loadProjectBrand,
   noteDiskDocuments,
   onOverlayChange,
   parseStylesEntry,
+  readPrimitiveSheet,
   readStylesEntry,
   resolveThemes,
   splitIncludeGlobs,
@@ -242,6 +244,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
         pipeline: { ...content.pipeline, include: scanInclude, exclude: scanExclude },
       },
       root,
+      content.filesystem === undefined,
     );
 
     // `include` narrows governance to migrated paths; integration component
@@ -258,6 +261,28 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     const addPrimitive = (name: string, css: string): void => {
       primitiveSources.set(name, { root: name, css });
     };
+    const loadedSheets = new Map<string, string>();
+    async function addLocalSheet(dir: string, file: string): Promise<void> {
+      const path = join(dir, file);
+      const name = basename(file, ".css");
+      let css = loadedSheets.get(path);
+      if (css === undefined) {
+        const label = relative(root, path).replace(/\\/g, "/");
+        try {
+          css = await readPrimitiveSheet(dir, file);
+        } catch (error) {
+          throw new Error(`${label}: ${error instanceof Error ? error.message : String(error)}`, {
+            cause: error,
+          });
+        }
+        const [issue] = validatePrimitiveOwnership(name, css, PRIMITIVE_SHEETS);
+        if (issue !== undefined) throw new Error(`${label}: ${issue.message}`);
+        loadedSheets.set(path, css);
+      }
+      if (css.trim().length === 0) return;
+      addPrimitive(name, css);
+      localPrimitiveRoots.add(name);
+    }
     const files = cachedFiles;
     for (const [path, text] of files) {
       const rel = relative(root, path).replace(/\\/g, "/");
@@ -299,15 +324,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
         .filter((file) => file.endsWith(".css"))
         .sort();
       for (const file of primitiveFiles) {
-        const css = await readFile(join(dir, file), "utf8");
-        if (css.trim().length === 0) continue;
-        const primitiveRoot = basename(file, ".css");
-        const ownership = validatePrimitiveOwnership(primitiveRoot, css, PRIMITIVE_SHEETS);
-        if (ownership.length > 0) {
-          throw new Error(`spin/primitives/${file}: ${ownership[0]!.message}`);
-        }
-        addPrimitive(primitiveRoot, css);
-        localPrimitiveRoots.add(primitiveRoot);
+        await addLocalSheet(key, file);
       }
     }
 
@@ -329,21 +346,9 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
         );
       }
 
-      const stylesDir = dirname(stylesEntry.path);
-      const seenLocal = new Set<string>();
+      const primitivesDir = join(dirname(stylesEntry.path), PRIMITIVES_DIR);
       for (const spec of parsedEntry.localImports) {
-        const target = resolve(stylesDir, spec);
-        const normalizedRoot = resolve(root);
-        if (target !== normalizedRoot && !target.startsWith(`${normalizedRoot}/`)) {
-          throw new Error(`${stylesLabel}: @import "${spec}" escapes the project root`);
-        }
-        if (seenLocal.has(target)) continue;
-        seenLocal.add(target);
-        const css = await readFile(target, "utf8");
-        if (css.trim().length === 0) continue;
-        const primitiveRoot = basename(target, ".css");
-        addPrimitive(primitiveRoot, css);
-        localPrimitiveRoots.add(primitiveRoot);
+        await addLocalSheet(primitivesDir, basename(spec));
       }
 
       if (
@@ -409,6 +414,18 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       safelist: safelist.length > 0 ? safelist : undefined,
     });
     const scanned = await generator.generate(cachedSources);
+    const shortcutIcons = new Set<string>();
+    for (const value of Object.values(shortcuts ?? {})) {
+      const parts = typeof value === "string" ? value.split(/\s+/) : Array.isArray(value) ? value : [];
+      for (const part of parts) {
+        if (typeof part === "string" && part.split(":").at(-1)?.startsWith("i-")) {
+          shortcutIcons.add(part);
+        }
+      }
+    }
+    const shortcutMatches = shortcutIcons.size === 0
+      ? new Set<string>()
+      : (await generator.generate(shortcutIcons)).matched;
     const strictFiles: ContentMap = new Map();
     for (const [path, text] of cachedFiles) {
       const rel = relative(root, path).replace(/\\/g, "/");
@@ -417,7 +434,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     }
     await checkStrictClasses({
       files: strictFiles,
-      matched: scanned.matched,
+      matched: new Set([...scanned.matched, ...shortcutMatches]),
       themes,
       shortcuts,
       strict: options.strictClasses,
@@ -440,12 +457,11 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
   function invalidateStylesheet(): void {
     const server = devServer;
     if (server === undefined) return;
-    const modules = [...server.moduleGraph.urlToModuleMap.values()];
-    const mod = modules
+    const modules = [...server.moduleGraph.urlToModuleMap.values()]
       .flatMap((entry) => (entry instanceof Set ? [...entry] : [entry]))
-      .find((node) => node.url === VIRTUAL_ID);
-    if (mod) {
-      server.moduleGraph.invalidateModule(mod);
+      .filter((node) => node.url.split("?")[0] === VIRTUAL_ID);
+    for (const node of modules) server.moduleGraph.invalidateModule(node);
+    if (modules.some((node) => node.url === VIRTUAL_ID)) {
       server.ws.send({
         type: "update",
         updates: [
@@ -486,7 +502,8 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
         /(^|\/)spin\.(ts|mts|js|mjs)$/.test(path);
       if (
         path.endsWith(".css") ||
-        path.endsWith(".spin") ||
+        isProjectSource(path) ||
+        cachedFiles?.has(path) ||
         integrationChange ||
         (path.endsWith(".json") && isProjectJson(path))
       ) {

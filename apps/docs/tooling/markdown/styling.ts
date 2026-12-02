@@ -65,6 +65,7 @@ export function buildStylingMarkdown(routePath: string): string | undefined {
       "## Document lists and UI lists are different jobs",
       "",
       "Bare `<ul>` and `<ol>` carry document markers and prose spacing. When a list becomes navigation, tabs, breadcrumbs, or a card grid, add `flex`, `inline-flex`, `grid`, `inline-grid`, or `row-list` so the items align as UI instead.",
+      "",
       "## Named type styles apply the whole set",
       "",
       "Each entry under `font.style.*` is a complete set of family, size, weight, tracking, and leading. One `type-<name>` class applies the whole set, and an element's `.type` alias chooses its default style. `<a>` and `<strong>` modify the text they wrap without resetting the surrounding hierarchy. The full list lives in [Token Reference](/docs/theme/reference#styles).",
@@ -236,7 +237,7 @@ export function buildStylingMarkdown(routePath: string): string | undefined {
       "",
       "## Adding something new",
       "",
-      "Create a CSS file under `spin/primitives/` and import it in `spin/styles.css`. The build rejects unthemed values and selectors that collide with another active primitive.",
+      "Keep the CSS file in `spin/primitives/` and import it as `./primitives/<name>.css` in `spin/styles.css`. Every match in a selector list, `:is()`, or `:where()` must stay within the primitive's root. Wrap the content in the primitive to style its children. Use layout utilities on the surrounding markup and set site-wide colors and typography in the theme.",
     ].join("\n");
   }
   if (routePath !== "/docs/utilities/catalog") return undefined;

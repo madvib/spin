@@ -102,6 +102,24 @@ async function newPage(): Promise<Page> {
 }
 
 describe("docs routes", () => {
+  test("the adoption guide explains how to migrate copied 0.2 components", async () => {
+    const page = await newPage();
+    try {
+      await page.goto(`${URL}/docs/getting-started/paths`, { waitUntil: "networkidle" });
+      expect(
+        await page.getByRole("heading", { name: "Upgrading from 0.2 alpha" }).innerText(),
+      ).toContain("Upgrading from 0.2 alpha");
+      const text = await page.locator("main").innerText();
+      expect(text).toContain("src/lib/components");
+      expect(text).toContain("spin/components");
+      expect(text).toContain(".spin");
+      expect(text).toContain("getTriggerProps()");
+      expect(text).toContain("Trigger()");
+    } finally {
+      await page.close();
+    }
+  }, 60000);
+
   for (const href of docRoutes()) {
     test(`${href} renders its h1 with no errors and no leaked markdown`, async () => {
       const page = await newPage();
@@ -274,6 +292,40 @@ describe("tables", () => {
 });
 
 describe("bundler picker", () => {
+  test("keyboard selects a bundler and exposes its setup", async () => {
+    const page = await newPage();
+    try {
+      await page.goto(`${URL}/docs/getting-started/install`, { waitUntil: "networkidle" });
+      const tabs = page.getByRole("tablist", { name: "Bundler" });
+      await tabs.getByRole("tab", { name: "Vite" }).focus();
+      await page.keyboard.press("ArrowRight");
+      const rspack = tabs.getByRole("tab", { name: "Rspack" });
+      expect(await rspack.getAttribute("aria-selected")).toBe("true");
+      expect(await rspack.evaluate((element) => element === document.activeElement)).toBe(true);
+      expect(await page.locator("main pre").nth(1).innerText()).toContain("spin.rspack()");
+      await page.keyboard.press("End");
+      expect(await tabs.getByRole("tab", { name: "UnoCSS" }).getAttribute("aria-selected")).toBe(
+        "true",
+      );
+      expect(await page.locator("main pre").nth(1).innerText()).toContain("spinPreset");
+    } finally {
+      await page.close();
+    }
+  }, 60000);
+
+  test("quickstart presents executable install commands on separate lines", async () => {
+    const page = await newPage();
+    try {
+      await page.goto(`${URL}/docs/getting-started/quickstart`, { waitUntil: "networkidle" });
+      const frame = page.getByRole("button", { name: "Copy Install packages" }).locator("../..");
+      expect(await frame.locator("pre").innerText()).toBe(
+        "npm install -D @spinjs/dev\nnpm install @spinjs/components",
+      );
+    } finally {
+      await page.close();
+    }
+  }, 60000);
+
   test("the quickstart builds and updates React state when a fruit is selected", async () => {
     const root = await mkdtemp(join(tmpdir(), "spin-docs-quickstart-"));
     const repo = resolve(import.meta.dir, "../../../..");

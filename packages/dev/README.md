@@ -13,14 +13,14 @@ npx spin init
 For a manual Vite setup:
 
 ```ts
-import { spin } from "@spinjs/dev/vite";
+import { spin } from "@spinjs/dev";
 
 export default {
   plugins: [spin.vite()],
 };
 ```
 
-The same options work through `spin.vite()`, `spin.rspack()`, `spin.webpack()`, `spin.rollup()`, `spin.rolldown()`, `spin.esbuild()`, and `spin.bun()`.
+The same options work through `spin.vite()`, `spin.rspack()`, `spin.webpack()`, `spin.rollup()`, `spin.rolldown()`, `spin.esbuild()`, and `spin.bun()`. The existing `@spinjs/dev/vite` entry remains an alias for the same plugin.
 
 ## Studio and the design system
 
@@ -39,9 +39,10 @@ The design-system contract lives in `spin.ts` and the brand files it selects. Th
 ```text
 spin init        scaffold a project and its first brand
 spin studio      open the standalone workbench
-spin brand       list, analyze, compare, migrate, or rename brands
+spin brand       list, analyze, or rename brands
 spin component   list, inspect, or copy machine components
 spin primitive   list, expand, copy, diff, or update CSS primitives
+spin skill install  install the project agent skill
 spin mcp         run the coding-agent server over stdio
 spin lsp         run the language server over stdio
 ```
@@ -50,7 +51,7 @@ spin lsp         run the language server over stdio
 
 Production builds reject classes the design system cannot produce. Oxlint, ESLint, the LSP, Studio diagnostics, and MCP findings expose the same project facts earlier in the workflow.
 
-`spin/closed-vocabulary` mirrors the build's vocabulary check. The remaining rules are advisory and configurable: redundant classes, theme overrides, semantic elements, paired inks, and handwritten theme values.
+`spin/closed-vocabulary` reports vocabulary problems earlier. The other rules check redundant classes, theme overrides, semantic elements, paired inks, and handwritten theme values; they do not define the build gate. Generated oxlint and recommended ESLint settings enable most of these checks as errors. Configure their severities for your project.
 
 ## MCP and skill
 
@@ -60,7 +61,7 @@ The shipped skill teaches agents to work from the design system, prefer primitiv
 
 ## Subpaths
 
-- `@spinjs/dev/vite` — the unplugin entry in all seven bundler shapes.
+- `@spinjs/dev` — the plugin entry for all seven bundler shapes; `/vite` remains an alias.
 - `@spinjs/dev/preset` and `/preset/css` — the UnoCSS preset and CSS helpers.
 - `@spinjs/dev/elements` and framework variants — custom-element declarations.
 - `@spinjs/dev/theme` and `/theme/base` — token parsing, validation, languages, and facets.

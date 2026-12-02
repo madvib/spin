@@ -1,12 +1,9 @@
-/**
- * Lints & Verification: the principles, the six theme-aware rules, dials, and side-by-side specimens.
- */
+/** Build checks, lint configuration, and examples. */
 import type { JSX } from "solid-js";
 import { For } from "solid-js";
 import { Markdown } from "../../../markdown/markdown.tsx";
 import { Code, PageHeader, Section } from "../../../ui/index.ts";
 import lintsMd from "../../../content/lints.md?raw";
-import principlesMd from "../../../content/lint-principles.md?raw";
 import { PAIRS } from "./lints.specimens.ts";
 
 function Pair(props: {
@@ -32,13 +29,9 @@ export default function Lints(): JSX.Element {
     <main class="flex flex-col">
       <PageHeader
         title="Build gate & lints"
-        lede="The production build enforces the contract; lints and the LSP bring the same facts forward."
+        lede="Catch invalid classes in the build and find other issues with lints."
       />
       <Markdown text={lintsMd} />
-
-      <Section id="principles" title="Lint principles">
-        <Markdown text={principlesMd} />
-      </Section>
 
       <Section id="specimens" title="Flagged and fixed, side by side">
         <p class="max-w-prose">

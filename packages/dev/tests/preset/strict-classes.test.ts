@@ -60,6 +60,85 @@ function vocabulary(): Set<string> {
   ]);
 }
 
+test("the default Vite configuration rejects invalid classes in starter JSX", async () => {
+  const root = await fixture({
+    "spin/local/tokens.json": JSON.stringify(designLanguages.minimal),
+    "src/App.tsx": 'export default () => <main className="p-4 bg-primry">Hello</main>;\n',
+  });
+  try {
+    const plugin = await stylesheetStage(spin.vite() as unknown as ViteOptions[]);
+    plugin.configResolved?.({ root, command: "build" });
+    await assert.rejects(
+      () => Promise.resolve(plugin.load!("/__uno.css")),
+      /bg-primry.*src\/App\.tsx.*bg-primary/s,
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("the production gate accepts a shipped icon and reports a missing glyph", async () => {
+  const root = await fixture({
+    "spin/local/tokens.json": JSON.stringify(designLanguages.minimal),
+    "src/index.html": '<i class="i-lucide-home i-lucide-spin-nonexistent-glyph"></i>',
+  });
+  try {
+    const plugin = await stylesheetStage(spin.vite() as unknown as ViteOptions[]);
+    plugin.configResolved?.({ root, command: "build" });
+    await assert.rejects(
+      () => Promise.resolve(plugin.load!("/__uno.css")),
+      /i-lucide-spin-nonexistent-glyph.*generates no CSS/s,
+    );
+    await writeFile(join(root, "src/index.html"), '<i class="i-lucide-home"></i>');
+    const next = await stylesheetStage(spin.vite() as unknown as ViteOptions[]);
+    next.configResolved?.({ root, command: "build" });
+    const css = await next.load!("/__uno.css");
+    assert.match(String(css), /i-lucide-home/);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+}, 30_000);
+
+test("a shortcut can use a shipped icon and reports a missing glyph", async () => {
+  const root = await fixture({
+    "spin/local/tokens.json": JSON.stringify(designLanguages.minimal),
+    "spin/shortcuts.json": JSON.stringify({ appicon: "i-lucide-home" }),
+    "src/index.html": '<i class="appicon"></i>',
+  });
+  try {
+    const plugin = await stylesheetStage(spin.vite() as unknown as ViteOptions[]);
+    plugin.configResolved?.({ root, command: "build" });
+    const css = await plugin.load!("/__uno.css");
+    assert.match(String(css), /appicon/);
+    await writeFile(join(root, "spin/shortcuts.json"), JSON.stringify({ appicon: "i-lucide-spin-nonexistent-glyph" }));
+    const invalid = await stylesheetStage(spin.vite() as unknown as ViteOptions[]);
+    invalid.configResolved?.({ root, command: "build" });
+    await assert.rejects(
+      () => Promise.resolve(invalid.load!("/__uno.css")),
+      /appicon.*i-lucide-spin-nonexistent-glyph.*style nothing/s,
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+}, 30_000);
+
+test("the default scan also checks a project with a nonstandard source directory", async () => {
+  const root = await fixture({
+    "spin/local/tokens.json": JSON.stringify(designLanguages.minimal),
+    "ui/screens/settings.tsx": 'export default () => <main className="bg-primry">Settings</main>;\n',
+  });
+  try {
+    const plugin = await stylesheetStage(spin.vite() as unknown as ViteOptions[]);
+    plugin.configResolved?.({ root, command: "build" });
+    await assert.rejects(
+      () => Promise.resolve(plugin.load!("/__uno.css")),
+      /bg-primry.*ui\/screens\/settings\.tsx.*bg-primary/s,
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test("text-text fails the production build as a dead class", async () => {
   // The stuttered spellings are dead: the catalog names `text-muted` and
   // `border-strong`, never `text-text`, `text-text-muted`, `border-border`,
@@ -225,7 +304,7 @@ test("icon glyphs, variant cores, and shortcuts never flag", async () => {
   assert.deepEqual(
     await deadClasses({
       files: new Map([["/r/a.tsx", '<i class="i-lucide-folder"></i>']]),
-      matched: new Set<string>(),
+      matched: new Set(["i-lucide-folder"]),
       themes: { ...designLanguages },
       root: "/r",
     }),

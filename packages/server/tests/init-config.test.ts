@@ -74,6 +74,84 @@ test("a codemodded existing vite.config.ts imports and invokes spin.vite()", asy
   );
 });
 
+for (const entry of ["@spinjs/dev", "@spinjs/dev/vite"]) {
+  test(`initialization preserves existing ${entry} wiring`, async () => {
+    const dir = await root();
+    await writeFile(
+      join(dir, "vite.config.ts"),
+      `import { spin } from "${entry}";\nexport default { base: "/app/", plugins: [spin.vite()] };\n`,
+    );
+    const made = await initProject({ root: dir, name: "acme", language: "minimal" });
+    deepStrictEqual(made.error, null);
+    const module = await load(join(dir, "vite.config.ts"));
+    const config = module.default as { base?: string; plugins?: unknown };
+    deepStrictEqual(config.base, "/app/");
+    const names = flatten(config.plugins)
+      .filter((plugin): plugin is { name: string } =>
+        typeof plugin === "object" && plugin !== null &&
+        typeof (plugin as { name?: unknown }).name === "string"
+      )
+      .map((plugin) => plugin.name);
+    deepStrictEqual(names.filter((name) => name === "spin").length, 1);
+  });
+}
+
+test("initialization wires a config that imports the theme without a plugin", async () => {
+  const dir = await root();
+  await writeFile(
+    join(dir, "vite.config.ts"),
+    'import { designLanguages } from "@spinjs/dev/theme";\nexport default { base: designLanguages.minimal ? "/app/" : "/missing/", plugins: [] };\n',
+  );
+  deepStrictEqual((await detectProject(dir)).wired, false);
+  const made = await initProject({ root: dir, name: "acme", language: "minimal" });
+  deepStrictEqual(made.error, null);
+  const module = await load(join(dir, "vite.config.ts"));
+  const config = module.default as { base?: string; plugins?: unknown };
+  deepStrictEqual(config.base, "/app/");
+  const names = flatten(config.plugins)
+    .filter((plugin): plugin is { name: string } =>
+      typeof plugin === "object" && plugin !== null &&
+      typeof (plugin as { name?: unknown }).name === "string"
+    )
+    .map((plugin) => plugin.name);
+  deepStrictEqual(names.filter((name) => name === "spin").length, 1);
+  deepStrictEqual((await detectProject(dir)).wired, true);
+});
+
+test("initialization uses an existing aliased plugin import when it is not yet wired", async () => {
+  const dir = await root();
+  await writeFile(
+    join(dir, "vite.config.ts"),
+    'import { spin as styles } from "@spinjs/dev";\nexport default { base: "/app/", plugins: [] };\n',
+  );
+  deepStrictEqual((await detectProject(dir)).wired, false);
+  const made = await initProject({ root: dir, name: "acme", language: "minimal" });
+  deepStrictEqual(made.error, null);
+  const module = await load(join(dir, "vite.config.ts"));
+  const config = module.default as { base?: string; plugins?: unknown };
+  deepStrictEqual(config.base, "/app/");
+  const names = flatten(config.plugins)
+    .filter((plugin): plugin is { name: string } =>
+      typeof plugin === "object" && plugin !== null &&
+      typeof (plugin as { name?: unknown }).name === "string"
+    )
+    .map((plugin) => plugin.name);
+  deepStrictEqual(names.filter((name) => name === "spin").length, 1);
+  deepStrictEqual((await detectProject(dir)).wired, true);
+});
+
+test("project detection recognizes an existing standalone Spin preset", async () => {
+  const dir = await root();
+  await writeFile(
+    join(dir, "uno.config.ts"),
+    'import { spinPreset } from "@spinjs/dev/preset";\nimport { designLanguages } from "@spinjs/dev/theme";\nexport default { presets: [spinPreset({ theme: designLanguages.minimal })] };\n',
+  );
+  const module = await load(join(dir, "uno.config.ts"));
+  const config = module.default as { presets: { name: string }[] };
+  deepStrictEqual(config.presets[0]?.name, "spin");
+  deepStrictEqual((await detectProject(dir)).wired, true);
+});
+
 test("the generated esbuild config imports a plugin with a setup hook", async () => {
   const dir = await root();
   const made = await initProject({

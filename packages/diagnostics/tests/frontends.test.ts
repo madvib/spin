@@ -63,7 +63,7 @@ const FIXTURE = `export function App() {
 `;
 
 /** The plugin oxlint loads. */
-const PLUGIN = new URL("../src/index.ts", import.meta.url).pathname;
+const PLUGIN = new URL("../../dev/src/diagnostics.ts", import.meta.url).pathname;
 
 /** The package, whose import map the oxlint plugin is resolved against. */
 const PACKAGE = new URL("../", import.meta.url).pathname;

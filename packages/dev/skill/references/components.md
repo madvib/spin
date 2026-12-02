@@ -12,9 +12,11 @@ npx spin component contract select
 npx spin component copy select basic
 ```
 
-Copying writes `spin/components/select/basic.spin`. With the `acme` prefix, the
-next dev start or build compiles it to `<acme-select-basic>` and refreshes
-`src/spin-components.d.ts`.
+With the default component directory, copying writes
+`spin/components/select/basic.spin`. Use the file and tag returned by the
+command when the project has a different directory or prefix. Copy refuses to
+replace an existing component. The next dev start or build compiles the file
+and refreshes `src/spin-components.d.ts`.
 
 ## Register before render
 

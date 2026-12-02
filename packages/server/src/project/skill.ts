@@ -6,6 +6,8 @@
 import { COMPONENTS_DIR, PROJECT_DIR, SHORTCUTS_FILENAME } from "./facts.ts";
 import { loadSpinIntegration } from "./integration.ts";
 import { readProjectShortcutsFile } from "./sync.ts";
+import { createRequire } from "node:module";
+import { projectComponentFiles } from "./components.ts";
 
 export const KNOWN_SKILL_DIRS = [
   ".agents/skills",
@@ -13,34 +15,14 @@ export const KNOWN_SKILL_DIRS = [
   ".cursor/skills",
 ] as const;
 
-export function projectSkillText(brandDir: string): string {
-  return `---
-name: spin
-description: Author Spin UI in this project: semantic HTML primitives, role molecules, .spin components with typed part bags, spin/primitives/*.css, scoped adoption, and lint verification.
----
-
-# Spin UI authoring
-
-Author UI in this project with Spin: checked semantic primitives, role molecules, and \`.spin\` components. The project's brand lives in \`${brandDir}/\`.
-
-## Principles
-
-- **Primitives & \`spin/styles.css\` first:** Write native controls (\`<button>\`, \`<input>\`, \`<select>\`, \`<dialog>\`, \`<label>\`) and semantic primitives (\`<card>\`, \`<panel>\`, \`<field>\`, \`<badge>\`) styled by the brand (or class mode via \`@spinjs/dev/primitives/class.css\`). Spend role molecules (\`rounded-control\`, \`rounded-surface\`, \`rounded-badge\`, \`shadow-control\`, \`border-control\`, \`type-*\`) instead of \`div\` soup or raw scales. Copy shipped primitives locally with \`spin primitive copy <name>\` and wire custom CSS through \`spin/styles.css\`.
-- **\`.spin\` components & \`spin/primitives/*.css\`:** Author components in \`spin/components/*.spin\` (or copy statechart examples from \`@spinjs/components\` via \`spin component copy\`), styling parts inline via typed noun-first bags (\`{...s.Trigger({ base: "...", open: "..." })}\`) with no \`<style>\` block in \`.spin\`. Put custom CSS primitives in \`spin/primitives/*.css\` using standard CSS, CSS nesting, \`@apply\`, and verified \`var(--*)\` theme tokens (\`@apply type-*\` for composite typography).
-- **Scoped incremental adoption:** Configure \`include\` (with \`!\` negations) in the \`designSystem({ ... })\` call in root \`spin.ts\` for legacy non-Spin files instead of suppressing unknown classes with empty shortcuts in \`spin/shortcuts.json\` (which the build rejects). Raw hex/pixel literals and unmanifested \`.css\` imports are forbidden.
-## Brand
-
-- Read and edit the brand's token layers in \`${brandDir}/\`. Keep light and dark modes serving together, and keep the contract scales shared across themes.
-- Shape the brand in Studio when it is running; otherwise edit the JSON documents directly.
-
-## Verify
-
-- Run \`spin mcp\` (via \`.mcp.json\`) when an agent session needs the project's RPC surface: components, utilities, icons, and findings.
-- Run the linter before finishing: fix every finding (including \`spin/themed-css\` in \`spin/primitives/*.css\`), or scope legacy files via \`include\` in \`spin.ts\`.
-`;
+export function projectSkillText(brandDir: string, template: string): string {
+  return template.replace(
+    "## Start with the project",
+    `## Start with the project\n\nThe project's brand lives in \`${brandDir}/\`.`,
+  );
 }
 
-async function resolveSkillDir(
+export async function resolveSkillDir(
   root: string,
   skillDir: string,
 ): Promise<{ path: string; relative: string } | { error: string }> {
@@ -90,7 +72,7 @@ export async function renderBrandSkill(
   const { basename, isAbsolute, join, relative } = await import("node:path");
   const facts = await declaredProjectFacts(root);
   const resolvedBrandDir = brandDir ?? (facts.brand ? `${PROJECT_DIR}/${facts.brand}` : undefined);
-  let brand = facts.brand ?? (resolvedBrandDir ? basename(resolvedBrandDir) : undefined);
+  let brand = brandDir ? basename(brandDir) : facts.brand ?? (resolvedBrandDir ? basename(resolvedBrandDir) : undefined);
 
   if (brand === undefined) {
     const entries = await readdir(join(root, PROJECT_DIR), { withFileTypes: true }).catch(() => []);
@@ -102,9 +84,9 @@ export async function renderBrandSkill(
   const dir = resolvedBrandDir
     ? (isAbsolute(resolvedBrandDir) ? resolvedBrandDir : join(root, resolvedBrandDir))
     : join(root, PROJECT_DIR, brand);
-  let language = "editorial";
-  let modes: string[] = ["light", "dark"];
-  let collection = "lucide";
+  let language: string | undefined;
+  let modes: string[] | undefined;
+  let collection: string | undefined;
   let stroke: string | undefined;
 
   try {
@@ -140,23 +122,23 @@ export async function renderBrandSkill(
   const componentsDir = facts.componentsDir ?? COMPONENTS_DIR;
   const componentsPath = isAbsolute(componentsDir) ? componentsDir : join(root, componentsDir);
   const relDir = relative(root, componentsPath).replace(/\\/g, "/");
-  const componentFiles = (await readdir(componentsPath).catch(() => [] as string[]))
-    .filter((file) => file.endsWith(".spin"))
-    .map((file) => file.replace(/\.spin$/, ""))
-    .sort();
+  const componentFiles = (await projectComponentFiles(root, componentsDir))
+    .map((file) => relative(componentsPath, join(root, file)).replace(/\\/g, "/").replace(/\.spin$/, ""));
 
   const lines = [
     `---`,
     `name: ${brand}-brand`,
-    `description: Project-specific Spin brand rules for ${brand} (language: ${language}, icons: ${collection}).`,
+    `description: Project-specific Spin brand facts for ${brand}.`,
     `---`,
     ``,
     `# ${brand} Brand Contract`,
     ``,
-    `- **Brand directory:** \`${PROJECT_DIR}/${brand}/\``,
-    `- **Design language:** \`${language}\``,
-    `- **Modes:** ${modes.join(", ")}`,
-    `- **Icons:** \`${collection}\`${stroke ? ` (${stroke})` : ""}`,
+    `- **Brand directory:** \`${relative(root, dir).replace(/\\/g, "/")}/\``,
+    `- **Design language:** ${language ? `\`${language}\`` : "not declared in brand files"}`,
+    `- **Modes:** ${modes?.join(", ") ?? "not declared in brand files"}`,
+    `- **Icons:** ${collection ? `\`${collection}\`${stroke ? ` (${stroke})` : ""}` : "not declared in brand files"}`,
+    ``,
+    `These facts are a snapshot of project files. Read the current integration and theme before making changes; regenerate this skill when the project changes.`,
   ];
 
   if (shortcuts.length > 0) {
@@ -184,8 +166,8 @@ export async function installProjectSkills(options: {
   brandSkill?: boolean;
   brandDir?: string;
 }): Promise<{ written: string[]; error: string | null }> {
-  const { mkdir, writeFile } = await import("node:fs/promises");
-  const { join } = await import("node:path");
+  const { mkdir, readFile, readdir, writeFile } = await import("node:fs/promises");
+  const { dirname, join } = await import("node:path");
   const resolved = await resolveSkillDir(options.root, options.skillDir);
   if ("error" in resolved) {
     return { written: [], error: resolved.error };
@@ -198,10 +180,27 @@ export async function installProjectSkills(options: {
   const written: string[] = [];
 
   if (options.general !== false) {
+    const packageRoot = dirname(createRequire(import.meta.url).resolve("@spinjs/dev/package.json"));
+    const source = join(packageRoot, "skill");
+    const template = await readFile(join(source, "SKILL.md"), "utf8");
+    const names = (await readdir(join(source, "references"), { withFileTypes: true }))
+      .filter((entry) => entry.isFile())
+      .map((entry) => entry.name)
+      .sort();
+    const references = await Promise.all(
+      names.map(async (name) => ({
+        name,
+        content: await readFile(join(source, "references", name), "utf8"),
+      })),
+    );
     const dir = join(resolved.path, "spin");
-    await mkdir(dir, { recursive: true });
-    await writeFile(join(dir, "SKILL.md"), projectSkillText(brandDir), "utf8");
+    await mkdir(join(dir, "references"), { recursive: true });
+    await writeFile(join(dir, "SKILL.md"), projectSkillText(brandDir, template), "utf8");
     written.push(`${resolved.relative}/spin/SKILL.md`);
+    for (const reference of references) {
+      await writeFile(join(dir, "references", reference.name), reference.content, "utf8");
+      written.push(`${resolved.relative}/spin/references/${reference.name}`);
+    }
   }
 
   if (options.brandSkill === true) {

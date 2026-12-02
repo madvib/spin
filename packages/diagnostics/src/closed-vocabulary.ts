@@ -1,17 +1,7 @@
-/**
- * The closed vocabulary: a class the project cannot produce.
- *
- * The vocabulary is the project's own theme, catalogued — so a class the
- * theme can produce is known, and a class nothing produces is not. The
- * primitives' own variants are known too: they are classes the system
- * defines, even though no theme names them.
- *
- * A class the theme cannot produce is DEAD: it renders nothing, so dropping
- * it changes nothing. The finding therefore carries the edit that drops it.
- */
+/** Class vocabulary and icon collection diagnostics. */
 
-import { coreName, removalOf, replacementOf } from "./semantic.ts";
-import { isProducibleClass } from "./strict-classification.ts";
+import { coreName, replacementOf } from "./semantic.ts";
+import { isProducibleClass, isStateMarker } from "./strict-classification.ts";
 import { suggestTypeStyle } from "./type-style.ts";
 import type { ClassFacts, Facts, Finding } from "./core.ts";
 
@@ -39,6 +29,7 @@ export function checkClosedVocabulary(
   // say the wrong thing.
   if (facts.shortcuts === null) return [];
   for (const [index, cls] of node.classes.entries()) {
+    if (isStateMarker(cls)) continue;
     if (facts.variants.has(cls)) continue;
     if (facts.utilities.has(cls)) continue;
     const core = coreName(cls, facts.prefixes);
@@ -50,11 +41,10 @@ export function checkClosedVocabulary(
     if (core.startsWith("i-")) {
       if (isProducibleClass({ facts, cls })) continue;
       out.push({
-        messageId: "unknown",
-        data: { cls },
+        messageId: "iconCollection",
+        data: { cls, collections: [...facts.iconCollections].sort().join(", ") },
         position: node.position,
-        fix: removalOf(node, index),
-        remedy: `The project's icon set is ${[...facts.iconCollections].sort().map((name) => `\`${name}\``).join(", ")}; drop \`${cls}\` or save its glyph to \`spin/icons/\`.`,
+        remedy: `Choose a glyph from ${[...facts.iconCollections].sort().map((name) => `\`${name}\``).join(", ")}, or save this glyph to \`spin/icons/\`.`,
       });
       continue;
     }
@@ -62,6 +52,15 @@ export function checkClosedVocabulary(
     if (shortcut !== undefined) {
       for (const part of shortcut) {
         if (isProducibleClass({ facts, cls: part })) continue;
+        if (coreName(part, facts.prefixes).startsWith("i-")) {
+          out.push({
+            messageId: "iconShortcut",
+            data: { shortcut: cls, cls: part, collections: [...facts.iconCollections].sort().join(", ") },
+            position: node.position,
+            remedy: "Change the icon in `" + cls + "`, or save its glyph to `spin/icons/`.",
+          });
+          continue;
+        }
         out.push({
           messageId: "shortcut",
           data: { shortcut: cls, cls: part },

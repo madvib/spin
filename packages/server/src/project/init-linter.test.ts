@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { test } from "bun:test";
-import { deepStrictEqual } from "node:assert/strict";
+import { deepStrictEqual, match } from "node:assert/strict";
 import { initProject } from "../../src/project/service.ts";
 
 /** A greenfield root: an empty temp directory. */
@@ -79,6 +79,20 @@ test("oxlint init merges into an existing config without dropping its keys", asy
   }
 });
 
+test("oxlint init preserves a named plugin while adding Spin", async () => {
+  const dir = await fixture();
+  try {
+    const local = { name: "local", specifier: "./local-plugin.js" };
+    await writeFile(join(dir, ".oxlintrc.json"), JSON.stringify({ jsPlugins: [local] }), "utf8");
+    const result = await initProject({ root: dir, name: "brand", language: "minimal", linter: "oxlint" });
+    deepStrictEqual(result.error, null);
+    const config = await oxlintOf(dir);
+    deepStrictEqual(config["jsPlugins"], [local, "@spinjs/dev/diagnostics"]);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 test("oxlint init leaves a configured rule override alone", async () => {
   const dir = await fixture();
   try {
@@ -96,6 +110,39 @@ test("oxlint init leaves a configured rule override alone", async () => {
     deepStrictEqual(result.error, null);
     const rules = (await oxlintOf(dir))["rules"] as Record<string, unknown>;
     deepStrictEqual(rules["spin/closed-vocabulary"], "warn");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("oxlint init preserves an unreadable config and reports why it cannot merge", async () => {
+  const dir = await fixture();
+  const original = '{ "rules": { "no-debugger": "warn" },';
+  try {
+    const path = join(dir, ".oxlintrc.json");
+    await writeFile(path, original, "utf8");
+    const result = await initProject({
+      root: dir,
+      name: "brand",
+      language: "minimal",
+      linter: "oxlint",
+    });
+    deepStrictEqual(result.error?.includes(".oxlintrc.json"), true);
+    deepStrictEqual(await readFile(path, "utf8"), original);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("oxlint init preserves a config with an invalid plugin list", async () => {
+  const dir = await fixture();
+  const original = JSON.stringify({ jsPlugins: "./local-plugin.js" });
+  try {
+    const path = join(dir, ".oxlintrc.json");
+    await writeFile(path, original, "utf8");
+    const result = await initProject({ root: dir, name: "brand", language: "minimal", linter: "oxlint" });
+    deepStrictEqual(result.error?.includes("jsPlugins"), true);
+    deepStrictEqual(await readFile(path, "utf8"), original);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -151,6 +198,22 @@ test("skill init writes the project skill naming the brand directory", async () 
     deepStrictEqual(skill.includes(".mcp.json"), true);
     deepStrictEqual(skill.includes("linter"), true);
     deepStrictEqual(skill.includes("@spinjs/components"), true);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("skill init reports an invalid skill directory", async () => {
+  const dir = await fixture();
+  try {
+    const result = await initProject({
+      root: dir,
+      name: "acme",
+      language: "minimal",
+      skill: true,
+      skillDir: "../outside",
+    });
+    match(result.error ?? "", /skill directory escapes the project root/);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

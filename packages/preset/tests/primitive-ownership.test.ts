@@ -48,6 +48,34 @@ test("global browser and document rules are not primitive roots", () => {
   );
 });
 
+test("every branch of a primitive selector must stay within its root", () => {
+  const result = validatePrimitiveOwnership(
+    "callout",
+    [
+      ".callout, section { color: var(--color-text); }",
+      ":is(.callout, section) > p { color: var(--color-text); }",
+      ":where(:is(.callout, section)) { color: var(--color-text); }",
+      ".callout + section { color: var(--color-text); }",
+      ".callout:is(.featured, .quiet) > p + p { color: var(--color-text); }",
+      ":is(.callout, callout) > p { color: var(--color-text); }",
+    ].join("\n"),
+  );
+  deepStrictEqual(result.map((finding) => finding.selector), [
+    ".callout, section",
+    ":is(.callout, section) > p",
+    ":where(:is(.callout, section))",
+    ".callout + section",
+  ]);
+});
+
+test("an owned class cannot turn the document body into a primitive", () => {
+  const result = validatePrimitiveOwnership(
+    "shell",
+    "body.shell, .shell body { color: var(--color-text); }",
+  );
+  deepStrictEqual(result.map((finding) => finding.selector), ["body.shell, .shell body"]);
+});
+
 test("a test-id-scoped editor rule does not become the prose primitive", () => {
   deepStrictEqual(
     validatePrimitiveOwnership(

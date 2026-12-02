@@ -53,7 +53,7 @@ function stagesOf(shape: unknown): Stage[] {
   return [shape as Stage];
 }
 
-const META: { readonly framework: "rollup" } = { framework: "rollup" };
+const META = { framework: "rollup", versions: {} } as const;
 
 const CONSTRUCTION: Readonly<Record<string, () => unknown>> = {
   vite: () => spin.vite(OPTIONS),

@@ -108,11 +108,13 @@ export {
   prefixForFile,
   projectComponentFiles,
   renderComponentsDts,
+  writeNewProjectComponent,
   writeProjectComponentsDts,
 } from "./components.ts";
 export type { ResolvedDir } from "./resolve-dir.ts";
 
 export { loadProjectBrand } from "./brand.ts";
+export { isProjectSource, projectSourceFiles } from "./sources.ts";
 export type { ThemeFacets } from "./brand.ts";
 
 export {
@@ -140,6 +142,7 @@ export {
   hashPrimitiveCss,
   listProjectPrimitives,
   parseStylesEntry,
+  readPrimitiveSheet,
   readPrimitivesRegistry,
   readProjectPrimitiveFiles,
   readStylesEntry,

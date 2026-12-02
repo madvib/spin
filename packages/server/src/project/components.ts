@@ -30,6 +30,21 @@ export interface ProjectComponentsOptions {
   readonly primitiveTags?: readonly string[];
 }
 
+export async function writeNewProjectComponent(root: string, file: string, content: string): Promise<void> {
+  const { mkdir, writeFile } = await import("node:fs/promises");
+  const { dirname, join } = await import("node:path");
+  const target = join(root, file);
+  await mkdir(dirname(target), { recursive: true });
+  try {
+    await writeFile(target, content, { encoding: "utf8", flag: "wx" });
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "EEXIST") {
+      throw new Error(`Component already exists at ${file}; keep or move it before copying this example.`, { cause: error });
+    }
+    throw error;
+  }
+}
+
 /** Every `.spin` component under a directory, relative to the project root. */
 export async function projectComponentFiles(
   root: string,

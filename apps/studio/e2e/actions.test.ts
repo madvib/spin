@@ -717,7 +717,9 @@ test("style: first value per section commits and resets, link toggles flip", asy
         },
         title,
         { timeout: 15_000 },
-      );
+      ).catch((error: unknown) => {
+        throw new Error(`${title}: committing ${JSON.stringify(next)} did not enable reset`, { cause: error });
+      });
       const reset = section.locator('button[title^="Reset "]:not([disabled])').first();
       await reset.click();
       await page.settle(600);

@@ -10,6 +10,10 @@ import type { Facts } from "./core.ts";
 import { coreName } from "./semantic.ts";
 import { type UtilitiesPolicy, zoneDenies, zoneKindOf, type ZoneVocabulary } from "./zone.ts";
 
+export function isStateMarker(cls: string): boolean {
+  return cls === "group" || cls === "peer";
+}
+
 /**
  * Whether an icon glyph is inside the project's icon set.
  *
@@ -38,6 +42,7 @@ function iconAllowed(facts: Facts, core: string): boolean {
  */
 export function isProducibleClass(input: { facts: Facts; cls: string }): boolean {
   const { facts, cls } = input;
+  if (isStateMarker(cls)) return true;
   if (facts.utilities.has(cls)) return true;
   if (facts.variants.has(cls)) return true;
   const core = coreName(cls, facts.prefixes);
@@ -70,8 +75,8 @@ export interface StrictTokenClassification {
  * Classify one build token.
  *
  * `known` mirrors the generator's own resolution plus the catalogued
- * vocabulary. Icons and the `group`/`peer` markers have no token to resolve
- * but are not dead: they are the system's own classes. The zone verdict is
+ * vocabulary. The `group`/`peer` markers have no token to resolve but are
+ * not dead: they are the system's own classes. The zone verdict is
  * only meaningful in a host template the project zoned as layout-only;
  * shortcut parts pass `hostZoned: false` and ignore it.
  */
@@ -79,7 +84,7 @@ export function classifyStrictToken(input: StrictTokenInput): StrictTokenClassif
   const { cls, prefixes, vocabulary, matched, hostZoned, zoneVocab, utilitiesPolicy } = input;
   const core = coreName(cls, prefixes);
   const known = matched.has(cls) || vocabulary.has(cls) || matched.has(core) || vocabulary.has(core);
-  const exempt = core.startsWith("i-") || cls === "group" || cls === "peer";
+  const exempt = isStateMarker(cls);
   return {
     core,
     known,

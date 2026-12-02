@@ -1,6 +1,6 @@
 import assert, { deepStrictEqual } from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import { existsSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -157,5 +157,28 @@ describe("daemon components over HTTP", () => {
     });
     deepStrictEqual(copied.file, null);
     assert(copied.error !== null);
+  });
+
+  it("preserves a customized component when asked to copy the same example again", async () => {
+    const copied = await client.components.copy({ name: "select", example: "basic", root: dir });
+    deepStrictEqual(copied.error, null);
+    const file = join(dir, copied.file!);
+    assert.match(readFileSync(file, "utf8"), /select/);
+    const customized = '<button>My customized select</button>\n';
+    writeFileSync(file, customized);
+    const repeated = await client.components.copy({ name: "select", example: "basic", root: dir });
+    assert.match(repeated.error ?? "", /already exists.*select.*basic\.spin/i);
+    deepStrictEqual(readFileSync(file, "utf8"), customized);
+  });
+
+  it("allows one concurrent copy to create an example", async () => {
+    const copies = await Promise.all([
+      client.components.copy({ name: "tree-view", example: "loading", root: dir }),
+      client.components.copy({ name: "tree-view", example: "loading", root: dir }),
+    ]);
+    deepStrictEqual(copies.map((copy) => copy.error === null ? "created" : "already exists").sort(), ["already exists", "created"]);
+    const refused = copies.find((copy) => copy.error !== null);
+    assert.match(refused?.error ?? "", /already exists.*tree-view.*loading\.spin/i);
+    assert.match(readFileSync(join(dir, "spin/components/tree-view/loading.spin"), "utf8"), /loadChildren/);
   });
 });

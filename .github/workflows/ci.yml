@@ -7,9 +7,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
       - run: bun install --frozen-lockfile
       - name: Release pipeline checks
         run: bun test scripts/npm-dist-tag.test.ts scripts/npm-publish.test.ts scripts/release-on-main.test.ts
@@ -19,16 +24,31 @@ jobs:
       - run: bun run scripts/uno-class-check.ts
       - run: bun run scripts/recipe-check.ts
       - run: bun run scripts/script-check.ts
+      - name: Install Chromium and Firefox for browser checks
+        run: bun node_modules/playwright-core/cli.js install --with-deps chromium firefox
       - run: bun run test:interactions
       - run: bun run build:studio
       - run: bun run build:docs
       - run: bun run build:dist
       - run: bun run check:dist
 
-      - name: Install Chromium and Firefox for browser checks
-        run: bun node_modules/playwright-core/cli.js install --with-deps chromium firefox
-      - name: Vite integration
-        run: bun test --timeout 120000 packages/dev/tests/e2e/primitives-vite.test.ts
+      - run: bun run pack
+      - name: Installed tarball starter
+        run: bun run test:tarballs
+      - name: Upgrade a 0.2 project
+        run: |
+          mkdir -p "$RUNNER_TEMP/spin-0.2" "$RUNNER_TEMP/spin-0.2-tarballs"
+          git archive v0.2.0-alpha.2 | tar -x -C "$RUNNER_TEMP/spin-0.2"
+          (
+            cd "$RUNNER_TEMP/spin-0.2"
+            bun install --frozen-lockfile
+            bun run build:studio
+            bun run build:dist
+            bun run scripts/pack.ts "$RUNNER_TEMP/spin-0.2-tarballs"
+          )
+          SPIN_02_TARBALL_DIR="$RUNNER_TEMP/spin-0.2-tarballs" bun test packages/dev/tests/e2e/upgrade-02.test.ts
+      - name: Bundler and framework integration
+        run: bun test --timeout 120000 packages/dev/tests/e2e/primitives-vite.test.ts packages/dev/tests/e2e/bun-bundler.test.ts packages/dev/tests/e2e/bundler-hosts.test.ts packages/dev/tests/e2e/actions-vite.test.ts packages/dev/tests/e2e/composed-form.test.ts packages/dev/tests/e2e/svelte-controller.test.ts packages/dev/tests/e2e/spin-globals.test.ts
       - name: Docs end-to-end
         run: DOCS_PREVIEW=1 bun run test:docs:e2e
       - name: Studio end-to-end

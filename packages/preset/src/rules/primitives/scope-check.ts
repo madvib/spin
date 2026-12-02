@@ -414,8 +414,9 @@ function rewriteBranchToClassMode(branch: selectorParser.Selector, root: string)
       cloned.nodes[0]!.replaceWith(selectorParser.className({ value: "prose" }));
       return cloned.toString().trim();
     }
-    if (raw.startsWith(":where(prose)")) {
-      return `.prose${raw.slice(":where(prose)".length)}`;
+    const proseScope = /^:(?:is|where)\(prose\)/;
+    if (proseScope.test(raw)) {
+      return raw.replace(proseScope, ".prose");
     }
     if (leadTag !== undefined && PROSE_TAGS[leadTag] === true) {
       return `.prose ${raw}`;

@@ -7,13 +7,17 @@
  */
 
 import { test } from "bun:test";
-import { ok } from "node:assert/strict";
+import { deepStrictEqual, ok } from "node:assert/strict";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
   checkClosedVocabulary,
   classSitesOf,
   factsFor,
   type ClassFacts,
   type ClassSite,
+  lintFiles,
 } from "@spinjs/diagnostics";
 import { analyzeStrictClasses } from "../../build/src/strict-classes.ts";
 import { engineAnswers } from "@spinjs/preset";
@@ -68,5 +72,28 @@ test("the reader, the build gate, and the closed vocabulary agree on both sites"
       dead.some((entry) => entry.cls === UNKNOWN && entry.file === file),
       `the build gate reports ${UNKNOWN} from ${file}`,
     );
+  }
+});
+
+test("the project lint and build accept state markers and report an unknown class", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-marker-parity-"));
+  try {
+    await mkdir(join(root, "spin", "local"), { recursive: true });
+    await writeFile(join(root, "spin", "local", "tokens.json"), JSON.stringify(designLanguages.minimal));
+    const file = join(root, "page.html");
+    const source = '<div class="group peer zzz-parity-missing">Hello</div>';
+    await writeFile(file, source);
+    const report = await lintFiles([file], undefined, { rules: ["closed-vocabulary"] });
+    deepStrictEqual(report.findings.map((finding) => finding.messageId), ["unknown"]);
+    ok(report.findings[0]?.message.includes(UNKNOWN));
+    const { dead } = await analyzeStrictClasses({
+      files: new Map([[file, source]]),
+      matched: new Set(),
+      themes: { local: designLanguages.minimal },
+      root,
+    });
+    deepStrictEqual(dead.map((entry) => entry.cls), [UNKNOWN]);
+  } finally {
+    await rm(root, { recursive: true, force: true });
   }
 });

@@ -118,7 +118,7 @@ Write `<card>`, `<card-action>`, `<card-content>`, `<card-description>`, `<card-
 - `<card-header>` lays out only.
 - `<card-title>` owns face, ink, size, tracking, weight.
 
-Closed variants: `card-default`, `card-ghost`, `card-narrow`, `card-wide`.
+Closed variants: `card-default`, `card-ghost`, `card-interactive`, `card-narrow`, `card-wide`.
 
 Brand tokens a brand states for this primitive:
 - `card.padding` (dimension).

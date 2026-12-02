@@ -1,8 +1,10 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { test } from "bun:test";
-import { deepStrictEqual } from "node:assert/strict";
+import { deepStrictEqual, equal, match } from "node:assert/strict";
+import { Linter } from "eslint";
+import eslintPlugin from "../src/eslint.ts";
 import { checkClosedVocabulary, type ClassFacts, type Facts } from "../src/core.ts";
 import { fallbackAnswers } from "../src/engine-types.ts";
 import { factsForFile, forgetFacts, judgedRoot } from "../src/provider.ts";
@@ -66,6 +68,49 @@ test("a glyph outside the declared set is reported, a glyph inside passes", asyn
     await rm(root, { recursive: true });
   }
 });
+
+test("linter fixes preserve a rendered icon outside the declared collection", async () => {
+  const root = await project();
+  const source = 'export const App = () => <><i className="i-tabler-home text-sm zzz-bogus" /><i className="appicon" /></>;\n';
+  const expected = 'export const App = () => <><i className="i-tabler-home type-label zzz-bogus" /><i className="appicon" /></>;\n';
+  const file = join(root, "src", "page.jsx");
+  try {
+    await writeFile(file, source);
+    await writeFile(join(root, "spin", "shortcuts.json"), JSON.stringify({ appicon: "i-tabler-home" }));
+    const plugin = new URL("../../dev/src/diagnostics.ts", import.meta.url).pathname;
+    const config = join(root, ".oxlintrc.json");
+    await writeFile(config, JSON.stringify({ jsPlugins: [plugin], rules: { "spin/closed-vocabulary": "error" } }));
+    const cwd = new URL("../", import.meta.url).pathname;
+    async function oxlint(...args: string[]) {
+      const proc = Bun.spawn(["bunx", "oxlint@1.85.0", "--config", config, ...args, file], { cwd, stdout: "pipe", stderr: "pipe" });
+      const [stdout, stderr, exit] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
+      equal(exit, 1, stderr);
+      return stdout;
+    }
+    const raw = await oxlint("--format=json");
+    const parsed = JSON.parse(raw.slice(raw.indexOf("{"))) as { diagnostics: { message: string }[] };
+    const messages = parsed.diagnostics.map((diagnostic) => diagnostic.message).join("\n");
+    match(messages, /i-tabler-home.*outside.*lucide/i);
+    match(messages, /appicon.*i-tabler-home.*outside.*lucide/i);
+    match(messages, /zzz-bogus.*generates no CSS/i);
+    await oxlint("--fix");
+    equal(await readFile(file, "utf8"), expected);
+
+    const linter = new Linter({ configType: "flat", cwd: root });
+    const result = linter.verifyAndFix(source, {
+      files: ["**/*.jsx"],
+      languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
+      plugins: { spin: eslintPlugin as never },
+      rules: { "spin/closed-vocabulary": "error" },
+    }, file);
+    equal(result.output, expected);
+    const eslintMessages = result.messages.map((message) => message.message).join("\n");
+    match(eslintMessages, /i-tabler-home.*outside.*lucide/i);
+    match(eslintMessages, /appicon.*i-tabler-home.*outside.*lucide/i);
+  } finally {
+    await rm(root, { recursive: true });
+  }
+}, 30_000);
 
 test("a saved glyph passes by its exact name, whatever set it came from", async () => {
   const root = await project();

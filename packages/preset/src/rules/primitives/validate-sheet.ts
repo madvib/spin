@@ -8,6 +8,7 @@ import {
   type ParsedSheet,
   type ThemedCssDiagnostic,
 } from "./parse-sheet.ts";
+import { transformSheetToClassMode } from "./scope-check.ts";
 
 export interface VarRead {
   readonly name: string;
@@ -285,36 +286,71 @@ export interface PrimitiveOwnershipIssue {
   readonly message: string;
 }
 
-function leadingClaims(selector: string): readonly string[] {
-  const ast = selectorParser().astSync(selector);
-  const claims = new Set<string>();
-  for (const branch of ast.nodes) {
-    const compound: selectorParser.Node[] = [];
-    for (const node of branch.nodes) {
-      if (node.type === "combinator") break;
-      compound.push(node);
+function leadingCompound(branch: selectorParser.Selector): selectorParser.Node[] {
+  const edge = branch.nodes.findIndex((node) => node.type === "combinator");
+  return edge === -1 ? branch.nodes : branch.nodes.slice(0, edge);
+}
+
+function compoundClaims(
+  compound: readonly selectorParser.Node[],
+  includeUnqualified = false,
+): string[] {
+  const tags: string[] = [];
+  const classes: string[] = [];
+  const attrs: string[] = [];
+  for (const node of compound) {
+    if (node.type === "tag") tags.push(node.value);
+    else if (node.type === "class") classes.push(`class:.${node.value}`);
+    else if (
+      node.type === "attribute" &&
+      (node.attribute === "type" || node.attribute === "role") &&
+      node.operator === "=" &&
+      node.value !== undefined &&
+      !node.insensitive
+    ) {
+      attrs.push(`[${node.attribute}=${node.value}]`);
     }
-    const tags: string[] = [];
-    const classes: string[] = [];
-    const attrs: string[] = [];
-    for (const node of compound) {
-      if (node.type === "tag") tags.push(node.value);
-      else if (node.type === "class") classes.push(node.value);
-      else if (
-        node.type === "attribute" &&
-        (node.attribute === "type" || node.attribute === "role")
-      ) {
-        attrs.push(`[${node.attribute}=${node.value?.replace(/^["']|["']$/g, "") ?? "*"}]`);
-      } else if (node.type === "pseudo" && (node.value === ":is" || node.value === ":where")) {
-        for (const inner of node.nodes) {
-          for (const claim of leadingClaims(inner.toString())) claims.add(claim);
-        }
-      }
-    }
-    for (const tag of tags) claims.add(`tag:${tag}${attrs.sort().join("")}`);
-    for (const name of classes) claims.add(`class:.${name}`);
   }
-  return [...claims];
+  const qualifiers = attrs.sort().join("");
+  return [
+    ...tags.map((tag) => `tag:${tag}${qualifiers}`),
+    ...(includeUnqualified && qualifiers !== "" ? tags.map((tag) => `tag:${tag}`) : []),
+    ...classes,
+  ];
+}
+
+function alternatives(node: selectorParser.Node): readonly selectorParser.Selector[] {
+  return node.type === "pseudo" && [":is", ":where"].includes(node.value.toLowerCase())
+    ? node.nodes
+    : [];
+}
+
+function shippedClaims(branch: selectorParser.Selector): string[] {
+  const compound = leadingCompound(branch);
+  const claims = compoundClaims(compound);
+  const tags = claims.filter((claim) => claim.startsWith("tag:"));
+  if (tags.length > 0) return tags;
+  const nested = compound.flatMap((node) => alternatives(node).flatMap(shippedClaims));
+  return nested.length > 0 ? nested : claims.slice(0, 1);
+}
+
+function branchOwnsRoot(branch: selectorParser.Selector, allowed: ReadonlySet<string>): boolean {
+  const compound = leadingCompound(branch);
+  const edge = branch.nodes[compound.length];
+  if (edge?.type === "combinator" && !["", ">"].includes(edge.value.trim())) return false;
+  if (compoundClaims(compound, true).some((claim) => allowed.has(claim))) return true;
+  return compound.some((node) => {
+    const branches = alternatives(node);
+    return branches.length > 0 && branches.every((inner) => branchOwnsRoot(inner, allowed));
+  });
+}
+
+function targetsDocument(branch: selectorParser.Selector): boolean {
+  return branch.nodes.some((node) =>
+    (node.type === "tag" && ["html", "body"].includes(node.value.toLowerCase())) ||
+    (node.type === "pseudo" && node.value.toLowerCase() === ":root") ||
+    alternatives(node).some(targetsDocument),
+  );
 }
 
 /** A local primitive must own a root; global document CSS is not a primitive. */
@@ -323,22 +359,36 @@ export function validatePrimitiveOwnership(
   css: string,
   shipped: Readonly<Record<string, { readonly css: string }>> = {},
 ): readonly PrimitiveOwnershipIssue[] {
-  const parsed = parsePrimitiveSheet(css, root);
+  const parser = selectorParser();
   const shippedRoot = shipped[root];
-  const allowed = new Set<string>(
-    shippedRoot === undefined
-      ? [`tag:${root}`, `class:.${root}`]
-      : parsePrimitiveSheet(shippedRoot.css, root).rules.flatMap((rule) =>
-          leadingClaims(rule.selector),
-        ),
-  );
+  const allowed = new Set<string>();
+  const shippedBranches = new Set<string>();
+  if (shippedRoot === undefined) {
+    allowed.add(`tag:${root}`);
+    allowed.add(`class:.${root}`);
+  } else {
+    for (const upstream of [shippedRoot.css, transformSheetToClassMode(shippedRoot.css, root)]) {
+      for (const rule of parsePrimitiveSheet(upstream, root).rules) {
+        for (const branch of parser.astSync(rule.selector, { lossless: false }).nodes) {
+          shippedBranches.add(branch.toString().trim());
+          for (const claim of shippedClaims(branch)) allowed.add(claim);
+        }
+      }
+    }
+  }
   const issues: PrimitiveOwnershipIssue[] = [];
-  for (const rule of parsed.rules) {
-    const claims = leadingClaims(rule.selector);
-    if (claims.some((claim) => allowed.has(claim))) continue;
+  for (const rule of parsePrimitiveSheet(css, root).rules) {
+    const branches = parser.astSync(rule.selector, { lossless: false }).nodes;
+    const unowned = branches.find((branch) =>
+      !shippedBranches.has(branch.toString().trim()) &&
+      (targetsDocument(branch) || !branchOwnsRoot(branch, allowed)),
+    );
+    if (unowned === undefined) continue;
     issues.push({
       selector: rule.selector,
-      message: `selector ${JSON.stringify(rule.selector)} does not claim primitive root ${JSON.stringify(root)} — document and browser rules belong in reset/theme layers or utilities`,
+      message: targetsDocument(unowned)
+        ? `selector ${JSON.stringify(rule.selector)} styles the document — set site-wide colors and typography in the theme`
+        : `selector ${JSON.stringify(rule.selector)} does not claim primitive root ${JSON.stringify(root)} — document and browser rules belong in reset/theme layers or utilities`,
     });
   }
   return issues;

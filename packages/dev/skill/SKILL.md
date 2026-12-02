@@ -6,7 +6,7 @@ description: |
   production build gate.
 ---
 
-# Building UI with Spin
+# Spin UI authoring
 
 Spin starts with a design system. Tokens define the visual contract; utilities,
 primitives, and components spend it. Markup never repaints the design system.
@@ -28,6 +28,18 @@ While Spin coexists with another UI system, `include` in `spin.ts` can scope
 governance to Spin-owned files. An excluded file is not verified by Spin.
 When migration is complete, remove exclusions for the migrated code. Omitted
 `include` governs every app file; design-system files are always governed.
+
+For example, keep the project's existing `brand` and add the scope to its
+`spin.ts` integration:
+
+```ts
+import designSystem from "./spin/index.ts";
+
+export default designSystem({
+  brand: "acme",
+  include: ["**/*", "!src/legacy/**"],
+});
+```
 
 ## Primitives first
 
@@ -61,6 +73,9 @@ A primitive owns its visual baseline. Use its declared variants and size steps;
 do not repaint its skin or typography with utilities. Change the theme token when
 the decision should apply everywhere.
 
+For the available primitives and their contracts, read
+[references/primitives.md](references/primitives.md).
+
 ## Utilities compose the layout
 
 Use atomic classes for arrangement, spacing, sizing, surfaces, and motion:
@@ -84,6 +99,9 @@ the theme and spend them through roles or named styles.
 Do not hand-roll select, combobox, menu, dialog, tabs, popover, or date-picker
 state and ARIA.
 
+For `.spin` syntax, framework bindings, and actions, read
+[references/components.md](references/components.md).
+
 The host framework supplies layout, application data, and orchestration; the
 native element or Spin component owns widget state, focus, keyboard behavior,
 and ARIA. Render compiled elements directly and listen for their events.
@@ -96,8 +114,11 @@ npx spin component contract select
 npx spin component copy select basic
 ```
 
-The file lands at `spin/components/select/basic.spin`. With the `acme` prefix it
-compiles to `<acme-select-basic>`. Register before framework render or hydration:
+With the default component directory, the file lands at
+`spin/components/select/basic.spin`. A project can choose another directory or
+prefix: use the file and tag returned by the copy command. Copy refuses to
+replace an existing component; review and edit that file instead. Register
+before framework render or hydration:
 
 ```ts
 import "spin/components";
@@ -138,10 +159,17 @@ manifest.
 
 ## Agent tools
 
-Use `spin mcp` when the client supports MCP:
+Connect `spin mcp` through an MCP client when available. It runs as a
+long-lived stdio server, not as a one-shot shell check:
+
+`spin init` creates `.mcp.json` when it is absent. If the file already exists,
+or your client uses a different configuration, add the Spin server to that
+client's configuration.
 
 - `component` — list, inspect, copy, diff, and update components.
-- `utility` — list the classes a theme can produce.
+- `utility` — list the classes a named theme can produce. Find names from
+  `spin://project` or the `spin://themes/{name}` resource list, then pass the
+  required `theme` argument, for example `{ "theme": "acme" }`.
 - `icon` — search collections and fetch SVG bodies.
 - `findings` — list, fix, and derive from lint findings.
 - `issues` — work through annotated UI issues.
@@ -156,13 +184,18 @@ Never invent tool names. Read `spin://project`, `spin://themes/{name}`,
 Run the project's production build and its check command before finishing. The
 build gate rejects classes the theme cannot produce.
 
-Run the configured linter or `spin lsp` for earlier feedback:
+Run the configured linter for earlier feedback, or use MCP findings or an
+attached language-server client. `spin lsp` is a long-lived stdio server, not
+a one-shot shell check:
 
-- `spin/closed-vocabulary` mirrors the build's vocabulary check.
-- The other rules are advisory: redundant classes, theme overrides, semantic
-  elements, paired inks, and handwritten theme values.
-- Advisory rules can be raised to errors in CI; removing them does not weaken the
-  build.
+- `spin/closed-vocabulary` reports vocabulary problems earlier and checks
+  declared icon collections. The build checks whether glyphs generate CSS.
+- Other rules check redundant classes, theme overrides, semantic elements,
+  paired inks, and handwritten theme values. They are outside the build gate,
+  but generated oxlint and recommended ESLint settings enable most as errors.
+  Respect the project's configured severities.
+- Studio, MCP, and the LSP can also report theme and primitive CSS diagnostics
+  such as `spin/themed-css`; those are service findings, not linter rule names.
 
 A screen is complete when it uses the design system, compiles cleanly, and keeps
 behavior in primitives or components rather than ad-hoc application code.

@@ -1,6 +1,6 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { expandBraces } from "@spinjs/server/project";
+import { expandBraces, projectSourceFiles } from "@spinjs/server/project";
 
 export { expandBraces };
 /**
@@ -138,25 +138,31 @@ export function isIncluded(
 export async function scanContent(
   options: ContentOptions,
   root: string,
+  includeProjectSources = false,
 ): Promise<ContentMap> {
   const include = options.pipeline?.include ?? [];
   const exclude = options.pipeline?.exclude ?? [];
   const files: ContentMap = new Map();
+  async function add(path: string): Promise<void> {
+    if (files.has(path) || !isIncluded(path, include, exclude)) return;
+    try {
+      files.set(path, await readFile(path, "utf8"));
+    } catch {
+      // A file can disappear between discovery and reading.
+    }
+  }
   for (const pattern of options.filesystem ?? []) {
     const absolute = /^([a-z]:)?[/\\]/i.test(pattern)
       ? pattern
       : join(root, pattern);
     for (const glob of expandBraces(absolute)) {
       for (const path of await globFiles(glob)) {
-        if (!isIncluded(path, include, exclude)) continue;
-        if (files.has(path)) continue;
-        try {
-          files.set(path, await readFile(path, "utf8"));
-        } catch {
-          // Unreadable is a skip, not a failure of the scan.
-        }
+        await add(path);
       }
     }
+  }
+  if (includeProjectSources) {
+    for (const path of await projectSourceFiles(root)) await add(path);
   }
   return files;
 }

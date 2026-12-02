@@ -134,6 +134,15 @@ export interface PrimitiveCommand {
   readonly format: Format;
 }
 
+export interface SkillCommand {
+  readonly kind: "skill";
+  readonly action: "install";
+  readonly root?: string;
+  readonly url?: string;
+  readonly skillDir: string;
+  readonly brandSkill: boolean;
+}
+
 /** What the CLI was asked to do. */
 export type Command =
   | InitCommand
@@ -143,6 +152,7 @@ export type Command =
   | BrandCommand
   | ComponentCommand
   | PrimitiveCommand
+  | SkillCommand
   | HelpCommand;
 /** What the CLI was asked to do when it was asked what it does. */
 export interface HelpCommand {
@@ -158,6 +168,7 @@ Usage:
   spin brand <list|analyze|rename> [name] [options]
   spin component <list|contract|copy> [name] [example] [options]
   spin primitive <list|expand|copy|diff|update> [name] [options]
+  spin skill install [options]
 Commands:
   init        scaffold a project, its first brand, and its bundler wiring
   studio      open the standalone theme editor: the API, and the studio beside it
@@ -166,6 +177,7 @@ Commands:
   brand       read the brands: list; analyze one document, or the corpus across all; rename one
   component   read the components: list, contract, or copy an example
   primitive   manage CSS primitives: list, expand imports, copy locally, diff, or update
+  skill       install or refresh the project agent skill
 Options for init:
   --root <dir>           the project root (default: the current directory)
   --name <name>          the first theme's file stem (default: default)
@@ -218,6 +230,13 @@ Options for primitive:
   --format <text|json>   how the answer is printed (default: text)
   -h, --help             this text
 
+Options for skill install:
+  --root <dir>           the project root (default: the current directory)
+  --url <url>            the daemon to dial (default: in-process)
+  --skill-dir <dir>      skill folder (default: .agents/skills)
+  --brand-skill          also generate the project-specific brand skill
+  -h, --help             this text
+
 Exit codes:
   0  nothing to report
   1  an error to report
@@ -230,7 +249,7 @@ export function parseArgs(argv: readonly string[]): Command {
   const [command, ...rest] = argv[0] === "--" ? argv.slice(1) : argv;
   if (command === undefined) {
     throw new CliUsageError(
-      "Name a command: init, studio, mcp, lsp, brand, component, or primitive.",
+      "Name a command: init, studio, mcp, lsp, brand, component, primitive, or skill.",
     );
   }
   if (command === "-h" || command === "--help" || command === "help") {
@@ -247,6 +266,7 @@ export function parseArgs(argv: readonly string[]): Command {
   if (command === "brand") return parseBrand(rest);
   if (command === "component") return parseComponent(rest);
   if (command === "primitive") return parsePrimitive(rest);
+  if (command === "skill") return parseSkill(rest);
   throw new CliUsageError(`Unknown command "${command}".`);
 }
 /** Make a project: a theme, and a build config that wires spin. */
@@ -610,6 +630,47 @@ function parseComponent(argv: readonly string[]): Command {
   };
 }
 
+function parseSkill(argv: readonly string[]): Command {
+  let action: SkillCommand["action"] | undefined;
+  let root: string | undefined;
+  let url: string | undefined;
+  let skillDir = ".agents/skills";
+  let brandSkill = false;
+  for (const argument of read(argv)) {
+    switch (argument.name) {
+      case "help":
+        return { kind: "help" };
+      case "root":
+        root = argument.value;
+        break;
+      case "url":
+        url = argument.value;
+        break;
+      case "skill-dir":
+        skillDir = argument.value as string;
+        break;
+      case "brand-skill":
+        brandSkill = true;
+        break;
+      default:
+        if (argument.option) throw new CliUsageError(`Unknown option "${argument.raw}".`);
+        if (action !== undefined || argument.name !== "install") {
+          throw new CliUsageError(`skill takes install — not "${argument.raw}".`);
+        }
+        action = "install";
+    }
+  }
+  if (action === undefined) throw new CliUsageError("skill needs an action: install.");
+  return {
+    kind: "skill",
+    action,
+    skillDir,
+    brandSkill,
+    ...(root === undefined ? {} : { root }),
+    ...(url === undefined ? {} : { url }),
+  };
+}
+
 function parsePrimitive(argv: readonly string[]): Command {
   let action: PrimitiveCommand["action"] | undefined;
   let name: string | undefined;
@@ -796,6 +857,37 @@ export async function run(
       return await runComponent(command, write, warn);
     case "primitive":
       return await runPrimitive(command, write, warn);
+    case "skill":
+      return await runSkill(command, write, warn);
+  }
+}
+
+async function runSkill(
+  command: SkillCommand,
+  write: (line: string) => void,
+  warn: (line: string) => void,
+): Promise<number> {
+  const { resolveSpinClient } = await import("../api/index.ts");
+  const client = resolveSpinClient({ root: command.root, url: command.url });
+  try {
+    const result = await client.project.skills.install({
+      ...(command.root === undefined ? {} : { root: command.root }),
+      skillDir: command.skillDir,
+      brandSkill: command.brandSkill,
+    });
+    if (result.error !== null) {
+      warn(result.error);
+      return 2;
+    }
+    for (const file of result.written) write(file);
+    if (command.brandSkill && !result.written.some((file) => file.endsWith("-brand/SKILL.md"))) {
+      warn("Cannot generate the brand skill: no project brand with readable tokens was found.");
+      return 2;
+    }
+    return 0;
+  } catch (error) {
+    warn(error instanceof Error ? error.message : String(error));
+    return 2;
   }
 }
 

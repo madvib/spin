@@ -1,22 +1,14 @@
 card {
   @apply flex flex-col gap-4 rounded-surface shadow-surface bg-surface-raised border;
+  --_card-inset: var(--card-padding, var(--spacing-4));
+  padding: var(--_card-inset);
   backdrop-filter: blur(var(--surface-blur));
   -webkit-backdrop-filter: blur(var(--surface-blur));
 }
 
-card:not(:has(> :is(card-header, card-content, card-footer, card-figure))) {
-  padding: var(--card-padding, var(--spacing-4));
-}
-
 card-header {
   @apply grid items-start gap-4 gap-y-1;
-  padding-inline: var(--card-padding, var(--spacing-4));
-  padding-block-start: var(--card-padding, var(--spacing-4));
   grid-template-columns: minmax(0, 1fr) auto;
-}
-
-card-header:last-child {
-  padding-block-end: var(--card-padding, var(--spacing-4));
 }
 
 card-title {
@@ -38,21 +30,24 @@ card-action {
 
 card-content {
   @apply block;
-  padding-inline: var(--card-padding, var(--spacing-4));
-}
-
-card-content:first-child {
-  padding-block-start: var(--card-padding, var(--spacing-4));
-}
-
-card-content:last-child {
-  padding-block-end: var(--card-padding, var(--spacing-4));
 }
 
 card-footer {
   @apply flex flex-wrap items-center gap-4;
-  padding-inline: var(--card-padding, var(--spacing-4));
-  padding-block-end: var(--card-padding, var(--spacing-4));
+}
+
+card.card-interactive {
+  @apply transition-colors duration-fast ease-standard;
+}
+
+card.card-interactive:focus-within {
+  @apply border-strong;
+}
+
+@media (hover: hover) {
+  card.card-interactive:hover {
+    @apply border-strong;
+  }
 }
 
 card.card-ghost {
@@ -64,6 +59,15 @@ card.card-ghost {
 
 card-figure {
   @apply block overflow-hidden rounded-ss-md rounded-es-md;
+  margin-inline: calc(-1 * var(--_card-inset, 0));
+}
+
+card-figure:first-child {
+  margin-block-start: calc(-1 * var(--_card-inset, 0));
+}
+
+card-figure:last-child {
+  margin-block-end: calc(-1 * var(--_card-inset, 0));
 }
 
 card.card-narrow {

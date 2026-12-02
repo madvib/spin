@@ -16,6 +16,7 @@ export default function AgentSkillsSection() {
   const [customSkillDir, setCustomSkillDir] = createSignal<string>("");
   const [includeBrandSkill, setIncludeBrandSkill] = createSignal<boolean>(true);
   const [skillMessage, setSkillMessage] = createSignal<string | null>(null);
+  const [skillError, setSkillError] = createSignal(false);
   const [installingSkills, setInstallingSkills] = createSignal<boolean>(false);
 
   const effectiveSkillDir = () =>
@@ -36,6 +37,7 @@ export default function AgentSkillsSection() {
     if (!root || !dir) return;
     setInstallingSkills(true);
     setSkillMessage(null);
+    setSkillError(false);
     try {
       const client = await spinClient();
       const res = await client.project.skills.install({
@@ -45,11 +47,19 @@ export default function AgentSkillsSection() {
         brandSkill: includeBrandSkill(),
       });
       if (res.error !== null) {
+        setSkillError(true);
         setSkillMessage(res.error);
       } else {
         setSkillMessage(`Installed: ${res.written.join(", ")}`);
-        await refetchSkillStatus();
+        try {
+          await refetchSkillStatus();
+        } catch {
+          setSkillMessage(`Installed: ${res.written.join(", ")}. Could not refresh the skill status.`);
+        }
       }
+    } catch {
+      setSkillError(true);
+      setSkillMessage("Could not install skills. Check the connection and try again.");
     } finally {
       setInstallingSkills(false);
     }
@@ -59,7 +69,7 @@ export default function AgentSkillsSection() {
     <Section
       title="Agent Skills"
       fact={skillStatus()?.dirs.some((d) => d.general) ? "installed" : "not installed"}
-      note="Copy the Spin authoring skill and optionally generate a project-specific <brand>-brand skill into your chosen agent folder."
+      note="Generate a Spin authoring skill and optionally a project-specific <brand>-brand skill in your chosen agent folder."
     >
       <Frame>
         <div class="stack-sm">
@@ -107,7 +117,7 @@ export default function AgentSkillsSection() {
           </label>
 
           <Show when={skillMessage() !== null}>
-            <p class="text-muted">{skillMessage()}</p>
+            <p role={skillError() ? "alert" : "status"} class="text-muted">{skillMessage()}</p>
           </Show>
 
           <Show when={skillStatus()}>

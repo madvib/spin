@@ -45,6 +45,8 @@ export interface SpinComponentsOptions {
   readonly prefix?: string;
   /** Fallback prefix when no package name resolves. Default `"app"`. */
   readonly fallbackPrefix?: string;
+  /** Physical paths keep webpack-like resolvers from virtualizing component ids. */
+  readonly physicalComponents?: boolean;
 }
 
 export { SPIN_COMPONENTS_ID, tagForProjectFile };
@@ -224,7 +226,8 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
           const machines = path.dirname(
             createRequire(import.meta.url).resolve("@spinjs/components"),
           );
-          return `${path.join(machines, id.slice("@spinjs/components/".length))}?spin-component`;
+          const file = path.join(machines, id.slice("@spinjs/components/".length));
+          return options.physicalComponents ? file : `${file}?spin-component`;
         }
         const resolveHook =
           typeof this === "object" && this !== null ? Reflect.get(this, "resolve") : undefined;
@@ -235,7 +238,8 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
               ? Reflect.get(resolved, "id")
               : undefined;
           if (typeof resolvedId === "string") {
-            return `${resolvedId.split("?")[0]}?spin-component`;
+            const file = resolvedId.split("?")[0];
+            return options.physicalComponents ? file : `${file}?spin-component`;
           }
         }
         return undefined;
@@ -248,13 +252,15 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
       ) {
         const path = await import("node:path");
         const rel = id.startsWith("/") ? id.slice(1) : id;
-        return `${path.resolve(projectRoot, rel)}?spin-component`;
+        const file = path.resolve(projectRoot, rel);
+        return options.physicalComponents ? file : `${file}?spin-component`;
       }
       if (id.includes("?raw") || id.includes("?url")) return undefined;
       if (id.endsWith(".spin") && importer && !importer.includes("node_modules")) {
         const path = await import("node:path");
+        if (options.physicalComponents && path.isAbsolute(id)) return undefined;
         const real = path.resolve(path.dirname(importer.split("?")[0]!), id);
-        return `${real}?spin-component`;
+        return options.physicalComponents ? real : `${real}?spin-component`;
       }
       return undefined;
     },
@@ -273,7 +279,10 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
       return fs.readFile(file, "utf8");
     },
     transformInclude(id) {
-      return id.endsWith("?spin-component");
+      return (
+        id.endsWith("?spin-component") ||
+        (options.physicalComponents === true && id.endsWith(".spin"))
+      );
     },
     async transform(source, id) {
       const file = id.split("?")[0]!;

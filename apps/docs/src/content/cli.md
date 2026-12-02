@@ -5,9 +5,10 @@ Run `npx spin --help` for the full usage text. The CLI scaffolds projects (`spin
 ```text
 spin init        scaffold a project and its first brand
 spin studio      open the standalone workbench
-spin brand       list, analyze, compare, migrate, or rename brands
+spin brand       list, analyze, or rename brands
 spin component   list, inspect, or copy machine components
 spin primitive   list, expand, copy, diff, or update CSS primitives
+spin skill       install or refresh agent skills in an existing project
 spin mcp         run the coding-agent server over stdio
 spin lsp         run the language server over stdio
 ```
@@ -36,6 +37,18 @@ Actions: `list`, `contract`, `copy`. Flags: `--root`, `--url`, `--format text|js
 
 Actions: `list`, `expand`, `copy`, `diff`, `update`. Flags: `--root`, `--url`, `--format text|json`.
 
+### `spin skill`
+
+Run `spin skill install` to install the current Spin skill and its references in
+`.agents/skills/spin/` without reinitializing the project. Repeating the command
+replaces those files with the current package's versions. Use `--skill-dir` to
+choose another project-relative skills directory, and `--brand-skill` to also
+generate a snapshot of the project's brand. Flags: `--root`, `--url`,
+`--skill-dir`, `--brand-skill`.
+
+If a requested brand skill cannot be generated, the command reports an error;
+the general skill may already have been installed.
+
 ### `spin mcp`
 
 Flags: `--root`, `--url`.
@@ -46,7 +59,7 @@ Flags: `--root`.
 
 ## SpinPluginOptions
 
-Every bundler plugin accepts the same options object from `@spinjs/dev/vite`:
+Every bundler plugin accepts the same options object from `@spinjs/dev`. The existing `@spinjs/dev/vite` entry remains an alias:
 
 - `config` — explicit integration value or module path; omitted, discover `spin.ts`.
 - `themes` — explicit theme documents served instead of the integration's brand layer.
@@ -69,7 +82,7 @@ Static shortcuts belong in `spin/shortcuts.json`. The bundler `shortcuts` option
 
 ### @spinjs/dev
 
-- `/vite` — unplugin entry for all supported bundlers.
+- Package root — plugin entry for all supported bundlers; `/vite` remains an alias.
 - `/preset`, `/preset/css`, `/preset/elements` — preset, CSS helpers, and types.
 - `/elements`, `/elements/solid`, `/elements/solid2`, and the other framework variants — custom-element declarations.
 - `/theme`, `/theme/base` — token engine and base reference.

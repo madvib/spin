@@ -3,7 +3,7 @@ import { after, before, describe, it } from "node:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { installProjectSkills, projectSkillStatus } from "./skill.ts";
+import { installProjectSkills, projectSkillStatus, renderBrandSkill } from "./skill.ts";
 
 describe("project agent skill installation", () => {
   let root: string;
@@ -32,6 +32,11 @@ describe("project agent skill installation", () => {
       join(root, "spin", "components", "menu.spin"),
       `<button type="button">Menu</button>\n`,
     );
+    mkdirSync(join(root, "spin", "components", "select"), { recursive: true });
+    writeFileSync(
+      join(root, "spin", "components", "select", "basic.spin"),
+      `<button type="button">Choose</button>\n`,
+    );
   });
 
   after(() => {
@@ -48,17 +53,22 @@ describe("project agent skill installation", () => {
     deepStrictEqual(result.error, null);
     deepStrictEqual(result.written, [
       ".claude/skills/spin/SKILL.md",
+      ".claude/skills/spin/references/components.md",
+      ".claude/skills/spin/references/primitives.md",
       ".claude/skills/acme-brand/SKILL.md",
     ]);
 
     const generalText = readFileSync(join(root, ".claude/skills/spin/SKILL.md"), "utf8");
     assert(generalText.includes("spin/acme/"));
+    assert(generalText.includes("production build"));
+    assert(generalText.includes("spin/closed-vocabulary"));
 
     const brandText = readFileSync(join(root, ".claude/skills/acme-brand/SKILL.md"), "utf8");
     assert(brandText.includes("name: acme-brand"));
     assert(brandText.includes("`phosphor` (outline)"));
     assert(brandText.includes("`page-shell`"));
     assert(brandText.includes("`menu`"));
+    assert(brandText.includes("`select/basic`"));
     assert(brandText.includes("## Project Components (`spin/components/`)"));
 
     const status = await projectSkillStatus(root);
@@ -68,6 +78,32 @@ describe("project agent skill installation", () => {
       general: true,
       brandSkill: "acme-brand",
     });
+  });
+
+  it("installs the authoring guidance and component references agents can follow", async () => {
+    const result = await installProjectSkills({ root, skillDir: ".agents/skills", general: true });
+    deepStrictEqual(result.error, null);
+    const dir = join(root, ".agents/skills/spin");
+    const skill = readFileSync(join(dir, "SKILL.md"), "utf8");
+    assert(skill.includes("spin/acme/"));
+    assert(skill.includes("references/components.md"));
+    assert(skill.includes("references/primitives.md"));
+    const components = readFileSync(join(dir, "references/components.md"), "utf8");
+    assert(components.includes("s.Trigger("));
+    const primitives = readFileSync(join(dir, "references/primitives.md"), "utf8");
+    assert(primitives.includes("button"));
+  });
+
+  it("describes a custom brand directory and names facts the files do not specify", async () => {
+    const brand = join(root, "custom", "daylight");
+    mkdirSync(brand, { recursive: true });
+    writeFileSync(join(brand, "tokens.json"), JSON.stringify({ modes: ["light"] }));
+    const skill = await renderBrandSkill(root, "custom/daylight");
+    assert(skill !== null);
+    assert(skill.text.includes("`custom/daylight/`"));
+    assert(skill.text.includes("**Modes:** light"));
+    assert(skill.text.includes("**Design language:** not declared in brand files"));
+    assert(skill.text.includes("**Icons:** not declared in brand files"));
   });
 
   it("refuses skill directories that escape the project root", async () => {

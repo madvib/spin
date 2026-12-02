@@ -142,24 +142,24 @@
       }
     },
     "surface": {
-      "$value": "rgb(244 247 251 / 0.72)",
+      "$value": "rgb(244 247 251 / 0.88)",
       "$description": "The page: a light mist the glass floats over.",
       "$modes": {
-        "dark": "rgb(11 18 32 / 0.66)"
+        "dark": "rgb(11 18 32 / 0.86)"
       }
     },
     "surface-sunken": {
-      "$value": "rgb(233 239 247 / 0.6)",
+      "$value": "rgb(233 239 247 / 0.82)",
       "$description": "Recessed wells and stripes: mist one step deeper.",
       "$modes": {
-        "dark": "rgb(27 39 64 / 0.55)"
+        "dark": "rgb(20 30 50 / 0.84)"
       }
     },
     "surface-raised": {
-      "$value": "rgb(255 255 255 / 0.55)",
-      "$description": "The frosted pane: cards, popovers, menus read through it.",
+      "$value": "rgb(255 255 255 / 0.9)",
+      "$description": "The frosted pane: cards, popovers, menus stay crisp over dense content.",
       "$modes": {
-        "dark": "rgb(27 39 64 / 0.5)"
+        "dark": "rgb(20 30 50 / 0.92)"
       }
     },
     "text": {

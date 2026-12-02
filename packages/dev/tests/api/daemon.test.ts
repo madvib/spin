@@ -260,17 +260,6 @@ describe("daemon project.themes over HTTP", () => {
     // only thing that knows a project needs both.
     deepStrictEqual(detect.uno, true, "init wrote a build config");
     deepStrictEqual(detect.wired, true, "and that config wires the preset");
-    const config = readFileSync(join(fresh, "vite.config.ts"), "utf8");
-    deepStrictEqual(
-      config.includes('"@spinjs/dev/vite"'),
-      true,
-      "it applies the spin plugin",
-    );
-    deepStrictEqual(
-      config.includes("spin.vite()"),
-      true,
-      "with the vite stage, not raw uno",
-    );
     const listed = await client.project.themes.list({ root: fresh });
     deepStrictEqual(
       listed.map((t) => t.name),

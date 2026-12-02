@@ -130,7 +130,7 @@ test("spin.ts alone governs vocabulary, tiers, and scope across service, oxlint,
     await writeFile(
       config,
       JSON.stringify({
-        jsPlugins: [new URL("../src/index.ts", import.meta.url).pathname],
+        jsPlugins: [new URL("../../dev/src/diagnostics.ts", import.meta.url).pathname],
         rules: { "spin/closed-vocabulary": "error" },
       }),
     );

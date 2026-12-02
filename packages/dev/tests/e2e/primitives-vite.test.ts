@@ -16,6 +16,110 @@ const TYPES: Record<string, string> = {
   ".css": "text/css; charset=utf-8",
 };
 
+test("starter primitives share a card inset and leave screen rhythm to layout utilities", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-primitive-defaults-"));
+  let server: Server | undefined;
+  try {
+    const made = await initProject({ root, name: "brand", language: "editorial", bundler: "vite" });
+    assert.equal(made.error, null, made.error ?? "");
+    await writeFile(join(root, "main.ts"), 'import "spin/styles.css";');
+    await writeFile(join(root, "index.html"), `<!doctype html>
+<html lang="en" data-theme="brand" data-mode="light"><body>
+<main class="flex flex-col items-start gap-6 p-6">
+  <button id="with-icon" class="primary"><span class="i-lucide-play button-icon" aria-hidden="true"></span><span>Start</span></button>
+  <card id="mixed"><p>Mixed content</p><card-footer>Actions</card-footer></card>
+  <card id="footer-only"><card-footer>Save</card-footer></card>
+  <card id="roomy" class="p-6"><card-header><card-title>Plan</card-title></card-header><card-content><p>Next workout</p></card-content></card>
+  <card id="media"><card-figure>Photo</card-figure><card-content>Description</card-content></card>
+  <div id="stack" class="flex flex-col gap-2"><h2>Plans</h2><p>Next workout</p></div>
+  <prose id="article"><h2>Article title</h2><p>First paragraph</p><p>Second paragraph</p></prose>
+  <prose id="compact"><h2 class="mb-2">Compact title</h2><p>Paragraph</p></prose>
+</main><script type="module" src="/main.ts"></script></body></html>`);
+    await build({ root, configFile: false, logLevel: "silent", plugins: [spin.vite()] });
+    const preview = await serve(root);
+    server = preview.server;
+    const browser = await chromium.launch({ args: ["--no-sandbox", "--disable-dev-shm-usage"] });
+    try {
+      const page = await browser.newPage();
+      await page.goto(preview.url);
+      const measured = await page.evaluate(() => {
+        const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+        const styles = (selector: string) => getComputedStyle(document.querySelector(selector)!);
+        return {
+          buttonGap: box("#with-icon span:last-child").left - box("#with-icon span:first-child").right,
+          mixedInset: box("#mixed p").left - box("#mixed").left - parseFloat(styles("#mixed").borderLeftWidth),
+          footerInset: box("#footer-only card-footer").top - box("#footer-only").top - parseFloat(styles("#footer-only").borderTopWidth),
+          roomyInset: box("#roomy p").left - box("#roomy").left - parseFloat(styles("#roomy").borderLeftWidth),
+          figureInset: box("#media card-figure").top - box("#media").top - parseFloat(styles("#media").borderTopWidth),
+          stackGap: box("#stack p").top - box("#stack h2").bottom,
+          articleGap: box("#article p").top - box("#article h2").bottom,
+          compactGap: box("#compact p").top - box("#compact h2").bottom,
+          bodyLeading: styles("body").lineHeight,
+          headingSize: styles("#stack h2").fontSize,
+        };
+      });
+      assert.deepEqual(measured, {
+        buttonGap: 8, mixedInset: 20, footerInset: 20, roomyInset: 24, figureInset: 0,
+        stackGap: 8, articleGap: 16, compactGap: 8, bodyLeading: "26px", headingSize: "30px",
+      });
+    } finally {
+      await browser.close();
+    }
+  } finally {
+    await new Promise<void>((resolve) => server === undefined ? resolve() : server.close(() => resolve()));
+    await rm(root, { recursive: true, force: true });
+  }
+}, 120_000);
+
+test("actionable cards show the theme's stronger border on pointer hover and keyboard focus", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-card-interaction-"));
+  let server: Server | undefined;
+  try {
+    const made = await initProject({ root, name: "brand", language: "editorial", bundler: "vite" });
+    assert.equal(made.error, null, made.error ?? "");
+    await writeFile(join(root, "main.ts"), 'import "spin/styles.css";');
+    await writeFile(join(root, "index.html"), `<!doctype html>
+<html lang="en" data-theme="brand" data-mode="light"><body>
+<div class="border-strong" id="strong"></div>
+<div class="border" id="rest"></div>
+<card id="action" class="card-interactive"><a href="#plan">Open plan</a></card>
+<card id="passive">Plan summary</card>
+<script type="module" src="/main.ts"></script></body></html>`);
+    await build({ root, configFile: false, logLevel: "silent", plugins: [spin.vite()] });
+    const preview = await serve(root);
+    server = preview.server;
+    const browser = await chromium.launch({ args: ["--no-sandbox", "--disable-dev-shm-usage"] });
+    try {
+      const page = await browser.newPage({ reducedMotion: "reduce" });
+      await page.goto(preview.url);
+      const border = (selector: string) =>
+        page.locator(selector).evaluate((element) => getComputedStyle(element).borderTopColor);
+      const strong = await border("#strong");
+      const rest = await border("#rest");
+      await page.locator("#action").hover();
+      await page.waitForFunction((color) => {
+        const card = document.getElementById("action")!;
+        return getComputedStyle(card).borderTopColor === color;
+      }, strong);
+      assert.equal(await border("#action"), strong);
+      await page.locator("#passive").hover();
+      assert.equal(await border("#passive"), rest);
+      await page.keyboard.press("Tab");
+      assert.equal(await page.evaluate(() => document.activeElement?.textContent), "Open plan");
+      await page.waitForFunction((color) => {
+        const card = document.getElementById("action")!;
+        return getComputedStyle(card).borderTopColor === color;
+      }, strong);
+      assert.equal(await border("#action"), strong);
+    } finally {
+      await browser.close();
+    }
+  } finally {
+    await new Promise<void>((resolve) => server === undefined ? resolve() : server.close(() => resolve()));
+    await rm(root, { recursive: true, force: true });
+  }
+}, 120_000);
+
 async function serve(root: string): Promise<{ server: Server; url: string }> {
   const server = createServer(async (req, res) => {
     const path = (req.url ?? "/").split("?")[0]!;

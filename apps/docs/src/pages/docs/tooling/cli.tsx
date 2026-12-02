@@ -151,9 +151,9 @@ const PLUGIN_OPTIONS: readonly PropEntry[] = [
 
 const DEV_SUBPATHS: readonly PropEntry[] = [
   {
-    name: "@spinjs/dev/vite",
+    name: "@spinjs/dev",
     badge: "plugin",
-    description: "Unplugin entry for Vite, Rspack, webpack, Rollup, Rolldown, esbuild, and Bun.",
+    description: "Plugin entry for Vite, Rspack, webpack, Rollup, Rolldown, esbuild, and Bun. The /vite entry remains an alias.",
   },
   {
     name: "@spinjs/dev/preset",
@@ -321,7 +321,8 @@ export default function ToolingCli(): JSX.Element {
       </Section>
       <Section id="plugin" title="SpinPluginOptions">
         <p class="max-w-prose">
-          Every bundler plugin accepts the same options object from <code>@spinjs/dev/vite</code>.
+          Every bundler plugin accepts the same options object from <code>@spinjs/dev</code>.
+          The existing <code>@spinjs/dev/vite</code> entry remains an alias.
         </p>
         <PropList items={PLUGIN_OPTIONS} />
         <Code code={GETTING_STARTED_SNIPPETS.viteOptions} lang="ts" title="Plugin options" />

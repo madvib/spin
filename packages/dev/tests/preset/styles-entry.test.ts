@@ -1,6 +1,6 @@
 import { afterEach, test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
-import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { designLanguages } from "@spinjs/theme";
 import { setProjectRoot } from "@spinjs/server/procedures";
@@ -95,6 +95,34 @@ test("spin/styles.css rejects a local sheet that claims another primitive root",
   await assert.rejects(
     () => Promise.resolve(plugin.load!("/__uno.css")),
     /does not claim primitive root "foo"/,
+  );
+});
+
+test("spin/styles.css refuses stylesheet imports outside its primitives directory", async () => {
+  const root = await fixture({
+    "spin/styles.css": '@import "../src/callout.css";',
+    "src/callout.css": ".callout { color: var(--color-text); }",
+  });
+  const plugin = await stylesheetStage(spin.vite() as unknown as ViteOptions[]);
+  plugin.configResolved?.({ root, command: "build" });
+  await assert.rejects(
+    () => Promise.resolve(plugin.load!("/__uno.css")),
+    /unsupported @import "\.\.\/src\/callout\.css".*\.\/primitives\/\*\.css/,
+  );
+});
+
+test("a primitive stylesheet cannot be symlinked outside its design system", async () => {
+  const root = await fixture({
+    "spin/styles.css": '@import "./primitives/callout.css";',
+    "src/callout.css": ".callout { color: var(--color-text); }",
+  });
+  await mkdir(join(root, "spin/primitives"));
+  await symlink(join(root, "src/callout.css"), join(root, "spin/primitives/callout.css"));
+  const plugin = await stylesheetStage(spin.vite() as unknown as ViteOptions[]);
+  plugin.configResolved?.({ root, command: "build" });
+  await assert.rejects(
+    () => Promise.resolve(plugin.load!("/__uno.css")),
+    /spin\/primitives\/callout\.css.*must be stored in the primitive directory/,
   );
 });
 

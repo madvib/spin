@@ -30,6 +30,7 @@ import {
   readConfiguration,
   readProjectPrimitiveFiles,
   updateProjectPrimitive,
+  writeNewProjectComponent,
   writeProjectComponentsDts,
   type ProjectPrimitiveStatus,
 } from "@spinjs/server/project";
@@ -195,8 +196,8 @@ const spinRow = async (
 
 const rewriteExampleImports = (html: string): string =>
   html.replace(
-    /from\s+["']\.\.\/(?:\.\.\/)?[^"']*?([^/"']+)\.(?:presentation|controller-def)\.ts["']/g,
-    (_match, _stem) => `from "@spinjs/components"`,
+    /from\s+(["'])\.\.\/[^"']+\.(?:presentation|controller-def)\.(?:ts|js)\1/g,
+    'from "@spinjs/components"',
   );
 type ComponentManifest = {
   readonly parts: string[];
@@ -678,18 +679,12 @@ const copy = os.components.copy.handler(async ({ input }) => {
   }
   const targetRel = `${name}/${input.example}.spin`;
   try {
-    const { mkdir, writeFile } = await import("node:fs/promises");
-    const { dirname, join } = await import("node:path");
+    const { join } = await import("node:path");
     const root = rootFor(input);
     const config = await readConfiguration(root);
     const componentsDir = config.componentsDir;
     const file = join(componentsDir, targetRel);
-    await mkdir(dirname(join(root, file)), { recursive: true });
-    await writeFile(
-      join(root, file),
-      rewriteExampleImports(found.html),
-      "utf8",
-    );
+    await writeNewProjectComponent(root, file, rewriteExampleImports(found.html));
     const moniker = (await prefixOf(root)) ?? "*";
     const tag = tagForProjectFile(
       join(root, file),

@@ -3,7 +3,9 @@
 Portable interactive behavior for React, Solid, Vue, Svelte, and plain DOM. Thirty-eight statechart components and platform controllers ship with copyable `.spin` templates; the reactive runtime ships under `@spinjs/components/runtime`.
 
 ```sh
+npm install -D @spinjs/dev
 npm install @spinjs/components
+npx spin init
 npx spin component copy select basic
 ```
 

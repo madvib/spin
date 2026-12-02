@@ -229,9 +229,15 @@ test("a copy is independent of the theme it was copied from", async () => {
       // edit the origin and save it
       await page.followRail("/themes/colors");
       await page.settle(1200);
+      assert(await page.chooseMode("light") === "pressed", "light mode was not selected");
       assert(
         await writeToken(page, await primaryFor(page), "#b91c1c") === "written",
         "the colour control took no value",
+      );
+      assert.equal(
+        await waitForValue(page, () => overlayPrimary(page, origin, "light"), "#b91c1c"),
+        "#b91c1c",
+        "the origin edit did not reach the preview",
       );
       assert(
         await pressRail(page, "Save to disk") === "pressed",
@@ -250,9 +256,15 @@ test("a copy is independent of the theme it was copied from", async () => {
       await createThroughStudio(page, derived, origin);
       await page.followRail("/themes/colors");
       await page.settle(1200);
+      assert(await page.chooseMode("light") === "pressed", "light mode was not selected");
       assert(
         await writeToken(page, await primaryFor(page), "#166534") === "written",
         "the colour control took no value",
+      );
+      assert.equal(
+        await waitForValue(page, () => overlayPrimary(page, derived, "light"), "#166534"),
+        "#166534",
+        "the copy edit did not reach the preview",
       );
       assert(
         await pressRail(page, "Save to disk") === "pressed",

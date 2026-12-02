@@ -89,7 +89,7 @@ function ventConfig(framework: PlaygroundFramework): string {
   const pluginCall =
     wiring.plugin === undefined ? "" : `${wiring.plugin.call},\n    `;
   return `import { defineVentConfig } from "vent/config";
-${pluginImport}import { spin } from "@spinjs/dev/vite";
+${pluginImport}import { spin } from "@spinjs/dev";
 
 export default defineVentConfig({
   provider: "jspm.io",

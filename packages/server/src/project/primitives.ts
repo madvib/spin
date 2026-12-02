@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, realpath, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { PRIMITIVES_DIR, PRIMITIVES_FILENAME, PROJECT_DIR, STYLES_FILENAME } from "./facts.ts";
 
@@ -94,7 +94,7 @@ export function parseStylesEntry(css: string): ParsedStylesEntry {
       shippedClass.push(spec.slice("@spinjs/dev/primitives/class/".length, -".css".length));
     } else if (spec.startsWith("@spinjs/dev/primitives/") && spec.endsWith(".css")) {
       shippedTag.push(spec.slice("@spinjs/dev/primitives/".length, -".css".length));
-    } else if (spec.startsWith("./") || spec.startsWith("../")) {
+    } else if (/^\.\/primitives\/[^/\\]+\.css$/.test(spec)) {
       localImports.push(spec);
     } else {
       unknownImports.push(spec);
@@ -113,6 +113,19 @@ export function parseStylesEntry(css: string): ParsedStylesEntry {
     unknownImports,
     extraCss: leftover.trim(),
   };
+}
+
+export async function readPrimitiveSheet(dir: string, file: string): Promise<string> {
+  const path = join(dir, file);
+  const parent = await realpath(dirname(dir));
+  const expected = join(parent, basename(dir), file);
+  const actual = await realpath(path);
+  if (actual !== expected) {
+    throw new Error(
+      `stylesheet must be stored in the primitive directory — move "${file}" there and import "./primitives/${file}"`,
+    );
+  }
+  return readFile(actual, "utf8");
 }
 
 export async function readStylesEntry(
@@ -204,7 +217,7 @@ export async function readProjectPrimitiveFiles(
       const target = resolveLocalImport(stylesDir, root, spec);
       if (target === null) continue;
       try {
-        const css = await readFile(target, "utf8");
+        const css = await readPrimitiveSheet(dirname(target), basename(target));
         const rel = target.slice(resolve(root).length + 1).replace(/\\/g, "/");
         seen.add(rel);
         out.push({ name: basename(target, ".css"), file: rel, css });
@@ -222,7 +235,7 @@ export async function readProjectPrimitiveFiles(
     const rel = `${themesDir}/${PRIMITIVES_DIR}/${file}`.replace(/\\/g, "/");
     if (seen.has(rel)) continue;
     try {
-      const css = await readFile(join(primDir, file), "utf8");
+      const css = await readPrimitiveSheet(primDir, file);
       out.push({ name: basename(file, ".css"), file: rel, css });
     } catch {
       // Unreadable file ignored here.

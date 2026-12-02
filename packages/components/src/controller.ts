@@ -96,6 +96,7 @@ function resolveTarget(target: ElementTarget): Element | undefined {
   if (target === null || target === undefined) return undefined;
   if (typeof target === "function") return target() ?? undefined;
   if (typeof target !== "object") return undefined;
+  if ("nodeType" in target && target.nodeType === 1) return target as Element;
   if ("current" in target) return target.current ?? undefined;
   if ("value" in target) return target.value ?? undefined;
   return target as Element;

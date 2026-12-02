@@ -7,6 +7,7 @@ import { renderMessage, RULES } from "../src/rules.ts";
 
 /** The override rule's own words, as a message is rendered. */
 const OVERRIDE = RULES["prefer-theme-value"].meta;
+const proseColumn: readonly AncestorFacts[] = [{ tag: "prose", classes: [] }];
 
 test("a class that says something else overrides the theme", () => {
   // The heading takes its size from the theme's ladder; `type-body` reads a
@@ -47,9 +48,7 @@ test("the skin family says the element sets its own look", () => {
 });
 
 test("the spacing family says the theme owns the rhythm", () => {
-  // The space between blocks is the theme's wherever the theme types the
-  // element, and the class fights it.
-  const [finding] = override("p", "mt-6");
+  const [finding] = override("p", "mt-6", undefined, proseColumn);
   deepStrictEqual(
     renderMessage(OVERRIDE, finding!),
     "the theme owns the space between blocks; `mt-6` fights it. " +
@@ -133,17 +132,15 @@ test("a class under a state is not compared with the resting value", () => {
   deepStrictEqual(override("button", "hover:bg-primary"), []);
 });
 
-test("the spacing on a typed element is the theme's", () => {
-  // A paragraph's gap under it is the theme's rhythm, not the author's
-  // layout: `mb-4` says what the theme already says.
-  const [finding] = redundant("p", "mb-4");
+test("a paragraph in prose already has the theme's spacing", () => {
+  const [finding] = redundant("p", "mb-4", undefined, proseColumn);
   deepStrictEqual(finding?.messageId, "redundant");
   deepStrictEqual(finding?.data["properties"], "margin-bottom");
 });
 
 test("a spacing class that differs from the theme's is an override", () => {
   // The theme's rhythm under a paragraph is one step; `mb-2` is another.
-  const [finding] = override("p", "mb-2");
+  const [finding] = override("p", "mb-2", undefined, proseColumn);
   deepStrictEqual(finding?.messageId, "override");
   deepStrictEqual(finding?.data["family"], "spacing");
   deepStrictEqual(
@@ -240,7 +237,7 @@ test("a control's spacing is answered by its size variant", () => {
     "Use a variant (`s-lg`, `s-sm`, …) or the theme's value.",
   );
   // A block is not a control: the theme's spacing step is the answer there.
-  const [block] = override("p", "mt-6");
+  const [block] = override("p", "mt-6", undefined, proseColumn);
   deepStrictEqual(block?.data["remedy"], "Use the theme's value.");
 });
 

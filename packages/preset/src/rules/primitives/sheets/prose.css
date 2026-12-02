@@ -1,7 +1,6 @@
 body {
   @apply type-body bg-surface m-0;
   color: var(--color-text);
-  line-height: 1.5;
 }
 
 prose {
@@ -19,42 +18,33 @@ prose > :last-child {
 
 h1 {
   @apply type-element-h1;
-  margin-block-start: 0;
-  margin-block-end: var(--spacing-4);
 }
 
 h2 {
   @apply type-element-h2;
-  margin-block-start: 0;
-  margin-block-end: var(--spacing-4);
 }
 
 h3 {
   @apply type-element-h3;
-  margin-block-start: 0;
-  margin-block-end: var(--spacing-4);
 }
 
 h4 {
   @apply type-element-h4;
-  margin-block-start: 0;
-  margin-block-end: var(--spacing-4);
 }
 
 h5 {
   @apply type-element-h5;
-  margin-block-start: 0;
-  margin-block-end: var(--spacing-4);
 }
 
 h6 {
   @apply type-element-h6;
-  margin-block-start: 0;
-  margin-block-end: var(--spacing-4);
 }
 
 p {
   @apply type-element-p;
+}
+
+:is(prose) :is(h1, h2, h3, h4, h5, h6, p) {
   margin-block-start: 0;
   margin-block-end: var(--spacing-4);
 }

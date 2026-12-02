@@ -23,7 +23,7 @@ export function configScaffoldText(
       return {
         filename: "rspack.config.ts",
         text: `import { defineConfig } from "@rspack/cli";
-import { spin } from "@spinjs/dev/vite";
+import { spin } from "@spinjs/dev";
 
 export default defineConfig({
   plugins: [spin.rspack()],
@@ -33,7 +33,7 @@ export default defineConfig({
     case "webpack":
       return {
         filename: "webpack.config.mjs",
-        text: `import { spin } from "@spinjs/dev/vite";
+        text: `import { spin } from "@spinjs/dev";
 
 export default {
   plugins: [spin.webpack()],
@@ -43,7 +43,7 @@ export default {
     case "rollup":
       return {
         filename: "rollup.config.mjs",
-        text: `import { spin } from "@spinjs/dev/vite";
+        text: `import { spin } from "@spinjs/dev";
 
 export default {
   plugins: [spin.rollup()],
@@ -53,7 +53,7 @@ export default {
     case "rolldown":
       return {
         filename: "rolldown.config.ts",
-        text: `import { spin } from "@spinjs/dev/vite";
+        text: `import { spin } from "@spinjs/dev";
 import { defineConfig } from "rolldown";
 
 export default defineConfig({
@@ -64,7 +64,7 @@ export default defineConfig({
     case "esbuild":
       return {
         filename: "spin.config.ts",
-        text: `import { spin } from "@spinjs/dev/vite";
+        text: `import { spin } from "@spinjs/dev";
 
 export const plugins = [spin.esbuild()];
 `,
@@ -72,7 +72,7 @@ export const plugins = [spin.esbuild()];
     case "bun":
       return {
         filename: "spin.config.ts",
-        text: `import { spin } from "@spinjs/dev/vite";
+        text: `import { spin } from "@spinjs/dev";
 
 export const plugins = [spin.bun()];
 `,
@@ -82,7 +82,7 @@ export const plugins = [spin.bun()];
       return {
         filename: "vite.config.ts",
         text: `import { defineConfig } from "vite";
-import { spin } from "@spinjs/dev/vite";
+import { spin } from "@spinjs/dev";
 
 export default defineConfig({
   plugins: [spin.vite()],
@@ -101,7 +101,7 @@ export function wireConfigText(
     readonly prefix?: string;
   },
 ): string {
-  if (isWiredSource(source)) return source;
+  if (isWired(source)) return source;
   if (
     (bundler === "webpack" || bundler === "rollup") &&
     /\brequire\s*\(|\bmodule\.exports\b/.test(source)
@@ -110,19 +110,22 @@ export function wireConfigText(
       "spin init cannot wire a CommonJS webpack/rollup config; use an ESM config or add the plugin manually.",
     );
   }
-  const importLine = 'import { spin } from "@spinjs/dev/vite";';
-  const call = `spin.${bundler}()`;
+  const importLine = 'import { spin } from "@spinjs/dev";';
+  const binding = spinBinding(source);
+  const call = `${binding ?? "spin"}.${bundler}()`;
   let result = source;
-  const importRegex = /^import\b[\s\S]*?;\s*$/gm;
-  let lastEnd = 0;
-  let m: RegExpExecArray | null;
-  while ((m = importRegex.exec(result)) !== null) {
-    lastEnd = m.index + m[0].length;
-  }
-  if (lastEnd > 0) {
-    result = result.slice(0, lastEnd) + "\n" + importLine + result.slice(lastEnd);
-  } else {
-    result = importLine + "\n" + result;
+  if (binding === undefined) {
+    const importRegex = /^import\b[\s\S]*?;\s*$/gm;
+    let lastEnd = 0;
+    let m: RegExpExecArray | null;
+    while ((m = importRegex.exec(result)) !== null) {
+      lastEnd = m.index + m[0].length;
+    }
+    if (lastEnd > 0) {
+      result = result.slice(0, lastEnd) + "\n" + importLine + result.slice(lastEnd);
+    } else {
+      result = importLine + "\n" + result;
+    }
   }
   const arrayRegex = /plugins\s*:\s*\[/;
   if (arrayRegex.test(result)) {
@@ -134,8 +137,23 @@ export function wireConfigText(
   return result;
 }
 
-function isWiredSource(source: string): boolean {
-  return /@spinjs\/dev|@spinjs\/config|spin\s*\(|spin\.(?:vite|rspack|webpack|rollup|rolldown|esbuild|bun)\s*\(|@spinjs\/preset|spinPreset/.test(
-    source,
-  );
+function spinBinding(source: string): string | undefined {
+  const imports = /\bimport\s*\{([^}]*)\}\s*from\s*["']@spinjs\/dev(?:\/(?:vite|plugin|preset\/plugin))?["']/g;
+  for (const match of source.matchAll(imports)) {
+    for (const member of (match[1] ?? "").split(",")) {
+      const binding = /^\s*spin(?:\s+as\s+([\w$]+))?\s*$/.exec(member);
+      if (binding !== null) return binding[1] ?? "spin";
+    }
+  }
+  return undefined;
+}
+
+export function isWired(source: string): boolean {
+  if (/@spinjs\/config|@spinjs\/preset|["']@spinjs\/dev\/preset["']|\bspin\s*\(|\bspinPreset\s*\(|\bspin\.(?:vite|rspack|webpack|rollup|rolldown|esbuild|bun)\s*\(/.test(source)) {
+    return true;
+  }
+  const binding = spinBinding(source);
+  if (binding === undefined) return false;
+  const escaped = binding.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(?:^|[^\\w$])${escaped}\\s*\\.(?:vite|rspack|webpack|rollup|rolldown|esbuild|bun)\\s*\\(`).test(source);
 }

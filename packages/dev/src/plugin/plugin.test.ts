@@ -121,8 +121,10 @@ describe("the icons every app gets by default", () => {
     assert.match(css, /\.i-lucide-folder\s*\{[^}]*--un-icon/);
   });
 
-  it("emits no icon rule when icons: false silences the default", async () => {
-    const css = await stylesheetOf(await iconFixture(), false);
-    assert.doesNotMatch(css, /\.i-lucide-folder/);
+  it("reports an icon that cannot generate CSS when icons are disabled", async () => {
+    await assert.rejects(
+      async () => stylesheetOf(await iconFixture(), false),
+      /i-lucide-folder.*generates no CSS/,
+    );
   });
 });

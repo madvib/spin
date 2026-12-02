@@ -74,6 +74,11 @@ export const CARD_CLASSES: readonly ClassDoc[] = [
     kind: "Style",
     description: "Drops the chrome; keeps the parts",
   },
+  {
+    name: ".card-interactive",
+    kind: "Style",
+    description: "Emphasizes the border on hover and while an action has focus",
+  },
 ];
 
 export interface CardExample {
@@ -197,6 +202,15 @@ export const CARD_EXAMPLES: readonly CardExample[] = [
               <p>Deploy #4821 runs v4.12.0 in production: twelve instances, three
               regions, no failed health checks.</p>
             </card-content>
+          </card>`,
+    ),
+  },
+  {
+    name: "With a link",
+    html: row(
+      `          <card class="card-interactive">
+            <card-title>Deployment details</card-title>
+            <a href="#deployment">View deployment</a>
           </card>`,
     ),
   },

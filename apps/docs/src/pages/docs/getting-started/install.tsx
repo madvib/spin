@@ -83,7 +83,7 @@ const bundlerList = (): readonly BundlerTab[] => [
   {
     id: "esbuild",
     name: "esbuild",
-    file: "esbuild.config.ts",
+    file: "spin.config.ts",
     code: GETTING_STARTED_SNIPPETS.esbuild,
     note: (
       <>
@@ -94,7 +94,7 @@ const bundlerList = (): readonly BundlerTab[] => [
   {
     id: "bun",
     name: "Bun",
-    file: "build.ts",
+    file: "spin.config.ts",
     code: GETTING_STARTED_SNIPPETS.bun,
     note: (
       <>
@@ -121,22 +121,54 @@ function BundlerPicker(): JSX.Element {
   const [selectedId, setSelectedId] = createSignal("vite");
   const current = (): BundlerTab =>
     list.find((item) => item.id === selectedId()) ?? list[0]!;
+  const buttons: HTMLButtonElement[] = [];
+
+  function onKeyDown(event: KeyboardEvent): void {
+    const index = list.findIndex((item) => item.id === selectedId());
+    let next: number;
+    switch (event.key) {
+      case "ArrowRight":
+        next = (index + 1) % list.length;
+        break;
+      case "ArrowLeft":
+        next = (index - 1 + list.length) % list.length;
+        break;
+      case "Home":
+        next = 0;
+        break;
+      case "End":
+        next = list.length - 1;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    setSelectedId(list[next]!.id);
+    buttons[next]?.focus();
+  }
 
   return (
     <div class="flex flex-col gap-3">
       <div
         role="tablist"
         aria-label="Bundler"
+        onKeyDown={onKeyDown}
         class="flex flex-wrap gap-1 rounded-lg border bg-surface-sunken p-1"
       >
         <For each={list}>
-          {(tab) => {
+          {(tab, index) => {
             const active = () => selectedId() === tab.id;
             return (
               <button
                 type="button"
                 role="tab"
+                ref={(element) => {
+                  buttons[index()] = element;
+                }}
+                id={`bundler-tab-${tab.id}`}
+                aria-controls="bundler-panel"
                 aria-selected={active()}
+                tabIndex={active() ? 0 : -1}
                 onClick={() => setSelectedId(tab.id)}
                 class={`bare rounded-md px-3 py-1 type-caption-emphasized transition-colors duration-fast ${
                   active()
@@ -150,12 +182,18 @@ function BundlerPicker(): JSX.Element {
           }}
         </For>
       </div>
-      <CodeFrame
-        code={current().code}
-        lang="ts"
-        title={current().file}
-      />
-      <p class="max-w-prose text-muted">{current().note}</p>
+      <div
+        id="bundler-panel"
+        role="tabpanel"
+        aria-labelledby={`bundler-tab-${current().id}`}
+      >
+        <CodeFrame
+          code={current().code}
+          lang="ts"
+          title={current().file}
+        />
+        <p class="max-w-prose text-muted">{current().note}</p>
+      </div>
     </div>
   );
 }
@@ -199,6 +237,20 @@ export default function Install(): JSX.Element {
           <code>npx spin init</code> detects your bundler and writes the plugin
           wiring for you. Use the picker below when you are configuring a bundler
           by hand or adding Spin to an existing UnoCSS setup.
+        </p>
+        <p class="max-w-prose">
+          For Bun or esbuild, init writes <code>spin.config.ts</code> exporting a{" "}
+          <code>plugins</code> array. Import that array into your build script and
+          pass it to <code>Bun.build</code> or esbuild's <code>build</code>, with
+          your own entry points and output directory. Init does not create the
+          build script or connect the array to an existing one.
+        </p>
+        <p class="max-w-prose">
+          The examples below show the Spin plugin, not a complete host build.
+          Your bundler must also handle the app's module resolution, TypeScript,
+          and CSS. For example, Rollup needs those integrations supplied by the
+          project; Rolldown needs CSS handling and a module type configuration
+          appropriate to that handler.
         </p>
         <div class="my-4">
           <BundlerPicker />

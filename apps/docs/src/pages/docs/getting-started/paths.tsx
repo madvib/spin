@@ -17,25 +17,25 @@ const ROLLOUT_STAGES: readonly PropEntry[] = [
     name: "1 · Theme and utilities",
     badge: "new screens first",
     description:
-      "Use Spin's tokens and atomic classes where migration is cheapest, while your existing CSS keeps ownership of native elements.",
+      "Use Spin's tokens and atomic classes where migration is cheapest, while your existing stylesheets keep styling native elements.",
   },
   {
     name: "2 · Selective primitives",
     badge: "one element at a time",
     description:
-      "Hand chosen buttons, inputs, or badges to Spin as you retire their old stylesheets. Choose tag mode or class mode to match the migration.",
+      "Let Spin style chosen buttons, inputs, or badges as you retire their old stylesheets. Choose tag mode or class mode to match the migration.",
   },
   {
     name: "3 · One interactive component",
     badge: "on demand",
     description:
-      "Add a select, combobox, or date picker without replacing the rest of your widget library. Copy the behavior and keep the design in your theme.",
+      "Add a select, combobox, or date picker without replacing the rest of your widget library. Copy the component and let your brand decide its appearance.",
   },
   {
-    name: "4 · Scoped enforcement",
+    name: "4 · Scoped checks",
     badge: "spin.ts include",
     description:
-      "Point build checks and lints at the folders you have migrated, and keep legacy paths out of the contract until they are ready.",
+      "Point build checks and lints at the folders you have migrated, and leave legacy paths unchecked until they are ready.",
   },
 ];
 
@@ -44,14 +44,14 @@ export default function Paths(): JSX.Element {
     <main class="flex flex-col">
       <PageHeader
         title="Adopting Spin"
-        lede="Bring one layer at a time into an existing product, without a rewrite."
+        lede="Add Spin to an existing app one layer at a time, without rewriting what works."
       />
 
-      <Section id="stages" title="A migration that keeps every layer useful">
+      <Section id="stages" title="Migrate in four steps, smallest first">
         <p class="max-w-prose">
-          Spin does not require a big-bang replacement. Each layer can stand on
-          its own, so you can move route by route and let the build contract
-          expand with the code you have actually migrated.
+          You do not need to replace everything at once. Each step below
+          works on its own, so you can migrate one route at a time and widen
+          the build checks as more files move over.
         </p>
         <div class="mt-3">
           <PropList items={ROLLOUT_STAGES} />
@@ -72,15 +72,16 @@ export default function Paths(): JSX.Element {
           />
         </div>
         <p class="max-w-prose">
-          You can now compose new UI from the same theme values without taking
-          ownership of every native tag in the product.
+          New screens can use the same theme values for spacing, color, and
+          type while your existing stylesheets keep styling every native tag.
         </p>
       </Section>
 
-      <Section id="shortcuts" title="Name the layouts you repeat">
+      <Section id="shortcuts" title="Name repeated layouts in shortcuts.json">
         <p class="max-w-prose">
-          Static compositions belong in <code>spin/shortcuts.json</code>. That
-          gives the build and lints one table to validate:
+          Put class lists you reuse — card rows, page shells, form stacks — in
+          <code>spin/shortcuts.json</code>. The build and lints check that one
+          file, so a typo in a shared layout fails with a location:
         </p>
         <div class="my-3">
           <Code
@@ -95,10 +96,10 @@ export default function Paths(): JSX.Element {
         </p>
       </Section>
 
-      <Section id="primitives" title="2. Hand selected elements to Spin">
+      <Section id="primitives" title="2. Let Spin style selected elements">
         <p class="max-w-prose">
-          When an old stylesheet is ready to retire, import that primitive. Tag
-          mode lets the element own its appearance:
+          When an old stylesheet is ready to retire, import the matching tag
+          stylesheet from the brand. Tag mode styles every matching element:
         </p>
         <div class="my-3">
           <Code
@@ -133,17 +134,19 @@ export default function Paths(): JSX.Element {
           />
         </div>
         <p class="max-w-prose">
-          The next dev start or build compiles the recipe and refreshes the
-          generated types. Render the custom element with props and events; a
-          controller is optional. The component keeps its interaction while your
-          theme keeps its appearance.
+          The next dev start or build compiles the copied files and refreshes
+          the generated types. Render the custom element with props and
+          events; a controller is only needed when outside code must call a
+          command or read state. The component keeps its keyboard and ARIA
+          behavior while your brand decides its colors and type.
         </p>
       </Section>
 
-      <Section id="scope" title="4. Match enforcement to the migration">
+      <Section id="scope" title="4. Check only the folders you have migrated">
         <p class="max-w-prose">
-          Set <code>include</code> in <code>spin.ts</code> when Spin should govern
-          only part of the application. Positive globs opt folders in;{" "}
+          Set <code>include</code> in <code>spin.ts</code> when the build
+          should check only part of the application. Positive globs opt
+          folders in;{" "}
           <code>!</code> patterns exclude legacy paths inside them:
         </p>
         <div class="my-3">
@@ -154,9 +157,65 @@ export default function Paths(): JSX.Element {
           />
         </div>
         <p class="max-w-prose">
-          Omit <code>include</code> and every app file is governed. The goal is
-          not silence; it is a contract that is strict where the migration is
-          real and expandable when you are ready.
+          Omit <code>include</code> and the build checks every app file. The
+          point is a check that is strict where the migration is done and
+          silent where legacy code still rules, widening as you migrate.
+        </p>
+      </Section>
+
+      <Section id="upgrade-0-2" title="Upgrading from 0.2 alpha">
+        <p class="max-w-prose">
+          Keep a copy of your existing project and update <code>@spinjs/dev</code>{" "}
+          and <code>@spinjs/components</code> together. Review your bundler wiring
+          and brand files against a newly initialized 0.3 project before changing
+          an existing configuration. Run your application build and interaction
+          tests after each component is migrated.
+        </p>
+        <p class="max-w-prose">
+          In 0.2 alpha, copied component templates used <code>.html</code> files
+          under <code>src/lib/components</code>. The 0.3 compiler defaults to{" "}
+          <code>.spin</code> files under <code>spin/components</code>. Copy the
+          current example with <code>spin component copy</code> and reapply your
+          project changes; changing the extension alone is not sufficient.
+        </p>
+        <p class="max-w-prose">
+          The old template is not discovered by the new default. A production
+          build can succeed while the old custom element is no longer
+          registered, so check the rendered component and its interactions in
+          a browser as well as running the build. Keep the configured element
+          prefix when copying the replacement, and register{" "}
+          <code>spin/components</code> before your framework renders.
+        </p>
+        <p class="max-w-prose">
+          Component part calls changed too: for example, a 0.2 select used{" "}
+          <code>getTriggerProps()</code>, while a 0.3 template uses{" "}
+          <code>Trigger()</code> with its optional style configuration. Compare
+          each customized template with its current example and documented
+          props and events. Check
+          object props, events, keyboard behavior, and form submission in your
+          application before removing the old component.
+        </p>
+        <p class="max-w-prose">
+          If your application uses framework bindings, review those imports as
+          well. The 0.2 <code>useSpinComponent</code>,{" "}
+          <code>createSpinComponent</code>, and <code>spinComponentCtl</code>{" "}
+          APIs have been replaced by controller bindings such as{" "}
+          <code>useSpinController</code> and <code>spinController</code>. The{" "}
+          <code>@spinjs/components/spin-element</code> entry is also removed;
+          bind props and events on the custom element and use a controller when
+          you need commands or state. Review the{" "}
+          <A href="/docs/components/controllers">controller guide</A> and
+          update each call for its new props and events, rather than renaming
+          imports alone.
+        </p>
+        <p class="max-w-prose">
+          The 0.3 build reports icon classes that cannot generate CSS. Fix a
+          misspelled glyph or enable a preset that provides it; this also
+          applies when icons have been disabled in the bundler configuration.
+        </p>
+        <p class="max-w-prose text-muted">
+          These steps cover the changes above; they are not an exhaustive list
+          of every API or token change between alpha versions.
         </p>
       </Section>
 

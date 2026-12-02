@@ -20,7 +20,7 @@ import type { SpinPluginOptions } from "./project-sources.ts";
  * the tree asks what is installed.
  */
 export const spin = createUnplugin<SpinPluginOptions | undefined, true>(
-  (options = {}) => {
+  (options = {}, meta) => {
     const stages: UnpluginOptions[] = [];
     let hasComponents = true;
     if (import.meta.url.startsWith("file:")) {
@@ -34,6 +34,7 @@ export const spin = createUnplugin<SpinPluginOptions | undefined, true>(
       stages.push(
         spinComponentsStage({
           prefix: options.prefix,
+          physicalComponents: meta.framework === "webpack" || meta.framework === "rspack",
         }),
       );
     }

@@ -1335,12 +1335,16 @@ const closedVocabulary: GateRule = {
     fixable: "code",
     docs: {
       description:
-        "Disallow classes the project's theme cannot generate, and drop them.",
+        "Check the project's class vocabulary and declared icon collections.",
     },
     schema: [],
     messages: {
       unknown:
         "`{{cls}}` is not in the spin vocabulary and generates no CSS. Use a token, or drop it.",
+      iconCollection:
+        "`{{cls}}` is outside the project's declared icon collections: {{collections}}.",
+      iconShortcut:
+        "`{{shortcut}}` expands to `{{cls}}`, which is outside the project's declared icon collections: {{collections}}.",
       shortcut:
         "`{{shortcut}}` expands to `{{cls}}`, which the theme cannot produce. The shortcut would style nothing.",
       shortcutError: "{{error}}",

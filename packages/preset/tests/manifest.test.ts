@@ -121,8 +121,8 @@ test("a scope says where the painting lands", () => {
     prose?.paints.filter((paint) => paint.tag === tag).map((paint) =>
       paint.where
     );
-  deepStrictEqual(where("p"), ["global"]);
-  deepStrictEqual(where("h1"), ["global"]);
+  deepStrictEqual(where("p"), ["global", "descendant"]);
+  deepStrictEqual(where("h1"), ["global", "descendant"]);
   // The list's items breathe a step apart wherever the list is written: the
   // rule reaches them through a SIBLING, and a sibling is not an ancestor.
   deepStrictEqual(where("li"), ["global"]);

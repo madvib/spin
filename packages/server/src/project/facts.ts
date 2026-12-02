@@ -9,6 +9,7 @@
 
 import { designLanguages, isDesignLanguage } from "@spinjs/theme";
 import { configScaffoldText } from "./config-text.ts";
+export { isWired } from "./config-text.ts";
 
 /**
  * The directory a project's themes live in, relative to its root.
@@ -111,21 +112,6 @@ export const CONFIG_FILES: readonly string[] = [
   "spin.config.js",
   "spin.config.mjs",
 ];
-
-/**
- * Whether a text is an uno config that applies spin.
- *
- * Two entry points wire spin, and both count: the encapsulated form
- * (`@spinjs/config`, `spin()`) that `spin init` writes, and the raw form
- * (`@spinjs/preset`, `spinPreset()`) that the escape hatch uses.
- * A detector that knew only one would report a correctly wired project
- * as unwired — which is how this bug shipped, caught by the init test.
- */
-export function isWired(text: string): boolean {
-  return /@spinjs\/dev|@spinjs\/config|spin\s*\(|spin\.(?:vite|rspack|webpack|rollup|rolldown|esbuild|bun)\s*\(|@spinjs\/preset|spinPreset/.test(
-    text,
-  );
-}
 
 /**
  * The `spin/` directory contents, by design language.

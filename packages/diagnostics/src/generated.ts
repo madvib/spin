@@ -229,25 +229,29 @@ function staticClasses(text: string): string[] {
 /**
  * Every class a set of files declares.
  *
- * The files are given, never walked to: the caller names the scope — the
- * linted files, the argv scope — and only those files are read.
+ * The caller names the scope. Staged text takes precedence over disk.
  */
-export async function candidatesIn(files: readonly string[]): Promise<Set<string>> {
+export async function candidatesIn(
+  files: readonly string[],
+  staged?: (file: string) => string | undefined,
+): Promise<Set<string>> {
   const runtime = await syntax();
   const out = new Set<string>();
   for (const file of files) {
-    for (const cls of classesIn(file, runtime)) out.add(cls);
+    for (const cls of classesIn(file, runtime, staged?.(file))) out.add(cls);
   }
   return out;
 }
 
 /** The classes one file declares. */
-function classesIn(path: string, runtime: RuntimeSyntax | undefined): string[] {
-  let text: string;
-  try {
-    text = readFileSync(path, "utf8") as string;
-  } catch {
-    return [];
+function classesIn(path: string, runtime: RuntimeSyntax | undefined, staged?: string): string[] {
+  let text = staged;
+  if (text === undefined) {
+    try {
+      text = readFileSync(path, "utf8") as string;
+    } catch {
+      return [];
+    }
   }
   if (/\.(?:html?|spin|vue|svelte|astro)$/.test(path)) {
     try {
@@ -406,7 +410,7 @@ export async function warmArgvScope(argv: readonly string[] = process.argv.slice
  * (`eslint.test.ts`) never warms a scope it never asked for.
  */
 function hostedByLinter(argv: readonly string[]): boolean {
-  return argv.some((entry) => /^(?:oxlint|eslint)(?:@.*|\.js|\.exe)?$/.test(basename(entry)));
+  return argv.slice(0, 2).some((entry) => /^(?:oxlint|eslint)(?:@.*|\.js|\.exe)?$/.test(basename(entry)));
 }
 
 /**

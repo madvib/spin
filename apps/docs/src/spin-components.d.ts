@@ -53,6 +53,39 @@ declare global {
   }
 }
 
+declare module "react" {
+  namespace JSX {
+    interface IntrinsicElements {
+      "alert": SpinProjectComponentAttributes;
+      "badge": SpinProjectComponentAttributes;
+      "breadcrumbs": SpinProjectComponentAttributes;
+      "card": SpinProjectComponentAttributes;
+      "card-action": SpinProjectComponentAttributes;
+      "card-content": SpinProjectComponentAttributes;
+      "card-description": SpinProjectComponentAttributes;
+      "card-figure": SpinProjectComponentAttributes;
+      "card-footer": SpinProjectComponentAttributes;
+      "card-header": SpinProjectComponentAttributes;
+      "card-title": SpinProjectComponentAttributes;
+      "checkbox": SpinProjectComponentAttributes;
+      "docs-select": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElementTagNameMap["docs-select"]>, HTMLElementTagNameMap["docs-select"]> & SpinElementProps<typeof import("@spinjs/components").select> & { [K in keyof (SpinElementEvents<typeof import("@spinjs/components").select>) as `on${K & string}`]?: (event: (SpinElementEvents<typeof import("@spinjs/components").select>)[K]) => void };
+      "docs-toc": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElementTagNameMap["docs-toc"]>, HTMLElementTagNameMap["docs-toc"]> & SpinElementProps<typeof import("@spinjs/components/toc").toc> & { [K in keyof (SpinElementEvents<typeof import("@spinjs/components/toc").toc>) as `on${K & string}`]?: (event: (SpinElementEvents<typeof import("@spinjs/components/toc").toc>)[K]) => void };
+      "docs-view-tabs": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElementTagNameMap["docs-view-tabs"]>, HTMLElementTagNameMap["docs-view-tabs"]> & SpinElementProps<typeof import("@spinjs/components/tabs").tabs> & { [K in keyof (SpinElementEvents<typeof import("@spinjs/components/tabs").tabs>) as `on${K & string}`]?: (event: (SpinElementEvents<typeof import("@spinjs/components/tabs").tabs>)[K]) => void };
+      "field": SpinProjectComponentAttributes;
+      "icon": SpinProjectComponentAttributes;
+      "join": SpinProjectComponentAttributes;
+      "panel": SpinProjectComponentAttributes;
+      "prose": SpinProjectComponentAttributes;
+      "radio": SpinProjectComponentAttributes;
+      "range": SpinProjectComponentAttributes;
+      "skeleton": SpinProjectComponentAttributes;
+      "stat": SpinProjectComponentAttributes;
+      "swatch": SpinProjectComponentAttributes;
+      "tooltip": SpinProjectComponentAttributes;
+    }
+  }
+}
+
 declare module "solid-js" {
   namespace JSX {
     interface IntrinsicElements {

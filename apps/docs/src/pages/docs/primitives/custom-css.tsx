@@ -71,18 +71,22 @@ export default function PrimitivesCustomCss(): JSX.Element {
           <Code code={SNIPS.customSheetNewRoot} lang="css" title="spin/primitives/callout.css" />
         </div>
         <p class="max-w-prose">
-          Spin rejects sheets that claim another root, duplicate an active root, or use global
-          document and browser rules. Selection, scrollbars, native control resets, and color-scheme
-          defaults ship in the reset/theme layers; hiding scrollbars uses{" "}
+          Every selector must stay within the primitive it owns, even when a selector list,{" "}
+          <code>:is()</code>, or <code>:where()</code> offers multiple matches. Wrap the content
+          in the primitive to style its children. Use layout utilities on the surrounding markup.
+        </p>
+        <p class="max-w-prose">
+          Set site-wide colors and typography in the theme. Selection, scrollbars, native control
+          resets, and color-scheme defaults ship in the reset and theme layers. Hide a scrollbar with{" "}
           <code>scrollbar-none</code>.
         </p>
       </Section>
 
       <Section id="boundary" title="Keep the import manifest as the only entry">
         <p class="max-w-prose">
-          Direct CSS imports outside <code>spin/styles.css</code> are blocked in governed folders.
-          Compose primitives through the manifest so the build, lints, and Studio all see the same
-          active set.
+          Import a local primitive as <code>./primitives/&lt;name&gt;.css</code> in{" "}
+          <code>spin/styles.css</code>. Keep the stylesheet itself in that directory. The manifest
+          gives the build, lints, and Studio the same active set.
         </p>
         <p class="max-w-prose text-muted">
           The exact stylesheet rules live in{" "}

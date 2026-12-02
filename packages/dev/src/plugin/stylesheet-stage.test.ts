@@ -110,3 +110,41 @@ test("local primitive sheets must own a primitive root", async () => {
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test("the default Vite scan refreshes utilities after a source edit", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-source-edit-"));
+  const entry = join(root, "src/main.ts");
+  await mkdir(join(root, "src"));
+  await writeFile(
+    join(root, "index.html"),
+    '<!doctype html><script type="module" src="/src/main.ts"></script>',
+  );
+  await writeFile(entry, 'import "spin/styles.css";\ndocument.body.innerHTML = \'<main class="w-[137px]">Hello</main>\';');
+  const server = await createServer({
+    root,
+    configFile: false,
+    logLevel: "silent",
+    plugins: [spin.vite({ studio: false, safelist: false })],
+    server: { host: "127.0.0.1", port: 0 },
+  });
+  try {
+    await server.listen();
+    const address = server.httpServer?.address();
+    assert(address && typeof address !== "string");
+    const origin = `http://127.0.0.1:${address.port}`;
+    await fetch(`${origin}/src/main.ts`);
+    const readCss = async () => (await fetch(`${origin}/__uno.css?direct`)).text();
+    assert.match(await readCss(), /width:\s*137px/);
+    await writeFile(entry, 'import "spin/styles.css";\ndocument.body.innerHTML = \'<main class="w-[173px]">Hello</main>\';');
+    let css = "";
+    for (let attempt = 0; attempt < 25; attempt++) {
+      css = await readCss();
+      if (/width:\s*173px/.test(css)) break;
+      await Bun.sleep(100);
+    }
+    assert(/width:\s*173px/.test(css), "the stylesheet still lacks the edited 173px width");
+  } finally {
+    await server.close();
+    await rm(root, { recursive: true, force: true });
+  }
+}, 15_000);

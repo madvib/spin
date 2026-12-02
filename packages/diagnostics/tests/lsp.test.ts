@@ -160,6 +160,31 @@ test("the diagnostics match the CLI on the same file", async () => {
   }
 });
 
+test("unsaved classes are resolved before the editor reports unknown classes", async () => {
+  const { directory, uri } = await fixture();
+  try {
+    const state = createState(directory);
+    const opened = await published(state, [[
+      "textDocument/didOpen",
+      {
+        textDocument: {
+          uri,
+          languageId: "typescriptreact",
+          version: 1,
+          text: 'export const App = () => <span className="w-[137px] zzz-unsaved-typo" />;',
+        },
+      },
+    ]]);
+    const first = opened[0];
+    assert(first !== undefined);
+    const diagnostics = diagnosticsOf(first);
+    deepStrictEqual(diagnostics.map((item) => item["code"]), ["spin/closed-vocabulary"]);
+    assert.match(String(diagnostics[0]?.["message"]), /zzz-unsaved-typo/);
+  } finally {
+    await rm(directory, { recursive: true });
+  }
+});
+
 test("hover resolves a class and suggests for an unknown one", async () => {
   const { directory, uri } = await fixture();
   try {

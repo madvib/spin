@@ -268,7 +268,7 @@ async function serviceAnswers(files: readonly string[]): Promise<EngineAnswers> 
 /**
  * The vocabulary of the files' own projects, before they are judged.
  */
-async function warmFiles(files: readonly string[]): Promise<void> {
+async function warmFiles(files: readonly string[], view: LintView): Promise<void> {
   const { cachedIntegration, loadSpinIntegration } = await import("@spinjs/server/project");
   const byRoot = new Map<string, string[]>();
   for (const file of files) {
@@ -282,7 +282,7 @@ async function warmFiles(files: readonly string[]): Promise<void> {
       await loadSpinIntegration(root);
       forgetFacts(root);
     }
-    const classes = await candidatesIn(group);
+    const classes = await candidatesIn(group, (file) => stagedText(view, file));
     const loaded = root === "" ? undefined : cachedIntegration(root);
     const usesModule = loaded !== undefined && (loaded.source === "module" || loaded.source === "explicit");
     if (usesModule) {
@@ -310,7 +310,7 @@ export async function lintFiles(
   // The vocabulary is the files' own before they are judged: a class a
   // file declares and the generator can make is not unknown. Warming here
   // (not at import) keeps the cost on the lint that needs it.
-  await warmFiles(files);
+  await warmFiles(files, view);
   const run: RuleRun = {
     rules: options.rules ?? RULE_NAMES,
     semantic: options.semantic ?? DEFAULT_SEMANTIC_OPTIONS,
