@@ -41,7 +41,7 @@
     "lint:ox": "bunx oxlint@1.85.0 --config .oxlintrc.json packages/ apps/ internal/",
     "fmt": "bunx oxfmt@0.78.0 --write packages/ apps/ internal/ scripts/",
     "check": "tsc --noEmit && tsc --noEmit -p apps/docs && tsc --noEmit -p apps/studio && tsc --noEmit -p apps/reference && tsc --noEmit -p internal/check && bun run lint:ox",
-    "test:docs:e2e": "bun test --timeout 120000 apps/docs/src/tests/e2e.test.ts",
+    "test:docs:e2e": "bun test --timeout 120000 apps/docs/src/tests/e2e.test.ts && bun test --timeout 120000 packages/dev/tests/e2e/spin-guide.test.ts",
     "test:interactions": "cd packages/components && bun run test:interactions",
     "build:dist": "bun run scripts/build-dist.ts",
     "check:dist": "bun run scripts/check-exports.ts",
