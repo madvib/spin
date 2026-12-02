@@ -43,6 +43,13 @@ const COMMANDS: readonly PropEntry[] = [
     detail: "Actions: list, expand, copy, diff, update. Flags: --root, --url, --format text|json",
   },
   {
+    name: "spin skill",
+    badge: "install",
+    description:
+      "Installs or refreshes the agent skill and its references in .agents/skills/spin/ without reinitializing the project.",
+    detail: "Flags: --root, --url, --skill-dir, --brand-skill",
+  },
+  {
     name: "spin mcp",
     badge: "agent server",
     description:
