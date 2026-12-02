@@ -311,7 +311,7 @@ export default function ThemesReference(): JSX.Element {
           <code>font.style.&lt;name&gt;</code>. The table reads the active
           language, so switching languages rewrites it; every style, its
           element default, and a live specimen lives in the{" "}
-          <A href="/docs/primitives/prose">Typography guide</A>.
+          <A href="/docs/theme/long-form">long-form content guide</A>.
         </p>
         <PropList items={fontStyleEntries()} />
       </Section>

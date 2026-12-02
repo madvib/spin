@@ -4,6 +4,7 @@ import { designLanguages, parseTokens } from "@spinjs/theme";
 import { animationContract, describeCatalog, SECTIONS, utilitiesFor } from "@spinjs/preset";
 import { readProjectShortcutsFile } from "../../../../packages/server/src/project/index.ts";
 import { PRIMITIVES_SNIPPETS } from "../../src/pages/docs/primitives/primitives.snippets.ts";
+import { LONGFORM_SNIPPETS } from "../../src/pages/docs/theme/long-form.snippets.ts";
 
 const DOCS_ROOT = resolve(import.meta.dirname, "../..");
 const docsShortcuts = readProjectShortcutsFile(resolve(DOCS_ROOT, "spin")).shortcuts;
@@ -17,11 +18,11 @@ export function buildStylingMarkdown(routePath: string): string | undefined {
       "",
       "The difference from raw CSS is the contract. Every utility resolves through the theme, and the production build rejects classes that cannot produce CSS.",
       "",
-      "Utilities spend the design system rather than defining a second one. Start with [Design systems](/docs/getting-started/design-systems) for the model.",
+      "Utilities read values from the design system rather than defining a second one. Start with [Design systems](/docs/getting-started/design-systems) for the model.",
       "",
-      "## Every class has to earn its CSS",
+      "## Every class must resolve to CSS",
       "",
-      "`p-4` spends `spacing.4`; `bg-surface-raised` spends `color.surface-raised`; `rounded-md` spends `radius.md`. A typo or off-theme value becomes a build finding with the file, class, and nearest valid replacement.",
+      "`p-4` uses `spacing.4`; `bg-surface-raised` uses `color.surface-raised`; `rounded-md` uses `radius.md`. A typo or off-theme value becomes a build finding with the file, class, and nearest valid replacement.",
       "",
       "## Decisions come from tokens. Measurements can be local.",
       "",
@@ -51,19 +52,22 @@ export function buildStylingMarkdown(routePath: string): string | undefined {
       "Spin ships no project layout shortcuts. Names such as `stack`, `row`, and `split` exist only because the project declares them.",
     ].join("\n");
   }
-  if (routePath === "/docs/primitives/prose") {
+  if (routePath === "/docs/theme/long-form") {
     return [
-      "## Scales are the building blocks",
+      "## Write an article",
       "",
-      "The `font.size`, `font.family`, `font.weight`, `font.tracking`, and `font.leading` scales are internal building blocks, not utilities. A theme aliases steps from these scales into complete named type styles under `font.style.*`; nothing in markup names a scale step directly.",
+      "Wrap long-form content in `<prose>` to give it a readable width and space between blocks. Headings and paragraphs receive their type styles from the theme; the wrapper also styles document features such as quotations, figures, and code blocks.",
       "",
-      "## Named type styles, spent whole",
+      "```html",
+      LONGFORM_SNIPPETS.document,
+      "```",
       "",
-      "Each entry under `font.style.*` is a complete tuple of family, size, weight, tracking, and leading. One `type-<name>` class spends the whole tuple. The full list lives in [Token Reference](/docs/theme/reference#styles).",
+      "## Document lists and UI lists are different jobs",
       "",
-      "## Element `.type` aliases assign styles; links and strong modify",
+      "Bare `<ul>` and `<ol>` carry document markers and prose spacing. When a list becomes navigation, tabs, breadcrumbs, or a card grid, add `flex`, `inline-flex`, `grid`, `inline-grid`, or `row-list` so the items align as UI instead.",
+      "## Named type styles apply the whole set",
       "",
-      "Elements read their default style from a `.type` alias: `element.h1.type` reads `{font.style.display}`, `element.p.type` reads `{font.style.body}`, and `element.blockquote.type` reads `{font.style.quote}`. Re-point one target when an element needs another style.",
+      "Each entry under `font.style.*` is a complete set of family, size, weight, tracking, and leading. One `type-<name>` class applies the whole set, and an element's `.type` alias chooses its default style. `<a>` and `<strong>` modify the text they wrap without resetting the surrounding hierarchy. The full list lives in [Token Reference](/docs/theme/reference#styles).",
       "",
       "```json",
       "{ \"element\": { \"h1\": { \"type\": { \"$type\": \"typography\", \"$value\": \"{font.style.title}\" } } } }",
@@ -132,14 +136,19 @@ export function buildStylingMarkdown(routePath: string): string | undefined {
   if (routePath === "/docs/primitives/overview") {
     return [
       "## Styled elements for ordinary tags",
+      "A primitive is Spin's CSS for one HTML element. The `button` primitive styles `<button>` with the theme's height, padding, rounded corners, focus ring, and colors; the `field` primitive gives `<input>`, `<select>`, and `<textarea>` their box, typography, and validity states. There is no client runtime: write the tag, and the styles apply because `spin/styles.css` imports the primitive stylesheets.",
       "",
-      "A bare `<button>` is already a button: comfortable height, padding, rounded corners, a focus ring, and colors that work in light and dark mode. Spin supplies the stylesheet; you write the tag.",
+      "## A form built from plain tags",
       "",
-      "Primitives spend the design system rather than owning a separate theme. Start with [Design systems](/docs/getting-started/design-systems) for the model.",
+      "Each label wraps its control, so clicking the text focuses the field. Fields render their own box and show validity through `aria-invalid`; buttons submit the form. The form stacks its rows with `flex flex-col gap-4`, and the inner `div` lines the buttons up with `flex flex-wrap gap-2`.",
+      "",
+      "```html",
+      PRIMITIVES_SNIPPETS.form,
+      "```",
       "",
       "## Getting them into your app",
       "",
-      "`npx spin init` writes `spin/styles.css` and wires the plugin. Import that file once:",
+      "`npx spin init` writes `spin/styles.css` and wires the plugin. That file is the manifest: each `@import` line decides which layer the build includes. Import that file once:",
       "",
       "```ts",
       PRIMITIVES_SNIPPETS.appImport,
@@ -149,7 +158,7 @@ export function buildStylingMarkdown(routePath: string): string | undefined {
       PRIMITIVES_SNIPPETS.entry,
       "```",
       "",
-      "What ships is exactly what `spin/styles.css` imports. For an existing app, omit `primitives.css` or use class mode:",
+      "What ships is exactly what `spin/styles.css` imports. For an existing app, omit `primitives.css` for utilities only, use class mode to opt elements in by hand, or stage one primitive at a time:",
       "",
       "```css",
       PRIMITIVES_SNIPPETS.allOff,
@@ -158,27 +167,45 @@ export function buildStylingMarkdown(routePath: string): string | undefined {
       "```css",
       PRIMITIVES_SNIPPETS.classMode,
       "```",
+      "",
+      "```css",
+      PRIMITIVES_SNIPPETS.staged,
+      "```",
     ].join("\n");
   }
   if (routePath === "/docs/primitives/using") {
     return [
       "## Start with the tag",
       "",
-      "Write `<button>` for a button, `<input>` for a field, and `<table>` for a table. Spin has already styled them.",
+      "Write `<button>` for a button, `<input>` for a field, and `<table>` for a table. A bare tag with no class is already the default treatment. Validity is an attribute, not a class: `aria-invalid=\"true\"` marks a failed field.",
       "",
       "```html",
       PRIMITIVES_SNIPPETS.markup,
       "```",
       "",
+      "```html",
+      PRIMITIVES_SNIPPETS.validity,
+      "```",
+      "",
       "## Choosing a different look",
       "",
-      "Each stylesheet understands a small set of classes: `primary`, `secondary`, `ghost`, and size steps such as `s-sm`. Add one when you need a different treatment.",
+      "Each stylesheet understands a small set of classes: tones such as `primary`, `secondary`, `contrast`, `danger`, `outline`, `ghost`, and `subtle`; sizes `s-xs`, `s-sm`, and `s-lg`; and modifiers like `icon` and `bare`. Fields accept `s-sm`, `s-lg`, and `bare`.",
+      "",
+      "## Finding the variants that exist",
+      "",
+      "Browse the live specimens in [the component catalog](/components?kind=primitives), or list the shipped set from the command line:",
+      "",
+      "```bash",
+      PRIMITIVES_SNIPPETS.listCmd,
+      "```",
       "",
       "## Changing the look everywhere",
       "",
       "Change the theme token rather than the class on every element. Studio shows the result as you edit.",
       "",
       "## Layout is still yours",
+      "",
+      "Theme tokens carry the shared design, utilities on the markup handle instance layout, and only a genuinely new visual design needs its own stylesheet.",
       "",
       "```html",
       PRIMITIVES_SNIPPETS.overrides,
@@ -187,6 +214,10 @@ export function buildStylingMarkdown(routePath: string): string | undefined {
   }
   if (routePath === "/docs/primitives/custom-css") {
     return [
+      "## Decide the layer first",
+      "",
+      "Most changes never touch CSS: a token change repaints every instance, and a utility moves one instance. Only a genuinely new visual design needs its own stylesheet.",
+      "",
       "## Copy one or write your own",
       "",
       "Run `npx spin primitive copy button` to copy a shipped stylesheet into `spin/primitives/button.css`. Spin tracks the upstream version so diff and update remain available.",

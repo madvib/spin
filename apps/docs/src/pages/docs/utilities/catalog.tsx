@@ -153,7 +153,7 @@ function useReferenceGroups(): readonly UtilityGroupSpec[] {
       summary: (
         <>
           Named typographic voices and offline Iconify icon classes. Live
-          specimens on <A href="/docs/primitives/prose">Prose</A>.
+          specimens in <A href="/docs/theme/long-form">Long-form content</A>.
         </>
       ),
       rules: [

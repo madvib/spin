@@ -98,6 +98,7 @@ function buildRoutes(): RouteDefinition[] {
           component: redirect("/docs/getting-started/overview"),
         },
         { path: "primitives", component: redirect("/docs/primitives/overview") },
+        { path: "primitives/prose", component: redirect("/docs/theme/long-form") },
         { path: "themes", component: redirect("/docs/theme/overview") },
         { path: "themes/overview", component: redirect("/docs/theme/overview") },
         {
@@ -146,7 +147,7 @@ function buildRoutes(): RouteDefinition[] {
         },
         {
           path: "styling/prose",
-          component: redirect("/docs/primitives/prose"),
+          component: redirect("/docs/theme/long-form"),
         },
         {
           path: "styling/tailwind",

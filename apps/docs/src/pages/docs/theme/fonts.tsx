@@ -46,7 +46,7 @@ export default function ThemesFonts(): JSX.Element {
           <code>type-body-emphasized</code>, <code>type-label</code>,{" "}
           <code>type-caption</code>, <code>type-overline</code>, and{" "}
           <code>type-code</code>. See live specimens in{" "}
-          <A href="/docs/primitives/prose">Prose</A>.
+          <A href="/docs/theme/long-form">Long-form content</A>.
         </p>
       </Section>
 

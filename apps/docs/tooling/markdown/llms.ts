@@ -15,7 +15,7 @@ export function buildLlmsTxt(): string {
     "4. **Interactive widgets via `@spinjs/components`.** Never hand-roll custom select, combobox, tabs, dialog, menu, popover, or date-picker widgets. Run `npx spin component list` and `npx spin component copy <name> <example>`, then use the compiled element directly — typed props and `CustomEvent`s, with `useSpinController` / `spinController` only for imperative commands.",
     "5. **Verify before finishing.** Run the production build gate (`npm run build`), then `npx oxlint .` and `npx spin brand analyze` (or use the `spin` MCP server tools in `.mcp.json`).",
     "",
-    "Fetch any documentation page as Markdown by appending `.md` to its URL or sending `Accept: text/markdown`.",
+    "Fetch any documentation page as Markdown by appending `.md` to its URL.",
     "",
   ];
   for (const group of DOCS_GROUPS) {
