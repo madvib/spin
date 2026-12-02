@@ -23,10 +23,11 @@ import {
  * commands and reactive state reads.
  *
  * ```tsx
- * const el = useRef<HTMLElement>(null);
- * const selection = useSpinController(el, select);
- * return <acme-select-basic ref={el} />;
- * selection.commands.setOpen(true);
+ * const selection = useSpinController(select);
+ * return <>
+ *   <acme-select-basic ref={selection.ref} />
+ *   <button type="button" onClick={() => selection.commands.setOpen(true)}>Open</button>
+ * </>;
  * ```
  */
 

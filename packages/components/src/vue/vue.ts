@@ -15,14 +15,14 @@ import {
  *
  * ```vue
  * <script setup lang="ts">
- * import { ref } from "vue";
  * import { useSpinController } from "@spinjs/components/vue";
  * import { select } from "@spinjs/components";
- * const el = ref<HTMLElement | null>(null);
- * const selection = useSpinController(el, select);
- * selection.commands.setOpen(true);
+ * const selection = useSpinController(select);
  * </script>
- * <acme-select-basic :ref="selection.ref" />
+ * <template>
+ *   <acme-select-basic :ref="selection.ref" />
+ *   <button type="button" @click="selection.commands.setOpen(true)">Open</button>
+ * </template>
  * ```
  */
 

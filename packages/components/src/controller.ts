@@ -29,10 +29,10 @@ export type ElementTarget =
   | null
   | undefined;
 
-/** Getters and noun-first part/slot builders never surface as commands. */
+/** Slot-index readers and noun-first part/slot builders never surface as commands. */
 export type CommandsOf<Api extends object> = {
   readonly [
-    K in keyof Api as K extends `get${string}`
+    K in keyof Api as K extends `get${string}Indexes`
       ? never
       : K extends Capitalize<K & string>
         ? never

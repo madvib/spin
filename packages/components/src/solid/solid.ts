@@ -26,9 +26,11 @@ export { spinController };
  * component's moves — no polling, no synthetic events.
  *
  * ```tsx
- * const selection = useSpinController(el, select);
- * <acme-select-basic ref={selection.ref} />
- * selection.commands.setOpen(true);
+ * const selection = useSpinController(select);
+ * return <>
+ *   <acme-select-basic ref={selection.ref} />
+ *   <button type="button" onClick={() => selection.commands.setOpen(true)}>Open</button>
+ * </>;
  * ```
  */
 

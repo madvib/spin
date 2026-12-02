@@ -193,12 +193,12 @@ export type SpinElementEvents<D> =
         : CustomEventsOf<D>
       : CustomEventsOf<D>;
 
-/** The callable members of an api, minus getters and noun-first part builders. */
+/** The callable members of an api, minus index readers and noun-first part builders. */
 export type SpinElementCommands<D> =
   D extends DefinedComponent<infer Api extends object, infer _A, infer _E>
     ? {
         readonly [
-          K in keyof Api as K extends `get${string}`
+          K in keyof Api as K extends `get${string}Indexes`
             ? never
             : K extends Capitalize<K & string>
               ? never
@@ -210,7 +210,7 @@ export type SpinElementCommands<D> =
     : D extends { attach(el: Element): infer Api extends object }
       ? {
           readonly [
-            K in keyof Api as K extends `get${string}`
+            K in keyof Api as K extends `get${string}Indexes`
               ? never
               : K extends Capitalize<K & string>
                 ? never

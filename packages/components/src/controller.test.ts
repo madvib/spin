@@ -195,35 +195,42 @@ test("react useSpinController reads the ref object and resolves commands", () =>
   deepStrictEqual(binding.state.open(), true);
 });
 
-test("svelte spinController store emits the direct binding", () => {
-  const el = element();
-  let open = false;
-  provideController(el, () => ({
-    commands: {
-      show: () => {
-        open = true;
-      },
-    },
-    state: { open: () => open },
-  }));
-  const binding = createSvelteSpinController<{ show(): void }, { open: () => boolean }>();
-  const seen: SpinControllerHandle<{ show(): void }, { open: () => boolean }>[] = [];
-  const unsub = binding.subscribe((value) => seen.push(value));
-  const { destroy } = binding.action(el);
-  const current = seen.at(-1);
-  if (current === undefined) throw new Error("Svelte binding was not emitted");
-  current.commands.show();
-  deepStrictEqual(open, true);
-  deepStrictEqual(seen.length, 2);
-  deepStrictEqual(
-    seen.every((value) => value === current),
-    true,
+test("svelte spinController store tracks a real select from mount through destroy", async () => {
+  const root = document.createElement("div");
+  document.body.appendChild(root);
+  const { api, dispose } = select.createBridge(
+    () => ({
+      items: [
+        { value: "bun", label: "bun" },
+        { value: "npm", label: "npm" },
+      ],
+    }),
+    () => root,
+    "svelte-lifecycle",
   );
+  provideController(root, () => controllerView(api, ["setOpen"]));
+  const store = createSvelteSpinController<
+    { setOpen(open: boolean): void },
+    { open: () => boolean }
+  >();
+  type Selection = SpinControllerHandle<{ setOpen(open: boolean): void }, { open: () => boolean }>;
+  const delivered: Selection[] = [];
+  const opens: Array<boolean | undefined> = [];
+  const unsub = store.subscribe((binding) => {
+    delivered.push(binding);
+    opens.push(binding.state.open() as boolean | undefined);
+  });
+  deepStrictEqual(opens, [undefined]);
+  const { destroy } = store.action(root);
+  deepStrictEqual(opens, [undefined, false]);
+  delivered.at(-1)?.commands.setOpen(true);
+  await Promise.resolve();
+  deepStrictEqual(opens, [undefined, false, true]);
   destroy();
-  open = false;
-  current.commands.show();
-  deepStrictEqual(open, false);
+  deepStrictEqual(opens, [undefined, false, true, undefined]);
   unsub();
+  root.remove();
+  dispose();
 });
 
 test("spinController accepts a platform controller definition", () => {
@@ -268,27 +275,43 @@ test("spinController subscribe re-runs on state moves and stops after dispose", 
   deepStrictEqual(runs, 1);
 });
 
-test("svelte spinController store re-notifies on state moves after mount", async () => {
-  const el = element();
-  const open = signal(false);
-  provideController(el, () => ({
-    commands: {},
-    state: { open: () => open() },
-  }));
-  const binding = createSvelteSpinController<object, { open: () => boolean }>();
-  let runs = 0;
-  const unsub = binding.subscribe(() => runs++);
-  deepStrictEqual(runs, 1);
-  const { destroy } = binding.action(el);
-  deepStrictEqual(runs, 2);
-  open(true);
+test("svelte spinController store re-delivers select moves after mount and holds after unsubscribe", async () => {
+  const root = document.createElement("div");
+  document.body.appendChild(root);
+  const { api, dispose } = select.createBridge(
+    () => ({
+      items: [
+        { value: "bun", label: "bun" },
+        { value: "npm", label: "npm" },
+      ],
+    }),
+    () => root,
+    "svelte-moves",
+  );
+  provideController(root, () => controllerView(api, ["setOpen"]));
+  const store = createSvelteSpinController<
+    { setOpen(open: boolean): void },
+    { open: () => boolean }
+  >();
+  type Selection = SpinControllerHandle<{ setOpen(open: boolean): void }, { open: () => boolean }>;
+  const seen: Selection[] = [];
+  const delivered: Array<boolean | undefined> = [];
+  const unsub = store.subscribe((binding) => {
+    seen.push(binding);
+    delivered.push(binding.state.open() as boolean | undefined);
+  });
+  const { destroy } = store.action(root);
+  seen.at(-1)?.commands.setOpen(true);
   await Promise.resolve();
-  deepStrictEqual(runs, 3);
+  seen.at(-1)?.commands.setOpen(false);
+  await Promise.resolve();
   unsub();
-  open(false);
+  seen.at(-1)?.commands.setOpen(true);
   await Promise.resolve();
-  deepStrictEqual(runs, 3);
   destroy();
+  root.remove();
+  dispose();
+  deepStrictEqual(delivered, [undefined, false, true, false]);
 });
 
 test("a compiled select observes HTML attributes and dispatches CustomEvents with no handle", () => {
