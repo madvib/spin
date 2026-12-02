@@ -78,10 +78,12 @@ export function listedPrimitives(): {
   });
 }
 
-const HERE = new URL(
-  ".",
-  pathToFileURL(createRequire(import.meta.url).resolve("@spinjs/components")),
-);
+let componentsRootUrl: URL | undefined;
+const componentsRoot = (): URL =>
+  (componentsRootUrl ??= new URL(
+    ".",
+    pathToFileURL(createRequire(import.meta.url).resolve("@spinjs/components")),
+  ));
 
 /** `spin-tree-view` → `tree-view`: the directory prefix is packaging. */
 const machineOf = (dir: string): string =>
@@ -122,15 +124,17 @@ const discover = async (): Promise<Map<string, DiscoveredSpin>> => {
   const { readdir } = await import("node:fs/promises");
   const found = new Map<string, DiscoveredSpin>();
   let dirs: string[];
+  let root: URL;
   try {
-    dirs = await readdir(HERE);
+    root = componentsRoot();
+    dirs = await readdir(root);
   } catch {
     return found;
   }
   for (const dir of dirs) {
     if (dir.includes(".") || dir === "shared") continue;
     const name = machineOf(dir);
-    const stems = (await readDir(new URL(`./${dir}/examples/`, HERE)))
+    const stems = (await readDir(new URL(`./${dir}/examples/`, root)))
       .map((file) => file.slice(0, -".spin".length));
     if (stems.length === 0) continue;
     found.set(name, { dir, stems });
@@ -147,8 +151,9 @@ const readExampleFile = async (
   ) return null;
   try {
     const { readFile } = await import("node:fs/promises");
+    const root = componentsRoot();
     let html = await readFile(
-      new URL(`./${dir}/examples/${example}.spin`, HERE),
+      new URL(`./${dir}/examples/${example}.spin`, root),
       "utf8",
     );
     for (let pass = 0; pass < 8; pass += 1) {
@@ -157,7 +162,7 @@ const readExampleFile = async (
       const target = m[1]!.replace(/^\.\//, "");
       if (target.includes("/") || target.includes("\\")) break;
       const included = await readFile(
-        new URL(`./${dir}/examples/${target}`, HERE),
+        new URL(`./${dir}/examples/${target}`, root),
         "utf8",
       );
       const body = included.replace(/<script(\s[^>]*)?>[\s\S]*?<\/script>\s*/, "");
