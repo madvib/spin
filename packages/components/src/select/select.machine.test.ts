@@ -747,3 +747,54 @@ test("Given an item pick that closes the panel / When it settles / Then focus re
   } as unknown as Parameters<NonNullable<typeof settled>>[0]);
   deepStrictEqual(seen, ["trigger"], "the trigger retakes focus on close");
 });
+
+test("Given select items with application fields / When read and updated / Then public rows keep the extras", () => {
+  const h = mount([
+    { value: "apple", label: "Apple", note: "orchard" },
+    { value: "banana", label: "Banana" },
+    { value: "cherry", label: "Cherry", disabled: true },
+  ]);
+  deepStrictEqual(
+    h.row("apple").note,
+    "orchard",
+    "creation keeps the application field on the public row",
+  );
+  deepStrictEqual(
+    h.row("apple").label,
+    "Apple",
+    "the canonical label is unchanged",
+  );
+  deepStrictEqual(
+    h.api.getItemState(h.row("cherry")).disabled,
+    true,
+    "disabled still reads true",
+  );
+  h.api.setOpen(true);
+  h.clickRow("banana");
+  deepStrictEqual([...h.api.value], ["banana"], "selection still lands on the enabled row");
+  deepStrictEqual(
+    h.api.selectedItems[0]?.value,
+    "banana",
+    "selectedItems still resolves the picked row",
+  );
+  h.write("items", [
+    { value: "apple", label: "Apple", note: "cellar" },
+    { value: "banana", label: "Banana" },
+    { value: "cherry", label: "Cherry", disabled: true },
+  ]);
+  deepStrictEqual(
+    h.row("apple").note,
+    "cellar",
+    "a host update refreshes the application field",
+  );
+  deepStrictEqual(
+    h.row("apple").label,
+    "Apple",
+    "and the canonical label survives the update",
+  );
+  deepStrictEqual(
+    h.api.getItemState(h.row("cherry")).disabled,
+    true,
+    "and disabled survives the update",
+  );
+});

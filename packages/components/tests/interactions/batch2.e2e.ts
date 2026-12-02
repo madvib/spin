@@ -307,6 +307,13 @@ test("component interactions: batch 2", () =>
         assert.equal(await trigger.getAttribute("aria-haspopup"), "menu");
       });
 
+      await step("menu: the trigger keeps its quoted size token verbatim", async () => {
+        const trigger = page.locator("menu-basic button[data-part='trigger']").first();
+        const tokens = ((await trigger.getAttribute("class")) ?? "").split(/\s+/);
+        assert.ok(tokens.includes("secondary"));
+        assert.ok(tokens.includes("s-sm"));
+      });
+
       await step("menu: ArrowDown on the trigger opens and highlights the first row", async () => {
         const trigger = page.locator("menu-basic button[data-part='trigger']").first();
         await trigger.focus();
@@ -338,6 +345,40 @@ test("component interactions: batch 2", () =>
         const trigger = page.locator("menu-basic button[data-part='trigger']").first();
         assert.equal(await trigger.getAttribute("aria-expanded"), "false");
         assert.equal(await trigger.getAttribute("data-state"), "closed");
+      });
+
+      await step("menu: keyboard open then Escape returns focus to the trigger", async () => {
+        const trigger = page.locator("menu-basic button[data-part='trigger']").first();
+        const triggerId = await trigger.getAttribute("id");
+        await trigger.focus();
+        await page.keyboard.press("ArrowDown");
+        assert.equal(await trigger.getAttribute("aria-expanded"), "true");
+        await page.keyboard.press("Escape");
+        assert.equal(await trigger.getAttribute("aria-expanded"), "false");
+        await page.waitForFunction(
+          (id: unknown) => document.activeElement?.id === id,
+          triggerId,
+          { timeout: 5000 },
+        );
+      });
+
+      await step("menu: an outside press closes without stealing the new focus", async () => {
+        const basic = page.locator("menu-basic button[data-part='trigger']").first();
+        const nested = page.locator("menu-nested button[data-part='trigger']").first();
+        const nestedContent = page.locator("menu-nested [data-part='content']").first();
+        const nestedContentId = await nestedContent.getAttribute("id");
+        await basic.click();
+        assert.equal(await basic.getAttribute("aria-expanded"), "true");
+        await nested.locator("span").first().click();
+        assert.equal(await basic.getAttribute("aria-expanded"), "false");
+        assert.equal(await nested.getAttribute("aria-expanded"), "true");
+        await page.waitForFunction(
+          (id: unknown) => document.activeElement?.id === id,
+          nestedContentId,
+          { timeout: 5000 },
+        );
+        await page.keyboard.press("Escape");
+        assert.equal(await nested.getAttribute("aria-expanded"), "false");
       });
 
       await step("menu: hover opens a submenu and its arrows move the child highlight", async () => {

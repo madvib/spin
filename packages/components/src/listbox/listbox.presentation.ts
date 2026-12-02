@@ -24,6 +24,7 @@ export interface ListboxItem {
   readonly label?: string | undefined;
   readonly disabled?: boolean | undefined;
   readonly group?: string | undefined;
+  readonly [key: string]: unknown;
 }
 
 export interface ListboxRow {
@@ -34,6 +35,7 @@ export interface ListboxRow {
   readonly index: number;
   readonly highlighted?: boolean | undefined;
   readonly selected?: boolean | undefined;
+  readonly [key: string]: unknown;
 }
 
 export interface ListboxBlock {
@@ -68,24 +70,37 @@ export interface ListboxSelect {
 type ScopeLike = ViewFor<ListboxContext, ListboxEvents, "idle">;
 type SlotLike<R> = SlotViewFor<R, ListboxContext, ListboxEvents, "idle">;
 
-const toRow = (item: ListboxItem): ListboxRow | undefined => {
+const toRow = (item: ListboxItem, index: number): ListboxRow | undefined => {
   if (typeof item.value !== "string" || item.value.length === 0) return undefined;
-  return {
+  const row: Record<string, unknown> = {
+    ...item,
     value: item.value,
-    label: typeof item.label === "string" && item.label.length > 0 ? item.label : item.value,
+    label:
+      typeof item.label === "string" && item.label.length > 0
+        ? item.label
+        : item.value,
     disabled: item.disabled === true,
     group: typeof item.group === "string" ? item.group : "",
-    index: 0,
+    index,
   };
-};
+  // Derived row state is computed, never supplied: a host key colliding
+  // with one stays out of the public row.
+  delete row["highlighted"];
+  delete row["selected"];
+  return row as ListboxRow;
+}
 
 const toRows = (items: readonly ListboxItem[]): readonly ListboxRow[] => {
   const rows: ListboxRow[] = [];
+  let index = 0;
   for (const item of items) {
-    const row = toRow(item);
-    if (row !== undefined) rows.push(row);
+    const row = toRow(item, index);
+    if (row !== undefined) {
+      rows.push(row);
+      index += 1;
+    }
   }
-  return rows.map((row, index) => ({ ...row, index }));
+  return rows;
 };
 
 const parseItems = (raw: unknown): readonly ListboxRow[] => {

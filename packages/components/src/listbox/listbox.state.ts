@@ -1,17 +1,33 @@
 import { defaultTwin } from "@spinjs/components/runtime";
 
-export interface ListboxArgsItem {
+/** Canonical listbox item fields: the shape a host item must satisfy.
+ * Application fields ride along without being declared here, so a plain
+ * named interface needs no index signature to feed `items`. */
+export interface ListboxItemShape {
   readonly value: string;
   readonly label?: string | undefined;
   readonly disabled?: boolean | undefined;
   readonly group?: string | undefined;
 }
 
+export interface ListboxArgsItem extends ListboxItemShape {
+  readonly [key: string]: unknown;
+}
+
+/** Public items input: the plain shape accepts named external interfaces
+ * (which never carry an index signature); the intersection accepts inline
+ * literals carrying extra app fields. Outputs stay `ListboxArgsItem`, so
+ * app fields remain readable after parsing. */
+export type ListboxItemArg =
+  | ListboxItemShape
+  | (ListboxItemShape & Record<string, unknown>);
+
 export interface ListboxRowData {
   value: string;
   label: string;
   disabled: boolean;
   group: string;
+  [key: string]: unknown;
 }
 
 export interface ListboxContext {
@@ -31,9 +47,8 @@ export interface ListboxContext {
   disabledValues: readonly string[];
   labels: Record<string, string>;
 }
-
 export interface ListboxArgs {
-  items?: readonly ListboxArgsItem[];
+  items?: readonly ListboxItemArg[];
   value?: string | readonly string[];
   highlightedValue?: string;
   multiple?: boolean;
@@ -53,22 +68,23 @@ const rowsOf = (items: unknown): ListboxRowData[] => {
   const rows: ListboxRowData[] = [];
   for (const entry of Array.isArray(items) ? items : []) {
     if (typeof entry !== "object" || entry === null) continue;
-    const record: Record<string, unknown> = entry;
-    const value = record["value"];
+    // Host row entries arrive untyped; read them as a string-keyed bag.
+    const record: Record<string, unknown> = entry as Record<string, unknown>;
+    const value: unknown = record["value"];
     if (typeof value !== "string" || value.length === 0) continue;
-    const label =
-      typeof record["label"] === "string" && record["label"].length > 0
-        ? record["label"]
-        : value;
+    const label: unknown = record["label"];
+    const disabled: unknown = record["disabled"];
+    const group: unknown = record["group"];
     rows.push({
+      ...record,
       value,
-      label,
-      disabled: record["disabled"] === true,
-      group: typeof record["group"] === "string" ? record["group"] : "",
+      label: typeof label === "string" && label.length > 0 ? label : value,
+      disabled: disabled === true,
+      group: typeof group === "string" ? group : "",
     });
   }
   return rows;
-};
+}
 
 /** Shape raw items the way `initial` does: arrays pass through, anything
  * else becomes empty. Shared by `initial` and the field contract, so a
@@ -93,7 +109,6 @@ export const parseKeys = (value: unknown): string[] => {
     part.length > 0
   );
 };
-
 export function initial(
   args: ListboxArgs = {},
   authored: (name: string) => boolean,

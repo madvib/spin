@@ -33,6 +33,7 @@ import type { ComboboxEvents } from "./combobox.events.ts";
  */
 
 export interface ComboboxItem {
+  readonly [key: string]: unknown;
   readonly value: string;
   readonly label?: string | undefined;
   readonly disabled?: boolean | undefined;
@@ -88,7 +89,7 @@ export interface ComboboxTriggerArg {
   readonly focusable?: boolean;
 }
 
-const toRow = (item: ComboboxItem): ComboboxRow | undefined => {
+const toRow = (item: ComboboxItem, index: number): ComboboxRow | undefined => {
   if (typeof item.value !== "string" || item.value.length === 0) {
     return undefined;
   }
@@ -97,13 +98,14 @@ const toRow = (item: ComboboxItem): ComboboxRow | undefined => {
       ? { ...item.meta }
       : undefined;
   return {
+    ...item,
     value: item.value,
     label: typeof item.label === "string" && item.label.length > 0
       ? item.label
       : item.value,
     disabled: item.disabled === true,
     group: typeof item.group === "string" ? item.group : "",
-    index: 0,
+    index,
     meta,
   };
 };
@@ -111,10 +113,10 @@ const toRow = (item: ComboboxItem): ComboboxRow | undefined => {
 const toRows = (items: readonly ComboboxItem[]): readonly ComboboxRow[] => {
   const rows: ComboboxRow[] = [];
   for (const item of items) {
-    const row = toRow(item);
+    const row = toRow(item, rows.length);
     if (row !== undefined) rows.push(row);
   }
-  return rows.map((row, index) => ({ ...row, index }));
+  return rows;
 };
 
 const parseItems = (raw: unknown): readonly ComboboxRow[] => {

@@ -33,6 +33,7 @@ export interface TreeNode {
   readonly value: string;
   readonly label: string;
   readonly children?: readonly TreeNode[] | undefined;
+  readonly [key: string]: unknown;
 }
 
 export interface VisibleRow {

@@ -124,6 +124,18 @@ function keydown(key: string): KeyboardEvent {
   };
   return made as unknown as KeyboardEvent;
 }
+test("tabs expose application data on normalized items", () => {
+  const h = mountTabs({
+    items: [
+      { value: "search", label: "Search", status: "Degraded", latency: "1.8s" },
+    ],
+  });
+
+  deepStrictEqual(h.api.items[0]?.["status"], "Degraded");
+  deepStrictEqual(h.api.items[0]?.["latency"], "1.8s");
+  h.dispose();
+});
+
 
 test("tabs bridge stamps per-slot trigger and content ids, roles, and aria links", () => {
   const h = mountTabs({ defaultValue: "overview" });
@@ -215,4 +227,32 @@ test("tabs bridge announces vertical orientation on the tablist", () => {
     "a horizontal tablist needs no orientation announcement",
   );
   flat.dispose();
+});
+
+/** A host's own tab type: no index signature, plus its own field.
+ * Assigning it through the plain `TabsArgs` is the compile-time proof. */
+interface DocTab {
+  readonly value: string;
+  readonly label?: string;
+  readonly status: string;
+}
+
+test("tabs items accept named interfaces through TabsArgs", () => {
+  const docs: readonly DocTab[] = [
+    { value: "overview", label: "Overview", status: "current" },
+    { value: "metrics", status: "degraded" },
+  ];
+  const shaped = contextOf(tabs({ items: docs }));
+  deepStrictEqual(
+    shaped.items.map((item) => item.value),
+    ["overview", "metrics"],
+  );
+  deepStrictEqual(shaped.items[0]?.["status"], "current");
+  deepStrictEqual(shaped.items[1]?.label, "metrics");
+});
+
+test("tabs items accept inline application fields and keep them", () => {
+  const shaped = contextOf(tabs({ items: [{ value: "a", status: "draft" }] }));
+  deepStrictEqual(shaped.items[0]?.["status"], "draft");
+  deepStrictEqual(shaped.items[0]?.label, "a");
 });

@@ -79,17 +79,21 @@ const rowsOf = (parsed: Record<string, unknown>): readonly SelectRow[] => {
   const rows: SelectRow[] = [];
   for (const entry of arr) {
     if (typeof entry !== "object" || entry === null) continue;
-    const record: Record<string, unknown> = entry;
-    const value = record["value"];
+    // Host row entries arrive untyped; read them as a string-keyed bag.
+    const record: Record<string, unknown> = entry as Record<string, unknown>;
+    const value: unknown = record["value"];
     if (typeof value !== "string" || value.length === 0) continue;
+    const label: unknown = record["label"];
+    const disabled: unknown = record["disabled"];
     rows.push({
+      ...record,
       value,
-      label: typeof record["label"] === "string" ? record["label"] : value,
-      disabled: record["disabled"] === true,
+      label: typeof label === "string" ? label : value,
+      disabled: disabled === true,
     });
   }
   return rows;
-};
+}
 
 const orderOf = (parsed: Record<string, unknown>): string[] =>
   rowsOf(parsed).map((row) => row.value);
@@ -272,16 +276,30 @@ export const def = {
   }) => {
     const ctx = context;
     const nextItems = rowsOf(parsed);
+    const rowsEqual = (a: SelectRow, b: SelectRow): boolean => {
+      if (
+        a.value !== b.value ||
+        a.label !== b.label ||
+        (a.disabled ?? false) !== (b.disabled ?? false)
+      )
+        return false;
+      let seen = 0;
+      for (const key in a) {
+        if (!Object.hasOwn(a, key)) continue;
+        seen += 1;
+        if (!Object.hasOwn(b, key) || !Object.is(a[key], b[key])) return false;
+      }
+      let total = 0;
+      for (const key in b) {
+        if (Object.hasOwn(b, key)) total += 1;
+      }
+      return seen === total;
+    };
     const itemsChanged =
       nextItems.length !== ctx.items.length ||
       nextItems.some((row, index) => {
         const current = ctx.items[index];
-        return (
-          current === undefined ||
-          current.value !== row.value ||
-          current.label !== row.label ||
-          (current.disabled ?? false) !== (row.disabled ?? false)
-        );
+        return current === undefined || !rowsEqual(current, row);
       });
     let moved = itemsChanged;
     if (itemsChanged) {

@@ -34,6 +34,7 @@ import type { CascadeEvents } from "./cascade.events.ts";
 
 /** A node of the host's tree: exactly what the JSON transport carries. */
 export interface CascadeNode {
+  readonly [key: string]: unknown;
   readonly value: string;
   readonly label: string;
   readonly disabled?: boolean | undefined;
@@ -51,6 +52,7 @@ export interface CascadeLevel {
 
 /** A row of one level. Structural data only — state is read from context. */
 export interface CascadeItem {
+  readonly [key: string]: unknown;
   readonly key: string;
   readonly path: readonly string[];
   readonly value: string;
@@ -191,7 +193,8 @@ const levelsOf = (
   for (let depth = 0; nodes.length > 0; depth++) {
     const items: CascadeItem[] = nodes.map((node, index) => {
       const itemPath = [...path, node.value];
-      return {
+      const item: Record<string, unknown> = {
+        ...node,
         key: pathKey(itemPath),
         path: itemPath,
         value: node.value,
@@ -202,6 +205,8 @@ const levelsOf = (
         indexInLevel: index,
         indexPath: [...indexPath, index],
       };
+      Reflect.deleteProperty(item, "children");
+      return item as CascadeItem;
     });
     levels.push({
       depth,

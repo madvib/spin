@@ -10,7 +10,7 @@ import type {
   MenuEntry,
   MenuState,
 } from "./menu.state.ts";
-import { initial } from "./menu.state.ts";
+import { initial, isMenuGroup } from "./menu.state.ts";
 import type { MenuEvent, MenuEvents } from "./menu.events.ts";
 const clearAnchor = (): Partial<MenuContext> => {
   return ({ anchorPoint: null });
@@ -125,6 +125,36 @@ const config: MachineSpec<MenuContext, MenuEvents, MenuState> = {
   },
 };
 
+/** Canonical fields compare (or recurse) in sameEntries; only app metadata walks here. */
+const COMPARED: Record<string, true> = {
+  value: true,
+  label: true,
+  shortcut: true,
+  icon: true,
+  disabled: true,
+  checked: true,
+  children: true,
+  separator: true,
+  group: true,
+  items: true,
+};
+
+const sameExtras = (a: MenuEntry, b: MenuEntry): boolean => {
+  const left = a as unknown as Record<string, unknown>;
+  const right = b as unknown as Record<string, unknown>;
+  for (const key in left) {
+    if (!Object.hasOwn(left, key) || COMPARED[key] === true) continue;
+    if (!Object.hasOwn(right, key) || !Object.is(left[key], right[key])) {
+      return false;
+    }
+  }
+  for (const key in right) {
+    if (!Object.hasOwn(right, key) || COMPARED[key] === true) continue;
+    if (!Object.hasOwn(left, key)) return false;
+  }
+  return true;
+};
+
 function sameEntries(
   a: readonly MenuEntry[],
   b: readonly MenuEntry[],
@@ -136,10 +166,11 @@ function sameEntries(
     const sep = (candidate: MenuEntry): boolean =>
       "separator" in candidate && candidate.separator === true;
     if (sep(entry) || sep(other)) return sep(entry) === sep(other);
-    if ("group" in entry || "group" in other) {
-      if (!("group" in entry) || !("group" in other)) return false;
+    if (isMenuGroup(entry) || isMenuGroup(other)) {
+      if (!isMenuGroup(entry) || !isMenuGroup(other)) return false;
       if (entry.group !== other.group) return false;
-      return sameEntries(entry.items, other.items);
+      if (!sameEntries(entry.items, other.items)) return false;
+      return sameExtras(entry, other);
     }
     if (!("value" in entry) || !("value" in other)) return false;
     if (entry.value !== other.value || entry.label !== other.label) return false;
@@ -150,7 +181,8 @@ function sameEntries(
     }
     if (entry.disabled !== other.disabled) return false;
     if (entry.checked !== other.checked) return false;
-    return sameEntries(entry.children ?? [], other.children ?? []);
+    if (!sameEntries(entry.children ?? [], other.children ?? [])) return false;
+    return sameExtras(entry, other);
   });
 }
 

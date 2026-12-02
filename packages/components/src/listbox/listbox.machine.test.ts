@@ -14,6 +14,7 @@ import type {
   ListboxBlock,
   ListboxRow,
 } from "./listbox.presentation.ts";
+import { initial, type ListboxArgs } from "./listbox.state.ts";
 
 /** A live writable read, as the element's prop store exposes one. */
 type WriteSignal = { (): unknown; (value: unknown): void };
@@ -490,4 +491,92 @@ test("aria contract on the content and the rows", () => {
     unknown
   >;
   deepStrictEqual(selected["aria-selected"], "true");
+});
+
+test("Given listbox items with application fields / When read and updated / Then public rows keep the extras", () => {
+  // Authored at mount, the way a host template authors the items prop, so
+  // the authored host update below travels the machine-field path.
+  const first = [
+    { value: "apple", label: "Apple", group: "Pome", note: "orchard" },
+    { value: "pear", label: "Pear", group: "Pome" },
+    { value: "cherry", label: "Cherry", disabled: true },
+  ];
+  const h = mount(first, { items: first });
+  deepStrictEqual(
+    h.row("apple").note,
+    "orchard",
+    "creation keeps the application field on the public row",
+  );
+  deepStrictEqual(h.row("apple").label, "Apple", "the canonical label is unchanged");
+  deepStrictEqual(
+    h.row("apple").group,
+    "Pome",
+    "the canonical group is unchanged",
+  );
+  deepStrictEqual(
+    h.api.getItemState(h.row("cherry")).disabled,
+    true,
+    "disabled still reads true",
+  );
+  h.clickRow("pear");
+  deepStrictEqual([...h.api.value], ["pear"], "selection still lands on the enabled row");
+  deepStrictEqual(
+    h.api.selectedItems[0]?.value,
+    "pear",
+    "selectedItems still resolves the picked row",
+  );
+  deepStrictEqual(
+    h.blocks()[0]?.rows[0]?.note,
+    "orchard",
+    "grouped block rows keep the application field",
+  );
+  h.write("items", [
+    { value: "apple", label: "Apple", group: "Pome", note: "cellar" },
+    { value: "pear", label: "Pear", group: "Pome" },
+    { value: "cherry", label: "Cherry", disabled: true },
+  ]);
+  deepStrictEqual(
+    h.row("apple").note,
+    "cellar",
+    "a host update refreshes the application field",
+  );
+  deepStrictEqual(
+    h.row("apple").label,
+    "Apple",
+    "and the canonical label survives the update",
+  );
+  deepStrictEqual(
+    h.api.getItemState(h.row("cherry")).disabled,
+    true,
+    "and disabled survives the update",
+  );
+});
+
+/** A host's own item type: no index signature, plus its own field.
+ * Assigning it through the plain `ListboxArgs` is the compile-time proof. */
+interface OrchardItem {
+  readonly value: string;
+  readonly label?: string;
+  readonly note: string;
+}
+
+test("listbox items accept named interfaces through ListboxArgs", () => {
+  const orchard: readonly OrchardItem[] = [
+    { value: "apple", label: "Apple", note: "orchard" },
+    { value: "pear", note: "grove" },
+  ];
+  const args: ListboxArgs = { items: orchard };
+  const seed = initial(args, () => false);
+  deepStrictEqual(seed.items.length, 2);
+  deepStrictEqual(seed.items[0]?.["note"], "orchard");
+  deepStrictEqual(seed.items[1]?.label, undefined);
+});
+
+test("listbox items accept inline application fields and keep them", () => {
+  const args: ListboxArgs = {
+    items: [{ value: "apple", label: "Apple", note: "orchard" }],
+  };
+  const seed = initial(args, () => false);
+  deepStrictEqual(seed.items[0]?.["note"], "orchard");
+  deepStrictEqual(seed.items[0]?.label, "Apple");
 });

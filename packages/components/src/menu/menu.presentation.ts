@@ -15,6 +15,7 @@ import { ROVING_KEYS } from "../shared/keyboard.ts";
 import { menu as menuMachine } from "./menu.machine.ts";
 import {
   entriesOf,
+  isMenuGroup,
   type MenuArgs,
   type MenuBlock,
   type MenuContext,
@@ -42,7 +43,8 @@ type SlotLike<R> = SlotViewFor<R, MenuContext, MenuEvents, MenuState>;
 const toRow = (entry: MenuEntry): MenuRow | undefined => {
   if (!("value" in entry)) return undefined;
   const checked = entry.checked;
-  return {
+  const row: Record<string, unknown> = {
+    ...entry,
     value: entry.value,
     label: entry.label,
     shortcut: entry.shortcut ?? "",
@@ -51,6 +53,10 @@ const toRow = (entry: MenuEntry): MenuRow | undefined => {
     checked: checked === undefined ? undefined : checked === true,
     children: entry.children ?? [],
   };
+  delete row["separator"];
+  delete row["group"];
+  delete row["items"];
+  return row as MenuRow;
 };
 const rowsByEntries = new WeakMap<readonly MenuEntry[], readonly MenuRow[]>();
 
@@ -87,18 +93,24 @@ const blocksOf = (entries: readonly MenuEntry[]): readonly MenuBlock[] => {
   if (hit !== undefined) return hit;
   const built: MenuBlock[] = [];
   let label: string | null = null;
+  let groupEntry: MenuEntry | undefined;
   let rows: MenuRow[] = [];
   const flush = (): void => {
     if (rows.length > 0) {
-      built.push({
+      const block = {
+        ...groupEntry,
         id: `group:${built.length}`,
         label,
         rows,
         separator: false,
-      });
+      };
+      Reflect.deleteProperty(block, "group");
+      Reflect.deleteProperty(block, "items");
+      built.push(block);
       rows = [];
     }
     label = null;
+    groupEntry = undefined;
   };
   for (const entry of entries) {
     if ("separator" in entry) {
@@ -109,9 +121,10 @@ const blocksOf = (entries: readonly MenuEntry[]): readonly MenuBlock[] => {
       }
       continue;
     }
-    if ("group" in entry) {
+    if (isMenuGroup(entry)) {
       flush();
       label = entry.group;
+      groupEntry = entry;
       for (const item of entry.items) {
         const row = toRow(item);
         if (row !== undefined) rows.push(row);
@@ -256,15 +269,20 @@ const submenuRowHandlers = (scope: ScopeLike, row: MenuRow): RowHandlerSet => {
     onClick: (): void => {
       if (row.disabled) return;
       scope.send({ type: "ITEM_CLICK", value: row.value });
-      if (scope.context.closeOnSelect) closeSelf(scope);
+      if (scope.context.closeOnSelect) dismissSelf(scope, true);
     },
   };
   byRow.set(row, made);
   return made;
 };
 
-const closeSelf = (scope: ScopeLike): void => {
-  scope.send({ type: "CLOSE" });
+const FOCUSABLE =
+  'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+
+/** Escape and selection close back onto the trigger; an outside press leaves
+ * focus where the pointer landed when that target can hold it. */
+const dismissSelf = (scope: ScopeLike, restoreFocus: boolean): void => {
+  scope.send({ type: "CLOSE", restoreFocus });
 };
 
 
@@ -294,7 +312,7 @@ const activate = (scope: ScopeLike, row: MenuRow): void => {
     return;
   }
   scope.send({ type: "ITEM_CLICK", value: row.value });
-  if (scope.context.closeOnSelect) closeSelf(scope);
+  if (scope.context.closeOnSelect) dismissSelf(scope, true);
 };
 
 const onContentKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
@@ -412,7 +430,7 @@ const onSubmenuKeydown = (
       if (row === undefined) return;
       event.preventDefault();
       scope.send({ type: "ITEM_CLICK", value: row.value });
-      if (scope.context.closeOnSelect) closeSelf(scope);
+      if (scope.context.closeOnSelect) dismissSelf(scope, true);
       return;
     }
     default:
@@ -450,7 +468,7 @@ const onTriggerKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
       } else openItem("first");
       break;
     case "Escape":
-      if (open) closeSelf(scope);
+      if (open) dismissSelf(scope, true);
       break;
     default:
       return;
@@ -497,7 +515,7 @@ export const def = {
           "data-state": open ? "open" : "closed",
           onClick: (): void => {
             if (scope.state === "open") {
-              closeSelf(scope);
+              dismissSelf(scope, true);
               return;
             }
             scope.send({ type: "TRIGGER_CLICK" });
@@ -569,11 +587,16 @@ export const def = {
             onContentKeydown(scope, event),
           "use:dismissable": {
             excludeId: scope.id("trigger"),
-            onOutside: (): void => {
-              closeSelf(scope);
+            onOutside: (event: PointerEvent): void => {
+              if (scope.state !== "open") return;
+              const target = event.target;
+              const focusable = target instanceof Element &&
+                target.closest(FOCUSABLE) !== null;
+              dismissSelf(scope, !(focusable || event.button === 2));
             },
             onEscape: (): void => {
-              closeSelf(scope);
+              if (scope.state !== "open") return;
+              dismissSelf(scope, true);
             },
           },
         };
@@ -844,7 +867,7 @@ export const def = {
       }),
     },
   },
-  settled: ({ event, focus }) => {
+  settled: ({ event, before, after, focus }) => {
     if (event.type === "HIGHLIGHT") {
       const value = event["value"];
       if (typeof value === "string") focus("item", value);
@@ -853,6 +876,13 @@ export const def = {
       if (typeof value === "string") focus("submenuItem", value);
     } else if (event.type === "TRIGGER_CLICK" || event.type === "OPEN") {
       focus("content");
+    } else if (
+      event.type === "CLOSE" &&
+      event.restoreFocus === true &&
+      before.state === "open" &&
+      after.state === "closed"
+    ) {
+      focus("trigger");
     }
   },
 } satisfies ComponentDef<

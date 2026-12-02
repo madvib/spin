@@ -1875,3 +1875,80 @@ test("Given a leaf pick that closes the panel / When it settles / Then focus ret
   } as unknown as Parameters<NonNullable<typeof settled>>[0]);
   deepStrictEqual(seen, ["trigger"], "the trigger retakes focus on close");
 });
+
+test("Given nodes with application fields / When levels are read and the collection is rewritten / Then nested rows keep extras", () => {
+  const h = mount([
+    {
+      value: "asia",
+      label: "Asia",
+      region: "east",
+      children: [
+        {
+          value: "india",
+          label: "India",
+          region: "south",
+          children: [
+            {
+              value: "punjab",
+              label: "Punjab",
+              region: "north",
+              disabled: true,
+            },
+          ],
+        },
+      ],
+    },
+  ]);
+  deepStrictEqual(
+    h.rows(0)[0]?.["region"],
+    "east",
+    "the root row carries the application region",
+  );
+  const leaf = h.row("asia", "india", "punjab");
+  deepStrictEqual(
+    leaf["region"],
+    "north",
+    "a nested row carries its own application region",
+  );
+  deepStrictEqual(
+    leaf.disabled,
+    true,
+    "while the disabled flag still normalizes",
+  );
+  h.write(
+    "collection",
+    JSON.stringify([
+      {
+        value: "asia",
+        label: "Asia",
+        region: "east",
+        children: [
+          {
+            value: "india",
+            label: "India",
+            region: "south",
+            children: [
+              {
+                value: "punjab",
+                label: "Punjab",
+                region: "far-north",
+                disabled: true,
+              },
+            ],
+          },
+        ],
+      },
+    ]),
+  );
+  deepStrictEqual(
+    h.row("asia", "india", "punjab")["region"],
+    "far-north",
+    "a host rewrite keeps nested extras on the new rows",
+  );
+  h.api.setValue([["asia", "india", "punjab"]]);
+  deepStrictEqual(
+    h.events.valueChange.at(-1)?.items[0]?.[2]?.["region"],
+    "far-north",
+    "the value-change chain carries the nested extras",
+  );
+});

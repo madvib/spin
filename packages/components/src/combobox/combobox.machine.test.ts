@@ -14,6 +14,7 @@ import type {
   ComboboxSelect,
   ComboboxValueChange,
 } from "./combobox.presentation.ts";
+import { initial, type ComboboxArgs } from "./combobox.state.ts";
 
 /** A live writable read, as the element's prop store exposes one. */
 type WriteSignal = { (): unknown; (value: unknown): void };
@@ -1936,4 +1937,89 @@ test("Given a combobox with items the host changed / When the machine's order is
     null,
     "and the open panel re-homes itself over the new rows",
   );
+});
+
+test("Given items with application fields / When rows are read and the host rewrites them / Then extras survive with grouping and selection", () => {
+  const h = mount([
+    {
+      value: "apple",
+      label: "Apple",
+      group: "Pome",
+      region: "Orchard",
+      harvest: 2024,
+    },
+    { value: "pear", label: "Pear", group: "Pome", region: "Grove" },
+    { value: "walnut", label: "Walnut", group: "Nut", region: "Orchard" },
+  ]);
+  deepStrictEqual(
+    h.row("apple")["region"],
+    "Orchard",
+    "the row carries the application region",
+  );
+  deepStrictEqual(
+    h.row("apple")["harvest"],
+    2024,
+    "and the application harvest year",
+  );
+  deepStrictEqual(
+    h.row("apple").group,
+    "Pome",
+    "while the group still normalizes",
+  );
+  h.write("items", [
+    {
+      value: "apple",
+      label: "Apple",
+      group: "Pome",
+      region: "Orchard",
+      harvest: 2026,
+    },
+    { value: "pear", label: "Pear", group: "Pome", region: "Grove" },
+    { value: "walnut", label: "Walnut", group: "Nut", region: "Orchard" },
+  ]);
+  deepStrictEqual(
+    h.row("apple")["harvest"],
+    2026,
+    "a host rewrite keeps extras on the new rows",
+  );
+  deepStrictEqual(
+    h.blocks().map((block) => block.label),
+    ["Pome", "Nut"],
+    "and grouping still follows the known field",
+  );
+  h.api.selectValue("apple");
+  deepStrictEqual(
+    h.api.selectedItems[0]?.["region"],
+    "Orchard",
+    "selected rows carry the application fields",
+  );
+});
+
+/** A host's own row type: no index signature, plus its own field.
+ * Assigning it through the plain `ComboboxArgs` is the compile-time proof. */
+interface DirectoryEntry {
+  readonly value: string;
+  readonly label: string;
+  readonly department: string;
+}
+
+test("combobox items accept named interfaces through ComboboxArgs", () => {
+  const directory: readonly DirectoryEntry[] = [
+    { value: "ada", label: "Ada", department: "research" },
+    { value: "grace", label: "Grace", department: "field" },
+  ];
+  const args: ComboboxArgs = { items: directory };
+  const seed = initial(args, () => false);
+  deepStrictEqual(seed.items.length, 2);
+  deepStrictEqual(seed.items[0]?.["department"], "research");
+  deepStrictEqual(seed.items[0]?.label, "Ada");
+});
+
+test("combobox items accept inline application fields and keep them", () => {
+  const args: ComboboxArgs = {
+    items: [{ value: "ada", label: "Ada", department: "research" }],
+  };
+  const seed = initial(args, () => false);
+  deepStrictEqual(seed.items[0]?.["department"], "research");
+  deepStrictEqual(seed.items[0]?.label, "Ada");
 });

@@ -389,3 +389,50 @@ test("tree-view: the branch control carries the id settled focus lands on", () =
   );
   h.dispose();
 });
+
+test("tree-view: app fields on nodes survive visible rows, nesting, and host updates", () => {
+  const h = setup({
+    nodes: [
+      {
+        value: "src",
+        label: "src",
+        kind: "folder",
+        children: [{ value: "index.ts", label: "index.ts", kind: "file" }],
+      },
+      { value: "README.md", label: "readme" },
+    ],
+  });
+  deepStrictEqual(
+    (h.rowOf("src").node as Record<string, unknown>)["kind"],
+    "folder",
+    "the top-level node keeps its app field",
+  );
+  deepStrictEqual(
+    h.api.nodes.map((node) => node.value),
+    ["src", "README.md"],
+    "the nodes reader keeps both rows in order",
+  );
+  deepStrictEqual(
+    (h.api.nodes[0] as Record<string, unknown>)["kind"],
+    "folder",
+    "the nodes reader keeps the app field",
+  );
+  h.setProps({ expandedValue: ["src"] });
+  deepStrictEqual(
+    (h.rowOf("index.ts").node as Record<string, unknown>)["kind"],
+    "file",
+    "the nested node keeps its app field once expanded",
+  );
+  h.setProps({
+    nodes: [{ value: "next.ts", label: "next.ts", kind: "fresh" }],
+  });
+  deepStrictEqual(
+    h.api.getVisibleRows().map((row) => [
+      row.node.value,
+      (row.node as Record<string, unknown>)["kind"],
+    ]),
+    [["next.ts", "fresh"]],
+    "a host rewrite re-seeds the app fields",
+  );
+  h.dispose();
+});

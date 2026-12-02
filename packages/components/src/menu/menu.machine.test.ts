@@ -1159,3 +1159,147 @@ test("Given the menu component / When the compiler reads its fields / Then items
     "items is a declared element prop",
   );
 });
+
+test("Given items with app fields / When blocks and rows are read / Then the app fields ride along, including host updates", () => {
+  const h = mount([
+    { value: "copy", label: "Copy", tone: "accent" },
+    {
+      group: "Share",
+      description: "share actions",
+      items: [{ value: "mail", label: "Email", tone: "accent" }],
+    },
+    {
+      value: "parent",
+      label: "Parent",
+      children: [{ value: "child", label: "Child", tone: "accent" }],
+    },
+    { value: "plain", label: "Plain", separator: false, group: "note" },
+  ]);
+  const blocks: readonly MenuBlock[] = h.api.getBlocks();
+  deepStrictEqual(
+    blocks[1]?.["description"],
+    "share actions",
+    "the grouped block keeps the group's app field",
+  );
+  deepStrictEqual(
+    h.row("copy")["tone"],
+    "accent",
+    "the flat row keeps its app field",
+  );
+  deepStrictEqual(
+    h.row("mail")["tone"],
+    "accent",
+    "the grouped row keeps its app field",
+  );
+  deepStrictEqual(
+    h.row("parent").children?.[0] !== undefined &&
+      "value" in (h.row("parent").children[0] as MenuEntry)
+      ? ((h.row("parent").children[0] as Record<string, unknown>)["tone"])
+      : undefined,
+    "accent",
+    "the nested child keeps its app field",
+  );
+  const submenu = h.api.getSubmenuBlocks(h.row("parent"));
+  deepStrictEqual(
+    submenu.flatMap((block) => h.api.getRows(block)).map((row) => [
+      row.value,
+      row["tone"],
+    ]),
+    [["child", "accent"]],
+    "the submenu reader keeps the nested app field",
+  );
+  deepStrictEqual(
+    h.row("plain").label,
+    "Plain",
+    "an item carrying reserved keys still reads as its own row",
+  );
+  deepStrictEqual(
+    h.api.getBlocks().flatMap((block) => h.api.getRows(block)).map((row) => row.value),
+    ["copy", "mail", "parent", "plain"],
+    "the reserved-keyed item stays a row instead of splitting the blocks",
+  );
+  h.write("items", [{ value: "paste", label: "Paste", tone: "bold" }]);
+  deepStrictEqual(
+    h.row("paste")["tone"],
+    "bold",
+    "a host rewrite re-seeds the app fields",
+  );
+});
+
+test("Given a group carrying block-named metadata / When blocks are read / Then canonical addressing wins and metadata rides along", () => {
+  const h = mount([
+    {
+      group: "File",
+      id: "custom-id",
+      rows: "custom-rows",
+      description: "file actions",
+      items: [{ value: "new", label: "New file" }],
+    },
+  ]);
+  const blocks: readonly MenuBlock[] = h.api.getBlocks();
+  const block = blocks[0]!;
+  deepStrictEqual(block.label, "File", "the block keeps its group label");
+  deepStrictEqual(block.id, "group:0", "the block keeps its canonical id");
+  deepStrictEqual(
+    block.rows.map((row) => row.value),
+    ["new"],
+    "the block keeps its parsed rows",
+  );
+  deepStrictEqual(
+    block["description"],
+    "file actions",
+    "the group metadata rides along",
+  );
+});
+
+test("Given same values with changed metadata / When the host rewrites items / Then readers show the new metadata", () => {
+  const h = mount([
+    { value: "copy", label: "Copy", tone: "accent" },
+    {
+      group: "Share",
+      description: "v1",
+      items: [{ value: "mail", label: "Email", tone: "accent" }],
+    },
+    {
+      value: "parent",
+      label: "Parent",
+      children: [{ value: "child", label: "Child", tone: "accent" }],
+    },
+  ]);
+  deepStrictEqual(h.row("copy")["tone"], "accent", "the baseline metadata reads");
+  h.write("items", [
+    { value: "copy", label: "Copy", tone: "bold" },
+    {
+      group: "Share",
+      description: "v2",
+      items: [{ value: "mail", label: "Email", tone: "bold" }],
+    },
+    {
+      value: "parent",
+      label: "Parent",
+      children: [{ value: "child", label: "Child", tone: "bold" }],
+    },
+  ]);
+  deepStrictEqual(
+    h.row("copy")["tone"],
+    "bold",
+    "the item metadata update reaches readers",
+  );
+  deepStrictEqual(
+    h.row("mail")["tone"],
+    "bold",
+    "the grouped item metadata update reaches readers",
+  );
+  const share = h.api.getBlocks().find((block) => block.label === "Share")!;
+  deepStrictEqual(
+    share["description"],
+    "v2",
+    "the group metadata update reaches readers",
+  );
+  const submenu = h.api.getSubmenuBlocks(h.row("parent"));
+  deepStrictEqual(
+    submenu.flatMap((block) => h.api.getRows(block)).map((row) => row["tone"]),
+    ["bold"],
+    "the nested child metadata update reaches readers",
+  );
+});
