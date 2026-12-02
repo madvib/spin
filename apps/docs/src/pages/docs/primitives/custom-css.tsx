@@ -11,8 +11,21 @@ export default function PrimitivesCustomCss(): JSX.Element {
     <main class="flex flex-col">
       <PageHeader
         title="Custom primitives"
-        lede="Own the stylesheet without giving up the theme contract."
+        lede="Copy or write a stylesheet that still reads its values from the theme."
       />
+
+      <Section id="decide" title="Theme first, copy second, author last">
+        <p class="max-w-prose">
+          Most changes never touch CSS. A token change in the brand repaints every
+          instance; a utility on the markup moves one instance. Only reach for a
+          stylesheet when the primitive's own visual contract must differ — a new
+          tone, a new shape, a new element entirely.
+        </p>
+        <p class="max-w-prose text-muted">
+          <A href="/docs/primitives/using">Using primitives</A> walks through the
+          three layers. What follows is the third one.
+        </p>
+      </Section>
 
       <Section id="copy" title="Copy a shipped primitive when it is close">
         <p class="max-w-prose">
@@ -29,7 +42,7 @@ export default function PrimitivesCustomCss(): JSX.Element {
         </div>
       </Section>
 
-      <Section id="write" title="Write standard CSS that spends theme values">
+      <Section id="write" title="Write standard CSS that reads theme values">
         <p class="max-w-prose">
           A custom primitive is standard CSS, including nesting, plus <code>@apply</code> for
           theme-backed utilities and named type styles. Colors, sizes, radii, and shadows still come
@@ -50,7 +63,7 @@ export default function PrimitivesCustomCss(): JSX.Element {
       <Section id="new" title="Add a new primitive as a focused file">
         <p class="max-w-prose">
           Create a CSS file under <code>spin/primitives/</code> and import it from{" "}
-          <code>spin/styles.css</code>. The filename is the primitive&apos;s root:
+          <code>spin/styles.css</code>. The filename is the primitive&apos;s root:{" "}
           <code>callout.css</code> owns <code>callout</code> or <code>.callout</code>. Selected
           roots emit even when a framework adds the class at runtime.
         </p>
@@ -74,7 +87,7 @@ export default function PrimitivesCustomCss(): JSX.Element {
         <p class="max-w-prose text-muted">
           The exact stylesheet rules live in{" "}
           <A href="/docs/tooling/lints">Lints &amp; Guardrails</A>. The shipped set lives in{" "}
-          <A href="/components?kind=css">the component catalog</A>.
+          <A href="/components?kind=primitives">the component catalog</A>.
         </p>
       </Section>
     </main>

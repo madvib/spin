@@ -1,5 +1,5 @@
 /**
- * Bundler Setup: wire the build once; keep design and scope in spin.ts.
+ * Bundler Setup: add the Spin plugin, then choose brand and checked folders in spin.ts.
  */
 import { createSignal, For } from "solid-js";
 import type { JSX } from "solid-js";
@@ -180,7 +180,7 @@ export default function Install(): JSX.Element {
     <main class="flex flex-col">
       <PageHeader
         title="Bundler Setup"
-        lede="Wire the build once. Keep design and scope in spin.ts."
+        lede="Set up Spin with your bundler. The initializer normally does this for you."
       />
 
       <Section id="packages" title="1. Install the two packages">
@@ -194,7 +194,7 @@ export default function Install(): JSX.Element {
         <PropList items={PACKAGE_ITEMS} />
       </Section>
 
-      <Section id="wire" title="2. Let init wire your bundler">
+      <Section id="wire" title="2. Let init write the plugin for your bundler">
         <p class="max-w-prose">
           <code>npx spin init</code> detects your bundler and writes the plugin
           wiring for you. Use the picker below when you are configuring a bundler
@@ -204,16 +204,19 @@ export default function Install(): JSX.Element {
           <BundlerPicker />
         </div>
         <p class="max-w-prose">
-          The bundler config is tool wiring. Your brand, utilities, component
-          directories, and migration scope live in the root{" "}
-          <code>spin.ts</code> integration.
+          The bundler config only loads the plugin. The choices that change
+          your output — which brand is active, which app folders get checked,
+          and where copied components live — are set in{" "}
+          <code>spin.ts</code> at the project root.
         </p>
       </Section>
 
-      <Section id="integration" title="3. Keep the design contract in spin.ts">
+      <Section id="integration" title="3. Choose the brand and checked folders in spin.ts">
         <p class="max-w-prose">
-          A generated project already has this file. For a manual setup, select
-          the built-in design system directly:
+          A generated project already has this file. <code>spin.ts</code> sits
+          at the project root and names the active brand plus which app files
+          the build checks. For a manual setup, select the built-in design
+          system directly:
         </p>
         <div class="my-3">
           <Code
@@ -223,16 +226,16 @@ export default function Install(): JSX.Element {
           />
         </div>
         <p class="max-w-prose">
-          Vite, oxlint, ESLint, the language server, Studio, and MCP discover the
-          same integration. There is no second configuration surface for the
-          design system.
+          Vite, oxlint, ESLint, the language server, Studio, and MCP all read
+          this same <code>spin.ts</code> file, so you set the brand and folder
+          scope once instead of repeating it per tool.
         </p>
       </Section>
 
-      <Section id="lifecycle" title="4. Know what you edit">
+      <Section id="lifecycle" title="4. Know which files to edit">
         <p class="max-w-prose">
-          Spin keeps the project surface explicit. Authors edit the design and
-          application files; the toolchain owns generated wiring.
+          Edit the files that hold your design choices and your app code.
+          Spin rewrites the generated files itself, so leave those alone.
         </p>
         <PropList
           items={[
@@ -240,7 +243,7 @@ export default function Install(): JSX.Element {
               name: "spin.ts",
               badge: "edit",
               description:
-                "Selects the design system and brand, and scopes which app files Spin governs.",
+                "Selects the design system and brand, and scopes which app files the build checks.",
             },
             {
               name: "spin/<brand>/tokens.json",
@@ -285,7 +288,7 @@ export default function Install(): JSX.Element {
       <p class="max-w-prose text-muted">
         See <A href="/docs/tooling/cli">CLI Reference</A> for every flag and
         plugin option, or <A href="/docs/getting-started/paths">Adopting Spin</A>{" "}
-        to bring the contract into an existing codebase one layer at a time.
+        to bring Spin into an existing codebase one layer at a time.
       </p>
     </main>
   );
