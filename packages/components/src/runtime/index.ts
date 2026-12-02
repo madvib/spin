@@ -113,7 +113,7 @@ export interface MachineDef {
    * Authored out-side: each CustomEvent name maps to a callback prop the
    * bridge reports through and the detail mapper. The plugin codegen turns
    * each entry into a machine prop that dispatches on `el`. A misspelled
-   * `on` never fires, so machine-defs annotate against this rather than
+   * `on` never fires, so presentations annotate against this rather than
    * widening to `unknown`.
    */
   readonly events?: Readonly<Record<string, MachineEventContract>>;
