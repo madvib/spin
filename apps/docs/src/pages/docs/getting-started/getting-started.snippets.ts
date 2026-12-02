@@ -11,13 +11,11 @@ spin/manifest.gen.ts
 spin/<brand>/tokens.json
 spin/styles.css
 .mcp.json`,
-  systemFlow: `Universal tokens
+  systemFlow: `Theme values: colors, fonts, spacing
   ↓
-Atomic utilities + semantic primitives
+CSS variables, utility classes, and styles for HTML elements
   ↓
-Portable component runtime
-  ↓
-Production verification`,
+Your app and interactive components`,
   reactEntry: `import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "spin/styles.css";
@@ -32,24 +30,23 @@ createRoot(document.getElementById("root")!).render(
   return (
     <main className="mx-auto flex max-w-xl flex-col gap-6 p-8">
       <div className="flex flex-col gap-2">
-        <h1>Create a release</h1>
+        <h1>Order fruit delivery</h1>
         <p className="text-muted">
-          Name the release, then hand it to your deploy pipeline.
+          Name the order, then add it to the weekly run.
         </p>
       </div>
       <label className="flex flex-col gap-2">
-        Release name
-        <input defaultValue="Autumn launch" />
+        Order name
+        <input defaultValue="Weekly fruit box" />
       </label>
       <div className="flex justify-end gap-3">
         <button type="button" className="secondary">Save draft</button>
-        <button type="button" className="primary">Create release</button>
+        <button type="button" className="primary">Add to run</button>
       </div>
     </main>
   );
 }`,
-  devBuild: `npm run dev
-npm run build`,
+  build: `npm run build`,
   utilitiesOnlyStyles: `@import "@spinjs/dev/reset.css";
 @import "@spinjs/dev/theme.css";
 @import "@spinjs/dev/utilities.css";`,
@@ -67,6 +64,48 @@ npm run build`,
   "split": "flex items-center justify-between gap-4"
 }`,
   copyComponent: `npx spin component copy combobox basic`,
+  initAcme: `npx spin init --prefix acme`,
+  scaffold: `npm create vite@latest fruit-run -- --template react-ts
+cd fruit-run
+npm install`,
+  componentsEntry: `import "spin/components";`,
+  selectCopy: `npx spin component copy select basic`,
+  selectScreen: `import { useState } from "react";
+
+const fruits = [
+  { value: "apple", label: "Apple" },
+  { value: "banana", label: "Banana" },
+  { value: "cherry", label: "Cherry" },
+];
+
+export default function App() {
+  const [value, setValue] = useState<string[]>(["apple"]);
+  const current = fruits.find((fruit) => fruit.value === value[0]);
+
+  return (
+    <main className="mx-auto flex max-w-xl flex-col gap-6 p-8">
+      <div className="flex flex-col gap-2">
+        <h1>Order fruit delivery</h1>
+        <p className="text-muted">
+          {current ? \`Current pick: \${current.label}.\` : "Nothing picked yet."}
+        </p>
+      </div>
+      <label className="flex flex-col gap-2">
+        Order name
+        <input defaultValue="Weekly fruit box" />
+      </label>
+      <acme-select-basic
+        items={fruits}
+        value={value}
+        onvalue-change={(event) => setValue(event.detail.value)}
+      />
+      <div className="flex justify-end gap-3">
+        <button type="button" className="secondary">Save draft</button>
+        <button type="button" className="primary">Add to run</button>
+      </div>
+    </main>
+  );
+}`,
   migrationScope: `import designSystem from "./spin/index.ts";
 
 export default designSystem({

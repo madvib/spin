@@ -1,21 +1,21 @@
-Spin creates a design system before it creates UI. That design system is the contract that turns visual decisions into the utilities, primitives, and components your application uses.
+Spin generates a styling setup before you write screens. That setup — tokens, utilities, styled tags, and copied components — reads from one place, so a color or type change applies everywhere instead of per file.
 
-It replaces the design-to-development handoff with one source of truth that humans, code, and coding agents can all spend.
+Instead of handing a static mockup to developers, the brand tokens are the shared reference. Designers edit them in Studio, developers and coding agents use the class names they produce, and the production build fails on names the brand cannot produce.
 
 ## What Spin creates
 
-A design system moves through four layers:
+The setup has four layers:
 
-1. **Design language** — a complete starting design: color, type, spacing, shape, motion, and element defaults.
-2. **Brand** — the decisions your product owns, layered over that language.
+1. **Starting design** — a complete set of defaults: color, type, spacing, shape, motion, and element styles.
+2. **Brand** — the choices for your product, layered over those defaults and stored as token JSON.
 3. **Resolved theme** — the brand plus the active mode, palette, and density, resolved into CSS custom properties.
-4. **UI vocabulary** — atomic utilities, semantic primitives, and portable interactive components that read the resolved theme.
+4. **Utilities, styled tags, and components** — atomic classes for layout, semantic HTML that arrives styled, and portable interactive components that read the resolved theme.
 
-Change a decision at the source and every layer that spends it follows.
+Change a token and every layer that reads it updates on the next dev reload or build.
 
-## How an app consumes it
+## How an app uses it
 
-A generated project selects its design system and brand in `spin.ts`:
+A generated project picks its brand in `spin.ts`, the file at the project root that names the active brand:
 
 ```ts
 import designSystem from "./spin/index.ts";
@@ -25,35 +25,35 @@ export default designSystem({
 });
 ```
 
-The bundler compiles that contract into the stylesheet imported by the app:
+The bundler turns that selection into the stylesheet the app imports:
 
 ```ts
 import "spin/styles.css";
 ```
 
-Markup then spends the result:
+Markup uses the result:
 
 ```html
 <button type="button" class="primary">Create release</button>
 ```
 
-The button does not name a color, radius, or font size. The design system already decided them.
+The button does not name a color, radius, or font size. The brand already decided them.
 
-## Studio is the human surface
+## Edit the brand visually in Studio
 
-Designers shape the brand in [Studio](/studio) against real primitives and components. The preview, contrast checks, and explicit save flow are the primary authoring experience.
+Designers change the brand in [Studio](/studio), seeing real tags and components as they edit. Contrast checks and an explicit save step are part of that page.
 
-The token files are the durable result, not the starting requirement. Read [Themes & Tokens](/docs/theme/overview) when you want to understand or edit the contract directly.
+Saving writes the token files. Those files are the durable result, not the starting requirement. Read [Themes & Tokens](/docs/theme/overview) when you want to edit the token JSON directly.
 
-## Coding agents spend the same contract
+## Coding agents use the same class names
 
-Agents use the same utility vocabulary, primitive contracts, component recipes, and verification rules. They do not invent a parallel design language.
+Agents use the same utility names, tag styles, component recipes, and build checks. They do not invent a parallel set of styles.
 
-Studio is also where agent-authored brand drafts can be reviewed before they are saved. The design system remains the shared boundary between human direction and generated implementation.
+Studio is also where you review a brand draft an agent produced before it is saved. The token files stay the shared boundary between human direction and generated output.
 
-## Share the system across apps
+## Share the setup across apps
 
-A design-system package exports the same contract to every app that consumes it:
+A design-system package exports the same configuration to every app that consumes it:
 
 ```ts
 // packages/design/spin/index.ts
@@ -74,7 +74,7 @@ export default designSystem({
 });
 ```
 
-The prefix names compiled project components. `include` scopes build checks and lints to the app files that have migrated.
+The prefix names the custom elements the compiler generates (for example `<acme-select-basic>`). `include` limits build checks and lints to the app files that have migrated.
 
 A package can extend another design system and override only the decisions it changes:
 
@@ -88,10 +88,10 @@ export default createDesignSystem(manifest, {
 });
 ```
 
-Upstream packages are read-only in consuming apps. To customize one app without changing the shared system, use **Save as project theme** in Studio to create a local fork.
+Upstream packages are read-only in consuming apps. To customize one app without changing the shared setup, use **Save as project theme** in Studio to create a local copy.
 
 ## What you do not need yet
 
-You do not need to author a design-system package to use Spin. A generated app already has an embedded design system, and Studio can shape it without leaving the browser.
+You do not need to author a design-system package to use Spin. A generated app already has an embedded setup, and Studio can change it without leaving the browser.
 
-Learn the token model when you need direct control. Learn package authoring when more than one app needs to share the same contract.
+Learn the token model when you need direct control. Learn package authoring when more than one app needs to share the same brand.

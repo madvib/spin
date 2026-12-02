@@ -1,5 +1,5 @@
 /**
- * How Spin Works: one design language from tokens to interactive UI.
+ * How Spin Works: how brand tokens turn into styled HTML and checked UI.
  */
 import { A } from "@solidjs/router";
 import type { JSX } from "solid-js";
@@ -11,128 +11,106 @@ export default function Architecture(): JSX.Element {
     <main class="flex flex-col">
       <PageHeader
         title="How Spin Works"
-        lede="One design language, from universal tokens to verified interactive UI."
+        lede="How Spin uses a theme to style HTML and components, and what the build checks."
       />
 
-      <Section id="contract" title="Design becomes an executable contract">
+      <Section id="contract" title="From theme to screen">
         <p class="max-w-prose">
-          Spin is built around a simple contract: design decisions become code,
-          and that code stays inside the design.
-        </p>
-        <p class="max-w-prose">
-          Most stacks split the work across a theme file, a utility framework, a
-          component library, and a set of checks that only see part of the
-          picture. Spin connects those layers into one design system:
-        </p>
-        <p class="max-w-prose text-muted">
-          That system is the foundation of the whole product. The{" "}
-          <A href="/docs/getting-started/design-systems">Design systems guide</A>{" "}
-          explains what Spin creates and how apps consume it;{" "}
-          <A href="/studio">Studio</A> is its visual workbench for humans.
+          Your theme stores values such as <code>color.primary</code>. Spin
+          turns them into CSS variables and utility classes. Its styles for
+          HTML elements and interactive components use those values too.
+          For example, changing <code>color.primary</code> changes primary
+          buttons and elements using <code>bg-primary</code>.
         </p>
         <div class="my-4">
           <Code
             code={GETTING_STARTED_SNIPPETS.systemFlow}
             lang="md"
-            title="The Spin stack"
+            title="From theme values to the page"
           />
         </div>
-        <p class="max-w-prose">
-          Humans set the creative direction. Coding agents compose inside the
-          same boundaries. The build proves that the result still belongs to the
-          design system.
-        </p>
       </Section>
 
-      <Section id="tokens" title="1. Universal tokens hold the design">
+      <Section id="tokens" title="1. Tokens hold color, type, spacing, and element defaults">
         <p class="max-w-prose">
           Colors, typography, spacing, radii, shadows, motion, and element
-          defaults are declared once as tokens. They are portable design data,
-          not framework-specific constants.
+          defaults are declared once as tokens. They are plain design data in
+          JSON, not constants tied to one framework.
         </p>
         <p class="max-w-prose">
-          The same token feeds a utility class, a primitive stylesheet, a copied
-          component, and Studio. Change it at the source and every layer that
-          reads it follows. That is what keeps design close to code without
-          turning every screen into a separate design decision.
-        </p>
-      </Section>
-
-      <Section id="utilities" title="2. Atomic utilities make the design composable">
-        <p class="max-w-prose">
-          Spin uses Tailwind-style utility syntax because it gives coding agents
-          a familiar language for composing layouts, spacing, surfaces, and
-          responsive behavior.
-        </p>
-        <p class="max-w-prose">
-          The difference from raw CSS is enforcement. A utility only exists if
-          the theme can produce it. A typo does not become a dead class that
-          ships silently; it becomes a build finding with the file and the
-          nearest valid name.
+          The same token feeds a utility class, a styled tag, a copied
+          component, and Studio. Change it once and every layer that reads it
+          updates on the next dev reload or build, so screens stay consistent
+          without per-screen decisions.
         </p>
       </Section>
 
-      <Section id="primitives" title="3. Primitives provide designed building blocks">
+      <Section id="utilities" title="2. Arrange and style elements with utilities">
         <p class="max-w-prose">
-          Utilities arrange a screen. Primitives give semantic HTML a designed
-          starting point: buttons, inputs, tables, dialogs, headings, cards,
-          alerts, and the rest of the element vocabulary.
-        </p>
-        <p class="max-w-prose">
-          Those elements already carry deliberate typography, spacing, shape,
-          focus, and state styles from the theme. An agent starts from a real
-          building block instead of rebuilding the same visual decisions in a
-          stack of generic elements.
+          Use classes such as <code>flex</code>, <code>gap-4</code>, and{" "}
+          <code>bg-surface</code> in your markup. Spacing and color values
+          come from the active theme. The production build reports classes it
+          cannot generate and may suggest a replacement.
         </p>
       </Section>
 
-      <Section id="runtime" title="4. The portable runtime carries interaction">
+
+      <Section id="primitives" title="3. Primitives style plain HTML tags">
         <p class="max-w-prose">
-          The hardest parts of UI are often behavioral: open and closed,
-          selected and highlighted, dragging and settling, focus moving between
-          elements, keyboard interaction, and ARIA relationships that stay
-          correct as the interface changes.
+          Utility classes arrange a screen. Primitives style the HTML itself:
+          buttons, inputs, tables, dialogs, headings, cards, and alerts arrive
+          with typography, spacing, shape, focus, and state styles from the
+          active brand.
         </p>
         <p class="max-w-prose">
-          Spin's portable component runtime carries that behavior with the
-          component. It works across frameworks through standard custom
-          elements, so interaction is not tied to application logic or a
-          particular UI framework.
+          Use the HTML element that fits the job; you do not need a wrapper
+          component just to get the theme's default styles.
         </p>
       </Section>
 
-      <Section id="verification" title="5. The build keeps the contract honest">
+
+      <Section id="runtime" title="4. Add interactive components">
         <p class="max-w-prose">
-          Spin does not rely on agents remembering every token and variant. The
-          production build checks the classes your app actually uses and fails
-          when the theme cannot produce them. Theme validation catches broken
-          design decisions before they reach the browser.
+          The error-prone parts of UI are behavioral: tracking open and closed,
+          selected and highlighted, drag position, focus movement, keyboard
+          handling, and the ARIA attributes that must stay correct as the
+          interface changes.
         </p>
         <p class="max-w-prose">
-          Editor and CI checks bring the same facts forward earlier, but the
-          build remains the release boundary.
+          A copied component ships that behavior with its template, and the
+          browser runs it as a standard custom element. The same
+          select, combobox, or date picker works in React, Solid, Vue, or
+          Svelte without rewriting it per framework.
         </p>
       </Section>
 
-      <Section id="ownership" title="Design owns the look. Code owns the product.">
+
+      <Section id="verification" title="5. Check the build">
         <p class="max-w-prose">
-          This separation is the point. The design system owns color,
-          typography, spacing, shape, motion, and element defaults. Application
-          code owns composition and behavior. A copied component keeps those
-          responsibilities explicit: its behavior bag supplies IDs, ARIA,
-          events, and focus; its style bag supplies theme-backed utility classes.
+          The production build checks class names it can find in your source
+          files. It fails when a class cannot generate CSS. Theme validation
+          also reports invalid token values. Lints and editor tools can
+          report problems earlier; see{" "}
+          <A href="/docs/tooling/lints">Build gate &amp; lints</A> for the
+          differences and limits.
+        </p>
+      </Section>
+
+
+      <Section id="ownership" title="Style a component">
+        <p class="max-w-prose">
+          A component's behavior functions provide attributes and event
+          handlers for each part. Pass utility classes to those functions
+          to change how a part looks. This button uses the secondary style
+          and changes its background when the component is open:
         </p>
         <div class="my-4">
           <Code
             code={GETTING_STARTED_SNIPPETS.partBags}
             lang="html"
-            title="A component part carries behavior and style"
+            title="An excerpt from a component template"
           />
         </div>
-        <p class="max-w-prose">
-          The result is UI that is easier to generate, easier to keep
-          consistent, and easier to change without rewriting the product.
-        </p>
       </Section>
 
       <p class="max-w-prose text-muted">
