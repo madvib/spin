@@ -68,6 +68,8 @@ async function startServer(
     join(ROOT, "node_modules/vite/bin/vite.js"),
     "preview",
     app,
+    "--host",
+    "127.0.0.1",
     "--port",
     String(port),
     "--strictPort",
