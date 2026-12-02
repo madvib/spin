@@ -1,22 +1,19 @@
 # Spin
 
-Spin creates a design system, then turns it into styled HTML, atomic utilities, and portable interactive components with the build checks that keep them consistent.
+Spin styles native HTML elements, adds utility classes for page layout, and provides 38 interactive components. Colors, typefaces, spacing, and element defaults live in a theme, which you can also edit visually in Studio. Classes the build can statically find but the theme cannot produce are reported while you work and fail the production build.
 
 > **Public Alpha · 0.3.0** — Spin includes a theme engine, HTML primitives, layout utilities, and 38 interactive components under the MIT license. Expect API and token refinements before 1.0.
 
-## Why Spin
+Docs: [spinjs.pages.dev](https://spinjs.pages.dev/) — start with the [Quickstart](https://spinjs.pages.dev/docs/getting-started/quickstart). Try the [live demo](https://spinjs.pages.dev/playground) (no signup).
 
-Most teams do not need another component library. They need their colors, typography, spacing, element defaults, and interactive behavior to agree.
+## When to use Spin
 
-That agreement is hard to maintain when a utility framework, a widget kit, and a theme file each make part of the decision. Spin replaces that handoff with one design contract:
+Use Spin when you are building a web app and want:
 
-- **Design system** — Colors, typography, spacing, radii, shadows, motion, and element defaults in one source of truth.
-- **Studio** — The visual workbench where designers shape that contract against real UI.
-- **Primitives and utilities** — Semantic HTML and page layout that spend the resolved theme.
-- **Interactive components** — Portable behavior styled by the same design vocabulary.
-- **Production build and checks** — Compilation and verification that keep generated UI inside the contract.
-
-Start in Studio if you are shaping the design. Start with the Quickstart if you want to build a screen. Coding agents spend the same contract.
+- **Plain HTML that looks right** — Write `<button>`, `<input>`, `<dialog>`, or `<table>` directly. Their default styles come from your theme, without a wrapper component.
+- **Interactive controls you can edit** — Copy a select, menu, dialog, tabs, or one of the other components into your project and edit its markup. Each one works with React, Solid, Vue, Svelte, or plain HTML.
+- **One place for visual decisions** — Change a color, font, or spacing value in the theme and every element, utility class, and component that uses it updates. Run Studio alongside the dev server to edit the same theme files through a visual interface; the hosted Studio on the docs site is a demo.
+- **Mistakes caught early** — A class the build can statically find but your theme cannot produce is flagged in the dev server and fails `npm run build`, so typos and off-scale values in your markup are caught before they ship. (Classes assembled at runtime cannot be checked this way.)
 
 ## Quickstart
 
@@ -31,7 +28,7 @@ npx spin init
 Answer the initializer's prompts for your brand and design language, and accept the detected Vite setup. `spin init` creates or updates:
 
 - `vite.config.ts` with `spin.vite()` already wired. Do not add the plugin again.
-- `spin.ts`, `spin/index.ts`, and `spin/manifest.gen.ts` to select and load your local design system.
+- `spin.ts` with your project scope (the same options object the bundler plugin accepts), plus generated `spin/index.ts` and `spin/manifest.gen.ts` that load your local design system — leave the generated files alone.
 - `spin/<brand>/` with `brand.json` and `tokens.json`, plus `spin/styles.css`.
 - `.mcp.json` for optional agent tooling.
 - `src/spin-components.d.ts` when `src/` exists; builds refresh these generated types.
