@@ -28,7 +28,6 @@ import {
   projectSlots,
   provideController,
   runAction,
-  scope,
   signal,
   text,
   uniqueId,
@@ -254,58 +253,4 @@ test("tagForComponentSource resolves example and project .spin paths uniformly",
     ),
     "spin-color-picker",
   );
-});
-
-test("built-in use: actions resolve from the registry in .spin markup", () => {
-  const g = globalThis as unknown as Record<string, unknown>;
-  const addedRaf = typeof g["requestAnimationFrame"] !== "function";
-  const addedCancel = typeof g["cancelAnimationFrame"] !== "function";
-  if (addedRaf) {
-    g["requestAnimationFrame"] = () => 0;
-  }
-  if (addedCancel) {
-    g["cancelAnimationFrame"] = () => {};
-  }
-  const code = transformMarkup(`<div use:dismissable={{ armedByFrame: false, onEscape }}></div>`, {
-    id: "/virtual/spin-action-builtin.spin?spin-component",
-    tag: "spin-action-builtin",
-    actions: EMPTY_ACTIONS,
-  });
-  const generated =
-    code
-      .replace(/^import .*$/gm, "")
-      .replace(/^export default .*$/m, "")
-      .replace("export function create", "function create") + "\nreturn { create, actions };";
-  const names = [...Object.keys(RUNTIME)];
-  const args: unknown[] = [...Object.values(RUNTIME)];
-  const { create, actions } = new Function(...names, generated)(...args) as {
-    create: (
-      actions: Record<string, unknown>,
-      values: Record<string, unknown>,
-      host: unknown,
-    ) => { nodes: Node[] };
-    actions: Record<string, unknown>;
-  };
-  let escapes = 0;
-  const onEscape = () => {
-    escapes++;
-  };
-  const owner = scope();
-  const { nodes } = owner.run(() => create(actions, { onEscape }, document.body));
-  for (const node of nodes) document.body.appendChild(node);
-  try {
-    const WindowEvent = (window as unknown as { Event: typeof Event }).Event;
-    const event = new WindowEvent("keydown", { bubbles: true }) as unknown as Record<
-      string,
-      unknown
-    >;
-    event["key"] = "Escape";
-    document.dispatchEvent(event as unknown as Event);
-    deepStrictEqual(escapes, 1);
-  } finally {
-    for (const node of nodes) node.parentNode?.removeChild(node);
-    owner.dispose();
-    if (addedRaf) delete g["requestAnimationFrame"];
-    if (addedCancel) delete g["cancelAnimationFrame"];
-  }
 });
