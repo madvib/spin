@@ -27,6 +27,17 @@ export const PRIMITIVES_SNIPPETS = {
   <span class="i-lucide-refresh-cw" aria-hidden="true"></span>
 </button>`,
   overrides: `<button type="button" class="primary mt-4">Save change</button>`,
+  form: `<form class="flex max-w-prose flex-col gap-4">
+    <label><span>Service name</span><input type="text" value="checkout-api"></label>
+    <label><span>Target</span><select aria-label="Target"><option>production</option><option>staging</option></select></label>
+    <label><span>Reason</span><textarea rows="2" placeholder="Why are you rolling back?"></textarea></label>
+    <div class="flex flex-wrap gap-2">
+      <button type="submit" class="primary">Deploy</button>
+      <button type="button" class="secondary">Save draft</button>
+    </div>
+  </form>`,
+  validity: `<label><span>Version</span><input type="text" aria-invalid="true" value="v4.12.0-rc1"></label>`,
+  listCmd: `npx spin primitive list`,
   copyCmd: `npx spin primitive copy button`,
   customSheet: `/* spin/primitives/button.css */
 :where(button:not([role])) {
