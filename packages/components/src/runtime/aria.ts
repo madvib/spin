@@ -126,19 +126,23 @@ function desiredRefsFor(
   return refs;
 }
 
-function presentIds(host: Element): Set<string> {
-  const ids = new Set<string>();
-  if (host.id !== "") ids.add(host.id);
+/** The first element that owns each id in a host's subtree. */
+type IdOwners = Map<string, Element>;
+
+function idOwners(host: Element): IdOwners {
+  const owners: IdOwners = new Map();
+  if (host.id !== "") owners.set(host.id, host);
   for (const node of host.querySelectorAll("[id]")) {
-    if (node.id !== "") ids.add(node.id);
+    if (node.id !== "" && !owners.has(node.id)) owners.set(node.id, node);
   }
-  return ids;
+  return owners;
 }
 
 function ownedPrefixes(
   host: Element,
   node: Element,
   desired: string | undefined,
+  owners: IdOwners,
 ): readonly string[] {
   const scopeName = node.getAttribute("data-scope");
   if (scopeName === null || scopeName === "" || desired === undefined) return [];
@@ -152,13 +156,9 @@ function ownedPrefixes(
   const known = byScope.get(scopeName) ?? new Set<string>();
   for (const root of known) roots.add(root);
   if (host.id.startsWith(base)) roots.add(host.id);
-  const ids = presentIds(host);
-  for (const id of ids) {
+  for (const id of owners.keys()) {
     if (!id.startsWith(base)) continue;
-    const owner =
-      host.id === id
-        ? host
-        : [...host.querySelectorAll("[id]")].find((candidate) => candidate.id === id);
+    const owner = owners.get(id)!;
     const part = owner?.getAttribute("data-part") ?? "";
     if (part === "root") {
       roots.add(id);
@@ -189,15 +189,17 @@ function writeAriaRef(
   attribute: AriaIdrefAttribute,
   desired: string | undefined,
   host: Element,
+  owners: IdOwners,
 ): void {
   let next = desired;
-  const roots = ownedPrefixes(host, node, desired);
+  const roots = ownedPrefixes(host, node, desired, owners);
   if (next !== undefined && roots.length > 0) {
-    const ids = presentIds(host);
     const kept = next
       .trim()
       .split(/\s+/)
-      .filter((token) => token !== "" && (!isOwnedToken(token, roots) || ids.has(token)));
+      .filter(
+        (token) => token !== "" && (!isOwnedToken(token, roots) || owners.has(token)),
+      );
     next = kept.length > 0 ? kept.join(" ") : undefined;
   }
   if (node.getAttribute(attribute) === next) return;
@@ -229,12 +231,13 @@ export function syncAriaRefs(
   );
   if (!touched) return;
   refs ??= desiredRefsFor(node, true)!;
+  const owners = idOwners(host);
   for (const attribute of ARIA_IDREF_ATTRIBUTES) {
     if (!(attribute in props)) {
       const previous = refs.get(attribute);
       if (previous?.adopted === true && previous.managed === false) continue;
       refs.delete(attribute);
-      writeAriaRef(node, attribute, undefined, host);
+      writeAriaRef(node, attribute, undefined, host, owners);
       continue;
     }
     const value = props[attribute];
@@ -257,7 +260,7 @@ export function syncAriaRefs(
       managed: true,
       machineValue: desired,
     });
-    writeAriaRef(node, attribute, desired, host);
+    writeAriaRef(node, attribute, desired, host, owners);
   }
 }
 
@@ -285,6 +288,7 @@ export function observeAriaRefs(host: Element): void {
   const Observer = host.ownerDocument.defaultView?.MutationObserver;
   if (Observer === undefined || ariaObservers.has(host)) return;
   const observer = new Observer((records) => {
+    const owners = idOwners(host);
     for (const [index, record] of records.entries()) {
       if (record.type !== "attributes" || record.attributeName === null) continue;
       if (!isAriaIdrefAttribute(record.attributeName)) continue;
@@ -320,7 +324,7 @@ export function observeAriaRefs(host: Element): void {
           machineValue: state.machineValue,
         });
       } else if (value !== null) {
-        const roots = ownedPrefixes(host, node, value);
+        const roots = ownedPrefixes(host, node, value, owners);
         if (value.split(/\s+/).some((token) => isOwnedToken(token, roots))) {
           desiredRefsFor(node, true)!.set(attribute, {
             value,
@@ -331,7 +335,7 @@ export function observeAriaRefs(host: Element): void {
         }
       }
     }
-    reconcileAriaRefs(host, true);
+    reconcileAriaRefs(host, true, owners);
   });
   observer.observe(host, {
     childList: true,
@@ -343,7 +347,11 @@ export function observeAriaRefs(host: Element): void {
   ariaObservers.set(host, observer);
 }
 
-export function reconcileAriaRefs(host: Element, adopt = false): void {
+export function reconcileAriaRefs(
+  host: Element,
+  adopt = false,
+  owners: IdOwners = idOwners(host),
+): void {
   const nodes = partNodes(host);
   for (const node of nodes) {
     for (const attribute of ARIA_IDREF_ATTRIBUTES) {
@@ -352,7 +360,7 @@ export function reconcileAriaRefs(host: Element, adopt = false): void {
         if (!adopt) continue;
         const raw = node.getAttribute(attribute);
         if (raw === null) continue;
-        const roots = ownedPrefixes(host, node, raw);
+        const roots = ownedPrefixes(host, node, raw, owners);
         if (!raw.split(/\s+/).some((token) => isOwnedToken(token, roots))) {
           continue;
         }
@@ -364,7 +372,7 @@ export function reconcileAriaRefs(host: Element, adopt = false): void {
           machineValue: undefined,
         });
       }
-      writeAriaRef(node, attribute, refs.get(attribute)!.value, host);
+      writeAriaRef(node, attribute, refs.get(attribute)!.value, host, owners);
     }
   }
 }
