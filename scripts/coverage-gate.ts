@@ -46,28 +46,27 @@ const measured =
 
 if (exitCode !== 0) {
   console.error(`coverage gate: test suite exited with code ${exitCode} (${measured})`);
-  process.exit(1);
-}
-if (parsed === null) {
+  process.exitCode = 1;
+} else if (parsed === null) {
   console.error("coverage gate: could not parse the `All files` coverage row");
-  process.exit(1);
+  process.exitCode = 1;
+} else {
+  const { functions, lines } = parsed;
+  const failures: string[] = [];
+  if (functions < FLOORS.functions) {
+    failures.push(`functions=${functions.toFixed(2)}% below ${FLOORS.functions}% floor`);
+  }
+  if (lines < FLOORS.lines) {
+    failures.push(`lines=${lines.toFixed(2)}% below ${FLOORS.lines}% floor`);
+  }
+  if (failures.length > 0) {
+    console.error(
+      `coverage gate failed: ${failures.join("; ")} (measured functions=${functions.toFixed(2)}%, lines=${lines.toFixed(2)}%)`,
+    );
+    process.exitCode = 1;
+  } else {
+    console.log(
+      `coverage gate: functions=${functions.toFixed(2)}% (floor ${FLOORS.functions}%), lines=${lines.toFixed(2)}% (floor ${FLOORS.lines}%)`,
+    );
+  }
 }
-
-const { functions, lines } = parsed;
-const failures: string[] = [];
-if (functions < FLOORS.functions) {
-  failures.push(`functions=${functions.toFixed(2)}% below ${FLOORS.functions}% floor`);
-}
-if (lines < FLOORS.lines) {
-  failures.push(`lines=${lines.toFixed(2)}% below ${FLOORS.lines}% floor`);
-}
-if (failures.length > 0) {
-  console.error(
-    `coverage gate failed: ${failures.join("; ")} (measured functions=${functions.toFixed(2)}%, lines=${lines.toFixed(2)}%)`,
-  );
-  process.exit(1);
-}
-
-console.log(
-  `coverage gate: functions=${functions.toFixed(2)}% (floor ${FLOORS.functions}%), lines=${lines.toFixed(2)}% (floor ${FLOORS.lines}%)`,
-);
