@@ -94,15 +94,15 @@ function mount(overrides: Readonly<Record<string, unknown>> = {}): Harness {
 test("next advances and prev retreats within the count", () => {
   const { api, events } = mount();
   deepStrictEqual(api.value, 0);
-  handler<(e: MouseEvent) => void>(api.getNextTriggerProps(), "onClick")(
+  handler<(e: MouseEvent) => void>(api.NextTrigger(), "onClick")(
     click(),
   );
   deepStrictEqual(api.value, 1);
-  handler<(e: MouseEvent) => void>(api.getNextTriggerProps(), "onClick")(
+  handler<(e: MouseEvent) => void>(api.NextTrigger(), "onClick")(
     click(),
   );
   deepStrictEqual(api.value, 2);
-  handler<(e: MouseEvent) => void>(api.getPrevTriggerProps(), "onClick")(
+  handler<(e: MouseEvent) => void>(api.PrevTrigger(), "onClick")(
     click(),
   );
   deepStrictEqual(api.value, 1);
@@ -115,7 +115,7 @@ test("next clamps at the count and completes", () => {
   assert(api.completed);
   deepStrictEqual(events.stepComplete.length, 1);
   deepStrictEqual(events.stepComplete[0]?.step, 3);
-  handler<(e: MouseEvent) => void>(api.getNextTriggerProps(), "onClick")(
+  handler<(e: MouseEvent) => void>(api.NextTrigger(), "onClick")(
     click(),
   );
   deepStrictEqual(api.value, 3);
@@ -123,7 +123,7 @@ test("next clamps at the count and completes", () => {
 
 test("a failing validator refuses forward motion and reports invalid", () => {
   const { api, events } = mount({ isStepValid: () => false });
-  handler<(e: MouseEvent) => void>(api.getNextTriggerProps(), "onClick")(
+  handler<(e: MouseEvent) => void>(api.NextTrigger(), "onClick")(
     click(),
   );
   deepStrictEqual(api.value, 0);
@@ -140,7 +140,7 @@ test("backward motion is always legal, even when invalid", () => {
   const { api, events } = mount({ isStepValid: () => false });
   api.setStep(0);
   // Backward SET bypasses validation by definition (target <= current).
-  handler<(e: MouseEvent) => void>(api.getPrevTriggerProps(), "onClick")(
+  handler<(e: MouseEvent) => void>(api.PrevTrigger(), "onClick")(
     click(),
   );
   deepStrictEqual(api.value, 0);
@@ -152,7 +152,7 @@ test("a skippable step bypasses validation", () => {
     isStepValid: () => false,
     isStepSkippable: (index: number) => index === 0,
   });
-  handler<(e: MouseEvent) => void>(api.getNextTriggerProps(), "onClick")(
+  handler<(e: MouseEvent) => void>(api.NextTrigger(), "onClick")(
     click(),
   );
   deepStrictEqual(api.value, 1);
@@ -161,14 +161,14 @@ test("a skippable step bypasses validation", () => {
 
 test("linear mode refuses trigger jumps", () => {
   const { api, events } = mount({ linear: true });
-  handler<(e: MouseEvent) => void>(api.getTriggerProps(2), "onClick")(click());
+  handler<(e: MouseEvent) => void>(api.Trigger(2), "onClick")(click());
   deepStrictEqual(api.value, 0);
   deepStrictEqual(events.stepChange.length, 0);
 });
 
 test("non-linear trigger jumps to the step", () => {
   const { api, events } = mount();
-  handler<(e: MouseEvent) => void>(api.getTriggerProps(2), "onClick")(click());
+  handler<(e: MouseEvent) => void>(api.Trigger(2), "onClick")(click());
   deepStrictEqual(api.value, 2);
   deepStrictEqual(events.stepChange.length, 1);
 });

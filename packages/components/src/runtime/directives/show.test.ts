@@ -24,11 +24,14 @@ test("show parses to the IR, not to an attribute", () => {
   );
 });
 
-test("show emits a bindIf branch, not a hidden toggle", () => {
+test("show emits a bindIf branch driven by the expression", () => {
   const ir = parse(`<div><span show={ok}>x</span></div>`);
   const { js } = emit(ir);
   assert(js.includes("bindIf"), "renders through bindIf");
-  assert(!js.includes('setAttribute("show"'), "no show attribute is ever set");
+  assert(
+    js.includes("test: () => ((values.ok) ? 0 : 1)"),
+    "the show expression becomes the bindIf test",
+  );
 });
 
 test("static show is a diagnostic, not a silent pass", () => {

@@ -1,14 +1,16 @@
-import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, Show, type JSX } from "solid-js";
 
 import { ColorField } from "../components/ColorField.tsx";
 import { ReferencePicker } from "../components/ReferencePicker.tsx";
+import { WorkbenchShell, type WorkbenchTab } from "../components/WorkbenchShell.tsx";
 import { contrastRatio, generateScale, toHex } from "@spinjs/theme";
-import { inDrawer } from "../lib/host.ts";
 import {
   activeMode,
   activeModes,
   activeTree,
   lastRefusal,
+  projectTopology,
+  activeThemeWritable,
   refusalFor,
   setActiveMode,
   themeText,
@@ -33,8 +35,22 @@ import {
   stepConsumers,
   type Target,
 } from "../lib/colors.ts";
-import { ConcernPage, Section } from "../components/Concern.tsx";
+import { Section } from "../components/Concern.tsx";
 import { tokenValue } from "../lib/overview.ts";
+import { TokenGroupNav } from "./themes.tsx";
+
+const JUMP_LINK =
+  "bare flex min-w-0 rounded-sm px-2 py-1 type-caption text-muted no-underline hover:bg-surface-sunken";
+
+/** The shell owns its tab signal; use its own tab control to reach the inspector. */
+function showInspector(): void {
+  const tabs = document.querySelectorAll<HTMLButtonElement>(
+    '[role="tablist"][aria-label="Context"] [role="tab"]',
+  );
+  for (const tab of tabs) {
+    if ((tab.textContent ?? "").trim().startsWith("Inspector")) tab.click();
+  }
+}
 
 /** Where a slot's commit lands: the authored `$value` when the slot is the
  * base slot, otherwise that mode's `$modes` restatement. */
@@ -74,6 +90,8 @@ export default function ColorsPage() {
   const floors = createMemo(() => measureFloors(themeText(), mode()));
   const targets = createMemo(() => colorTargets(tree(), mode()));
   const [editing, setEditing] = createSignal("");
+  const failing = createMemo(() => floors().filter((floor) => floor.ratio < floor.min).length);
+  const upstream = () => projectTopology()?.designSystem?.name ?? "upstream";
 
   /** The role the inspector holds: the one pressed, or the first the theme has. */
   const editingRole = createMemo(() => {
@@ -85,66 +103,202 @@ export default function ColorsPage() {
 
   function select(path: string): void {
     setEditing(path);
-    if (!inDrawer()) return;
     picker?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
-  return (
-    <ConcernPage
-      title="Colors"
-    >
-      <div
-        class={inDrawer() ? "stack-lg" : "grid items-start gap-6 lg:grid-cols-2"}
-      >
-        <div class="stack-lg min-w-0">
-          <For each={FAMILIES}>
-            {(family, index) => {
-              const cards = createMemo(() => familyCards(roles(), family));
-              return (
-                <Section
-                  title={FAMILY_TITLES[family]}
-                  fact={index() === 0 ? mode() : `${cards().length} cards`}
-                >
-                  <div class="grid gap-3 sm:grid-cols-2">
-                    <For each={cards()}>
-                      {(card) => (
-                        <RoleCardView
-                          card={card}
-                          mode={mode()}
-                          floors={floors()}
-                          selectedPath={editingRole()?.path ?? ""}
-                          onPick={select}
-                        />
-                      )}
-                    </For>
-                  </div>
-                </Section>
-              );
-            }}
-          </For>
-
-          <Ramp />
-          <InUse />
-        </div>
-
+  const inspector = (): JSX.Element => (
+    <div ref={picker} class="stack">
+      <Show when={!activeThemeWritable()}>
         <div
-          ref={picker}
-          class="min-w-0"
-          classList={{ "lg:sticky lg:top-4": !inDrawer() }}
+          class="rounded-md border bg-surface-sunken p-2 type-caption text-muted"
+          data-testid="upstream-readonly-notice"
         >
-          <RolePicker
-            role={editingRole()}
-            allRoles={roles()}
-            mode={mode()}
-            floors={floors()}
-            targets={targets()}
-            onSelectRole={select}
-          />
+          Upstream tokens from {upstream()} are read-only here.
         </div>
+      </Show>
+      <RolePicker
+        role={editingRole()}
+        allRoles={roles()}
+        mode={mode()}
+        floors={floors()}
+        targets={targets()}
+        onSelectRole={select}
+      />
+    </div>
+  );
+
+  const tabs = (): readonly WorkbenchTab[] => [
+    {
+      id: "inspector",
+      label: "Inspector",
+      icon: "i-lucide-sliders-horizontal",
+      content: inspector,
+    },
+    {
+      id: "contrast",
+      label: "Contrast",
+      icon: "i-lucide-contrast",
+      badge: failing() > 0 ? failing() : undefined,
+      content: () => (
+        <ContrastTable
+          floors={floors()}
+          onPick={(path) => {
+            select(path);
+            showInspector();
+          }}
+        />
+      ),
+    },
+  ];
+
+  return (
+    <WorkbenchShell
+      leftTitle="Token groups"
+      rightTitle="Color context"
+      showViewportBar={true}
+      left={
+        <TokenGroupNav
+          extra={
+            <For each={FAMILIES}>
+              {(family) => (
+                <a href={`#color-${family}`} class={JUMP_LINK}>
+                  {FAMILY_TITLES[family]}
+                </a>
+              )}
+            </For>
+          }
+        />
+      }
+      rightTabs={tabs()}
+    >
+      <div class="stack-lg min-w-0">
+        <header class="stack-sm border-b pb-3">
+          <div class="split">
+            <h1>Colors</h1>
+            <div class="row-sm">
+              <badge class="badge-primary shrink-0">{mode()}</badge>
+              <Show when={!activeThemeWritable()}>
+                <badge
+                  class="badge-neutral shrink-0"
+                  data-testid="upstream-readonly"
+                >
+                  App → {upstream()} · read-only
+                </badge>
+              </Show>
+            </div>
+          </div>
+          <p class="text-muted">
+            Role cards paint real UI. Pick a role to edit it in the inspector;
+            the contrast tab jumps back to the role behind any failing pair.
+          </p>
+        </header>
+
+        <InUse />
+
+        <For each={FAMILIES}>
+          {(family, index) => {
+            const cards = createMemo(() => familyCards(roles(), family));
+            return (
+              <Section
+                id={`color-${family}`}
+                title={FAMILY_TITLES[family]}
+                fact={index() === 0 ? mode() : `${cards().length} cards`}
+              >
+                <div class="grid gap-3 sm:grid-cols-2">
+                  <For each={cards()}>
+                    {(card) => (
+                      <RoleCardView
+                        card={card}
+                        mode={mode()}
+                        floors={floors()}
+                        selectedPath={editingRole()?.path ?? ""}
+                        onPick={select}
+                      />
+                    )}
+                  </For>
+                </div>
+              </Section>
+            );
+          }}
+        </For>
+
+        <Ramp />
       </div>
-    </ConcernPage>
+    </WorkbenchShell>
   );
 }
+
+/** Every contract floor, measured in the mode on stage. */
+function ContrastTable(props: {
+  floors: readonly MeasuredFloor[];
+  onPick: (path: string) => void;
+}) {
+  const level = (min: number): string =>
+    min >= 7 ? "AAA" : min >= 4.5 ? "AA" : "AA large";
+  return (
+    <div class="stack">
+      <div class="stack-sm">
+        <h2>Contrast floors</h2>
+        <p class="text-muted">
+          Select a pair to edit the role it reads in the Inspector.
+        </p>
+      </div>
+      <Show
+        when={props.floors.length > 0}
+        fallback={<p class="text-muted">No floors to measure yet.</p>}
+      >
+        <div class="w-full max-w-full overflow-x-auto rounded-md border bg-surface text-left type-caption">
+          <table class="m-0 w-full border-collapse text-left">
+            <thead>
+              <tr class="border-b bg-surface-raised text-muted">
+                <th class="whitespace-nowrap">Pair</th>
+                <th class="whitespace-nowrap">Ratio</th>
+                <th class="whitespace-nowrap">Level</th>
+                <th class="whitespace-nowrap">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <For each={props.floors}>
+                {(floor) => {
+                  const holds = () => floor.ratio >= floor.min;
+                  return (
+                    <tr class="border-b last:border-b-0">
+                      <td>
+                        <button
+                          type="button"
+                          class="bare cursor-pointer p-0 text-left"
+                          title={`Edit ${humanName(floor.fg)}`}
+                          aria-label={`Edit ${humanName(floor.fg)} on ${humanName(floor.bg)}`}
+                          onClick={() => props.onPick(floor.fg)}
+                        >
+                          {humanName(floor.fg)} on {humanName(floor.bg)}
+                        </button>
+                      </td>
+                      <td class="whitespace-nowrap type-code tabular-nums">
+                        {floor.ratio.toFixed(2)}:1 / {floor.min}:1
+                      </td>
+                      <td class="whitespace-nowrap">{level(floor.min)}</td>
+                      <td
+                        class="whitespace-nowrap type-caption-emphasized"
+                        classList={{
+                          "text-semantic-error": !holds(),
+                          "text-muted": holds(),
+                        }}
+                      >
+                        {holds() ? "Pass" : "Fail"}
+                      </td>
+                    </tr>
+                  );
+                }}
+              </For>
+            </tbody>
+          </table>
+        </div>
+      </Show>
+    </div>
+  );
+}
+
 
 
 /**
@@ -651,7 +805,7 @@ function RoleCardView(props: {
       {/* Whole-card click selects the primary role */}
       <button
         type="button"
-        class="bare absolute inset-0 z-0 cursor-pointer"
+        class="bare absolute inset-0 z-0 min-w-full cursor-pointer"
         title={`Edit ${name()}`}
         aria-label={`Edit ${name()}`}
         aria-current={selectedFill() ? "true" : undefined}
@@ -974,7 +1128,6 @@ function Ramp() {
   const mode = createMemo(() => activeMode());
   const steps = createMemo(() => neutralRamp(activeTree()));
   const consumers = createMemo(() => stepConsumers(activeTree(), mode()));
-  const [open, setOpen] = createSignal(false);
   const [custom, setCustom] = createSignal<string | null>(null);
   const valueInMode = (step: { light: string | null; dark: string | null }): string | null =>
     mode() === "dark" ? step.dark ?? step.light : step.light;
@@ -993,94 +1146,82 @@ function Ramp() {
     return names.length > 0 ? `Used by ${names.join(", ")}` : "Unused step";
   };
   return (
-    <Section
-      title="Neutral ramp"
-      fact={`${steps().length} steps`}
-      info="The numbered grey scale that Surface, Border, and Text tokens reference. Rebuild regenerates all steps from one mid-tone seed."
-      aside={
-        <button
-          type="button"
-          class="secondary s-sm"
-          aria-expanded={open()}
-          onClick={() => setOpen(!open())}
-        >
-          {open() ? "Close rebuild" : "Rebuild from seed…"}
-        </button>
-      }
-    >
-      <div class="stack rounded-md border bg-surface-raised p-3">
-          <div class="grid grid-cols-3 gap-2 sm:grid-cols-6">
-            <For each={steps()}>
-              {(step) => {
-                const rolesUsing = () => consumers().get(step.path) ?? [];
-                return (
+    <details class="p-4" id="color-ramp">
+      <summary class="cursor-pointer type-label">
+        Neutral scale &amp; raw ramp
+        <span class="ms-2 type-caption text-muted">
+          {steps().length} steps · Surface, Border, and Text read these greys
+        </span>
+      </summary>
+      <div class="stack pt-4">
+        <div class="grid grid-cols-3 gap-2 sm:grid-cols-6">
+          <For each={steps()}>
+            {(step) => {
+              const rolesUsing = () => consumers().get(step.path) ?? [];
+              return (
+                <div
+                  class="stack-xs rounded-sm border bg-surface p-1"
+                  title={`${step.step} · ${valueInMode(step) ?? ""} — ${usedBy(step.path)}`}
+                >
                   <div
-                    class="stack-xs rounded-sm border bg-surface p-1"
-                    title={`${step.step} · ${valueInMode(step) ?? ""} — ${usedBy(step.path)}`}
-                  >
-                    <div
-                      class="h-8 w-full rounded-sm border"
-                      classList={{ "opacity-60": rolesUsing().length === 0 }}
-                      style={{ background: valueInMode(step) ?? "" }}
-                    />
-                    <div class="split px-1">
-                      <span class="type-code">
-                        {step.step}
-                      </span>
-                      <span class="truncate type-caption text-muted">
-                        {rolesUsing()[0] ?? "—"}
-                      </span>
-                    </div>
+                    class="h-8 w-full rounded-sm border"
+                    classList={{ "opacity-60": rolesUsing().length === 0 }}
+                    style={{ background: valueInMode(step) ?? "" }}
+                  />
+                  <div class="split px-1">
+                    <span class="type-code">{step.step}</span>
+                    <span class="truncate type-caption text-muted">
+                      {rolesUsing()[0] ?? "—"}
+                    </span>
                   </div>
-                );
+                </div>
+              );
+            }}
+          </For>
+        </div>
+        <div class="split flex-wrap gap-2 border-t pt-2">
+          <div class="row-sm">
+            <span class="type-caption text-muted">Rebuild from seed</span>
+            <ColorField
+              bare
+              value={base()}
+              onCommit={(v) => {
+                setCustom(v);
+                return true;
               }}
-            </For>
+            />
           </div>
-        <Show when={open()}>
-          <div class="split flex-wrap gap-2 border-t pt-2">
-            <div class="row-sm">
-              <span class="type-caption text-muted">Seed hue</span>
-              <ColorField
-                bare
-                value={base()}
-                onCommit={(v) => {
-                  setCustom(v);
-                  return true;
-                }}
-              />
-            </div>
-            <button
-              type="button"
-              class="secondary s-sm"
-              title={`Repaints ${steps().map((s) => s.step).join(", ")} from ${base()}`}
-              onClick={() => {
-                const names = steps().map((step) => step.step);
-                scale().forEach((hex, index) => {
-                  const name = names[index];
-                  if (name !== undefined) {
-                    editToken(["color", "neutral", name], hex);
-                  }
-                });
-                setCustom(null);
-              }}
-            >
-              Rebuild ramp
-            </button>
-          </div>
-        </Show>
+          <button
+            type="button"
+            class="secondary s-sm"
+            title={`Repaints ${steps().map((s) => s.step).join(", ")} from ${base()}`}
+            onClick={() => {
+              const names = steps().map((step) => step.step);
+              scale().forEach((hex, index) => {
+                const name = names[index];
+                if (name !== undefined) {
+                  editToken(["color", "neutral", name], hex);
+                }
+              });
+              setCustom(null);
+            }}
+          >
+            Rebuild ramp
+          </button>
+        </div>
       </div>
-    </Section>
+    </details>
   );
 }
 
 function InUse() {
   return (
-    <Section title="Palette in use">
+    <Section id="color-in-use" title="Palette in use">
       <div class="row-sm flex-wrap items-center gap-3 rounded-md border bg-surface-raised p-4">
         <button type="button">Primary</button>
         <button type="button" class="danger">Danger</button>
-        <badge variant="success">Success</badge>
-        <badge variant="warning">Warning</badge>
+        <badge class="badge-success">Success</badge>
+        <badge class="badge-warning">Warning</badge>
         <a href="#link">Link</a>
       </div>
     </Section>

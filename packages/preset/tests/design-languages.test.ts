@@ -41,34 +41,33 @@ test("neobrutalist buttons wear a strong frame, resting offset shadow, and colla
     designLanguages.neobrutalist,
   );
   const root = ruleDeclarations(css, ":root");
-  deepStrictEqual(root["--button-edge"], "var(--color-border-strong)");
-  deepStrictEqual(root["--button-shadow"], "var(--shadow-md)");
-  deepStrictEqual(root["--button-shadow-hover"], "none");
-  deepStrictEqual(root["--button-shadow-active"], "none");
+  deepStrictEqual(root["--color-border-control"], "var(--color-border-strong)");
+  deepStrictEqual(root["--shadow-control"], "var(--shadow-md)");
+  deepStrictEqual(root["--shadow-control-hover"], "none");
+  deepStrictEqual(root["--shadow-control-active"], "none");
   deepStrictEqual(root["--button-hover-lift-x"], "4px");
   deepStrictEqual(root["--button-hover-lift-y"], "4px");
   deepStrictEqual(root["--button-active-x"], "4px");
   deepStrictEqual(root["--button-active-y"], "4px");
-  const primary = ruleDeclarations(css, (s) => s.endsWith('[variant~="primary"]'));
-  deepStrictEqual(primary["border-color"], "var(--button-edge, var(--color-primary))");
-  const secondary = ruleDeclarations(css, (s) => s.endsWith('[variant~="secondary"]'));
-  deepStrictEqual(secondary["border-color"], "var(--button-edge, var(--color-border))");
-  const danger = ruleDeclarations(css, (s) => s.endsWith('[variant~="danger"]'));
-  deepStrictEqual(danger["border-color"], "var(--button-edge, var(--color-semantic-error))");
+  const primary = ruleDeclarations(css, (s) => s.endsWith(".primary"));
+  deepStrictEqual(primary["border-color"], "var(--color-primary)");
+  const secondary = ruleDeclarations(css, (s) => s.endsWith(".secondary"));
+  deepStrictEqual(secondary["border-color"], "var(--color-border-control)");
+  const danger = ruleDeclarations(css, (s) => s.endsWith(".danger"));
+  deepStrictEqual(danger["border-color"], "var(--color-semantic-error)");
 
   const hover = ruleDeclarations(css, (s) => s.startsWith(":is(button") && !s.includes(".ghost") && !s.includes(".bare") && s.includes(":hover"));
-  deepStrictEqual(hover["box-shadow"], "var(--button-shadow-hover)");
+  deepStrictEqual(hover["box-shadow"], "var(--shadow-control-hover)");
   deepStrictEqual(
     hover["transform"],
     "translate(var(--button-hover-lift-x, 0), var(--button-hover-lift-y, 0))",
   );
   const active = ruleDeclarations(css, (s) => s.startsWith(":is(button") && !s.includes(".ghost") && !s.includes(".bare") && s.includes(":active"));
-  deepStrictEqual(active["box-shadow"], "var(--button-shadow-active, var(--button-shadow))");
+  deepStrictEqual(active["box-shadow"], "var(--shadow-control-active)");
   deepStrictEqual(
     active["transform"],
     "translate(var(--button-active-x, 0), var(--button-active-y, 0))",
   );
-
   const ghostActive = ruleDeclarations(css, ".ghost:active");
   deepStrictEqual(ghostActive["box-shadow"], "none");
   deepStrictEqual(ghostActive["transform"], "none");
@@ -84,24 +83,30 @@ test("material buttons rest on a subtle shadow and settle flat when pressed whil
     designLanguages.material,
   );
   const root = ruleDeclarations(css, ":root");
-  deepStrictEqual(root["--button-shadow"], "var(--shadow-sm)");
-  deepStrictEqual(root["--button-shadow-active"], "none");
+  deepStrictEqual(root["--shadow-control"], "var(--shadow-sm)");
+  deepStrictEqual(root["--shadow-control-active"], "none");
 
-  const primary = ruleDeclarations(css, (s) => s.endsWith('[variant~="primary"]'));
+  const primary = ruleDeclarations(css, (s) => s.endsWith(".primary"));
   deepStrictEqual(primary["border-color"], "var(--color-primary)");
 });
 
 test("glassmorphic surfaces emit optical backdrop-filter blur and paint-free variants clear it", async () => {
-  const css = await generateFor(
-    '<card class="card-ghost">A</card><panel>B</panel><dialog open>C</dialog><button class="ghost">D</button><button class="bare">E</button>',
-    designLanguages.glassmorphic,
+  const uno = await createGenerator({
+    presets: [
+      spinPreset({
+        themes: { default: designLanguages.glassmorphic },
+      }),
+    ],
+  });
+  const { css } = await uno.generate(
+    '<card class="card-ghost">A</card><div class="panel">B</div><dialog open>C</dialog><button class="ghost">D</button><button class="bare">E</button>',
   );
   const root = ruleDeclarations(css, ":root");
   deepStrictEqual(root["--surface-blur"], "16px");
 
   for (const matcher of [
     (s: string) => s === "card",
-    (s: string) => s === "panel",
+    (s: string) => s === ".panel",
     (s: string) => s === "dialog",
     (s: string) => s.startsWith(":is(button") && s.endsWith('[role="button"]))'),
   ]) {
@@ -113,12 +118,11 @@ test("glassmorphic surfaces emit optical backdrop-filter blur and paint-free var
   const cardGhost = ruleDeclarations(css, (s) => s === "card.card-ghost");
   deepStrictEqual(cardGhost["backdrop-filter"], "none");
   deepStrictEqual(cardGhost["-webkit-backdrop-filter"], "none");
-
-  const ghost = ruleDeclarations(css, (s) => s.endsWith('[variant~="ghost"]'));
+  const ghost = ruleDeclarations(css, (s) => s.endsWith(".ghost"));
   deepStrictEqual(ghost["backdrop-filter"], "none");
   deepStrictEqual(ghost["-webkit-backdrop-filter"], "none");
 
-  const bare = ruleDeclarations(css, (s) => s === '.bare,[variant~="bare"]' || s === '.bare, [variant~="bare"]');
+  const bare = ruleDeclarations(css, (s) => s === ".bare");
   deepStrictEqual(bare["backdrop-filter"], "none");
   deepStrictEqual(bare["-webkit-backdrop-filter"], "none");
 });
@@ -128,9 +132,8 @@ test("multi-theme stylesheets preserve fallback borders for edge-free languages 
     presets: [spinPreset({ themes: designLanguages })],
   });
   const { css } = await uno.generate('<button class="primary">Ship</button><span class="type-brand">spin</span>');
-  const primary = ruleDeclarations(css, (s) => s.endsWith('[variant~="primary"]'));
-  deepStrictEqual(primary["border-color"], "var(--button-edge, var(--color-primary))");
-
+  const primary = ruleDeclarations(css, (s) => s.endsWith(".primary"));
+  deepStrictEqual(primary["border-color"], "var(--color-primary)");
   const hover = ruleDeclarations(css, (s) => s.startsWith(":is(button") && !s.includes(".ghost") && !s.includes(".bare") && s.includes(":hover"));
   deepStrictEqual(
     hover["transform"],

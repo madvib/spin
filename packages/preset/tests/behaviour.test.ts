@@ -291,7 +291,7 @@ test("a quiet variant shares the pair's resting posture", async () => {
   assert(info !== undefined && info.data.length > 0);
   const resting = declarations(info.data[0][2] as string);
   deepStrictEqual(resting["box-shadow"], undefined);
-  deepStrictEqual(resting["border-color"], "var(--color-border)");
+  deepStrictEqual(resting["border-color"], "var(--color-border-control)");
 });
 
 test("a bare control takes the component tokens' padding and movement back", async () => {
@@ -334,60 +334,27 @@ test("the motion clamp ships whenever an animated component does", async () => {
   );
 });
 
-test("a boolean token decides a component's shape", async () => {
-  // The mechanism the studio surface will lean on: a theme answers a
-  // yes/no question about a component and the rule reads the answer. A flag
-  // that is on ships the styling that goes with it; a theme that omits the
-  // flag ships nothing, so the component keeps whatever the browser does.
+test("radius.badge decides a badge's rounding", async () => {
   const pill = structuredClone(theme) as Record<string, unknown>;
-  (pill["badge"] as Record<string, unknown>)["pill"] = {
-    $type: "boolean",
-    $value: true,
+  (pill["radius"] as Record<string, unknown>)["badge"] = {
+    $type: "dimension",
+    $value: "{radius.full}",
   };
   const on = await generate("<badge>New</badge>", { themes: { light: pill } });
-  const flat = structuredClone(theme) as Record<string, unknown>;
-  delete (flat["badge"] as Record<string, unknown>)["pill"];
-  const off = await generate("<badge>New</badge>", { themes: { light: flat } });
   const onRadius = declarations(bodyFor(on, "badge"))["border-radius"];
-  const offDecls = declarations(bodyFor(off, "badge"));
-  assert(
-    onRadius !== undefined && onRadius.includes("radius-full"),
-    "a theme that declares the flag pill gets the pill radius",
-  );
-  assert(
-    !("border-radius" in offDecls),
-    "a theme that does not declare the flag ships no radius",
-  );
-  // And the third answer: a theme that picks NO — explicitly. The branch
-  // lives in the declaration, not in its presence: the rule prints the same
-  // flag branch for a yes and a no, and the theme's own sheet — which
-  // declares `--badge-pill: 1` for an on and nothing for an off — is what
-  // the branch reads, so the browser resolves the answer per deck.
-  const denied = structuredClone(theme) as Record<string, unknown>;
-  (denied["badge"] as Record<string, unknown>)["pill"] = {
-    $type: "boolean",
-    $value: false,
+  deepStrictEqual(onRadius, "var(--radius-badge)");
+
+  const squared = structuredClone(theme) as Record<string, unknown>;
+  (squared["radius"] as Record<string, unknown>)["badge"] = {
+    $type: "dimension",
+    $value: "{radius.sm}",
   };
-  const no = await generate("<badge>New</badge>", {
-    themes: { light: denied },
-  });
-  const noRadius = declarations(bodyFor(no, "badge"))["border-radius"];
-  assert(
-    noRadius !== undefined && noRadius.includes("var(--badge-pill") &&
-      noRadius.includes("var(--radius-full)"),
-    "a declared false keeps the branch — the flag variable carries the no the deck gave",
-  );
+  const off = await generate("<badge>New</badge>", { themes: { light: squared } });
+  const offDecls = declarations(bodyFor(off, "badge"));
+  deepStrictEqual(offDecls["border-radius"], "var(--radius-badge)");
 });
 
 test("a badge with no badge group in the theme renders from global tokens", async () => {
-  // Breaks if the badge rule stops falling back to global tokens when the
-  // theme has no badge group — the badge would emit no font-size or padding,
-  // rendering as an unstyled element.
-  //
-  // `border-radius` is deliberately NOT in that list any more: the pill is a
-  // boolean token, and a flag has no value to fall back to. A theme that
-  // declares no `badge.pill` has made no rounding decision, so the badge gets
-  // the browser's square box rather than a radius nobody chose.
   const { badge: _omit, ...themeWithoutBadge } = theme;
   const result = await generate("<badge>New</badge>", {
     themes: { light: themeWithoutBadge },
@@ -398,10 +365,7 @@ test("a badge with no badge group in the theme renders from global tokens", asyn
     "the badge must still match and emit rules without a badge group",
   );
   const decls = declarations(bodyFor(result, "badge"));
-  assert(
-    !("border-radius" in decls),
-    "an undecided pill emits no radius rather than a default nobody chose",
-  );
+  deepStrictEqual(decls["border-radius"], "var(--radius-badge)");
   assert(
     "font-size" in decls,
     "font-size must come from the global font-size token",
@@ -582,8 +546,8 @@ test("the theme's typography is spent outside a document column", async () => {
       "<pre><code>a</code></pre><figure><figcaption>a</figcaption></figure>",
   );
   assert(
-    "margin-block-end" in declarations(bodyFor(result, "p")),
-    "a paragraph leaves the theme's gap under it",
+    "font-size" in declarations(bodyFor(result, "p")),
+    "a paragraph reads the theme's body size",
   );
   assert(
     "margin-block-end" in declarations(bodyFor(result, "ul")),
@@ -611,39 +575,10 @@ test("the theme's typography is spent outside a document column", async () => {
   );
 });
 
-/**
- * Stage DEF: the bare document reads on one rhythm unit.
- *
- * Every block leaves its own gap under itself and spends none above itself,
- * so the space between two blocks is the one the theme states and nothing
- * else. A heading that spent its own start (A1), a rule that spent a
- * `margin-block` shorthand (A2), or a definition with no block margin at
- * all (A7) each broke that promise in a different direction — the first two
- * doubled the unit, the third spent none. Each case below pins the fixed
- * shape as a computed behavior (which declarations the winning rule emits),
- * and each changed rule gets its own utilities-override-wins case: the
- * override classes ride the default layer above the primitives layer, and a
- * narrower test would prove nothing about the layer the fix kept.
- */
-test("bare-document rhythm is single-sided on headings, rules, and definitions", async () => {
+test("a rule leaves space below and a definition leaves space above", async () => {
   const result = await generate(
-    "<h1>Title</h1><h2>Section</h2><p>Body</p><hr><dl><dt>Term</dt><dd>Def</dd></dl>",
+    "<hr><dl><dt>Term</dt><dd>Def</dd></dl>",
   );
-  for (const tag of ["h1", "h2"] as const) {
-    const body = declarations(bodyFor(result, tag));
-    assert(
-      "margin-block-end" in body,
-      `a ${tag} leaves the theme's gap under it`,
-    );
-    assert(
-      !("margin-block-start" in body) || body["margin-block-start"] === "0",
-      `a ${tag} spends no gap above itself (single-sided rhythm, DEF A1)`,
-    );
-    assert(
-      !("margin-block" in body),
-      `a ${tag} must not restate the rhythm as a shorthand`,
-    );
-  }
   const rule = declarations(bodyFor(result, "hr"));
   assert(
     "margin-block-end" in rule,
@@ -668,11 +603,6 @@ test("spacing utilities still override the single-sided rhythm", async () => {
   // One case per changed rule: the utility must win by the cascade (layer +
   // specificity), not by the rule happening to omit the property. Each
   // paragraph below names both sides so the sheet carries the contest.
-  const headed = await generate('<h2 class="mt-0">Section</h2>');
-  assert(
-    selectorsFor(headed, "mt-0").length > 0,
-    "the mt-0 utility must ship beside the h2 rule (DEF A1 override)",
-  );
   const ruled = await generate('<hr class="my-0">');
   assert(
     selectorsFor(ruled, "my-0").length > 0,

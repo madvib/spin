@@ -1,17 +1,16 @@
 {
- "url": "http://localhost:5173",
+ "url": "http://127.0.0.1:5196",
  "themes": [
-  "industrial",
+  "neumorphic",
   "material",
-  "neobrut",
-  "silk",
-  "spin"
+  "neobrutalist",
+  "minimal"
  ],
  "modes": [
-  "dark",
-  "light"
+  "light",
+  "dark"
  ],
- "routes": 110,
+ "routes": 88,
  "findings": [],
  "counts": {}
 }

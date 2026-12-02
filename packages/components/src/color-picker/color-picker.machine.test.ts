@@ -83,7 +83,9 @@ const deltaAt = (x: number, y: number): DragDelta => ({
 });
 
 /** The drag param a handle's bag carries, with its three handlers. */
-const dragParam = (bag: Record<string, unknown>): {
+const dragParam = (
+  bag: Record<string, unknown>,
+): {
   onStart?: (p: DragPress) => void;
   onMove?: (d: DragDelta) => void;
   onEnd?: (e: { readonly cancelled: boolean }) => void;
@@ -121,21 +123,17 @@ function mount(overrides: Readonly<Record<string, unknown>> = {}): Harness {
     else source(value);
   };
   for (const [name, value] of Object.entries(overrides)) write(name, value);
-  write(
-    "onValueChange",
-    (change: ColorPickerValueChange) => events.valueChange.push(change),
+  write("onValueChange", (change: ColorPickerValueChange) =>
+    events.valueChange.push(change),
   );
-  write(
-    "onValueChangeEnd",
-    (change: ColorPickerValueChange) => events.valueChangeEnd.push(change),
+  write("onValueChangeEnd", (change: ColorPickerValueChange) =>
+    events.valueChangeEnd.push(change),
   );
-  write(
-    "onOpenChange",
-    (change: ColorPickerOpenChange) => events.openChange.push(change),
+  write("onOpenChange", (change: ColorPickerOpenChange) =>
+    events.openChange.push(change),
   );
-  write(
-    "onFormatChange",
-    (change: ColorPickerFormatChange) => events.formatChange.push(change),
+  write("onFormatChange", (change: ColorPickerFormatChange) =>
+    events.formatChange.push(change),
   );
   const bridge = createColorPickerBridge(
     () => {
@@ -167,11 +165,11 @@ test("seeds the authored value and format", () => {
 
 test("trigger opens and closes", () => {
   const h = mount();
-  handler<() => void>(h.api.getTriggerProps(), "onClick")();
+  handler<() => void>(h.api.Trigger(), "onClick")();
   deepStrictEqual(h.api.open, true);
   deepStrictEqual(h.events.openChange.length, 1);
   deepStrictEqual(h.events.openChange[0]?.open, true);
-  handler<() => void>(h.api.getTriggerProps(), "onClick")();
+  handler<() => void>(h.api.Trigger(), "onClick")();
   deepStrictEqual(h.api.open, false);
 });
 
@@ -180,13 +178,59 @@ test("inline is always open", () => {
   deepStrictEqual(h.api.open, true);
 });
 
+test("disabled color-picker parts resolve their class variants", () => {
+  const h = mount({ disabled: true });
+  deepStrictEqual(
+    h.api.Root({ base: "root", disabled: "opacity-50" })["class"],
+    "root opacity-50",
+  );
+  deepStrictEqual(
+    h.api.Trigger({ base: "button", disabled: "opacity-50" })["class"],
+    "button opacity-50",
+  );
+  deepStrictEqual(
+    h.api.Area({ base: "area", disabled: "opacity-50" })["class"],
+    "area opacity-50",
+  );
+  deepStrictEqual(
+    h.api.AreaBackground({ base: "background", disabled: "opacity-50" })[
+      "class"
+    ],
+    "background opacity-50",
+  );
+  deepStrictEqual(
+    h.api.ChannelInput(
+      { channel: "hex" },
+      { base: "input", disabled: "opacity-50" },
+    )["class"],
+    "input opacity-50",
+  );
+});
+
+test("channel rows expose distinct part ids for each channel", () => {
+  const h = mount();
+  const channels = ["hue", "alpha"] as const;
+  deepStrictEqual(
+    channels.flatMap((channel) => [
+      h.api.ChannelSlider({ channel }).id,
+      h.api.ChannelSliderLabel({ channel }).id,
+      h.api.ChannelSliderValueText({ channel }).id,
+    ]),
+    [
+      "color-picker:brand:channel-slider:hue",
+      "color-picker:brand:channel-slider-label:hue",
+      "color-picker:brand:channel-slider-value-text:hue",
+      "color-picker:brand:channel-slider:alpha",
+      "color-picker:brand:channel-slider-label:alpha",
+      "color-picker:brand:channel-slider-value-text:alpha",
+    ],
+  );
+});
+
 test("swatch commits the color", () => {
   const h = mount();
-  handler<() => void>(h.api.getTriggerProps(), "onClick")();
-  handler<() => void>(
-    h.api.getSwatchTriggerProps({ value: "#00ff00" }),
-    "onClick",
-  )();
+  handler<() => void>(h.api.Trigger(), "onClick")();
+  handler<() => void>(h.api.SwatchTrigger({ value: "#00ff00" }), "onClick")();
   deepStrictEqual(h.api.value.toLowerCase(), "#00ff00");
   deepStrictEqual(h.events.valueChange.length, 1);
   deepStrictEqual(h.events.valueChangeEnd.length, 1);
@@ -194,20 +238,17 @@ test("swatch commits the color", () => {
 
 test("swatch closes when closeOnSelect", () => {
   const h = mount({ closeOnSelect: true });
-  handler<() => void>(h.api.getTriggerProps(), "onClick")();
+  handler<() => void>(h.api.Trigger(), "onClick")();
   deepStrictEqual(h.api.open, true);
-  handler<() => void>(
-    h.api.getSwatchTriggerProps({ value: "#00ff00" }),
-    "onClick",
-  )();
+  handler<() => void>(h.api.SwatchTrigger({ value: "#00ff00" }), "onClick")();
   deepStrictEqual(h.api.open, false);
 });
 
 test("area drag moves the color and ends", () => {
   const h = mount({ defaultValue: "#ff0000" });
-  handler<() => void>(h.api.getTriggerProps(), "onClick")();
+  handler<() => void>(h.api.Trigger(), "onClick")();
   const before = h.api.value;
-  const drag = dragParam(h.api.getAreaProps() as Record<string, unknown>);
+  const drag = dragParam(h.api.Area() as Record<string, unknown>);
   drag.onStart?.(pressAt(100, 100));
   const moved = h.api.value;
   deepStrictEqual(moved === before, false);
@@ -218,9 +259,9 @@ test("area drag moves the color and ends", () => {
 
 test("channel slider drag moves the channel and ends", () => {
   const h = mount({ defaultValue: "#ff0000" });
-  handler<() => void>(h.api.getTriggerProps(), "onClick")();
+  handler<() => void>(h.api.Trigger(), "onClick")();
   const drag = dragParam(
-    h.api.getChannelSliderProps({ channel: "red" }) as Record<string, unknown>,
+    h.api.ChannelSlider({ channel: "red" }) as Record<string, unknown>,
   );
   // The handle's own box carries the percent: half way along a 200 wide box.
   drag.onStart?.(pressAt(100, 100));
@@ -233,8 +274,8 @@ test("channel slider drag moves the channel and ends", () => {
 
 test("area arrows step the channels", () => {
   const h = mount({ defaultValue: "#ff0000" });
-  handler<() => void>(h.api.getTriggerProps(), "onClick")();
-  const thumb = h.api.getAreaThumbProps();
+  handler<() => void>(h.api.Trigger(), "onClick")();
+  const thumb = h.api.AreaThumb();
   const before = h.api.value;
   handler<(e: KeyboardEvent) => void>(thumb, "onKeydown")(keydown("ArrowLeft"));
   deepStrictEqual(h.api.value === before, false);
@@ -242,52 +283,56 @@ test("area arrows step the channels", () => {
 
 test("channel arrows step hue", () => {
   const h = mount({ defaultValue: "#ff0000" });
-  handler<() => void>(h.api.getTriggerProps(), "onClick")();
-  const thumb = h.api.getChannelSliderThumbProps({ channel: "hue" });
+  handler<() => void>(h.api.Trigger(), "onClick")();
+  const thumb = h.api.ChannelSliderThumb({ channel: "hue" });
   const before = h.api.value;
-  handler<(e: KeyboardEvent) => void>(thumb, "onKeydown")(
-    keydown("ArrowRight"),
-  );
+  handler<(e: KeyboardEvent) => void>(
+    thumb,
+    "onKeydown",
+  )(keydown("ArrowRight"));
   deepStrictEqual(h.api.value === before, false);
 });
 
 test("channel home jumps to the range floor", () => {
   const h = mount({ defaultValue: "#ff0000" });
-  handler<() => void>(h.api.getTriggerProps(), "onClick")();
-  const thumb = h.api.getChannelSliderThumbProps({ channel: "hue" });
+  handler<() => void>(h.api.Trigger(), "onClick")();
+  const thumb = h.api.ChannelSliderThumb({ channel: "hue" });
   handler<(e: KeyboardEvent) => void>(thumb, "onKeydown")(keydown("Home"));
   deepStrictEqual(h.api.getChannelValue("hue"), "0");
 });
 
 test("hex input commits on blur", () => {
   const h = mount();
-  handler<() => void>(h.api.getTriggerProps(), "onClick")();
-  const input = h.api.getChannelInputProps({ channel: "hex" }) as Record<
+  handler<() => void>(h.api.Trigger(), "onClick")();
+  const input = h.api.ChannelInput({ channel: "hex" }) as Record<
     string,
     unknown
   >;
-  handler<(e: FocusEvent) => void>(input, "onFocus")(
-    {
-      currentTarget: { value: "", select: (): void => {} },
-    } as unknown as FocusEvent,
-  );
-  handler<(e: FocusEvent) => void>(input, "onBlur")(
-    { currentTarget: { value: "#0000ff" } } as unknown as FocusEvent,
-  );
+  handler<(e: FocusEvent) => void>(
+    input,
+    "onFocus",
+  )({
+    currentTarget: { value: "", select: (): void => {} },
+  } as unknown as FocusEvent);
+  handler<(e: FocusEvent) => void>(
+    input,
+    "onBlur",
+  )({ currentTarget: { value: "#0000ff" } } as unknown as FocusEvent);
   deepStrictEqual(h.api.value.toLowerCase(), "#0000ff");
   deepStrictEqual(h.events.valueChangeEnd.length, 1);
 });
 
 test("garbage input keeps the color", () => {
   const h = mount({ defaultValue: "#ff0000" });
-  handler<() => void>(h.api.getTriggerProps(), "onClick")();
-  const input = h.api.getChannelInputProps({ channel: "hex" }) as Record<
+  handler<() => void>(h.api.Trigger(), "onClick")();
+  const input = h.api.ChannelInput({ channel: "hex" }) as Record<
     string,
     unknown
   >;
-  handler<(e: FocusEvent) => void>(input, "onBlur")(
-    { currentTarget: { value: "not-a-color" } } as unknown as FocusEvent,
-  );
+  handler<(e: FocusEvent) => void>(
+    input,
+    "onBlur",
+  )({ currentTarget: { value: "not-a-color" } } as unknown as FocusEvent);
   deepStrictEqual(
     h.api.value,
     "rgb(255, 0, 0)".length > 0 ? h.api.value : "#ff0000",
@@ -321,16 +366,16 @@ test("authored value seeds the color", () => {
 
 test("aria contract on trigger and area", () => {
   const h = mount();
-  const trigger = h.api.getTriggerProps() as Record<string, unknown>;
+  const trigger = h.api.Trigger() as Record<string, unknown>;
   deepStrictEqual(trigger["aria-haspopup"], "dialog");
   deepStrictEqual(trigger["aria-expanded"], "false");
   handler<() => void>(trigger, "onClick")();
-  const open = h.api.getTriggerProps() as Record<string, unknown>;
+  const open = h.api.Trigger() as Record<string, unknown>;
   deepStrictEqual(open["aria-expanded"], "true");
-  const thumb = h.api.getAreaThumbProps() as Record<string, unknown>;
+  const thumb = h.api.AreaThumb() as Record<string, unknown>;
   deepStrictEqual(thumb["role"], "slider");
   deepStrictEqual(thumb["aria-roledescription"], "2d slider");
-  const hue = h.api.getChannelSliderThumbProps({ channel: "hue" }) as Record<
+  const hue = h.api.ChannelSliderThumb({ channel: "hue" }) as Record<
     string,
     unknown
   >;
@@ -340,11 +385,9 @@ test("aria contract on trigger and area", () => {
 
 test("channel arrows step alpha in an alpha format", () => {
   const h = mount({ defaultValue: "#10b981ff", defaultFormat: "hexa" });
-  handler<() => void>(h.api.getTriggerProps(), "onClick")();
-  const thumb = h.api.getChannelSliderThumbProps({ channel: "alpha" });
-  handler<(e: KeyboardEvent) => void>(thumb, "onKeydown")(
-    keydown("ArrowLeft"),
-  );
+  handler<() => void>(h.api.Trigger(), "onClick")();
+  const thumb = h.api.ChannelSliderThumb({ channel: "alpha" });
+  handler<(e: KeyboardEvent) => void>(thumb, "onKeydown")(keydown("ArrowLeft"));
   deepStrictEqual(
     h.api.value.toLowerCase(),
     "#10b98100",
@@ -354,15 +397,62 @@ test("channel arrows step alpha in an alpha format", () => {
 
 test("channel arrows step alpha to nothing in hex", () => {
   const h = mount({ defaultValue: "#10b981" });
-  handler<() => void>(h.api.getTriggerProps(), "onClick")();
-  const thumb = h.api.getChannelSliderThumbProps({ channel: "alpha" });
+  handler<() => void>(h.api.Trigger(), "onClick")();
+  const thumb = h.api.ChannelSliderThumb({ channel: "alpha" });
   const before = h.api.value;
-  handler<(e: KeyboardEvent) => void>(thumb, "onKeydown")(
-    keydown("ArrowLeft"),
-  );
+  handler<(e: KeyboardEvent) => void>(thumb, "onKeydown")(keydown("ArrowLeft"));
   deepStrictEqual(
     h.api.value,
     before,
     "hex cannot hold alpha, so the value holds",
   );
+});
+
+test("dragging area to far-left saturation=0 preserves hue in hex format", () => {
+  const h = mount({ defaultValue: "#3b82f6", inline: true });
+  const initialHue = Number(h.api.getChannelValue("hue"));
+  deepStrictEqual(
+    initialHue > 200 && initialHue < 230,
+    true,
+    "starts at blue hue",
+  );
+  const area = h.api.Area();
+  const drag = area["use:drag"] as {
+    onStart: (p: { x: number; y: number; rect: DOMRect }) => void;
+    onMove: (p: { x: number; y: number; rect: DOMRect }) => void;
+    onEnd: () => void;
+  };
+  const rect = { left: 0, top: 0, width: 100, height: 100 } as DOMRect;
+  drag.onStart({ x: 50, y: 20, rect });
+  // Drag to far left (x = 0 -> saturation = 0, achromatic)
+  drag.onMove({ x: 0, y: 20, rect });
+  drag.onEnd();
+  deepStrictEqual(
+    Number(h.api.getChannelValue("hue")),
+    initialHue,
+    "hue stays preserved when saturation hits 0",
+  );
+  // Drag back right -> hue must still be the original blue hue, not red (0)
+  drag.onStart({ x: 0, y: 20, rect });
+  drag.onMove({ x: 80, y: 20, rect });
+  drag.onEnd();
+  deepStrictEqual(
+    Number(h.api.getChannelValue("hue")),
+    initialHue,
+    "dragging back into saturation keeps the preserved hue",
+  );
+});
+
+test("an open color picker trigger announces expansion and controls its content", () => {
+  const h = createColorPickerBridge(
+    () => ({ value: "#3b82f6" }),
+    () => document.createElement("div"),
+    "cp-aria",
+  );
+  const api = h.api as ColorPickerApi;
+  deepStrictEqual(api.Trigger()["aria-expanded"], "false");
+  api.setOpen(true);
+  deepStrictEqual(api.Trigger()["aria-expanded"], "true");
+  deepStrictEqual(api.Trigger()["aria-controls"], api.Content().id);
+  h.dispose();
 });

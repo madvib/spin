@@ -54,7 +54,7 @@ export const STAT_EXAMPLES: readonly StatExample[] = [
     name: "Stat · title, value, description",
     html: `        <div class="stat">
           <div class="stat-title">Error rate</div>
-          <div class="stat-value">0.42% <badge variant="success">-0.11%</badge></div>
+          <div class="stat-value">0.42% <badge class="badge-success">-0.11%</badge></div>
           <div class="stat-desc">last 24 hours</div>
         </div>`,
   },
@@ -82,18 +82,18 @@ export const STAT_EXAMPLES: readonly StatExample[] = [
     name: "Stat · with a delta",
     html: `        <div class="stat">
           <div class="stat-title">Uptime</div>
-          <div class="stat-value">99.98% <badge variant="success">+0.02%</badge></div>
+          <div class="stat-value">99.98% <badge class="badge-success">+0.02%</badge></div>
           <div class="stat-desc">vs. last week</div>
         </div>`,
   },
   {
-    name: "Stat · in a card",
-    html: `        <card>
+    name: "Stat · in a panel",
+    html: `        <div class="panel">
           <div class="stat">
             <div class="stat-title">Deploy lead time</div>
             <div class="stat-value">14m 32s</div>
             <div class="stat-desc">this week</div>
           </div>
-        </card>`,
+        </div>`,
   },
 ];

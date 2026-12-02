@@ -1,0 +1,68 @@
+:modal::backdrop {
+  @apply bg-scrim opacity-100 duration-fast ease-standard;
+  transition-property: opacity;
+}
+
+dialog {
+  @apply relative m-auto p-4 border rounded-surface bg-surface-raised shadow-lg overflow-y-auto;
+  color: var(--color-text);
+  backdrop-filter: blur(var(--surface-blur));
+  -webkit-backdrop-filter: blur(var(--surface-blur));
+  width: min(var(--card-width), calc(100vw - var(--spacing-8)));
+  max-height: calc(100vh - var(--spacing-16));
+}
+
+dialog:not(:modal) {
+  @apply m-0 shadow-none;
+  max-height: none;
+}
+dialog > header:first-of-type {
+  @apply flex items-start justify-start pt-4 mb-4;
+  margin-block-start: calc(var(--spacing-4) * -1);
+}
+
+dialog > header:first-of-type > :is(h1, h2, h3) {
+  @apply m-0 min-w-0 ps-4 pe-8 pt-4;
+  flex-grow: 1;
+  margin-block-start: calc(var(--spacing-4) * -1);
+  margin-inline-start: calc(var(--spacing-4) * -1);
+}
+
+dialog > header:first-of-type > :last-child {
+  @apply absolute;
+  inset-block-start: var(--spacing-4);
+  inset-inline-end: var(--spacing-4);
+}
+
+dialog > footer:last-of-type {
+  @apply flex flex-wrap items-center justify-end gap-2 ps-4 pe-4 pb-4 mt-4;
+  margin-block-end: calc(var(--spacing-4) * -1);
+  margin-inline-start: calc(var(--spacing-4) * -1);
+  margin-inline-end: calc(var(--spacing-4) * -1);
+}
+
+dialog[open] {
+  @apply opacity-100 duration-fast ease-standard;
+  transform: translateY(0) scale(1);
+  transition-property: opacity, transform, overlay, display;
+  transition-behavior: allow-discrete;
+}
+
+@starting-style {
+  dialog[open] {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--spacing-2))) scale(0.98);
+  }
+}
+
+dialog[open]::backdrop {
+  @apply duration-fast ease-standard;
+  transition-property: opacity, overlay, display;
+  transition-behavior: allow-discrete;
+}
+
+@starting-style {
+  dialog[open]::backdrop {
+    opacity: 0;
+  }
+}

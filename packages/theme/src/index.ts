@@ -73,7 +73,7 @@ export {
   requiredPaths,
   themeSchema,
 } from "./contract/roles.ts";
-export { contractGroups, themeGroups } from "./contract/groups.ts";
+export { contractGroups, themeGroups, themeGroupZones, type TokenZone } from "./contract/groups.ts";
 export { ELEMENT_ROLES, elementPaths } from "./contract/elements.ts";
 export type { ElementDeclaration } from "./contract/elements.ts";
 export { ownedStyleFields, ownedStyleNames } from "./contract/typography.ts";

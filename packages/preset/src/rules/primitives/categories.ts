@@ -75,6 +75,7 @@ export const PRIMITIVE_ELEMENTS: readonly PrimitiveElement[] = [
   { name: "radio", category: "inputs", icon: "i-lucide-circle-dot" },
   { name: "switch", category: "inputs", icon: "i-lucide-toggle-right" },
   { name: "field", category: "inputs", icon: "i-lucide-form" },
+  { name: "range", category: "inputs", icon: "i-lucide-sliders-horizontal" },
   { name: "meter", category: "inputs", icon: "i-lucide-gauge" },
   { name: "label", category: "inputs", icon: "i-lucide-tag" },
   { name: "card", category: "containers", icon: "i-lucide-square" },

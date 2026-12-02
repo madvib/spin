@@ -21,14 +21,32 @@
 export {
   COMPONENTS_DIR,
   CONFIG_FILES,
-  CONFIG_FILENAME,
+  DESIGN_SYSTEM_ENTRY_FILES,
   ICONS_DIR,
+  INTEGRATION_FILES,
+  MANIFEST_GEN_FILENAME,
+  PRIMITIVES_DIR,
+  PRIMITIVES_FILENAME,
+  SHORTCUTS_FILENAME,
+  STYLES_FILENAME,
   UNO_FILENAME,
   initFiles,
   isWired,
   PROJECT_DIR,
   defaultPrefix,
 } from "./facts.ts";
+export {
+  createDesignSystem,
+  generateDesignSystemManifest,
+  writeDesignSystemManifest,
+} from "./design-system.ts";
+export type {
+  DesignSystem,
+  DesignSystemCallOptions,
+  DesignSystemManifest,
+  DesignSystemOptions,
+  DesignSystemStrictness,
+} from "./design-system.ts";
 
 export {
   copyTheme,
@@ -41,29 +59,45 @@ export {
   listThemes,
   projectService,
   prefixOf,
-  readConfig,
   readConfiguration,
   readTheme,
   removeTheme,
-  writeConfig,
   writeTheme,
 } from "./service.ts";
 
 export { resolveProjectDir } from "./resolve-dir.ts";
 export {
-  configIn,
+  cachedIntegration,
+  clearIntegrationCache,
+  findIntegrationFile,
+  loadSpinIntegration,
+  validateSpinIntegration,
+} from "./integration.ts";
+export type { LoadedSpinIntegration, SpinIntegration } from "./integration.ts";
+export {
+  brandIconCollections,
+  expandBraces,
   findConfigRoot,
   findProjectRoot,
   findProjectRootIn,
-  readShortcuts,
+  foreignFiles,
+  globToRegExp,
+  isSpinScopedPath,
+  readProjectShortcutsFile,
+  savedIconGlyphs,
+  splitIncludeGlobs,
   themeTextsIn,
+  themeTextsInAt,
 } from "./sync.ts";
+export type { ShortcutDeclaration } from "./sync.ts";
 export {
   clearOverlay,
   hasOverlay,
   forgetDiskDocument,
+  isStudioActive,
   noteDiskDocument,
   noteDiskDocuments,
+  noteStudioHeartbeat,
   onOverlayChange,
   overlayDirty,
   overlayThemes,
@@ -74,11 +108,13 @@ export {
   prefixForFile,
   projectComponentFiles,
   renderComponentsDts,
+  writeNewProjectComponent,
   writeProjectComponentsDts,
 } from "./components.ts";
 export type { ResolvedDir } from "./resolve-dir.ts";
 
 export { loadProjectBrand } from "./brand.ts";
+export { isProjectSource, projectSourceFiles } from "./sources.ts";
 export type { ThemeFacets } from "./brand.ts";
 
 export {
@@ -91,28 +127,55 @@ export {
   setBrandType,
 } from "./brand-service.ts";
 export type { BrandPaletteSeed as BrandPaletteSeedArgs, BrandTypeChoice as BrandTypeChoiceArgs } from "./brand-service.ts";
-
 export { listIcons, readIcon, removeIcon, writeIcon } from "./icons.ts";
-
 export {
-  configurationIn,
-  contentIn,
-  extendsIn,
-  mountIn,
-  shortcutsIn,
-  themesIn,
-} from "./configuration.ts";
+  KNOWN_SKILL_DIRS,
+  installProjectSkills,
+  projectSkillStatus,
+  renderBrandSkill,
+} from "./skill.ts";
+export {
+  copyProjectPrimitive,
+  defaultStylesCss,
+  diffProjectPrimitive,
+  expandPrimitivesEntry,
+  hashPrimitiveCss,
+  listProjectPrimitives,
+  parseStylesEntry,
+  readPrimitiveSheet,
+  readPrimitivesRegistry,
+  readProjectPrimitiveFiles,
+  readStylesEntry,
+  updateProjectPrimitive,
+} from "./primitives.ts";
 export type {
-  ContentDeclaration,
-  ShortcutDeclaration,
-} from "./configuration.ts";
+  ParsedStylesEntry,
+  PrimitiveDiffResult,
+  PrimitiveRegistry,
+  PrimitiveRegistryEntry,
+  ProjectPrimitiveStatus,
+} from "./primitives.ts";
+export {
+  ISSUES_REL_PATH,
+  IssueAnnotationSchema,
+  IssueBoundingBoxSchema,
+  IssueRecordSchema,
+  IssueStatusSchema,
+  CreateIssueInputSchema,
+  createIssue,
+  readIssues,
+  removeIssue,
+  reopenIssue,
+  resolveIssue,
+} from "./issues.ts";
 export type {
-  ExtendsDeclaration,
-  ImportedValue,
-  ProjectConfiguration,
-  ThemeRecordDeclaration,
-  VerbatimThemeRef,
-} from "./types.ts";
+  CreateIssueInput,
+  IssueAnnotation,
+  IssueRecord,
+  IssueStatus,
+} from "./issues.ts";
+
+export type { ProjectConfiguration } from "./types.ts";
 export type {
   BrandCreateOptions,
   BrandIssue,
@@ -124,14 +187,16 @@ export type {
   IconAttribution,
   LinterKind,
   InitProjectOptions,
+  ProjectDesignSystem,
   ProjectFacet,
   ProjectIcon,
+  ProjectPolicy,
   ProjectReport,
   ProjectTheme,
-  SavedIcon,
+  ProjectTopology,
   OpenState,
   OverlayState,
-  SpinConfigFile,
+  SpinShortcutsFile,
   ThemeDocuments,
   WriteResult,
 } from "./schema.ts";
@@ -148,14 +213,16 @@ export {
   IconAttributionSchema,
   LinterKindSchema,
   InitProjectOptionsSchema,
+  ProjectDesignSystemSchema,
   ProjectFacetSchema,
   ProjectIconSchema,
+  ProjectPolicySchema,
   ProjectReportSchema,
   ProjectThemeSchema,
-  SavedIconSchema,
+  ProjectTopologySchema,
   OpenStateSchema,
   OverlayStateSchema,
-  SpinConfigFileSchema,
+  SpinShortcutsFileSchema,
   ThemeDocumentsSchema,
   ThemeNameSchema,
   WriteResultSchema,

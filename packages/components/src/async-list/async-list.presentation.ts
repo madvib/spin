@@ -15,10 +15,24 @@ import type {
   AsyncListArgs,
   AsyncListContext,
   AsyncListState,
+  LoadDetails,
+  LoadFn,
+  LoadResult,
   SortDescriptor,
+  SortDetails,
+  SortFn,
+  SortResult,
 } from "./async-list.state.ts";
 import type { AsyncListEvents } from "./async-list.events.ts";
 import { isSortDescriptor, itemsOf } from "./async-list.state.ts";
+export type {
+  LoadDetails,
+  LoadFn,
+  LoadResult,
+  SortDetails,
+  SortFn,
+  SortResult,
+};
 /**
  * Async-list definition: the DOM contract as data.
  *
@@ -48,29 +62,6 @@ export interface AsyncListFailure {
   readonly error: unknown;
 }
 
-export interface LoadDetails {
-  readonly signal: AbortSignal | undefined;
-  readonly filterText: string;
-  readonly cursor: unknown;
-  readonly sortDescriptor: SortDescriptor | undefined;
-}
-
-export interface LoadResult {
-  readonly items: readonly unknown[];
-  readonly cursor?: unknown;
-}
-
-export type LoadFn = (details: LoadDetails) => Promise<LoadResult>;
-
-export interface SortDetails {
-  readonly items: readonly unknown[];
-  readonly descriptor: SortDescriptor | undefined;
-  readonly filterText: string;
-}
-
-export type SortResult = { readonly items: readonly unknown[] } | undefined;
-
-export type SortFn = (details: SortDetails) => SortResult | Promise<SortResult>;
 
 /** A host function is not something the scope grammar can type, so it
  * rides the prop channel as a property write: declared, read live,
@@ -285,7 +276,16 @@ const def = {
       startSort(view, send, sort, event, afterCtx);
       return;
     }
-    if (!isLoadFn(load)) return;
+    if (!isLoadFn(load)) {
+      if (afterState === "loading") {
+        send({
+          type: "SUCCESS",
+          items: afterCtx.initialItems,
+          cursor: null,
+        });
+      }
+      return;
+    }
     if (afterState === "loading") {
       startFetch(view, send, load, event, afterCtx);
     }
@@ -322,12 +322,13 @@ const def = {
     root: {
       attrs: (scope: ScopeLike) => ({
         "data-state": scope.state,
-        "data-loading": scope.attr(
-          scope.state === "loading" || scope.state === "sorting",
-        ),
       }),
     },
     progress: {
+      variants: (scope: ScopeLike) => ({
+        loading: scope.state === "loading",
+        sorting: scope.state === "sorting",
+      }),
       attrs: (scope: ScopeLike) => ({
         role: "progressbar",
         ...ariaHidden(true),
@@ -343,12 +344,15 @@ const def = {
           role: "list",
           ...ariaBusy(loading),
           "data-state": scope.state,
-          "data-count": count,
           "data-empty": dataAttr(count === 0),
         };
       },
     },
     empty: {
+      variants: (scope) => ({
+        empty: scope.context.items.length === 0,
+        notEmpty: scope.context.items.length > 0,
+      }),
       attrs: (scope) => {
         const count = scope.context.items.length;
         return {
@@ -357,6 +361,10 @@ const def = {
       },
     },
     error: {
+      variants: (scope) => ({
+        error: scope.context.error !== undefined,
+        idle: scope.context.error === undefined,
+      }),
       attrs: (scope) => {
         const failed = scope.context.error !== undefined;
         return {
@@ -385,6 +393,9 @@ const def = {
     },
     clearFilter: {
       id: "clear-filter",
+      variants: (scope) => ({
+        filled: scope.context.filterText.length > 0,
+      }),
       attrs: (scope) => {
         const empty = scope.context.filterText.length === 0;
         return {
@@ -397,6 +408,9 @@ const def = {
       },
     },
     reload: {
+      variants: (scope: ScopeLike) => ({
+        loading: scope.state === "loading",
+      }),
       attrs: (scope: ScopeLike) => ({
         type: "button",
         "data-state": scope.state,
@@ -405,6 +419,9 @@ const def = {
     },
     loadMore: {
       id: "load-more",
+      variants: (scope) => ({
+        more: scope.context.cursor != null,
+      }),
       attrs: (scope) => {
         const ctx = scope.context;
         const more = ctx.cursor != null;
@@ -452,6 +469,14 @@ const def = {
     sortTrigger: {
       id: "sort-trigger",
       indexes: () => [],
+      variants: (scope: SlotLike<SortTrigger>) => {
+        const descriptor = scope.context.sortDescriptor;
+        const trigger = scope.slot;
+        return {
+          active: descriptor?.column === trigger.column &&
+            descriptor?.direction === trigger.direction,
+        };
+      },
       attrs: (scope: SlotLike<SortTrigger>) => {
         const trigger = scope.slot;
         const ctx = scope.context;
@@ -460,8 +485,6 @@ const def = {
         return {
           id: scope.id("sortTrigger", `${trigger.column}:${trigger.direction}`),
           type: "button",
-          "data-column": trigger.column,
-          "data-direction": trigger.direction,
           "data-state": scope.state,
           "data-active": dataAttr(active),
           ...ariaPressed(active),
@@ -553,10 +576,4 @@ const rowsFor = (items: readonly unknown[]): readonly AsyncListRow[] => {
 };
 
 export type AsyncListApi = ApiOf<typeof def>;
-export const asyncList = defineComponent<
-  AsyncListContext,
-  AsyncListEvents,
-  AsyncListApi,
-  AsyncListArgs,
-  AsyncListState
->(def);
+export const asyncList = defineComponent(def);

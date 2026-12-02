@@ -196,11 +196,11 @@ test("small print, code, strong and quotations spend their element types; links 
 test("a button spends the label style as a whole tuple", async () => {
   const css = (await sheetFor("<button>a</button>", minimalThemeDoc())).css;
   const decls = declsFor(css, ":is(button:where(:not([role])),");
-  deepStrictEqual(decls["font-family"], "var(--button-type-family)");
-  deepStrictEqual(decls["font-size"], "var(--button-type-size)");
-  deepStrictEqual(decls["font-weight"], "var(--button-type-weight)");
-  deepStrictEqual(decls["letter-spacing"], "var(--button-type-tracking)");
-  deepStrictEqual(decls["line-height"], "var(--button-type-leading)");
+  deepStrictEqual(decls["font-family"], "var(--font-style-label-family)");
+  deepStrictEqual(decls["font-size"], "var(--font-style-label-size)");
+  deepStrictEqual(decls["font-weight"], "var(--font-style-label-weight)");
+  deepStrictEqual(decls["letter-spacing"], "var(--font-style-label-tracking)");
+  deepStrictEqual(decls["line-height"], "var(--font-style-label-leading)");
 });
 
 test("moving the label style moves the button", async () => {
@@ -211,21 +211,11 @@ test("moving the label style moves the button", async () => {
   const css = (await sheetFor("<button>a</button>", doc)).css;
   deepStrictEqual(
     declsFor(css, ":is(button:where(:not([role])),")["font-size"],
-    "var(--button-type-size)",
+    "var(--font-style-label-size)",
   );
   deepStrictEqual(
     resolveTheme(JSON.parse(JSON.stringify(doc))).values["font.style.label.size"],
     "99px",
-  );
-});
-
-test("a button re-points by aliasing another style", async () => {
-  const doc = withLeaf("button.type", "typography", "{font.style.body}");
-  const css = (await sheetFor("<button>a</button>", doc)).css;
-  deepStrictEqual(
-    declsFor(css, ":is(button:where(:not([role])),")["font-size"],
-    "var(--button-type-size)",
-    "button.type is the tuple the button reads",
   );
 });
 
@@ -238,52 +228,16 @@ test("a stat's number, label and context spend their styles", async () => {
   ).css;
   deepStrictEqual(
     declsFor(css, ".stat-value")["font-size"],
-    "var(--stat-value-type-size)",
+    "var(--font-style-title-size)",
   );
   deepStrictEqual(
     declsFor(css, ".stat-title")["font-size"],
-    "var(--stat-title-type-size)",
-    "stat.title.type is the tuple the label reads",
+    "var(--font-style-caption-emphasized-size)",
+    "stat-title spends caption-emphasized",
   );
   deepStrictEqual(
     declsFor(css, ".stat-desc")["font-size"],
-    "var(--stat-desc-type-size)",
-  );
-});
-
-test("a stat label re-points by aliasing another style", async () => {
-  const doc = withLeaf("stat.title.type", "typography", "{font.style.overline}");
-  const css = (
-    await sheetFor(
-      "<div class=\"stat\"><div class=\"stat-title\">a</div></div>",
-      doc,
-    )
-  ).css;
-  deepStrictEqual(
-    declsFor(css, ".stat-title")["font-size"],
-    "var(--stat-title-type-size)",
-    "stat.title.type is the tuple the label reads",
-  );
-});
-
-test("a dangling stat title reference is a theme error", async () => {
-  const doc = withLeaf("stat.title.type", "typography", "{font.style.no-such-style}");
-  const parsed = parseTokens(JSON.parse(JSON.stringify(doc)));
-  assert(parsed.ok, `fixture must parse: ${!parsed.ok ? parsed.error : ""}`);
-  if (!parsed.ok) return;
-  const report = validateTokens(parsed.tree);
-  assert(
-    report.issues.some(
-      (issue) => issue.path === "stat.title.type.family" && /no-such-style/.test(issue.message),
-    ),
-    `dangling stat.title.type must be reported, got: ${
-      JSON.stringify(report.issues)
-    }`,
-  );
-  await assert.rejects(
-    () => sheetFor("<div class=\"stat\"><div class=\"stat-title\">a</div></div>", doc),
-    /stat\.title\.type/,
-    "and the preset refuses to build the theme",
+    "var(--font-style-caption-size)",
   );
 });
 
@@ -291,11 +245,11 @@ test("a badge spends the label style, not the ladder step", async () => {
   const css = (await sheetFor('<badge>Tag</badge>', minimalThemeDoc())).css;
   deepStrictEqual(
     declsFor(css, "badge")["font-size"],
-    "var(--badge-type-size)",
+    "var(--font-style-label-size)",
   );
   deepStrictEqual(
     declsFor(css, "badge")["font-weight"],
-    "var(--badge-type-weight)",
+    "var(--font-style-label-weight)",
   );
 });
 
@@ -307,7 +261,7 @@ test("moving the label style moves the badge", async () => {
   const css = (await sheetFor("<badge>Tag</badge>", doc)).css;
   deepStrictEqual(
     declsFor(css, "badge")["font-size"],
-    "var(--badge-type-size)",
+    "var(--font-style-label-size)",
     "a badge spends the label style's size, not the ladder's",
   );
   deepStrictEqual(
@@ -316,7 +270,6 @@ test("moving the label style moves the badge", async () => {
     "and the stylesheet resolves that variable to the theme's answer",
   );
 });
-
 test("a label spends its element type as a whole tuple", async () => {
   const css = (await sheetFor("<label>a</label>", minimalThemeDoc())).css;
   deepStrictEqual(
@@ -347,23 +300,20 @@ test("moving the label style moves the label", async () => {
   );
 });
 
-test("a card title and description spend their styles", async () => {
-  const css = (
-    await sheetFor(
-      "<card-title>a</card-title><card-description>a</card-description>",
-      minimalThemeDoc(),
-    )
-  ).css;
+test("card title and description spend their styles", async () => {
+  const css = (await sheetFor(
+    "<card><card-title>a</card-title><card-description>a</card-description></card>",
+    minimalThemeDoc(),
+  )).css;
   deepStrictEqual(
     declsFor(css, "card-title")["font-size"],
-    "var(--card-title-type-size)",
+    "var(--font-style-title-size)",
   );
   deepStrictEqual(
     declsFor(css, "card-description")["font-size"],
-    "var(--card-description-type-size)",
+    "var(--font-style-label-size)",
   );
 });
-
 test("a fieldset legend spends its element type", async () => {
   const css = (await sheetFor("<fieldset><legend>a</legend></fieldset>", minimalThemeDoc())).css;
   deepStrictEqual(
@@ -380,14 +330,13 @@ test("an alert spends the label style", async () => {
   const css = (await sheetFor('<alert role="status">a</alert>', minimalThemeDoc())).css;
   deepStrictEqual(
     declsFor(css, "alert")["font-size"],
-    "var(--alert-type-size)",
+    "var(--font-style-label-size)",
   );
   deepStrictEqual(
     declsFor(css, 'alert[role="alert"]')["font-weight"],
     "var(--font-style-body-emphasized-weight)",
   );
 });
-
 test("breadcrumbs spend the label style", async () => {
   const css = (
     await sheetFor('<nav class="breadcrumbs"><ol><li>a</li></ol></nav>', minimalThemeDoc())
@@ -428,14 +377,12 @@ test("a tooltip sizes to its text up to the token cap", async () => {
   deepStrictEqual(decls["max-width"], "var(--tooltip-max-width)");
 });
 
-test("a skeleton text line spends the body style's size", async () => {
+test("a skeleton text line spends the body style and scales with icon-md", async () => {
   const css = (await sheetFor('<div class="skeleton skeleton-text"></div>', minimalThemeDoc())).css;
-  deepStrictEqual(
-    declsFor(css, ".skeleton.skeleton-text")["height"],
-    "var(--font-style-body-size)",
-  );
+  const decls = declsFor(css, ".skeleton.skeleton-text");
+  deepStrictEqual(decls["font-size"], "var(--font-style-body-size)");
+  deepStrictEqual(decls["height"], "var(--icon-md)");
 });
-
 test("a table header spends its element type", async () => {
   const css = (
     await sheetFor("<table><tr><th>a</th></tr></table>", minimalThemeDoc())
@@ -447,80 +394,35 @@ test("a table header spends its element type", async () => {
   );
 });
 
-test("one worked per-variant case: a danger button re-points on its own", async () => {
-  const doc = withLeaf("button.danger.type", "typography", "{font.style.body-emphasized}");
-  const css = (
-    await sheetFor("<button class=\"danger\">a</button>", doc)
-  ).css;
-  deepStrictEqual(
-    declsFor(css, ".danger")["font-size"],
-    "var(--button-danger-type-size)",
-    "the variant reads its own tuple",
-  );
-  const plain = (await sheetFor("<button class=\"danger\">a</button>", minimalThemeDoc())).css;
-  deepStrictEqual(
-    declsFor(plain, ".danger")["font-size"],
-    "var(--button-danger-type-size)",
-    "the base declares danger.type, so the plain silk case reads the tuple too",
-  );
-});
-
-test("a variant with no tuple of its own reads the base button's tuple", async () => {
-  // Self-contained: expanded silk minus the danger group, so no layer
-  // inherits the tuple back. The variant falls through to button.type.
-  const { baseDocument, expandExtends } = await import("@spinjs/theme");
-  const doc = expandExtends(structuredClone(minimalThemeDoc()), { base: baseDocument });
-  delete (doc["button"] as Record<string, unknown>)["danger"];
-  const css = (await sheetFor("<button class=\"danger\">a</button>", doc)).css;
-  deepStrictEqual(
-    declsFor(css, ".danger")["font-size"],
-    "var(--button-type-size)",
-    "a variant with no tuple follows the base button's re-pointing",
-  );
-});
-
-test("a variant with no tuple anywhere states no type and inherits", async () => {
-  const { baseDocument, expandExtends } = await import("@spinjs/theme");
-  const doc = expandExtends(structuredClone(minimalThemeDoc()), { base: baseDocument });
-  const button = doc["button"] as Record<string, unknown>;
-  delete button["danger"];
-  delete button["type"];
-  const css = (await sheetFor("<button class=\"danger\">a</button>", doc)).css;
-  assert(
-    !("font-size" in declsFor(css, ".danger")),
-    "with no tuple to read, the variant states no type and the cascade carries the base",
-  );
-});
-
-test("a dangling style reference is a theme error", async () => {
-  const doc = withLeaf("button.type", "typography", "{font.style.no-such-style}");
+test("a dangling element type reference is a theme error", async () => {
+  const doc = withLeaf("element.h1.type", "typography", "{font.style.no-such-style}");
   const parsed = parseTokens(JSON.parse(JSON.stringify(doc)));
   assert(parsed.ok, `fixture must parse: ${!parsed.ok ? parsed.error : ""}`);
   if (!parsed.ok) return;
   const report = validateTokens(parsed.tree);
   assert(
     report.issues.some(
-      (issue) => issue.path === "button.type.family" && /no-such-style/.test(issue.message),
+      (issue) => issue.path === "element.h1.type.family" && /no-such-style/.test(issue.message),
     ),
-    `dangling button.type must be reported, got: ${
+    `dangling element.h1.type must be reported, got: ${
       JSON.stringify(report.issues)
     }`,
   );
   await assert.rejects(
-    () => sheetFor("<button>a</button>", doc),
-    /button\.type/,
+    () => sheetFor("<h1>a</h1>", doc),
+    /element\.h1\.type/,
     "and the preset refuses to build the theme",
   );
 });
 
 test("a reference to a declared style validates clean", async () => {
-  const doc = withLeaf("button.danger.type", "typography", "{font.style.body-emphasized}");
+  const doc = withLeaf("element.h1.type", "typography", "{font.style.body-emphasized}");
   const parsed = parseTokens(JSON.parse(JSON.stringify(doc)));
   assert(parsed.ok, `fixture must parse: ${!parsed.ok ? parsed.error : ""}`);
   if (!parsed.ok) return;
   deepStrictEqual(
     validateTokens(parsed.tree).issues.filter((issue) =>
-      issue.path.startsWith("button.")
+      issue.path.startsWith("element.h1.")
     ),
     [],
   );

@@ -78,11 +78,4 @@ export const RADIO_EXAMPLES: readonly RadioExample[] = [
           <label><input type="radio" name="stack"> preview</label>
         </div>`,
   },
-  {
-    name: "Disabled",
-    html: row(
-      `          <label><input type="radio" name="d" checked disabled> production</label>
-          <label><input type="radio" name="d" disabled> staging</label>`,
-    ),
-  },
 ];

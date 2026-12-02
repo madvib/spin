@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const read = (stem: string): string =>
-  readFileSync(new URL(`./examples/${stem}.html`, import.meta.url), "utf8");
+  readFileSync(new URL(`./examples/${stem}.spin`, import.meta.url), "utf8");
 
 const LABELLED = ["basic", "field", "masked", "placeholder", "twofactor"];
 
@@ -11,15 +11,15 @@ test("every labelled example names its field and renders its cells", () => {
   for (const stem of LABELLED) {
     const html = read(stem);
     assert.ok(
-      html.includes("getLabelProps()"),
+      html.includes("s.Label("),
       `${stem} must render the label that names the pin`,
     );
     assert.ok(
-      html.includes("getItems()") && html.includes("getInputProps(cell)"),
+      html.includes("s.getItems()") && html.includes("s.Input(cell,"),
       `${stem} must iterate one cell input per index`,
     );
     assert.ok(
-      html.includes("getHiddenInputProps()"),
+      html.includes("s.HiddenInput()"),
       `${stem} must render the hidden input that joins the value`,
     );
   }
@@ -28,11 +28,11 @@ test("every labelled example names its field and renders its cells", () => {
 test("the verification example renders cells without a form label", () => {
   const html = read("verification");
   assert.ok(
-    html.includes("getItems()") && html.includes("getInputProps(cell)"),
+    html.includes("s.getItems()") && html.includes("s.Input(cell,"),
     "verification must iterate one cell input per index",
   );
   assert.ok(
-    html.includes("getHiddenInputProps()"),
+    html.includes("s.HiddenInput()"),
     "verification must render the hidden input that joins the value",
   );
 });
@@ -44,7 +44,7 @@ test("the field example reports the weak pin in error ink", () => {
     "the weak-pin warning must use the semantic error token",
   );
   assert.ok(
-    html.includes('show={machine.valueAsString === "1234"}'),
+    html.includes('show={s.valueAsString === "1234"}'),
     "the warning must show exactly for the weak pin",
   );
 });

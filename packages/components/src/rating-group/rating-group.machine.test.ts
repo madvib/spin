@@ -144,7 +144,7 @@ function mount(overrides: Readonly<Record<string, unknown>> = {}): Harness {
 }
 
 function item(api: RatingGroupApi, index: number): Record<string, unknown> {
-  return api.getItemProps(index) as Record<string, unknown>;
+  return api.Item(index) as Record<string, unknown>;
 }
 
 test("the host's default value seeds the rating", () => {
@@ -173,7 +173,7 @@ test("a click commits the clicked value", () => {
 
 test("hover previews without committing", () => {
   const { api, events } = mount();
-  handler<(e: PointerEvent) => void>(api.getControlProps(), "onPointermove")(
+  handler<(e: PointerEvent) => void>(api.Control(), "onPointermove")(
     groupOver(),
   );
   handler<(e: PointerEvent) => void>(item(api, 4), "onPointermove")(
@@ -198,7 +198,7 @@ test("the first hover tick previews without a group pre-arm", () => {
 
 test("a hovered click commits the preview, not the item", () => {
   const { api } = mount();
-  handler<(e: PointerEvent) => void>(api.getControlProps(), "onPointermove")(
+  handler<(e: PointerEvent) => void>(api.Control(), "onPointermove")(
     groupOver(),
   );
   handler<(e: PointerEvent) => void>(item(api, 4), "onPointermove")(
@@ -242,7 +242,7 @@ test("Space fills an empty rating and refuses a set one", () => {
 
 test("half steps round to the halfway flag", () => {
   const { api } = mount({ allowHalf: true });
-  handler<(e: PointerEvent) => void>(api.getControlProps(), "onPointermove")(
+  handler<(e: PointerEvent) => void>(api.Control(), "onPointermove")(
     groupOver(),
   );
   handler<(e: PointerEvent) => void>(item(api, 3), "onPointermove")(

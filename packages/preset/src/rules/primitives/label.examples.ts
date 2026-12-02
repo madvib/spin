@@ -46,7 +46,7 @@ export const LABEL_EXAMPLES: readonly LabelExample[] = [
     name: "With a select",
     html: row(
       `          <label><span>Target</span><select><option>production</option><option>staging</option></select></label>
-          <label><select disabled><option>preview</option></select><span>Locked by policy</span></label>`,
+          <label><span>Locked by policy</span><select disabled><option>preview</option></select></label>`,
     ),
   },
   {
@@ -54,6 +54,12 @@ export const LABEL_EXAMPLES: readonly LabelExample[] = [
     html: row(
       `          <label><span>Reason</span><textarea rows="2" placeholder="Why are you rolling back?"></textarea></label>
           <label><span>Locked by policy</span><textarea rows="2" disabled>Deploy blocked by failing health checks</textarea></label>`,
+    ),
+  },
+  {
+    name: "Search with a shortcut",
+    html: row(
+      `          <label class="flex items-center gap-2"><input type="search" placeholder="Search services"><kbd>K</kbd></label>`,
     ),
   },
 ];

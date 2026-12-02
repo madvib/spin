@@ -13,13 +13,15 @@
 
 import type { Dirent, Stats } from "node:fs";
 import { readdir, readFile, stat } from "node:fs/promises";
-import { basename, join, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { validateThemedCss } from "@spinjs/preset";
+import { cachedIntegration, SHORTCUTS_FILENAME } from "@spinjs/server/project";
 import { DEFAULT_SEMANTIC_OPTIONS, type SemanticOptions } from "./core.ts";
 import {
-  declaredClassesIn,
+  candidatesIn,
   warmVocabulary,
 } from "./generated.ts";
-import { buildRootOf, forgetFacts, judgedRoot } from "./provider.ts";
+import { factsForFile, forgetFacts, isFileInScope, judgedRoot, rootOf, themesRootOf } from "./provider.ts";
 import { readProjectShortcuts } from "./shortcuts.ts";
 import {
   type Diagnostic,
@@ -28,6 +30,11 @@ import {
   parseFile,
   type RuleRun,
 } from "./engine.ts";
+import {
+  checkAppShortcutTiers,
+  projectUtilitiesPolicy,
+  zoneVocabularyFromFacts,
+} from "./zone.ts";
 import type { RenderedFinding, RenderedHarness } from "./check.ts";
 import { RULE_NAMES, type RuleName } from "./rules.ts";
 import type { EngineAnswers } from "./engine-types.ts";
@@ -102,7 +109,7 @@ export interface CheckReport {
 /* ------------------------------------------------------------ the lint -- */
 
 /** The files the CLI reads: the sources, and the markup beside them. */
-const SOURCE = /\.(?:tsx?|jsx?|mjs|cjs|vue|svelte|astro|html?)$/;
+const SOURCE = /\.(?:tsx?|jsx?|mjs|cjs|vue|svelte|astro|html?|spin|css)$/;
 
 /** The directories a scan does not walk into. */
 const SKIPPED = new Set([
@@ -154,15 +161,15 @@ export async function filesUnder(path: string): Promise<string[]> {
         out.push(child);
         continue;
       }
-      // A theme document beside the sources: `spin/*.json`, but never the
-      // project's own configuration, never a package manifest, and never
-      // the icons beside the themes. A `.json` file handed over directly
-      // is already included: a path that names a file is that file.
+      // A theme layer beside the sources: a brand's `tokens.json` or the
+      // global `reference.json`. Anything else the shape does not serve is
+      // not linted here — facets are validated on load, and stray files
+      // owe nothing. A `.json` file handed over directly is already
+      // included: a path that names a file is that file.
       if (
         entry.name.endsWith(".json") &&
-        entry.name !== "config.json" &&
-        entry.name !== "package.json" &&
-        basename(directory) === "spin"
+        (entry.name === "tokens.json" || entry.name === "reference.json") &&
+        (basename(directory) === "spin" || basename(dirname(directory)) === "spin")
       ) {
         out.push(child);
       }
@@ -240,10 +247,18 @@ export async function lint(
 async function serviceAnswers(files: readonly string[]): Promise<EngineAnswers> {
   const { engineAnswers } = await import("@spinjs/preset");
   const { designLanguages } = await import("@spinjs/theme");
-  const { findProjectRootIn, readProjectThemes } = await import("./project.ts");
+  const { cachedIntegration } = await import("@spinjs/server/project");
+  const { readProjectThemesAt } = await import("./project.ts");
   const first = files[0];
-  const root = first === undefined ? "" : (findProjectRootIn(first) ?? "");
-  const themes = root === "" ? {} : readProjectThemes(root);
+  const root = first === undefined ? "" : judgedRoot(first);
+  const loaded = root === "" ? undefined : cachedIntegration(root);
+  const usesModule = loaded !== undefined && (loaded.source === "module" || loaded.source === "explicit");
+  const diskThemes = first === undefined ? {} : readProjectThemesAt(themesRootOf(first));
+  const themes = usesModule
+    ? { ...loaded.integration.themes, ...diskThemes }
+    : first === undefined
+    ? {}
+    : diskThemes;
   return engineAnswers([
     ...Object.values(designLanguages),
     ...Object.values(themes),
@@ -252,15 +267,9 @@ async function serviceAnswers(files: readonly string[]): Promise<EngineAnswers> 
 
 /**
  * The vocabulary of the files' own projects, before they are judged.
- *
- * Grouped by project root: each project is judged by the classes its own
- * source declares, not by some other tree's. Shortcut expansions ride
- * along: a project that writes only `my-stack` still produces the
- * utilities it expands to. A project asked about before its classes
- * were known forgets its facts, so the next read takes the warmed
- * vocabulary.
  */
-async function warmFiles(files: readonly string[]): Promise<void> {
+async function warmFiles(files: readonly string[], view: LintView): Promise<void> {
+  const { cachedIntegration, loadSpinIntegration } = await import("@spinjs/server/project");
   const byRoot = new Map<string, string[]>();
   for (const file of files) {
     const root = judgedRoot(file);
@@ -269,10 +278,21 @@ async function warmFiles(files: readonly string[]): Promise<void> {
     byRoot.set(root, list);
   }
   for (const [root, group] of byRoot) {
-    const classes = await declaredClassesIn(group);
-    const build = buildRootOf(group[0] as string);
+    if (root !== "") {
+      await loadSpinIntegration(root);
+      forgetFacts(root);
+    }
+    const classes = await candidatesIn(group, (file) => stagedText(view, file));
+    const loaded = root === "" ? undefined : cachedIntegration(root);
+    const usesModule = loaded !== undefined && (loaded.source === "module" || loaded.source === "explicit");
+    if (usesModule) {
+      for (const expansion of Object.values(loaded.integration.shortcuts ?? {})) {
+        for (const part of expansion.split(/\s+/).filter(Boolean)) classes.add(part);
+      }
+    }
+    const themesRoot = themesRootOf(group[0] as string);
     for (
-      const parts of Object.values(readProjectShortcuts(build).shortcuts)
+      const parts of Object.values(readProjectShortcuts(themesRoot).shortcuts)
     ) {
       for (const part of parts) classes.add(part);
     }
@@ -290,7 +310,7 @@ export async function lintFiles(
   // The vocabulary is the files' own before they are judged: a class a
   // file declares and the generator can make is not unknown. Warming here
   // (not at import) keeps the cost on the lint that needs it.
-  await warmFiles(files);
+  await warmFiles(files, view);
   const run: RuleRun = {
     rules: options.rules ?? RULE_NAMES,
     semantic: options.semantic ?? DEFAULT_SEMANTIC_OPTIONS,
@@ -300,10 +320,95 @@ export async function lintFiles(
   const unreadable: string[] = [];
   const missing: string[] = [];
 
+  // App shortcuts are declared in spin.ts, so they fail there even when unspent.
+  const appShortcutChecked = new Set<string>();
   for (const file of files) {
+    if (!isFileInScope(file)) continue;
+    const root = judgedRoot(file);
+    if (root === "" || appShortcutChecked.has(root)) continue;
+    appShortcutChecked.add(root);
+    const loaded = cachedIntegration(root);
+    const appShortcuts = loaded?.integration.appShortcuts;
+    if (appShortcuts === undefined || Object.keys(appShortcuts).length === 0) continue;
+    const policy = projectUtilitiesPolicy(root);
+    if (policy === "*") continue;
+    const vocab = zoneVocabularyFromFacts(factsForFile(file, run.answers));
+    for (const { shortcut, cls } of checkAppShortcutTiers(appShortcuts, policy, vocab)) {
+      findings.push({
+        file: loaded?.file ?? "spin.ts",
+        ruleId: "spin/closed-vocabulary",
+        messageId: "zone",
+        message: `App shortcut "${shortcut}" spends ${cls}, outside the app's utilities tiers.`,
+        line: 1,
+        column: 1,
+        severity: "error",
+      });
+    }
+  }
+
+  // A declaration that names its own error fails the lint at the file that
+  // declares it, once per project — even when no linted file wears a class.
+  const shortcutChecked = new Set<string>();
+  for (const file of files) {
+    if (!isFileInScope(file)) continue;
+    const themesRoot = themesRootOf(file);
+    if (shortcutChecked.has(themesRoot)) continue;
+    shortcutChecked.add(themesRoot);
+    const declared = readProjectShortcuts(themesRoot);
+    if (declared.error !== undefined) {
+      findings.push({
+        file: join(themesRoot, SHORTCUTS_FILENAME),
+        ruleId: "spin/closed-vocabulary",
+        messageId: "shortcutError",
+        message: declared.error,
+        line: 1,
+        column: 1,
+        severity: "error",
+      });
+    }
+  }
+
+  for (const file of files) {
+    if (!isFileInScope(file)) continue;
     const code = stagedText(view, file) ?? await readText(file);
     if (code === undefined) {
       unreadable.push(file);
+      continue;
+    }
+    if (file.endsWith(".css")) {
+      const root = rootOf(file);
+      const rel = root === undefined ? file.replace(/\\/g, "/") : relative(root, file).replace(/\\/g, "/");
+      const rawDirs = root === undefined
+        ? ["spin/primitives"]
+        : [
+            ...(cachedIntegration(root)?.integration.primitivesDirs ?? []),
+            cachedIntegration(root)?.integration.primitivesDir ?? "spin/primitives",
+          ];
+      const isPrimitiveCss = rawDirs.some((dir) => {
+        const relDir = (root !== undefined && isAbsolute(dir) ? relative(root, dir) : dir)
+          .replace(/\\/g, "/")
+          .replace(/\/+$/, "");
+        return rel.startsWith(`${relDir}/`) || (root === undefined && rel.includes(`/${relDir}/`));
+      });
+      if (isPrimitiveCss) {
+        const stem = basename(file, ".css");
+        const cssFindings = validateThemedCss(
+          { root: stem, css: code },
+          run.answers.cssVars,
+          { optionalVars: run.answers.optionalCssVars },
+        );
+        for (const d of cssFindings) {
+          findings.push({
+            file,
+            ruleId: "spin/themed-css",
+            messageId: d.code,
+            message: d.message,
+            line: d.line,
+            column: d.column,
+            severity: "error",
+          });
+        }
+      }
       continue;
     }
     // A theme document is judged by the battery, gate by gate: each gate's
@@ -312,14 +417,18 @@ export async function lintFiles(
     // so it owes soundness, never the parent's declarations: the required
     // set is empty inside a brand directory, the full contract elsewhere.
     if (file.endsWith(".json")) {
+      if (isSpinConfig(code)) {
+        findings.push(...lintConfig(file, code));
+        continue;
+      }
       const required = isBrandLayer(file) ? [] : undefined;
       findings.push(...lintTheme(file, code, required));
       continue;
     }
     // Markup is walked through the component syntax, not the module parser:
-    // an `.html` file is a fragment the module parser cannot read, so it is
-    // never handed to it.
-    if (/\.(?:html?|vue|svelte|astro)$/.test(file)) {
+    // an `.html` or `.spin` file is a fragment the module parser cannot read,
+    // so it is never handed to it.
+    if (/\.(?:html?|vue|svelte|astro|spin)$/.test(file)) {
       findings.push(...(await lintMarkup(file, code, run)));
       continue;
     }
@@ -330,30 +439,62 @@ export async function lintFiles(
       unreadable.push(file);
       continue;
     }
-    findings.push(...lintTree(file, ast, run));
+    findings.push(...lintTree(file, ast, run, code));
   }
-
   return { findings, unreadable, missing };
 }
 
 /**
  * Whether a theme file is a brand layer rather than a composed document.
  *
- * A brand directory holds the brand's own voice in layers — `tokens.json`,
-  * `reference.json`, `elements.json`, `primitives/*.json` — and each layer
-  * is a fragment over the design language the brand names. Flat `spin/<name>.json`
- * files beside them are composed documents, and owe the full contract.
+ * A brand directory holds the brand's own voice in `tokens.json`, and the
+ * themes directory holds the global `reference.json` beside the brands —
+ * each a fragment over the design language the brand names. Anything else
+ * is a composed document, and owes the full contract.
  */
 function isBrandLayer(file: string): boolean {
   const segments = file.split("/");
   const name = segments[segments.length - 1] as string;
-  if (
-    name === "tokens.json" || name === "reference.json" ||
-    name === "elements.json"
-  ) return true;
-  return segments.length >= 2 &&
-    segments[segments.length - 2] === "primitives" &&
-    name.endsWith(".json");
+  return name === "tokens.json" || name === "reference.json";
+}
+
+/** Whether JSON text is a Spin config rather than a theme document. */
+function isSpinConfig(code: string): boolean {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(code);
+  } catch {
+    return false;
+  }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return false;
+  const keys = new Set(Object.keys(parsed));
+  if (keys.has("$extends") || keys.has("$description")) return false;
+  return ["brand", "componentsDir", "primitivesDir", "include", "strictness", "utilities", "icons"]
+    .some((key) => keys.has(key));
+}
+
+function lintConfig(file: string, code: string): Diagnostic[] {
+  const out: Diagnostic[] = [];
+  let parsed: Record<string, unknown>;
+  try {
+    parsed = JSON.parse(code) as Record<string, unknown>;
+  } catch {
+    return out;
+  }
+  const utilities = parsed["utilities"];
+  if (utilities !== undefined && utilities !== "layout" && utilities !== "all") {
+    const at = locateIssue(code, "utilities");
+    out.push({
+      file,
+      line: at.line,
+      column: at.column,
+      ruleId: "spin/config",
+      messageId: "utilities",
+      message: `utilities: expected "layout" or "all", found ${JSON.stringify(utilities)}`,
+      severity: "error",
+    });
+  }
+  return out;
 }
 
 /**

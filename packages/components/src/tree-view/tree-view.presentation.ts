@@ -33,6 +33,7 @@ export interface TreeNode {
   readonly value: string;
   readonly label: string;
   readonly children?: readonly TreeNode[] | undefined;
+  readonly [key: string]: unknown;
 }
 
 export interface VisibleRow {
@@ -170,7 +171,6 @@ const stateAttrs = (state: TreeItemState): Record<string, unknown> => {
   if (state.selected) attrs["data-selected"] = "";
   if (state.focused) attrs["data-focus"] = "";
   if (state.checked) attrs["data-checked"] = "";
-  if (state.loading) attrs["data-loading"] = "";
   if (state.renaming) attrs["data-renaming"] = "";
   return attrs;
 };
@@ -415,10 +415,16 @@ export const def = {
     item: {
       indexes: (context: TreeContext) =>
         rowsOf(context.nodes, context.expandedValue),
+      variants: (scope: SlotLike<VisibleRow>) => {
+        const state = itemStateOf(scope, scope.slot);
+        return {
+          selected: state.selected,
+          notSelected: !state.selected,
+        };
+      },
       attrs: (scope: SlotLike<VisibleRow>) => {
         const row = scope.slot;
         const state = itemStateOf(scope, row);
-        const ctx = scope.context;
         return {
           role: "treeitem",
           ...optionRow({
@@ -428,11 +434,6 @@ export const def = {
           ...disclosureTrigger(scope, {
             expanded: state.branch ? state.expanded : undefined,
           }),
-          "data-path": row.indexPath.join("-"),
-          // The row carries the mode; the utility on the span selects on it.
-          "data-checkable": state.checked || ctx.selectionMode === "multiple"
-            ? ""
-            : undefined,
           ...stateAttrs(state),
         };
       },
@@ -478,6 +479,14 @@ export const def = {
     branchIndicator: {
       indexes: (context: TreeContext) =>
         rowsOf(context.nodes, context.expandedValue),
+      variants: (scope: SlotLike<VisibleRow>) => {
+        const state = itemStateOf(scope, scope.slot);
+        return {
+          branch: state.branch,
+          leaf: !state.branch,
+          expanded: state.expanded,
+        };
+      },
       attrs: (scope: SlotLike<VisibleRow>) => {
         const row = scope.slot;
         const state = itemStateOf(scope, row);
@@ -697,10 +706,4 @@ export const def = {
 >;
 
 export type TreeApi = ApiOf<typeof def>;
-export const treeView = defineComponent<
-  TreeContext,
-  TreeEvents,
-  TreeApi,
-  TreeArgs,
-  TreeState
->(def);
+export const treeView = defineComponent(def);

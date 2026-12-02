@@ -14,7 +14,14 @@ export {
   tokenizeHtml,
 } from "./display.ts";
 export { expandVariantGroups } from "./expand-groups.ts";
-export { classAttrOf, classTokens, classTokensOf } from "./classes.ts";
+export {
+  classAttrOf,
+  classTokens,
+  classTokensOf,
+  spreadStyleEntries,
+  spreadStyleTokens,
+  type SpreadStyleEntry,
+} from "./classes.ts";
 export {
   extractScript,
   type ScriptCall,
@@ -22,6 +29,7 @@ export {
   type StrippedScript,
   stripScript,
 } from "./script-block.ts";
+export { extractStyle, type StyleBlock } from "./style-block.ts";
 export type {
   ActionUse,
   Attr,

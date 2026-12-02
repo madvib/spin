@@ -35,10 +35,10 @@ async function project(
   config = `export default { plugins: [] };`,
 ): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), "spin-"));
-  await mkdir(`${root}/spin`);
+  await mkdir(`${root}/spin/spin`, { recursive: true });
   await mkdir(`${root}/src`);
   await writeFile(`${root}/src/app.tsx`, source);
-  await writeFile(`${root}/spin/spin.json`, JSON.stringify(shippedLanguage));
+  await writeFile(`${root}/spin/spin/tokens.json`, JSON.stringify(shippedLanguage));
   await writeFile(`${root}/vite.config.ts`, config);
   return root;
 }
@@ -50,6 +50,13 @@ const DIRTY = `export const App = () => (
   <div className="not-a-class">
     <h1 className="type-body">Title</h1>
   </div>
+);
+`;
+
+const FIXABLE_DIRTY = `export const App = () => (
+  <button className="rounded-control">
+    <h1 className="type-body">Title</h1>
+  </button>
 );
 `;
 
@@ -67,8 +74,11 @@ test("a finding says what is wrong and what to do about it", async () => {
       unknown.message.includes("not-a-class"),
       `the message names the class: ${unknown.message}`,
     );
-    deepStrictEqual(unknown.remedy, "Drop `not-a-class`");
-    deepStrictEqual(unknown.fixable, true);
+    deepStrictEqual(
+      unknown.remedy,
+      "Replace `not-a-class` with Spin utilities or a semantic primitive. If this file contains legacy non-Spin UI, exclude its path via `!` negations in `include` in `spin.ts` instead of suppressing with shortcuts.",
+    );
+    deepStrictEqual(unknown.fixable, false);
   } finally {
     await rm(root, { recursive: true });
   }
@@ -113,7 +123,7 @@ test("the findings are grouped by the rule that said them", async () => {
 });
 
 test("a fix changes the file, and the finding is gone because of it", async () => {
-  const root = await project(DIRTY);
+  const root = await project(FIXABLE_DIRTY);
   try {
     const before = await lintSource(root);
     const finding = before.groups.flatMap((group) => group.findings).find(
@@ -129,11 +139,11 @@ test("a fix changes the file, and the finding is gone because of it", async () =
     deepStrictEqual(fixed.applied, true);
     deepStrictEqual(fixed.error, null);
 
-    // The file says what the fix settled: the class is gone from the disk.
+    // The file says what the fix settled: the redundant class is gone from the disk.
     const text = await readFile(`${root}/src/app.tsx`, "utf8");
     assert(
-      !text.includes("not-a-class"),
-      `the class is still in the file: ${text}`,
+      !text.includes("rounded-control"),
+      `the redundant class is still in the file: ${text}`,
     );
 
     // And the finding is gone because the code changed: the rules are run
@@ -141,7 +151,7 @@ test("a fix changes the file, and the finding is gone because of it", async () =
     const after = await lintSource(root);
     deepStrictEqual(
       after.groups.flatMap((group) => group.findings).filter((candidate) =>
-        candidate.ruleId === "spin/closed-vocabulary"
+        candidate.ruleId === "spin/no-redundant-class"
       ),
       [],
     );
@@ -248,21 +258,9 @@ test("the class lists are written in the order the sheet writes them", async () 
   }
 });
 
-test("a shortcut is declared in the project's own configuration", async () => {
+test("a shortcut is declared in the project's own shortcuts file", async () => {
   const root = await project(
     `export const App = () => <span className="flex flex-col gap-4" />;
-`,
-    `import { spin } from "@spinjs/preset";
-
-export default {
-  plugins: [
-    spin.vite({
-      shortcuts: {
-        "row": "flex items-center gap-4",
-      },
-    }),
-  ],
-};
 `,
   );
   try {
@@ -272,8 +270,8 @@ export default {
       "gap-4",
     ]);
     deepStrictEqual(declared.error, null);
-    deepStrictEqual(declared.file, "vite.config.ts");
-    const text = await readFile(`${root}/vite.config.ts`, "utf8");
+    deepStrictEqual(declared.file, join("spin", "shortcuts.json"));
+    const text = await readFile(join(root, "spin", "shortcuts.json"), "utf8");
     assert(
       text.includes('"stack": "flex flex-col gap-4"'),
       `the shortcut was not declared: ${text}`,
@@ -292,13 +290,37 @@ export default {
   }
 });
 
-test("a project with no configuration is told where a shortcut would go", async () => {
+test("a declaration keeps the table it joins", async () => {
+  const root = await project(
+    `export const App = () => <span className="flex" />;
+`,
+  );
+  try {
+    await writeFile(
+      join(root, "spin", "shortcuts.json"),
+      JSON.stringify({ row: "flex items-center gap-4" }),
+    );
+    const declared = await declareShortcut(root, "stack", ["flex"]);
+    deepStrictEqual(declared.error, null);
+    deepStrictEqual(JSON.parse(await readFile(join(root, "spin", "shortcuts.json"), "utf8")), {
+      row: "flex items-center gap-4",
+      stack: "flex",
+    });
+  } finally {
+    await rm(root, { recursive: true });
+  }
+});
+
+test("a project with no shortcuts file gets one", async () => {
   const root = await mkdtemp(join(tmpdir(), "spin-"));
   try {
-    await mkdir(`${root}/spin`);
+    await mkdir(join(root, "spin"));
     const declared = await declareShortcut(root, "stack", ["flex"]);
-    assert(declared.error !== null, "there is nowhere to declare it");
-    deepStrictEqual(declared.file, null);
+    deepStrictEqual(declared.error, null);
+    deepStrictEqual(declared.file, join("spin", "shortcuts.json"));
+    deepStrictEqual(JSON.parse(await readFile(join(root, "spin", "shortcuts.json"), "utf8")), {
+      stack: "flex",
+    });
   } finally {
     await rm(root, { recursive: true });
   }
@@ -376,7 +398,7 @@ test("markup with an expression class list reports what the literals name", asyn
 
 test("a source file with a class expression reports both rules", async () => {
   const root = await project(
-    `export const App = () => (\n  <button className={["rounded-md", { "p-72": true }]}>Go</button>\n);\n`,
+    `export const App = () => (\n  <button className={["rounded-control", { "p-72": true }]}>Go</button>\n);\n`,
   );
   try {
     const report = await lintSource(root);
@@ -384,7 +406,7 @@ test("a source file with a class expression reports both rules", async () => {
     assert(
       findings.some((finding) =>
         finding.ruleId === "spin/no-redundant-class" &&
-        finding.message.includes("rounded-md")
+        finding.message.includes("rounded-control")
       ),
       `the redundant class in className={[...]} was not reported: ${
         JSON.stringify(findings.map((finding) => `${finding.ruleId}: ${finding.message}`))
@@ -417,7 +439,7 @@ test("classList, variant attribute, dynamic interpolation, inline style, and Vue
         `  <div>`,
         `    <div classList={{ "bg-primary": props.active, "text-primary": props.active, "bg-accent": props.tone }}>Mismatched</div>`,
         `    <div classList={{ "bg-primary": props.active, "text-on-primary": props.active }}>Paired</div>`,
-        `    <button variant="primary" class="text-on-primary">Redundant</button>`,
+        `    <button class="primary text-on-primary">Redundant</button>`,
         `    <span class={\`bg-\${props.tone}\`}>Dynamic</span>`,
         `    <p style={{ color: "#ff0000", top: "4px" }}>Inline</p>`,
         `    <style>{".a { color: red; }"}</style>`,
@@ -448,7 +470,7 @@ test("classList, variant attribute, dynamic interpolation, inline style, and Vue
           f.ruleId === "spin/no-redundant-class" &&
           f.message.includes("text-on-primary"),
       ),
-      `expected redundant text-on-primary on <button variant="primary">, got: ${JSON.stringify(findings)}`,
+      `expected redundant text-on-primary on <button class="primary">, got: ${JSON.stringify(findings)}`,
     );
     assert(
       findings.some(
@@ -497,9 +519,9 @@ test("classList, variant attribute, dynamic interpolation, inline style, and Vue
 test("markup files report style blocks and inline theme styles, not document shells", async () => {
   const root = await mkdtemp(join(tmpdir(), "spin-"));
   try {
-    await mkdir(`${root}/spin`);
+    await mkdir(`${root}/spin/spin`, { recursive: true });
     await mkdir(`${root}/src`);
-    await writeFile(`${root}/spin/spin.json`, JSON.stringify(shippedLanguage));
+    await writeFile(`${root}/spin/spin/tokens.json`, JSON.stringify(shippedLanguage));
     await writeFile(`${root}/vite.config.ts`, `export default {};`);
     await writeFile(
       `${root}/src/card.html`,

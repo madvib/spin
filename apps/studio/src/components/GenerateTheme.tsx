@@ -5,8 +5,6 @@ import {
   For,
   Show,
 } from "solid-js";
-import { createSpinComponent } from "@spinjs/components/solid";
-import { colorPicker } from "@spinjs/components/color-picker";
 import { themeModes, toHex } from "@spinjs/theme";
 import { registry, refetchThemes, note } from "../lib/store.ts";
 import { refetchProjectThemes } from "../components/Settings.tsx";
@@ -92,16 +90,8 @@ export function GenerateTheme(props: { onDone: () => void; onCancel: () => void 
   };
 
   function PaletteStep() {
-    const [el, setEl] = createSignal<HTMLElement>();
-    const picker = createSpinComponent(el, colorPicker);
     const shown = createMemo(() => roleValue(role()));
     const seed = createMemo(() => toHex(shown()) ?? shown());
-    createEffect(() => {
-      picker.bind({ value: seed(), format: "hex", inline: true }, {
-        "value-change-end": (e: CustomEvent<{ value: string }>) =>
-          setRoleValue(role(), e.detail.value),
-      });
-    });
     const roles: readonly Role[] = ["primary", "secondary", "accent"];
     const labelOf = (r: Role): string =>
       r === "primary" ? "Primary" : r === "secondary" ? "Secondary" : "Accent";
@@ -132,7 +122,11 @@ export function GenerateTheme(props: { onDone: () => void; onCancel: () => void 
         </div>
         <div class="stack-sm">
           <studio-color-picker-inline
-            ref={(e: HTMLElement) => setEl(e)}
+            prop:value={seed()}
+            prop:format="hex"
+            prop:inline={true}
+            on:value-change-end={(e: CustomEvent<{ value: string }>) =>
+              setRoleValue(role(), e.detail.value)}
           >
             <span slot="label">{labelOf(role())}</span>
           </studio-color-picker-inline>

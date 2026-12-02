@@ -64,10 +64,10 @@ export const TABLE_EXAMPLES: readonly TableExample[] = [
             </tr>
           </thead>
           <tbody>
-            <tr><td>checkout-api</td><td>128</td><td>214</td><td><badge variant="success">+12%</badge></td></tr>
-            <tr><td>payments-worker</td><td>96</td><td>198</td><td><badge variant="success">+4%</badge></td></tr>
-            <tr><td>search-indexer</td><td>61</td><td>176</td><td><badge variant="danger">-3%</badge></td></tr>
-            <tr><td>webhooks-relay</td><td>24</td><td>203</td><td><badge variant="warning">+21%</badge></td></tr>
+            <tr><td>checkout-api</td><td>128</td><td>214</td><td><badge class="badge-success">+12%</badge></td></tr>
+            <tr><td>payments-worker</td><td>96</td><td>198</td><td><badge class="badge-success">+4%</badge></td></tr>
+            <tr><td>search-indexer</td><td>61</td><td>176</td><td><badge class="badge-danger">-3%</badge></td></tr>
+            <tr><td>webhooks-relay</td><td>24</td><td>203</td><td><badge class="badge-warning">+21%</badge></td></tr>
           </tbody>
         </table></div>`,
   },

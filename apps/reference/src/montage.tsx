@@ -50,7 +50,7 @@ const SCREEN_MARKUP = `<div class="flex flex-col gap-4">
   <card-header>
     <card-title>checkout-api</card-title>
     <card-description>12 instances across 3 regions</card-description>
-    <card-action><badge variant="success">healthy</badge></card-action>
+    <card-action><badge class="badge-success">healthy</badge></card-action>
   </card-header>
   <card-content>
     <p>Running v4.12.0 since 09:14 UTC.</p>
@@ -101,15 +101,15 @@ const SCREEN_MARKUP = `<div class="flex flex-col gap-4">
     </tbody>
   </table>
 </div>
-<alert role="status" variant="accent">
+<alert role="status" class="alert-accent">
   <strong>Deploy #4821 is running</strong>
   <p>Ten per cent of traffic is on v4.12.0 in eu-west-1.</p>
 </alert>
 <div class="flex flex-wrap items-center gap-2">
-  <badge variant="primary">production</badge>
-  <badge variant="accent">beta</badge>
-  <badge variant="success">passing</badge>
-  <badge variant="warning">degraded</badge>
+  <badge class="badge-primary">production</badge>
+  <badge class="badge-accent">beta</badge>
+  <badge class="badge-success">passing</badge>
+  <badge class="badge-warning">degraded</badge>
 </div>
 <p>A rollback sends every instance back to the previous release. It takes under two minutes, and it keeps the failed release in the history.</p>
 </div>`;

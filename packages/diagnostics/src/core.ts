@@ -82,6 +82,8 @@ export interface Facts {
   readonly prefixes: ReadonlySet<string>;
   /** The project's own shortcuts. `null` means the declaration could not be read. */
   readonly shortcuts: ReadonlyMap<string, readonly string[]> | null;
+  /** The declaration's own error, when it names one (e.g. an empty shortcut). */
+  readonly shortcutError?: string;
   /** The colours the themes declare. */
   readonly colors: ReadonlySet<string>;
   /** The inks among them — the colours named `on-…`. */
@@ -94,6 +96,10 @@ export interface Facts {
   readonly surfaces: Surfaces;
   /** The project's own component tags beyond the primitives' claimed scopes. */
   readonly components: readonly string[];
+  /** The icon collections the project declares, across its brands and config. Empty means unenforced. */
+  readonly iconCollections: ReadonlySet<string>;
+  /** The saved glyphs the project holds, as the `i-<collection>-<name>` classes that name them. */
+  readonly savedIcons: ReadonlySet<string>;
 }
 
 
@@ -156,6 +162,8 @@ export interface ClassFacts {
    * still drop the class by hand.
    */
   readonly tokens?: readonly ClassToken[];
+  /** Full attribute range (including leading whitespace when present), for dropping empty class attributes. */
+  readonly attributeRange?: readonly [number, number];
   /**
    * The elements above this one, nearest first.
    *

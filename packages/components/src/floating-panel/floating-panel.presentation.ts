@@ -6,7 +6,6 @@ import {
   disclosureTrigger,
   isRecord,
   type ViewFor,
-  type SlotViewFor,
 } from "@spinjs/components/runtime";
 import type { DragDelta } from "@spinjs/components/actions";
 import { floatingPanel as floatingPanelMachine } from "./floating-panel.machine.ts";
@@ -148,6 +147,10 @@ export const def = {
   },
   parts: {
     trigger: {
+      variants: (scope) => ({
+        closed: scope.state === "closed",
+        open: scope.state !== "closed",
+      }),
       attrs: (scope) => {
         const open = scope.state !== "closed";
         return {
@@ -165,6 +168,13 @@ export const def = {
       },
     },
     positioner: {
+      variants: (scope) => ({
+        open: scope.state !== "closed",
+        closed: scope.state === "closed",
+        dragging: scope.state === "dragging",
+        resizing: scope.state === "resizing",
+        disabled: scope.context.disabled === true,
+      }),
       attrs: (scope: ScopeLike) => {
         const ctx = scope.context;
         const open = scope.state !== "closed";
@@ -175,7 +185,6 @@ export const def = {
           "data-state": open ? "open" : "closed",
           "data-stage": ctx.stage,
           "data-dragging": scope.attr(scope.state === "dragging"),
-          "data-resizing": scope.attr(scope.state === "resizing"),
           "data-disabled": dataAttr(scope.context.disabled),
           "use:dismissable": {
             onEscape: (): void => scope.send({ type: "ESCAPE" }),
@@ -184,6 +193,13 @@ export const def = {
       },
     },
     content: {
+      variants: (scope) => ({
+        open: scope.state !== "closed",
+        closed: scope.state === "closed",
+        default: scope.context.stage === "restored",
+        minimized: scope.context.stage === "minimized",
+        maximized: scope.context.stage === "maximized",
+      }),
       attrs: (scope) => {
         const ctx = scope.context;
         return {
@@ -228,6 +244,11 @@ export const def = {
       },
     },
     dragTrigger: {
+      variants: (scope) => ({
+        dragging: scope.state === "dragging",
+        disabled: scope.context.stage !== "restored" ||
+          scope.context.disabled === true,
+      }),
       id: "drag",
       attrs: (scope) => {
         const ctx = scope.context;
@@ -235,6 +256,7 @@ export const def = {
         return {
           id: scope.id("dragTrigger"),
           "aria-label": "Move",
+          "data-dragging": scope.attr(scope.state === "dragging"),
           "data-disabled": dataAttr(ctx.stage !== "restored" || disabled),
           tabIndex: ctx.stage === "restored" && !disabled ? 0 : undefined,
           "use:drag": {
@@ -245,6 +267,16 @@ export const def = {
       },
     },
     stageTrigger: {
+      variants: (scope, arg?: unknown) => {
+        const want = stageOf(arg);
+        const staged = scope.context.stage !== "restored";
+        return {
+          default: want === "default",
+          minimized: want === "minimized",
+          maximized: want === "maximized",
+          hidden: want === "default" ? staged : !staged,
+        };
+      },
       id: "stage",
       attrs: (scope: ScopeLike, arg?: unknown) => {
         const want = stageOf(arg);
@@ -283,6 +315,10 @@ export const def = {
     // which a slot memo (keyed by object identity) cannot hold. The
     // handlers stay stable through the per-bridge drag cache.
     resizeTrigger: {
+      variants: (scope) => ({
+        disabled: scope.context.stage !== "restored" ||
+          scope.context.disabled === true,
+      }),
       id: "resize",
       attrs: (scope: ScopeLike, arg?: unknown) => {
         const edge = edgeOf(arg);
@@ -372,10 +408,4 @@ export const def = {
   FloatingPanelState
 >;
 export type FloatingPanelApi = ApiOf<typeof def>;
-export const floatingPanel = defineComponent<
-  FloatingPanelContext,
-  FloatingPanelEvents,
-  FloatingPanelApi,
-  FloatingPanelArgs,
-  FloatingPanelState
->(def);
+export const floatingPanel = defineComponent(def);

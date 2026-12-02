@@ -3,7 +3,7 @@ import type { EventUnion } from "@spinjs/components/fsm";
 
 export interface MenuEvents {
   "OPEN": {};
-  "CLOSE": {};
+  "CLOSE": { restoreFocus?: boolean };
   "CONTROLLED_OPEN": {};
   "CONTROLLED_CLOSE": {};
   "TRIGGER_CLICK": {};

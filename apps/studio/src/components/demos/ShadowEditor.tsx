@@ -1,6 +1,4 @@
 import { createEffect, createSignal, on, Show } from "solid-js";
-import { createSpinComponent } from "@spinjs/components/solid";
-import { colorPicker } from "@spinjs/components/color-picker";
 import { formatHex, parseColor } from "@spinjs/theme";
 /**
  * A shadow is four lengths, a colour swatch picker, and an opacity percentage.
@@ -159,23 +157,13 @@ function ShadowColorSwatch(props: {
   value: string;
   onCommit: (hex: string) => void;
 }) {
-  const [element, setElement] = createSignal<HTMLElement>();
-  const ctl = createSpinComponent(element, colorPicker);
-  createEffect(() =>
-    ctl.bind(
-      { value: props.value, format: "hex" },
-      {
-        "value-change-end": (event: CustomEvent<{ value: string }>) => {
-          props.onCommit(event.detail.value);
-        },
-      },
-    ),
-  );
   return (
     <studio-color-picker
-      ref={(el: HTMLElement) => setElement(el)}
       prop:value={props.value}
       prop:format="hex"
+      on:value-change-end={(event: CustomEvent<{ value: string }>) => {
+        props.onCommit(event.detail.value);
+      }}
     />
   );
 }

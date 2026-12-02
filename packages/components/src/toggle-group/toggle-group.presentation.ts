@@ -75,12 +75,18 @@ export const def = {
   start: "idle",
   parts: {
     root: {
+      variants: (scope: ScopeLike) => ({
+        horizontal: scope.context.orientation === "horizontal",
+        vertical: scope.context.orientation === "vertical",
+        disabled: scope.context.disabled === true,
+      }),
       attrs: (scope: ScopeLike) => {
         const context = scope.context;
         return {
           role: context.multiple === true ? "group" : "radiogroup",
           tabindex: context.tabbingBackward ? "-1" : "0",
           "data-disabled": scope.attr(context.disabled),
+          "data-orientation": context.orientation,
           "data-focus": scope.attr(context.focusedId !== null),
           style: { outline: "none" },
           onMousedown: () => {
@@ -118,6 +124,17 @@ export const def = {
   slots: {
     item: {
       indexes: (context: Ctx) => context.items,
+      variants: (scope: SlotLike<ToggleGroupItem>) => {
+        const pressed = isPressed(scope.context, scope.slot.value);
+        return {
+          on: pressed,
+          off: !pressed,
+          disabled: scope.slot.disabled === true ||
+            scope.context.disabled === true,
+          focused: scope.context.focusedId ===
+            scope.id("item", scope.slot.value),
+        };
+      },
       attrs: (scope: SlotLike<ToggleGroupItem>) => {
         const row: ToggleGroupItem = scope.slot;
         const context = scope.context;
@@ -305,10 +322,4 @@ export const def = {
 >;
 
 export type ToggleGroupApi = ApiOf<typeof def>;
-export const toggleGroup = defineComponent<
-  ToggleGroupContext,
-  ToggleGroupEvents,
-  ToggleGroupApi,
-  ToggleGroupArgs,
-  "idle" | "focused"
->(def);
+export const toggleGroup = defineComponent(def);

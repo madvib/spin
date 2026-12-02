@@ -12,14 +12,37 @@
  * not an error.
  */
 
+import { readdirSync, readFileSync } from "node:fs";
+import { dirname, isAbsolute, join, resolve } from "node:path";
+import { extractRootClaims, parsePrimitiveSheet } from "@spinjs/preset";
 import {
+  cachedIntegration,
   findProjectRoot,
   findProjectRootIn,
   themeTextsIn,
+  themeTextsInAt,
 } from "@spinjs/server/project";
 import type { ThemeDocument } from "@spinjs/theme";
 
 export { findProjectRoot, findProjectRootIn };
+
+/** The tree the tool runs in, read once: the walk never climbs above it. */
+let ceiling: string | undefined;
+
+/**
+ * The project root a file belongs to, without leaving the tool's tree.
+ *
+ * The nearest ancestor holding a `spin/` directory wins — but the walk
+ * stops at the directory the tool was run from. Without the ceiling a
+ * checkout named `spin` reads its own parent as a project, and every file
+ * below the tool's root would be judged by a vocabulary that never saw
+ * its tree. A file outside the tool's tree never meets the ceiling, so it
+ * walks unbounded, as before.
+ */
+export function projectRootFor(filename: string): string | undefined {
+  ceiling ??= resolve(process.cwd());
+  return findProjectRootIn(dirname(resolve(filename)), ceiling);
+}
 
 /**
  * The project's own themes, by name.
@@ -39,6 +62,76 @@ export function readProjectThemes(
       out[name] = JSON.parse(text) as ThemeDocument;
     } catch {
       // Skipped: see above.
+    }
+  }
+  return out;
+}
+
+/**
+ * The themes a themes directory holds, by name.
+ *
+ * The directory itself, not the project around it: a custom `themesDir`
+ * reads from where the configuration points. Same skips as the project
+ * form — a file that does not parse costs nothing.
+ */
+export function readProjectThemesAt(
+  themesPath: string,
+): Record<string, ThemeDocument> {
+  const out: Record<string, ThemeDocument> = {};
+  for (const [name, text] of Object.entries(themeTextsInAt(themesPath))) {
+    try {
+      out[name] = JSON.parse(text) as ThemeDocument;
+    } catch {
+      // Skipped: see above.
+    }
+  }
+  return out;
+}
+
+/**
+ * The classes the project's own primitive sheets define.
+ *
+ * A class a `spin/primitives/*.css` sheet claims is a class the project
+ * produces — the build generates it — so the closed vocabulary knows it
+ * the way it knows the project's shortcuts. Claims only: a sheet that
+ * fights a shipped selector is the collision gate's business, and an
+ * unreadable sheet costs nothing rather than guessing.
+ */
+export function projectPrimitiveClasses(root: string): Set<string> {
+  const out = new Set<string>();
+  if (root === "") return out;
+  const loaded = cachedIntegration(root)?.integration;
+  const rawDirs = [
+    ...(loaded?.primitivesDirs ?? []),
+    loaded?.primitivesDir ?? "spin/primitives",
+  ];
+  for (const dir of rawDirs) {
+    const abs = isAbsolute(dir) ? dir : resolve(root, dir);
+    let entries: { name: string; isFile(): boolean }[];
+    try {
+      entries = readdirSync(abs, { withFileTypes: true })
+        .filter((entry) => entry.isFile() && entry.name.endsWith(".css"));
+    } catch {
+      continue;
+    }
+    for (const entry of entries) {
+      let css: string;
+      try {
+        css = readFileSync(join(abs, entry.name), "utf8");
+      } catch {
+        continue;
+      }
+      let selectors: readonly string[];
+      try {
+        selectors = parsePrimitiveSheet(css, entry.name).rules.map((rule) => rule.selector);
+      } catch {
+        continue;
+      }
+      for (const selector of selectors) {
+        for (const claim of extractRootClaims(selector)) {
+          if (claim.startsWith("class:.")) out.add(claim.slice("class:.".length));
+        }
+      }
     }
   }
   return out;

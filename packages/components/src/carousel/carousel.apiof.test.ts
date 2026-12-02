@@ -34,18 +34,18 @@ test("CarouselApi promises the component's surface", () => {
     "prev",
     "goTo",
     "setAutoplay",
-    "getRootProps",
-    "getControlProps",
-    "getItemGroupProps",
-    "getItemProps",
-    "getPrevTriggerProps",
-    "getNextTriggerProps",
-    "getAutoplayTriggerProps",
-    "getIndicatorGroupProps",
-    "getIndicatorProps",
-    "getProgressTextProps",
-    "getAutoplayProgressProps",
-    "getAutoplayProgressFillProps",
+    "Root",
+    "Control",
+    "ItemGroup",
+    "Item",
+    "PrevTrigger",
+    "NextTrigger",
+    "AutoplayTrigger",
+    "IndicatorGroup",
+    "Indicator",
+    "ProgressText",
+    "AutoplayProgress",
+    "AutoplayProgressFill",
     "getItemIndexes",
     "getIndicatorIndexes",
   ];
@@ -62,11 +62,50 @@ test("CarouselApi promises the component's surface", () => {
     CarouselApi["isInView"],
     (index: number) => boolean
   > = true;
+  // Variant keys flow from the def into the noun-first style bags: the
+  // part and slot calls accept exactly the visual states the examples use.
+  type PartStyle<F extends (...args: never[]) => unknown> = NonNullable<Parameters<F>[0]>;
+  type SlotStyle<F extends (...args: never[]) => unknown> = NonNullable<Parameters<F>[1]>;
+  const itemGroupVariants: AssertExact<
+    keyof PartStyle<CarouselApi["ItemGroup"]>,
+    "base" | "horizontal" | "vertical" | "dragging"
+  > = true;
+  const itemVariants: AssertExact<
+    keyof SlotStyle<CarouselApi["Item"]>,
+    "base" | "inView"
+  > = true;
+  const indicatorVariants: AssertExact<
+    keyof SlotStyle<CarouselApi["Indicator"]>,
+    "base" | "current" | "focused"
+  > = true;
+  const prevVariants: AssertExact<
+    keyof PartStyle<CarouselApi["PrevTrigger"]>,
+    "base" | "focused"
+  > = true;
+  const autoplayTriggerVariants: AssertExact<
+    keyof PartStyle<CarouselApi["AutoplayTrigger"]>,
+    "base" | "playing" | "focused"
+  > = true;
+  const progressVariants: AssertExact<
+    keyof PartStyle<CarouselApi["AutoplayProgress"]>,
+    "base" | "playing"
+  > = true;
+  const progressFillVariants: AssertExact<
+    keyof PartStyle<CarouselApi["AutoplayProgressFill"]>,
+    "base" | "playing"
+  > = true;
   deepStrictEqual(
     [
       stateTyped,
       goToTyped,
       isInViewTyped,
+      itemGroupVariants,
+      itemVariants,
+      indicatorVariants,
+      prevVariants,
+      autoplayTriggerVariants,
+      progressVariants,
+      progressFillVariants,
     ].every(Boolean),
     true,
   );

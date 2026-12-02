@@ -1,6 +1,6 @@
 {
   "name": "@spinjs/server",
-  "version": "0.2.0-alpha.1",
+  "version": "0.3.0",
   "description": "The project server: filesystem, procedures, and daemon session.",
   "private": true,
   "type": "module",
@@ -43,6 +43,9 @@
     "@spinjs/components": "workspace:*",
     "@spinjs/theme": "workspace:*",
     "valibot": "catalog:"
+  },
+  "devDependencies": {
+    "linkedom": "^0.18.0"
   },
   "scripts": {
     "test": "bun test src/",

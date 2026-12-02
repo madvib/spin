@@ -1,7 +1,7 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import type { FileUploadApi } from "./file-upload.presentation.ts";
-import type { FileRow } from "./file-upload.presentation.ts";
+import type { PartStyleConfig } from "@spinjs/components/runtime";
+import type { FileRow, FileUploadApi } from "./file-upload.presentation.ts";
 
 test("FileUploadApi promises the component's surface", () => {
   const keys: (keyof FileUploadApi)[] = [
@@ -12,18 +12,18 @@ test("FileUploadApi promises the component's surface", () => {
     "openFilePicker",
     "removeFile",
     "clear",
-    "getRootProps",
-    "getLabelProps",
-    "getDropzoneProps",
-    "getHiddenInputProps",
+    "Root",
+    "Label",
+    "Dropzone",
+    "HiddenInput",
     "getAcceptedRows",
-    "getItemGroupProps",
-    "getItemProps",
-    "getItemNameProps",
+    "ItemGroup",
+    "Item",
+    "ItemName",
     "getItemSizeText",
     "getItemPathText",
-    "getItemDeleteTriggerProps",
-    "getClearTriggerProps",
+    "ItemDeleteTrigger",
+    "ClearTrigger",
   ];
   deepStrictEqual(keys.length, 19);
   type AssertExact<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false)
@@ -36,9 +36,9 @@ test("FileUploadApi promises the component's surface", () => {
     FileUploadApi["removeFile"],
     (name: string) => void
   > = true;
-  const getItemPropsTyped: AssertExact<
-    FileUploadApi["getItemProps"],
-    (row: FileRow) => Record<string, unknown>
+  const itemTyped: AssertExact<
+    FileUploadApi["Item"],
+    (slot: FileRow, style?: PartStyleConfig<never>) => Record<string, unknown>
   > = true;
   const getItemSizeTextTyped: AssertExact<
     FileUploadApi["getItemSizeText"],
@@ -48,7 +48,7 @@ test("FileUploadApi promises the component's surface", () => {
     [
       openFilePickerTyped,
       removeFileTyped,
-      getItemPropsTyped,
+      itemTyped,
       getItemSizeTextTyped,
     ].every(Boolean),
     true,

@@ -1,7 +1,8 @@
 import assert from "node:assert";
 import { describe, it } from "node:test";
 import { minimalLanguage, type ThemeDocument } from "@spinjs/theme";
-import { spin, type SpinPluginOptions } from "../../src/plugin/plugin.ts";
+import { spin } from "../../src/plugin/plugin.ts";
+import type { SpinPluginOptions } from "../../src/plugin/project-sources.ts";
 
 /**
  * Every bundler shape carries the same options.
@@ -14,9 +15,7 @@ import { spin, type SpinPluginOptions } from "../../src/plugin/plugin.ts";
  * matrix: later slices extend the loop with dev/build and dir-combo
  * cells. A second loop drives `uno.css` through every shape whose hooks
  * are visible and asserts the brand's token lands in the sheet — the
- * options are not just carried, they generate. (`spinPreset` is
- * deliberately absent: it is the stylesheet alone, takes explicit
- * `themes`, and has no `extends` to plumb.)
+ * options are not just carried, they generate.
  */
 const brandDoc = JSON.parse(JSON.stringify(minimalLanguage)) as Record<
   string,
@@ -31,10 +30,8 @@ const brand = {
 } as unknown as Record<string, ThemeDocument>;
 
 const OPTIONS: SpinPluginOptions = {
-  extends: { themes: brand, componentsDir: "lib/brand" },
-  componentsDir: "src/lib/components",
+  themes: brand,
   prefix: "acme",
-  themesDir: "spin-nonexistent",
   safelist: false,
   // These builds assert sheet content, not class discipline: they run
   // with a fixture theme over the whole monorepo, so the class gate
@@ -56,7 +53,7 @@ function stagesOf(shape: unknown): Stage[] {
   return [shape as Stage];
 }
 
-const META: { readonly framework: "rollup" } = { framework: "rollup" };
+const META = { framework: "rollup", versions: {} } as const;
 
 const CONSTRUCTION: Readonly<Record<string, () => unknown>> = {
   vite: () => spin.vite(OPTIONS),
@@ -97,10 +94,12 @@ describe("every bundler shape", () => {
       );
       const byName = new Map(stages.map((stage) => [stage.name, stage]));
       // Vite/rollup-family adapters preserve `enforce`; farm compiles
-      // the factory into priority hooks and does not surface it.
+      // the factory into priority hooks and does not surface it. Both
+      // stages run pre: a relative `../spin/styles.css` import must be
+      // claimed before the core resolver treats it as a raw CSS file.
       if (name !== "farm") {
         assert.equal(byName.get("spin-components")?.enforce, "pre");
-        assert.equal(byName.get("spin")?.enforce, "post");
+        assert.equal(byName.get("spin")?.enforce, "pre");
       }
     });
   }
@@ -141,8 +140,7 @@ describe("every bundler shape", () => {
 
   it("generates no brand token without a brand theme", async () => {
     const stages = stagesOf(spin.vite({
-      extends: { themes: {} },
-      themesDir: "spin-nonexistent",
+      themes: {},
       safelist: false,
       strictClasses: false,
     }));

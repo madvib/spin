@@ -13,6 +13,7 @@ import {
   primitiveContracts,
   type ClassDoc,
 } from "@spinjs/preset";
+import { ELEMENT_ROLES } from "@spinjs/theme";
 import { exampleSources } from "@spinjs/components/examples";
 import "@spinjs/components/examples";
 import * as library from "@spinjs/components";
@@ -62,7 +63,6 @@ const RAIL_ORDER: readonly string[] = COMPONENT_GROUPS.flatMap((group) =>
 const ELEMENT_SUMMARIES: Readonly<Record<string, string>> = {
   button: "Actions and form triggers with semantic variants, three sizes, and theme-driven press physics.",
   badge: "Compact status labels and counts in neutral, brand, and semantic tones.",
-  card: "Framed content containers with structured header, body, media, and action slots.",
   alert: "Inline callouts for status updates, warnings, and actionable notices.",
   dialog: "Modal and non-modal native <dialog> overlays with focus trapping and backdrop scrim.",
   panel: "Elevated floating surfaces and selectable item lists for menus, popovers, and command palettes.",
@@ -74,25 +74,40 @@ const ELEMENT_SUMMARIES: Readonly<Record<string, string>> = {
   progress: "Determinate and indeterminate completion bars on native <progress>.",
   meter: "Capacity and threshold gauges on native <meter>.",
   table: "Data tables with tabular alignment, sticky headers, and optional zebra rows.",
-  disclosure: "Collapsible native <details> and <summary> sections with animated disclosure markers.",
+  details: "Collapsible native <details> and <summary> sections with animated disclosure markers.",
+  fieldset: "Grouped form controls inside a bordered <fieldset> with a <legend> title and shared disabled state.",
+  hr: "Horizontal, dashed, and vertical section dividers on native <hr>.",
   breadcrumbs: "Hierarchical trail navigation using semantic ordered lists.",
   join: " horizontally attached button and input groups with shared borders and outer radii.",
   kbd: "Keyboard shortcut caps styled for inline hints and command menus.",
-  avatar: "User and workspace identity thumbnails with image and initials support.",
   stat: "Key metric readouts pairing a headline figure with label and trend context.",
   skeleton: "Loading placeholders that pulse smoothly while content resolves.",
-  divider: "Horizontal and labeled section rules on native <hr>.",
   label: "Accessible form field captions with automatic inline alignment for checkboxes and radios.",
+  icon: "Sized vector glyphs aligned to text and button heights.",
+  prose: "Long-form article typography for headings, paragraphs, lists, blockquotes, and code blocks.",
+  swatch: "Compact color sample chips driven by the --swatch custom property.",
+  tooltip: "Lightweight floating hint boxes triggered by native popover state.",
 };
 
 export default function ComponentPage(): JSX.Element {
   const params = useParams<{ id: string }>();
+  const [copiedPrimitiveCli, setCopiedPrimitiveCli] = createSignal(false);
+  const copyPrimitiveCli = () => {
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      void navigator.clipboard.writeText(`npx spin primitive copy ${params.id}`);
+    }
+    setCopiedPrimitiveCli(true);
+    window.setTimeout(() => setCopiedPrimitiveCli(false), 1200);
+  };
+  const sources = exampleSources();
   const contract = createMemo<PrimitiveContract | undefined>(
     () => primitiveContracts[params.id],
   );
-  const machineId = createMemo(() =>
-    params.id.startsWith("machine-") ? params.id.slice("machine-".length) : null
-  );
+  const machineId = createMemo(() => {
+    if (params.id.startsWith("machine-")) return params.id.slice("machine-".length);
+    if (primitiveContracts[params.id] === undefined && sources.has(params.id)) return params.id;
+    return null;
+  });
   const examples = createMemo(() => examplesFor(params.id));
   const known = createMemo(() => !!contract() || machineId() !== null);
   const position = createMemo(() => RAIL_ORDER.indexOf(params.id));
@@ -124,21 +139,40 @@ export default function ComponentPage(): JSX.Element {
           <span class="block type-overline uppercase text-muted">
             {category() ? `${category()} · HTML Element` : "HTML Element"}
           </span>
-          <div class="mt-1 flex flex-wrap items-baseline justify-between gap-3">
+          <div class="mt-1 flex flex-wrap items-center justify-between gap-3">
             <h1>{params.id}</h1>
-            <Show when={contract()!.tags.length > 0}>
-              <div class="flex flex-wrap items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <Show when={contract()!.tags.length > 0}>
                 <For each={contract()!.tags}>
                   {(tag) => <code>&lt;{tag}&gt;</code>}
                 </For>
-              </div>
-            </Show>
+              </Show>
+              <Show when={params.id !== "icon"}>
+                <button
+                  type="button"
+                  onClick={copyPrimitiveCli}
+                  aria-label="Copy CLI primitive command"
+                  class="subtle s-xs inline-flex h-8 items-center gap-2 type-code text-muted transition-colors"
+                >
+                  <span class="text-primary">$</span>
+                  <span>npx spin primitive copy {params.id}</span>
+                  <span
+                    class={
+                      copiedPrimitiveCli()
+                        ? "i-lucide-check icon-sm text-semantic-success"
+                        : "i-lucide-copy icon-sm"
+                    }
+                    aria-hidden="true"
+                  />
+                </button>
+              </Show>
+            </div>
           </div>
           <Show when={summary() !== ""}>
             <p class="max-w-prose text-muted">{summary()}</p>
           </Show>
 
-          <div class="mt-6">
+          <div class="mt-6 flex flex-col gap-2">
             <For each={examples()?.rows}>
               {(row) => (
                 <Specimen
@@ -164,9 +198,9 @@ export default function ComponentPage(): JSX.Element {
                 <table class="w-full border-collapse text-left wrap">
                   <thead>
                     <tr class="border-b bg-surface-raised text-muted">
-                      <th class="px-3 py-2">Token</th>
-                      <th class="px-3 py-2">Type</th>
-                      <th class="px-3 py-2">Default</th>
+                      <th>Token</th>
+                      <th>Type</th>
+                      <th>Default</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -234,9 +268,9 @@ function ClassTable(props: { classes: readonly ClassDoc[] }): JSX.Element {
     <table class="w-full border-collapse text-left wrap">
       <thead>
         <tr class="border-b bg-surface-raised text-muted">
-          <th class="px-3 py-2">Class / Tag</th>
-          <th class="px-3 py-2">Type</th>
-          <th class="px-3 py-2">Description</th>
+          <th>Class / Tag</th>
+          <th>Type</th>
+          <th>Description</th>
         </tr>
       </thead>
       <tbody>
@@ -272,6 +306,10 @@ function MachineDetail(props: { name: string; prev?: string; next?: string }): J
     )?.label;
   const events = (): readonly (readonly [string, string])[] =>
     Object.entries(handle()?.events ?? {}).map(([dom, contract]) => [dom, contract.on] as const);
+  const componentTokens = () =>
+    ELEMENT_ROLES
+      .filter((role) => role.group === props.name)
+      .map((role) => ({ path: role.path, type: role.type, value: role.value }));
   const [copiedCli, setCopiedCli] = createSignal(false);
   const cliCommand = () => `npx spin component copy ${props.name} basic`;
   const copyCli = () => {
@@ -294,7 +332,7 @@ function MachineDetail(props: { name: string; prev?: string; next?: string }): J
             type="button"
             onClick={copyCli}
             aria-label="Copy CLI scaffold command"
-            class="bare inline-flex h-8 items-center gap-2 rounded-md border bg-surface-raised px-3 type-code text-muted transition-colors hover:border-strong hover:bg-surface"
+            class="subtle s-xs inline-flex h-8 items-center gap-2 type-code text-muted transition-colors"
           >
             <span class="text-primary">$</span>
             <span>{cliCommand()}</span>
@@ -336,8 +374,8 @@ function MachineDetail(props: { name: string; prev?: string; next?: string }): J
               <table class="w-full border-collapse text-left wrap">
                 <thead>
                   <tr class="border-b bg-surface-raised text-muted">
-                    <th class="px-3 py-2">DOM event</th>
-                    <th class="px-3 py-2">Callback prop</th>
+                    <th>DOM event</th>
+                    <th>Callback prop</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -378,6 +416,35 @@ function MachineDetail(props: { name: string; prev?: string; next?: string }): J
               </table>
             </div>
           </Show>
+        </Section>
+      </Show>
+
+      <Show when={componentTokens().length > 0}>
+        <Section title="Theme tokens">
+          <div class="mt-3 overflow-x-auto rounded-lg border bg-surface">
+            <table class="w-full border-collapse text-left wrap">
+              <thead>
+                <tr class="border-b bg-surface-raised text-muted">
+                  <th>Token</th>
+                  <th>Type</th>
+                  <th>Default</th>
+                </tr>
+              </thead>
+              <tbody>
+                <For each={componentTokens()}>
+                  {(token) => (
+                    <tr class="border-b last:border-b-0">
+                      <td class="type-code text-primary">
+                        <code>{token.path}</code>
+                      </td>
+                      <td class="type-code text-muted">{token.type}</td>
+                      <td class="type-code text-muted">{token.value}</td>
+                    </tr>
+                  )}
+                </For>
+              </tbody>
+            </table>
+          </div>
         </Section>
       </Show>
 

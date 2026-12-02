@@ -13,7 +13,7 @@
  */
 import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
 import { A, useLocation } from "@solidjs/router";
-import { createSpinComponent } from "@spinjs/components/solid";
+import { useSpinController } from "@spinjs/components/solid";
 import { menu } from "@spinjs/components/menu";
 import { Web } from "@spinjs/kit";
 import { CONCERNS, MARK, ROUTES } from "../lib/routes.ts";
@@ -21,10 +21,16 @@ import type { StudioRoute } from "../lib/routes.ts";
 import { GROUPS } from "../routes/themes.tsx";
 import { hostPath } from "../lib/client.ts";
 import { studioBase } from "../lib/mount.ts";
+import { activeBrand, library, activeThemeWritable } from "../lib/store.ts";
 const HOVER_OPEN_MS = 150;
 const HOVER_CLOSE_MS = 100;
 
-const CARD =
+const CARD_GRID = "grid grid-cols-1 gap-2 sm:grid-cols-2";
+const CARD_TILE =
+  "flex h-8 w-8 shrink-0 items-center justify-center rounded-md border bg-surface text-primary";
+const CARD_LINK =
+  "bare flex min-w-0 items-start gap-2 rounded-lg border border-transparent bg-surface-raised p-2 text-left no-underline transition-colors hover:border-primary hover:bg-surface-sunken";
+const CARD_ROW =
   "flex items-center gap-2 rounded-md px-2 py-1 text-muted no-underline transition-colors hover:bg-surface-sunken";
 
 /** A card the route table does not own: a section anchor, a kind filter. */
@@ -34,8 +40,72 @@ interface OwnedCard {
   readonly label: string;
   readonly icon: string;
   readonly description: string;
+  readonly badge?: () => string | undefined;
 }
 
+function NavCard(props: {
+  readonly href: string;
+  readonly value: string;
+  readonly label: string;
+  readonly icon: string;
+  readonly description: string;
+  readonly badge?: () => string | undefined;
+  readonly testId?: string;
+  readonly onFollow: () => void;
+}) {
+  return (
+    <A
+      href={hostPath(props.href)}
+      role="menuitem"
+      aria-label={props.label}
+      data-value={props.value}
+      data-testid={props.testId}
+      class={CARD_LINK}
+      onClick={() => props.onFollow()}
+    >
+      <span class={CARD_TILE} aria-hidden="true">
+        <span class={`icon-sm ${props.icon}`} />
+      </span>
+      <span class="flex min-w-0 flex-1 flex-col gap-1">
+        <span class="flex min-w-0 items-center gap-2">
+          <span class="min-w-0 truncate type-label text-primary">{props.label}</span>
+          <Show when={props.badge?.()}>
+            {(badge) => (
+              <span class="shrink-0 whitespace-nowrap rounded-full border bg-surface px-2 py-1 type-caption text-muted">
+                {badge()}
+              </span>
+            )}
+          </Show>
+        </span>
+        <span class="truncate type-caption text-muted">{props.description}</span>
+      </span>
+    </A>
+  );
+}
+
+function componentCounts(): { readonly css: number; readonly spin: number } | undefined {
+  const listed = library();
+  if (listed === undefined) return undefined;
+  let css = 0;
+  let spin = 0;
+  for (const entry of listed) {
+    if (entry.kind === "css") css += 1;
+    else spin += 1;
+  }
+  return { css, spin };
+}
+
+function routeBadge(route: StudioRoute): string | undefined {
+  if (route.path === "/tokens") return `${GROUPS.length} groups`;
+  if (route.path === "/components") {
+    const counts = componentCounts();
+    return counts === undefined ? undefined : `${counts.css} CSS · ${counts.spin} .spin`;
+  }
+  if (route.path === "/brand") {
+    return activeThemeWritable() ? activeBrand()?.name : "Read-only";
+  }
+  return undefined;
+}
 
 const COMPONENT_CARDS: readonly OwnedCard[] = [
   {
@@ -43,21 +113,33 @@ const COMPONENT_CARDS: readonly OwnedCard[] = [
     value: "/components",
     label: "All",
     icon: "i-lucide-layout-dashboard",
-    description: "Every component, primitives beside machines",
+    description: "Every CSS primitive and .spin component",
+    badge: () => {
+      const counts = componentCounts();
+      return counts === undefined ? undefined : `${counts.css} CSS · ${counts.spin} .spin`;
+    },
   },
   {
-    href: "/components?kind=primitive",
-    value: "/components?kind=primitive",
-    label: "Primitives",
+    href: "/components?kind=css",
+    value: "/components?kind=css",
+    label: "CSS Primitives",
     icon: "i-lucide-box",
-    description: "Tags, variants, and token reads",
+    description: "Zero-JS HTML element styles and token reads",
+    badge: () => {
+      const counts = componentCounts();
+      return counts === undefined ? undefined : `${counts.css}`;
+    },
   },
   {
-    href: "/components?kind=machine",
-    value: "/components?kind=machine",
-    label: "Machines",
+    href: "/components?kind=spin",
+    value: "/components?kind=spin",
+    label: ".spin Components",
     icon: "i-lucide-square-mouse-pointer",
-    description: "Statechart-driven components with typed bridges",
+    description: "Multi-part and statechart-driven .spin SFCs",
+    badge: () => {
+      const counts = componentCounts();
+      return counts === undefined ? undefined : `${counts.spin}`;
+    },
   },
 ];
 
@@ -69,50 +151,41 @@ const TYPE_TABS: readonly { readonly path: string; readonly label: string }[] = 
 
 function RouteCard(props: { route: StudioRoute; onFollow: () => void }) {
   return (
-    <A
-      href={hostPath(props.route.path)}
-      role="menuitem"
-      data-value={props.route.path}
-      class={CARD}
-      onClick={() => props.onFollow()}
-    >
-      <span
-        class={`inline-block shrink-0 icon-sm text-muted ${props.route.icon}`}
-        aria-hidden="true"
-      />
-      <span class="min-w-0 truncate type-label">{props.route.label}</span>
-    </A>
+    <NavCard
+      href={props.route.path}
+      value={props.route.path}
+      label={props.route.label}
+      icon={props.route.icon}
+      description={props.route.description}
+      badge={() => routeBadge(props.route)}
+      onFollow={props.onFollow}
+    />
   );
 }
 
 function OwnedRouteCard(props: { card: OwnedCard; onFollow: () => void }) {
   return (
-    <A
-      href={hostPath(props.card.href)}
-      role="menuitem"
-      data-value={props.card.value}
-      class={CARD}
-      onClick={() => props.onFollow()}
-    >
-      <span
-        class={`inline-block shrink-0 icon-sm text-muted ${props.card.icon}`}
-        aria-hidden="true"
-      />
-      <span class="min-w-0 truncate type-label">{props.card.label}</span>
-    </A>
+    <NavCard
+      href={props.card.href}
+      value={props.card.value}
+      label={props.card.label}
+      icon={props.card.icon}
+      description={props.card.description}
+      badge={props.card.badge}
+      onFollow={props.onFollow}
+    />
   );
 }
 
 export default function StudioNav() {
   const location = useLocation();
   const [el, setEl] = createSignal<HTMLElement>();
-  const ctl = createSpinComponent(el, menu);
+  const menuBinding = useSpinController(el, menu);
   const [openCrumb, setOpenCrumb] = createSignal<"area" | "section" | null>(null);
-  createEffect(() => ctl.bind({}, {}));
   createEffect(() => {
-    location.pathname;
-    location.search;
-    ctl.commands.close();
+    void location.pathname;
+    void location.search;
+    menuBinding.commands.close();
     setOpenCrumb(null);
   });
   const cleanPath = (): string => {
@@ -138,9 +211,7 @@ export default function StudioNav() {
     const path = cleanPath();
     if (inTokens()) return "Tokens";
     if (inComponents()) return "Components";
-    const found = ROUTES.find(
-      (route) => path === route.path || path === hostPath(route.path),
-    );
+    const found = ROUTES.find((route) => path === route.path || path === hostPath(route.path));
     return found?.label ?? MARK.label;
   };
   const tokenGroup = (): (typeof GROUPS)[number] | undefined => {
@@ -163,8 +234,8 @@ export default function StudioNav() {
   const componentKind = (): OwnedCard | undefined => {
     if (!inComponents()) return undefined;
     const kind = new URLSearchParams(location.search).get("kind");
-    if (kind === "primitive") return COMPONENT_CARDS[1];
-    if (kind === "machine") return COMPONENT_CARDS[2];
+    if (kind === "css" || kind === "primitive") return COMPONENT_CARDS[1];
+    if (kind === "spin" || kind === "machine") return COMPONENT_CARDS[2];
     return COMPONENT_CARDS[0];
   };
   const componentLeaf = (): string | undefined => {
@@ -172,9 +243,15 @@ export default function StudioNav() {
     if (!path.startsWith("/components/")) return undefined;
     const raw = path.slice("/components/".length).split("/")[0];
     if (!raw || raw.length === 0) return undefined;
-    const cleanSlug = raw.replace(/^(primitive|component)-/, "");
+    let slug = raw;
+    try {
+      slug = decodeURIComponent(raw);
+    } catch {
+      // Undecodable stays raw.
+    }
+    const cleanSlug = slug.replace(/^(primitive|component)-/, "");
     return cleanSlug
-      .split("-")
+      .split(/[-/]/)
       .map((w) => (w[0] ? w[0].toUpperCase() + w.slice(1) : w))
       .join(" ");
   };
@@ -212,7 +289,7 @@ export default function StudioNav() {
     clearTimeout(crumbCloseTimer);
     crumbCloseTimer = undefined;
     cancelOpen();
-    ctl.commands.close();
+    menuBinding.commands.close();
     if (openCrumb() === target) return;
     clearTimeout(crumbOpenTimer);
     crumbOpenTimer = setTimeout(() => {
@@ -234,11 +311,17 @@ export default function StudioNav() {
     cancelClose();
     clearTimeout(crumbOpenTimer);
     clearTimeout(crumbCloseTimer);
-    ctl.commands.close();
+    menuBinding.commands.close();
     setOpenCrumb(null);
   };
   return (
-    <nav ref={(node) => { navEl = node; }} aria-label="Breadcrumb" class="inline-flex min-w-0 max-w-full items-center gap-1">
+    <nav
+      ref={(node) => {
+        navEl = node;
+      }}
+      aria-label="Breadcrumb"
+      class="inline-flex min-w-0 max-w-full items-center gap-1"
+    >
       <A
         href={hostPath("/")}
         data-testid="studio-home"
@@ -250,7 +333,9 @@ export default function StudioNav() {
         <Web size={16} class="h-4 w-4 shrink-0 text-primary" />
       </A>
 
-      <span class="select-none text-muted type-caption" aria-hidden="true">/</span>
+      <span class="select-none text-muted type-caption" aria-hidden="true">
+        /
+      </span>
 
       <span
         class="relative inline-flex min-w-0 shrink items-center"
@@ -261,7 +346,7 @@ export default function StudioNav() {
           if (openTimer !== undefined) return;
           openTimer = setTimeout(() => {
             openTimer = undefined;
-            ctl.commands.open();
+            menuBinding.commands.open();
           }, HOVER_OPEN_MS);
         }}
         onPointerLeave={() => {
@@ -269,19 +354,20 @@ export default function StudioNav() {
           if (closeTimer !== undefined) return;
           closeTimer = setTimeout(() => {
             closeTimer = undefined;
-            ctl.commands.close();
+            menuBinding.commands.close();
           }, HOVER_CLOSE_MS);
         }}
       >
         <studio-nav ref={setEl} class="min-w-0 max-w-full">
-          <span slot="title" class="inline-flex min-w-0 flex-1 items-center gap-1 truncate text-center type-label">
+          <span
+            slot="title"
+            class="inline-flex min-w-0 flex-1 items-center gap-1 truncate text-center type-label"
+          >
             <span>{areaLabel()}</span>
           </span>
           <div slot="cards">
-            <div class="flex flex-col gap-1" role="menu" aria-label="Navigate">
-              <For each={CONCERNS}>
-                {(route) => <RouteCard route={route} onFollow={close} />}
-              </For>
+            <div class={CARD_GRID} role="menu" aria-label="Navigate">
+              <For each={CONCERNS}>{(route) => <RouteCard route={route} onFollow={close} />}</For>
             </div>
           </div>
         </studio-nav>
@@ -290,7 +376,9 @@ export default function StudioNav() {
       <Show when={tokenGroup()}>
         {(group) => (
           <>
-            <span class="select-none text-muted type-caption" aria-hidden="true">/</span>
+            <span class="select-none text-muted type-caption" aria-hidden="true">
+              /
+            </span>
             <span
               class="relative inline-flex shrink-0 items-center"
               onPointerEnter={(e) => enterCrumb("area", e)}
@@ -304,23 +392,28 @@ export default function StudioNav() {
                 onClick={() => setOpenCrumb((c) => (c === "area" ? null : "area"))}
               >
                 <span>{group()[1]}</span>
-                <span class="inline-block icon-sm i-lucide-chevron-down text-muted" aria-hidden="true" />
+                <span
+                  class="inline-block icon-sm i-lucide-chevron-down text-muted"
+                  aria-hidden="true"
+                />
               </button>
               <Show when={openCrumb() === "area"}>
                 <div class="absolute left-0 top-full z-dropdown pt-1">
-                  <div class="flex w-40 flex-col gap-1 rounded-lg border bg-surface-raised p-2 shadow-lg" role="menu" aria-label="Tokens">
+                  <div
+                    class={`${CARD_GRID} rounded-lg border bg-surface-raised p-3 shadow-lg`}
+                    role="menu"
+                    aria-label="Tokens"
+                  >
                     <For each={GROUPS}>
-                      {([path, label, icon]) => (
-                        <A
-                          href={hostPath(path)}
-                          role="menuitem"
-                          data-value={path}
-                          class={CARD}
-                          onClick={close}
-                        >
-                          <span class={`inline-block shrink-0 icon-sm text-muted ${icon}`} aria-hidden="true" />
-                          <span class="min-w-0 truncate type-label">{label}</span>
-                        </A>
+                      {([path, label, icon, description]) => (
+                        <NavCard
+                          href={path}
+                          value={path}
+                          label={label}
+                          icon={icon}
+                          description={description}
+                          onFollow={close}
+                        />
                       )}
                     </For>
                   </div>
@@ -334,7 +427,9 @@ export default function StudioNav() {
       <Show when={typeLeaf()}>
         {(leaf) => (
           <>
-            <span class="select-none text-muted type-caption" aria-hidden="true">/</span>
+            <span class="select-none text-muted type-caption" aria-hidden="true">
+              /
+            </span>
             <span
               class="relative inline-flex shrink-0 items-center"
               onPointerEnter={(e) => enterCrumb("section", e)}
@@ -348,18 +443,25 @@ export default function StudioNav() {
                 onClick={() => setOpenCrumb((c) => (c === "section" ? null : "section"))}
               >
                 <span>{leaf().label}</span>
-                <span class="inline-block icon-sm i-lucide-chevron-down text-muted" aria-hidden="true" />
+                <span
+                  class="inline-block icon-sm i-lucide-chevron-down text-muted"
+                  aria-hidden="true"
+                />
               </button>
               <Show when={openCrumb() === "section"}>
                 <div class="absolute left-0 top-full z-dropdown pt-1">
-                  <div class="flex w-36 flex-col gap-1 rounded-lg border bg-surface-raised p-2 shadow-lg" role="menu" aria-label="Type">
+                  <div
+                    class="flex w-36 flex-col gap-1 rounded-lg border bg-surface-raised p-2 shadow-lg"
+                    role="menu"
+                    aria-label="Type"
+                  >
                     <For each={TYPE_TABS}>
                       {(tab) => (
                         <A
                           href={hostPath(tab.path)}
                           role="menuitem"
                           data-value={tab.path}
-                          class={CARD}
+                          class={CARD_ROW}
                           onClick={close}
                         >
                           <span class="min-w-0 truncate type-label">{tab.label}</span>
@@ -375,7 +477,9 @@ export default function StudioNav() {
       </Show>
 
       <Show when={inComponents()}>
-        <span class="select-none text-muted type-caption" aria-hidden="true">/</span>
+        <span class="select-none text-muted type-caption" aria-hidden="true">
+          /
+        </span>
         <Show
           when={componentLeaf()}
           fallback={
@@ -392,11 +496,18 @@ export default function StudioNav() {
                 onClick={() => setOpenCrumb((c) => (c === "area" ? null : "area"))}
               >
                 <span>{componentKind()?.label ?? "All"}</span>
-                <span class="inline-block icon-sm i-lucide-chevron-down text-muted" aria-hidden="true" />
+                <span
+                  class="inline-block icon-sm i-lucide-chevron-down text-muted"
+                  aria-hidden="true"
+                />
               </button>
               <Show when={openCrumb() === "area"}>
                 <div class="absolute left-0 top-full z-dropdown pt-1">
-                  <div class="flex w-40 flex-col gap-1 rounded-lg border bg-surface-raised p-2 shadow-lg" role="menu" aria-label="Components">
+                  <div
+                    class={`${CARD_GRID} rounded-lg border bg-surface-raised p-3 shadow-lg`}
+                    role="menu"
+                    aria-label="Components"
+                  >
                     <For each={COMPONENT_CARDS}>
                       {(card) => <OwnedRouteCard card={card} onFollow={close} />}
                     </For>
@@ -406,9 +517,7 @@ export default function StudioNav() {
             </span>
           }
         >
-          {(title) => (
-            <span class="truncate px-2 type-label text-muted">{title()}</span>
-          )}
+          {(title) => <span class="truncate px-2 type-label text-muted">{title()}</span>}
         </Show>
       </Show>
     </nav>

@@ -26,8 +26,8 @@ import type {
 
 /**
  * Toast definition: the DOM contract as data. The queue is one context, so
- * the whole contract is one api: `getGroupProps` for the region,
- * `getToastProps` and the title/description/action/close parts for a row,
+ * the whole contract is one api: `Group` for the region, `Toast` and the
+ * `Title`/`Description`/`ActionTrigger`/`CloseTrigger` slots for a row,
  * and `getToasts` as the render source.
  *
  * The clocks live in the actions: `use:toast-timer` owns the dismissal
@@ -291,7 +291,12 @@ const def = {
   },
   parts: {
     group: {
-      attrs: (scope: SlotLike<ToastEntry>) => {
+      variants: (scope: ScopeLike) => ({
+        stack: scope.state !== "overlap",
+        overlap: scope.state === "overlap",
+        empty: scope.context.toasts.length === 0,
+      }),
+      attrs: (scope: ScopeLike) => {
         const ctx = scope.context;
         const placement = ctx.placement;
         const { side, align } = posture(placement);
@@ -311,7 +316,6 @@ const def = {
           "data-placement": placement,
           "data-side": side,
           "data-align": align,
-          "data-count": String(count),
           "data-empty": dataAttr(count === 0),
           "data-overlap": dataAttr(overlapped),
           "data-stack": dataAttr(!overlapped),
@@ -349,6 +353,34 @@ const def = {
   slots: {
     toast: {
       indexes: (context) => [...context.toasts],
+      variants: (scope: SlotLike<ToastEntry>) => {
+        const ctx = scope.context;
+        const entry = scope.slot;
+        const current = ctx.toasts.find((candidate) => candidate.id === entry.id) ?? entry;
+        const index = ctx.toasts.findIndex((candidate) => candidate.id === entry.id);
+        const at = index === -1 ? ctx.toasts.length : index;
+        const { side, align } = posture(ctx.placement);
+        return {
+          open: current.status !== "dismissing",
+          closed: current.status === "dismissing",
+          front: at === 0,
+          sibling: at !== 0,
+          paused: current.status === "persist",
+          mounted: current.mounted,
+          stack: scope.state !== "overlap",
+          overlap: scope.state === "overlap",
+          top: side === "top",
+          bottom: side === "bottom",
+          alignStart: align === "start",
+          alignCenter: align === "center",
+          alignEnd: align === "end",
+          success: entry.type === "success",
+          error: entry.type === "error",
+          warning: entry.type === "warning",
+          info: entry.type === "info",
+          loading: entry.type === "loading",
+        };
+      },
       attrs: (scope: SlotLike<ToastEntry>) => {
         const entry = scope.slot;
         const ctx = scope.context;
@@ -444,6 +476,15 @@ const def = {
     actionTrigger: {
       id: "toast",
       indexes: (context) => [...context.toasts],
+      variants: (scope: SlotLike<ToastEntry>) => ({
+        present: scope.slot.action.length > 0,
+        absent: scope.slot.action.length === 0,
+        success: scope.slot.type === "success",
+        error: scope.slot.type === "error",
+        warning: scope.slot.type === "warning",
+        info: scope.slot.type === "info",
+        loading: scope.slot.type === "loading",
+      }),
       attrs: (scope: SlotLike<ToastEntry>) => {
         const entry = scope.slot;
         return {
@@ -466,6 +507,15 @@ const def = {
     closeTrigger: {
       id: "toast",
       indexes: (context) => [...context.toasts],
+      variants: (scope: SlotLike<ToastEntry>) => ({
+        visible: scope.context.closable !== false,
+        hidden: scope.context.closable === false,
+        success: scope.slot.type === "success",
+        error: scope.slot.type === "error",
+        warning: scope.slot.type === "warning",
+        info: scope.slot.type === "info",
+        loading: scope.slot.type === "loading",
+      }),
       attrs: (scope: SlotLike<ToastEntry>) => {
         const entry = scope.slot;
         return {
@@ -625,4 +675,4 @@ const def = {
   },
 } satisfies ComponentDef<ToastContext, ToastEvents, Record<string, unknown>, ToastArgs, ToastState>;
 export type ToastApi = ApiOf<typeof def>;
-export const toast = defineComponent<ToastContext, ToastEvents, ToastApi, ToastArgs, ToastState>(def);
+export const toast = defineComponent(def);

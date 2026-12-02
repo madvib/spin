@@ -4,10 +4,10 @@
  *
  * A bare `<card>` carries the base; sizes are classes on the tag. There is
  * no `card` class and never was one — the tag is the opt-in. Seven parts,
- * each its own tag: header, title, description, action, content, footer.
- * Every class used here resolves against the preset's own catalog; the
- * self-resolution test fails the suite if an example demonstrates what the
- * package cannot do.
+ * each its own tag: header, title, description, action, content, footer,
+ * figure. Every class used here resolves against the preset's own catalog;
+ * the self-resolution test fails the suite if an example demonstrates what
+ * the package cannot do.
  */
 
 import type { ClassDoc } from "./example.ts";
@@ -60,6 +60,11 @@ export const CARD_CLASSES: readonly ClassDoc[] = [
     description: "Sidebar-width card (24rem)",
   },
   {
+    name: ".card-default",
+    kind: "Size",
+    description: "Standard-width card (32rem)",
+  },
+  {
     name: ".card-wide",
     kind: "Size",
     description: "Main-column card (48rem)",
@@ -68,6 +73,11 @@ export const CARD_CLASSES: readonly ClassDoc[] = [
     name: ".card-ghost",
     kind: "Style",
     description: "Drops the chrome; keeps the parts",
+  },
+  {
+    name: ".card-interactive",
+    kind: "Style",
+    description: "Emphasizes the border on hover and while an action has focus",
   },
 ];
 
@@ -94,7 +104,7 @@ export const CARD_EXAMPLES: readonly CardExample[] = [
             <card-header>
               <card-title>${sample.service.name}</card-title>
               <card-description>${sample.service.instances} instances across ${sample.service.regions} regions</card-description>
-              <card-action>${sample.service.status}</card-action>
+              <card-action><badge class="badge-success">${sample.service.status}</badge></card-action>
             </card-header>
             <card-content>
               <p>Running ${sample.service.version} since 09:14 UTC. p95 latency is
@@ -118,11 +128,6 @@ export const CARD_EXAMPLES: readonly CardExample[] = [
   },
   {
     name: "Sizes",
-    // The size variants are three objects, so they are spaced as three
-    // objects: the wrapper's step is the largest the scale owns, not the
-    // hairline a row of parts sits at. A tight row reads as one ragged
-    // strip with a seam in it, which is the opposite of what a comparison
-    // of sizes is for.
     html: `<div class="flex flex-wrap items-center gap-8">
           <card class="card-narrow">
             <card-header>
@@ -153,7 +158,7 @@ export const CARD_EXAMPLES: readonly CardExample[] = [
       `          <card class="card-narrow">
             <card-header>
               <card-title>${sample.service.name}</card-title>
-              <card-action>${sample.service.status}</card-action>
+              <card-action><badge class="badge-success">${sample.service.status}</badge></card-action>
             </card-header>
           </card>`,
     ),
@@ -175,7 +180,7 @@ export const CARD_EXAMPLES: readonly CardExample[] = [
     html: row(
       `          <card class="card-narrow">
             <card-figure>
-              <div class="flex h-20 w-full items-center justify-center bg-surface-sunken text-primary"><i class="i-lucide-rocket icon-lg" aria-hidden="true"></i></div>
+              <div class="flex h-20 w-full items-center justify-center bg-surface-sunken text-primary"><span class="i-lucide-rocket icon-lg" aria-hidden="true"></span></div>
             </card-figure>
             <card-header>
               <card-title>Deploy #4821</card-title>
@@ -197,6 +202,15 @@ export const CARD_EXAMPLES: readonly CardExample[] = [
               <p>Deploy #4821 runs v4.12.0 in production: twelve instances, three
               regions, no failed health checks.</p>
             </card-content>
+          </card>`,
+    ),
+  },
+  {
+    name: "With a link",
+    html: row(
+      `          <card class="card-interactive">
+            <card-title>Deployment details</card-title>
+            <a href="#deployment">View deployment</a>
           </card>`,
     ),
   },

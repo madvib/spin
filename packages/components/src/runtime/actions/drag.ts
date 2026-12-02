@@ -13,9 +13,7 @@ import type { ElementAction } from "./action.ts";
  * listeners, the escape hatch, the capture, the release) is all here.
  *
  * The pointer is CAPTURED on the handle for the gesture's life, so a
- * release off the handle still ends the drag: the components that used to
- * carry their own `setPointerCapture` helper now own the gesture through
- * this action alone.
+ * release off the handle still ends the drag.
  */
 
 export interface DragParam {

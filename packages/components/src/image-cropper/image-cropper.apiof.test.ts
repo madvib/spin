@@ -28,12 +28,12 @@ test("ImageCropperApi promises the component's surface", () => {
     "resize",
     "reset",
     "getCropData",
-    "getRootProps",
-    "getViewportProps",
-    "getImageProps",
-    "getSelectionProps",
-    "getHandleProps",
-    "getGridProps",
+    "Root",
+    "Viewport",
+    "Image",
+    "Selection",
+    "Handle",
+    "Grid",
   ];
   deepStrictEqual(keys.length, 25);
   // Derived member signatures: state union, typed command tuples, typed

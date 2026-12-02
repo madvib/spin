@@ -1,5 +1,6 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
+import type { PartStyleConfig } from "@spinjs/components/runtime";
 import type { PinInputApi } from "./pin-input.presentation.ts";
 
 test("PinInputApi promises the component's surface", () => {
@@ -14,11 +15,11 @@ test("PinInputApi promises the component's surface", () => {
     "valueAsString",
     "complete",
     "focused",
-    "getRootProps",
-    "getLabelProps",
-    "getControlProps",
-    "getHiddenInputProps",
-    "getInputProps",
+    "Root",
+    "Label",
+    "Control",
+    "HiddenInput",
+    "Input",
     "getItems",
   ];
   deepStrictEqual(keys.length, 16);
@@ -32,12 +33,15 @@ test("PinInputApi promises the component's surface", () => {
     PinInputApi["setValueAtIndex"],
     (index: number, value: string) => void
   > = true;
-  const getInputPropsTyped: AssertExact<
-    PinInputApi["getInputProps"],
-    (index: number) => Record<string, unknown>
+  const inputTyped: AssertExact<
+    PinInputApi["Input"],
+    (
+      slot: number,
+      style?: PartStyleConfig<"disabled" | "focused" | "invalid">,
+    ) => Record<string, unknown>
   > = true;
   deepStrictEqual(
-    [setValueTyped, setValueAtIndexTyped, getInputPropsTyped].every(Boolean),
+    [setValueTyped, setValueAtIndexTyped, inputTyped].every(Boolean),
     true,
   );
 });

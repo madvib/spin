@@ -60,8 +60,6 @@ export const primitiveClaims: Record<string, Claim> = {
       { tag: "span", where: "global" },
     ],
   },
-  // The card and its parts: each part is its own element, and each is
-  // painted wherever it is written.
   card: {
     self: "card",
     paints: [
@@ -123,11 +121,7 @@ export const primitiveClaims: Record<string, Claim> = {
   meter: { self: "meter", paints: [{ tag: "meter", where: "global" }] },
   panel: {
     self: "panel",
-    paints: [
-      { tag: "panel", where: "global" },
-      { tag: "panel-list", where: "global" },
-      { tag: "hr", where: "descendant" },
-    ],
+    paints: [{ tag: "hr", where: "descendant" }],
   },
   progress: {
     self: "progress",
@@ -214,11 +208,18 @@ primitiveClaims["prose"] = {
     { tag: "figcaption", where: "descendant" },
     { tag: "figure", where: "descendant" },
     { tag: "footer", where: "descendant" },
+    { tag: "h1", where: "descendant" },
+    { tag: "h2", where: "descendant" },
+    { tag: "h3", where: "descendant" },
+    { tag: "h4", where: "descendant" },
+    { tag: "h5", where: "descendant" },
+    { tag: "h6", where: "descendant" },
     { tag: "iframe", where: "descendant" },
     { tag: "img", where: "descendant" },
     { tag: "ins", where: "descendant" },
     { tag: "mark", where: "descendant" },
     { tag: "object", where: "descendant" },
+    { tag: "p", where: "descendant" },
     { tag: "pre", where: "descendant" },
     { tag: "svg", where: "descendant" },
     { tag: "video", where: "descendant" },

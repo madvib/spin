@@ -91,6 +91,11 @@
       }
     },
     "style": {
+      "$extensions": {
+        "spin": {
+          "zone": "structure"
+        }
+      },
       "brand": {
         "$type": "typography",
         "$description": "Brand — the lockup wordmark voice spending font.family.brand.",
@@ -166,10 +171,20 @@
       "$value": "16rem"
     },
     "$type": "dimension",
+    "$extensions": {
+      "spin": {
+        "zone": "layout"
+      }
+    },
     "$description": "The spacing scale. Every gap, pad and inset is one of these steps."
   },
   "radius": {
     "$type": "dimension",
+    "$extensions": {
+      "spin": {
+        "zone": "skin"
+      }
+    },
     "$description": "Corner rounding, from square to fully round.",
     "none": {
       "$value": "0"
@@ -185,10 +200,52 @@
     },
     "full": {
       "$value": "9999px"
+    },
+    "control": {
+      "$value": "{radius.md}",
+      "$description": "Corner rounding for interactive controls (buttons, inputs, selects)."
+    },
+    "surface": {
+      "$value": "{radius.lg}",
+      "$description": "Corner rounding for cards, panels, and dialogs."
+    },
+    "badge": {
+      "$value": "{radius.full}",
+      "$description": "Corner rounding for tags and status badges."
+    }
+  },
+  "shadow": {
+    "$type": "shadow",
+    "$extensions": {
+      "spin": {
+        "zone": "skin"
+      }
+    },
+    "$description": "Semantic elevation roles for controls and surfaces.",
+    "control": {
+      "$value": "0 1px 2px 0 rgb(15 19 30 / 0.08)",
+      "$description": "Resting elevation for interactive controls."
+    },
+    "control-hover": {
+      "$value": "0 4px 12px -2px rgb(15 19 30 / 0.14)",
+      "$description": "Hovered elevation for interactive controls."
+    },
+    "control-active": {
+      "$value": "none",
+      "$description": "Pressed elevation for interactive controls."
+    },
+    "surface": {
+      "$value": "0 4px 12px -2px rgb(15 19 30 / 0.08)",
+      "$description": "Resting elevation for cards, panels, and dialogs."
     }
   },
   "border": {
     "$type": "dimension",
+    "$extensions": {
+      "spin": {
+        "zone": "skin"
+      }
+    },
     "$description": "Stroke weight. Every control and surface reads `width`, so a theme changes its edge weight in one place; the numbered steps above it are the ladder a layout reaches for when one edge needs to say more than the rest.",
     "width": {
       "$value": "1px",
@@ -326,10 +383,20 @@
       "$description": "Fully shown. The default, named so a rule can say it rather than assume it."
     },
     "$type": "number",
+    "$extensions": {
+      "spin": {
+        "zone": "skin"
+      }
+    },
     "$description": "How much of a thing is shown, as a fraction. A theme owns this because the same fraction reads differently over a light surface than over a dark one, and because `disabled` is a decision about how present a dead control still looks."
   },
   "motion": {
     "$description": "How things move and how long it takes.",
+    "$extensions": {
+      "spin": {
+        "zone": "layout"
+      }
+    },
     "duration": {
       "$type": "duration",
       "fast": {
@@ -364,6 +431,11 @@
   },
   "breakpoint": {
     "$type": "dimension",
+    "$extensions": {
+      "spin": {
+        "zone": "layout"
+      }
+    },
     "$description": "Viewport widths where layout steps change.",
     "sm": {
       "$value": "40rem"
@@ -380,6 +452,11 @@
   },
   "z-index": {
     "$type": "number",
+    "$extensions": {
+      "spin": {
+        "zone": "layout"
+      }
+    },
     "$description": "Stacking order. Layer, never a magic number at the call site.",
     "base": {
       "$value": 0
@@ -396,6 +473,11 @@
   },
   "icon": {
     "$description": "Glyph sizes, from the reader's own root rather than the element they sit in — a step has to be a jump, and an `em` step against 14px prose is 2px.",
+    "$extensions": {
+      "spin": {
+        "zone": "layout"
+      }
+    },
     "sm": {
       "$type": "dimension",
       "$value": "0.875rem"
@@ -411,6 +493,11 @@
   },
   "avatar": {
     "$description": "How big an avatar is, as the edge of the square it fills. A theme owns the ladder because the size of a face is a design decision, not a product of some other token.",
+    "$extensions": {
+      "spin": {
+        "zone": "layout"
+      }
+    },
     "sm": {
       "$type": "dimension",
       "$value": "1.5rem",
@@ -429,6 +516,11 @@
   },
   "focus": {
     "$type": "dimension",
+    "$extensions": {
+      "spin": {
+        "zone": "layout"
+      }
+    },
     "$description": "The focus ring, shared by every interactive element: buttons, links, fields, summaries and dialogs.",
     "width": {
       "$value": "2px",

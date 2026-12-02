@@ -37,5 +37,6 @@ export {
   CROSS_THEME_DEFINITION,
   formatCrossThemeText,
 } from "@spinjs/build";
-export { spin, type SpinPluginOptions } from "./plugin.ts";
-export type { DevServer } from "./plugin.ts";
+export { spin } from "./plugin.ts";
+export type { DevServer } from "./stylesheet-stage.ts";
+export type { SpinPluginOptions } from "./project-sources.ts";

@@ -10,11 +10,13 @@
  */
 
 import assert, { deepStrictEqual } from "node:assert/strict";
+import { readFile, rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import type { Page } from "playwright-core";
 import { AUDIT_GLOBAL, auditInstallScript, type AuditResult } from "@spin/check";
 import { test, withPage } from "./harness.ts";
-import { studioUrl } from "./studio.ts";
-import { seatTheme } from "./themes.ts";
+import { appUrl, studioUrl } from "./studio.ts";
+import { projectRoot, seatTheme } from "./themes.ts";
 
 /** The clipboard the copy control's contract ends at. */
 const CLIPBOARD = ["clipboard-read", "clipboard-write"];
@@ -30,32 +32,37 @@ interface SectionState {
   readonly copy: number;
 }
 
-/** Every section's state, read in one pass. */
+/** Every example section's state, read in one pass. */
 async function states(page: Page): Promise<readonly SectionState[]> {
-  return await page.evaluate((selector) => {
-    const sections = [...document.querySelectorAll(selector)]
+  return await page.evaluate(() => {
+    const sections = [...document.querySelectorAll("#app section")].filter(
+      (section) =>
+        ![...document.querySelectorAll("#app section")].some(
+          (other) => other !== section && section.contains(other),
+        ),
+    );
+    return sections
       .filter((section) =>
         [...section.querySelectorAll("button[aria-pressed]")].some((button) =>
-          ["component", "code"].includes((button.textContent ?? "").trim())
+          ["Preview", "Code"].includes((button.textContent ?? "").trim())
         )
-      );
-    return sections.map((section) => ({
-      name: (section.querySelector("h3")?.textContent ?? "").trim(),
-      switch: [...section.querySelectorAll("button[aria-pressed]")]
-        .filter((button) =>
-          ["component", "code"].includes((button.textContent ?? "").trim())
-        )
-        .map((button) => [
-          (button.textContent ?? "").trim(),
-          button.getAttribute("aria-pressed"),
-        ]),
-      showsCode: section.querySelector("pre") !== null,
-      copy: [...section.querySelectorAll("button")].filter((button) =>
-        (button.textContent ?? "").trim().startsWith("copy")
-      ).length,
-    }));
-  }, SECTIONS);
+      )
+      .map((section) => ({
+        name: (section.querySelector(".type-label")?.textContent ?? "").trim(),
+        switch: [...section.querySelectorAll("button[aria-pressed]")]
+          .filter((button) =>
+            ["Preview", "Code"].includes((button.textContent ?? "").trim())
+          )
+          .map((button) => [
+            (button.textContent ?? "").trim(),
+            button.getAttribute("aria-pressed"),
+          ] as const),
+        showsCode: section.querySelector("pre") !== null,
+        copy: section.querySelectorAll('button[aria-label^="Copy the "]').length,
+      }));
+  });
 }
+
 
 /** Open a route and wait for the page to be the page. */
 async function open(page: Page, route: string): Promise<void> {
@@ -74,7 +81,7 @@ async function open(page: Page, route: string): Promise<void> {
       await page.waitForSelector("#app h1", { timeout: 15_000 });
       // The examples arrive from the daemon, so the page is not the page
       // until one of them is on screen.
-      await page.waitForSelector("#app section .spin-preview", {
+      await page.waitForSelector("#app section [data-spin-preview]", {
         timeout: 15_000,
       });
       await page.waitForTimeout(400);
@@ -96,16 +103,20 @@ async function open(page: Page, route: string): Promise<void> {
 async function showCode(page: Page, index: number): Promise<void> {
   const showing = await page.evaluate(
     async ({ selector, at }) => {
+      const all = [...document.querySelectorAll(selector)];
+      const inner = all.filter(
+        (section) =>
+          !all.some((other) => other !== section && section.contains(other)),
+      );
       const code = () => {
-        const sections = [...document.querySelectorAll(selector)]
-          .filter((section) =>
-            [...section.querySelectorAll("button[aria-pressed]")].some(
-              (button) => (button.textContent ?? "").trim() === "code",
-            )
-          );
+        const sections = inner.filter((section) =>
+          [...section.querySelectorAll("button[aria-pressed]")].some(
+            (button) => (button.textContent ?? "").trim() === "Code",
+          ),
+        );
         return [
           ...(sections[at]?.querySelectorAll("button[aria-pressed]") ?? []),
-        ].find((button) => (button.textContent ?? "").trim() === "code");
+        ].find((button) => (button.textContent ?? "").trim() === "Code");
       };
       const button = code();
       if (button === undefined) return false;
@@ -120,26 +131,6 @@ async function showCode(page: Page, index: number): Promise<void> {
     { selector: SECTIONS, at: index },
   );
   assert(showing, `the section at ${index} does not show its markup`);
-}
-
-/**
- * The copy control's state, read from the page.
- *
- * The control is reached by reaching the block it belongs to, so what the
- * page says about it changes with the pointer — and the pointer's word is
- * `pointer-events`.
- */
-async function copyControl(
-  page: Page,
-): Promise<{ opacity: string; pointer: string } | null> {
-  return await page.evaluate(() => {
-    const button = [...document.querySelectorAll("#app button")].find((b) =>
-      (b.textContent ?? "").trim().startsWith("copy")
-    );
-    if (button === undefined) return null;
-    const style = getComputedStyle(button);
-    return { opacity: style.opacity, pointer: style.pointerEvents };
-  });
 }
 
 /**
@@ -158,7 +149,7 @@ test("every example owns its switch", async () => {
     for (const section of before) {
       deepStrictEqual(
         section.switch,
-        [["component", "true"], ["code", "false"]],
+        [["Preview", "true"], ["Code", "false"]],
         `${section.name} opens on the component, with both of its states said`,
       );
       assert(!section.showsCode, `${section.name} opens showing its markup`);
@@ -173,7 +164,7 @@ test("every example owns its switch", async () => {
     );
     deepStrictEqual(
       after[0]?.switch,
-      [["component", "true"], ["code", "false"]],
+      [["Preview", "true"], ["Code", "false"]],
       "the first section's switch moved when the second one's did",
     );
   });
@@ -192,15 +183,14 @@ test("the component view is as tall as its specimen", async () => {
 
     const gaps = await page.evaluate((selector) => {
       const sections = [...document.querySelectorAll(selector)]
-        .filter((section) => section.querySelector(".spin-preview") !== null);
+        .filter((section) => section.querySelector("[data-spin-preview]") !== null);
       return sections.map((section) => {
-        const specimen = section.querySelector(".spin-preview")!;
+        const specimen = section.querySelector("[data-spin-preview]")!;
         const panel = specimen.parentElement!;
-        const title = section.querySelector("h3")!;
-        // The header row, not the title group: the switch sits beside the
-        // title in the same row, and the row's own margin is the designed
-        // rhythm the gap is measured against.
-        const header = title.parentElement!.parentElement!;
+        const title = section.querySelector(".type-label")!;
+        // The header row directly holds the title and the controls div, so
+        // its bottom edge is the designed rhythm the gap is measured against.
+        const header = title.parentElement!;
         const panelStyle = getComputedStyle(panel);
         const headerStyle = getComputedStyle(header);
         return {
@@ -267,61 +257,47 @@ test("a long block scrolls inside its own box", async () => {
 /**
  * The copy belongs to the code it copies.
  *
- * It is not on the page while the component is showing — there is no markup
- * to copy — and it appears on the block itself when the pointer or the
- * keyboard reaches it. What it copies is THAT section's markup.
+ * Every section carries its own copy control in the header, whatever the
+ * view is showing. What it copies is THAT section's formatted markup.
  */
 test("the copy belongs to the code it copies", async () => {
   await withPage(async ({ page }) => {
     await open(page, "/components/button");
 
     const quiet = await states(page);
-    assert(
-      quiet.every((section) => section.copy === 0),
-      "a copy control sits in the component view",
-    );
+    assert(quiet.length > 1, "the page shows no examples to copy");
+    for (const section of quiet) {
+      deepStrictEqual(
+        section.copy,
+        1,
+        `${section.name} carries no header copy control`,
+      );
+    }
 
     await showCode(page, 1);
     const shown = await states(page);
-    assert(
-      shown[1]?.copy === 1,
-      "the section showing its markup carries no copy control",
-    );
-    assert(
-      shown[0]?.copy === 0,
-      "a section showing its component carries a copy control",
-    );
-
-    // The control is the block's own: it is reached by reaching the block.
-    const block = page.locator("#app section pre").first();
-    await block.scrollIntoViewIfNeeded();
-    const hidden = await copyControl(page);
-    assert(hidden !== null, "the copy control is not on the page");
-    deepStrictEqual(hidden.pointer, "none", "an unseen copy control can be hit");
-
-    await block.hover();
-    await page.waitForFunction(
-      () => {
-        const button = [...document.querySelectorAll("#app button")].find((b) =>
-          (b.textContent ?? "").trim().startsWith("copy")
-        );
-        return button !== undefined &&
-          getComputedStyle(button).pointerEvents === "auto";
-      },
-      undefined,
-      { timeout: 10_000 },
-    );
-    const seen = await copyControl(page);
-    assert(seen !== null, "the copy control is not on the page");
-    deepStrictEqual(seen.pointer, "auto", "the copy control cannot be hit");
+    for (const section of shown) {
+      deepStrictEqual(
+        section.copy,
+        1,
+        `${section.name} lost its header copy control`,
+      );
+    }
 
     // The control that is pressed is the one in the section showing markup.
-    await page
-      .locator("#app section")
-      .filter({ has: page.locator("pre") })
-      .first()
-      .locator("button", { hasText: /^copy$/ })
-      .click();
+    const clicked = await page.evaluate(() => {
+      const all = [...document.querySelectorAll("#app section")];
+      const inner = all.filter(
+        (section) =>
+          !all.some((other) => other !== section && section.contains(other)),
+      );
+      const showing = inner.find((s) => s.querySelector("pre") !== null);
+      const button = showing?.querySelector('button[aria-label^="Copy the "]');
+      if (!(button instanceof HTMLButtonElement)) return "no-button";
+      button.click();
+      return "clicked";
+    });
+    assert(clicked === "clicked", "the showing section carries no copy control");
 
     // It says it copied, and the clipboard holds the block's own markup.
     const claim = await page
@@ -329,7 +305,7 @@ test("the copy belongs to the code it copies", async () => {
         () => {
           const button = [...document.querySelectorAll("#app button")].find((
             b,
-          ) => (b.textContent ?? "").trim() === "copied");
+          ) => (b.textContent ?? "").trim() === "Copied");
           return button === undefined
             ? null
             : (button.textContent ?? "").trim();
@@ -339,12 +315,15 @@ test("the copy belongs to the code it copies", async () => {
       )
       .then((handle) => handle.jsonValue() as Promise<string>)
       .catch(() => null);
-    deepStrictEqual(claim, "copied", "the control does not say it copied");
+    deepStrictEqual(claim, "Copied", "the control does not say it copied");
 
     const copied = await page.evaluate(async () => {
-      const section = [...document.querySelectorAll("#app section")].find((s) =>
-        s.querySelector("pre") !== null
-      );
+      const all = [...document.querySelectorAll("#app section")];
+      const section = all
+        .filter(
+          (s) => !all.some((o) => o !== s && s.contains(o)),
+        )
+        .find((s) => s.querySelector("pre") !== null);
       return {
         clipboard: await navigator.clipboard.readText(),
         shown: section?.querySelector("pre")?.textContent ?? "",
@@ -361,6 +340,13 @@ test("the copy belongs to the code it copies", async () => {
 test("every component renders legible non-empty upgraded specimens", async () => {
   await withPage(async (studio) => {
     const page = studio.page;
+    const avatar = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+      "base64",
+    );
+    await page.route("https://i.pravatar.cc/**", (route) =>
+      route.fulfill({ status: 200, contentType: "image/png", body: avatar })
+    );
     await page.addInitScript({ content: auditInstallScript() });
     await open(page, "/components/button");
     // Silk serves both modes: single-mode themes hide specimens that
@@ -382,7 +368,18 @@ test("every component renders legible non-empty upgraded specimens", async () =>
     for (const route of routes) {
       await open(page, `/components/${route}`);
       const stages = await page.evaluate(() => {
-        const previews = [...document.querySelectorAll("#app section .spin-preview")];
+        // Innermost sections only: the workbench wraps the examples in a
+        // page section, and the canvas itself wears a preview surface.
+        const sections = [...document.querySelectorAll("#app section")];
+        const inner = sections.filter(
+          (section) =>
+            !sections.some(
+              (other) => other !== section && section.contains(other),
+            ),
+        );
+        const previews = inner.flatMap((section) => [
+          ...section.querySelectorAll("[data-spin-preview]"),
+        ]);
         return previews.map((preview) => {
           const first = preview.firstElementChild;
           const rect = preview.getBoundingClientRect();
@@ -424,10 +421,10 @@ test("every component renders legible non-empty upgraded specimens", async () =>
         }
       }
       await page.evaluate(async () => {
-        for (const preview of document.querySelectorAll("#app section .spin-preview")) {
+        for (const preview of document.querySelectorAll("#app section [data-spin-preview]")) {
           preview.scrollIntoView({ block: "nearest" });
         }
-        const pending = [...document.querySelectorAll("#app section .spin-preview img")]
+        const pending = [...document.querySelectorAll("#app section [data-spin-preview] img")]
           .filter((img) => !(img as HTMLImageElement).complete)
           .map((img) => new Promise((resolve) => {
             const el = img as HTMLImageElement;
@@ -439,7 +436,7 @@ test("every component renders legible non-empty upgraded specimens", async () =>
       });
       const broken = await page.evaluate(() => {
         const out: string[] = [];
-        for (const img of document.querySelectorAll("#app section .spin-preview img")) {
+        for (const img of document.querySelectorAll("#app section [data-spin-preview] img")) {
           const el = img as HTMLImageElement;
           if (el.getClientRects().length === 0) continue;
           if (!(el.complete && el.naturalWidth > 0)) out.push(el.getAttribute("src")?.slice(0, 60) ?? "(no src)");
@@ -449,7 +446,7 @@ test("every component renders legible non-empty upgraded specimens", async () =>
       assert(broken.length === 0, `${route} has broken images: ${broken.join(", ")}`);
       const fonts = await page.evaluate(() => {
         const out: string[] = [];
-        for (const preview of document.querySelectorAll("#app section .spin-preview")) {
+        for (const preview of document.querySelectorAll("#app section [data-spin-preview]")) {
           const family = getComputedStyle(preview).fontFamily;
           if (family.includes("Times New Roman")) out.push(family);
         }
@@ -458,7 +455,7 @@ test("every component renders legible non-empty upgraded specimens", async () =>
       assert(fonts.length === 0, `${route} inherits the browser default font: ${fonts[0] ?? ""}`);
       const leaking = await page.evaluate(() => {
         const out: string[] = [];
-        for (const el of document.querySelectorAll("#app section .spin-preview [popover]:not(:popover-open), #app section .spin-preview [role='tooltip']")) {
+        for (const el of document.querySelectorAll("#app section [data-spin-preview] [popover]:not(:popover-open), #app section [data-spin-preview] [role='tooltip']")) {
           const html = el as HTMLElement;
           if (html.getClientRects().length === 0) continue;
           const style = getComputedStyle(html);
@@ -469,7 +466,7 @@ test("every component renders legible non-empty upgraded specimens", async () =>
       });
       assert(leaking.length === 0, `${route} leaks closed popovers: ${leaking.join(", ")}`);
       await page.evaluate(() => {
-        const triggers = [...document.querySelectorAll("#app section .spin-preview [aria-expanded='false'], #app section .spin-preview [data-part='trigger']")];
+        const triggers = [...document.querySelectorAll("#app section [data-spin-preview] [aria-expanded='false'], #app section [data-spin-preview] [data-part='trigger']")];
         for (const trigger of triggers.slice(0, 3)) (trigger as HTMLElement).click();
       });
       await page.waitForTimeout(400);
@@ -500,7 +497,7 @@ test("an opened picker panel stays inside the viewport", async () => {
   await withPage(async ({ page }) => {
     await open(page, "/components/component-theme-picker");
     const triggers = await page.evaluate(() =>
-      [...document.querySelectorAll("#app section .spin-preview [data-part='trigger'][aria-haspopup='listbox']")]
+      [...document.querySelectorAll("#app section [data-spin-preview] [data-part='trigger'][aria-haspopup='listbox']")]
         .map((trigger) => {
           const rect = trigger.getBoundingClientRect();
           return { x: rect.x, width: rect.width };
@@ -509,7 +506,7 @@ test("an opened picker panel stays inside the viewport", async () => {
     assert(triggers.length > 0, "the theme-picker route mounts no picker triggers");
     for (const [index, trigger] of triggers.entries()) {
       await page.evaluate((at) => {
-        const triggers = [...document.querySelectorAll("#app section .spin-preview [data-part='trigger'][aria-haspopup='listbox']")];
+        const triggers = [...document.querySelectorAll("#app section [data-spin-preview] [data-part='trigger'][aria-haspopup='listbox']")];
         (triggers[at] as HTMLElement).click();
       }, index);
       await page.waitForTimeout(500);
@@ -533,6 +530,97 @@ test("an opened picker panel stays inside the viewport", async () => {
       }
       await page.keyboard.press("Escape");
       await page.waitForTimeout(300);
+    }
+  });
+}, 300_000);
+
+/** Files the CSS-copy walk may create in the project under edit. */
+async function snapshot(files: readonly string[]): Promise<ReadonlyMap<string, string | null>> {
+  const entries = await Promise.all(files.map(async (file) => {
+    try {
+      return [file, await readFile(file, "utf8")] as const;
+    } catch {
+      return [file, null] as const;
+    }
+  }));
+  return new Map(entries);
+}
+
+async function restore(files: ReadonlyMap<string, string | null>): Promise<void> {
+  for (const [file, text] of files) {
+    if (text === null) await rm(file, { force: true });
+    else await writeFile(file, text, "utf8");
+  }
+}
+
+test("copy css to project, then a local primitive styles the app", async () => {
+  await withPage(async (page) => {
+    await open(page.page, "/components/button");
+    const root = await projectRoot(page);
+    assert(root !== "", "the daemon names no project for the studio to edit");
+    const primitiveFile = join(root, "spin/primitives/button.css");
+    const stylesFile = join(root, "spin/styles.css");
+    const registryFile = join(root, "spin/primitives.json");
+    const before = await snapshot([primitiveFile, stylesFile, registryFile]);
+    let app: Page | undefined;
+    try {
+      const opened = await page.eval<string>(`(async () => {
+        const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+        for (let i = 0; i < 50; i++) {
+          const tab = [...document.querySelectorAll('button[role="tab"]')].find((b) =>
+            (b.textContent ?? "").trim().startsWith("Source")
+          );
+          if (tab instanceof HTMLButtonElement) {
+            tab.click();
+            await wait(400);
+            if (document.querySelector('aside[aria-label="Inspector"]')?.textContent?.includes("Custom element tags") === true) return "opened";
+          }
+          await wait(200);
+        }
+        return "absent";
+      })()`);
+      assert.equal(opened, "opened", "the Source tab never opened");
+      const copy = page.page.getByRole("button", { name: "copy css to project" });
+      assert.equal(await copy.count(), 1, "the shipped CSS primitive offers a copy");
+      const copiedTo = await page.eval<string>(`(async () => {
+        const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+        const button = [...document.querySelectorAll("button")].find((node) =>
+          (node.textContent ?? "").trim() === "copy css to project"
+        );
+        if (!button) return "no-copy";
+        button.click();
+        for (let i = 0; i < 100; i++) {
+          const text = (button.textContent ?? "").trim();
+          if (text !== "copy css to project") return text;
+          await wait(100);
+        }
+        return "never-answered";
+      })()`);
+      assert.equal(copiedTo, "spin/primitives/button.css");
+      const copied = await readFile(primitiveFile, "utf8");
+      assert(copied.includes("@apply"), "the copied sheet is the shipped primitive CSS");
+
+      await writeFile(
+        primitiveFile,
+        "button {\n  @apply bg-accent text-on-accent;\n  margin-top: 0;\n}\n",
+        "utf8",
+      );
+      app = await page.page.context().newPage();
+      await app.goto(`${appUrl()}/#/components/button`, { waitUntil: "load" });
+      await app.waitForSelector("button:not([class]):not([style])", { timeout: 15_000 });
+      await app.waitForFunction(() => {
+        const button = document.querySelector("button:not([class]):not([style])");
+        if (button === null) return false;
+        const probe = document.createElement("div");
+        document.body.append(probe);
+        probe.style.backgroundColor = "var(--color-accent)";
+        const matches = getComputedStyle(button).backgroundColor === getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return matches;
+      }, undefined, { timeout: 15_000 });
+    } finally {
+      await app?.close();
+      await restore(before);
     }
   });
 }, 300_000);

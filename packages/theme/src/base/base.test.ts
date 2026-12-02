@@ -80,6 +80,11 @@ test("document defaults spend theme tokens and nothing else", () => {
   assert(css.includes("var(--font-family-sans)"), css);
   assert(css.includes("var(--color-text)"), css);
   assert(css.includes("var(--color-surface)"), css);
+  assert(css.includes("::selection"), css);
+  assert(
+    css.includes("scrollbar-color: var(--color-border-strong) var(--color-surface-sunken)"),
+    css,
+  );
   // A default that hardcoded a value would be a house style, not an identity.
   assert(!/#[0-9a-f]{3,6}/i.test(css), `no literals in: ${css}`);
 });
@@ -99,17 +104,16 @@ test("the theme contributes document layers below the components", () => {
   assert(names.includes("theme/document-defaults"), names.join(", "));
   assert(names.includes("theme/fonts"), names.join(", "));
   for (const provider of providers) {
-    assert(
-      provider.order < 0,
-      `${provider.name} must sit below the utilities`,
-    );
+    assert(provider.order < 0, `${provider.name} must sit below the utilities`);
   }
   const fonts = providers.find((provider) => provider.name === "theme/fonts");
   deepStrictEqual(
     fonts?.getCSS(),
-    fontFaces(readFonts({
-      $extensions: { spin: { fonts: [INTER] } },
-    })),
+    fontFaces(
+      readFonts({
+        $extensions: { spin: { fonts: [INTER] } },
+      }),
+    ),
   );
 });
 
@@ -117,8 +121,6 @@ test("a theme with no fonts still contributes its defaults", () => {
   const providers = basePreflights({});
   const fonts = providers.find((provider) => provider.name === "theme/fonts");
   deepStrictEqual(fonts?.getCSS(), "", "the font layer is present but empty");
-  const defaults = providers.find((provider) =>
-    provider.name === "theme/document-defaults"
-  );
+  const defaults = providers.find((provider) => provider.name === "theme/document-defaults");
   assert((defaults?.getCSS().length ?? 0) > 0, "defaults are unconditional");
 });

@@ -116,7 +116,10 @@ export const def = {
     },
     link: {
       indexes: (context: NavigationMenuContext) => context.items,
-      attrs: (scope: ScopeLike & { readonly slot: NavItemRecord }) => {
+      variants: (scope: ItemScope) => ({
+        selected: scope.context.value === scope.slot.value,
+      }),
+      attrs: (scope: ItemScope) => {
         const item = scope.slot;
         const selected = scope.context.value === item.value;
         return {
@@ -126,6 +129,15 @@ export const def = {
           "data-selected": selected ? "" : undefined,
         };
       },
+    },
+    linkIndicator: {
+      indexes: (context: NavigationMenuContext) => context.items,
+      variants: (scope: ItemScope) => ({
+        selected: scope.context.value === scope.slot.value,
+      }),
+      attrs: (_scope: ItemScope) => ({
+        "aria-hidden": "true",
+      }),
     },
     itemContent: {
       id: "content",
@@ -201,10 +213,4 @@ export const def = {
 >;
 
 export type NavigationMenuApi = ApiOf<typeof def>;
-export const navigationMenu = defineComponent<
-  NavigationMenuContext,
-  NavigationMenuEvents,
-  NavigationMenuApi,
-  NavigationMenuArgs,
-  NavigationMenuState
->(def);
+export const navigationMenu = defineComponent(def);

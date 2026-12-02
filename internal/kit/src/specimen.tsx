@@ -33,11 +33,11 @@ export {
 const COPIED_MS = 1200;
 
 const CODE_PRE =
-  "max-h-[22rem] max-w-full whitespace-pre-wrap overflow-y-auto overflow-x-auto bg-surface p-4 type-code text-muted";
+  "max-h-[22rem] max-w-full whitespace-pre overflow-y-auto overflow-x-auto bg-surface p-4 type-code text-muted";
 const SPECIMEN_PANEL =
-  "min-h-24 flex items-center justify-center bg-surface px-5 py-5 sm:px-6 sm:py-6";
+  "flex items-center justify-center bg-surface px-6 py-8 sm:px-10 sm:py-10";
 const SPECIMEN_PANEL_OVERLAY =
-  "min-h-24 flex items-center justify-center overflow-visible bg-surface px-5 py-5 sm:px-6 sm:py-6";
+  "min-h-24 flex items-center justify-center overflow-visible bg-surface px-6 py-8 sm:px-10 sm:py-10";
 export interface SpecimenProps {
   /** The example's name, as the row's heading reads it. */
   readonly name: string;
@@ -57,6 +57,8 @@ export interface SpecimenProps {
   readonly actions?: JSX.Element;
   /** A class on the inner stage host. */
   readonly stage?: string;
+  /** Marks the inner stage host as a preview root. */
+  readonly stagePreview?: boolean;
   /** Inline style on the inner stage host. */
   readonly stageStyle?: JSX.CSSProperties;
   /** A class on the outer specimen panel and code container. */
@@ -72,6 +74,7 @@ function StageHost(props: {
   readonly onLoad?: string;
   readonly class?: string;
   readonly style?: JSX.CSSProperties;
+  readonly stagePreview?: boolean;
 }): JSX.Element {
   let host!: HTMLDivElement;
   onMount(() => {
@@ -92,6 +95,7 @@ function StageHost(props: {
       ref={host}
       class={props.class}
       style={props.style}
+      data-spin-preview={props.stagePreview === true ? "" : undefined}
       innerHTML={props.html}
     />
   );
@@ -189,8 +193,9 @@ export function Specimen(props: SpecimenProps): JSX.Element {
               <StageHost
                 html={props.html}
                 onLoad={props.onLoad}
-                class={`flex w-full min-w-0 flex-col items-center ${props.stage ?? ""}`}
+                class={`mx-auto flex w-full max-w-xl min-w-0 flex-col items-center ${props.stage ?? ""}`}
                 style={props.stageStyle}
+                stagePreview={props.stagePreview}
               />
             }
           >
@@ -201,7 +206,7 @@ export function Specimen(props: SpecimenProps): JSX.Element {
       <Show when={view() === "code"}>
         <div class={`relative ${props.panelClass ?? ""}`}>
           <pre class={`${CODE_PRE} ${props.codeClass ?? ""}`}>
-            <code class="break-all">
+            <code>
               <For each={tokens()}>
                 {(token) => (
                   <span class={CODE_INK[token.type]}>{token.value}</span>

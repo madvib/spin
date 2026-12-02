@@ -17,14 +17,8 @@ import { spinPreset } from "../src/index.ts";
  * So the sheet is read, and the order it is read in is what is asserted.
  */
 
-const DEFAULT = new URL(
-  "../../theme/src/languages/minimal.json",
-  import.meta.url,
-);
-const theme = JSON.parse(readFileSync(DEFAULT, "utf8")) as Record<
-  string,
-  unknown
->;
+const DEFAULT = new URL("../../theme/src/languages/minimal.json", import.meta.url);
+const theme = JSON.parse(readFileSync(DEFAULT, "utf8")) as Record<string, unknown>;
 
 /** Where a pattern first matches in the sheet, or -1 when it never does. */
 function at(css: string, pattern: RegExp): number {
@@ -45,20 +39,12 @@ test("the reset is written before the theme and the utilities", async () => {
   const utility = at(css, /\.bg-primary(?![\w-])/);
 
   assert(reset !== -1, `the reset is missing from the sheet:\n${css}`);
-  assert(
-    variables !== -1,
-    `the theme's variables are missing from the sheet:\n${css}`,
-  );
+  assert(/appearance:\s*textfield/.test(css), `number spinners are not reset:\n${css}`);
+  assert(variables !== -1, `the theme's variables are missing from the sheet:\n${css}`);
   assert(utility !== -1, `the utility is missing from the sheet:\n${css}`);
 
-  assert(
-    reset < variables,
-    `the reset must land before the theme's variables:\n${css}`,
-  );
-  assert(
-    reset < utility,
-    `the reset must land before the utilities:\n${css}`,
-  );
+  assert(reset < variables, `the reset must land before the theme's variables:\n${css}`);
+  assert(reset < utility, `the reset must land before the utilities:\n${css}`);
 });
 
 test("the theme's variables are written before the utilities", async () => {
@@ -76,8 +62,5 @@ test("the theme's variables are written before the utilities", async () => {
     variables !== -1 && utility !== -1,
     `the sheet carries neither the theme's variables nor the utility:\n${css}`,
   );
-  assert(
-    variables < utility,
-    `the theme's variables must land before the utilities:\n${css}`,
-  );
+  assert(variables < utility, `the theme's variables must land before the utilities:\n${css}`);
 });

@@ -4,7 +4,7 @@
  *
  * The server delivers diagnostics; it never invents them. The findings
  * come from the lint service over staged text — the staged path exists
- * for exactly this — so what an editor shows and what `spin lint` prints
+ * for exactly this — so what an editor shows and what the linter prints
  * are two readings of one decision. Hover reads the preset's own rules
  * through the surfaces the lint reads, and the unknown-class suggestion
  * rides the build error's edit distance. Completion names the project
@@ -17,14 +17,21 @@ import {
   type EngineAnswers,
   factsForFile,
   fallbackAnswers,
+  isFileInScope,
   lintFiles,
   lintTree,
   parseFile,
+  projectUtilitiesPolicy,
+  resolveFileZone,
+  rootOf,
   RULE_NAMES,
+  zoneDenies,
+  zoneKindOf,
+  zoneVocabularyFromFacts,
+  styleBagSitesOf,
 } from "@spinjs/diagnostics";
 import { DEFAULT_SEMANTIC_OPTIONS } from "@spinjs/diagnostics";
 import { nearestSuggestion, suggestFor } from "@spinjs/build";
-
 /* ------------------------------------------------------------ the document -- */
 
 /** A document, as the editor holds it. */
@@ -44,6 +51,8 @@ export function readableLanguage(languageId: string): boolean {
     languageId === "typescript" ||
     languageId === "typescriptreact" ||
     languageId === "html" ||
+    languageId === "css" ||
+    languageId === "spin" ||
     languageId === "vue" ||
     languageId === "svelte" ||
     languageId === "astro";
@@ -75,6 +84,7 @@ export async function diagnosticsFor(
   answers: EngineAnswers = fallbackAnswers(),
 ): Promise<LspDiagnostic[]> {
   const path = filePathOf(uri);
+  if (!isFileInScope(path)) return [];
   const report = await lintFiles(
     [path],
     { kind: "staged", documents: [{ path, text: document.text }] },
@@ -113,14 +123,16 @@ export function wordAt(
   line: number,
   character: number,
 ): { readonly word: string; readonly classes: readonly string[] } | undefined {
-  const row = text.split("\n")[line];
+  const lines = text.split("\n");
+  const row = lines[line];
   if (row === undefined) return undefined;
-  const attribute = attributeAt(row, character);
-  if (attribute === undefined) return undefined;
-  const offset = character - attribute.start;
-  const word = wordAround(attribute.text, offset);
+  const site = classSiteAt(text, line, character);
+  if (site === undefined) return undefined;
+  let cursor = 0;
+  for (let i = 0; i < line; i++) cursor += (lines[i]?.length ?? 0) + 1;
+  const word = wordAround(site.text, cursor + character - site.start);
   if (word === undefined) return undefined;
-  return { word, classes: attribute.text.split(/\s+/).filter(Boolean) };
+  return { word, classes: site.text.split(/\s+/).filter(Boolean) };
 }
 
 /** The word the offset sits in, expanded to its spaces. */
@@ -170,6 +182,30 @@ function attributeAt(
   return open;
 }
 
+/** The class list under the cursor: an attribute or a style bag entry. */
+function classSiteAt(
+  text: string,
+  line: number,
+  character: number,
+): { readonly text: string; readonly start: number } | undefined {
+  const lines = text.split("\n");
+  const row = lines[line];
+  if (row === undefined) return undefined;
+  let rowStart = 0;
+  for (let i = 0; i < line; i++) rowStart += (lines[i]?.length ?? 0) + 1;
+  const attribute = attributeAt(row, character);
+  if (attribute !== undefined) {
+    return { text: attribute.text, start: attribute.start + rowStart };
+  }
+  const offset = rowStart + character;
+  const site = styleBagSitesOf("", text).find((entry) =>
+    offset >= entry.range[0] && offset <= entry.range[1]
+  );
+  return site === undefined
+    ? undefined
+    : { text: text.slice(site.range[0], site.range[1]), start: site.range[0] };
+}
+
 /* ------------------------------------------------------------------- the hover -- */
 
 /**
@@ -186,18 +222,54 @@ export function hoverAt(
   character: number,
   answers: EngineAnswers = fallbackAnswers(),
 ): { readonly contents: { readonly kind: string; readonly value: string } } | undefined {
+  const path = filePathOf(uri);
+  if (!isFileInScope(path)) return undefined;
+  if (inCssContext(path, text, line, character)) {
+    const varName = cssVarAt(text, line, character);
+    if (varName !== undefined) {
+      if (answers.cssVars.has(varName)) {
+        return {
+          contents: {
+            kind: "markdown",
+            value: `**\`${varName}\`** — declared by the active theme.`,
+          },
+        };
+      }
+      if (answers.optionalCssVars.has(varName)) {
+        return {
+          contents: {
+            kind: "markdown",
+            value: `**\`${varName}\`** — optional Spin theme variable (omitted in the active theme; provide a fallback).`,
+          },
+        };
+      }
+      return {
+        contents: {
+          kind: "markdown",
+          value: `**\`${varName}\`** — unknown custom property (not declared by the active theme).`,
+        },
+      };
+    }
+  }
   const found = wordAt(text, line, character);
   if (found === undefined) return undefined;
-  const path = filePathOf(uri);
   const facts = factsForFile(path, answers);
   if (!facts.readable) return undefined;
   const declarations = facts.surfaces.utility(found.word);
   if (declarations.size > 0) {
     const body = [...declarations].map(([property, value]) => `  ${property}: ${value};`).join("\n");
+    const root = rootOf(path);
+    const policy = projectUtilitiesPolicy(root);
+    const zoned = policy !== "*" &&
+      resolveFileZone(root, path) === "host" &&
+      zoneDenies(policy, zoneKindOf(found.word, zoneVocabularyFromFacts(facts)));
     return {
       contents: {
         kind: "markdown",
-        value: `**\`${found.word}\`**\n\n\`\`\`css\n.${found.word} {\n${body}\n}\n\`\`\``,
+        value: `**\`${found.word}\`**\n\n\`\`\`css\n.${found.word} {\n${body}\n}\n\`\`\`` +
+          (zoned
+            ? `\n\nPaints in a host template — move visual styling into a \`.spin\` component or \`spin/primitives/\`.`
+            : ""),
       },
     };
   }
@@ -242,19 +314,66 @@ export function completionsAt(
   character: number,
   answers: EngineAnswers = fallbackAnswers(),
 ): LspCompletion[] {
+  const path = filePathOf(uri);
+  if (!isFileInScope(path)) return [];
   const row = text.split("\n")[line];
   if (row === undefined) return [];
-  const attribute = attributeAt(row, character);
-  if (attribute === undefined) return [];
-  const path = filePathOf(uri);
+  if (inCssContext(path, text, line, character)) {
+    const before = row.slice(0, character);
+    const varMatch = /var\(\s*(--[a-zA-Z0-9-_]*)$/.exec(before);
+    if (varMatch !== null) {
+      const prefix = varMatch[1] ?? "--";
+      return [...answers.cssVars]
+        .filter((v) => v.startsWith(prefix))
+        .sort()
+        .slice(0, 200)
+        .map((label) => ({ label, insertText: label }));
+    }
+    const applyMatch = /@apply\s+([^;]*)$/.exec(before);
+    if (applyMatch !== null) {
+      const facts = factsForFile(path, answers);
+      if (!facts.readable) return [];
+      const tail = applyMatch[1] ?? "";
+      const space = tail.search(/\S+$/);
+      const prefix = space === -1 ? "" : tail.slice(space);
+      const shortcutKeys = facts.shortcuts === null ? [] : [...facts.shortcuts.keys()];
+      const names = new Set<string>([...facts.utilities, ...facts.variants, ...shortcutKeys]);
+      return [...names]
+        .filter((name) => name.startsWith(prefix))
+        .sort()
+        .slice(0, 200)
+        .map((label) => {
+          const paint = facts.paints.get(label);
+          return {
+            label,
+            ...(paint === undefined ? {} : { detail: paint }),
+            insertText: label,
+          };
+        });
+    }
+    return [];
+  }
+  const site = classSiteAt(text, line, character);
+  if (site === undefined) return [];
+  let rowStart = 0;
+  for (let i = 0; i < line; i++) rowStart += (text.split("\n")[i]?.length ?? 0) + 1;
+  const attribute = { text: site.text, start: site.start - rowStart };
   const facts = factsForFile(path, answers);
   if (!facts.readable) return [];
   if (facts.shortcuts === null) return [];
   const names = new Set<string>([...facts.utilities, ...facts.variants, ...facts.shortcuts.keys()]);
+  const root = rootOf(path);
+  const policy = projectUtilitiesPolicy(root);
+  if (policy !== "*" && resolveFileZone(root, path) === "host") {
+    const vocab = zoneVocabularyFromFacts(facts);
+    for (const name of names) {
+      if (zoneDenies(policy, zoneKindOf(name, vocab))) names.delete(name);
+    }
+  }
   const spent = new Set<string>();
   try {
     const run = { rules: RULE_NAMES, semantic: DEFAULT_SEMANTIC_OPTIONS, answers };
-    if (!path.endsWith(".html")) {
+    if (!path.endsWith(".html") && !path.endsWith(".spin") && !path.endsWith(".css")) {
       void lintTree(path, parseFile(text, path), run);
     }
     for (const token of text.split(/[^a-zA-Z0-9:_\-./[\]()]+/)) {
@@ -285,6 +404,21 @@ export function completionsAt(
       insertText: label,
     };
   });
+}
+
+function inCssContext(path: string, _text: string, _line: number, _character: number): boolean {
+  return path.endsWith(".css");
+}
+
+function cssVarAt(text: string, line: number, character: number): string | undefined {
+  const row = text.split("\n")[line];
+  if (row === undefined) return undefined;
+  let from = character;
+  while (from > 0 && /[a-zA-Z0-9-_]/.test(row[from - 1] ?? "")) from--;
+  let to = character;
+  while (to < row.length && /[a-zA-Z0-9-_]/.test(row[to] ?? "")) to++;
+  const token = row.slice(from, to);
+  return token.startsWith("--") && token.length > 2 ? token : undefined;
 }
 
 /* --------------------------------------------------------------- the actions -- */

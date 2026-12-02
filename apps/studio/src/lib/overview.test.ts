@@ -200,7 +200,7 @@ const LIBRARY = [
         { name: "default", html: "<button>Ok</button>" },
         {
           name: "secondary",
-          html: '<button variant="secondary">Cancel</button>',
+          html: '<button class="secondary">Cancel</button>',
         },
       ],
     },
@@ -219,8 +219,11 @@ const LIBRARY = [
     examples: { note: "", rows: [{ name: "base", html: "<badge>3</badge>" }] },
   },
   {
-    name: "card",
-    examples: { note: "", rows: [{ name: "base", html: "<card></card>" }] },
+    name: "panel",
+    examples: {
+      note: "",
+      rows: [{ name: "base", html: '<div class="panel">Hi</div>' }],
+    },
   },
 ];
 
@@ -230,7 +233,7 @@ test("elementSamples samples the components that have examples", () => {
     samples.map((sample) => sample.component),
     ["button", "alert", "badge"],
   );
-  // One row per component: the card is a sample of the vocabulary, not a
+  // One row per component: the panel is a sample of the vocabulary, not a
   // second copy of the gallery's every variant.
   deepStrictEqual(samples[0]?.row.name, "default");
   deepStrictEqual(samples[0]?.row.html, "<button>Ok</button>");

@@ -2,20 +2,13 @@ import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
 import { parseTokens } from "./parse.ts";
 import { everyTokenTypeIsDecided, validateTokens } from "./validate.ts";
-import type {
-  TokenTree,
-  TokenType,
-  ValidationIssue,
-  ValidationReport,
-} from "./types.ts";
+import type { TokenTree, TokenType, ValidationIssue, ValidationReport } from "./types.ts";
 
 /** Finds the issue reported for a token, failing loudly when none was. */
 function issueAt(report: ValidationReport, path: string): ValidationIssue {
   const found = report.issues.find((issue) => issue.path === path);
   if (!found) {
-    throw new Error(
-      `expected an issue at "${path}", got: ${JSON.stringify(report.issues)}`,
-    );
+    throw new Error(`expected an issue at "${path}", got: ${JSON.stringify(report.issues)}`);
   }
   return found;
 }
@@ -80,20 +73,22 @@ test("validateTokens reports a required token that is absent", () => {
 });
 
 test("validateTokens matches required tokens by exact path, not by leaf name", () => {
-  const elsewhere: TokenTree = [{
-    kind: "group",
-    name: "surface",
-    path: ["surface"],
-    children: [
-      {
-        kind: "token",
-        name: "brand",
-        path: ["surface", "brand"],
-        type: "color",
-        value: "#fff",
-      },
-    ],
-  }];
+  const elsewhere: TokenTree = [
+    {
+      kind: "group",
+      name: "surface",
+      path: ["surface"],
+      children: [
+        {
+          kind: "token",
+          name: "brand",
+          path: ["surface", "brand"],
+          type: "color",
+          value: "#fff",
+        },
+      ],
+    },
+  ];
   const report = validateTokens(elsewhere, { required: ["color.brand"] });
 
   deepStrictEqual(report.valid, false);
@@ -112,21 +107,23 @@ test("validateTokens names every absent required token", () => {
 });
 
 test("validateTokens rejects a token whose type is not a known DTCG type", () => {
-  const bogus: TokenTree = [{
-    kind: "group",
-    name: "color",
-    path: ["color"],
-    children: [
-      {
-        kind: "token",
-        name: "brand",
-        path: ["color", "brand"],
-        // Stands in for a document that bypassed the parser's own type check.
-        type: "sparkles" as TokenType,
-        value: "#ff0000",
-      },
-    ],
-  }];
+  const bogus: TokenTree = [
+    {
+      kind: "group",
+      name: "color",
+      path: ["color"],
+      children: [
+        {
+          kind: "token",
+          name: "brand",
+          path: ["color", "brand"],
+          // Stands in for a document that bypassed the parser's own type check.
+          type: "sparkles" as TokenType,
+          value: "#ff0000",
+        },
+      ],
+    },
+  ];
   const report = validateTokens(bogus);
 
   deepStrictEqual(report.valid, false);
@@ -134,20 +131,22 @@ test("validateTokens rejects a token whose type is not a known DTCG type", () =>
 });
 
 test("validateTokens rejects an alias that points at a token which is not in the tree", () => {
-  const dangling: TokenTree = [{
-    kind: "group",
-    name: "color",
-    path: ["color"],
-    children: [
-      {
-        kind: "token",
-        name: "action",
-        path: ["color", "action"],
-        type: "color",
-        value: "{color.nowhere}",
-      },
-    ],
-  }];
+  const dangling: TokenTree = [
+    {
+      kind: "group",
+      name: "color",
+      path: ["color"],
+      children: [
+        {
+          kind: "token",
+          name: "action",
+          path: ["color", "action"],
+          type: "color",
+          value: "{color.nowhere}",
+        },
+      ],
+    },
+  ];
   const report = validateTokens(dangling);
 
   deepStrictEqual(report.valid, false);
@@ -158,14 +157,8 @@ test("validateTokens gives every reported issue a message and a path", () => {
   const report = validateTokens(VALID, { required: ["color.muted"] });
 
   for (const issue of report.issues) {
-    assert(
-      issue.path.length > 0,
-      `an issue is missing its path: ${JSON.stringify(issue)}`,
-    );
-    assert(
-      issue.message.trim().length > 0,
-      `the issue at "${issue.path}" has a blank message`,
-    );
+    assert(issue.path.length > 0, `an issue is missing its path: ${JSON.stringify(issue)}`);
+    assert(issue.message.trim().length > 0, `the issue at "${issue.path}" has a blank message`);
   }
 });
 
@@ -193,9 +186,7 @@ test("an unchecked type accepts any non-empty value", () => {
   });
   if (!parsed.ok) throw new Error(parsed.error);
   deepStrictEqual(
-    validateTokens(parsed.tree).issues.filter((issue) =>
-      issue.path.startsWith("font.family")
-    ),
+    validateTokens(parsed.tree).issues.filter((issue) => issue.path.startsWith("font.family")),
     [],
     "an unchecked type is not policed for syntax",
   );
@@ -207,9 +198,49 @@ test("an unchecked type accepts any non-empty value", () => {
   });
   if (!checked.ok) throw new Error(checked.error);
   assert(
-    validateTokens(checked.tree).issues.some((issue) =>
-      issue.path === "spacing.loose"
-    ),
+    validateTokens(checked.tree).issues.some((issue) => issue.path === "spacing.loose"),
     "a checked type keeps its rule",
   );
+});
+
+test("validateTokens judges every mode override", () => {
+  const parsed = parseTokens({
+    color: {
+      $type: "color",
+      primary: { $value: "#3366ff", $modes: { dark: "not-a-color" } },
+    },
+  });
+  if (!parsed.ok) throw new Error(parsed.error);
+  const report = validateTokens(parsed.tree, { modes: ["light", "dark"] });
+  deepStrictEqual(report.valid, false);
+  assert(issueAt(report, "color.primary").message.includes("dark: invalid color"));
+});
+
+test("color functions must carry valid channel syntax", () => {
+  for (const value of ["oklch(nope)", "oklch(0.5 0.1 nope)", "rgb(nope)"]) {
+    const parsed = parseTokens({ color: { $type: "color", primary: { $value: value } } });
+    if (!parsed.ok) throw new Error(parsed.error);
+    const report = validateTokens(parsed.tree);
+    deepStrictEqual(report.valid, false, value);
+    assert(issueAt(report, "color.primary").message.includes("invalid color"));
+  }
+});
+
+test("font.leading and font.style.*.leading reject dimensions with units", () => {
+  const parsed = parseTokens({
+    font: {
+      leading: {
+        $type: "dimension",
+        normal: { $value: "1.5em" },
+        tight: { $value: 1.25 },
+      },
+    },
+  });
+  if (!parsed.ok) throw new Error(parsed.error);
+  const issues = validateTokens(parsed.tree).issues;
+  deepStrictEqual(
+    issues.map((issue) => issue.path),
+    ["font.leading.normal"],
+  );
+  assert(issues[0]!.message.includes("unitless number"));
 });

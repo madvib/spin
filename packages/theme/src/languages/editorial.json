@@ -543,6 +543,15 @@
     },
     "lg": {
       "$value": "0.375rem"
+    },
+    "control": {
+      "$value": "{radius.sm}"
+    },
+    "surface": {
+      "$value": "{radius.md}"
+    },
+    "badge": {
+      "$value": "{radius.sm}"
     }
   },
   "shadow": {
@@ -566,6 +575,18 @@
       "$modes": {
         "dark": "4px 4px 0 0 rgb(0 0 0 / 0.55)"
       }
+    },
+    "control": {
+      "$value": "none"
+    },
+    "control-hover": {
+      "$value": "2px 2px 0 0 rgb(22 21 19 / 0.22)",
+      "$modes": {
+        "dark": "2px 2px 0 0 rgb(0 0 0 / 0.6)"
+      }
+    },
+    "surface": {
+      "$value": "none"
     }
   },
   "motion": {
@@ -589,30 +610,6 @@
       }
     }
   },
-  "button": {
-    "$description": "Component tokens: the decisions a theme owns for its buttons. Spin's button is a printed caption on a block of ink \u2014 uppercase, tracked open, flat at rest, and lifted by a hard two pixels when it is touched.",
-    "shadow": {
-      "$type": "shadow",
-      "$description": "Nothing at rest. The block is printed on the page; a shadow would make it a photograph of a block.",
-      "$value": "none"
-    },
-    "shadow-hover": {
-      "$type": "shadow",
-      "$description": "A hard two-pixel offset, the sheet lifting off the page by the width of a rule. No blur, no glow \u2014 the button is drawn, not lit.",
-      "$value": "2px 2px 0 0 rgb(22 21 19 / 0.22)",
-      "$modes": {
-        "dark": "2px 2px 0 0 rgb(0 0 0 / 0.6)"
-      }
-    }
-  },
-  "badge": {
-    "$description": "Component tokens: the decisions a theme owns for its badges. Spin's badge is a square tag with an edge drawn like thread \u2014 no pills.",
-    "pill": {
-      "$type": "boolean",
-      "$value": false,
-      "$description": "A pill is a soft word. Spin squares its badges into tags."
-    }
-  },
   "checkbox": {
     "$description": "How physical a checkbox is: one scalar driving three inset shadows. Zero is flat and drawn \u2014 spin's controls are drawn, not lit.",
     "depth": {
@@ -631,11 +628,6 @@
       "$type": "dimension",
       "$value": "{spacing.5}",
       "$description": "The air inside the card, between its parts and around its edge."
-    },
-    "elevation": {
-      "$type": "shadow",
-      "$value": "none",
-      "$description": "No elevation at all. A card is paper on paper, separated by a hairline and by air, and a shadow would make it a photograph of a sheet."
     }
   }
 }

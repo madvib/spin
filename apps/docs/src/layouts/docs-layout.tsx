@@ -14,8 +14,7 @@ import {
   Show,
 } from "solid-js";
 import type { JSX } from "solid-js";
-import { createSpinComponent } from "@spinjs/components/solid";
-import { toc, type TocRow } from "@spinjs/components/toc";
+import { type TocRow } from "@spinjs/components/toc";
 import { DOCS_GROUPS, docsPageContext } from "../shell/nav.ts";
 
 export function DocsRail(props: { onSelect?: () => void }): JSX.Element {
@@ -61,19 +60,8 @@ export function DocsRail(props: { onSelect?: () => void }): JSX.Element {
 export function DocsLayout(props: RouteSectionProps): JSX.Element {
   const location = useLocation();
   let scrollEl: HTMLDivElement | undefined;
-  const [tocEl, setTocEl] = createSignal<HTMLElement>();
-  const tocCtl = createSpinComponent(tocEl, toc);
   const [headings, setHeadings] = createSignal<readonly TocRow[]>([]);
   const [activeIds, setActiveIds] = createSignal<readonly string[]>([]);
-
-  createEffect(() => {
-    onCleanup(
-      tocCtl.bind({
-        items: headings(),
-        activeIds: activeIds(),
-      }),
-    );
-  });
 
   createEffect(() => {
     const pathname = location.pathname;
@@ -241,7 +229,7 @@ export function DocsLayout(props: RouteSectionProps): JSX.Element {
           class="sticky top-0 hidden h-full w-56 shrink-0 overflow-y-auto py-10 pe-6 xl:block"
         >
           <Show when={headings().length > 0}>
-            <docs-toc ref={setTocEl} />
+            <docs-toc prop:items={headings()} prop:activeIds={activeIds()} />
           </Show>
         </aside>
       </div>

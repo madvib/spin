@@ -1,0 +1,30 @@
+.join {
+  @apply inline-flex items-stretch;
+}
+
+.join > * {
+  @apply rounded-none w-auto;
+  flex: 1 1 auto;
+}
+
+.join-item {
+  @apply rounded-none shadow-none;
+
+  &:first-child {
+    border-start-start-radius: var(--radius-control);
+    border-end-start-radius: var(--radius-control);
+  }
+
+  &:last-child {
+    border-start-end-radius: var(--radius-control);
+    border-end-end-radius: var(--radius-control);
+  }
+
+  & + .join-item {
+    margin-inline-start: calc(-1 * var(--border-width));
+  }
+
+  &:focus, &:focus-visible, &:focus-within {
+    @apply relative z-1;
+  }
+}

@@ -12,12 +12,7 @@
  */
 
 import { isColor } from "./color.ts";
-import {
-  aliasTarget,
-  detectCycles,
-  indexTree,
-  type TokenIndex,
-} from "./resolve.ts";
+import { aliasTarget, detectCycles, indexTree, type TokenIndex } from "./resolve.ts";
 import {
   TOKEN_TYPES,
   type TokenLeaf,
@@ -29,30 +24,27 @@ import {
   type ValidationReport,
 } from "./types.ts";
 
-const TYPE_SET: Record<string, true> = Object.fromEntries(
-  TOKEN_TYPES.map((type) => [type, true]),
-);
+const TYPE_SET: Record<string, true> = Object.fromEntries(TOKEN_TYPES.map((type) => [type, true]));
 
-/** A CSS color function we accept without parsing, e.g. `oklch(…)`. */
-const COLOR_FUNCTION = /^-?[a-z][a-z0-9-]*\(/i;
+const COLOR_FUNCTION = /^-?([a-z][a-z0-9-]*)\(([^()]*)\)$/i;
+const PARSED_COLOR_FUNCTIONS = new Set(["rgb", "rgba", "oklch", "oklab", "color"]);
 
 /** A dimension is a number with a unit, or a bare `0`. */
 const DIMENSION = /^-?\d*\.?\d+(px|rem|em|%|vh|vw|ch|ex|pt|pc|cm|mm|in|q)$/;
 
 /** The only `text-transform` values a theme may declare. */
-const TEXT_TRANSFORM = new Set([
-  "none",
-  "capitalize",
-  "uppercase",
-  "lowercase",
-  "full-width",
-]);
+const TEXT_TRANSFORM = new Set(["none", "capitalize", "uppercase", "lowercase", "full-width"]);
 
 /** A color we can parse, or a color function we deliberately do not parse. */
 function isAcceptableColor(value: unknown): boolean {
   if (typeof value !== "string") return false;
   const text = value.trim();
-  return isColor(text) || COLOR_FUNCTION.test(text);
+  if (isColor(text)) return true;
+  const fn = COLOR_FUNCTION.exec(text);
+  if (fn === null) return false;
+  const name = fn[1]!.toLowerCase();
+  if (PARSED_COLOR_FUNCTIONS.has(name)) return false;
+  return fn[2]!.trim().length > 0;
 }
 
 /** A dimension is a number with a unit, a bare `0`, or a finite number. */
@@ -84,9 +76,7 @@ const VALUE_RULES: Partial<Record<TokenType, ValueRule>> = {
       ? undefined
       : `boolean token must be true or false, got ${JSON.stringify(value)}`,
   color: (value) =>
-    isAcceptableColor(value)
-      ? undefined
-      : `invalid color value ${JSON.stringify(value)}`,
+    isAcceptableColor(value) ? undefined : `invalid color value ${JSON.stringify(value)}`,
   dimension: (value) =>
     isAcceptableDimension(value)
       ? undefined
@@ -98,9 +88,9 @@ const VALUE_RULES: Partial<Record<TokenType, ValueRule>> = {
   textTransform: (value) =>
     TEXT_TRANSFORM.has(String(value))
       ? undefined
-      : `text-transform must be one of ${[...TEXT_TRANSFORM].join(", ")}, got ${
-        JSON.stringify(value)
-      }`,
+      : `text-transform must be one of ${[...TEXT_TRANSFORM].join(", ")}, got ${JSON.stringify(
+          value,
+        )}`,
 };
 
 /**
@@ -126,50 +116,63 @@ const UNCHECKED: ReadonlySet<TokenType> = new Set<TokenType>([
 
 /** Every type the vocabulary declares has been given a decision. */
 export function everyTokenTypeIsDecided(): boolean {
-  const decided = new Set<TokenType>([
-    ...(Object.keys(VALUE_RULES) as TokenType[]),
-    ...UNCHECKED,
-  ]);
-  return decided.size === TOKEN_TYPES.length &&
-    TOKEN_TYPES.every((type) => decided.has(type));
+  const decided = new Set<TokenType>([...(Object.keys(VALUE_RULES) as TokenType[]), ...UNCHECKED]);
+  return decided.size === TOKEN_TYPES.length && TOKEN_TYPES.every((type) => decided.has(type));
+}
+
+function valueIssues(
+  leaf: TokenLeaf,
+  index: TokenIndex,
+  value: unknown,
+  mode: string | undefined,
+): ValidationIssue[] {
+  const path = leaf.path.join(".");
+  const at = (message: string): ValidationIssue => ({
+    path,
+    message: mode === undefined ? message : `${mode}: ${message}`,
+  });
+
+  if (value === undefined || value === null || value === "") {
+    return [at("token has no value")];
+  }
+
+  const target = aliasTarget(value);
+  if (target !== null) {
+    if (index.nodes[target] === undefined && index.vars[target] === undefined) {
+      return [at(`alias "{${target}}" does not resolve to a token`)];
+    }
+    return [];
+  }
+
+  if (isLeadingPath(path) && (typeof value !== "number" || !Number.isFinite(value))) {
+    return [
+      at(
+        `leading must be a unitless number (e.g. 1.5), got ${JSON.stringify(value)} — CSS calc() multiplies font-size by leading`,
+      ),
+    ];
+  }
+
+  const message = VALUE_RULES[leaf.type]?.(value);
+  return message === undefined ? [] : [at(message)];
 }
 
 function leafIssues(leaf: TokenLeaf, index: TokenIndex): ValidationIssue[] {
   const path = leaf.path.join(".");
-  const issues: ValidationIssue[] = [];
-
   if (!Object.hasOwn(TYPE_SET, leaf.type)) {
-    issues.push({
-      path,
-      message: `unknown token type ${JSON.stringify(leaf.type)}`,
-    });
-    // Nothing below can be judged sound if the type itself is not in the
-    // closed vocabulary, so stop at this leaf.
-    return issues;
+    return [{ path, message: `unknown token type ${JSON.stringify(leaf.type)}` }];
   }
-
-  if (leaf.value === undefined || leaf.value === null || leaf.value === "") {
-    issues.push({ path, message: "token has no value" });
-    return issues;
+  const issues = valueIssues(leaf, index, leaf.value, undefined);
+  for (const [mode, value] of Object.entries(leaf.modes ?? {})) {
+    issues.push(...valueIssues(leaf, index, value, mode));
   }
-
-  const target = aliasTarget(leaf.value);
-  if (target !== null) {
-    if (index.nodes[target] === undefined && index.vars[target] === undefined) {
-      issues.push({
-        path,
-        message: `alias "{${target}}" does not resolve to a token`,
-      });
-    }
-    // Everything downstream of a reference is checked at the referenced token.
-    return issues;
-  }
-
-  const rule = VALUE_RULES[leaf.type];
-  const message = rule?.(leaf.value);
-  if (message !== undefined) issues.push({ path, message });
-
   return issues;
+}
+
+function isLeadingPath(path: string): boolean {
+  return (
+    path.startsWith("font.leading.") ||
+    (path.startsWith("font.style.") && path.endsWith(".leading"))
+  );
 }
 
 /** Duplicate custom property names silently drop a token, so they are an issue. */
@@ -177,7 +180,7 @@ function duplicateVarIssues(leaves: TokenLeaf[]): ValidationIssue[] {
   const byVar: Record<string, string[]> = {};
   for (const leaf of leaves) {
     const name = leaf.path.join("-").toLowerCase();
-    const paths = byVar[name] ??= [];
+    const paths = (byVar[name] ??= []);
     paths.push(leaf.path.join("."));
   }
 
@@ -216,8 +219,7 @@ function unservedModeIssues(
       }
       issues.push({
         path,
-        message:
-          `the theme does not serve "${mode}", so the "${mode}" value here is never shown`,
+        message: `the theme does not serve "${mode}", so the "${mode}" value here is never shown`,
       });
     }
   }
@@ -232,10 +234,7 @@ function unservedModeIssues(
  * satisfied by a group OR a token at exactly that path, so `color` and
  * `color.brand` are both meaningful; matching is always on the full path.
  */
-export function validateTokens(
-  tree: TokenTree,
-  opts: ValidateOptions = {},
-): ValidationReport {
+export function validateTokens(tree: TokenTree, opts: ValidateOptions = {}): ValidationReport {
   const issues: ValidationIssue[] = [];
   const index = indexTree(tree);
   const leaves = Object.values(index.leaves);

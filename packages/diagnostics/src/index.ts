@@ -23,9 +23,24 @@
  */
 
 import { RULES } from "./rules.ts";
-import { ensureCwdWarmed } from "./generated.ts";
+export { warmIfLinterHost } from "./generated.ts";
 
 export * from "./core.ts";
+export { coreName } from "./semantic.ts";
+export {
+  classifyStrictToken,
+  isProducibleClass,
+  type StrictTokenClassification,
+  type StrictTokenInput,
+} from "./strict-classification.ts";
+export {
+  type ClassSite,
+  type ClassSiteToken,
+  classAttributeSitesOf,
+  classSiteTokens,
+  classSitesOf,
+  styleBagSitesOf,
+} from "./class-sites.ts";
 export { factsFor, projectFacts } from "./project-vocabulary.ts";
 export {
   deriveVocabulary,
@@ -34,14 +49,30 @@ export {
   THEME_STYLE_PROPERTIES,
 } from "./vocabulary.ts";
 export { findProjectRoot, readProjectThemes } from "./project.ts";
-export { factsForFile, rootOf } from "./provider.ts";
+export { factsForFile, isComponentFile, isFileInScope, rootOf } from "./provider.ts";
 export {
   findConfigRoot,
   noShortcuts,
   readProjectShortcuts,
   type ShortcutDeclaration,
 } from "./shortcuts.ts";
-export { decisionOf, type Tier, TIER_BY_GROUP, tierInPlace } from "./tiers.ts";
+export { decisionOf, type Tier, TIER_BY_GROUP, tierInPlace, tiersForFamilies } from "./tiers.ts";
+export {
+  checkAppShortcutTiers,
+  checkUtilitiesZone,
+  type FileZone,
+  projectStrictness,
+  projectUtilitiesMode,
+  projectUtilitiesPolicy,
+  resolveFileZone,
+  type UtilitiesMode,
+  type UtilitiesPolicy,
+  zoneDenies,
+  zoneKindOf,
+  zoneVocabularyFromFacts,
+  type ZoneKind,
+  type ZoneVocabulary,
+} from "./zone.ts";
 export {
   type Decision,
   isSpacing,
@@ -62,6 +93,7 @@ export {
   RULE_NAMES,
   type RuleName,
   RULES,
+  RULE_ROLES,
 } from "./rules.ts";
 export {
   applyFixes,
@@ -122,11 +154,6 @@ export {
   type SubjectState,
 } from "./check.ts";
 export {
-  findHarness,
-  workspaceHarness,
-  type WorkspaceHarnessOptions,
-} from "./workspace.ts";
-export {
   analyzeContract,
   CONTRACT_DEFINITION,
   type ContractGap,
@@ -145,20 +172,8 @@ export {
  * in `./eslint.ts` is the same rules under the same names; only the shape
  * around them differs.
  */
-// oxlint's `jsPlugins: ["@spinjs/diagnostics"]` loads this entry and runs
-// visitors synchronously; library callers (`spin lint`, `spin lsp`, bundler)
-// warm per-project or skip warming so import stays fast.
-if (
-  typeof process !== "undefined" &&
-  Array.isArray(process.argv) &&
-  process.argv.some((arg) => arg.includes("oxlint"))
-) {
-  await ensureCwdWarmed();
-}
-
 export default {
   meta: { name: "spin" },
   rules: RULES,
 };
-export { rawTypeSeverity, type RawTypeSeverity } from "./raw-type-window.ts";
 export { suggestTypeStyle } from "./type-style.ts";

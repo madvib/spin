@@ -79,17 +79,21 @@ const rowsOf = (parsed: Record<string, unknown>): readonly SelectRow[] => {
   const rows: SelectRow[] = [];
   for (const entry of arr) {
     if (typeof entry !== "object" || entry === null) continue;
-    const record: Record<string, unknown> = entry;
-    const value = record["value"];
+    // Host row entries arrive untyped; read them as a string-keyed bag.
+    const record: Record<string, unknown> = entry as Record<string, unknown>;
+    const value: unknown = record["value"];
     if (typeof value !== "string" || value.length === 0) continue;
+    const label: unknown = record["label"];
+    const disabled: unknown = record["disabled"];
     rows.push({
+      ...record,
       value,
-      label: typeof record["label"] === "string" ? record["label"] : value,
-      disabled: record["disabled"] === true,
+      label: typeof label === "string" ? label : value,
+      disabled: disabled === true,
     });
   }
   return rows;
-};
+}
 
 const orderOf = (parsed: Record<string, unknown>): string[] =>
   rowsOf(parsed).map((row) => row.value);
@@ -250,30 +254,52 @@ export const def = {
     if (authored("open")) return props["open"] === true ? "open" : "idle";
     return props["defaultOpen"] === true ? "open" : "idle";
   },
-  settled: ({ before, after, focus }: {
+  settled: ({
+    before,
+    after,
+    focus,
+  }: {
     readonly before: { readonly state: string };
     readonly after: { readonly state: string };
     readonly focus: (part: string, slot?: unknown) => void;
   }) => {
     if (before.state === "open" && after.state === "focused") focus("trigger");
   },
-  reconcile: (
-    { context, parsed, send }: {
-      readonly context: SelectContext;
-      readonly parsed: Record<string, unknown>;
-      readonly send: (
-        event: { type: string } & Record<string, unknown>,
-      ) => void;
-    },
-  ) => {
+  reconcile: ({
+    context,
+    parsed,
+    send,
+  }: {
+    readonly context: SelectContext;
+    readonly parsed: Record<string, unknown>;
+    readonly send: (event: { type: string } & Record<string, unknown>) => void;
+  }) => {
     const ctx = context;
     const nextItems = rowsOf(parsed);
-    const itemsChanged = nextItems.length !== ctx.items.length ||
+    const rowsEqual = (a: SelectRow, b: SelectRow): boolean => {
+      if (
+        a.value !== b.value ||
+        a.label !== b.label ||
+        (a.disabled ?? false) !== (b.disabled ?? false)
+      )
+        return false;
+      let seen = 0;
+      for (const key in a) {
+        if (!Object.hasOwn(a, key)) continue;
+        seen += 1;
+        if (!Object.hasOwn(b, key) || !Object.is(a[key], b[key])) return false;
+      }
+      let total = 0;
+      for (const key in b) {
+        if (Object.hasOwn(b, key)) total += 1;
+      }
+      return seen === total;
+    };
+    const itemsChanged =
+      nextItems.length !== ctx.items.length ||
       nextItems.some((row, index) => {
         const current = ctx.items[index];
-        return current === undefined || current.value !== row.value ||
-          current.label !== row.label ||
-          (current.disabled ?? false) !== (row.disabled ?? false);
+        return current === undefined || !rowsEqual(current, row);
       });
     let moved = itemsChanged;
     if (itemsChanged) {
@@ -291,21 +317,28 @@ export const def = {
 
   parts: {
     root: {
+      variants: (scope) => ({
+        closed: scope.state !== "open",
+        open: scope.state === "open",
+        focused: scope.state !== "idle",
+        readonly: scope.context.readOnly === true,
+        invalid: scope.context.invalid === true,
+        disabled: scope.context.disabled === true,
+      }),
       attrs: (scope) => {
         const open = scope.state === "open";
         return {
           dir: scope.context.dir,
           "data-state": open ? "open" : "closed",
-          "data-focus": scope.attr(scope.state !== "idle"),
-          "data-readonly": scope.attr(scope.context.readOnly),
-          "data-invalid": scope.attr(scope.context.invalid === true),
-          "data-multiple": scope.attr(scope.context.multiple),
           "data-disabled": dataAttr(scope.context.disabled === true),
           "data-placeholder": dataAttr(scope.context.value.length === 0),
         };
       },
     },
     label: {
+      variants: (scope) => ({
+        disabled: scope.context.disabled === true,
+      }),
       attrs: (scope) => ({
         dir: scope.context.dir,
         for: scope.id("trigger"),
@@ -321,8 +354,14 @@ export const def = {
       }),
     },
     trigger: {
+      variants: (scope) => ({
+        closed: scope.state !== "open",
+        open: scope.state === "open",
+        focused: scope.state !== "idle",
+        invalid: scope.context.invalid === true,
+        disabled: scope.context.disabled === true,
+      }),
       attrs: (scope) => {
-        const ctx = scope.context;
         const open = scope.state === "open";
         return {
           type: "button",
@@ -340,11 +379,8 @@ export const def = {
           ...ariaInvalid(ariaFlag(scope.context.invalid)),
           disabled: scope.context.disabled || scope.context.readOnly,
           "data-state": open ? "open" : "closed",
-          "data-focus": scope.attr(scope.state === "focused"),
-          "data-focused": scope.attr(scope.state !== "idle"),
-          "aria-controls": scope.id("content"),
+          "data-disabled": dataAttr(scope.context.disabled === true),
           "aria-owns": scope.id("list"),
-          "data-placeholder": dataAttr(ctx.value.length === 0),
           onFocus: (): void => scope.send({ type: "TRIGGER.FOCUS" }),
           onBlur: (): void => scope.send({ type: "TRIGGER.BLUR" }),
           onClick: (): void => scope.send({ type: "TRIGGER.CLICK" }),
@@ -354,6 +390,11 @@ export const def = {
       },
     },
     triggerIndicator: {
+      variants: (scope) => ({
+        closed: scope.state !== "open",
+        open: scope.state === "open",
+        disabled: scope.context.disabled === true,
+      }),
       attrs: (scope) => ({
         ...ariaHidden(true),
         "data-state": scope.state === "open" ? "open" : "closed",
@@ -361,6 +402,11 @@ export const def = {
       }),
     },
     clearTrigger: {
+      variants: (scope) => ({
+        visible: scope.context.value.length > 0,
+        hidden: scope.context.value.length === 0,
+        disabled: scope.context.disabled === true,
+      }),
       attrs: (scope) => {
         const has = scope.context.value.length > 0;
         return {
@@ -378,11 +424,17 @@ export const def = {
     },
     valueText: {
       id: "value-text",
-      attrs: (scope) => ({
-        "data-placeholder": dataAttr(scope.context.value.length === 0),
+      variants: (scope) => ({
+        placeholder: scope.context.value.length === 0,
+        disabled: scope.context.disabled === true,
+        invalid: scope.context.invalid === true,
       }),
     },
     positioner: {
+      variants: (scope) => ({
+        closed: scope.state !== "open",
+        open: scope.state === "open",
+      }),
       attrs: (scope) => {
         const open = scope.state === "open";
         return {
@@ -397,24 +449,19 @@ export const def = {
       attrs: (scope) => {
         const ctx = scope.context;
         const open = scope.state === "open";
-        // The activedescendant is the highlighted row's id, or nothing when
-        // the highlight is empty.
-        const activedescendant = ctx.highlightedValue === null
-          ? undefined
-          : scope.id("item", ctx.highlightedValue);
         return {
           dir: scope.context.dir,
           role: "listbox",
           ...listSurface(scope, {
             labelledBy: { part: "label" },
-            activeDescendant: ctx.highlightedValue === null
-              ? undefined
-              : { part: "item", slot: ctx.highlightedValue },
+            activeDescendant:
+              ctx.highlightedValue === null
+                ? undefined
+                : { part: "item", slot: ctx.highlightedValue },
             multiSelectable: ariaFlag(scope.context.multiple),
             required: ariaFlag(scope.context.required),
             readOnly: ariaFlag(scope.context.readOnly),
           }),
-          "data-activedescendant": activedescendant,
           hidden: !open,
           tabIndex: 0,
           "data-state": open ? "open" : "closed",
@@ -432,8 +479,10 @@ export const def = {
               if (
                 target instanceof Element &&
                 target.closest(`[id="${scope.id("trigger")}"]`) !== null
-              ) return;
-              const focusable = target instanceof Element &&
+              )
+                return;
+              const focusable =
+                target instanceof Element &&
                 target.closest("button, [href], input, select, textarea") !==
                   null;
               scope.send({
@@ -495,6 +544,14 @@ export const def = {
     item: {
       id: "item",
       indexes: (context) => context.items,
+      variants: (scope: SlotLike<SelectRow>) => {
+        const state = itemStateOf(scope, scope.slot);
+        return {
+          highlighted: state.highlighted,
+          selected: state.selected,
+          disabled: state.disabled,
+        };
+      },
       attrs: (scope: SlotLike<SelectRow>) => {
         const row = scope.slot;
         const state = itemStateOf(scope, row);
@@ -513,6 +570,13 @@ export const def = {
     },
     itemText: {
       indexes: (context) => context.items,
+      variants: (scope: SlotLike<SelectRow>) => {
+        const state = itemStateOf(scope, scope.slot);
+        return {
+          highlighted: state.highlighted,
+          selected: state.selected,
+        };
+      },
       attrs: (scope: SlotLike<SelectRow>) => {
         const state = itemStateOf(scope, scope.slot);
         const row = scope.slot;
@@ -525,6 +589,9 @@ export const def = {
     },
     itemIndicator: {
       indexes: (context) => context.items,
+      variants: (scope: SlotLike<SelectRow>) => ({
+        selected: itemStateOf(scope, scope.slot).selected,
+      }),
       attrs: (scope: SlotLike<SelectRow>) => {
         const selected = itemStateOf(scope, scope.slot).selected;
         return {
@@ -558,7 +625,7 @@ export const def = {
     clearHighlightValue: { event: () => ({ type: "HIGHLIGHTED_VALUE.CLEAR" }) },
     setOpen: {
       event: ([open]: [open: boolean]) => ({
-        type: open ? "OPEN" as const : "CLOSE" as const,
+        type: open ? ("OPEN" as const) : ("CLOSE" as const),
       }),
     },
     close: { event: () => ({ type: "CLOSE" }) },
@@ -593,9 +660,9 @@ export const def = {
   },
   methods: {
     getRows: {
-      call: (
-        context: SelectContext,
-      ): readonly SelectRow[] => [...context.items],
+      call: (context: SelectContext): readonly SelectRow[] => [
+        ...context.items,
+      ],
     },
     getSelectedRows: {
       call: (context): readonly SelectRow[] => {
@@ -623,12 +690,14 @@ export const def = {
       prop: "onValueChange",
       watch: (context) => [...context.value],
       detail: (watched: readonly string[], _event, _props, context) => {
-        const rows = context === undefined
-          ? []
-          : (context as unknown as SelectContext).items;
+        const rows =
+          context === undefined
+            ? []
+            : (context as unknown as SelectContext).items;
         return {
           value: [...watched],
-          items: watched.map((item) => rows.find((row) => row.value === item))
+          items: watched
+            .map((item) => rows.find((row) => row.value === item))
             .filter((row) => row !== undefined),
         };
       },
@@ -638,14 +707,16 @@ export const def = {
       watch: (context) => [context.highlightedValue],
       detail: (watched: readonly [string | null], _event, _props, context) => {
         const highlighted = watched[0];
-        const items = context === undefined
-          ? []
-          : (context as unknown as SelectContext).items;
+        const items =
+          context === undefined
+            ? []
+            : (context as unknown as SelectContext).items;
         return {
           highlightedValue: highlighted,
-          highlightedItem: highlighted === null
-            ? null
-            : items.find((row) => row.value === highlighted) ?? null,
+          highlightedItem:
+            highlighted === null
+              ? null
+              : (items.find((row) => row.value === highlighted) ?? null),
         };
       },
     },
@@ -654,7 +725,8 @@ export const def = {
       watch: (_context, state) => [state === "open"],
       detail: (watched: readonly [boolean], event) => ({
         open: watched[0],
-        reason: (event !== undefined ? OPEN_REASON[event.type] : undefined) ??
+        reason:
+          (event !== undefined ? OPEN_REASON[event.type] : undefined) ??
           "script",
       }),
     },
@@ -711,10 +783,4 @@ export const def = {
 >;
 
 export type SelectApi = ApiOf<typeof def>;
-export const select = defineComponent<
-  SelectContext,
-  SelectEvents,
-  SelectApi,
-  SelectArgs,
-  SelectState
->(def);
+export const select = defineComponent(def);

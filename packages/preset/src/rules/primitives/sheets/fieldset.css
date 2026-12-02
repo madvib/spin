@@ -1,0 +1,9 @@
+fieldset {
+  @apply w-full min-w-0 flex flex-col items-stretch gap-4 rounded-surface border;
+  padding: var(--spacing-3) var(--spacing-4) var(--spacing-4);
+
+  & > legend {
+    @apply inline-flex items-center gap-2 type-element-legend;
+    padding-inline: var(--spacing-2);
+  }
+}

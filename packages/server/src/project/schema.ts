@@ -46,35 +46,61 @@ export const ProjectFacetSchema = v.object({
 
 export type ProjectFacet = v.InferOutput<typeof ProjectFacetSchema>;
 
+/** Project integration policy resolved from `spin.ts`. */
+export const ProjectPolicySchema = v.object({
+  brand: v.optional(v.string()),
+  utilities: v.optional(v.union([v.literal("*"), v.array(v.string())])),
+  strictness: v.optional(v.picklist(["strict", "balanced", "lenient"])),
+  include: v.optional(v.array(v.string())),
+  prefix: v.optional(v.string()),
+});
+
+export type ProjectPolicy = v.InferOutput<typeof ProjectPolicySchema>;
+
+/** Design system metadata referenced by a project. */
+export const ProjectDesignSystemSchema = v.object({
+  name: v.string(),
+  root: v.nullable(v.string()),
+  external: v.boolean(),
+});
+
+export type ProjectDesignSystem = v.InferOutput<typeof ProjectDesignSystemSchema>;
+
+/** Whether this root authors a design system or consumes one via `spin.ts`. */
+export const ProjectTopologySchema = v.object({
+  role: v.picklist(["design-system", "consumer"]),
+  writable: v.boolean(),
+  integrationFile: v.nullable(v.string()),
+  designSystem: v.optional(ProjectDesignSystemSchema),
+  policy: ProjectPolicySchema,
+});
+
+export type ProjectTopology = v.InferOutput<typeof ProjectTopologySchema>;
+
 /** What a project root looks like. */
 export const ProjectReportSchema = v.object({
   /** The root that was examined. */
   root: v.string(),
-  /** Whether the `spin/` directory is there — the mark of a spin project. */
+  /** Whether `spin/` or `spin.ts` is present — the mark of a spin project. */
   spin: v.boolean(),
-  /** Whether an uno config is there, which is where the preset gets wired. */
+  /** Whether a bundler config is present, where the plugin gets wired. */
   uno: v.boolean(),
-  /** Whether the uno config names the spin preset. */
+  /** Whether the bundler config names the spin plugin. */
   wired: v.boolean(),
-  /** The themes `spin/` holds, if it holds any. */
+  /** Local brand names in `spin/`, if any. */
   themes: v.array(v.string()),
+  /** Resolved design-system vs. consumer-app topology and `spin.ts` policy. */
+  topology: v.optional(ProjectTopologySchema),
 });
 
 export type ProjectReport = v.InferOutput<typeof ProjectReportSchema>;
 
-/** What `spin/config.json` holds, when it holds anything. Unknown keys stripped, never rejected. */
-export const SpinConfigFileSchema = v.object({
-  /** The theme the studio seats on load, when it names a served theme. */
-  activeTheme: v.optional(v.string()),
-  /** Display order for the theme list. */
-  themeOrder: v.optional(v.array(v.string())),
-  /** The shipped set the scale-key contract compares. */
-  contractThemes: v.optional(v.array(v.string())),
-});
+/** What `spin/shortcuts.json` holds: each composition's name, and the classes it expands to. */
+export const SpinShortcutsFileSchema = v.record(v.string(), v.string());
 
-export type SpinConfigFile = v.InferOutput<typeof SpinConfigFileSchema>;
+export type SpinShortcutsFile = v.InferOutput<typeof SpinShortcutsFileSchema>;
 
-/** A brand's name: the `spin/<brand>/` directory and the seating key. */
+/** A brand's name: the `spin/<brand>/` directory it lives in. */
 export const BrandNameSchema = ThemeNameSchema;
 
 /** What a rename names: the brand, and the name it takes. */
@@ -135,14 +161,12 @@ export type BrandReport = v.InferOutput<typeof BrandReportSchema>;
 export const BrandCreateOptionsSchema = v.object({
   /** The project root the brand is created in. */
   root: v.string(),
-  /** The brand's name: the `spin/<brand>/` directory and the seating key. */
+  /** The brand's name: the `spin/<brand>/` directory it lives in. */
   name: BrandNameSchema,
   /** Plain text on the brand definition file. Brand metadata, nothing more. */
   description: v.optional(v.string()),
   /** The themes directory. Defaults to `"spin"`. */
   themesDir: v.optional(v.string()),
-  /** Seat the brand in `spin/config.json` as the active theme. Defaults to true. */
-  seat: v.optional(v.boolean()),
 });
 
 export type BrandCreateOptions = v.InferOutput<typeof BrandCreateOptionsSchema>;
@@ -220,7 +244,7 @@ export const InitProjectOptionsSchema = v.object({
   bundler: v.optional(BundlerKindSchema),
   /** The themes directory. Defaults to `"spin"`. */
   themesDir: v.optional(v.string()),
-  /** The components directory. Defaults to `"src/lib/components"`. */
+  /** The components directory. Defaults to `"spin/components"`. */
   componentsDir: v.optional(v.string()),
   /** The custom-element prefix. Defaults to the sanitized package name. */
   prefix: v.optional(v.string()),
@@ -228,9 +252,12 @@ export const InitProjectOptionsSchema = v.object({
   vendor: v.optional(v.boolean()),
   /** The linter to scaffold a config for. Defaults to detected, else `"none"`. */
   linter: v.optional(LinterKindSchema),
-  /** Write the project agent skill under `.agents/skills/spin/`. */
+  /** Write the project agent skill under `skillDir` (defaults to `.agents/skills`). */
   skill: v.optional(v.boolean()),
-  /** Seed from an existing brand directory instead of a design language. */
+  /** Target directory (relative to root) for project agent skills. */
+  skillDir: v.optional(v.string()),
+  /** Generate the `<brand>-brand` skill alongside the general `spin` skill. */
+  brandSkill: v.optional(v.boolean()),
   from: v.optional(
     v.pipe(
       v.string(),

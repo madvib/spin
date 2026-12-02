@@ -23,8 +23,8 @@ import type { UserShortcuts } from "@unocss/core";
  *   declaration list. Composition between components happens in the markup.
  *
  * The preset ships none of these: compositions are a project's own decision
- * and belong in its build configuration (`spin.vite({ shortcuts: { ... } })`
- * — the install reference shows this table as the worked example, and each
+ * and belong in `spin/shortcuts.json` — the utilities guide shows this table
+ * as the worked example, and each
  * of the toolchain's own surfaces (kit, docs, reference, studio) inlines
  * the handful of entries it uses into its own config rather than importing
  * this module). The lint reads the same declaration, so a class an app

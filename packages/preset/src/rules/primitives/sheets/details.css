@@ -1,0 +1,90 @@
+details {
+  @apply bg-surface-raised border rounded-surface;
+  interpolate-size: allow-keywords;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+details {
+  & > :not(summary):not(details) {
+    margin-inline: var(--spacing-3);
+    padding-block-end: var(--spacing-3);
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  & > details {
+    inline-size: auto;
+    margin-inline: var(--spacing-3);
+    margin-block-end: var(--spacing-2);
+  }
+
+  & > details:last-child {
+    margin-block-end: var(--spacing-3);
+  }
+
+  &::details-content {
+    @apply overflow-hidden;
+    opacity: 0;
+    block-size: 0;
+    transition: block-size var(--motion-duration-slow) var(--motion-easing-standard), opacity var(--motion-duration-base) var(--motion-easing-standard), content-visibility var(--motion-duration-slow) allow-discrete;
+  }
+
+  &[open]::details-content {
+    opacity: 1;
+    block-size: auto;
+  }
+}
+
+summary {
+  @apply flex flex-wrap items-center gap-2 p-3 rounded-surface cursor-pointer transition-colors duration-fast ease-standard type-weight-body-emphasized;
+  list-style-type: none;
+  color: var(--color-text);
+}
+
+summary {
+  &:hover {
+    @apply bg-surface-sunken;
+  }
+}
+
+details {
+  &[open] > summary {
+    border-end-end-radius: 0;
+    border-end-start-radius: 0;
+  }
+}
+
+summary {
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &:focus-visible {
+    outline: var(--focus-width) solid var(--color-focus-ring);
+    outline-offset: var(--focus-offset);
+  }
+
+  &::after {
+    content: "";
+    @apply block duration-fast ease-standard border-text-muted;
+    flex: none;
+    margin-inline-start: auto;
+    width: calc(var(--icon-md) * 3 / 8);
+    height: calc(var(--icon-md) * 3 / 8);
+    border-inline-end: var(--border-width) solid;
+    border-block-end: var(--border-width) solid;
+    rotate: -45deg;
+    transition-property: rotate, border-color;
+  }
+
+  &:hover::after {
+    @apply border-text;
+  }
+}
+
+details {
+  &[open] > summary::after {
+    rotate: 45deg;
+  }
+}

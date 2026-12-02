@@ -195,12 +195,4 @@ export const BARE_DOCUMENT_AFTER_HTML = `<article>
 export const PROSE_EXAMPLES: readonly ProseExample[] = [
   ...TYPOGRAPHY_EXAMPLES,
   ...PROSE_DOC_EXAMPLES,
-  {
-    name: "Bare-document rhythm, before (double-sided)",
-    html: BARE_DOCUMENT_BEFORE_HTML,
-  },
-  {
-    name: "Bare-document rhythm, after (single-sided)",
-    html: BARE_DOCUMENT_AFTER_HTML,
-  },
 ];

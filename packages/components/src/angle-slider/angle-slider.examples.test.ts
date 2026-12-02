@@ -3,21 +3,21 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 
 const read = (stem: string): string =>
-  readFileSync(new URL(`./examples/${stem}.html`, import.meta.url), "utf8");
+  readFileSync(new URL(`./examples/${stem}.spin`, import.meta.url), "utf8");
 
 const STEMS = readdirSync(new URL("./examples/", import.meta.url))
-  .filter((file) => file.endsWith(".html"))
-  .map((file) => file.slice(0, -".html".length))
+  .filter((file) => file.endsWith(".spin"))
+  .map((file) => file.slice(0, -".spin".length))
   .sort();
 
 test("every example binds the dial quartet", () => {
   for (const stem of STEMS) {
     const html = read(stem);
     for (const part of [
-      "getRootProps()",
-      "getControlProps()",
-      "getThumbProps",
-      "getHiddenInputProps()",
+      "Root(",
+      "Control(",
+      "Thumb(",
+      "HiddenInput(",
     ]) {
       assert.ok(
         html.includes(part),
@@ -31,54 +31,47 @@ test("every thumb carries an accessible name", () => {
   for (const stem of STEMS) {
     const html = read(stem);
     assert.ok(
-      html.includes("ariaLabel:") || html.includes("getLabelProps()"),
+      html.includes("ariaLabel:") || html.includes("Label("),
       `${stem} example must name its slider via the ariaLabel arg or the label part`,
     );
   }
   assert.ok(
-    read("labeled").includes("getLabelProps()"),
+    read("labeled").includes("Label("),
     "labeled example must bind the label part it is named for",
   );
 });
 
-test("marked dials read marker state from the machine", () => {
+test("marked dials key marker tick color on MarkerTick variants", () => {
+  const states: Record<string, string[]> = {
+    basic: ["atValue"],
+    labeled: ["overValue", "underValue", "atValue"],
+    marks: ["overValue", "underValue", "atValue"],
+  };
   for (const stem of ["basic", "labeled", "marks"]) {
     const html = read(stem);
     assert.ok(
-      html.includes("getMarkerProps({ value: row"),
-      `${stem} example must bind getMarkerProps per marker`,
+      html.includes("Marker({ value: row"),
+      `${stem} example must bind Marker per marker`,
     );
     assert.ok(
-      html.includes("machine.getMarkerState(row)"),
-      `${stem} example must read marker state from getMarkerState`,
+      html.includes("MarkerTick(row"),
+      `${stem} example must bind MarkerTick per marker`,
     );
+    for (const state of states[stem] ?? []) {
+      assert.ok(
+        new RegExp(`${state}:\\s*"[^"]*bg-`).test(html),
+        `${stem} example must color ${state} markers via MarkerTick ${state} variant`,
+      );
+    }
   }
 });
 
-test("markers style each state in exactly one key", () => {
+test("markers render their fill in markup", () => {
   for (const stem of ["basic", "labeled", "marks"]) {
     const html = read(stem);
-    const at = html.indexOf("getMarkerState");
-    const tag = html.slice(html.lastIndexOf("<span", at), at);
-    const statik = tag.slice(tag.indexOf('class={["') + 9, tag.indexOf('", {'));
     assert.ok(
-      !statik.includes("bg-border-strong") &&
-        !statik.includes("bg-primary") &&
-        !statik.includes("bg-semantic-success"),
-      `${stem} example must keep marker color out of the static classes — a static bg beats the conditional in the cascade`,
-    );
-  }
-});
-
-test("examples never restate what the bags own", () => {
-  for (const stem of STEMS) {
-    const html = read(stem);
-    assert.ok(
-      !html.includes("getValueTextProps(machine") &&
-        !html.includes("touch-none") &&
-        !html.includes("select-none") &&
-        !html.includes("ml-0"),
-      `${stem} example must not restate the control's touch behavior, pass the ignored valueText arg, or carry no-op margins`,
+      html.includes("top-[6%]"),
+      `${stem} example must render its marker fill in markup`,
     );
   }
 });

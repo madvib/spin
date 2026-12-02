@@ -1,14 +1,19 @@
 {
   "name": "@spinjs/preset",
-  "version": "0.2.0-alpha.1",
-  "description": "The Uno renderer: preset, vocabulary, primitives, and the checker's engine answers.",
+  "version": "0.3.0",
   "private": true,
-  "type": "module",
+  "description": "The Uno renderer: preset, vocabulary, primitives, and the checker's engine answers.",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/madvib/spin.git"
   },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "type": "module",
   "exports": {
     ".": {
       "types": "./src/index.ts",
@@ -17,31 +22,45 @@
     "./elements": {
       "types": "./src/elements.d.ts"
     },
+    "./elements/react": {
+      "types": "./src/elements-react.d.ts"
+    },
+    "./elements/solid": {
+      "types": "./src/elements-solid.d.ts"
+    },
+    "./elements/solid2": {
+      "types": "./src/elements-solid2.d.ts"
+    },
+    "./elements/svelte": {
+      "types": "./src/elements-svelte.d.ts"
+    },
+    "./elements/vue": {
+      "types": "./src/elements-vue.d.ts"
+    },
     "./css": {
       "types": "./src/utils/css.ts",
       "default": "./src/utils/css.ts"
     }
   },
-  "files": [
-    "dist",
-    "README.md",
-    "LICENSE"
-  ],
-  "dependencies": {
-    "@spinjs/theme": "workspace:*",
-    "@orpc/contract": "catalog:",
-    "@orpc/server": "catalog:",
-    "@unocss/core": "66.10.5",
-    "@unocss/preset-wind4": "66.10.5",
-    "@unocss/transformer-directives": "66.10.5",
-    "@unocss/transformer-variant-group": "66.10.5",
-    "valibot": "catalog:"
-  },
   "scripts": {
     "test": "bun test src/",
     "lint": "bunx oxlint@1.85.0 --config ../../.oxlintrc.json src/",
     "fmt": "bunx oxfmt@0.78.0 --write .",
-    "codegen": "bun run src/rules/primitives/derive.ts && bunx oxfmt@0.78.0 --write src/rules/primitives/manifest.ts"
+    "codegen": "bun run src/rules/primitives/codegen-sheets.ts && bun run src/rules/primitives/derive.ts && bunx oxfmt@0.78.0 --write src/rules/primitives/manifest.ts"
+  },
+  "dependencies": {
+    "@orpc/contract": "catalog:",
+    "@orpc/server": "catalog:",
+    "@spinjs/components": "workspace:*",
+    "@spinjs/theme": "workspace:*",
+    "@unocss/core": "66.10.5",
+    "@unocss/preset-wind4": "66.10.5",
+    "@unocss/transformer-directives": "66.10.5",
+    "@unocss/transformer-variant-group": "66.10.5",
+    "postcss": "^8.5.32",
+    "postcss-selector-parser": "^7.2.1",
+    "postcss-value-parser": "^4.2.0",
+    "valibot": "catalog:"
   },
   "devDependencies": {
     "@spinjs/server": "workspace:*",

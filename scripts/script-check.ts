@@ -48,7 +48,21 @@ function emitTemplateChecks(nodes: readonly Node[], out: string[]): void {
     for (const attr of node.attrs) {
       if (attr.value.kind === "expr") out.push(`void (${attr.value.expr});`);
     }
-    for (const ev of node.events) out.push(`void (${ev.handler});`);
+    for (const ev of node.events) {
+      const targetType = node.tag === "select"
+        ? "HTMLSelectElement"
+        : node.tag === "input"
+        ? "HTMLInputElement"
+        : node.tag === "textarea"
+        ? "HTMLTextAreaElement"
+        : "HTMLElement";
+      const evType = ev.event === "keydown" || ev.event === "keyup"
+        ? "KeyboardEvent"
+        : ev.event === "click"
+        ? "MouseEvent"
+        : `Event & { readonly target: ${targetType}; readonly currentTarget: ${targetType} }`;
+      out.push(`{ const __ev: (event: ${evType}) => unknown = (${ev.handler}); void __ev; }`);
+    }
     for (const use of node.actions) {
       if (use.param !== undefined) out.push(`void (${use.param});`);
     }
@@ -66,10 +80,10 @@ async function main(): Promise<void> {
   const failures: string[] = [];
   try {
     const paths: string[] = [];
-    for await (const entry of walkFiles(ROOT + "packages/components/src", [".html"])) {
+    for await (const entry of walkFiles(ROOT + "packages/components/src", [".spin"])) {
       if (entry.isFile) paths.push(entry.path);
     }
-    for await (const entry of walkFiles(ROOT + "apps/studio/src/lib/components", [".html"])) {
+    for await (const entry of walkFiles(ROOT + "apps/studio/spin/components", [".spin"])) {
       if (entry.isFile) paths.push(entry.path);
     }
     for (const path of paths) {
@@ -106,7 +120,8 @@ async function main(): Promise<void> {
       }
       const markup = resolvedSource
         .replace(/<!--[\s\S]*?-->/g, "")
-        .replace(/<script(\s[^>]*)?>[\s\S]*?<\/script>\s*/g, "");
+        .replace(/<script(\s[^>]*)?>[\s\S]*?<\/script>\s*/g, "")
+        .replace(/<style(\s[^>]*)?>[\s\S]*?<\/style>\s*/g, "");
       const ir = parse(markup);
       const templateChecks: string[] = [];
       emitTemplateChecks(ir.nodes, templateChecks);

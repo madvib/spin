@@ -16,9 +16,9 @@ export default function LinkToggle(
     <span class="inline-flex items-center">
       <button
         type="button"
-        class="secondary s-sm row-sm shrink-0 type-caption text-muted"
+        class="secondary s-sm row-sm shrink-0 type-caption"
         classList={{
-          "bg-transparent": !linked(),
+          "bg-transparent text-muted": !linked(),
           "border-primary": linked(),
         }}
         aria-pressed={linked()}

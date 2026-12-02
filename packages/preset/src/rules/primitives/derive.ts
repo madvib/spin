@@ -13,45 +13,24 @@
  * source text, so a token a rule reads conditionally is still captured.
  */
 
-import { readFileSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import type { Variant } from "@unocss/core";
+import type { Theme, ThemeCssVar } from "@spinjs/theme/theme-types";
 import type { SpinRule } from "../../utils/lookup.ts";
+import { parseCssDeclarations } from "../../utils/css.ts";
+import { createUtilityResolver, type UtilityResolver } from "./compile-sheet.ts";
+import { eachVar } from "./validate-sheet.ts";
 import { cssVarName, indexTree, minimalLanguage, parseTokens, resolveAliases } from "@spinjs/theme";
-import type { ThemeCssVar } from "@spinjs/theme/theme-types";
-import type { ThemeDocument } from "@spinjs/theme";
-import { a11yRules } from "./a11y.ts";
-import { alertRules } from "./alert.ts";
-import { badgeRules } from "./badge.ts";
-import { breadcrumbsRules } from "./breadcrumbs.ts";
-import { buttonRules } from "./button.ts";
-import { cardRules } from "./card.ts";
-import {
-  elementNamed,
-  PRIMITIVE_CATEGORIES,
-  PRIMITIVE_ELEMENTS,
-} from "./categories.ts";
-import { controlRules } from "./control.ts";
-import { dialogRules } from "./dialog.ts";
-import { disclosureRules } from "./disclosure.ts";
-import { fieldBox } from "./field.ts";
-import { fieldsetRules } from "./fieldset.ts";
-import { hrRules } from "./hr.ts";
-import { kbdRules } from "./kbd.ts";
-import { labelRules } from "./label.ts";
+import { shippedOptionalVars } from "../../utils/theme-ref.ts";
+import { wind4Layers } from "../../wind4.ts";
+import { spinVariants } from "../../variants/index.ts";
+import { spinRules } from "../index.ts";
+import { internalControlSizingRules } from "../sizing.ts";
+import { elementTypeRules } from "../type.ts";
+import { elementNamed, PRIMITIVE_CATEGORIES, PRIMITIVE_ELEMENTS } from "./categories.ts";
 import { iconRules } from "./icon.ts";
-import { joinRules } from "./join.ts";
-import { meterRules } from "./meter.ts";
-import { panelRules } from "./panel.ts";
-import { progressRules } from "./progress.ts";
-import { proseRules } from "./prose.ts";
-import { radioRules } from "./radio.ts";
-import { rangeRules } from "./range.ts";
-import { skeletonRules } from "./skeleton.ts";
-import { swatchRules } from "./swatch.ts";
-import { statRules } from "./stat.ts";
-import { tableRules } from "./table.ts";
-import { tooltipRules } from "./tooltip.ts";
+import { PRIMITIVE_SHEETS, primitiveRules } from "./index.ts";
 import {
   type Claim,
   type PaintKey,
@@ -60,6 +39,7 @@ import {
   type PrimitiveScope,
 } from "./scope.ts";
 import { primitiveClaims } from "./scopes.ts";
+import { primitiveCustomTags } from "./manifest.ts";
 
 /**
  * Create a recording theme proxy.
@@ -78,7 +58,7 @@ import { primitiveClaims } from "./scopes.ts";
  *
  * Spreading a typography tuple records its five leaves: the proxy hands back
  * an object whose enumerable keys are the five CSS properties, each the
- * probe literal, so `...theme.button.type` yields the declarations a real
+ * probe literal, so `...theme.element.p.type` yields the declarations a real
  * theme would yield and the derivation sees the reads a real theme records.
  */
 function createProbeTheme(): { theme: unknown; paths: Set<string> } {
@@ -106,13 +86,11 @@ function createProbeTheme(): { theme: unknown; paths: Set<string> } {
   ];
   /** True when every tuple field is declared under `path`. */
   const isTuple = (path: string[]): boolean =>
-    TUPLE_SPREAD.every(([field]) =>
-      declaredVars.has(cssVarName([...path, field]))
-    );
+    TUPLE_SPREAD.every(([field]) => declaredVars.has(cssVarName([...path, field])));
   const makeProxy = (path: string[]): unknown => {
     // A declared tuple spreads its five declarations: spreading reads the
     // enumerable keys, and each key's read records the leaf path. Field
-    // reads (`theme.button.type.size`) fall through to the proxy below.
+    // reads (`theme.element.p.type.size`) fall through to the proxy below.
     if (path.length > 0 && isTuple(path)) {
       const spread: Record<string, unknown> = {};
       for (const [field, property] of TUPLE_SPREAD) {
@@ -131,30 +109,31 @@ function createProbeTheme(): { theme: unknown; paths: Set<string> } {
         },
       });
     }
-    return new Proxy(
+    const target = Object.defineProperties(
+      {},
       {
-        valueOf: () => PROBE_VALUE,
-        toString: () => PROBE_VALUE,
-        [Symbol.toPrimitive]: () => PROBE_VALUE,
-      },
-      {
-        get(target, prop) {
-          if (typeof prop === "symbol") return target[prop as never];
-          const newPath = [...path, String(prop)];
-          paths.add(newPath.join("."));
-          // The baseline's answer: a token the baseline does not declare is
-          // absent, and the rule that reads it takes the other branch. A
-          // path that prefixes a declared variable is a group tunnel, not a
-          // miss: `theme.font.style` is no token, but `theme.font.style.body`
-          // is, so the tunnel stays open.
-          const name = cssVarName(newPath);
-          if (!declaredVars.has(name) && !isPrefixOfDeclared(newPath)) {
-            return undefined;
-          }
-          return makeProxy(newPath);
-        },
+        valueOf: { value: () => PROBE_VALUE },
+        toString: { value: () => PROBE_VALUE },
+        [Symbol.toPrimitive]: { value: () => PROBE_VALUE },
       },
     );
+    return new Proxy(target, {
+      get(target, prop) {
+        if (typeof prop === "symbol") return target[prop as never];
+        const segment = path.length === 0 && String(prop) === "colors" ? "color" : String(prop);
+        const newPath = [...path, segment];
+        paths.add(newPath.join("."));
+        // absent, and the rule that reads it takes the other branch. A
+        // path that prefixes a declared variable is a group tunnel, not a
+        // miss: `theme.font.style` is no token, but `theme.font.style.body`
+        // is, so the tunnel stays open.
+        const name = cssVarName(newPath);
+        if (!declaredVars.has(name) && !isPrefixOfDeclared(newPath)) {
+          return undefined;
+        }
+        return makeProxy(newPath);
+      },
+    });
   };
   return { theme: makeProxy([]), paths };
 }
@@ -216,14 +195,10 @@ function extractSelectors(yields: unknown[]): string[] {
       // Object yield: selector function is under a Symbol key. Spreads of
       // `ctx.symbols` — which several rules use, so a computed key lands on a
       // SYMBOL, not a string — keep that key, so both are checked.
-      for (
-        const sym of [
-          ...Object.getOwnPropertySymbols(y),
-          ...(Object.keys(y) as (string | symbol)[]).filter((k) =>
-            typeof k === "symbol"
-          ),
-        ]
-      ) {
+      for (const sym of [
+        ...Object.getOwnPropertySymbols(y),
+        ...(Object.keys(y) as (string | symbol)[]).filter((k) => typeof k === "symbol"),
+      ]) {
         const value = (y as Record<symbol, unknown>)[sym];
         if (typeof value === "function") {
           selectors.push((value as () => string)());
@@ -267,6 +242,9 @@ interface Painted {
   /** The properties the rule sets on it. */
   readonly properties: readonly string[];
 }
+const SELECTOR_SYMBOL = Symbol("selector");
+const PARENT_SYMBOL = Symbol("parent");
+const BODY_SYMBOL = Symbol("body");
 
 function extractPainted(yields: unknown[]): Painted[] {
   const out: Painted[] = [];
@@ -277,7 +255,10 @@ function extractPainted(yields: unknown[]): Painted[] {
       if (Array.isArray(first) && typeof first[1] === "function") {
         const properties: string[] = [];
         for (const entry of y.slice(1)) {
-          if (Array.isArray(entry) && typeof entry[0] === "string") {
+          if (!Array.isArray(entry)) continue;
+          if (entry[0] === BODY_SYMBOL && typeof entry[1] === "string") {
+            for (const [prop] of parseCssDeclarations(entry[1])) properties.push(prop);
+          } else if (typeof entry[0] === "string") {
             properties.push(entry[0]);
           }
         }
@@ -286,21 +267,23 @@ function extractPainted(yields: unknown[]): Painted[] {
       continue;
     }
     if (typeof y !== "object") continue;
+    const record = y as Record<string | symbol, unknown>;
+    const body = record[BODY_SYMBOL];
+    const properties =
+      typeof body === "string"
+        ? [...Object.keys(y), ...parseCssDeclarations(body).map(([prop]) => prop)]
+        : Object.keys(y);
     // Spreads of `ctx.symbols` — which several rules use, so a computed key
     // lands on a SYMBOL, not a string — keep that key, so both are checked.
-    for (
-      const sym of [
-        ...Object.getOwnPropertySymbols(y),
-        ...(Object.keys(y) as (string | symbol)[]).filter((k) =>
-          typeof k === "symbol"
-        ),
-      ]
-    ) {
-      const value = (y as Record<symbol, unknown>)[sym];
+    for (const sym of [
+      ...Object.getOwnPropertySymbols(y),
+      ...(Object.keys(y) as (string | symbol)[]).filter((k) => typeof k === "symbol"),
+    ]) {
+      const value = record[sym];
       if (typeof value !== "function") continue;
       out.push({
         selector: (value as () => string)(),
-        properties: Object.keys(y),
+        properties,
       });
     }
   }
@@ -424,9 +407,9 @@ function reachedBy(selector: string): Reached[] {
   const out: Reached[] = [];
   for (const alternative of splitTopLevel(selector)) {
     const compounds = compoundsOf(alternative);
-    const where: Placement = combinatorsOf(alternative).some((combinator) =>
-        combinator === " " || combinator === ">"
-      )
+    const where: Placement = combinatorsOf(alternative).some(
+      (combinator) => combinator === " " || combinator === ">",
+    )
       ? "descendant"
       : "global";
     const subject = compounds[compounds.length - 1];
@@ -551,14 +534,12 @@ function runRule(
   const handler = rule[1];
   if (typeof handler !== "function") return [];
 
-  const selectorSymbol = Symbol("selector");
-  const parentSymbol = Symbol("parent");
-
   const ctx = {
     theme: probe.theme,
     symbols: {
-      selector: selectorSymbol,
-      parent: parentSymbol,
+      selector: SELECTOR_SYMBOL,
+      parent: PARENT_SYMBOL,
+      body: BODY_SYMBOL,
     },
   };
 
@@ -578,10 +559,7 @@ function runRule(
     // for derivation: a crash here means the contract is silently incomplete,
     // and a silent skip is how a component ends up claiming no tags. So the
     // reason is reported rather than swallowed.
-    console.error(
-      `derive: ${label ?? "rule"} threw:`,
-      String(error).slice(0, 120),
-    );
+    console.error(`derive: ${label ?? "rule"} threw:`, String(error).slice(0, 120));
   }
   return yields;
 }
@@ -589,35 +567,37 @@ function runRule(
 /**
  * The rule functions for each component, with the roots that enable them.
  */
+let cachedDeriveResolver: UtilityResolver | undefined;
+function deriveResolver(): UtilityResolver {
+  if (cachedDeriveResolver !== undefined) return cachedDeriveResolver;
+  const wind4 = wind4Layers();
+  cachedDeriveResolver = createUtilityResolver(
+    [
+      ...(wind4.rules as unknown as SpinRule[]),
+      ...spinRules([], [], [], { includeProse: false }),
+      ...iconRules(["icon"]),
+      ...internalControlSizingRules(),
+      ...elementTypeRules(),
+    ],
+    [...spinVariants(), ...(wind4.variants as Variant<Theme>[])],
+  );
+  return cachedDeriveResolver;
+}
+
 const RULE_SOURCES: Record<string, () => SpinRule[]> = {
-  a11y: () => a11yRules(["a11y"]),
-  alert: () => alertRules(["alert"]),
-  badge: () => badgeRules(["badge"]),
-  breadcrumbs: () => breadcrumbsRules(["breadcrumbs"]),
-  button: () => buttonRules(["button"]),
-  join: () => joinRules(["join"]),
-  skeleton: () => skeletonRules(["skeleton"]),
-  card: () => cardRules(["card"]),
-  checkbox: () => controlRules(["checkbox"]),
-  switch: () => controlRules(["switch"]),
-  dialog: () => dialogRules(["dialog"]),
-  details: () => disclosureRules(["details"]),
-  progress: () => progressRules(["progress"]),
-  table: () => tableRules(["table"]),
-  prose: () => proseRules(),
-  radio: () => radioRules(["radio"]),
-  range: () => rangeRules(["range"]),
+  ...Object.fromEntries(
+    Object.keys(PRIMITIVE_SHEETS).map((name) => [
+      name,
+      () =>
+        primitiveRules(name === "prose" ? [] : [name], {
+          knownVars: declaredVars,
+          optionalVars: shippedOptionalVars(),
+          resolveUtility: deriveResolver(),
+          includeProse: name === "prose",
+        }),
+    ]),
+  ),
   icon: () => iconRules(["icon"]),
-  meter: () => meterRules(["meter"]),
-  panel: () => panelRules(["panel"]),
-  hr: () => hrRules(["hr"]),
-  kbd: () => kbdRules(["kbd"]),
-  label: () => labelRules(["label"]),
-  stat: () => statRules(["stat"]),
-  swatch: () => swatchRules(["swatch"]),
-  tooltip: () => tooltipRules(["tooltip"]),
-  fieldset: () => fieldsetRules(["fieldset"]),
-  field: () => [fieldBox()],
 };
 
 /** The custom properties the baseline theme actually declares. */
@@ -634,9 +614,10 @@ export const declaredVars: ReadonlySet<string> = (() => {
     // — the exact failure this was built to prevent, wearing the costume of a
     // check that passed.
     throw new Error(
-      `derive: cannot read the baseline theme, so reads cannot be filtered: ${
-        String(error).slice(0, 160)
-      }`,
+      `derive: cannot read the baseline theme, so reads cannot be filtered: ${String(error).slice(
+        0,
+        160,
+      )}`,
     );
   }
 })();
@@ -677,9 +658,7 @@ export function deriveScope(name: string, claim?: Claim): PrimitiveScope {
     for (const painted of extractPainted(runRule(rule, probe, name))) {
       const keys = paintsPseudoElement(painted.selector)
         ? []
-        : painted.properties
-          .map(paintKeyOf)
-          .filter((key): key is PaintKey => key !== undefined);
+        : painted.properties.map(paintKeyOf).filter((key): key is PaintKey => key !== undefined);
       for (const { tag, where } of reachedBy(painted.selector)) {
         const key = `${tag}:${where}`;
         reached.add(key);
@@ -691,15 +670,11 @@ export function deriveScope(name: string, claim?: Claim): PrimitiveScope {
     }
   }
   const undeclared = [...reached]
-    .filter((key) =>
-      !declared.paints.some((paint) => `${paint.tag}:${paint.where}` === key)
-    )
+    .filter((key) => !declared.paints.some((paint) => `${paint.tag}:${paint.where}` === key))
     .sort();
   if (undeclared.length > 0) {
     throw new Error(
-      `${name}: the rules paint ${
-        undeclared.join(", ")
-      }, which the scope does not declare`,
+      `${name}: the rules paint ${undeclared.join(", ")}, which the scope does not declare`,
     );
   }
   return {
@@ -719,9 +694,7 @@ export function deriveScope(name: string, claim?: Claim): PrimitiveScope {
  * not observed here: it is hand knowledge, like the component tokens, and it
  * is read out of the authored taxonomy rather than out of the rules.
  */
-export function deriveRuleContract(
-  name: string,
-): {
+export function deriveRuleContract(name: string): {
   variants: string[];
   reads: ThemeCssVar[];
   tags: string[];
@@ -736,28 +709,36 @@ export function deriveRuleContract(
   const rules = source();
   const probe = createProbeTheme();
   const allYields: unknown[] = [];
+  const bodyVars = new Set<string>();
   for (const rule of rules) {
     const yields = runRule(rule, probe, name);
     allYields.push(...yields);
+    for (const y of yields) {
+      if (y === null || typeof y !== "object") continue;
+      if (Array.isArray(y)) {
+        for (const entry of y) {
+          if (Array.isArray(entry) && entry[0] === BODY_SYMBOL && typeof entry[1] === "string") {
+            for (const read of eachVar(entry[1])) bodyVars.add(read.name);
+          }
+        }
+      } else {
+        const body = (y as Record<string | symbol, unknown>)[BODY_SYMBOL];
+        if (typeof body === "string") {
+          for (const read of eachVar(body)) bodyVars.add(read.name);
+        }
+      }
+    }
   }
   const selectors = extractSelectors(allYields);
   const variants = extractVariants(selectors);
-  // Only paths the DEFAULT THEME declares count as reads.
-  //
-  // The probe records every access a rule MAKES, including ones it guards: a
-  // rule that tries `font.family.heading` and falls back if absent records
-  // that path even though no theme has it. Listing it would put a token in the
-  // manifest that nothing declares — which is the exact failure this
-  // derivation exists to prevent, reintroduced through the back door.
-  //
-  // Filtering against the theme rather than hardcoding a list is also what
-  // keeps the manifest honest when a token is RENAMED: the read stops being
-  // declared, and the type rejects it at the next compile.
-  const reads = leafPaths(probe.paths)
-    .map((recorded) => cssVarName(recorded.split(".")))
-    .filter((name): name is ThemeCssVar => declaredVars.has(name))
+  const reads = [
+    ...new Set([
+      ...leafPaths(probe.paths).map((recorded) => cssVarName(recorded.split("."))),
+      ...bodyVars,
+    ]),
+  ]
+    .filter((recorded): recorded is ThemeCssVar => declaredVars.has(recorded))
     .sort();
-  // The tags are the CLAIM, not an observation: the scope says which
   // elements the primitive paints, and the rules are held to it.
   const scope = deriveScope(name);
   const tags = [...new Set(scope.paints.map((paint) => paint.tag))].sort();
@@ -769,9 +750,7 @@ export function deriveRuleContract(
     reads,
     tags,
     scope,
-    ...(element === undefined
-      ? {}
-      : { category: element.category, icon: element.icon }),
+    ...(element === undefined ? {} : { category: element.category, icon: element.icon }),
   };
 }
 
@@ -815,11 +794,9 @@ function renderArray(key: string, values: readonly string[]): string {
   if (`    ${key}: [${inline}],`.length <= 80) {
     return `    ${key}: [${inline}],`;
   }
-  return [
-    `    ${key}: [`,
-    ...values.map((v) => `      ${JSON.stringify(v)},`),
-    "    ],",
-  ].join("\n");
+  return [`    ${key}: [`, ...values.map((v) => `      ${JSON.stringify(v)},`), "    ],"].join(
+    "\n",
+  );
 }
 
 /**
@@ -835,10 +812,11 @@ function renderScope(scope: PrimitiveScope): string {
     "    scope: {",
     `      self: ${JSON.stringify(scope.self)},`,
     "      paints: [",
-    ...scope.paints.map((paint) =>
-      `        { tag: ${JSON.stringify(paint.tag)}, where: ${
-        JSON.stringify(paint.where)
-      }, owns: [${paint.owns.map((own) => JSON.stringify(own)).join(", ")}] },`
+    ...scope.paints.map(
+      (paint) =>
+        `        { tag: ${JSON.stringify(paint.tag)}, where: ${JSON.stringify(
+          paint.where,
+        )}, owns: [${paint.owns.map((own) => JSON.stringify(own)).join(", ")}] },`,
     ),
     "      ],",
     "    },",
@@ -861,9 +839,7 @@ const NO_AUTHORED: Authored = {
  */
 function parseAuthored(text: string): Map<string, Authored> {
   const out = new Map<string, Authored>();
-  const block = /export const primitiveContracts[^=]*= \{([\s\S]*?)\n\};/.exec(
-    text,
-  );
+  const block = /export const primitiveContracts[^=]*= \{([\s\S]*?)\n\};/.exec(text);
   if (!block) return out;
   const body = block[1] as string;
   const parts = body.split(/\n(?= {2}[\w-]+: \{)/).slice(1);
@@ -871,23 +847,20 @@ function parseAuthored(text: string): Map<string, Authored> {
     const name = /^ {2}([\w-]+): \{/.exec(part)?.[1];
     if (!name) continue;
     const header = /\/\*[\s\S]*?\*\/\n(?= {2}[\w-]+: \{)/.exec(part)?.[0] ?? "";
-    const comment = / {2}\/\*[\s\S]*?\*\/\n(?= {2}[\w-]+:)/.exec(part)?.[0] ??
-      "";
+    const comment = / {2}\/\*[\s\S]*?\*\/\n(?= {2}[\w-]+:)/.exec(part)?.[0] ?? "";
     out.set(name, {
       header: header.replace(/\n+$/, ""),
       // A comment on its own lines above `component` is part of the authored
       // field: lose it here and the next codegen run deletes it for good.
       component:
-        /^(?: {4}\/\/.*\n)* {4}component: \[[\s\S]*?\],/m.exec(part)?.[0] ??
-          "    component: [],",
+        /^(?: {4}\/\/.*\n)* {4}component: \[[\s\S]*?\],/m.exec(part)?.[0] ?? "    component: [],",
       comment: comment.replace(/\n+$/, ""),
     });
   }
   return out;
 }
 
-const DECL =
-  "export const primitiveContracts: Record<string, PrimitiveContract> = {";
+const DECL = "export const primitiveContracts: Record<string, PrimitiveContract> = {";
 
 const DEFAULT_HEADER = `/**
  * Primitives manifest — each component's contract with the theme: \`tags\`,
@@ -906,15 +879,15 @@ const DEFAULT_HEADER = `/**
  * component claims, what it spends, and where it is filed.
  */
 function renderTaxonomy(): string {
-  const categories = PRIMITIVE_CATEGORIES.map((category) =>
-    `  { id: ${JSON.stringify(category.id)}, label: ${
-      JSON.stringify(category.label)
-    } },`
+  const categories = PRIMITIVE_CATEGORIES.map(
+    (category) =>
+      `  { id: ${JSON.stringify(category.id)}, label: ${JSON.stringify(category.label)} },`,
   );
-  const elements = PRIMITIVE_ELEMENTS.map((element) =>
-    `  { name: ${JSON.stringify(element.name)}, category: ${
-      JSON.stringify(element.category)
-    }, icon: ${JSON.stringify(element.icon)} },`
+  const elements = PRIMITIVE_ELEMENTS.map(
+    (element) =>
+      `  { name: ${JSON.stringify(element.name)}, category: ${JSON.stringify(
+        element.category,
+      )}, icon: ${JSON.stringify(element.icon)} },`,
   );
   return [
     "/**",
@@ -992,14 +965,11 @@ export async function writeManifest(to: URL = MANIFEST_OUT): Promise<void> {
   // emitting `component: []` would lose the one piece of hand knowledge in the
   // file, and it would look like a successful run.
   if (existing.length > 0 && authored.size === 0) {
-    throw new Error(
-      "could not read the authored fields out of the checked-in manifest",
-    );
+    throw new Error("could not read the authored fields out of the checked-in manifest");
   }
 
   const headerEnd = existing.indexOf(DECL);
-  const header = existing.slice(0, headerEnd).trimEnd() ||
-    DEFAULT_HEADER.trimEnd();
+  const header = existing.slice(0, headerEnd).trimEnd() || DEFAULT_HEADER.trimEnd();
   // Everything below the declaration is hand-maintained — the readers the
   // studio and the lint join on — so it is carried over verbatim.
   const close = existing.indexOf("\n};", headerEnd);
@@ -1010,9 +980,7 @@ export async function writeManifest(to: URL = MANIFEST_OUT): Promise<void> {
   const contracts = deriveContracts();
   const names = [...contracts.keys()].sort();
   const blocks = names.map((name) => {
-    const derived = contracts.get(name) as ReturnType<
-      typeof deriveRuleContract
-    >;
+    const derived = contracts.get(name) as ReturnType<typeof deriveRuleContract>;
     const mine = authored.get(name) ?? NO_AUTHORED;
     return [
       mine.comment,
@@ -1028,12 +996,12 @@ export async function writeManifest(to: URL = MANIFEST_OUT): Promise<void> {
       ...(derived.category === undefined
         ? []
         : [`    category: ${JSON.stringify(derived.category)},`]),
-      ...(derived.icon === undefined
-        ? []
-        : [`    icon: ${JSON.stringify(derived.icon)},`]),
+      ...(derived.icon === undefined ? [] : [`    icon: ${JSON.stringify(derived.icon)},`]),
       mine.component,
       "  },",
-    ].filter((line) => line !== "").join("\n");
+    ]
+      .filter((line) => line !== "")
+      .join("\n");
   });
 
   await writeFile(
@@ -1066,156 +1034,48 @@ async function readIfPresent(url: URL): Promise<string> {
 }
 
 const ELEMENTS_OUT = new URL("../../elements.d.ts", import.meta.url);
+const ELEMENTS_DIR = new URL("../../", import.meta.url);
+
+/** The per-framework element modules, in the order they are written. */
+const FRAMEWORKS = [
+  { name: "react", module: '"react"', file: "elements-react.d.ts" },
+  { name: "solid", module: '"solid-js"', file: "elements-solid.d.ts" },
+  { name: "solid2", module: '"@solidjs/web/jsx-runtime"', file: "elements-solid2.d.ts" },
+  { name: "svelte", module: '"svelte/elements"', file: "elements-svelte.d.ts" },
+  { name: "vue", module: '"vue"', file: "elements-vue.d.ts" },
+] as const;
 
 /**
  * The element types, for every framework and none.
  *
  * Spin primitives are custom elements, not classes. `HTMLElementTagNameMap`
- * is the DOM-global every framework's JSX reads — React, Svelte, Vue — and
- * the Solid block below covers Solid's self-contained `JSX` namespace, which
- * does not consult the DOM global. Both blocks list every tag explicitly:
- * interface-extends does not merge through an augmented global, but explicit
- * entries do. The tags come from `scope.self` minus the platform's own, so
- * a primitive added to the rules appears here on the next codegen run.
- *
- * One generated file, zero per-framework files for consumers: this is the
- * only place that knows Solid exists.
+ * in `elements.d.ts` is the DOM-global every framework reads — and each
+ * framework's own module augmentation ships beside it, one file each, so a
+ * project references its framework and nothing else. Both the map and the
+ * modules list every tag explicitly: interface-extends does not merge
+ * through an augmented global, but explicit entries do. The tags come from
+ * `scope.self` minus the platform's own, so a primitive added to the rules
+ * appears here on the next codegen run.
  */
 async function writeElements(
   contracts: Map<string, ReturnType<typeof deriveRuleContract>>,
 ): Promise<void> {
-  const NATIVE = new Set([
-    "a",
-    "abbr",
-    "address",
-    "area",
-    "article",
-    "aside",
-    "audio",
-    "b",
-    "base",
-    "bdi",
-    "bdo",
-    "blockquote",
-    "body",
-    "br",
-    "button",
-    "canvas",
-    "caption",
-    "cite",
-    "code",
-    "col",
-    "colgroup",
-    "data",
-    "datalist",
-    "dd",
-    "del",
-    "details",
-    "dfn",
-    "dialog",
-    "div",
-    "dl",
-    "dt",
-    "em",
-    "embed",
-    "fieldset",
-    "figcaption",
-    "figure",
-    "footer",
-    "form",
-    "h1",
-    "h2",
-    "h3",
-    "h4",
-    "h5",
-    "h6",
-    "head",
-    "header",
-    "hgroup",
-    "hr",
-    "html",
-    "i",
-    "iframe",
-    "img",
-    "input",
-    "ins",
-    "kbd",
-    "label",
-    "legend",
-    "li",
-    "link",
-    "main",
-    "map",
-    "mark",
-    "menu",
-    "meta",
-    "meter",
-    "nav",
-    "noscript",
-    "object",
-    "ol",
-    "optgroup",
-    "option",
-    "output",
-    "p",
-    "picture",
-    "pre",
-    "progress",
-    "q",
-    "rp",
-    "rt",
-    "ruby",
-    "s",
-    "samp",
-    "script",
-    "search",
-    "section",
-    "select",
-    "slot",
-    "small",
-    "source",
-    "span",
-    "strong",
-    "style",
-    "sub",
-    "summary",
-    "sup",
-    "svg",
-    "switch",
-    "table",
-    "tbody",
-    "td",
-    "template",
-    "textarea",
-    "tfoot",
-    "th",
-    "thead",
-    "time",
-    "title",
-    "tr",
-    "track",
-    "u",
-    "ul",
-    "var",
-    "video",
-    "wbr",
-  ]);
-  const tags = [
-    ...new Set(
-      [...contracts.values()].flatMap((contract) => [
-        contract.scope.self,
-        ...contract.scope.paints.map((p) => p.tag),
-      ]),
-    ),
-  ]
-    .filter((tag) => !NATIVE.has(tag) && tag !== "a11y" && /^[a-z][a-z0-9-]*$/.test(tag))
-    .sort();
-  const domEntries = tags.map((tag) =>
-    `    "${tag}": HTMLElement;`
-  ).join("\n");
-  const jsxEntries = tags.map((tag) =>
-    `    "${tag}": SpinElementAttributes;`
-  ).join("\n");
+  const tags = primitiveCustomTags(Object.fromEntries(contracts));
+  const domEntries = tags.map((tag) => `    "${tag}": HTMLElement;`).join("\n");
+  const attributes = [
+    "/** What every spin element accepts: the element's own attributes. */",
+    "interface SpinElementAttributes {",
+    "  class?: string;",
+    "  id?: string;",
+    "  role?: string;",
+    "  title?: string;",
+    "  children?: unknown;",
+    "  hidden?: boolean;",
+    "  open?: boolean;",
+    "  disabled?: boolean;",
+    "  [attribute: string]: unknown;",
+    "}",
+  ];
   await writeFile(
     ELEMENTS_OUT,
     [
@@ -1224,22 +1084,14 @@ async function writeElements(
       " *",
       " * GENERATED by `bun run codegen` from the primitives manifest, which is",
       " * itself derived from the rules. Do not edit by hand.",
+      " *",
+      " * The DOM map every framework reads. Each framework's own module",
+      " * augmentation ships beside it (`elements-react.d.ts` and company):",
+      " * reference this file and your framework's, and nothing else.",
       " */",
       "export {};",
       "",
-      "/** What every spin element accepts: the element's own attributes. */",
-      "interface SpinElementAttributes {",
-      "  class?: string;",
-      "  id?: string;",
-      "  role?: string;",
-      "  title?: string;",
-      "  children?: unknown;",
-      "  hidden?: boolean;",
-      "  variant?: string;",
-      "  open?: boolean;",
-      "  disabled?: boolean;",
-      "  [attribute: string]: unknown;",
-      "}",
+      ...attributes,
       "",
       "declare global {",
       "  interface HTMLElementTagNameMap {",
@@ -1247,17 +1099,83 @@ async function writeElements(
       "  }",
       "}",
       "",
-      'declare module "solid-js" {',
-      "  namespace JSX {",
-      "    interface IntrinsicElements {",
-      jsxEntries,
-      "    }",
-      "  }",
-      "}",
-      "",
     ].join("\n"),
   );
   console.log(`elements.d.ts written (${tags.length} tags)`);
+  for (const framework of FRAMEWORKS) {
+    await writeFile(
+      new URL(framework.file, ELEMENTS_DIR),
+      frameworkModule(framework.name, framework.module, tags, attributes),
+    );
+    console.log(`${framework.file} written (${tags.length} tags)`);
+  }
+}
+
+/**
+ * One framework's element module: its augmentation over the shared tags.
+ *
+ * Self-contained on purpose: the attributes ride along rather than being
+ * imported, so the file survives triple-slash references, package
+ * re-exports, and build copies without an import graph to keep intact.
+ * Single-sourced here, so the copies cannot drift.
+ */
+function frameworkModule(
+  name: string,
+  module: string,
+  tags: readonly string[],
+  attributes: readonly string[],
+): string {
+  const head = [
+    "/**",
+    ` * The spin element vocabulary for ${name}, for TypeScript.`,
+    " *",
+    " * GENERATED by `bun run codegen` from the primitives manifest, which is",
+    " * itself derived from the rules. Do not edit by hand.",
+    " *",
+    " * Reference alongside `elements.d.ts`: the DOM map there, this module",
+    " * here, and the framework's own templates typecheck.",
+    " */",
+    "export {};",
+    "",
+    ...attributes,
+    "",
+  ];
+  if (name === "vue") {
+    const entries = tags.map((tag) => `    "${tag}": SpinElementAttributes;`).join("\n");
+    return [
+      ...head,
+      `declare module ${module} {`,
+      "  interface GlobalComponents {",
+      entries,
+      "  }",
+      "}",
+      "",
+    ].join("\n");
+  }
+  if (name === "svelte") {
+    const entries = tags.map((tag) => `    "${tag}": SpinElementAttributes;`).join("\n");
+    return [
+      ...head,
+      `declare module ${module} {`,
+      "  export interface SvelteHTMLElements {",
+      entries,
+      "  }",
+      "}",
+      "",
+    ].join("\n");
+  }
+  const entries = tags.map((tag) => `      "${tag}": SpinElementAttributes;`).join("\n");
+  return [
+    ...head,
+    `declare module ${module} {`,
+    "  namespace JSX {",
+    "    interface IntrinsicElements {",
+    entries,
+    "    }",
+    "  }",
+    "}",
+    "",
+  ].join("\n");
 }
 
 if (import.meta.main) {

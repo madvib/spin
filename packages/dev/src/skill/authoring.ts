@@ -44,7 +44,7 @@ function documentStyles(document: ThemeDocument): readonly string[] {
   if (typeof font !== "object" || font === null) return [];
   const style = (font as Record<string, unknown>)["style"];
   if (typeof style !== "object" || style === null) return [];
-  return Object.keys(style);
+  return Object.keys(style).filter((key) => !key.startsWith("$"));
 }
 
 /** One style's declared tuple, as the theme document states it. */
@@ -96,7 +96,7 @@ export function renderAuthoringSkill(_template: string): string {
     lines.push("## Utilities", "");
     for (const component of unfiled) lines.push(...renderComponent(component), "");
   }
-  lines.push(...renderStyles());
+  lines.push(...renderMolecules(), ...renderStyles());
   return lines.join("\n");
 }
 
@@ -154,4 +154,21 @@ function renderStyles(): string[] {
     );
   }
   return lines;
+}
+
+/** Role molecules for corners, elevation, and control edges. */
+function renderMolecules(): string[] {
+  return [
+    "## Semantic role molecules",
+    "",
+    "Spend the role, not the value: the theme states each molecule per language.",
+    "",
+    "- `rounded-control` — corners for interactive controls.",
+    "- `rounded-surface` — corners for cards, panels, and dialogs.",
+    "- `rounded-badge` — corners for tags and badges.",
+    "- `shadow-control`, `shadow-control-hover`, `shadow-control-active` — resting, hovered, and pressed elevation for controls.",
+    "- `shadow-surface` — elevation for cards, panels, and dialogs.",
+    "- `border-control` — edge color for framed controls.",
+    "",
+  ];
 }

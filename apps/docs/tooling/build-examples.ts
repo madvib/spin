@@ -116,7 +116,7 @@ function candidates(): string {
 }
 
 async function writeCss(): Promise<void> {
-  const [{ createGenerator }, { spinPreset }, { designLanguages }, list] =
+  const [{ createGenerator }, { spinPreset, SPIN_CSS_LAYERS }, { designLanguages }, list] =
     await Promise.all([
       import("@unocss/core"),
       import("@spinjs/preset"),
@@ -125,6 +125,7 @@ async function writeCss(): Promise<void> {
     ]);
   const generator = await createGenerator({
     presets: [spinPreset({ themes: designLanguages })],
+    outputToCssLayers: SPIN_CSS_LAYERS,
   });
   const generated = await generator.generate(list, {
     preflights: true,

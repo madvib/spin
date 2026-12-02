@@ -104,7 +104,7 @@ export interface Reading {
  *
  * A class the primitives define themselves is skipped: a variant is how a
  * primitive is told to change, and the theme's own variants are the
- * sanctioned way to spend it. A class under a state is skipped too: the
+ * way to spend it. A class under a state is skipped too: the
  * element's resting value is not the value the state sees, and comparing
  * the two would be comparing two different things.
  */
@@ -308,8 +308,12 @@ export function removalOf(
   node: ClassFacts,
   index: number,
 ): TextEdit | undefined {
-  const token = node.tokens?.[index];
+  const tokens = node.tokens;
+  const token = tokens?.[index];
   if (token === undefined) return undefined;
+  if (tokens !== undefined && tokens.length === 1 && node.attributeRange !== undefined) {
+    return { range: node.attributeRange, text: "" };
+  }
   const [start, end] = token.range;
   if (token.spaceAfter) return { range: [start, end + 1], text: "" };
   if (token.spaceBefore) return { range: [start - 1, end], text: "" };

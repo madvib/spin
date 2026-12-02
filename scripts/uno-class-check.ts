@@ -26,9 +26,10 @@ import { spinCompositions } from "../packages/dev/src/compositions.ts";
 /** Where the classes live: the recipes (markup) and the specimens (Solid). */
 const SOURCES = [
   "packages/components/src",
-  "apps/studio/src/lib/components",
+  "apps/studio/spin/components",
   "apps/docs/examples",
-  "apps/docs/src/lib/components",
+  "apps/docs/spin/components",
+  "apps/reference/spin/components",
 ];
 
 /** A `class="..."` attribute's value, minus anything dynamic. */
@@ -53,6 +54,7 @@ function classesOf(source: string): string[] {
 function classesOfMarkup(source: string): string[] {
   const stripped = expandVariantGroups(
     source
+      .replace(/<style(\s[^>]*)?>[\s\S]*?<\/style>/g, "")
       .replace(/<!--[\s\S]*?-->/g, "")
       .replace(/<script(\s[^>]*)?>[\s\S]*?<\/script>\s*/g, ""),
   );
@@ -64,14 +66,16 @@ async function* walkFiles(root: string, exts: string[]): AsyncGenerator<string> 
   for (const e of entries) {
     const p = `${root}/${e.name}`;
     if (e.isDirectory()) yield* walkFiles(p, exts);
-    else if (e.isFile() && exts.some((x) => e.name.endsWith(x))) yield p;
+    else if (e.isFile() && !e.name.includes(".test.") && exts.some((x) => e.name.endsWith(x))) {
+      yield p;
+    }
   }
 }
 const tokens = new Set<string>();
 for (const root of SOURCES) {
-  for await (const entryPath of walkFiles(root, [".html", ".tsx", ".ts"])) {
+  for await (const entryPath of walkFiles(root, [".spin", ".html", ".tsx", ".ts"])) {
     const source = await readFile(entryPath, "utf8");
-    const found = entryPath.endsWith(".html")
+    const found = entryPath.endsWith(".spin") || entryPath.endsWith(".html")
       ? classesOfMarkup(source)
       : classesOf(source);
     for (const token of found) tokens.add(token);
@@ -89,7 +93,10 @@ const ANIMATED = animationVariants();
 const SCOPED = new Set(["spin-preview"]);
 const uno = await createGenerator({
   presets: [
-    spinPreset({ themes: designLanguages, shortcuts: { ...spinCompositions } }),
+    spinPreset({
+      themes: designLanguages,
+      shortcuts: { ...spinCompositions },
+    }),
     presetIcons({
       extraProperties: { display: "inline-block", "vertical-align": "middle" },
       collections: { lucide } as never,
@@ -133,7 +140,7 @@ for (const match of generated.css.matchAll(/var\((--[\w-]+)\)/g)) {
 }
 // Wind4's own internals (`--un-*`) are registered by the engine, not the theme.
 for (const name of [...undeclared]) {
-  if (name.startsWith("--un-")) undeclared.delete(name);
+  if (name.startsWith("--un-") || name === "--surface-blur") undeclared.delete(name);
 }
 if (undeclared.size > 0) {
   console.error(

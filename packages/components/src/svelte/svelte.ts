@@ -1,105 +1,102 @@
-import type { DefinedComponent } from "@spinjs/components/runtime";
-import { bindSpinElement, type SpinHookOptions } from "../spin-element.ts";
 import {
-  type CtlFor,
+  type ControllerDefinition,
+  type ControllerFor,
   type ElementTarget,
-  type SpinComponentCtl,
-  spinComponentCtl,
+  type SpinControllerHandle,
+  spinController as coreSpinController,
 } from "../controller.ts";
 
 /**
- * Svelte adapter: `createSpinComponent(handle)` is the app controller's
+ * Svelte adapter: `spinController(handle)` is the app controller's
  * instrument.
  *
  * Zero Svelte runtime dependency: returns both the `use:action` contract
- * (`action(node, options)`) and the `Readable` store contract (`subscribe`),
- * so a host uses whichever shape fits — `use:ctl.action` with props, or
- * `$ctl` for the controller.
+ * (`action(node)`) and the `Readable` store contract (`subscribe`),
+ * so a host uses whichever shape fits — `use:binding.action` for the element,
+ * or `$binding` for commands and state.
  *
- * The ctl is never nullish: it resolves the action node lazily, so
- * `$ctl.commands.show()` is safe to call and `subscribe` replays the same
- * live handle.
+ * The binding is never nullish: it resolves the action node lazily, so
+ * `$binding.commands.show()` is safe to call and `subscribe` emits that same
+ * direct binding.
  *
  * ```svelte
  * <script lang="ts">
- *   import { createSpinComponent } from "@spinjs/components/svelte";
- *   const drawer = createSpinComponent();
+ *   import { spinController } from "@spinjs/components/svelte";
+ *   import { select } from "@spinjs/components";
+ *   const selection = spinController(select);
  * </script>
- * <spin-drawer use:drawer.action={{ open }} />
- * <button onclick={() => $drawer.commands.show()}>Show</button>
+ * <acme-select-basic use:selection.action />
+ * <button onclick={() => $selection.commands.setOpen(true)}>Open</button>
  * ```
  */
 
-export interface SvelteSpinComponent<
+export interface SvelteSpinController<
   TCommands extends object = object,
   TState extends object = Record<string, () => unknown>,
-  TProps extends object = Record<string, unknown>,
 > {
-  readonly action: (
-    node: Element,
-    options?: SpinHookOptions<Record<string, unknown>>,
-  ) => { destroy(): void };
-  readonly ctl: SpinComponentCtl<TCommands, TState, TProps>;
-  subscribe(
-    run: (ctl: SpinComponentCtl<TCommands, TState, TProps>) => void,
-  ): () => void;
+  readonly action: (node: Element) => { destroy(): void };
+  subscribe(run: (binding: SpinControllerHandle<TCommands, TState>) => void): () => void;
 }
 
-export function createSpinComponent<D extends DefinedComponent<any, any>>(
+export function spinController<D extends ControllerDefinition>(
   def: D,
-): { readonly action: SvelteSpinComponent["action"]; readonly ctl: CtlFor<D>; subscribe(run: (ctl: CtlFor<D>) => void): () => void };
-export function createSpinComponent<
+): {
+  readonly action: SvelteSpinController["action"];
+  subscribe(run: (binding: ControllerFor<D>) => void): () => void;
+};
+export function spinController<
   TCommands extends object = object,
   TState extends object = Record<string, () => unknown>,
-  TProps extends object = Record<string, unknown>,
->(
-  handle?: object,
-): SvelteSpinComponent<TCommands, TState, TProps>;
-export function createSpinComponent(
-  targetOrHandle?: ElementTarget | DefinedComponent<any, any>,
+>(handle?: object): SvelteSpinController<TCommands, TState>;
+export function spinController(
+  targetOrHandle?: ElementTarget | ControllerDefinition,
   handleOrDef?: object,
 ): unknown {
-  const isDef = (value: unknown): boolean =>
-    typeof value === "function" &&
-    "createBridge" in (value as unknown as Record<string, unknown>);
-  const target: ElementTarget = isDef(targetOrHandle)
-    ? undefined
-    : (targetOrHandle as ElementTarget);
-  const defOrHandle = isDef(targetOrHandle)
-    ? targetOrHandle
-    : handleOrDef;
-  const ctl = spinComponentCtl(
-    target as ElementTarget,
-    defOrHandle as object,
-  ) as SpinComponentCtl<object, Record<string, () => unknown>, Record<string, unknown>>;
-  const subscribers = new Set<(ctl: unknown) => void>();
+  const binding = coreSpinController(
+    targetOrHandle as ElementTarget,
+    handleOrDef as object,
+  ) as SpinControllerHandle<object, Record<string, () => unknown>>;
+  const subscribers = new Set<(value: unknown) => void>();
   const notify = (): void => {
-    for (const run of subscribers) run(ctl);
+    for (const run of subscribers) run(binding);
   };
+  let stopState: (() => void) | undefined;
+  let syncing = false;
   return {
-    action(actionNode: Element, options?: SpinHookOptions<Record<string, unknown>>) {
-      ctl.ref(actionNode);
-      const unbind = bindSpinElement(actionNode, {
-        props: options?.props,
-        on: options?.on,
-      });
+    action(actionNode: Element) {
+      syncing = true;
+      try {
+        binding.ref(actionNode);
+      } finally {
+        syncing = false;
+      }
       notify();
       return {
         destroy(): void {
-          unbind();
-          ctl.ref(undefined);
+          syncing = true;
+          try {
+            binding.ref(undefined);
+          } finally {
+            syncing = false;
+          }
           notify();
         },
       };
     },
-    get ctl(): unknown {
-      return ctl;
-    },
-    subscribe(run: (ctl: unknown) => void): () => void {
+    subscribe(run: (value: unknown) => void): () => void {
       subscribers.add(run);
-      run(ctl);
+      if (subscribers.size === 1) {
+        stopState = binding.subscribe(() => {
+          if (!syncing) notify();
+        });
+      }
+      run(binding);
       return () => {
         subscribers.delete(run);
+        if (subscribers.size === 0) {
+          stopState?.();
+          stopState = undefined;
+        }
       };
     },
   };

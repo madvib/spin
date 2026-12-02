@@ -1,13 +1,22 @@
 {
   "name": "@spinjs/dev",
-  "version": "0.2.0-alpha.1",
+  "version": "0.3.0",
   "description": "The Spin toolchain: bundler plugins, UnoCSS preset, theme engine, Studio, CLI, LSP, lints, and MCP server.",
-  "type": "module",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/madvib/spin.git"
   },
+  "bin": {
+    "spin": "./dist/cli/main.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "skill"
+  ],
+  "type": "module",
   "sideEffects": false,
   "exports": {
     ".": {
@@ -32,6 +41,21 @@
     },
     "./elements": {
       "types": "./src/elements.d.ts"
+    },
+    "./elements/react": {
+      "types": "./src/elements-react.d.ts"
+    },
+    "./elements/solid": {
+      "types": "./src/elements-solid.d.ts"
+    },
+    "./elements/solid2": {
+      "types": "./src/elements-solid2.d.ts"
+    },
+    "./elements/svelte": {
+      "types": "./src/elements-svelte.d.ts"
+    },
+    "./elements/vue": {
+      "types": "./src/elements-vue.d.ts"
     },
     "./theme": {
       "types": "./src/theme.ts",
@@ -99,61 +123,13 @@
     "./examples": {
       "types": "./src/examples/index.ts",
       "default": "./src/examples/index.ts"
+    },
+    "./design-system": {
+      "types": "./src/design-system.ts",
+      "default": "./src/design-system.ts"
     }
   },
-  "files": [
-    "dist",
-    "README.md",
-    "LICENSE",
-    "skill"
-  ],
-  "bin": {
-    "spin": "./dist/cli/main.js"
-  },
-  "dependencies": {
-    "@iconify-json/carbon": "^1.2.28",
-    "@iconify-json/lucide": "^1.2.0",
-    "@iconify-json/material-symbols": "^1.2.95",
-    "@iconify-json/ph": "^1.2.2",
-    "@iconify-json/tabler": "^1.2.42",
-    "@modelcontextprotocol/server": "2.4.0",
-    "@orpc/client": "catalog:",
-    "@orpc/contract": "catalog:",
-    "@orpc/server": "catalog:",
-    "@unocss/core": "66.10.5",
-    "@unocss/preset-icons": "66.10.5",
-    "@unocss/preset-wind4": "66.10.5",
-    "@unocss/transformer-directives": "66.10.5",
-    "@unocss/transformer-variant-group": "66.10.5",
-    "hono": "^4.13.13",
-    "oxc-parser": "^0.126.0",
-    "unplugin": "^3.4.0",
-    "valibot": "catalog:",
-    "zod": "^4.2.0"
-  },
-  "peerDependencies": {
-    "@spinjs/components": "workspace:*",
-    "solid-js": "^1.9.3"
-  },
-  "devDependencies": {
-    "@iconify-json/lucide": "^1.2.0",
-    "@spinjs/build": "workspace:*",
-    "@spinjs/diagnostics": "workspace:*",
-    "@spinjs/preset": "workspace:*",
-    "@spinjs/server": "workspace:*",
-    "@spinjs/theme": "workspace:*",
-    "@modelcontextprotocol/client": "2.4.0",
-    "@types/react": "^19.0.0",
-    "@typescript-eslint/parser": "8.71.0",
-    "@unocss/core": "66.10.5",
-    "@unocss/preset-attributify": "66.10.5",
-    "@unocss/preset-tagify": "66.10.5",
-    "eslint": "^9.39.4",
-    "magic-string": "^1.4.1",
-    "solid-js": "^1.9.3"
-  },
   "publishConfig": {
-    "access": "public",
     "exports": {
       ".": {
         "types": "./dist/plugin/plugin.d.ts",
@@ -179,6 +155,21 @@
       },
       "./elements": {
         "types": "./dist/elements.d.ts"
+      },
+      "./elements/react": {
+        "types": "./dist/elements-react.d.ts"
+      },
+      "./elements/solid": {
+        "types": "./dist/elements-solid.d.ts"
+      },
+      "./elements/solid2": {
+        "types": "./dist/elements-solid2.d.ts"
+      },
+      "./elements/svelte": {
+        "types": "./dist/elements-svelte.d.ts"
+      },
+      "./elements/vue": {
+        "types": "./dist/elements-vue.d.ts"
       },
       "./theme": {
         "types": "./dist/theme.d.ts",
@@ -246,8 +237,13 @@
       "./examples": {
         "types": "./dist/examples/index.d.ts",
         "default": "./dist/examples/index.js"
+      },
+      "./design-system": {
+        "types": "./dist/design-system.d.ts",
+        "default": "./dist/design-system.js"
       }
-    }
+    },
+    "access": "public"
   },
   "scripts": {
     "test": "bun test src/ tests/",
@@ -256,5 +252,54 @@
     "codegen": "cd ../preset && bun run codegen",
     "skill": "bun -e \"import { writeFile } from 'node:fs/promises'; import { renderAuthoringSkill } from './src/skill/authoring.ts'; await writeFile('./skill/references/primitives.md', renderAuthoringSkill('')); console.log('wrote skill/references/primitives.md');\"",
     "skill:all": "bun -e \"import { readFile, writeFile } from 'node:fs/promises'; import { renderSkill } from './src/skill/index.ts'; import { renderAuthoringSkill } from './src/skill/authoring.ts'; await writeFile('./skill/SKILL.md', renderSkill(await readFile('./skill/SKILL.md', 'utf8'))); await writeFile('./skill/references/primitives.md', renderAuthoringSkill('')); console.log('wrote skill/SKILL.md + skill/references/primitives.md');\""
+  },
+  "dependencies": {
+    "@iconify-json/carbon": "^1.2.28",
+    "@iconify-json/lucide": "^1.2.0",
+    "@iconify-json/material-symbols": "^1.2.95",
+    "@iconify-json/ph": "^1.2.2",
+    "@iconify-json/tabler": "^1.2.42",
+    "@modelcontextprotocol/server": "2.4.0",
+    "@orpc/client": "catalog:",
+    "@orpc/contract": "catalog:",
+    "@orpc/server": "catalog:",
+    "@unocss/core": "66.10.5",
+    "@unocss/preset-icons": "66.10.5",
+    "@unocss/preset-wind4": "66.10.5",
+    "@unocss/transformer-directives": "66.10.5",
+    "@unocss/transformer-variant-group": "66.10.5",
+    "hono": "^4.13.13",
+    "oxc-parser": "^0.126.0",
+    "postcss": "^8.5.32",
+    "postcss-selector-parser": "^7.2.1",
+    "postcss-value-parser": "^4.2.0",
+    "unplugin": "^3.4.0",
+    "valibot": "catalog:",
+    "zod": "^4.2.0"
+  },
+  "devDependencies": {
+    "@iconify-json/lucide": "^1.2.0",
+    "@modelcontextprotocol/client": "2.4.0",
+    "@spinjs/build": "workspace:*",
+    "@spinjs/diagnostics": "workspace:*",
+    "@spinjs/preset": "workspace:*",
+    "@spinjs/server": "workspace:*",
+    "@spinjs/theme": "workspace:*",
+    "@types/react": "^19.0.0",
+    "@typescript-eslint/parser": "8.71.0",
+    "@unocss/core": "66.10.5",
+    "@unocss/preset-attributify": "66.10.5",
+    "@unocss/preset-tagify": "66.10.5",
+    "eslint": "^9.39.4",
+    "magic-string": "^1.4.1",
+    "solid-js": "^1.9.3"
+  },
+  "peerDependencies": {
+    "@spinjs/components": "workspace:*"
+  },
+  "peerDependenciesMeta": {
+    "@spinjs/components": {
+      "optional": true
+    }
   }
 }

@@ -152,7 +152,7 @@ function mount(
       if (found === undefined) throw new Error(`no row ${value}`);
       return found;
     },
-    state: () => bridge.api.getContentProps()["data-state"],
+    state: () => bridge.api.Content()["data-state"],
     write,
   };
 }
@@ -162,7 +162,7 @@ test("Given a fresh menu / When nothing is authored / Then closed is the reachab
   deepStrictEqual(h.state(), "closed", "closed is the initial state");
   deepStrictEqual(h.api.isOpen, false, "the api reports closed");
   deepStrictEqual(
-    h.api.getTriggerProps()["aria-expanded"],
+    h.api.Trigger()["aria-expanded"],
     false,
     "the trigger reports collapsed",
   );
@@ -175,7 +175,7 @@ test("Given defaultOpen true / When the menu mounts / Then the open state is the
   deepStrictEqual(h.state(), "open", "defaultOpen seeds the open state");
   deepStrictEqual(h.api.isOpen, true, "the api reports open");
   deepStrictEqual(
-    h.api.getTriggerProps()["aria-expanded"],
+    h.api.Trigger()["aria-expanded"],
     true,
     "the trigger reports expanded",
   );
@@ -183,7 +183,7 @@ test("Given defaultOpen true / When the menu mounts / Then the open state is the
 
 test("Given a closed menu / When the trigger is clicked / Then it opens and reports open-change", () => {
   const h = mount(FLAT);
-  handler<() => void>(h.api.getTriggerProps(), "onClick")();
+  handler<() => void>(h.api.Trigger(), "onClick")();
   deepStrictEqual(h.state(), "open", "the click opens the menu");
   deepStrictEqual(
     h.events.openChange,
@@ -194,8 +194,8 @@ test("Given a closed menu / When the trigger is clicked / Then it opens and repo
 
 test("Given an open menu / When the trigger is clicked again / Then it closes and reports open-change", () => {
   const h = mount(FLAT);
-  handler<() => void>(h.api.getTriggerProps(), "onClick")();
-  handler<() => void>(h.api.getTriggerProps(), "onClick")();
+  handler<() => void>(h.api.Trigger(), "onClick")();
+  handler<() => void>(h.api.Trigger(), "onClick")();
   deepStrictEqual(h.state(), "closed", "the toggle closes the menu");
   deepStrictEqual(
     h.events.openChange,
@@ -231,7 +231,7 @@ test("Given an open menu / When the dismissable action reports Escape / Then it 
   const h = mount(FLAT);
   h.api.open();
   callback<() => void>(
-    h.api.getContentProps(),
+    h.api.Content(),
     "use:dismissable",
     "onEscape",
   )();
@@ -247,7 +247,7 @@ test("Given an open menu / When a press outside is reported / Then it closes", (
   const h = mount(FLAT);
   h.api.open();
   callback<(event: PointerEvent) => void>(
-    h.api.getContentProps(),
+    h.api.Content(),
     "use:dismissable",
     "onOutside",
   )({
@@ -259,12 +259,12 @@ test("Given an open menu / When a press outside is reported / Then it closes", (
 test("Given an open menu / When the trigger id is excluded / Then the content passes it to dismissable", () => {
   const h = mount(FLAT);
   h.api.open();
-  const params = h.api.getContentProps()["use:dismissable"] as {
+  const params = h.api.Content()["use:dismissable"] as {
     excludeId?: unknown;
   };
   deepStrictEqual(
     params.excludeId,
-    h.api.getTriggerProps()["id"],
+    h.api.Trigger()["id"],
     "the trigger exclusion travels in the action param, not a def query",
   );
 });
@@ -286,7 +286,7 @@ test("Given a closed menu / When the context menu event carries a point / Then i
   const h = mount(FLAT);
   let prevented = false;
   handler<(event: MouseEvent) => void>(
-    h.api.getContextTriggerProps(),
+    h.api.ContextTrigger(),
     "onContextMenu",
   )({
     clientX: 120,
@@ -301,7 +301,7 @@ test("Given a closed menu / When the context menu event carries a point / Then i
 
 test("Given a closed menu / When the positioner props are read / Then the anchor action carries placement and no vars", () => {
   const h = mount(FLAT);
-  const bag = h.api.getPositionerProps() as Record<string, unknown>;
+  const bag = h.api.Positioner() as Record<string, unknown>;
   deepStrictEqual(
     bag["style"],
     undefined,
@@ -318,7 +318,7 @@ test("Given a closed menu / When the positioner props are read / Then the anchor
 test("Given a closed menu / When the long-press action fires / Then the context menu opens", () => {
   const h = mount(FLAT);
   callback<(point: { x: number; y: number }) => void>(
-    h.api.getContextTriggerProps(),
+    h.api.ContextTrigger(),
     "use:long-press",
     "onPress",
   )({ x: 40, y: 30 });
@@ -327,7 +327,7 @@ test("Given a closed menu / When the long-press action fires / Then the context 
 
 test("Given a closed menu / When ArrowDown arrives on the trigger / Then it opens with the first item highlighted", () => {
   const h = mount(FLAT);
-  handler<(event: KeyboardEvent) => void>(h.api.getTriggerProps(), "onKeydown")(
+  handler<(event: KeyboardEvent) => void>(h.api.Trigger(), "onKeydown")(
     keyboard("ArrowDown"),
   );
   deepStrictEqual(h.state(), "open", "arrow down opens the menu");
@@ -340,7 +340,7 @@ test("Given a closed menu / When ArrowDown arrives on the trigger / Then it open
 
 test("Given a closed menu / When ArrowUp arrives on the trigger / Then it opens with the last item highlighted", () => {
   const h = mount(FLAT);
-  handler<(event: KeyboardEvent) => void>(h.api.getTriggerProps(), "onKeydown")(
+  handler<(event: KeyboardEvent) => void>(h.api.Trigger(), "onKeydown")(
     keyboard("ArrowUp"),
   );
   deepStrictEqual(h.state(), "open", "arrow up opens the menu");
@@ -366,12 +366,12 @@ test("Given an open menu / When the setHighlighted command runs / Then the highl
     "highlight-change reports the move",
   );
   deepStrictEqual(
-    h.api.getItemProps(h.row("copy"))["data-highlighted"],
+    h.api.Item(h.row("copy"))["data-highlighted"],
     "",
     "the row carries data-highlighted",
   );
   deepStrictEqual(
-    h.api.getItemProps(h.row("new"))["data-highlighted"],
+    h.api.Item(h.row("new"))["data-highlighted"],
     undefined,
     "other rows do not",
   );
@@ -381,7 +381,7 @@ test("Given an open menu / When arrows move the highlight / Then navigation walk
   const h = mount(FLAT);
   h.api.open();
   const onKeydown = handler<(event: KeyboardEvent) => void>(
-    h.api.getContentProps(),
+    h.api.Content(),
     "onKeydown",
   );
   onKeydown(keyboard("ArrowDown"));
@@ -410,7 +410,7 @@ test("Given loopFocus / When the highlight runs past the last item / Then it wra
   const h = mount(FLAT, { loopFocus: true });
   h.api.open();
   const onKeydown = handler<(event: KeyboardEvent) => void>(
-    h.api.getContentProps(),
+    h.api.Content(),
     "onKeydown",
   );
   onKeydown(keyboard("ArrowDown"));
@@ -427,7 +427,7 @@ test("Given an open menu / When Home and End arrive / Then the highlight jumps t
   const h = mount(FLAT);
   h.api.open();
   const onKeydown = handler<(event: KeyboardEvent) => void>(
-    h.api.getContentProps(),
+    h.api.Content(),
     "onKeydown",
   );
   onKeydown(keyboard("End"));
@@ -454,7 +454,7 @@ test("Given an open menu / When a printable key arrives / Then typeahead jumps t
   const h = mount(SHARED_PREFIX);
   h.api.open();
   const onKeydown = handler<(event: KeyboardEvent) => void>(
-    h.api.getContentProps(),
+    h.api.Content(),
     "onKeydown",
   );
   onKeydown(keyboard("s"));
@@ -481,7 +481,7 @@ test("Given an open menu with a highlighted item / When Enter arrives / Then it 
   const h = mount(FLAT);
   h.api.open();
   h.api.setHighlighted("copy");
-  handler<(event: KeyboardEvent) => void>(h.api.getContentProps(), "onKeydown")(
+  handler<(event: KeyboardEvent) => void>(h.api.Content(), "onKeydown")(
     keyboard("Enter"),
   );
   deepStrictEqual(
@@ -501,7 +501,7 @@ test("Given an open menu / When an item is clicked / Then it selects, closes, an
   const h = mount(FLAT);
   h.api.open();
   handler<(event: MouseEvent) => void>(
-    h.api.getItemProps(h.row("new")),
+    h.api.Item(h.row("new")),
     "onClick",
   )(mouse());
   deepStrictEqual(
@@ -517,7 +517,7 @@ test("Given closeOnSelect false / When an item is clicked / Then it selects but 
   const h = mount(FLAT, { closeOnSelect: false });
   h.api.open();
   handler<(event: MouseEvent) => void>(
-    h.api.getItemProps(h.row("copy")),
+    h.api.Item(h.row("copy")),
     "onClick",
   )(mouse());
   deepStrictEqual(h.events.select, [{ value: "copy" }], "select still fires");
@@ -528,7 +528,7 @@ test("Given a disabled item / When it is clicked / Then nothing is selected", ()
   const h = mount(FLAT);
   h.api.open();
   handler<(event: MouseEvent) => void>(
-    h.api.getItemProps(h.row("cut")),
+    h.api.Item(h.row("cut")),
     "onClick",
   )(mouse());
   deepStrictEqual(h.events.select, [], "a disabled item selects nothing");
@@ -539,7 +539,7 @@ test("Given an open menu / When a pointer moves over an item / Then the highligh
   const h = mount(FLAT);
   h.api.open();
   const onPointerMove = handler<(event: PointerEvent) => void>(
-    h.api.getItemProps(h.row("copy")),
+    h.api.Item(h.row("copy")),
     "onPointerMove",
   );
   onPointerMove(pointer("mouse"));
@@ -561,7 +561,7 @@ test("Given a submenu row / When it is clicked / Then the submenu opens on the p
   h.api.open();
   const row = h.row("share");
   deepStrictEqual(row.children.length, 2, "the row carries its submenu rows");
-  handler<(event: MouseEvent) => void>(h.api.getItemProps(row), "onClick")(
+  handler<(event: MouseEvent) => void>(h.api.Item(row), "onClick")(
     mouse(),
   );
   deepStrictEqual(
@@ -570,12 +570,12 @@ test("Given a submenu row / When it is clicked / Then the submenu opens on the p
     "the submenu level is marked open",
   );
   deepStrictEqual(
-    h.api.getItemProps(row)["aria-expanded"],
+    h.api.Item(row)["aria-expanded"],
     true,
     "the trigger row reports expanded",
   );
   deepStrictEqual(
-    h.api.getItemProps(row)["aria-haspopup"],
+    h.api.Item(row)["aria-haspopup"],
     "menu",
     "the trigger row declares a menu popup",
   );
@@ -585,7 +585,7 @@ test("Given a submenu row / When the hover-delay action opens it / Then the pare
   const h = mount(NESTED);
   h.api.open();
   const row = h.row("share");
-  callback<() => void>(h.api.getItemProps(row), "use:hover-delay", "onOpen")();
+  callback<() => void>(h.api.Item(row), "use:hover-delay", "onOpen")();
   deepStrictEqual(
     h.api.openSubmenu,
     "share",
@@ -597,7 +597,7 @@ test("Given an open submenu / When the hover-delay action reports a close / Then
   const h = mount(NESTED);
   h.api.open();
   const row = h.row("share");
-  const bag = h.api.getItemProps(row);
+  const bag = h.api.Item(row);
   callback<() => void>(bag, "use:hover-delay", "onOpen")();
   callback<() => void>(bag, "use:hover-delay", "onClose")();
   deepStrictEqual(
@@ -606,7 +606,7 @@ test("Given an open submenu / When the hover-delay action reports a close / Then
     "leaving the row closes the submenu",
   );
   deepStrictEqual(
-    h.api.getItemProps(row)["aria-expanded"],
+    h.api.Item(row)["aria-expanded"],
     false,
     "the trigger row reports collapsed",
   );
@@ -616,12 +616,12 @@ test("Given an open submenu / When the pointer crosses into it / Then the parent
   const h = mount(NESTED);
   h.api.open();
   const row = h.row("share");
-  const bag = h.api.getItemProps(row);
+  const bag = h.api.Item(row);
   callback<() => void>(bag, "use:hover-delay", "onOpen")();
   const blocks = h.api.getSubmenuBlocks(row);
   const child = h.api.getRows(blocks[0]!)[0]!;
   handler<(event: PointerEvent) => void>(
-    h.api.getSubmenuItemProps(child),
+    h.api.SubmenuItem(child),
     "onPointerMove",
   )(pointer("mouse"));
   callback<() => void>(bag, "use:hover-delay", "onClose")();
@@ -631,7 +631,7 @@ test("Given an open submenu / When the pointer crosses into it / Then the parent
     "the parent's close fires after the pointer arrived inside, so it is void",
   );
   callback<() => void>(
-    h.api.getSubmenuContentProps(row),
+    h.api.SubmenuContent(row),
     "use:hover-delay",
     "onClose",
   )();
@@ -646,12 +646,12 @@ test("Given an open submenu / When a move inside it bubbles to the parent row / 
   const h = mount(NESTED);
   h.api.open();
   const row = h.row("share");
-  const bag = h.api.getItemProps(row);
+  const bag = h.api.Item(row);
   callback<() => void>(bag, "use:hover-delay", "onOpen")();
   const blocks = h.api.getSubmenuBlocks(row);
   const child = h.api.getRows(blocks[0]!)[0]!;
   handler<(event: PointerEvent) => void>(
-    h.api.getSubmenuItemProps(child),
+    h.api.SubmenuItem(child),
     "onPointerMove",
   )(pointer("mouse"));
   const inside = {
@@ -680,7 +680,7 @@ test("Given an open submenu / When another row is highlighted / Then the submenu
   const h = mount(NESTED);
   h.api.open();
   const row = h.row("share");
-  callback<() => void>(h.api.getItemProps(row), "use:hover-delay", "onOpen")();
+  callback<() => void>(h.api.Item(row), "use:hover-delay", "onOpen")();
   h.api.setHighlighted("new");
   deepStrictEqual(
     h.api.openSubmenu,
@@ -693,7 +693,7 @@ test("Given an open menu on a submenu trigger / When ArrowRight arrives / Then t
   const h = mount(NESTED);
   h.api.open();
   h.api.setHighlighted("share");
-  handler<(event: KeyboardEvent) => void>(h.api.getContentProps(), "onKeydown")(
+  handler<(event: KeyboardEvent) => void>(h.api.Content(), "onKeydown")(
     keyboard("ArrowRight"),
   );
   deepStrictEqual(
@@ -707,12 +707,12 @@ test("Given an open submenu / When a pointer moves over its item / Then the high
   const h = mount(NESTED);
   h.api.open();
   const row = h.row("share");
-  callback<() => void>(h.api.getItemProps(row), "use:hover-delay", "onOpen")();
+  callback<() => void>(h.api.Item(row), "use:hover-delay", "onOpen")();
   const blocks = h.api.getSubmenuBlocks(row);
   deepStrictEqual(blocks.length, 1, "the children shape into one block");
   const child = h.api.getRows(blocks[0]!)[0]!;
   handler<(event: PointerEvent) => void>(
-    h.api.getSubmenuItemProps(child),
+    h.api.SubmenuItem(child),
     "onPointerMove",
   )(pointer("mouse"));
   deepStrictEqual(
@@ -731,9 +731,9 @@ test("Given an open submenu / When arrows arrive on its content / Then the highl
   const h = mount(NESTED);
   h.api.open();
   const row = h.row("share");
-  callback<() => void>(h.api.getItemProps(row), "use:hover-delay", "onOpen")();
+  callback<() => void>(h.api.Item(row), "use:hover-delay", "onOpen")();
   const onKeydown = handler<(event: KeyboardEvent) => void>(
-    h.api.getSubmenuContentProps(row),
+    h.api.SubmenuContent(row),
     "onKeydown",
   );
   onKeydown(keyboard("ArrowDown"));
@@ -747,12 +747,12 @@ test("Given an open submenu / When arrows arrive on the parent content / Then th
   const h = mount(NESTED);
   h.api.open();
   h.api.setHighlighted("share");
-  handler<(event: KeyboardEvent) => void>(h.api.getContentProps(), "onKeydown")(
+  handler<(event: KeyboardEvent) => void>(h.api.Content(), "onKeydown")(
     keyboard("ArrowRight"),
   );
   // DOM focus stays on the parent content (the level mounts after settled),
   // so the arrows land on the parent's handler and must reach the level.
-  handler<(event: KeyboardEvent) => void>(h.api.getContentProps(), "onKeydown")(
+  handler<(event: KeyboardEvent) => void>(h.api.Content(), "onKeydown")(
     keyboard("ArrowDown"),
   );
   deepStrictEqual(
@@ -761,7 +761,7 @@ test("Given an open submenu / When arrows arrive on the parent content / Then th
     "the parent routes arrows into the open level",
   );
   deepStrictEqual(
-    h.api.getContentProps()["aria-activedescendant"],
+    h.api.Content()["aria-activedescendant"],
     "menu:menu:submenu-item:mail",
     "the active descendant points at the level's row",
   );
@@ -771,9 +771,9 @@ test("Given an open submenu / When ArrowLeft arrives on its content / Then the l
   const h = mount(NESTED);
   h.api.open();
   const row = h.row("share");
-  callback<() => void>(h.api.getItemProps(row), "use:hover-delay", "onOpen")();
+  callback<() => void>(h.api.Item(row), "use:hover-delay", "onOpen")();
   handler<(event: KeyboardEvent) => void>(
-    h.api.getSubmenuContentProps(row),
+    h.api.SubmenuContent(row),
     "onKeydown",
   )(keyboard("ArrowLeft"));
   deepStrictEqual(h.api.openSubmenu, null, "the submenu level closes");
@@ -789,11 +789,11 @@ test("Given an open submenu / When its item is clicked / Then it selects and the
   const h = mount(NESTED);
   h.api.open();
   const row = h.row("share");
-  callback<() => void>(h.api.getItemProps(row), "use:hover-delay", "onOpen")();
+  callback<() => void>(h.api.Item(row), "use:hover-delay", "onOpen")();
   const blocks = h.api.getSubmenuBlocks(row);
   const child = h.api.getRows(blocks[0]!)[1]!;
   handler<(event: MouseEvent) => void>(
-    h.api.getSubmenuItemProps(child),
+    h.api.SubmenuItem(child),
     "onClick",
   )(mouse());
   deepStrictEqual(h.events.select.length, 1, "the child's select reports");
@@ -822,22 +822,22 @@ test("Given items with groups and separators / When the blocks are read / Then r
     "new",
   ], ["copy"]], "rows land in their own block");
   deepStrictEqual(
-    blocks.map((block) => h.api.getSeparatorProps(block)["hidden"]),
+    blocks.map((block) => h.api.Separator(block)["hidden"]),
     [false, true],
     "a separator block shows, the last block hides it",
   );
   deepStrictEqual(
-    blocks.map((block) => h.api.getItemGroupProps(block)["role"]),
+    blocks.map((block) => h.api.ItemGroup(block)["role"]),
     ["group", "group"],
     "each block is a group",
   );
   deepStrictEqual(
-    blocks.map((block) => h.api.getItemGroupProps(block)["aria-labelledby"]),
-    [h.api.getItemGroupLabelProps(blocks[0] as MenuBlock)["id"], undefined],
+    blocks.map((block) => h.api.ItemGroup(block)["aria-labelledby"]),
+    [h.api.ItemGroupLabel(blocks[0] as MenuBlock)["id"], undefined],
     "a labeled group points at its label, an unlabeled one does not",
   );
   deepStrictEqual(
-    blocks.map((block) => h.api.getItemGroupLabelProps(block)["hidden"]),
+    blocks.map((block) => h.api.ItemGroupLabel(block)["hidden"]),
     [false, true],
     "a labeled block shows its label, an unlabeled one hides it",
   );
@@ -849,22 +849,22 @@ test("Given a checkable item / When its props are read / Then the checkbox seman
     { value: "edit", label: "Can edit" },
   ]);
   deepStrictEqual(
-    h.api.getItemProps(h.row("view"))["role"],
+    h.api.Item(h.row("view"))["role"],
     "menuitemcheckbox",
     "a checkable item uses the checkbox role",
   );
   deepStrictEqual(
-    h.api.getItemProps(h.row("view"))["aria-checked"],
+    h.api.Item(h.row("view"))["aria-checked"],
     true,
     "the checked state is exposed",
   );
   deepStrictEqual(
-    h.api.getItemIndicatorProps(h.row("view"))["data-checked"],
+    h.api.ItemIndicator(h.row("view"))["data-checked"],
     "",
     "the indicator reports the check",
   );
   deepStrictEqual(
-    h.api.getItemProps(h.row("edit"))["role"],
+    h.api.Item(h.row("edit"))["role"],
     "menuitem",
     "a plain item uses the item role",
   );
@@ -880,21 +880,21 @@ test("Given an item with a shortcut or children / When its props are read / Then
     },
   ]);
   deepStrictEqual(
-    h.api.getItemShortcutProps(h.row("new"))["hidden"],
+    h.api.ItemShortcut(h.row("new"))["hidden"],
     false,
     "a row with a shortcut shows the part",
   );
   deepStrictEqual(
-    h.api.getItemSubmenuIndicatorProps(h.row("new"))["hidden"],
+    h.api.ItemSubmenuIndicator(h.row("new"))["hidden"],
     true,
     "a leaf hides the submenu chevron",
   );
   deepStrictEqual(
-    h.api.getItemSubmenuIndicatorProps(h.row("share"))["hidden"],
+    h.api.ItemSubmenuIndicator(h.row("share"))["hidden"],
     false,
     "a submenu row shows the chevron",
   );
-  const props = h.api.getSubmenuContentProps(h.row("share"));
+  const props = h.api.SubmenuContent(h.row("share"));
   deepStrictEqual(
     props["data-state"],
     "closed",
@@ -920,17 +920,17 @@ test("Given items the transport could not shape / When the rows are read / Then 
 test("Given composite false / When the content props are read / Then the surface is a dialog", () => {
   const h = mount(FLAT, { composite: false });
   deepStrictEqual(
-    h.api.getContentProps()["role"],
+    h.api.Content()["role"],
     "dialog",
     "composite false demotes the menu to a dialog",
   );
   deepStrictEqual(
-    h.api.getTriggerProps()["aria-haspopup"],
+    h.api.Trigger()["aria-haspopup"],
     "dialog",
     "the trigger declares a dialog popup",
   );
   deepStrictEqual(
-    h.api.getItemProps(h.row("new"))["role"],
+    h.api.Item(h.row("new"))["role"],
     "menuitem",
     "items keep the menu item role",
   );
@@ -939,7 +939,7 @@ test("Given composite false / When the content props are read / Then the surface
 test("Given typeahead false / When a printable key arrives / Then the highlight does not move", () => {
   const h = mount(FLAT, { typeahead: false });
   h.api.open();
-  handler<(event: KeyboardEvent) => void>(h.api.getContentProps(), "onKeydown")(
+  handler<(event: KeyboardEvent) => void>(h.api.Content(), "onKeydown")(
     keyboard("n"),
   );
   deepStrictEqual(h.api.highlightedValue, null, "typeahead is off");
@@ -948,14 +948,14 @@ test("Given typeahead false / When a printable key arrives / Then the highlight 
 test("Given a submenu trigger row / When the inline level ids are read / Then aria-controls points at the submenu content", () => {
   const h = mount(NESTED);
   const row = h.row("share");
-  const contentId = String(h.api.getSubmenuContentProps(row)["id"]);
+  const contentId = String(h.api.SubmenuContent(row)["id"]);
   deepStrictEqual(
     contentId,
     "menu:menu:submenu-content:share",
     "the inline level carries the row's id",
   );
   deepStrictEqual(
-    String(h.api.getItemProps(row)["aria-controls"]),
+    String(h.api.Item(row)["aria-controls"]),
     contentId,
     "the trigger row points at the inline level's content",
   );
@@ -963,7 +963,7 @@ test("Given a submenu trigger row / When the inline level ids are read / Then ar
 
 test("Given a submenu level / When its props are read / Then the part carries no placement of its own", () => {
   const h = mount(NESTED);
-  const bag = h.api.getSubmenuContentProps(h.row("share")) as Record<string, unknown>;
+  const bag = h.api.SubmenuContent(h.row("share")) as Record<string, unknown>;
   deepStrictEqual(
     "class" in bag,
     false,
@@ -974,7 +974,7 @@ test("Given a submenu level / When its props are read / Then the part carries no
 test("Given a submenu row is opened by keyboard / When the level is focused / Then the focus target resolves in the document", () => {
   const h = mount(NESTED);
   const row = h.row("share");
-  const contentId = String(h.api.getSubmenuContentProps(row)["id"]);
+  const contentId = String(h.api.SubmenuContent(row)["id"]);
   const level = document.createElement("div");
   level.id = contentId;
   level.tabIndex = 0;
@@ -982,11 +982,11 @@ test("Given a submenu row is opened by keyboard / When the level is focused / Th
 
   h.api.open();
   h.api.setHighlighted("share");
-  handler<(event: KeyboardEvent) => void>(h.api.getContentProps(), "onKeydown")(
+  handler<(event: KeyboardEvent) => void>(h.api.Content(), "onKeydown")(
     keyboard("ArrowRight"),
   );
   const reachable = document.getElementById(
-    `${String(h.api.getItemProps(row)["aria-controls"])}`,
+    `${String(h.api.Item(row)["aria-controls"])}`,
   );
 
   deepStrictEqual(
@@ -1011,7 +1011,7 @@ test("Given an open menu / When the highlight moves / Then the rows are the same
   h.api.open();
   const before = h.api.getBlocks();
   const onKeydown = handler<(event: KeyboardEvent) => void>(
-    h.api.getContentProps(),
+    h.api.Content(),
     "onKeydown",
   );
   onKeydown(keyboard("ArrowDown"));
@@ -1037,17 +1037,17 @@ test("Given an open menu / When the highlight moves / Then the row handlers keep
   const h = mount(FLAT);
   h.api.open();
   const onKeydown = handler<(event: KeyboardEvent) => void>(
-    h.api.getContentProps(),
+    h.api.Content(),
     "onKeydown",
   );
   onKeydown(keyboard("ArrowDown"));
-  const first = h.api.getItemProps(h.row("new"));
+  const first = h.api.Item(h.row("new"));
   const before = {
     onClick: first["onClick"],
     onPointerMove: first["onPointerMove"],
   };
   onKeydown(keyboard("ArrowDown"));
-  const second = h.api.getItemProps(h.row("new"));
+  const second = h.api.Item(h.row("new"));
   deepStrictEqual(
     second["onClick"],
     before.onClick,
@@ -1064,28 +1064,28 @@ test("Given an open menu / When the highlight moves / Then the item bag is rebui
   const h = mount(FLAT);
   h.api.open();
   const onKeydown = handler<(event: KeyboardEvent) => void>(
-    h.api.getContentProps(),
+    h.api.Content(),
     "onKeydown",
   );
   onKeydown(keyboard("ArrowDown"));
   deepStrictEqual(
-    h.api.getItemProps(h.row("new"))["data-highlighted"],
+    h.api.Item(h.row("new"))["data-highlighted"],
     "",
     "the highlighted row carries the attribute",
   );
   onKeydown(keyboard("ArrowDown"));
   deepStrictEqual(
-    h.api.getItemProps(h.row("new"))["data-highlighted"],
+    h.api.Item(h.row("new"))["data-highlighted"],
     undefined,
     "the previous row loses it",
   );
   deepStrictEqual(
-    h.api.getItemProps(h.row("copy"))["data-highlighted"],
+    h.api.Item(h.row("copy"))["data-highlighted"],
     "",
     "the new row carries it",
   );
   deepStrictEqual(
-    h.api.getItemProps(h.row("new"))["role"],
+    h.api.Item(h.row("new"))["role"],
     "menuitem",
     "the rebuild keeps the row's own static fields",
   );
@@ -1095,28 +1095,28 @@ test("Given an open menu / When nothing moves / Then re-reading the bags returns
   const h = mount(FLAT, { composite: false });
   h.api.open();
   deepStrictEqual(
-    h.api.getTriggerProps(),
-    h.api.getTriggerProps(),
+    h.api.Trigger(),
+    h.api.Trigger(),
     "the trigger bag is cached",
   );
   deepStrictEqual(
-    h.api.getContentProps(),
-    h.api.getContentProps(),
+    h.api.Content(),
+    h.api.Content(),
     "the content bag is cached",
   );
   deepStrictEqual(
-    h.api.getItemProps(h.row("new")),
-    h.api.getItemProps(h.row("new")),
+    h.api.Item(h.row("new")),
+    h.api.Item(h.row("new")),
     "the item bag is cached while its fields hold",
   );
   deepStrictEqual(
-    h.api.getItemGroupProps(h.api.getBlocks()[0]!),
-    h.api.getItemGroupProps(h.api.getBlocks()[0]!),
+    h.api.ItemGroup(h.api.getBlocks()[0]!),
+    h.api.ItemGroup(h.api.getBlocks()[0]!),
     "the group bag is cached",
   );
   deepStrictEqual(
-    h.api.getSeparatorProps(h.api.getBlocks()[0]!),
-    h.api.getSeparatorProps(h.api.getBlocks()[0]!),
+    h.api.Separator(h.api.getBlocks()[0]!),
+    h.api.Separator(h.api.getBlocks()[0]!),
     "the separator bag is cached, and is not the group's",
   );
 });
@@ -1132,10 +1132,174 @@ test("Given a closed menu / When the host writes new items / Then opening lists 
   );
 });
 
+test("Given a closed menu / When the host changes a row's value and label / Then readers return the new row", () => {
+  const h = mount(FLAT);
+  h.write("items", [
+    { value: "other", label: "Other" },
+    { separator: true },
+    { value: "copy", label: "Confirm copy" },
+    { value: "cut", label: "Cut", disabled: true },
+  ]);
+  const rows = h.api.getBlocks().flatMap((block) => h.api.getRows(block));
+  deepStrictEqual(
+    rows.map((row) => [row.value, row.label]),
+    [
+      ["other", "Other"],
+      ["copy", "Confirm copy"],
+      ["cut", "Cut"],
+    ],
+    "same-length item updates keep their new identity and copy",
+  );
+});
+
 test("Given the menu component / When the compiler reads its fields / Then items is host-writable", () => {
   deepStrictEqual(
     (menu.fields as readonly string[]).includes("items"),
     true,
     "items is a declared element prop",
+  );
+});
+
+test("Given items with app fields / When blocks and rows are read / Then the app fields ride along, including host updates", () => {
+  const h = mount([
+    { value: "copy", label: "Copy", tone: "accent" },
+    {
+      group: "Share",
+      description: "share actions",
+      items: [{ value: "mail", label: "Email", tone: "accent" }],
+    },
+    {
+      value: "parent",
+      label: "Parent",
+      children: [{ value: "child", label: "Child", tone: "accent" }],
+    },
+    { value: "plain", label: "Plain", separator: false, group: "note" },
+  ]);
+  const blocks: readonly MenuBlock[] = h.api.getBlocks();
+  deepStrictEqual(
+    blocks[1]?.["description"],
+    "share actions",
+    "the grouped block keeps the group's app field",
+  );
+  deepStrictEqual(
+    h.row("copy")["tone"],
+    "accent",
+    "the flat row keeps its app field",
+  );
+  deepStrictEqual(
+    h.row("mail")["tone"],
+    "accent",
+    "the grouped row keeps its app field",
+  );
+  deepStrictEqual(
+    h.row("parent").children?.[0] !== undefined &&
+      "value" in (h.row("parent").children[0] as MenuEntry)
+      ? ((h.row("parent").children[0] as Record<string, unknown>)["tone"])
+      : undefined,
+    "accent",
+    "the nested child keeps its app field",
+  );
+  const submenu = h.api.getSubmenuBlocks(h.row("parent"));
+  deepStrictEqual(
+    submenu.flatMap((block) => h.api.getRows(block)).map((row) => [
+      row.value,
+      row["tone"],
+    ]),
+    [["child", "accent"]],
+    "the submenu reader keeps the nested app field",
+  );
+  deepStrictEqual(
+    h.row("plain").label,
+    "Plain",
+    "an item carrying reserved keys still reads as its own row",
+  );
+  deepStrictEqual(
+    h.api.getBlocks().flatMap((block) => h.api.getRows(block)).map((row) => row.value),
+    ["copy", "mail", "parent", "plain"],
+    "the reserved-keyed item stays a row instead of splitting the blocks",
+  );
+  h.write("items", [{ value: "paste", label: "Paste", tone: "bold" }]);
+  deepStrictEqual(
+    h.row("paste")["tone"],
+    "bold",
+    "a host rewrite re-seeds the app fields",
+  );
+});
+
+test("Given a group carrying block-named metadata / When blocks are read / Then canonical addressing wins and metadata rides along", () => {
+  const h = mount([
+    {
+      group: "File",
+      id: "custom-id",
+      rows: "custom-rows",
+      description: "file actions",
+      items: [{ value: "new", label: "New file" }],
+    },
+  ]);
+  const blocks: readonly MenuBlock[] = h.api.getBlocks();
+  const block = blocks[0]!;
+  deepStrictEqual(block.label, "File", "the block keeps its group label");
+  deepStrictEqual(block.id, "group:0", "the block keeps its canonical id");
+  deepStrictEqual(
+    block.rows.map((row) => row.value),
+    ["new"],
+    "the block keeps its parsed rows",
+  );
+  deepStrictEqual(
+    block["description"],
+    "file actions",
+    "the group metadata rides along",
+  );
+});
+
+test("Given same values with changed metadata / When the host rewrites items / Then readers show the new metadata", () => {
+  const h = mount([
+    { value: "copy", label: "Copy", tone: "accent" },
+    {
+      group: "Share",
+      description: "v1",
+      items: [{ value: "mail", label: "Email", tone: "accent" }],
+    },
+    {
+      value: "parent",
+      label: "Parent",
+      children: [{ value: "child", label: "Child", tone: "accent" }],
+    },
+  ]);
+  deepStrictEqual(h.row("copy")["tone"], "accent", "the baseline metadata reads");
+  h.write("items", [
+    { value: "copy", label: "Copy", tone: "bold" },
+    {
+      group: "Share",
+      description: "v2",
+      items: [{ value: "mail", label: "Email", tone: "bold" }],
+    },
+    {
+      value: "parent",
+      label: "Parent",
+      children: [{ value: "child", label: "Child", tone: "bold" }],
+    },
+  ]);
+  deepStrictEqual(
+    h.row("copy")["tone"],
+    "bold",
+    "the item metadata update reaches readers",
+  );
+  deepStrictEqual(
+    h.row("mail")["tone"],
+    "bold",
+    "the grouped item metadata update reaches readers",
+  );
+  const share = h.api.getBlocks().find((block) => block.label === "Share")!;
+  deepStrictEqual(
+    share["description"],
+    "v2",
+    "the group metadata update reaches readers",
+  );
+  const submenu = h.api.getSubmenuBlocks(h.row("parent"));
+  deepStrictEqual(
+    submenu.flatMap((block) => h.api.getRows(block)).map((row) => row["tone"]),
+    ["bold"],
+    "the nested child metadata update reaches readers",
   );
 });

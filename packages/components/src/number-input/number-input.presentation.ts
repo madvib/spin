@@ -83,6 +83,12 @@ const canDecrement = (context: Ctx): boolean => {
   return (Number.isNaN(at) ? 0 : at) > context.min;
 };
 
+const incrementOff = (context: Ctx): boolean =>
+  disabledOf(context) || !canIncrement(context) || context.readOnly;
+
+const decrementOff = (context: Ctx): boolean =>
+  disabledOf(context) || !canDecrement(context) || context.readOnly;
+
 const roundToDpr = (value: number, dpr: number): number =>
   Math.floor(value * dpr + 0.5) / dpr;
 
@@ -271,7 +277,6 @@ export const def = {
         "data-disabled": scope.attr(disabledOf(scope.context)),
         "data-focus": scope.attr(scope.state === "focused"),
         "data-invalid": scope.attr(invalidOf(scope.context)),
-        "data-scrubbing": scope.attr(scope.state === "scrubbing"),
         "use:form-control": {
           onDisabledChange: (value: boolean): void => {
             scope.send({ type: "FIELDSET.DISABLED", value });
@@ -286,9 +291,13 @@ export const def = {
       }),
     },
     label: {
+      variants: (scope: ScopeLike) => ({
+        disabled: disabledOf(scope.context),
+      }),
       attrs: (scope: ScopeLike) => ({
         dir: scope.context.dir,
         "data-required": scope.attr(scope.context.required),
+        "data-disabled": scope.attr(disabledOf(scope.context)),
         for: scope.id("input"),
         onClick: (): void => {
           focusInput(scope);
@@ -296,6 +305,9 @@ export const def = {
       }),
     },
     control: {
+      variants: (scope: ScopeLike) => ({
+        disabled: disabledOf(scope.context),
+      }),
       attrs: (scope: ScopeLike) => {
         const context = scope.context;
         const spinning = context.spin !== null;
@@ -305,7 +317,6 @@ export const def = {
           "data-disabled": scope.attr(disabledOf(context)),
           "data-focus": scope.attr(scope.state === "focused"),
           "data-invalid": scope.attr(invalidOf(context)),
-          "data-scrubbing": scope.attr(scope.state === "scrubbing"),
           "aria-disabled": disabledOf(context),
           "aria-invalid": invalidOf(context) ? true : undefined,
           "use:autoplay": {
@@ -331,6 +342,11 @@ export const def = {
     },
     input: {
       id: "input",
+      variants: (scope: ScopeLike) => ({
+        disabled: disabledOf(scope.context),
+        focused: scope.state === "focused",
+        invalid: invalidOf(scope.context),
+      }),
       attrs: (scope: ScopeLike) => {
         const context = scope.context;
         const number = valueAsNumber(context);
@@ -350,6 +366,9 @@ export const def = {
           readOnly: context.readOnly,
           required: context.required,
           "aria-invalid": invalidOf(context) ? true : undefined,
+          "data-disabled": scope.attr(disabledOf(context)),
+          "data-focus": scope.attr(scope.state === "focused"),
+          "data-invalid": scope.attr(invalidOf(context)),
           "aria-valuemin": context.min,
           "aria-valuemax": context.max,
           "aria-valuenow": Number.isNaN(number) ? undefined : number,
@@ -365,14 +384,17 @@ export const def = {
     },
     decrementTrigger: {
       id: "decrement",
+      variants: (scope: ScopeLike) => ({
+        disabled: decrementOff(scope.context),
+      }),
       attrs: (scope: ScopeLike) => {
-        const off = disabledOf(scope.context) || !canDecrement(scope.context) ||
-          scope.context.readOnly;
+        const off = decrementOff(scope.context);
         return {
           dir: scope.context.dir,
           type: "button",
           disabled: off,
           tabIndex: -1,
+          "data-disabled": scope.attr(off),
           "aria-label": scope.context.decrementLabel,
           "aria-controls": scope.id("input"),
           onPointerDown: handlersOf(scope).onDecrementDown,
@@ -383,14 +405,17 @@ export const def = {
     },
     incrementTrigger: {
       id: "increment",
+      variants: (scope: ScopeLike) => ({
+        disabled: incrementOff(scope.context),
+      }),
       attrs: (scope: ScopeLike) => {
-        const off = disabledOf(scope.context) || !canIncrement(scope.context) ||
-          scope.context.readOnly;
+        const off = incrementOff(scope.context);
         return {
           dir: scope.context.dir,
           type: "button",
           disabled: off,
           tabIndex: -1,
+          "data-disabled": scope.attr(off),
           "aria-label": scope.context.incrementLabel,
           "aria-controls": scope.id("input"),
           onPointerDown: handlersOf(scope).onIncrementDown,
@@ -400,9 +425,14 @@ export const def = {
       },
     },
     scrubber: {
+      variants: (scope: ScopeLike) => ({
+        disabled: disabledOf(scope.context),
+        scrubbing: scope.state === "scrubbing",
+      }),
       attrs: (scope: ScopeLike) => ({
         dir: scope.context.dir,
         role: "presentation",
+        "data-disabled": scope.attr(disabledOf(scope.context)),
         onPointerDown: handlersOf(scope).onScrubberDown,
         onPointerMove: handlersOf(scope).onScrubberMove,
         onPointerUp: handlersOf(scope).onScrubberUp,
@@ -629,10 +659,4 @@ export const def = {
 >;
 
 export type NumberInputApi = ApiOf<typeof def>;
-export const numberInput = defineComponent<
-  NumberInputContext,
-  NumberInputEvents,
-  NumberInputApi,
-  NumberInputArgs,
-  NumberInputState
->(def);
+export const numberInput = defineComponent(def);

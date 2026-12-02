@@ -1,0 +1,20 @@
+hr {
+  @apply w-full h-0 border-0;
+  margin-block-start: 0;
+  margin-block-end: var(--spacing-4);
+  border-block-start: var(--border-width) solid var(--color-border-strong);
+
+  &.divider-vertical {
+    @apply w-auto border-0;
+    block-size: var(--spacing-8);
+    inline-size: 0;
+    margin-block: 0;
+    margin-inline: var(--spacing-4);
+    border-inline-start: var(--border-width) solid var(--color-border-strong);
+  }
+
+  &.divider-dashed {
+    border-block-start: var(--border-width) dashed var(--color-border-strong);
+  }
+}
+

@@ -1,6 +1,10 @@
 import { defaultTwin } from "@spinjs/components/runtime";
 
-export interface ComboboxRow {
+/** Canonical combobox row fields: the shape a host item must satisfy.
+ * Application fields ride along without being declared here, so a plain
+ * named interface needs no index signature to feed `items`. The public
+ * row keeps its own index signature for reading those fields back. */
+export interface ComboboxRowShape {
   readonly value: string;
   readonly label: string;
   readonly disabled?: boolean;
@@ -8,6 +12,18 @@ export interface ComboboxRow {
   readonly index?: number;
   readonly meta?: Readonly<Record<string, string>> | undefined;
 }
+
+export interface ComboboxRow extends ComboboxRowShape {
+  readonly [key: string]: unknown;
+}
+
+/** Public items input: the plain shape accepts named external interfaces
+ * (which never carry an index signature); the intersection accepts inline
+ * literals carrying extra app fields. Outputs stay `ComboboxRow`, so app
+ * fields remain readable after parsing. */
+export type ComboboxRowArg =
+  | ComboboxRowShape
+  | (ComboboxRowShape & Record<string, unknown>);
 
 export type ComboboxState = "idle" | "focused" | "interacting" | "suggesting";
 
@@ -44,7 +60,7 @@ export interface ComboboxContext {
 }
 
 export interface ComboboxArgs {
-  items?: readonly ComboboxRow[];
+  items?: readonly ComboboxRowArg[];
   value?: string;
   inputValue?: string;
   highlightedValue?: string;
@@ -92,7 +108,6 @@ const textProp = (raw: unknown): string => (typeof raw === "string" ? raw : "");
 const nullableProp = (
   raw: unknown,
 ): string | null => (typeof raw === "string" && raw.length > 0 ? raw : null);
-
 export function initial(
   args: ComboboxArgs,
   authored: (name: string) => boolean,

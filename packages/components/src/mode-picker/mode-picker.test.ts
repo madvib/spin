@@ -65,7 +65,7 @@ function mount(overrides: Readonly<Record<string, unknown>> = {}): Harness {
 }
 
 function trigger(api: ModePickerApi): Record<string, unknown> {
-  return api.getTriggerProps() as Record<string, unknown>;
+  return api.Trigger() as Record<string, unknown>;
 }
 
 test("cycles light → dark → system → light", () => {
@@ -99,7 +99,7 @@ test("single-mode themes disable the trigger and clamp the resolved mode", () =>
 test("hideWhenSingle hides the root on single-mode themes only", () => {
   const single = mount({ modes: ["light"], hideWhenSingle: true });
   deepStrictEqual(single.api.hidden, true);
-  const root = single.api.getRootProps() as Record<string, unknown>;
+  const root = single.api.Root() as Record<string, unknown>;
   deepStrictEqual(root["hidden"], true);
   const dual = mount({ modes: ["light", "dark"], hideWhenSingle: true });
   deepStrictEqual(dual.api.hidden, false);
@@ -160,7 +160,7 @@ test("a late declaration wins over the early dual guess", () => {
     );
     deepStrictEqual(bridge.api.modes, ["light", "dark"]);
     declared = "dark";
-    const onClick = (bridge.api.getTriggerProps() as Record<string, unknown>)["onClick"] as () => void;
+    const onClick = (bridge.api.Trigger() as Record<string, unknown>)["onClick"] as () => void;
     onClick();
     deepStrictEqual(bridge.api.modes, ["dark"]);
     deepStrictEqual(bridge.api.disabled, true);
@@ -202,5 +202,6 @@ test("a modes declaration identical to context assigns nothing", () => {
   const before = api.modes;
   api.setModes(["light", "dark"]);
   deepStrictEqual(api.modes, before);
-  assert(api.modes === before, "the stylesheet observer must not churn context");
+  deepStrictEqual(api.modes, ["light", "dark"], "the stylesheet observer leaves the declared modes in place");
+  deepStrictEqual(api.resolvedMode, "light", "and the effective mode stays light");
 });

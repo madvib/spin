@@ -7,8 +7,9 @@ export interface CarouselSlide {
   readonly image?: string | undefined;
   readonly avatar?: string | undefined;
   readonly tag?: string | undefined;
+  readonly initials?: string | undefined;
+  readonly role?: string | undefined;
 }
-
 export const slidesOf = (raw: unknown): readonly CarouselSlide[] => {
   if (!Array.isArray(raw)) return [];
   const slides: CarouselSlide[] = [];
@@ -21,6 +22,8 @@ export const slidesOf = (raw: unknown): readonly CarouselSlide[] => {
     const image: unknown = entry["image"];
     const avatar: unknown = entry["avatar"];
     const tag: unknown = entry["tag"];
+    const initials: unknown = entry["initials"];
+    const role: unknown = entry["role"];
     slides.push({
       value,
       label: typeof label === "string" ? label : "",
@@ -28,6 +31,8 @@ export const slidesOf = (raw: unknown): readonly CarouselSlide[] => {
       ...(typeof image === "string" ? { image } : {}),
       ...(typeof avatar === "string" ? { avatar } : {}),
       ...(typeof tag === "string" ? { tag } : {}),
+      ...(typeof initials === "string" ? { initials } : {}),
+      ...(typeof role === "string" ? { role } : {}),
     });
   }
   return slides;
@@ -93,6 +98,7 @@ export interface CarouselArgs {
   defaultLoop?: boolean;
   orientation?: "horizontal" | "vertical";
   allowMouseDrag?: boolean;
+  autoplay?: boolean;
   autoplayDelay?: number;
   dir?: string;
   inViewThreshold?: number;

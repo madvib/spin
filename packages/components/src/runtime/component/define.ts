@@ -9,7 +9,7 @@
  *
  * Nothing here is logic over state — every function reads, none decides.
  * The framework synthesizes the bridge and the connect from this; no
- * hand-written `getXProps()` exists for any component. */
+ * hand-written part bags exist for any component. */
 
 import type { EventMap, EventUnion, Machine } from "@spinjs/components/fsm";
 
@@ -49,6 +49,14 @@ export type ViewFor<
   S extends string = string,
   P = Record<string, unknown>,
 > = PartView<unknown, C, P, EventUnion<E>, S>;
+export type ClassInput =
+  | string
+  | readonly (string | Readonly<Record<string, boolean>>)[];
+
+export type PartStyleConfig<V extends string = never> =
+  & { readonly base?: ClassInput }
+  & { readonly [K in V]?: ClassInput };
+
 export interface PartDef<
   R = unknown,
   C extends object = Record<string, unknown>,
@@ -59,9 +67,15 @@ export interface PartDef<
   /** The id segment when it differs from the part key (`value-text` for
    * the `valueText` method family). Default: the key. */
   readonly id?: string;
+  /** Per-part visual variant predicates, keyed by variant name. Keys
+   * are inferred into the part's style config and evaluated in key order. */
+  variants?(
+    view: PartView<R, C, P, Ev, S>,
+    arg?: unknown,
+  ): Record<string, boolean>;
   /** The bag: attributes, aria, node reflexes (`onLoad`, `use:observe`).
    * Keys are bag entries; values may read the scope. Receives the recipe's
-   * argument when the part takes one (`getTriggerProps({ focusable })`).
+   * argument when the part takes one (`Thumb({ needle: true })`).
    *
    * The bag rebuilds when the scope's fields it read move: the reads are
    * recorded, so a dependency is never named by hand. Optional when the
@@ -108,6 +122,10 @@ export interface SlotDef<
     context: C,
     props: Record<string, unknown>,
   ) => readonly unknown[];
+  variants?(
+    view: SlotView<R, C, P, Ev, S>,
+    arg?: unknown,
+  ): Record<string, boolean>;
   attrs(
     view: SlotView<R, C, P, Ev, S>,
     arg?: unknown,
@@ -331,14 +349,43 @@ export type CommandFn<T> = T extends
     : () => void
   : never;
 
-/** A slot entry's `getXProps` surface: infers the slot parameter type `R`. */
-export type SlotPropsFn<T> = T extends {
+/** The visual variant keys declared on a part or slot def. */
+export type PartVariantsOf<T> = T extends {
+  variants: (...args: never[]) => infer R;
+} ? keyof R & string
+  : never;
+
+type PartSlotArgOf<T> = T extends {
+  attrs: (
+    view: PartView<infer R, never, never, never, never>,
+    ...args: never[]
+  ) => unknown;
+} ? (unknown extends R ? never : R)
+  : never;
+
+/** A part entry's noun-first surface (`s.Trigger(style)` or `s.Thumb(arg, style)`). */
+export type PartPropsFn<T> =
+  [PartSlotArgOf<T>] extends [never]
+    ? T extends { attrs: (...args: infer Args) => unknown }
+      ? Args["length"] extends 0 | 1
+        ? (style?: PartStyleConfig<PartVariantsOf<T>>) => Record<string, unknown>
+        : undefined extends Args[1]
+        ? {
+          (style?: PartStyleConfig<PartVariantsOf<T>>): Record<string, unknown>;
+          (arg: Args[1], style?: PartStyleConfig<PartVariantsOf<T>>): Record<string, unknown>;
+        }
+        : (arg: Args[1], style?: PartStyleConfig<PartVariantsOf<T>>) => Record<string, unknown>
+      : (style?: PartStyleConfig<PartVariantsOf<T>>) => Record<string, unknown>
+    : (arg: PartSlotArgOf<T>, style?: PartStyleConfig<PartVariantsOf<T>>) => Record<string, unknown>;
+
+/** A slot entry's noun-first surface (`s.Item(slot, style)`). */
+export type SlotCallFn<T> = T extends {
   attrs: (
     view: SlotView<infer R, never, never, never, never>,
     ...args: never[]
   ) => unknown;
-} ? (slot: R) => Record<string, unknown>
-  : (slot: unknown) => Record<string, unknown>;
+} ? (slot: R, style?: PartStyleConfig<PartVariantsOf<T>>) => Record<string, unknown>
+  : (slot: unknown, style?: PartStyleConfig<PartVariantsOf<T>>) => Record<string, unknown>;
 
 /** The state union a component's machine declares, or `string` when untyped. */
 export type StateOf<D> = D extends {
@@ -379,8 +426,9 @@ export type ApiOf<
   }
   & {
     readonly [
-      K in keyof NonNullable<D["parts"]> & string as `get${Capitalize<K>}Props`
-    ]: (slot?: unknown) => Record<string, unknown>;
+      K in keyof NonNullable<D["parts"]> & string as `${Capitalize<K>}`
+    ]: NonNullable<D["parts"]> extends Record<K, infer T> ? PartPropsFn<T>
+      : (style?: PartStyleConfig) => Record<string, unknown>;
   }
   & {
     readonly [
@@ -395,14 +443,26 @@ export type ApiOf<
   }
   & {
     readonly [
-      K in keyof NonNullable<D["slots"]> & string as `get${Capitalize<K>}Props`
-    ]: NonNullable<D["slots"]> extends Record<K, infer T> ? SlotPropsFn<T>
-      : (slot: unknown) => Record<string, unknown>;
+      K in keyof NonNullable<D["slots"]> & string as `${Capitalize<K>}`
+    ]: NonNullable<D["slots"]> extends Record<K, infer T> ? SlotCallFn<T>
+      : (slot: unknown, style?: PartStyleConfig) => Record<string, unknown>;
   }
   & {
     /** The machine's mode, live: the framework's own reader. */
     readonly state: StateOf<D>;
   };
+
+/** The CustomEvents a def's `events` map implies, keyed by event name. */
+export type CustomEventsOf<D> = D extends { readonly events?: infer E }
+  ? E extends Record<string, unknown>
+    ? {
+      readonly [K in keyof E & string]: E[K] extends
+        { detail: (...args: never[]) => infer Detail } ? CustomEvent<Detail>
+        : E[K] extends { readonly detail: (...args: never[]) => infer Detail } ? CustomEvent<Detail>
+        : CustomEvent<unknown>;
+    }
+    : {}
+  : {};
 
 /** Present (`""`) when the condition holds and absent (`undefined`) otherwise. */
 export function dataAttr(value: boolean): string | undefined {

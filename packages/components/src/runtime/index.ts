@@ -11,9 +11,12 @@ export {
   type Signal,
 } from "./core/signal.ts";
 
+import type { CustomEventsOf } from "./component/define.ts";
+
 export { attrParsers, define, scopeOf, uniqueId, writeProp, type AttributeParser, type BuildContext, type ElementSpec } from "./scope/element.ts";
 export { focuser, ids, measurer, type IdFn } from "./component/ids.ts";
 export {
+  coerceAttrValue,
   coerceBool,
   coerceInt,
   coerceJsonArray,
@@ -22,7 +25,18 @@ export {
   coerceString,
   isRecord,
 } from "./props.ts";
-export { authoredProps, defineComponent, pickCallback, textProp, type DefinedComponent } from "./component/synthesize.ts";
+export {
+  attachPartClass,
+  authoredProps,
+  defineComponent,
+  pickCallback,
+  resolvePartStyle,
+  textProp,
+  type DefinedComponent,
+  type SpinElementCommands,
+  type SpinElementEvents,
+  type SpinElementProps,
+} from "./component/synthesize.ts";
 export {
   clampValue,
   closestIndex,
@@ -40,8 +54,14 @@ export {
   isComposing,
   type AnyEvent,
   type ApiOf,
+  type ClassInput,
+  type PartPropsFn,
+  type PartStyleConfig,
+  type PartVariantsOf,
+  type SlotCallFn,
   type CommandDef,
   type ComponentDef,
+  type CustomEventsOf,
   type EventDef,
   type PartDef,
   type PartView,
@@ -52,21 +72,20 @@ export {
   type ViewFor,
 } from "./component/define.ts";
 /**
- * The machine-def contract: what a `<name>.machine-def.ts` module provides.
+ * The machine contract: what a `<name>.presentation.ts` module provides.
  *
- * `machine` + `connect` are Zag's pair, opaque here — the runtime never
- * imports Zag. `events` is the authored out-side: each CustomEvent name maps
- * to the Zag callback prop that fires it and the detail mapper. The plugin
- * codegen turns each entry into a machine prop that dispatches on `el`.
- * A misspelled `on` never fires, so machine-defs annotate against this
- * rather than widening to `unknown`.
+ * `createBridge` builds the live api from scope props; `events` is the
+ * authored out-side: each CustomEvent name maps to the callback prop that
+ * fires it and the detail mapper. The plugin codegen turns each entry into
+ * a machine prop that dispatches on `el`. A misspelled `on` never fires,
+ * so presentations annotate against this rather than widening to `unknown`.
  */
 export interface MachineEventContract<TDetail = unknown> {
-  /** The Zag callback prop name, e.g. `onValueChange`. */
+  /** The callback prop name, e.g. `onValueChange`. */
   readonly on: string;
   /**
-   * Maps Zag's callback payload to the event's `detail`. `any` in, typed
-   * out: Zag's payload shapes are per-machine and untyped at this seam,
+   * Maps the callback payload to the event's `detail`. `any` in, typed
+   * out: payload shapes are per-machine and untyped at this seam,
    * so the mapper narrows and the event carries the narrowed type.
    */
   readonly detail: (change: any) => TDetail;
@@ -94,7 +113,7 @@ export interface MachineDef {
    * Authored out-side: each CustomEvent name maps to a callback prop the
    * bridge reports through and the detail mapper. The plugin codegen turns
    * each entry into a machine prop that dispatches on `el`. A misspelled
-   * `on` never fires, so machine-defs annotate against this rather than
+   * `on` never fires, so presentations annotate against this rather than
    * widening to `unknown`.
    */
   readonly events?: Readonly<Record<string, MachineEventContract>>;
@@ -111,9 +130,24 @@ export interface MachineDef {
  * no bridge machinery, just the adapter that makes the platform's controller
  * look like ours.
  */
-export interface ControllerDef {
+export interface ControllerManifest {
+  readonly parts: readonly string[];
+  readonly slots: readonly string[];
+  readonly readers: readonly string[];
+  readonly methods: readonly string[];
+  readonly commands: readonly string[];
+  readonly events: readonly string[];
+}
+
+export interface ControllerDef<Api extends object = object> {
   /** Wires the element's native behavior; returns the api markup spreads. */
-  attach(el: Element): object;
+  attach(el: Element): Api;
+  /** Part keys exposed by this controller. */
+  readonly parts?: readonly string[];
+  /** Reader keys exposed by this controller. */
+  readonly readers?: readonly string[];
+  /** Method keys exposed by this controller. */
+  readonly methods?: readonly string[];
   /** Commands the element installs, as with a machine def. */
   readonly commands?: readonly string[];
   /** Authored events, as with a machine def. */
@@ -125,15 +159,28 @@ export interface ControllerDef {
  * the call typechecks the markup's binding (`const ctl = popover()`), while
  * the compiler wires the live element through `attach(el)`.
  */
-export function defineController<Api extends object>(
-  def: ControllerDef & { attach(el: Element): Api },
-): ControllerDef & { attach(el: Element): Api } & (() => Api) {
-  const callable = (): Api => {
+export function defineController<
+  const D extends ControllerDef<any>,
+>(
+  def: D,
+):
+  & D
+  & (() => D extends { attach(el: Element): infer Api extends object } ? Api : never)
+  & { readonly __events?: CustomEventsOf<D>; readonly manifest: ControllerManifest } {
+  const callable = (): never => {
     throw new Error(
       "[spin] controller() is a <script> binding compiled by spin-components; the element wires attach(el)",
     );
   };
-  return Object.assign(callable, def);
+  const manifest: ControllerManifest = {
+    parts: def.parts ?? [],
+    slots: [],
+    readers: def.readers ?? [],
+    methods: def.methods ?? [],
+    commands: def.commands ?? [],
+    events: Object.keys(def.events ?? {}),
+  };
+  return Object.assign(callable, def, { manifest }) as never;
 }
 export {
   consume,
@@ -148,6 +195,7 @@ export {
 
 
 export { createAction, runAction, type ElementAction, type SlotLookup } from "./directives/use.ts";
+export { ACTIONS } from "./actions/index.ts";
 export { on } from "./directives/use.ts";
 export {
   bindAttr,

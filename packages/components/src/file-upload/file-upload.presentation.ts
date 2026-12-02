@@ -152,6 +152,9 @@ export const def = {
     fileUploadMachine(props as FileUploadArgs, authored),
   parts: {
     root: {
+      variants: (scope) => ({
+        disabled: scope.context.disabled === true,
+      }),
       attrs: (scope) => ({
         id: scope.id(""),
         "data-disabled": dataAttr(scope.context.disabled === true),
@@ -164,6 +167,11 @@ export const def = {
       }),
     },
     dropzone: {
+      variants: (scope) => ({
+        dragging: scope.state === "dragging",
+        focused: scope.state === "focused",
+        disabled: scope.context.disabled === true,
+      }),
       attrs: (scope) => {
         const focused = scope.state === "focused";
         const dragging = scope.state === "dragging";
@@ -235,6 +243,11 @@ export const def = {
       }),
     },
     clearTrigger: {
+      variants: (scope) => ({
+        empty: scope.context.acceptedFiles.length === 0,
+        filled: scope.context.acceptedFiles.length > 0,
+        disabled: scope.context.disabled === true,
+      }),
       id: "clear",
       attrs: (scope) => ({
         id: scope.id("clearTrigger"),
@@ -274,6 +287,9 @@ export const def = {
       },
     },
     itemDeleteTrigger: {
+      variants: (scope) => ({
+        disabled: scope.context.disabled === true,
+      }),
       id: "delete",
       indexes: (context: FileUploadContext) =>
         context.acceptedFiles.map((entry) => ({
@@ -369,10 +385,4 @@ export const def = {
 >;
 
 export type FileUploadApi = ApiOf<typeof def>;
-export const fileUpload = defineComponent<
-  FileUploadContext,
-  FileUploadEvents,
-  FileUploadApi,
-  FileUploadArgs,
-  FileUploadState
->(def);
+export const fileUpload = defineComponent(def);

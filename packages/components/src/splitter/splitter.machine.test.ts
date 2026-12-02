@@ -165,7 +165,7 @@ function mount(overrides: Readonly<Record<string, unknown>> = {}): Harness {
 }
 
 function handle(api: SplitterApi): Record<string, unknown> {
-  return api.getHandleProps({ beforeId: "a", afterId: "b" }) as Record<
+  return api.Handle({ beforeId: "a", afterId: "b" }) as Record<
     string,
     unknown
   >;

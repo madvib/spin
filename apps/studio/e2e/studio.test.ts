@@ -13,6 +13,7 @@
  */
 
 import assert, { deepStrictEqual } from "node:assert/strict";
+import { designLanguages, parseTokens, valuesInMode } from "@spinjs/theme";
 import { CHILD_PATHS, ROUTE_PATHS } from "../src/lib/routes.ts";
 import { test, withPage, withWatcher } from "./harness.ts";
 import {
@@ -22,6 +23,66 @@ import {
   valueAt,
 } from "./studio.ts";
 import { seatTheme } from "./themes.ts";
+import { renderReady } from "../visual/pages.ts";
+
+test("visual readiness waits for the preview stylesheet", async () => {
+  await withPage(async (page) => {
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const previewCss = "**/__spin/rpc/preview/css";
+    const continuations: Promise<void>[] = [];
+    await page.page.route(previewCss, async (route) => {
+      const continuation = held.then(() => route.continue());
+      continuations.push(continuation);
+      await continuation;
+    });
+    try {
+      await page.page.goto(`${studioUrl()}/tokens/style`, {
+        waitUntil: "domcontentloaded",
+      });
+      await page.page.waitForSelector("#app h1");
+      const pending = await page.eval(`(${renderReady.toString()})()`);
+      assert.equal(
+        pending,
+        false,
+        "a heading without its preview stylesheet is not visually ready",
+      );
+      release();
+      assert.equal(
+        await seatTheme(page, "minimal"),
+        "seated",
+        "minimal never seated for the token assertion",
+      );
+      assert.equal(
+        await page.chooseMode("light"),
+        "pressed",
+        "light never chose for the token assertion",
+      );
+      await page.page.waitForFunction(`(${renderReady.toString()})()`, null, {
+        timeout: 15_000,
+      });
+      const primary = await page.eval<string>(
+        `(() => {
+          const pane = document.querySelector("[data-spin-preview][data-theme][data-mode]");
+          return pane ? getComputedStyle(pane).getPropertyValue("--color-primary").trim() : "";
+        })()`,
+      );
+      const parsed = parseTokens(designLanguages.minimal);
+      assert(parsed.ok, "the minimal theme parses");
+      deepStrictEqual(
+        primary,
+        valuesInMode(parsed.tree, "light").get("color.primary"),
+        "visual readiness means the preview resolves the theme's declared token",
+      );
+    } finally {
+      release();
+      await Promise.allSettled(continuations);
+      await page.page.unroute(previewCss);
+    }
+  });
+});
 
 test("every route renders", async (t) => {
   await withPage(async (page) => {
@@ -122,21 +183,21 @@ for (const mode of ["Light", "Dark"] as const) {
 }
 
 /**
- * Every route at the drawer's floor.
+ * Every route at the compact floor.
  *
- * The drawer is 38% of the host with a 480px floor, and the pages lay out
+ * Compact is a 480px viewport with slide-over sheets, and the pages lay out
  * for it rather than being squeezed into it. A page that still needs more
- * width than the drawer gives scrolls sideways inside a frame the reader
+ * width than compact gives scrolls sideways inside a frame the reader
  * cannot widen, so the fit is a gate and not a preference.
  */
-test("every route fits the drawer", async (t) => {
+test("every route fits compact", async (t) => {
   await withPage(async (page) => {
     await page.fitDrawer(480, 900);
     const routes = await routeTargets(page, studioUrl());
     const broken: string[] = [];
     for (const route of routes) {
       await t.step(route, async () => {
-        const heading = await page.goto(`${studioUrl()}${route}?mode=drawer`);
+        const heading = await page.goto(`${studioUrl()}${route}`);
         const probe = await page.eval<{
           scroll: number;
           client: number;
@@ -814,7 +875,7 @@ test("a theme that declares one mode hides the cycle button", async () => {
         // by its own class: a row is not the preview.
         const paneMode = (name) => {
           const pane = document.querySelector(
-            '.spin-preview[data-theme="' + name + '"]',
+            '[data-spin-preview][data-theme="' + name + '"]',
           );
           return pane ? pane.getAttribute("data-mode") : null;
         };
@@ -893,7 +954,7 @@ test("a theme that declares one mode hides the cycle button", async () => {
         const restored = paneMode("minimal") === "light";
         async function pageCycleTo(want) {
           for (let press = 0; press < 3; press++) {
-            const worn = document.querySelector(".spin-preview")?.getAttribute("data-mode");
+            const worn = document.querySelector("[data-spin-preview]")?.getAttribute("data-mode");
             if (worn === want) return;
             await cycle();
           }
@@ -938,6 +999,7 @@ interface Snap {
 test("a classless control behaves the theme's way on every route", async () => {
   await withPage(async (page) => {
     await page.goto(`${studioUrl()}/`);
+    await page.followRail("/brand");
     const before = await page.editingName();
 
     const seat = await page.chooseTheme("neobrutalist");
@@ -946,7 +1008,7 @@ test("a classless control behaves the theme's way on every route", async () => {
     const trigger =
       `[...document.querySelectorAll('[data-theme="neobrutalist"] button')].find((b) => b.textContent.trim() === "New palette")`;
     const specimen =
-      `document.querySelector('[data-theme="neobrutalist"] button:not([class])')`;
+      `document.querySelector('[data-theme="neobrutalist"] button.secondary')`;
     const read = (element: string) =>
       `(() => {
         const b = ${element};
@@ -981,7 +1043,7 @@ test("a classless control behaves the theme's way on every route", async () => {
     await page.parkPointer();
     const specimenRest = await page.eval<Snap | null>(read(specimen));
     const reachedSpecimen = await page.hover(
-      '[data-theme="neobrutalist"] button:not([class])',
+      '[data-theme="neobrutalist"] button.secondary',
     );
     assert(
       reachedSpecimen === "hovered",
@@ -1020,11 +1082,10 @@ test("a classless control behaves the theme's way on every route", async () => {
 /**
  * The component page's own controls are chrome, whatever the theme says.
  *
- * The header chips live inside the preview scope, so the seated theme's
- * button rules reach them too: on neobrutalist the chip wore the theme's
- * 700 weight — the loudest control on the page was a specimen toggle. The
- * chip takes the component tokens back to what the page's own segments
- * read at.
+ * The contract dock lives beside the preview, so the seated theme's rules
+ * could reach it too: a caption wearing the theme's 700 weight would make
+ * a readout look like a call to action. The panel names its classes, carries
+ * no buttons, and keeps its caption below the loudest weight.
  */
 test("the component-token controls read as chrome, not as calls to action", async () => {
   await withPage(async (page) => {
@@ -1033,87 +1094,53 @@ test("the component-token controls read as chrome, not as calls to action", asyn
     assert(seat === "seated", `seating neobrutalist stopped at ${seat}`);
     await page.goto(`${studioUrl()}/components/menu`);
     await page.settle(1500);
-    const api = await page.eval<string>(
-      `(async () => {
-        const b = [...document.querySelectorAll("button")].find((x) =>
-          (x.textContent ?? "").trim() === "api"
-        );
-        if (!b) return "absent";
-        b.click();
-        return "opened";
-      })()`,
-    );
-    assert(api === "opened", `the machine contract never opened: ${api}`);
-
     const snap = await page.eval<
-      {
-        readonly regular: string;
-        readonly toggle: {
-          readonly weight: string;
-          readonly transform: string;
-          readonly tracking: string;
-        };
-        readonly segment: {
-          readonly weight: string;
-          readonly transform: string;
-          readonly tracking: string;
-        };
-        readonly close: {
-          readonly background: string;
-          readonly shadow: string;
-          readonly transform: string;
-          readonly padding: string;
-        };
-      } | null
+      | { readonly rows: number; readonly buttons: number; readonly captionWeight: number }
+      | string
     >(
-      `(() => {
-        const pane = document.querySelector('[data-theme="neobrutalist"]');
-        const buttons = [...document.querySelectorAll("button")];
-        const toggle = buttons.find((b) => (b.textContent ?? "").trim() === "hide api");
-        // The unselected segment is the page's own chrome reading at its
-        // resting weight: the selected one steps up to the medium weight.
-        const segment = buttons.find((b) => (b.textContent ?? "").trim() === "code" && !b.hasAttribute("aria-current"));
-        const close = buttons.find((b) => (b.textContent ?? "").trim() === "close");
-        if (!pane || !toggle || !segment || !close) return null;
-        const style = (b) => {
-          const s = getComputedStyle(b);
-          return { weight: s.fontWeight, transform: s.textTransform, tracking: s.letterSpacing };
-        };
-        const s = getComputedStyle(close);
-        return {
-          regular: getComputedStyle(pane).getPropertyValue("--font-weight-regular").trim(),
-          toggle: style(toggle),
-          segment: style(segment),
-          close: {
-            background: s.backgroundColor,
-            shadow: s.boxShadow,
-            transform: s.transform,
-            padding: s.padding,
-          },
-        };
+      `(async () => {
+        const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+        for (let i = 0; i < 50; i++) {
+          const tab = [...document.querySelectorAll('button[role="tab"]')].find((b) =>
+            (b.textContent ?? "").trim().startsWith("Contract")
+          );
+          if (tab instanceof HTMLButtonElement) tab.click();
+          await wait(400);
+          const dock = document.querySelector('aside[aria-label="Inspector"]');
+          const table = dock?.querySelector('[aria-label="Classes and tags"]');
+          if (table && tab instanceof HTMLButtonElement) {
+            await wait(400);
+            if (!document.contains(table) || !dock.contains(table)) continue;
+            const caption = [...dock.querySelectorAll("span.type-caption-emphasized")].find((s) =>
+              (s.textContent ?? "").trim() === "Classes & tags"
+            );
+            if (!(caption instanceof HTMLElement)) continue;
+            const weight = Number.parseInt(getComputedStyle(caption).fontWeight, 10);
+            if (!Number.isFinite(weight)) continue;
+            return {
+              rows: table.querySelectorAll("tbody tr").length,
+              buttons: [...dock.querySelectorAll("button")].filter((b) =>
+                b.getAttribute("role") !== "tab" &&
+                b.getAttribute("aria-label") !== "Collapse contextual dock"
+              ).length,
+              captionWeight: weight,
+            };
+          }
+          await wait(200);
+        }
+        return "absent";
       })()`,
     );
-    if (snap === null) throw new Error("a panel control was not on the page");
-
+    if (typeof snap === "string") throw new Error("the machine contract never opened: " + snap);
+    assert(snap.rows > 0, "the contract names no classes or tags");
     deepStrictEqual(
-      snap.toggle,
-      snap.segment,
-      "the header chip reads at what the page's own segments read at",
+      snap.buttons,
+      0,
+      "the contract carries calls to action",
     );
-    // The absolute half of this contract — the chip at the theme's regular
-    // weight — is not asserted: the page's own segments read 500 under
-    // neobrutalist, so "what the segments read at" is itself the drift.
-    // Restoring it means scoping the theme's button weight out of the
-    // chrome, not restating it here.
-    deepStrictEqual(
-      snap.close,
-      {
-        background: "rgba(0, 0, 0, 0)",
-        shadow: "none",
-        transform: "none",
-        padding: "0px",
-      },
-      "the panel's close is a way out, not the loudest action in it",
+    assert(
+      snap.captionWeight < 700,
+      "the contract caption wears the theme's loudest weight: " + snap.captionWeight,
     );
   });
 });

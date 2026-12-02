@@ -113,6 +113,15 @@ export const def = {
   slots: {
     item: {
       indexes: (context: RatingGroupContext) => itemIndexes(context.count),
+      variants: (scope: SlotLike) => {
+        const state = itemState(scope.context, scope.slot);
+        return {
+          highlighted: state.highlighted,
+          disabled: scope.context.disabled === true,
+          readonly: scope.context.readOnly === true,
+          half: state.half,
+        };
+      },
       attrs: (scope: SlotLike) => {
         const index = scope.slot;
         const context = scope.context;
@@ -140,7 +149,6 @@ export const def = {
           }),
           "data-checked": scope.attr(state.checked),
           "data-highlighted": scope.attr(state.highlighted),
-          "data-half": scope.attr(state.half),
           onPointerdown: (event: PointerEvent) => {
             if (!interactive) return;
             if (event.pointerType === "mouse" && event.button !== 0) return;
@@ -273,10 +281,4 @@ export const def = {
 >;
 
 export type RatingGroupApi = ApiOf<typeof def>;
-export const ratingGroup = defineComponent<
-  RatingGroupContext,
-  RatingGroupEvents,
-  RatingGroupApi,
-  RatingGroupArgs,
-  RatingGroupState
->(def);
+export const ratingGroup = defineComponent(def);

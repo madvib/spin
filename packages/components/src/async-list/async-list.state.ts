@@ -7,16 +7,40 @@ export interface SortDescriptor {
   readonly direction: "ascending" | "descending";
 }
 
+export interface LoadDetails {
+  readonly signal: AbortSignal | undefined;
+  readonly filterText: string;
+  readonly cursor: unknown;
+  readonly sortDescriptor: SortDescriptor | undefined;
+}
+
+export interface LoadResult {
+  readonly items: readonly unknown[];
+  readonly cursor?: unknown;
+}
+
+export type LoadFn = (details: LoadDetails) => Promise<LoadResult>;
+
+export interface SortDetails {
+  readonly items: readonly unknown[];
+  readonly descriptor: SortDescriptor | undefined;
+  readonly filterText: string;
+}
+
+export type SortResult = { readonly items: readonly unknown[] } | undefined;
+
+export type SortFn = (details: SortDetails) => SortResult | Promise<SortResult>;
+
 export interface AsyncListArgs {
   initialItems?: readonly unknown[];
   initialFilterText?: string;
   initialSortDescriptor?: SortDescriptor;
-  sortFn?: unknown;
-  load?: unknown;
+  sortFn?: SortFn;
+  load?: LoadFn;
 }
-
 export interface AsyncListContext {
   items: readonly unknown[];
+  initialItems: readonly unknown[];
   cursor: unknown;
   filterText: string;
   sortDescriptor: SortDescriptor | null;
@@ -50,8 +74,10 @@ export function initial(
     authored(defaultTwin(field)) ||
     (args as Record<string, unknown>)[defaultTwin(field)] !== undefined;
   const sortFn = written("sortFn") ? args.sortFn : undefined;
+  const seeded = itemsOf(args.initialItems);
   return {
-    items: itemsOf(args.initialItems),
+    items: seeded,
+    initialItems: seeded,
     cursor: null,
     filterText: typeof args.initialFilterText === "string"
       ? args.initialFilterText

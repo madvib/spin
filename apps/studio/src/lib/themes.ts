@@ -28,6 +28,31 @@ export interface StudioTheme {
   origin?: "local" | "brand" | "verbatim";
 }
 
+/** The `spin.ts` policy a project applies to its utilities. */
+export interface ProjectPolicy {
+  readonly brand?: string;
+  readonly utilities?: "*" | readonly string[];
+  readonly strictness?: "strict" | "balanced" | "lenient";
+  readonly include?: readonly string[];
+  readonly prefix?: string;
+}
+
+/** The upstream design system a consumer app reads. */
+export interface ProjectDesignSystem {
+  readonly name: string;
+  readonly root: string | null;
+  readonly external: boolean;
+}
+
+/** Which side of the DS boundary this project sits on, and what it may write. */
+export interface ProjectTopology {
+  readonly role: "design-system" | "consumer";
+  readonly writable: boolean;
+  readonly integrationFile: string | null;
+  readonly designSystem?: ProjectDesignSystem;
+  readonly policy: ProjectPolicy;
+}
+
 /**
  * What a project root looks like to the daemon.
  *
@@ -47,6 +72,8 @@ export interface ProjectReport {
   readonly wired: boolean;
   /** The themes `spin/` holds, if it holds any. */
   readonly themes: readonly string[];
+  /** Resolved design-system vs. consumer-app topology and `spin.ts` policy. */
+  readonly topology?: ProjectTopology;
 }
 
 /**
@@ -105,42 +132,6 @@ export async function listFacets(): Promise<StudioFacet[]> {
   return await (await spinClient()).project.themes.facets({});
 }
 
-/** What `spin/config.json` holds, and the file that holds it. */
-export interface StudioConfig {
-  /** The parsed config; empty when no file is written. */
-  readonly config: { readonly activeTheme?: string; readonly themeOrder?: readonly string[]; readonly contractThemes?: readonly string[] };
-  /** Project-relative path when the file exists, `null` while values are defaults. */
-  readonly file: string | null;
-}
-
-/** Reads the project's own configuration: the seat and the order. */
-export async function readProjectConfig(): Promise<StudioConfig> {
-  const read = await (await spinClient()).project.config.read({});
-  return {
-    config: {
-      activeTheme: read.config.activeTheme ?? undefined,
-      themeOrder: read.config.themeOrder ?? undefined,
-      contractThemes: read.config.contractThemes ?? undefined,
-    },
-    file: read.file,
-  };
-}
-
-/** Writes the project's own configuration. */
-export async function writeProjectConfig(config: {
-  readonly activeTheme?: string;
-  readonly themeOrder?: readonly string[];
-  readonly contractThemes?: readonly string[];
-}): Promise<{ error: string | null }> {
-  const written = await (await spinClient()).project.config.write({
-    config: {
-      ...(config.activeTheme !== undefined ? { activeTheme: config.activeTheme } : {}),
-      ...(config.themeOrder !== undefined ? { themeOrder: [...config.themeOrder] } : {}),
-      ...(config.contractThemes !== undefined ? { contractThemes: [...config.contractThemes] } : {}),
-    },
-  });
-  return { error: written.error ?? null };
-}
 
 /**
  * Write one theme to disk. The studio's save is explicit: nothing persists

@@ -69,7 +69,7 @@ function harness(initial: Record<string, unknown> = {}): Harness {
         value: files,
         configurable: true,
       });
-      handler<(e: Event) => void>(bridge.api.getHiddenInputProps(), "onChange")(
+      handler<(e: Event) => void>(bridge.api.HiddenInput(), "onChange")(
         {
           target: inputNode,
         } as unknown as Event,
@@ -134,7 +134,7 @@ test("Given a single-mode dropzone / When two files arrive / Then only the first
 test("Given a filled dropzone / When a drop arrives / Then multiple mode appends", () => {
   const h = harness({ multiple: true });
   h.chooseFiles([file("a.png", 4, "image/png")]);
-  handler<(e: DragEvent) => void>(h.api.getDropzoneProps(), "onDrop")({
+  handler<(e: DragEvent) => void>(h.api.Dropzone(), "onDrop")({
     preventDefault: () => undefined,
     dataTransfer: {
       files: [{ name: "b.png", size: 4, type: "image/png", path: "" }],
@@ -147,7 +147,7 @@ test("Given a filled dropzone / When a drop arrives / Then multiple mode appends
 test("Given a count cap / When a drop would exceed it / Then the extra is rejected", () => {
   const h = harness({ multiple: true, maxFiles: 2 });
   h.chooseFiles([file("a.png", 4, "image/png"), file("b.png", 4, "image/png")]);
-  handler<(e: DragEvent) => void>(h.api.getDropzoneProps(), "onDrop")({
+  handler<(e: DragEvent) => void>(h.api.Dropzone(), "onDrop")({
     preventDefault: () => undefined,
     dataTransfer: {
       files: [{ name: "c.png", size: 4, type: "image/png", path: "" }],
@@ -164,7 +164,7 @@ test("Given a count cap / When a drop would exceed it / Then the extra is reject
 
 test("Given a dropzone / When files arrive through paste / Then they validate and land", () => {
   const h = harness({ multiple: true });
-  handler<(e: ClipboardEvent) => void>(h.api.getDropzoneProps(), "onPaste")({
+  handler<(e: ClipboardEvent) => void>(h.api.Dropzone(), "onPaste")({
     preventDefault: () => undefined,
     clipboardData: { files: [file("shot.png", 7, "image/png")] },
   } as unknown as ClipboardEvent);
@@ -176,7 +176,7 @@ test("Given a dropzone / When files arrive through paste / Then they validate an
 test("Given a dropzone with files / When a fileless paste arrives / Then the selection holds", () => {
   const h = harness({ multiple: true });
   h.chooseFiles([file("a.png", 4, "image/png")]);
-  handler<(e: ClipboardEvent) => void>(h.api.getDropzoneProps(), "onPaste")({
+  handler<(e: ClipboardEvent) => void>(h.api.Dropzone(), "onPaste")({
     preventDefault: () => undefined,
     clipboardData: { files: [] },
   } as unknown as ClipboardEvent);
@@ -186,27 +186,27 @@ test("Given a dropzone with files / When a fileless paste arrives / Then the sel
 
 test("Given the modes / When focus and drag arrive / Then the dropzone reports them", () => {
   const h = harness();
-  const dropzone = h.api.getDropzoneProps();
+  const dropzone = h.api.Dropzone();
   deepStrictEqual(dropzone["data-focus"], undefined, "not focused at rest");
   handler<() => void>(dropzone, "onFocus")();
-  deepStrictEqual(h.api.getDropzoneProps()["data-focus"], "", "focus is reported");
-  handler<() => void>(h.api.getDropzoneProps(), "onBlur")();
+  deepStrictEqual(h.api.Dropzone()["data-focus"], "", "focus is reported");
+  handler<() => void>(h.api.Dropzone(), "onBlur")();
   deepStrictEqual(
-    h.api.getDropzoneProps()["data-focus"],
+    h.api.Dropzone()["data-focus"],
     undefined,
     "blur returns to idle",
   );
-  handler<(e: DragEvent) => void>(h.api.getDropzoneProps(), "onDragOver")({
+  handler<(e: DragEvent) => void>(h.api.Dropzone(), "onDragOver")({
     preventDefault: () => undefined,
   } as unknown as DragEvent);
   deepStrictEqual(
-    h.api.getDropzoneProps()["data-dragging"],
+    h.api.Dropzone()["data-dragging"],
     "",
     "a drag over enters dragging",
   );
-  handler<() => void>(h.api.getDropzoneProps(), "onDragLeave")();
+  handler<() => void>(h.api.Dropzone(), "onDragLeave")();
   deepStrictEqual(
-    h.api.getDropzoneProps()["data-dragging"],
+    h.api.Dropzone()["data-dragging"],
     undefined,
     "and leaving returns",
   );
@@ -249,7 +249,7 @@ test("Given the item bags / When read / Then the size text is the human form", (
     "4 B",
     "small files stay in bytes",
   );
-  const bag = h.api.getItemDeleteTriggerProps(row);
+  const bag = h.api.ItemDeleteTrigger(row);
   deepStrictEqual(
     bag["aria-label"],
     "Remove a.png",

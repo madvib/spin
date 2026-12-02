@@ -124,6 +124,9 @@ export const def = {
       }),
     },
     control: {
+      variants: (scope: ScopeLike) => ({
+        disabled: scope.context.disabled === true,
+      }),
       attrs: (scope) => {
         const ctx = scope.context;
         const disabled = scope.context.disabled;
@@ -342,10 +345,4 @@ export const def = {
 >;
 
 export type SignaturePadApi = ApiOf<typeof def>;
-export const signaturePad = defineComponent<
-  SignaturePadContext,
-  SignaturePadEvents,
-  SignaturePadApi,
-  SignaturePadArgs,
-  SignaturePadState
->(def);
+export const signaturePad = defineComponent(def);

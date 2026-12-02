@@ -1,42 +1,84 @@
-<!-- Spin lints: one rule engine behind every tool you already run. -->
+If you mistype a class, Spin's production build reports it instead of shipping CSS that does nothing. Here's how to read and fix one of those errors.
 
-Spin has **one rule engine** that plugs into the tools you already run — you
-do not adopt a new toolchain:
+## Fix an invalid class
 
-- **Bundler (`spin.vite()`)**: blocks unknown and dead class names at build
-  time, before broken markup ships.
-- **Linter (`npx spin init --linter oxlint` or `eslint`, or `npx spin lint`
-  in CI)**: checks all six rules, including redundant classes, element
-  paint collisions, and unpaired text contrast.
-- **Editor (`spin lsp`)**: shows hover CSS previews, class autocomplete,
-  and one-keystroke quick fixes as you type.
+For example, add the misspelled class `p-99999` to an element in `src/App.tsx`:
 
-Every surface reads the same facts about your project — its
-`spin/<brand>/` themes, its shortcuts, the primitives' owned decisions —
-so a finding in your editor and the same finding in CI are one finding.
-
-## Setup recipes
-
-Scaffold the linter when you create a project:
-
-```bash
-npx spin init --linter oxlint
+```tsx
+<div className="p-99999">Hello</div>
 ```
 
-Or wire an existing project. For oxlint, add the theme-aware plugin in
-`.oxlintrc.json`:
+Then run the production build:
+
+```bash
+npm run build
+```
+
+The error includes the file and the class, for example:
+
+```text
+[spin] `p-99999` in src/App.tsx generates no CSS — …
+```
+
+Fix the class (here, `p-99999` → `p-4`) and rebuild. A passing build means every class the extractor can see resolves through the active theme, shortcuts, or primitives; classes the scanner cannot see — computed names built at runtime — stay outside this check, so keep reusable bundles in `spin/shortcuts.json` where the build can validate them.
+
+The linter catches the same mistake earlier, in the editor or CI, without a build round-trip:
+
+```bash
+npx oxlint src/
+npx oxlint --fix src/
+```
+
+`oxlint --fix` applies the safe rewrites for findings that carry them; anything you already corrected by hand needs no fixer pass.
+
+## When to use each tool
+
+Run the production build before shipping. Lints and the language server can report problems earlier, while you edit.
+
+| Tool | When to use it | What it checks |
+| --- | --- | --- |
+| Production build (`npm run build`) | Release | Every extractor-visible class in governed files must resolve through the theme, shortcuts, or primitives. With `strictClasses` (default on), an unknown class fails the build. This is the gate. |
+| `spin/closed-vocabulary` lint | Edit / CI | The build mirror plus icon-collection policy. Flags unknown classes early and flags icons outside the declared collections — a policy finding the build does not check. |
+| Advisory rules (five) | Edit / CI | Quality checks the build never enforces: redundancy, theme-value overrides, element choice, ink pairing, handwritten tokens. Tune or disable freely; the gate does not move. |
+| `spin lsp` language server | Keystroke | Same rules plus hover CSS, completion, and quick fixes over stdio. Reads the unsaved document, so a valid geometry utility like `w-[137px]` resolves before you save. |
+
+Two pairings to remember:
+
+- **Icons need both checks.** The build proves a glyph generates CSS (a misspelled glyph fails the build; so does an icon class when icons are disabled and no other preset produces it). The lint proves the icon sits inside a declared collection, and it will not auto-remove a policy violation. Run both.
+- **Lint settings do not change the build.** The generated oxlint config enables `closed-vocabulary` plus four quality rules as errors; the ESLint recommended config enables those four as errors and `prefer-element` as a warning. Changing a lint severity does not change what the production build accepts. `strictClasses: false` disables the build check itself and should be an explicit, temporary exception.
+
+The dev server reports the same vocabulary problems as the build and keeps serving. With the default plugin configuration, Spin walks project sources while skipping hidden directories, dependencies, public assets, and common build output; `include` in `spin.ts` narrows enforcement during a migration, and a bundler's explicit `content.filesystem` replaces the default walk.
+
+## Set up oxlint
+
+`spin init` writes error-severity rules and preserves existing rule settings. It merges strict JSON only: if an existing `.oxlintrc.json` uses comments or cannot be read, it reports an error and leaves the file intact — add the plugin and rules by hand.
+
+This example keeps the build mirror as an error and relaxes the quality checks to warnings:
 
 ```json
 {
   "jsPlugins": ["@spinjs/dev/diagnostics"],
   "rules": {
-    "spin/no-redundant-class": "error",
-    "spin/prefer-theme-value": ["error", { "strictness": "balanced" }]
+    "spin/closed-vocabulary": "error",
+    "spin/no-redundant-class": "warn",
+    "spin/prefer-theme-value": ["warn", { "strictness": "balanced" }],
+    "spin/no-unpaired-ink": "warn",
+    "spin/no-handwritten-tokens": "warn",
+    "spin/prefer-element": "warn"
   }
 }
 ```
 
-For ESLint, spread the recommended set in `eslint.config.js`:
+Run it locally or in CI:
+
+```bash
+npx oxlint src/
+npx oxlint --fix src/
+```
+
+## Set up ESLint
+
+The recommended preset registers Spin's rules as errors (build mirror plus four quality rules) and `prefer-element` as a warning. An existing ESLint config is left unchanged by `spin init`; add the preset yourself.
 
 ```js
 import spin from "@spinjs/dev/eslint";
@@ -44,83 +86,50 @@ import spin from "@spinjs/dev/eslint";
 export default [
   ...spin.configs.recommended,
   {
-    rules: { "spin/prefer-theme-value": ["error", { strictness: "balanced" }] },
+    rules: {
+      "spin/prefer-theme-value": ["warn", { strictness: "balanced" }],
+    },
   },
 ];
 ```
 
-And run the same rules standalone in CI, applying fixes where the finding
-carries an edit:
-
-```bash
-npx spin lint src/        # print findings as text (or --format json)
-npx spin lint --fix src/  # apply the edits the findings carry
-```
-
-The `spin` binary ships with `@spinjs/dev`. The oxlint plugin
-(`jsPlugins: ["@spinjs/dev/diagnostics"]`) and the ESLint plugin
-(`@spinjs/dev/eslint`) are the same rules over the same facts, for editors
-and CI. The bundler plugin fails production builds on the same vocabulary
-the lints enforce: a class no theme can produce refuses `vite build` with
-the file, the class, and what to write instead.
-
-> **Note:** The linter reads `class` / `className` / `classList` / `:class`
-> attributes and sibling `variant="..."` values across `.ts`, `.tsx`, `.js`,
-> `.jsx`, `.html`, `.vue`, `.svelte`, and `.astro` — string literals, template
-> literals, ternaries, conditional objects, and each conditional branch. It does
-> not follow imported or module-scoped string constants (`const BTN = "..."`
-> stays invisible). Put shared class bundles in `spin.vite({ shortcuts: { ... } })`
-> so both UnoCSS and the lints validate them.
-
-Project discovery walks up from each linted file: the nearest ancestor
-containing `spin/` or `vite.config.ts` is the project root whose themes and
-shortcuts the rules read.
+The preset registers rules only — it does not install or configure language parsers, so configure the parser for each file type in the project (JSX, Vue, Svelte, HTML). It does not register `.spin` files either; cover those with Studio, MCP findings, or the LSP, plus the production build.
 
 ## The six rules
 
-| Rule | What it flags |
-| ---- | ------------- |
-| `spin/closed-vocabulary` | A class no theme, shortcut, primitive variant, or `@spinjs/dev/preset` can generate — it emits no CSS. Dynamic prefix interpolation (`bg-` + tone) is the same fault: a name static extraction cannot see. The fix removes the dead class. |
-| `spin/no-redundant-class` | A class that sets the exact property and value the element (or active variant) already sets, e.g. `type-body` on a `<p>` that already reads it. The fix removes the redundant class. |
-| `spin/prefer-theme-value` | A class that overrides a CSS decision the element owns (`skin`, `typography`, block `spacing` on typed prose), or two `type-*` styles on one element in one state — one paint slot, one style. Change the variant or the token; there is no class-level fix. |
-| `spin/prefer-element` | A non-semantic tag carrying a decision the theme gave exactly one element (e.g. `<span class="text-link">` wants `<a>`). Advisory everywhere: the wrong element is placement advice, not a contradiction. Shared inks (`text-primary`, `text-muted`) and `type-*` styles are placement-open and never flag. Change the tag; there is no class-level fix. |
-| `spin/no-unpaired-ink` | A background fill wearing a different ink than the palette pairs with it, e.g. `bg-primary text-primary` wants `bg-primary text-on-primary`. Pair the ink; there is no class to drop. |
-| `spin/no-handwritten-tokens` | A hand-set value for a theme-owned property — an inline `style` color, a `<style>` block, or any raw token the utility vocabulary should spend instead. Spend the token through a utility. |
+| Rule | Role | What it catches |
+| --- | --- | --- |
+| `spin/closed-vocabulary` | Build mirror + icon policy | An unknown class, or an icon outside the project's declared collections. |
+| `spin/no-redundant-class` | Advisory | A class that repeats a decision the element or active variant already makes. |
+| `spin/prefer-theme-value` | Advisory | A class that overrides a theme-owned visual decision or creates conflicting type styles. |
+| `spin/prefer-element` | Advisory | A non-semantic element carrying a decision the theme gives to exactly one element. |
+| `spin/no-unpaired-ink` | Advisory | A background paired with the wrong foreground color. |
+| `spin/no-handwritten-tokens` | Advisory | A theme-owned value written as an inline style, raw CSS value, or `<style>` block instead of a utility. |
 
-Clearing variants release ownership: a `ghost` button owns no background or
-ink, a `bare` alert owns neither, a `card-ghost` owns no surface. Pair custom
-fills and inks on those freely — the rules see the cleared ownership and
-stay quiet. Runtime geometry (`left`, `top`, `width`, `height`, `transform`,
-`flexBasis`) stays legal inline: a machine positioning its own parts is not
-styling them.
+Inline geometry used for runtime positioning can remain inline. The token rules target visual decisions — color, type, spacing, and surfaces — not measurements a component computes while placing itself.
 
-`bg-surface*` backgrounds allow the default ink and `text-muted` — surfaces
-are the default ground, not a fill with a paired ink. A fill with no ink at
-all inherits, which may be exactly right; only a stated ink against a declared
-pairing contradicts.
+## Tune the advisory rules
 
-## The dials
+`strictness` controls how strongly `prefer-theme-value` treats element-owned paint. The default is `strict`; the configuration examples above opt into `balanced`:
 
-`strictness` decides which tiers count as painting over the element:
-`"strict"` (the default) holds skin, typography, and block spacing;
-`"balanced"` holds skin and typography while relaxing block-margin ownership
-on `<p>`/headings outside typed prose; `"lenient"` disables the
-element-override checks while keeping `closed-vocabulary`,
-`no-unpaired-ink`, and `no-handwritten-tokens` on every tag.
+- `strict` — holds skin, typography, and block spacing.
+- `balanced` — holds skin and typography while relaxing block-margin ownership outside typed prose.
+- `lenient` — disables element-override checks while keeping vocabulary, ink, and handwritten-token checks.
 
-`semanticTags` decides which elements the semantic rules apply to:
-`"native"` (the default — only native HTML tags), `"spin"` (only Spin custom
-elements like `<card>` and `<badge>`), `"all"` (both), `"none"` (neither —
-`prefer-element` goes quiet).
+`semanticTags` chooses which elements the semantic rules apply to: `native`, `spin`, `all`, or `none`.
 
-## The editor reads the same rules
+Studio, MCP findings, and the LSP draw on Spin's diagnostics service, which additionally reports theme, integration, and custom-primitive CSS findings such as `spin/themed-css`. Those are service diagnostics, not configurable oxlint or ESLint rule names: their severity comes from Spin, and the service does not read your linter severity settings.
 
-Write a class your theme cannot make and your editor tells you before you
-save: `spin lsp` serves the same six rules over stdio, so the finding under
-your cursor and the `spin lint` finding in CI are one finding. Hover a class
-to see the CSS your theme puts behind it, with the nearest name it can make
-when you misspell one; complete from the vocabulary your theme produces, so
-the name you pick is a name that builds; accept the quick fix and the
-finding's own edit lands — redundant and dead classes drop with one
-keystroke. Point any LSP client at `spin lsp` — no config file, just the
-project beside the file.
+## Use the language server
+
+```bash
+npx spin lsp
+```
+
+Point an LSP client at the stdio process (`spin lsp [--root <dir>]` to aim it at a project). It reads the same `spin.ts` integration and project facts as the build and lints, so diagnostics, hover, completion, and quick fixes stay aligned with the active design system. For editor setup details, see your client's language-server docs — the server speaks stdio and needs no further flags.
+
+## Migrated from 0.2 alpha
+
+- `group` and `peer` are state markers. In 0.2 alpha, oxlint could report them as unknown even though the build accepted them; the 0.3 lint accepts them while still flagging a genuinely unknown class in the same list.
+- The LSP resolves classes from the unsaved document before reporting diagnostics.
+- The production build checks whether an icon class actually generates CSS.

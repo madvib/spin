@@ -61,7 +61,6 @@ import {
 } from "../lib/icons.ts";
 import { createLockstep, type Lockstep } from "../lib/lockstep.ts";
 import { activeMode, activeTree } from "../lib/store.ts";
-import { inDrawer } from "../lib/host.ts";
 import { groupTokens } from "../lib/tokens.ts";
 
 /** One size step the theme states, with the value it is worth right now. */
@@ -184,7 +183,7 @@ function LibraryBrowser(props: {
                   </button>
                   <button
                     type="button"
-                    class="secondary s-sm shrink-0 type-caption text-muted"
+                    class="secondary s-sm shrink-0 type-caption"
                     aria-label={`Remove ${icon.name} from the library`}
                     onClick={() => props.onUnkeep(icon.name)}
                   >
@@ -281,30 +280,30 @@ function InspectorAside(props: {
   const groupValues = createMemo(() => props.sizes.rows().map((r) => r.value));
   return (
     <aside class="stack-lg min-h-0 flex-1 overflow-y-auto rounded-lg border bg-surface-raised p-5 sm:p-6">
-      <Show when={props.chosen}>
+      <Show when={props.chosen} keyed>
         {(entry) => (
           <section class="stack rounded-lg border bg-surface p-4">
             <div class="split flex-wrap items-start gap-3">
               <div class="stack-xs min-w-0">
                 <p class="truncate">
-                  {entry().collection} · {entry().name}
+                  {entry.collection} · {entry.name}
                 </p>
                 <span class="truncate type-code text-muted">
-                  {iconUtility(entry())}
+                  {iconUtility(entry)}
                 </span>
               </div>
               <div class="row-sm flex-wrap">
                 <button
                   type="button"
                   class="secondary s-sm"
-                  onClick={() => props.onCopy(entry())}
+                  onClick={() => props.onCopy(entry)}
                 >
-                  {props.copied === iconUtility(entry()) ? "Copied" : "Copy utility"}
+                  {props.copied === iconUtility(entry) ? "Copied" : "Copy utility"}
                 </button>
                 <button
                   type="button"
                   class="s-sm"
-                  onClick={() => props.onKeep(entry())}
+                  onClick={() => props.onKeep(entry)}
                 >
                   {props.kept ? "Replace in library" : "Keep in library"}
                 </button>
@@ -318,7 +317,7 @@ function InspectorAside(props: {
                   return (
                     <div class="stack-xs items-center justify-end rounded-md border bg-surface-sunken p-3">
                       <Glyph
-                        entry={entry()}
+                        entry={entry}
                         box={cssLength(currentVal())}
                       />
                       <span class="type-code">
@@ -362,11 +361,11 @@ function InspectorAside(props: {
                 <card class="p-4">
                   <div class="split flex-wrap items-center gap-3">
                     <div class="row-sm items-center gap-3">
-                      <Show when={props.chosen}>
+                      <Show when={props.chosen} keyed>
                         {(entry) => (
                           <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border bg-surface p-2">
                             <Glyph
-                              entry={entry()}
+                              entry={entry}
                               box={cssLength(liveVal())}
                             />
                           </div>
@@ -445,7 +444,7 @@ function InspectorAside(props: {
                     </div>
                     <button
                       type="button"
-                      class="secondary s-sm shrink-0 type-caption text-muted"
+                      class="secondary s-sm shrink-0 type-caption"
                       aria-label={`Remove ${icon.name} from the library`}
                       onClick={() => props.onUnkeep(icon.name)}
                     >
@@ -656,7 +655,7 @@ export default function IconsPage() {
                     classList={{
                       "border-primary": size() ===
                         step.step,
-                      "border text-muted": size() !== step.step,
+                      border: size() !== step.step,
                     }}
                     onClick={() => setSize(step.step)}
                   >
@@ -702,86 +701,44 @@ export default function IconsPage() {
         </Show>
       </header>
 
-      <Show
-        when={!inDrawer()}
-        fallback={
-          <div class="flex min-h-0 flex-1 flex-col gap-4 p-4">
-            <div class="drawer-flow">
-              <BrowserContent
-                tab={tab()}
-                query={query()}
-                picked={picked()}
-                results={results()}
-                loading={currentCatalog() === undefined}
-                errored={catalog.error !== undefined}
-                copied={copied()}
-                chosen={activeGlyph()}
-                box={box()}
-                onChoose={(entry) => {
-                  setChosen(entry);
-                  void copy(entry);
-                }}
-                saved={currentSaved()}
-                onSelectSaved={selectSaved}
-                onUnkeep={(name) => void unkeep(name)}
-              />
-            </div>
-            <InspectorAside
-              chosen={activeGlyph()}
-              steps={steps()}
-              box={box()}
-              kept={kept()}
-              copied={copied()}
-              notice={notice()}
-              onCopy={(entry) => void copy(entry)}
-              onKeep={(entry) => void keep(entry)}
-              saved={currentSaved()}
-              onUnkeep={(name) => void unkeep(name)}
-              onOpenLibrary={() => setTab("library")}
-              sizes={iconSizes}
-            />
-          </div>
-        }
-      >
-        <studio-split-pane class="flex min-h-0 flex-1 p-4 sm:p-6">
-          <div slot="primary" class="drawer-scroll h-full min-h-0 overflow-y-auto pr-2">
-            <BrowserContent
-              tab={tab()}
-              query={query()}
-              picked={picked()}
-              results={results()}
-              loading={currentCatalog() === undefined}
-              errored={catalog.error !== undefined}
-              copied={copied()}
-              chosen={activeGlyph()}
-              box={box()}
-              onChoose={(entry) => {
-                setChosen(entry);
-                void copy(entry);
-              }}
-              saved={currentSaved()}
-              onSelectSaved={selectSaved}
-              onUnkeep={(name) => void unkeep(name)}
-            />
-          </div>
-          <div slot="secondary" class="flex h-full min-h-0 flex-col pl-2">
-            <InspectorAside
-              chosen={activeGlyph()}
-              steps={steps()}
-              box={box()}
-              kept={kept()}
-              copied={copied()}
-              notice={notice()}
-              onCopy={(entry) => void copy(entry)}
-              onKeep={(entry) => void keep(entry)}
-              saved={currentSaved()}
-              onUnkeep={(name) => void unkeep(name)}
-              onOpenLibrary={() => setTab("library")}
-              sizes={iconSizes}
-            />
-          </div>
-        </studio-split-pane>
-      </Show>
+      <studio-split-pane class="flex min-h-0 flex-1 p-4 sm:p-6">
+        <div slot="primary" class="drawer-scroll h-full min-h-0 overflow-y-auto pr-2">
+          <BrowserContent
+            tab={tab()}
+            query={query()}
+            picked={picked()}
+            results={results()}
+            loading={currentCatalog() === undefined}
+            errored={catalog.error !== undefined}
+            copied={copied()}
+            chosen={activeGlyph()}
+            box={box()}
+            onChoose={(entry) => {
+              setChosen(entry);
+              void copy(entry);
+            }}
+            saved={currentSaved()}
+            onSelectSaved={selectSaved}
+            onUnkeep={(name) => void unkeep(name)}
+          />
+        </div>
+        <div slot="secondary" class="flex h-full min-h-0 flex-col pl-2">
+          <InspectorAside
+            chosen={activeGlyph()}
+            steps={steps()}
+            box={box()}
+            kept={kept()}
+            copied={copied()}
+            notice={notice()}
+            onCopy={(entry) => void copy(entry)}
+            onKeep={(entry) => void keep(entry)}
+            saved={currentSaved()}
+            onUnkeep={(name) => void unkeep(name)}
+            onOpenLibrary={() => setTab("library")}
+            sizes={iconSizes}
+          />
+        </div>
+      </studio-split-pane>
     </div>
   );
 }
@@ -806,15 +763,16 @@ function Glyph(props: { entry: IconEntry; box: string }) {
   return (
     <Show
       when={glyph()}
+      keyed
       fallback={<span class="block h-6 w-6" aria-hidden="true" />}
     >
       {(ready) => (
         <svg
-          viewBox={`0 0 ${ready().width} ${ready().height}`}
+          viewBox={`0 0 ${ready.width} ${ready.height}`}
           class="block"
           style={{ width: props.box, height: props.box }}
           aria-hidden="true"
-          innerHTML={ready().body}
+          innerHTML={ready.body}
         />
       )}
     </Show>

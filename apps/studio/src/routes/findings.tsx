@@ -32,6 +32,7 @@ import {
   Switch,
 } from "solid-js";
 import { Badge, ConcernPage, Frame, Section } from "../components/Concern.tsx";
+import { PolicyCard } from "../components/PolicyCard.tsx";
 import {
   ClassOrders,
   FindingGroups,
@@ -190,6 +191,8 @@ export default function FindingsPage() {
           <p>files out of order</p>
         </Frame>
       </div>
+
+      <PolicyCard compact />
 
       <Section
         title="The lints"

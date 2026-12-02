@@ -31,6 +31,7 @@ export const MONTAGE_ROUTE = "/themes";
  * route rendered.
  */
 export const APP_ROUTES: readonly AppRoute[] = [
+  { hash: "/", expectHeading: "Primitives" },
   { hash: "/components", expectHeading: "Primitives" },
   { hash: "/utilities", expectHeading: null },
   { hash: MONTAGE_ROUTE, expectHeading: "Themes" },

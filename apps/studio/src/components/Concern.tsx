@@ -1,6 +1,5 @@
 import { createMemo, Show } from "solid-js";
 import type { JSX } from "solid-js";
-import { inDrawer } from "../lib/host.ts";
 import { tokenStatus } from "../lib/live-edit.ts";
 import {
   activeBrand,
@@ -72,9 +71,7 @@ export function ConcernPage(props: {
   return (
     <div
       data-studio-chrome=""
-      class={inDrawer()
-        ? "drawer-flow bg-surface p-4 sm:p-6"
-        : "drawer-scroll overflow-y-auto bg-surface p-4 sm:p-6"}
+      class="drawer-scroll overflow-y-auto bg-surface p-4 sm:p-6"
     >
       <div class="mx-auto stack-lg max-w-screen-lg">
         <header class="stack-sm">
@@ -105,7 +102,7 @@ export function Frame(props: { children: JSX.Element; class?: string }) {
       data-studio-specimen=""
       class={`${hasPad() ? "" : "p-4"} ${props.class ?? ""}`.trim()}
     >
-      {props.children}
+      <div class="contents">{props.children}</div>
     </card>
   );
 }
@@ -243,20 +240,20 @@ export function TokenLine(props: {
  * padding are the badge's decisions — the studio does not restate them, so a
  * theme that changes its palette changes every status in the tool.
  */
-const TONE_VARIANTS = {
-  primary: "primary",
-  accent: "accent",
-  warning: "warning",
-  error: "danger",
-  info: "info",
+const TONE_CLASSES = {
+  primary: "badge-primary",
+  accent: "badge-accent",
+  warning: "badge-warning",
+  error: "badge-danger",
+  info: "badge-info",
 } as const;
 
 export function Badge(props: {
-  tone: keyof typeof TONE_VARIANTS;
+  tone: keyof typeof TONE_CLASSES;
   children: JSX.Element;
 }) {
   return (
-    <badge variant={TONE_VARIANTS[props.tone]} class="shrink-0">
+    <badge class={`${TONE_CLASSES[props.tone]} shrink-0`}>
       {props.children}
     </badge>
   );

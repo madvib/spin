@@ -27,4 +27,23 @@ describe("tokenizeCode", () => {
   test("CODE_INK: three distinct inks", () => {
     expect(new Set([CODE_INK.keyword, CODE_INK.string, CODE_INK.function]).size).toBe(3);
   });
+
+  test("css: at-rule keyword, attr selector, property, lossless roundtrip", () => {
+    const source = '[data-part="item"] {\n  @apply w-4;\n  opacity: 1;\n}';
+    const tokens = tokenizeCode(source, "css");
+    expect(tokens).toContainEqual({ type: "keyword", value: "@apply" });
+    expect(tokens).toContainEqual({ type: "attr", value: "data-part" });
+    expect(tokens).toContainEqual({ type: "property", value: "opacity" });
+    expect(tokens.map((t) => t.value).join("")).toBe(source);
+  });
+
+  test("html: script and style bodies highlight as ts and css, lossless", () => {
+    const source = '<script lang="ts">import x from "y";</script><style>[data-part="item"] { opacity: 1; }</style>';
+    const tokens = tokenizeCode(source, "html");
+    expect(tokens).toContainEqual({ type: "keyword", value: "import" });
+    expect(tokens).toContainEqual({ type: "code-string", value: '"y"' });
+    expect(tokens).toContainEqual({ type: "attr", value: "data-part" });
+    expect(tokens).toContainEqual({ type: "property", value: "opacity" });
+    expect(tokens.map((t) => t.value).join("")).toBe(source);
+  });
 });

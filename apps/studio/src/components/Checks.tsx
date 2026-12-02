@@ -199,7 +199,7 @@ export default function Checks() {
           // in a document: the theme's heading face belongs to the document
           // the studio previews, and the studio's chrome has one face — the
           // body face it reads in everywhere else.
-          class="stack panel max-w-[90vw]"
+          class="stack panel max-w-[90vw] overflow-x-hidden overflow-y-auto"
           ref={(el: HTMLDialogElement) => {
             requestAnimationFrame(() => {
               if (el.isConnected && !el.open) el.showModal();
@@ -264,7 +264,7 @@ export default function Checks() {
               </For>
             </ul>
           </Show>
-          <footer class="row-sm justify-end">
+          <footer class="row-sm -mx-2 -mb-2 justify-end">
             <button type="button" onClick={() => setChecksOpen(false)}>
               Close
             </button>

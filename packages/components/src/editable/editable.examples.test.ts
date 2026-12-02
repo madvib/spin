@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const read = (stem: string): string =>
-  readFileSync(new URL(`./examples/${stem}.html`, import.meta.url), "utf8");
+  readFileSync(new URL(`./examples/${stem}.spin`, import.meta.url), "utf8");
 
 const GATED = [
   "basic",
@@ -19,13 +19,11 @@ test("every example gates exactly one part per mode", () => {
   for (const stem of GATED) {
     const html = read(stem);
     assert.ok(
-      html.includes("show={!machine.editing}") &&
-        html.includes("getPreviewProps()"),
+      html.includes("show={!s.editing}") && html.includes("s.Preview("),
       `${stem} must show the preview only while previewing`,
     );
     assert.ok(
-      html.includes("show={machine.editing}") &&
-        html.includes("getInputProps()"),
+      html.includes("show={s.editing}") && html.includes("s.Input("),
       `${stem} must show the input only while editing`,
     );
   }
@@ -42,11 +40,7 @@ test("the auto-resize example stacks both parts in one grid cell", () => {
     "both parts must name the same cell",
   );
   assert.ok(
-    html.includes('"invisible": machine.editing'),
-    "the sizing preview must turn invisible while editing",
-  );
-  assert.ok(
-    !html.includes("show={!machine.editing}"),
-    "gating the preview would collapse the stack the input sizes against",
+    html.includes('edit: "invisible"') && html.includes("s.Preview("),
+    "the sizing preview must turn invisible via its edit variant while typing",
   );
 });

@@ -101,7 +101,7 @@ function mount(overrides: Readonly<Record<string, unknown>> = {}): Harness {
 function item(api: ToggleGroupApi, value: string): Record<string, unknown> {
   const row = api.getItems().find((entry) => entry.value === value) ??
     { value, label: value };
-  return api.getItemProps(row) as Record<string, unknown>;
+  return api.Item(row) as Record<string, unknown>;
 }
 
 test("a click toggles the value and a second click deselects", () => {

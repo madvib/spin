@@ -11,6 +11,9 @@
  */
 const root = document.getElementById("root");
 const theme = document.getElementById("spin-theme");
+const resetView = () => {
+  if (root !== null) root.scrollTo({ left: 0, top: 0 });
+};
 let unmount = null;
 let generation = 0;
 
@@ -35,6 +38,7 @@ window.addEventListener("message", (event) => {
   root.replaceChildren();
   if (data.kind === "markup") {
     root.innerHTML = typeof data.html === "string" ? data.html : "";
+    resetView();
     return;
   }
   if (data.kind !== "module" || typeof data.url !== "string") return;
@@ -45,6 +49,7 @@ window.addEventListener("message", (event) => {
         throw new Error("prebuilt example has no mount export");
       }
       unmount = module.mount(root, data.subject);
+      resetView();
     })
     .catch((error) => {
       if (mine !== generation) return;

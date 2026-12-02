@@ -52,7 +52,6 @@ import { tokenPath } from "../../lib/live-edit.ts";
 import BorderEditor from "./BorderEditor.tsx";
 import TransitionEditor from "./TransitionEditor.tsx";
 import GradientEditor from "./GradientEditor.tsx";
-import { createSpinComponent } from "@spinjs/components/solid";
 
 /**
  * A row of a panel.
@@ -183,7 +182,7 @@ function Panel(props: {
         aria-expanded={open()}
         aria-label={props.label}
         title={props.label}
-        class="secondary s-sm row-sm min-w-0 gap-2 text-muted hover:border-primary"
+        class="secondary s-sm row-sm min-w-0 gap-2 hover:border-primary"
         onClick={() => {
           if (open()) hide();
           else show();
@@ -221,40 +220,19 @@ function StepList(props: {
   /** Called with the picked step's value. */
   onPick: (value: string) => void;
 }) {
-  const [element, setElement] = createSignal<HTMLElement>();
-  const list = createSpinComponent(element);
-  // The controlled channel: the steps and the value in force go down, the
-  // pick comes up. Bound in an effect, not passed as props: the bridge
-  // reads its callbacks when it builds, and a prop set after that read
-  // never becomes a subscription.
-  createEffect(() => {
-    const unbind = list.bind(
-      {
-        items: props.steps.map((step) => ({
-          value: step.value,
-          label: step.name,
-        })),
-        value: props.value,
-      },
-      {
-        "value-change": (event: CustomEvent<{ value: readonly string[] }>) => {
-          const picked = event.detail.value[0];
-          if (picked !== undefined && picked !== props.value) {
-            props.onPick(picked);
-          }
-        },
-      },
-    );
-    onCleanup(unbind);
-  });
   return (
     <studio-step-list
-      ref={setElement}
       prop:items={props.steps.map((step) => ({
         value: step.value,
         label: step.name,
       }))}
       prop:value={props.value}
+      on:value-change={(event: CustomEvent<{ value: readonly string[] }>) => {
+        const picked = event.detail.value[0];
+        if (picked !== undefined && picked !== props.value) {
+          props.onPick(picked);
+        }
+      }}
     />
   );
 }

@@ -34,7 +34,10 @@ async function stylesheetStage(
 
 async function fixture(files: Record<string, string>): Promise<string> {
   const root = await mkdtemp(join(import.meta.dir, ".tmp-strict-"));
-  await writeFile(join(root, "package.json"), JSON.stringify({ name: "probe" }));
+  await writeFile(
+    join(root, "package.json"),
+    JSON.stringify({ name: "probe" }),
+  );
   for (const [name, text] of Object.entries(files)) {
     const path = join(root, name);
     await mkdir(join(path, ".."), { recursive: true });
@@ -45,26 +48,103 @@ async function fixture(files: Record<string, string>): Promise<string> {
 
 function vocabulary(): Set<string> {
   const trees = Object.values(designLanguages).flatMap((document) => {
-    const parsed = parseTokens(
-      document as Parameters<typeof parseTokens>[0],
-    );
+    const parsed = parseTokens(document as Parameters<typeof parseTokens>[0]);
     return parsed.ok ? [parsed.tree] : [];
   });
   return new Set([
     ...trees.flatMap((tree) =>
-      describeCatalog(tree).flatMap((section) => section.utilities)
+      describeCatalog(tree).flatMap((section) => section.utilities),
     ),
     ...primitiveVariants(),
     ...animationVariants(),
   ]);
 }
 
+test("the default Vite configuration rejects invalid classes in starter JSX", async () => {
+  const root = await fixture({
+    "spin/local/tokens.json": JSON.stringify(designLanguages.minimal),
+    "src/App.tsx": 'export default () => <main className="p-4 bg-primry">Hello</main>;\n',
+  });
+  try {
+    const plugin = await stylesheetStage(spin.vite() as unknown as ViteOptions[]);
+    plugin.configResolved?.({ root, command: "build" });
+    await assert.rejects(
+      () => Promise.resolve(plugin.load!("/__uno.css")),
+      /bg-primry.*src\/App\.tsx.*bg-primary/s,
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("the production gate accepts a shipped icon and reports a missing glyph", async () => {
+  const root = await fixture({
+    "spin/local/tokens.json": JSON.stringify(designLanguages.minimal),
+    "src/index.html": '<i class="i-lucide-home i-lucide-spin-nonexistent-glyph"></i>',
+  });
+  try {
+    const plugin = await stylesheetStage(spin.vite() as unknown as ViteOptions[]);
+    plugin.configResolved?.({ root, command: "build" });
+    await assert.rejects(
+      () => Promise.resolve(plugin.load!("/__uno.css")),
+      /i-lucide-spin-nonexistent-glyph.*generates no CSS/s,
+    );
+    await writeFile(join(root, "src/index.html"), '<i class="i-lucide-home"></i>');
+    const next = await stylesheetStage(spin.vite() as unknown as ViteOptions[]);
+    next.configResolved?.({ root, command: "build" });
+    const css = await next.load!("/__uno.css");
+    assert.match(String(css), /i-lucide-home/);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+}, 30_000);
+
+test("a shortcut can use a shipped icon and reports a missing glyph", async () => {
+  const root = await fixture({
+    "spin/local/tokens.json": JSON.stringify(designLanguages.minimal),
+    "spin/shortcuts.json": JSON.stringify({ appicon: "i-lucide-home" }),
+    "src/index.html": '<i class="appicon"></i>',
+  });
+  try {
+    const plugin = await stylesheetStage(spin.vite() as unknown as ViteOptions[]);
+    plugin.configResolved?.({ root, command: "build" });
+    const css = await plugin.load!("/__uno.css");
+    assert.match(String(css), /appicon/);
+    await writeFile(join(root, "spin/shortcuts.json"), JSON.stringify({ appicon: "i-lucide-spin-nonexistent-glyph" }));
+    const invalid = await stylesheetStage(spin.vite() as unknown as ViteOptions[]);
+    invalid.configResolved?.({ root, command: "build" });
+    await assert.rejects(
+      () => Promise.resolve(invalid.load!("/__uno.css")),
+      /appicon.*i-lucide-spin-nonexistent-glyph.*style nothing/s,
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+}, 30_000);
+
+test("the default scan also checks a project with a nonstandard source directory", async () => {
+  const root = await fixture({
+    "spin/local/tokens.json": JSON.stringify(designLanguages.minimal),
+    "ui/screens/settings.tsx": 'export default () => <main className="bg-primry">Settings</main>;\n',
+  });
+  try {
+    const plugin = await stylesheetStage(spin.vite() as unknown as ViteOptions[]);
+    plugin.configResolved?.({ root, command: "build" });
+    await assert.rejects(
+      () => Promise.resolve(plugin.load!("/__uno.css")),
+      /bg-primry.*ui\/screens\/settings\.tsx.*bg-primary/s,
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test("text-text fails the production build as a dead class", async () => {
   // The stuttered spellings are dead: the catalog names `text-muted` and
   // `border-strong`, never `text-text`, `text-text-muted`, `border-border`,
   // or `border-border-strong`.
   const root = await fixture({
-    "spin/local.json": JSON.stringify(designLanguages.minimal),
+    "spin/local/tokens.json": JSON.stringify(designLanguages.minimal),
     "src/index.html": '<div class="bg-surface text-text">hi</div>\n',
   });
   try {
@@ -92,7 +172,7 @@ test("an arbitrary type size fails the production build as a dead class", async 
   // error treats it like any dead class — while `text-lg` stays producible
   // and clean.
   const root = await fixture({
-    "spin/local.json": JSON.stringify(designLanguages.minimal),
+    "spin/local/tokens.json": JSON.stringify(designLanguages.minimal),
     "src/index.html": '<p class="text-lg text-[14px]">hi</p>\n',
   });
   try {
@@ -117,7 +197,7 @@ test("an arbitrary type size fails the production build as a dead class", async 
 });
 test("a dead class fails the production build with file, class, and suggestion", async () => {
   const root = await fixture({
-    "spin/local.json": JSON.stringify(designLanguages.minimal),
+    "spin/local/tokens.json": JSON.stringify(designLanguages.minimal),
     "src/index.html": '<div class="p-4 bg-primry">hi</div>\n',
   });
   try {
@@ -144,7 +224,7 @@ test("a dead class fails the production build with file, class, and suggestion",
 
 test("the same project warns in dev and still serves the sheet", async () => {
   const root = await fixture({
-    "spin/local.json": JSON.stringify(designLanguages.minimal),
+    "spin/local/tokens.json": JSON.stringify(designLanguages.minimal),
     "src/index.html": '<div class="p-4 bg-primry">hi</div>\n',
   });
   try {
@@ -167,8 +247,9 @@ test("the same project warns in dev and still serves the sheet", async () => {
       console.warn = original;
     }
     assert(
-      warnings.some((warning) =>
-        warning.includes("bg-primry") && warning.includes("bg-primary")
+      warnings.some(
+        (warning) =>
+          warning.includes("bg-primry") && warning.includes("bg-primary"),
       ),
     );
   } finally {
@@ -178,7 +259,7 @@ test("the same project warns in dev and still serves the sheet", async () => {
 
 test("strictClasses: false restores silence in a production build", async () => {
   const root = await fixture({
-    "spin/local.json": JSON.stringify(designLanguages.minimal),
+    "spin/local/tokens.json": JSON.stringify(designLanguages.minimal),
     "src/index.html": '<div class="p-4 bg-primry">hi</div>\n',
   });
   try {
@@ -199,7 +280,7 @@ test("strictClasses: false restores silence in a production build", async () => 
 
 test("a clean project builds with the flag at its default", async () => {
   const root = await fixture({
-    "spin/local.json": JSON.stringify(designLanguages.minimal),
+    "spin/local/tokens.json": JSON.stringify(designLanguages.minimal),
     "src/index.html": '<div class="p-4 text-primary">hi</div>\n',
   });
   try {
@@ -223,7 +304,7 @@ test("icon glyphs, variant cores, and shortcuts never flag", async () => {
   assert.deepEqual(
     await deadClasses({
       files: new Map([["/r/a.tsx", '<i class="i-lucide-folder"></i>']]),
-      matched: new Set<string>(),
+      matched: new Set(["i-lucide-folder"]),
       themes: { ...designLanguages },
       root: "/r",
     }),
@@ -260,7 +341,11 @@ test("a shortcut that spends a dead class is reported against the shortcut", asy
     shortcuts: { mine: "p-4 bogus-xyz" },
     root: "/r",
   });
-  assert(dead.some((entry) => entry.shortcut === "mine" && entry.cls === "bogus-xyz"));
+  assert(
+    dead.some(
+      (entry) => entry.shortcut === "mine" && entry.cls === "bogus-xyz",
+    ),
+  );
   assert.match(
     formatStrictClassesError(dead),
     /`mine` in the project configuration expands to `bogus-xyz`/,
@@ -270,28 +355,61 @@ test("a shortcut that spends a dead class is reported against the shortcut", asy
 test("computed class names stay silent and unexpanded groups expand", async () => {
   const runtime = await import("@spinjs/components/runtime");
   assert.deepEqual(
-    candidatesInFile("a.tsx", '<div class={`p-4 ${tone}`}>x</div>', runtime),
+    candidatesInFile("a.tsx", "<div class={`p-4 ${tone}`}>x</div>", runtime),
     ["p-4"],
   );
   assert.deepEqual(
-    candidatesInFile("a.tsx", '<div class={tone}>x</div>', runtime),
+    candidatesInFile("a.tsx", "<div class={tone}>x</div>", runtime),
     [],
   );
   assert(
-    candidatesInFile("a.tsx", '<div class="hover:(p-4 m-2)">x</div>', runtime).includes(
-      "hover:p-4",
-    ),
+    candidatesInFile(
+      "a.tsx",
+      '<div class="hover:(p-4 m-2)">x</div>',
+      runtime,
+    ).includes("hover:p-4"),
   );
   assert.deepEqual(
-    candidatesInFile("a.tsx", '<div class={`p-4 ${tone}`}>x</div>'),
+    candidatesInFile("a.tsx", "<div class={`p-4 ${tone}`}>x</div>"),
     ["p-4"],
   );
+});
+
+test("class-object keys are classes and condition literals stay silent", async () => {
+  const runtime = await import("@spinjs/components/runtime");
+  const markup =
+    '<div class={["flex", { "text-primary": row.name.endsWith(".tsx"), "text-muted": !row.name.endsWith(".tsx") }]}></div>';
+  assert.deepEqual(candidatesInFile("tree.html", markup, runtime), [
+    "flex",
+    "text-primary",
+    "text-muted",
+  ]);
+  assert.deepEqual(candidatesInFile("tree.tsx", markup, runtime), [
+    "flex",
+    "text-primary",
+    "text-muted",
+  ]);
+});
+
+test("class-array logical arms are checked as worn classes", async () => {
+  const runtime = await import("@spinjs/components/runtime");
+  const markup =
+    '<button class={["flex", active && "bg-primary", disabled ? "opacity-50" : "opacity-25"]}>Go</button>';
+  assert.deepEqual(candidatesInFile("button.spin", markup, runtime), [
+    "flex",
+    "bg-primary",
+    "opacity-50",
+    "opacity-25",
+  ]);
 });
 
 test("the suggestion keeps the variant and stays silent on noise", () => {
   const vocab = vocabulary();
   const prefixes = new Set(["hover:", "focus:", "md:"]);
-  assert.equal(suggestFor("hover:bg-primry", prefixes, vocab), "hover:bg-primary");
+  assert.equal(
+    suggestFor("hover:bg-primry", prefixes, vocab),
+    "hover:bg-primary",
+  );
   assert.equal(nearestSuggestion("xyzzy-qqq-zzz", vocab), undefined);
 });
 
@@ -308,11 +426,11 @@ test("checkStrictClasses throws in builds and warns in dev", async () => {
   );
   await assert.rejects(
     checkStrictClasses({
-        ...base,
-        strict: true,
-        envMode: "dev",
-        report: () => {},
-      }),
+      ...base,
+      strict: true,
+      envMode: "dev",
+      report: () => {},
+    }),
     /bogus-xyz/,
   );
   const warnings: string[] = [];

@@ -33,6 +33,7 @@ import type { ComboboxEvents } from "./combobox.events.ts";
  */
 
 export interface ComboboxItem {
+  readonly [key: string]: unknown;
   readonly value: string;
   readonly label?: string | undefined;
   readonly disabled?: boolean | undefined;
@@ -82,7 +83,13 @@ export interface ComboboxSelect {
   readonly itemValue: string;
 }
 
-const toRow = (item: ComboboxItem): ComboboxRow | undefined => {
+/** The trigger's optional argument: a composite trigger is tabbable only
+ * when the host opts in; otherwise the input owns the tab stop. */
+export interface ComboboxTriggerArg {
+  readonly focusable?: boolean;
+}
+
+const toRow = (item: ComboboxItem, index: number): ComboboxRow | undefined => {
   if (typeof item.value !== "string" || item.value.length === 0) {
     return undefined;
   }
@@ -91,13 +98,14 @@ const toRow = (item: ComboboxItem): ComboboxRow | undefined => {
       ? { ...item.meta }
       : undefined;
   return {
+    ...item,
     value: item.value,
     label: typeof item.label === "string" && item.label.length > 0
       ? item.label
       : item.value,
     disabled: item.disabled === true,
     group: typeof item.group === "string" ? item.group : "",
-    index: 0,
+    index,
     meta,
   };
 };
@@ -105,10 +113,10 @@ const toRow = (item: ComboboxItem): ComboboxRow | undefined => {
 const toRows = (items: readonly ComboboxItem[]): readonly ComboboxRow[] => {
   const rows: ComboboxRow[] = [];
   for (const item of items) {
-    const row = toRow(item);
+    const row = toRow(item, rows.length);
     if (row !== undefined) rows.push(row);
   }
-  return rows.map((row, index) => ({ ...row, index }));
+  return rows;
 };
 
 const parseItems = (raw: unknown): readonly ComboboxRow[] => {
@@ -511,9 +519,14 @@ export const def = {
       },
     },
     label: {
+      variants: (scope: ScopeLike) => ({
+        disabled: scope.context.disabled === true,
+        focused: scope.state !== "idle",
+      }),
       attrs: (scope: ScopeLike) => ({
         htmlFor: scope.id("input"),
         "data-state": isOpenPhase(scope.state) ? "open" : "closed",
+        "data-focus": scope.attr(scope.state !== "idle"),
         "data-disabled": scope.attr(scope.context.disabled === true),
         "data-invalid": scope.attr(scope.context.invalid === true),
         "data-required": scope.attr(scope.context.required === true),
@@ -530,6 +543,10 @@ export const def = {
       }),
     },
     positioner: {
+      variants: (scope: ScopeLike) => ({
+        open: isOpenPhase(scope.state),
+        closed: !isOpenPhase(scope.state),
+      }),
       attrs: (scope: ScopeLike) => {
         const _placementRaw = scope.context.placement;
         const placement =
@@ -548,6 +565,13 @@ export const def = {
       },
     },
     input: {
+      variants: (scope: ScopeLike) => ({
+        disabled: scope.context.disabled === true,
+        invalid: scope.context.invalid === true,
+        focused: scope.state !== "idle",
+        open: isOpenPhase(scope.state),
+        closed: !isOpenPhase(scope.state),
+      }),
       attrs: (scope: ScopeLike) => {
         const ctx = scope.context;
         const display = ctx.autofill ?? ctx.inputValue;
@@ -580,7 +604,9 @@ export const def = {
               : { part: "item", slot: ctx.highlightedValue },
           }),
           "data-state": isOpenPhase(scope.state) ? "open" : "closed",
+          "data-focus": scope.attr(scope.state !== "idle"),
           "data-disabled": scope.attr(scope.context.disabled === true),
+          "data-invalid": scope.attr(scope.context.invalid === true),
           onFocus: (): void => {
             if (scope.context.disabled === true) return;
             scope.send({ type: "INPUT.FOCUS" });
@@ -612,7 +638,12 @@ export const def = {
       },
     },
     trigger: {
-      attrs: (scope, arg) => {
+      variants: (scope: ScopeLike) => ({
+        disabled: scope.context.disabled === true,
+        open: isOpenPhase(scope.state),
+        closed: !isOpenPhase(scope.state),
+      }),
+      attrs: (scope: ScopeLike, arg?: ComboboxTriggerArg) => {
         const focusable = typeof arg === "object" && arg !== null &&
           "focusable" in arg && arg.focusable === true;
         const open = isOpenPhase(scope.state);
@@ -679,6 +710,10 @@ export const def = {
       },
     },
     triggerIndicator: {
+      variants: (scope: ScopeLike) => ({
+        open: isOpenPhase(scope.state),
+        closed: !isOpenPhase(scope.state),
+      }),
       attrs: (scope: ScopeLike) => ({
         ...ariaHidden(true),
         "data-state": isOpenPhase(scope.state) ? "open" : "closed",
@@ -709,6 +744,11 @@ export const def = {
       }),
     },
     content: {
+      variants: (scope: ScopeLike) => ({
+        disabled: scope.context.disabled === true,
+        open: isOpenPhase(scope.state),
+        closed: !isOpenPhase(scope.state),
+      }),
       attrs: (scope: ScopeLike) => {
         const ctx = scope.context;
         const _placementRaw = scope.context.placement;
@@ -749,6 +789,9 @@ export const def = {
       },
     },
     list: {
+      variants: (scope: ScopeLike) => ({
+        empty: scope.context.items.length === 0,
+      }),
       attrs: (scope: ScopeLike) => {
         const ctx = scope.context;
         const composite = scope.context.composite !== false;
@@ -771,6 +814,14 @@ export const def = {
     item: {
       id: "item",
       indexes: (context) => context.items,
+      variants: (scope: SlotLike<ComboboxRow>) => {
+        const state = itemStateOf(scope, scope.slot);
+        return {
+          highlighted: state.highlighted,
+          selected: state.selected,
+          disabled: state.disabled,
+        };
+      },
       attrs: (scope: SlotLike<ComboboxRow>) => {
         const row = scope.slot;
         const state = itemStateOf(scope, row);
@@ -803,6 +854,9 @@ export const def = {
     },
     itemIndicator: {
       indexes: (context) => context.items,
+      variants: (scope: SlotLike<ComboboxRow>) => ({
+        selected: itemStateOf(scope, scope.slot).selected,
+      }),
       attrs: (scope: SlotLike<ComboboxRow>) => {
         const selected = itemStateOf(scope, scope.slot).selected;
         return {
@@ -1055,10 +1109,4 @@ export const def = {
 >;
 
 export type ComboboxApi = ApiOf<typeof def>;
-export const combobox = defineComponent<
-  ComboboxContext,
-  ComboboxEvents,
-  ComboboxApi,
-  ComboboxArgs,
-  ComboboxState
->(def);
+export const combobox = defineComponent(def);

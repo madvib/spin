@@ -1,5 +1,5 @@
 import { test } from "bun:test";
-import { deepStrictEqual } from "node:assert/strict";
+import assert, { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/components/testing";
 import { signal } from "@spinjs/components/runtime";
 import { datePicker } from "./date-picker.presentation.ts";
@@ -91,11 +91,11 @@ function harness(initial: Record<string, unknown> = {}): Harness {
 
 /** The trigger bag, read afresh — it is cached by the connect. */
 const trigger = (h: Harness): Record<string, unknown> =>
-  h.api.getTriggerProps();
+  h.api.Trigger();
 const cellBag = (h: Harness, day: string): Record<string, unknown> => {
   const hit = h.api.getCells().find((cell) => cellBagDay(cell) === day);
   if (hit === undefined) throw new Error(`no cell for ${day}`);
-  return h.api.getCellProps(hit);
+  return h.api.Cell(hit);
 };
 const cellBagDay = (cell: { value: DatePickerValue }): string =>
   `${`${cell.value.year}`.padStart(4, "0")}-${
@@ -264,21 +264,21 @@ test("Given the day view / When the view control clicks / Then it drills to mont
   handler<() => void>(trigger(h), "onClick")();
   deepStrictEqual(h.api.view, "day");
   deepStrictEqual(
-    h.api.getGridProps()["class"],
+    h.api.Grid()["class"],
     "grid grid-cols-7 gap-1",
     "days lay out seven across",
   );
-  handler<() => void>(h.api.getViewControlProps(), "onClick")();
+  handler<() => void>(h.api.ViewControl(), "onClick")();
   deepStrictEqual(h.api.view, "month", "the view control climbs to months");
   deepStrictEqual(
-    h.api.getGridProps()["class"],
+    h.api.Grid()["class"],
     "grid grid-cols-3 gap-1",
     "months lay out three across",
   );
-  handler<() => void>(h.api.getViewControlProps(), "onClick")();
+  handler<() => void>(h.api.ViewControl(), "onClick")();
   deepStrictEqual(h.api.view, "year", "and to years");
   deepStrictEqual(
-    h.api.getGridProps()["class"],
+    h.api.Grid()["class"],
     "grid grid-cols-4 gap-1",
     "years lay out four across",
   );
@@ -371,11 +371,12 @@ test("Given a range selection / When the trigger paints / Then endpoints and a s
   deepStrictEqual(rows[0]?.first, true, "the first endpoint leads with no separator");
   deepStrictEqual(rows[1]?.first, false, "the second endpoint is separator-led");
   const html = readFileSync(
-    new URL("./examples/appointment.html", import.meta.url),
+    new URL("./examples/appointment.spin", import.meta.url),
     "utf8",
   );
-  if (!html.includes("show={!row.first}")) {
-    throw new Error("appointment example must gate the separator on non-first rows");
-  }
+  assert(
+    html.includes("show={!row.first}"),
+    "the appointment example gates the separator on non-first rows",
+  );
   h.dispose();
 });

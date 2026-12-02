@@ -23,18 +23,12 @@ import {
   validateTheme,
   valuesInMode,
 } from "@spinjs/theme";
-import {
-  ComponentsRail,
-  type ComponentKindFilter,
-} from "./layouts/components-layout.tsx";
+import { ComponentsRail, type ComponentKindFilter } from "./layouts/components-layout.tsx";
 import { DocsRail } from "./layouts/docs-layout.tsx";
-import {
-  LEGACY_DOCS_REDIRECTS,
-  TOP_SECTIONS,
-} from "./shell/nav.ts";
+import { LEGACY_DOCS_REDIRECTS, TOP_SECTIONS } from "./shell/nav.ts";
 import { SearchDialog } from "./shell/search.tsx";
-import "@spinjs/components/mode-picker/examples/basic.html";
-import "@spinjs/components/theme-picker/examples/basic.html";
+import "@spinjs/components/mode-picker/examples/basic.spin";
+import "@spinjs/components/theme-picker/examples/basic.spin";
 
 function segmentToRoute(segment: string): string {
   if (segment.startsWith("[...")) return "*";
@@ -47,9 +41,9 @@ const pages = import.meta.glob<{ default: (props: RouteSectionProps) => JSX.Elem
 );
 
 function buildRoutes(): RouteDefinition[] {
-  const redirect = (to: string): () => JSX.Element => () => (
-    <Navigate href={to} />
-  );
+  const redirect =
+    (to: string): (() => JSX.Element) =>
+    () => <Navigate href={to} />;
 
   const layouts = new Map<
     string,
@@ -75,21 +69,14 @@ function buildRoutes(): RouteDefinition[] {
     const base = segments[segments.length - 1] ?? "";
     if (base.startsWith("_")) continue;
 
-    const fullSegments = segments
-      .filter((s) => s !== "index")
-      .map(segmentToRoute);
-    const fullPath =
-      fullSegments.join("/") === "*" ? "*" : "/" + fullSegments.join("/");
+    const fullSegments = segments.filter((s) => s !== "index").map(segmentToRoute);
+    const fullPath = fullSegments.join("/") === "*" ? "*" : "/" + fullSegments.join("/");
 
-    const matchedDir = layoutDirs.find(
-      (dir) => fullPath === dir || fullPath.startsWith(`${dir}/`),
-    );
+    const matchedDir = layoutDirs.find((dir) => fullPath === dir || fullPath.startsWith(`${dir}/`));
 
     if (matchedDir !== undefined) {
       const entry = layouts.get(matchedDir)!;
-      const childRel = fullPath === matchedDir
-        ? ""
-        : fullPath.slice(matchedDir.length + 1);
+      const childRel = fullPath === matchedDir ? "" : fullPath.slice(matchedDir.length + 1);
       entry.children.push({
         path: childRel,
         component: lazy(load),
@@ -110,27 +97,93 @@ function buildRoutes(): RouteDefinition[] {
           path: "getting-started",
           component: redirect("/docs/getting-started/overview"),
         },
-        { path: "themes", component: redirect("/docs/themes/overview") },
+        { path: "primitives", component: redirect("/docs/primitives/overview") },
+        { path: "primitives/prose", component: redirect("/docs/theme/long-form") },
+        { path: "themes", component: redirect("/docs/theme/overview") },
+        { path: "themes/overview", component: redirect("/docs/theme/overview") },
+        {
+          path: "themes/palettes",
+          component: redirect("/docs/theme/palettes"),
+        },
+        { path: "themes/modes", component: redirect("/docs/theme/modes") },
+        { path: "themes/fonts", component: redirect("/docs/theme/fonts") },
+        { path: "themes/facets", component: redirect("/docs/theme/facets") },
+        { path: "themes/density", component: redirect("/docs/theme/density") },
+        {
+          path: "themes/customization",
+          component: redirect("/docs/theme/customization"),
+        },
+        {
+          path: "themes/validation",
+          component: redirect("/docs/theme/validation"),
+        },
+        {
+          path: "themes/reference",
+          component: redirect("/docs/theme/reference"),
+        },
         {
           path: "themes/authoring",
-          component: redirect("/docs/themes/validation"),
+          component: redirect("/docs/theme/validation"),
         },
         {
           path: "themes/schema",
-          component: redirect("/docs/themes/reference"),
+          component: redirect("/docs/theme/reference"),
         },
         {
           path: "themes/languages",
-          component: redirect("/docs/themes/overview"),
+          component: redirect("/docs/theme/overview"),
         },
         {
           path: "themes/styles",
-          component: redirect("/docs/themes/customization"),
+          component: redirect("/docs/theme/customization"),
         },
-        { path: "styling", component: redirect("/docs/styling/elements") },
+        {
+          path: "styling",
+          component: redirect("/docs/primitives/overview"),
+        },
+        {
+          path: "styling/elements",
+          component: redirect("/docs/primitives/overview"),
+        },
+        {
+          path: "styling/prose",
+          component: redirect("/docs/theme/long-form"),
+        },
+        {
+          path: "styling/tailwind",
+          component: redirect("/docs/utilities/overview"),
+        },
+        {
+          path: "styling/space",
+          component: redirect("/docs/utilities/layout"),
+        },
+        {
+          path: "styling/color",
+          component: redirect("/docs/utilities/surfaces"),
+        },
+        {
+          path: "styling/animation",
+          component: redirect("/docs/utilities/motion"),
+        },
+        {
+          path: "styling/utilities",
+          component: redirect("/docs/utilities/shortcuts"),
+        },
+        {
+          path: "styling/catalog",
+          component: redirect("/docs/utilities/catalog"),
+        },
         {
           path: "authoring",
-          component: redirect("/docs/authoring/components"),
+          component: redirect("/docs/components/overview"),
+        },
+        {
+          path: "authoring/components",
+          component: redirect("/docs/components/overview"),
+        },
+        {
+          path: "authoring/machines",
+          component: redirect("/docs/components/machines"),
         },
         { path: "tooling", component: redirect("/docs/tooling/lints") },
       );
@@ -167,17 +220,13 @@ function TopNav(props: {
   const location = useLocation();
   const current = (prefixes: readonly string[]): boolean =>
     prefixes.some(
-      (prefix) =>
-        location.pathname === prefix ||
-        location.pathname.startsWith(`${prefix}/`),
+      (prefix) => location.pathname === prefix || location.pathname.startsWith(`${prefix}/`),
     );
   const isHome = () => location.pathname === "/" && !props.mobileNavOpen;
   return (
     <header
       class={`shrink-0 z-dropdown flex h-[3.5rem] items-center justify-between gap-2 border-b px-4 md:gap-4 md:px-6 ${
-        isHome()
-          ? "border-transparent bg-transparent"
-          : "border bg-surface"
+        isHome() ? "border-transparent bg-transparent" : "border bg-surface"
       }`}
     >
       <div class="flex min-w-0 items-center gap-4">
@@ -193,9 +242,7 @@ function TopNav(props: {
               <A
                 href={section.href}
                 class={`block rounded-sm px-3 py-1 type-label no-underline transition-colors duration-fast ${
-                  current(section.active)
-                    ? "bg-surface-raised text-primary"
-                    : "text-muted"
+                  current(section.active) ? "bg-surface-raised text-primary" : "text-muted"
                 }`}
               >
                 {section.title}
@@ -209,7 +256,7 @@ function TopNav(props: {
           type="button"
           onClick={props.onOpenSearch}
           aria-label="Search documentation"
-          class="bare inline-flex h-8 items-center gap-3 rounded-md border bg-surface px-3 type-label text-muted transition-colors hover:bg-surface-raised"
+          class="subtle s-sm inline-flex items-center gap-3 text-muted transition-colors"
         >
           <span class="i-lucide-search icon-sm shrink-0" aria-hidden="true" />
           <span>Search</span>
@@ -225,7 +272,14 @@ function TopNav(props: {
           title="View source on GitHub"
           class="ghost icon s-sm"
         >
-          <svg viewBox="0 0 24 24" class="icon-sm" fill="currentColor" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            class="w-4 h-4 shrink-0"
+            width="16"
+            height="16"
+            fill="currentColor"
+            aria-hidden="true"
+          >
             <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
           </svg>
         </a>
@@ -238,11 +292,7 @@ function TopNav(props: {
         class="bare inline-flex h-8 w-8 items-center justify-center rounded-md border bg-surface p-0 transition-colors hover:bg-surface-raised md:hidden"
       >
         <span
-          class={
-            props.mobileNavOpen
-              ? "i-lucide-x icon-sm"
-              : "i-lucide-menu icon-sm"
-          }
+          class={props.mobileNavOpen ? "i-lucide-x icon-sm" : "i-lucide-menu icon-sm"}
           aria-hidden="true"
         />
       </button>
@@ -250,11 +300,7 @@ function TopNav(props: {
   );
 }
 
-function tokenValue(
-  tree: unknown,
-  mode: string,
-  path: string,
-): string | undefined {
+function tokenValue(tree: unknown, mode: string, path: string): string | undefined {
   const effective = valuesInMode(tree as never, mode);
   const seen = new Set<string>();
   let cursor = path;
@@ -264,9 +310,7 @@ function tokenValue(
     const raw = effective.get(cursor);
     if (raw === undefined) return undefined;
     const value =
-      typeof raw === "string" || typeof raw === "number"
-        ? String(raw)
-        : JSON.stringify(raw);
+      typeof raw === "string" || typeof raw === "number" ? String(raw) : JSON.stringify(raw);
     const target = aliasTarget(value);
     if (target === null) return value;
     cursor = target;
@@ -279,8 +323,7 @@ function Layout(props: RouteSectionProps): JSX.Element {
   const [searchOpen, setSearchOpen] = createSignal(false);
   const [mobileNavOpen, setMobileNavOpen] = createSignal(false);
   const [mobileCompQuery, setMobileCompQuery] = createSignal("");
-  const [mobileCompKind, setMobileCompKind] =
-    createSignal<ComponentKindFilter>("all");
+  const [mobileCompKind, setMobileCompKind] = createSignal<ComponentKindFilter>("all");
 
   createEffect(() => {
     void location.pathname;
@@ -370,7 +413,7 @@ function Layout(props: RouteSectionProps): JSX.Element {
                   setMobileNavOpen(false);
                   setSearchOpen(true);
                 }}
-                 class="bare inline-flex flex-1 items-center gap-2 rounded-lg border bg-surface px-3 py-1 type-code text-muted transition-colors hover:bg-surface-raised"
+                class="subtle s-xs inline-flex flex-1 items-center gap-2 type-code text-muted transition-colors"
               >
                 <span class="i-lucide-search icon-sm" aria-hidden="true" />
                 <span>Search...</span>
@@ -384,7 +427,14 @@ function Layout(props: RouteSectionProps): JSX.Element {
                 aria-label="Spin on GitHub"
                 class="ghost icon s-sm"
               >
-                <svg viewBox="0 0 24 24" class="icon-sm" fill="currentColor" aria-hidden="true">
+                <svg
+                  viewBox="0 0 24 24"
+                  class="w-4 h-4 shrink-0"
+                  width="16"
+                  height="16"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
                   <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
                 </svg>
               </a>
@@ -419,9 +469,7 @@ function Layout(props: RouteSectionProps): JSX.Element {
                   type="search"
                   placeholder="Filter components..."
                   value={mobileCompQuery()}
-                  onInput={(event) =>
-                    setMobileCompQuery(event.currentTarget.value)
-                  }
+                  onInput={(event) => setMobileCompQuery(event.currentTarget.value)}
                   aria-label="filter components"
                   class="s-sm w-full"
                 />

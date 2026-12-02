@@ -1,5 +1,5 @@
 /**
- * Bundler Setup: package roles, reactive bundler config tabs, and project files with clear lifecycle.
+ * Bundler Setup: add the Spin plugin, then choose brand and checked folders in spin.ts.
  */
 import { createSignal, For } from "solid-js";
 import type { JSX } from "solid-js";
@@ -30,9 +30,8 @@ const bundlerList = (): readonly BundlerTab[] => [
     code: GETTING_STARTED_SNIPPETS.vite,
     note: (
       <>
-        Compiles your theme and utility CSS, builds any{" "}
-        <A href="/docs/authoring/components">interactive HTML components</A> in
-        your project, and mounts Studio during local development.
+        Compiles the theme and utility CSS, builds project components, and mounts
+        Studio during local development.
       </>
     ),
   },
@@ -43,9 +42,8 @@ const bundlerList = (): readonly BundlerTab[] => [
     code: GETTING_STARTED_SNIPPETS.rspack,
     note: (
       <>
-        Compiles your theme stylesheet and any{" "}
-        <A href="/docs/authoring/components">interactive HTML components</A>{" "}
-        during Rspack dev and production builds.
+        Compiles theme styles and project components during Rspack development
+        and production builds.
       </>
     ),
   },
@@ -56,9 +54,7 @@ const bundlerList = (): readonly BundlerTab[] => [
     code: GETTING_STARTED_SNIPPETS.webpack,
     note: (
       <>
-        Compiles your theme stylesheet and any{" "}
-        <A href="/docs/authoring/components">interactive HTML components</A>{" "}
-        during webpack builds.
+        Compiles theme styles and project components during webpack builds.
       </>
     ),
   },
@@ -69,9 +65,7 @@ const bundlerList = (): readonly BundlerTab[] => [
     code: GETTING_STARTED_SNIPPETS.rollup,
     note: (
       <>
-        Compiles your theme stylesheet and any{" "}
-        <A href="/docs/authoring/components">interactive HTML components</A>{" "}
-        in Rollup bundles.
+        Compiles theme styles and project components in Rollup bundles.
       </>
     ),
   },
@@ -82,9 +76,7 @@ const bundlerList = (): readonly BundlerTab[] => [
     code: GETTING_STARTED_SNIPPETS.rolldown,
     note: (
       <>
-        Compiles your theme stylesheet and any{" "}
-        <A href="/docs/authoring/components">interactive HTML components</A>{" "}
-        in Rolldown bundles.
+        Compiles theme styles and project components in Rolldown bundles.
       </>
     ),
   },
@@ -95,9 +87,7 @@ const bundlerList = (): readonly BundlerTab[] => [
     code: GETTING_STARTED_SNIPPETS.esbuild,
     note: (
       <>
-        Compiles your theme stylesheet and any{" "}
-        <A href="/docs/authoring/components">interactive HTML components</A>{" "}
-        for esbuild pipelines.
+        Compiles theme styles and project components for esbuild pipelines.
       </>
     ),
   },
@@ -108,9 +98,7 @@ const bundlerList = (): readonly BundlerTab[] => [
     code: GETTING_STARTED_SNIPPETS.bun,
     note: (
       <>
-        Compiles your theme stylesheet and any{" "}
-        <A href="/docs/authoring/components">interactive HTML components</A>{" "}
-        for Bun bundler builds.
+        Compiles theme styles and project components for Bun bundler builds.
       </>
     ),
   },
@@ -121,7 +109,7 @@ const bundlerList = (): readonly BundlerTab[] => [
     code: GETTING_STARTED_SNIPPETS.unocss,
     note: (
       <>
-        Stylesheet-only preset for existing UnoCSS setups — pass your brand
+        Stylesheet-only preset for an existing UnoCSS setup. Pass the brand
         theme document directly to <code>spinPreset</code>.
       </>
     ),
@@ -133,22 +121,54 @@ function BundlerPicker(): JSX.Element {
   const [selectedId, setSelectedId] = createSignal("vite");
   const current = (): BundlerTab =>
     list.find((item) => item.id === selectedId()) ?? list[0]!;
+  const buttons: HTMLButtonElement[] = [];
+
+  function onKeyDown(event: KeyboardEvent): void {
+    const index = list.findIndex((item) => item.id === selectedId());
+    let next: number;
+    switch (event.key) {
+      case "ArrowRight":
+        next = (index + 1) % list.length;
+        break;
+      case "ArrowLeft":
+        next = (index - 1 + list.length) % list.length;
+        break;
+      case "Home":
+        next = 0;
+        break;
+      case "End":
+        next = list.length - 1;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    setSelectedId(list[next]!.id);
+    buttons[next]?.focus();
+  }
 
   return (
     <div class="flex flex-col gap-3">
       <div
         role="tablist"
         aria-label="Bundler"
+        onKeyDown={onKeyDown}
         class="flex flex-wrap gap-1 rounded-lg border bg-surface-sunken p-1"
       >
         <For each={list}>
-          {(tab) => {
+          {(tab, index) => {
             const active = () => selectedId() === tab.id;
             return (
               <button
                 type="button"
                 role="tab"
+                ref={(element) => {
+                  buttons[index()] = element;
+                }}
+                id={`bundler-tab-${tab.id}`}
+                aria-controls="bundler-panel"
                 aria-selected={active()}
+                tabIndex={active() ? 0 : -1}
                 onClick={() => setSelectedId(tab.id)}
                 class={`bare rounded-md px-3 py-1 type-caption-emphasized transition-colors duration-fast ${
                   active()
@@ -162,12 +182,18 @@ function BundlerPicker(): JSX.Element {
           }}
         </For>
       </div>
-      <CodeFrame
-        code={current().code}
-        lang="ts"
-        title={current().file}
-      />
-      <p class="max-w-prose text-muted">{current().note}</p>
+      <div
+        id="bundler-panel"
+        role="tabpanel"
+        aria-labelledby={`bundler-tab-${current().id}`}
+      >
+        <CodeFrame
+          code={current().code}
+          lang="ts"
+          title={current().file}
+        />
+        <p class="max-w-prose text-muted">{current().note}</p>
+      </div>
     </div>
   );
 }
@@ -177,13 +203,13 @@ const PACKAGE_ITEMS: readonly PropEntry[] = [
     name: "@spinjs/dev",
     badge: "devDependency",
     description:
-      "Build-time toolchain: bundler plugins, theme compiler, visual Studio, CLI, editor LSP, lints, and MCP server.",
+      "Bundler plugins, theme compiler, visual Studio, CLI, editor LSP, lints, and MCP server.",
   },
   {
     name: "@spinjs/components",
     badge: "dependency",
     description:
-      "Headless statechart machines and lightweight client runtime with React, Solid, Vue, Svelte, and vanilla DOM bindings.",
+      "Portable statechart components and the lightweight runtime behind React, Solid, Vue, Svelte, and DOM adapters.",
   },
 ];
 
@@ -192,10 +218,10 @@ export default function Install(): JSX.Element {
     <main class="flex flex-col">
       <PageHeader
         title="Bundler Setup"
-        lede="Configure Spin in Vite, Rspack, webpack, Rollup, Rolldown, esbuild, Bun, or an existing UnoCSS setup."
+        lede="Set up Spin with your bundler. The initializer normally does this for you."
       />
 
-      <Section id="packages" title="1. Install the packages">
+      <Section id="packages" title="1. Install the two packages">
         <div class="mb-4">
           <Code
             code={GETTING_STARTED_SNIPPETS.install}
@@ -206,71 +232,116 @@ export default function Install(): JSX.Element {
         <PropList items={PACKAGE_ITEMS} />
       </Section>
 
-      <Section id="wire" title="2. Add the bundler plugin">
+      <Section id="wire" title="2. Let init write the plugin for your bundler">
         <p class="max-w-prose">
-          Running <code>npx spin init</code> configures your bundler
-          automatically. To set it up by hand, add the plugin below and import{" "}
-          <code>spin/styles.css</code> once in your app entry:
+          <code>npx spin init</code> detects your bundler and writes the plugin
+          wiring for you. Use the picker below when you are configuring a bundler
+          by hand or adding Spin to an existing UnoCSS setup.
+        </p>
+        <p class="max-w-prose">
+          For Bun or esbuild, init writes <code>spin.config.ts</code> exporting a{" "}
+          <code>plugins</code> array. Import that array into your build script and
+          pass it to <code>Bun.build</code> or esbuild's <code>build</code>, with
+          your own entry points and output directory. Init does not create the
+          build script or connect the array to an existing one.
+        </p>
+        <p class="max-w-prose">
+          The examples below show the Spin plugin, not a complete host build.
+          Your bundler must also handle the app's module resolution, TypeScript,
+          and CSS. For example, Rollup needs those integrations supplied by the
+          project; Rolldown needs CSS handling and a module type configuration
+          appropriate to that handler.
         </p>
         <div class="my-4">
           <BundlerPicker />
         </div>
-        <div class="mt-3">
-          <Code
-            code={GETTING_STARTED_SNIPPETS.entry}
-            lang="ts"
-            title="src/main.ts"
-          />
-        </div>
+        <p class="max-w-prose">
+          The bundler config only loads the plugin. The choices that change
+          your output — which brand is active, which app folders get checked,
+          and where copied components live — are set in{" "}
+          <code>spin.ts</code> at the project root.
+        </p>
       </Section>
 
-      <Section id="layout" title="3. What gets added to your project (and when)">
+      <Section id="integration" title="3. Choose the brand and checked folders in spin.ts">
         <p class="max-w-prose">
-          Spin keeps its footprint explicit — nothing is added until a specific
-          step needs it, and every directory path can be customized in plugin
-          options:
+          A generated project already has this file. <code>spin.ts</code> sits
+          at the project root and names the active brand plus which app files
+          the build checks. For a manual setup, select the built-in design
+          system directly:
+        </p>
+        <div class="my-3">
+          <Code
+            code={GETTING_STARTED_SNIPPETS.baseIntegration}
+            lang="ts"
+            title="spin.ts"
+          />
+        </div>
+        <p class="max-w-prose">
+          Vite, oxlint, ESLint, the language server, Studio, and MCP all read
+          this same <code>spin.ts</code> file, so you set the brand and folder
+          scope once instead of repeating it per tool.
+        </p>
+      </Section>
+
+      <Section id="lifecycle" title="4. Know which files to edit">
+        <p class="max-w-prose">
+          Edit the files that hold your design choices and your app code.
+          Spin rewrites the generated files itself, so leave those alone.
         </p>
         <PropList
           items={[
             {
-              name: "spin/",
-              badge: "created on spin init",
+              name: "spin.ts",
+              badge: "edit",
               description:
-                "Holds your brand's theme files. Shaped visually in Studio or edited directly in git (customizable via themesDir).",
+                "Selects the design system and brand, and scopes which app files the build checks.",
             },
             {
-              name: ".mcp.json",
-              badge: "created on spin init",
+              name: "spin/<brand>/tokens.json",
+              badge: "edit",
               description:
-                "Optional MCP server config so Claude Code, Cursor, and other coding agents can query your live theme and components.",
+                "Holds your token overrides. Change design decisions here or use Studio; both write the same source of truth.",
+            },
+            {
+              name: "spin/styles.css",
+              badge: "edit when adopting",
+              description:
+                "Controls which reset, theme, primitive, and utility layers ship. Remove or expand primitive imports during migration.",
+            },
+            {
+              name: "spin/index.ts + manifest.gen.ts",
+              badge: "generated",
+              description:
+                "Assemble the design system and register brand files. Spin refreshes the manifest when the project changes.",
             },
             {
               name: "src/spin-components.d.ts",
-              badge: "auto-generated on dev/build",
+              badge: "generated",
               description:
-                "TypeScript module declarations for Spin's virtual stylesheet and any interactive components in your project.",
+                "Type declarations for the virtual stylesheet and copied project components. Dev and build refresh it.",
             },
             {
-              name: "Interactive component folder",
-              badge: "created when you copy a component",
-              description: (
-                <>
-                  Created only when you copy an interactive component into your
-                  project (defaults to <code>src/lib/components/</code>,
-                  customizable via <code>componentsDir</code>). See{" "}
-                  <A href="/docs/authoring/components">Interactive Components</A>.
-                </>
-              ),
+              name: ".mcp.json",
+              badge: "optional",
+              description:
+                "Connects coding agents to the project. It does not affect the build or the browser output.",
+            },
+            {
+              name: "spin/components/",
+              badge: "created on copy",
+              description:
+                "Holds copied .spin components. Nothing is added until you ask for a component.",
             },
           ]}
         />
-        <p class="max-w-prose text-muted">
-          See <A href="/docs/tooling/cli">CLI &amp; Build Options</A> for all
-          custom directory and shortcut settings, or{" "}
-          <A href="/docs/getting-started/paths">Incremental Adoption</A> to roll
-          Spin into an existing codebase step by step.
-        </p>
       </Section>
+
+      <p class="max-w-prose text-muted">
+        See <A href="/docs/tooling/cli">CLI Reference</A> for every flag and
+        plugin option, or <A href="/docs/getting-started/paths">Adopting Spin</A>{" "}
+        to bring Spin into an existing codebase one layer at a time.
+      </p>
     </main>
   );
 }

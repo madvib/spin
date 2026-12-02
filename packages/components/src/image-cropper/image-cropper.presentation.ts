@@ -246,6 +246,13 @@ export const def = {
   start: "idle",
   parts: {
     root: {
+      variants: (scope: ScopeLike) => ({
+        idle: scope.state === "idle",
+        dragging: scope.state === "dragging",
+        panning: scope.state === "panning",
+        circle: scope.context.cropShape === "circle",
+        rect: scope.context.cropShape !== "circle",
+      }),
       attrs: (scope: ScopeLike) => {
         const crop = scope.context;
         const rounded = roundedCrop(crop);
@@ -262,13 +269,17 @@ export const def = {
             }x zoom, ${Math.round(crop.rotation)} degrees rotation.`,
           ),
           ...ariaBusy(measured ? undefined : "true"),
-          "data-shape": crop.cropShape,
           "data-dragging": scope.attr(scope.state === "dragging"),
-          "data-panning": scope.attr(scope.state === "panning"),
         };
       },
     },
     viewport: {
+      variants: (scope: ScopeLike) => ({
+        measured: scope.context.viewportRect.width > 0 &&
+          scope.context.viewportRect.height > 0,
+        disabled: scope.context.disabled === true,
+        panning: scope.state === "panning",
+      }),
       attrs: (scope) => {
         const ctx = scope.context;
         const measured = ctx.viewportRect.width > 0 &&
@@ -376,19 +387,25 @@ export const def = {
       },
     },
     image: {
+      variants: (scope: ScopeLike) => {
+        const measured = scope.context.viewportRect.width > 0 &&
+          scope.context.viewportRect.height > 0;
+        return {
+          ready: measured,
+          hidden: !measured,
+          disabled: scope.context.disabled === true,
+        };
+      },
       attrs: (scope: ScopeLike) => {
         const crop = scope.context;
         const src = scope.context.src;
         const alt = scope.context.alt;
-        const measured = crop.viewportRect.width > 0 &&
-          crop.viewportRect.height > 0;
         return {
           role: "presentation",
           alt: alt.length > 0 ? alt : "",
           ...ariaHidden("true"),
           draggable: "false",
           src: src.length > 0 ? src : undefined,
-          "data-ready": dataAttr(measured),
           style: {
             transform:
               `scale(${crop.zoom}) rotate(${crop.rotation}deg) translate(${crop.offset.x}px, ${crop.offset.y}px) scaleX(${
@@ -404,6 +421,13 @@ export const def = {
       },
     },
     selection: {
+      variants: (scope: ScopeLike) => ({
+        idle: scope.state === "idle",
+        dragging: scope.state === "dragging",
+        disabled: scope.context.fixedCropArea === true,
+        circle: scope.context.cropShape === "circle",
+        rect: scope.context.cropShape !== "circle",
+      }),
       attrs: (scope: ScopeLike) => {
         const ctx = scope.context;
         const crop = roundedCrop(ctx);
@@ -429,7 +453,6 @@ export const def = {
             "Use arrow keys to move the crop. Hold Alt with arrow keys to resize width or height. Press plus or minus to zoom.",
           ),
           "data-disabled": dataAttr(ctx.fixedCropArea),
-          "data-shape": ctx.cropShape,
           "data-measured": dataAttr(
             ctx.viewportRect.width > 0 && ctx.viewportRect.height > 0,
           ),
@@ -471,6 +494,25 @@ export const def = {
       },
     },
     handle: {
+      variants: (scope: ScopeLike, arg?: unknown) => {
+        const position = handleOf(arg).position;
+        return {
+          n: position === "n",
+          s: position === "s",
+          e: position === "e",
+          w: position === "w",
+          ne: position === "ne",
+          nw: position === "nw",
+          se: position === "se",
+          sw: position === "sw",
+          corner: position.length === 2,
+          edge: position.length === 1,
+          dragging: scope.state === "dragging",
+          disabled: scope.context.fixedCropArea === true,
+          circle: scope.context.cropShape === "circle",
+          rect: scope.context.cropShape !== "circle",
+        };
+      },
       attrs: (scope: ScopeLike, arg?: unknown) => {
         const slots = handleOf(arg);
         const fixed = scope.context.fixedCropArea;
@@ -522,12 +564,17 @@ export const def = {
       },
     },
     grid: {
+      variants: (scope: ScopeLike, arg?: unknown) => ({
+        horizontal: gridOf(arg).axis === "horizontal",
+        vertical: gridOf(arg).axis === "vertical",
+        idle: scope.state === "idle",
+        dragging: scope.state === "dragging",
+      }),
       attrs: (scope: ScopeLike, arg?: unknown) => {
         const slots = gridOf(arg);
         return {
           id: scope.id("grid", slots.axis),
           ...ariaHidden("true"),
-          "data-axis": slots.axis,
           "data-dragging": scope.attr(scope.state === "dragging"),
         };
       },
@@ -684,10 +731,4 @@ export const def = {
 >;
 
 export type ImageCropperApi = ApiOf<typeof def>;
-export const imageCropper = defineComponent<
-  ImageCropperContext,
-  ImageCropperEvents,
-  ImageCropperApi,
-  ImageCropperArgs,
-  ImageCropperState
->(def);
+export const imageCropper = defineComponent(def);

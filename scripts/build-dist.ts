@@ -30,12 +30,27 @@
  */
 
 import { dirname, join, relative, resolve } from "node:path";
-import { mkdir, rm, copyFile, chmod, stat, symlink, readdir, readFile, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  rm,
+  copyFile,
+  chmod,
+  stat,
+  symlink,
+  readdir,
+  readFile,
+  writeFile,
+} from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { renderAuthoringSkill } from "../packages/dev/src/skill/authoring.ts";
 import { renderSkill } from "../packages/dev/src/skill/index.ts";
 import { importSpecifiers, reachableFiles } from "./dist-graph.ts";
 import { build } from "tsdown";
+import {
+  resolveIncludes,
+  tagForComponentSource,
+  transformMarkup,
+} from "../packages/components/src/compiler/transform.ts";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const PACKAGES_DIR = join(REPO, "packages");
@@ -108,7 +123,11 @@ async function loadManifest(dir: string): Promise<Manifest> {
     else if (target.types !== undefined) subpaths[subpath] = target.types;
   }
   const publishExports =
-    ((raw["publishConfig"] as { exports?: Record<string, { types?: string; default?: string }> } | undefined)?.exports ?? {});
+    (
+      raw["publishConfig"] as
+        | { exports?: Record<string, { types?: string; default?: string }> }
+        | undefined
+    )?.exports ?? {};
   const allDeps = {
     ...((raw["dependencies"] ?? {}) as Record<string, string>),
     ...((raw["peerDependencies"] ?? {}) as Record<string, string>),
@@ -137,7 +156,7 @@ async function publishablePackages(): Promise<string[]> {
     if (!entry.isDirectory()) continue;
     if (entry.name.startsWith(COPY_PREFIX)) continue;
     const dir = join(PACKAGES_DIR, entry.name);
-    if (!await exists(join(dir, "package.json"))) continue;
+    if (!(await exists(join(dir, "package.json")))) continue;
     const manifest = await loadManifest(dir);
     if (Object.keys(manifest.publishExports).length > 0) {
       found.push(entry.name);
@@ -241,11 +260,7 @@ function commentRanges(text: string): Array<readonly [number, number]> {
  * the sibling does not export it, the build stops — a dist that imports
  * something no consumer can resolve is worse than no dist.
  */
-function siblingSubpath(
-  target: string,
-  siblingDir: string,
-  sibling: Manifest,
-): string | null {
+function siblingSubpath(target: string, siblingDir: string, sibling: Manifest): string | null {
   for (const [subpath, file] of Object.entries(sibling.exports)) {
     if (resolve(siblingDir, file) === target) {
       return subpath === "." ? "." : subpath;
@@ -255,10 +270,7 @@ function siblingSubpath(
 }
 
 /** The package a file belongs to, by which package directory holds it. */
-function owningPackage(
-  target: string,
-  packages: readonly string[],
-): string | null {
+function owningPackage(target: string, packages: readonly string[]): string | null {
   for (const name of packages) {
     const dir = join(PACKAGES_DIR, name);
     if (target.startsWith(dir + "/")) return name;
@@ -291,9 +303,8 @@ function rewriteSpecifier(
   if (copySrc !== null && specifier.startsWith("@spinjs/")) {
     for (const [internalDir, internal] of internalManifests) {
       if (specifier === internal.name || specifier.startsWith(internal.name + "/")) {
-        const sub = specifier === internal.name
-          ? "."
-          : "./" + specifier.slice(internal.name.length + 1);
+        const sub =
+          specifier === internal.name ? "." : "./" + specifier.slice(internal.name.length + 1);
         const exported = internal.exports[sub];
         if (exported === undefined) {
           throw new Error(
@@ -336,26 +347,18 @@ function rewriteSpecifier(
     );
   }
   const sibling = manifests.get(owner)!;
-  const subpath = siblingSubpath(
-    target,
-    join(PACKAGES_DIR, owner),
-    sibling,
-  );
+  const subpath = siblingSubpath(target, join(PACKAGES_DIR, owner), sibling);
   if (subpath === null) {
     const lines = text.split("\n");
     const at = lines.findIndex((line) => line.includes(specifier));
-    const context = at === -1
-      ? ""
-      : lines.slice(Math.max(0, at - 2), at + 3).join("\n");
+    const context = at === -1 ? "" : lines.slice(Math.max(0, at - 2), at + 3).join("\n");
     throw new Error(
       `${relative(REPO, fromFile)} imports ${specifier}, but ` +
         `${sibling.name} does not export it — add it to that package's ` +
         `exports before shipping a dist\n---\n${context}\n---`,
     );
   }
-  return subpath === "."
-    ? sibling.name
-    : `${sibling.name}/${subpath.replace(/^\.\//, "")}`;
+  return subpath === "." ? sibling.name : `${sibling.name}/${subpath.replace(/^\.\//, "")}`;
 }
 
 /** Rewrite the specifiers of a file, leaving documentation alone. */
@@ -400,35 +403,6 @@ function rewriteFile(
   return out + text.slice(cursor);
 }
 
-
-/**
- * The tsdown entries for a package, keyed so the dist mirrors the source tree.
- *
- * One entry per source module, keyed by its path under `src` without the
- * extension (`menu/menu.presentation.ts` → `menu/menu.presentation`): the
- * key is the dist path, and tsdown writes `<key>.js` + `<key>.d.ts`
- * under it. Every module is an entry — not just the exported surface — so
- * a types-only shared module (no runtime of its own) still gets its
- * declaration emitted where the entries' declarations import it from. The
- * prune after the emit removes whatever the export map does not reach.
- * The copy the entries point at is already rewritten to the npm shape, so
- * bare specifiers name sibling subpaths and dependencies tsdown leaves
- * external. Test files and declaration sources never reach the entries.
- */
-async function entryMap(
-  copySrc: string,
-): Promise<Record<string, string>> {
-  const entries: Record<string, string> = {};
-  for (const file of await walk(copySrc)) {
-    if (!/\.tsx?$/.test(file)) continue;
-    if (/\.test\.tsx?$/.test(file)) continue;
-    if (/\.d\.tsx?$/.test(file)) continue;
-    const key = file.replace(/\.tsx?$/, "");
-    entries[key] = join(copySrc, file);
-  }
-  return entries;
-}
-
 /**
  * The bare specifiers a package's manifest declares, as matchers.
  *
@@ -438,7 +412,10 @@ async function entryMap(
  * name matches itself and its subpaths (`linkedom`, `linkedom/esm/...`).
  */
 function bareExternals(manifest: Manifest): RegExp[] {
-  const out = [new RegExp("^node:"), new RegExp("^@spinjs/(?:components|dev)(?=/|$)")];
+  const workspace = manifest.name === "@spinjs/dev"
+    ? /^@spinjs\/(?:dev(?=\/|$)|components(?=\/|$)(?!\/(?:compiler|runtime(?:\/syntax\/classes)?)$))/
+    : /^@spinjs\/(?:components|dev)(?=\/|$)/;
+  const out = [/^node:/, workspace];
   for (const name of manifest.bareDeps) {
     out.push(new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?=/|$)`));
   }
@@ -582,7 +559,7 @@ interface Built {
 /**
  * The `?raw` imports a glob expands to, answered with the file's text.
  *
- * A `import.meta.glob("./x/*.html", { query: "?raw" })` compiles to one
+ * A `import.meta.glob("./x/*.spin", { query: "?raw" })` compiles to one
  * import per match with a `?raw` suffix, and only vite answers those —
  * the dist compiler does not. This loader does: a `?raw` id resolves
  * against its importer to the file, and loads as a default-exported
@@ -591,10 +568,7 @@ interface Built {
  */
 function rawLoader(): {
   name: string;
-  resolveId(
-    id: string,
-    importer: string | undefined,
-  ): string | undefined;
+  resolveId(id: string, importer: string | undefined): string | undefined;
   load(id: string): Promise<string | undefined>;
 } {
   return {
@@ -603,17 +577,63 @@ function rawLoader(): {
       if (!id.endsWith("?raw")) return undefined;
       if (importer === undefined) return undefined;
       const dir = importer.slice(0, importer.lastIndexOf("/"));
-      return join(dir, id.slice(0, -"?raw".length));
+      const target = join(dir, id.slice(0, -"?raw".length));
+      return target.endsWith(".css") ? `\0spin-raw:${target}` : target;
     },
     async load(id) {
-      if (!id.endsWith(".html") && !id.endsWith(".md")) return undefined;
+      const target = id.startsWith("\0spin-raw:") ? id.slice("\0spin-raw:".length) : id;
+      if (
+        !target.endsWith(".spin") &&
+        !target.endsWith(".html") &&
+        !target.endsWith(".md") &&
+        !target.endsWith(".css")
+      ) {
+        return undefined;
+      }
       try {
-        return `export default ${JSON.stringify(await readFile(id, "utf8"))};`;
+        return `export default ${JSON.stringify(await readFile(target, "utf8"))};`;
       } catch {
         return undefined;
       }
     },
   };
+}
+
+async function writeCompiledExamples(
+  dist: string,
+  srcBase: string,
+  packageDir: string,
+  manifests: Map<string, Manifest>,
+  internalManifests: Map<string, Manifest>,
+): Promise<string[]> {
+  const imports: string[] = [];
+  for (const file of await walk(srcBase)) {
+    if (!/\/examples\/[^/]+\.spin$/.test(file)) continue;
+    const sourcePath = join(srcBase, file);
+    const target = join(dist, file.replace(/\.spin$/, ".js"));
+    const source = await resolveIncludes(await readFile(sourcePath, "utf8"), sourcePath, (path) =>
+      readFile(path, "utf8"),
+    );
+    const code = transformMarkup(source, {
+      id: `${sourcePath}?spin-component`,
+      tag: tagForComponentSource(sourcePath, srcBase, "spin"),
+      actions: { imports: "", entries: [] },
+    });
+    const rewritten = rewriteFile(
+      code,
+      sourcePath,
+      target,
+      packageDir,
+      manifests,
+      internalManifests,
+      null,
+      true,
+    );
+    await mkdir(dirname(target), { recursive: true });
+    await writeFile(target, rewritten);
+    imports.push(`import ${JSON.stringify(`./${file.replace(/\.spin$/, ".js")}`)};`);
+  }
+  return imports;
 }
 
 /** Compile one package's dist. */
@@ -636,16 +656,34 @@ async function buildPackage(
     // every import the dist names resolves to a file the dist ships.
     const outDir = join(copyDir, "out");
     await mkdir(outDir, { recursive: true });
+    const entry = Object.fromEntries(
+      prepared.entryFiles
+        .filter((file) => file.startsWith("./src/"))
+        .map((file) => {
+          const rel = file.slice("./src/".length);
+          return [rel.replace(/\.tsx?$/, ""), join(copySrc, rel)];
+        }),
+    );
     await build({
-      entry: await entryMap(copySrc),
+      entry,
       outDir,
       cwd: copyDir,
       dts: true,
       format: ["esm"],
       sourcemap: true,
       outExtensions: () => ({ js: ".js", dts: ".d.ts" }),
-      outputOptions: { preserveModules: true, preserveModulesRoot: "src" },
-      deps: { neverBundle: bareExternals(manifest) },
+      deps: {
+        neverBundle: bareExternals(manifest),
+        ...(manifest.name === "@spinjs/dev"
+          ? {
+              alwaysBundle: [/^@spinjs\/components\/(?:compiler|runtime(?:\/syntax\/classes)?)$/],
+              dts: {
+                alwaysBundle: [],
+                neverBundle: [...bareExternals(manifest), /^@spinjs\/components(?=\/|$)/],
+              },
+            }
+          : {}),
+      },
       plugins: [rawLoader()],
       // The kit's `.tsx` is Solid source, not React: rolldown's default
       // automatic runtime would emit `react/jsx-runtime` imports no
@@ -683,8 +721,6 @@ async function buildPackage(
         }
       }
     }
-
-
 
     // Declaration sources (`.d.ts` files with no `.ts` counterpart) are not
     // compiled by tsdown; copy the already-rewritten declaration sources from
@@ -741,20 +777,21 @@ async function buildPackage(
       const text = await readFile(path, "utf8");
       await writeFile(
         path,
-        text.replaceAll(
-          relative(REPO, copySrc),
-          relative(REPO, join(dir, "src")),
-        ),
+        text.replaceAll(relative(REPO, copySrc), relative(REPO, join(dir, "src"))),
       );
+    }
+
+    if (manifest.name === "@spinjs/components") {
+      const srcBase = join(dir, "src");
+      const imports = await writeCompiledExamples(dist, srcBase, dir, manifests, internalManifests);
+      const gallery = join(dist, "examples.js");
+      await writeFile(gallery, `${imports.join("\n")}\n${await readFile(gallery, "utf8")}`);
     }
 
     // Nothing extra ships. The graph reaches modules the source imports but
     // the public surface does not name — a helper the entry imports and
     // never re-exports — and those are not part of the package.
-    const reachable = await reachableFiles(
-      dist,
-      Object.values(publishedTargets(prepared)),
-    );
+    const reachable = await reachableFiles(dist, Object.values(publishedTargets(prepared)));
     for (const file of await walk(dist)) {
       if (reachable.has(file)) continue;
       await rm(join(dist, file));
@@ -775,9 +812,7 @@ async function buildPackage(
       const built = join(REPO, "apps", "studio", "dist");
       const shipped = join(dist, "studio");
       if (!(await exists(join(built, "index.html")))) {
-        throw new Error(
-          "[spin] studio bundle missing: run bun run build:studio first",
-        );
+        throw new Error("[spin] studio bundle missing: run bun run build:studio first");
       }
       await rm(shipped, { recursive: true }).catch(() => {});
       await mkdir(shipped, { recursive: true });
@@ -790,7 +825,7 @@ async function buildPackage(
     if (manifest.name === "@spinjs/components") {
       const srcBase = join(REPO, "packages", "components", "src");
       for (const file of await walk(srcBase)) {
-        if (!/\/examples\/[^/]+\.html$/.test(file)) continue;
+        if (!/\/examples\/[^/]+\.spin$/.test(file)) continue;
         const target = join(dist, file);
         await mkdir(dirname(target), { recursive: true });
         // The example's script imports by source paths (`../x.ts`); the
@@ -799,7 +834,7 @@ async function buildPackage(
         const text = await readFile(join(srcBase, file), "utf8");
         await writeFile(
           target,
-          text.replace(/from\s*(["'])(\.\.?\/[^"']+?)\.ts\1/g, 'from $1$2.js$1'),
+          text.replace(/from\s*(["'])(\.\.?\/[^"']+?)\.ts\1/g, "from $1$2.js$1"),
         );
       }
     }
@@ -819,12 +854,11 @@ async function buildPackage(
 async function markBins(dir: string): Promise<void> {
   const manifest = await readJson(join(dir, "package.json"));
   const bins = manifest["bin"];
-  const targets = typeof bins === "string"
-    ? [bins]
-    : Object.values((bins ?? {}) as Record<string, string>);
+  const targets =
+    typeof bins === "string" ? [bins] : Object.values((bins ?? {}) as Record<string, string>);
   for (const target of targets) {
     const path = join(dir, target);
-    if (!await exists(path)) continue;
+    if (!(await exists(path))) continue;
     const text = await readFile(path, "utf8");
     if (!text.startsWith("#!")) {
       await writeFile(path, `#!/usr/bin/env node\n${text}`);
@@ -838,17 +872,12 @@ async function markBins(dir: string): Promise<void> {
  * A package's declarations are written against its dependencies' — so the
  * dependency comes first, the same order a consumer installs them in.
  */
-function dependencyOrder(
-  names: readonly string[],
-  manifests: Map<string, Manifest>,
-): string[] {
+function dependencyOrder(names: readonly string[], manifests: Map<string, Manifest>): string[] {
   // Workspace deps are package names (`@spinjs/preset`); the build walks
   // directory names (`preset`). The index bridges the two — without it the
   // filter below matches nothing and the "order" is alphabetical, so a
   // package compiles against siblings whose dists do not exist yet.
-  const dirOf = new Map(
-    [...manifests].map(([dir, manifest]) => [manifest.name, dir] as const),
-  );
+  const dirOf = new Map([...manifests].map(([dir, manifest]) => [manifest.name, dir] as const));
   const deps = new Map<string, Set<string>>();
   for (const name of names) {
     const manifest = manifests.get(name)!;
@@ -857,9 +886,7 @@ function dependencyOrder(
       new Set(
         manifest.workspaceDeps
           .map((dep) => dirOf.get(dep))
-          .filter((dep): dep is string =>
-            dep !== undefined && dep !== name && names.includes(dep)
-          ),
+          .filter((dep): dep is string => dep !== undefined && dep !== name && names.includes(dep)),
       ),
     );
   }
@@ -886,9 +913,7 @@ async function main(): Promise<void> {
   if (selected.length === 0) {
     throw new Error(
       only
-        ? `no publishable package named ${only} (publishable: ${
-          names.join(", ")
-        })`
+        ? `no publishable package named ${only} (publishable: ${names.join(", ")})`
         : "no publishable packages found",
     );
   }
@@ -926,18 +951,13 @@ export function packManifestOf(
   raw: Record<string, unknown>,
   versions: ReadonlyMap<string, string>,
 ): Record<string, unknown> | undefined {
-  const publishExports =
-    (raw["publishConfig"] as { exports?: unknown } | undefined)?.exports;
+  const publishExports = (raw["publishConfig"] as { exports?: unknown } | undefined)?.exports;
   if (publishExports === undefined) return undefined;
-  const pin = (
-    deps: Record<string, string> | undefined,
-  ): Record<string, string> | undefined => {
+  const pin = (deps: Record<string, string> | undefined): Record<string, string> | undefined => {
     if (deps === undefined) return undefined;
     const out: Record<string, string> = {};
     for (const [dep, range] of Object.entries(deps)) {
-      out[dep] = range === "workspace:*" && versions.has(dep)
-        ? versions.get(dep)!
-        : range;
+      out[dep] = range === "workspace:*" && versions.has(dep) ? versions.get(dep)! : range;
     }
     return out;
   };
@@ -953,17 +973,12 @@ export function packManifestOf(
   } else {
     delete next["publishConfig"];
   }
-  const dependencies = pin(
-    raw["dependencies"] as Record<string, string> | undefined,
-  );
-  const peerDependencies = pin(
-    raw["peerDependencies"] as Record<string, string> | undefined,
-  );
+  const dependencies = pin(raw["dependencies"] as Record<string, string> | undefined);
+  const peerDependencies = pin(raw["peerDependencies"] as Record<string, string> | undefined);
   if (dependencies !== undefined) next["dependencies"] = dependencies;
   if (peerDependencies !== undefined) next["peerDependencies"] = peerDependencies;
   return next;
 }
-
 
 if (import.meta.main) {
   await main();

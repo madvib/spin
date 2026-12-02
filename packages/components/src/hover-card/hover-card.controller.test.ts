@@ -1,7 +1,8 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/components/testing";
-import { attachHoverCard } from "./hover-card.controller-def.ts";
+import { bindSpread, scope } from "@spinjs/components/runtime";
+import { attachHoverCard, hoverCard } from "./hover-card.controller-def.ts";
 
 const win = parseHTML("<!doctype html><html><body></body></html>") as unknown as Record<
   string,
@@ -86,7 +87,7 @@ test("the toggle reports through open-change", () => {
 test("placement reports the anchor's latest measure, not the seed", () => {
   const { el } = mount("");
   const api = attachHoverCard(el);
-  const content = api.getContentProps() as Record<string, unknown>;
+  const content = api.Content() as Record<string, unknown>;
   const anchor = content["use:anchor"] as {
     onGeometry(next: {
       x: number;
@@ -97,7 +98,7 @@ test("placement reports the anchor's latest measure, not the seed", () => {
     }): void;
   };
   anchor.onGeometry({ x: 10, y: 20, w: 89, h: 32, placement: "top" });
-  const fresh = api.getContentProps() as Record<string, unknown>;
+  const fresh = api.Content() as Record<string, unknown>;
   deepStrictEqual(fresh["data-placement"], "top");
   const held = content["data-placement"];
   deepStrictEqual(held, "top");
@@ -107,8 +108,8 @@ test("placement reports the anchor's latest measure, not the seed", () => {
 test("the trigger names the panel it describes", () => {
   const { el } = mount("");
   const api = attachHoverCard(el);
-  const trigger = api.getTriggerProps() as Record<string, unknown>;
-  const content = api.getContentProps() as Record<string, unknown>;
+  const trigger = api.Trigger() as Record<string, unknown>;
+  const content = api.Content() as Record<string, unknown>;
   deepStrictEqual(trigger["aria-details"], content["id"]);
   deepStrictEqual(trigger["aria-haspopup"], "dialog");
   el.remove();
@@ -117,7 +118,7 @@ test("the trigger names the panel it describes", () => {
 test("the content is a dialog", () => {
   const { el } = mount("");
   const api = attachHoverCard(el);
-  const content = api.getContentProps() as Record<string, unknown>;
+  const content = api.Content() as Record<string, unknown>;
   deepStrictEqual(content["role"], "dialog");
   el.remove();
 });
@@ -126,7 +127,7 @@ test("setPlacement feeds the anchor's next measure", () => {
   const { el } = mount("");
   const api = attachHoverCard(el);
   api.setPlacement("top");
-  const content = api.getContentProps() as Record<string, unknown>;
+  const content = api.Content() as Record<string, unknown>;
   const anchor = content["use:anchor"] as Record<string, unknown>;
   deepStrictEqual(anchor["placement"], "top");
   el.remove();
@@ -137,7 +138,33 @@ test("a disabled card never opens", () => {
   const api = attachHoverCard(el);
   api.show();
   deepStrictEqual(api.open, false);
-  const root = api.getRootProps() as Record<string, unknown>;
+  const root = api.Root() as Record<string, unknown>;
   deepStrictEqual("use:hover-delay" in root, false);
   el.remove();
+});
+
+test("Root, Trigger, and Content parts resolve styles reactively with disabled and open variants", () => {
+  const { el } = mount("disabled");
+  const api = attachHoverCard(el);
+  const rootBag = api.Root({ base: "inline-block", disabled: "opacity-50", open: "z-10" });
+  deepStrictEqual(rootBag["class"], "inline-block opacity-50");
+
+  const mounted = mount("");
+  const live = attachHoverCard(mounted.el);
+  const panelEl = mounted.panel;
+  const owner = scope();
+  try {
+    owner.run(() => {
+      bindSpread(panelEl, () => live.Content({ base: "fixed", open: "opacity-100", closed: "opacity-0" }));
+      deepStrictEqual(panelEl.getAttribute("class"), "fixed opacity-0");
+
+      live.show();
+      deepStrictEqual(panelEl.getAttribute("class"), "fixed opacity-100");
+      deepStrictEqual(hoverCard.manifest.parts, ["root", "trigger", "content"]);
+    });
+  } finally {
+    owner.dispose();
+    el.remove();
+    mounted.el.remove();
+  }
 });

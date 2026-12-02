@@ -301,14 +301,48 @@ export const def = {
   },
   parts: {
     segment: {
+      variants: (scope, arg?: unknown) => {
+        const ctx = scope.context;
+        const index = segmentIndexOf(arg);
+        const field = orderFields(ctx.granularity, ctx.hourCycle)[index];
+        if (field === undefined) {
+          return {
+            active: false,
+            placeholder: false,
+            filled: false,
+            separator: true,
+            disabled: ctx.disabled === true,
+            invalid: ctx.invalid === true,
+            readonly: ctx.readOnly === true,
+          };
+        }
+        const value = ctx.fields[field];
+        const active = scope.state === "focused" && ctx.activeSegment === index;
+        return {
+          active,
+          placeholder: value === null,
+          filled: value !== null,
+          separator: false,
+          disabled: ctx.disabled === true,
+          invalid: ctx.invalid === true,
+          readonly: ctx.readOnly === true,
+        };
+      },
       attrs: (scope: ScopeLike, arg?: unknown) => {
         const ctx = scope.context;
         const index = segmentIndexOf(arg);
         const granularity = ctx.granularity;
         const hourCycle = ctx.hourCycle;
         const field = orderFields(granularity, hourCycle)[index];
-        if (field === undefined) return {};
+        if (field === undefined) return { "data-state": "separator" };
         const value = ctx.fields[field];
+        const active = scope.state === "focused" &&
+          ctx.activeSegment === index;
+        const state = active
+          ? "active"
+          : value === null
+          ? "placeholder"
+          : "idle";
         const limits = FIELD_LIMITS[field];
         const maxDay = field === "day"
           ? daysInMonth(ctx.fields.year, ctx.fields.month)
@@ -317,6 +351,7 @@ export const def = {
         return {
           id: scope.id("segment", index),
           role: "spinbutton",
+          "data-state": state,
           tabIndex: scope.context.disabled ? undefined : 0,
           "aria-label": FIELD_LABELS[field],
           ...sliderThumb({
@@ -343,15 +378,27 @@ export const def = {
       }),
     },
     label: {
+      variants: (scope) => ({
+        disabled: scope.context.disabled === true,
+      }),
       attrs: (scope: ScopeLike) => ({
         id: scope.id("label"),
         htmlFor: scope.id("segment", 0),
+        "data-disabled": scope.attr(scope.context.disabled === true),
       }),
     },
     control: {
+      variants: (scope) => ({
+        focused: scope.state === "focused",
+        disabled: scope.context.disabled === true,
+        invalid: scope.context.invalid === true,
+        readonly: scope.context.readOnly === true,
+      }),
       attrs: (scope: ScopeLike) => ({
         role: "group",
         ...ariaLabelledBy(scope, { part: "label" }),
+        "data-focus": scope.attr(scope.state === "focused"),
+        "data-disabled": scope.attr(scope.context.disabled === true),
       }),
     },
     hiddenInput: {
@@ -465,10 +512,4 @@ export const def = {
 >;
 
 export type DateInputApi = ApiOf<typeof def>;
-export const dateInput = defineComponent<
-  DateInputContext,
-  DateInputEvents,
-  DateInputApi,
-  DateInputArgs,
-  DateInputState
->(def);
+export const dateInput = defineComponent(def);

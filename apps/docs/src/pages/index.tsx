@@ -13,20 +13,18 @@ import type { JSX } from "solid-js";
 import { A, useNavigate } from "@solidjs/router";
 import {
   COMPONENT_ICONS,
-  select,
   UNIFIED_COMPONENT_GROUPS,
 } from "@spinjs/components";
-import { createSpinComponent } from "@spinjs/components/solid";
 // Only the specimens the hover cards mount: the full example registry is a
 // gallery concern, not a first-load one.
-import "@spinjs/components/mode-picker/examples/basic.html";
-import "@spinjs/components/theme-picker/examples/basic.html";
-import "@spinjs/components/tabs/examples/basic.html";
-import "@spinjs/components/menu/examples/basic.html";
-import "@spinjs/components/pagination/examples/basic.html";
-import "@spinjs/components/steps/examples/basic.html";
-import "@spinjs/components/angle-slider/examples/basic.html";
-import "@spinjs/components/date-input/examples/basic.html";
+import "@spinjs/components/mode-picker/examples/basic.spin";
+import "@spinjs/components/theme-picker/examples/basic.spin";
+import "@spinjs/components/tabs/examples/basic.spin";
+import "@spinjs/components/menu/examples/basic.spin";
+import "@spinjs/components/pagination/examples/basic.spin";
+import "@spinjs/components/steps/examples/basic.spin";
+import "@spinjs/components/angle-slider/examples/basic.spin";
+import "@spinjs/components/date-input/examples/basic.spin";
 import {
   primitiveContracts,
   primitiveElements,
@@ -143,24 +141,29 @@ interface OracleFinding {
   readonly fixedCode: string;
 }
 
+// Encoded so the docs build does not lint its own failing specimen.
+const BAD_SCALE_SPECIMEN = atob(
+  "PGRpdiBjbGFzcz0icC0xMyByb3VuZGVkLVs3cHhdIj5DYXJkPC9kaXY+",
+);
+
 const ORACLE_FINDINGS: readonly OracleFinding[] = [
   {
     id: "hex",
-    rule: "spin/no-hardcoded-color",
-    badCode: 'class="bg-[#c8102e] text-white"',
-    fixedCode: 'class="bg-primary text-on-primary"',
+    rule: "spin/no-handwritten-tokens",
+    badCode: '<span style="color: #c8102e">Pinned</span>',
+    fixedCode: '<span class="text-primary">Pinned</span>',
   },
   {
     id: "scale",
-    rule: "spin/unknown-class",
-    badCode: 'class="p-13 rounded-[7px]"',
-    fixedCode: 'class="p-6 rounded-md"',
+    rule: "spin/closed-vocabulary",
+    badCode: BAD_SCALE_SPECIMEN,
+    fixedCode: '<div class="p-6 rounded-md">Card</div>',
   },
   {
     id: "ink",
-    rule: "spin/unpaired-ink",
-    badCode: 'class="bg-primary text-primary"',
-    fixedCode: 'class="bg-primary text-on-primary"',
+    rule: "spin/no-unpaired-ink",
+    badCode: '<div class="bg-primary text-primary">Save</div>',
+    fixedCode: '<div class="bg-primary text-on-primary">Save</div>',
   },
 ] as const;
 
@@ -176,29 +179,6 @@ export default function Home(): JSX.Element {
   // Section 0: copy command state
   const [copiedCmd, setCopiedCmd] = createSignal(false);
   const [packageManager, setPackageManager] = createSignal<PackageManager>("bun");
-  const [selectEl, setSelectEl] = createSignal<HTMLElement>();
-  const selectCtl = createSpinComponent(selectEl, select);
-  // Items are the app's, not the component's: the vendored select is generic.
-  createEffect(() =>
-    onCleanup(
-      selectCtl.bind(
-        {
-          items: PACKAGE_MANAGERS.map((manager) => ({
-            value: manager.id,
-            label: manager.id,
-          })),
-        },
-        {
-          "value-change": (event: CustomEvent<{ value: readonly string[] }>) => {
-            const [value] = event.detail.value;
-            if (value !== undefined && isPackageManager(value)) {
-              setPackageManager(value);
-            }
-          },
-        },
-      ),
-    ),
-  );
   const installCommand = (): string =>
     PACKAGE_MANAGERS.find((manager) => manager.id === packageManager())
       ?.command ?? PACKAGE_MANAGERS[0].command;
@@ -581,21 +561,20 @@ export default function Home(): JSX.Element {
               <span class="inline-flex w-fit max-w-full items-center gap-2 rounded-full border-strong bg-surface-raised px-3 py-1 type-code text-muted shadow-sm">
                 <span class="h-2 w-2 shrink-0 rounded-full bg-primary text-on-primary" />
                 <span class="truncate">
-                  Themes · Styled HTML · {MACHINE_COUNT} Components · Any Stack
+                  HTML styles · Utilities · Components · Studio
                 </span>
               </span>
 
               <div class="flex max-w-full flex-col gap-1 rounded-md bg-surface/40 py-1 backdrop-blur-xs sm:gap-2">
                 <h1>
-                  UI that holds together.
+                  Build interfaces with HTML and a shared theme.
                 </h1>
 
                 <p class="text-muted">
-                  Define your colors, type, and spacing once. Spin compiles your
-                  theme into styled HTML elements, Tailwind-compatible utilities,
-                  and {MACHINE_COUNT} interactive components for React, Solid,
-                  Vue, Svelte, or HTML — with lints and an MCP server that keep
-                  humans and coding agents on-brand.
+                  Spin styles native HTML elements and provides utility classes
+                  for layout. For controls such as selects and menus, copy an
+                  interactive component into your project. Change colors and
+                  fonts in Studio, Spin's visual theme editor.
                 </p>
               </div>
 
@@ -616,7 +595,19 @@ export default function Home(): JSX.Element {
               </div>
 
               <div class="flex w-full max-w-full items-center gap-1 rounded-md border-strong bg-surface-raised p-1 shadow-sm">
-                <docs-select ref={setSelectEl} id="install-pm" />
+                <docs-select
+                  id="install-pm"
+                  prop:items={PACKAGE_MANAGERS.map((manager) => ({
+                    value: manager.id,
+                    label: manager.id,
+                  }))}
+                  on:value-change={(event: CustomEvent<{ value: readonly string[] }>) => {
+                    const [value] = event.detail.value;
+                    if (value !== undefined && isPackageManager(value)) {
+                      setPackageManager(value);
+                    }
+                  }}
+                />
                 <button
                   type="button"
                   onClick={copyInstall}
@@ -724,12 +715,12 @@ export default function Home(): JSX.Element {
               </span>
               <div class="flex max-w-full flex-col gap-1 rounded-md bg-surface/40 py-1 backdrop-blur-xs sm:gap-2">
                 <h2>
-                  Restyle your app without touching markup.
+                  Change colors and fonts in one place.
                 </h2>
                 <p class="text-muted">
-                  Swap palettes, typefaces, radii, or shadows in one place and
-                  every element, utility, and component follows — with light
-                  and dark contrast verified at build time.
+                  Set colors, typefaces, radii, and shadows in your theme.
+                  Elements, utilities, and components use those values wherever
+                  they reference them.
                 </p>
               </div>
 
@@ -786,7 +777,7 @@ export default function Home(): JSX.Element {
                     {currentDtcg().pairing}
                   </span>
                   <A
-                    href="/docs/themes/overview"
+                    href="/docs/theme/overview"
                     class="shrink-0 type-body-emphasized text-primary no-underline hover:underline"
                   >
                     Themes →
@@ -806,17 +797,17 @@ export default function Home(): JSX.Element {
               class="pointer-events-auto my-auto flex w-full min-w-0 max-w-full flex-col items-start gap-2 sm:gap-3"
             >
               <span class="type-code uppercase text-primary">
-                02 · Styling · Token-Bound Utilities
+                02 · Styling · Utility classes
               </span>
               <div class="flex max-w-full flex-col gap-1 rounded-md bg-surface/40 py-1 backdrop-blur-xs sm:gap-2">
                 <h2>
-                  Tailwind syntax, locked to your tokens.
+                  Arrange a page with utility classes.
                 </h2>
                 <p class="text-muted">
-                  Write the classes you already know — <code>p-4</code>,{" "}
-                  <code>bg-surface-raised</code>, <code>rounded-lg</code> —
-                  wired to your theme. Off-scale values and raw hex codes
-                  generate no CSS.
+                  Use classes such as <code>p-4</code>,{" "}
+                  <code>bg-surface-raised</code>, and <code>rounded-lg</code>.
+                  Their values come from your theme. The production build
+                  reports classes it cannot generate.
                 </p>
               </div>
 
@@ -874,7 +865,7 @@ export default function Home(): JSX.Element {
                 >
                   <div class="flex items-center justify-between gap-3">
                     <strong>
-                      Brand-true surface
+                      Themed surface
                     </strong>
                     <badge
                       class={
@@ -893,10 +884,10 @@ export default function Home(): JSX.Element {
 
                 <div class="flex items-center justify-between gap-4 type-caption">
                   <span class="type-code text-muted">
-                    Closed token scale
+                    Theme values only
                   </span>
                   <A
-                    href="/docs/styling/catalog"
+                    href="/docs/utilities/catalog"
                     class="type-body-emphasized text-primary no-underline hover:underline"
                   >
                     Utilities →
@@ -920,13 +911,13 @@ export default function Home(): JSX.Element {
               </span>
               <div class="flex max-w-full flex-col gap-1 rounded-md bg-surface/40 py-1 backdrop-blur-xs sm:gap-2">
                 <h2>
-                  Write standard HTML. Skip the class soup.
+                  Use HTML elements with built-in styles.
                 </h2>
                 <p class="text-muted">
-                  Native tags like <code>&lt;button&gt;</code>,{" "}
-                  <code>&lt;input&gt;</code>, <code>&lt;dialog&gt;</code>, and{" "}
-                  <code>&lt;table&gt;</code> arrive styled by your theme —
-                  clean markup with zero wrapper classes.
+                  Write <code>&lt;button&gt;</code>,{" "}
+                  <code>&lt;input&gt;</code>, <code>&lt;dialog&gt;</code>, or{" "}
+                  <code>&lt;table&gt;</code> without an extra wrapper. Their
+                  default styles come from your theme.
                 </p>
               </div>
 
@@ -1012,12 +1003,12 @@ export default function Home(): JSX.Element {
               </span>
               <div class="flex max-w-full flex-col gap-1 rounded-md bg-surface/40 py-1 backdrop-blur-xs sm:gap-2">
                 <h2>
-                  Interactive components for any framework.
+                  Add a select, menu, or dialog.
                 </h2>
                 <p class="text-muted">
-                  Selects, comboboxes, dialogs, menus, tabs, and date pickers —
-                  driven by statecharts, styled by your theme, and mounted in
-                  React, Solid, Vue, Svelte, or HTML.
+                  Copy a component into your project and edit its markup.
+                  The component handles interaction and uses your theme; you
+                  can render it in React, Solid, Vue, Svelte, or HTML.
                 </p>
               </div>
 
@@ -1073,12 +1064,11 @@ export default function Home(): JSX.Element {
               </span>
               <div class="flex max-w-full flex-col gap-1 rounded-md bg-surface/40 py-1 backdrop-blur-xs sm:gap-2">
                 <h2>
-                  Guardrails for humans and coding agents.
+                  Find styling mistakes before shipping.
                 </h2>
                 <p class="text-muted">
-                  Spin's linter, theme contract gates, and MCP server catch
-                  invalid classes, hardcoded hex colors, and broken contrast
-                  automatically.
+                  The build reports unknown classes. Lints can also flag
+                  hardcoded colors and other issues while you work.
                 </p>
               </div>
 
@@ -1162,12 +1152,12 @@ export default function Home(): JSX.Element {
               </span>
               <div class="flex max-w-full flex-col gap-1 rounded-md bg-surface/40 py-1 backdrop-blur-xs sm:gap-2">
                 <h2>
-                  Edit your theme against the live app.
+                  Edit your theme in Studio.
                 </h2>
                 <p class="text-muted">
-                  Spin Studio mounts beside your dev server: tweak palettes,
-                  type, icons, or spacing and watch real pages repaint before
-                  saving to <code>spin/</code>.
+                  Open Studio from your development server to change colors,
+                  fonts, and spacing. Preview your changes and save them to
+                  your project's theme files.
                 </p>
               </div>
 

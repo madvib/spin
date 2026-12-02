@@ -80,6 +80,7 @@
     "tooling/markdown",
     "tooling/plugins",
     "tooling/sync-studio.ts",
-    "vite.config.ts"
+    "vite.config.ts",
+    "spin.ts"
   ]
 }

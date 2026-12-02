@@ -37,22 +37,26 @@ import {
   problemText,
   type BrandFacts,
   type ProjectReport,
-  readProjectConfig,
+  type ProjectTopology,
   saveTheme,
-  type StudioConfig,
   type StudioTheme,
 } from "./themes.ts";
 import { spinClient, spinClientAt } from "./client.ts";
+import { canEditTheme } from "./write-policy.ts";
+import {
+  clearAgentDraft,
+  noteAgentDraft,
+  notePushedOverlay,
+  pendingAgentDrafts,
+  pullExternalOverlayDrafts,
+} from "./overlay-sync.ts";
 
 /**
  * Every theme the project serves, at load. Refresh is explicit: the user picks it up.
- *
  * Module scope, because there is no server: the studio is a static bundle,
  * so the browser is the only place this ever runs.
  */
-const [registryData, { refetch: refetchResource }] = createResource(
-  listProjectThemes,
-);
+const [registryData, { refetch: refetchResource }] = createResource(listProjectThemes);
 
 /** The registry, or `undefined` before it answers. A background refetch
  * keeps the resolved list on screen: `<Suspense>` must not tear the route
@@ -81,6 +85,21 @@ if (typeof window !== "undefined") {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") refetchThemes();
   });
+  const pingStudio = () => {
+    void spinClient()
+      .then((c) => c.overlay.studioPing({}))
+      .catch(() => {});
+    void pullExternalOverlayDrafts(
+      (name) => docs()[name],
+      (name, formatted) => {
+        const before = docs()[name] ?? seed(name) ?? "";
+        noteAgentDraft(name, before, formatted);
+        setDocs((prev) => ({ ...prev, [name]: formatted }));
+      },
+    );
+  };
+  pingStudio();
+  globalThis.setInterval(pingStudio, 3_000);
 }
 
 /**
@@ -91,14 +110,33 @@ if (typeof window !== "undefined") {
  * assumes: a folder that is not a project renders exactly like one until
  * something writes to it and fails.
  */
-const [projectData, { refetch: refetchProjectResource }] = createResource(
-  currentProject,
-);
+const [projectData, { refetch: refetchProjectResource }] = createResource(currentProject);
 
 /** The project the daemon serves, or `undefined` before it answers. A
  * background refetch keeps the resolved project on screen. */
 export function project(): ProjectReport | undefined {
   return projectData.state === "refreshing" ? projectData.latest : projectData();
+}
+
+/** The topology the daemon resolved, when it answered. */
+export function projectTopology(): ProjectTopology | undefined {
+  return project()?.topology;
+}
+
+/** Which side of the design-system boundary this project sits on. */
+export function projectRole(): "design-system" | "consumer" {
+  return projectTopology()?.role ?? "design-system";
+}
+
+/** Whether this project may write its themes. Consuming apps inherit upstream. */
+export function projectWritable(): boolean {
+  return projectTopology()?.writable ?? true;
+}
+
+/** Upstream themes stay read-only; a consumer's local fork is its own file. */
+export function activeThemeWritable(): boolean {
+  const theme = registry()?.find((entry) => entry.name === activeName());
+  return canEditTheme(projectWritable(), theme);
 }
 
 /** Why the project could not be read, when it could not be read. */
@@ -111,49 +149,24 @@ export function refetchProject(): void {
 }
 
 /**
- * The project's own configuration: the seat and the order.
- *
- * The daemon is the only one who can look: the studio is a browser, and the
- * config is a file. Asked once, re-asked after every write — a resource like
- * the registry, because it is the same kind of answer.
- */
-const [configData, { refetch: refetchConfigResource }] = createResource(
-  readProjectConfig,
-);
-
-/** The project's own config, or `undefined` before it answers. A background
- * refetch keeps the resolved config on screen. */
-export function config(): StudioConfig | undefined {
-  return configData.state === "refreshing" ? configData.latest : configData();
-}
-
-/** Asks the daemon about the project's config again. */
-export function refetchConfig(): void {
-  refetchConfigResource();
-}
-
-/**
  * Seat the active theme on something that exists.
  *
  * The registry is the answer to "what is there", and it arrives after first
  * paint — a signal seeded with a name nobody writes would otherwise have the
  * editor editing a theme the project does not have, with empty text and an
- * invalid-JSON banner. The first seat wins the chain: the config's
- * `activeTheme` when it names a served theme, the remembered seat when
- * served, else the first listed. A configured name the layering does not
- * serve is ignored — the config may name a theme the current project does
- * not serve. After the first seat the config never moves the author again:
- * the author's own seat is theirs to keep.
+ * invalid-JSON banner. The remembered seat wins when served, else the first
+ * local theme, else the first listed: the seat is the author's own, kept in
+ * the browser rather than in the repo, and after the first seat it never
+ * moves except by the author's own hand.
  */
+
 let seated = false;
 createEffect(() => {
   // A refetch in flight is a list that is about to change, and answering
   // against the one still on screen would undo a seat its own write just
   // made: a create appends to the registry, then seats the new name, and the
-  // stale list does not have it yet. Wait for the answer, then judge. The
-  // same holds for the config: seating before it answers would seat the
-  // remembered name, then jump when the configured one arrives.
-  if (registryData.loading || configData.loading) return;
+  // stale list does not have it yet. Wait for the answer, then judge.
+  if (registryData.loading) return;
   const listed = registry();
   if (listed === undefined || listed.length === 0) return;
   const served = new Set(listed.map((theme) => theme.name));
@@ -161,11 +174,6 @@ createEffect(() => {
   const fallback = (local[0] ?? listed[0])!.name;
   if (!seated) {
     seated = true;
-    const configured = config()?.config.activeTheme;
-    if (configured !== undefined && served.has(configured)) {
-      setActiveName(configured);
-      return;
-    }
     if (local.length > 0 && !local.some((theme) => theme.name === activeName())) {
       setActiveName(local[0]!.name);
       return;
@@ -182,9 +190,7 @@ createEffect(() => {
  * The side list and the component page both need it, and a resource per
  * caller would fetch the payload twice for one page load.
  */
-const [libraryData, { refetch: refetchLibraryResource }] = createResource(
-  listPrimitives,
-);
+const [libraryData, { refetch: refetchLibraryResource }] = createResource(listPrimitives);
 
 /** Every component the API knows, or `undefined` before it answers. A
  * background refetch keeps the resolved list on screen. */
@@ -253,9 +259,7 @@ function remember(key: string, value: string): void {
   }
 }
 
-const [activeName, setActiveNameSignal] = createSignal(
-  stored("spin-theme") ?? "",
-);
+const [activeName, setActiveNameSignal] = createSignal(stored("spin-theme") ?? "");
 
 /**
  * Seat a theme, and remember the seat.
@@ -270,12 +274,7 @@ export function setActiveName(name: string): void {
   remember("spin-theme", name);
 }
 
-const [dockSide, setDockSideSignal] = createSignal<"left" | "right">(
-  stored("spin-dock-side") === "left" ? "left" : "right",
-);
-
-export { activeName, dockSide };
-
+export { activeName };
 const [brandData, { refetch: refetchBrandResource }] = createResource(
   () => {
     const root = project()?.root;
@@ -294,7 +293,6 @@ export function activeBrand(): BrandFacts | undefined {
 export function refetchBrand(): void {
   void refetchBrandResource();
 }
-
 
 /**
  * The mode the author chose, kept across themes.
@@ -317,9 +315,7 @@ function modeChoiceFrom(value: string | undefined): ModeChoice {
   return value === "dark" || value === "system" ? value : "light";
 }
 
-const [chosenMode, setChosenMode] = createSignal<ModeChoice>(
-  modeChoiceFrom(stored("spin-mode")),
-);
+const [chosenMode, setChosenMode] = createSignal<ModeChoice>(modeChoiceFrom(stored("spin-mode")));
 
 /**
  * What the operating system asks for.
@@ -328,22 +324,16 @@ const [chosenMode, setChosenMode] = createSignal<ModeChoice>(
  * `system`, and the reading is live: an author who switches their machine
  * to dark sees the studio follow, without touching the studio at all.
  */
-const [osMode, setOsMode] = createSignal<Mode>(
-  systemPrefersDark() ? "dark" : "light",
-);
+const [osMode, setOsMode] = createSignal<Mode>(systemPrefersDark() ? "dark" : "light");
 
 /** Whether the system asks for a dark studio. */
 function systemPrefersDark(): boolean {
-  return typeof matchMedia === "function" &&
-    matchMedia("(prefers-color-scheme: dark)").matches;
+  return typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches;
 }
 
 if (typeof window !== "undefined" && typeof matchMedia === "function") {
   const query = matchMedia("(prefers-color-scheme: dark)");
-  query.addEventListener(
-    "change",
-    () => setOsMode(query.matches ? "dark" : "light"),
-  );
+  query.addEventListener("change", () => setOsMode(query.matches ? "dark" : "light"));
 }
 
 /**
@@ -382,16 +372,6 @@ export function systemMode(): Mode {
 export function setActiveMode(mode: ModeChoice): void {
   setChosenMode(mode);
   remember("spin-mode", mode);
-}
-
-/** The drawer edge. Persisted: a handedness choice, not a session one. */
-export function setDockSide(side: "left" | "right"): void {
-  setDockSideSignal(side);
-  try {
-    localStorage.setItem("spin-dock-side", side);
-  } catch {
-    // Private mode: the session keeps it.
-  }
 }
 
 /**
@@ -436,9 +416,7 @@ createEffect(() => {
 
 /** Seed the editor from the registry entry when it first becomes visible. */
 export function seed(name: string): string | undefined {
-  const fromDisk = registry()?.find(
-    (theme: StudioTheme) => theme.name === name,
-  )?.text;
+  const fromDisk = registry()?.find((theme: StudioTheme) => theme.name === name)?.text;
   if (fromDisk === undefined) return docs()[name];
   if (docs()[name] === undefined) {
     setDocs((prev) => ({ ...prev, [name]: fromDisk }));
@@ -571,9 +549,7 @@ const [buildFailure, setBuildFailure] = createSignal<string | undefined>();
  */
 export function lastRefusal(): string | undefined {
   const path = lastRefused();
-  const message = path === undefined
-    ? undefined
-    : refusals()[activeName()]?.[path];
+  const message = path === undefined ? undefined : refusals()[activeName()]?.[path];
   return message ?? buildFailure();
 }
 
@@ -711,11 +687,7 @@ export function setThemeTextFor(
   next: string,
   touched: readonly string[] = [],
 ): boolean {
-  const refused = editRefusal(
-    (docs()[name] ?? seed(name) ?? ""),
-    next,
-    touched,
-  );
+  const refused = editRefusal(docs()[name] ?? seed(name) ?? "", next, touched);
   // The rule is the theme's, not the studio's: the same judgement
   // `spinPreset` applies when it generates, so the two cannot disagree.
   // What is refused is the edit that BREAKS the theme — a problem the
@@ -768,6 +740,8 @@ export function setThemeText(next: string, touched: readonly string[] = []): boo
  * edit retries. Unparseable text never reaches the cell; the document the
  * app shows is always one the preset can generate from.
  */
+const overlayWrites = new Map<string, Promise<void>>();
+
 async function pushOverlay(name: string, text: string): Promise<void> {
   // The overlay is what the running app wears, and the app's stylesheet is
   // generated from it — in development, in the SAME process the studio's own
@@ -785,17 +759,29 @@ async function pushOverlay(name: string, text: string): Promise<void> {
   } catch {
     return;
   }
+  const write = async (): Promise<void> => {
+    try {
+      // The overlay belongs to the process showing it. Mounted, that is this
+      // origin; standalone, it is the app `?app=` names — a second server
+      // with its own cell, which this origin's overlay would never reach.
+      const base = new URLSearchParams(location.search).get("app");
+      const client =
+        base !== null
+          ? await spinClientAt(new URL("/__spin/rpc", base).toString())
+          : await spinClient();
+      notePushedOverlay(name, document);
+      await client.overlay.set({ themes: { [name]: document } });
+    } catch {
+      // Preview channel only; the text is the source of truth.
+    }
+  };
+  const previous = overlayWrites.get(name) ?? Promise.resolve();
+  const next = previous.then(write);
+  overlayWrites.set(name, next);
   try {
-    // The overlay belongs to the process showing it. Mounted, that is this
-    // origin; standalone, it is the app `?app=` names — a second server
-    // with its own cell, which this origin's overlay would never reach.
-    const base = new URLSearchParams(location.search).get("app");
-    const client = base !== null
-      ? await spinClientAt(new URL("/__spin/rpc", base).toString())
-      : await spinClient();
-    await client.overlay.set({ themes: { [name]: document } });
-  } catch {
-    // Preview channel only; the text is the source of truth.
+    await next;
+  } finally {
+    if (overlayWrites.get(name) === next) overlayWrites.delete(name);
   }
 }
 
@@ -876,6 +862,33 @@ export function revertToSaved(name: string): void {
   forgetHistory(name, snapshot);
   forgetRefusals();
   void pushOverlay(name, snapshot);
+}
+
+/**
+ * Approves the agent's draft: the previewed text is written, the review ends.
+ *
+ * The draft was never pushed onto the manual undo stack, so nothing is
+ * unwound — the save carries the previewed document to disk as-is.
+ */
+export async function approveAgentDraft(name: string): Promise<SaveOutcome> {
+  const outcome = await saveThemeToDisk(name);
+  if (outcome.written) clearAgentDraft(name);
+  return outcome;
+}
+
+/**
+ * Rejects the agent's draft: the editor returns to what it held before.
+ *
+ * Restoring the pre-draft text (rather than the saved file) keeps unsaved
+ * manual edits the draft arrived over; the preview follows the editor back.
+ */
+export function rejectAgentDraft(name: string): void {
+  const pending = pendingAgentDrafts()[name];
+  if (pending === undefined) return;
+  clearPreviewPaint();
+  setDocs((prev) => ({ ...prev, [name]: pending.beforeText }));
+  void pushOverlay(name, pending.beforeText);
+  clearAgentDraft(name);
 }
 
 export async function reloadFromDisk(name: string): Promise<FileState> {
@@ -975,8 +988,7 @@ export async function saveThemeToDisk(name: string): Promise<SaveOutcome> {
     setOnDisk((prev) => ({ ...prev, [name]: disk }));
   }
 
-  const moved = fileMoved(saved()[name], disk) ||
-    (disk === undefined && hasProjectFile(name));
+  const moved = fileMoved(saved()[name], disk) || (disk === undefined && hasProjectFile(name));
   if (moved) {
     const problem = `${name} changed on disk — reload from disk first.`;
     noteRefusal(problem);
@@ -1080,9 +1092,9 @@ export function activeLadders(): CompositeLadders {
 export function activeComponents(): string[] | undefined {
   try {
     const doc = JSON.parse(themeText()) as Record<string, unknown>;
-    const spin = ((doc["$extensions"] ?? {}) as Record<string, unknown>)[
-      "spin"
-    ] as Record<string, unknown> | undefined;
+    const spin = ((doc["$extensions"] ?? {}) as Record<string, unknown>)["spin"] as
+      | Record<string, unknown>
+      | undefined;
     const components = spin?.["components"];
     if (
       Array.isArray(components) &&
@@ -1131,20 +1143,12 @@ export interface ThemeSummary {
 /**
  * The served themes in display order.
  *
- * The config's `themeOrder` first, then served names it does not list,
- * alphabetically. Order entries that name nothing served are ignored — the
- * config may name a theme the current layering does not serve.
+ * Local themes first, then the rest, alphabetically within each: the order
+ * is the registry's own, and nothing in the repo seats it.
  */
 export function themeOrder(): StudioTheme[] {
   const listed = registry() ?? [];
-  const order = config()?.config.themeOrder;
-  const rank = new Map((order ?? []).map((name, index) => [name, index]));
   return [...listed].sort((a, b) => {
-    const ra = rank.get(a.name);
-    const rb = rank.get(b.name);
-    if (ra !== undefined && rb !== undefined) return ra - rb;
-    if (ra !== undefined) return -1;
-    if (rb !== undefined) return 1;
     const aLocal = a.file !== null ? 0 : 1;
     const bLocal = b.file !== null ? 0 : 1;
     if (aLocal !== bLocal) return aLocal - bLocal;
@@ -1157,9 +1161,7 @@ export function themeSummaries(): ThemeSummary[] {
   return themeOrder().map((theme: StudioTheme) => {
     const text = seed(theme.name) ?? theme.text;
     const state = analyzeTheme(text);
-    const leaves = state.tree
-      ? Object.values(indexTree(state.tree).leaves)
-      : [];
+    const leaves = state.tree ? Object.values(indexTree(state.tree).leaves) : [];
     return {
       name: theme.name,
       file: theme.file,
@@ -1171,9 +1173,7 @@ export function themeSummaries(): ThemeSummary[] {
       valid: state.error === undefined && state.issues.length === 0,
       issues: [
         ...(state.error ? [state.error] : []),
-        ...state.issues.map((issue) =>
-          `${issue.path || "(document)"}: ${issue.message}`
-        ),
+        ...state.issues.map((issue) => `${issue.path || "(document)"}: ${issue.message}`),
       ],
       swatches: summarySwatches(text),
     };
@@ -1211,6 +1211,6 @@ createEffect(() => {
     failure === undefined
       ? undefined
       : `${name} does not build: ${failure}. The last good stylesheet is ` +
-        "still in force — fix the token and the theme comes back.",
+          "still in force — fix the token and the theme comes back.",
   );
 });

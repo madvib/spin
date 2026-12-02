@@ -75,18 +75,6 @@ export function attachStudioSandbox(
           wired: true,
           themes: [...themes.keys()],
         };
-      case "project/config/read":
-        return {
-          config: { activeTheme, themeOrder: [...themes.keys()] },
-          file: "spin/config.json",
-        };
-      case "project/config/write": {
-        const cfg = input["config"] as { activeTheme?: string } | undefined;
-        if (typeof cfg?.activeTheme === "string" && themes.has(cfg.activeTheme)) {
-          activeTheme = cfg.activeTheme;
-        }
-        return { error: null };
-      }
       case "project/themes/list":
         return listThemes();
       case "project/themes/read": {
@@ -194,6 +182,9 @@ export function attachStudioSandbox(
         try {
           const document = JSON.parse(text) as ThemeDocument;
           const generator = await createGenerator({
+            outputToCssLayers: {
+              cssLayerName: (layer) => (layer === "default" ? "utilities" : layer),
+            },
             presets: [spinPreset({ themes: { [name]: document } })],
           });
           const { css } = await generator.generate(

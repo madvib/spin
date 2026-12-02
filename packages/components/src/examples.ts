@@ -11,13 +11,13 @@
  */
 
 const sources = import.meta.glob<string>(
-  "./*/examples/*.html",
+  "./*/examples/*.spin",
   { eager: true, query: "?raw", import: "default" },
 );
 
 // Compiled: each example is its own element, registered by the element
 // transform as a side effect. Same glob, no `?raw`.
-import.meta.glob("./*/examples/*.html", { eager: true });
+import.meta.glob("./*/examples/*.spin", { eager: true });
 
 /** One example recipe: its stem and its source text. */
 export interface ExampleSource {
@@ -50,7 +50,7 @@ export function exampleSources(): Map<string, readonly ExampleSource[]> {
   };
   for (const [path, html] of Object.entries(sources)) {
     const machine = path.split("/").at(-3) ?? "";
-    const stem = path.split("/").at(-1)?.slice(0, -".html".length) ?? path;
+    const stem = path.split("/").at(-1)?.slice(0, -".spin".length) ?? path;
     if (machine === "" || stem === "") continue;
     const group = grouped.get(machine) ?? [];
     group.push({ stem, html: expand(machine, html) });

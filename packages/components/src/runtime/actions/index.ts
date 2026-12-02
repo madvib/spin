@@ -1,5 +1,5 @@
 /**
- * The actions Sail ships with the component library: one behavior per
+ * The actions Spin ships with the component library: one behavior per
  * action, like uno utilities for behavior.
  *
  * Deliberately NOT here: anything that is a component rather than a
@@ -8,8 +8,8 @@
  * are these.
  *
  * Shared house rules, enforced per action:
- * - Mutate only the node: attributes, focus, scroll, class.
- * - Write no styles. Visual state goes out as attributes; utilities paint.
+ * - Mutate only the node: attributes, focus, scroll, class, measured geometry.
+ * - Write no visual styles. Visual state goes out as attributes; utilities paint.
  * - Cross no element boundary. `send` (via param) is the only outward path.
  * - Everything acquired is released in `destroy`.
  */

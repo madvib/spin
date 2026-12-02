@@ -108,7 +108,7 @@ const escape = (bag: Record<string, unknown>): void => {
 test("Given a closed panel / When the trigger clicks / Then it opens and reports", () => {
   const h = harness();
   deepStrictEqual(h.api.isOpen, false);
-  handler<() => void>(h.api.getTriggerProps(), "onClick")();
+  handler<() => void>(h.api.Trigger(), "onClick")();
   deepStrictEqual(h.api.isOpen, true, "the trigger opens the panel");
   deepStrictEqual(h.opens, [true], "one open-change for the move");
   h.dispose();
@@ -117,7 +117,7 @@ test("Given a closed panel / When the trigger clicks / Then it opens and reports
 test("Given an open panel / When the header drags / Then position moves and a gesture modes appear", () => {
   const h = harness({ defaultOpen: true });
   deepStrictEqual(h.api.state, "open", "open rests in its own state");
-  const drag = h.api.getDragTriggerProps();
+  const drag = h.api.DragTrigger();
   deepStrictEqual(drag["tabIndex"], 0, "the handle is focusable while restored");
   press(drag);
   deepStrictEqual(h.api.state, "dragging", "the press enters the gesture");
@@ -141,11 +141,11 @@ test("Given an open panel / When the header drags / Then position moves and a ge
 
 test("Given a drag / When Escape arrives / Then position returns to the press point", () => {
   const h = harness({ defaultOpen: true });
-  const drag = h.api.getDragTriggerProps();
+  const drag = h.api.DragTrigger();
   press(drag);
   move(drag, 80, 0);
   deepStrictEqual(h.api.position.x, 80, "the drag moved");
-  escape(h.api.getPositionerProps());
+  escape(h.api.Positioner());
   deepStrictEqual(
     h.api.position,
     { x: 0, y: 0 },
@@ -157,7 +157,7 @@ test("Given a drag / When Escape arrives / Then position returns to the press po
 
 test("Given an east resize / When the pointer moves / Then width grows by the delta", () => {
   const h = harness({ defaultOpen: true });
-  const east = h.api.getResizeTriggerProps("e");
+  const east = h.api.ResizeTrigger("e");
   press(east);
   deepStrictEqual(h.api.state, "resizing");
   move(east, 60, 0);
@@ -169,7 +169,7 @@ test("Given an east resize / When the pointer moves / Then width grows by the de
 
 test("Given a west resize / When the pointer moves / Then width shrinks and the left edge follows", () => {
   const h = harness({ defaultOpen: true });
-  const west = h.api.getResizeTriggerProps("w");
+  const west = h.api.ResizeTrigger("w");
   press(west);
   move(west, 40, 0);
   deepStrictEqual(
@@ -183,7 +183,7 @@ test("Given a west resize / When the pointer moves / Then width shrinks and the 
 
 test("Given a west resize / When the pointer moves twice / Then only the origin delta applies", () => {
   const h = harness({ defaultOpen: true });
-  const west = h.api.getResizeTriggerProps("w");
+  const west = h.api.ResizeTrigger("w");
   press(west);
   move(west, 10, 0);
   move(west, 40, 0);
@@ -200,7 +200,7 @@ test("Given a maximized panel / When a drag starts / Then the gesture is refused
   const h = harness({ defaultOpen: true });
   h.api.maximize();
   deepStrictEqual(h.api.stage, "maximized");
-  const drag = h.api.getDragTriggerProps();
+  const drag = h.api.DragTrigger();
   deepStrictEqual(
     drag["tabIndex"],
     undefined,
@@ -215,7 +215,7 @@ test("Given a maximized panel / When a drag starts / Then the gesture is refused
 
 test("Given an open panel / When Escape arrives / Then it closes (closeOnEscape)", () => {
   const h = harness({ defaultOpen: true });
-  escape(h.api.getPositionerProps());
+  escape(h.api.Positioner());
   deepStrictEqual(h.api.isOpen, false, "escape closes");
   // The seed is a direct service send (like every bridge's): it
   // never reports, so the escape close is the channel's only entry.
@@ -225,7 +225,7 @@ test("Given an open panel / When Escape arrives / Then it closes (closeOnEscape)
 
 test("Given closeOnEscape=false / When Escape arrives / Then the panel stays open", () => {
   const h = harness({ defaultOpen: true, closeOnEscape: false });
-  escape(h.api.getPositionerProps());
+  escape(h.api.Positioner());
   deepStrictEqual(h.api.isOpen, true, "the panel does not close");
   h.dispose();
 });
@@ -264,7 +264,7 @@ test("Given an authored size / When it changes / Then the machine alternates", (
 
 test("Given a boundary / When a drag pushes past it / Then the position clamps", () => {
   const h = harness({ defaultOpen: true });
-  const drag = h.api.getDragTriggerProps();
+  const drag = h.api.DragTrigger();
   press(drag);
   move(drag, 5000, 5000);
   deepStrictEqual(h.api.position.x < 1024, true, "x clamps inside the boundary");
@@ -274,9 +274,9 @@ test("Given a boundary / When a drag pushes past it / Then the position clamps",
 
 test("Given the stage triggers / When called / Then each sends its own event and hides itself", () => {
   const h = harness({ defaultOpen: true });
-  const min = h.api.getStageTriggerProps({ stage: "minimized" });
-  const max = h.api.getStageTriggerProps({ stage: "maximized" });
-  const res = h.api.getStageTriggerProps({ stage: "default" });
+  const min = h.api.StageTrigger({ stage: "minimized" });
+  const max = h.api.StageTrigger({ stage: "maximized" });
+  const res = h.api.StageTrigger({ stage: "default" });
   deepStrictEqual(min["aria-label"], "Minimize", "minimize labels");
   deepStrictEqual(max["aria-label"], "Maximize", "maximize labels");
   deepStrictEqual(res["aria-label"], "Restore", "default labels restore");
@@ -284,7 +284,7 @@ test("Given the stage triggers / When called / Then each sends its own event and
   deepStrictEqual(min["hidden"], false, "minimize shows while restored");
   (min["onClick"] as () => void)();
   deepStrictEqual(h.api.stage, "minimized", "minimize minimizes");
-  const min2 = h.api.getStageTriggerProps({ stage: "minimized" });
+  const min2 = h.api.StageTrigger({ stage: "minimized" });
   deepStrictEqual(min2["hidden"], true, "minimize hides while staged");
   (max["onClick"] as () => void)();
   deepStrictEqual(h.api.stage, "maximized", "maximize maximizes");
@@ -295,11 +295,11 @@ test("Given the stage triggers / When called / Then each sends its own event and
 
 test("Given staged-to-staged moves / When restoring / Then the original geometry returns", () => {
   const h = harness({ defaultOpen: true });
-  (h.api.getStageTriggerProps({ stage: "minimized" })["onClick"] as () =>
+  (h.api.StageTrigger({ stage: "minimized" })["onClick"] as () =>
     void)();
-  (h.api.getStageTriggerProps({ stage: "maximized" })["onClick"] as () =>
+  (h.api.StageTrigger({ stage: "maximized" })["onClick"] as () =>
     void)();
-  (h.api.getStageTriggerProps({ stage: "default" })["onClick"] as () => void)();
+  (h.api.StageTrigger({ stage: "default" })["onClick"] as () => void)();
   deepStrictEqual(
     h.api.size,
     { w: 360, h: 240 },
@@ -315,12 +315,12 @@ test("Given min and max sizes / When resizing past them / Then the size clamps",
     defaultMinSize: '{"w":280,"h":180}',
     defaultMaxSize: '{"w":500,"h":400}',
   });
-  const se = h.api.getResizeTriggerProps("se");
+  const se = h.api.ResizeTrigger("se");
   press(se);
   move(se, 500, 500);
   release(se);
   deepStrictEqual(h.api.size, { w: 500, h: 400 }, "resize clamps to the max");
-  const nw = h.api.getResizeTriggerProps("nw");
+  const nw = h.api.ResizeTrigger("nw");
   press(nw);
   move(nw, 500, 500);
   release(nw);
@@ -330,8 +330,8 @@ test("Given min and max sizes / When resizing past them / Then the size clamps",
 
 test("Given an open panel / When the trigger is read / Then it controls the dialog positioner", () => {
   const h = harness({ defaultOpen: true });
-  const trigger = h.api.getTriggerProps();
-  const positioner = h.api.getPositionerProps();
+  const trigger = h.api.Trigger();
+  const positioner = h.api.Positioner();
   deepStrictEqual(
     trigger["aria-controls"],
     positioner["id"],

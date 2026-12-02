@@ -1,6 +1,7 @@
 import { defaultTwin } from "@spinjs/components/runtime";
 
 export interface TabsItem {
+  readonly [key: string]: unknown;
   readonly value: string;
   readonly label: string;
   readonly content: string;
@@ -24,13 +25,27 @@ export interface TabsContext {
 
 /** A row as the host set it: the fields the host wrote, narrowed to their
  * own types. `label` may be absent — transport does not invent labels,
- * `initial` falls back to the value. */
-export interface TabsRow {
+ * `initial` falls back to the value. Application fields ride along without
+ * being declared here, so a plain named interface needs no index signature
+ * to feed `items`. */
+export interface TabsRowShape {
   readonly value?: string;
   readonly label?: string;
   readonly content?: string;
   readonly badge?: string;
 }
+
+export interface TabsRow extends TabsRowShape {
+  readonly [key: string]: unknown;
+}
+
+/** Public items input: the plain shape accepts named external interfaces
+ * (which never carry an index signature); the intersection accepts inline
+ * literals carrying extra app fields. Outputs stay `TabsItem`, so app
+ * fields remain readable after parsing. */
+export type TabsRowArg =
+  | TabsRowShape
+  | (TabsRowShape & Record<string, unknown>);
 
 /**
  * The tabs' arguments: the values the host may set.
@@ -41,7 +56,7 @@ export interface TabsRow {
  * factory is called on its own.
  */
 export interface TabsArgs {
-  items?: readonly TabsRow[];
+  items?: readonly TabsRowArg[];
   value?: string;
   defaultValue?: string;
   orientation?: "horizontal" | "vertical";
@@ -63,13 +78,14 @@ export function parseItems(raw: unknown): TabsItem[] {
     if (typeof value !== "string" || value.length === 0) continue;
     const label = row["label"];
     const content = row["content"];
-    const badge = row["badge"];
-    items.push({
+    const item = {
+      ...row,
       value,
       label: typeof label === "string" ? label : value,
       content: typeof content === "string" ? content : "",
-      ...(typeof badge === "string" ? { badge } : {}),
-    });
+    };
+    if (typeof row["badge"] !== "string") Reflect.deleteProperty(item, "badge");
+    items.push(item);
   }
   return items;
 }

@@ -25,6 +25,11 @@ test("every catalog family has a tier", () => {
       true,
       `the catalog family \`${family}\` has no tier`,
     );
+    deepStrictEqual(
+      describeCatalog(parsed.tree).find((s) => s.id === family)?.tier,
+      TIER_BY_GROUP[family],
+      `catalog section \`${family}\` tier matches theme-derived group tier`,
+    );
   }
 });
 

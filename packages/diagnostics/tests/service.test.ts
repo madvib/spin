@@ -90,14 +90,15 @@ test("the findings carry the edit that settles them", async () => {
   // edit the finding carries is the one that drops the class.
   const directory = await mkdtemp(join(tmpdir(), "spin-"));
   try {
+    const FIXABLE = `export const App = () => <button className="rounded-md" />;\n`;
     const file = `${directory}/app.tsx`;
-    await writeFile(file, DIRTY);
+    await writeFile(file, FIXABLE);
     const { findings } = await lint(file);
     const fix = findings[0]?.fix;
     deepStrictEqual(fix === undefined, false);
     deepStrictEqual(
-      applyFixes(DIRTY, [fix as TextEdit]).code,
-      `export const App = () => <span className="" />;\n`,
+      applyFixes(FIXABLE, [fix as TextEdit]).code,
+      `export const App = () => <button />;\n`,
     );
   } finally {
     await rm(directory, { recursive: true });
@@ -135,20 +136,21 @@ test("the check answers with what the harness found", async () => {
   deepStrictEqual(quiet.code, 0);
 });
 
-test("a broken spin theme is reported gate by gate", async () => {
-  // The lint reads the themes beside the sources: a `spin/*.json` document
-  // that fails the battery lands as `spin/theme-*` findings.
-  const { mkdir, writeFile } = await import("node:fs/promises");
+test("a broken composed theme is reported gate by gate", async () => {
+  // A composed document handed to the lint owes the full contract: a
+  // document that fails the battery lands as `spin/theme-*` findings.
+  // Brand layers are fragments and owe nothing; a composed document owes
+  // everything.
+  const { writeFile } = await import("node:fs/promises");
   const { designLanguages } = await import("@spinjs/theme");
   const directory = await mkdtemp(join(tmpdir(), "spin-"));
   try {
-    await mkdir(join(directory, "spin"), { recursive: true });
     const doc = structuredClone(designLanguages.minimal) as unknown as Record<string, unknown>;
     const spacing = doc["spacing"] as Record<string, unknown>;
     spacing["4"] = { $type: "dimension", $value: "0.125rem" };
-    await writeFile(join(directory, "spin", "acme.json"), JSON.stringify(doc, null, 2));
-    await writeFile(join(directory, "app.tsx"), CLEAN);
-    const report = await lint(directory);
+    const file = join(directory, "acme.json");
+    await writeFile(file, JSON.stringify(doc, null, 2));
+    const report = await lint(file);
     const themed = report.findings.filter((finding) => finding.ruleId.startsWith("spin/theme-"));
     assert(themed.length > 0, "expected a spin/theme-* finding");
     const scales = themed.find((finding) => finding.ruleId === "spin/theme-scales");
@@ -157,6 +159,44 @@ test("a broken spin theme is reported gate by gate", async () => {
     deepStrictEqual(scales.messageId, "scales");
     assert(scales.message.includes("spacing.4"), `message names the token: ${scales.message}`);
     assert(scales.line >= 1 && scales.column >= 1, "1-based location");
+  } finally {
+    await rm(directory, { recursive: true });
+  }
+});
+
+test("spin file spread style configs validate closed vocabulary and unpaired ink without false positives on domain args", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "spin-"));
+  try {
+    const file = join(directory, "select.spin");
+    await writeFile(file, "<button>Pick</button>\n");
+    const dirty = await lint(file, {
+      kind: "staged",
+      documents: [
+        {
+          path: file,
+          text: `<button {...s.Trigger({ base: "bare flex", open: "bg-bogus-500", disabled: "bg-primary text-on-secondary" })}>Pick</button>\n`,
+        },
+      ],
+    });
+    assert(
+      dirty.findings.some((f) => f.ruleId === "spin/closed-vocabulary" && f.message.includes("bg-bogus-500")),
+      `expected closed-vocabulary finding for bg-bogus-500, got ${JSON.stringify(dirty.findings)}`,
+    );
+    assert(
+      dirty.findings.some((f) => f.ruleId === "spin/no-unpaired-ink"),
+      `expected no-unpaired-ink finding for open/disabled bg-primary, got ${JSON.stringify(dirty.findings)}`,
+    );
+
+    const clean = await lint(file, {
+      kind: "staged",
+      documents: [
+        {
+          path: file,
+          text: `<button {...s.ClearTrigger("Clear signature", { base: "bare flex", open: "bg-primary text-on-primary" })}>Clear</button>\n`,
+        },
+      ],
+    });
+    deepStrictEqual(clean.findings, []);
   } finally {
     await rm(directory, { recursive: true });
   }

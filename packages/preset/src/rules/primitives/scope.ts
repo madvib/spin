@@ -25,8 +25,6 @@
  * outside what its primitive declared is a failure, not a widening.
  */
 
-// (Tag-only: primitives always claim their bare tags; see shared.ts.)
-
 /**
  * Where a primitive's painting lands.
  *

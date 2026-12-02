@@ -1,8 +1,8 @@
-<!-- USER COPY SLOT: machines-intro — your own state philosophy, or the default below. -->
+Use the runtime directly when you are building a custom interactive component, not when you are using one from the catalog.
 
-## Signals
+## React to signal changes
 
-The fine-grained reactive core in `@spinjs/components/runtime`:
+The runtime includes a fine-grained reactive core:
 
 ```ts
 import { batch, computed, effect, scope, signal, untrack } from "@spinjs/components/runtime";
@@ -10,20 +10,22 @@ import { batch, computed, effect, scope, signal, untrack } from "@spinjs/compone
 const count = signal(0);
 const doubled = computed(() => count() * 2);
 effect(() => console.log("count:", count(), "doubled:", doubled()));
-count(1);          // logs count: 1 doubled: 2
-batch(() => {      // one notification for many writes
+count(1);
+
+batch(() => {
   count(2);
   count(3);
 });
-const raw = untrack(() => count());  // read without subscribing
-const owner = scope();               // dispose a subtree of effects at once
+
+const raw = untrack(() => count());
+const owner = scope();
 ```
 
-Effects re-run only when a signal they read changes. Compiled `.html` templates subscribe through `<template for>`, `<template if>`, `class={[...]}`, and part prop spreads so state transitions update only the affected DOM nodes.
+Effects re-run only when a signal they read changes. Compiled `.spin` templates use the same primitives for loops, conditionals, classes, and part bags.
 
-## Statecharts
+## Model states and transitions
 
-Author finite-state machines with `createMachine` and `interpret` from `@spinjs/components/fsm`:
+Use `createMachine` and `interpret` when behavior has distinct states with transitions between them:
 
 ```ts
 import { createMachine, interpret } from "@spinjs/components/fsm";
@@ -37,10 +39,7 @@ const toggle = createMachine<ToggleContext, ToggleEvent, "off" | "on">({
   states: {
     off: {
       on: {
-        PRESS: {
-          target: "on",
-          assign: (context) => ({ presses: context.presses + 1 }),
-        },
+        PRESS: { target: "on", assign: (context) => ({ presses: context.presses + 1 }) },
       },
     },
     on: {
@@ -57,13 +56,13 @@ const toggle = createMachine<ToggleContext, ToggleEvent, "off" | "on">({
 
 const actor = interpret(toggle);
 actor.send({ type: "PRESS" });
-actor.state.value;    // "on"
-actor.state.context;  // { presses: 1 }
+actor.state.value;
+actor.state.context;
 ```
 
-## Synthesizing a component
+## Turn a machine into a component
 
-`defineComponent` turns a `ComponentDef` into a `DefinedComponent` that the `.html` compiler mounts and framework controllers drive:
+`defineComponent` turns a machine, parts, slots, readers, commands, and events into the definition a `.spin` template or framework controller uses:
 
 ```ts
 import { defineComponent } from "@spinjs/components/runtime";
@@ -74,7 +73,12 @@ export const toggle = defineComponent({
   start: "off",
   parts: {
     root: {},
-    trigger: {},
+    trigger: {
+      variants: (scope) => ({
+        on: scope.state === "on",
+        off: scope.state !== "on",
+      }),
+    },
   },
   readers: {
     on: { read: (_context, state) => state === "on" },
@@ -94,8 +98,10 @@ export const toggle = defineComponent({
 });
 ```
 
-## Platform controllers & DOM actions
+Parts describe behavior bags and typed visual variants. Slots describe repeated identities such as rows or thumbs. Readers project state, commands send events or perform view-only work, and events turn watched state into `CustomEvent` payloads.
 
-When the browser already owns the state (such as native popover or tooltip triggers), use `defineController` from `@spinjs/components/runtime`. Reusable DOM behaviors (`anchor`, `drag`, `hover-delay`, `interact-outside`, `form-control`, `scroll-into-view`, `observe`) live in `@spinjs/components/actions`.
+## When the browser runs the behavior
 
-<!-- USER COPY SLOT: machines-close — your own patterns or migration guidance. -->
+When the browser already handles the state—native `<dialog>`, popover, `<details>`, or tooltip behavior—use `defineController` instead of a machine.
+
+Reusable DOM behavior lives in [Actions](/docs/components/actions). The handle for calling commands and reading state lives in [Controllers](/docs/components/controllers).

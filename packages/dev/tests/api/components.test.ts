@@ -1,6 +1,6 @@
 import assert, { deepStrictEqual } from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import { existsSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -28,24 +28,28 @@ describe("daemon components over HTTP", () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  it("lists machines with their variant names and manifests", async () => {
+  it("lists spin components with their variant names and manifests", async () => {
     const listed = await client.components.list({});
     const tree = listed.find((c) => c.name === "tree-view");
     assert(tree !== undefined, "tree-view is listed");
-    assert(tree.kind === "machine", "tree-view is a machine");
-    if (tree.kind !== "machine") return;
+    assert(tree.kind === "spin", "tree-view is a spin component");
+    if (tree.kind !== "spin") return;
+    deepStrictEqual(tree.source, "library");
     deepStrictEqual(tree.variants, ["basic", "loading"]);
     assert(tree.manifest.parts.includes("root"), "the manifest names parts");
     assert(tree.manifest.slots.includes("item"), "and slots");
     assert(tree.manifest.readers.length > 0, "and readers");
     assert(tree.manifest.methods.length > 0, "and methods");
+
+    const card = listed.find((c) => c.name === "card");
+    assert(card !== undefined && card.kind === "css", "card graduated to a css primitive");
   });
 
   it("wildcards the tag when the served root names no moniker", async () => {
     const listed = await client.components.list({});
     const tree = listed.find((c) => c.name === "tree-view");
-    assert(tree !== undefined && tree.kind === "machine");
-    if (tree.kind !== "machine") return;
+    assert(tree !== undefined && tree.kind === "spin");
+    if (tree.kind !== "spin") return;
     deepStrictEqual(
       tree.tags,
       ["*-tree-view"],
@@ -64,8 +68,8 @@ describe("daemon components over HTTP", () => {
     try {
       const listed = await client.components.list({});
       const tree = listed.find((c) => c.name === "tree-view");
-      assert(tree !== undefined && tree.kind === "machine");
-      if (tree.kind !== "machine") return;
+      assert(tree !== undefined && tree.kind === "spin");
+      if (tree.kind !== "spin") return;
       deepStrictEqual(
         tree.tags,
         ["shopfront-tree-view"],
@@ -76,37 +80,38 @@ describe("daemon components over HTTP", () => {
     }
   });
 
-  it("serves a machine's variants with copy-ready markup", async () => {
+  it("serves a spin component's variants with copy-ready markup", async () => {
     const { examples } = await client.components.examples({
       name: "tree-view",
     });
     deepStrictEqual(examples.length, 2);
     const basic = examples.find((v) => v.stem === "basic");
     assert(basic !== undefined);
+    deepStrictEqual(basic.copyable, true);
     assert(
-      basic.html.includes("getBranchControlProps"),
+      basic.html.includes("BranchControl("),
       "the markup names the element",
     );
   });
 
-  it("serves a machine contract with its tag and reads", async () => {
+  it("serves spin contracts with tags, component tokens, and empty incidental reads", async () => {
     const result = await client.components.contract({ name: "tree-view" });
     assert(!("error" in result), "tree-view resolves");
     if ("error" in result) return;
-    assert(result.kind === "machine", "tree-view is a machine");
-    if (result.kind !== "machine") return;
+    assert(result.kind === "spin", "tree-view is a spin component");
+    if (result.kind !== "spin") return;
     deepStrictEqual(
       result.tags,
       ["*-tree-view"],
       "the contract carries the wildcard tag for a nameless root",
     );
-    assert(result.reads.length > 0, "the contract names the custom properties");
-    assert(
-      result.reads.every((name) => name.startsWith("--")),
-      "every read is a custom property",
-    );
-    deepStrictEqual([...result.reads].sort(), result.reads, "reads arrive sorted");
+    deepStrictEqual(result.reads, [], "spin components report no incidental utility reads");
     deepStrictEqual(result.variants, ["basic", "loading"]);
+
+    const card = await client.components.contract({ name: "card" });
+    assert(!("error" in card) && card.kind === "css", "card contract resolves as css");
+    if ("error" in card || card.kind !== "css") return;
+    assert(card.component.some((t) => t.path === "card.padding"), "card exposes card.* theme tokens");
   });
 
   it("copies a variant into the project at its known location", async () => {
@@ -116,14 +121,32 @@ describe("daemon components over HTTP", () => {
       root: dir,
     });
     deepStrictEqual(copied.error, null);
-    deepStrictEqual(copied.file, join("src", "lib", "components", "tree-view", "basic.html"));
+    deepStrictEqual(copied.file, join("spin", "components", "tree-view", "basic.spin"));
     deepStrictEqual(copied.tag, "*-tree-view-basic", "the copy names its wildcard tag for a nameless root");
-    const written = join(dir, "src", "lib", "components", "tree-view", "basic.html");
+    const written = join(dir, "spin", "components", "tree-view", "basic.spin");
     assert(existsSync(written), "the file lands in the project");
+    const writtenText = readFileSync(written, "utf8");
     assert(
-      readFileSync(written, "utf8").includes('from "@spinjs/components"'),
+      writtenText.includes('from "@spinjs/components"'),
       "with the variant's markup rewritten to @spinjs/components",
     );
+    assert(
+      writtenText.includes("BranchControl("),
+      "copied component uses noun-first part bags",
+    );
+
+    for (const [name, factory] of [
+      ["carousel", "carousel"],
+      ["cascade-select", "cascade"],
+    ] as const) {
+      const extra = await client.components.copy({ name, example: "basic", root: dir });
+      deepStrictEqual(extra.error, null);
+      const extraText = readFileSync(join(dir, extra.file!), "utf8");
+      assert(
+        extraText.includes(`import { ${factory} } from "@spinjs/components"`),
+        `${name} rewrites import to root @spinjs/components export`,
+      );
+    }
   });
 
   it("refuses an unknown example without writing", async () => {
@@ -134,5 +157,28 @@ describe("daemon components over HTTP", () => {
     });
     deepStrictEqual(copied.file, null);
     assert(copied.error !== null);
+  });
+
+  it("preserves a customized component when asked to copy the same example again", async () => {
+    const copied = await client.components.copy({ name: "select", example: "basic", root: dir });
+    deepStrictEqual(copied.error, null);
+    const file = join(dir, copied.file!);
+    assert.match(readFileSync(file, "utf8"), /select/);
+    const customized = '<button>My customized select</button>\n';
+    writeFileSync(file, customized);
+    const repeated = await client.components.copy({ name: "select", example: "basic", root: dir });
+    assert.match(repeated.error ?? "", /already exists.*select.*basic\.spin/i);
+    deepStrictEqual(readFileSync(file, "utf8"), customized);
+  });
+
+  it("allows one concurrent copy to create an example", async () => {
+    const copies = await Promise.all([
+      client.components.copy({ name: "tree-view", example: "loading", root: dir }),
+      client.components.copy({ name: "tree-view", example: "loading", root: dir }),
+    ]);
+    deepStrictEqual(copies.map((copy) => copy.error === null ? "created" : "already exists").sort(), ["already exists", "created"]);
+    const refused = copies.find((copy) => copy.error !== null);
+    assert.match(refused?.error ?? "", /already exists.*tree-view.*loading\.spin/i);
+    assert.match(readFileSync(join(dir, "spin/components/tree-view/loading.spin"), "utf8"), /loadChildren/);
   });
 });

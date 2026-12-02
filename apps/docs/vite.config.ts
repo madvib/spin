@@ -3,7 +3,7 @@ import { defineConfig } from "vite";
 import solid from "vite-plugin-solid";
 import presetIcons from "@unocss/preset-icons";
 import { spin } from "@spinjs/dev/vite";
-import { demoPalettes, demoSpacings, designLanguages } from "@spinjs/theme";
+
 import lucide from "@iconify-json/lucide/icons.json" with { type: "json" };
 import { jibeIsolation, jibeStudio } from "./tooling/plugins/jibe.ts";
 import { markdownForAgents } from "./tooling/plugins/markdown-for-agents.ts";
@@ -24,25 +24,10 @@ export default defineConfig({
     markdownForAgents(),
     spin.vite({
       studio: false,
-      extends: {
-        themes: designLanguages,
-        palettes: demoPalettes,
-        spacings: demoSpacings,
-      },
-      /*
-       * The docs' own compositions, declared inline because the project
-       * reader takes them from this file's text: the lint and the reference
-       * both spend this table, so an indirection through a constant would
-       * silently empty the project's vocabulary.
-       */
-      shortcuts: {
-        "stack-sm": "flex flex-col gap-2",
-        "stack-xs": "flex flex-col gap-1",
-        stack: "flex flex-col gap-4",
-        "row-sm": "flex items-center gap-2",
-        row: "flex items-center gap-4",
-        split: "flex items-center justify-between gap-4",
-      },
+      // The docs' design system arrives through `spin.ts`.
+      // The docs' own compositions live in `spin/shortcuts.json` beside
+      // the brands: the build compiles them and the lint judges them from
+      // the one table.
       presets: [
         presetIcons({
           extraProperties: { display: "inline-block", "vertical-align": "middle" },
@@ -52,13 +37,13 @@ export default defineConfig({
       content: {
         filesystem: [
           resolve(here, "src/**/*.{tsx,ts}"),
-          resolve(here, "src/lib/components/**/*.html"),
+          resolve(here, "spin/components/**/*.spin"),
           resolve(here, "../../internal/kit/src/**/*.{tsx,ts}"),
-          resolve(here, "../../packages/components/src/**/examples/*.html"),
+          resolve(here, "../../packages/components/src/**/examples/*.spin"),
           resolve(here, "../../packages/preset/src/rules/primitives/*.examples.ts"),
         ],
         pipeline: {
-          include: [/\.(tsx?|html)($|\?)/],
+          include: [/\.(tsx?|spin|html)($|\?)/],
         },
       },
     }),

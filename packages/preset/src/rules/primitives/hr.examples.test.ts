@@ -20,6 +20,7 @@ const STRUCTURAL: Record<string, true> = {
   "items-center": true,
   "items-start": true,
   "gap-2": true,
+  "w-full": true,
 };
 
 const isKnown = (cls: string, known: Set<string>): boolean =>

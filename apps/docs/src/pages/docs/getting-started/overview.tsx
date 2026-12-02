@@ -14,24 +14,34 @@ const NEXT: readonly {
   readonly blurb: string;
 }[] = [
   {
-    title: "How Spin Works",
-    href: "/docs/getting-started/architecture",
-    blurb: "See how your theme, HTML elements, utilities, and interactive components fit together.",
-  },
-  {
     title: "Quickstart",
     href: "/docs/getting-started/quickstart",
-    blurb: "Install Spin, initialize a brand, and open the visual Studio in two minutes.",
+    blurb: "Add Spin to a React app and build a form.",
+  },
+  {
+    title: "Design systems",
+    href: "/docs/getting-started/design-systems",
+    blurb: "Create a theme and share it between projects.",
+  },
+  {
+    title: "How Spin Works",
+    href: "/docs/getting-started/architecture",
+    blurb: "Learn how themes, styles, and components fit together.",
+  },
+  {
+    title: "Studio",
+    href: "/studio",
+    blurb: "Change colors, fonts, and spacing in the visual editor.",
+  },
+  {
+    title: "Adopting Spin",
+    href: "/docs/getting-started/paths",
+    blurb: "Add Spin gradually to an existing app.",
   },
   {
     title: "Bundler Setup",
     href: "/docs/getting-started/install",
-    blurb: "Wire the plugin into Vite, Rspack, webpack, Rollup, Rolldown, esbuild, or Bun.",
-  },
-  {
-    title: "Incremental Adoption",
-    href: "/docs/getting-started/paths",
-    blurb: "Bring Spin into an existing app gradually — tokens and utilities first, elements and components as you go.",
+    blurb: "Configure Vite, webpack, Rollup, or another bundler.",
   },
 ];
 
@@ -39,8 +49,8 @@ export default function GettingStartedOverview(): JSX.Element {
   return (
     <main class="flex flex-col">
       <PageHeader
-        title="Introduction"
-        lede="What Spin includes, how it replaces stitched-together styling stacks, and where to start."
+        title="What is Spin?"
+        lede="Styles for HTML, interactive components, and a visual theme editor."
         playgroundExample="elements-form"
       />
       <Markdown text={startMd} />

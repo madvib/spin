@@ -121,8 +121,8 @@ test("a scope says where the painting lands", () => {
     prose?.paints.filter((paint) => paint.tag === tag).map((paint) =>
       paint.where
     );
-  deepStrictEqual(where("p"), ["global"]);
-  deepStrictEqual(where("h1"), ["global"]);
+  deepStrictEqual(where("p"), ["global", "descendant"]);
+  deepStrictEqual(where("h1"), ["global", "descendant"]);
   // The list's items breathe a step apart wherever the list is written: the
   // rule reaches them through a SIBLING, and a sibling is not an ancestor.
   deepStrictEqual(where("li"), ["global"]);
@@ -168,7 +168,7 @@ test("variants a component defines reach the lint's vocabulary", () => {
   // defines has to survive into the union — otherwise authored code is
   // rejected for using a class the theme itself ships.
   const all = primitiveVariants();
-  for (const variant of ["striped", "secondary", "contrast", "card-narrow"]) {
+  for (const variant of ["striped", "secondary", "contrast", "panel-list"]) {
     if (!all.has(variant)) {
       throw new Error(
         `--${variant} is defined by a component but missing from the lint vocabulary`,
@@ -201,9 +201,9 @@ test("the elevation ladder is spent by height", () => {
   // overlay's step is a card levitating over a page it sits on — or if an
   // overlay sinks to the resting step.
   deepStrictEqual(
-    primitiveContracts["card"]?.reads.includes("--shadow-md"),
+    primitiveContracts["card"]?.reads.includes("--shadow-surface"),
     true,
-    "a card rests on the page's step",
+    "a card rests on the surface step",
   );
   deepStrictEqual(
     primitiveContracts["dialog"]?.reads.includes("--shadow-lg"),

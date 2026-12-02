@@ -1,25 +1,28 @@
-import type { DefinedComponent } from "@spinjs/components/runtime";
 import {
-  type CtlFor,
+  type ControllerDefinition,
+  type ControllerFor,
   type ElementTarget,
-  type SpinComponentCtl,
-  spinComponentCtl,
+  type SpinControllerHandle,
+  spinController,
 } from "../controller.ts";
 
 /**
- * Vue adapter: `useSpinComponent(elRef)` is the app controller's instrument.
+ * Vue adapter: `useSpinController(elRef)` is the app controller's instrument.
  *
  * Zero Vue runtime dependency: the host passes a Vue `Ref<Element | null>`
- * or a getter, and the composable holds one ctl that resolves on every
+ * or a getter, and the composable holds one handle that resolves on every
  * access — the same lazy resolution the Solid adapter documents.
  *
  * ```vue
  * <script setup lang="ts">
- * import { ref } from "vue";
- * import { useSpinComponent } from "@spinjs/components/vue";
- * const drawerEl = ref<HTMLElement | null>(null);
- * const drawer = useSpinComponent(drawerEl);
+ * import { useSpinController } from "@spinjs/components/vue";
+ * import { select } from "@spinjs/components";
+ * const selection = useSpinController(select);
  * </script>
+ * <template>
+ *   <acme-select-basic :ref="selection.ref" />
+ *   <button type="button" @click="selection.commands.setOpen(true)">Open</button>
+ * </template>
  * ```
  */
 
@@ -27,40 +30,18 @@ export type ElementSource =
   | { readonly value?: Element | null | undefined }
   | (() => Element | null | undefined);
 
-export interface VueSpinComponent<
-  TCommands extends object = object,
-  TState extends object = Record<string, () => unknown>,
-  TProps extends object = Record<string, unknown>,
-> {
-  readonly current: SpinComponentCtl<TCommands, TState, TProps>;
-}
-
-export function useSpinComponent<D extends DefinedComponent<any, any>>(
-  def: D,
-): { readonly current: CtlFor<D> };
-export function useSpinComponent<D extends DefinedComponent<any, any>>(
+export function useSpinController<D extends ControllerDefinition>(def: D): ControllerFor<D>;
+export function useSpinController<D extends ControllerDefinition>(
   target: ElementTarget,
   def: D,
-): { readonly current: CtlFor<D> };
-export function useSpinComponent<
+): ControllerFor<D>;
+export function useSpinController<
   TCommands extends object = object,
   TState extends object = Record<string, () => unknown>,
-  TProps extends object = Record<string, unknown>,
->(
-  elRef: ElementTarget,
-  handle?: object,
-): VueSpinComponent<TCommands, TState, TProps>;
-export function useSpinComponent(
-  target: ElementTarget | DefinedComponent<any, any>,
+>(elRef: ElementTarget, handle?: object): SpinControllerHandle<TCommands, TState>;
+export function useSpinController(
+  target: ElementTarget | ControllerDefinition,
   handleOrDef?: object,
 ): unknown {
-  const ctl = spinComponentCtl(
-    target as ElementTarget,
-    handleOrDef as object,
-  ) as SpinComponentCtl<object, Record<string, () => unknown>, Record<string, unknown>>;
-  return {
-    get current(): unknown {
-      return ctl;
-    },
-  };
+  return spinController(target as ElementTarget, handleOrDef as object);
 }

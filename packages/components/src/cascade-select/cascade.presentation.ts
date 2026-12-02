@@ -34,6 +34,7 @@ import type { CascadeEvents } from "./cascade.events.ts";
 
 /** A node of the host's tree: exactly what the JSON transport carries. */
 export interface CascadeNode {
+  readonly [key: string]: unknown;
   readonly value: string;
   readonly label: string;
   readonly disabled?: boolean | undefined;
@@ -51,6 +52,7 @@ export interface CascadeLevel {
 
 /** A row of one level. Structural data only — state is read from context. */
 export interface CascadeItem {
+  readonly [key: string]: unknown;
   readonly key: string;
   readonly path: readonly string[];
   readonly value: string;
@@ -191,7 +193,8 @@ const levelsOf = (
   for (let depth = 0; nodes.length > 0; depth++) {
     const items: CascadeItem[] = nodes.map((node, index) => {
       const itemPath = [...path, node.value];
-      return {
+      const item: Record<string, unknown> = {
+        ...node,
         key: pathKey(itemPath),
         path: itemPath,
         value: node.value,
@@ -202,6 +205,8 @@ const levelsOf = (
         indexInLevel: index,
         indexPath: [...indexPath, index],
       };
+      Reflect.deleteProperty(item, "children");
+      return item as CascadeItem;
     });
     levels.push({
       depth,
@@ -766,6 +771,9 @@ export const def = {
       }),
     },
     label: {
+      variants: (scope: ScopeLike) => ({
+        disabled: disabledOf(scope),
+      }),
       attrs: (scope: ScopeLike) => ({
         dir: scope.context.dir,
         htmlFor: scope.id("hiddenInput"),
@@ -788,6 +796,12 @@ export const def = {
       }),
     },
     trigger: {
+      variants: (scope: ScopeLike) => ({
+        open: scope.state === "open",
+        closed: scope.state !== "open",
+        focused: scope.state === "focused",
+        disabled: disabledOf(scope),
+      }),
       attrs: (scope: ScopeLike) => ({
         type: "button",
         role: "combobox",
@@ -817,6 +831,10 @@ export const def = {
       }),
     },
     indicator: {
+      variants: (scope: ScopeLike) => ({
+        open: scope.state === "open",
+        closed: scope.state !== "open",
+      }),
       attrs: (scope: ScopeLike) => ({
         dir: scope.context.dir,
         ...ariaHidden(true),
@@ -848,10 +866,14 @@ export const def = {
         ...(disabledOf(scope) ? { "data-disabled": "" } : {}),
       }),
     },
-    // Not memoized: the geometry is a measurement, so the bag is rebuilt
-    // per read and the style object re-applies the trigger's width as the
-    // trigger moves.
     positioner: {
+      // Not memoized: the geometry is a measurement, so the bag is rebuilt
+      // per read and the style object re-applies the trigger's width as the
+      // trigger moves.
+      variants: (scope: ScopeLike) => ({
+        open: scope.state === "open",
+        closed: scope.state !== "open",
+      }),
       attrs: (scope: ScopeLike) => {
         const rect = scope.measure("trigger");
         return {
@@ -980,7 +1002,6 @@ export const def = {
           "data-selected": state.selected ? "" : undefined,
           "data-depth": item.depth,
           "data-type": item.hasChildren ? "branch" : "leaf",
-          "data-index-path": item.indexPath.join(","),
           ...itemHandlers(scope, item),
         };
       },
@@ -1191,10 +1212,4 @@ export const def = {
 >;
 
 export type CascadeApi = ApiOf<typeof def>;
-export const cascade = defineComponent<
-  CascadeContext,
-  CascadeEvents,
-  CascadeApi,
-  CascadeArgs,
-  CascadeState
->(def);
+export const cascade = defineComponent(def);

@@ -107,8 +107,10 @@ export function auditPage(options: AuditOptions): AuditResult {
   const INTERACTIVE =
     "a[href], button, input:not([type=hidden]), select, textarea, summary, " +
     "[role=button], [role=link], [role=checkbox], [role=radio], " +
-    "[role=switch], [role=tab], [role=menuitem], [role=option]";
-  const DORMANT = "template, [hidden], details:not([open]) > *:not(summary), " +
+    "[role=switch], [role=tab], [role=menuitem], [role=option], " +
+    "[role=slider], [role=spinbutton], [role=combobox]";
+  const DORMANT =
+    "template, [hidden], details:not([open]) > *:not(summary), " +
     "[popover]:not(:popover-open)";
   // Text that is not painted by CSS at all: an option is a row in the
   // operating system's popup, so the colours computed for it describe a
@@ -176,10 +178,7 @@ export function auditPage(options: AuditOptions): AuditResult {
     );
   }
 
-  function contrast(
-    a: readonly number[],
-    b: readonly number[],
-  ): number {
+  function contrast(a: readonly number[], b: readonly number[]): number {
     const l1 = luminance(a);
     const l2 = luminance(b);
     return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
@@ -267,12 +266,11 @@ export function auditPage(options: AuditOptions): AuditResult {
         parts.unshift(tag);
         break;
       }
-      const same = [...parent.children].filter((c) =>
-        c.tagName === node!.tagName
+      const same = [...parent.children].filter(
+        (c) => c.tagName === node!.tagName,
       );
-      const index = same.length > 1
-        ? `:nth-of-type(${same.indexOf(node) + 1})`
-        : "";
+      const index =
+        same.length > 1 ? `:nth-of-type(${same.indexOf(node) + 1})` : "";
       parts.unshift(`${tag}${index}`);
       node = parent;
     }
@@ -300,7 +298,8 @@ export function auditPage(options: AuditOptions): AuditResult {
   for (const node of nodes) {
     const el = node.parentElement;
     if (el === null || walked.has(el)) continue;
-    if (!isPainted(el)) continue;
+    if (el.matches("details:not([open])")) continue;
+    if (isDormant(el)) continue;
     if (el.closest(skipped) !== null) continue;
     if (excluded.some((other) => other.contains(el))) continue;
     walked.add(el);
@@ -345,8 +344,10 @@ export function auditPage(options: AuditOptions): AuditResult {
       check: "zero-area-interactive",
       selector: selectorOf(el),
       tag: el.tagName.toLowerCase(),
-      sample: (el.textContent ?? el.getAttribute("aria-label") ?? "").trim()
-        .replace(/\s+/g, " ").slice(0, 60),
+      sample: (el.textContent ?? el.getAttribute("aria-label") ?? "")
+        .trim()
+        .replace(/\s+/g, " ")
+        .slice(0, 60),
     });
   }
 
@@ -365,9 +366,9 @@ export function auditPage(options: AuditOptions): AuditResult {
     if (style.animationName === "none") continue;
     const names = style.animationName.split(",").map((s) => s.trim());
     const durations = style.animationDuration.split(",").map(parseSeconds);
-    const iterations = style.animationIterationCount.split(",").map((s) =>
-      s.trim()
-    );
+    const iterations = style.animationIterationCount
+      .split(",")
+      .map((s) => s.trim());
     for (let i = 0; i < names.length; i++) {
       const duration = durations[i] ?? durations[0];
       if (duration === undefined) continue;

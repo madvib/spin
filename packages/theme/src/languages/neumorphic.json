@@ -1,5 +1,6 @@
 {
   "$extends": "base",
+  "$description": "Soft aluminum surfaces, extruded controls, gentle inner shadows, and Chakra Petch paired with Space Grotesk.",
   "$extensions": {
     "spin": {
       "fonts": [
@@ -31,7 +32,7 @@
     "$type": "color",
     "$description": "The light palette. Derived roles (surface, text, border) are references into the neutral ramp, so re-tinting the ramp re-tints every surface with it.",
     "primary": {
-      "$value": "#c2410c",
+      "$value": "#b03709",
       "$modes": {
         "dark": "#fb923c"
       }
@@ -185,7 +186,7 @@
       }
     },
     "focus-ring": {
-      "$value": "#c2410c",
+      "$value": "#b03709",
       "$modes": {
         "dark": "#fb923c"
       }
@@ -561,6 +562,15 @@
     },
     "lg": {
       "$value": "0.625rem"
+    },
+    "control": {
+      "$value": "{radius.sm}"
+    },
+    "surface": {
+      "$value": "{radius.lg}"
+    },
+    "badge": {
+      "$value": "{radius.sm}"
     }
   },
   "shadow": {
@@ -583,29 +593,15 @@
       "$modes": {
         "dark": "0 16px 36px -6px rgb(0 0 0 / 0.75), 0 0 0 1px rgb(255 255 255 / 0.07)"
       }
-    }
-  },
-  "button": {
-    "shadow": {
-      "$type": "shadow",
-      "$description": "The resting elevation. A control with no shadow sits on the page rather than in it.",
+    },
+    "control": {
       "$value": "{shadow.sm}"
     },
-    "shadow-hover": {
-      "$type": "shadow",
-      "$description": "The hovered elevation. The lift is the hover feedback; without it a pointer tells the reader nothing.",
+    "control-hover": {
       "$value": "{shadow.md}"
     },
-    "radius": {
-      "$type": "dimension",
-      "$value": "{radius.sm}"
-    }
-  },
-  "badge": {
-    "pill": {
-      "$type": "boolean",
-      "$value": false,
-      "$description": "Fully round reads as a pill; false squares it into a tag."
+    "surface": {
+      "$value": "{shadow.sm}"
     }
   },
   "checkbox": {
@@ -618,14 +614,6 @@
     "depth": {
       "$type": "number",
       "$value": 2
-    }
-  },
-  "$description": "Tactile hardware & neumorphic: anodized aluminum in light mode and dark gunmetal at night, dual bevel shadows, recessed input wells, and signal orange + telemetry cyan accents.",
-  "card": {
-    "elevation": {
-      "$type": "shadow",
-      "$value": "{shadow.sm}",
-      "$description": "The theme's resting step: a card sits on the page rather than floating above it."
     }
   }
 }

@@ -1,3 +1,4 @@
+import { CSS_LENGTH_UNITS } from "./vocabulary.ts";
 import { FRACTIONS, INSET_KEYWORDS } from "./vocabulary.ts";
 import type { ThemeRef } from "./theme-ref.ts";
 import { named, namesIn, type SpinRule, type ThemeContext } from "./lookup.ts";
@@ -47,6 +48,16 @@ export function staticRules(
               `:where(label).${name}:where(:not(.flex-col):not(.flex-col-reverse))`,
             "flex-direction": "row",
           };
+          // A field's own `width: 100%` fills its line; as a row-flex item
+          // that is a full-row basis, so a bare input beside a button wrapped
+          // to its own line. Column flex keeps the full-line width — one
+          // control per line is what a column is for. The class (not `:where`)
+          // carries the specificity, so the reset beats the field box.
+          yield {
+            [ctx.symbols.selector]: () =>
+              `.${name}:not(.flex-col):not(.flex-col-reverse) > :is(input, textarea, select)`,
+            width: "auto",
+          };
         }
       },
       { autocomplete: name },
@@ -79,10 +90,7 @@ export function spacingRule(
  * shape, and the browser agrees.
  */
 const NUMBER = String.raw`-?(?:\d+(?:\.\d+)?|\.\d+)`;
-const UNIT = "(?:px|rem|em|ex|ch|cap|ic|lh|rlh|cm|mm|in|pt|pc|q|" +
-  "vh|vw|vi|vb|vmin|vmax|" +
-  "svh|svw|svmin|svmax|lvh|lvw|lvmin|lvmax|dvh|dvw|dvmin|dvmax|" +
-  "cqw|cqb|cqi|cqh|cqmin|cqmax|%)";
+const UNIT = `(?:${CSS_LENGTH_UNITS.join("|")}|%)`;
 /** A number with a unit, in full: `13rem`, `50%`, `-.5vh`. */
 const MEASURED = new RegExp(`^${NUMBER}${UNIT}$`);
 /** A number that may stand alone, which inside an expression may be unitless. */

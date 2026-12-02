@@ -17,6 +17,8 @@ import {
   fontsRouter,
   iconsContract,
   iconsRouter,
+  issuesContract,
+  issuesRouter,
   overlayContract,
   overlayRouter,
   presetContract,
@@ -63,6 +65,7 @@ const MODULES: Readonly<Record<string, { contract: unknown; router: unknown }>> 
   findings: { contract: findingsContract, router: findingsRouter },
   fonts: { contract: fontsContract, router: fontsRouter },
   overlay: { contract: overlayContract, router: overlayRouter },
+  issues: { contract: issuesContract, router: issuesRouter },
 };
 
 /**
@@ -274,25 +277,51 @@ test("the organization lists the catalog under reader intent", async () => {
 });
 
 /**
- * Procedures no CLI or MCP surface calls, and why.
+ * Procedures no CLI or slimmed MCP surface calls, and why.
  *
- * Studio-called (`apps/studio/src`): `project.themes.facets`,
- * `project.config.read`, `project.config.write`, `components.tokens`,
- * `icons.collections`, `overlay.set`, `overlay.get` (via the injected
- * badge script). Daemon machinery: `overlay.clear`, `project.detect`. A new
- * procedure lands here only with its reason — the default is exposure, not
- * silence.
+ * Studio-called (`apps/studio/src`): `theme.tokens.*`, `project.brand.*`,
+ * `project.themes.{write,remove,copy,createFacet,facets}`,
+ * `project.skills.{status,install}`,
+ * `components.tokens`, `preview.css`, `overlay.{set,get,studioPing}`,
+ * `fonts.catalog`, `icons.collections`, `icons.saved.*`,
+ * `findings.{list,fix,corpus,order,shortcut}` (also used by `spin lsp`).
+ * Daemon machinery: `overlay.clear`, `project.detect`.
  */
 const INTERNAL: ReadonlySet<string> = new Set([
+  "theme.tokens.set",
+  "theme.tokens.remove",
+  "theme.tokens.rename",
+  "project.detect",
+  "project.brand.create",
+  "project.brand.setDesignLanguage",
+  "project.brand.setPalette",
+  "project.brand.setType",
+  "project.brand.get",
+  "project.themes.write",
+  "project.themes.remove",
+  "project.themes.copy",
+  "project.themes.createFacet",
+  "project.themes.facets",
+  "project.skills.status",
+  "project.skills.install",
+  "components.tokens",
+  "preview.css",
   "overlay.set",
   "overlay.clear",
   "overlay.get",
-  "project.detect",
-  "project.themes.facets",
-  "project.config.read",
-  "project.config.write",
-  "components.tokens",
+  "overlay.studioPing",
+  "fonts.catalog",
   "icons.collections",
+  "icons.saved.list",
+  "icons.saved.read",
+  "icons.saved.save",
+  "icons.saved.remove",
+  "findings.list",
+  "findings.fix",
+  "findings.corpus",
+  "findings.order",
+  "findings.shortcut",
+  "issues.remove",
 ]);
 
 /** The procedures a surface's source calls through the typed client. */

@@ -23,34 +23,44 @@ const CLAIMS_BY_ROUTE: Record<string, readonly string[]> = {
     "avatar-square",
     "no-horizontal-overflow",
   ],
-  "/components/join": [
-    "join-seam",
-    "join-heights",
-    "no-horizontal-overflow",
-  ],
+  "/components/join": ["join-seam", "join-heights", "no-horizontal-overflow"],
   "/components/card": [
     "card-parts",
     "card-header",
     "card-actions",
     "no-horizontal-overflow",
   ],
-  "/components/details": ["details-stable", "no-horizontal-overflow"],
+  "/components/details": [
+    "details-stable",
+    "nested-content-not-clipped",
+    "no-horizontal-overflow",
+  ],
   "/components/checkbox": ["checkbox-square", "no-horizontal-overflow"],
   "/components/switch": ["switch-track", "no-horizontal-overflow"],
+  "/components/field": ["form-controls-align", "no-horizontal-overflow"],
+  "/components/label": ["flex-label-row", "no-horizontal-overflow"],
+  "/components/component-angle-slider": [
+    "angle-slider-geometry",
+    "no-horizontal-overflow",
+  ],
 };
 
-/** The claims a route is held to; every component route paints and fits. */
+/** The claims a route is held to; every route fits, every component paints. */
 export function geometryClaimsFor(hash: string): readonly string[] {
   const explicit = CLAIMS_BY_ROUTE[hash];
-  if (explicit !== undefined) {
-    return explicit.includes("specimen-paints")
-      ? explicit
-      : [...explicit, "specimen-paints", "no-orphan-scrim"];
+  const claims: string[] = explicit === undefined ? [] : [...explicit];
+  const component = hash.startsWith("/components/");
+  if (component && !claims.includes("specimen-paints")) {
+    claims.push("specimen-paints", "no-orphan-scrim");
   }
-  if (hash.startsWith("/components/")) {
-    return ["specimen-paints", "no-orphan-scrim", "no-horizontal-overflow"];
+  if (component && !claims.includes("no-overlap")) claims.push("no-overlap");
+  if (component && explicit === undefined) {
+    claims.push("primitive-controls-paint", "no-giant-capsules");
   }
-  return [];
+  if (!claims.includes("no-horizontal-overflow")) {
+    claims.push("no-horizontal-overflow");
+  }
+  return claims;
 }
 
 export function geometryAudit(options: {
@@ -68,8 +78,7 @@ export function geometryAudit(options: {
   const px = (value: string): number => {
     const probe = document.createElement("div");
     probe.style.cssText =
-      "position:fixed;left:-9999px;top:0;height:1px;width:" +
-      value;
+      "position:fixed;left:-9999px;top:0;height:1px;width:" + value;
     document.body.appendChild(probe);
     const resolved = getComputedStyle(probe).width;
     probe.remove();
@@ -100,7 +109,9 @@ export function geometryAudit(options: {
     a: readonly number[] | null,
     b: readonly number[] | null,
   ): boolean =>
-    a !== null && b !== null && a.length === b.length &&
+    a !== null &&
+    b !== null &&
+    a.length === b.length &&
     a.every((value, index) => Math.abs(value - (b[index] ?? 0)) < 0.001);
 
   const claims: GeometryClaim[] = [];
@@ -128,12 +139,12 @@ export function geometryAudit(options: {
       claims.push({
         id: "avatar-square",
         ok: bad.length === 0,
-        detail: bad.length === 0
-          ? `square at every step: ${
-            [...sizes].map(([label, width]) => `${label}=${round(width)}px`)
-              .join(", ")
-          }`
-          : `not square: ${bad.join(", ")}`,
+        detail:
+          bad.length === 0
+            ? `square at every step: ${[...sizes]
+                .map(([label, width]) => `${label}=${round(width)}px`)
+                .join(", ")}`
+            : `not square: ${bad.join(", ")}`,
       });
     }
   }
@@ -175,11 +186,10 @@ export function geometryAudit(options: {
       claims.push({
         id: "avatar-group-overlap",
         ok: bad.length === 0,
-        detail: bad.length === 0
-          ? `${seams} seams overlap ${round(expected)}px (avatar-md ${
-            round(defaultEdge)
-          } / 3)`
-          : bad.join(", "),
+        detail:
+          bad.length === 0
+            ? `${seams} seams overlap ${round(expected)}px (avatar-md ${round(defaultEdge)} / 3)`
+            : bad.join(", "),
       });
     }
   }
@@ -203,7 +213,7 @@ export function geometryAudit(options: {
       let width = 0;
       for (const join of joins) {
         const items = [...join.children].filter((child) =>
-          child.classList.contains("join-item")
+          child.classList.contains("join-item"),
         );
         if (items.length === 0) continue;
         width = parseFloat(getComputedStyle(items[0]!).borderTopWidth) || 0;
@@ -214,9 +224,7 @@ export function geometryAudit(options: {
           seams++;
           if (Math.abs(gap + width) > 0.01) {
             bad.push(
-              `seam ${round(gap)}px, expected -${
-                round(width)
-              }px (one border width)`,
+              `seam ${round(gap)}px, expected -${round(width)}px (one border width)`,
             );
           }
         }
@@ -224,9 +232,10 @@ export function geometryAudit(options: {
       claims.push({
         id: "join-seam",
         ok: bad.length === 0,
-        detail: bad.length === 0
-          ? `${seams} seams, each exactly one border width (${round(width)}px)`
-          : bad.join(", "),
+        detail:
+          bad.length === 0
+            ? `${seams} seams, each exactly one border width (${round(width)}px)`
+            : bad.join(", "),
       });
     }
   }
@@ -275,14 +284,15 @@ export function geometryAudit(options: {
         })();
         const oddRgba = rgba(oddBg);
         const evenRgba = rgba(evenBg);
-        const ok = oddRgba !== null && (oddRgba[3] ?? 0) > 0 &&
-          same(oddRgba, rgba(sunken)) && (evenRgba === null ||
-            (evenRgba[3] ?? 0) === 0);
+        const ok =
+          oddRgba !== null &&
+          (oddRgba[3] ?? 0) > 0 &&
+          same(oddRgba, rgba(sunken)) &&
+          (evenRgba === null || (evenRgba[3] ?? 0) === 0);
         claims.push({
           id: "striped-rows",
           ok,
-          detail:
-            `odd rows paint ${oddBg}, even rows paint ${evenBg} (sunken ${sunken})`,
+          detail: `odd rows paint ${oddBg}, even rows paint ${evenBg} (sunken ${sunken})`,
         });
       }
     }
@@ -321,9 +331,10 @@ export function geometryAudit(options: {
     claims.push({
       id: "card-header",
       ok: bad.length === 0,
-      detail: bad.length === 0
-        ? `${headers.length} card headers hold their action on the title's line`
-        : bad.join(", "),
+      detail:
+        bad.length === 0
+          ? `${headers.length} card headers hold their action on the title's line`
+          : bad.join(", "),
     });
   }
 
@@ -339,16 +350,20 @@ export function geometryAudit(options: {
       for (let i = 0; i < actions.length; i++) {
         const a = box(actions[i]!);
         if (
-          a.left < f.left - EPSILON || a.right > f.right + EPSILON ||
-          a.top < f.top - EPSILON || a.bottom > f.bottom + EPSILON
+          a.left < f.left - EPSILON ||
+          a.right > f.right + EPSILON ||
+          a.top < f.top - EPSILON ||
+          a.bottom > f.bottom + EPSILON
         ) {
           bad.push("an action leaves the footer");
         }
         for (let j = i + 1; j < actions.length; j++) {
           const b = box(actions[j]!);
           if (
-            a.left < b.right - EPSILON && b.left < a.right - EPSILON &&
-            a.top < b.bottom - EPSILON && b.top < a.bottom - EPSILON
+            a.left < b.right - EPSILON &&
+            b.left < a.right - EPSILON &&
+            a.top < b.bottom - EPSILON &&
+            b.top < a.bottom - EPSILON
           ) {
             bad.push("two actions overlap");
           }
@@ -358,9 +373,10 @@ export function geometryAudit(options: {
     claims.push({
       id: "card-actions",
       ok: bad.length === 0,
-      detail: bad.length === 0
-        ? `${footers.length} card footers hold their actions`
-        : bad.join(", "),
+      detail:
+        bad.length === 0
+          ? `${footers.length} card footers hold their actions`
+          : bad.join(", "),
     });
   }
 
@@ -381,12 +397,11 @@ export function geometryAudit(options: {
       const after = box(element);
       const labelAfter = summary ? box(summary) : null;
       if (Math.abs(after.width - before.width) > EPSILON) {
-        bad.push(
-          `width ${round(before.width)}px → ${round(after.width)}px`,
-        );
+        bad.push(`width ${round(before.width)}px → ${round(after.width)}px`);
       }
       if (
-        labelBefore && labelAfter &&
+        labelBefore &&
+        labelAfter &&
         (Math.abs(labelAfter.left - labelBefore.left) > EPSILON ||
           Math.abs(labelAfter.top - labelBefore.top) > EPSILON)
       ) {
@@ -397,9 +412,10 @@ export function geometryAudit(options: {
     claims.push({
       id: "details-stable",
       ok: bad.length === 0,
-      detail: bad.length === 0
-        ? `${details.length} disclosures open without changing width`
-        : bad.join(", "),
+      detail:
+        bad.length === 0
+          ? `${details.length} disclosures open without changing width`
+          : bad.join(", "),
     });
   }
 
@@ -418,9 +434,7 @@ export function geometryAudit(options: {
           Math.abs(r.bottom - first.bottom) > EPSILON
         ) {
           bad.push(
-            `${item.tagName.toLowerCase()} ${round(r.height)}px beside ${
-              round(first.height)
-            }px`,
+            `${item.tagName.toLowerCase()} ${round(r.height)}px beside ${round(first.height)}px`,
           );
         }
       }
@@ -428,9 +442,10 @@ export function geometryAudit(options: {
     claims.push({
       id: "join-heights",
       ok: bad.length === 0,
-      detail: bad.length === 0
-        ? `${joins.length} joins share one height`
-        : bad.join(", "),
+      detail:
+        bad.length === 0
+          ? `${joins.length} joins share one height`
+          : bad.join(", "),
     });
   }
 
@@ -464,9 +479,9 @@ export function geometryAudit(options: {
           const childRect = box(child);
           if (childRect.right > cardRect.right + EPSILON) {
             bad.push(
-              `${child.tagName.toLowerCase()} overflows card by ${
-                round(childRect.right - cardRect.right)
-              }px`,
+              `${child.tagName.toLowerCase()} overflows card by ${round(
+                childRect.right - cardRect.right,
+              )}px`,
             );
           }
         }
@@ -474,9 +489,10 @@ export function geometryAudit(options: {
       claims.push({
         id: "card-parts",
         ok: bad.length === 0,
-        detail: bad.length === 0
-          ? `${cards.length} cards keep header/content/footer inside their bounds`
-          : bad.join(", "),
+        detail:
+          bad.length === 0
+            ? `${cards.length} cards keep header/content/footer inside their bounds`
+            : bad.join(", "),
       });
     }
   }
@@ -503,9 +519,10 @@ export function geometryAudit(options: {
       claims.push({
         id: "checkbox-square",
         ok: bad.length === 0,
-        detail: bad.length === 0
-          ? `${boxes.length} checkboxes square`
-          : `not square: ${bad.join(", ")}`,
+        detail:
+          bad.length === 0
+            ? `${boxes.length} checkboxes square`
+            : `not square: ${bad.join(", ")}`,
       });
     }
   }
@@ -532,9 +549,10 @@ export function geometryAudit(options: {
       claims.push({
         id: "switch-track",
         ok: bad.length === 0,
-        detail: bad.length === 0
-          ? `${switches.length} switch tracks proportional`
-          : `not pill-proportioned: ${bad.join(", ")}`,
+        detail:
+          bad.length === 0
+            ? `${switches.length} switch tracks proportional`
+            : `not pill-proportioned: ${bad.join(", ")}`,
       });
     }
   }
@@ -654,23 +672,28 @@ export function geometryAudit(options: {
       for (const el of candidates) {
         const rect = box(el);
         if (rect.width <= EPSILON || rect.height <= EPSILON) {
-          const label = el.getAttribute("class")?.split(" ")[0] ??
-            el.tagName.toLowerCase();
-          const heading = el.closest("section")?.querySelector("h3")
-            ?.textContent?.trim().slice(0, 40) ?? "";
+          const label =
+            el.getAttribute("class")?.split(" ")[0] ?? el.tagName.toLowerCase();
+          const heading =
+            el
+              .closest("section")
+              ?.querySelector("h3")
+              ?.textContent?.trim()
+              .slice(0, 40) ?? "";
           bad.push(
-            `${heading} ${el.tagName.toLowerCase()}.${label} paints ${
-              round(rect.width)
-            }x${round(rect.height)}`,
+            `${heading} ${el.tagName.toLowerCase()}.${label} paints ${round(
+              rect.width,
+            )}x${round(rect.height)}`,
           );
         }
       }
       claims.push({
         id: "specimen-paints",
         ok: bad.length === 0,
-        detail: bad.length === 0
-          ? `${candidates.length} leaf boxes paint`
-          : bad.join(", "),
+        detail:
+          bad.length === 0
+            ? `${candidates.length} leaf boxes paint`
+            : bad.join(", "),
       });
     }
   }
@@ -712,9 +735,10 @@ export function geometryAudit(options: {
     claims.push({
       id: "no-orphan-scrim",
       ok: bad.length === 0,
-      detail: bad.length === 0
-        ? "no unowned full-viewport layers"
-        : `orphan scrims: ${bad.join(", ")}`,
+      detail:
+        bad.length === 0
+          ? "no unowned full-viewport layers"
+          : `orphan scrims: ${bad.join(", ")}`,
     });
   }
 
@@ -724,9 +748,7 @@ export function geometryAudit(options: {
    * a paint failure — closed is correct, and this claim says so.
    */
   if (options.claims.includes("top-layer-closed")) {
-    const panels = [...document.querySelectorAll("[popover]")].filter((
-      el,
-    ) => {
+    const panels = [...document.querySelectorAll("[popover]")].filter((el) => {
       try {
         return !(el as HTMLElement).matches(":popover-open");
       } catch {
@@ -742,21 +764,437 @@ export function geometryAudit(options: {
         (rect.width > EPSILON || rect.height > EPSILON)
       ) {
         bad.push(
-          `${el.tagName.toLowerCase()} paints ${round(rect.width)}x${
-            round(rect.height)
-          } while closed`,
+          `${el.tagName.toLowerCase()} paints ${round(rect.width)}x${round(
+            rect.height,
+          )} while closed`,
         );
       }
     }
     claims.push({
       id: "top-layer-closed",
       ok: bad.length === 0,
-      detail: bad.length === 0
-        ? `${panels.length} closed panels stay shut`
-        : bad.join(", "),
+      detail:
+        bad.length === 0
+          ? `${panels.length} closed panels stay shut`
+          : bad.join(", "),
     });
   }
 
+  /**
+   * Controls in one row share one rendered line: the input, the select and
+   * the submit of the side-by-side specimen start on the same top, share one
+   * height, and part with a non-zero gap. The rows are found by their
+   * controls — an input, a select and a button that are siblings — so the
+   * claim reads the example, not a marker only the audit knows.
+   */
+  if (options.claims.includes("form-controls-align")) {
+    const rows = [...document.querySelectorAll("main section div.flex")].filter(
+      (row) =>
+        row.querySelector(":scope > input") !== null &&
+        row.querySelector(":scope > select") !== null &&
+        row.querySelector(":scope > button") !== null,
+    );
+    if (rows.length === 0) {
+      claims.push({
+        id: "form-controls-align",
+        ok: false,
+        detail: "no side-by-side control row on the page",
+      });
+    } else {
+      const bad: string[] = [];
+      for (const row of rows) {
+        const controls = [...row.children].filter(painted);
+        const first = box(controls[0]!);
+        for (let index = 1; index < controls.length; index++) {
+          const previous = box(controls[index - 1]!);
+          const r = box(controls[index]!);
+          if (Math.abs(r.top - first.top) > EPSILON) {
+            bad.push(
+              `${controls[index]!.tagName.toLowerCase()} wraps to its own line`,
+            );
+          }
+          if (Math.abs(r.height - first.height) > EPSILON) {
+            bad.push(
+              `${controls[index]!.tagName.toLowerCase()} ${round(r.height)}px beside ${round(
+                first.height,
+              )}px`,
+            );
+          }
+          if (r.left - previous.right <= 0) {
+            bad.push(
+              `${controls[index]!.tagName.toLowerCase()} touches its neighbour`,
+            );
+          }
+        }
+      }
+      claims.push({
+        id: "form-controls-align",
+        ok: bad.length === 0,
+        detail:
+          bad.length === 0
+            ? `${rows.length} control rows share one line`
+            : bad.join(", "),
+      });
+    }
+  }
+
+  /**
+   * A label laid out as a flex row lays its children out horizontally: the
+   * second child starts where the first ends, with a non-zero gap between
+   * them. A `flex-direction: column` leak would stack them instead.
+   */
+  if (options.claims.includes("flex-label-row")) {
+    const labels = [...document.querySelectorAll("label.flex")].filter(painted);
+    if (labels.length === 0) {
+      claims.push({
+        id: "flex-label-row",
+        ok: false,
+        detail: "no flex labels on the page",
+      });
+    } else {
+      const bad: string[] = [];
+      for (const label of labels) {
+        const kids = [...label.children].filter(painted);
+        if (kids.length < 2) continue;
+        const first = box(kids[0]!);
+        const second = box(kids[1]!);
+        if (second.left < first.right - EPSILON) {
+          bad.push("children stack instead of rowing");
+        } else if (second.left - first.right <= 0) {
+          bad.push("children touch with no gap");
+        }
+      }
+      claims.push({
+        id: "flex-label-row",
+        ok: bad.length === 0,
+        detail:
+          bad.length === 0
+            ? `${labels.length} flex labels row their children`
+            : bad.join(", "),
+      });
+    }
+  }
+
+  /**
+   * A tall, wide box with a fully-pill radius reads as a capsule even when
+   * it holds content. Only interactive controls may be that round.
+   */
+  if (options.claims.includes("no-giant-capsules")) {
+    const elements = [...document.querySelectorAll("*")].filter(painted);
+    const bad: string[] = [];
+    for (const el of elements) {
+      const rect = box(el);
+      if (
+        rect.height > 56 &&
+        rect.width > 40 &&
+        Math.abs(rect.width - rect.height) > EPSILON &&
+        getComputedStyle(el).borderTopLeftRadius === "9999px" &&
+        !el.matches("button, input[type=range], [role=button]")
+      ) {
+        const cls = el.getAttribute("class");
+        bad.push(
+          `${el.tagName.toLowerCase()}${cls ? ` [${cls}]` : ""} h=${round(rect.height)}px`,
+        );
+      }
+    }
+    claims.push({
+      id: "no-giant-capsules",
+      ok: bad.length === 0,
+      detail:
+        bad.length === 0
+          ? `${elements.length} painted elements checked for giant capsules`
+          : bad.join(", "),
+    });
+  }
+
+  /**
+   * Disclosure content keeps an inset from the details border, and an
+   * accented alert squares off its leading corners so the accent reads as
+   * a bar rather than a pill.
+   */
+  if (options.claims.includes("nested-content-not-clipped")) {
+    const bad: string[] = [];
+    const details = [...document.querySelectorAll("details")].filter(painted);
+    for (const element of details) {
+      if (element.querySelector("summary") === null) continue;
+      const outer = box(element);
+      for (const child of [...element.children]) {
+        if (child.tagName === "SUMMARY" || child.tagName === "DETAILS") {
+          continue;
+        }
+        if (!painted(child)) continue;
+        const inset = box(child).left - outer.left;
+        if (
+          inset < 8 &&
+          ["UL", "OL", "P", "PRE", "ALERT"].includes(child.tagName)
+        ) {
+          bad.push(`${child.tagName.toLowerCase()} inset=${round(inset)}px`);
+        }
+      }
+    }
+    const alerts = [...document.querySelectorAll('alert[role="alert"]')].filter(
+      painted,
+    );
+    for (const alert of alerts) {
+      const style = getComputedStyle(alert);
+      if (
+        parseFloat(style.borderInlineStartWidth) >= 4 &&
+        style.borderTopLeftRadius !== "0px"
+      ) {
+        bad.push(
+          `alert accent corner radius ${round(parseFloat(style.borderTopLeftRadius))}px`,
+        );
+      }
+    }
+    claims.push({
+      id: "nested-content-not-clipped",
+      ok: bad.length === 0,
+      detail:
+        bad.length === 0
+          ? `${details.length} disclosures keep nested content inset`
+          : bad.join(", "),
+    });
+  }
+
+  /** Angle dials are square, reachable, and their indicators follow the value. */
+  if (options.claims.includes("angle-slider-geometry")) {
+    const sliders = [
+      ...document.querySelectorAll(
+        '[data-scope="angle-slider"][data-part="root"]',
+      ),
+    ].filter(painted);
+    if (sliders.length === 0) {
+      claims.push({
+        id: "angle-slider-geometry",
+        ok: false,
+        detail: "no angle sliders on the page",
+      });
+    } else {
+      const bad: string[] = [];
+      let markers = 0;
+      for (const slider of sliders) {
+        const control = slider.querySelector('[data-part="control"]');
+        const thumb = slider.querySelector('[data-part="thumb"]');
+        if (control === null || thumb === null) {
+          bad.push("an angle slider is missing its control or thumb");
+          continue;
+        }
+        const dial = box(control);
+        const handle = box(thumb);
+        const dialStyle = getComputedStyle(control);
+        const borderX =
+          Number.parseFloat(dialStyle.borderLeftWidth) +
+          Number.parseFloat(dialStyle.borderRightWidth);
+        const borderY =
+          Number.parseFloat(dialStyle.borderTopWidth) +
+          Number.parseFloat(dialStyle.borderBottomWidth);
+        const inner = {
+          left: dial.left + Number.parseFloat(dialStyle.borderLeftWidth),
+          top: dial.top + Number.parseFloat(dialStyle.borderTopWidth),
+          right: dial.right - Number.parseFloat(dialStyle.borderRightWidth),
+          bottom: dial.bottom - Number.parseFloat(dialStyle.borderBottomWidth),
+          width: dial.width - borderX,
+          height: dial.height - borderY,
+        };
+        if (Math.abs(dial.width - dial.height) > EPSILON) {
+          bad.push(
+            `dial ${round(dial.width)}x${round(dial.height)} is not square`,
+          );
+        }
+        if (handle.width <= EPSILON || handle.height <= EPSILON) {
+          bad.push(
+            `thumb paints ${round(handle.width)}x${round(handle.height)}`,
+          );
+        }
+        const center = {
+          x: inner.left + inner.width / 2,
+          y: inner.top + inner.height / 2,
+        };
+        const handleCenter = {
+          x: handle.left + handle.width / 2,
+          y: handle.top + handle.height / 2,
+        };
+        const value = Number(thumb.getAttribute("aria-valuenow"));
+        const dir = slider.closest("[dir]")?.getAttribute("dir") ?? "ltr";
+        const shown = dir === "rtl" ? (360 - value) % 360 : value;
+        const rotation = getComputedStyle(thumb).rotate;
+        if (rotation !== "none") {
+          if (Math.abs(Number.parseFloat(rotation) - shown) > EPSILON) {
+            bad.push(`thumb rotates ${rotation}, expected ${round(shown)}deg`);
+          }
+          if (
+            Math.abs(handleCenter.x - center.x) > EPSILON ||
+            Math.abs(handleCenter.y - center.y) > EPSILON
+          ) {
+            bad.push("needle center leaves the dial center");
+          }
+        } else if (
+          handleCenter.x < inner.left - EPSILON ||
+          handleCenter.x > inner.right + EPSILON ||
+          handleCenter.y < inner.top - EPSILON ||
+          handleCenter.y > inner.bottom + EPSILON
+        ) {
+          bad.push("thumb center leaves the dial");
+        }
+
+        const group = slider.querySelector('[data-part="marker-group"]');
+        if (group === null) continue;
+        const marks = [...group.querySelectorAll('[data-part="marker"]')];
+        if (marks.length !== 8) {
+          bad.push(`marker group carries ${marks.length} markers`);
+        }
+        for (const mark of marks) {
+          const expected = Number(/marker:(\d+)$/.exec(mark.id)?.[1]);
+          const actual = Number.parseFloat(getComputedStyle(mark).rotate);
+          if (
+            !Number.isFinite(expected) ||
+            Math.abs(actual - expected) > EPSILON
+          ) {
+            bad.push(`marker ${mark.id} rotates ${round(actual)}deg`);
+          }
+          const rect = box(mark);
+          if (
+            Math.abs(rect.left + rect.width / 2 - center.x) > EPSILON ||
+            Math.abs(rect.top + rect.height / 2 - center.y) > EPSILON
+          ) {
+            bad.push(`marker ${mark.id} leaves the dial center`);
+          }
+          markers++;
+        }
+      }
+      claims.push({
+        id: "angle-slider-geometry",
+        ok: bad.length === 0,
+        detail:
+          bad.length === 0
+            ? `${sliders.length} square dials carry reachable thumbs and ${markers} centered markers`
+            : bad.join(", "),
+      });
+    }
+  }
+
+  /**
+   * Native primitives and icon glyphs keep a paintable box: a rule, meter,
+   * progress or slider that collapses owns no pixels, and an oversized
+   * icon outgrows its glyph.
+   */
+  if (options.claims.includes("primitive-controls-paint")) {
+    const bad: string[] = [];
+    const controls = [
+      ...document.querySelectorAll(
+        'hr:not(.divider-vertical), meter, progress, input[type="range"]',
+      ),
+    ].filter((el) => painted(el) && getComputedStyle(el).display !== "none");
+    for (const el of controls) {
+      const rect = box(el);
+      if (rect.width < 10 || rect.height < 1) {
+        const cls = el.getAttribute("class");
+        bad.push(
+          `${el.tagName.toLowerCase()}${cls ? ` [${cls}]` : ""} ${round(
+            rect.width,
+          )}x${round(rect.height)}`,
+        );
+      }
+    }
+    // Component visuals own their geometry; the cap is for icon glyphs.
+    const icons = [...document.querySelectorAll("svg")]
+      .filter(painted)
+      .filter((svg) => svg.closest("[data-scope]") === null);
+    for (const svg of icons) {
+      const rect = box(svg);
+      if (rect.width > 64 || rect.height > 64) {
+        const cls = svg.getAttribute("class");
+        bad.push(
+          `${svg.tagName.toLowerCase()}${cls ? ` [${cls}]` : ""} ${round(
+            rect.width,
+          )}x${round(rect.height)}`,
+        );
+      }
+    }
+    claims.push({
+      id: "primitive-controls-paint",
+      ok: bad.length === 0,
+      detail:
+        bad.length === 0
+          ? `${controls.length + icons.length} primitives paint at sane sizes`
+          : bad.join(", "),
+    });
+  }
+
+  /** The measured page fits the viewport it was rendered in. */
+  if (options.claims.includes("no-horizontal-overflow")) {
+    const root = document.documentElement;
+    const excess = root.scrollWidth - root.clientWidth;
+    claims.push({
+      id: "no-horizontal-overflow",
+      ok: excess <= EPSILON,
+      detail:
+        excess <= EPSILON
+          ? `${round(root.clientWidth)}px viewport, nothing overflows sideways`
+          : `page overflows by ${round(excess)}px (${round(root.scrollWidth)} > ${round(
+              root.clientWidth,
+            )})`,
+    });
+  }
+
+  /**
+   * Authored text beside a control keeps its own box: a caption that runs
+   * into a button reads as one word. Only text-leaf/control siblings in one
+   * specimen are compared — labels inside a control are its content.
+   */
+  if (options.claims.includes("no-overlap")) {
+    const textSelector = "p, span, label, div";
+    const controlSelector =
+      "button, a, input, select, [role=button], [role=slider]";
+    const scopeSelector = "section, article, .card, card, [data-spin-preview]";
+    const texts = [...document.querySelectorAll(textSelector)].filter(
+      (el) =>
+        painted(el) &&
+        el.children.length === 0 &&
+        [...el.childNodes].some(
+          (node) =>
+            node.nodeType === 3 && (node.textContent ?? "").trim().length > 0,
+        ) &&
+        el.closest(controlSelector) === null,
+    );
+    const bad: string[] = [];
+    let pairs = 0;
+    for (const text of texts) {
+      const parent = text.parentElement;
+      const scope = text.closest(scopeSelector);
+      if (parent === null || scope === null) continue;
+      const textRect = box(text);
+      for (const control of [...parent.children]) {
+        if (!control.matches(controlSelector) || !painted(control)) continue;
+        if (control.closest(scopeSelector) !== scope) continue;
+        pairs++;
+        const controlRect = box(control);
+        const width =
+          Math.min(textRect.right, controlRect.right) -
+          Math.max(textRect.left, controlRect.left);
+        const height =
+          Math.min(textRect.bottom, controlRect.bottom) -
+          Math.max(textRect.top, controlRect.top);
+        if (width > EPSILON && height > EPSILON) {
+          const cls = text.getAttribute("class");
+          const controlCls = control.getAttribute("class");
+          bad.push(
+            `${text.tagName.toLowerCase()}${cls ? ` [${cls}]` : ""} overlaps ${control.tagName.toLowerCase()}${controlCls ? ` [${controlCls}]` : ""} by ${round(width)}x${round(
+              height,
+            )}px`,
+          );
+        }
+      }
+    }
+    claims.push({
+      id: "no-overlap",
+      ok: bad.length === 0,
+      detail:
+        bad.length === 0
+          ? `${pairs} text/control neighbours keep their own boxes`
+          : bad.join(", "),
+    });
+  }
 
   return claims;
 }

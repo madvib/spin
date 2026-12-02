@@ -584,6 +584,9 @@ export const def = {
       }),
     },
     label: {
+      variants: (scope: ScopeLike) => ({
+        disabled: scope.context.disabled === true,
+      }),
       attrs: (scope: ScopeLike) => ({
         dir: scope.context.dir,
         for: scope.id("input"),
@@ -594,6 +597,10 @@ export const def = {
       }),
     },
     control: {
+      variants: (scope: ScopeLike) => ({
+        focused: scope.state !== "idle",
+        disabled: scope.context.disabled === true,
+      }),
       attrs: (scope: ScopeLike) => ({
         dir: scope.context.dir,
         tabIndex: scope.context.readOnly ? 0 : undefined,
@@ -771,12 +778,21 @@ export const def = {
   slots: {
     item: {
       indexes: (context) => rowsOf(context.value).filter(() => true),
+      variants: (scope: SlotLike<TagsRow>) => {
+        const state = stateOf(scope, scope.slot);
+        return {
+          highlighted: state.highlighted,
+          disabled: state.disabled,
+        };
+      },
       attrs: (scope: SlotLike<TagsRow>) => {
         const row = scope.slot;
+        const state = stateOf(scope, row);
         return {
           dir: scope.context.dir,
           "data-value": row.value,
           "data-disabled": scope.attr(scope.context.disabled),
+          "data-highlighted": scope.attr(state.highlighted),
         };
       },
     },
@@ -863,6 +879,13 @@ export const def = {
     itemDeleteTrigger: {
       id: "delete-btn",
       indexes: (context) => rowsOf(context.value),
+      variants: (scope: SlotLike<TagsRow>) => {
+        const state = stateOf(scope, scope.slot);
+        return {
+          highlighted: state.highlighted,
+          disabled: state.disabled,
+        };
+      },
       attrs: (scope: SlotLike<TagsRow>) => {
         const row = scope.slot;
         const state = stateOf(scope, row);
@@ -1066,10 +1089,4 @@ export const def = {
 >;
 
 export type TagsApi = ApiOf<typeof def>;
-export const tags = defineComponent<
-  TagsContext,
-  TagsEvents,
-  TagsApi,
-  TagsArgs,
-  TagsState
->(def);
+export const tags = defineComponent(def);

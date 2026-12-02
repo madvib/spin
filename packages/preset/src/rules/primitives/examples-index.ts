@@ -71,6 +71,12 @@ import { PANEL_CLASSES, PANEL_EXAMPLES, panelFixtureNote } from "./panel.example
 import { PROGRESS_CLASSES, PROGRESS_EXAMPLES, progressFixtureNote } from "./progress.examples.ts";
 import { RADIO_CLASSES, RADIO_EXAMPLES, radioFixtureNote } from "./radio.examples.ts";
 import {
+  RANGE_CLASSES,
+  RANGE_EXAMPLES,
+  rangeFixtureNote,
+  rangeOnLoad,
+} from "./range.examples.ts";
+import {
   PROSE_CLASSES,
   PROSE_EXAMPLES,
   proseFixtureNote,
@@ -189,6 +195,13 @@ export const componentExamples: Readonly<Record<string, ComponentExamples>> = {
     note: progressFixtureNote,
     classes: PROGRESS_CLASSES,
     rows: PROGRESS_EXAMPLES,
+  },
+  range: {
+    id: "range",
+    note: rangeFixtureNote,
+    onLoad: rangeOnLoad,
+    classes: RANGE_CLASSES,
+    rows: RANGE_EXAMPLES,
   },
   prose: {
     id: "prose",

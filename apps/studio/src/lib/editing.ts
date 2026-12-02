@@ -4,8 +4,17 @@ import {
   deleteToken as dropToken,
 } from "./theme";
 import type { EditSlot } from "./theme";
-import { activeMode, noteRefusal, setThemeText, themeText } from "./store";
+import { activeMode, activeThemeWritable, noteRefusal, projectTopology, setThemeText, themeText } from "./store";
 import type { SpinFontDeclaration } from "./fonts";
+/** A consumer app inspects upstream tokens; writes belong in the design system. */
+function refuseUpstream(): boolean {
+  if (activeThemeWritable()) return false;
+  noteRefusal(
+    `Read-only upstream design system (${projectTopology()?.designSystem?.name ?? "external"}) — edit tokens in the design system project.`,
+  );
+  return true;
+}
+
 /** One edit, as the controls spell it: a DTCG path and the value to write. */
 export interface TokenEdit {
   path: string[];
@@ -32,6 +41,7 @@ export function editTokens(
   edits: readonly TokenEdit[],
   mode?: EditSlot,
 ): boolean {
+  if (refuseUpstream()) return false;
   const slot = mode ?? (activeMode() === "dark" ? "dark" : "base");
   const next = (() => {
     try {
@@ -77,6 +87,7 @@ export function createToken(
   type: string,
   value: string,
 ): boolean {
+  if (refuseUpstream()) return false;
   const before = themeText();
   let next: string;
   try {
@@ -120,6 +131,7 @@ export function upsertToken(
  * back to its ladder or shared scale.
  */
 export function removeToken(path: readonly string[]): boolean {
+  if (refuseUpstream()) return false;
   const before = themeText();
   if (!pathExists(before, path)) return false;
   let next: string;
@@ -147,6 +159,7 @@ export function editFontFamily(
   stack: string,
   font?: SpinFontDeclaration,
 ): boolean {
+  if (refuseUpstream()) return false;
   const slot = activeMode() === "dark" ? "dark" : "base";
   let next: string;
   try {

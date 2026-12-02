@@ -20,11 +20,9 @@ import {
   isWired,
   listThemes,
   loadProjectBrand,
-  readConfig,
   readConfiguration,
   readTheme,
   removeTheme,
-  writeConfig,
   writeTheme,
 } from "@spinjs/server/project";
 import { parseTokens } from "@spinjs/theme";
@@ -34,60 +32,21 @@ async function root(): Promise<string> {
   return await mkdtemp(join(tmpdir(), "spin-project-"));
 }
 
-/** A root holding a themes directory and one theme file. */
+/** A root holding a themes directory and one brand. */
 async function projectWith(name: string, text: string): Promise<string> {
   const dir = await root();
-  await mkdir(join(dir, "spin"));
-  await writeFile(join(dir, "spin", `${name}.json`), text, "utf8");
+  await mkdir(join(dir, "spin", name), { recursive: true });
+  await writeFile(join(dir, "spin", name, "tokens.json"), text, "utf8");
   return dir;
 }
 
-/** A root whose configuration extends a brand module holding one theme. */
+/** A root whose integration declares a brand theme in `spin.ts`. */
 async function projectWithBrand(): Promise<string> {
   const dir = await root();
   await mkdir(join(dir, "spin"));
   await writeFile(
-    join(dir, "brand.ts"),
-    `export const acmeBrand = { themes: { halide: { color: { primary: { $value: "#123456" } } } } };\n`,
-    "utf8",
-  );
-  await writeFile(
-    join(dir, "vite.config.ts"),
-    `import { acmeBrand } from "./brand.ts";\nimport { spin } from "@spinjs/dev/vite";\nexport default { plugins: [spin.vite({ extends: acmeBrand })] };\n`,
-    "utf8",
-  );
-  return dir;
-}
-
-/** A root whose configuration declares its themes verbatim from a JSON module. */
-async function projectVerbatim(): Promise<string> {
-  const dir = await root();
-  await mkdir(join(dir, "spin"));
-  await writeFile(
-    join(dir, "halide.json"),
-    JSON.stringify({ color: { primary: { $value: "#123456" } } }),
-    "utf8",
-  );
-  await writeFile(
-    join(dir, "vite.config.ts"),
-    `import halide from "./halide.json";\nimport { spin } from "@spinjs/dev/vite";\nexport default { plugins: [spin.vite({ themes: { halide } })] };\n`,
-    "utf8",
-  );
-  return dir;
-}
-
-/** A root whose configuration extends an inline record import. */
-async function projectWithRecord(): Promise<string> {
-  const dir = await root();
-  await mkdir(join(dir, "spin"));
-  await writeFile(
-    join(dir, "records.ts"),
-    `export const records = { halide: { color: { primary: { $value: "#123456" } } } };\n`,
-    "utf8",
-  );
-  await writeFile(
-    join(dir, "vite.config.ts"),
-    `import { records } from "./records.ts";\nimport { spin } from "@spinjs/dev/vite";\nexport default { plugins: [spin.vite({ extends: { themes: records } })] };\n`,
+    join(dir, "spin.ts"),
+    `export default { themes: { halide: { color: { primary: { $value: "#123456" } } } }, brand: "halide" };\n`,
     "utf8",
   );
   return dir;
@@ -96,7 +55,8 @@ async function projectWithRecord(): Promise<string> {
 test("a root with themes and a wired config is a spin project", async () => {
   const dir = await root();
   await mkdir(join(dir, "spin"));
-  await writeFile(join(dir, "spin", "acme.json"), "{}", "utf8");
+  await mkdir(join(dir, "spin", "acme"));
+  await writeFile(join(dir, "spin", "acme", "tokens.json"), "{}", "utf8");
   await writeFile(
     join(dir, "vite.config.ts"),
     'import { spin } from "@spinjs/dev/vite";\nspin.vite();',
@@ -108,7 +68,7 @@ test("a root with themes and a wired config is a spin project", async () => {
   deepStrictEqual(report.spin, true);
   deepStrictEqual(report.uno, true);
   deepStrictEqual(report.wired, true);
-  deepStrictEqual(report.themes, ["acme.json"]);
+  deepStrictEqual(report.themes, ["acme"]);
 });
 
 test("a directory that holds no project reports itself as none", async () => {
@@ -203,12 +163,13 @@ test("init refuses a root it cannot make a project in", async () => {
 
 test("a project holds its own themes beside the brand it has not forked", async () => {
   const dir = await projectWithBrand();
-  await writeFile(join(dir, "spin", "acme.json"), '{"own":true}', "utf8");
+  await mkdir(join(dir, "spin", "acme"));
+  await writeFile(join(dir, "spin", "acme", "tokens.json"), '{"own":true}', "utf8");
 
   const listed = await listThemes(dir);
   const own = listed.filter((theme) => theme.file !== null);
   deepStrictEqual(own.map((theme) => theme.name), ["acme"]);
-  deepStrictEqual(own[0]?.file, join("spin", "acme.json"));
+  deepStrictEqual(own[0]?.file, join("spin", "acme", "tokens.json"));
   deepStrictEqual(own[0]?.text, '{"own":true}');
 
   const brand = listed.filter((theme) => theme.file === null);
@@ -224,12 +185,13 @@ test("a project without a brand lists only its own files", async () => {
 
 test("a forked brand theme replaces the brand theme it forked", async () => {
   const dir = await projectWithBrand();
-  await writeFile(join(dir, "spin", "halide.json"), '{"forked":true}', "utf8");
+  await mkdir(join(dir, "spin", "halide"));
+  await writeFile(join(dir, "spin", "halide", "tokens.json"), '{"forked":true}', "utf8");
 
   const listed = await listThemes(dir);
   const halide = listed.filter((theme) => theme.name === "halide");
   deepStrictEqual(halide.length, 1);
-  deepStrictEqual(halide[0]?.file, join("spin", "halide.json"));
+  deepStrictEqual(halide[0]?.file, join("spin", "halide", "tokens.json"));
   deepStrictEqual(halide[0]?.text, '{"forked":true}');
 });
 
@@ -340,68 +302,23 @@ test("a remove of a brand-only theme is refused", async () => {
 
 test("a forked brand theme writes like any local file", async () => {
   const dir = await projectWithBrand();
-  await writeFile(join(dir, "spin", "halide.json"), '{"forked":true}', "utf8");
+  await mkdir(join(dir, "spin", "halide"));
+  await writeFile(join(dir, "spin", "halide", "tokens.json"), '{"forked":true}', "utf8");
 
   const written = await writeTheme(dir, "halide", '{"edited":true}');
   deepStrictEqual(written.error, null);
   deepStrictEqual((await readTheme(dir, "halide")).text, '{"edited":true}');
 });
 
-test("an inline record extends serves the imported record", async () => {
-  const dir = await projectWithRecord();
+test("an integration theme reads as the integration serves it", async () => {
+  const dir = await projectWithBrand();
 
   const listed = await listThemes(dir);
   deepStrictEqual(listed.map((theme) => theme.name), ["halide"]);
   deepStrictEqual(listed[0]?.file, null);
-  const written = await writeTheme(dir, "halide", "{}");
-  deepStrictEqual(
-    written.error,
-    "Brand theme 'halide' is read-only here; save as a local theme to fork it.",
-  );
-});
-
-test("a verbatim configuration serves its declared documents", async () => {
-  const dir = await projectVerbatim();
-  await writeFile(join(dir, "spin", "acme.json"), '{"own":true}', "utf8");
-
-  const listed = await listThemes(dir);
-  deepStrictEqual(listed.map((theme) => theme.name), ["halide"]);
-  deepStrictEqual(listed[0]?.file, null);
-  const document = JSON.parse(listed[0]?.text ?? "{}") as Record<string, unknown>;
-  assert(document["color"] !== undefined, "the declared document reads");
-
+  deepStrictEqual(listed[0]?.origin, "brand");
   const read = await readTheme(dir, "halide");
   deepStrictEqual(read.text, listed[0]?.text);
-});
-
-test("a write to a verbatim theme names where it is served from", async () => {
-  const dir = await projectVerbatim();
-
-  const written = await writeTheme(dir, "halide", "{}");
-  deepStrictEqual(
-    written.error,
-    "Theme 'halide' is read-only here; it is served from './halide.json'.",
-  );
-});
-
-test("a write to an undeclared name under verbatim says it would not serve", async () => {
-  const dir = await projectVerbatim();
-
-  const written = await writeTheme(dir, "fresh", "{}");
-  deepStrictEqual(
-    written.error,
-    "Theme 'fresh' would not be served: 'vite.config.ts' declares its themes verbatim.",
-  );
-});
-
-test("a copy under verbatim is refused like a write", async () => {
-  const dir = await projectVerbatim();
-
-  const copied = await copyTheme(dir, "halide", "fork");
-  deepStrictEqual(
-    copied.error,
-    "Theme 'fork' would not be served: 'vite.config.ts' declares its themes verbatim.",
-  );
 });
 
 test("an operation about one root leaves another root alone", async () => {
@@ -441,7 +358,7 @@ test("a project keeps no state between calls", async () => {
   const first = await detectProject(dir);
   const second = await detectProject(dir);
   deepStrictEqual(second.themes, first.themes);
-  deepStrictEqual(second.themes, ["acme.json"]);
+  deepStrictEqual(second.themes, ["acme"]);
 });
 
 test("a root that is not there holds no themes of its own", async () => {
@@ -498,7 +415,7 @@ test("init codemods an existing vite.config.js without a plugins array in place"
   deepStrictEqual((await detectProject(dir)).wired, true);
 });
 
-test("init and configuration respect custom themesDir, componentsDir, and prefix", async () => {
+test("init writes the directories it was asked for", async () => {
   const dir = await root();
 
   const made = await initProject({
@@ -510,121 +427,67 @@ test("init and configuration respect custom themesDir, componentsDir, and prefix
     prefix: "coffee",
   });
   deepStrictEqual(made.error, null);
+  const tokens = await readFile(join(dir, "design", "themes", "acme", "tokens.json"), "utf8");
+  assert(tokens.length > 0, "the brand is written where init was asked");
+  const styles = await readFile(join(dir, "design", "themes", "styles.css"), "utf8");
+  assert(styles.length > 0, "the stylesheet manifest is written there too");
+  const config = await readFile(join(dir, "vite.config.ts"), "utf8");
+  deepStrictEqual(isWired(config), true);
+});
 
-  const cfg = await readConfiguration(dir);
-  deepStrictEqual(cfg.themesDir, "design/themes");
-  deepStrictEqual(cfg.componentsDir, "src/ui");
-  deepStrictEqual(cfg.prefix, "coffee");
+test("configuration resolves from the integration and local conventions", async () => {
+  const dir = await root();
+  deepStrictEqual(await readConfiguration(dir), {
+    themesDir: "spin",
+    componentsDir: "spin/components",
+    prefix: null,
+  });
 
-  const report = await detectProject(dir);
-  deepStrictEqual(report.spin, true);
-  deepStrictEqual(report.themes, ["acme"]);
+  await writeFile(
+    join(dir, "spin.ts"),
+    `export default { themes: {}, prefix: "coffee", componentsDir: "src/ui" };\n`,
+    "utf8",
+  );
+  deepStrictEqual(await readConfiguration(dir), {
+    themesDir: "spin",
+    componentsDir: "src/ui",
+    prefix: "coffee",
+  });
 });
 test("a listed theme names where it is served from", async () => {
   const dir = await projectWithBrand();
-  await writeFile(join(dir, "spin", "acme.json"), '{"own":true}', "utf8");
+  await mkdir(join(dir, "spin", "acme"));
+  await writeFile(join(dir, "spin", "acme", "tokens.json"), '{"own":true}', "utf8");
 
   const listed = await listThemes(dir);
   const byName = Object.fromEntries(listed.map((theme) => [theme.name, theme.origin]));
   deepStrictEqual(byName, { acme: "local", halide: "brand" });
 });
 
-test("a verbatim listing names its entries verbatim", async () => {
-  const dir = await projectVerbatim();
+test("an integration theme lists with the brand origin", async () => {
+  const dir = await projectWithBrand();
 
   const listed = await listThemes(dir);
-  deepStrictEqual(listed.map((theme) => theme.origin), ["verbatim"]);
-});
-
-test("a written config reads back with the file that holds it", async () => {
-  const dir = await root();
-
-  const written = await writeConfig(dir, {
-    activeTheme: "halide",
-    themeOrder: ["halide", "acme"],
-  });
-  deepStrictEqual(written.error, null);
-
-  const read = await readConfig(dir);
-  deepStrictEqual(read.config, {
-    activeTheme: "halide",
-    themeOrder: ["halide", "acme"],
-  });
-  deepStrictEqual(read.file, join("spin", "config.json"));
-
-  const onDisk = await readFile(join(dir, "spin", "config.json"), "utf8");
-  deepStrictEqual(
-    onDisk,
-    `${JSON.stringify({ activeTheme: "halide", themeOrder: ["halide", "acme"] }, null, 2)}\n`,
-  );
-});
-
-test("a project that never wrote a config reads the empty default", async () => {
-  const dir = await projectWith("acme", '{"own":true}');
-
-  const read = await readConfig(dir);
-  deepStrictEqual(read.config, {});
-  deepStrictEqual(read.file, null);
-});
-
-test("a half written config reads as the empty default, over its file", async () => {
-  const dir = await projectWith("acme", '{"own":true}');
-  await writeFile(join(dir, "spin", "config.json"), '{"activeTheme":', "utf8");
-
-  const read = await readConfig(dir);
-  deepStrictEqual(read.config, {});
-  deepStrictEqual(read.file, join("spin", "config.json"));
-});
-
-test("a written contract set reads back with the file that holds it", async () => {
-  const dir = await root();
-
-  const written = await writeConfig(dir, { contractThemes: ["halide", "acme"] });
-  deepStrictEqual(written.error, null);
-
-  const read = await readConfig(dir);
-  deepStrictEqual(read.config, { contractThemes: ["halide", "acme"] });
-  deepStrictEqual(read.file, join("spin", "config.json"));
-});
-
-test("a config write creates the spin directory the project did not have", async () => {
-  const dir = await root();
-
-  const written = await writeConfig(dir, { activeTheme: "halide" });
-  deepStrictEqual(written.error, null);
-
-  const read = await readConfig(dir);
-  deepStrictEqual(read.config, { activeTheme: "halide" });
-});
-
-test("config.json is not served as a theme", async () => {
-  const dir = await projectWith("halide", "{}");
-  await writeConfig(dir, { activeTheme: "halide" });
-
-  const listed = await listThemes(dir);
-  deepStrictEqual(listed.map((theme) => theme.name), ["halide"]);
-  const report = await detectProject(dir);
-  deepStrictEqual(report.themes, ["halide.json"]);
+  deepStrictEqual(listed.map((theme) => [theme.name, theme.origin]), [["halide", "brand"]]);
 });
 
 test("a brand directory composes its layers over its design language", async () => {
   const dir = await root();
   const brand = join(dir, "spin", "acme");
-  await mkdir(join(brand, "primitives"), { recursive: true });
   await mkdir(join(brand, "themes"), { recursive: true });
   await writeFile(
-    join(brand, "tokens.json"),
-    JSON.stringify({ $extends: "minimal", modes: ["light", "dark"] }),
-  );
-  await writeFile(
-    join(brand, "elements.json"),
+    join(dir, "spin", "reference.json"),
     JSON.stringify({
       element: { h1: { type: { $type: "typography", $value: "{font.style.title}" } } },
     }),
   );
   await writeFile(
-    join(brand, "primitives", "button.json"),
-    JSON.stringify({ button: { radius: { $type: "dimension", $value: "0px" } } }),
+    join(brand, "tokens.json"),
+    JSON.stringify({
+      $extends: "minimal",
+      modes: ["light", "dark"],
+      radius: { control: { $type: "dimension", $value: "0px" } },
+    }),
   );
   await writeFile(
     join(brand, "themes", "compact.spacing.json"),
@@ -647,10 +510,11 @@ test("a brand directory composes its layers over its design language", async () 
     walk(parsed.tree);
     return leaves.find((leaf) => leaf.path.join(".") === path)?.value;
   };
-  // The layers land in order: the language's voice, re-pointed per layer.
+  // The layers land in order: the global reference, then the brand's own
+  // tokens, over the language's voice.
   deepStrictEqual(at("element.h1.type.family"), "{font.style.title.family}");
-  deepStrictEqual(at("button.radius"), "0px");
-  deepStrictEqual(at("button.type.family"), "{font.style.label.family}");
+  deepStrictEqual(at("radius.control"), "0px");
+  deepStrictEqual(at("element.p.type.family"), "{font.style.body.family}");
   // The facet serves under its axis, validated on load.
   deepStrictEqual(Object.keys(facets.spacings), ["compact"]);
   const spacing = parseTokens(facets.spacings["compact"] as Record<string, unknown>);
@@ -658,6 +522,23 @@ test("a brand directory composes its layers over its design language", async () 
 
   const report = await detectProject(dir);
   deepStrictEqual(report.themes, ["acme"]);
+});
+
+test("a stray file the shape does not name is not served", async () => {
+  const dir = await root();
+  const brand = join(dir, "spin", "acme");
+  await mkdir(brand, { recursive: true });
+  await writeFile(
+    join(brand, "tokens.json"),
+    JSON.stringify({ $extends: "minimal", modes: ["light", "dark"] }),
+  );
+  await writeFile(join(dir, "spin", "legacy.json"), JSON.stringify({ color: {} }));
+  await writeFile(join(brand, "elements.json"), JSON.stringify({ element: {} }));
+
+  const facets = await loadProjectBrand(dir);
+  deepStrictEqual(Object.keys(facets.themes), ["acme"]);
+  const listed = await listThemes(dir);
+  deepStrictEqual(listed.map((theme) => theme.name), ["acme"]);
 });
 
 test("a brand facet carrying the wrong tokens is refused with its file", async () => {
@@ -679,3 +560,62 @@ test("a brand facet carrying the wrong tokens is refused with its file", async (
   );
 });
 
+
+test("detectProject classifies embedded design systems vs external and built-in consumer apps", async () => {
+  const localDs = await root();
+  await mkdir(join(localDs, "spin", "acme"), { recursive: true });
+  await writeFile(join(localDs, "package.json"), JSON.stringify({ name: "@acme/design" }), "utf8");
+  await writeFile(
+    join(localDs, "spin", "acme", "tokens.json"),
+    JSON.stringify({ $extends: "minimal", modes: ["light", "dark"] }),
+    "utf8",
+  );
+  const dsReport = await detectProject(localDs);
+  deepStrictEqual(dsReport.topology?.role, "design-system");
+  deepStrictEqual(dsReport.topology?.writable, true);
+  deepStrictEqual(dsReport.topology?.designSystem?.name, "@acme/design");
+  deepStrictEqual(dsReport.topology?.designSystem?.external, false);
+
+  const consumer = await root();
+  await writeFile(
+    join(consumer, "spin.ts"),
+    [
+      `export default {`,
+      `  themes: { acme: { $extends: "minimal", modes: ["light", "dark"] } },`,
+      `  dsRoot: ${JSON.stringify(join(localDs, "spin"))},`,
+      `  brand: "acme",`,
+      `  utilities: ["layout", "spacing"],`,
+      `  strictness: "strict",`,
+      `  include: ["src/**", "!src/legacy/**"],`,
+      `};`,
+      ``,
+    ].join("\n"),
+    "utf8",
+  );
+  const appReport = await detectProject(consumer);
+  deepStrictEqual(appReport.spin, true);
+  deepStrictEqual(appReport.topology?.role, "consumer");
+  deepStrictEqual(appReport.topology?.writable, false);
+  deepStrictEqual(appReport.topology?.integrationFile, "spin.ts");
+  deepStrictEqual(appReport.topology?.designSystem?.name, "@acme/design");
+  deepStrictEqual(appReport.topology?.designSystem?.external, true);
+  deepStrictEqual(appReport.topology?.policy, {
+    brand: "acme",
+    utilities: ["layout", "spacing"],
+    strictness: "strict",
+    include: ["src/**", "!src/legacy/**"],
+  });
+
+  const builtinStarter = await root();
+  await writeFile(
+    join(builtinStarter, "spin.ts"),
+    `export default { themes: { minimal: { $extends: "minimal", modes: ["light", "dark"] } }, brand: "minimal" };\n`,
+    "utf8",
+  );
+  const builtinReport = await detectProject(builtinStarter);
+  deepStrictEqual(builtinReport.spin, true);
+  deepStrictEqual(builtinReport.topology?.role, "design-system");
+  deepStrictEqual(builtinReport.topology?.writable, true);
+  deepStrictEqual(builtinReport.topology?.designSystem?.name, "@spinjs/dev/design-system");
+  deepStrictEqual(builtinReport.topology?.designSystem?.external, false);
+});

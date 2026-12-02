@@ -21,9 +21,10 @@ import { effect, own, untrack } from "../core/signal.ts";
  *
  * - Mutate only the node it is given: attributes, focus, scroll, class.
  * - Listen anywhere it must (document, observers) — observe, don't reach.
- * - Read layout freely. Write NO styles: not `style.*`, not `cssText`, not
- *   stylesheets. Visual state flows through attributes and utility classes;
- *   that is what keeps the styling engine the single source of truth.
+ * - Read layout freely. Write no visual styles: not colors, typography,
+ *   spacing, `cssText`, or stylesheets. Measured runtime geometry (`position`,
+ *   `left`, `top`, `minWidth`) is the one exception; visual state flows through
+ *   attributes and utility classes so styling stays with the engine.
  * - Cross element boundaries in one direction only: none. Coordination goes
  *   through `send` events.
  * - Hold no state that outlives the element. A timer, a drag offset, an

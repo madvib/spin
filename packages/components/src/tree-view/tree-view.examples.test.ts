@@ -2,35 +2,67 @@ import { test } from "bun:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 
-const dir = new URL("./examples/", import.meta.url);
 const read = (stem: string): string =>
-  readFileSync(new URL(`./examples/${stem}.html`, import.meta.url), "utf8");
+  readFileSync(new URL(`./examples/${stem}.spin`, import.meta.url), "utf8");
+
+const STEMS = readdirSync(new URL("./examples/", import.meta.url))
+  .filter((file) => file.endsWith(".spin"))
+  .map((file) => file.slice(0, -".spin".length))
+  .sort();
 
 
-test("every example iterates its visible rows through the live state", () => {
-  for (const stem of ["basic", "loading"]) {
+test("every example renders its tree through noun-first parts and slots", () => {
+  for (const stem of STEMS) {
     const html = read(stem);
     assert.ok(
-      html.includes("getLabelProps()"),
-      `${stem} must render the label the tree names`,
+      html.includes("const s = treeView({"),
+      `${stem} must configure the component as s`,
     );
     assert.ok(
-      html.includes("getVisibleRows()") &&
-        html.includes("getBranchControlProps(row)"),
-      `${stem} must render one control per visible row`,
+      html.includes("s.Root({") && html.includes("s.Label({") &&
+        html.includes("s.Tree({"),
+      `${stem} must style its parts with noun-first bags`,
     );
     assert.ok(
-      html.includes("getItemState(row).selected") &&
-        html.includes("getItemState(row).expanded"),
-      `${stem} must read selection and expansion from the live item state`,
+      html.includes("s.getVisibleRows()") && html.includes("s.Item(row,") &&
+        html.includes("s.BranchControl(row,") &&
+        html.includes("s.BranchText(row,"),
+      `${stem} must render one styled row per visible node`,
+    );
+    assert.ok(
+      html.includes("s.Rail(row,") &&
+        html.includes("s.BranchIndicator(row,") &&
+        html.includes("s.ItemIcon(row,"),
+      `${stem} must use noun-first slot bags for the row decorations`,
     );
   }
 });
 
-test("the loading example renders the spinner the lazy load shows", () => {
+test("selection and branch visuals live in variant bags", () => {
+  for (const stem of STEMS) {
+    const html = read(stem);
+    assert.ok(
+      html.includes('selected: "bg-surface-sunken"') &&
+        html.includes('notSelected: "bg-transparent"'),
+      `${stem} must move the item selection rules into s.Item variants`,
+    );
+    assert.ok(
+      html.includes('branch: "inline-flex"') &&
+        html.includes('leaf: "hidden"') &&
+        html.includes('expanded: "rotate-90"'),
+      `${stem} must move the branchIndicator rules into slot variants`,
+    );
+  }
+});
+
+test("the loading example renders the spinner through the loading slot", () => {
   const html = read("loading");
   assert.ok(
-    html.includes("getLoadingProps(row)"),
-    "loading must render the marker the machine shows while children load",
+    html.includes("s.Loading(row,"),
+    "loading must render the lazy-load slot",
+  );
+  assert.ok(
+    html.includes('class="i-lucide-loader-circle animate-spin"'),
+    "the spinner stays on a decorative inner span",
   );
 });

@@ -85,11 +85,11 @@ function useTheme(): ThemeState {
  * taller than its labels.
  */
 const SURFACE_LINK =
-  "flex-1 min-h-0 justify-center rounded-md border border-solid border-transparent bg-transparent px-2 py-1 type-code normal-case text-muted not-italic shadow-none cursor-pointer hover:border-strong aria-[current]:border-strong aria-[current]:bg-surface-raised";
+  "flex-1 min-h-0 min-w-0 justify-center whitespace-nowrap rounded-md border border-solid border-transparent bg-transparent px-1 py-1 type-caption normal-case text-muted not-italic shadow-none cursor-pointer hover:border-strong aria-[current]:border-strong aria-[current]:bg-surface-raised";
 
 /** The group either switch or toggle is drawn in. */
 const SEGMENT_GROUP =
-  "flex shrink-0 gap-1 rounded-md border p-1";
+  "flex w-full min-w-0 shrink-0 gap-1 rounded-md border p-1";
 
 /**
  * The quiet rail row every entry shares: a hole until it is current, at which
@@ -195,7 +195,7 @@ const SPECIMEN_MEASURE = "max-w-md [--spacing-16:12rem]";
  * most of the component at once — the variants, every part, the whole tone
  * set.
  */
-const FEATURED: readonly string[] = ["button", "card", "alert"];
+const FEATURED: readonly string[] = ["button", "badge", "alert"];
 
 function PrimitivePage(props: { id: string; onLoad?: string }) {
   const fixture = createMemo(() =>
@@ -257,23 +257,25 @@ const PAGE_BY_ID: Record<
 function FeaturedSpecimen(props: { id: string }) {
   const page = PAGE_BY_ID[props.id];
   return (
-    <section class="flex min-w-0 flex-col gap-2">
-      <div class="flex items-center gap-2">
-        <i class={`${ICONS[props.id]} icon-md text-muted`} />
-        <h4>{page.title}</h4>
-      </div>
-      <div class={SPECIMEN_PANEL}>
-        <div class={SPECIMEN_MEASURE} innerHTML={page.examples[0].html} />
-      </div>
-      <button
-        type="button"
-        onClick={() => (location.hash = `#/components/${props.id}`)}
-        class={QUIET_BUTTON}
-      >
-        <i class="i-lucide-arrow-right icon-md" />
-        open {page.title.toLowerCase()}
-      </button>
-    </section>
+    <Show when={page}>
+      <section class="flex min-w-0 flex-col gap-2">
+        <div class="flex items-center gap-2">
+          <i class={`${ICONS[props.id]} icon-md text-muted`} />
+          <h4>{page.title}</h4>
+        </div>
+        <div class={SPECIMEN_PANEL}>
+          <div class={SPECIMEN_MEASURE} innerHTML={page.examples[0].html} />
+        </div>
+        <button
+          type="button"
+          onClick={() => (location.hash = `#/components/${props.id}`)}
+          class={QUIET_BUTTON}
+        >
+          <i class="i-lucide-arrow-right icon-md" />
+          open {page.title.toLowerCase()}
+        </button>
+      </section>
+    </Show>
   );
 }
 
@@ -343,7 +345,7 @@ function LandingPage() {
           {PRIMITIVES.length}, rendered from the markup a consumer writes — no
           wrapper, no adapter, the rules beside the rule they came from.
         </p>
-        <div class="grid grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
           <For each={FEATURED}>
             {(id) => <FeaturedSpecimen id={id} />}
           </For>
@@ -356,7 +358,7 @@ function LandingPage() {
           Every component, alphabetical, with the number of examples each one
           carries.
         </p>
-        <div class="grid grid-cols-3 gap-2">
+        <div class="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
           <For each={components()}>
             {(page) => <IndexRow id={page.id} />}
           </For>

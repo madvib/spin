@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { designLanguages, type ThemeDocument } from "@spinjs/theme";
-import { projectThemes, spin } from "./plugin.ts";
+import { spin } from "./plugin.ts";
+import { projectThemes } from "./project-sources.ts";
 import { loadProjectBrand } from "@spinjs/server/project";
 /** A brand document and a local fork. The merge does not read them; one has to win. */
 const brandDoc = {
@@ -47,9 +48,11 @@ describe("the themes a directory holds", () => {
       JSON.stringify({ name: "probe" }),
     );
     const doc = JSON.stringify({
-      color: { primary: { $value: "#123456" } },
+      $extends: "minimal",
+      color: { $type: "color", primary: { $value: "#123456" } },
     });
-    await writeFile(join(root, "spin/local.json"), doc);
+    await mkdir(join(root, "spin", "local"));
+    await writeFile(join(root, "spin", "local", "tokens.json"), doc);
     return root;
   }
 
@@ -77,7 +80,8 @@ describe("the icons every app gets by default", () => {
       join(root, "package.json"),
       JSON.stringify({ name: "probe" }),
     );
-    await writeFile(join(root, "spin/local.json"), JSON.stringify(designLanguages.minimal));
+    await mkdir(join(root, "spin", "local"));
+    await writeFile(join(root, "spin", "local", "tokens.json"), JSON.stringify(designLanguages.minimal));
     await writeFile(
       join(root, "index.html"),
       '<span class="i-lucide-folder"></span>',
@@ -117,8 +121,10 @@ describe("the icons every app gets by default", () => {
     assert.match(css, /\.i-lucide-folder\s*\{[^}]*--un-icon/);
   });
 
-  it("emits no icon rule when icons: false silences the default", async () => {
-    const css = await stylesheetOf(await iconFixture(), false);
-    assert.doesNotMatch(css, /\.i-lucide-folder/);
+  it("reports an icon that cannot generate CSS when icons are disabled", async () => {
+    await assert.rejects(
+      async () => stylesheetOf(await iconFixture(), false),
+      /i-lucide-folder.*generates no CSS/,
+    );
   });
 });

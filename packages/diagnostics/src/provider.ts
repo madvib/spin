@@ -10,18 +10,27 @@
  * facts from the same place.
  */
 
-import { dirname } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { engineAnswers } from "@spinjs/preset";
-import { designLanguages } from "@spinjs/theme";
+import { designLanguages, type ThemeDocument } from "@spinjs/theme";
+import {
+  brandIconCollections,
+  cachedIntegration,
+  isSpinScopedPath,
+  PROJECT_DIR,
+  savedIconGlyphs,
+} from "@spinjs/server/project";
 import type { Facts } from "./core.ts";
 import { projectFacts } from "./project-vocabulary.ts";
-import { generatedClassesNow, generatedClassesReady, vocabularyOf } from "./generated.ts";
+import { vocabularyOf } from "./generated.ts";
 import {
-  findProjectRoot,
   findProjectRootIn,
-  readProjectThemes,
+  projectPrimitiveClasses,
+  projectRootFor,
+  readProjectThemesAt,
 } from "./project.ts";
-import { findConfigRoot, readProjectShortcuts } from "./shortcuts.ts";
+import { readProjectShortcuts } from "./shortcuts.ts";
+import { resolveFileZone } from "./zone.ts";
 import type { EngineAnswers } from "./engine-types.ts";
 
 /** The facts per project. */
@@ -30,8 +39,8 @@ const factsByRoot = new Map<string, Facts>();
 /** The project root per directory, for the same reason. */
 const rootByDirectory = new Map<string, string | undefined>();
 
-/** The build root per directory, for the same reason. */
-const buildByDirectory = new Map<string, string | undefined>();
+/** The themes directory per directory, for the same reason. */
+const themesByDirectory = new Map<string, string>();
 
 /** The tool's own project, found once: the root the linter was run from. */
 let toolRoot: string | undefined | null;
@@ -56,61 +65,134 @@ export function rootOf(filename: string): string | undefined {
   if (rootByDirectory.has(directory)) {
     return rootByDirectory.get(directory);
   }
-  const root = findProjectRoot(filename);
+  const root = projectRootFor(filename);
   rootByDirectory.set(directory, root);
   return root;
 }
 
+/** Whether a file is within the project's configured governance scope. */
+export function isFileInScope(filename: string | undefined): boolean {
+  if (filename === undefined || filename === "" || filename.startsWith("<")) return true;
+  const root = rootOf(filename);
+  if (root === undefined) return true;
+  const rel = relative(root, filename).replace(/\\/g, "/");
+  if (rel.startsWith("..")) return true;
+  const include = cachedIntegration(root)?.integration.include;
+  return isSpinScopedPath(rel, { include });
+}
+
+/** Whether a file holds component styles: under `componentsDir` or `primitivesDir`. */
+export function isComponentFile(filename: string | undefined): boolean {
+  return resolveFileZone(filename === undefined ? undefined : rootOf(filename), filename) === "component";
+}
+
 /**
- * The root whose build configuration declares this file's project's
- * shortcuts, found once per directory.
+ * The themes directory a file is judged by.
  *
- * A project's compositions live in its build configuration, so the
- * configuration is what says which vocabulary the file is written in.
+ * The project's integration names its design-system root — the default
+ * `spin/` when it declares none — resolved against the project the file
+ * belongs to. Every surface reads the directory the build reads, so a
+ * design system kept elsewhere is judged where it lives.
  */
-export function buildRootOf(filename: string): string | undefined {
+export function themesRootOf(filename: string): string {
   const directory = dirname(filename);
-  if (buildByDirectory.has(directory)) {
-    return buildByDirectory.get(directory);
-  }
-  const root = findConfigRoot(filename);
-  buildByDirectory.set(directory, root);
-  return root;
+  const cached = themesByDirectory.get(directory);
+  if (cached !== undefined) return cached;
+  const root = judgedRoot(filename);
+  const dsRoot = root === "" ? undefined : cachedIntegration(root)?.integration.dsRoot;
+  const resolved = dsRoot === undefined || dsRoot === ""
+    ? join(root, PROJECT_DIR)
+    : isAbsolute(dsRoot) ? dsRoot : resolve(root, dsRoot);
+  themesByDirectory.set(directory, resolved);
+  return resolved;
 }
 
 /**
  * The facts for the file being linted.
  *
- * The project is the file's own: the nearest ancestor holding a `spin/`
-  * directory. A file outside any project falls back to the tool's root, and
-  * a file outside that too falls back to the design languages — the vocabulary a
-  * project serves before it forks a theme of its own.
+ * The themes and the shortcuts come from the file's own themes directory —
+ * the one its project's integration names. A file outside
+ * any project falls back to the design languages: the vocabulary a project
+ * serves before it forks a theme of its own.
  *
- * The shortcuts are the project's own too, and they come from the build
- * configuration beside the file: a class the project declared is a class
- * the project produces, so the closed vocabulary has to know it.
+ * The shortcuts are the project's own too: a class the project declared
+ * is a class the project produces, so the closed vocabulary has to know it.
  */
 export function factsForFile(filename: string, answers?: EngineAnswers): Facts {
   const root = judgedRoot(filename);
-  const build = buildRootOf(filename);
-  // One cache per project AND per build root: the themes and the shortcuts
-  // are two different reads, and a file outside every project still belongs
-  // to the build that produced it.
-  const vocabState = vocabularyOf(root) !== undefined ? "v" : generatedClassesReady() ? "c" : "0";
-  const key = `${root}\u0000${build ?? ""}\u0000${vocabState}`;
+  const loaded = root === "" ? undefined : cachedIntegration(root);
+  const usesModule = loaded !== undefined && (loaded.source === "module" || loaded.source === "explicit");
+  const themesRoot = themesRootOf(filename);
+  const vocabState = vocabularyOf(root) !== undefined ? "v" : "0";
+  const integrationTag = usesModule ? `i:${loaded.file ?? "explicit"}` : "d";
+  const key = `${root}\u0000${themesRoot}\u0000${vocabState}\u0000${integrationTag}`;
   const cached = factsByRoot.get(key);
   if (cached !== undefined) return cached;
+  // The project's own primitive sheets are vocabulary too: a class
+  // `spin/primitives/*.css` claims is a class the build generates.
+  const generated = new Set<string>([
+    ...vocabularyOf(root) ?? [],
+    ...projectPrimitiveClasses(root),
+  ]);
+
+  if (usesModule) {
+    // The integration is the design system layer; the project's own disk
+    // forks it by name, exactly like the build's projectThemes merge.
+    const diskThemes = readProjectThemesAt(themesRoot);
+    const themes = { ...loaded.integration.themes, ...diskThemes };
+    const declared = readProjectShortcuts(themesRoot);
+    const shortcutMap: Record<string, readonly string[]> = {};
+    for (const [name, expansion] of Object.entries(loaded.integration.shortcuts ?? {})) {
+      shortcutMap[name] = expansion.split(/\s+/).filter(Boolean);
+    }
+    for (const [name, parts] of Object.entries(declared.shortcuts)) {
+      shortcutMap[name] = parts;
+    }
+    const iconCollections = new Set<string>();
+    const declaredCollection = loaded.integration.icons?.collection;
+    if (typeof declaredCollection === "string" && declaredCollection !== "") {
+      iconCollections.add(declaredCollection);
+    }
+    const facts = projectFacts(
+      themes,
+      answers ?? selfAnswers(themes),
+      generated,
+      declared.unreadable
+        ? { shortcuts: shortcutMap, unreadable: true, error: declared.error }
+        : { shortcuts: shortcutMap, unreadable: false },
+      [],
+      new Set([...iconCollections, ...brandIconCollections(themesRoot)]),
+      savedIconGlyphs(themesRoot),
+    );
+    factsByRoot.set(key, facts);
+    return facts;
+  }
+
+  const themes = readProjectThemesAt(themesRoot);
   const facts = projectFacts(
-    readProjectThemes(root),
-    answers ?? selfAnswers(root),
-    // The project's own vocabulary when it has been asked for one: the
-    // classes the preset produces beyond the catalog are the classes THIS
-    // project writes, and a project is judged by its own source.
-    vocabularyOf(root) ?? generatedClassesNow(),
-    readProjectShortcuts(build),
+    themes,
+    answers ?? selfAnswers(themes),
+    generated,
+    readProjectShortcuts(themesRoot),
+    [],
+    projectIconCollections(root, themesRoot),
+    savedIconGlyphs(themesRoot),
   );
   factsByRoot.set(key, facts);
   return facts;
+}
+
+/**
+ * The icon collections a project declares.
+ *
+ * Each brand's `brand.json` may name its set; the union is what the lint
+ * holds icon classes to. Nothing declared means unenforced.
+ */
+function projectIconCollections(root: string, themesRoot: string): ReadonlySet<string> {
+  const out = new Set<string>(brandIconCollections(themesRoot));
+  const collection = cachedIntegration(root)?.integration.icons?.collection;
+  if (typeof collection === "string" && collection !== "") out.add(collection);
+  return out;
 }
 
 /**
@@ -122,10 +204,10 @@ export function factsForFile(filename: string, answers?: EngineAnswers): Facts {
  * service, the LSP, tests) pass them and skip this. The checks still take
  * answers as input either way; only the filling moves.
  */
-function selfAnswers(root: string): EngineAnswers {
+function selfAnswers(themes: Record<string, ThemeDocument>): EngineAnswers {
   return engineAnswers([
     ...Object.values(designLanguages),
-    ...Object.values(readProjectThemes(root)),
+    ...Object.values(themes),
   ]);
 }
 

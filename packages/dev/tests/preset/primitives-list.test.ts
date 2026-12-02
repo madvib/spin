@@ -1,7 +1,12 @@
 import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
-import { primitiveComponents } from "@spinjs/preset";
-import { componentExamples } from "@spinjs/preset";
+import { UNIFIED_COMPONENT_GROUPS } from "@spinjs/components";
+import {
+  componentExamples,
+  primitiveElements,
+  PRIMITIVE_SHEETS,
+  primitiveComponents,
+} from "@spinjs/preset";
 import { listedPrimitives as listedComponents } from "../../src/api/components-procedures.ts";
 
 /**
@@ -33,6 +38,44 @@ test("every authored example set is reachable from the gallery", () => {
   deepStrictEqual(
     new Set(listed.map((component) => component.name)),
     new Set(Object.keys(componentExamples)),
+  );
+});
+
+test("every shipped CSS primitive sheet (except internal a11y) has taxonomy, examples, and unified nav parity", () => {
+  const shipped = new Set(
+    Object.keys(PRIMITIVE_SHEETS).filter((name) => name !== "a11y"),
+  );
+  const taxonomy = new Set(primitiveElements.map((element) => element.name));
+  const examples = new Set(Object.keys(componentExamples));
+  const browsable = new Set(listed.map((component) => component.name));
+  const unifiedPrimitives = new Set(
+    UNIFIED_COMPONENT_GROUPS.flatMap((group) => group.members).filter(
+      (member) => !member.startsWith("component-"),
+    ),
+  );
+
+  for (const name of shipped) {
+    assert(taxonomy.has(name), `${name} has a sheet but no taxonomy entry`);
+    assert(examples.has(name), `${name} has a sheet but no examples`);
+    assert(browsable.has(name), `${name} has a sheet but is not browsable`);
+    assert(
+      unifiedPrimitives.has(name),
+      `${name} has a sheet but is missing from the unified nav`,
+    );
+  }
+
+  // `icon` is a taxonomy entry without a sheet of its own: its look is the
+  // utility layer, not a primitive style source. Every other name is shared
+  // one-for-one across the four registries.
+  const withoutIcon = (names: ReadonlySet<string>) =>
+    new Set([...names].filter((name) => name !== "icon"));
+
+  deepStrictEqual(withoutIcon(taxonomy), shipped, "taxonomy must match the shipped sheets");
+  deepStrictEqual(withoutIcon(examples), shipped, "examples must match the shipped sheets");
+  deepStrictEqual(
+    withoutIcon(unifiedPrimitives),
+    shipped,
+    "unified nav must match the shipped sheets",
   );
 });
 

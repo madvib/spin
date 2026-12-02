@@ -1,0 +1,67 @@
+progress {
+  @apply block w-full h-2 rounded-full border bg-field overflow-hidden;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+}
+
+progress {
+  &::-webkit-progress-bar {
+    @apply block w-full bg-transparent border-0 rounded-none;
+    height: 100%;
+    appearance: none;
+  }
+
+  &::-webkit-progress-value {
+    @apply rounded-full bg-primary;
+    -webkit-appearance: none;
+  }
+
+  &::-moz-progress-bar {
+    @apply rounded-full bg-primary;
+    -moz-appearance: none;
+  }
+
+  &:indeterminate,
+  &.progress-indeterminate {
+    --progress-sweep-from: transparent;
+    --progress-sweep-to: var(--color-primary);
+    background-image: linear-gradient(90deg, var(--progress-sweep-from) 0 33%, var(--progress-sweep-to) 42% 58%, var(--progress-sweep-from) 67% 100%);
+    background-size: 300% 100%;
+    background-repeat: no-repeat;
+    animation: progress-indeterminate var(--motion-duration-loop, var(--motion-duration-slow)) linear infinite;
+  }
+
+  &:indeterminate::-webkit-progress-bar,
+  &.progress-indeterminate::-webkit-progress-bar {
+    -webkit-appearance: none;
+    background-color: transparent;
+  }
+
+  &:indeterminate::-moz-progress-bar,
+  &.progress-indeterminate::-moz-progress-bar {
+    -moz-appearance: none;
+    background-color: transparent;
+  }
+
+  &:indeterminate::-webkit-progress-value,
+  &.progress-indeterminate::-webkit-progress-value {
+    @apply bg-transparent;
+    -webkit-appearance: none;
+  }
+}
+
+[aria-busy="true"] {
+  @apply relative;
+}
+
+[aria-busy="true"] {
+  &::before {
+    content: "";
+    @apply absolute h-1 bg-primary;
+    inset-inline: 0;
+    inset-block-start: 0;
+    transform-origin: left;
+    animation: progress-busy var(--motion-duration-loop, var(--motion-duration-slow)) linear infinite;
+  }
+}

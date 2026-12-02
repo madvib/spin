@@ -1,134 +1,123 @@
 /**
- * How Spin Works: clear mental model for themes, HTML elements, utilities, and interactive components.
+ * How Spin Works: how brand tokens turn into styled HTML and checked UI.
  */
 import { A } from "@solidjs/router";
 import type { JSX } from "solid-js";
-import { Code, PageHeader, PropList, Section, type PropEntry } from "../../../ui/index.ts";
-
-const layerItems = (): readonly PropEntry[] => [
-  {
-    name: "1. Brand & Theme",
-    badge: "Studio",
-    description: (
-      <>
-        Defines your colors, typography, spacing, corner radii, shadows, and
-        motion in both light and dark modes. You shape it visually in{" "}
-        <A href="/docs/themes/overview">Studio</A> and check it into git.
-      </>
-    ),
-  },
-  {
-    name: "2. HTML Elements",
-    badge: "CSS only",
-    description: (
-      <>
-        Buttons, inputs, dialogs, tables, cards, badges, and alerts arrive
-        styled from your theme with zero client JavaScript. Browse{" "}
-        <A href="/docs/styling/elements">HTML Elements</A>.
-      </>
-    ),
-  },
-  {
-    name: "3. Layout Utilities",
-    badge: "CSS only",
-    description: (
-      <>
-        Flexbox, grid, spacing, and surface classes position elements on the
-        page using steps from your theme. Repeated layouts can be named once as{" "}
-        <A href="/docs/styling/utilities">Shortcuts</A>.
-      </>
-    ),
-  },
-  {
-    name: "4. Interactive Components",
-    badge: "Statecharts",
-    description: (
-      <>
-        Accessible state machines for selects, comboboxes, menus, tabs, and date
-        pickers that copy into your repository and work across React, Solid,
-        Vue, Svelte, and HTML. See{" "}
-        <A href="/docs/authoring/components">Interactive Components</A>.
-      </>
-    ),
-  },
-  {
-    name: "5. Lints & Checks",
-    badge: "Editor & CI",
-    description: (
-      <>
-        Contrast gates verify every color pair in your theme, and static lints
-        flag unknown classes or conflicting overrides before they ship. See{" "}
-        <A href="/docs/tooling/lints">Lints &amp; Guardrails</A>.
-      </>
-    ),
-  },
-];
+import { Code, PageHeader, Section } from "../../../ui/index.ts";
+import { GETTING_STARTED_SNIPPETS } from "./getting-started.snippets.ts";
 
 export default function Architecture(): JSX.Element {
   return (
     <main class="flex flex-col">
       <PageHeader
         title="How Spin Works"
-        lede="How your theme, HTML elements, layout utilities, and interactive components divide the work."
+        lede="How Spin uses a theme to style HTML and components, and what the build checks."
       />
 
-      <Section id="layers" title="The five pieces">
-        <PropList items={layerItems()} />
-      </Section>
-
-      <Section id="ownership" title="Elements handle appearance; utilities handle layout">
+      <Section id="contract" title="From theme to screen">
         <p class="max-w-prose">
-          In Spin, standard HTML tags and custom surfaces carry their own visual
-          design — padding, borders, focus rings, hover states, and typography
-          all come straight from your theme. Utility classes arrange those
-          elements on the screen with grids, flex rows, gaps, and widths.
+          Your theme stores values such as <code>color.primary</code>. Spin
+          turns them into CSS variables and utility classes. Its styles for
+          HTML elements and interactive components use those values too.
+          For example, changing <code>color.primary</code> changes primary
+          buttons and elements using <code>bg-primary</code>.
         </p>
-        <p class="max-w-prose">
-          When a control needs different emphasis, pick one of its built-in
-          variants like <code>primary</code>, <code>secondary</code>,{" "}
-          <code>ghost</code>, or <code>danger</code>. When you want every button
-          or card across your product to look rounder, tighter, or bolder,
-          adjust it once in Studio and every screen updates together.
-        </p>
-        <div class="my-3">
+        <div class="my-4">
           <Code
-            lang="html"
-            title="Elements carry appearance; utilities arrange the layout"
-            code={`<card class="max-w-md">
-  <card-header>
-    <card-title>Production environment</card-title>
-    <card-description>Automatic deploys from main are enabled.</card-description>
-  </card-header>
-  <card-footer class="justify-end gap-2">
-    <button type="button" class="ghost">Pause</button>
-    <button type="button" class="primary">Deploy now</button>
-  </card-footer>
-</card>`}
+            code={GETTING_STARTED_SNIPPETS.systemFlow}
+            lang="md"
+            title="From theme values to the page"
           />
         </div>
       </Section>
 
-      <Section id="flow" title="From Studio to the browser">
-        <ol class="flex max-w-prose flex-col gap-3">
-          <li>
-            <strong>Shape your brand in Studio.</strong> Pick one of six
-            starting design languages, tune colors, typefaces, and spacing
-            against live previews, and save to your project's <code>spin/</code>{" "}
-            folder.
-          </li>
-          <li>
-            <strong>Compile only what you use.</strong> During development and
-            production builds, the bundler plugin compiles your theme and scans
-            your templates to emit CSS only for the elements and utilities your
-            app actually renders.
-          </li>
-          <li>
-            <strong>Verify in editor and CI.</strong> If a color tweak breaks
-            readability or a template uses a class outside your theme scale,
-            Studio and <code>spin lint</code> point straight to the fix.
-          </li>
-        </ol>
+      <Section id="tokens" title="1. Tokens hold color, type, spacing, and element defaults">
+        <p class="max-w-prose">
+          Colors, typography, spacing, radii, shadows, motion, and element
+          defaults are declared once as tokens. They are plain design data in
+          JSON, not constants tied to one framework.
+        </p>
+        <p class="max-w-prose">
+          The same token feeds a utility class, a styled tag, a copied
+          component, and Studio. Change it once and every layer that reads it
+          updates on the next dev reload or build, so screens stay consistent
+          without per-screen decisions.
+        </p>
       </Section>
+
+      <Section id="utilities" title="2. Arrange and style elements with utilities">
+        <p class="max-w-prose">
+          Use classes such as <code>flex</code>, <code>gap-4</code>, and{" "}
+          <code>bg-surface</code> in your markup. Spacing and color values
+          come from the active theme. The production build reports classes it
+          cannot generate and may suggest a replacement.
+        </p>
+      </Section>
+
+
+      <Section id="primitives" title="3. Primitives style plain HTML tags">
+        <p class="max-w-prose">
+          Utility classes arrange a screen. Primitives style the HTML itself:
+          buttons, inputs, tables, dialogs, headings, cards, and alerts arrive
+          with typography, spacing, shape, focus, and state styles from the
+          active brand.
+        </p>
+        <p class="max-w-prose">
+          Use the HTML element that fits the job; you do not need a wrapper
+          component just to get the theme's default styles.
+        </p>
+      </Section>
+
+
+      <Section id="runtime" title="4. Add interactive components">
+        <p class="max-w-prose">
+          The error-prone parts of UI are behavioral: tracking open and closed,
+          selected and highlighted, drag position, focus movement, keyboard
+          handling, and the ARIA attributes that must stay correct as the
+          interface changes.
+        </p>
+        <p class="max-w-prose">
+          A copied component ships that behavior with its template, and the
+          browser runs it as a standard custom element. The same
+          select, combobox, or date picker works in React, Solid, Vue, or
+          Svelte without rewriting it per framework.
+        </p>
+      </Section>
+
+
+      <Section id="verification" title="5. Check the build">
+        <p class="max-w-prose">
+          The production build checks class names it can find in your source
+          files. It fails when a class cannot generate CSS. Theme validation
+          also reports invalid token values. Lints and editor tools can
+          report problems earlier; see{" "}
+          <A href="/docs/tooling/lints">Build gate &amp; lints</A> for the
+          differences and limits.
+        </p>
+      </Section>
+
+
+      <Section id="ownership" title="Style a component">
+        <p class="max-w-prose">
+          A component's behavior functions provide attributes and event
+          handlers for each part. Pass utility classes to those functions
+          to change how a part looks. This button uses the secondary style
+          and changes its background when the component is open:
+        </p>
+        <div class="my-4">
+          <Code
+            code={GETTING_STARTED_SNIPPETS.partBags}
+            lang="html"
+            title="An excerpt from a component template"
+          />
+        </div>
+      </Section>
+
+      <p class="max-w-prose text-muted">
+        Ready to build? Follow the <A href="/docs/getting-started/quickstart">Quickstart</A>.
+        Bringing Spin into an existing product? Read{" "}
+        <A href="/docs/getting-started/paths">Adopting Spin</A>.
+      </p>
     </main>
   );
 }

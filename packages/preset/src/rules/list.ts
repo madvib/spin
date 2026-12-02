@@ -15,7 +15,6 @@
  */
 
 import type { SpinRule } from "../utils/lookup.ts";
-import { proseTokens } from "./primitives/shared.ts";
 
 export function listRules(): SpinRule[] {
   return [
@@ -23,7 +22,7 @@ export function listRules(): SpinRule[] {
     [
       /^row-list$/,
       function* (_m, ctx) {
-        const t = proseTokens(ctx);
+        const spacing4 = ctx?.theme?.spacing?.[4];
         yield {
           display: "flex",
           "align-items": "center",
@@ -33,9 +32,8 @@ export function listRules(): SpinRule[] {
           // A gap is part of being a row: without it the items touch, and
           // the utility that claims to lay a list out leaves the author to
           // remember a second one.
-          ...(t.spacing4 !== undefined ? { "column-gap": t.spacing4 } : {}),
+          ...(spacing4 !== undefined ? { "column-gap": spacing4 } : {}),
         };
-        // The reset is the point, and it has to be scoped: an unscoped
         // `li + li` would take the spacing off every list on the page. The
         // symbol key makes this its own rule with that selector rather than
         // a declaration on `.row-list`.

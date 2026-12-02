@@ -1,4 +1,5 @@
-import { readFile, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, rmdir, stat, writeFile } from "node:fs/promises";
+import { dirname } from "node:path";
 /**
  * The studio's theme actions, end to end.
  *
@@ -14,7 +15,7 @@ import { readFile, rm, stat, writeFile } from "node:fs/promises";
 
 import assert, { deepStrictEqual } from "node:assert/strict";
 import { test, withPage } from "./harness.ts";
-import { type StudioPage, studioUrl } from "./studio.ts";
+import { type StudioPage, studioUrl, valueAt } from "./studio.ts";
 import {
   badgeLabel,
   cardText,
@@ -38,9 +39,45 @@ import {
 /** The primary colour's slot for the mode the preview wears, in the editor's own control. */
 async function primaryFor(page: StudioPage): Promise<string> {
   const mode = await page.eval<string | null>(
-    `document.querySelector(".spin-preview")?.getAttribute("data-mode") ?? null`,
+    `document.querySelector("[data-spin-preview]")?.getAttribute("data-mode") ?? null`,
   );
   return `[id="token-color.primary-${mode ?? "light"}"]`;
+}
+
+/**
+ * Wait until a real hook reports the value a gesture should have produced.
+ *
+ * The studio pushes theme documents to the overlay behind the controls, and
+ * the preview is repainted from that document. A fixed sleep reads whichever
+ * side of the queue happens to be ready; the hook's own answer is the verdict.
+ */
+async function waitForValue<T>(
+  page: StudioPage,
+  read: () => Promise<T>,
+  expected: T,
+  timeoutMs = 10_000,
+): Promise<T> {
+  const deadline = Date.now() + timeoutMs;
+  let seen = await read();
+  while (seen !== expected && Date.now() < deadline) {
+    await page.settle(200);
+    seen = await read();
+  }
+  return seen;
+}
+
+/** The primary colour in the overlay the preview is generated from. */
+async function overlayPrimary(
+  page: StudioPage,
+  theme: string,
+  mode: string | null,
+): Promise<string | null> {
+  const state = await page.overlay(studioUrl());
+  return valueAt(
+    state.themes[theme],
+    ["color", "primary"],
+    mode === "dark" ? "dark" : undefined,
+  );
 }
 
 /** Whether a file is there. */
@@ -59,6 +96,11 @@ async function take(path: string): Promise<void> {
     await rm(path);
   } catch {
     // It was not there to begin with.
+  }
+  try {
+    await rmdir(dirname(path));
+  } catch {
+    // Not empty or not there.
   }
 }
 
@@ -138,7 +180,7 @@ test("a theme created from the studio lands on disk, in the registry, and seated
         }`,
       );
       assert(
-        created.file === `spin/${name}.json`,
+        created.file === `spin/${name}/tokens.json`,
         `the registry lists it as ${created.file}`,
       );
 
@@ -158,7 +200,7 @@ test("a theme created from the studio lands on disk, in the registry, and seated
       // and the studio says where each theme lives
       const card = await cardText(page, name);
       assert(
-        card.includes(`spin/${name}.json`),
+        card.includes(`spin/${name}/tokens.json`),
         `the card does not name the project's file: ${card}`,
       );
       const languageCard = await cardText(page, "minimal");
@@ -187,9 +229,15 @@ test("a copy is independent of the theme it was copied from", async () => {
       // edit the origin and save it
       await page.followRail("/themes/colors");
       await page.settle(1200);
+      assert(await page.chooseMode("light") === "pressed", "light mode was not selected");
       assert(
         await writeToken(page, await primaryFor(page), "#b91c1c") === "written",
         "the colour control took no value",
+      );
+      assert.equal(
+        await waitForValue(page, () => overlayPrimary(page, origin, "light"), "#b91c1c"),
+        "#b91c1c",
+        "the origin edit did not reach the preview",
       );
       assert(
         await pressRail(page, "Save to disk") === "pressed",
@@ -208,9 +256,15 @@ test("a copy is independent of the theme it was copied from", async () => {
       await createThroughStudio(page, derived, origin);
       await page.followRail("/themes/colors");
       await page.settle(1200);
+      assert(await page.chooseMode("light") === "pressed", "light mode was not selected");
       assert(
         await writeToken(page, await primaryFor(page), "#166534") === "written",
         "the colour control took no value",
+      );
+      assert.equal(
+        await waitForValue(page, () => overlayPrimary(page, derived, "light"), "#166534"),
+        "#166534",
+        "the copy edit did not reach the preview",
       );
       assert(
         await pressRail(page, "Save to disk") === "pressed",
@@ -349,26 +403,75 @@ test("undo reaches an edit made on another route", async () => {
       await createThroughStudio(page, name);
       await page.followRail("/themes/colors");
       await page.settle(1200);
+      const worn = await previewMode(page);
       const original = await tokenValue(page, await primaryFor(page));
       assert(original !== null, "the colour control is not on the page");
       assert(
         await writeToken(page, await primaryFor(page), "#b91c1c") === "written",
         "the colour control took no value",
       );
-      await page.settle(1500);
+      // The edit's push to the overlay is queued behind the control's
+      // commit. Wait for the document the preview reads, and for the pane
+      // painted from it, before walking away from the route that made it.
+      assert(
+        await waitForValue(
+          page,
+          () => overlayPrimary(page, name, worn),
+          "#b91c1c",
+        ) === "#b91c1c",
+        "the preview's source never took the edit",
+      );
+      await waitForValue(
+        page,
+        () => previewVar(page, "--color-primary"),
+        "#b91c1c",
+      );
 
       // the walk to another route keeps the edit
       await page.followRail("/themes/spacing");
-      await page.settle(1200);
+      await waitForValue(
+        page,
+        () => previewVar(page, "--color-primary"),
+        "#b91c1c",
+      );
       assert(
         await previewVar(page, "--color-primary") === "#b91c1c",
         "the preview lost the edit on the way to another route",
       );
+      // The bar's history follows the document, not the route. Wait for the
+      // undo the edit recorded before pressing it: a control that is merely
+      // on the page says nothing about whether the commit reached history.
+      await waitForValue(
+        page,
+        async () => (await railState(page)).undo,
+        true,
+      );
+      // The commit and the route remount race under load, so the control is
+      // polled: the first enabled press consumes the edit's own undo.
+      let undone = "absent";
+      for (let i = 0; i < 30 && undone !== "pressed"; i++) {
+        undone = await pressRail(page, "Undo");
+        if (undone !== "pressed") await page.settle(500);
+      }
       assert(
-        await pressRail(page, "Undo") === "pressed",
+        undone === "pressed",
         "the undo control was not available on another route",
       );
-      await page.settle(1500);
+      // Undo moves the document first, then pushes it to the overlay; the
+      // pane repaints from that document. Wait for both hooks — the redo
+      // control is the bar's word that a step was consumed — before taking
+      // the pane's value as a verdict on the gesture.
+      await waitForValue(page, async () => (await railState(page)).redo, true);
+      await waitForValue(
+        page,
+        () => overlayPrimary(page, name, worn),
+        original,
+      );
+      await waitForValue(
+        page,
+        () => previewVar(page, "--color-primary"),
+        original,
+      );
       assert(
         await previewVar(page, "--color-primary") === original,
         "the undo on another route did not take the edit back",
@@ -639,6 +742,7 @@ test("a theme file that is not valid JSON is reported, not swallowed", async () 
     const file = themeFile(root, name);
     await take(file);
     try {
+      await mkdir(dirname(file), { recursive: true });
       await writeFile(file, "{ not json at all\n");
       await page.reload();
       await page.settle(1500);

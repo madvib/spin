@@ -40,9 +40,13 @@
     "test": "bun test src/"
   },
   "type": "module",
-  "version": "0.2.0-alpha.1",
+  "version": "0.3.0",
   "devDependencies": {
+    "@html-eslint/parser": "^0.68.0",
     "@typescript-eslint/parser": "8.71.0",
-    "eslint": "^9.39.4"
+    "eslint": "^9.39.4",
+    "svelte": "^5.57.3",
+    "svelte-eslint-parser": "^1.10.1",
+    "vue-eslint-parser": "^10.4.2"
   }
 }

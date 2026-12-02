@@ -1,16 +1,23 @@
 {
   "name": "@spinjs/components",
-  "version": "0.2.0-alpha.1",
+  "version": "0.3.0",
   "description": "The machine components: headless statecharts with typed bridges, framework adapters, and vendored examples.",
-  "type": "module",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/madvib/spin.git"
   },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "type": "module",
   "sideEffects": [
     "./src/examples.ts",
-    "*.html"
+    "./dist/examples.js",
+    "./dist/**/examples/*.js",
+    "*.spin"
   ],
   "exports": {
     ".": {
@@ -169,10 +176,6 @@
       "types": "./src/controller.ts",
       "default": "./src/controller.ts"
     },
-    "./spin-element": {
-      "types": "./src/spin-element.ts",
-      "default": "./src/spin-element.ts"
-    },
     "./react": {
       "types": "./src/react/react.ts",
       "default": "./src/react/react.ts"
@@ -180,6 +183,14 @@
     "./solid": {
       "types": "./src/solid/solid.ts",
       "default": "./src/solid/solid.ts"
+    },
+    "./vue": {
+      "types": "./src/vue/vue.ts",
+      "default": "./src/vue/vue.ts"
+    },
+    "./svelte": {
+      "types": "./src/svelte/svelte.ts",
+      "default": "./src/svelte/svelte.ts"
     },
     "./mode-picker": {
       "types": "./src/mode-picker/mode-picker.presentation.ts",
@@ -192,6 +203,10 @@
     "./runtime": {
       "types": "./src/runtime/index.ts",
       "default": "./src/runtime/index.ts"
+    },
+    "./runtime/syntax/classes": {
+      "types": "./src/runtime/syntax/classes.ts",
+      "default": "./src/runtime/syntax/classes.ts"
     },
     "./testing": {
       "types": "./src/runtime/testing.ts",
@@ -218,27 +233,7 @@
       "default": "./src/examples.ts"
     }
   },
-  "files": [
-    "dist",
-    "README.md",
-    "LICENSE"
-  ],
-  "dependencies": {
-    "alien-signals": "^3.2.1",
-    "linkedom": "^0.18.0",
-    "perfect-freehand": "^1.2.3"
-  },
-  "peerDependencies": {
-    "react": "^19.0.0",
-    "solid-js": "^1.9.0"
-  },
-  "devDependencies": {
-    "@types/react": "^19.0.0",
-    "@unocss/core": "66.10.5",
-    "@spinjs/dev": "workspace:*"
-  },
   "publishConfig": {
-    "access": "public",
     "exports": {
       ".": {
         "types": "./dist/index.d.ts",
@@ -396,10 +391,6 @@
         "types": "./dist/controller.d.ts",
         "default": "./dist/controller.js"
       },
-      "./spin-element": {
-        "types": "./dist/spin-element.d.ts",
-        "default": "./dist/spin-element.js"
-      },
       "./react": {
         "types": "./dist/react/react.d.ts",
         "default": "./dist/react/react.js"
@@ -407,6 +398,14 @@
       "./solid": {
         "types": "./dist/solid/solid.d.ts",
         "default": "./dist/solid/solid.js"
+      },
+      "./vue": {
+        "types": "./dist/vue/vue.d.ts",
+        "default": "./dist/vue/vue.js"
+      },
+      "./svelte": {
+        "types": "./dist/svelte/svelte.d.ts",
+        "default": "./dist/svelte/svelte.js"
       },
       "./mode-picker": {
         "types": "./dist/mode-picker/mode-picker.presentation.d.ts",
@@ -419,6 +418,10 @@
       "./runtime": {
         "types": "./dist/runtime/index.d.ts",
         "default": "./dist/runtime/index.js"
+      },
+      "./runtime/syntax/classes": {
+        "types": "./dist/runtime/syntax/classes.d.ts",
+        "default": "./dist/runtime/syntax/classes.js"
       },
       "./testing": {
         "types": "./dist/runtime/testing.d.ts",
@@ -444,45 +447,33 @@
         "types": "./dist/examples.d.ts",
         "default": "./dist/examples.js"
       }
-    }
+    },
+    "access": "public"
   },
   "scripts": {
     "test": "bun test src/",
+    "test:interactions": "bun test --max-concurrency 1 --timeout 120000 ./tests/interactions/*.e2e.ts",
     "lint": "bunx oxlint@1.85.0 --config ../../.oxlintrc.json src/",
-    "fmt": "bunx oxfmt@0.78.0 --write .",
-    "e2e:carousel": "bun test tests/carousel.e2e.ts",
-    "e2e:menu": "bun test tests/menu.e2e.ts",
-    "e2e:cascade": "bun test tests/cascade.e2e.ts",
-    "e2e:tags": "bun test tests/tags.e2e.ts",
-    "e2e:number-input": "bun test tests/number-input.e2e.ts",
-    "e2e:timer": "bun test tests/timer.e2e.ts",
-    "e2e:pin-input": "bun test tests/pin-input.e2e.ts",
-    "e2e:async-list": "bun test tests/async-list.e2e.ts",
-    "e2e:combobox": "bun test tests/combobox.e2e.ts",
-    "e2e:listbox": "bun test tests/listbox.e2e.ts",
-    "e2e:color-picker": "bun test tests/color-picker.e2e.ts",
-    "e2e:image-cropper": "bun test tests/image-cropper.e2e.ts",
-    "e2e:signature-pad": "bun test tests/signature-pad.e2e.ts",
-    "e2e:rating-group": "bun test tests/rating-group.e2e.ts",
-    "e2e:slider": "bun test tests/slider.e2e.ts",
-    "e2e:splitter": "bun test tests/splitter.e2e.ts",
-    "e2e:steps": "bun test tests/steps.e2e.ts",
-    "e2e:pagination": "bun test tests/pagination.e2e.ts",
-    "e2e:angle-slider": "bun test tests/angle-slider.e2e.ts",
-    "e2e:toggle-group": "bun test tests/toggle-group.e2e.ts",
-    "e2e:avatar": "bun test tests/avatar.e2e.ts",
-    "e2e:select": "bun test tests/select.e2e.ts",
-    "e2e:editable": "bun test tests/editable.e2e.ts",
-    "e2e:toast": "bun test tests/toast.e2e.ts",
-    "e2e:tree-view": "bun test tests/tree-view.e2e.ts",
-    "e2e:popover": "bun test tests/popover.e2e.ts",
-    "e2e:tooltip": "bun test tests/tooltip.e2e.ts",
-    "e2e:hover-card": "bun test tests/hover-card.e2e.ts",
-    "e2e:date-input": "bun test tests/date-input.e2e.ts",
-    "e2e:date-picker": "bun test tests/date-picker.e2e.ts",
-    "e2e:floating-panel": "bun test tests/floating-panel.e2e.ts",
-    "e2e:file-upload": "bun test tests/file-upload.e2e.ts",
-    "e2e:navigation-menu": "bun test tests/navigation-menu.e2e.ts",
-    "e2e:tour": "bun test tests/tour.e2e.ts"
+    "fmt": "bunx oxfmt@0.78.0 --write ."
+  },
+  "dependencies": {
+    "alien-signals": "^3.2.1",
+    "perfect-freehand": "^1.2.3"
+  },
+  "devDependencies": {
+    "@spinjs/dev": "workspace:*",
+    "@types/react": "^19.0.0",
+    "@unocss/core": "66.10.5",
+    "linkedom": "^0.18.0"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "solid-js": "^1.9.0",
+    "linkedom": "^0.18.0"
+  },
+  "peerDependenciesMeta": {
+    "react": { "optional": true },
+    "solid-js": { "optional": true },
+    "linkedom": { "optional": true }
   }
 }

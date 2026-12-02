@@ -25,8 +25,8 @@ export interface PlaygroundRecipe {
 export const PLAYGROUND_RECIPES: readonly PlaygroundRecipe[] = [
   {
     id: "elements-form",
-    title: "Interactive Card",
-    subject: "card",
+    title: "Invite Form",
+    subject: "fieldset",
   },
   {
     id: "utilities-layout",
@@ -92,7 +92,7 @@ export function PlaygroundEmbed(props: {
           kind="module"
           url={`/examples/${props.framework ?? "solid"}/index.js`}
           subject={recipe().subject}
-          height={props.height ?? "h-[19rem]"}
+          height={props.height ?? "h-[22rem]"}
         />
         <Show when={showCode()}>
           <CodeFrame

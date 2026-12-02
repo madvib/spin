@@ -9,6 +9,7 @@
 
 import { designLanguages, isDesignLanguage } from "@spinjs/theme";
 import { configScaffoldText } from "./config-text.ts";
+export { isWired } from "./config-text.ts";
 
 /**
  * The directory a project's themes live in, relative to its root.
@@ -21,7 +22,26 @@ import { configScaffoldText } from "./config-text.ts";
  */
 export const PROJECT_DIR = "spin";
 
-export const COMPONENTS_DIR = "src/lib/components";
+export const COMPONENTS_DIR = "spin/components";
+
+/** Root-level integration module filenames, checked in priority order. */
+export const INTEGRATION_FILES: readonly string[] = [
+  "spin.ts",
+  "spin.mts",
+  "spin.js",
+  "spin.mjs",
+];
+
+export const MANIFEST_GEN_FILENAME = "manifest.gen.ts";
+
+/** Design-system entrypoint filenames allowed directly inside `spin/`. */
+export const DESIGN_SYSTEM_ENTRY_FILES: readonly string[] = [
+  "index.ts",
+  "index.mts",
+  "index.js",
+  "index.mjs",
+  MANIFEST_GEN_FILENAME,
+];
 
 export function defaultPrefix(packageName?: string): string {
   let base = packageName ?? "";
@@ -44,14 +64,18 @@ export function defaultPrefix(packageName?: string): string {
 export const ICONS_DIR = "icons";
 
 /**
- * The file a project's own configuration lives in, under its directory.
+ * The file a project's own compositions live in, under its themes directory.
  *
- * Additive metadata the plugin options cannot express: which theme the
- * studio seats, and what order the theme list shows. Unknown keys are
- * ignored, and a file that does not parse counts as absent — a half
- * written config must not cost the reader the themes the project has.
+ * Each shortcut's name and the classes it expands to, as JSON — the one
+ * table the build compiles and the lint judges. A file that does not
+ * parse counts as unreadable: the lint stands down rather than guessing,
+ * and the build refuses rather than compiling half a table.
  */
-export const CONFIG_FILENAME = "config.json";
+export const SHORTCUTS_FILENAME = "shortcuts.json";
+
+export const STYLES_FILENAME = "styles.css";
+export const PRIMITIVES_FILENAME = "primitives.json";
+export const PRIMITIVES_DIR = "primitives";
 
 /**
  * The file a project's build configuration is written to.
@@ -88,21 +112,6 @@ export const CONFIG_FILES: readonly string[] = [
   "spin.config.js",
   "spin.config.mjs",
 ];
-
-/**
- * Whether a text is an uno config that applies spin.
- *
- * Two entry points wire spin, and both count: the encapsulated form
- * (`@spinjs/config`, `spin()`) that `spin init` writes, and the raw form
- * (`@spinjs/preset`, `spinPreset()`) that the escape hatch uses.
- * A detector that knew only one would report a correctly wired project
- * as unwired — which is how this bug shipped, caught by the init test.
- */
-export function isWired(text: string): boolean {
-  return /@spinjs\/dev|@spinjs\/config|spin\s*\(|spin\.(?:vite|rspack|webpack|rollup|rolldown|esbuild|bun)\s*\(|@spinjs\/preset|spinPreset/.test(
-    text,
-  );
-}
 
 /**
  * The `spin/` directory contents, by design language.

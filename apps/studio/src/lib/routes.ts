@@ -86,6 +86,12 @@ export const ROUTES = [
     place: "concern",
   },
   {
+    path: "/inbox",
+    label: "Inbox",
+    icon: "i-lucide-inbox",
+    description: "Annotated UI issues queued for coding agents",
+  },
+  {
     path: "/preferences",
     label: "Preferences",
     icon: "i-lucide-settings",

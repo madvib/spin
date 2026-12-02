@@ -71,7 +71,6 @@ export const projectRouter = os.router({
           name: input.name,
           ...(input.description === undefined ? {} : { description: input.description }),
           ...(input.themesDir === undefined ? {} : { themesDir: input.themesDir }),
-          ...(input.seat === undefined ? {} : { seat: input.seat }),
         })
       ),
 
@@ -169,14 +168,22 @@ export const projectRouter = os.router({
       ),
     },
 
-    config: {
-      read: os.project.config.read.handler(({ input }) =>
-        projectService.config.read(rootFor(input))
-      ),
+    skills: {
+      status: os.project.skills.status.handler(async ({ input }) => {
+        const { projectSkillStatus } = await import("../project/skill.ts");
+        return projectSkillStatus(rootFor(input), input.customDir);
+      }),
 
-      write: os.project.config.write.handler(({ input }) =>
-        projectService.config.write(rootFor(input), input.config)
-      ),
+      install: os.project.skills.install.handler(async ({ input }) => {
+        const { installProjectSkills } = await import("../project/skill.ts");
+        return installProjectSkills({
+          root: rootFor(input),
+          skillDir: input.skillDir,
+          ...(input.general === undefined ? {} : { general: input.general }),
+          ...(input.brandSkill === undefined ? {} : { brandSkill: input.brandSkill }),
+          ...(input.brandDir === undefined ? {} : { brandDir: input.brandDir }),
+        });
+      }),
     },
   },
 });

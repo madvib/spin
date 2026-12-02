@@ -18,7 +18,7 @@ interface Preset {
 }
 
 const PRESETS: readonly Preset[] = [
-  { title: "Interactive Card", subject: "card" },
+  { title: "Invite Form", subject: "fieldset" },
   { title: "Theme Token Inspector", subject: "tokens" },
   { title: "Dialog & Form Actions", subject: "dialog" },
 ];
@@ -46,7 +46,7 @@ export default function PlaygroundPage(): JSX.Element {
               aria-haspopup="listbox"
               aria-expanded={examplesOpen()}
               onClick={() => setExamplesOpen((open) => !open)}
-              class="bare inline-flex h-8 items-center gap-2 rounded-md border bg-surface px-3 type-label transition-colors hover:bg-surface-raised"
+              class="subtle s-xs inline-flex h-8 items-center gap-2 transition-colors"
             >
               <span class="i-lucide-sparkles icon-sm text-primary" aria-hidden="true" />
               <span>{current().title}</span>
@@ -133,6 +133,7 @@ export default function PlaygroundPage(): JSX.Element {
           activeFile={activeFileForFramework(framework())}
           chrome="ide"
           view="split"
+          studio={true}
           height="h-full"
           onUpdating={setUpdating}
         />

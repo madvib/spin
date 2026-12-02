@@ -34,7 +34,7 @@ export async function projectRoot(page: StudioPage): Promise<string> {
 
 /** One theme's file in the project's themes directory. */
 export function themeFile(root: string, name: string): string {
-  return join(root, THEMES_DIR, `${name}.json`);
+  return join(root, THEMES_DIR, name, "tokens.json");
 }
 
 /** A theme the project serves. */
@@ -169,7 +169,7 @@ export async function seatTheme(
       }
       document.querySelector(selector).click();
       for (let i = 0; i < 150; i++) {
-        const pane = document.querySelector(".spin-preview");
+        const pane = document.querySelector("[data-spin-preview]");
         if (pane && pane.getAttribute("data-theme") === ${
       JSON.stringify(name)
     }) return "seated";
@@ -251,22 +251,40 @@ export async function deleteFromCard(
   return await page.eval<string>(
     `(async () => {
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-      const card = [...document.querySelectorAll('article[data-testid="theme-card"]')].find((c) =>
+      const cardBy = Date.now() + 10000;
+      const findCard = () => [...document.querySelectorAll('article[data-testid="theme-card"]')].find((c) =>
         [...c.querySelectorAll("button")].some((b) => b.textContent.trim() === ${
       JSON.stringify(name)
     })
       );
+      let card = findCard();
+      while (!card && Date.now() < cardBy) {
+        await wait(150);
+        card = findCard();
+      }
       if (!card) return "no-card";
       const menu = card.querySelector("studio-theme-menu");
-      const trigger = menu ? menu.querySelector("button") : null;
-      if (!trigger) return "no-delete-control";
+      const trigger = menu?.querySelector('[data-testid="theme-menu"]');
+      if (!(trigger instanceof HTMLElement)) return "no-delete-control";
       trigger.click();
       await wait(400);
       const remove = [...menu.querySelectorAll('[role="menuitem"], [role="menuitemradio"], [role="option"]')].find((b) => (b.textContent ?? "").trim() === "Delete");
       if (!remove) return "no-delete-control";
       remove.click();
       await wait(400);
-      const confirm = [...menu.querySelectorAll('[role="menuitem"], [role="menuitemradio"], [role="option"]')].find((b) => (b.textContent ?? "").trim() === "Confirm delete?");
+      const armedCard = findCard();
+      const armedMenu = armedCard?.querySelector("studio-theme-menu");
+      const armedTrigger = armedMenu?.querySelector('[data-testid="theme-menu"]');
+      if (!(armedTrigger instanceof HTMLElement)) return "no-delete-control";
+      if (armedTrigger.getAttribute("aria-expanded") !== "true") {
+        armedTrigger.click();
+      }
+      const confirmBy = Date.now() + 5000;
+      let confirm = null;
+      while (confirm === null && Date.now() < confirmBy) {
+        confirm = [...armedMenu.querySelectorAll('[role="menuitem"], [role="menuitemradio"], [role="option"]')].find((b) => (b.textContent ?? "").trim() === "Confirm delete?") ?? null;
+        if (confirm === null) await wait(100);
+      }
       if (!confirm) return "no-delete-confirm";
       confirm.click();
       await wait(1500);
@@ -332,7 +350,7 @@ export async function previewVar(
 ): Promise<string | null> {
   return await page.eval<string | null>(
     `(() => {
-      const pane = document.querySelector(".spin-preview");
+      const pane = document.querySelector("[data-spin-preview]");
       if (!pane) return null;
       return getComputedStyle(pane).getPropertyValue(${
       JSON.stringify(name)
@@ -361,7 +379,7 @@ export async function chromeVar(
 export async function previewMode(page: StudioPage): Promise<string | null> {
   return await page.eval<string | null>(
     `(() => {
-      const pane = document.querySelector(".spin-preview");
+      const pane = document.querySelector("[data-spin-preview]");
       return pane ? pane.getAttribute("data-mode") : null;
     })()`,
   );

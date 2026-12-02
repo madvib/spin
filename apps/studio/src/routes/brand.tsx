@@ -1,7 +1,6 @@
 /**
  * Brand management: identity, parent design language ($extends), authored layers
- * (tokens.json, reference.json, elements.json, primitives/*.json), and runtime
- * facets (*.palette.json, *.spacing.json).
+ * (tokens.json, the global reference.json), and runtime facets.
  */
 import {
   createEffect,
@@ -12,8 +11,6 @@ import {
   Show,
 } from "solid-js";
 import { A } from "@solidjs/router";
-import { createSpinComponent } from "@spinjs/components/solid";
-import { menu } from "@spinjs/components/menu";
 import { designLanguages } from "@spinjs/theme";
 import {
   activeBrand,
@@ -22,7 +19,6 @@ import {
   noteDiscarded,
   project,
   refetchBrand,
-  refetchConfig,
   refetchProject,
   refetchThemes,
   reloadFromDisk,
@@ -33,8 +29,12 @@ import {
   themeSummaries,
   themeText,
   type ThemeSummary,
+  projectRole,
+  projectTopology,
+  projectWritable,
 } from "../lib/store.ts";
 import { refetchProjectThemes } from "../components/Settings.tsx";
+import { PolicyCard } from "../components/PolicyCard.tsx";
 import {
   copyTheme,
   initProject,
@@ -57,40 +57,41 @@ function ThemeCardMenu(props: {
   onDuplicate: () => void;
   onDiscard: () => void;
   onDelete: () => void;
+  writable: boolean;
   confirmingName: string | null;
 }) {
-  const [el, setEl] = createSignal<HTMLElement>();
-  const ctl = createSpinComponent(el, menu);
   createEffect(() => {
     const text = seed(props.summary.name) ?? "";
     ensureDraftFontStyles(facesOf(text));
   });
-  createEffect(() =>
-    ctl.bind(
-      {
-        items: themeCardMenuItems(
-          props.summary,
-          seed(props.summary.name) ?? "",
-          activeName(),
-          props.confirmingName,
-        ),
-      },
-      {
-        select: (event: CustomEvent<{ value: string }>) => {
-          const value = event.detail.value;
-          if (value === "reload") props.onReload();
-          else if (value === "add-light") props.onToggleMode("light", true);
-          else if (value === "remove-light") props.onToggleMode("light", false);
-          else if (value === "add-dark") props.onToggleMode("dark", true);
-          else if (value === "remove-dark") props.onToggleMode("dark", false);
-          else if (value === "duplicate") props.onDuplicate();
-          else if (value === "discard") props.onDiscard();
-          else if (value === "delete") props.onDelete();
-        },
-      },
-    ),
+
+  /** Only inspection survives a read-only upstream design system. */
+  const items = createMemo(() => {
+    const all = themeCardMenuItems(
+      props.summary,
+      seed(props.summary.name) ?? "",
+      activeName(),
+      props.confirmingName,
+    );
+    return props.writable ? all : all.filter((item) => item.value === "reload");
+  });
+  return (
+    <studio-theme-menu
+      prop:items={items()}
+      on:select={(event: CustomEvent<{ value: string }>) => {
+        const value = event.detail.value;
+        if (!props.writable && value !== "reload") return;
+        if (value === "reload") props.onReload();
+        else if (value === "add-light") props.onToggleMode("light", true);
+        else if (value === "remove-light") props.onToggleMode("light", false);
+        else if (value === "add-dark") props.onToggleMode("dark", true);
+        else if (value === "remove-dark") props.onToggleMode("dark", false);
+        else if (value === "duplicate") props.onDuplicate();
+        else if (value === "discard") props.onDiscard();
+        else if (value === "delete") props.onDelete();
+      }}
+    />
   );
-  return <studio-theme-menu ref={setEl} />;
 }
 const LANGUAGE_CAPTIONS: Readonly<Record<string, string>> = {
   minimal: "Quiet surfaces, hairlines, nothing to prove.",
@@ -112,33 +113,17 @@ const LAYER_GUIDE: readonly {
     file: "tokens.json",
     role: "Brand identity",
     description:
-      "Parent design language ($extends), font faces, 13 named font.style.* tuples, semantic color roles with light/dark modes, and shape.",
+      "Every token override the brand states: parent design language ($extends), font faces, named font.style.* tuples, semantic color roles with light/dark modes, element type assignments, per-primitive slots, and shape.",
     href: "/tokens/colors",
     linkLabel: "Edit in Tokens →",
   },
   {
-    file: "reference.json",
+    file: "../reference.json",
     role: "Reference scales",
     description:
-      "Optional raw color ramps (color.neutral.50–900) and spatial or typographic scale steps that semantic tokens alias.",
+      "Optional global raw color ramps (color.neutral.50–900) and spatial or typographic scale steps that semantic tokens alias. Composes under every brand.",
     href: "/tokens/spacing",
     linkLabel: "Edit scales →",
-  },
-  {
-    file: "elements.json",
-    role: "HTML element type",
-    description:
-      "Optional layer mapping intrinsic HTML elements (element.h1.type, element.p.type, element.code.type) to named type styles.",
-    href: "/tokens/type/styles",
-    linkLabel: "Edit in Type →",
-  },
-  {
-    file: "primitives/*.json",
-    role: "Component slots",
-    description:
-      "Optional per-primitive overrides (primitives/button.json, primitives/card.json) for geometry, paint, and slot typography.",
-    href: "/components?kind=primitive",
-    linkLabel: "Edit in Primitives →",
   },
 ];
 
@@ -155,6 +140,8 @@ export default function BrandPage() {
   const [facetModalOpen, setFacetModalOpen] = createSignal(false);
   const [confirming, setConfirming] = createSignal<string | null>(null);
   const [deleteProblems, setDeleteProblems] = createSignal<Record<string, string>>({});
+  const readOnly = () => !projectWritable();
+  const upstream = () => projectTopology()?.designSystem?.name ?? activeName();
 
   async function duplicate(theme: string): Promise<void> {
     try {
@@ -256,7 +243,6 @@ export default function BrandPage() {
       setNextBrand("");
       refetchProject();
       refetchThemes();
-      refetchConfig();
       refetchBrand();
       setActiveName(target);
       note(`Brand renamed to ${target}.`);
@@ -289,6 +275,17 @@ export default function BrandPage() {
       title="Brand"
       note="Manage your brand identity in spin/<brand>/, its parent design language, authored token layers, and runtime facets."
     >
+
+      <Show when={readOnly()}>
+        <div class="stack-sm panel" aria-label="Read-only brand policy">
+          <PolicyCard />
+          <p class="text-muted">
+            {projectRole() === "consumer" ? "Consumer app" : "Read-only project"}{" "}
+            — brands and tokens come from {upstream()}. Inspect the layers and
+            facets below; edits belong in the design system project.
+          </p>
+        </div>
+      </Show>
       <Section
         title={brand()?.name ?? activeName()}
         fact={brand() !== undefined ? `spin/${brand()!.name}/` : "design language preview"}
@@ -309,18 +306,20 @@ export default function BrandPage() {
                     to write <code>spin/&lt;brand&gt;/tokens.json</code>.
                   </p>
                 </div>
-                <div class="row-sm">
-                  <A href="/init" role="button" class="primary">
-                    Create your brand
-                  </A>
-                  <button
-                    type="button"
-                    class="secondary"
-                    onClick={() => void quickScaffold()}
-                  >
-                    Scaffold default brand
-                  </button>
-                </div>
+                <Show when={projectWritable()}>
+                  <div class="row-sm">
+                    <A href="/init" role="button" class="primary">
+                      Create your brand
+                    </A>
+                    <button
+                      type="button"
+                      class="secondary"
+                      onClick={() => void quickScaffold()}
+                    >
+                      Scaffold default brand
+                    </button>
+                  </div>
+                </Show>
               </div>
             </Frame>
           }
@@ -338,37 +337,39 @@ export default function BrandPage() {
                   Directory: <code>spin/{brand()?.name ?? activeName()}/</code>
                 </p>
               </div>
-              <div class="row-sm flex-wrap">
-                <Show when={brand()}>
-                  <label class="flex flex-row flex-nowrap items-center gap-2">
-                    <span class="type-caption text-muted">Rename to</span>
-                    <input
-                      type="text"
-                      class="w-36"
-                      placeholder="new-name"
-                      aria-label="New brand name"
-                      value={nextBrand()}
-                      onInput={(event) => {
-                        setNextBrand(event.currentTarget.value);
-                        setRenameProblem(null);
-                      }}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter") void rename();
-                      }}
-                    />
-                  </label>
-                  <button
-                    type="button"
-                    class="secondary s-sm"
-                    onClick={() => void rename()}
-                  >
-                    Rename
-                  </button>
-                </Show>
-                <A href="/init" role="button" class="secondary s-sm">
-                  Create another brand
-                </A>
-              </div>
+              <Show when={projectWritable()}>
+                <div class="row-sm flex-wrap">
+                  <Show when={brand()}>
+                    <label class="flex flex-row flex-nowrap items-center gap-2">
+                      <span class="type-caption text-muted">Rename to</span>
+                      <input
+                        type="text"
+                        class="w-36"
+                        placeholder="new-name"
+                        aria-label="New brand name"
+                        value={nextBrand()}
+                        onInput={(event) => {
+                          setNextBrand(event.currentTarget.value);
+                          setRenameProblem(null);
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter") void rename();
+                        }}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      class="secondary s-sm"
+                      onClick={() => void rename()}
+                    >
+                      Rename
+                    </button>
+                  </Show>
+                  <A href="/init" role="button" class="secondary s-sm">
+                    Create another brand
+                  </A>
+                </div>
+              </Show>
             </div>
             <Show when={renameProblem()}>
               {(message) => (
@@ -414,6 +415,7 @@ export default function BrandPage() {
                 <button
                   type="button"
                   aria-pressed={selected()}
+                  disabled={readOnly()}
                   onClick={() => changeDesignLanguage(lang)}
                   class="bare flex flex-col items-start gap-1 rounded-lg border bg-surface-raised p-3 text-left transition-colors hover:border-strong"
                   classList={{
@@ -440,17 +442,13 @@ export default function BrandPage() {
         <Section
           title="Brand Layers"
           fact={`${layers().length} ${layers().length === 1 ? "file" : "files"} on disk`}
-          note="How spin/<brand>/ splits identity, reference scales, element typography, and per-primitive overrides."
+          note="How spin/<brand>/ splits identity and reference scales."
         >
           <div class="grid gap-3 sm:grid-cols-2">
             <For each={LAYER_GUIDE}>
               {(item) => {
                 const matching = () =>
-                  layers().filter(([file]) =>
-                    item.file === "primitives/*.json"
-                      ? file.startsWith("primitives/")
-                      : file === item.file
-                  );
+                  layers().filter(([file]) => file === item.file);
                 const authoredCount = () =>
                   matching().reduce(
                     (sum, [, doc]) => sum + authoredLeafCount(JSON.stringify(doc)),
@@ -493,13 +491,15 @@ export default function BrandPage() {
                 alternative color scheme over your brand, or a spacing facet for
                 compact/comfortable density.
               </p>
-              <button
-                type="button"
-                class="secondary s-sm"
-                onClick={() => setFacetModalOpen(true)}
-              >
-                New palette
-              </button>
+              <Show when={projectWritable()}>
+                <button
+                  type="button"
+                  class="secondary s-sm"
+                  onClick={() => setFacetModalOpen(true)}
+                >
+                  New palette
+                </button>
+              </Show>
             </div>
             <Show
               when={(facets()?.length ?? 0) > 0}
@@ -604,6 +604,7 @@ export default function BrandPage() {
                       </Show>
                       <ThemeCardMenu
                         summary={summary}
+                        writable={projectWritable()}
                         onReload={() => void reload(summary.name)}
                         onToggleMode={(mode, add) => {
                           const text = seed(summary.name) ?? "";
@@ -685,7 +686,7 @@ export default function BrandPage() {
       </Show>
 
 
-      <Show when={facetModalOpen()}>
+      <Show when={facetModalOpen() && projectWritable()}>
         <dialog
           aria-label="New palette"
           class="stack panel w-[56rem] max-w-[calc(100vw-2rem)]"

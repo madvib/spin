@@ -30,6 +30,7 @@ export function select(
     id: "select",
     initial: "idle",
     fields: {
+      value: { event: "VALUE.SET" },
       items: { parse: rowsOf },
       highlightedValue: { event: "HIGHLIGHTED_VALUE.SET" },
       closeOnSelect: {},
@@ -82,7 +83,16 @@ export function select(
         },
       },
       "ITEM.CLEAR": { assign: clearValue },
-      "VALUE.SET": { assign: (_ctx, event) => ({ value: [...event.value] }) },
+      "VALUE.SET": {
+        assign: (_ctx, event) => {
+          const raw = event.value as unknown;
+          return {
+            value: typeof raw === "string"
+              ? [raw]
+              : [...(raw as readonly string[])],
+          };
+        },
+      },
       "VALUE.CLEAR": { assign: clearValue },
       "CLEAR.CLICK": {
         assign: () => ({

@@ -80,15 +80,20 @@ export interface ColorPickerFormatChange {
 }
 
 const isColorFormat = (raw: unknown): raw is ColorFormat =>
-  raw === "hex" || raw === "hexa" || raw === "rgb" || raw === "rgba" ||
-  raw === "hsl" || raw === "hsla" || raw === "hsb" || raw === "hsba";
+  raw === "hex" ||
+  raw === "hexa" ||
+  raw === "rgb" ||
+  raw === "rgba" ||
+  raw === "hsl" ||
+  raw === "hsla" ||
+  raw === "hsb" ||
+  raw === "hsba";
 
 type ScopeLike = ViewFor<
   ColorPickerContext,
   ColorPickerEvents,
   ColorPickerState
 >;
-
 
 const openOf = (scope: ScopeLike): boolean =>
   isOpenPhase(scope.state, scope.context.inline);
@@ -130,7 +135,6 @@ const textOf = (target: EventTarget | null): string => {
   return typeof value === "string" ? value : "";
 };
 
-
 /** Whether the platform ships the eyedropper: a feature check, never assumed. */
 const eyeDropperSupported = (): boolean => {
   const api: unknown = Reflect.get(globalThis, "EyeDropper");
@@ -141,7 +145,8 @@ const selectText = (target: EventTarget | null): void => {
   if (!isRecord(target)) return;
   const select: unknown = target["select"];
   // Called on the target: a detached `select()` throws Illegal invocation.
-  if (typeof select === "function") (select as (this: unknown) => void).call(target);
+  if (typeof select === "function")
+    (select as (this: unknown) => void).call(target);
 };
 
 const channelOf = (arg: unknown): ChannelSlotProps => {
@@ -168,16 +173,6 @@ const swatchOf = (arg: unknown): SwatchSlotProps => {
 const hexSlotOf = (arg: unknown): { channel: ColorChannel | "hex" } => {
   const channel: unknown = isRecord(arg) ? arg["channel"] : undefined;
   return { channel: channel === "hex" || isChannel(channel) ? channel : "hex" };
-};
-
-const areaPropsOf = (arg: unknown): AreaSlotProps => {
-  if (!isRecord(arg)) return {};
-  const x: unknown = arg["xChannel"];
-  const y: unknown = arg["yChannel"];
-  return {
-    ...(isChannel(x) ? { xChannel: x } : {}),
-    ...(isChannel(y) ? { yChannel: y } : {}),
-  };
 };
 
 /** Percent of a pointer within a measured rect, 0..1 on each axis. The rect
@@ -331,6 +326,16 @@ const channelValueOf = (
       ? "hsla"
       : "hsba";
     const source = channel === "alpha" ? color : color.toFormat(area);
+    if (
+      channel === "hue" &&
+      (source.getChannelValue("saturation") === 0 ||
+        (area === "hsba"
+          ? source.getChannelValue("brightness") === 0
+          : source.getChannelValue("lightness") === 0 ||
+            source.getChannelValue("lightness") === 100))
+    ) {
+      return String(ctx.hue);
+    }
     return String(source.getChannelValue(channel));
   } catch {
     return "";
@@ -360,23 +365,33 @@ export const def = {
   },
   parts: {
     root: {
+      variants: (scope) => ({
+        disabled: scope.context.disabled === true,
+      }),
       attrs: (scope) => ({
         dir: scope.context.dir,
-        "data-disabled": dataAttr(scope.context.disabled === true),
       }),
     },
     label: {
+      variants: (scope) => ({
+        disabled: scope.context.disabled === true,
+      }),
       attrs: (scope) => ({
         dir: scope.context.dir,
-        "data-disabled": dataAttr(scope.context.disabled === true),
       }),
     },
     control: {
-      attrs: (scope) => ({
-        "data-disabled": dataAttr(scope.context.disabled === true),
+      variants: (scope) => ({
+        disabled: scope.context.disabled === true,
       }),
     },
     trigger: {
+      variants: (scope) => ({
+        closed: !openOf(scope),
+        open: openOf(scope),
+        focused: scope.state === "focused",
+        disabled: scope.context.disabled === true,
+      }),
       attrs: (scope) => {
         const ctx = scope.context;
         const value = valueAsString(ctx);
@@ -388,27 +403,34 @@ export const def = {
           ...disclosureTrigger(scope, {
             expanded: open ? "true" : "false",
             hasPopup: scope.context.inline === true ? undefined : "dialog",
-            controls: { part: "content" },
+            controls: open ? { part: "content" } : undefined,
           }),
           ...ariaLabelledBy(scope, { part: "label" }),
           "data-state": open ? "open" : "closed",
-          "data-disabled": dataAttr(scope.context.disabled === true),
           onClick: (): void => {
             if (
-              scope.context.disabled === true || scope.context.readOnly === true
-            ) return;
+              scope.context.disabled === true ||
+              scope.context.readOnly === true
+            )
+              return;
             scope.send({ type: "TRIGGER.CLICK" });
           },
           onBlur: (): void => {
             if (
-              scope.context.disabled === true || scope.context.readOnly === true
-            ) return;
+              scope.context.disabled === true ||
+              scope.context.readOnly === true
+            )
+              return;
             scope.send({ type: "TRIGGER.BLUR" });
           },
         };
       },
     },
     positioner: {
+      variants: (scope) => ({
+        closed: !openOf(scope),
+        open: openOf(scope),
+      }),
       // data-state drives the recipe's closed utilities: `hidden` alone
       // loses to the content's own `display` utility.
       attrs: (scope) => ({
@@ -416,6 +438,11 @@ export const def = {
       }),
     },
     content: {
+      variants: (scope) => ({
+        closed: !openOf(scope),
+        open: openOf(scope),
+        inline: scope.context.inline === true,
+      }),
       attrs: (scope) => {
         const open = openOf(scope);
         return {
@@ -439,33 +466,37 @@ export const def = {
       },
     },
     valueText: {
+      variants: (scope) => ({
+        disabled: scope.context.disabled === true,
+      }),
       id: "value-text",
       attrs: (scope) => ({
         dir: scope.context.dir,
-        "data-disabled": dataAttr(scope.context.disabled === true),
       }),
     },
     area: {
-      attrs: (scope, arg) => {
-        const slots = arg === undefined ? undefined : areaPropsOf(arg);
-        const { x, y } = areaChannels(slots);
+      variants: (scope) => ({
+        dragging: scope.state === "dragging",
+        disabled: scope.context.disabled === true,
+      }),
+      attrs: (scope) => {
         return {
           role: "group",
-          "data-disabled": dataAttr(scope.context.disabled === true),
-          "data-channel-x": x,
-          "data-channel-y": y,
           // The gesture lives in the runtime: the press arms the drag, the
           // machine still owns the geometry — the percent comes from the
           // area's own measured box.
           "use:drag": {
-            enabled: scope.context.disabled !== true &&
+            enabled:
+              scope.context.disabled !== true &&
               scope.context.readOnly !== true,
             cancelOnEscape: false,
             onStart: (press: DragPress): void => {
               if (
-                press.ctrlKey === true || press.metaKey === true ||
+                press.ctrlKey === true ||
+                press.metaKey === true ||
                 press.altKey === true
-              ) return;
+              )
+                return;
               const at = pointPercent(scope.measure("area"), press.x, press.y);
               scope.send({ type: "AREA.POINTER_DOWN", x: at.x, y: at.y });
             },
@@ -484,18 +515,27 @@ export const def = {
     },
     areaBackground: {
       id: "area-background",
+      variants: (scope) => ({
+        disabled: scope.context.disabled === true,
+      }),
       attrs: (scope: ScopeLike) => {
         const area: "hsla" | "hsba" = scope.context.format.startsWith("hsl")
           ? "hsla"
           : "hsba";
-        let hue = 0;
+        let hue = scope.context.hue;
         try {
-          hue = colorOf(scope).toFormat(area).getChannelValue("hue");
+          const converted = colorOf(scope).toFormat(area);
+          const achromatic =
+            converted.getChannelValue("saturation") === 0 ||
+            (area === "hsba"
+              ? converted.getChannelValue("brightness") === 0
+              : converted.getChannelValue("lightness") === 0 ||
+                converted.getChannelValue("lightness") === 100);
+          if (!achromatic) hue = converted.getChannelValue("hue");
         } catch {
-          hue = 0;
+          hue = scope.context.hue;
         }
         return {
-          "data-disabled": dataAttr(scope.context.disabled === true),
           style: {
             backgroundColor: `hsl(${hue}, 100%, 50%)`,
           },
@@ -503,6 +543,10 @@ export const def = {
       },
     },
     areaThumb: {
+      variants: (scope) => ({
+        dragging: scope.state === "dragging",
+        disabled: scope.context.disabled === true,
+      }),
       id: "area-thumb",
       attrs: (scope: ScopeLike, arg?: unknown) => {
         const { x, y } = areaChannels(arg);
@@ -556,7 +600,6 @@ export const def = {
             text: `${x} ${xv}, ${y} ${yv}`,
           }),
           ...ariaDisabled(scope.context.disabled === true ? "true" : undefined),
-          "data-disabled": dataAttr(scope.context.disabled === true),
           style: {
             // The thumb rides the area: the percent is the machine's own
             // geometry, so the bag carries it directly.
@@ -576,25 +619,37 @@ export const def = {
       attrs: () => ({ "--picker-grid": "12px" }),
     },
     channelSlider: {
+      variants: (_scope, arg?: unknown) => {
+        const slots = channelOf(arg);
+        return {
+          horizontal: (slots.orientation ?? "horizontal") === "horizontal",
+          vertical: slots.orientation === "vertical",
+          disabled: _scope.context.disabled === true,
+        };
+      },
       id: "channel-slider",
       attrs: (scope: ScopeLike, arg?: unknown) => {
         const slots = channelOf(arg);
         const orientation = slots.orientation ?? "horizontal";
         return {
+          id: scope.id("channel-slider", slots.channel),
           role: "presentation",
           "data-channel": slots.channel,
           "data-orientation": orientation,
           // The gesture lives on the row, but the percent comes from the
           // track's own box — the row carries the label and the value text.
           "use:drag": {
-            enabled: scope.context.disabled !== true &&
+            enabled:
+              scope.context.disabled !== true &&
               scope.context.readOnly !== true,
             cancelOnEscape: false,
             onStart: (press: DragPress): void => {
               if (
-                press.ctrlKey === true || press.metaKey === true ||
+                press.ctrlKey === true ||
+                press.metaKey === true ||
                 press.altKey === true
-              ) return;
+              )
+                return;
               const rect = scope.measure("track", slots.channel) ?? press.rect;
               if (rect === null) return;
               const percent = trackPercent(
@@ -641,11 +696,12 @@ export const def = {
         const slots = channelOf(arg);
         const orientation = slots.orientation ?? "horizontal";
         const color = colorOf(scope);
-        const bg = slots.channel === "hue"
-          ? "linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%)"
-          : slots.channel === "alpha"
-          ? `linear-gradient(to right, transparent, ${color.withChannelValue("alpha", 1).toString("css")})`
-          : color.toString("css");
+        const bg =
+          slots.channel === "hue"
+            ? "linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%)"
+            : slots.channel === "alpha"
+              ? `linear-gradient(to right, transparent, ${color.withChannelValue("alpha", 1).toString("css")})`
+              : color.toString("css");
         return {
           id: scope.id("track", slots.channel),
           role: "group",
@@ -658,6 +714,14 @@ export const def = {
       },
     },
     channelSliderThumb: {
+      variants: (_scope, arg?: unknown) => {
+        const slots = channelOf(arg);
+        return {
+          horizontal: (slots.orientation ?? "horizontal") === "horizontal",
+          vertical: slots.orientation === "vertical",
+          disabled: _scope.context.disabled === true,
+        };
+      },
       id: "thumb",
       attrs: (scope: ScopeLike, arg?: unknown) => {
         const slots = channelOf(arg);
@@ -681,7 +745,14 @@ export const def = {
         let max = 100;
         try {
           const range = source.getChannelRange(slots.channel);
-          now = source.getChannelValue(slots.channel);
+          const achromatic =
+            slots.channel === "hue" &&
+            (source.getChannelValue("saturation") === 0 ||
+              (area === "hsba"
+                ? source.getChannelValue("brightness") === 0
+                : source.getChannelValue("lightness") === 0 ||
+                  source.getChannelValue("lightness") === 100));
+          now = achromatic ? ctx.hue : source.getChannelValue(slots.channel);
           min = range.minValue;
           max = range.maxValue;
           offset = max === min ? 0 : (now - min) / (max - min);
@@ -705,7 +776,6 @@ export const def = {
           }),
           ...ariaDisabled(scope.context.disabled === true ? "true" : undefined),
           "data-channel": slots.channel,
-          "data-disabled": dataAttr(scope.context.disabled === true),
           "data-orientation": orientation,
           style: {
             // The thumb's place on the track is the machine's own number:
@@ -729,17 +799,27 @@ export const def = {
       id: "channel-slider-label",
       attrs: (scope: ScopeLike, arg?: unknown) => {
         const slots = channelOf(arg);
-        return { "data-channel": slots.channel, dir: scope.context.dir };
+        return {
+          id: scope.id("channel-slider-label", slots.channel),
+          "data-channel": slots.channel,
+          dir: scope.context.dir,
+        };
       },
     },
     channelSliderValueText: {
       id: "channel-slider-value-text",
       attrs: (scope: ScopeLike, arg?: unknown) => {
         const slots = channelOf(arg);
-        return { "data-channel": slots.channel };
+        return {
+          id: scope.id("channel-slider-value-text", slots.channel),
+          "data-channel": slots.channel,
+        };
       },
     },
     channelInput: {
+      variants: (scope) => ({
+        disabled: scope.context.disabled === true,
+      }),
       id: "channel-input",
       attrs: (scope: ScopeLike, arg?: unknown) => {
         const slots = hexSlotOf(arg);
@@ -750,19 +830,22 @@ export const def = {
           dir: scope.context.dir,
           "data-channel": slots.channel,
           "aria-label": slots.channel,
-          "data-disabled": dataAttr(scope.context.disabled === true),
           value: current,
           onFocus: (event: FocusEvent): void => {
             if (
-              scope.context.disabled === true || scope.context.readOnly === true
-            ) return;
+              scope.context.disabled === true ||
+              scope.context.readOnly === true
+            )
+              return;
             scope.send({ type: "CHANNEL_INPUT.FOCUS", channel: slots.channel });
             selectText(event.currentTarget);
           },
           onBlur: (event: FocusEvent): void => {
             if (
-              scope.context.disabled === true || scope.context.readOnly === true
-            ) return;
+              scope.context.disabled === true ||
+              scope.context.readOnly === true
+            )
+              return;
             const raw = textOf(event.currentTarget);
             scope.send({
               type: "CHANNEL_INPUT.BLUR",
@@ -773,8 +856,10 @@ export const def = {
           onKeydown: (event: KeyboardEvent): void => {
             if (event.defaultPrevented || isComposing(event)) return;
             if (
-              scope.context.disabled === true || scope.context.readOnly === true
-            ) return;
+              scope.context.disabled === true ||
+              scope.context.readOnly === true
+            )
+              return;
             if (event.key !== "Enter") return;
             const raw = textOf(event.currentTarget);
             event.preventDefault();
@@ -801,6 +886,10 @@ export const def = {
       },
     },
     eyeDropperTrigger: {
+      variants: (scope) => ({
+        unsupported: !eyeDropperSupported(),
+        disabled: scope.context.disabled === true,
+      }),
       id: "eyedropper",
       attrs: (scope) => {
         const supported = eyeDropperSupported();
@@ -808,22 +897,25 @@ export const def = {
           type: "button",
           dir: scope.context.dir,
           "aria-label": "Pick a color from the screen",
-          "data-disabled": dataAttr(scope.context.disabled === true),
           hidden: supported ? undefined : "",
           onClick: (): void => {
             if (
-              scope.context.disabled === true || scope.context.readOnly === true
-            ) return;
+              scope.context.disabled === true ||
+              scope.context.readOnly === true
+            )
+              return;
             scope.send({ type: "EYEDROPPER.CLICK" });
           },
         };
       },
     },
     formatSelect: {
+      variants: (scope) => ({
+        disabled: scope.context.disabled === true,
+      }),
       id: "format-select",
       attrs: (scope) => ({
         dir: scope.context.dir,
-        "data-disabled": dataAttr(scope.context.disabled === true),
         value: scope.context.format,
         onChange: (event: Event): void => {
           const next = textOf(event.currentTarget);
@@ -837,6 +929,13 @@ export const def = {
       attrs: (scope) => ({ id: scope.id("swatchGroup"), role: "group" }),
     },
     swatchTrigger: {
+      variants: (scope: ScopeLike, arg?: unknown) => {
+        const state = swatchState(scope, swatchOf(arg));
+        return {
+          checked: state.checked,
+          disabled: state.disabled,
+        };
+      },
       id: "swatch",
       attrs: (scope: ScopeLike, arg?: unknown) => {
         const slots = swatchOf(arg);
@@ -848,8 +947,10 @@ export const def = {
           "aria-label": `select ${slots.value} as the color`,
           "data-checked": dataAttr(state.checked),
           "data-value": slots.value,
-          "data-disabled": dataAttr(state.disabled),
-          style: { "--picker-swatch": slots.value, backgroundColor: slots.value },
+          style: {
+            "--picker-swatch": slots.value,
+            backgroundColor: slots.value,
+          },
           onClick: (): void => {
             if (state.disabled || scope.context.readOnly === true) return;
             scope.send({ type: "SWATCH_TRIGGER.CLICK", value: slots.value });
@@ -858,6 +959,9 @@ export const def = {
       },
     },
     swatchIndicator: {
+      variants: (scope: ScopeLike, arg?: unknown) => ({
+        checked: swatchState(scope, swatchOf(arg)).checked,
+      }),
       id: "swatch-indicator",
       attrs: (scope: ScopeLike, arg?: unknown) => {
         const slots = swatchOf(arg);
@@ -870,6 +974,9 @@ export const def = {
       },
     },
     swatch: {
+      variants: (scope: ScopeLike, arg?: unknown) => ({
+        checked: swatchState(scope, swatchOf(arg)).checked,
+      }),
       id: "swatch",
       attrs: (scope: ScopeLike, arg?: unknown) => {
         const slots = swatchOf(arg);
@@ -877,7 +984,10 @@ export const def = {
         return {
           "data-checked": dataAttr(checked),
           "data-value": slots.value,
-          style: { "--picker-swatch": slots.value, backgroundColor: slots.value },
+          style: {
+            "--picker-swatch": slots.value,
+            backgroundColor: slots.value,
+          },
         };
       },
     },
@@ -897,7 +1007,7 @@ export const def = {
     },
     setOpen: {
       event: ([open]: [open: boolean]) => ({
-        type: open ? "OPEN" as const : "CLOSE" as const,
+        type: open ? ("OPEN" as const) : ("CLOSE" as const),
       }),
     },
   },
@@ -942,7 +1052,7 @@ export const def = {
       watch: (context) => [context.format],
       detail: (watched: readonly unknown[]) => {
         const format = watched[0];
-        return { format: isColorFormat(format) ? format : "hex" as const };
+        return { format: isColorFormat(format) ? format : ("hex" as const) };
       },
     },
     "value-change-end": {
@@ -955,13 +1065,13 @@ export const def = {
       // Drag release and committed inputs only — every move already reported.
       select: (event, _before, after: ColorPickerContext) =>
         event.type === "AREA.POINTER_UP" ||
-          event.type === "CHANNEL_SLIDER.POINTER_UP" ||
-          event.type === "CHANNEL_INPUT.BLUR" ||
-          event.type === "SWATCH_TRIGGER.CLICK"
+        event.type === "CHANNEL_SLIDER.POINTER_UP" ||
+        event.type === "CHANNEL_INPUT.BLUR" ||
+        event.type === "SWATCH_TRIGGER.CLICK"
           ? {
-            value: after.value,
-            format: after.format,
-          }
+              value: after.value,
+              format: after.format,
+            }
           : null,
     },
   },
@@ -974,10 +1084,4 @@ export const def = {
 >;
 
 export type ColorPickerApi = ApiOf<typeof def>;
-export const colorPicker = defineComponent<
-  ColorPickerContext,
-  ColorPickerEvents,
-  ColorPickerApi,
-  ColorPickerArgs,
-  ColorPickerState
->(def);
+export const colorPicker = defineComponent(def);

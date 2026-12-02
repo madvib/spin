@@ -3,9 +3,10 @@
  * in one Mod+K dialog.
  *
  * The index is built once at module load from the same sources the pages
- * read — the nav groups, the preset's manifest and examples, the
- * organization sections, and the theme's role declarations — so a result
- * cannot name a page, component, or token the site does not have.
+ * read — the nav groups, the markdown-backed guides' prose, the preset's
+ * manifest and examples, the organization sections, and the theme's role
+ * declarations — so a result cannot name a page, component, or token the
+ * site does not have.
  */
 import {
   createEffect,
@@ -22,16 +23,43 @@ import {
 } from "@spinjs/preset";
 import { BASE_ROLES } from "@spinjs/theme";
 import { COMPONENT_GROUPS, DOCS_GROUPS } from "./nav.ts";
+import actionsMd from "../content/actions.md?raw";
+import componentsMd from "../content/components.md?raw";
+import controllersMd from "../content/controllers.md?raw";
+import designSystemsMd from "../content/design-systems.md?raw";
+import lintsMd from "../content/lints.md?raw";
+import machinesMd from "../content/machines.md?raw";
+import mcpMd from "../content/mcp.md?raw";
+import spinSyntaxMd from "../content/spin-syntax.md?raw";
+import spinTutorialMd from "../content/spin-tutorial.md?raw";
+import startMd from "../content/start.md?raw";
 
 export interface SearchEntry {
   readonly title: string;
   readonly subtitle?: string;
   readonly href: string;
   readonly category: "Guide" | "Component" | "Utility" | "Token";
+  /** Guide prose used for matching; never rendered. */
+  readonly body?: string;
 }
 
 const SEARCH_NOTES: Readonly<Record<string, string>> = {
   "/docs/getting-started/paths": "plugin, preset only, standalone Studio, CLI, MCP",
+};
+
+// The prose of the markdown-backed guides only, by route: the same modules
+// those pages render. Guides without prose match on title and summary alone.
+const GUIDE_BODY: Readonly<Record<string, string>> = {
+  "/docs/getting-started/overview": startMd,
+  "/docs/getting-started/design-systems": designSystemsMd,
+  "/docs/components/overview": componentsMd,
+  "/docs/components/spin-tutorial": spinTutorialMd,
+  "/docs/components/spin-syntax": spinSyntaxMd,
+  "/docs/components/controllers": controllersMd,
+  "/docs/components/actions": actionsMd,
+  "/docs/components/machines": machinesMd,
+  "/docs/tooling/lints": lintsMd,
+  "/docs/tooling/mcp": mcpMd,
 };
 
 function buildIndex(): readonly SearchEntry[] {
@@ -56,6 +84,7 @@ function buildIndex(): readonly SearchEntry[] {
         subtitle: item.summary ?? SEARCH_NOTES[item.href],
         href: item.href,
         category: "Guide",
+        body: GUIDE_BODY[item.href],
       });
     }
   }
@@ -84,7 +113,7 @@ function buildIndex(): readonly SearchEntry[] {
     out.push({
       title: section.title,
       subtitle: section.blurb,
-      href: "/docs/styling/catalog",
+      href: "/docs/utilities/catalog",
       category: "Utility",
     });
   }
@@ -92,7 +121,7 @@ function buildIndex(): readonly SearchEntry[] {
     out.push({
       title: role.path,
       subtitle: role.doc,
-      href: "/docs/themes/reference",
+      href: "/docs/theme/reference",
       category: "Token",
     });
   }
@@ -104,12 +133,26 @@ const INDEX: readonly SearchEntry[] = buildIndex();
 /** The entries matching the query, in index order. */
 function search(query: string): readonly SearchEntry[] {
   const needle = query.trim().toLowerCase();
-  if (needle === "") return INDEX.slice(0, 12);
-  return INDEX.filter(
-    (entry) =>
-      entry.title.toLowerCase().includes(needle) ||
-      (entry.subtitle?.toLowerCase().includes(needle) ?? false),
-  ).slice(0, 12);
+  if (needle === "") {
+    const guides = INDEX.filter((e) => e.category === "Guide").slice(0, 4);
+    const components = INDEX.filter((e) => e.category === "Component").slice(0, 8);
+    const utilities = INDEX.filter((e) => e.category === "Utility").slice(0, 2);
+    return [...guides, ...components, ...utilities];
+  }
+  const scored: { entry: SearchEntry; score: number }[] = [];
+  for (const entry of INDEX) {
+    const title = entry.title.toLowerCase();
+    const sub = entry.subtitle?.toLowerCase() ?? "";
+    const body = entry.body?.toLowerCase() ?? "";
+    let score = 0;
+    if (title === needle) score = 4;
+    else if (title.startsWith(needle)) score = 3;
+    else if (title.includes(needle)) score = 2;
+    else if (sub.includes(needle) || body.includes(needle)) score = 1;
+    if (score > 0) scored.push({ entry, score });
+  }
+  scored.sort((a, b) => b.score - a.score);
+  return scored.slice(0, 20).map((item) => item.entry);
 }
 
 export interface SearchDialogProps {

@@ -143,28 +143,28 @@ test("Given a running tour / When skip fires / Then it ends as a skip", () => {
 test("Given the bags / When read / Then the overlay hides while inactive", () => {
   const h = harness();
   deepStrictEqual(
-    h.api.getRootProps()["data-state"],
+    h.api.Root()["data-state"],
     "closed",
     "the overlay is closed",
   );
   deepStrictEqual(
-    h.api.getContentProps()["hidden"],
+    h.api.Content()["hidden"],
     true,
     "and the dialog hidden",
   );
   deepStrictEqual(
-    h.api.getProgressTextProps()["text"],
+    h.api.ProgressText()["text"],
     "0 of 2",
     "the progress counts from the start",
   );
   h.api.start();
   deepStrictEqual(
-    h.api.getContentProps()["hidden"],
+    h.api.Content()["hidden"],
     false,
     "a running tour shows",
   );
   deepStrictEqual(
-    h.api.getPrevTriggerProps()["hidden"],
+    h.api.PrevTrigger()["hidden"],
     true,
     "the first step hides prev",
   );

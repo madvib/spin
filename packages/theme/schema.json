@@ -10,13 +10,13 @@
     "focus",
     "spacing",
     "radius",
+    "shadow",
     "border",
     "motion",
     "breakpoint",
     "z-index",
     "avatar",
-    "tooltip",
-    "shadow"
+    "tooltip"
   ],
   "properties": {
     "color": {
@@ -28,6 +28,7 @@
         "surface",
         "surface-raised",
         "border",
+        "border-control",
         "primary",
         "secondary",
         "accent",
@@ -224,6 +225,48 @@
         "border": {
           "type": "object",
           "description": "Hairlines and dividers.",
+          "additionalProperties": false,
+          "required": [
+            "$value"
+          ],
+          "properties": {
+            "$value": {},
+            "$type": {
+              "type": "string",
+              "enum": [
+                "color",
+                "boolean",
+                "dimension",
+                "fontFamily",
+                "fontWeight",
+                "duration",
+                "cubicBezier",
+                "number",
+                "strokeStyle",
+                "border",
+                "transition",
+                "shadow",
+                "gradient",
+                "typography",
+                "textTransform"
+              ]
+            },
+            "$description": {
+              "type": "string"
+            },
+            "$modes": {
+              "type": "object",
+              "properties": {
+                "light": {},
+                "dark": {}
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "border-control": {
+          "type": "object",
+          "description": "Edge color for framed controls such as buttons and fields.",
           "additionalProperties": false,
           "required": [
             "$value"
@@ -5919,7 +5962,10 @@
         "sm",
         "md",
         "lg",
-        "full"
+        "full",
+        "control",
+        "surface",
+        "badge"
       ],
       "properties": {
         "none": {
@@ -6089,6 +6135,417 @@
             },
             "$description": {
               "type": "string"
+            }
+          }
+        },
+        "control": {
+          "type": "object",
+          "description": "radius.control",
+          "additionalProperties": false,
+          "required": [
+            "$value"
+          ],
+          "properties": {
+            "$value": {},
+            "$type": {
+              "type": "string",
+              "enum": [
+                "color",
+                "boolean",
+                "dimension",
+                "fontFamily",
+                "fontWeight",
+                "duration",
+                "cubicBezier",
+                "number",
+                "strokeStyle",
+                "border",
+                "transition",
+                "shadow",
+                "gradient",
+                "typography",
+                "textTransform"
+              ]
+            },
+            "$description": {
+              "type": "string"
+            }
+          }
+        },
+        "surface": {
+          "type": "object",
+          "description": "radius.surface",
+          "additionalProperties": false,
+          "required": [
+            "$value"
+          ],
+          "properties": {
+            "$value": {},
+            "$type": {
+              "type": "string",
+              "enum": [
+                "color",
+                "boolean",
+                "dimension",
+                "fontFamily",
+                "fontWeight",
+                "duration",
+                "cubicBezier",
+                "number",
+                "strokeStyle",
+                "border",
+                "transition",
+                "shadow",
+                "gradient",
+                "typography",
+                "textTransform"
+              ]
+            },
+            "$description": {
+              "type": "string"
+            }
+          }
+        },
+        "badge": {
+          "type": "object",
+          "description": "radius.badge",
+          "additionalProperties": false,
+          "required": [
+            "$value"
+          ],
+          "properties": {
+            "$value": {},
+            "$type": {
+              "type": "string",
+              "enum": [
+                "color",
+                "boolean",
+                "dimension",
+                "fontFamily",
+                "fontWeight",
+                "duration",
+                "cubicBezier",
+                "number",
+                "strokeStyle",
+                "border",
+                "transition",
+                "shadow",
+                "gradient",
+                "typography",
+                "textTransform"
+              ]
+            },
+            "$description": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "shadow": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "control",
+        "control-hover",
+        "control-active",
+        "surface",
+        "sm",
+        "md",
+        "lg"
+      ],
+      "properties": {
+        "control": {
+          "type": "object",
+          "description": "shadow.control",
+          "additionalProperties": false,
+          "required": [
+            "$value"
+          ],
+          "properties": {
+            "$value": {},
+            "$type": {
+              "type": "string",
+              "enum": [
+                "color",
+                "boolean",
+                "dimension",
+                "fontFamily",
+                "fontWeight",
+                "duration",
+                "cubicBezier",
+                "number",
+                "strokeStyle",
+                "border",
+                "transition",
+                "shadow",
+                "gradient",
+                "typography",
+                "textTransform"
+              ]
+            },
+            "$description": {
+              "type": "string"
+            },
+            "$modes": {
+              "type": "object",
+              "properties": {
+                "light": {},
+                "dark": {}
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "control-hover": {
+          "type": "object",
+          "description": "shadow.control-hover",
+          "additionalProperties": false,
+          "required": [
+            "$value"
+          ],
+          "properties": {
+            "$value": {},
+            "$type": {
+              "type": "string",
+              "enum": [
+                "color",
+                "boolean",
+                "dimension",
+                "fontFamily",
+                "fontWeight",
+                "duration",
+                "cubicBezier",
+                "number",
+                "strokeStyle",
+                "border",
+                "transition",
+                "shadow",
+                "gradient",
+                "typography",
+                "textTransform"
+              ]
+            },
+            "$description": {
+              "type": "string"
+            },
+            "$modes": {
+              "type": "object",
+              "properties": {
+                "light": {},
+                "dark": {}
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "control-active": {
+          "type": "object",
+          "description": "Pressed elevation for interactive controls.",
+          "additionalProperties": false,
+          "required": [
+            "$value"
+          ],
+          "properties": {
+            "$value": {},
+            "$type": {
+              "type": "string",
+              "enum": [
+                "color",
+                "boolean",
+                "dimension",
+                "fontFamily",
+                "fontWeight",
+                "duration",
+                "cubicBezier",
+                "number",
+                "strokeStyle",
+                "border",
+                "transition",
+                "shadow",
+                "gradient",
+                "typography",
+                "textTransform"
+              ]
+            },
+            "$description": {
+              "type": "string"
+            },
+            "$modes": {
+              "type": "object",
+              "properties": {
+                "light": {},
+                "dark": {}
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "surface": {
+          "type": "object",
+          "description": "shadow.surface",
+          "additionalProperties": false,
+          "required": [
+            "$value"
+          ],
+          "properties": {
+            "$value": {},
+            "$type": {
+              "type": "string",
+              "enum": [
+                "color",
+                "boolean",
+                "dimension",
+                "fontFamily",
+                "fontWeight",
+                "duration",
+                "cubicBezier",
+                "number",
+                "strokeStyle",
+                "border",
+                "transition",
+                "shadow",
+                "gradient",
+                "typography",
+                "textTransform"
+              ]
+            },
+            "$description": {
+              "type": "string"
+            },
+            "$modes": {
+              "type": "object",
+              "properties": {
+                "light": {},
+                "dark": {}
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "sm": {
+          "type": "object",
+          "description": "shadow.sm",
+          "additionalProperties": false,
+          "required": [
+            "$value"
+          ],
+          "properties": {
+            "$value": {},
+            "$type": {
+              "type": "string",
+              "enum": [
+                "color",
+                "boolean",
+                "dimension",
+                "fontFamily",
+                "fontWeight",
+                "duration",
+                "cubicBezier",
+                "number",
+                "strokeStyle",
+                "border",
+                "transition",
+                "shadow",
+                "gradient",
+                "typography",
+                "textTransform"
+              ]
+            },
+            "$description": {
+              "type": "string"
+            },
+            "$modes": {
+              "type": "object",
+              "properties": {
+                "light": {},
+                "dark": {}
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "md": {
+          "type": "object",
+          "description": "shadow.md",
+          "additionalProperties": false,
+          "required": [
+            "$value"
+          ],
+          "properties": {
+            "$value": {},
+            "$type": {
+              "type": "string",
+              "enum": [
+                "color",
+                "boolean",
+                "dimension",
+                "fontFamily",
+                "fontWeight",
+                "duration",
+                "cubicBezier",
+                "number",
+                "strokeStyle",
+                "border",
+                "transition",
+                "shadow",
+                "gradient",
+                "typography",
+                "textTransform"
+              ]
+            },
+            "$description": {
+              "type": "string"
+            },
+            "$modes": {
+              "type": "object",
+              "properties": {
+                "light": {},
+                "dark": {}
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "lg": {
+          "type": "object",
+          "description": "shadow.lg",
+          "additionalProperties": false,
+          "required": [
+            "$value"
+          ],
+          "properties": {
+            "$value": {},
+            "$type": {
+              "type": "string",
+              "enum": [
+                "color",
+                "boolean",
+                "dimension",
+                "fontFamily",
+                "fontWeight",
+                "duration",
+                "cubicBezier",
+                "number",
+                "strokeStyle",
+                "border",
+                "transition",
+                "shadow",
+                "gradient",
+                "typography",
+                "textTransform"
+              ]
+            },
+            "$description": {
+              "type": "string"
+            },
+            "$modes": {
+              "type": "object",
+              "properties": {
+                "light": {},
+                "dark": {}
+              },
+              "additionalProperties": false
             }
           }
         }
@@ -7000,143 +7457,6 @@
         }
       }
     },
-    "shadow": {
-      "type": "object",
-      "additionalProperties": true,
-      "required": [
-        "sm",
-        "md",
-        "lg"
-      ],
-      "properties": {
-        "sm": {
-          "type": "object",
-          "description": "shadow.sm",
-          "additionalProperties": false,
-          "required": [
-            "$value"
-          ],
-          "properties": {
-            "$value": {},
-            "$type": {
-              "type": "string",
-              "enum": [
-                "color",
-                "boolean",
-                "dimension",
-                "fontFamily",
-                "fontWeight",
-                "duration",
-                "cubicBezier",
-                "number",
-                "strokeStyle",
-                "border",
-                "transition",
-                "shadow",
-                "gradient",
-                "typography",
-                "textTransform"
-              ]
-            },
-            "$description": {
-              "type": "string"
-            },
-            "$modes": {
-              "type": "object",
-              "properties": {
-                "light": {},
-                "dark": {}
-              },
-              "additionalProperties": false
-            }
-          }
-        },
-        "md": {
-          "type": "object",
-          "description": "shadow.md",
-          "additionalProperties": false,
-          "required": [
-            "$value"
-          ],
-          "properties": {
-            "$value": {},
-            "$type": {
-              "type": "string",
-              "enum": [
-                "color",
-                "boolean",
-                "dimension",
-                "fontFamily",
-                "fontWeight",
-                "duration",
-                "cubicBezier",
-                "number",
-                "strokeStyle",
-                "border",
-                "transition",
-                "shadow",
-                "gradient",
-                "typography",
-                "textTransform"
-              ]
-            },
-            "$description": {
-              "type": "string"
-            },
-            "$modes": {
-              "type": "object",
-              "properties": {
-                "light": {},
-                "dark": {}
-              },
-              "additionalProperties": false
-            }
-          }
-        },
-        "lg": {
-          "type": "object",
-          "description": "shadow.lg",
-          "additionalProperties": false,
-          "required": [
-            "$value"
-          ],
-          "properties": {
-            "$value": {},
-            "$type": {
-              "type": "string",
-              "enum": [
-                "color",
-                "boolean",
-                "dimension",
-                "fontFamily",
-                "fontWeight",
-                "duration",
-                "cubicBezier",
-                "number",
-                "strokeStyle",
-                "border",
-                "transition",
-                "shadow",
-                "gradient",
-                "typography",
-                "textTransform"
-              ]
-            },
-            "$description": {
-              "type": "string"
-            },
-            "$modes": {
-              "type": "object",
-              "properties": {
-                "light": {},
-                "dark": {}
-              },
-              "additionalProperties": false
-            }
-          }
-        }
-      }
-    },
     "badge": {
       "type": "object",
       "additionalProperties": true,
@@ -7144,164 +7464,6 @@
         "edge": {
           "type": "object",
           "description": "The stroke the badge draws around itself, so a small shape holds apart from the page. Zero leaves it a bare fill with no edge.",
-          "additionalProperties": false,
-          "required": [
-            "$value"
-          ],
-          "properties": {
-            "$value": {},
-            "$type": {
-              "type": "string",
-              "enum": [
-                "color",
-                "boolean",
-                "dimension",
-                "fontFamily",
-                "fontWeight",
-                "duration",
-                "cubicBezier",
-                "number",
-                "strokeStyle",
-                "border",
-                "transition",
-                "shadow",
-                "gradient",
-                "typography",
-                "textTransform"
-              ]
-            },
-            "$description": {
-              "type": "string"
-            }
-          }
-        },
-        "pill": {
-          "type": "object",
-          "description": "Fully round reads as a pill; false squares it into a tag.",
-          "additionalProperties": false,
-          "required": [
-            "$value"
-          ],
-          "properties": {
-            "$value": {},
-            "$type": {
-              "type": "string",
-              "enum": [
-                "color",
-                "boolean",
-                "dimension",
-                "fontFamily",
-                "fontWeight",
-                "duration",
-                "cubicBezier",
-                "number",
-                "strokeStyle",
-                "border",
-                "transition",
-                "shadow",
-                "gradient",
-                "typography",
-                "textTransform"
-              ]
-            },
-            "$description": {
-              "type": "string"
-            }
-          }
-        }
-      }
-    },
-    "button": {
-      "type": "object",
-      "additionalProperties": true,
-      "properties": {
-        "shadow": {
-          "type": "object",
-          "description": "The resting elevation. A control with no shadow sits on the page rather than in it.",
-          "additionalProperties": false,
-          "required": [
-            "$value"
-          ],
-          "properties": {
-            "$value": {},
-            "$type": {
-              "type": "string",
-              "enum": [
-                "color",
-                "boolean",
-                "dimension",
-                "fontFamily",
-                "fontWeight",
-                "duration",
-                "cubicBezier",
-                "number",
-                "strokeStyle",
-                "border",
-                "transition",
-                "shadow",
-                "gradient",
-                "typography",
-                "textTransform"
-              ]
-            },
-            "$description": {
-              "type": "string"
-            },
-            "$modes": {
-              "type": "object",
-              "properties": {
-                "light": {},
-                "dark": {}
-              },
-              "additionalProperties": false
-            }
-          }
-        },
-        "shadow-hover": {
-          "type": "object",
-          "description": "The hovered elevation. The lift is the hover feedback; without it a pointer tells the reader nothing.",
-          "additionalProperties": false,
-          "required": [
-            "$value"
-          ],
-          "properties": {
-            "$value": {},
-            "$type": {
-              "type": "string",
-              "enum": [
-                "color",
-                "boolean",
-                "dimension",
-                "fontFamily",
-                "fontWeight",
-                "duration",
-                "cubicBezier",
-                "number",
-                "strokeStyle",
-                "border",
-                "transition",
-                "shadow",
-                "gradient",
-                "typography",
-                "textTransform"
-              ]
-            },
-            "$description": {
-              "type": "string"
-            },
-            "$modes": {
-              "type": "object",
-              "properties": {
-                "light": {},
-                "dark": {}
-              },
-              "additionalProperties": false
-            }
-          }
-        },
-        "radius": {
-          "type": "object",
-          "description": "The corner rounding of a button.",
           "additionalProperties": false,
           "required": [
             "$value"
@@ -7372,6 +7534,90 @@
               "type": "string"
             }
           }
+        },
+        "checked-border": {
+          "type": "object",
+          "description": "The checkbox edge when checked or mixed.",
+          "additionalProperties": false,
+          "required": [
+            "$value"
+          ],
+          "properties": {
+            "$value": {},
+            "$type": {
+              "type": "string",
+              "enum": [
+                "color",
+                "boolean",
+                "dimension",
+                "fontFamily",
+                "fontWeight",
+                "duration",
+                "cubicBezier",
+                "number",
+                "strokeStyle",
+                "border",
+                "transition",
+                "shadow",
+                "gradient",
+                "typography",
+                "textTransform"
+              ]
+            },
+            "$description": {
+              "type": "string"
+            },
+            "$modes": {
+              "type": "object",
+              "properties": {
+                "light": {},
+                "dark": {}
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "shadow": {
+          "type": "object",
+          "description": "Resting shadow around the checkbox.",
+          "additionalProperties": false,
+          "required": [
+            "$value"
+          ],
+          "properties": {
+            "$value": {},
+            "$type": {
+              "type": "string",
+              "enum": [
+                "color",
+                "boolean",
+                "dimension",
+                "fontFamily",
+                "fontWeight",
+                "duration",
+                "cubicBezier",
+                "number",
+                "strokeStyle",
+                "border",
+                "transition",
+                "shadow",
+                "gradient",
+                "typography",
+                "textTransform"
+              ]
+            },
+            "$description": {
+              "type": "string"
+            },
+            "$modes": {
+              "type": "object",
+              "properties": {
+                "light": {},
+                "dark": {}
+              },
+              "additionalProperties": false
+            }
+          }
         }
       }
     },
@@ -7412,16 +7658,10 @@
               "type": "string"
             }
           }
-        }
-      }
-    },
-    "card": {
-      "type": "object",
-      "additionalProperties": true,
-      "properties": {
+        },
         "radius": {
           "type": "object",
-          "description": "The large step: a card is a big quiet thing, and a big quiet thing rounds a little more than a control does.",
+          "description": "Corner rounding for the switch track.",
           "additionalProperties": false,
           "required": [
             "$value"
@@ -7453,6 +7693,130 @@
             }
           }
         },
+        "thumb-radius": {
+          "type": "object",
+          "description": "Corner rounding for the switch thumb.",
+          "additionalProperties": false,
+          "required": [
+            "$value"
+          ],
+          "properties": {
+            "$value": {},
+            "$type": {
+              "type": "string",
+              "enum": [
+                "color",
+                "boolean",
+                "dimension",
+                "fontFamily",
+                "fontWeight",
+                "duration",
+                "cubicBezier",
+                "number",
+                "strokeStyle",
+                "border",
+                "transition",
+                "shadow",
+                "gradient",
+                "typography",
+                "textTransform"
+              ]
+            },
+            "$description": {
+              "type": "string"
+            }
+          }
+        },
+        "checked-border": {
+          "type": "object",
+          "description": "The switch edge when checked.",
+          "additionalProperties": false,
+          "required": [
+            "$value"
+          ],
+          "properties": {
+            "$value": {},
+            "$type": {
+              "type": "string",
+              "enum": [
+                "color",
+                "boolean",
+                "dimension",
+                "fontFamily",
+                "fontWeight",
+                "duration",
+                "cubicBezier",
+                "number",
+                "strokeStyle",
+                "border",
+                "transition",
+                "shadow",
+                "gradient",
+                "typography",
+                "textTransform"
+              ]
+            },
+            "$description": {
+              "type": "string"
+            },
+            "$modes": {
+              "type": "object",
+              "properties": {
+                "light": {},
+                "dark": {}
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "shadow": {
+          "type": "object",
+          "description": "Resting shadow around the switch.",
+          "additionalProperties": false,
+          "required": [
+            "$value"
+          ],
+          "properties": {
+            "$value": {},
+            "$type": {
+              "type": "string",
+              "enum": [
+                "color",
+                "boolean",
+                "dimension",
+                "fontFamily",
+                "fontWeight",
+                "duration",
+                "cubicBezier",
+                "number",
+                "strokeStyle",
+                "border",
+                "transition",
+                "shadow",
+                "gradient",
+                "typography",
+                "textTransform"
+              ]
+            },
+            "$description": {
+              "type": "string"
+            },
+            "$modes": {
+              "type": "object",
+              "properties": {
+                "light": {},
+                "dark": {}
+              },
+              "additionalProperties": false
+            }
+          }
+        }
+      }
+    },
+    "card": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
         "padding": {
           "type": "object",
           "description": "The air inside the card, between its parts and around its edge.",
@@ -7484,90 +7848,6 @@
             },
             "$description": {
               "type": "string"
-            }
-          }
-        },
-        "border": {
-          "type": "object",
-          "description": "The ink of the card's own edge: the page's hairline, because a rule is all that separates one thing from the next here.",
-          "additionalProperties": false,
-          "required": [
-            "$value"
-          ],
-          "properties": {
-            "$value": {},
-            "$type": {
-              "type": "string",
-              "enum": [
-                "color",
-                "boolean",
-                "dimension",
-                "fontFamily",
-                "fontWeight",
-                "duration",
-                "cubicBezier",
-                "number",
-                "strokeStyle",
-                "border",
-                "transition",
-                "shadow",
-                "gradient",
-                "typography",
-                "textTransform"
-              ]
-            },
-            "$description": {
-              "type": "string"
-            },
-            "$modes": {
-              "type": "object",
-              "properties": {
-                "light": {},
-                "dark": {}
-              },
-              "additionalProperties": false
-            }
-          }
-        },
-        "elevation": {
-          "type": "object",
-          "description": "The theme's resting step: a card sits on the page rather than floating above it.",
-          "additionalProperties": false,
-          "required": [
-            "$value"
-          ],
-          "properties": {
-            "$value": {},
-            "$type": {
-              "type": "string",
-              "enum": [
-                "color",
-                "boolean",
-                "dimension",
-                "fontFamily",
-                "fontWeight",
-                "duration",
-                "cubicBezier",
-                "number",
-                "strokeStyle",
-                "border",
-                "transition",
-                "shadow",
-                "gradient",
-                "typography",
-                "textTransform"
-              ]
-            },
-            "$description": {
-              "type": "string"
-            },
-            "$modes": {
-              "type": "object",
-              "properties": {
-                "light": {},
-                "dark": {}
-              },
-              "additionalProperties": false
             }
           }
         },
@@ -7679,40 +7959,6 @@
       "type": "object",
       "additionalProperties": true,
       "properties": {
-        "radius": {
-          "type": "object",
-          "description": "The page's corner: a message is a box, and a box is not a pill.",
-          "additionalProperties": false,
-          "required": [
-            "$value"
-          ],
-          "properties": {
-            "$value": {},
-            "$type": {
-              "type": "string",
-              "enum": [
-                "color",
-                "boolean",
-                "dimension",
-                "fontFamily",
-                "fontWeight",
-                "duration",
-                "cubicBezier",
-                "number",
-                "strokeStyle",
-                "border",
-                "transition",
-                "shadow",
-                "gradient",
-                "typography",
-                "textTransform"
-              ]
-            },
-            "$description": {
-              "type": "string"
-            }
-          }
-        },
         "padding": {
           "type": "object",
           "description": "The air above and below the message.",
@@ -7778,130 +8024,6 @@
             },
             "$description": {
               "type": "string"
-            }
-          }
-        },
-        "edge": {
-          "type": "object",
-          "description": "The ink of the hairline on every side. The tone variants recolour the leading edge alone, so this one is the quiet frame around them.",
-          "additionalProperties": false,
-          "required": [
-            "$value"
-          ],
-          "properties": {
-            "$value": {},
-            "$type": {
-              "type": "string",
-              "enum": [
-                "color",
-                "boolean",
-                "dimension",
-                "fontFamily",
-                "fontWeight",
-                "duration",
-                "cubicBezier",
-                "number",
-                "strokeStyle",
-                "border",
-                "transition",
-                "shadow",
-                "gradient",
-                "typography",
-                "textTransform"
-              ]
-            },
-            "$description": {
-              "type": "string"
-            },
-            "$modes": {
-              "type": "object",
-              "properties": {
-                "light": {},
-                "dark": {}
-              },
-              "additionalProperties": false
-            }
-          }
-        }
-      }
-    },
-    "field": {
-      "type": "object",
-      "additionalProperties": true,
-      "properties": {
-        "radius": {
-          "type": "object",
-          "description": "The page's corner.",
-          "additionalProperties": false,
-          "required": [
-            "$value"
-          ],
-          "properties": {
-            "$value": {},
-            "$type": {
-              "type": "string",
-              "enum": [
-                "color",
-                "boolean",
-                "dimension",
-                "fontFamily",
-                "fontWeight",
-                "duration",
-                "cubicBezier",
-                "number",
-                "strokeStyle",
-                "border",
-                "transition",
-                "shadow",
-                "gradient",
-                "typography",
-                "textTransform"
-              ]
-            },
-            "$description": {
-              "type": "string"
-            }
-          }
-        },
-        "border": {
-          "type": "object",
-          "description": "The line a finger has to find: one step stronger than the dividers around it, or the control is not a control.",
-          "additionalProperties": false,
-          "required": [
-            "$value"
-          ],
-          "properties": {
-            "$value": {},
-            "$type": {
-              "type": "string",
-              "enum": [
-                "color",
-                "boolean",
-                "dimension",
-                "fontFamily",
-                "fontWeight",
-                "duration",
-                "cubicBezier",
-                "number",
-                "strokeStyle",
-                "border",
-                "transition",
-                "shadow",
-                "gradient",
-                "typography",
-                "textTransform"
-              ]
-            },
-            "$description": {
-              "type": "string"
-            },
-            "$modes": {
-              "type": "object",
-              "properties": {
-                "light": {},
-                "dark": {}
-              },
-              "additionalProperties": false
             }
           }
         }
@@ -7992,6 +8114,46 @@
                 "dark": {}
               },
               "additionalProperties": false
+            }
+          }
+        }
+      }
+    },
+    "prose": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "measure": {
+          "type": "object",
+          "description": "Maximum line length for long-form prose.",
+          "additionalProperties": false,
+          "required": [
+            "$value"
+          ],
+          "properties": {
+            "$value": {},
+            "$type": {
+              "type": "string",
+              "enum": [
+                "color",
+                "boolean",
+                "dimension",
+                "fontFamily",
+                "fontWeight",
+                "duration",
+                "cubicBezier",
+                "number",
+                "strokeStyle",
+                "border",
+                "transition",
+                "shadow",
+                "gradient",
+                "typography",
+                "textTransform"
+              ]
+            },
+            "$description": {
+              "type": "string"
             }
           }
         }

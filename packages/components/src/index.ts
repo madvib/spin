@@ -17,6 +17,8 @@
 export { asyncList } from "./async-list/async-list.presentation.ts";
 export { modePicker } from "./mode-picker/mode-picker.presentation.ts";
 export { themePicker } from "./theme-picker/theme-picker.presentation.ts";
+export { carousel } from "./carousel/carousel.presentation.ts";
+export { cascade } from "./cascade-select/cascade.presentation.ts";
 export { combobox } from "./combobox/combobox.presentation.ts";
 export { listbox } from "./listbox/listbox.presentation.ts";
 export { colorPicker } from "./color-picker/color-picker.presentation.ts";
@@ -162,6 +164,7 @@ export const UNIFIED_COMPONENT_GROUPS: readonly ComponentCategory[] = [
       "meter",
       "label",
       "field",
+      "range",
       "component-angle-slider",
       "component-color-picker",
       "component-date-input",

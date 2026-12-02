@@ -1,5 +1,6 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
+import type { PartStyleConfig } from "@spinjs/components/runtime";
 import type { ToggleGroupApi } from "./toggle-group.presentation.ts";
 
 test("ToggleGroupApi promises the component's surface", () => {
@@ -11,8 +12,8 @@ test("ToggleGroupApi promises the component's surface", () => {
     "getItemState",
     "getItems",
     "setValue",
-    "getRootProps",
-    "getItemProps",
+    "Root",
+    "Item",
   ];
   deepStrictEqual(keys.length, 9);
   type AssertExact<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false)
@@ -27,14 +28,15 @@ test("ToggleGroupApi promises the component's surface", () => {
     ToggleGroupApi["isPressed"],
     (value: string) => boolean
   > = true;
-  const getItemPropsTyped: AssertExact<
-    ToggleGroupApi["getItemProps"],
+  const itemTyped: AssertExact<
+    ToggleGroupApi["Item"],
     (
       slot: { value: string; label: string; disabled?: boolean },
+      style?: PartStyleConfig<"on" | "off" | "disabled" | "focused">,
     ) => Record<string, unknown>
   > = true;
   deepStrictEqual(
-    [stateTyped, setValueTyped, isPressedTyped, getItemPropsTyped].every(
+    [stateTyped, setValueTyped, isPressedTyped, itemTyped].every(
       Boolean,
     ),
     true,

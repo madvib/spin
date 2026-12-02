@@ -1,0 +1,16 @@
+{
+ "url": "http://127.0.0.1:5196",
+ "themes": [
+  "neumorphic",
+  "material",
+  "neobrutalist",
+  "minimal"
+ ],
+ "modes": [
+  "light",
+  "dark"
+ ],
+ "routes": 88,
+ "findings": [],
+ "counts": {}
+}

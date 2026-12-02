@@ -148,21 +148,6 @@ const hasTabbable = (scope: ScopeLike): boolean => {
 const TABBABLE =
   "a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled])";
 
-/**
- * Slides-per-page as presence attributes: a slide's width is `1/N` of the
- * track minus the gaps, and a runtime N can only be said in a class name by
- * enumerating it. Six is every real carousel; past that the element renders
- * full-width slides and says so.
- */
-const MAX_SLIDES_PER_PAGE = 6;
-const snapOf = (arg: unknown): string => {
-  if (!isRecord(arg)) return "start";
-  const snap: unknown = arg["snapAlign"];
-  return snap === "start" || snap === "end" || snap === "center"
-    ? snap
-    : "start";
-};
-
 const isIdFn = (id: unknown): id is (part: string, slot?: number) => string =>
   typeof id === "function";
 
@@ -175,14 +160,6 @@ const countOf = (raw: unknown): number | null => {
     return Number.isFinite(n) ? n : null;
   }
   return null;
-};
-
-const perPageAttrs = (slidesPerPage: number): Record<string, unknown> => {
-  const attrs: Record<string, unknown> = {};
-  for (let n = 2; n <= MAX_SLIDES_PER_PAGE; n += 1) {
-    if (slidesPerPage === n) attrs[`data-slides-${n}`] = "";
-  }
-  return attrs;
 };
 
 /**
@@ -438,6 +415,11 @@ export const def = {
     },
     itemGroup: {
       id: "item-group",
+      variants: (scope) => ({
+        horizontal: scope.context.orientation !== "vertical",
+        vertical: scope.context.orientation === "vertical",
+        dragging: scope.context.dragStatus === "dragging",
+      }),
       attrs: (scope) => {
         const ctx = scope.context;
         const horizontal = scope.context.orientation !== "vertical";
@@ -445,8 +427,6 @@ export const def = {
         return {
           id: scope.id("itemGroup"),
           "data-orientation": scope.context.orientation,
-          "data-draggable": scope.attr(scope.context.allowMouseDrag),
-          "data-slides": String(scope.context.slidesPerPage),
           // The one place a state is a utility switch: with snap mandatory
           // the platform would fight the pointer, so the drag turns it off
           // and the class turns it back on. Nobody writes a style.
@@ -497,6 +477,9 @@ export const def = {
     },
     prevTrigger: {
       id: "prev-trigger",
+      variants: (scope) => ({
+        focused: scope.context.focusedId === scope.id("prevTrigger"),
+      }),
       attrs: (scope) => {
         const ctx = scope.context;
         const can = ctx.loop || ctx.index > 0;
@@ -520,6 +503,9 @@ export const def = {
     },
     nextTrigger: {
       id: "next-trigger",
+      variants: (scope) => ({
+        focused: scope.context.focusedId === scope.id("nextTrigger"),
+      }),
       attrs: (scope) => {
         const ctx = scope.context;
         const can = ctx.loop || ctx.index < lastPageOf(ctx);
@@ -543,6 +529,10 @@ export const def = {
     },
     autoplayTrigger: {
       id: "autoplay-trigger",
+      variants: (scope) => ({
+        playing: scope.state === "autoplay",
+        focused: scope.context.focusedId === scope.id("autoplayTrigger"),
+      }),
       attrs: (scope) => {
         const playing = scope.state === "autoplay";
         return {
@@ -552,7 +542,6 @@ export const def = {
             ? "Stop slide rotation"
             : "Start slide rotation",
           ...ariaPressed(playing),
-          "data-playing": playing ? "" : undefined,
           "data-focus": scope.context.focusedId === scope.id("autoplayTrigger")
             ? ""
             : undefined,
@@ -583,6 +572,9 @@ export const def = {
     },
     autoplayProgress: {
       id: "autoplay-progress",
+      variants: (scope) => ({
+        playing: scope.state === "autoplay",
+      }),
       attrs: (scope) => ({
         id: scope.id("autoplayProgress"),
         "data-state": scope.state === "autoplay" ? "playing" : "paused",
@@ -591,6 +583,9 @@ export const def = {
     },
     autoplayProgressFill: {
       id: "autoplay-progress-fill",
+      variants: (scope) => ({
+        playing: scope.state === "autoplay",
+      }),
       attrs: (scope) => ({
         "data-state": scope.state === "autoplay" ? "playing" : "paused",
       }),
@@ -599,9 +594,11 @@ export const def = {
   slots: {
     item: {
       indexes: (context) => indexedRows(context.slides),
-      attrs: (scope: SlotLike<{ readonly index: number }>, arg?: unknown) => {
+      variants: (scope: SlotLike<{ readonly index: number }>) => ({
+        inView: slideInView(scope, scope.slot.index),
+      }),
+      attrs: (scope: SlotLike<{ readonly index: number }>) => {
         const item = scope.slot;
-        const snap = snapOf(arg);
         const inView = slideInView(scope, item.index);
         return {
           id: scope.id("item", item.index),
@@ -609,10 +606,6 @@ export const def = {
           "data-index": item.index,
           "data-orientation": scope.context.orientation,
           "data-inview": inView ? "" : undefined,
-          "data-snap": snap,
-          ...(scope.context.autoSize === true
-            ? { "data-auto-size": "" }
-            : { ...perPageAttrs(countOf(scope.context.slidesPerPage) ?? 1) }),
           ...ariaRoleDescription("slide"),
           "aria-label": `${item.index + 1} of ${scope.context.slides.length}`,
           ...ariaHidden(!inView),
@@ -631,6 +624,13 @@ export const def = {
     },
     indicator: {
       indexes: (context) => indexedRows(context.slides),
+      variants: (
+        scope: SlotLike<{ readonly index: number; readonly label: string }>,
+      ) => ({
+        current: pageOf(scope.context, scope.slot.index) === scope.context.index,
+        focused: scope.context.focusedId ===
+          scope.id("indicator", scope.slot.index),
+      }),
       attrs: (
         scope: SlotLike<{ readonly index: number; readonly label: string }>,
         arg?: unknown,
@@ -816,10 +816,4 @@ export const def = {
 >;
 
 export type CarouselApi = ApiOf<typeof def>;
-export const carousel = defineComponent<
-  CarouselContext,
-  CarouselEvents,
-  CarouselApi,
-  CarouselArgs,
-  CarouselState
->(def);
+export const carousel = defineComponent(def);

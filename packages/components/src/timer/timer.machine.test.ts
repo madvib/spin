@@ -114,19 +114,19 @@ function mount(overrides: Readonly<Record<string, unknown>> = {}): Harness {
   return {
     api: bridge.api,
     events,
-    clock: () => clockOf(bridge.api.getRootProps()),
+    clock: () => clockOf(bridge.api.Root()),
     tick: (elapsed = 0) => {
       clock.at += elapsed;
-      clockOf(bridge.api.getRootProps()).onTick();
+      clockOf(bridge.api.Root()).onTick();
     },
     press: (action) => {
-      const bag = bridge.api.getActionTriggerProps({
+      const bag = bridge.api.ActionTrigger({
         action: action as "start",
       });
       handler<(event: MouseEvent) => void>(bag, "onClick")(click());
     },
     units: () => bridge.api.getUnits(),
-    state: () => String(bridge.api.getRootProps()["data-state"]),
+    state: () => String(bridge.api.Root()["data-state"]),
     write,
   };
 }
@@ -135,7 +135,7 @@ const time = (api: TimerApi): Time => api.time;
 const formatted = (api: TimerApi): Readonly<Record<TimePart, string>> =>
   api.formattedTime;
 const hidden = (api: TimerApi, action: string): boolean =>
-  api.getActionTriggerProps({ action: action as "start" })["hidden"] === true;
+  api.ActionTrigger({ action: action as "start" })["hidden"] === true;
 
 // ---- the start state ------------------------------------------------------
 
@@ -215,7 +215,7 @@ test("Given a startMs past a day / When the timer mounts / Then the days unit re
     "the last visible unit takes no separator",
   );
   deepStrictEqual(
-    h.api.getSeparatorProps({ after: "days" })["hidden"],
+    h.api.Separator({ after: "days" })["hidden"],
     false,
     "the separator after a visible days unit shows",
   );
@@ -474,10 +474,10 @@ test("Given a stopwatch with a target / When progress is read / Then it reports 
 test("Given a running countdown / When the parts are read / Then the contract is on them", () => {
   const h = mount({ countdown: true, startMs: 90_061_500, interval: 1_000 });
   h.api.start();
-  h.api.getRootProps();
+  h.api.Root();
   deepStrictEqual(h.api.state, "running", "the root states the phase");
 
-  const area = h.api.getAreaProps();
+  const area = h.api.Area();
   deepStrictEqual(
     area["id"],
     "timer:timer:area",
@@ -491,7 +491,7 @@ test("Given a running countdown / When the parts are read / Then the contract is
     "the area label is the count a screen reader hears",
   );
 
-  const progress = h.api.getProgressProps();
+  const progress = h.api.Progress();
   deepStrictEqual(
     progress["id"],
     "timer:timer:progress",
@@ -503,7 +503,7 @@ test("Given a running countdown / When the parts are read / Then the contract is
     "a fresh countdown shows a full bar",
   );
 
-  const item = h.api.getItemProps({ type: "seconds" });
+  const item = h.api.Item({ type: "seconds" });
   deepStrictEqual(
     item["id"],
     "timer:timer:item:seconds",
@@ -517,7 +517,7 @@ test("Given a running countdown / When the parts are read / Then the contract is
   );
   deepStrictEqual(item["hidden"], undefined, "a seconds unit is never hidden");
 
-  const value = h.api.getItemValueProps({ type: "seconds" });
+  const value = h.api.ItemValue({ type: "seconds" });
   deepStrictEqual(
     value["id"],
     "timer:timer:item-value:seconds",
@@ -525,14 +525,14 @@ test("Given a running countdown / When the parts are read / Then the contract is
   );
   deepStrictEqual(value["data-type"], "seconds", "and the same part");
 
-  const label = h.api.getItemLabelProps({ type: "seconds" });
+  const label = h.api.ItemLabel({ type: "seconds" });
   deepStrictEqual(
     label["id"],
     "timer:timer:item-label:seconds",
     "the label part carries its own id",
   );
 
-  const separator = h.api.getSeparatorProps({ after: "minutes" });
+  const separator = h.api.Separator({ after: "minutes" });
   deepStrictEqual(separator["aria-hidden"], true, "a separator is decorative");
   deepStrictEqual(
     separator["data-after"],
@@ -541,7 +541,7 @@ test("Given a running countdown / When the parts are read / Then the contract is
   );
   deepStrictEqual(separator["hidden"], false, "it shows between visible units");
 
-  const trigger = h.api.getActionTriggerProps({ action: "pause" });
+  const trigger = h.api.ActionTrigger({ action: "pause" });
   deepStrictEqual(
     trigger["id"],
     "timer:timer:action-trigger:pause",
@@ -553,7 +553,7 @@ test("Given a running countdown / When the parts are read / Then the contract is
 
 test("Given a stopwatch under a day / When the days unit is read / Then it is hidden with its separator", () => {
   const h = mount({ startMs: 61_000 });
-  const days = h.api.getItemProps({ type: "days" });
+  const days = h.api.Item({ type: "days" });
   deepStrictEqual(
     days["hidden"],
     true,
@@ -561,7 +561,7 @@ test("Given a stopwatch under a day / When the days unit is read / Then it is hi
   );
   deepStrictEqual(days["data-value"], 0, "and still carries its zero value");
   deepStrictEqual(
-    h.api.getSeparatorProps({ after: "days" })["hidden"],
+    h.api.Separator({ after: "days" })["hidden"],
     true,
     "the separator after it goes too, so no colon leads the display",
   );
@@ -585,7 +585,7 @@ test("Given a timer / When an action trigger is pressed / Then it sends that com
 test("Given a timer / When an unknown action is asked for / Then the connect refuses it", () => {
   const h = mount();
   assert.throws(
-    () => h.api.getActionTriggerProps({ action: "explode" as "start" }),
+    () => h.api.ActionTrigger({ action: "explode" as "start" }),
     Error,
     "[timer] Invalid action: explode. Must be one of: start, pause, resume, reset, restart",
   );

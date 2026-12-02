@@ -1,46 +1,21 @@
-import { createMemo, createSignal, For, Show } from "solid-js";
+import { createMemo, createSignal, For, Show, type JSX } from "solid-js";
 import ValueInput from "../components/demos/ValueInput.tsx";
 import ScaleBar from "../components/demos/ScaleBar.tsx";
 import LinkToggle from "../components/demos/LinkToggle.tsx";
+import { WorkbenchShell, type WorkbenchTab } from "../components/WorkbenchShell.tsx";
 import {
-  ConcernPage,
   Frame,
   Section,
   TokenLine,
 } from "../components/Concern.tsx";
+
 import { actingColour, tokenValue } from "../lib/overview.ts";
 import { groupTokens, toPx } from "../lib/tokens.ts";
 import type { TokenRow } from "../lib/tokens.ts";
-import { activeMode, activeTree } from "../lib/store.ts";
+import { activeMode, activeTree, projectTopology, activeThemeWritable } from "../lib/store.ts";
+import { TokenGroupNav } from "./themes.tsx";
 import { createLockstep } from "../lib/lockstep.ts";
-import { inDrawer } from "../lib/host.ts";
-/**
- * Spacing — the scale, and what each step is for.
- *
- * A column of panels is a column of numbers: it never shows the thing a
- * scale IS — a ramp of lengths sharing one origin, each step visibly
- * relative to the last, with the ratio that produced it beside it. So the
- * steps draw as one ramp, top to bottom, bars on a common track: read the
- * staircase and you have read the scale.
- *
- * The ramp is also the picker: a row selects, and the step's editor and its
- * two applied specimens — the step as padding, the step as a gap — spend
- * that step's own utility in the preview scope below. And the ramp is one
- * gesture: while the group is linked, dragging any bar or track sets that
- * step and moves every other step by the same ratio, so the shape survives
- * the edit.
- *
- * The page holds two families of tokens and they do not look alike. The
- * scale is the page's subject, so it wears the acting colour; the
- * breakpoints are a different kind of measurement — a viewport width rather
- * than a length inside a layout — so they wear the accent, and the section
- * that holds them is marked with it. The step in play is marked the way the
- * overview marks the theme being edited: an edge in the acting colour.
- *
- * A breakpoint is a viewport width, not a length inside a layout, so it is
- * shown as a share of the widest the theme declares — the one relative fact
- * about a breakpoint — with its own px beside it.
- */
+/** Spacing — the scale as one ramp, and each step as padding and gap. */
 
 /** `spacing.4` → `4`, the suffix every spacing utility spends. */
 function stepOf(path: string): string {
@@ -67,6 +42,7 @@ export default function SpacingPage() {
   const colour = (path: string): string | undefined =>
     tokenValue(activeTree(), activeMode(), path);
   const acting = createMemo(() => actingColour(activeTree(), activeMode()));
+  const upstream = () => projectTopology()?.designSystem?.name ?? "upstream";
 
   // The ramp, shortest bar first: the order is the comparison, and a step
   // the length parser cannot read still has to appear — at the end, where
@@ -97,28 +73,132 @@ export default function SpacingPage() {
     if (prev === undefined || px === undefined || prev <= 0) return "";
     return `${Number((px / prev).toFixed(2))}×`;
   };
+  const ratioFor = (path: string): string => {
+    const index = ramp().findIndex((entry) => entry.row.path === path);
+    return index < 0 ? "" : ratioAt(index);
+  };
+
+  const inspector = (): JSX.Element => (
+    <div class="stack">
+      <Show when={!activeThemeWritable()}>
+        <div
+          class="rounded-md border bg-surface-sunken p-2 type-caption text-muted"
+          data-testid="upstream-readonly-notice"
+        >
+          Upstream tokens from {upstream()} are read-only here.
+        </div>
+      </Show>
+      <Show
+        when={selected()}
+        fallback={<p class="text-muted">This theme declares no spacing steps yet.</p>}
+      >
+        {(entry) => {
+          const shownVal = () =>
+            steps.shown(entry().row.path, entry().row.value);
+          const shownPx = () => toPx(shownVal()) ?? entry().px ?? 0;
+          return (
+            <div class="stack">
+              <div class="split items-baseline gap-2">
+                <div class="row-sm items-baseline">
+                  <span class="type-body-emphasized">
+                    Step {stepOf(entry().row.path)}
+                  </span>
+                  <span class="type-code text-muted">{entry().row.path}</span>
+                </div>
+                <badge class="badge-primary shrink-0 tabular-nums">
+                  {Math.round(shownPx())}px
+                </badge>
+              </div>
+              <div class="row-sm flex-wrap">
+                <LinkToggle group="spacing" ratio={steps.activeRatio()} />
+                <span class="type-caption text-muted">
+                  {ratioFor(entry().row.path) || "—"} over the previous step
+                </span>
+              </div>
+              <div data-studio-chrome="">
+                <ValueInput
+                  value={entry().row.value}
+                  type={entry().row.type}
+                  onCommit={(value) =>
+                    steps.commit(entry().row.path, value)
+                  }
+                  group={steps.rows().map((row) => row.value)}
+                  variable={entry().row.variable}
+                  label={entry().row.path}
+                  onPreview={(value) =>
+                    steps.preview(entry().row.path, value)
+                  }
+                  onCancel={steps.abandon}
+                  proposed={shownVal()}
+                />
+              </div>
+              <div class="stack-sm border-t pt-3">
+                <span class="type-caption-emphasized text-muted">
+                  Utility classes
+                </span>
+                <div class="row-sm flex-wrap">
+                  <code>.p-{stepOf(entry().row.path)}</code>
+                  <code>.gap-{stepOf(entry().row.path)}</code>
+                </div>
+              </div>
+            </div>
+          );
+        }}
+      </Show>
+    </div>
+  );
+
+  const tabs: readonly WorkbenchTab[] = [
+    {
+      id: "inspector",
+      label: "Inspector",
+      icon: "i-lucide-sliders-horizontal",
+      content: inspector,
+    },
+  ];
 
   return (
-    <ConcernPage title="Spacing">
-      <Section
-        title="Scale"
-        fact={`${steps.rows().length} steps`}
-        info="Click any step to inspect its applied padding and gap specimens; drag a bar or use −/+ to adjust."
-        aside={<LinkToggle group="spacing" ratio={steps.activeRatio()} />}
-      >
-        <Show
-          when={steps.rows().length > 0}
-          fallback={
-            <p class="text-muted">
-              This theme declares no spacing steps yet.
-            </p>
-          }
+    <WorkbenchShell
+      leftTitle="Token groups"
+      rightTitle="Spacing inspector"
+      showViewportBar={true}
+      left={<TokenGroupNav />}
+      rightTabs={tabs}
+    >
+      <div class="stack-lg min-w-0">
+        <header class="stack-sm border-b pb-3">
+          <div class="split">
+            <h1>Spacing</h1>
+            <div class="row-sm">
+              <badge class="badge-primary shrink-0">{activeMode()}</badge>
+              <Show when={!activeThemeWritable()}>
+                <badge
+                  class="badge-neutral shrink-0"
+                  data-testid="upstream-readonly"
+                >
+                  App → {upstream()} · read-only
+                </badge>
+              </Show>
+            </div>
+          </div>
+          <p class="text-muted">
+            One ramp, one origin. Select a step to spend it as padding and gap;
+            the inspector holds its editor and the ratio that made it.
+          </p>
+        </header>
+
+        <Section
+          title="Scale"
+          fact={`${steps.rows().length} steps`}
+          info="Click any step to inspect its applied padding and gap specimens; drag a bar or use −/+ to adjust."
+          note="Every bar shares one track, so the staircase reads as one decision."
         >
-          <div
-            class={
-              inDrawer()
-                ? "stack-lg"
-                : "grid items-start gap-6 lg:grid-cols-2"
+          <Show
+            when={steps.rows().length > 0}
+            fallback={
+              <p class="text-muted">
+                This theme declares no spacing steps yet.
+              </p>
             }
           >
             <Frame class="min-w-0 p-2">
@@ -208,152 +288,109 @@ export default function SpacingPage() {
                 </For>
               </ul>
             </Frame>
+          </Show>
+        </Section>
 
-            <div
-              class="min-w-0"
-              classList={{ "lg:sticky lg:top-4": !inDrawer() }}
+        <Section
+          title="Applied specimens"
+          fact={selected() ? `Step ${stepOf(selected()!.row.path)}` : ""}
+          note="The selected step as a container's padding and a stack's gap."
+        >
+          <Show when={selected()}>
+            {(entry) => (
+              <StepFigures
+                row={entry().row}
+                fill={acting()}
+                edge={colour("color.border-strong")}
+              />
+            )}
+          </Show>
+        </Section>
+
+        <details class="p-4" id="spacing-breakpoints">
+          <summary class="cursor-pointer type-label">
+            Breakpoints
+            <span class="ms-2 type-caption text-muted">
+              {breakpoints.rows().length} widths · viewport min-widths
+            </span>
+          </summary>
+          <div class="stack pt-4">
+            <Show
+              when={breakpoints.rows().length > 0}
+              fallback={
+                <p class="text-muted">
+                  This theme declares no breakpoints yet.
+                </p>
+              }
             >
-              <Show when={selected()}>
-                {(entry) => {
-                  const shownVal = () =>
-                    steps.shown(entry().row.path, entry().row.value);
-                  const shownPx = () => toPx(shownVal()) ?? entry().px ?? 0;
-                  return (
-                    <Frame class="stack">
-                      <div
-                        data-studio-chrome=""
-                        class="split items-baseline gap-2"
-                      >
-                        <div class="row-sm items-baseline">
-                          <span class="type-body-emphasized">
-                            Step {stepOf(entry().row.path)}
+              <Frame class="stack">
+                <div
+                  data-studio-specimen=""
+                  class="stack-sm rounded-md border bg-surface-sunken p-4"
+                >
+                  <For each={breakpoints.rows()}>
+                    {(row) => {
+                      const shown = () => breakpoints.shown(row.path, row.value);
+                      const pct = () =>
+                        Math.max(8, ((toPx(shown()) ?? 0) / widest()) * 100);
+                      return (
+                        <div class="row-sm items-center gap-3">
+                          <span class="w-10 shrink-0 type-caption-emphasized">
+                            {row.path.split(".").pop()}
                           </span>
-                          <span class="type-code text-muted">
-                            {entry().row.path}
+                          <div class="h-4 min-w-0 flex-1 overflow-hidden rounded-sm bg-surface">
+                            <div
+                              class="h-full rounded-sm"
+                              style={{
+                                background: colour("color.accent"),
+                                width: `${pct()}%`,
+                              }}
+                            />
+                          </div>
+                          <span class="w-16 shrink-0 text-right type-code text-muted tabular-nums">
+                            {shown()}
                           </span>
                         </div>
-                        <span class="rounded-md bg-surface-sunken px-2 py-0 type-code text-muted tabular-nums">
-                          {Math.round(shownPx())}px
-                        </span>
-                      </div>
-                      <div data-studio-chrome="">
-                        <ValueInput
-                          value={entry().row.value}
-                          type={entry().row.type}
-                          onCommit={(value) =>
-                            steps.commit(entry().row.path, value)
-                          }
-                          group={steps.rows().map((row) => row.value)}
-                          variable={entry().row.variable}
-                          label={entry().row.path}
-                          onPreview={(value) =>
-                            steps.preview(entry().row.path, value)
-                          }
-                          onCancel={steps.abandon}
-                          proposed={shownVal()}
-                        />
-                      </div>
-                      <div data-studio-specimen="">
-                        <StepFigures
-                          row={entry().row}
-                          fill={acting()}
-                          edge={colour("color.border-strong")}
-                        />
-                      </div>
-                    </Frame>
-                  );
-                }}
-              </Show>
-            </div>
-          </div>
-        </Show>
-      </Section>
-
-      <Section
-        title="Breakpoints"
-        fact={`${breakpoints.rows().length} widths`}
-        tone="accent"
-        info="Viewport min-width thresholds for responsive prefixes (sm:, md:, lg:, xl:)."
-        aside={
-          <LinkToggle
-            group="breakpoint"
-            ratio={breakpoints.activeRatio()}
-          />
-        }
-      >
-        <Show
-          when={breakpoints.rows().length > 0}
-          fallback={
-            <p class="text-muted">
-              This theme declares no breakpoints yet.
-            </p>
-          }
-        >
-          <Frame class="stack">
-            <div
-              data-studio-specimen=""
-              class="stack-sm rounded-md border bg-surface-sunken p-4"
-            >
-              <For each={breakpoints.rows()}>
-                {(row) => {
-                  const shown = () => breakpoints.shown(row.path, row.value);
-                  const pct = () =>
-                    Math.max(8, ((toPx(shown()) ?? 0) / widest()) * 100);
-                  return (
-                    <div class="row-sm items-center gap-3">
-                      <span class="w-10 shrink-0 type-caption-emphasized">
-                        {row.path.split(".").pop()}
-                      </span>
-                      <div class="h-4 min-w-0 flex-1 overflow-hidden rounded-sm bg-surface">
-                        <div
-                          class="h-full rounded-sm"
-                          style={{
-                            background: colour("color.accent"),
-                            width: `${pct()}%`,
-                          }}
-                        />
-                      </div>
-                      <span class="w-16 shrink-0 text-right type-code text-muted tabular-nums">
-                        {shown()}
-                      </span>
-                    </div>
-                  );
-                }}
-              </For>
-            </div>
-            <ul class="flex flex-col">
-              <For each={breakpoints.rows()}>
-                {(row) => (
-                  <TokenLine
-                    path={row.path}
-                    utility={`${row.path.split(".").pop()}:*`}
-                    editor={
-                      <ValueInput
-                        value={row.value}
-                        type={row.type}
-                        onCommit={(value) =>
-                          breakpoints.commit(row.path, value)
+                      );
+                    }}
+                  </For>
+                </div>
+                <ul class="flex flex-col">
+                  <For each={breakpoints.rows()}>
+                    {(row) => (
+                      <TokenLine
+                        path={row.path}
+                        utility={`${row.path.split(".").pop()}:*`}
+                        editor={
+                          <ValueInput
+                            value={row.value}
+                            type={row.type}
+                            onCommit={(value) =>
+                              breakpoints.commit(row.path, value)
+                            }
+                            group={breakpoints.rows().map((r) => r.value)}
+                            variable={row.variable}
+                            label={row.path}
+                            onPreview={(value) =>
+                              breakpoints.preview(row.path, value)
+                            }
+                            onCancel={breakpoints.abandon}
+                            proposed={breakpoints.shown(row.path, row.value)}
+                          />
                         }
-                        group={breakpoints.rows().map((r) => r.value)}
-                        variable={row.variable}
-                        label={row.path}
-                        onPreview={(value) =>
-                          breakpoints.preview(row.path, value)
-                        }
-                        onCancel={breakpoints.abandon}
-                        proposed={breakpoints.shown(row.path, row.value)}
                       />
-                    }
-                  />
-                )}
-              </For>
-            </ul>
-          </Frame>
-        </Show>
-      </Section>
-    </ConcernPage>
+                    )}
+                  </For>
+                </ul>
+              </Frame>
+            </Show>
+          </div>
+        </details>
+      </div>
+    </WorkbenchShell>
   );
 }
+
 
 function StepFigures(props: {
   row: TokenRow;
@@ -369,7 +406,7 @@ function StepFigures(props: {
           <span class="type-code text-muted">{`p-${step()}`}</span>
         </div>
         <div
-          class="spin-preview overflow-hidden rounded-sm border border-dashed bg-surface"
+          data-spin-preview="" class="overflow-hidden rounded-sm border border-dashed bg-surface"
           style={{
             "border-color": props.edge,
             padding: `var(${props.row.variable})`,
@@ -387,7 +424,7 @@ function StepFigures(props: {
           <span class="type-code text-muted">{`gap-${step()}`}</span>
         </div>
         <div
-          class="spin-preview flex items-center overflow-hidden rounded-sm border bg-surface p-2"
+          data-spin-preview="" class="flex items-center overflow-hidden rounded-sm border bg-surface p-2"
           style={{ gap: `var(${props.row.variable})` }}
         >
           <div

@@ -167,8 +167,8 @@ function mount(overrides: Readonly<Record<string, unknown>> = {}): Harness {
   const api = bridge.api;
   // The connect resolves parts by id, so the nodes it needs carry the ids the
   // bags hand out — the element's markup provides them for real.
-  input.id = String(api.getInputProps()["id"]);
-  region.id = String(api.getLiveRegionProps()["id"]);
+  input.id = String(api.Input()["id"]);
+  region.id = String(api.LiveRegion()["id"]);
   const caret = (atStart: boolean): void => {
     const at = atStart ? 0 : 3;
     Object.defineProperty(input, "selectionStart", {
@@ -194,7 +194,7 @@ function mount(overrides: Readonly<Record<string, unknown>> = {}): Harness {
       if (found === undefined) throw new Error(`no row ${value}#${occurrence}`);
       return found;
     },
-    state: () => String(api.getControlProps()["data-state"] ?? "idle"),
+    state: () => String(api.Control()["data-state"] ?? "idle"),
     caret,
     pressTag: (value: string, occurrence = 0): void => {
       const row = api.getTags().find((entry) =>
@@ -202,15 +202,15 @@ function mount(overrides: Readonly<Record<string, unknown>> = {}): Harness {
       );
       if (row === undefined) throw new Error(`no row ${value}#${occurrence}`);
       handler<(event: PointerEvent) => void>(
-        api.getItemPreviewProps(row),
+        api.ItemPreview(row),
         "onPointerDown",
       )(pointerDown(0));
     },
-    bag: () => api.getInputProps(),
+    bag: () => api.Input(),
     write,
     announce: (): string => {
       const node = document.getElementById(
-        String(api.getLiveRegionProps()["id"]),
+        String(api.LiveRegion()["id"]),
       );
       return node === null ? "" : (node.textContent ?? "");
     },
@@ -223,7 +223,7 @@ function mount(overrides: Readonly<Record<string, unknown>> = {}): Harness {
 
 /** The machine's state, read through a bag the markup paints. */
 const dataFocus = (h: Harness): boolean =>
-  h.api.getControlProps()["data-focus"] === "";
+  h.api.Control()["data-focus"] === "";
 const editingRow = (h: Harness): number | null => h.api.editedIndex;
 
 test("Given a fresh tags input / When nothing is authored / Then idle and empty are the reachable start", () => {
@@ -232,7 +232,7 @@ test("Given a fresh tags input / When nothing is authored / Then idle and empty 
   deepStrictEqual(h.api.count, 0, "the count is zero");
   deepStrictEqual(h.api.empty, true, "the api reports empty");
   deepStrictEqual(
-    h.api.getRootProps()["data-empty"],
+    h.api.Root()["data-empty"],
     "",
     "the root reports empty",
   );
@@ -250,7 +250,7 @@ test("Given defaultValue / When the input mounts / Then the value seeds and no c
     "the joined string is comma-spaced",
   );
   deepStrictEqual(
-    h.api.getRootProps()["data-empty"],
+    h.api.Root()["data-empty"],
     undefined,
     "the root reports not empty",
   );
@@ -270,7 +270,7 @@ test("Given autoFocus / When the input mounts / Then focused:input is the reacha
   const h = mount({ autoFocus: true, defaultValue: ["a"] });
   deepStrictEqual(dataFocus(h), true, "the focused tag is set at start");
   deepStrictEqual(
-    h.api.getRootProps()["data-focus"],
+    h.api.Root()["data-focus"],
     "",
     "the root reports focus",
   );
@@ -286,7 +286,7 @@ test("Given idle / When the entry field receives focus / Then the machine takes 
 
 test("Given idle / When the root takes a pointer press / Then the machine takes focused:input", () => {
   const h = mount();
-  handler<() => void>(h.api.getRootProps(), "onPointerDown")();
+  handler<() => void>(h.api.Root(), "onPointerDown")();
   deepStrictEqual(dataFocus(h), true, "a press on the control focuses the field");
   h.dispose();
 });
@@ -296,7 +296,7 @@ test("Given idle with a highlighted tag / When the root takes a pointer press / 
   h.api.addValue("c");
   // Pointer down on a tag highlights it and navigates, so a later root press
   // must not strip that highlight by re-entering focused:input.
-  handler<() => void>(h.api.getRootProps(), "onPointerDown")();
+  handler<() => void>(h.api.Root(), "onPointerDown")();
   deepStrictEqual(dataFocus(h), true, "the press focuses the field anyway");
   h.dispose();
 });
@@ -367,12 +367,12 @@ test("Given the field at max with allowOverflow / When Enter arrives / Then the 
   );
   deepStrictEqual(h.api.value, ["one", "two"], "overflow lets the tag through");
   deepStrictEqual(
-    h.api.getRootProps()["data-invalid"],
+    h.api.Root()["data-invalid"],
     "",
     "the root reports invalid",
   );
   deepStrictEqual(
-    h.api.getInputProps()["aria-invalid"],
+    h.api.Input()["aria-invalid"],
     true,
     "the field reports invalid",
   );
@@ -392,16 +392,16 @@ test("Given a list past the cap / When every part is read / Then all four carry 
   // boolean flowing to root, control, label and input alike.
   for (
     const read of [
-      () => h.api.getRootProps(),
-      () => h.api.getControlProps(),
-      () => h.api.getLabelProps(),
-      () => h.api.getInputProps(),
+      () => h.api.Root(),
+      () => h.api.Control(),
+      () => h.api.Label(),
+      () => h.api.Input(),
     ]
   ) {
     deepStrictEqual(read()["data-invalid"], "", "each part carries the flag");
   }
   deepStrictEqual(
-    h.api.getInputProps()["aria-invalid"],
+    h.api.Input()["aria-invalid"],
     true,
     "the field announces it",
   );
@@ -412,27 +412,27 @@ test("Given a host-authored invalid prop / When every part is read / Then all fo
   const h = mount({ invalid: true, defaultValue: ["a"] });
   handler<() => void>(h.bag(), "onFocus")();
   deepStrictEqual(
-    h.api.getRootProps()["data-invalid"],
+    h.api.Root()["data-invalid"],
     "",
     "the root reports invalid",
   );
   deepStrictEqual(
-    h.api.getControlProps()["data-invalid"],
+    h.api.Control()["data-invalid"],
     "",
     "the control reports invalid",
   );
   deepStrictEqual(
-    h.api.getLabelProps()["data-invalid"],
+    h.api.Label()["data-invalid"],
     "",
     "the label reports invalid",
   );
   deepStrictEqual(
-    h.api.getInputProps()["data-invalid"],
+    h.api.Input()["data-invalid"],
     "",
     "the field reports invalid",
   );
   deepStrictEqual(
-    h.api.getInputProps()["aria-invalid"],
+    h.api.Input()["aria-invalid"],
     true,
     "the field announces it",
   );
@@ -443,27 +443,27 @@ test("Given a list at the cap without overflow / When the parts are read / Then 
   const h = mount({ max: 2, defaultValue: ["a", "b"] });
   handler<() => void>(h.bag(), "onFocus")();
   deepStrictEqual(
-    h.api.getRootProps()["data-invalid"],
+    h.api.Root()["data-invalid"],
     undefined,
     "the cap alone is not invalid",
   );
   deepStrictEqual(
-    h.api.getControlProps()["data-invalid"],
+    h.api.Control()["data-invalid"],
     undefined,
     "neither is the control",
   );
   deepStrictEqual(
-    h.api.getLabelProps()["data-invalid"],
+    h.api.Label()["data-invalid"],
     undefined,
     "nor the label",
   );
   deepStrictEqual(
-    h.api.getInputProps()["data-invalid"],
+    h.api.Input()["data-invalid"],
     undefined,
     "nor the field",
   );
   deepStrictEqual(
-    h.api.getInputProps()["aria-invalid"],
+    h.api.Input()["aria-invalid"],
     false,
     "the field announces false",
   );
@@ -474,18 +474,18 @@ test("Given a host-authored invalid that clears / When the parts are read / Then
   const h = mount({ invalid: true, defaultValue: ["a"] });
   handler<() => void>(h.bag(), "onFocus")();
   deepStrictEqual(
-    h.api.getRootProps()["data-invalid"],
+    h.api.Root()["data-invalid"],
     "",
     "the root reports invalid while set",
   );
   h.write("invalid", false);
   deepStrictEqual(
-    h.api.getRootProps()["data-invalid"],
+    h.api.Root()["data-invalid"],
     undefined,
     "and drops it when the host clears it",
   );
   deepStrictEqual(
-    h.api.getInputProps()["aria-invalid"],
+    h.api.Input()["aria-invalid"],
     false,
     "the field follows",
   );
@@ -514,12 +514,12 @@ test("Given a caret at the start with tags / When ArrowLeft arrives / Then the m
   deepStrictEqual(h.api.highlightedIndex, 1, "the last tag is highlighted");
   deepStrictEqual(h.changes.highlight, [1], "highlight-change reports the move");
   deepStrictEqual(
-    h.api.getItemPreviewProps(h.row("b"))["data-highlighted"],
+    h.api.ItemPreview(h.row("b"))["data-highlighted"],
     "",
     "the preview is highlighted",
   );
   deepStrictEqual(
-    h.api.getItemPreviewProps(h.row("a"))["data-highlighted"],
+    h.api.ItemPreview(h.row("a"))["data-highlighted"],
     undefined,
     "the other preview is not",
   );
@@ -634,9 +634,9 @@ test("Given blurBehavior add / When the field blurs / Then the text becomes a ta
   handler<() => void>(h.bag(), "onFocus")();
   h.input.value = "leftover";
   handler<(event: InputEvent) => void>(h.bag(), "onInput")(typing(h.input));
-  handler<() => void>(h.api.getRootProps(), "onPointerDown")();
+  handler<() => void>(h.api.Root(), "onPointerDown")();
   h.api.setValue([]);
-  handler<() => void>(h.api.getRootProps(), "onPointerDown")();
+  handler<() => void>(h.api.Root(), "onPointerDown")();
   h.input.value = "leftover";
   handler<(event: InputEvent) => void>(h.bag(), "onInput")(typing(h.input));
   actionCallback<(event: PointerEvent) => void>(
@@ -819,7 +819,7 @@ test("Given navigating:tag / When ArrowDown or Escape arrives / Then the field t
     keydown("ArrowDown"),
   );
   deepStrictEqual(
-    h.api.getControlProps()["data-focus"],
+    h.api.Control()["data-focus"],
     "",
     "arrow down returns to the field",
   );
@@ -827,7 +827,7 @@ test("Given navigating:tag / When ArrowDown or Escape arrives / Then the field t
     keydown("Escape"),
   );
   deepStrictEqual(
-    h.api.getControlProps()["data-focus"],
+    h.api.Control()["data-focus"],
     "",
     "escape returns to the field too",
   );
@@ -845,7 +845,7 @@ test("Given navigating:tag / When a character is typed / Then the field takes ov
   handler<(event: InputEvent) => void>(h.bag(), "onInput")(typing(h.input));
   deepStrictEqual(h.api.inputValue, "x", "the typed text lands");
   deepStrictEqual(
-    h.api.getControlProps()["data-focus"],
+    h.api.Control()["data-focus"],
     "",
     "the field takes over",
   );
@@ -924,7 +924,7 @@ test("Given navigating:tag with a caret mid-text / When Backspace arrives / Then
   );
   deepStrictEqual(h.api.value, ["a"], "nothing is deleted");
   deepStrictEqual(
-    h.api.getControlProps()["data-focus"],
+    h.api.Control()["data-focus"],
     "",
     "the field takes over",
   );
@@ -941,7 +941,7 @@ test("Given navigating:tag / When Delete arrives / Then it deletes and returns t
   );
   deepStrictEqual(h.api.value, ["a"], "the highlighted tag is deleted");
   deepStrictEqual(
-    h.api.getControlProps()["data-focus"],
+    h.api.Control()["data-focus"],
     "",
     "the field takes over",
   );
@@ -959,17 +959,17 @@ test("Given navigating:tag / When Enter arrives / Then the highlighted tag opens
   deepStrictEqual(h.api.editing, true, "the machine takes editing:tag");
   deepStrictEqual(editingRow(h), 1, "the last tag is the one being edited");
   deepStrictEqual(
-    h.api.getItemInputProps(h.row("b"))["hidden"],
+    h.api.ItemInput(h.row("b"))["hidden"],
     false,
     "the inline input shows",
   );
   deepStrictEqual(
-    h.api.getItemInputProps(h.row("a"))["hidden"],
+    h.api.ItemInput(h.row("a"))["hidden"],
     true,
     "the other inline input stays hidden",
   );
   deepStrictEqual(
-    h.api.getItemPreviewProps(h.row("b"))["hidden"],
+    h.api.ItemPreview(h.row("b"))["hidden"],
     true,
     "the preview hides while editing",
   );
@@ -1013,7 +1013,7 @@ test("Given navigating:tag / When the field blurs / Then the machine idles and t
  * user takes. */
 function edit(h: Harness, value: string, occurrence = 0): void {
   const row = h.row(value, occurrence);
-  handler<() => void>(h.api.getItemPreviewProps(row), "onDblclick")();
+  handler<() => void>(h.api.ItemPreview(row), "onDblclick")();
 }
 
 test("Given editing:tag / When the inline field types / Then the edited value follows", () => {
@@ -1021,17 +1021,17 @@ test("Given editing:tag / When the inline field types / Then the edited value fo
   edit(h, "a");
   deepStrictEqual(h.api.editedIndex, 0, "the tag is open for editing");
   deepStrictEqual(
-    h.api.getItemInputProps(h.row("a"))["value"],
+    h.api.ItemInput(h.row("a"))["value"],
     "a",
     "the inline field carries the tag",
   );
   h.input.value = "b";
   handler<(event: InputEvent) => void>(
-    h.api.getItemInputProps(h.row("a")),
+    h.api.ItemInput(h.row("a")),
     "onInput",
   )(typing(h.input));
   deepStrictEqual(
-    h.api.getItemInputProps(h.row("a"))["value"],
+    h.api.ItemInput(h.row("a"))["value"],
     "b",
     "the inline field follows the typing",
   );
@@ -1043,11 +1043,11 @@ test("Given editing:tag / When Escape arrives / Then the edit is abandoned and t
   edit(h, "a");
   h.input.value = "scratch";
   handler<(event: InputEvent) => void>(
-    h.api.getItemInputProps(h.row("a")),
+    h.api.ItemInput(h.row("a")),
     "onInput",
   )(typing(h.input));
   handler<(event: KeyboardEvent) => void>(
-    h.api.getItemInputProps(h.row("a")),
+    h.api.ItemInput(h.row("a")),
     "onKeydown",
   )(keydown("Escape"));
   deepStrictEqual(h.api.value, ["a"], "the original value survives");
@@ -1060,7 +1060,7 @@ test("Given editing:tag / When the inline field blurs toward the entry field / T
   const h = mount({ defaultValue: ["a"] });
   edit(h, "a");
   const blur = handler<(event: FocusEvent) => void>(
-    h.api.getItemInputProps(h.row("a")),
+    h.api.ItemInput(h.row("a")),
     "onBlur",
   );
   blur(focusOut(h.input));
@@ -1080,7 +1080,7 @@ test("Given editing:tag / When the inline field blurs elsewhere / Then the machi
   h.input.value = "pending";
   handler<(event: InputEvent) => void>(h.bag(), "onInput")(typing(h.input));
   handler<(event: FocusEvent) => void>(
-    h.api.getItemInputProps(h.row("a")),
+    h.api.ItemInput(h.row("a")),
     "onBlur",
   )(focusOut(null));
   await settle();
@@ -1099,11 +1099,11 @@ test("Given editing:tag with an empty inline field / When Enter arrives / Then t
   edit(h, "a");
   h.input.value = "  ";
   handler<(event: InputEvent) => void>(
-    h.api.getItemInputProps(h.row("a")),
+    h.api.ItemInput(h.row("a")),
     "onInput",
   )(typing(h.input));
   handler<(event: KeyboardEvent) => void>(
-    h.api.getItemInputProps(h.row("a")),
+    h.api.ItemInput(h.row("a")),
     "onKeydown",
   )(keydown("Enter"));
   deepStrictEqual(h.api.value, ["b"], "an emptied tag is deleted");
@@ -1116,11 +1116,11 @@ test("Given editing:tag / When Enter arrives with a new value / Then the tag is 
   edit(h, "b");
   h.input.value = "beta";
   handler<(event: InputEvent) => void>(
-    h.api.getItemInputProps(h.row("b")),
+    h.api.ItemInput(h.row("b")),
     "onInput",
   )(typing(h.input));
   handler<(event: KeyboardEvent) => void>(
-    h.api.getItemInputProps(h.row("b")),
+    h.api.ItemInput(h.row("b")),
     "onKeydown",
   )(keydown("Enter"));
   deepStrictEqual(
@@ -1137,11 +1137,11 @@ test("Given editing:tag with a duplicate value / When Enter arrives / Then the r
   edit(h, "b");
   h.input.value = "a";
   handler<(event: InputEvent) => void>(
-    h.api.getItemInputProps(h.row("b")),
+    h.api.ItemInput(h.row("b")),
     "onInput",
   )(typing(h.input));
   handler<(event: KeyboardEvent) => void>(
-    h.api.getItemInputProps(h.row("b")),
+    h.api.ItemInput(h.row("b")),
     "onKeydown",
   )(keydown("Enter"));
   deepStrictEqual(h.api.value, ["a", "b"], "the duplicate rewrite is refused");
@@ -1150,7 +1150,7 @@ test("Given editing:tag with a duplicate value / When Enter arrives / Then the r
 
 test("Given editable false / When a tag is double-clicked / Then it does not open for editing", () => {
   const h = mount({ defaultValue: ["a"], editable: false });
-  handler<() => void>(h.api.getItemPreviewProps(h.row("a")), "onDblclick")();
+  handler<() => void>(h.api.ItemPreview(h.row("a")), "onDblclick")();
   deepStrictEqual(h.api.editing, false, "editing is refused");
   h.dispose();
 });
@@ -1163,7 +1163,7 @@ test("Given idle / When a tag preview is pressed / Then the machine navigates to
   deepStrictEqual(h.api.highlightedIndex, 1, "the pressed tag is highlighted");
   deepStrictEqual(dataFocus(h), true, "the machine is in the focused tier");
   deepStrictEqual(
-    h.api.getControlProps()["data-focus"],
+    h.api.Control()["data-focus"],
     "",
     "the control reports focus",
   );
@@ -1173,7 +1173,7 @@ test("Given idle / When a tag preview is pressed / Then the machine navigates to
 test("Given a tag / When its delete trigger is clicked / Then the tag is removed and the field takes focus", () => {
   const h = mount({ defaultValue: ["a", "b"] });
   handler<(event: MouseEvent) => void>(
-    h.api.getItemDeleteTriggerProps(h.row("a")),
+    h.api.ItemDeleteTrigger(h.row("a")),
     "onClick",
   )(click());
   deepStrictEqual(h.api.value, ["b"], "the tag is removed");
@@ -1185,7 +1185,7 @@ test("Given an inert input / When the delete trigger is pressed / Then the press
   const h = mount({ defaultValue: ["a"], disabled: true });
   let prevented = false;
   handler<(event: PointerEvent) => void>(
-    h.api.getItemDeleteTriggerProps(h.row("a")),
+    h.api.ItemDeleteTrigger(h.row("a")),
     "onPointerDown",
   )({
     button: 0,
@@ -1195,7 +1195,7 @@ test("Given an inert input / When the delete trigger is pressed / Then the press
   } as unknown as PointerEvent);
   deepStrictEqual(prevented, true, "the press is swallowed while inert");
   handler<(event: MouseEvent) => void>(
-    h.api.getItemDeleteTriggerProps(h.row("a")),
+    h.api.ItemDeleteTrigger(h.row("a")),
     "onClick",
   )(click());
   deepStrictEqual(h.api.value, ["a"], "the tag survives");
@@ -1204,10 +1204,10 @@ test("Given an inert input / When the delete trigger is pressed / Then the press
 
 test("Given the clear trigger / When it is clicked / Then every tag is cleared and the announcement fires", () => {
   const h = mount({ defaultValue: ["a", "b"] });
-  handler<() => void>(h.api.getClearTriggerProps(), "onClick")();
+  handler<() => void>(h.api.ClearTrigger(), "onClick")();
   deepStrictEqual(h.api.value, [], "the tags clear");
   deepStrictEqual(
-    h.api.getClearTriggerProps()["hidden"],
+    h.api.ClearTrigger()["hidden"],
     true,
     "the trigger hides on the empty state",
   );
@@ -1220,7 +1220,7 @@ test("Given the hidden input / When a form reset is reported / Then the seeded v
   h.api.addValue("b");
   deepStrictEqual(h.api.value, ["a", "b"], "the tag was added");
   actionCallback<() => void>(
-    h.api.getHiddenInputProps(),
+    h.api.HiddenInput(),
     "use:form-control",
     "onFormReset",
   )();
@@ -1267,7 +1267,7 @@ test("Given allowDuplicates / When addValue runs with a duplicate / Then both in
     "the second instance is its own row",
   );
   deepStrictEqual(
-    h.api.getItemPreviewProps(h.row("a", 1))["id"],
+    h.api.ItemPreview(h.row("a", 1))["id"],
     "tags-input:" + id2(h) + ":tag:a:1",
     "ids stay unique",
   );
@@ -1276,15 +1276,15 @@ test("Given allowDuplicates / When addValue runs with a duplicate / Then both in
 
 /** The machine id the mount was handed, read back off a part id. */
 function id2(h: Harness): string {
-  const id = String(h.api.getRootProps()["id"]);
+  const id = String(h.api.Root()["id"]);
   return id.slice("tags-input:".length);
 }
 
 test("Given clearValue with an id / When it runs / Then only that tag is removed", () => {
   const h = mount({ defaultValue: ["a", "b"] });
-  h.api.clearValue(String(h.api.getItemPreviewProps(h.row("b"))["id"]));
+  h.api.clearValue(String(h.api.ItemPreview(h.row("b"))["id"]));
   deepStrictEqual(h.api.value, ["a"], "the named tag is removed");
-  h.api.clearValue(String(h.api.getItemDeleteTriggerProps(h.row("a"))["id"]));
+  h.api.clearValue(String(h.api.ItemDeleteTrigger(h.row("a"))["id"]));
   deepStrictEqual(h.api.value, [], "the delete trigger's id resolves too");
   h.api.clearValue("tags-input:missing");
   deepStrictEqual(h.api.value, [], "an unknown id is a no-op");
@@ -1405,7 +1405,7 @@ test("Given a repeated identical mutation / When it lands / Then the region node
     typing(h.input, "insertFromPaste"),
   );
   const node = document.getElementById(
-    String(h.api.getLiveRegionProps()["id"]),
+    String(h.api.LiveRegion()["id"]),
   );
   const second = node === null ? "" : (node.textContent ?? "");
   deepStrictEqual(first, "Pasted 2 tags", "the first paste announces");
@@ -1468,10 +1468,10 @@ test("Given a max / When the list passes it / Then value-invalid reports the ove
 
 test("Given a middle tag removed / When the rows are read / Then a surviving row keeps its identity", () => {
   const h = mount({ defaultValue: ["a", "b", "c"] });
-  const before = h.api.getItemPreviewProps(h.row("c"))["id"];
+  const before = h.api.ItemPreview(h.row("c"))["id"];
   h.api.clearValue(1);
   deepStrictEqual(h.api.value, ["a", "c"], "the middle tag is gone");
-  const after = h.api.getItemPreviewProps(h.row("c"))["id"];
+  const after = h.api.ItemPreview(h.row("c"))["id"];
   deepStrictEqual(after, before, "the surviving row's part id is unchanged");
   deepStrictEqual(
     h.api.indexOfRow(h.row("c")),
@@ -1491,7 +1491,7 @@ test("Given getItemState / When a tag is highlighted / Then the state reads thro
   deepStrictEqual(state.disabled, false, "an interactive input reads enabled");
   deepStrictEqual(
     state.id,
-    String(h.api.getItemPreviewProps(h.row("a"))["id"]),
+    String(h.api.ItemPreview(h.row("a"))["id"]),
     "the id matches the preview's",
   );
   h.dispose();

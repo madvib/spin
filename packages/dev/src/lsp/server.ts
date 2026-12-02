@@ -11,8 +11,10 @@
  * there is only one core, and this is its third reader.
  */
 
+import { createRequire } from "node:module";
 import { z } from "zod";
 import { engineAnswers } from "@spinjs/preset";
+import { loadSpinIntegration, cachedIntegration } from "@spinjs/server/project";
 import type { EngineAnswers } from "@spinjs/diagnostics";
 import { readProjectThemes } from "@spinjs/diagnostics";
 import {
@@ -24,6 +26,11 @@ import {
   readableLanguage,
 } from "./features.ts";
 import { isRequest, type LspIncoming, type LspOutgoing } from "./protocol.ts";
+
+const manifest = createRequire(import.meta.url)("@spinjs/dev/package.json") as {
+  version?: unknown;
+};
+const version = typeof manifest.version === "string" ? manifest.version : "0.0.0";
 
 /** What the server remembers between messages. */
 export interface LspState {
@@ -50,44 +57,59 @@ export function createState(root: string): LspState {
  * Unknown fields pass through — the wire carries what the client
  * carries, and the server reads only what it needs.
  */
-const DidOpen = z.object({
-  textDocument: z.object({
-    uri: z.string(),
-    version: z.number().optional(),
-    languageId: z.string().optional(),
-    text: z.string().optional(),
-  }).catchall(z.unknown()),
-}).catchall(z.unknown());
+const DidOpen = z
+  .object({
+    textDocument: z
+      .object({
+        uri: z.string(),
+        version: z.number().optional(),
+        languageId: z.string().optional(),
+        text: z.string().optional(),
+      })
+      .catchall(z.unknown()),
+  })
+  .catchall(z.unknown());
 
-const DidChange = z.object({
-  textDocument: z.object({
-    uri: z.string(),
-    version: z.number().optional(),
-  }).catchall(z.unknown()),
-  contentChanges: z.array(
-    z.object({ text: z.string() }).catchall(z.unknown()),
-  ),
-}).catchall(z.unknown());
+const DidChange = z
+  .object({
+    textDocument: z
+      .object({
+        uri: z.string(),
+        version: z.number().optional(),
+      })
+      .catchall(z.unknown()),
+    contentChanges: z.array(z.object({ text: z.string() }).catchall(z.unknown())),
+  })
+  .catchall(z.unknown());
 
-const UriOnly = z.object({
-  textDocument: z.object({ uri: z.string() }).catchall(z.unknown()),
-}).catchall(z.unknown());
+const UriOnly = z
+  .object({
+    textDocument: z.object({ uri: z.string() }).catchall(z.unknown()),
+  })
+  .catchall(z.unknown());
 
-const AtPosition = z.object({
-  textDocument: z.object({ uri: z.string() }).catchall(z.unknown()),
-  position: z.object({ line: z.number(), character: z.number() }),
-}).catchall(z.unknown());
+const AtPosition = z
+  .object({
+    textDocument: z.object({ uri: z.string() }).catchall(z.unknown()),
+    position: z.object({ line: z.number(), character: z.number() }),
+  })
+  .catchall(z.unknown());
 
-const AtRange = z.object({
-  textDocument: z.object({ uri: z.string() }).catchall(z.unknown()),
-  range: z.object({
-    start: z.object({ line: z.number(), character: z.number() }),
-    end: z.object({ line: z.number(), character: z.number() }),
-  }),
-  context: z.object({
-    diagnostics: z.array(z.unknown()).optional(),
-  }).catchall(z.unknown()).optional(),
-}).catchall(z.unknown());
+const AtRange = z
+  .object({
+    textDocument: z.object({ uri: z.string() }).catchall(z.unknown()),
+    range: z.object({
+      start: z.object({ line: z.number(), character: z.number() }),
+      end: z.object({ line: z.number(), character: z.number() }),
+    }),
+    context: z
+      .object({
+        diagnostics: z.array(z.unknown()).optional(),
+      })
+      .catchall(z.unknown())
+      .optional(),
+  })
+  .catchall(z.unknown());
 
 /**
  * One message in, zero or more messages out.
@@ -98,25 +120,44 @@ const AtRange = z.object({
  * a notification is never answered: a reply to one would corrupt the
  * framing the editor parses.
  */
-export async function handleMessage(
-  state: LspState,
-  message: LspIncoming,
-): Promise<LspOutgoing[]> {
+export async function handleMessage(state: LspState, message: LspIncoming): Promise<LspOutgoing[]> {
+  try {
+    return await dispatch(state, message);
+  } catch (error) {
+    // A broken spin.ts must not take the server down: the load logs the
+    // cause, and a request learns of it under its own id.
+    return isRequest(message)
+      ? [
+          {
+            id: message.id,
+            error: {
+              code: -32603,
+              message: error instanceof Error ? error.message : String(error),
+            },
+          },
+        ]
+      : [];
+  }
+}
+
+async function dispatch(state: LspState, message: LspIncoming): Promise<LspOutgoing[]> {
   switch (message.method) {
     case "initialize": {
       if (!isRequest(message)) return [];
-      return [{
-        id: message.id,
-        result: {
-          capabilities: {
-            textDocumentSync: 1,
-            hoverProvider: true,
-            completionProvider: { triggerCharacters: ["\"", "'", "`", " ", "-"] },
-            codeActionProvider: true,
+      return [
+        {
+          id: message.id,
+          result: {
+            capabilities: {
+              textDocumentSync: 1,
+              hoverProvider: true,
+              completionProvider: { triggerCharacters: ['"', "'", "`", " ", "-"] },
+              codeActionProvider: true,
+            },
+            serverInfo: { name: "spin", version },
           },
-          serverInfo: { name: "spin", version: "0.1.0" },
         },
-      }];
+      ];
     }
     case "initialized":
     case "$/cancelRequest":
@@ -164,7 +205,7 @@ export async function handleMessage(
         held.text,
         parsed.data.position.line,
         parsed.data.position.character,
-        answersFor(state),
+        await answersFor(state),
       );
       return [{ id: message.id, result: hovered ?? null }];
     }
@@ -179,7 +220,7 @@ export async function handleMessage(
         held.text,
         parsed.data.position.line,
         parsed.data.position.character,
-        answersFor(state),
+        await answersFor(state),
       );
       return [{ id: message.id, result: { isIncomplete: false, items } }];
     }
@@ -193,7 +234,7 @@ export async function handleMessage(
         parsed.data.textDocument.uri,
         held,
         parsed.data.range,
-        answersFor(state),
+        await answersFor(state),
       );
       return [{ id: message.id, result: actions }];
     }
@@ -205,15 +246,32 @@ export async function handleMessage(
       return [];
     default: {
       if (!isRequest(message)) return [];
-      return [{ id: message.id, error: { code: -32601, message: `Unknown method "${message.method}".` } }];
+      return [
+        { id: message.id, error: { code: -32601, message: `Unknown method "${message.method}".` } },
+      ];
     }
   }
 }
 
 /** What the style engine answers for the server's root, filled once. */
-function answersFor(state: LspState): EngineAnswers {
+async function answersFor(state: LspState): Promise<EngineAnswers> {
   if (state.answers === undefined) {
-    state.answers = engineAnswers(Object.values(readProjectThemes(state.root)));
+    try {
+      await loadSpinIntegration(state.root);
+    } catch (error) {
+      console.error(
+        `[spin lsp] failed to load spin integration: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      throw error;
+    }
+    const loaded = cachedIntegration(state.root);
+    const themes = {
+      ...(loaded !== undefined && (loaded.source === "module" || loaded.source === "explicit")
+        ? loaded.integration.themes
+        : {}),
+      ...readProjectThemes(state.root),
+    };
+    state.answers = engineAnswers(Object.values(themes));
   }
   return state.answers;
 }
@@ -226,7 +284,7 @@ async function diagnose(state: LspState, uri: string): Promise<LspOutgoing[]> {
     return [{ method: "textDocument/publishDiagnostics", params: { uri, diagnostics: [] } }];
   }
   try {
-    const diagnostics = await diagnosticsFor(uri, held, answersFor(state));
+    const diagnostics = await diagnosticsFor(uri, held, await answersFor(state));
     return [{ method: "textDocument/publishDiagnostics", params: { uri, diagnostics } }];
   } catch {
     // A document the lint cannot read gets no diagnostics, not a broken

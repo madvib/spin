@@ -1,4 +1,59 @@
-import type { JSX } from "solid-js";
+import { For, Show, type JSX } from "solid-js";
+import { A, useLocation } from "@solidjs/router";
+import { hostPath } from "../lib/client.ts";
+import { studioBase } from "../lib/mount.ts";
+
+const NAV_ROW =
+  "bare flex min-w-0 items-center gap-2 rounded-md px-2 py-1 type-caption no-underline transition-colors";
+
+/** The six groups as navigation rows, with room for in-page jump links. */
+export function TokenGroupNav(props: { extra?: JSX.Element }) {
+  const location = useLocation();
+  /** Both route prefixes name the same groups, and the router may be based. */
+  const here = (): string => {
+    const base = studioBase(location.pathname);
+    const path =
+      base !== "" && location.pathname.startsWith(base)
+        ? location.pathname.slice(base.length) || "/"
+        : location.pathname;
+    return path.replace(/^\/themes(\/|$)/, "/tokens$1");
+  };
+  const active = (path: string): boolean => {
+    const current = here();
+    if (current === "/tokens") return path === GROUPS[0][0];
+    return current === path || current.startsWith(`${path}/`);
+  };
+
+  return (
+    <nav class="stack-sm" aria-label="Token groups">
+      <For each={GROUPS}>
+        {([path, label, icon]) => (
+          <A
+            href={hostPath(path)}
+            class={NAV_ROW}
+            classList={{
+              "bg-surface-sunken text-primary": active(path),
+              "text-muted hover:bg-surface-sunken": !active(path),
+            }}
+            aria-current={active(path) ? "page" : undefined}
+          >
+            <span class={`icon-sm shrink-0 ${icon}`} aria-hidden="true" />
+            <span class="truncate type-label">{label}</span>
+          </A>
+        )}
+      </For>
+      <Show when={props.extra}>
+        {(extra) => (
+          <div class="stack-sm border-t pt-3">
+            <span class="type-caption-emphasized text-muted">On this page</span>
+            {extra()}
+          </div>
+        )}
+      </Show>
+    </nav>
+  );
+}
+
 /**
  * The token-group side list: six static rows, no grouping, no search.
  *

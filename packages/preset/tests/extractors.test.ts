@@ -1,45 +1,8 @@
 import { test } from "bun:test";
 import assert from "node:assert/strict";
-import { classObjectExtractor, variantExtractor } from "../src/extractors.ts";
+import { classObjectExtractor, partStyleExtractor } from "../src/extractors.ts";
+import { DOMAIN_ARG_KEYS, spreadStyleEntries } from "@spinjs/components/runtime/syntax/classes";
 
-function extract(code: string): string[] {
-  const result = variantExtractor.extract!({
-    code,
-    original: code,
-    extracted: new Set<string>(),
-  });
-  if (result instanceof Set) return [...result];
-  if (Array.isArray(result)) return result;
-  return [];
-}
-
-test("variantExtractor emits bare and compound tokens for each variant value", () => {
-  const tokens = extract('<badge variant="primary sm">');
-  assert(tokens.includes("primary"), "bare value 'primary' must be emitted");
-  assert(tokens.includes("sm"), "bare value 'sm' must be emitted");
-  assert(
-    tokens.includes("badge-primary"),
-    "compound 'badge-primary' must be emitted",
-  );
-  assert(tokens.includes("badge-sm"), "compound 'badge-sm' must be emitted");
-});
-
-test("variantExtractor handles a single variant value", () => {
-  const tokens = extract('<button variant="s-sm">');
-  assert(tokens.includes("s-sm"), "bare value 's-sm' must be emitted");
-  assert(
-    tokens.includes("button-s-sm"),
-    "compound 'button-s-sm' must be emitted",
-  );
-});
-
-test("variantExtractor ignores markup without variant attributes", () => {
-  const tokens = extract('<badge class="primary"><button type="submit">');
-  assert(
-    tokens.length === 0,
-    "no tokens should be emitted when no variant attribute is present",
-  );
-});
 
 function extractClasses(code: string): string[] {
   const result = classObjectExtractor.extract!({
@@ -73,4 +36,54 @@ test("classObjectExtractor leaves a static class attribute alone", () => {
     !tokens.includes("bg-surface"),
     "a static class is uno's own business",
   );
+});
+
+function extractPartStyles(code: string): string[] {
+  const result = partStyleExtractor.extract!({
+    code,
+    original: code,
+    extracted: new Set<string>(),
+  });
+  if (result instanceof Set) return [...result];
+  if (Array.isArray(result)) return result;
+  return [];
+}
+
+test("partStyleExtractor emits utilities, ClassInput keys, and expanded variant groups from part spreads", () => {
+  const tokens = extractPartStyles(`
+    <div {...s.Trigger({ base: "flex hover:(bg-surface border)", open: "bg-surface-raised" })}>
+      <div {...s.Item(row, { base: ["px-2", { "text-semantic-error border-strong": row.value === "logout" }] })}></div>
+      <span {...s.Thumb({ needle: true })}></span>
+      <span {...s.ChannelInput({ channel: "hex" })}></span>
+    </div>
+  `);
+  for (const expected of [
+    "flex",
+    "hover:bg-surface",
+    "hover:border",
+    "bg-surface-raised",
+    "px-2",
+    "text-semantic-error",
+    "border-strong",
+  ]) {
+    assert(tokens.includes(expected), `expected token ${expected} in ${JSON.stringify(tokens)}`);
+  }
+  assert(!tokens.includes("logout"), "comparand inside ClassInput value must not extract");
+  assert(!tokens.includes("hex"), "domain arg literal must not extract");
+});
+
+test("the shared domain-arg set disambiguates single-argument part bags for both readers", () => {
+  const marker = "domain-marker";
+  for (const key of DOMAIN_ARG_KEYS) {
+    const call = `s.Part({ ${key}: "${marker}" })`;
+    assert.deepStrictEqual(spreadStyleEntries(call), [], `${key} is a domain arg`);
+    assert.deepStrictEqual(
+      extractPartStyles(`<div {...${call}}></div>`),
+      [],
+      `${key} is a domain arg`,
+    );
+  }
+  const control = `s.Part({ open: "${marker}" })`;
+  assert.deepStrictEqual(spreadStyleEntries(control).map((entry) => entry.key), ["open"]);
+  assert.deepStrictEqual(extractPartStyles(`<div {...${control}}></div>`), [marker]);
 });

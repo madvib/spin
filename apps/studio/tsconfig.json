@@ -22,8 +22,8 @@
       "~/*": [
         "./src/*"
       ],
-      "src/lib/components/*.html": [
-        "./src/lib/components/*.html"
+      "spin/components/*.spin": [
+        "./spin/components/*.spin"
       ],
       "@spinjs/components/examples": [
         "../../packages/components/src/examples.ts"
@@ -58,6 +58,9 @@
       "@spinjs/preset/elements": [
         "../../packages/preset/src/elements.d.ts"
       ],
+      "@spinjs/preset/elements/solid": [
+        "../../packages/preset/src/elements-solid.d.ts"
+      ],
       "@spinjs/build": [
         "../../packages/build/src/index.ts"
       ]
@@ -65,6 +68,7 @@
   },
   "include": [
     "src",
-    "vite.config.ts"
+    "vite.config.ts",
+    "spin.ts"
   ]
 }

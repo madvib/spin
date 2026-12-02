@@ -1,7 +1,9 @@
 import { effect, signal, untrack } from "../core/signal.ts";
 import { ACTIONS, runAction } from "../actions/index.ts";
-import { runInElement } from "../scope/element.ts";
+import { runInElement, hostOfPart } from "../scope/element.ts";
+import { isAriaIdrefAttribute, syncAriaRefs } from "../aria.ts";
 import { toStyleString } from "../core/style.ts";
+import { classOf } from "./bind.ts";
 
 /**
  * Properties written through the IDL rather than as content attributes.
@@ -40,10 +42,14 @@ export function bindActionProps(
   effect(() => {
     const props = read();
     for (const name of Object.keys(last)) {
-      if (!(name in props) && !name.startsWith("on")) el.removeAttribute(name);
+      if (!(name in props) && !name.startsWith("on")) {
+        if (isAriaIdrefAttribute(name)) continue;
+        el.removeAttribute(name);
+      }
     }
     for (const [name, value] of Object.entries(props)) {
       if (name.startsWith("on")) continue;
+      if (isAriaIdrefAttribute(name)) continue;
       // Assignable IDL props always write: user typing bypasses this
       // cache, so a machine revert to the cached value (editable cancel)
       // would otherwise skip and leave stale text. Same-value assignment
@@ -69,6 +75,7 @@ export function bindActionProps(
       }
     }
     last = props;
+    syncAriaRefs(el, props, hostOfPart(el));
   });
 }
 
@@ -90,6 +97,8 @@ export function bindSpread(
   // a tracked signal — that is what makes `update` fire on machine moves.
   const latest = signal<Record<string, unknown>>({});
   const attachedActions = new Set<string>();
+  const hostClass = el.getAttribute("class") ?? "";
+  let ownsClass = false;
   effect(() => {
     const props = read();
     for (const name of Object.keys(last)) {
@@ -97,7 +106,14 @@ export function bindSpread(
       // pass neither writes nor removes them as attributes.
       const directive = name.startsWith("use:");
       if (!(name in props) && !name.startsWith("on") && !directive) {
-        el.removeAttribute(name);
+        if (isAriaIdrefAttribute(name)) continue;
+        if (name === "class" && ownsClass) {
+          ownsClass = false;
+          if (hostClass === "") el.removeAttribute("class");
+          else el.setAttribute("class", hostClass);
+        } else {
+          el.removeAttribute(name);
+        }
       }
     }
     const seen = new Set<string>();
@@ -106,7 +122,8 @@ export function bindSpread(
     const EVENT_ALIASES: Record<string, string> = { doubleclick: "dblclick" };
     for (const [name, value] of Object.entries(props)) {
       if (name.startsWith("on") && typeof value === "function") {
-        const type = EVENT_ALIASES[name.slice(2).toLowerCase()] ??
+        const type =
+          EVENT_ALIASES[name.slice(2).toLowerCase()] ??
           name.slice(2).toLowerCase();
         const listener = value as EventListener;
         seen.add(type);
@@ -122,8 +139,20 @@ export function bindSpread(
       // pass below consumes it. Writing it here would leak its stringified
       // param (`use:form-control="[object Object]"`) into the DOM.
       if (name.startsWith("use:")) continue;
+      if (isAriaIdrefAttribute(name)) continue;
       if (Object.is(value, last[name])) continue;
-      if (name === "style") {
+      if (name === "class") {
+        ownsClass = true;
+        const incoming = typeof value === "string" ? value : "";
+        const merged =
+          hostClass === ""
+            ? incoming
+            : incoming === ""
+              ? hostClass
+              : classOf([hostClass, incoming]);
+        if (merged === "") el.removeAttribute("class");
+        else el.setAttribute("class", merged);
+      } else if (name === "style") {
         // The style attribute carries the custom properties the geometry
         // rides; the IDL property takes a string, not a bag.
         el.setAttribute(
@@ -152,6 +181,7 @@ export function bindSpread(
       }
     }
     last = props;
+    syncAriaRefs(el, props, hostOfPart(el));
     // Publish for action param thunks (see the attach pass below).
     latest(props);
     // Bag-carried actions: a `use:name` key attaches the named registry
@@ -169,17 +199,15 @@ export function bindSpread(
       // build (a host prop write, a machine move), and a bag that first
       // carries its `use:` key on that later run would attach its action
       // with no active scope — which `own` (inside runAction) refuses.
-      runInElement(
-        el,
-        () =>
-          untrack(() =>
-            runAction(el, action as never, () => {
-              const entry = latest()[name];
-              // A function entry is a live read the machine wants re-evaluated;
-              // anything else is the param itself.
-              return typeof entry === "function" ? entry() : entry;
-            })
-          ),
+      runInElement(el, () =>
+        untrack(() =>
+          runAction(el, action as never, () => {
+            const entry = latest()[name];
+            // A function entry is a live read the machine wants re-evaluated;
+            // anything else is the param itself.
+            return typeof entry === "function" ? entry() : entry;
+          }),
+        ),
       );
     }
   });

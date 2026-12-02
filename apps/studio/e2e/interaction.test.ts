@@ -19,7 +19,7 @@
 import assert, { deepStrictEqual } from "node:assert/strict";
 import { test, withPage } from "./harness.ts";
 import { StudioPage, studioUrl } from "./studio.ts";
-import { seatTheme } from "./themes.ts";
+import { pressRail, seatTheme } from "./themes.ts";
 
 /**
  * The studio's own RPC, asked from inside the page.
@@ -50,6 +50,24 @@ async function themeNames(page: StudioPage): Promise<string[]> {
     "/project/themes/list",
   );
   return listed.map((theme) => theme.name);
+}
+
+/**
+ * Discard the test's edits and close the overlay once the queue settles.
+ *
+ * The overlay queue drains behind the clicks: a clear that lands before
+ * the discard's own push only uncovers the commit beneath it, and the
+ * daemon keeps the draft for the next tab. So the clear waits for the
+ * daemon to report no dirty theme first.
+ */
+async function discardAndClear(page: StudioPage): Promise<void> {
+  await pressRail(page, "Discard changes");
+  for (let i = 0; i < 100; i++) {
+    const state = await rpc<{ dirty: readonly string[] }>(page, "/overlay/get");
+    if (state.dirty.length === 0) break;
+    await page.settle(300);
+  }
+  await page.clearOverlay(studioUrl());
 }
 
 /** What the bar says about the document: the theme, the mode, the file. */
@@ -123,7 +141,7 @@ test("a drag paints the pane before it commits", async () => {
       // The ramp draws every step but edits the one a row selects.
       const selected = await page.eval<string>(
         `(() => {
-          const code = [...document.querySelectorAll("code")].find((c) => (c.textContent ?? "").trim() === "spacing.4");
+          const code = [...document.querySelectorAll("code, main ul button .type-code")].find((c) => (c.textContent ?? "").trim() === "spacing.4");
           const button = code ? code.closest("button") : null;
           if (button === null) return "no-row";
           button.click();
@@ -152,7 +170,7 @@ test("a drag paints the pane before it commits", async () => {
         // rather than held: a node captured before the edit is a node the
         // page has already replaced.
         const track = () => document.querySelector('input[type="range"][aria-label="spacing.4"]');
-        const pane = document.querySelector('.spin-preview[data-theme]');
+        const pane = document.querySelector('[data-spin-preview][data-theme]');
         if (!track() || !pane) return { error: "no-track" };
         const read = () => getComputedStyle(pane).getPropertyValue("--spacing-4").trim();
         const saved = () => {
@@ -219,7 +237,7 @@ test("a drag paints the pane before it commits", async () => {
         `cancel: painted=${probe.cancelled} after=${probe.afterCancel} (wanted ${probe.after})`,
       );
     } finally {
-      await page.clearOverlay(studioUrl());
+      await discardAndClear(page);
     }
   });
 });
@@ -325,10 +343,22 @@ test("undo, redo and reset put the field back on the document's word", async () 
         }
       >(`(async () => {
         const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+        const until = async (read, timeout = 10000) => {
+          const deadline = Date.now() + timeout;
+          let value = read();
+          while (!value && Date.now() < deadline) {
+            await wait(50);
+            value = read();
+          }
+          return value;
+        };
         // Every commit re-renders the row, so every read looks the control
         // up again. A node held across a commit is a node the page replaced.
         const reset = () => [...document.querySelectorAll('button[aria-label^="Reset shadow."]')][0];
         const field = () => reset()?.parentElement?.querySelector('input[type="text"]');
+        const resetReady = () => reset()?.disabled === false;
+        const undoReady = () => document.querySelector('button[aria-label="Undo"]')?.disabled === false;
+        const redoReady = () => document.querySelector('button[aria-label="Redo"]')?.disabled === false;
         const commit = (value) => {
           const input = field();
           if (!input) return false;
@@ -340,21 +370,29 @@ test("undo, redo and reset put the field back on the document's word", async () 
 
         const before = field().value;
         commit("2px");
-        await wait(700);
+        if (!await until(resetReady)) return { error: "reset-stayed-inert" };
         const committed = field().value;
 
         reset().click();
-        await wait(700);
+        if (!await until(() => field()?.value === before)) {
+          return { error: "reset-stayed-on-the-edit" };
+        }
         const afterReset = field().value;
 
         commit("3px");
-        await wait(700);
+        if (!await until(resetReady)) return { error: "second-reset-stayed-inert" };
         const edited = field().value;
+        if (!await until(undoReady)) return { error: "undo-stayed-inert" };
         document.querySelector('button[aria-label="Undo"]')?.click();
-        await wait(700);
+        if (!await until(() => field()?.value === before)) {
+          return { error: "undo-stayed-on-the-edit" };
+        }
         const afterUndo = field().value;
+        if (!await until(redoReady)) return { error: "redo-stayed-inert" };
         document.querySelector('button[aria-label="Redo"]')?.click();
-        await wait(700);
+        if (!await until(() => field()?.value === "3px")) {
+          return { error: "redo-stayed-on-the-original" };
+        }
         const afterRedo = field().value;
 
         return { before, committed, afterReset, edited, afterUndo, afterRedo };
@@ -379,7 +417,7 @@ test("undo, redo and reset put the field back on the document's word", async () 
         "redo moved the field with the document",
       );
     } finally {
-      await page.clearOverlay(studioUrl());
+      await discardAndClear(page);
     }
   });
 });
@@ -756,7 +794,7 @@ test("the theme and mode panels take the keyboard", async () => {
     // The mode control is a single cycle button: Enter/Space presses it,
     // and the preview wears the next mode in the cycle.
     const beforeMode = await page.eval<string | null>(
-      `document.querySelector(".spin-preview")?.getAttribute("data-mode") ?? null`,
+      `document.querySelector("[data-spin-preview]")?.getAttribute("data-mode") ?? null`,
     );
     await page.eval(
       `document.querySelector('[data-testid="mode-button"]')?.focus()`,
@@ -764,7 +802,7 @@ test("the theme and mode panels take the keyboard", async () => {
     await page.page.keyboard.press("Enter");
     await page.settle(400);
     const afterMode = await page.eval<string | null>(
-      `document.querySelector(".spin-preview")?.getAttribute("data-mode") ?? null`,
+      `document.querySelector("[data-spin-preview]")?.getAttribute("data-mode") ?? null`,
     );
     assert(
       beforeMode !== null && afterMode !== null && afterMode !== beforeMode,
@@ -898,7 +936,7 @@ test("a range readout accepts typed numbers and the element map picks and resets
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
         const text = () => document.querySelector('input[aria-label="spacing.4 value"]');
         const track = () => document.querySelector('input[type="range"][aria-label="spacing.4"]');
-        const pane = document.querySelector('.spin-preview[data-theme]');
+        const pane = document.querySelector('[data-spin-preview][data-theme]');
         if (!text() || !track() || !pane) return { error: "no-controls" };
         // Typing a bare number adopts the token's unit ("rem") and moves
         // the thumb — on the track's grid (min 0.0625, step 0.125).

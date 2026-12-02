@@ -14,14 +14,15 @@ import {
   primitiveContracts,
   primitiveVariants,
 } from "./rules/primitives/manifest.ts";
-import { canonicalMap } from "./utils/css.ts";
+import { canonicalMap, parseCssDeclarations } from "./utils/css.ts";
+import { shippedOptionalVars, themeRef } from "./utils/theme-ref.ts";
 import {
   parseTokens,
   requiredPaths,
   validateLegibility,
   validateTokens,
 } from "@spinjs/theme";
-import type { ThemeDocument } from "@spinjs/theme";
+import type { ThemeDocument, TokenTree, TokenZone } from "@spinjs/theme";
 /* ------------------------------------------------------------- the shapes -- */
 
 /**
@@ -137,6 +138,8 @@ export interface ScopeFact {
 export interface UtilityFamily {
   /** The catalog group, e.g. `background`. Tiers and decisions key off it. */
   readonly id: string;
+  /** Theme-derived tier for this utility family (`variants` omits it). */
+  readonly tier?: TokenZone;
   /** Every utility the family produces. */
   readonly utilities: readonly string[];
 }
@@ -157,6 +160,10 @@ export interface EngineAnswers {
   readonly primitives: ClaimedPrimitives;
   /** What the theme puts on elements, and what a class sets. */
   readonly surfaces: Surfaces;
+  /** `--`-prefixed custom properties declared by the project's active themes. */
+  readonly cssVars: ReadonlySet<string>;
+  /** `--`-prefixed custom properties declared by shipped Spin themes/schema. */
+  readonly optionalCssVars: ReadonlySet<string>;
 }
 
 /**
@@ -190,6 +197,7 @@ const SELECTOR = Symbol("selector");
  * dropped rather than mistaken for the element's own declarations.
  */
 const PARENT = Symbol("parent");
+const BODY = Symbol("body");
 
 /** A rule, as far as this module reads it. */
 interface PresetRule {
@@ -204,8 +212,8 @@ interface RuleContext {
   readonly symbols: {
     readonly selector: symbol;
     readonly parent: symbol;
+    readonly body: symbol;
   };
-  /** The name the rule was asked about, raw. */
   readonly rawSelector: string;
   /** The name the rule was asked about, as the rule sees it. */
   readonly currentSelector: string;
@@ -320,6 +328,10 @@ function collect(result: unknown, context: RuleContext): Painted[] {
           }
           continue;
         }
+        if (key === context.symbols.body && typeof value === "string") {
+          for (const pair of parseCssDeclarations(value)) properties.push(pair);
+          continue;
+        }
         if (typeof key === "string") properties.push([key, String(value)]);
       }
       if (selector !== undefined) {
@@ -333,6 +345,10 @@ function collect(result: unknown, context: RuleContext): Painted[] {
     for (const [key, value] of Object.entries(record)) {
       if (typeof value === "symbol") continue;
       properties.push([key, String(value)]);
+    }
+    const rawBody = record[context.symbols.body];
+    if (typeof rawBody === "string") {
+      for (const pair of parseCssDeclarations(rawBody)) properties.push(pair);
     }
     const selector = record[context.symbols.selector];
     if (typeof selector === "function") {
@@ -573,7 +589,7 @@ export function surfacesFor(
   const rules = preset.rules as unknown as readonly PresetRule[];
   const contextFor = (name: string): RuleContext => ({
     theme: preset.theme,
-    symbols: { selector: SELECTOR, parent: PARENT },
+    symbols: { selector: SELECTOR, parent: PARENT, body: BODY },
     rawSelector: name,
     currentSelector: name,
     variantHandlers: [],
@@ -702,10 +718,11 @@ export function surfacesFor(
  */
 function namesElement(selector: string, tag: string): boolean {
   for (const alternative of splitTop(selector)) {
-    for (const compound of compounds(alternative)) {
-      for (const name of subjects(compound.text)) {
-        if (name.tag === tag) return true;
-      }
+    const parts = compounds(alternative);
+    const subject = parts[parts.length - 1];
+    if (subject === undefined) continue;
+    for (const name of subjects(subject.text)) {
+      if (name.tag === tag) return true;
     }
   }
   return false;
@@ -722,10 +739,7 @@ function namesElement(selector: string, tag: string): boolean {
 function namesWornClass(selector: string, cls: string): boolean {
   const escaped = cls.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const bare = new RegExp(`^\\.${escaped}$`);
-  const attr = new RegExp(`^\\[variant~="${escaped}"\\]$`);
-  return splitTop(selector).some((alternative) =>
-    bare.test(alternative.trim()) || attr.test(alternative.trim())
-  );
+  return splitTop(selector).some((alternative) => bare.test(alternative.trim()));
 }
 
 /**
@@ -859,12 +873,12 @@ export function engineAnswers(
     const parsed = parseTokens(document);
     return parsed.ok ? [parsed.tree] : [];
   });
-  const families = new Map<string, Set<string>>();
+  const families = new Map<string, { tier?: TokenZone; utilities: Set<string> }>();
   for (const tree of trees) {
     for (const section of describeCatalog(tree)) {
-      const set = families.get(section.id) ?? new Set<string>();
-      for (const utility of section.utilities) set.add(utility);
-      families.set(section.id, set);
+      const entry = families.get(section.id) ?? { ...(section.tier !== undefined ? { tier: section.tier } : {}), utilities: new Set<string>() };
+      for (const utility of section.utilities) entry.utilities.add(utility);
+      families.set(section.id, entry);
     }
   }
   const scopes: ScopeFact[] = [];
@@ -880,13 +894,26 @@ export function engineAnswers(
       });
     }
   }
-  const familiesOut: UtilityFamily[] = [...families.entries()].map(([id, utilities]) => ({
+  const familiesOut: UtilityFamily[] = [...families.entries()].map(([id, entry]) => ({
     id,
-    utilities: [...utilities],
+    ...(entry.tier !== undefined ? { tier: entry.tier } : {}),
+    utilities: [...entry.utilities],
   }));
+  const cssVars = new Set<string>();
+  if (trees.length > 0) {
+    const merged = trees.reduce<TokenTree>(
+      (all, tree) => [...all, ...tree],
+      [],
+    );
+    for (const [key, val] of Object.entries(themeRef(merged))) {
+      if (typeof val === "string") cssVars.add(`--${key}`);
+    }
+  }
   return {
     families: familiesOut,
     primitives: { scopes, variants: primitiveVariants() },
     surfaces: surfacesFor(documents, options),
+    cssVars,
+    optionalCssVars: shippedOptionalVars(),
   };
 }

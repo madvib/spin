@@ -20,7 +20,7 @@
     "build": "vite build",
     "test": "bun test src/",
     "typecheck": "tsc --noEmit",
-    "e2e": "bun test --max-concurrency 1 e2e/",
+    "e2e": "bun test --dots --max-concurrency 1 e2e/",
     "visual": "bun run ./visual/check.ts"
   }
 }

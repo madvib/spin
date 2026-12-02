@@ -340,12 +340,16 @@ export const def = {
       },
     },
     label: {
+      variants: (scope: ScopeLike) => ({
+        disabled: scope.context.disabled === true,
+      }),
       attrs: (scope: ScopeLike) => ({
         dir: scope.context.dir,
         for: scope.id("hidden"),
         "data-complete": scope.attr(
           pinView(scope.context.value, scope.context.count).complete,
         ),
+        "data-disabled": scope.attr(scope.context.disabled),
         "data-invalid": scope.attr(scope.context.invalid === true),
         "data-required": scope.attr(scope.context.required),
         onClick: (event: MouseEvent) => {
@@ -386,6 +390,11 @@ export const def = {
   slots: {
     input: {
       indexes: (context) => cellIndexes(context.count),
+      variants: (scope: SlotLike) => ({
+        disabled: scope.context.disabled === true,
+        focused: scope.context.focusedIndex === scope.slot,
+        invalid: scope.context.invalid === true,
+      }),
       attrs: (scope: SlotLike) => {
         const index = scope.slot;
         const ctx = scope.context;
@@ -531,10 +540,4 @@ export const def = {
 >;
 
 export type PinInputApi = ApiOf<typeof def>;
-export const pinInput = defineComponent<
-  PinInputContext,
-  PinInputEvents,
-  PinInputApi,
-  PinInputArgs,
-  PinInputState
->(def);
+export const pinInput = defineComponent(def);

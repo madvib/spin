@@ -2,12 +2,10 @@ import { test } from "bun:test";
 /**
  * E2E: the library's EXAMPLES — the product's own markup.
  *
- * The 35 component suites drive the specimens app, which is Solid's
- * routes. The examples are the other surface: the markup a user
- * copies, each compiled into its own element. They were ungated, and
- * a broken example reached the reference app unnoticed — a thumb
- * without an index, a scope whose declared default never reached the
- * machine.
+ * The examples are the markup a user copies, each compiled into its own
+ * element. They were ungated, and a broken example reached the reference
+ * app unnoticed — a thumb without an index, a scope whose declared
+ * default never reached the machine.
  *
  * This suite mounts the examples and asserts the two things a broken
  * example breaks: the machine's state, and the page's silence.
@@ -63,37 +61,46 @@ test("spin examples e2e", () =>
     await step("the markup binds the machine's state, typed", async () => {
       // The class is an OBJECT: its keys are the utilities and its values
       // are the conditions, so the class follows the machine — no
-      // `data-[…]:` hook in sight.
-      const readout = page.locator("slider-basic .text-sm").first();
+      // `data-[…]:` hook in sight. Idle carries text-muted; focus swaps
+      // to text-primary — both read from the rendered class list.
+      const readout = page.locator("slider-basic .type-code").first();
       await readout.waitFor({ state: "attached", timeout: 5000 });
-      assert.ok(
-        !(await readout.getAttribute("class"))?.includes("text-primary"),
-        "the focus class is absent while the machine is idle",
+      assert.equal(
+        await readout.evaluate((el) => el.classList.contains("text-muted")),
+        true,
+        "the idle readout carries the muted text class",
       );
       await page.locator("slider-basic [role='slider']").first().focus();
-      const cls = await readout.getAttribute("class");
-      assert.ok(
-        cls?.includes("text-primary"),
-        `the focus class applied (got "${cls}")`,
+      assert.equal(
+        await readout.evaluate((el) => el.classList.contains("text-primary")),
+        true,
+        "the focused readout carries the primary text class",
       );
     });
 
     await step("the focus ring follows the focused thumb only", async () => {
-      // Per-thumb conditions: focusing thumb 0 must not light up thumb 1.
-      // This is what the bag-computed data-[focus] did; the class object
-      // must preserve it.
+      // Per-thumb conditions: focusing thumb 0 rings only that thumb.
+      // The focused thumb must carry the ring utilities, and the range
+      // must contain exactly one ringed thumb — no more, no fewer.
       const thumbs = page.locator("slider-range [role='slider']");
       await thumbs.first().waitFor({ state: "attached", timeout: 5000 });
       await thumbs.nth(0).focus();
-      const cls0 = await thumbs.nth(0).getAttribute("class") ?? "";
-      const cls1 = await thumbs.nth(1).getAttribute("class") ?? "";
-      assert.ok(
-        cls0.includes("ring-2"),
-        `the focused thumb rings (got "${cls0}")`,
+      assert.equal(
+        await thumbs.nth(0).evaluate((el) => el.classList.contains("ring-2")),
+        true,
+        "the focused thumb carries the ring width",
       );
-      assert.ok(
-        !cls1.includes("ring-2"),
-        `the other thumb does not (got "${cls1}")`,
+      assert.equal(
+        await thumbs.nth(0).evaluate((el) =>
+          el.classList.contains("ring-border-strong")
+        ),
+        true,
+        "the focused thumb carries the ring colour",
+      );
+      assert.equal(
+        await page.locator("slider-range .ring-2").count(),
+        1,
+        "exactly one thumb in the range is ringed",
       );
     });
 
@@ -134,5 +141,97 @@ test("spin examples e2e", () =>
         const value = await thumbs.nth(i).getAttribute("aria-valuenow");
         assert.notEqual(value, null, "every thumb reports a value");
       }
+    });
+    await step("tabs: click, ArrowRight, Home, and aria-selected/tabpanel sync", async () => {
+      await page.goto("http://127.0.0.1:5253/#/components/component-tabs", {
+        waitUntil: "load",
+      });
+      const tabs = page.locator("tabs-basic [role='tab']");
+      const panels = page.locator("tabs-basic [role='tabpanel']");
+      await tabs.first().waitFor({ state: "attached", timeout: 5000 });
+      assert.equal(await tabs.nth(0).getAttribute("aria-selected"), "true");
+      assert.equal(await panels.nth(0).getAttribute("hidden"), null);
+      assert.notEqual(await panels.nth(1).getAttribute("hidden"), null);
+
+      await tabs.nth(1).click();
+      assert.equal(await tabs.nth(1).getAttribute("aria-selected"), "true");
+      assert.equal(await panels.nth(1).getAttribute("hidden"), null);
+      assert.notEqual(await panels.nth(0).getAttribute("hidden"), null);
+
+      await tabs.nth(1).focus();
+      await page.keyboard.press("ArrowRight");
+      assert.equal(await tabs.nth(2).getAttribute("aria-selected"), "true");
+      await page.keyboard.press("Home");
+      assert.equal(await tabs.nth(0).getAttribute("aria-selected"), "true");
+    });
+
+    await step("toc: ArrowDown, End, Home, and scrollTo command update aria-current", async () => {
+      await page.goto("http://127.0.0.1:5253/#/components/component-toc", {
+        waitUntil: "load",
+      });
+      const tocEl = page.locator("toc-basic").first();
+      const links = page.locator("toc-basic a[data-part='link']");
+      await links.first().waitFor({ state: "attached", timeout: 5000 });
+      assert.equal(await links.nth(0).getAttribute("aria-current"), "location");
+      assert.equal(await links.nth(1).getAttribute("href"), "#installation");
+
+      await tocEl.evaluate((el) => (el as unknown as { scrollTo(v: string): void }).scrollTo("installation"));
+      assert.equal(await links.nth(1).getAttribute("aria-current"), "location");
+      assert.equal(await links.nth(0).getAttribute("aria-current"), null);
+
+      await links.nth(1).focus();
+      await page.keyboard.press("ArrowDown");
+      assert.equal(await links.nth(2).getAttribute("aria-current"), "location");
+      assert.equal(await links.nth(2).getAttribute("data-deep"), "");
+
+      await page.keyboard.press("End");
+      assert.equal(await links.nth(3).getAttribute("aria-current"), "location");
+
+      await page.keyboard.press("Home");
+      assert.equal(await links.nth(0).getAttribute("aria-current"), "location");
+    });
+
+    await step("mode-picker: click cycles light -> dark -> system", async () => {
+      await page.goto("http://127.0.0.1:5253/#/components/component-mode-picker", {
+        waitUntil: "load",
+      });
+      const trigger = page.locator("main mode-picker-basic button[data-part='trigger']").first();
+      await trigger.waitFor({ state: "attached", timeout: 5000 });
+      const initial = await trigger.getAttribute("data-mode");
+      assert.ok(
+        initial === "light" || initial === "dark" || initial === "system",
+        `initial mode valid (got "${initial}")`,
+      );
+      await trigger.click();
+      const next = await trigger.getAttribute("data-mode");
+      assert.notEqual(next, initial, "clicking trigger advances mode choice");
+      await trigger.click();
+      const third = await trigger.getAttribute("data-mode");
+      assert.notEqual(third, next, "second click advances mode choice again");
+    });
+
+    await step("theme-picker: trigger opens listbox, ArrowDown + Enter selects, Escape closes", async () => {
+      await page.goto("http://127.0.0.1:5253/#/components/component-theme-picker", {
+        waitUntil: "load",
+      });
+      const trigger = page.locator("main theme-picker-basic button[data-part='trigger']").first();
+      const label = page.locator("main theme-picker-basic [data-part='triggerLabel']").first();
+      const listbox = page.locator("main theme-picker-basic [role='listbox']").first();
+      await trigger.waitFor({ state: "attached", timeout: 5000 });
+      assert.equal(await trigger.getAttribute("aria-expanded"), "false");
+      assert.equal(await label.textContent(), "silk");
+
+      await trigger.click();
+      assert.equal(await trigger.getAttribute("aria-expanded"), "true");
+      await listbox.focus();
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("Enter");
+      assert.equal(await trigger.getAttribute("aria-expanded"), "false");
+      assert.notEqual(await label.textContent(), "silk");
+
+      await trigger.click();
+      assert.equal(await trigger.getAttribute("aria-expanded"), "true");
+      await page.keyboard.press("Escape");
+      assert.equal(await trigger.getAttribute("aria-expanded"), "false");
     });
   }));

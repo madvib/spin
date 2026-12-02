@@ -270,14 +270,11 @@ const panelBag = (scope: ScopeLike, id: string): Record<string, unknown> => {
   const context = scope.context;
   const index = context.panels.findIndex((panel) => panel.id === id);
   const size = context.size[index] ?? 0;
-  const collapsed = panelCollapsed(context.panels, context.size, id);
   return {
     id: scope.id("panel", id),
     "data-type": "panel",
     "data-orientation": context.orientation,
     "data-dragging": scope.attr(scope.state === "dragging"),
-    "data-id": id,
-    "data-collapsed": scope.attr(collapsed),
     style: {
       // The panel's share is the machine's own number: the bag carries it
       // as the flex grow factor, and the markup names no var.
@@ -305,7 +302,6 @@ const handleBag = (
     id: scope.id("handle", handle),
     role: "separator",
     "data-type": "handle",
-    "data-id": handle,
     tabindex: scope.context.disabled === true ? undefined : "0",
     ...sliderThumb({
       now: String(
@@ -405,6 +401,12 @@ const def = {
   ],
   parts: {
     root: {
+      variants: (scope: ScopeLike) => ({
+        horizontal: scope.context.orientation === "horizontal",
+        vertical: scope.context.orientation === "vertical",
+        dragging: scope.state === "dragging",
+        disabled: scope.context.disabled === true,
+      }),
       attrs: (scope: ScopeLike) => ({
         style: {
           display: "flex",
@@ -421,6 +423,27 @@ const def = {
   slots: {
     item: {
       indexes: (context: SplitterContext) => itemsOf(context.panels),
+      variants: (scope: SlotLike<ItemSlot>) => {
+        const item = scope.slot;
+        const ctx = scope.context;
+        const isPanel = item.type === "panel";
+        const isHandle = item.type === "handle";
+        const horizontal = ctx.orientation === "horizontal";
+        const vertical = ctx.orientation === "vertical";
+        const handle = isHandle ? handleId(item.beforeId, item.afterId) : "";
+        return {
+          panel: isPanel,
+          handle: isHandle,
+          horizontal,
+          vertical,
+          handleHorizontal: isHandle && horizontal,
+          handleVertical: isHandle && vertical,
+          collapsed: isPanel ? panelCollapsed(ctx.panels, ctx.size, item.id) : false,
+          focused: isHandle ? ctx.focusedHandle === handle : false,
+          dragging: isHandle && scope.state === "dragging" && ctx.drag?.handleId === handle,
+          disabled: ctx.disabled === true,
+        };
+      },
       attrs: (scope: SlotLike<ItemSlot>) => {
         const item = scope.slot;
         return item.type === "panel"
@@ -430,6 +453,23 @@ const def = {
     },
     itemIndicator: {
       indexes: (context: SplitterContext) => itemsOf(context.panels),
+      variants: (scope: SlotLike<ItemSlot>) => {
+        const item = scope.slot;
+        const ctx = scope.context;
+        const isPanel = item.type === "panel";
+        const isHandle = item.type === "handle";
+        const horizontal = ctx.orientation === "horizontal";
+        const vertical = ctx.orientation === "vertical";
+        const handle = isHandle ? handleId(item.beforeId, item.afterId) : "";
+        return {
+          panel: isPanel,
+          handle: isHandle,
+          horizontal,
+          vertical,
+          focused: isHandle ? ctx.focusedHandle === handle : false,
+          dragging: isHandle && scope.state === "dragging" && ctx.drag?.handleId === handle,
+        };
+      },
       attrs: (scope: SlotLike<ItemSlot>) => {
         const item = scope.slot;
         if (item.type !== "handle") return {};
@@ -438,6 +478,13 @@ const def = {
     },
     itemLabel: {
       indexes: (context: SplitterContext) => itemsOf(context.panels),
+      variants: (scope: SlotLike<{ readonly type: string }>) => {
+        const isHandle = typeof scope.slot === "object" && scope.slot !== null && "type" in scope.slot && scope.slot.type === "handle";
+        return {
+          panel: !isHandle,
+          handle: isHandle,
+        };
+      },
       // The label span needs its own data-type, because data variants
       // match the element's own attributes, never ancestors.
       attrs: (scope: SlotLike<{ readonly type: string }>) => {
@@ -633,10 +680,4 @@ const def = {
 >;
 
 export type SplitterApi = ApiOf<typeof def>;
-export const splitter = defineComponent<
-  SplitterContext,
-  SplitterEvents,
-  SplitterApi,
-  SplitterArgs,
-  SplitterState
->(def);
+export const splitter = defineComponent(def);

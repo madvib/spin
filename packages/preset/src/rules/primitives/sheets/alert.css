@@ -1,0 +1,84 @@
+alert {
+  @apply block flex-wrap rounded-surface bg-surface-raised type-label;
+  padding-block: var(--alert-padding, var(--spacing-2));
+  padding-inline: var(--alert-padding-inline, var(--spacing-4));
+  color: var(--color-text);
+  border: var(--border-width) solid var(--color-border);
+
+  &:is([role="status"], [role="alert"]) {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+
+  &[role="status"] {
+    border-inline-start-width: calc(var(--border-width) * 3);
+  }
+
+  &[role="alert"] {
+    border-inline-start-width: calc(var(--border-width) * 5);
+    @apply type-weight-body-emphasized;
+  }
+
+  &.alert-accent {
+    border-inline-start-color: var(--color-accent);
+  }
+
+  &.alert-accent-muted {
+    border-inline-start-color: var(--color-accent);
+    background-color: color-mix(in oklab, var(--color-surface-raised, var(--color-surface)) 92%, var(--color-accent));
+  }
+
+  &.alert-success {
+    border-inline-start-color: var(--color-semantic-success);
+  }
+
+  &.alert-success-muted {
+    border-inline-start-color: var(--color-semantic-success);
+    background-color: color-mix(in oklab, var(--color-surface-raised, var(--color-surface)) 92%, var(--color-semantic-success));
+  }
+
+  &.alert-warning {
+    border-inline-start-color: var(--color-semantic-warning);
+  }
+
+  &.alert-warning-muted {
+    border-inline-start-color: var(--color-semantic-warning);
+    background-color: color-mix(in oklab, var(--color-surface-raised, var(--color-surface)) 92%, var(--color-semantic-warning));
+  }
+
+  &.alert-danger {
+    border-inline-start-color: var(--color-semantic-error);
+  }
+
+  &.alert-danger-muted {
+    border-inline-start-color: var(--color-semantic-error);
+    background-color: color-mix(in oklab, var(--color-surface-raised, var(--color-surface)) 92%, var(--color-semantic-error));
+  }
+
+  &.alert-primary {
+    border-inline-start-color: var(--color-primary);
+  }
+
+  &.alert-primary-muted {
+    border-inline-start-color: var(--color-primary);
+    background-color: color-mix(in oklab, var(--color-surface-raised, var(--color-surface)) 92%, var(--color-primary));
+  }
+
+  &.alert-secondary {
+    border-inline-start-color: var(--color-secondary);
+  }
+
+  &.alert-secondary-muted {
+    border-inline-start-color: var(--color-secondary);
+    background-color: color-mix(in oklab, var(--color-surface-raised, var(--color-surface)) 92%, var(--color-secondary));
+  }
+
+  &.alert-neutral {
+    border-inline-start-color: var(--color-border);
+  }
+
+  &.alert-neutral-muted {
+    border-inline-start-color: var(--color-border);
+    background-color: color-mix(in oklab, var(--color-surface-raised, var(--color-surface)) 92%, var(--color-border));
+  }
+}

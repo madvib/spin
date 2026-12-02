@@ -1,0 +1,86 @@
+card {
+  @apply flex flex-col gap-4 rounded-surface shadow-surface bg-surface-raised border;
+  --_card-inset: var(--card-padding, var(--spacing-4));
+  padding: var(--_card-inset);
+  backdrop-filter: blur(var(--surface-blur));
+  -webkit-backdrop-filter: blur(var(--surface-blur));
+}
+
+card-header {
+  @apply grid items-start gap-4 gap-y-1;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+card-title {
+  @apply type-title min-w-0;
+  color: var(--color-text);
+  grid-column: 1;
+}
+
+card-description {
+  @apply type-label text-muted min-w-0;
+  grid-column: 1;
+}
+
+card-action {
+  @apply flex flex-wrap items-center gap-4;
+  grid-column: 2;
+  grid-row: 1;
+}
+
+card-content {
+  @apply block;
+}
+
+card-footer {
+  @apply flex flex-wrap items-center gap-4;
+}
+
+card.card-interactive {
+  @apply transition-colors duration-fast ease-standard;
+}
+
+card.card-interactive:focus-within {
+  @apply border-strong;
+}
+
+@media (hover: hover) {
+  card.card-interactive:hover {
+    @apply border-strong;
+  }
+}
+
+card.card-ghost {
+  @apply shadow-none bg-transparent;
+  border: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+card-figure {
+  @apply block overflow-hidden rounded-ss-md rounded-es-md;
+  margin-inline: calc(-1 * var(--_card-inset, 0));
+}
+
+card-figure:first-child {
+  margin-block-start: calc(-1 * var(--_card-inset, 0));
+}
+
+card-figure:last-child {
+  margin-block-end: calc(-1 * var(--_card-inset, 0));
+}
+
+card.card-narrow {
+  width: 100%;
+  max-width: var(--card-width-narrow);
+}
+
+card.card-default {
+  width: 100%;
+  max-width: var(--card-width);
+}
+
+card.card-wide {
+  width: 100%;
+  max-width: var(--card-width-wide);
+}

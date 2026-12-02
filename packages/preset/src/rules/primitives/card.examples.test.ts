@@ -1,47 +1,33 @@
 import { strict as assert } from "node:assert";
+import { readFile } from "node:fs/promises";
 import { describe, it } from "node:test";
+import { parseTokens } from "@spinjs/theme";
+import { describeCatalog } from "../../index.ts";
 import { primitiveVariants } from "./manifest.ts";
 import { CARD_EXAMPLES } from "./card.examples.ts";
 
-/**
- * Examples are dogfood: every class in every card example resolves against
- * the preset's own vocabulary (primitive variants + utility names). An
- * example demonstrating what the package cannot do fails here, not in a
- * user's browser.
- *
- * Layout classes on example wrappers (`flex`, `gap-2`…) are utilities the
- * wind4 layer provides; they are allowlisted as structural, not styled.
- */
-const STRUCTURAL: Record<string, true> = {
-  flex: true,
-  "flex-wrap": true,
-  "items-center": true,
-  "gap-2": true,
-  "gap-8": true,
-  block: true,
-  "w-full": true,
-  "h-20": true,
-  "justify-center": true,
-  "bg-surface-sunken": true,
-  "text-primary": true,
-  "i-lucide-rocket": true,
-};
+const THEME = JSON.parse(
+  await readFile(
+    new URL("../../../../theme/src/languages/minimal.json", import.meta.url),
+    "utf8",
+  ),
+) as Record<string, unknown>;
 
-const isKnown = (cls: string, known: Set<string>): boolean =>
-  known.has(cls) || STRUCTURAL[cls] === true;
+const parsed = parseTokens(THEME);
+if (!parsed.ok) throw new Error(parsed.error);
+const UTILITIES = new Set(
+  describeCatalog(parsed.tree).flatMap((section) => section.utilities),
+);
 
 describe("card examples resolve", () => {
   for (const example of CARD_EXAMPLES) {
     it(example.name, () => {
       const classes = [...example.html.matchAll(/class="([^"]*)"/g)]
         .flatMap((m) => (m[1] as string).split(/\s+/).filter(Boolean));
-      const known = new Set([
-        ...primitiveVariants(),
-        ...Object.keys(STRUCTURAL),
-      ]);
+      const known = new Set([...primitiveVariants(), ...UTILITIES]);
       for (const cls of classes) {
         assert(
-          isKnown(cls, known),
+          known.has(cls) || cls.startsWith("i-"),
           `card example "${example.name}" uses unknown class "${cls}"`,
         );
       }

@@ -24,7 +24,7 @@
  */
 
 import { MetaProvider, Title } from "@solidjs/meta";
-import { Navigate, Route, Router } from "@solidjs/router";
+import { Route, Router, useLocation } from "@solidjs/router";
 import { studioBase } from "./lib/mount.ts";
 import ColorsPage from "./routes/colors.tsx";
 import TypePage from "./routes/type.tsx";
@@ -44,22 +44,17 @@ import BrandPage from "./routes/brand.tsx";
 import InitPage from "./routes/init.tsx";
 import PreferencesPage from "./routes/preferences.tsx";
 import FindingsPage from "./routes/findings.tsx";
+import InboxPage from "./routes/inbox.tsx";
 import { createEffect, createSignal, For, onMount, Suspense, type Component } from "solid-js";
-import { createSpinComponent } from "@spinjs/components/solid";
+import { useSpinController } from "@spinjs/components/solid";
 import { toast } from "@spinjs/components/toast";
-import "uno.css";
+import "../spin/styles.css";
 import PreviewStyles from "./components/PreviewStyles.tsx";
 import StudioError from "./components/StudioError.tsx";
 import TopBar from "./components/TopBar.tsx";
 import { REDIRECTS, type RoutePath, ROUTES } from "./lib/routes.ts";
 
-import {
-  activeMode,
-  activeName,
-  lastNotice,
-  lastRefusal,
-} from "./lib/store.ts";
-import { inDrawer } from "./lib/host.ts";
+import { activeMode, activeName, lastNotice, lastRefusal } from "./lib/store.ts";
 import { installShortcuts } from "./lib/shortcuts.ts";
 
 /**
@@ -90,6 +85,7 @@ const PAGES = {
   "/tokens": ThemesLayout,
   "/components": ComponentsLayout,
   "/diagnostics": FindingsPage,
+  "/inbox": InboxPage,
 } satisfies Record<RoutePath, Component>;
 
 type RouteEntry = (typeof ROUTES)[number];
@@ -105,7 +101,8 @@ type RouteEntry = (typeof ROUTES)[number];
  */
 type ChildPath = RouteEntry extends {
   children: readonly (infer Child)[];
-} ? `${RouteEntry["path"]}${Child & string}`
+}
+  ? `${RouteEntry["path"]}${Child & string}`
   : never;
 
 /** The page each child pattern renders, keyed by the path it becomes. */
@@ -136,7 +133,14 @@ const CHILDREN = {
 function childPage(path: string, child: string): Component {
   return CHILDREN[`${path}${child}` as ChildPath];
 }
-
+function Redirect(props: { to: string }) {
+  const location = useLocation();
+  onMount(() => {
+    const base = studioBase(window.location.pathname);
+    window.location.replace(`${base}${props.to}${location.search}${location.hash}`);
+  });
+  return null;
+}
 
 /**
  * Refusals and notices as toasts, bottom-left: an error interrupts, so it
@@ -146,7 +150,7 @@ function childPage(path: string, child: string): Component {
  */
 function ToastTray() {
   const [element, setElement] = createSignal<HTMLElement>();
-  const ctl = createSpinComponent(element, toast);
+  const toastBinding = useSpinController(element, toast);
   const live = new Set<string>();
   createEffect(() => {
     const refusal = lastRefusal();
@@ -161,7 +165,7 @@ function ToastTray() {
     for (const [id, toast] of want) {
       if (live.has(id)) continue;
       live.add(id);
-        ctl.commands.create({
+      toastBinding.commands.create({
         id,
         title: toast.title,
         description: toast.description,
@@ -172,14 +176,10 @@ function ToastTray() {
     for (const id of [...live]) {
       if (want.has(id)) continue;
       live.delete(id);
-      ctl.commands.dismiss(id);
+      toastBinding.commands.dismiss(id);
     }
   });
-  return (
-    <studio-toast-tray
-      ref={(el: HTMLElement) => setElement(el)}
-    />
-  );
+  return <studio-toast-tray ref={(el: HTMLElement) => setElement(el)} />;
 }
 
 export default function App() {
@@ -195,10 +195,8 @@ export default function App() {
       root={(props) => (
         <MetaProvider>
           <Title>spin theme studio</Title>
-          {
-            /* The chrome is themed by the studio, never by the project, so a
-              broken project theme cannot break the tool. */
-          }
+          {/* The chrome is themed by the studio, never by the project, so a
+              broken project theme cannot break the tool. */}
           <div
             data-theme={STUDIO_THEME}
             // The studio's theme, never the project's, but the picker's mode:
@@ -208,42 +206,24 @@ export default function App() {
             // Declared, not inherited: <html> is stamped light in index.html
             // and never changes, so a themed host that stays quiet inherits
             // the document root's ink instead of its own.
-            class="flex flex-col bg-surface"
-            // Modal: the shell is exactly one viewport and clips, so the
-            // DOCUMENT never scrolls. Drawer: the shell grows with the page
-            // and the host's frame scrolls it, which is the only scroll that
-            // works there.
-            classList={{
-              "h-screen overflow-hidden": !inDrawer(),
-              "min-h-full": inDrawer(),
-            }}
+            // The shell is one viewport; its panes own the scroll.
+            class="flex h-screen min-h-0 flex-col overflow-hidden bg-surface"
           >
-            {
-              /* The studio's own boundary. It sits INSIDE the themed shell,
+            {/* The studio's own boundary. It sits INSIDE the themed shell,
                 so a failure is drawn with the studio's surfaces and ink
                 rather than in an unstyled page — and so the chrome around it
                 survives: the studio is broken, not gone. A tool that cannot
-                show you its own error is a tool you cannot trust. */
-            }
+                show you its own error is a tool you cannot trust. */}
             <StudioError>
-              <div
-                class="flex min-w-0 flex-1 flex-col"
-                classList={{ "min-h-0": !inDrawer() }}
-              >
+              <div class="flex min-h-0 min-w-0 flex-1 flex-col">
                 <TopBar />
-                <main
-                  class="flex min-w-0 flex-1 flex-col"
-                  classList={{ "min-h-0": !inDrawer() }}
-                >
+                <main class="flex min-h-0 min-w-0 flex-1 flex-col">
                   <ToastTray />
                   <div
                     data-theme={activeName()}
                     data-mode={activeMode()}
-                    class="spin-preview flex min-w-0 flex-1 flex-col bg-surface"
-                    classList={{
-                      "min-h-0": !inDrawer(),
-                      "overflow-y-auto": !inDrawer(),
-                    }}
+                    data-spin-preview=""
+                    class="drawer-scroll flex min-w-0 flex-1 flex-col overflow-y-auto bg-surface"
                   >
                     <PreviewStyles />
                     <Suspense>{props.children}</Suspense>
@@ -255,35 +235,26 @@ export default function App() {
         </MetaProvider>
       )}
     >
-      {
-        /* The router renders the same table the nav and the links read, so
+      {/* The router renders the same table the nav and the links read, so
           a route cannot exist without the nav being able to name it, and a
           path cannot be written here that the table has not declared. A
           route's children come from its entry: the index (`""`) and the
           detail pattern (`/:name`) are both children, and both are pages the
-          record above must have. */
-      }
+          record above must have. */}
       <For each={ROUTES}>
         {(route) => (
           <Route path={route.path} component={PAGES[route.path]}>
             {("children" in route ? route.children : []).map((child) => (
-              <Route
-                path={child}
-                component={childPage(route.path, child)}
-              />
+              <Route path={child} component={childPage(route.path, child)} />
             ))}
           </Route>
         )}
       </For>
-      {
-        /* The folded group paths redirect to their sub-views: a bookmark
+      {/* The folded group paths redirect to their sub-views: a bookmark
           written against the old shape lands on the same page, and the
-          address bar tells the truth about where it is. */
-      }
+          address bar tells the truth about where it is. */}
       <For each={Object.entries(REDIRECTS)}>
-        {([from, to]) => (
-          <Route path={from} component={() => <Navigate href={to} />} />
-        )}
+        {([from, to]) => <Route path={from} component={() => <Redirect to={to} />} />}
       </For>
     </Router>
   );

@@ -60,13 +60,7 @@ export type AriaOrientation = "horizontal" | "vertical";
 export type AriaLive = "off" | "polite" | "assertive";
 
 /** Where a part stands within a set. */
-export type AriaCurrent =
-  | "page"
-  | "step"
-  | "location"
-  | "date"
-  | "time"
-  | boolean;
+export type AriaCurrent = "page" | "step" | "location" | "date" | "time" | boolean;
 
 /** A part of the scope, named for a relation that points at more than one. */
 export interface AriaPartRef {
@@ -88,6 +82,300 @@ export type AriaTarget =
   | { readonly part: string; readonly slot?: unknown }
   | { readonly id: string }
   | { readonly parts: readonly AriaPartRef[] };
+
+export const ARIA_IDREF_ATTRIBUTES = [
+  "aria-activedescendant",
+  "aria-controls",
+  "aria-describedby",
+  "aria-details",
+  "aria-errormessage",
+  "aria-flowto",
+  "aria-labelledby",
+  "aria-owns",
+] as const;
+
+type AriaIdrefAttribute = (typeof ARIA_IDREF_ATTRIBUTES)[number];
+interface AriaRefState {
+  readonly value: string | undefined;
+  readonly adopted: boolean;
+  readonly managed: boolean;
+  readonly machineValue: string | undefined;
+}
+const desiredAriaRefs = new WeakMap<Element, Map<AriaIdrefAttribute, AriaRefState>>();
+interface InternalAriaWrite {
+  readonly oldValue: string | null;
+  readonly newValue: string | null;
+}
+const internalAriaWrites = new WeakMap<Element, Map<AriaIdrefAttribute, InternalAriaWrite[]>>();
+const ariaObservers = new WeakMap<Element, MutationObserver>();
+const ariaRoots = new WeakMap<Element, Map<string, Set<string>>>();
+
+export function isAriaIdrefAttribute(name: string): name is AriaIdrefAttribute {
+  return (ARIA_IDREF_ATTRIBUTES as readonly string[]).includes(name);
+}
+
+function desiredRefsFor(
+  node: Element,
+  create: boolean,
+): Map<AriaIdrefAttribute, AriaRefState> | undefined {
+  let refs = desiredAriaRefs.get(node);
+  if (refs === undefined && create) {
+    refs = new Map();
+    desiredAriaRefs.set(node, refs);
+  }
+  return refs;
+}
+
+/** The first element that owns each id in a host's subtree. */
+type IdOwners = Map<string, Element>;
+
+function idOwners(host: Element): IdOwners {
+  const owners: IdOwners = new Map();
+  if (host.id !== "") owners.set(host.id, host);
+  for (const node of host.querySelectorAll("[id]")) {
+    if (node.id !== "" && !owners.has(node.id)) owners.set(node.id, node);
+  }
+  return owners;
+}
+
+function ownedPrefixes(
+  host: Element,
+  node: Element,
+  desired: string | undefined,
+  owners: IdOwners,
+): readonly string[] {
+  const scopeName = node.getAttribute("data-scope");
+  if (scopeName === null || scopeName === "" || desired === undefined) return [];
+  const base = `${scopeName}:`;
+  const roots = new Set<string>();
+  let byScope = ariaRoots.get(host);
+  if (byScope === undefined) {
+    byScope = new Map();
+    ariaRoots.set(host, byScope);
+  }
+  const known = byScope.get(scopeName) ?? new Set<string>();
+  for (const root of known) roots.add(root);
+  if (host.id.startsWith(base)) roots.add(host.id);
+  for (const id of owners.keys()) {
+    if (!id.startsWith(base)) continue;
+    const owner = owners.get(id)!;
+    const part = owner?.getAttribute("data-part") ?? "";
+    if (part === "root") {
+      roots.add(id);
+      continue;
+    }
+    if (part !== "") {
+      const suffix = `:${part}`;
+      if (id.endsWith(suffix)) roots.add(id.slice(0, -suffix.length));
+      else {
+        const at = id.lastIndexOf(`${suffix}:`);
+        if (at > base.length) roots.add(id.slice(0, at));
+      }
+      continue;
+    }
+    const at = id.lastIndexOf(":");
+    if (at > base.length) roots.add(id.slice(0, at));
+  }
+  byScope.set(scopeName, roots);
+  return [...roots];
+}
+
+function isOwnedToken(token: string, roots: readonly string[]): boolean {
+  return roots.some((root) => token === root || token.startsWith(`${root}:`));
+}
+
+function writeAriaRef(
+  node: Element,
+  attribute: AriaIdrefAttribute,
+  desired: string | undefined,
+  host: Element,
+  owners: IdOwners,
+): void {
+  let next = desired;
+  const roots = ownedPrefixes(host, node, desired, owners);
+  if (next !== undefined && roots.length > 0) {
+    const kept = next
+      .trim()
+      .split(/\s+/)
+      .filter(
+        (token) => token !== "" && (!isOwnedToken(token, roots) || owners.has(token)),
+      );
+    next = kept.length > 0 ? kept.join(" ") : undefined;
+  }
+  if (node.getAttribute(attribute) === next) return;
+  if (ariaObservers.has(host)) {
+    let writes = internalAriaWrites.get(node);
+    if (writes === undefined) {
+      writes = new Map();
+      internalAriaWrites.set(node, writes);
+    }
+    const queue = writes.get(attribute) ?? [];
+    queue.push({
+      oldValue: node.getAttribute(attribute),
+      newValue: next ?? null,
+    });
+    writes.set(attribute, queue);
+  }
+  if (next === undefined) node.removeAttribute(attribute);
+  else node.setAttribute(attribute, next);
+}
+
+export function syncAriaRefs(
+  node: Element,
+  props: Readonly<Record<string, unknown>>,
+  host: Element,
+): void {
+  let refs = desiredRefsFor(node, false);
+  const touched = ARIA_IDREF_ATTRIBUTES.some(
+    (attribute) => attribute in props || refs?.has(attribute) === true,
+  );
+  if (!touched) return;
+  refs ??= desiredRefsFor(node, true)!;
+  const owners = idOwners(host);
+  for (const attribute of ARIA_IDREF_ATTRIBUTES) {
+    if (!(attribute in props)) {
+      const previous = refs.get(attribute);
+      if (previous?.adopted === true && previous.managed === false) continue;
+      refs.delete(attribute);
+      writeAriaRef(node, attribute, undefined, host, owners);
+      continue;
+    }
+    const value = props[attribute];
+    const desired =
+      value === undefined || value === null || value === false
+        ? undefined
+        : value === true
+          ? ""
+          : String(value);
+    const previous = refs.get(attribute);
+    if (
+      previous?.adopted === true &&
+      previous.managed === true &&
+      previous.machineValue === desired
+    )
+      continue;
+    refs.set(attribute, {
+      value: desired,
+      adopted: false,
+      managed: true,
+      machineValue: desired,
+    });
+    writeAriaRef(node, attribute, desired, host, owners);
+  }
+}
+
+export function adoptAriaRefs(host: Element): void {
+  reconcileAriaRefs(host, true);
+}
+
+function partNodes(host: Element): Element[] {
+  return host.matches("[data-scope]")
+    ? [host, ...host.querySelectorAll("[data-scope]")]
+    : [...host.querySelectorAll("[data-scope]")];
+}
+
+export function clearAriaRefs(host: Element): void {
+  ariaObservers.get(host)?.disconnect();
+  ariaObservers.delete(host);
+  ariaRoots.delete(host);
+  for (const node of partNodes(host)) {
+    desiredAriaRefs.delete(node);
+    internalAriaWrites.delete(node);
+  }
+}
+
+export function observeAriaRefs(host: Element): void {
+  const Observer = host.ownerDocument.defaultView?.MutationObserver;
+  if (Observer === undefined || ariaObservers.has(host)) return;
+  const observer = new Observer((records) => {
+    const owners = idOwners(host);
+    for (const [index, record] of records.entries()) {
+      if (record.type !== "attributes" || record.attributeName === null) continue;
+      if (!isAriaIdrefAttribute(record.attributeName)) continue;
+      const node = record.target as Element;
+      const attribute = record.attributeName;
+      const next = records
+        .slice(index + 1)
+        .find(
+          (candidate) =>
+            candidate.type === "attributes" &&
+            candidate.target === node &&
+            candidate.attributeName === attribute,
+        );
+      const value = next?.type === "attributes" ? next.oldValue : node.getAttribute(attribute);
+      const writes = internalAriaWrites.get(node)?.get(attribute);
+      const expected = writes?.[0];
+      if (
+        expected !== undefined &&
+        expected.oldValue === record.oldValue &&
+        expected.newValue === value
+      ) {
+        writes!.shift();
+        if (writes!.length === 0) internalAriaWrites.get(node)!.delete(attribute);
+        continue;
+      }
+      const refs = desiredRefsFor(node, false);
+      const state = refs?.get(attribute);
+      if (state !== undefined) {
+        refs!.set(attribute, {
+          value: value ?? undefined,
+          adopted: true,
+          managed: state.managed,
+          machineValue: state.machineValue,
+        });
+      } else if (value !== null) {
+        const roots = ownedPrefixes(host, node, value, owners);
+        if (value.split(/\s+/).some((token) => isOwnedToken(token, roots))) {
+          desiredRefsFor(node, true)!.set(attribute, {
+            value,
+            adopted: true,
+            managed: false,
+            machineValue: undefined,
+          });
+        }
+      }
+    }
+    reconcileAriaRefs(host, true, owners);
+  });
+  observer.observe(host, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeOldValue: true,
+    attributeFilter: ["id", "data-scope", ...ARIA_IDREF_ATTRIBUTES],
+  });
+  ariaObservers.set(host, observer);
+}
+
+export function reconcileAriaRefs(
+  host: Element,
+  adopt = false,
+  owners: IdOwners = idOwners(host),
+): void {
+  const nodes = partNodes(host);
+  for (const node of nodes) {
+    for (const attribute of ARIA_IDREF_ATTRIBUTES) {
+      let refs = desiredRefsFor(node, false);
+      if (refs === undefined || !refs.has(attribute)) {
+        if (!adopt) continue;
+        const raw = node.getAttribute(attribute);
+        if (raw === null) continue;
+        const roots = ownedPrefixes(host, node, raw, owners);
+        if (!raw.split(/\s+/).some((token) => isOwnedToken(token, roots))) {
+          continue;
+        }
+        refs = desiredRefsFor(node, true)!;
+        refs.set(attribute, {
+          value: raw,
+          adopted: true,
+          managed: false,
+          machineValue: undefined,
+        });
+      }
+      writeAriaRef(node, attribute, refs.get(attribute)!.value, host, owners);
+    }
+  }
+}
 
 /** The id an ARIA relation points at. */
 function targetId<C extends object>(
@@ -139,9 +427,7 @@ export function ariaCurrent(place: AriaCurrent | undefined): AriaFragment {
 }
 
 /** The direction a region reads in. */
-export function ariaOrientation(
-  dir: AriaOrientation | undefined,
-): AriaFragment {
+export function ariaOrientation(dir: AriaOrientation | undefined): AriaFragment {
   return { "aria-orientation": dir };
 }
 
@@ -156,9 +442,7 @@ export function ariaDescription(text: string | undefined): AriaFragment {
 }
 
 /** How a combobox completes what is typed into it. */
-export function ariaAutocomplete(
-  mode: AriaAutocomplete | undefined,
-): AriaFragment {
+export function ariaAutocomplete(mode: AriaAutocomplete | undefined): AriaFragment {
   return { "aria-autocomplete": mode };
 }
 
@@ -234,16 +518,14 @@ export function ariaOwns<C extends object>(
  * The region says how loudly it speaks, whether it speaks as a whole, and
  * which of its changes are worth speaking of.
  */
-export function liveRegion(
-  init: {
-    /** How eagerly the region is announced. */
-    readonly live?: AriaLive | undefined;
-    /** Whether the region is announced as a whole. */
-    readonly atomic?: AriaState | undefined;
-    /** Which of the region's changes are announced. */
-    readonly relevant?: string | undefined;
-  },
-): AriaFragment {
+export function liveRegion(init: {
+  /** How eagerly the region is announced. */
+  readonly live?: AriaLive | undefined;
+  /** Whether the region is announced as a whole. */
+  readonly atomic?: AriaState | undefined;
+  /** Which of the region's changes are announced. */
+  readonly relevant?: string | undefined;
+}): AriaFragment {
   return {
     ...("live" in init ? { "aria-live": init.live } : {}),
     ...("atomic" in init ? { "aria-atomic": init.atomic } : {}),
@@ -273,9 +555,7 @@ export function disclosureTrigger<C extends object>(
   return {
     ...("expanded" in init ? { "aria-expanded": init.expanded } : {}),
     ...("hasPopup" in init ? { "aria-haspopup": init.hasPopup } : {}),
-    ...("controls" in init
-      ? { "aria-controls": targetId(scope, init.controls) }
-      : {}),
+    ...("controls" in init ? { "aria-controls": targetId(scope, init.controls) } : {}),
   };
 }
 
@@ -301,15 +581,11 @@ export function listSurface<C extends object>(
   },
 ): AriaFragment {
   return {
-    ...("labelledBy" in init
-      ? { "aria-labelledby": targetId(scope, init.labelledBy) }
-      : {}),
+    ...("labelledBy" in init ? { "aria-labelledby": targetId(scope, init.labelledBy) } : {}),
     ...("activeDescendant" in init
       ? { "aria-activedescendant": targetId(scope, init.activeDescendant) }
       : {}),
-    ...("multiSelectable" in init
-      ? { "aria-multiselectable": init.multiSelectable }
-      : {}),
+    ...("multiSelectable" in init ? { "aria-multiselectable": init.multiSelectable } : {}),
     ...("required" in init ? { "aria-required": init.required } : {}),
     ...("readOnly" in init ? { "aria-readonly": init.readOnly } : {}),
   };
@@ -336,9 +612,7 @@ export function comboboxInput<C extends object>(
 ): AriaFragment {
   return {
     ...("autocomplete" in init ? ariaAutocomplete(init.autocomplete) : {}),
-    ...("controls" in init
-      ? { "aria-controls": targetId(scope, init.controls) }
-      : {}),
+    ...("controls" in init ? { "aria-controls": targetId(scope, init.controls) } : {}),
     ...("expanded" in init ? { "aria-expanded": init.expanded } : {}),
     ...("activeDescendant" in init
       ? { "aria-activedescendant": targetId(scope, init.activeDescendant) }
@@ -352,18 +626,16 @@ export function comboboxInput<C extends object>(
  * The thumb says the range it rides and where it sits in it; `text` is
  * what a reader hears, which the number alone does not say.
  */
-export function sliderThumb(
-  init: {
-    /** The lowest value of the range. */
-    readonly min?: string | number | undefined;
-    /** The highest value of the range. */
-    readonly max?: string | number | undefined;
-    /** The value the thumb sits at. */
-    readonly now?: string | number | undefined;
-    /** The value a reader hears. */
-    readonly text?: string | undefined;
-  },
-): AriaFragment {
+export function sliderThumb(init: {
+  /** The lowest value of the range. */
+  readonly min?: string | number | undefined;
+  /** The highest value of the range. */
+  readonly max?: string | number | undefined;
+  /** The value the thumb sits at. */
+  readonly now?: string | number | undefined;
+  /** The value a reader hears. */
+  readonly text?: string | undefined;
+}): AriaFragment {
   return {
     ...("min" in init ? { "aria-valuemin": init.min } : {}),
     ...("max" in init ? { "aria-valuemax": init.max } : {}),
@@ -380,22 +652,20 @@ export function sliderThumb(
  * own. `posInSet` and `setSize` place the row in the set it belongs to,
  * and `level` places it in the hierarchy it belongs to.
  */
-export function optionRow(
-  init: {
-    /** Whether the row is the chosen one. */
-    readonly selected?: AriaState | undefined;
-    /** The state the row carries. */
-    readonly checked?: AriaState | undefined;
-    /** The row's place in the set. */
-    readonly posInSet?: string | number | undefined;
-    /** The size of the set the row belongs to. */
-    readonly setSize?: string | number | undefined;
-    /** The row's depth in the hierarchy. */
-    readonly level?: number | undefined;
-    /** Whether the row is unavailable to the user. */
-    readonly disabled?: AriaState | undefined;
-  },
-): AriaFragment {
+export function optionRow(init: {
+  /** Whether the row is the chosen one. */
+  readonly selected?: AriaState | undefined;
+  /** The state the row carries. */
+  readonly checked?: AriaState | undefined;
+  /** The row's place in the set. */
+  readonly posInSet?: string | number | undefined;
+  /** The size of the set the row belongs to. */
+  readonly setSize?: string | number | undefined;
+  /** The row's depth in the hierarchy. */
+  readonly level?: number | undefined;
+  /** Whether the row is unavailable to the user. */
+  readonly disabled?: AriaState | undefined;
+}): AriaFragment {
   return {
     ...("selected" in init ? { "aria-selected": init.selected } : {}),
     ...("checked" in init ? { "aria-checked": init.checked } : {}),

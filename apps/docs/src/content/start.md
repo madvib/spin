@@ -1,11 +1,27 @@
-Spin brings your design tokens, HTML element styles, layout utilities, and interactive UI components under one roof — so your team isn't stitching together a utility framework, a headless widget library, and a hand-rolled theme file that drift apart over time.
+Spin styles ordinary HTML elements, so a `<button>` or `<input>` has a usable appearance as soon as you set it up. Use utility classes to arrange them on a page.
 
-## What's inside
+For more involved controls, such as a searchable select, Spin provides working examples with keyboard and focus handling. You can copy an example into your project and change its markup without building that behavior yourself.
 
-- **Visual Theme Studio.** Launch Studio alongside your app to pick a starting design language, shape your colors, typography, spacing, and dark mode visually against real components, and save clean theme files to your repo.
-- **Finished HTML elements.** Native tags like buttons, inputs, tables, dialogs, and headings — plus lightweight surfaces like cards, badges, and alerts — look complete out of the box without twenty utility classes per element.
-- **Tailwind-familiar layout utilities.** Arrange screens with flexbox, grid, spacing, surface, and radius classes backed directly by your theme scale. Typos and off-palette colors are caught at build time instead of failing silently.
-- **Portable interactive components.** Copy accessible statechart templates for selects, comboboxes, menus, tabs, date pickers, and floating panels into your project and use them in React, Solid, Vue, Svelte, or plain HTML.
-- **Static guardrails & MCP server.** Built-in lint rules catch unreadable contrast pairs and conflicting styles in your editor and CI, while the included MCP server gives coding agents live access to your theme and component library.
+Choose a starting theme, then adjust its colors, fonts, and spacing in Studio, Spin's visual editor. Your changes apply to both the HTML elements and the interactive components.
 
-> **Public Alpha (`0.2.0-alpha.1`)** — Spin's theme engine, Studio, HTML primitives, layout utilities, and 40 statechart components are working today under the MIT license. Expect occasional refinements to token names and compiler options on the road to 1.0.
+Follow the [Quickstart](/docs/getting-started/quickstart) to add Spin to a React app and build a small form.
+
+## What should I use?
+
+| I want to… | Start with… |
+| --- | --- |
+| Add a button, input, or table | Native HTML and [primitives](/docs/primitives/overview) |
+| Arrange a page or size a region | [Layout utilities](/docs/utilities/layout) |
+| Change colors, type, or shape across the app | [Theme files](/docs/theme/customization) or [Studio](/studio) |
+| Add a select, menu, or other managed interaction | [Interactive components](/docs/components/overview) |
+| Change the default styling of one kind of element | [Custom primitives](/docs/primitives/custom-css) |
+| Control a component from outside it | [Controllers](/docs/components/controllers), when props and events are not enough |
+| Understand a build error or lint finding | [Build gate and lints](/docs/tooling/lints) |
+
+## Checking your work
+
+The production build reports classes it cannot generate, such as a misspelled utility. It checks the classes it finds in your source files; dynamically constructed class names may not be detected. See [Build gate and lints](/docs/tooling/lints) for what the build checks and how to fix a finding.
+
+Adding Spin to an existing app? The [adoption guide](/docs/getting-started/paths) shows how to introduce it gradually.
+
+> **Public Alpha · 0.3.0** — Spin includes a theme engine, Studio, HTML primitives, layout utilities, and 38 interactive components under the MIT license. Expect API and token refinements before 1.0.

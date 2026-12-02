@@ -2,34 +2,100 @@ import { test } from "bun:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 
-const dir = new URL("./examples/", import.meta.url);
 const read = (stem: string): string =>
-  readFileSync(new URL(`./examples/${stem}.html`, import.meta.url), "utf8");
+  readFileSync(new URL(`./examples/${stem}.spin`, import.meta.url), "utf8");
+
+const presentation = readFileSync(
+  new URL("./listbox.presentation.ts", import.meta.url),
+  "utf8",
+);
 
 const STEMS = readdirSync(new URL("./examples/", import.meta.url))
-  .filter((file) => file.endsWith(".html"))
-  .map((file) => file.slice(0, -".html".length))
+  .filter((file) => file.endsWith(".spin"))
+  .map((file) => file.slice(0, -".spin".length))
   .sort();
 
+/** The variant keys a part/slot declares, read from the source that types its bag. */
+const variantsOf = (name: string): string => {
+  const start = presentation.indexOf(`    ${name}: {`);
+  assert.ok(start !== -1, `presentation must declare ${name}`);
+  const variants = presentation.indexOf("      variants:", start);
+  const attrs = presentation.indexOf("      attrs:", start);
+  assert.ok(
+    variants !== -1 && attrs !== -1 && variants < attrs,
+    `${name} must declare variants beside attrs`,
+  );
+  return presentation.slice(variants, attrs);
+};
 
-test("every example renders its groups and rows through the live state", () => {
+test("every example binds its surfaces and rows noun-first", () => {
+  for (const stem of STEMS) {
+    const html = read(stem);
+    for (const call of [
+      "s.Root(",
+      "s.Label(",
+      "s.ValueText(",
+      "s.Content(",
+      "s.ItemGroup(block,",
+      "s.ItemGroupLabel(block,",
+      "s.Item(row,",
+      "s.ItemText(row,",
+      "s.ItemIndicator(row,",
+      "s.getBlocks()",
+      "s.getRows(block)",
+    ]) {
+      assert.ok(html.includes(call), `${stem} must bind ${call} noun-first`);
+    }
+  }
+});
+
+test("every example keys the row's live state on declared style-bag variants", () => {
+  const declared = variantsOf("item");
+  const states: Record<string, string> = {
+    highlighted: "bg-surface",
+    selected: "bg-selected text-on-selected",
+    disabled: "cursor-not-allowed opacity-50",
+  };
+  for (const [key, utilities] of Object.entries(states)) {
+    assert.match(declared, new RegExp(`\\b${key}:`), `item must declare ${key}`);
+    const bag = `${key}: "${utilities}"`;
+    for (const stem of STEMS) {
+      assert.ok(
+        read(stem).includes(bag),
+        `${stem} must pass ${bag} in its item bag`,
+      );
+    }
+  }
+  const labelVariants = variantsOf("label");
+  const valueVariants = variantsOf("valueText");
+  assert.match(labelVariants, /\bdisabled:/, "label must declare disabled");
+  assert.match(valueVariants, /\bempty:/, "valueText must declare empty");
   for (const stem of STEMS) {
     const html = read(stem);
     assert.ok(
-      html.includes("getLabelProps()"),
-      `${stem} must render the label the listbox names`,
+      html.includes('disabled: "opacity-50 cursor-not-allowed"'),
+      `${stem} must carry the label's disabled utilities in its bag`,
     );
     assert.ok(
-      html.includes("getBlocks()") && html.includes("getRows(block)") &&
-        html.includes("getItemProps(row)"),
-      `${stem} must render one row per option`,
+      html.includes('empty: "hidden"'),
+      `${stem} must hide the empty readout through the valueText bag`,
     );
-    assert.ok(
-      html.includes("data-[highlighted]") &&
-        html.includes("aria-[selected=true]") &&
-        !html.includes("getItemState"),
-      `${stem} must light the highlight and the committed pick from the live attributes, never the row snapshot`,
-    );
+  }
+});
+
+test("every example keeps its surfaces in bags", () => {
+  for (const stem of STEMS) {
+    const html = read(stem);
+    for (const [part, base] of [
+      ["Root", "w-64 max-w-full"],
+      ["Content", "panel max-h-60"],
+      ["Item", "relative flex cursor-default"],
+    ] as const) {
+      assert.ok(
+        html.includes(`base: "${base}`),
+        `${stem} must pass ${part}'s base utilities in its bag`,
+      );
+    }
   }
 });
 

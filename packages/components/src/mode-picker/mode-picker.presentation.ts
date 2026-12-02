@@ -111,14 +111,12 @@ export const def = {
       },
     },
     trigger: {
+      variants: (scope: ScopeLike) => ({
+        disabled: isSingleMode(scope.context.modes),
+      }),
       attrs: (scope: ScopeLike) => {
         const ctx = scope.context;
         const single = isSingleMode(ctx.modes);
-        const resolved = resolveEffectiveMode(
-          ctx.value,
-          ctx.modes,
-          ctx.systemMode,
-        );
         return {
           type: "button",
           disabled: single ? true : undefined,
@@ -130,8 +128,8 @@ export const def = {
             ? `Only ${ctx.modes[0] ?? "light"} mode`
             : `Switch to ${nextModeChoice(ctx.value)} mode`,
           "data-mode": ctx.value,
-          "data-resolved-mode": resolved,
           "data-single-mode": scope.attr(single),
+          "data-disabled": scope.attr(single),
           onClick: () => {
             scope.send({ type: "CYCLE" });
           },
@@ -140,15 +138,9 @@ export const def = {
     },
     icon: {
       attrs: (scope: ScopeLike) => {
-        const resolved = resolveEffectiveMode(
-          scope.context.value,
-          scope.context.modes,
-          scope.context.systemMode,
-        );
         return {
           ...ariaHidden(true),
           "data-mode": scope.context.value,
-          "data-resolved-mode": resolved,
         };
       },
     },
@@ -273,10 +265,4 @@ export const def = {
 >;
 
 export type ModePickerApi = ApiOf<typeof def>;
-export const modePicker = defineComponent<
-  ModePickerContext,
-  ModePickerEvents,
-  ModePickerApi,
-  ModePickerArgs,
-  "idle"
->(def);
+export const modePicker = defineComponent(def);

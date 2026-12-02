@@ -3,7 +3,7 @@ import { defineConfig } from "vite";
 import solid from "vite-plugin-solid";
 import presetIcons from "@unocss/preset-icons";
 import { spin } from "@spinjs/dev/vite";
-import { designLanguages } from "@spinjs/theme";
+
 import lucide from "@iconify-json/lucide/icons.json" with { type: "json" };
 const here = import.meta.dirname!;
 
@@ -15,34 +15,19 @@ const here = import.meta.dirname!;
  */
 
 /**
- * The reference's own compositions.
- *
- * Spin ships none of its own, so the reference declares the compositions
- * its surfaces repeat. The lint reads this file, so a class the reference
- * declares is a class the lint knows.
+ * The reference's own compositions live in `spin/shortcuts.json` beside
+ * its brands: the build compiles them and the lint judges them from the
+ * one table.
  */
-const referenceShortcuts: Record<string, string> = {
-  /** A column of items with a consistent gap. */
-  "stack-sm": "flex flex-col gap-2",
-  "stack-xs": "flex flex-col gap-1",
-  stack: "flex flex-col gap-4",
-  /** A horizontal row of items. */
-  "row-sm": "flex items-center gap-2",
-  row: "flex items-center gap-4",
-  /** A row that gives its ends to their owners. */
-  split: "flex items-center justify-between gap-4",
-};
 
 export default defineConfig({
   plugins: [
     solid(),
     spin.vite({
-      // The reference renders every language, forked by `spin/*.json` at
-      // this root — the same files the studio edits — so a theme change
-      // in the studio re-themes this app. Languages arrive as values
-      // through `extends`, never by silent merge.
-      extends: { themes: designLanguages },
-      shortcuts: referenceShortcuts,
+      // The reference renders every language, forked by `spin/<brand/>`
+      // at this root — the same files the studio edits — so a theme
+      // change in the studio re-themes this app. Languages arrive
+      // through `spin.ts`, never by silent merge.
       presets: [
         presetIcons({
           extraProperties: { display: "inline-block", "vertical-align": "middle" },
@@ -59,7 +44,7 @@ export default defineConfig({
         ],
         pipeline: {
           include: [
-            /\.(tsx?|html)($|\?)/,
+            /\.(tsx?|spin|html)($|\?)/,
           ],
         },
       },

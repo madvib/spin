@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@jibe/embed": "file:./vendor/jibe-embed-0.4.3.tgz",
+    "@jibe/embed": "file:./vendor/jibe-embed-local.tgz",
     "@solidjs/router": "^1.0.0",
     "@spinjs/components": "workspace:*",
     "@spinjs/kit": "workspace:*",
@@ -14,10 +14,15 @@
     "animejs": "4.5.0",
     "solid-js": "^1.9.3"
   },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
   "scripts": {
     "dev": "vite dev",
-    "build:jibe": "bun build ../../packages/preset/src/index.ts --external @unocss/core --minify --outfile public/jibe/spin-preset.js && bun build ../../packages/components/src/runtime/index.ts --minify --outfile public/jibe/spin-runtime.js",
-    "build": "bun tooling/sync-studio.ts && bun run build:jibe && vite build",
+    "build": "bun tooling/sync-studio.ts && vite build",
     "preview": "vite preview",
     "test": "bun test src",
     "check": "tsc --noEmit"

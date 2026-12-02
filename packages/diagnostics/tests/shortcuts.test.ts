@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import { shortcutsIn } from "@spinjs/server/project";
+import { loadSpinIntegration, readProjectShortcutsFile } from "@spinjs/server/project";
 import { designLanguages } from "@spinjs/theme";
 import {
   checkClosedVocabulary,
@@ -14,19 +14,22 @@ import { engineAnswers } from "@spinjs/preset";
 import { fallbackAnswers } from "../src/engine-types.ts";
 import { factsFor } from "../src/project-vocabulary.ts";
 import { factsForFile, forgetFacts, judgedRoot } from "../src/provider.ts";
-import { declaredClassesIn, warmVocabulary } from "../src/generated.ts";
+import { candidatesIn, warmVocabulary } from "../src/generated.ts";
 import { noShortcuts, readProjectShortcuts } from "../src/shortcuts.ts";
+import plugin from "../src/index.ts";
+import { renderMessage, RULES } from "../src/rules.ts";
+import { lintFiles } from "../src/service.ts";
 
 /**
  * A project's own shortcuts are vocabulary.
  *
  * The lint knows a project's themes because it reads them; it knows the
- * project's compositions because it reads them from the same place the
- * project declares them — the build configuration. A class the project
- * declared is a class the project produces, so the closed-vocabulary rule
- * must not call it unknown.
+ * project's compositions because it reads `shortcuts.json` beside them —
+ * the one table the build compiles. A class the project declared is a
+ * class the project produces, so the closed-vocabulary rule must not
+ * call it unknown.
  *
- * The declaration itself is read by the project, which owns the file it is
+ * The table itself is read by the project, which owns the file it is
  * written in; what is held to here is the lint's own answer to it.
  */
 
@@ -46,37 +49,34 @@ function reported(facts: Facts, classes: string): string[] {
   );
 }
 
-const CONFIG = `
-import { spin } from "@spinjs/preset";
+/** A themes directory holding the given `shortcuts.json` text. */
+async function themesDir(text: string): Promise<string> {
+  const root = await mkdtemp(join(tmpdir(), "spin-"));
+  await mkdir(join(root, "spin"));
+  await writeFile(join(root, "spin", "shortcuts.json"), text);
+  return join(root, "spin");
+}
 
-export default {
-  plugins: [
-    spin.vite({
-      shortcuts: {
-        "my-stack": "flex flex-col gap-4",
-        "my-panel": "bg-surface-raised border border-strong rounded-md p-6",
-      },
-    }),
-  ],
-};
-`;
-
-test("a class the project declares is not reported", () => {
-  const facts = factsFor(
-    Object.values(designLanguages),
-    engineAnswers(Object.values(designLanguages)),
-    new Set(),
-    shortcutsIn(CONFIG),
-  );
-  deepStrictEqual(reported(facts, "my-stack my-panel"), []);
+const TABLE = JSON.stringify({
+  "my-stack": "flex flex-col gap-4",
+  "my-panel": "bg-surface-raised border border-strong rounded-md p-6",
 });
 
-test("a class the project does not declare is still reported", () => {
+test("a class the project declares passes while undeclared classes are reported", async () => {
   const facts = factsFor(
     Object.values(designLanguages),
     engineAnswers(Object.values(designLanguages)),
     new Set(),
-    shortcutsIn(CONFIG),
+    readProjectShortcutsFile(await themesDir(TABLE)),
+  );
+  deepStrictEqual(reported(facts, "my-stack my-panel not-a-shortcut"), ["not-a-shortcut"]);
+});
+test("a class the project does not declare is still reported", async () => {
+  const facts = factsFor(
+    Object.values(designLanguages),
+    engineAnswers(Object.values(designLanguages)),
+    new Set(),
+    readProjectShortcutsFile(await themesDir(TABLE)),
   );
   deepStrictEqual(reported(facts, "not-a-shortcut"), ["not-a-shortcut"]);
 });
@@ -89,7 +89,7 @@ test("a bare composition name the project does not declare is unknown", () => {
     Object.values(designLanguages),
     engineAnswers(Object.values(designLanguages)),
     new Set(),
-    shortcutsIn(`export default { plugins: [] };`),
+    noShortcuts(),
   );
   const findings = checkClosedVocabulary(facts, {
     tag: "div",
@@ -103,76 +103,77 @@ test("a bare composition name the project does not declare is unknown", () => {
     findings.map((finding) => finding.data["cls"] ?? ""),
     ["stack"],
   );
-  deepStrictEqual(findings[0]?.fix, { range: [13, 18], text: "" });
+  deepStrictEqual(findings[0]?.fix, undefined);
+  deepStrictEqual(
+    findings[0]?.remedy,
+    "Replace `stack` with Spin utilities or a semantic primitive. If this file contains legacy non-Spin UI, exclude its path via `!` negations in `include` in `spin.ts` instead of suppressing with shortcuts.",
+  );
 });
 
-test("a shortcut that spends a class the theme cannot make is reported", () => {
+test("a shortcut that spends a class the theme cannot make is reported", async () => {
   // `gap-72` is a step no theme carries: the shortcut would style nothing,
   // and that is worth saying where the shortcut is used.
   const facts = factsFor(
     Object.values(designLanguages),
     engineAnswers(Object.values(designLanguages)),
     new Set(),
-    shortcutsIn(`spin.vite({ shortcuts: { stack: "flex flex-col gap-72" } })`),
+    readProjectShortcutsFile(
+      await themesDir(JSON.stringify({ stack: "flex flex-col gap-72" })),
+    ),
   );
   deepStrictEqual(reported(facts, "stack"), ["gap-72"]);
 });
 
-test("a project that declares shortcuts the lint cannot read says nothing", () => {
-  // The vocabulary cannot be read in full, so the rule that asks "can this
-  // be produced?" stands down — and only that rule.
-  const facts = factsFor(
-    Object.values(designLanguages),
-    engineAnswers(Object.values(designLanguages)),
-    new Set(),
-    shortcutsIn(`spin.vite({ shortcuts: studioShortcuts })`),
-  );
-  deepStrictEqual(reported(facts, "my-stack bg-primary"), []);
+test("a project that declares unreadable shortcuts marks unreadable true", async () => {
+  const declaration = readProjectShortcutsFile(await themesDir("{ not json"));
+  deepStrictEqual(declaration.unreadable, true);
 });
 
 test("the lint learns the shortcuts of the project a file belongs to", async () => {
   const root = await mkdtemp(join(tmpdir(), "spin-"));
   try {
-    await mkdir(`${root}/src`);
-    await writeFile(`${root}/vite.config.ts`, CONFIG);
-    await writeFile(`${root}/src/page.tsx`, `export const x = 1;\n`);
+    await mkdir(join(root, "spin"));
+    await mkdir(join(root, "src"));
+    await writeFile(join(root, "spin", "shortcuts.json"), TABLE);
+    await writeFile(join(root, "src", "page.tsx"), `export const x = 1;\n`);
     // The service warms before it judges — declared classes plus the
-    // expansions the config declares — so the direct read does the same.
-    const file = `${root}/src/page.tsx`;
-    const declared = await declaredClassesIn([file]);
+    // expansions the file declares — so the direct read does the same.
+    const file = join(root, "src", "page.tsx");
+    const declared = await candidatesIn([file]);
     for (const part of "flex flex-col gap-4 bg-surface-raised border border-strong rounded-md p-6".split(" ")) {
       declared.add(part);
     }
     await warmVocabulary(judgedRoot(file), declared);
     forgetFacts(judgedRoot(file));
     const facts = factsForFile(file, fallbackAnswers());
-    deepStrictEqual(reported(facts, "my-stack my-panel"), []);
-    deepStrictEqual(reported(facts, "not-a-shortcut"), ["not-a-shortcut"]);
+    deepStrictEqual(reported(facts, "my-stack my-panel not-a-shortcut"), ["not-a-shortcut"]);
   } finally {
     await rm(root, { recursive: true });
   }
 });
 
-test("a table the configuration keeps in a constant is read", async () => {
-  // The ordinary way to write one: a table of a dozen lines, named, and
-  // handed to the plugin by name.
+test("a design-system root from spin.ts is judged where it lives", async () => {
   const root = await mkdtemp(join(tmpdir(), "spin-"));
   try {
-    await mkdir(`${root}/src`);
+    await mkdir(join(root, "packages", "ui", "spin"), { recursive: true });
+    await mkdir(join(root, "src"));
     await writeFile(
-      `${root}/vite.config.ts`,
-      `const studioShortcuts = { "my-stack": "flex flex-col gap-4" };
-spin.vite({ shortcuts: studioShortcuts });`,
+      join(root, "packages", "ui", "spin", "shortcuts.json"),
+      JSON.stringify({ "my-stack": "flex flex-col gap-4" }),
     );
-    await writeFile(`${root}/src/page.tsx`, `export const x = 1;\n`);
-    const file = `${root}/src/page.tsx`;
-    const declared = await declaredClassesIn([file]);
+    await writeFile(
+      join(root, "spin.ts"),
+      `export default { themes: {}, dsRoot: "./packages/ui/spin" };\n`,
+    );
+    await loadSpinIntegration(root);
+    await writeFile(join(root, "src", "page.tsx"), `export const x = 1;\n`);
+    const file = join(root, "src", "page.tsx");
+    const declared = await candidatesIn([file]);
     for (const part of "flex flex-col gap-4".split(" ")) declared.add(part);
     await warmVocabulary(judgedRoot(file), declared);
     forgetFacts(judgedRoot(file));
     const facts = factsForFile(file, fallbackAnswers());
-    deepStrictEqual(reported(facts, "my-stack"), []);
-    deepStrictEqual(reported(facts, "not-a-shortcut"), ["not-a-shortcut"]);
+    deepStrictEqual(reported(facts, "my-stack not-a-shortcut"), ["not-a-shortcut"]);
   } finally {
     await rm(root, { recursive: true });
   }
@@ -181,13 +182,10 @@ spin.vite({ shortcuts: studioShortcuts });`,
 test("a project that declares no shortcuts adds no vocabulary", async () => {
   const root = await mkdtemp(join(tmpdir(), "spin-"));
   try {
-    await mkdir(`${root}/src`);
-    await writeFile(
-      `${root}/vite.config.ts`,
-      `export default { plugins: [] };`,
-    );
-    deepStrictEqual(Object.keys(readProjectShortcuts(root).shortcuts).length, 0);
-    const facts = factsForFile(`${root}/src/page.tsx`, fallbackAnswers());
+    await mkdir(join(root, "spin"));
+    await mkdir(join(root, "src"));
+    deepStrictEqual(Object.keys(readProjectShortcuts(join(root, "spin")).shortcuts).length, 0);
+    const facts = factsForFile(join(root, "src", "page.tsx"), fallbackAnswers());
     // Nothing declared, nothing added: a composition name is unknown.
     deepStrictEqual(reported(facts, "stack"), ["stack"]);
     deepStrictEqual(reported(facts, "not-a-shortcut"), ["not-a-shortcut"]);
@@ -196,10 +194,92 @@ test("a project that declares no shortcuts adds no vocabulary", async () => {
   }
 });
 
-test("a project with no configuration at all declares nothing", () => {
+test("a project with no themes directory at all declares nothing", () => {
   deepStrictEqual(
     Object.keys(readProjectShortcuts(undefined).shortcuts).length,
     0,
   );
   deepStrictEqual(noShortcuts().unreadable, false);
+});
+
+test("an empty shortcut reports its own error on the class list", async () => {
+  const message = `Empty shortcut "mantine-Button-root" in spin/shortcuts.json is forbidden — shortcuts must expand to real Spin utilities. Scope legacy non-Spin files via "include" negations in spin.ts instead.`;
+  const facts = factsFor(
+    Object.values(designLanguages),
+    engineAnswers(Object.values(designLanguages)),
+    new Set(),
+    readProjectShortcutsFile(
+      await themesDir(JSON.stringify({ "mantine-Button-root": "" })),
+    ),
+  );
+  const [finding] = checkClosedVocabulary(facts, element("flex"));
+  deepStrictEqual(finding?.messageId, "shortcutError");
+  deepStrictEqual(finding?.data, { error: message });
+  deepStrictEqual(finding?.remedy, message);
+  deepStrictEqual(renderMessage(RULES["closed-vocabulary"].meta, finding!), message);
+});
+
+test("the rule reports an empty shortcut at the class list instead of standing down", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-"));
+  try {
+    await mkdir(join(root, "spin"));
+    await mkdir(join(root, "src"));
+    await writeFile(
+      join(root, "spin", "shortcuts.json"),
+      JSON.stringify({ "mantine-Button-root": "" }),
+    );
+    const file = join(root, "src", "page.tsx");
+    await writeFile(file, `export const x = 1;\n`);
+    const seen: { messageId: string; data?: Record<string, string> }[] = [];
+    const visit = plugin.rules["closed-vocabulary"].create({
+      filename: file,
+      answers: engineAnswers(Object.values(designLanguages)),
+      report(descriptor) {
+        seen.push({ messageId: descriptor.messageId, data: descriptor.data });
+      },
+    }).JSXAttribute;
+    visit?.({
+      type: "JSXAttribute",
+      name: { name: "className" },
+      value: { value: "flex" },
+      parent: { type: "JSXOpeningElement", name: { name: "div" } },
+    });
+    deepStrictEqual(seen.length, 1);
+    deepStrictEqual(seen[0]?.messageId, "shortcutError");
+    deepStrictEqual(
+      seen[0]?.data,
+      { error: `Empty shortcut "mantine-Button-root" in spin/shortcuts.json is forbidden — shortcuts must expand to real Spin utilities. Scope legacy non-Spin files via "include" negations in spin.ts instead.` },
+    );
+  } finally {
+    await rm(root, { recursive: true });
+  }
+});
+
+test("lintFiles reports an empty shortcut against the shortcuts file", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-"));
+  try {
+    await mkdir(join(root, "spin"));
+    await mkdir(join(root, "src"));
+    await writeFile(
+      join(root, "spin", "shortcuts.json"),
+      JSON.stringify({ "tw-flex": "  " }),
+    );
+    const file = join(root, "src", "page.tsx");
+    await writeFile(file, `export const x = 1;\n`);
+    const report = await lintFiles([file]);
+    const shortcut = report.findings.filter(
+      (finding) => finding.messageId === "shortcutError",
+    );
+    deepStrictEqual(shortcut.length, 1);
+    deepStrictEqual(shortcut[0]?.file, join(root, "spin", "shortcuts.json"));
+    deepStrictEqual(shortcut[0]?.ruleId, "spin/closed-vocabulary");
+    deepStrictEqual(shortcut[0]?.line, 1);
+    deepStrictEqual(shortcut[0]?.column, 1);
+    deepStrictEqual(
+      shortcut[0]?.message,
+      `Empty shortcut "tw-flex" in spin/shortcuts.json is forbidden — shortcuts must expand to real Spin utilities. Scope legacy non-Spin files via "include" negations in spin.ts instead.`,
+    );
+  } finally {
+    await rm(root, { recursive: true });
+  }
 });

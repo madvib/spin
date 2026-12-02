@@ -86,7 +86,7 @@ function mount(overrides: Readonly<Record<string, unknown>> = {}): Harness {
 test("trigger click opens and closes the listbox", () => {
   const { api, events } = mount({ value: "minimal" });
   deepStrictEqual(api.open, false);
-  const trigger = api.getTriggerProps() as Record<string, unknown>;
+  const trigger = api.Trigger() as Record<string, unknown>;
   (trigger["onClick"] as () => void)();
   deepStrictEqual(api.open, true);
   (trigger["onClick"] as () => void)();
@@ -96,9 +96,9 @@ test("trigger click opens and closes the listbox", () => {
 
 test("keyboard highlight walks and Enter selects", () => {
   const { api } = mount({ value: "minimal" });
-  const trigger = api.getTriggerProps() as Record<string, unknown>;
+  const trigger = api.Trigger() as Record<string, unknown>;
   (trigger["onClick"] as () => void)();
-  const content = api.getContentProps() as Record<string, unknown>;
+  const content = api.Content() as Record<string, unknown>;
   const key = (keyName: string): void => {
     const made: Record<string, unknown> = { key: keyName, preventDefault: () => {} };
     (content["onKeyDown"] as (event: KeyboardEvent) => void)(made as unknown as KeyboardEvent);
@@ -119,7 +119,7 @@ test("keyboard highlight walks and Enter selects", () => {
 
 test("selecting an item commits value and closes", () => {
   const { api, events } = mount({ value: "minimal" });
-  const trigger = api.getTriggerProps() as Record<string, unknown>;
+  const trigger = api.Trigger() as Record<string, unknown>;
   (trigger["onClick"] as () => void)();
   deepStrictEqual(api.selectedItem.value, "minimal");
   api.select("neobrutalist");
@@ -136,7 +136,7 @@ test("a disabled item refuses selection", () => {
     themes:
       '[{"value":"minimal","label":"Silk"},{"value":"locked","label":"Locked","disabled":true}]',
   });
-  const trigger = api.getTriggerProps() as Record<string, unknown>;
+  const trigger = api.Trigger() as Record<string, unknown>;
   (trigger["onClick"] as () => void)();
   api.select("locked");
   deepStrictEqual(api.value, "minimal");
@@ -167,4 +167,22 @@ test("selecting while closed commits without opening", () => {
   deepStrictEqual(api.value, "neobrutalist");
   deepStrictEqual(api.open, false);
   deepStrictEqual(events.valueChange.length, 1);
+});
+
+test("syncDocument: false ignores stored theme in localStorage", () => {
+  const prev = (globalThis as Record<string, unknown>)["localStorage"];
+  (globalThis as Record<string, unknown>)["localStorage"] = {
+    getItem: () => "minimal",
+    setItem: () => {},
+  };
+  try {
+    const { api } = mount({
+      syncDocument: false,
+      defaultValue: "silk",
+      themes: [{ value: "silk", label: "Silk" }, { value: "nord", label: "Nord" }],
+    });
+    deepStrictEqual(api.value, "silk");
+  } finally {
+    (globalThis as Record<string, unknown>)["localStorage"] = prev;
+  }
 });

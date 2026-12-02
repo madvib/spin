@@ -16,10 +16,11 @@ import { spinClient } from "./client.ts";
 export interface RpcExample {
   readonly name: string;
   readonly html: string;
-  /** The mount tag for machine examples (`slider-basic`), rendered in the preview stage. */
+  /** The mount tag (`slider-basic`), rendered in the preview stage. */
   readonly mountHtml?: string;
   /** The example stem (`basic`), for the copy-to-project call. */
   readonly stem?: string;
+  readonly copyable?: boolean;
   /** Runs against the row after it mounts, for property-driven examples. */
   readonly onLoad?: string;
 }
@@ -27,7 +28,12 @@ export interface RpcExample {
 /** One component, with its examples, in one payload. */
 export interface RpcComponent {
   readonly name: string;
-  readonly kind?: "primitive" | "machine";
+  readonly kind: "css" | "spin";
+  readonly source?: "library" | "project";
+  readonly origin?: "shipped" | "copied" | "custom";
+  readonly file?: string;
+  readonly active?: boolean;
+  readonly updateAvailable?: boolean;
   readonly manifest?: {
     readonly parts: readonly string[];
     readonly slots: readonly string[];
@@ -38,11 +44,9 @@ export interface RpcComponent {
   };
   readonly tags: readonly string[];
   readonly variants: readonly string[];
-  /** The custom properties this component reads, so one call carries both
-   * the vocabulary and what it spends. */
+  readonly reads: readonly string[];
   readonly examples?: {
     readonly note: string;
-    /** The line that finishes an example markup alone cannot finish. */
     readonly onLoad?: string;
     readonly classes?: readonly {
       readonly name: string;
@@ -54,6 +58,12 @@ export interface RpcComponent {
 }
 
 type ListedEntry = {
+  readonly kind: "css" | "spin";
+  readonly source?: "library" | "project";
+  readonly origin?: "shipped" | "copied" | "custom";
+  readonly file?: string;
+  readonly active?: boolean;
+  readonly updateAvailable?: boolean;
   readonly name: string;
   readonly tags: readonly string[];
   readonly variants: readonly string[];
@@ -62,27 +72,28 @@ type ListedEntry = {
   readonly examples?: RpcComponent["examples"];
 };
 
-/** Every component, in one call. Primitives plus machine components. */
+/** Every component, in one call: CSS primitives plus `.spin` components (library + project). */
 export async function listPrimitives(): Promise<readonly RpcComponent[]> {
   const client = await spinClient();
   const listed = (await client.components.list({})) as readonly ListedEntry[];
   return listed.map((entry) => {
-    if (entry.manifest !== undefined) {
+    if (entry.kind === "spin") {
       const examples = entry.examples === undefined
         ? undefined
         : {
           ...entry.examples,
           rows: entry.examples.rows.map((row) => {
-            const onLoad = row.stem !== undefined
+            const onLoad = entry.source === "library" && row.stem !== undefined
               ? (EXAMPLE_ONLOAD[`${entry.name}/${row.stem}`] ?? row.onLoad)
               : row.onLoad;
             return onLoad === undefined ? row : { ...row, onLoad };
           }),
         };
       return {
-        name: `component-${entry.name}`,
-        kind: "machine" as const,
-        manifest: entry.manifest,
+        name: entry.source === "project" ? entry.name : `component-${entry.name}`,
+        kind: "spin" as const,
+        source: entry.source ?? "library",
+        ...(entry.manifest === undefined ? {} : { manifest: entry.manifest }),
         tags: [...entry.tags],
         variants: [...entry.variants],
         reads: [...entry.reads],
@@ -91,7 +102,12 @@ export async function listPrimitives(): Promise<readonly RpcComponent[]> {
     }
     return {
       name: entry.name,
-      kind: "primitive" as const,
+      kind: "css" as const,
+      ...(entry.source === undefined ? {} : { source: entry.source }),
+      ...(entry.origin === undefined ? {} : { origin: entry.origin }),
+      ...(entry.file === undefined ? {} : { file: entry.file }),
+      ...(entry.active === undefined ? {} : { active: entry.active }),
+      ...(entry.updateAvailable === undefined ? {} : { updateAvailable: entry.updateAvailable }),
       tags: [...entry.tags],
       variants: [...entry.variants],
       reads: [...entry.reads],
@@ -103,12 +119,33 @@ export async function listPrimitives(): Promise<readonly RpcComponent[]> {
 /** Copy one machine example into the project at `spin/<name>/<example>.html`. */
 export async function copyComponentExample(
   name: string,
-  example: string,
+  example?: string,
 ): Promise<{ file: string | null; tag: string | null; error: string | null }> {
   const bare = name.startsWith("component-")
     ? name.slice("component-".length)
     : name;
-  return (await spinClient()).components.copy({ name: bare, example });
+  return (await spinClient()).components.copy({
+    name: bare,
+    ...(example === undefined ? {} : { example }),
+  });
+}
+
+export async function copyPrimitiveCss(
+  name: string,
+): Promise<{ file: string | null; stylesFile: string | null; error: string | null }> {
+  return await (await spinClient()).components.copyPrimitive({ name });
+}
+
+export async function diffPrimitiveCss(
+  name: string,
+): Promise<{ name: string; file: string | null; modified: boolean; updateAvailable: boolean; diff: string; error: string | null }> {
+  return await (await spinClient()).components.primitiveDiff({ name });
+}
+
+export async function updatePrimitiveCss(
+  name: string,
+): Promise<{ file: string | null; version: string | null; error: string | null }> {
+  return await (await spinClient()).components.updatePrimitive({ name });
 }
 
 /** One component token a component declares: its path, type, scaffold value. */
@@ -142,7 +179,7 @@ export async function primitivesContract(
 ): Promise<RpcContract | undefined> {
   const result = await (await spinClient()).components.contract({ name });
   if ("error" in result) return undefined;
-  if (result.kind !== "primitive") return undefined;
+  // Both `css` primitives and `spin` components (e.g. `card`) can carry component tokens.
   return {
     tags: [...result.tags],
     variants: [...result.variants],
@@ -181,7 +218,7 @@ const UNIFIED = UNIFIED_COMPONENT_GROUPS;
  */
 export function unifiedComponentGroups(
   items: readonly RpcComponent[],
-  filter: "all" | "primitive" | "machine",
+  filter: "all" | "css" | "spin",
   query: string,
   icons: Readonly<Record<string, string>>,
 ): readonly UnifiedGroup[] {
@@ -202,16 +239,22 @@ export function unifiedComponentGroups(
   });
   const byName = (a: { name: string }, b: { name: string }): number =>
     displayComponentName(a.name).localeCompare(displayComponentName(b.name));
-  const groups = UNIFIED.map((group) => ({
-    label: group.label,
-    rows: group.members
-      .filter((name) => kept.has(name))
+  const groups: UnifiedGroup[] = [];
+  const projects = [...kept.keys()]
+    .filter((name) => kept.get(name)?.source === "project")
+    .map(rowOf)
+    .sort(byName);
+  if (projects.length > 0) groups.push({ label: "Project Components", rows: projects });
+  for (const group of UNIFIED) {
+    const rows = group.members
+      .filter((name) => kept.has(name) && kept.get(name)?.source !== "project")
       .map(rowOf)
-      .sort(byName),
-  })).filter((group) => group.rows.length > 0);
+      .sort(byName);
+    if (rows.length > 0) groups.push({ label: group.label, rows });
+  }
   const filed = new Set(UNIFIED.flatMap((group) => group.members));
   const rest = [...kept.keys()]
-    .filter((name) => !filed.has(name))
+    .filter((name) => !filed.has(name) && kept.get(name)?.source !== "project")
     .map(rowOf)
     .sort(byName);
   if (rest.length > 0) groups.push({ label: "Other", rows: rest });

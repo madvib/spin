@@ -1,12 +1,13 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import type { AncestorFacts, SemanticOptions } from "../src/core.ts";
-import { other, override, redundant } from "./semantic-helpers.ts";
+import { clashes, other, override, redundant } from "./semantic-helpers.ts";
 import plugin from "../src/index.ts";
 import { renderMessage, RULES } from "../src/rules.ts";
 
 /** The override rule's own words, as a message is rendered. */
 const OVERRIDE = RULES["prefer-theme-value"].meta;
+const proseColumn: readonly AncestorFacts[] = [{ tag: "prose", classes: [] }];
 
 test("a class that says something else overrides the theme", () => {
   // The heading takes its size from the theme's ladder; `type-body` reads a
@@ -47,9 +48,7 @@ test("the skin family says the element sets its own look", () => {
 });
 
 test("the spacing family says the theme owns the rhythm", () => {
-  // The space between blocks is the theme's wherever the theme types the
-  // element, and the class fights it.
-  const [finding] = override("p", "mt-6");
+  const [finding] = override("p", "mt-6", undefined, proseColumn);
   deepStrictEqual(
     renderMessage(OVERRIDE, finding!),
     "the theme owns the space between blocks; `mt-6` fights it. " +
@@ -58,10 +57,12 @@ test("the spacing family says the theme owns the rhythm", () => {
 });
 
 test("a painted descendant is offered the theme's value, not a variant", () => {
-  // The card's variants belong to the card; the title the card paints is
-  // not the card, so there is no variant to offer it. The card is spin's own
-  // element, so it is read with the `spin` dial.
-  const [finding] = override("card-title", "text-muted", SPIN);
+  // A painted table cell (`<td>`) owns its edge with no variants of its own,
+  // so the remedy offers the theme's value rather than an unrelated variant.
+  const [finding] = override("td", "border-primary", {
+    strictness: "strict",
+    semanticTags: "all",
+  });
   deepStrictEqual(finding?.data["family"], "skin");
   deepStrictEqual(finding?.data["remedy"], "Use the theme's value.");
 });
@@ -80,7 +81,7 @@ test("an override is an error and the element rule stays a suggestion", () => {
   // The rule stays a suggestion at the rule level (several owners stay
   // advisory); the single-owner error travels on the finding, where the
   // deliveries read it. TYPE-c legs: a surviving carrier — a removed atom
-  // is unknown, not an override (see type-suggestions.test.ts).
+  // is unknown, not an override.
   deepStrictEqual(plugin.rules["prefer-theme-value"].meta.type, "problem");
   deepStrictEqual(plugin.rules["prefer-element"].meta.type, "suggestion");
   const [finding] = other("div", "text-link");
@@ -114,7 +115,7 @@ test("a utility over a decision the element does not own is free", () => {
 
 test("the primitives' own variants are not reported", () => {
   // A variant is how the primitive is told to change; a class that is one
-  // of them is the sanctioned way to spend it.
+  // of them is the way to spend it.
   deepStrictEqual(redundant("button", "secondary"), []);
   deepStrictEqual(override("button", "secondary"), []);
   // And what the variant claimed is not the base's: the ghost button has no
@@ -131,17 +132,15 @@ test("a class under a state is not compared with the resting value", () => {
   deepStrictEqual(override("button", "hover:bg-primary"), []);
 });
 
-test("the spacing on a typed element is the theme's", () => {
-  // A paragraph's gap under it is the theme's rhythm, not the author's
-  // layout: `mb-4` says what the theme already says.
-  const [finding] = redundant("p", "mb-4");
+test("a paragraph in prose already has the theme's spacing", () => {
+  const [finding] = redundant("p", "mb-4", undefined, proseColumn);
   deepStrictEqual(finding?.messageId, "redundant");
   deepStrictEqual(finding?.data["properties"], "margin-bottom");
 });
 
 test("a spacing class that differs from the theme's is an override", () => {
   // The theme's rhythm under a paragraph is one step; `mb-2` is another.
-  const [finding] = override("p", "mb-2");
+  const [finding] = override("p", "mb-2", undefined, proseColumn);
   deepStrictEqual(finding?.messageId, "override");
   deepStrictEqual(finding?.data["family"], "spacing");
   deepStrictEqual(
@@ -182,8 +181,8 @@ test("the semantic tags dial chooses which elements count", () => {
     strictness: "strict",
     semanticTags: "spin",
   };
-  deepStrictEqual(override("card", "bg-surface", native), []);
-  deepStrictEqual(override("card", "bg-surface", spin).length, 1);
+  deepStrictEqual(override("alert", "bg-surface", native), []);
+  deepStrictEqual(override("alert", "bg-surface", spin).length, 1);
   deepStrictEqual(override("button", "bg-primary", native).length, 1);
   deepStrictEqual(override("button", "bg-primary", spin), []);
 });
@@ -222,7 +221,7 @@ test("the decoration family is not the element rule's business", () => {
     strictness: "strict",
     semanticTags: "all",
   };
-  deepStrictEqual(other("A", "no-underline", all), []);
+  deepStrictEqual(other("a", "no-underline", all), []);
   deepStrictEqual(other("span", "underline", all), []);
   // The redundancy rule still says it: the class sets what the element sets.
   const [finding] = redundant("button", "no-underline", all);
@@ -235,10 +234,10 @@ test("a control's spacing is answered by its size variant", () => {
   const [control] = override("button", "px-3");
   deepStrictEqual(
     control?.data["remedy"],
-    "Use a variant (`s-lg`, `s-sm`) or the theme's value.",
+    "Use a variant (`s-lg`, `s-sm`, …) or the theme's value.",
   );
   // A block is not a control: the theme's spacing step is the answer there.
-  const [block] = override("p", "mt-6");
+  const [block] = override("p", "mt-6", undefined, proseColumn);
   deepStrictEqual(block?.data["remedy"], "Use the theme's value.");
 });
 
@@ -322,6 +321,19 @@ test("an element a primitive only lays out is not painted", () => {
   // is laid out, not painted: nothing decides how it looks, so a utility on
   // it is the author's.
   deepStrictEqual(override("span", "rounded-sm border text-muted"), []);
+});
+
+test("a type-* style swapped by a conditional branch is a swap, not a stack", () => {
+  // A selected tree row wears `type-caption` at rest and adds
+  // `type-caption-emphasized` when selected: the branch's style swaps the
+  // resting one, so the merged branch reports nothing. Two styles both in
+  // resting is a stack, and still clashes.
+  deepStrictEqual(
+    clashes("button", "type-caption type-caption-emphasized", "type-caption"),
+    [],
+  );
+  const [clash] = clashes("div", "type-body type-code", "type-body type-code");
+  deepStrictEqual(clash?.messageId, "override");
 });
 
 test("stacking two type-* styles on the same element in the same state clashes", () => {

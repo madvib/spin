@@ -43,7 +43,7 @@ export const FIELDSET_EXAMPLES: readonly FieldsetExample[] = [
     name: "Release channel",
     html:
       `        <fieldset>
-          <legend><i class="i-lucide-rocket" aria-hidden="true"></i>Release channel<badge variant="primary">stable</badge></legend>
+          <legend><i class="i-lucide-rocket" aria-hidden="true"></i>Release channel<badge class="badge-primary">stable</badge></legend>
           <label><input type="radio" name="channel" checked><span>Stable · v4.12.0</span></label>
           <label><input type="radio" name="channel"><span>Beta · v4.12.1-rc2</span></label>
           <label><input type="radio" name="channel"><span>Nightly</span></label>
@@ -54,8 +54,8 @@ export const FIELDSET_EXAMPLES: readonly FieldsetExample[] = [
     html:
       `        <fieldset disabled>
           <legend><i class="i-lucide-lock" aria-hidden="true"></i>Locked while a deploy runs</legend>
-          <label><input type="text" value="checkout-api"><span>Service</span></label>
-          <label><input type="range" value="10"><span>Canary traffic</span></label>
+          <label><span>Service</span><input type="text" value="checkout-api"></label>
+          <label><span>Target region</span><input type="text" value="us-east-2"></label>
         </fieldset>`,
   },
 ];

@@ -12,9 +12,15 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { type Daemon, startDaemon } from "@spinjs/server/daemon";
 import { parseTokens, themeModes, validateTokens } from "@spinjs/theme";
-import { createSpinApp, createSpinClient, type SpinClient } from "../../src/api/index.ts";
+import {
+  createSpinApp,
+  createSpinClient,
+  defaultStudioDir,
+  type SpinClient,
+} from "../../src/api/index.ts";
 
 /**
  * The production path for theme add/remove/rename, end to end: a real daemon
@@ -88,8 +94,8 @@ describe("daemon project.themes over HTTP", () => {
     deepStrictEqual(
       listed.map((t) => [t.name, t.file]),
       [
-        ["acme", "spin/acme"],
-        ["birch", "spin/birch"],
+        ["acme", "spin/acme/tokens.json"],
+        ["birch", "spin/birch/tokens.json"],
       ],
       "a brand carries its identity path; a fixture with no brand lists nothing else",
     );
@@ -116,12 +122,8 @@ describe("daemon project.themes over HTTP", () => {
       join(branded, "brand.json"),
     );
     writeFileSync(
-      join(branded, "brand.ts"),
-      `import doc from "./brand.json";\nexport const acmeBrand = { themes: { brand: doc } };\n`,
-    );
-    writeFileSync(
-      join(branded, "vite.config.ts"),
-      `import { acmeBrand } from "./brand.ts";\nimport { spin } from "@spinjs/dev/vite";\nexport default { plugins: [spin.vite({ extends: acmeBrand })] };\n`,
+      join(branded, "spin.ts"),
+      `import doc from "./brand.json";\nexport default { themes: { brand: doc } };\n`,
     );
     try {
       const served = await client.project.themes.read({
@@ -156,8 +158,8 @@ describe("daemon project.themes over HTTP", () => {
         (await client.project.themes.list({ root: branded })).find(
           (t) => t.name === "brand",
         )?.file,
-        "spin/brand.json",
-        "the fork is the project's own file",
+        "spin/brand/tokens.json",
+        "the fork is the project's own brand directory",
       );
       const removed = await client.project.themes.remove({
         name: "brand",
@@ -219,10 +221,10 @@ describe("daemon project.themes over HTTP", () => {
     // what a shared module root would do — and this test failed until the
     // root became a per-call answer.
     const other = mkdtempSync(join(tmpdir(), "spin-other-"));
-    mkdirSync(join(other, "spin"));
+    mkdirSync(join(other, "spin", "solo"), { recursive: true });
     copyFileSync(
       join(fixture.pathname, "acme", "tokens.json"),
-      join(other, "spin", "solo.json"),
+      join(other, "spin", "solo", "tokens.json"),
     );
     const theirs = await client.project.themes.list({ root: other });
     deepStrictEqual(
@@ -258,17 +260,6 @@ describe("daemon project.themes over HTTP", () => {
     // only thing that knows a project needs both.
     deepStrictEqual(detect.uno, true, "init wrote a build config");
     deepStrictEqual(detect.wired, true, "and that config wires the preset");
-    const config = readFileSync(join(fresh, "vite.config.ts"), "utf8");
-    deepStrictEqual(
-      config.includes('"@spinjs/dev/vite"'),
-      true,
-      "it applies the spin plugin",
-    );
-    deepStrictEqual(
-      config.includes("spin.vite()"),
-      true,
-      "with the vite stage, not raw uno",
-    );
     const listed = await client.project.themes.list({ root: fresh });
     deepStrictEqual(
       listed.map((t) => t.name),
@@ -299,7 +290,7 @@ describe("daemon project.themes over HTTP", () => {
       root: fresh,
     });
     deepStrictEqual(written.error, null);
-    deepStrictEqual(readdirSync(join(fresh, "spin")), ["first.json"]);
+    deepStrictEqual(readdirSync(join(fresh, "spin")), ["first"]);
     const detected = await client.project.detect({ root: fresh });
     deepStrictEqual(detected.spin, true, "the write made the project");
     rmSync(fresh, { recursive: true, force: true });
@@ -369,22 +360,6 @@ describe("daemon project.themes over HTTP", () => {
     deepStrictEqual(res.status, 200, "the daemon answers its own procedures");
   });
 
-  it("writes a config and reads it back, over HTTP", async () => {
-    // The studio's seat and order persist through the daemon, not around it:
-    // the write lands in spin/config.json and the read names the file, so a
-    // client can tell an author their values are written rather than default.
-    const wrote = await client.project.config.write({
-      config: { activeTheme: "acme", themeOrder: ["acme", "birch"] },
-    });
-    deepStrictEqual(wrote.error, null);
-    const read = await client.project.config.read({});
-    deepStrictEqual(read.config, {
-      activeTheme: "acme",
-      themeOrder: ["acme", "birch"],
-    });
-    deepStrictEqual(read.file, "spin/config.json");
-  });
-
   it("serves the studio entry with mount-absolute assets on a nested route", async () => {
     // The bundle's asset references are relative (`./assets/…`): served
     // verbatim on `/studio/themes/type`, the browser resolves them against
@@ -413,6 +388,53 @@ describe("daemon project.themes over HTTP", () => {
       await root.text(),
       '<script src="/studio/assets/app.js"></script><link href="/studio/assets/app.css">',
     );
+    const asset = await app.request("/studio/assets/app.js");
+    deepStrictEqual(await asset.text(), "ok");
+    for (const response of [res, root, asset]) {
+      deepStrictEqual(
+        response.headers.get("cross-origin-resource-policy"),
+        "cross-origin",
+        "studio resources load inside a cross-origin-isolated parent",
+      );
+      deepStrictEqual(
+        response.headers.get("access-control-allow-origin"),
+        "*",
+        "cross-origin studio navigation is allowed",
+      );
+      deepStrictEqual(
+        response.headers.get("cross-origin-opener-policy"),
+        "same-origin",
+        "the studio keeps its opener relationship isolated",
+      );
+      deepStrictEqual(
+        response.headers.get("cross-origin-embedder-policy"),
+        "require-corp",
+        "the studio opts into the isolated embedding context",
+      );
+    }
+  });
+
+  it("finds dist/studio from both flat dist/ chunks and nested dist/api/ modules", () => {
+    // Published `@spinjs/dev` bundles flat chunks directly into `dist/` (e.g.
+    // `dist/plugin.js`), while `dist/api/index.js` sits one level deeper. Both
+    // must locate `dist/studio/index.html` without falling through to 404.
+    const pkg = mkdtempSync(join(tmpdir(), "spin-studio-dir-"));
+    try {
+      const studio = join(pkg, "dist", "studio");
+      mkdirSync(join(pkg, "dist", "api"), { recursive: true });
+      mkdirSync(studio, { recursive: true });
+      writeFileSync(join(studio, "index.html"), "<!doctype html>");
+      deepStrictEqual(
+        defaultStudioDir(pathToFileURL(join(pkg, "dist", "plugin.js")).href),
+        studio,
+      );
+      deepStrictEqual(
+        defaultStudioDir(pathToFileURL(join(pkg, "dist", "api", "index.js")).href),
+        studio,
+      );
+    } finally {
+      rmSync(pkg, { recursive: true, force: true });
+    }
   });
 
   it("refuses a name that escapes the themes directory", async () => {

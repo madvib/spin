@@ -37,8 +37,18 @@ import type { ThemeDocument } from "@spinjs/theme";
  * rule that states `appearance: none` first and a border second still gets
  * its border, and a rule that states neither keeps the platform's.
  */
-const RESET_CSS =
-  "*, ::before, ::after { box-sizing: border-box; border-width: 0; }";
+const RESET_CSS = [
+  "*, ::before, ::after { box-sizing: border-box; border-width: 0; }",
+  "input[type='number']::-webkit-outer-spin-button,",
+  "input[type='number']::-webkit-inner-spin-button {",
+  "  -webkit-appearance: none;",
+  "  margin: 0;",
+  "}",
+  "input[type='number'] {",
+  "  appearance: textfield;",
+  "  -moz-appearance: textfield;",
+  "}",
+].join("\n");
 
 // The `hidden` attribute hides, full stop. Every primitive states `display`,
 // and a utility can too — both beat the UA stylesheet, so without this a
@@ -92,6 +102,14 @@ export interface PreflightInput {
    * always mode-invariant: a dark mode never restates spacing.
    */
   spacingTrees?: Record<string, TokenTree>;
+  /** Static `@keyframes` blocks collected from compiled primitive/component styles. */
+  keyframes?: readonly string[];
+  /** Register the utility-owned axis channels as non-inheriting properties. */
+  readonly translateProperties?: boolean;
+  /** The layer that carries translate channels when utility output is suppressed. */
+  readonly translatePropertiesLayer?: "default" | "primitives";
+  /** Layers the project's `spin/styles.css` does not import. */
+  readonly omitLayers?: readonly ("reset" | "theme")[];
 }
 
 /** A provider plus the UnoCSS layer it emits into. */
@@ -106,12 +124,10 @@ interface Assembled extends PreflightProvider {
  * `$extensions.spin.fonts`, and the sheet carries the union. The merge exists
  * because a theme's name must never decide whether its type loads — an
  * earlier assembler read `documents.light` and silently shipped no faces for
-  * a project whose themes were named anything else, which is every project
-  * after the languages stopped being called `light`.
+ * a project whose themes were named anything else, which is every project
+ * after the languages stopped being called `light`.
  */
-function declaredFaces(
-  documents: Record<string, ThemeDocument>,
-): FontResult {
+function declaredFaces(documents: Record<string, ThemeDocument>): FontResult {
   const merged: FontResult = { fonts: [], issues: [] };
   for (const doc of Object.values(documents)) {
     const declared = readFonts(doc as Record<string, unknown>);
@@ -128,9 +144,7 @@ function declaredFaces(
  * recognise, so the order we write is not the order that ships. `name` breaks
  * ties so the result is stable across runs.
  */
-function assemble(
-  input: PreflightInput,
-): Assembled[] {
+function assemble(input: PreflightInput): Assembled[] {
   const base: Assembled[] = [
     {
       name: "theme/document-defaults",
@@ -147,6 +161,27 @@ function assemble(
   ];
 
   const providers: Assembled[] = [
+    ...(input.translateProperties === true
+      ? [
+          {
+            name: "utility/translate-properties",
+            layer: input.translatePropertiesLayer ?? "default",
+            order: 0,
+            getCSS: () =>
+              ["--spin-translate-x", "--spin-translate-y"]
+                .map((name) =>
+                  [
+                    `@property ${name} {`,
+                    "  syntax: '*';",
+                    "  inherits: false;",
+                    "  initial-value: 0px;",
+                    "}",
+                  ].join("\n"),
+                )
+                .join("\n"),
+          },
+        ]
+      : []),
     {
       name: "reset",
       layer: "reset",
@@ -175,9 +210,7 @@ function assemble(
           modes[name] = themeModes(doc);
         }
         const paletteModes: Record<string, readonly ("light" | "dark")[]> = {};
-        for (
-          const [name, doc] of Object.entries(input.paletteDocuments ?? {})
-        ) {
+        for (const [name, doc] of Object.entries(input.paletteDocuments ?? {})) {
           paletteModes[name] = themeModes(doc);
         }
         return generateThemeCss(input.trees, {
@@ -200,19 +233,28 @@ function assemble(
       ...provider,
       layer: "primitives",
     })),
+    ...(input.keyframes !== undefined && input.keyframes.length > 0
+      ? [
+          {
+            name: "primitives/keyframes",
+            layer: "primitives",
+            order: -50,
+            getCSS: () => input.keyframes!.join("\n"),
+          },
+        ]
+      : []),
     // No component stylesheets. Every primitive is a RULE, so a component
     // ships its CSS by being matched — there is no file to concatenate, and
     // nothing here can pull a component into a page that does not use it.
   ];
 
+  const omitted = new Set<string>(input.omitLayers ?? []);
   return providers
-    .filter((provider) => provider.getCSS().trim().length > 0)
+    .filter((provider) => !omitted.has(provider.layer) && provider.getCSS().trim().length > 0)
     .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
 }
 
-export function buildPreflights(
-  input: PreflightInput,
-) {
+export function buildPreflights(input: PreflightInput) {
   return assemble(input).map((provider) => ({
     layer: provider.layer,
     getCSS: () => provider.getCSS().trim(),

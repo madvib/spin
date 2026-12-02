@@ -1,5 +1,5 @@
 import { createEffect, createSignal, Show } from "solid-js";
-import { createSpinComponent } from "@spinjs/components/solid";
+import { useSpinController } from "@spinjs/components/solid";
 import { colorPicker } from "@spinjs/components/color-picker";
 import { toHex } from "@spinjs/theme";
 export function ColorField(props: {
@@ -11,26 +11,9 @@ export function ColorField(props: {
   label?: string;
 }) {
   const [element, setElement] = createSignal<HTMLElement>();
-  const ctl = createSpinComponent(element, colorPicker);
-  createEffect(() => {
-    const current = toHex(props.value);
-    if (current === undefined) return;
-    // Returned, so the disposer runs on re-bind: a dropped disposer leaks
-    // the listener, and one machine event would commit once per bind.
-    return ctl.bind(
-      { value: current, format: "hex" },
-      {
-        "value-change-end": (event: CustomEvent<{ value: string }>) => {
-          const ok = props.onCommit(event.detail.value);
-          if (!ok) {
-            ctl.bind({ value: current, format: "hex" });
-          }
-        },
-      },
-    );
-  });
+  const colorBinding = useSpinController(element, colorPicker);
   // The trigger is stable across document changes: the panel's hex input
-  // is the machine's, and the bind above owns it, so no draft element is
+  // is the machine's, and the props above own it, so no draft element is
   // needed to drop stale panel state. The hidden input follows the
   // document through an effect: its property holds the author's last
   // keystroke, and an undo that moves the document without touching the
@@ -47,6 +30,10 @@ export function ColorField(props: {
           ref={(el: HTMLElement) => setElement(el)}
           prop:value={props2.current}
           prop:format="hex"
+          on:value-change-end={(event: CustomEvent<{ value: string }>) => {
+            const ok = props.onCommit(event.detail.value);
+            if (!ok) colorBinding.commands.setValue(props2.current);
+          }}
         />
         <Show when={props.id !== undefined || props.label !== undefined}>
           <input
@@ -54,7 +41,9 @@ export function ColorField(props: {
             id={props.id}
             aria-label={props.label}
             value={props2.current}
-            ref={(el) => { hidden = el as HTMLInputElement; }}
+            ref={(el) => {
+              hidden = el as HTMLInputElement;
+            }}
             tabIndex={-1}
             class="sr-only"
             onChange={(e) => {

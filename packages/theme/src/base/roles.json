@@ -2,6 +2,11 @@
   "$description": "The roles a theme must declare: the palette, the contrast floors that make a palette usable, and the focus ring every interactive element shares. Each entry carries the path, type, scaffold placeholder, documentation, and the $extensions.spin.floors it owes. The TypeScript contract derives BASE_ROLES from this document, so this file — not a TS array — is the single source of truth.",
   "color": {
     "$type": "color",
+    "$extensions": {
+      "spin": {
+        "zone": "skin"
+      }
+    },
     "text": {
       "$value": "#111111",
       "$description": "Default body text.",
@@ -37,6 +42,10 @@
     "border": {
       "$value": "#999999",
       "$description": "Hairlines and dividers."
+    },
+    "border-control": {
+      "$value": "{color.border}",
+      "$description": "Edge color for framed controls such as buttons and fields."
     },
     "primary": {
       "$value": "#333333",
@@ -207,6 +216,11 @@
   },
   "focus": {
     "$type": "dimension",
+    "$extensions": {
+      "spin": {
+        "zone": "layout"
+      }
+    },
     "width": {
       "$value": "2px",
       "$description": "Focus ring width."

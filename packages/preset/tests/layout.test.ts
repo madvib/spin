@@ -3,8 +3,10 @@ import assert, { deepStrictEqual } from "node:assert/strict";
 import { createGenerator } from "@unocss/core";
 import { readFileSync } from "node:fs";
 import { spinPreset } from "../src/index.ts";
-import { CONTROL_FIELDS } from "../src/rules/primitives/field.ts";
 import { designLanguages } from "@spinjs/theme";
+
+const CONTROL_FIELDS =
+  'input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]):not([type="reset"]):not([type="button"]):not([type="file"]):not([type="image"]):not([type="hidden"])';
 
 /**
  * The layout contract: a row that fits, a cell that does not break, a table
@@ -38,7 +40,11 @@ async function sheetFor(
   document: Record<string, unknown> = theme,
 ): Promise<string> {
   const uno = await createGenerator({
-    presets: [spinPreset({ themes: { light: document } })],
+    presets: [
+      spinPreset({
+        themes: { light: document },
+      }),
+    ],
   });
   const { css } = await uno.generate(markup);
   return css;
@@ -252,6 +258,117 @@ test("a card's header stacks its text beside a trailing action", async () => {
   );
 });
 
+test("every form control spends one shared height floor", async () => {
+  // A toolbar is four controls in one row — a button, a text field, a search
+  // field, a select — and each is a DIFFERENT rule: the button's, the field
+  // box's, the single-line yield's, the search yield's. The row aligns only
+  // when all four spend the same floor, whatever subset the page names: a
+  // page with only a select and a button aligns those two.
+  for (const [name, document] of Object.entries(designLanguages)) {
+    const floors = new Set<string>();
+    for (
+      const markup of [
+        "<button>Deploy</button>",
+        "<input>",
+        '<input type="search">',
+        "<select><option>a</option></select>",
+      ]
+    ) {
+      const css = await sheetFor(markup, document);
+      const floor = declarationsFor(css, ":is(input, textarea, select)")["min-height"] ??
+        declarationsFor(css, CONTROL_FIELDS)["min-height"] ??
+        declarationsFor(css, 'input[type="search"]')["min-height"] ??
+        declarationsFor(
+          css,
+          ':is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"]))',
+        )["min-height"];
+      assert(
+        floor !== undefined,
+        `${name}: ${markup} spends no control-height floor`,
+      );
+      floors.add(floor);
+    }
+    deepStrictEqual(
+      [...floors],
+      [
+        "calc(max(var(--font-style-body-size) * var(--font-style-body-leading), var(--font-style-label-size) * var(--font-style-label-leading)) + (2 * var(--spacing-2)) + (2 * var(--border-width)))",
+      ],
+      `${name}: the four controls share one floor`,
+    );
+  }
+});
+
+test("a control keeps its floor in every layout container", async () => {
+  // The floor is a MINIMUM, not a height: a fixed `height` on any control
+  // selector would pin it while its siblings stretch, re-opening the 2–3px
+  // `.join` step in every `flex`, `inline-flex`, `grid`, and `<form>` row.
+  // The joins' own `width: auto` / `flex: 1 1 auto` reset is what frees a
+  // joined field from the field box's full-line width — stated on
+  // `.join > *`, never on the control itself.
+  for (const [name, document] of Object.entries(designLanguages)) {
+    for (
+      const markup of [
+        '<div class="flex"><input><select><option>a</option></select><button>Go</button></div>',
+        '<div class="inline-flex"><input><select><option>a</option></select><button>Go</button></div>',
+        '<div class="grid"><input><select><option>a</option></select><button>Go</button></div>',
+        "<form><input><select><option>a</option></select><button>Go</button></form>",
+        '<div class="join"><input class="join-item" type="search"><button class="join-item">Go</button></div>',
+      ]
+    ) {
+      const css = await sheetFor(markup, document);
+      for (
+        const selector of [
+          ":is(input, textarea, select)",
+          CONTROL_FIELDS,
+          ':is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"]))',
+        ]
+      ) {
+        const decls = declarationsFor(css, selector);
+        assert(
+          decls["min-height"] !== undefined,
+          `${name}: ${selector} spends no floor in ${markup}`,
+        );
+        deepStrictEqual(
+          decls["height"],
+          undefined,
+          `${name}: ${selector} pins a fixed height in ${markup}`,
+        );
+      }
+    }
+    const css = await sheetFor(
+      '<div class="join"><input class="join-item" type="search"><button class="join-item">Go</button></div>',
+    );
+    deepStrictEqual(
+      declarationsFor(css, ".join > *")["width"],
+      "auto",
+      "the join frees a joined field from the field box's full-line width",
+    );
+    deepStrictEqual(
+      declarationsFor(css, ".join > *")["flex"],
+      "1 1 auto",
+      "joined items split the line evenly from their contents",
+    );
+  }
+});
+
+test("a field in a row flex container sizes from its contents", async () => {
+  // The field box's `width: 100%` fills a form line — but as a flex item it
+  // is a full-row basis, so a bare input beside a button wrapped to its own
+  // line instead of siding by side. The row flex rules reset a direct field
+  // child to content width; column flex keeps the full-line width.
+  for (const utility of ["flex", "inline-flex"]) {
+    const css = await sheetFor(`<div class="${utility}"><input></div>`);
+    deepStrictEqual(
+      declarationsFor(
+        css,
+        `.${utility}:not(.flex-col):not(.flex-col-reverse) > :is(input, textarea, select)`,
+      )["width"],
+      "auto",
+      `${utility} frees a direct field child to its contents`,
+    );
+  }
+});
+
 test("a field and a button share one control height", async () => {
   // The two controls sit in the same rows — a search field beside its submit,
   // a form's input above its button — and they used to be two different
@@ -342,8 +459,8 @@ test("a small field lands on the small button height", async () => {
   );
   deepStrictEqual(
     button["min-height"],
-    "calc(var(--button-s-sm-type-size) + (2 * var(--spacing-1)) + (2 * var(--border-width)))",
-    "the small button lands on its own small tuple, which defaults to the label style",
+    "calc(var(--font-style-label-size) + (2 * var(--spacing-1)) + (2 * var(--border-width)))",
+    "the small button lands on the label style",
   );
   const md = declarationsFor(css, CONTROL_FIELDS)["min-height"];
   assert(
@@ -517,5 +634,112 @@ test("a bare label stacks vertically while <label class=\"flex\"> lays out as a 
   deepStrictEqual(
     declarationsFor(css, ":where(label).flex:where(:not(.flex-col):not(.flex-col-reverse))")["flex-direction"],
     "row",
+  );
+});
+
+test("an icon button sets min-width to match control height so it stays square in flex rows", async () => {
+  const css = await sheetFor('<button type="button" class="icon">x</button>');
+  const baseDecls = declarationsFor(
+    css,
+    ':is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"]))',
+  );
+  const iconDecls = declarationsFor(
+    css,
+    ':is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).icon',
+  );
+  assert(
+    baseDecls["min-height"] !== undefined,
+    "the button base declares min-height",
+  );
+  deepStrictEqual(
+    iconDecls["min-width"],
+    baseDecls["min-height"],
+    "icon button min-width matches button control min-height",
+  );
+});
+
+test("a link acting as a button clears text-decoration above bare <a>", async () => {
+  const css = await sheetFor('<a href="/demo" role="button" class="primary">Demo</a>');
+  const decls = declarationsFor(css, '[role="button"]');
+  deepStrictEqual(
+    decls["text-decoration"],
+    "none",
+    "role=button clears the <a> underline with higher specificity than bare <a>",
+  );
+});
+
+test("a subtle button wears the raised surface with the default edge and no shadow", async () => {
+  // The quiet toolbar control: the raised fill and the divider edge it
+  // would otherwise rebuild from utilities, with the page's ink — and no
+  // shadow, because a row of quiet controls must not float.
+  const css = await sheetFor('<button class="subtle">Copy</button>');
+  const decls = declarationsFor(
+    css,
+    ':is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).subtle',
+  );
+  deepStrictEqual(decls["background-color"], "var(--color-surface-raised)");
+  deepStrictEqual(decls["border-color"], "var(--color-border-control)");
+  deepStrictEqual(decls["box-shadow"], "none");
+  deepStrictEqual(decls["color"], "var(--color-text)");
+});
+
+test("a subtle hover answers without lifting", async () => {
+  // The edge takes the strong step and the fill settles to the page
+  // surface; the shadow and the transform stay suppressed, because a
+  // quiet control that floats on hover is not quiet.
+  const css = await sheetFor('<button class="subtle">Copy</button>');
+  const hover = declarationsFor(
+    css,
+    ':is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).subtle:hover:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"])',
+  );
+  deepStrictEqual(hover["background-color"], "var(--color-surface)");
+  deepStrictEqual(hover["border-color"], "var(--color-border-strong)");
+  deepStrictEqual(hover["box-shadow"], "none");
+  deepStrictEqual(hover["transform"], "none");
+});
+
+test("an extra-small button floors below the small step but above a badge", async () => {
+  // The toolbar size: the small step's padding with the code voice, so the
+  // min-height lands under `s-sm` — and the floor accounts for the edge,
+  // which is what keeps the control distinguishable from an edgeless pill.
+  const css = await sheetFor('<button class="s-xs">Copy</button><button class="s-sm">Save</button>');
+  const base = ':is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"]))';
+  const xs = declarationsFor(css, `${base}.s-xs`);
+  const sm = declarationsFor(css, `${base}.s-sm`);
+  deepStrictEqual(xs["padding-inline-start"], "var(--spacing-2)");
+  deepStrictEqual(xs["padding-top"], "var(--spacing-1)");
+  deepStrictEqual(xs["font-size"], "var(--font-style-code-size)");
+  deepStrictEqual(
+    xs["min-height"],
+    "calc(var(--font-style-code-size) + (2 * var(--spacing-1)) + (2 * var(--border-width)))",
+  );
+  assert(
+    (xs["min-height"] ?? "").includes("(2 * var(--border-width))"),
+    "the extra-small floor accounts for the edge",
+  );
+  deepStrictEqual(
+    sm["min-height"],
+    "calc(var(--font-style-label-size) + (2 * var(--spacing-1)) + (2 * var(--border-width)))",
+  );
+});
+
+test("a focused join-item lifts above its sibling so the focus ring is not clipped", async () => {
+  const css = await sheetFor('<div class="join"><input class="join-item" /><button class="join-item">Search</button></div>');
+  const focused = declarationsFor(
+    css,
+    ".join-item:focus, .join-item:focus-visible, .join-item:focus-within",
+  );
+  deepStrictEqual(focused["position"], "relative");
+  deepStrictEqual(focused["z-index"], "1");
+});
+
+test("an s-sm search input keeps its size min-height over the search floor", async () => {
+  const css = await sheetFor('<input type="search" class="s-sm" />');
+  const searchFloor = declarationsFor(css, ':where(input[type="search"])');
+  const sm = declarationsFor(css, ":is(input, select).s-sm");
+  deepStrictEqual(searchFloor["line-height"], "1");
+  assert(
+    (sm["min-height"] ?? "").includes("--spacing-1"),
+    "s-sm search input uses spacing-1 min-height",
   );
 });

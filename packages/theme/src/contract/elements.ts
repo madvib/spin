@@ -36,7 +36,7 @@ export interface ElementDeclaration {
   readonly group: string;
   /** The element that spends it. The same name as the group, always. */
   readonly element: string;
-  /** The dotted path, e.g. `card.radius`. */
+  /** The dotted path, e.g. `card.padding`. */
   readonly path: string;
   readonly type: TokenType;
   /**
@@ -124,6 +124,7 @@ function walkScalar(
 const LANGUAGE_LITERALS: Record<string, string> = {
   "color.border": "#e5e5e5",
   "color.border-strong": "#999999",
+  "color.primary": "#2563eb",
   "color.surface-sunken": "#f0f0f0",
 };
 
@@ -199,13 +200,12 @@ function languageValue(
 export const ELEMENT_ROLES: readonly ElementDeclaration[] = [
   ...scalarLeaves(primitives, [
     "badge",
-    "button",
     "checkbox",
     "switch",
     "card",
     "alert",
-    "field",
     "table",
+    "prose",
   ]),
   ...scalarLeaves(reference, ["icon"]),
   ...scalarLeaves(elements, ["link"]),

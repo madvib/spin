@@ -1,3 +1,4 @@
+import { DOMAIN_ARG_KEYS } from "@spinjs/components/runtime/syntax/classes";
 import type { Extractor } from "@unocss/core";
 
 /**
@@ -30,6 +31,198 @@ export const classObjectExtractor: Extractor = {
     return out;
   },
 };
+
+/**
+ * The classes inside noun-first part/slot spread style configs:
+ * `{...s.Trigger({ base: ["flex", { "text-primary": cond }], open: "hover:(bg-surface border)" })}`.
+ */
+export const partStyleExtractor: Extractor = {
+  name: "spin/part-style",
+  order: 0,
+  extract({ code }) {
+    const out: string[] = [];
+    for (const spread of spreadCalls(code)) {
+      const styleArg = styleObjectArgOf(spread);
+      if (styleArg === undefined) continue;
+      for (const valueExpr of styleObjectValues(styleArg)) {
+        for (const token of tokensFromStyleValue(valueExpr)) {
+          out.push(token);
+        }
+      }
+    }
+    return out;
+  },
+};
+
+const PART_CALL_NAME = /^(?:[A-Za-z_$][\w$]*\.)*[A-Z][A-Za-z0-9]*$/;
+
+function skipStringLiteral(code: string, start: number): number {
+  const quote = code[start]!;
+  let i = start + 1;
+  while (i < code.length) {
+    if (code[i] === "\\") {
+      i += 2;
+      continue;
+    }
+    if (code[i] === quote) return i + 1;
+    i++;
+  }
+  return code.length;
+}
+
+function spreadCalls(code: string): string[] {
+  const out: string[] = [];
+  const pattern = /\{\.\.\./g;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(code)) !== null) {
+    let depth = 1;
+    let i = match.index + match[0].length;
+    while (i < code.length) {
+      const ch = code[i]!;
+      if (ch === '"' || ch === "'" || ch === "`") {
+        i = skipStringLiteral(code, i);
+        continue;
+      }
+      if (ch === "{") depth++;
+      else if (ch === "}") {
+        depth--;
+        if (depth === 0) break;
+      }
+      i++;
+    }
+    if (depth !== 0) continue;
+    out.push(code.slice(match.index + 4, i).trim());
+    pattern.lastIndex = i + 1;
+  }
+  return out;
+}
+
+function splitQuotedTop(body: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let start = 0;
+  let i = 0;
+  while (i < body.length) {
+    const ch = body[i]!;
+    if (ch === '"' || ch === "'" || ch === "`") {
+      i = skipStringLiteral(body, i);
+      continue;
+    }
+    if (ch === "{" || ch === "[" || ch === "(") depth++;
+    else if (ch === "}" || ch === "]" || ch === ")") depth--;
+    else if (ch === "," && depth === 0) {
+      const part = body.slice(start, i).trim();
+      if (part.length > 0) out.push(part);
+      start = i + 1;
+    }
+    i++;
+  }
+  const tail = body.slice(start).trim();
+  if (tail.length > 0) out.push(tail);
+  return out;
+}
+
+function styleObjectArgOf(callExpr: string): string | undefined {
+  if (!callExpr.endsWith(")")) return undefined;
+  const openParen = callExpr.indexOf("(");
+  if (openParen <= 0) return undefined;
+  const callee = callExpr.slice(0, openParen).trim();
+  if (!PART_CALL_NAME.test(callee)) return undefined;
+  const args = splitQuotedTop(callExpr.slice(openParen + 1, -1));
+  if (args.length === 0) return undefined;
+  const candidate = (args.length >= 2 ? args[1] : args[0])?.trim();
+  if (candidate === undefined || !candidate.startsWith("{") || !candidate.endsWith("}")) {
+    return undefined;
+  }
+  if (args.length === 1) {
+    const entries = splitQuotedTop(candidate.slice(1, -1));
+    let hasBase = false;
+    let hasDomainKey = false;
+    for (const entry of entries) {
+      const colon = entry.indexOf(":");
+      if (colon < 0) continue;
+      const rawKey = entry.slice(0, colon).trim().replace(/^["']|["']$/g, "");
+      if (rawKey === "base") hasBase = true;
+      if (DOMAIN_ARG_KEYS.has(rawKey)) hasDomainKey = true;
+    }
+    if (hasDomainKey && !hasBase) return undefined;
+  }
+  return candidate;
+}
+
+function styleObjectValues(objLiteral: string): string[] {
+  const values: string[] = [];
+  for (const entry of splitQuotedTop(objLiteral.slice(1, -1))) {
+    let depth = 0;
+    let colon = -1;
+    let i = 0;
+    while (i < entry.length) {
+      const ch = entry[i]!;
+      if (ch === '"' || ch === "'" || ch === "`") {
+        i = skipStringLiteral(entry, i);
+        continue;
+      }
+      if (ch === "{" || ch === "[" || ch === "(") depth++;
+      else if (ch === "}" || ch === "]" || ch === ")") depth--;
+      else if (ch === ":" && depth === 0) {
+        colon = i;
+        break;
+      }
+      i++;
+    }
+    if (colon >= 0) values.push(entry.slice(colon + 1).trim());
+  }
+  return values;
+}
+
+function expandStyleVariantGroups(classes: string): string {
+  const GROUP = /([^\s:"'()]+):\(([^()]*)\)/g;
+  let prev = classes;
+  for (let depth = 0; depth < 5; depth++) {
+    const next = prev.replace(GROUP, (_match, prefix: string, body: string) =>
+      body
+        .split(/\s+/)
+        .filter((item) => item.length > 0)
+        .map((item) => `${prefix}:${item}`)
+        .join(" ")
+    );
+    if (next === prev) return next;
+    prev = next;
+  }
+  return prev;
+}
+
+function tokensFromStyleValue(expr: string): string[] {
+  const out: string[] = [];
+  const push = (raw: string): void => {
+    for (const token of expandStyleVariantGroups(raw).split(/\s+/)) {
+      if (token.length > 0) out.push(token);
+    }
+  };
+  if (expr.startsWith("[")) {
+    for (const item of splitQuotedTop(expr.slice(1, -1))) {
+      if (
+        (item.startsWith('"') && item.endsWith('"')) ||
+        (item.startsWith("'") && item.endsWith("'")) ||
+        (item.startsWith("`") && item.endsWith("`"))
+      ) {
+        push(item.slice(1, -1));
+      } else if (item.startsWith("{")) {
+        for (const key of objectKeysOf(item)) push(key);
+      }
+    }
+    return out;
+  }
+  if (expr.startsWith("{")) {
+    for (const key of objectKeysOf(expr)) push(key);
+    return out;
+  }
+  for (const m of expr.matchAll(/"([^"]*)"|'([^']*)'|`([^`]*)`/g)) {
+    const lit = m[1] ?? m[2] ?? m[3];
+    if (lit !== undefined && lit.length > 0) push(lit);
+  }
+  return out;
+}
 
 /** The value of every class attribute, braces balanced: a class
  * attribute's value may hold an object, which has braces of its own. */
@@ -156,38 +349,3 @@ export const typeExtractor: Extractor = {
   },
 };
 
-/**
- * `variant="…"` values as tokens, paired with their element.
- *
- * The element extractor turns `<badge variant="primary">` into `badge`, but
- * the variant value itself is invisible — no rule can key on it. This
- * extractor pairs each `variant` value with its element, emitting both the
- * compound `badge-primary` and the bare `primary`.
- *
- * The bare form hits rules that already key on bare values — button's
- * `s-sm`/`s-lg` sizes, the `tone-*` utilities — so `<button variant="s-sm">`
- * and `<button class="s-sm">` are the same thing to the generator. The
- * compound form is available for component-scoped rules that want to key on
- * the element without colliding with a bare utility of the same name.
- *
- * Collision caveat: when a bare value and a compound value both match
- * different rules, uno keeps the FIRST rule that matches a token. The bare
- * form is emitted first, so a bare key wins over a compound key when both
- * exist. This is the right default — a shared utility should win over a
- * component-scoped rule — but it means a component cannot override a shared
- * utility by emitting a compound with the same suffix.
- */
-export const variantExtractor: Extractor = {
-  name: "spin/variant",
-  order: 0,
-  extract({ code }) {
-    return [
-      ...code.matchAll(/<([a-z][a-z0-9-]*)[^>]*\svariant=["']([^"']*)["']/g),
-    ]
-      .flatMap((match) => {
-        const element = match[1] as string;
-        const values = (match[2] as string).split(/\s+/).filter(Boolean);
-        return values.flatMap((value) => [value, `${element}-${value}`]);
-      });
-  },
-};

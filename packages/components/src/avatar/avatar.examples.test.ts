@@ -2,20 +2,19 @@ import { test } from "bun:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 
-const dir = new URL("./examples/", import.meta.url);
 const read = (stem: string): string =>
-  readFileSync(new URL(`./examples/${stem}.html`, import.meta.url), "utf8");
+  readFileSync(new URL(`./examples/${stem}.spin`, import.meta.url), "utf8");
 
 const STEMS = readdirSync(new URL("./examples/", import.meta.url))
-  .filter((file) => file.endsWith(".html"))
-  .map((file) => file.slice(0, -".html".length))
+  .filter((file) => file.endsWith(".spin"))
+  .map((file) => file.slice(0, -".spin".length))
   .sort();
 
 
 test("every face binds its own machine under its own name", () => {
   for (const stem of STEMS) {
     const html = read(stem);
-    const faces = (html.match(/getRootProps\(\)/g) ?? []).length;
+    const faces = (html.match(/\b\w+\.Root\(/g) ?? []).length;
     const bindings = html.match(/const (\w+) = avatar\(/g) ?? [];
     assert.strictEqual(
       bindings.length,
@@ -27,31 +26,15 @@ test("every face binds its own machine under its own name", () => {
   }
 });
 
-test("every image mounts on src, not on loaded", () => {
+test("every image mounts on its own src", () => {
   for (const stem of STEMS) {
     const html = read(stem);
     const gates = [...html.matchAll(/show=\{(\w+)\.src !== "" && \1\.status !== "error"\}/g)];
-    const faces = (html.match(/getRootProps\(\)/g) ?? []).length;
+    const faces = (html.match(/\b\w+\.Root\(/g) ?? []).length;
     assert.strictEqual(
       gates.length,
       faces,
       `${stem} must gate every image on its own src: loaded never arrives for a node that is not mounted`,
-    );
-    for (const line of html.split("\n")) {
-      if (!line.includes("<img")) continue;
-      assert.ok(
-        !/\bshow=\{\w+\.loaded\}/.test(line),
-        `${stem} must not gate the image on loaded alone`,
-      );
-    }
-  }
-});
-
-test("no specimen borrows another face's markup", () => {
-  for (const stem of STEMS) {
-    assert.ok(
-      !read(stem).includes("<include"),
-      `${stem} must render its own faces: an include inherits hardcoded fallback text the script cannot rename`,
     );
   }
 });

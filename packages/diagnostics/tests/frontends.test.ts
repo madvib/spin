@@ -19,8 +19,7 @@ import {
   type LiteralFacts,
   type SemanticOptions,
 } from "../src/core.ts";
-import { applyFixes, type Diagnostic } from "../src/engine.ts";
-import { run } from "@spinjs/dev/cli";
+import { applyFixes } from "../src/engine.ts";
 import eslintPlugin from "../src/eslint.ts";
 import { engineAnswers } from "@spinjs/preset";
 import { designLanguages } from "@spinjs/theme";
@@ -64,7 +63,7 @@ const FIXTURE = `export function App() {
 `;
 
 /** The plugin oxlint loads. */
-const PLUGIN = new URL("../src/index.ts", import.meta.url).pathname;
+const PLUGIN = new URL("../../dev/src/diagnostics.ts", import.meta.url).pathname;
 
 /** The package, whose import map the oxlint plugin is resolved against. */
 const PACKAGE = new URL("../", import.meta.url).pathname;
@@ -111,6 +110,7 @@ interface Element {
   column: number;
   /** Where the class list starts in the source. */
   valueStart: number;
+  readonly attributeRange?: readonly [number, number];
 }
 /**
  * The elements the fixture declares, read off its text.
@@ -138,6 +138,8 @@ function elementsOf(source: string): Element[] {
     const attribute = match[3] as string;
     const name = attribute.slice(0, attribute.indexOf("="));
     const literal = quoted !== null;
+    const attrStart = start + (match.index ?? 0) + 1 + (match[1] as string).length +
+      (match[2] as string).length;
     out.push({
       tag: match[1] as string,
       classes: (match[4] as string).split(/\s+/).filter(Boolean),
@@ -148,8 +150,15 @@ function elementsOf(source: string): Element[] {
         (match[2] as string).length,
       // Where the class list starts: after the name, the `=` and the quote —
       // or the `={` and the backtick for a template.
-      valueStart: start + (match.index ?? 0) + 1 + (match[1] as string).length +
-        (match[2] as string).length + name.length + (literal ? 2 : 3),
+      valueStart: attrStart + name.length + (literal ? 2 : 3),
+      ...(literal
+        ? {
+          attributeRange: [
+            /\s/.test(source[attrStart - 1] ?? "") ? attrStart - 1 : attrStart,
+            attrStart + attribute.length,
+          ] as const,
+        }
+        : {}),
     });
   });
   return out;
@@ -306,6 +315,7 @@ function coreEdits(file: string): Edit[] {
       tag: element.tag,
       classes: element.classes,
       tokens: tokensOf(element),
+      attributeRange: element.attributeRange,
       position: { line: element.line, column: element.column },
     };
     for (const finding of checkNoRedundantClass(facts, node, STRICT)) {
@@ -510,30 +520,6 @@ async function oxlintFixed(file: string): Promise<string> {
   return await readFile(file, "utf8");
 }
 
-/* ------------------------------------------------------------------- cli -- */
-
-/** The findings the CLI reports. */
-async function cliFindings(
-  file: string,
-  semantic: SemanticOptions,
-): Promise<Canonical[]> {
-  // The CLI is driven the way a project drives it: the command line, and
-  // the answer it prints. The JSON format is the machine's answer.
-  const lines: string[] = [];
-  await run(
-    ["lint", "--format", "json", "--strictness", semantic.strictness, file],
-    (line) => lines.push(line),
-  );
-  const report = JSON.parse(lines.join("\n")) as { findings: Diagnostic[] };
-  return ordered(report.findings.map((finding) => ({
-    rule: finding.ruleId.replace("spin/", ""),
-    messageId: finding.messageId,
-    message: finding.message,
-    line: finding.line,
-    column: finding.column,
-  })));
-}
-
 /* --------------------------------------------------------------- service -- */
 
 /** The findings the service reports. */
@@ -564,18 +550,17 @@ async function fixture(): Promise<string> {
   return file;
 }
 
-test("oxlint, ESLint, the CLI and the service report what the core decided", async () => {
+test("oxlint, ESLint, and the service report what the core decided", async () => {
   const file = await fixture();
   try {
     const core = coreFindings(file, STRICT);
     const oxlint = await oxlintFindings(file, STRICT);
     const eslint = eslintFindings(file, STRICT);
-    const cli = await cliFindings(file, STRICT);
     const service = await serviceFindings(file, STRICT);
 
-    // oxlint reports the rule and the sentence; the other four report the
+    // oxlint reports the rule and the sentence; the other two report the
     // message id as well. The sentences carry the ids, so the sentences are
-    // what the five are held to.
+    // what the three are held to.
     const sentences = (findings: Canonical[]) =>
       findings.map((finding) => ({
         rule: finding.rule,
@@ -586,7 +571,6 @@ test("oxlint, ESLint, the CLI and the service report what the core decided", asy
 
     deepStrictEqual(sentences(oxlint), sentences(core));
     deepStrictEqual(sentences(eslint), sentences(core));
-    deepStrictEqual(sentences(cli), sentences(core));
     deepStrictEqual(sentences(service), sentences(core));
   } finally {
     await rm(file, { recursive: true });
@@ -598,7 +582,6 @@ test("the front ends report the same message ids", async () => {
   try {
     const core = coreFindings(file, STRICT);
     const eslint = eslintFindings(file, STRICT);
-    const cli = await cliFindings(file, STRICT);
     const service = await serviceFindings(file, STRICT);
     const ids = (findings: Canonical[]) =>
       findings.map((finding) => ({
@@ -608,7 +591,6 @@ test("the front ends report the same message ids", async () => {
         column: finding.column,
       }));
     deepStrictEqual(ids(eslint), ids(core));
-    deepStrictEqual(ids(cli), ids(core));
     deepStrictEqual(ids(service), ids(core));
   } finally {
     await rm(file, { recursive: true });
@@ -667,7 +649,6 @@ test("the dials reach every front end", async () => {
     const core = coreFindings(file, BALANCED);
     const oxlint = await oxlintFindings(file, BALANCED);
     const eslint = eslintFindings(file, BALANCED);
-    const cli = await cliFindings(file, BALANCED);
     const service = await serviceFindings(file, BALANCED);
     const sentences = (findings: Canonical[]) =>
       findings.map((finding) => ({
@@ -678,7 +659,6 @@ test("the dials reach every front end", async () => {
       }));
     deepStrictEqual(sentences(oxlint), sentences(core));
     deepStrictEqual(sentences(eslint), sentences(core));
-    deepStrictEqual(sentences(cli), sentences(core));
     deepStrictEqual(sentences(service), sentences(core));
   } finally {
     await rm(file, { recursive: true });

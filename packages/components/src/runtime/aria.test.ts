@@ -36,7 +36,9 @@ import {
   listSurface,
   liveRegion,
   optionRow,
+  reconcileAriaRefs,
   sliderThumb,
+  syncAriaRefs,
 } from "./aria.ts";
 
 const { document } = parseHTML("<html><body></body></html>");
@@ -617,4 +619,70 @@ test("Given a primitive / When a part spreads it / Then it sits beside the part'
     "demo:trigger",
     "and the part keeps its own attributes",
   );
+});
+
+test("Given duplicate ids / When an owned IDREF is written / Then the first element decides the prefix", () => {
+  const host = document.createElement("div");
+  const node = document.createElement("div");
+  node.setAttribute("data-scope", "demo");
+
+  const first = document.createElement("span");
+  first.id = "demo:trigger";
+  first.setAttribute("data-part", "trigger");
+
+  const second = document.createElement("span");
+  second.id = "demo:trigger";
+  second.setAttribute("data-part", "root");
+
+  host.append(node, first, second);
+  document.body.append(host);
+
+  syncAriaRefs(node, { "aria-controls": "demo:trigger demo:other" }, host);
+
+  deepStrictEqual(
+    node.getAttribute("aria-controls"),
+    "demo:trigger",
+    "the first duplicate owns the broad prefix, so the missing id is dropped",
+  );
+  host.remove();
+});
+
+test("Given a large host / When its refs are reconciled / Then the id-bearing subtree is read once", () => {
+  const host = document.createElement("div");
+  const node = document.createElement("div");
+  node.setAttribute("data-scope", "demo");
+  node.setAttribute("aria-controls", "demo:target");
+  host.append(node);
+
+  for (let index = 0; index < 500; index += 1) {
+    const row = document.createElement("span");
+    row.id = `demo:row:${index}`;
+    row.setAttribute("data-part", "row");
+    host.append(row);
+  }
+  const target = document.createElement("span");
+  target.id = "demo:target";
+  target.setAttribute("data-part", "target");
+  host.append(target);
+  document.body.append(host);
+
+  let scans = 0;
+  const queryAll = host.querySelectorAll.bind(host);
+  Object.defineProperty(host, "querySelectorAll", {
+    configurable: true,
+    value: (selector: string) => {
+      if (selector === "[id]") scans += 1;
+      return queryAll(selector);
+    },
+  });
+
+  reconcileAriaRefs(host, true);
+
+  deepStrictEqual(scans, 1, "one enumeration of the id-bearing subtree");
+  deepStrictEqual(
+    node.getAttribute("aria-controls"),
+    "demo:target",
+    "the owned id survives the reconcile",
+  );
+  host.remove();
 });

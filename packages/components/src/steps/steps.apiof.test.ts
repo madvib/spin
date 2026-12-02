@@ -1,5 +1,6 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
+import type { PartStyleConfig } from "@spinjs/components/runtime";
 import type { StepsApi } from "./steps.presentation.ts";
 import type { StepsItemState } from "./steps.state.ts";
 
@@ -19,17 +20,17 @@ test("StepsApi promises the component's surface", () => {
     "getItems",
     "getItemTitle",
     "getItemState",
-    "getRootProps",
-    "getListProps",
-    "getItemProps",
-    "getTriggerProps",
-    "getContentProps",
-    "getIndicatorProps",
-    "getSeparatorProps",
-    "getNextTriggerProps",
-    "getPrevTriggerProps",
-    "getProgressProps",
-    "getProgressFillProps",
+    "Root",
+    "List",
+    "Item",
+    "Trigger",
+    "Content",
+    "Indicator",
+    "Separator",
+    "NextTrigger",
+    "PrevTrigger",
+    "Progress",
+    "ProgressFill",
   ];
   deepStrictEqual(keys.length, 25);
   type AssertExact<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false)
@@ -43,12 +44,15 @@ test("StepsApi promises the component's surface", () => {
     StepsApi["getItemState"],
     (index: number) => StepsItemState
   > = true;
-  const getTriggerPropsTyped: AssertExact<
-    StepsApi["getTriggerProps"],
-    (slot: number) => Record<string, unknown>
+  const triggerTyped: AssertExact<
+    StepsApi["Trigger"],
+    (
+      slot: number,
+      style?: PartStyleConfig<"complete" | "current" | "upcoming">,
+    ) => Record<string, unknown>
   > = true;
   deepStrictEqual(
-    [stateTyped, setStepTyped, getItemStateTyped, getTriggerPropsTyped].every(
+    [stateTyped, setStepTyped, getItemStateTyped, triggerTyped].every(
       Boolean,
     ),
     true,

@@ -233,35 +233,35 @@ function mount(overrides: Readonly<Record<string, unknown>> = {}): Harness {
   const bag = (part: Part): Record<string, unknown> => {
     switch (part) {
       case "root":
-        return bridge.api.getRootProps();
+        return bridge.api.Root();
       case "label":
-        return bridge.api.getLabelProps();
+        return bridge.api.Label();
       case "control":
-        return bridge.api.getControlProps();
+        return bridge.api.Control();
       case "valueText":
-        return bridge.api.getValueTextProps();
+        return bridge.api.ValueText();
       case "input":
-        return bridge.api.getInputProps();
+        return bridge.api.Input();
       case "decrement":
-        return bridge.api.getDecrementTriggerProps();
+        return bridge.api.DecrementTrigger();
       case "increment":
-        return bridge.api.getIncrementTriggerProps();
+        return bridge.api.IncrementTrigger();
       case "scrubber":
-        return bridge.api.getScrubberProps();
+        return bridge.api.Scrubber();
       case "cursor":
-        return bridge.api.getCursorProps();
+        return bridge.api.Cursor();
     }
   };
 
   const trigger = (part: "decrement" | "increment"): Record<string, unknown> =>
     part === "increment"
-      ? bridge.api.getIncrementTriggerProps()
-      : bridge.api.getDecrementTriggerProps();
+      ? bridge.api.IncrementTrigger()
+      : bridge.api.DecrementTrigger();
 
   const pressGesture = (key: string, modifiers: Modifiers = {}): boolean => {
     const before = keydown(key, modifiers);
     handler<(event: KeyboardEvent) => void>(
-      bridge.api.getInputProps(),
+      bridge.api.Input(),
       "onKeydown",
     )(before);
     return before.defaultPrevented === true;
@@ -285,7 +285,7 @@ function mount(overrides: Readonly<Record<string, unknown>> = {}): Harness {
     pressReported: pressGesture,
     type: (value: string): void =>
       handler<(event: { currentTarget: { value: string } }) => void>(
-        bridge.api.getInputProps(),
+        bridge.api.Input(),
         "onInput",
       )({
         currentTarget: { value },
@@ -297,7 +297,7 @@ function mount(overrides: Readonly<Record<string, unknown>> = {}): Harness {
     ): boolean => {
       let prevented = false;
       handler<(event: unknown) => void>(
-        bridge.api.getInputProps(),
+        bridge.api.Input(),
         "onBeforeInput",
       )({
         currentTarget: {
@@ -314,7 +314,7 @@ function mount(overrides: Readonly<Record<string, unknown>> = {}): Harness {
     },
     wheelBy: (deltaY: number): void =>
       handler<(event: WheelEvent) => void>(
-        bridge.api.getInputProps(),
+        bridge.api.Input(),
         "onWheel",
       )(wheel(deltaY)),
     pressTrigger: (part, fields): void =>
@@ -331,30 +331,30 @@ function mount(overrides: Readonly<Record<string, unknown>> = {}): Harness {
       ),
     grabScrubber: (fields): void =>
       handler<(event: PointerEvent) => void>(
-        bridge.api.getScrubberProps(),
+        bridge.api.Scrubber(),
         "onPointerDown",
       )(
         pointer(fields ?? { clientX: 100, clientY: 40 }),
       ),
     dragScrubber: (clientX: number): void =>
       handler<(event: PointerEvent) => void>(
-        bridge.api.getScrubberProps(),
+        bridge.api.Scrubber(),
         "onPointerMove",
       )(
         pointer({ clientX, clientY: 40 }),
       ),
     dropScrubber: (): void =>
       handler<(event: PointerEvent) => void>(
-        bridge.api.getScrubberProps(),
+        bridge.api.Scrubber(),
         "onPointerUp",
       )(pointer({})),
     focusInput: (): void =>
-      handler<() => void>(bridge.api.getInputProps(), "onFocus")(),
+      handler<() => void>(bridge.api.Input(), "onFocus")(),
     blurInput: (): void =>
-      handler<() => void>(bridge.api.getInputProps(), "onBlur")(),
+      handler<() => void>(bridge.api.Input(), "onBlur")(),
     clock: () => ({
       get interval(): number {
-        const params: unknown = bridge.api.getControlProps()["use:autoplay"];
+        const params: unknown = bridge.api.Control()["use:autoplay"];
         if (typeof params !== "object" || params === null) {
           throw new Error("no action param at use:autoplay");
         }
@@ -362,7 +362,7 @@ function mount(overrides: Readonly<Record<string, unknown>> = {}): Harness {
         return typeof entry["interval"] === "number" ? entry["interval"] : -1;
       },
       get enabled(): boolean {
-        const params: unknown = bridge.api.getControlProps()["use:autoplay"];
+        const params: unknown = bridge.api.Control()["use:autoplay"];
         if (typeof params !== "object" || params === null) {
           throw new Error("no action param at use:autoplay");
         }
@@ -370,7 +370,7 @@ function mount(overrides: Readonly<Record<string, unknown>> = {}): Harness {
       },
       tick: (): void =>
         actionCallback<() => void>(
-          bridge.api.getControlProps(),
+          bridge.api.Control(),
           "use:autoplay",
           "onTick",
         )(),
@@ -1000,12 +1000,12 @@ test("Given two bindings on one root / When both scrub / Then each keeps its own
   );
   const drag = (api: NumberInputApi, clientX: number): void =>
     handler<(event: PointerEvent) => void>(
-      api.getScrubberProps(),
+      api.Scrubber(),
       "onPointerMove",
     )(pointer({ clientX, clientY: 40 }));
   const grab = (api: NumberInputApi, clientX: number): void =>
     handler<(event: PointerEvent) => void>(
-      api.getScrubberProps(),
+      api.Scrubber(),
       "onPointerDown",
     )(pointer({ clientX, clientY: 40 }));
   grab(h.api, 100);
@@ -1437,10 +1437,10 @@ test("Given an open input / When the value moves / Then the part handlers keep t
 
 test("Given an open input / When the api is read / Then the connect is one object for the element's life", () => {
   const h = mount({ defaultValue: "5" });
-  const first = h.api.getInputProps;
+  const first = h.api.Input;
   h.api.increment();
   deepStrictEqual(
-    h.api.getInputProps === first,
+    h.api.Input === first,
     true,
     "the api surface is stable across moves",
   );

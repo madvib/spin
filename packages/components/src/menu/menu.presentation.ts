@@ -15,6 +15,7 @@ import { ROVING_KEYS } from "../shared/keyboard.ts";
 import { menu as menuMachine } from "./menu.machine.ts";
 import {
   entriesOf,
+  isMenuGroup,
   type MenuArgs,
   type MenuBlock,
   type MenuContext,
@@ -39,22 +40,24 @@ import type { MenuEvents } from "./menu.events.ts";
 type ScopeLike = ViewFor<MenuContext, MenuEvents, MenuState>;
 type SlotLike<R> = SlotViewFor<R, MenuContext, MenuEvents, MenuState>;
 
-/** The trigger exclusion travels in the dismissable action's params
- * (excludeId/excludeParent) — no def-side DOM query. */
-
 const toRow = (entry: MenuEntry): MenuRow | undefined => {
   if (!("value" in entry)) return undefined;
   const checked = entry.checked;
-  return {
+  const row: Record<string, unknown> = {
+    ...entry,
     value: entry.value,
     label: entry.label,
     shortcut: entry.shortcut ?? "",
+    icon: entry.icon,
     disabled: entry.disabled === true,
     checked: checked === undefined ? undefined : checked === true,
     children: entry.children ?? [],
   };
+  delete row["separator"];
+  delete row["group"];
+  delete row["items"];
+  return row as MenuRow;
 };
-
 const rowsByEntries = new WeakMap<readonly MenuEntry[], readonly MenuRow[]>();
 
 const rowsOf = (entries: readonly MenuEntry[]): readonly MenuRow[] => {
@@ -90,18 +93,24 @@ const blocksOf = (entries: readonly MenuEntry[]): readonly MenuBlock[] => {
   if (hit !== undefined) return hit;
   const built: MenuBlock[] = [];
   let label: string | null = null;
+  let groupEntry: MenuEntry | undefined;
   let rows: MenuRow[] = [];
   const flush = (): void => {
     if (rows.length > 0) {
-      built.push({
+      const block = {
+        ...groupEntry,
         id: `group:${built.length}`,
         label,
         rows,
         separator: false,
-      });
+      };
+      Reflect.deleteProperty(block, "group");
+      Reflect.deleteProperty(block, "items");
+      built.push(block);
       rows = [];
     }
     label = null;
+    groupEntry = undefined;
   };
   for (const entry of entries) {
     if ("separator" in entry) {
@@ -112,9 +121,10 @@ const blocksOf = (entries: readonly MenuEntry[]): readonly MenuBlock[] => {
       }
       continue;
     }
-    if ("group" in entry) {
+    if (isMenuGroup(entry)) {
       flush();
       label = entry.group;
+      groupEntry = entry;
       for (const item of entry.items) {
         const row = toRow(item);
         if (row !== undefined) rows.push(row);
@@ -259,15 +269,20 @@ const submenuRowHandlers = (scope: ScopeLike, row: MenuRow): RowHandlerSet => {
     onClick: (): void => {
       if (row.disabled) return;
       scope.send({ type: "ITEM_CLICK", value: row.value });
-      if (scope.context.closeOnSelect) closeSelf(scope);
+      if (scope.context.closeOnSelect) dismissSelf(scope, true);
     },
   };
   byRow.set(row, made);
   return made;
 };
 
-const closeSelf = (scope: ScopeLike): void => {
-  scope.send({ type: "CLOSE" });
+const FOCUSABLE =
+  'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+
+/** Escape and selection close back onto the trigger; an outside press leaves
+ * focus where the pointer landed when that target can hold it. */
+const dismissSelf = (scope: ScopeLike, restoreFocus: boolean): void => {
+  scope.send({ type: "CLOSE", restoreFocus });
 };
 
 
@@ -297,7 +312,7 @@ const activate = (scope: ScopeLike, row: MenuRow): void => {
     return;
   }
   scope.send({ type: "ITEM_CLICK", value: row.value });
-  if (scope.context.closeOnSelect) closeSelf(scope);
+  if (scope.context.closeOnSelect) dismissSelf(scope, true);
 };
 
 const onContentKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
@@ -415,7 +430,7 @@ const onSubmenuKeydown = (
       if (row === undefined) return;
       event.preventDefault();
       scope.send({ type: "ITEM_CLICK", value: row.value });
-      if (scope.context.closeOnSelect) closeSelf(scope);
+      if (scope.context.closeOnSelect) dismissSelf(scope, true);
       return;
     }
     default:
@@ -453,7 +468,7 @@ const onTriggerKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
       } else openItem("first");
       break;
     case "Escape":
-      if (open) closeSelf(scope);
+      if (open) dismissSelf(scope, true);
       break;
     default:
       return;
@@ -500,7 +515,7 @@ export const def = {
           "data-state": open ? "open" : "closed",
           onClick: (): void => {
             if (scope.state === "open") {
-              closeSelf(scope);
+              dismissSelf(scope, true);
               return;
             }
             scope.send({ type: "TRIGGER_CLICK" });
@@ -511,6 +526,9 @@ export const def = {
       },
     },
     triggerIndicator: {
+      variants: (scope: ScopeLike) => ({
+        open: scope.state === "open",
+      }),
       attrs: (scope: ScopeLike) => ({
         ...ariaHidden(true),
         "data-state": scope.state === "open" ? "open" : "closed",
@@ -569,11 +587,16 @@ export const def = {
             onContentKeydown(scope, event),
           "use:dismissable": {
             excludeId: scope.id("trigger"),
-            onOutside: (): void => {
-              closeSelf(scope);
+            onOutside: (event: PointerEvent): void => {
+              if (scope.state !== "open") return;
+              const target = event.target;
+              const focusable = target instanceof Element &&
+                target.closest(FOCUSABLE) !== null;
+              dismissSelf(scope, !(focusable || event.button === 2));
             },
             onEscape: (): void => {
-              closeSelf(scope);
+              if (scope.state !== "open") return;
+              dismissSelf(scope, true);
             },
           },
         };
@@ -612,6 +635,9 @@ export const def = {
     item: {
       indexes: (context) =>
         blocksOf(context.entries).flatMap((block) => block.rows),
+      variants: (scope: SlotLike<MenuRow>) => ({
+        disabled: scope.slot.disabled === true,
+      }),
       attrs: (scope: SlotLike<MenuRow>) => {
         const row = scope.slot;
         const ctx = scope.context;
@@ -620,6 +646,7 @@ export const def = {
         const highlighted = ctx.highlightedValue === row.value;
         const bag: Record<string, unknown> = {
           id: scope.id("item", row.value),
+          "data-value": row.value,
           role: row.checked === undefined ? "menuitem" : "menuitemcheckbox",
           ...optionRow({
             ...(row.checked === undefined ? {} : { checked: row.checked }),
@@ -662,6 +689,9 @@ export const def = {
     itemIndicator: {
       indexes: (context) =>
         blocksOf(context.entries).flatMap((block) => block.rows),
+      variants: (scope: SlotLike<MenuRow>) => ({
+        checked: scope.slot.checked === true,
+      }),
       attrs: (scope: SlotLike<MenuRow>) => {
         const row = scope.slot;
         return {
@@ -680,6 +710,9 @@ export const def = {
     itemSubmenuIndicator: {
       indexes: (context) =>
         blocksOf(context.entries).flatMap((block) => block.rows),
+      variants: (scope: SlotLike<MenuRow>) => ({
+        open: scope.context.openSubmenu === scope.slot.value,
+      }),
       attrs: (scope: SlotLike<MenuRow>) => {
         const row = scope.slot;
         return {
@@ -739,6 +772,9 @@ export const def = {
         blocksOf(context.entries).flatMap((block) => block.rows).flatMap(
           (row) => rowsOf(row.children),
         ),
+      variants: (scope: SlotLike<MenuRow>) => ({
+        disabled: scope.slot.disabled === true,
+      }),
       attrs: (scope: SlotLike<MenuRow>) => {
         const row = scope.slot;
         return {
@@ -831,7 +867,7 @@ export const def = {
       }),
     },
   },
-  settled: ({ event, focus }) => {
+  settled: ({ event, before, after, focus }) => {
     if (event.type === "HIGHLIGHT") {
       const value = event["value"];
       if (typeof value === "string") focus("item", value);
@@ -840,6 +876,13 @@ export const def = {
       if (typeof value === "string") focus("submenuItem", value);
     } else if (event.type === "TRIGGER_CLICK" || event.type === "OPEN") {
       focus("content");
+    } else if (
+      event.type === "CLOSE" &&
+      event.restoreFocus === true &&
+      before.state === "open" &&
+      after.state === "closed"
+    ) {
+      focus("trigger");
     }
   },
 } satisfies ComponentDef<
@@ -851,10 +894,4 @@ export const def = {
 >;
 
 export type MenuApi = ApiOf<typeof def>;
-export const menu = defineComponent<
-  MenuContext,
-  MenuEvents,
-  MenuApi,
-  MenuArgs,
-  MenuState
->(def);
+export const menu = defineComponent(def);

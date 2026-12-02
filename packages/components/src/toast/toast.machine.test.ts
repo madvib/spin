@@ -155,10 +155,10 @@ function mount(
     statuses,
     actions,
     row: find,
-    bag: (id) => bridge.api.getToastProps(find(id)),
+    bag: (id) => bridge.api.Toast(find(id)),
     pressEscape: (id) =>
       handler<(event: KeyboardEvent) => void>(
-        bridge.api.getToastProps(find(id)),
+        bridge.api.Toast(find(id)),
         "onKeydown",
       )({
         key: "Escape",
@@ -167,32 +167,32 @@ function mount(
       } as unknown as KeyboardEvent),
     clickClose: (id) =>
       handler<(event: MouseEvent) => void>(
-        bridge.api.getCloseTriggerProps(find(id)),
+        bridge.api.CloseTrigger(find(id)),
         "onClick",
       )({
         defaultPrevented: false,
       } as unknown as MouseEvent),
     clickAction: (id) =>
       handler<(event: MouseEvent) => void>(
-        bridge.api.getActionTriggerProps(find(id)),
+        bridge.api.ActionTrigger(find(id)),
         "onClick",
       )({
         defaultPrevented: false,
       } as unknown as MouseEvent),
     enterRegion: () =>
-      handler<() => void>(bridge.api.getGroupProps(), "onMouseEnter")(),
+      handler<() => void>(bridge.api.Group(), "onMouseEnter")(),
     leaveRegion: () =>
-      handler<() => void>(bridge.api.getGroupProps(), "onMouseLeave")(),
+      handler<() => void>(bridge.api.Group(), "onMouseLeave")(),
     focusRegion: () =>
       handler<(event: FocusEvent) => void>(
-        bridge.api.getGroupProps(),
+        bridge.api.Group(),
         "onFocus",
       )({
         relatedTarget: null,
       } as unknown as FocusEvent),
     blurRegion: () =>
       handler<(event: FocusEvent) => void>(
-        bridge.api.getGroupProps(),
+        bridge.api.Group(),
         "onBlur",
       )({
         relatedTarget: null,
@@ -214,31 +214,31 @@ test("Given a fresh toast region / When nothing is authored / Then stack is the 
   deepStrictEqual(h.api.count, 0, "the queue is empty");
   deepStrictEqual(h.api.placement, "bottom", "bottom centers by default");
   deepStrictEqual(
-    h.api.getGroupProps()["role"],
+    h.api.Group()["role"],
     "region",
     "the region is a live region",
   );
   deepStrictEqual(
-    h.api.getGroupProps()["aria-label"],
+    h.api.Group()["aria-label"],
     "Notifications, bottom",
     "the label names the placement",
   );
   deepStrictEqual(
-    h.api.getGroupProps()["data-side"],
+    h.api.Group()["data-side"],
     "bottom",
     "the side is on the region",
   );
   deepStrictEqual(
-    h.api.getGroupProps()["data-align"],
+    h.api.Group()["data-align"],
     "center",
     "the alignment is on the region",
   );
   deepStrictEqual(
-    h.api.getGroupProps()["data-empty"],
+    h.api.Group()["data-empty"],
     "",
     "an empty region says so",
   );
-  deepStrictEqual(h.api.getGroupProps()["style"], {
+  deepStrictEqual(h.api.Group()["style"], {
     gap: "16px",
     bottom: "1rem",
     left: "1rem",
@@ -601,7 +601,7 @@ test("Given a visible row / When Escape is pressed / Then it dismisses from the 
 test("Given a visible row / When the close trigger is clicked / Then it dismisses from the user", () => {
   const h = mount(ITEMS);
   deepStrictEqual(
-    h.api.getCloseTriggerProps(h.row("one"))["aria-label"],
+    h.api.CloseTrigger(h.row("one"))["aria-label"],
     "Dismiss notification",
     "the trigger is labelled",
   );
@@ -625,7 +625,7 @@ test("Given a row with an action / When the action trigger is clicked / Then the
     action: "Undo",
   }]);
   deepStrictEqual(
-    h.api.getActionTriggerProps(h.row("one"))["hidden"],
+    h.api.ActionTrigger(h.row("one"))["hidden"],
     false,
     "the trigger shows with a label",
   );
@@ -642,7 +642,7 @@ test("Given a row with an action / When the action trigger is clicked / Then the
 test("Given a row with no action / Then the action trigger stays hidden", () => {
   const h = mount(ITEMS);
   deepStrictEqual(
-    h.api.getActionTriggerProps(h.row("one"))["hidden"],
+    h.api.ActionTrigger(h.row("one"))["hidden"],
     true,
     "no label, no trigger",
   );
@@ -707,7 +707,7 @@ test("Given a loading row / Then no clock ever elapses", () => {
 
 test("Given a paused region / When the page goes idle / Then every clock holds, and an active page releases them", () => {
   const h = mount(ITEMS, { pauseOnPageIdle: true });
-  const params = actionParams(h.api.getGroupProps(), "toast-region");
+  const params = actionParams(h.api.Group(), "toast-region");
   deepStrictEqual(
     params["pauseOnPageIdle"],
     true,
@@ -723,7 +723,7 @@ test("Given a paused region / When the page goes idle / Then every clock holds, 
 
 test("Given a region / When the hotkey is authored / Then the region action watches those keys", () => {
   const h = mount(ITEMS, { hotkey: "altKey,KeyT" });
-  const params = actionParams(h.api.getGroupProps(), "toast-region");
+  const params = actionParams(h.api.Group(), "toast-region");
   deepStrictEqual(
     params["hotkey"],
     ["altKey", "KeyT"],
@@ -757,7 +757,7 @@ test("Given a queue / When remove is called / Then the row leaves", () => {
 test("Given a closable false region / Then the close trigger is hidden", () => {
   const h = mount(ITEMS, { closable: false });
   deepStrictEqual(
-    h.api.getCloseTriggerProps(h.row("one"))["hidden"],
+    h.api.CloseTrigger(h.row("one"))["hidden"],
     true,
     "no close trigger",
   );
@@ -959,7 +959,7 @@ test("Given two regions on one page / When one takes a toast / Then the other ke
 
 test("Given an end-aligned region / When the group is read / Then it pins one edge, not both", () => {
   const h = mount([], { placement: "bottom-end" });
-  const style = h.api.getGroupProps()["style"] as Record<string, string>;
+  const style = h.api.Group()["style"] as Record<string, string>;
   deepStrictEqual(style["right"], "1rem", "the region pins the inline-end edge");
   deepStrictEqual(style["left"], undefined, "and leaves the other edge free");
 });

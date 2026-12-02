@@ -12,7 +12,7 @@ function fixture(): string {
         "8": { $type: "dimension", $value: "2rem" },
       },
       badge: {
-        pill: { $type: "boolean", $value: true },
+        flag: { $type: "boolean", $value: true },
       },
     },
     null,
@@ -122,11 +122,11 @@ test("an edit lands as the JSON type the token already holds", () => {
   const doc = JSON.parse(
     applyEdits(
       fixture(),
-      [{ path: ["badge", "pill"], value: "false" }],
+      [{ path: ["badge", "flag"], value: "false" }],
       "base",
     ),
-  ) as { badge: { pill: { $value: unknown } } };
-  deepStrictEqual(doc.badge.pill.$value, false);
+  ) as { badge: { flag: { $value: unknown } } };
+  deepStrictEqual(doc.badge.flag.$value, false);
 });
 
 test("a creation lands its scaffold as the type it declares", () => {

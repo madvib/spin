@@ -26,6 +26,7 @@
  * a family arrives without a tier.
  */
 
+import type { UtilityFamily } from "@spinjs/preset";
 import type { Decision } from "./properties.ts";
 
 /** What a utility does to an element. */
@@ -131,6 +132,20 @@ export function paintKeyFor(
   return undefined;
 }
 
+
+/** Build a utility -> tier lookup directly from engine families (theme-backed first). */
+export function tiersForFamilies(families: readonly UtilityFamily[]): Map<string, Tier> {
+  const tiers = new Map<string, Tier>();
+  for (const family of families) {
+    if (family.id === "variants") continue;
+    const tier = family.tier ?? TIER_BY_GROUP[family.id];
+    if (tier === undefined) continue;
+    for (const utility of family.utilities) {
+      if (!tiers.has(utility)) tiers.set(utility, tier);
+    }
+  }
+  return tiers;
+}
 /**
  * The tier of a utility, in the place it is used.
  *

@@ -131,32 +131,39 @@ export const INPUT_EXAMPLES: readonly FieldExample[] = [
   {
     name: "Input · states",
     html: row(
-      `          <label><input type="text" placeholder="Search services"><span>Search</span></label>
-          <label><input type="text" value="checkout-api"><span>Service name</span></label>
-          <label><input type="text" value="payments-worker" disabled><span>Locked by policy</span></label>
-          <label><input type="text" value="v4.12.0" readonly><span>Version</span></label>`,
+      `          <label><span>Search</span><input type="text" placeholder="Search services"></label>
+          <label><span>Service name</span><input type="text" value="checkout-api"></label>
+          <label><span>Locked by policy</span><input type="text" value="payments-worker" disabled></label>
+          <label><span>Version</span><input type="text" value="v4.12.0" readonly></label>`,
     ),
   },
   {
     name: "Input · validity",
     html: row(
-      `          <label><input type="text" aria-invalid value="v4.12"><span>Unjudged</span></label>
-          <label><input type="text" aria-invalid="false" value="v4.12.0"><span>Passed</span></label>
-          <label><input type="text" aria-invalid="true" value="v4.12.0-rc1"><span>Failed</span></label>`,
+      `          <label><span>Unjudged</span><input type="text" aria-invalid value="v4.12"></label>
+          <label><span>Passed</span><input type="text" aria-invalid="false" value="v4.12.0"></label>
+          <label><span>Failed</span><input type="text" aria-invalid="true" value="v4.12.0-rc1"></label>`,
+    ),
+  },
+  {
+    name: "Input · beside a select and a submit",
+    html: row(
+      `          <input type="text" placeholder="Service name" aria-label="Service name">
+          <select aria-label="Target"><option>production</option><option>staging</option></select>
+          <button type="submit">Deploy</button>`,
     ),
   },
   {
     name: "Input · types",
     html: row(
-      `          <label><input type="email" placeholder="priya@lodestar.dev"><span>Email</span></label>
-          <label><input type="password" placeholder="••••••"><span>Password</span></label>
-          <label><input type="search" placeholder="Find a service"><span>Search</span></label>
-          <label><input type="number" value="12"><span>Instances</span></label>
-          <label><input type="date" value="2026-10-19"><span>Date</span></label>`,
+      `          <label><span>Email</span><input type="email" placeholder="priya@lodestar.dev"></label>
+          <label><span>Password</span><input type="password" placeholder="••••••"></label>
+          <label><span>Search</span><input type="search" placeholder="Find a service"></label>
+          <label><span>Instances</span><input type="number" value="12"></label>
+          <label><span>Date</span><input type="date" value="2026-10-19"></label>`,
     ),
   },
 ];
-
 
 export const textareaFixtureNote =
   "A multi-line box that wraps and resizes vertically, with a min height that keeps a one-row textarea a textarea.";
@@ -165,21 +172,21 @@ export const TEXTAREA_EXAMPLES: readonly FieldExample[] = [
   {
     name: "Textarea",
     html: row(
-      `          <label><textarea rows="2" placeholder="Why are you rolling back?"></textarea><span>Reason</span></label>
-          <label><textarea aria-invalid="true" rows="2"></textarea><span>Invalid</span></label>
-          <label><textarea rows="2" disabled>Deploy blocked by failing health checks</textarea><span>Locked by policy</span></label>`,
+      `          <label><span>Reason</span><textarea rows="2" placeholder="Why are you rolling back?"></textarea></label>
+          <label><span>Invalid</span><textarea aria-invalid="true" rows="2"></textarea></label>
+          <label><span>Locked by policy</span><textarea rows="2" disabled>Deploy blocked by failing health checks</textarea></label>`,
     ),
   },
   {
     name: "Textarea · readonly",
     html: row(
-      `          <label><textarea rows="2" readonly>Deployed at 09:14 UTC by Tomas Berg</textarea><span>Deployed by</span></label>`,
+      `          <label><span>Deployed by</span><textarea rows="2" readonly>Deployed at 09:14 UTC by Tomas Berg</textarea></label>`,
     ),
   },
   {
     name: "Textarea · one line at rest",
     html: row(
-      `          <label><textarea rows="1" placeholder="What went wrong?"></textarea><span>Reason</span></label>`,
+      `          <label><span>Reason</span><textarea rows="1" placeholder="What went wrong?"></textarea></label>`,
     ),
   },
 ];

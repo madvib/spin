@@ -1,0 +1,98 @@
+badge {
+  @apply inline-flex items-center gap-1 w-fit rounded-badge type-label ps-2 pe-2 pt-1 pb-1;
+  line-height: 1;
+  color: var(--color-text);
+  border: var(--badge-edge, var(--border-width)) solid var(--color-border);
+
+  &.badge-primary {
+    @apply bg-primary text-on-primary;
+  }
+
+  &.badge-primary-muted {
+    @apply border-primary;
+    background-color: color-mix(in oklab, var(--color-surface-raised, var(--color-surface)) 92%, var(--color-primary));
+  }
+
+  &.badge-secondary {
+    @apply bg-secondary text-on-secondary;
+  }
+
+  &.badge-secondary-muted {
+    @apply border-secondary;
+    background-color: color-mix(in oklab, var(--color-surface-raised, var(--color-surface)) 92%, var(--color-secondary));
+  }
+
+  &.badge-neutral {
+    @apply bg-surface-raised border;
+    color: var(--color-text);
+  }
+
+  &.badge-neutral-muted {
+    @apply border;
+    background-color: color-mix(in oklab, var(--color-surface-raised, var(--color-surface)) 92%, var(--color-border));
+  }
+
+  &.badge-accent {
+    @apply bg-accent text-on-accent;
+  }
+
+  &.badge-accent-muted {
+    @apply border-accent;
+    background-color: color-mix(in oklab, var(--color-surface-raised, var(--color-surface)) 92%, var(--color-accent));
+  }
+
+  &.badge-success {
+    @apply bg-semantic-success text-on-semantic-success;
+  }
+
+  &.badge-success-muted {
+    @apply border-semantic-success;
+    background-color: color-mix(in oklab, var(--color-surface-raised, var(--color-surface)) 92%, var(--color-semantic-success));
+  }
+
+  &.badge-warning {
+    @apply bg-semantic-warning text-on-semantic-warning;
+  }
+
+  &.badge-warning-muted {
+    @apply border-semantic-warning;
+    background-color: color-mix(in oklab, var(--color-surface-raised, var(--color-surface)) 92%, var(--color-semantic-warning));
+  }
+
+  &.badge-danger {
+    @apply bg-semantic-error text-on-semantic-error;
+  }
+
+  &.badge-danger-muted {
+    @apply border-semantic-error;
+    background-color: color-mix(in oklab, var(--color-surface-raised, var(--color-surface)) 92%, var(--color-semantic-error));
+  }
+
+  &.badge-info {
+    @apply bg-semantic-info text-on-semantic-info;
+  }
+
+  &.badge-info-muted {
+    @apply border-semantic-info;
+    background-color: color-mix(in oklab, var(--color-surface-raised, var(--color-surface)) 92%, var(--color-semantic-info));
+  }
+
+  &.badge-sm {
+    @apply type-caption ps-1 pe-1 pt-0 pb-0;
+    line-height: 1;
+  }
+
+  &.badge-lg {
+    @apply type-label ps-4 pe-4 pt-2 pb-2;
+    line-height: 1;
+  }
+
+  & .badge-close {
+    @apply inline-flex items-center justify-center border-0 p-0 min-h-0 shadow-none cursor-pointer overflow-hidden bg-transparent;
+    color: inherit;
+    font-size: inherit;
+    width: var(--icon-md);
+    height: var(--icon-md);
+    line-height: 0;
+  }
+}

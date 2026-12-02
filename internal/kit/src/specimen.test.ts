@@ -8,13 +8,13 @@ import {
 
 test("formatting strips the template literal's air and keeps the markup", () => {
   const source = `
-        <card class="card-narrow">
-          <card-title>Deploy</card-title>
-        </card>
+        <div class="panel">
+          <span>Deploy</span>
+        </div>
   `;
   deepStrictEqual(
     formatExampleHtml(source),
-    '<card class="card-narrow">\n  <card-title>Deploy</card-title>\n</card>',
+    '<div class="panel">\n  <span>Deploy</span>\n</div>',
   );
 });
 
@@ -32,14 +32,38 @@ test("formatting normalizes template literals whose first line starts at column 
 test("formatting collapses runs of blank lines", () => {
   deepStrictEqual(
     formatExampleHtml("<div>\n\n\n\n  <p>One</p>\n\n\n</div>"),
-    "<div>\n\n  <p>One</p>\n\n</div>",
+    "<div>\n  <p>One</p>\n</div>",
   );
 });
 
 test("the tokenizer preserves every character of the markup", () => {
   const html =
-    '<card class="card-narrow">\n  <card-title>Deploy</card-title>\n</card>';
+    '<div class="panel">\n  <span>Deploy</span>\n</div>';
   deepStrictEqual(tokenizeHtml(html).map((token) => token.value).join(""), html);
+});
+
+test("the HTML tokenizer keeps .spin expressions verbatim", () => {
+  const sfc = [
+    `<script>`,
+    `  const label = "{not markup}";`,
+    `</script>`,
+    `<style>div { color: red; }</style>`,
+    `<div {...ctl.Root()} class={ctl.active() ? "on" : "off"}>`,
+    `  <span>{ctl.label()}</span>`,
+    `  <p>{items.map((item) => ({ id: item.id }))}</p>`,
+    `</div>`,
+  ].join("\n");
+  const tokens = tokenizeHtml(sfc);
+  deepStrictEqual(tokens.map((token) => token.value).join(""), sfc);
+  deepStrictEqual(
+    tokens.filter((token) => token.type === "expr").map((token) => token.value),
+    [
+      "{...ctl.Root()}",
+      `{ctl.active() ? "on" : "off"}`,
+      "{ctl.label()}",
+      "{items.map((item) => ({ id: item.id }))}",
+    ],
+  );
 });
 
 test("the code tokenizer preserves every character of TS and JSON", () => {

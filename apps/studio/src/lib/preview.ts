@@ -29,10 +29,10 @@ const paintedProps = new Set<string>();
 
 function previewTargets(): HTMLElement[] {
   if (typeof document === "undefined") return [];
-  const host = document.querySelector<HTMLElement>(".spin-preview[data-theme]");
+  const host = document.querySelector<HTMLElement>("[data-spin-preview][data-theme]");
   const specimens = Array.from(
     document.querySelectorAll<HTMLElement>(
-      ".spin-preview [data-studio-specimen]",
+      "[data-spin-preview] [data-studio-specimen]",
     ),
   );
   return host === null ? specimens : [host, ...specimens];

@@ -6,6 +6,7 @@ export interface SelectRow {
   readonly value: string;
   readonly label: string;
   readonly disabled?: boolean;
+  readonly [key: string]: unknown;
 }
 
 export interface SelectContext {
@@ -74,17 +75,21 @@ export const rowsOf = (raw: unknown): SelectRow[] => {
   const arr = Array.isArray(raw) ? raw : [];
   for (const entry of arr) {
     if (typeof entry !== "object" || entry === null) continue;
-    const record = entry as Record<string, unknown>;
-    const value = record["value"];
+    // Host row entries arrive untyped; read them as a string-keyed bag.
+    const record: Record<string, unknown> = entry as Record<string, unknown>;
+    const value: unknown = record["value"];
     if (typeof value !== "string" || value.length === 0) continue;
+    const label: unknown = record["label"];
+    const disabled: unknown = record["disabled"];
     rows.push({
+      ...record,
       value,
-      label: typeof record["label"] === "string" ? record["label"] : value,
-      disabled: record["disabled"] === true,
+      label: typeof label === "string" ? label : value,
+      disabled: disabled === true,
     });
   }
   return rows;
-};
+}
 
 export function initial(
   args: SelectArgs,

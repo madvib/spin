@@ -1,59 +1,41 @@
 /**
- * Incremental Adoption: adopt Spin layer by layer inside an existing codebase.
+ * Adopting Spin: bring one layer at a time into an existing product.
  */
-import type { JSX } from "solid-js";
 import { A } from "@solidjs/router";
-import { Code, PageHeader, PropList, Section, type PropEntry } from "../../../ui/index.ts";
-
-const TOKENS_ONLY_CONFIG = `import { defineConfig } from "vite";
-import { spin } from "@spinjs/dev/vite";
-
-export default defineConfig({
-  plugins: [
-    spin.vite({
-      // Compile your theme and utility classes without restyling existing HTML tags
-      primitives: false,
-    }),
-  ],
-});`;
-
-const SCOPED_PRIMITIVES_CONFIG = `spin.vite({
-  // Enable Spin's element styles only for tags you've migrated so far
-  primitives: ["button", "badge", "card", "dialog"],
-})`;
-
-const COPY_SINGLE_COMPONENT = `npx spin component copy combobox basic`;
-
-const SHARED_BRAND_CONFIG = `import { brand } from "@acme/design-system";
-
-spin.vite({
-  extends: brand,
-})`;
+import type { JSX } from "solid-js";
+import {
+  Code,
+  PageHeader,
+  PropList,
+  Section,
+  type PropEntry,
+} from "../../../ui/index.ts";
+import { GETTING_STARTED_SNIPPETS } from "./getting-started.snippets.ts";
 
 const ROLLOUT_STAGES: readonly PropEntry[] = [
   {
-    name: "Stage 1 · Theme & layout utilities only",
-    badge: "primitives: false",
+    name: "1 · Theme and utilities",
+    badge: "new screens first",
     description:
-      "Bring in your brand's colors, typography, light/dark modes, and utility classes while leaving existing global button, input, and table CSS untouched.",
+      "Use Spin's tokens and atomic classes where migration is cheapest, while your existing stylesheets keep styling native elements.",
   },
   {
-    name: "Stage 2 · Enable HTML elements one tag at a time",
-    badge: "primitives: [...]",
+    name: "2 · Selective primitives",
+    badge: "one element at a time",
     description:
-      "Opt into Spin's styled elements gradually — start with cards and badges, then turn on buttons, inputs, and dialogs as legacy CSS retires.",
+      "Let Spin style chosen buttons, inputs, or badges as you retire their old stylesheets. Choose tag mode or class mode to match the migration.",
   },
   {
-    name: "Stage 3 · Add individual interactive components",
+    name: "3 · One interactive component",
     badge: "on demand",
     description:
-      "Copy a single accessible combobox, select, or date picker into your app without replacing the rest of your existing widget library.",
+      "Add a select, combobox, or date picker without replacing the rest of your widget library. Copy the component and let your brand decide its appearance.",
   },
   {
-    name: "Stage 4 · Scope lint rules to migrated folders",
-    badge: "oxlint / ESLint",
+    name: "4 · Scoped checks",
+    badge: "spin.ts include",
     description:
-      "Enable Spin's lint rules on migrated directories first so new screens stay consistent while older routes finish converting.",
+      "Point build checks and lints at the folders you have migrated, and leave legacy paths unchecked until they are ready.",
   },
 ];
 
@@ -61,79 +43,187 @@ export default function Paths(): JSX.Element {
   return (
     <main class="flex flex-col">
       <PageHeader
-        title="Incremental Adoption"
-        lede="Roll Spin into an existing product step by step without a big-bang rewrite."
+        title="Adopting Spin"
+        lede="Add Spin to an existing app one layer at a time, without rewriting what works."
       />
 
-      <Section id="stages" title="Four independent stages">
+      <Section id="stages" title="Migrate in four steps, smallest first">
         <p class="max-w-prose">
-          Every layer of Spin can be enabled on its own, so you can adopt a
-          shared theme and utilities today and migrate HTML elements or
-          interactive widgets route by route:
+          You do not need to replace everything at once. Each step below
+          works on its own, so you can migrate one route at a time and widen
+          the build checks as more files move over.
         </p>
-        <PropList items={ROLLOUT_STAGES} />
+        <div class="mt-3">
+          <PropList items={ROLLOUT_STAGES} />
+        </div>
       </Section>
 
-      <Section id="utilities-only" title="1. Start with your theme and utilities">
+      <Section id="utilities" title="1. Start with tokens and atomic utilities">
         <p class="max-w-prose">
-          If your app already has global styles or an existing component library
-          controlling bare HTML tags, pass <code>primitives: false</code>. Spin
-          compiles your brand theme, light and dark modes, and utility classes
-          without touching any native HTML elements:
+          New screens are the easiest place to start. Keep your existing element
+          CSS and remove only the primitives import from{" "}
+          <code>spin/styles.css</code>:
         </p>
         <div class="my-3">
           <Code
-            code={TOKENS_ONLY_CONFIG}
+            code={GETTING_STARTED_SNIPPETS.utilitiesOnlyStyles}
+            lang="css"
+            title="spin/styles.css"
+          />
+        </div>
+        <p class="max-w-prose">
+          New screens can use the same theme values for spacing, color, and
+          type while your existing stylesheets keep styling every native tag.
+        </p>
+      </Section>
+
+      <Section id="shortcuts" title="Name repeated layouts in shortcuts.json">
+        <p class="max-w-prose">
+          Put class lists you reuse — card rows, page shells, form stacks — in
+          <code>spin/shortcuts.json</code>. The build and lints check that one
+          file, so a typo in a shared layout fails with a location:
+        </p>
+        <div class="my-3">
+          <Code
+            code={GETTING_STARTED_SNIPPETS.staticShortcuts}
+            lang="json"
+            title="spin/shortcuts.json"
+          />
+        </div>
+        <p class="max-w-prose">
+          The bundler <code>shortcuts</code> option is an overlay for
+          function-based shortcuts. Keep ordinary class lists in the JSON file.
+        </p>
+      </Section>
+
+      <Section id="primitives" title="2. Let Spin style selected elements">
+        <p class="max-w-prose">
+          When an old stylesheet is ready to retire, import the matching tag
+          stylesheet from the brand. Tag mode styles every matching element:
+        </p>
+        <div class="my-3">
+          <Code
+            code={GETTING_STARTED_SNIPPETS.selectivePrimitiveStyles}
+            lang="css"
+            title="spin/styles.css"
+          />
+        </div>
+        <p class="max-w-prose">
+          If legacy selectors still own the tag, use class mode and opt in on
+          each element instead:
+        </p>
+        <div class="my-3">
+          <Code
+            code={GETTING_STARTED_SNIPPETS.classPrimitiveMarkup}
             lang="ts"
-            title="vite.config.ts"
+            title="React"
           />
         </div>
       </Section>
 
-      <Section id="elements" title="2. Turn on HTML elements selectively">
+      <Section id="components" title="3. Copy one interactive component">
         <p class="max-w-prose">
-          Pass a list of element names to <code>primitives</code> to hand
-          specific tags over to Spin as you retire old stylesheets:
+          Add behavior where you need it. Copy a single component into{" "}
+          <code>spin/components/</code>:
         </p>
         <div class="my-3">
           <Code
-            code={SCOPED_PRIMITIVES_CONFIG}
-            lang="ts"
-            title="vite.config.ts"
-          />
-        </div>
-      </Section>
-
-      <Section id="components" title="3. Drop in single interactive components">
-        <p class="max-w-prose">
-          Interactive components copy into your repository one at a time — you
-          never ship a monolithic widget bundle just to get one combobox or
-          dialog. Copy what you need and bind it in{" "}
-          <A href="/docs/authoring/components">React, Solid, Vue, Svelte, or HTML</A>:
-        </p>
-        <div class="my-3">
-          <Code
-            code={COPY_SINGLE_COMPONENT}
+            code={GETTING_STARTED_SNIPPETS.copyComponent}
             lang="bash"
             title="Terminal"
           />
         </div>
+        <p class="max-w-prose">
+          The next dev start or build compiles the copied files and refreshes
+          the generated types. Render the custom element with props and
+          events; a controller is only needed when outside code must call a
+          command or read state. The component keeps its keyboard and ARIA
+          behavior while your brand decides its colors and type.
+        </p>
       </Section>
 
-      <Section id="monorepo" title="4. Share one brand across a monorepo">
+      <Section id="scope" title="4. Check only the folders you have migrated">
         <p class="max-w-prose">
-          When a marketing site, product app, and docs site live in one
-          workspace, export your brand from a shared package and pass it to{" "}
-          <code>extends</code> so every app stays visually aligned:
+          Set <code>include</code> in <code>spin.ts</code> when the build
+          should check only part of the application. Positive globs opt
+          folders in;{" "}
+          <code>!</code> patterns exclude legacy paths inside them:
         </p>
         <div class="my-3">
           <Code
-            code={SHARED_BRAND_CONFIG}
+            code={GETTING_STARTED_SNIPPETS.migrationScope}
             lang="ts"
-            title="vite.config.ts"
+            title="spin.ts"
           />
         </div>
+        <p class="max-w-prose">
+          Omit <code>include</code> and the build checks every app file. The
+          point is a check that is strict where the migration is done and
+          silent where legacy code still rules, widening as you migrate.
+        </p>
       </Section>
+
+      <Section id="upgrade-0-2" title="Upgrading from 0.2 alpha">
+        <p class="max-w-prose">
+          Keep a copy of your existing project and update <code>@spinjs/dev</code>{" "}
+          and <code>@spinjs/components</code> together. Review your bundler wiring
+          and brand files against a newly initialized 0.3 project before changing
+          an existing configuration. Run your application build and interaction
+          tests after each component is migrated.
+        </p>
+        <p class="max-w-prose">
+          In 0.2 alpha, copied component templates used <code>.html</code> files
+          under <code>src/lib/components</code>. The 0.3 compiler defaults to{" "}
+          <code>.spin</code> files under <code>spin/components</code>. Copy the
+          current example with <code>spin component copy</code> and reapply your
+          project changes; changing the extension alone is not sufficient.
+        </p>
+        <p class="max-w-prose">
+          The old template is not discovered by the new default. A production
+          build can succeed while the old custom element is no longer
+          registered, so check the rendered component and its interactions in
+          a browser as well as running the build. Keep the configured element
+          prefix when copying the replacement, and register{" "}
+          <code>spin/components</code> before your framework renders.
+        </p>
+        <p class="max-w-prose">
+          Component part calls changed too: for example, a 0.2 select used{" "}
+          <code>getTriggerProps()</code>, while a 0.3 template uses{" "}
+          <code>Trigger()</code> with its optional style configuration. Compare
+          each customized template with its current example and documented
+          props and events. Check
+          object props, events, keyboard behavior, and form submission in your
+          application before removing the old component.
+        </p>
+        <p class="max-w-prose">
+          If your application uses framework bindings, review those imports as
+          well. The 0.2 <code>useSpinComponent</code>,{" "}
+          <code>createSpinComponent</code>, and <code>spinComponentCtl</code>{" "}
+          APIs have been replaced by controller bindings such as{" "}
+          <code>useSpinController</code> and <code>spinController</code>. The{" "}
+          <code>@spinjs/components/spin-element</code> entry is also removed;
+          bind props and events on the custom element and use a controller when
+          you need commands or state. Review the{" "}
+          <A href="/docs/components/controllers">controller guide</A> and
+          update each call for its new props and events, rather than renaming
+          imports alone.
+        </p>
+        <p class="max-w-prose">
+          The 0.3 build reports icon classes that cannot generate CSS. Fix a
+          misspelled glyph or enable a preset that provides it; this also
+          applies when icons have been disabled in the bundler configuration.
+        </p>
+        <p class="max-w-prose text-muted">
+          These steps cover the changes above; they are not an exhaustive list
+          of every API or token change between alpha versions.
+        </p>
+      </Section>
+
+      <p class="max-w-prose text-muted">
+        Need another bundler or a manual setup? See{" "}
+        <A href="/docs/getting-started/install">Bundler Setup</A>. Ready to add
+        interaction? See <A href="/docs/components/overview">Interactive Components</A>.
+      </p>
     </main>
   );
 }

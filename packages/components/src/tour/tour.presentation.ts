@@ -156,6 +156,10 @@ export const def = {
       },
     },
     positioner: {
+      variants: (scope: ScopeLike) => ({
+        active: scope.state === "active",
+        inactive: scope.state !== "active",
+      }),
       attrs: (scope: ScopeLike) => {
         const geo = scope.context.spotlight;
         return {
@@ -352,10 +356,4 @@ export const def = {
 >;
 
 export type TourApi = ApiOf<typeof def>;
-export const tour = defineComponent<
-  TourContext,
-  TourEvents,
-  TourApi,
-  TourArgs,
-  TourState
->(def);
+export const tour = defineComponent(def);

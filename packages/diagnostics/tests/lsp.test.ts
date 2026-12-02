@@ -48,9 +48,9 @@ function diagnosticsOf(params: Record<string, unknown>): Array<Record<string, un
 /** A project with one theme, and a file with one unknown class. */
 async function fixture(): Promise<{ directory: string; uri: string }> {
   const directory = await mkdtemp(join(tmpdir(), "spin-lsp-"));
-  await mkdir(join(directory, "spin"), { recursive: true });
+  await mkdir(join(directory, "spin", "acme"), { recursive: true });
   const doc = structuredClone(designLanguages.minimal) as unknown as Record<string, unknown>;
-  await writeFile(join(directory, "spin", "acme.json"), JSON.stringify(doc, null, 2));
+  await writeFile(join(directory, "spin", "acme", "tokens.json"), JSON.stringify(doc, null, 2));
   const file = join(directory, "app.tsx");
   await writeFile(
     file,
@@ -155,6 +155,31 @@ test("the diagnostics match the CLI on the same file", async () => {
       "every diagnostic says something",
     );
     deepStrictEqual(wired.length, 1);
+  } finally {
+    await rm(directory, { recursive: true });
+  }
+});
+
+test("unsaved classes are resolved before the editor reports unknown classes", async () => {
+  const { directory, uri } = await fixture();
+  try {
+    const state = createState(directory);
+    const opened = await published(state, [[
+      "textDocument/didOpen",
+      {
+        textDocument: {
+          uri,
+          languageId: "typescriptreact",
+          version: 1,
+          text: 'export const App = () => <span className="w-[137px] zzz-unsaved-typo" />;',
+        },
+      },
+    ]]);
+    const first = opened[0];
+    assert(first !== undefined);
+    const diagnostics = diagnosticsOf(first);
+    deepStrictEqual(diagnostics.map((item) => item["code"]), ["spin/closed-vocabulary"]);
+    assert.match(String(diagnostics[0]?.["message"]), /zzz-unsaved-typo/);
   } finally {
     await rm(directory, { recursive: true });
   }

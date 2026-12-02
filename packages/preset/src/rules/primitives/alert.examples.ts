@@ -2,8 +2,7 @@
  * Alert examples — the markup a consumer writes, beside the rule that
  * styles it.
  *
- * A bare `<alert>` carries the base; tones are variant attributes on the
- * tag. There is no `alert` class and never was one — the tag is the opt-in.
+ * A bare `<alert>` carries the base; tones are classes on the tag.
  * Every variant used here resolves against the preset's own catalog; the
  * self-resolution test fails the suite if an example demonstrates what the
  * package cannot do.
@@ -36,12 +35,12 @@ export const ALERT_CLASSES: readonly ClassDoc[] = [
     description: "Heavier edge for failures that demand attention",
   },
   {
-    name: 'variant="*"',
+    name: ".alert-*",
     kind: "Color",
     description: "Tone marks the edge; the surface stays the surface",
   },
   {
-    name: 'variant="*-muted"',
+    name: ".alert-*-muted",
     kind: "Color",
     description: "Quieter tone that tints the surface instead",
   },
@@ -59,25 +58,25 @@ export const ALERT_EXAMPLES: readonly AlertExample[] = [
   {
     name: "Tones",
     html: row(
-      `          <alert role="status" variant="accent">Canary is at 10% of traffic</alert>
-          <alert role="status" variant="success">Deploy #4821 finished in 4m 12s</alert>
-          <alert role="status" variant="warning">p95 latency is 812 ms in eu-west-1</alert>
-          <alert role="alert" variant="danger">Deploy #4820 failed 4 health checks</alert>
-          <alert role="status" variant="primary">Maintenance window at 02:00 UTC</alert>
-          <alert role="status" variant="secondary">v4.11.2 is ready to roll back to</alert>
-          <alert role="status" variant="neutral">3 regions are running v4.12.0</alert>`,
+      `          <alert role="status" class="alert-accent">Canary is at 10% of traffic</alert>
+          <alert role="status" class="alert-success">Deploy #4821 finished in 4m 12s</alert>
+          <alert role="status" class="alert-warning">p95 latency is 812 ms in eu-west-1</alert>
+          <alert role="alert" class="alert-danger">Deploy #4820 failed 4 health checks</alert>
+          <alert role="status" class="alert-primary">Maintenance window at 02:00 UTC</alert>
+          <alert role="status" class="alert-secondary">v4.11.2 is ready to roll back to</alert>
+          <alert role="status" class="alert-neutral">3 regions are running v4.12.0</alert>`,
     ),
   },
   {
     name: "Muted tones",
     html: row(
-      `          <alert role="status" variant="accent-muted">Canary is at 10% of traffic</alert>
-          <alert role="status" variant="success-muted">Deploy #4821 finished in 4m 12s</alert>
-          <alert role="status" variant="warning-muted">p95 latency is 812 ms in eu-west-1</alert>
-          <alert role="alert" variant="danger-muted">Deploy #4820 failed 4 health checks</alert>
-          <alert role="status" variant="primary-muted">Maintenance window at 02:00 UTC</alert>
-          <alert role="status" variant="secondary-muted">v4.11.2 is ready to roll back to</alert>
-          <alert role="status" variant="neutral-muted">3 regions are running v4.12.0</alert>`,
+      `          <alert role="status" class="alert-accent-muted">Canary is at 10% of traffic</alert>
+          <alert role="status" class="alert-success-muted">Deploy #4821 finished in 4m 12s</alert>
+          <alert role="status" class="alert-warning-muted">p95 latency is 812 ms in eu-west-1</alert>
+          <alert role="alert" class="alert-danger-muted">Deploy #4820 failed 4 health checks</alert>
+          <alert role="status" class="alert-primary-muted">Maintenance window at 02:00 UTC</alert>
+          <alert role="status" class="alert-secondary-muted">v4.11.2 is ready to roll back to</alert>
+          <alert role="status" class="alert-neutral-muted">3 regions are running v4.12.0</alert>`,
     ),
   },
   {
@@ -90,7 +89,7 @@ export const ALERT_EXAMPLES: readonly AlertExample[] = [
   {
     name: "Title and description",
     html: row(
-      `          <alert role="status" variant="accent">
+      `          <alert role="status" class="alert-accent">
             <strong>${sample.note.title}</strong>
             <p>${sample.note.body}</p>
           </alert>`,
@@ -99,7 +98,7 @@ export const ALERT_EXAMPLES: readonly AlertExample[] = [
   {
     name: "Layout · horizontal",
     html: row(
-      `          <alert role="status" variant="accent" class="flex items-center gap-2">
+      `          <alert role="status" class="alert-accent flex items-center gap-2">
             <i class="i-lucide-info"></i>
             <span>${sample.note.body}</span>
           </alert>`,

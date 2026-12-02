@@ -196,9 +196,9 @@ function mount(overrides: Readonly<Record<string, unknown>> = {}): Harness {
   const focused: number[] = [];
   for (let index = 0; index < count; index += 1) {
     const cell = document.createElement("input");
-    cell.id = String(bridge.api.getInputProps(index)["id"]);
+    cell.id = String(bridge.api.Input(index)["id"]);
     cell.addEventListener("focus", () => focused.push(index));
-    const bag = bridge.api.getInputProps(index);
+    const bag = bridge.api.Input(index);
     for (
       const name of [
         "onFocus",
@@ -218,7 +218,7 @@ function mount(overrides: Readonly<Record<string, unknown>> = {}): Harness {
     cells.push(cell);
   }
   const hidden = document.createElement("input");
-  hidden.id = String(bridge.api.getHiddenInputProps()["id"]);
+  hidden.id = String(bridge.api.HiddenInput()["id"]);
   root.appendChild(hidden);
 
   /** A cell's selection, stubbed the way the browser keeps it: the
@@ -235,7 +235,7 @@ function mount(overrides: Readonly<Record<string, unknown>> = {}): Harness {
   };
 
   const bag = (index: number): Record<string, unknown> =>
-    bridge.api.getInputProps(index);
+    bridge.api.Input(index);
 
   return {
     api: bridge.api,
@@ -299,7 +299,7 @@ function mount(overrides: Readonly<Record<string, unknown>> = {}): Harness {
         stopped = true;
       };
       handler<(event: MouseEvent) => void>(
-        bridge.api.getLabelProps(),
+        bridge.api.Label(),
         "onClick",
       )(made as unknown as MouseEvent);
       return stopped;
@@ -527,7 +527,7 @@ test("Given the last empty cell / When it is filled / Then the pin completes and
     "the root reports complete through the bag",
   );
   deepStrictEqual(
-    h.api.getRootProps()["data-complete"],
+    h.api.Root()["data-complete"],
     "",
     "and through the root bag",
   );
@@ -953,7 +953,7 @@ test("Given a pin with two cells / When the markup iterates / Then the bags foll
 
 test("Given a pin / When the parts are read / Then every part id is namespaced off the root", () => {
   const h = mount();
-  const rootId = String(h.api.getRootProps()["id"]);
+  const rootId = String(h.api.Root()["id"]);
   deepStrictEqual(
     rootId.startsWith("pin-input:"),
     true,
@@ -965,22 +965,22 @@ test("Given a pin / When the parts are read / Then every part id is namespaced o
     "a cell's id is the root's, indexed",
   );
   deepStrictEqual(
-    String(h.api.getLabelProps()["id"]),
+    String(h.api.Label()["id"]),
     `${rootId}:label`,
     "the label is a part",
   );
   deepStrictEqual(
-    String(h.api.getControlProps()["id"]),
+    String(h.api.Control()["id"]),
     `${rootId}:control`,
     "the control is a part",
   );
   deepStrictEqual(
-    String(h.api.getHiddenInputProps()["id"]),
+    String(h.api.HiddenInput()["id"]),
     `${rootId}:hidden`,
     "the hidden input is a part",
   );
   deepStrictEqual(
-    h.api.getLabelProps()["for"],
+    h.api.Label()["for"],
     `${rootId}:hidden`,
     "the label names the hidden input",
   );
@@ -1059,7 +1059,7 @@ test("Given a named pin / When the hidden input bag is read / Then the form valu
     form: "checkout",
     required: true,
   });
-  const bag = h.api.getHiddenInputProps();
+  const bag = h.api.HiddenInput();
   deepStrictEqual(bag["name"], "pin", "the name crosses");
   deepStrictEqual(bag["form"], "checkout", "and the form it belongs to");
   deepStrictEqual(bag["required"], true, "the required flag crosses");
@@ -1080,7 +1080,7 @@ test("Given a disabled pin / When the cell bag is read / Then the cells announce
     "and reports it for the utilities",
   );
   deepStrictEqual(
-    h.api.getRootProps()["data-disabled"],
+    h.api.Root()["data-disabled"],
     "",
     "the root reports it too",
   );
@@ -1090,7 +1090,7 @@ test("Given a disabled pin / When the cell bag is read / Then the cells announce
 test("Given a read-only pin / When the parts are read / Then the state leaves on the root and the cells", () => {
   const h = mount({ readOnly: true });
   deepStrictEqual(
-    h.api.getRootProps()["data-readonly"],
+    h.api.Root()["data-readonly"],
     "",
     "the root reports read-only",
   );
@@ -1101,11 +1101,11 @@ test("Given a read-only pin / When the parts are read / Then the state leaves on
 test("Given an invalid pin / When the parts are read / Then every part reports it", () => {
   const h = mount({ invalid: true });
   deepStrictEqual(
-    h.api.getRootProps()["data-invalid"],
+    h.api.Root()["data-invalid"],
     "",
     "the root reports invalid",
   );
-  deepStrictEqual(h.api.getLabelProps()["data-invalid"], "", "the label does too");
+  deepStrictEqual(h.api.Label()["data-invalid"], "", "the label does too");
   deepStrictEqual(h.bag(0)["data-invalid"], "", "and each cell");
   deepStrictEqual(h.bag(0)["aria-invalid"], true, "the cells announce it");
   h.dispose();
@@ -1114,12 +1114,12 @@ test("Given an invalid pin / When the parts are read / Then every part reports i
 test("Given a complete pin / When the parts are read / Then every part reports completion", () => {
   const h = mount({ defaultValue: ["1", "2", "3", "4"] });
   deepStrictEqual(
-    h.api.getRootProps()["data-complete"],
+    h.api.Root()["data-complete"],
     "",
     "the root reports complete",
   );
   deepStrictEqual(
-    h.api.getLabelProps()["data-complete"],
+    h.api.Label()["data-complete"],
     "",
     "the label does too",
   );

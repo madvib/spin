@@ -38,7 +38,9 @@ export function divideNames(
     ),
     ...colors
       .filter((c) => c !== "border" && c !== "text" && c !== "text-muted")
-      .map((c) => `divide-${c === "border-strong" ? "strong" : c}`),
+      .map((c) =>
+        `divide-${c === "border-strong" ? "strong" : c === "border-control" ? "control" : c}`
+      ),
   ];
 }
 
@@ -86,13 +88,16 @@ export function divideRules(): SpinRule[] {
         if (
           name === "border" || name.startsWith("border/") ||
           name === "border-strong" || name.startsWith("border-strong/") ||
+          name === "border-control" || name.startsWith("border-control/") ||
           name === "text" || name.startsWith("text/") ||
           name === "text-muted" || name.startsWith("text-muted/")
         ) return undefined;
-        const mapped = name === "strong"
-          ? "border-strong"
-          : name.startsWith("strong/") ? `border-${name}` : name;
-        // Dynamic: color name comes from the class name.
+        const mapped =
+          name === "strong" || name === "control"
+            ? `border-${name}`
+            : name.startsWith("strong/") || name.startsWith("control/")
+            ? `border-${name}`
+            : name;
         const ref = named(ctx, "color", mapped);
         if (!ref) return undefined;
         return {

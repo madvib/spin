@@ -24,6 +24,7 @@ import { projectRouter } from "@spinjs/server/procedures";
 import { previewRouter } from "./preview-procedures.ts";
 import { fontsRouter } from "@spinjs/server/procedures";
 import { iconsRouter } from "@spinjs/server/procedures";
+import { issuesRouter } from "@spinjs/server/procedures";
 import { findingsRouter } from "./findings-procedures.ts";
 import { componentsRouter } from "./components-procedures.ts";
 
@@ -40,6 +41,7 @@ export { componentsRouter } from "./components-procedures.ts";
 export { componentsContract } from "./components-contract.ts";
 export { fontsContract, fontsRouter } from "@spinjs/server/procedures";
 export { iconsContract, iconsRouter } from "@spinjs/server/procedures";
+export { issuesContract, issuesRouter } from "@spinjs/server/procedures";
 export { findingsContract, findingsRouter } from "./findings-procedures.ts";
 export { createSpinClient, type SpinClient } from "./client.ts";
 
@@ -55,8 +57,7 @@ export function createInProcessSpinClient(root?: string): SpinClient {
   const link = new RPCLink({
     url: "http://localhost/rpc",
     fetch: async (req: Request, init: RequestInit) =>
-      (await handleApiRequest(new Request(req, init), { prefix: "/rpc" }))
-        .response,
+      (await handleApiRequest(new Request(req, init), { prefix: "/rpc" })).response,
   });
   return createORPCClient(link);
 }
@@ -64,13 +65,10 @@ export function createInProcessSpinClient(root?: string): SpinClient {
 /**
  * The client the CLI dials: a daemon URL when one is named, in-process
  * otherwise. `--url` wins, then `SPIN_URL` / `SPIN_DAEMON_URL`, then the
- * local project root — so a bare `spin lint` never needs a server.
+ * local project root — so a bare command never needs a server.
  */
-export function resolveSpinClient(
-  options?: { url?: string; root?: string },
-): SpinClient {
-  const url = options?.url ?? process.env["SPIN_URL"] ??
-    process.env["SPIN_DAEMON_URL"];
+export function resolveSpinClient(options?: { url?: string; root?: string }): SpinClient {
+  const url = options?.url ?? process.env["SPIN_URL"] ?? process.env["SPIN_DAEMON_URL"];
   if (url !== undefined) return createSpinClient(url);
   return createInProcessSpinClient(options?.root ?? process.cwd());
 }
@@ -85,6 +83,7 @@ export const router = {
   ...overlayRouter,
   ...fontsRouter,
   ...iconsRouter,
+  ...issuesRouter,
   ...findingsRouter,
 };
 
@@ -101,9 +100,7 @@ export async function handleApiRequest(
 ): Promise<{ matched: boolean; response: Response }> {
   const { matched, response } = await rpcHandler.handle(request, {
     prefix: options?.prefix ?? "/rpc",
-    ...(options?.context !== undefined
-      ? { context: options.context as never }
-      : {}),
+    ...(options?.context !== undefined ? { context: options.context as never } : {}),
   });
   if (matched) return { matched: true, response };
   return {
@@ -115,9 +112,7 @@ export async function handleApiRequest(
 /** The part of a dev server that mounts middleware. */
 export interface MiddlewareHost {
   middlewares: {
-    use: (handler: {
-      (req: ServerRequest, res: ServerResponse, next: () => void): void;
-    }) => void;
+    use: (handler: { (req: ServerRequest, res: ServerResponse, next: () => void): void }) => void;
   };
 }
 
@@ -138,28 +133,29 @@ interface ServerResponse {
  * Mount the app on a dev server's middleware stack.
  *
  * Curried on the project root so the app config reads as one line:
- * `mount: mountSpinApp(root)`. The returned host matches the plugin's
+ * `mount: mountSpinApp(root)`. `options.base` moves the RPC mount and its
+ * sibling Studio assets together. The returned host matches the plugin's
  * `mount` option. Same origin, so no CORS handlers: the split that needed
  * them — studio on one port, daemon on another — is gone.
  */
 export function mountSpinApp(
   root: string,
-  options?: { studioDir?: string },
-): (
-  host: { server: unknown; root: string },
-) => void {
+  options?: { studioDir?: string; base?: `/${string}` },
+): (host: { server: unknown; root: string }) => void {
   const resolveRoot = (fallback: string): string => root || fallback;
   return ({ server, root: fallback }) => {
+    const base = options?.base ?? "/__spin/rpc";
+    const sideRoot = base.replace(/\/rpc$/, "");
     const app = createSpinApp({
       root: resolveRoot(fallback),
-      ...(options?.studioDir === undefined
-        ? {}
-        : { studioDir: options.studioDir }),
+      base,
+      ...(options?.studioDir === undefined ? {} : { studioDir: options.studioDir }),
     });
     const middlewares = (server as MiddlewareHost).middlewares;
     middlewares.use((req, res, next) => {
       const url = req.url ?? "/";
-      if (!url.startsWith("/__spin")) return next();
+      const pathname = new URL(url, "http://localhost").pathname;
+      if (pathname !== sideRoot && !pathname.startsWith(`${sideRoot}/`)) return next();
       void (async () => {
         const parts: BlobPart[] = [];
         for await (const chunk of req) parts.push(chunk as BlobPart);
@@ -172,9 +168,7 @@ export function mountSpinApp(
         });
         const response = await app.fetch(request);
         res.statusCode = response.status;
-        response.headers.forEach((value: string, name: string) =>
-          res.setHeader(name, value)
-        );
+        response.headers.forEach((value: string, name: string) => res.setHeader(name, value));
         res.end(new Uint8Array(await response.arrayBuffer()));
       })().catch((error: unknown) => {
         // The mount swallows what the app throws: name the procedure path
@@ -187,6 +181,13 @@ export function mountSpinApp(
     });
   };
 }
+
+const EMBEDDABLE_STUDIO_HEADERS = {
+  "access-control-allow-origin": "*",
+  "cross-origin-opener-policy": "same-origin",
+  "cross-origin-embedder-policy": "require-corp",
+  "cross-origin-resource-policy": "cross-origin",
+} as const;
 
 /** Options for the app the dev server mounts. */
 export interface SpinAppOptions {
@@ -211,7 +212,7 @@ export interface SpinAppOptions {
  * `apps/studio/dist`. Either path with an `index.html` wins — an explicit
  * `studioDir` still overrides both.
  */
-export function defaultStudioDir(): string | undefined {
+export function defaultStudioDir(moduleUrl: string = import.meta.url): string | undefined {
   // Sync on purpose: `createSpinApp` builds the Hono app inline, and the
   // probe is two existence checks on paths that are usually absent. An
   // async default would push asynchrony into every dev-server mount.
@@ -219,17 +220,21 @@ export function defaultStudioDir(): string | undefined {
   const { dirname, join } = process.getBuiltinModule("node:path");
   const { fileURLToPath } = process.getBuiltinModule("node:url");
   const { createRequire } = process.getBuiltinModule("node:module");
-  const here = dirname(fileURLToPath(import.meta.url));
+  const here = dirname(fileURLToPath(moduleUrl));
   const candidates: string[] = [
-    // A published install carries the bundle beside the procedures.
+    // Published `@spinjs/dev` bundles flat chunks directly into `dist/`,
+    // while `src/api/index.ts` and nested `dist/api/index.js` sit one level
+    // deeper. Check both relative shapes before walking up the workspace.
+    join(here, "studio"),
     join(here, "..", "studio"),
   ];
   // This checkout builds the studio beside the packages, not inside them.
-  // The workspace root is the first ancestor whose manifest declares
-  // workspaces — found by walking package boundaries, not by counting
-  // directory levels.
+  // Also check `dist/studio` beside `@spinjs/dev/package.json` so a
+  // published install always resolves its bundled studio regardless of
+  // where the calling chunk was emitted.
   try {
-    let dir = dirname(createRequire(import.meta.url).resolve("@spinjs/dev/package.json"));
+    let dir = dirname(createRequire(moduleUrl).resolve("@spinjs/dev/package.json"));
+    candidates.push(join(dir, "dist", "studio"));
     for (let depth = 0; depth < 6; depth++) {
       candidates.push(join(dir, "apps/studio/dist"));
       const parent = dirname(dir);
@@ -279,8 +284,10 @@ export function createSpinApp(options: SpinAppOptions): Hono {
     try {
       const { hostname } = new URL(origin);
       if (
-        hostname === "localhost" || hostname === "127.0.0.1" ||
-        hostname === "::1" || hostname === "[::1]"
+        hostname === "localhost" ||
+        hostname === "127.0.0.1" ||
+        hostname === "::1" ||
+        hostname === "[::1]"
       ) {
         c.res.headers.set("access-control-allow-origin", origin);
         c.res.headers.set("access-control-allow-methods", "GET, POST, OPTIONS");
@@ -308,9 +315,8 @@ export function createSpinApp(options: SpinAppOptions): Hono {
   // toggles a fixed-position tag, so unsaved work is visible outside the
   // studio. Served from here so the badge and the state it reads are one
   // origin by construction.
-  outer.get(
-    `${sideRoot}/overlay.js`,
-    (c) => c.body(OVERLAY_SCRIPT, 200, { "content-type": "text/javascript" }),
+  outer.get(`${sideRoot}/overlay.js`, (c) =>
+    c.body(OVERLAY_SCRIPT, 200, { "content-type": "text/javascript" }),
   );
   // The studio bundle, when one is built. Served beside the procedures so
   // the tool and the API it talks to are one origin by construction. An
@@ -345,15 +351,18 @@ export function createSpinApp(options: SpinAppOptions): Hono {
         const mime = rel.endsWith(".js")
           ? "text/javascript"
           : rel.endsWith(".css")
-          ? "text/css"
-          : rel.endsWith(".html")
-          ? "text/html"
-          : rel.endsWith(".json")
-          ? "application/json"
-          : rel.endsWith(".svg")
-          ? "image/svg+xml"
-          : "application/octet-stream";
-        return c.body(body, 200, { "content-type": mime });
+            ? "text/css"
+            : rel.endsWith(".html")
+              ? "text/html"
+              : rel.endsWith(".json")
+                ? "application/json"
+                : rel.endsWith(".svg")
+                  ? "image/svg+xml"
+                  : "application/octet-stream";
+        return c.body(body, 200, {
+          "content-type": mime,
+          ...EMBEDDABLE_STUDIO_HEADERS,
+        });
       } catch {
         return next();
       }
@@ -369,7 +378,11 @@ export function createSpinApp(options: SpinAppOptions): Hono {
       const { join } = await import("node:path");
       try {
         const html = await readFile(join(dir, "index.html"), "utf8");
-        return c.html(html.replaceAll("./assets/", `${prefix}/assets/`));
+        return c.html(
+          html.replaceAll("./assets/", `${prefix}/assets/`),
+          200,
+          EMBEDDABLE_STUDIO_HEADERS,
+        );
       } catch {
         return c.notFound();
       }

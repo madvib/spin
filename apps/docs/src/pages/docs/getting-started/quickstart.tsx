@@ -1,5 +1,5 @@
 /**
- * Quickstart: install Spin, import your stylesheet, write HTML, and shape your brand in Studio.
+ * Quickstart: from an existing Vite + React app to themed, verified UI.
  */
 import { A } from "@solidjs/router";
 import type { JSX } from "solid-js";
@@ -11,14 +11,28 @@ export default function Quickstart(): JSX.Element {
     <main class="flex flex-col">
       <PageHeader
         title="Quickstart"
-        lede="Go from a fresh project to styled HTML and the visual Theme Studio in two minutes."
+        lede="Add Spin to a React app and build a form with an interactive select."
       />
 
-      <Section id="install" title="1. Install and scaffold">
+      <Section id="install" title="1. Install and initialize">
         <p class="max-w-prose">
-          Install Spin's build toolchain and component runtime, then run the
-          interactive initializer. Spin detects your bundler, wires the plugin,
-          and seeds a starter brand you can customize in Studio.
+          You will need an existing Vite + React project on React 19 with
+          TypeScript: the screens below are TSX, and the element props and{" "}
+          <code>onvalue-change</code> listener rely on React 19 custom-element
+          support. Starting from nothing? Scaffold that baseline first — see{" "}
+          <A href="https://vite.dev/guide/">Vite's getting-started guide</A>:
+        </p>
+        <div class="my-3">
+          <Code
+            code={GETTING_STARTED_SNIPPETS.scaffold}
+            lang="bash"
+            title="Terminal — scaffold a React 19 + TypeScript baseline"
+          />
+        </div>
+        <p class="max-w-prose">
+          Run the initializer at the root of an existing Vite + React project.
+          It creates your first brand folder with tokens, registers the brand,
+          and adds the Vite plugin so theme CSS and copied components compile.
         </p>
         <div class="my-3 grid gap-3 sm:grid-cols-2">
           <Code
@@ -27,60 +41,170 @@ export default function Quickstart(): JSX.Element {
             title="Install packages"
           />
           <Code
-            code={GETTING_STARTED_SNIPPETS.init}
+            code={GETTING_STARTED_SNIPPETS.initAcme}
             lang="bash"
-            title="Scaffold project"
+            title="Initialize the project"
           />
         </div>
-      </Section>
-
-      <Section id="styles" title="2. Import your stylesheet">
         <p class="max-w-prose">
-          Add Spin's virtual stylesheet once in your application entry file:
+          Choose a brand name and starting design language. Choose your linter,
+          then decide whether the initializer should write the optional agent
+          skill. <code>--prefix acme</code> pins the custom-element prefix so
+          the select example below renders as{" "}
+          <code>&lt;acme-select-basic&gt;</code> in any project, regardless of
+          package name (the default prefix is derived from the package name,
+          fallback <code>app</code>).
         </p>
         <div class="my-3">
           <Code
-            code={GETTING_STARTED_SNIPPETS.entry}
-            lang="ts"
-            title="src/main.ts"
+            code={GETTING_STARTED_SNIPPETS.projectTree}
+            lang="md"
+            title="Generated project files"
           />
         </div>
+        <p class="max-w-prose">
+          <code>spin.ts</code> selects your brand and the files Spin checks.
+          Your theme values live in <code>spin/&lt;brand&gt;/tokens.json</code>,
+          and <code>spin/styles.css</code> selects the styles to include.
+          Spin generates <code>spin/manifest.gen.ts</code> and{" "}
+          <code>src/spin-components.d.ts</code>; do not edit those files.
+        </p>
       </Section>
 
-      <Section id="studio" title="3. Shape your brand in Studio">
+      <Section id="screen" title="2. Build a native screen">
         <p class="max-w-prose">
-          Start your dev server (on Vite, Studio mounts automatically alongside
-          your app) or launch Studio standalone from the terminal. Pick a
-          starting design language, adjust your colors, font pairings, and
-          spacing against live UI previews, and click <strong>Save</strong>.
+          Import Spin's stylesheet in <code>src/main.tsx</code>, then add the
+          form in <code>src/App.tsx</code>. Spin styles the input and buttons;
+          the <code>flex</code> and <code>gap</code> classes arrange the layout.
+        </p>
+        <div class="my-3 grid gap-3 sm:grid-cols-2">
+          <Code
+            code={GETTING_STARTED_SNIPPETS.reactEntry}
+            lang="ts"
+            title="src/main.tsx"
+          />
+          <Code
+            code={GETTING_STARTED_SNIPPETS.reactScreen}
+            lang="ts"
+            title="src/App.tsx"
+          />
+        </div>
+        <p class="max-w-prose">
+          You should see a styled form with an order-name field and two buttons.
+          The buttons do not submit anything in this example.
+        </p>
+      </Section>
+
+      <Section id="copy" title="3. Copy the select example">
+        <p class="max-w-prose">
+          A native <code>&lt;select&gt;</code> is often enough. For this form,
+          use Spin's select to customize the options and their appearance while
+          keeping keyboard and focus handling. Copy the example:
         </p>
         <div class="my-3">
+          <Code
+            code={GETTING_STARTED_SNIPPETS.selectCopy}
+            lang="bash"
+            title="Terminal"
+          />
+        </div>
+        <p class="max-w-prose">
+          The file lands at <code>spin/components/select/basic.spin</code>.
+          With the <code>acme</code> prefix, the next dev start or build
+          compiles it to <code>&lt;acme-select-basic&gt;</code> and refreshes{" "}
+          <code>src/spin-components.d.ts</code> with its tag, props, and events.
+        </p>
+      </Section>
+
+      <Section id="interact" title="4. Render it with real options and events">
+        <p class="max-w-prose">
+          Add the import to <code>src/main.tsx</code> before React renders,
+          then replace <code>src/App.tsx</code> with the updated form. Pass
+          the options and selected value to the select; it sends a{" "}
+          <code>value-change</code> event when the selection changes. The
+          event's <code>detail.value</code> is a <code>string[]</code>:
+        </p>
+        <div class="my-3 grid gap-3 sm:grid-cols-2">
+          <Code
+            code={GETTING_STARTED_SNIPPETS.componentsEntry}
+            lang="ts"
+            title="src/main.tsx — add this line"
+          />
+          <Code
+            code={GETTING_STARTED_SNIPPETS.selectScreen}
+            lang="ts"
+            title="src/App.tsx"
+          />
+        </div>
+        <p class="max-w-prose">
+          Expect the same delivery form, now with a working fruit picker
+          between the input and the buttons: opening the trigger shows Apple,
+          Banana, and Cherry; picking one updates the{" "}
+          <code>Current pick</code> line through React state. Try Banana after
+          Apple and watch the line follow. Keyboard interaction and ARIA
+          relationships travel with the component. Most screens need no
+          controller — reach for one only when surrounding code must call a
+          command or read state outside the element (see{" "}
+          <A href="/docs/components/controllers">Controllers</A>).
+        </p>
+      </Section>
+
+      <Section id="studio" title="5. Tune the theme in Studio">
+        <p class="max-w-prose">
+          Run the dev server, then open your app in the browser and click the
+          floating Studio launcher. Pick a starting design language, adjust
+          color and type against your real form and select, and save when the
+          brand feels right — Studio writes the same{" "}
+          <code>spin/&lt;brand&gt;/tokens.json</code> the build compiles.
+        </p>
+        <div class="my-3 grid gap-3 sm:grid-cols-2">
+          <Code
+            code={GETTING_STARTED_SNIPPETS.dev}
+            lang="bash"
+            title="Terminal — develop"
+          />
           <Code
             code={GETTING_STARTED_SNIPPETS.studioServe}
             lang="bash"
-            title="Launch standalone Studio"
-          />
-        </div>
-      </Section>
-
-      <Section id="markup" title="4. Write your first UI">
-        <p class="max-w-prose">
-          Standard HTML controls and Spin surfaces render styled from your brand
-          immediately, arranged with familiar flex, grid, and spacing utilities:
-        </p>
-        <div class="my-3">
-          <Code
-            code={GETTING_STARTED_SNIPPETS.firstMarkup}
-            lang="html"
-            title="App.tsx"
+            title="Standalone workbench"
           />
         </div>
         <p class="max-w-prose text-muted">
-          Ready to add interactive widgets like selects, comboboxes, menus, or
-          date pickers? See{" "}
-          <A href="/docs/authoring/components">Interactive Components</A>. Using
-          Claude Code, Cursor, or another AI editor? See{" "}
-          <A href="/docs/tooling/mcp">MCP Server</A>.
+          Expect the whole screen — primitives and select alike — to restyle
+          without touching component code. Prefer the standalone workbench with{" "}
+          <code>npx spin studio</code> when no dev server is running. The
+          visual language behind these tokens is documented in{" "}
+          <A href="/docs/theme/customization">Theme Files</A>.
+        </p>
+      </Section>
+      <Section id="build" title="6. Verify the production build">
+        <p class="max-w-prose">
+          Keep <code>npm run dev</code> running while you work: development
+          reports classes the theme cannot produce and keeps serving. To
+          verify, open a second terminal and run the production build — it
+          fails on those classes instead of shipping dead ones.
+        </p>
+        <div class="my-3 grid gap-3 sm:grid-cols-2">
+          <Code
+            code={GETTING_STARTED_SNIPPETS.dev}
+            lang="bash"
+            title="Terminal 1 — develop"
+          />
+          <Code
+            code={GETTING_STARTED_SNIPPETS.build}
+            lang="bash"
+            title="Terminal 2 — verify"
+          />
+        </div>
+        <p class="max-w-prose text-muted">
+          The build checks class names it can read in your source files, not
+          names assembled at runtime. See{" "}
+          <A href="/docs/tooling/lints">Build gate &amp; lints</A> for the
+          files and errors it checks.
+        </p>
+        <p class="max-w-prose">
+          To add another interactive control, browse{" "}
+          <A href="/docs/components/overview">Interactive components</A>.
         </p>
       </Section>
     </main>

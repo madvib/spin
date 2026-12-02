@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { spin } from "../../../../packages/dev/src/plugin/plugin.ts";
-import { describeCatalog, spinPreset } from "@spinjs/preset";
+import { describeCatalog, PRIMITIVE_SHEETS, spinPreset } from "@spinjs/preset";
 import {
   indexTree,
   ownedStyleNames,
@@ -14,8 +14,8 @@ import {
 import { parseArgs } from "../../../../packages/dev/src/cli/main.ts";
 import { mountSpinApp } from "../../../../packages/dev/src/api/index.ts";
 import { GETTING_STARTED_SNIPPETS } from "../pages/docs/getting-started/getting-started.snippets.ts";
-import { THEMES_SNIPPETS } from "../pages/docs/themes/themes.snippets.ts";
-import { AUTHORING_SNIPPETS } from "../pages/docs/authoring/authoring.snippets.ts";
+import { THEMES_SNIPPETS } from "../pages/docs/theme/themes.snippets.ts";
+import { AUTHORING_SNIPPETS } from "../pages/docs/components/authoring.snippets.ts";
 import { TOOLING_SNIPPETS } from "../pages/docs/tooling/tooling.snippets.ts";
 import { PAIRS } from "../pages/docs/tooling/lints.specimens.ts";
 import {
@@ -59,6 +59,24 @@ function splitSpecifier(specifier: string): {
   return { pkg: `${scope}/${name}`, subpath: rest.join("/") };
 }
 
+function isVirtualStylesheet(subpath: string): boolean {
+  if (
+    subpath === "reset.css" ||
+    subpath === "theme.css" ||
+    subpath === "utilities.css" ||
+    subpath === "primitives.css" ||
+    subpath === "primitives/class.css"
+  ) {
+    return true;
+  }
+  const classSheet = /^primitives\/class\/([^/]+)\.css$/.exec(subpath);
+  if (classSheet !== null) {
+    return PRIMITIVE_SHEETS[classSheet[1] ?? ""] !== undefined;
+  }
+  const tagSheet = /^primitives\/([^/]+)\.css$/.exec(subpath);
+  return tagSheet !== null && PRIMITIVE_SHEETS[tagSheet[1] ?? ""] !== undefined;
+}
+
 describe("Per-subgroup docs snippets", () => {
   test("every package specifier resolves to a workspace export", () => {
     for (const specifier of specifiers()) {
@@ -72,6 +90,12 @@ describe("Per-subgroup docs snippets", () => {
         readonly exports?: Readonly<Record<string, unknown>>;
       };
       expect(manifest.name).toBe(pkg);
+      if (pkg === "@spinjs/dev" && subpath.endsWith(".css")) {
+        if (!isVirtualStylesheet(subpath)) {
+          throw new Error(`${specifier} is not a spin/styles.css stylesheet`);
+        }
+        continue;
+      }
       if (subpath !== "") {
         if (manifest.exports?.[`./${subpath}`] === undefined) {
           throw new Error(`${specifier} is not an export of ${pkg}`);
@@ -105,12 +129,12 @@ describe("Per-subgroup docs snippets", () => {
       sample.replace(/^npx spin\s+/, "").split(/\s+/);
     const kind = (sample: string): string => {
       const command = parseArgs(args(sample));
-      return "kind" in command ? command.kind : "lint";
+      return "kind" in command ? command.kind : "unknown";
     };
-    expect(kind(TOOLING_SNIPPETS.lint)).toBe("lint");
-    expect(kind(TOOLING_SNIPPETS.lintFix)).toBe("lint");
     expect(kind(TOOLING_SNIPPETS.studioServe)).toBe("studio");
     expect(kind(TOOLING_SNIPPETS.mcp)).toBe("mcp");
+    expect(TOOLING_SNIPPETS.lint.startsWith("npx oxlint")).toBe(true);
+    expect(TOOLING_SNIPPETS.lintFix.startsWith("npx oxlint")).toBe(true);
   });
 
   test("the MCP config names the stdio server", () => {
@@ -127,7 +151,18 @@ describe("Per-subgroup docs snippets", () => {
   });
 });
 
-const STYLING_DIR = resolve(import.meta.dir, "../pages/docs/styling");
+const STYLING_DIRS = [
+  resolve(import.meta.dir, "../pages/docs/utilities"),
+  resolve(import.meta.dir, "../pages/docs/primitives"),
+] as const;
+
+function stylingPages(): readonly string[] {
+  return STYLING_DIRS.flatMap((dir) =>
+    readdirSync(dir)
+      .filter((file) => file.endsWith(".tsx"))
+      .map((file) => readFileSync(join(dir, file), "utf8")),
+  );
+}
 
 /**
  * The `type-<name>` classes the docs actually wear: `class="..."` and
@@ -160,8 +195,9 @@ function wornTypeClasses(sources: readonly string[]): ReadonlySet<string> {
 /**
  * Token paths a snippet or page states: `group.name` dotted paths under a
  * known theme group, inside backtick literals or prose code. Bare words
- * (`compact.spacing.json` filenames, `spin/<brand>/tokens.json` paths) are excluded
- * by requiring a real group root.
+ * and file names (`compact.spacing.json`, `button.css`, `card.css`,
+ * `spin/<brand>/tokens.json`) are not token paths — a real group root is
+ * required and a `.css` / `.json` file suffix disqualifies the candidate.
  */
 function statedTokenPaths(sources: readonly string[]): ReadonlySet<string> {
   const found = new Set<string>();
@@ -174,7 +210,8 @@ function statedTokenPaths(sources: readonly string[]): ReadonlySet<string> {
   for (const text of sources) {
     for (const m of text.matchAll(path)) {
       const candidate = (m[1] ?? "").replace(/\.+$/, "");
-      if (candidate !== "") found.add(candidate);
+      if (candidate === "" || /\.(?:css|json)$/i.test(candidate)) continue;
+      found.add(candidate);
     }
   }
   return found;
@@ -182,11 +219,8 @@ function statedTokenPaths(sources: readonly string[]): ReadonlySet<string> {
 
 describe("docs-to-catalog currency", () => {
   test("every worn type-<name> is an owned type style in the live catalog", () => {
-    const pages = readdirSync(STYLING_DIR)
-      .filter((file) => file.endsWith(".tsx"))
-      .map((file) => readFileSync(join(STYLING_DIR, file), "utf8"));
     const sources = [
-      ...pages,
+      ...stylingPages(),
       ...Object.values(THEMES_SNIPPETS),
     ];
     const worn = wornTypeClasses(sources);
@@ -211,11 +245,8 @@ describe("docs-to-catalog currency", () => {
   });
 
   test("every stated token path resolves in the live theme tree", () => {
-    const pages = readdirSync(STYLING_DIR)
-      .filter((file) => file.endsWith(".tsx"))
-      .map((file) => readFileSync(join(STYLING_DIR, file), "utf8"));
     const sources = [
-      ...pages,
+      ...stylingPages(),
       ...Object.values(THEMES_SNIPPETS),
     ];
     const stated = statedTokenPaths(sources);

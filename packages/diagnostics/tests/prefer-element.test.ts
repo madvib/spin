@@ -5,8 +5,7 @@ import { other } from "./semantic-helpers.ts";
 test("a removed atom draws no element finding", () => {
   // TYPE-c (styles own type): `tracking-*`/`leading-*` are no longer
   // vocabulary — the element rule reads only classes the catalog produces,
-  // so a removed atom is silent here. The closed vocabulary owns it (unknown
-  // with a style suggestion; see type-suggestions.test.ts).
+  // so a removed atom is silent here. The closed vocabulary owns it.
   deepStrictEqual(other("span", "tracking-tight"), []);
   deepStrictEqual(other("span", "tracking-normal"), []);
   deepStrictEqual(other("span", "leading-tight"), []);

@@ -1,7 +1,8 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/components/testing";
-import { attachPopover } from "./popover.controller-def.ts";
+import { bindSpread, effect } from "@spinjs/components/runtime";
+import { attachPopover, popover } from "./popover.controller-def.ts";
 
 const win = parseHTML("<!doctype html><html><body></body></html>") as unknown as Record<
   string,
@@ -102,8 +103,8 @@ test("the toggle reports through open-change", () => {
 test("the trigger targets and describes the panel", () => {
   const { el } = mount();
   const api = attachPopover(el);
-  const trigger = api.getTriggerProps() as Record<string, unknown>;
-  const content = api.getContentProps() as Record<string, unknown>;
+  const trigger = api.Trigger() as Record<string, unknown>;
+  const content = api.Content() as Record<string, unknown>;
   deepStrictEqual(trigger["popovertarget"], content["id"]);
   deepStrictEqual(trigger["aria-details"], content["id"]);
   deepStrictEqual(trigger["aria-haspopup"], "dialog");
@@ -113,7 +114,35 @@ test("the trigger targets and describes the panel", () => {
 test("the content is a dialog", () => {
   const { el } = mount();
   const api = attachPopover(el);
-  const content = api.getContentProps() as Record<string, unknown>;
+  const content = api.Content() as Record<string, unknown>;
   deepStrictEqual(content["role"], "dialog");
+  el.remove();
+});
+
+test("Trigger and Content parts update reactively on toggle via bindSpread and resolve styles", () => {
+  const { el } = mount();
+  const api = attachPopover(el);
+  const triggerEl = el.querySelector("#t")!;
+  const panelEl = el.querySelector("#p")!;
+
+  const seenOpen: boolean[] = [];
+  effect(() => {
+    seenOpen.push(api.open);
+  });
+  bindSpread(triggerEl, () =>
+    api.Trigger({ base: "secondary", open: "bg-primary", closed: "bg-surface" }));
+  bindSpread(panelEl, () =>
+    api.Content({ base: "panel", open: "opacity-100", closed: "opacity-0" }));
+
+  deepStrictEqual(triggerEl.getAttribute("class"), "secondary bg-surface");
+  deepStrictEqual(panelEl.getAttribute("class"), "panel opacity-0");
+  deepStrictEqual(triggerEl.getAttribute("data-state"), "closed");
+
+  api.show();
+  deepStrictEqual(triggerEl.getAttribute("class"), "secondary bg-primary");
+  deepStrictEqual(panelEl.getAttribute("class"), "panel opacity-100");
+  deepStrictEqual(triggerEl.getAttribute("data-state"), "open");
+  deepStrictEqual(seenOpen, [false, true]);
+  deepStrictEqual(popover.manifest.parts, ["trigger", "content"]);
   el.remove();
 });

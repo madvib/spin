@@ -1,5 +1,4 @@
 import type { SpinRule } from "../../utils/lookup.ts";
-import { fallback } from "./shared.ts";
 
 /**
  * The icon sizes, as generated rules.
@@ -45,7 +44,7 @@ export function iconRules(roots: readonly string[]): SpinRule[] {
           : step === "md"
             ? ctx?.theme?.font?.size?.md
             : ctx?.theme?.font?.size?.xl;
-        const size = fallback(ctx?.theme?.icon?.[step], iconFallback);
+        const size = ctx?.theme?.icon?.[step] ?? iconFallback;
         return {
           [ctx.symbols.selector]: () => `.icon-${step}`,
           // An icon class from `preset-icons` sizes the glyph `1em` square

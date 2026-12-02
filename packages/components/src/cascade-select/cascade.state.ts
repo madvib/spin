@@ -103,8 +103,16 @@ const parseNode = (raw: unknown): CascadeNode | undefined => {
       n !== undefined
     ))
     : undefined;
-  return { value, label, disabled, children };
-};
+  const node: Record<string, unknown> = {
+    ...raw,
+    value,
+    label,
+    disabled,
+  };
+  if (children !== undefined) node["children"] = children;
+  else Reflect.deleteProperty(node, "children");
+  return node as CascadeNode;
+}
 
 const parseNodes = (list: readonly unknown[]): readonly CascadeNode[] =>
   list.flatMap((raw) => {

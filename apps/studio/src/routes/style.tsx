@@ -2,8 +2,8 @@ import { createMemo, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import ValueInput from "../components/demos/ValueInput.tsx";
 import LinkToggle from "../components/demos/LinkToggle.tsx";
+import { WorkbenchShell, type WorkbenchTab } from "../components/WorkbenchShell.tsx";
 import {
-  ConcernPage,
   Frame,
   Section,
   TokenLine,
@@ -11,39 +11,23 @@ import {
 import { actingColour, tokenValue } from "../lib/overview.ts";
 import { borderUtilityOf, groupTokens } from "../lib/tokens.ts";
 import type { TokenRow } from "../lib/tokens.ts";
-import { activeMode, activeTree } from "../lib/store.ts";
+import { activeMode, activeTree, projectTopology, activeThemeWritable } from "../lib/store.ts";
 import { editToken } from "../lib/editing.ts";
 import { createLockstep, type Lockstep } from "../lib/lockstep.ts";
+import { TokenGroupNav } from "./themes.tsx";
 
-/**
- * Style — the values that shape a surface: its corners, its lift, its stack.
- *
- * Each family's specimen is the thing the family controls, spent through the
- * token's own utility inside the preview scope. Radius rounds a real box, so
- * the shape is the value. A shadow lifts a real card off a sunken ground,
- * because a shadow read as a string of offsets says nothing about how far it
- * stands off the page. Z-index stacks real layers, because a number cannot
- * say which of two overlapping things wins — the overlap can.
- *
- * The page is a set of FAMILIES, and a family is a ladder: the steps of a
- * scale are only legible against one another, so every family is drawn as a
- * figure that holds all of its steps at once — corners in a row, cards stood
- * off a sunken ground, layers fanned — and the table under the figure says
- * what each step is called and what it is worth. A column of panels is a
- * column of numbers, and the page used to be one.
- *
- * The specimens wear the theme's own acting colour, and they wear it for a
- * reason: a corner is a corner on a thing that is painted, a lift is a lift
- * under a painted card, and a layer that wins is a painted layer. A white
- * box on a white page shows nothing at all, which is what the page used to
- * show.
- *
- * A family of corners is a scale before it is a set of values — none, small,
- * medium, large exist as RATIOS — so radius is linked: one row's track sets
- * that corner and every sibling by the same ratio. Z-index stays unlinked
- * in spirit: layer ORDER is the decision there, and a ratio would happily
- * keep the order while quietly changing every number the author chose.
- */
+const JUMP_LINK =
+  "bare flex min-w-0 rounded-sm px-2 py-1 type-caption text-muted no-underline hover:bg-surface-sunken";
+const FAMILY_LINKS: readonly (readonly [id: string, label: string])[] = [
+  ["style-radius", "Radius"],
+  ["style-elevation", "Elevation"],
+  ["style-borders", "Borders"],
+  ["style-focus", "Focus"],
+  ["style-opacity", "Opacity"],
+  ["style-z-index", "Z-Index"],
+  ["style-gradients", "Gradients"],
+];
+/** Style — the values that shape a surface, from its corners to its layers. */
 
 /** `radius.md` → `md`, the suffix the matching utility spends. */
 function suffixOf(path: string): string {
@@ -100,184 +84,376 @@ export default function StylePage() {
   const acting = createMemo(() => actingColour(activeTree(), activeMode()));
   const edit = (row: TokenRow, value: string) =>
     editToken(row.path.split("."), value);
+  const upstream = () => projectTopology()?.designSystem?.name ?? "upstream";
+
+  const counts = (): JSX.Element => (
+    <ul class="stack-sm">
+      <li class="split">
+        <span class="type-caption">Radius</span>
+        <span class="type-code text-muted">{radii.rows().length} corners</span>
+      </li>
+      <li class="split">
+        <span class="type-caption">Elevation</span>
+        <span class="type-code text-muted">{shadows().length} steps</span>
+      </li>
+      <li class="split">
+        <span class="type-caption">Borders</span>
+        <span class="type-code text-muted">
+          {borderWidths().length} widths · {borderComposites().length} edges
+        </span>
+      </li>
+      <li class="split">
+        <span class="type-caption">Focus</span>
+        <span class="type-code text-muted">{focuses().length} steps</span>
+      </li>
+      <li class="split">
+        <span class="type-caption">Opacity</span>
+        <span class="type-code text-muted">{opacities().length} steps</span>
+      </li>
+      <li class="split">
+        <span class="type-caption">Z-index</span>
+        <span class="type-code text-muted">{layers().length} layers</span>
+      </li>
+      <li class="split">
+        <span class="type-caption">Gradients</span>
+        <span class="type-code text-muted">{gradients().length} fills</span>
+      </li>
+    </ul>
+  );
+
+  const jumps = (): JSX.Element => (
+    <div class="stack-sm">
+      <span class="type-caption-emphasized text-muted">Jump to a family</span>
+      <For each={FAMILY_LINKS}>
+        {([id, label]) => (
+          <a href={`#${id}`} class={JUMP_LINK}>
+            {label}
+          </a>
+        )}
+      </For>
+    </div>
+  );
+
+  const readOnly = (): JSX.Element => (
+    <Show when={!activeThemeWritable()}>
+      <div
+        class="rounded-md border bg-surface-sunken p-2 type-caption text-muted"
+        data-testid="upstream-readonly-notice"
+      >
+        Upstream tokens from {upstream()} are read-only here.
+      </div>
+    </Show>
+  );
+
+  const tabs: readonly WorkbenchTab[] = [
+    {
+      id: "overview",
+      label: "Overview",
+      icon: "i-lucide-shapes",
+      content: () => (
+        <div class="stack">
+          {readOnly()}
+          <div class="stack-sm">
+            <h2>Active shape</h2>
+            <p class="text-muted">
+              Radius and elevation lead the stage. The rest unfold below when
+              you need them.
+            </p>
+          </div>
+          {counts()}
+          {jumps()}
+        </div>
+      ),
+    },
+    {
+      id: "inspector",
+      label: "Inspector",
+      icon: "i-lucide-sliders-horizontal",
+      content: () => (
+        <div class="stack">
+          {readOnly()}
+          <div class="stack-sm">
+            <h2>Shape inspector</h2>
+            <p class="text-muted">
+              Each family on the stage shows every step at once. Edit a value
+              in its row; the specimen repaints as you type.
+            </p>
+          </div>
+          <div class="stack-sm border-t pt-3">
+            <span class="type-caption-emphasized text-muted">Edge &amp; ring</span>
+            <span class="type-caption text-muted">
+              {borderStyles().length} border styles · {focuses().length} focus
+              steps · {layers().length} layers
+            </span>
+          </div>
+          {counts()}
+          {jumps()}
+        </div>
+      ),
+    },
+  ];
 
   return (
-    <ConcernPage title="Style">
-      <Family
-        title="Radius"
-        fact={`${radii.rows().length} corners`}
-        info="Corner radii scale proportionally while linked; radius.full stays pinned as a pill."
-        rows={radii.rows()}
-        prefix="rounded"
-        onEdit={(row, value) => radii.commit(row.path, value)}
-        family={radii}
-        specimenOf={(row) => (
-          <div
-            class="bg-surface-sunken"
-            style={{
-              width: stepOf(row.path) === "full" ? "3rem" : "1.75rem",
-              height: "1.25rem",
-              border: `2px solid ${acting() ?? "currentColor"}`,
-              "border-radius": `var(${row.variable})`,
-            }}
-          />
-        )}
-        figure={
-          <RadiusFigure
+    <WorkbenchShell
+      leftTitle="Token groups"
+      rightTitle="Shape context"
+      showViewportBar={true}
+      left={<TokenGroupNav />}
+      rightTabs={tabs}
+    >
+      <div class="stack-lg min-w-0">
+        <header class="stack-sm border-b pb-3">
+          <div class="split">
+            <h1>Style</h1>
+            <div class="row-sm">
+              <badge class="badge-primary shrink-0">{activeMode()}</badge>
+              <Show when={!activeThemeWritable()}>
+                <badge
+                  class="badge-neutral shrink-0"
+                  data-testid="upstream-readonly"
+                >
+                  App → {upstream()} · read-only
+                </badge>
+              </Show>
+            </div>
+          </div>
+          <p class="text-muted">
+            The dials that shape a surface: corners and lift first, then the
+            edges, rings, and layers that finish it.
+          </p>
+        </header>
+
+        <div id="style-radius">
+          <Family
+            title="Radius"
+            fact={`${radii.rows().length} corners`}
+            info="Corner radii scale proportionally while linked; radius.full stays pinned as a pill."
             rows={radii.rows()}
-            fill={acting()}
-            shownOf={(row) => radii.shown(row.path, row.value)}
+            prefix="rounded"
+            onEdit={(row, value) => radii.commit(row.path, value)}
+            family={radii}
+            specimenOf={(row) => (
+              <div
+                class="bg-surface-sunken"
+                style={{
+                  width: stepOf(row.path) === "full" ? "3rem" : "1.75rem",
+                  height: "1.25rem",
+                  border: `2px solid ${acting() ?? "currentColor"}`,
+                  "border-radius": `var(${row.variable})`,
+                }}
+              />
+            )}
+            figure={
+              <RadiusFigure
+                rows={radii.rows()}
+                fill={acting()}
+                shownOf={(row) => radii.shown(row.path, row.value)}
+              />
+            }
           />
-        }
-      />
+        </div>
 
-      <Family
-        title="Elevation"
-        fact={`${shadows().length} steps`}
-        info="Box shadows rendered on raised surface cards over a sunken stage. Use ArrowUp/ArrowDown in x, y, blur, or spread to step by 1px."
-        rows={shadows()}
-        prefix="shadow"
-        onEdit={edit}
-        figure={<LiftFigure rows={shadows()} />}
-      />
+        <div id="style-elevation">
+          <Family
+            title="Elevation"
+            fact={`${shadows().length} steps`}
+            info="Box shadows rendered on raised surface cards over a sunken stage. Use ArrowUp/ArrowDown in x, y, blur, or spread to step by 1px."
+            rows={shadows()}
+            prefix="shadow"
+            onEdit={edit}
+            figure={<LiftFigure rows={shadows()} />}
+          />
+        </div>
 
-      <Family
-        title="Stack order"
-        fact={`${layers().length} layers`}
-        info="Cascading z-index layers; higher values stack in front of lower ones."
-        rows={layers()}
-        prefix="z"
-        onEdit={edit}
-        utilityOf={(row) => `z-${suffixOf(row.path)}`}
-        figure={<StackFigure rows={layers()} />}
-      />
+        <details class="p-4" id="style-borders">
+          <summary class="cursor-pointer type-label">
+            Borders
+            <span class="ms-2 type-caption text-muted">
+              {borderWidths().length} widths · {borderComposites().length}{" "}
+              composites · {borderStyles().length} styles
+            </span>
+          </summary>
+          <div class="stack-lg pt-4">
+            <Family
+              title="Border widths"
+              fact={`${borderWidths().length} widths`}
+              rows={borderWidths()}
+              prefix="border"
+              utilityOf={(row) => borderUtilityOf(row.path)}
+              onEdit={edit}
+              figure={<BorderFigure rows={borderWidths()} fill={acting()} />}
+            />
+            <Show when={borderComposites().length > 0}>
+              <Section
+                title="Composite borders"
+                fact={`${borderComposites().length} edges`}
+              >
+                <Frame class="p-3">
+                  <ul>
+                    <For each={borderComposites()}>
+                      {(row) => (
+                        <TokenLine
+                          path={row.path}
+                          specimen={
+                            <div
+                              class="h-6 w-24 rounded-sm bg-surface-sunken"
+                              style={{ border: `var(${row.variable})` }}
+                            />
+                          }
+                          editor={
+                            <ValueInput
+                              value={row.value}
+                              type={row.type}
+                              onCommit={(value) => edit(row, value)}
+                              variable={row.variable}
+                              label={row.path}
+                            />
+                          }
+                        />
+                      )}
+                    </For>
+                  </ul>
+                </Frame>
+              </Section>
+            </Show>
+            <Show when={borderStyles().length > 0}>
+              <Section
+                title="Border styles"
+                fact={`${borderStyles().length} rules`}
+              >
+                <Frame class="p-3">
+                  <ul class="flex flex-col">
+                    <For each={borderStyles()}>
+                      {(row) => (
+                        <TokenLine
+                          path={row.path}
+                          editor={
+                            <ValueInput
+                              value={row.value}
+                              type={row.type}
+                              onCommit={(value) => edit(row, value)}
+                              variable={row.variable}
+                              label={row.path}
+                            />
+                          }
+                        />
+                      )}
+                    </For>
+                  </ul>
+                </Frame>
+              </Section>
+            </Show>
+          </div>
+        </details>
 
-      <Family
-        title="Opacity"
-        fact={`${opacities().length} steps`}
-        rows={opacities()}
-        prefix="opacity"
-        utilityOf={(row) => `opacity-${suffixOf(row.path)}`}
-        onEdit={edit}
-        figure={<OpacityFigure rows={opacities()} fill={acting()} />}
-      />
+        <details class="p-4" id="style-focus">
+          <summary class="cursor-pointer type-label">
+            Focus
+            <span class="ms-2 type-caption text-muted">
+              {focuses().length} steps · ring thickness and offset
+            </span>
+          </summary>
+          <div class="pt-4">
+            <Family
+              title="Focus"
+              fact={`${focuses().length} steps`}
+              info="Focus ring thickness and offset shared across interactive controls."
+              rows={focuses()}
+              prefix="focus"
+              onEdit={edit}
+              figure={
+                <FocusFigure rows={focuses()} ring={colour("color.focus-ring")} />
+              }
+            />
+          </div>
+        </details>
 
-      <Family
-        title="Border"
-        fact={`${borderWidths().length} widths`}
-        rows={borderWidths()}
-        prefix="border"
-        utilityOf={(row) => borderUtilityOf(row.path)}
-        onEdit={edit}
-        figure={<BorderFigure rows={borderWidths()} fill={acting()} />}
-      />
+        <details class="p-4" id="style-opacity">
+          <summary class="cursor-pointer type-label">
+            Opacity
+            <span class="ms-2 type-caption text-muted">
+              {opacities().length} steps
+            </span>
+          </summary>
+          <div class="pt-4">
+            <Family
+              title="Opacity"
+              fact={`${opacities().length} steps`}
+              rows={opacities()}
+              prefix="opacity"
+              utilityOf={(row) => `opacity-${suffixOf(row.path)}`}
+              onEdit={edit}
+              figure={<OpacityFigure rows={opacities()} fill={acting()} />}
+            />
+          </div>
+        </details>
 
-      <Show when={borderComposites().length > 0}>
-        <Section
-          title="Composite borders"
-          fact={`${borderComposites().length} edges`}
-        >
-          <Frame class="p-3">
-            <ul>
-              <For each={borderComposites()}>
-                {(row) => (
-                  <TokenLine
-                    path={row.path}
-                    specimen={
-                      <div
-                        class="h-6 w-24 rounded-sm bg-surface-sunken"
-                        style={{ border: `var(${row.variable})` }}
-                      />
-                    }
-                    editor={
-                      <ValueInput
-                        value={row.value}
-                        type={row.type}
-                        onCommit={(value) => edit(row, value)}
-                        variable={row.variable}
-                        label={row.path}
-                      />
-                    }
-                  />
-                )}
-              </For>
-            </ul>
-          </Frame>
-        </Section>
-      </Show>
-      <Show when={borderStyles().length > 0}>
-        <Section
-          title="Border styles"
-          fact={`${borderStyles().length} rules`}
-        >
-          <Frame class="p-3">
-            <ul class="flex flex-col">
-              <For each={borderStyles()}>
-                {(row) => (
-                  <TokenLine
-                    path={row.path}
-                    editor={
-                      <ValueInput
-                        value={row.value}
-                        type={row.type}
-                        onCommit={(value) => edit(row, value)}
-                        variable={row.variable}
-                        label={row.path}
-                      />
-                    }
-                  />
-                )}
-              </For>
-            </ul>
-          </Frame>
-        </Section>
-      </Show>
+        <details class="p-4" id="style-z-index">
+          <summary class="cursor-pointer type-label">
+            Z-Index
+            <span class="ms-2 type-caption text-muted">
+              {layers().length} layers · order, not a ratio
+            </span>
+          </summary>
+          <div class="pt-4">
+            <Family
+              title="Stack order"
+              fact={`${layers().length} layers`}
+              info="Cascading z-index layers; higher values stack in front of lower ones."
+              rows={layers()}
+              prefix="z"
+              onEdit={edit}
+              utilityOf={(row) => `z-${suffixOf(row.path)}`}
+              figure={<StackFigure rows={layers()} />}
+            />
+          </div>
+        </details>
 
-      <Show when={gradients().length > 0}>
-        <Section title="Gradient" fact={`${gradients().length} fills`}>
-          <Frame class="p-3">
-            <ul>
-              <For each={gradients()}>
-                {(row) => (
-                  <TokenLine
-                    path={row.path}
-                    specimen={
-                      <div
-                        class="h-6 w-24 rounded-sm border"
-                        style={{ background: `var(${row.variable})` }}
-                      />
-                    }
-                    editor={
-                      <ValueInput
-                        value={row.value}
-                        type={row.type}
-                        onCommit={(value) => edit(row, value)}
-                        variable={row.variable}
-                        label={row.path}
-                      />
-                    }
-                  />
-                )}
-              </For>
-            </ul>
-          </Frame>
-        </Section>
-      </Show>
-
-      <Family
-        title="Focus"
-        fact={`${focuses().length} steps`}
-        info="Focus ring thickness and offset shared across interactive controls."
-        rows={focuses()}
-        prefix="focus"
-        onEdit={edit}
-        figure={
-          <FocusFigure rows={focuses()} ring={colour("color.focus-ring")} />
-        }
-      />
-    </ConcernPage>
+        <details class="p-4" id="style-gradients">
+          <summary class="cursor-pointer type-label">
+            Gradients
+            <span class="ms-2 type-caption text-muted">
+              {gradients().length} fills
+            </span>
+          </summary>
+          <Show when={gradients().length > 0}>
+            <div class="pt-4">
+              <Section title="Gradient" fact={`${gradients().length} fills`}>
+                <Frame class="p-3">
+                  <ul>
+                    <For each={gradients()}>
+                      {(row) => (
+                        <TokenLine
+                          path={row.path}
+                          specimen={
+                            <div
+                              class="h-6 w-24 rounded-sm border"
+                              style={{ background: `var(${row.variable})` }}
+                            />
+                          }
+                          editor={
+                            <ValueInput
+                              value={row.value}
+                              type={row.type}
+                              onCommit={(value) => edit(row, value)}
+                              variable={row.variable}
+                              label={row.path}
+                            />
+                          }
+                        />
+                      )}
+                    </For>
+                  </ul>
+                </Frame>
+              </Section>
+            </div>
+          </Show>
+        </details>
+      </div>
+    </WorkbenchShell>
   );
 }
+
 
 function Family(props: {
   title: string;
@@ -460,7 +636,7 @@ function StackFigure(props: { rows: readonly TokenRow[] }) {
 
   return (
     <div
-      class="spin-preview relative w-full"
+      data-spin-preview="" class="relative w-full"
       style={{
         height: `${Math.max(7, props.rows.length * 1.75 + 2.25)}rem`,
       }}

@@ -46,11 +46,11 @@ test("row binding avoids render-param shadow inside for-template", () => {
 
 test("object-literal keys survive scopeExpr (carousel index)", () => {
   const ir = parse(
-    `<template for={items} as={row}><div {...carousel.getItemProps({ index: i })}></div></template>`,
+    `<template for={items} as={row}><div {...carousel.Item({ index: i })}></div></template>`,
   );
   const { js } = emit(ir);
   // `index` stays a key, `i` stays the row position — neither becomes values.*
-  const itemProps = "getItemProps({ index: i })";
+  const itemProps = "Item({ index: i })";
   assert(js.includes(itemProps));
 });
 

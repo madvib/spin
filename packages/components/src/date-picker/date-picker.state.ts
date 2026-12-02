@@ -35,7 +35,7 @@ export interface DatePickerContext {
 }
 
 export interface DatePickerArgs {
-  value?: string;
+  value?: string | readonly string[];
   focusedValue?: string;
   view?: string;
   selectionMode?: string;

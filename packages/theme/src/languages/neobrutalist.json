@@ -31,7 +31,7 @@
     "$type": "color",
     "$description": "The light palette. Derived roles (surface, text, border) are references into the neutral ramp, so re-tinting the ramp re-tints every surface with it.",
     "primary": {
-      "$value": "#d9381e",
+      "$value": "#cc2f18",
       "$modes": {
         "dark": "#ff6b4a"
       }
@@ -242,6 +242,9 @@
       "$modes": {
         "dark": "#111923"
       }
+    },
+    "border-control": {
+      "$value": "{color.border-strong}"
     },
     "on-danger": {
       "$type": "color",
@@ -493,6 +496,15 @@
     },
     "lg": {
       "$value": "0.25rem"
+    },
+    "control": {
+      "$value": "{radius.sm}"
+    },
+    "surface": {
+      "$value": "{radius.md}"
+    },
+    "badge": {
+      "$value": "{radius.sm}"
     }
   },
   "shadow": {
@@ -515,33 +527,18 @@
       "$modes": {
         "dark": "0 14px 32px -4px rgb(0 0 0 / 0.65), 0 4px 12px -2px rgb(0 0 0 / 0.45)"
       }
+    },
+    "control": {
+      "$value": "{shadow.md}"
+    },
+    "control-hover": {
+      "$value": "none"
+    },
+    "control-active": {
+      "$value": "none"
     }
   },
   "button": {
-    "edge": {
-      "$type": "color",
-      "$description": "The ink the button frames itself in. Both variants share it, so the pair reads as one size with one shadow.",
-      "$value": "{color.border-strong}"
-    },
-    "shadow": {
-      "$type": "shadow",
-      "$description": "The resting elevation: bold 4px offset ink shadow beneath every framed button.",
-      "$value": "{shadow.md}"
-    },
-    "shadow-hover": {
-      "$type": "shadow",
-      "$description": "The hovered elevation: shadow collapses as the button translates onto its footprint.",
-      "$value": "none"
-    },
-    "shadow-active": {
-      "$type": "shadow",
-      "$description": "The pressed elevation: stays flush on its shadow footprint.",
-      "$value": "none"
-    },
-    "radius": {
-      "$type": "dimension",
-      "$value": "{radius.sm}"
-    },
     "hover-lift-x": {
       "$type": "dimension",
       "$value": "4px"
@@ -565,36 +562,41 @@
       "$description": "The hairline every control and surface draws with."
     }
   },
-  "badge": {
-    "pill": {
-      "$type": "boolean",
-      "$value": false,
-      "$description": "Fully round reads as a pill; false squares it into a tag."
-    }
-  },
   "checkbox": {
     "depth": {
       "$type": "number",
       "$value": 0
+    },
+    "checked-border": {
+      "$type": "color",
+      "$value": "{color.border-strong}"
+    },
+    "shadow": {
+      "$type": "shadow",
+      "$value": "{shadow.sm}"
     }
   },
   "switch": {
     "depth": {
       "$type": "number",
       "$value": 0
-    }
-  },
-  "$description": "Swiss & architectural brutalist: 2px structural borders, Archivo Black + DM Sans, tactile 3px offset press on cards and buttons, and clean floating overlays in both light and dark.",
-  "card": {
+    },
     "radius": {
       "$type": "dimension",
-      "$value": "{radius.md}",
-      "$description": "The large step: a card is a big quiet thing, and a big quiet thing rounds a little more than a control does."
+      "$value": "{radius.control}"
     },
-    "border": {
+    "thumb-radius": {
+      "$type": "dimension",
+      "$value": "{radius.control}"
+    },
+    "checked-border": {
       "$type": "color",
-      "$value": "{color.border-strong}",
-      "$description": "The ink of the card's own edge: the page's hairline, because a rule is all that separates one thing from the next here."
+      "$value": "{color.border-strong}"
+    },
+    "shadow": {
+      "$type": "shadow",
+      "$value": "{shadow.sm}"
     }
-  }
+  },
+  "$description": "Swiss & architectural brutalist: 2px structural borders, Archivo Black + DM Sans, tactile 3px offset press on cards and buttons, and clean floating overlays in both light and dark."
 }

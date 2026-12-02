@@ -197,7 +197,7 @@ describe("the theme surface over RPC, against the fixture app", () => {
     const out = await preview(
       text,
       "acme",
-      `<badge variant="accent">x</badge><button>y</button>`,
+      `<badge class="badge-accent">x</badge><button>y</button>`,
     );
     deepStrictEqual(out.error, null, "the stylesheet generates");
     deepStrictEqual(
@@ -222,12 +222,12 @@ describe("the theme surface over RPC, against the fixture app", () => {
     const out = await preview(text, "acme", "<div>hi</div>");
     deepStrictEqual(out.error, null, "the stylesheet generates");
     deepStrictEqual(
-      out.css.includes(":where(.spin-preview) :is(button"),
+      out.css.includes(":where([data-spin-preview]) :is(button"),
       true,
       "the button rule rides along under the host scope",
     );
     deepStrictEqual(
-      out.css.includes("--button-shadow-hover:"),
+      out.css.includes("--shadow-control-hover:"),
       true,
       "and the theme's own hover shadow token ships",
     );
@@ -242,7 +242,7 @@ describe("the theme surface over RPC, against the fixture app", () => {
     const out = await preview(text, "acme", "<div>hi</div>");
     deepStrictEqual(out.error, null, "the stylesheet generates");
     deepStrictEqual(
-      out.css.includes(":where(.spin-preview) .grid-cols-4"),
+      out.css.includes(":where([data-spin-preview]) .grid-cols-4"),
       true,
       "utilities carry the host scope",
     );
@@ -284,7 +284,7 @@ describe("the theme surface over RPC, against the fixture app", () => {
     const listed = await listThemes();
     deepStrictEqual(
       listed.filter((t) => t.file !== null).map((t) => t.file).sort(),
-      ["spin/acme", "spin/birch"],
+      ["spin/acme/tokens.json", "spin/birch/tokens.json"],
       "no machine's filesystem layout travels with a theme",
     );
     deepStrictEqual(

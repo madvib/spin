@@ -172,7 +172,7 @@ function mount(overrides: Readonly<Record<string, unknown>> = {}): Harness {
   );
   // Seed the viewport the way the view's measurement would: a 400x300 box
   // with the default crop centered in it.
-  bridge.api.getViewportProps();
+  bridge.api.Viewport();
   return { api: bridge.api, root, events, write };
 }
 
@@ -190,12 +190,12 @@ test("viewport press measures and pans", () => {
   const h = mount();
   deepStrictEqual(h.api.measured, false);
   // The image reports its natural size on load; panning needs both sizes.
-  handler<(e: Event) => void>(h.api.getImageProps(), "onLoad")({
+  handler<(e: Event) => void>(h.api.Image(), "onLoad")({
     currentTarget: { naturalWidth: 800, naturalHeight: 600 },
   } as unknown as Event);
   // The viewport's own press measures first: guards refuse everything
   // without a rect, so measurement is the gesture that unlocks the rest.
-  const viewport = h.api.getViewportProps() as Record<string, unknown>;
+  const viewport = h.api.Viewport() as Record<string, unknown>;
   const pan = dragParam(viewport);
   pan.onStart?.(dragPress(50, 50));
   deepStrictEqual(h.api.measured, true);
@@ -209,12 +209,12 @@ test("viewport press measures and pans", () => {
 
 test("the selection drags the crop and the handle resizes it", () => {
   const h = mount();
-  handler<(e: Event) => void>(h.api.getImageProps(), "onLoad")({
+  handler<(e: Event) => void>(h.api.Image(), "onLoad")({
     currentTarget: { naturalWidth: 800, naturalHeight: 600 },
   } as unknown as Event);
   // The pan opens and closes first: the crop drag is a gesture of its own,
   // and the machine is in one state at a time.
-  const pan = dragParam(h.api.getViewportProps() as Record<string, unknown>);
+  const pan = dragParam(h.api.Viewport() as Record<string, unknown>);
   pan.onStart?.(dragPress(50, 50));
   pan.onEnd?.({ cancelled: false });
   deepStrictEqual(h.api.panning, false);
@@ -224,7 +224,7 @@ test("the selection drags the crop and the handle resizes it", () => {
 
   // The selection's gesture drags the crop.
   const selection = dragParam(
-    h.api.getSelectionProps() as Record<string, unknown>,
+    h.api.Selection() as Record<string, unknown>,
   );
   selection.onStart?.(dragPress(50, 50));
   deepStrictEqual(h.api.dragging, true);
@@ -238,7 +238,7 @@ test("the selection drags the crop and the handle resizes it", () => {
   // the selection's gesture never arms behind it — and the moves the
   // resize needs are the handle's own.
   const handle = dragParam(
-    h.api.getHandleProps({ position: "se" }) as Record<string, unknown>,
+    h.api.Handle({ position: "se" }) as Record<string, unknown>,
   );
   handle.onStart?.(dragPress(350, 250));
   deepStrictEqual(h.api.dragging, true);
@@ -287,7 +287,7 @@ test("reset restores the defaults", () => {
   h.api.setRotation(90);
   // Reset centers in the viewport: unmeasured, there is nothing to center
   // in, so measure first the way the view would have.
-  const viewport = h.api.getViewportProps() as Record<string, unknown>;
+  const viewport = h.api.Viewport() as Record<string, unknown>;
   const pan = dragParam(viewport);
   pan.onStart?.(dragPress(50, 50));
   pan.onEnd?.({ cancelled: false });
@@ -299,7 +299,7 @@ test("reset restores the defaults", () => {
 
 test("selection arrows nudge the crop", () => {
   const h = mount();
-  const bag = h.api.getSelectionProps() as Record<string, unknown>;
+  const bag = h.api.Selection() as Record<string, unknown>;
   // Without a viewport the guards refuse: arrows move nothing.
   handler<(e: KeyboardEvent) => void>(bag, "onKeydown")(keydown("ArrowRight"));
   deepStrictEqual(h.api.crop.x, 0);
@@ -323,7 +323,7 @@ test("crop data rounds to whole pixels", () => {
 
 test("aria contract on the selection", () => {
   const h = mount();
-  const bag = h.api.getSelectionProps() as Record<string, unknown>;
+  const bag = h.api.Selection() as Record<string, unknown>;
   deepStrictEqual(bag["role"], "slider");
   deepStrictEqual(bag["aria-roledescription"], "2d slider");
   deepStrictEqual(bag["tabindex"], "0");
@@ -332,7 +332,7 @@ test("aria contract on the selection", () => {
 test("each handle centers on its own edge point", () => {
   const h = mount();
   const styleOf = (position: CropHandle): Record<string, string> =>
-    (h.api.getHandleProps({ position }) as Record<string, unknown>)[
+    (h.api.Handle({ position }) as Record<string, unknown>)[
       "style"
     ] as Record<string, string>;
   deepStrictEqual(styleOf("nw"), {
@@ -359,11 +359,11 @@ test("each handle centers on its own edge point", () => {
 
 test("the two grids stamp distinct ids", () => {
   const h = mount();
-  const horizontal = h.api.getGridProps({ axis: "horizontal" }) as Record<
+  const horizontal = h.api.Grid({ axis: "horizontal" }) as Record<
     string,
     unknown
   >;
-  const vertical = h.api.getGridProps({ axis: "vertical" }) as Record<
+  const vertical = h.api.Grid({ axis: "vertical" }) as Record<
     string,
     unknown
   >;

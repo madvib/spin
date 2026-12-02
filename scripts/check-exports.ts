@@ -24,7 +24,7 @@
 
 import { dirname, join, relative, resolve } from "node:path";
 import { readdir, readFile, stat } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { importSpecifiers, reachableFiles } from "./dist-graph.ts";
 import { renderAuthoringSkill } from "../packages/dev/src/skill/authoring.ts";
 import { renderSkill } from "../packages/dev/src/skill/index.ts";
@@ -39,6 +39,7 @@ interface Manifest {
   readonly dependencies?: Record<string, string>;
   readonly peerDependencies?: Record<string, string>;
   readonly files?: string[];
+  readonly sideEffects?: readonly string[];
   readonly publishConfig?: {
     readonly exports?: Record<string, { types?: string; default?: string }>;
   };
@@ -77,9 +78,7 @@ async function publishablePackages(): Promise<string[]> {
   for (const entry of await readdir(PACKAGES_DIR, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
     if (entry.name.startsWith(".dist-")) continue;
-    const raw = await readJson(
-      join(PACKAGES_DIR, entry.name, "package.json"),
-    ).catch(() => null);
+    const raw = await readJson(join(PACKAGES_DIR, entry.name, "package.json")).catch(() => null);
     if (raw === null) continue;
     const published = (raw["publishConfig"] as { exports?: object } | undefined)?.exports;
     if (published !== null && typeof published === "object" && Object.keys(published).length > 0) {
@@ -97,10 +96,56 @@ class Findings {
   }
 }
 
+async function checkExampleRegistration(
+  name: string,
+  pkg: Manifest,
+  findings: Findings,
+): Promise<void> {
+  if (name !== "components") return;
+  if (!pkg.sideEffects?.includes("./dist/examples.js")) {
+    findings.fail(`${name}: the packed example gallery is not marked as a side effect`);
+  }
+
+  const dir = join(PACKAGES_DIR, name);
+  const src = join(dir, "src");
+  const expected = (await walk(src))
+    .filter((file) => /\/examples\/[^/]+\.spin$/.test(file))
+    .map((file) => {
+      const parts = file.split(/[\\/]/);
+      const machine = parts.at(-3) ?? "";
+      const stem = parts.at(-1)?.replace(/\.spin$/, "") ?? "";
+      return `${machine}-${stem}`;
+    });
+  const registered = new Set<string>();
+  class RegisteredElement {}
+  const registry = {
+    get: (tag: string) => (registered.has(tag) ? RegisteredElement : undefined),
+    define: (tag: string) => registered.add(tag),
+  };
+  const previousElement = globalThis.HTMLElement;
+  const previousRegistry = globalThis.customElements;
+  globalThis.HTMLElement = RegisteredElement as unknown as typeof HTMLElement;
+  globalThis.customElements = registry as unknown as CustomElementRegistry;
+  try {
+    const entry = join(dir, "dist", "examples.js");
+    await import(`${pathToFileURL(entry).href}?spin-dist-check`);
+  } finally {
+    globalThis.HTMLElement = previousElement;
+    globalThis.customElements = previousRegistry;
+  }
+  const missing = expected.filter((tag) => !registered.has(tag));
+  if (missing.length > 0) {
+    findings.fail(
+      `${name}: the packed example gallery registers ${expected.length - missing.length} ` +
+        `of ${expected.length} example elements; missing ${missing.slice(0, 5).join(", ")}`,
+    );
+  }
+}
+
 /** Check one package. */
 async function checkPackage(name: string, findings: Findings): Promise<void> {
   const dir = join(PACKAGES_DIR, name);
-  const pkg = await readJson(join(dir, "package.json")) as unknown as Manifest;
+  const pkg = (await readJson(join(dir, "package.json"))) as unknown as Manifest;
 
   const rawExports = (pkg.exports ?? {}) as Record<
     string,
@@ -115,16 +160,14 @@ async function checkPackage(name: string, findings: Findings): Promise<void> {
   for (const subpath of publishedPaths) {
     if (!sourcePaths.includes(subpath)) {
       findings.fail(
-        `${name}: ${subpath} is exported by publishConfig.exports and ` +
-          `missing from exports`,
+        `${name}: ${subpath} is exported by publishConfig.exports and ` + `missing from exports`,
       );
     }
   }
   for (const subpath of sourcePaths) {
     if (!publishedPaths.includes(subpath)) {
       findings.fail(
-        `${name}: ${subpath} is exported by exports and missing from ` +
-          `publishConfig.exports`,
+        `${name}: ${subpath} is exported by exports and missing from ` + `publishConfig.exports`,
       );
     }
   }
@@ -132,7 +175,7 @@ async function checkPackage(name: string, findings: Findings): Promise<void> {
     if (!sourcePaths.includes(subpath)) continue;
     const source = rawExports[subpath];
     const target = published[subpath]!;
-    const sourceFile = typeof source === "string" ? source : source.default ?? source.types ?? "";
+    const sourceFile = typeof source === "string" ? source : (source.default ?? source.types ?? "");
     const expectJs = sourceFile.endsWith(".d.ts")
       ? undefined
       : sourceFile.replace(/^\.\/src\//, "./dist/").replace(/\.tsx?$/, ".js");
@@ -157,16 +200,14 @@ async function checkPackage(name: string, findings: Findings): Promise<void> {
   const dist = join(dir, "dist");
   const targets: string[] = [];
   for (const [subpath, target] of Object.entries(published)) {
-    const files = Object.values(target).filter((file): file is string =>
-      typeof file === "string"
-    );
+    const files = Object.values(target).filter((file): file is string => typeof file === "string");
     if (files.length === 0) {
       findings.fail(`${name}: ${subpath} names no file`);
       continue;
     }
     for (const file of files) {
       const path = join(dir, file);
-      if (!await exists(path)) {
+      if (!(await exists(path))) {
         findings.fail(`${name}: ${subpath} names ${file}, which is not there`);
         continue;
       }
@@ -179,16 +220,12 @@ async function checkPackage(name: string, findings: Findings): Promise<void> {
   if (await exists(join(dir, "skill"))) {
     const files = pkg.files;
     if (!Array.isArray(files) || !files.includes("skill")) {
-      findings.fail(
-        `${name}: the package has a skill, and the manifest does not ` +
-          `ship it`,
-      );
+      findings.fail(`${name}: the package has a skill, and the manifest does not ` + `ship it`);
     }
     const skillMd = join(dir, "skill", "SKILL.md");
-    if (!await exists(skillMd)) {
+    if (!(await exists(skillMd))) {
       findings.fail(
-        `${name}: the package has a skill, and the built package does not ` +
-          `carry it`,
+        `${name}: the package has a skill, and the built package does not ` + `carry it`,
       );
     } else if (pkg.name === "@spinjs/dev") {
       const rendered = renderSkill(await readFile(skillMd, "utf8"));
@@ -200,7 +237,7 @@ async function checkPackage(name: string, findings: Findings): Promise<void> {
         );
       }
       const authoringMd = join(dir, "skill", "references", "primitives.md");
-      if (!await exists(authoringMd)) {
+      if (!(await exists(authoringMd))) {
         findings.fail(
           `${name}: skill/references/primitives.md is missing from the skill directory`,
         );
@@ -221,8 +258,8 @@ async function checkPackage(name: string, findings: Findings): Promise<void> {
   // two are one file's worth of contract. The studio bundle is the one
   // exception: it ships as static files the dev server mounts, not as
   // modules a subpath imports, so it is expected rather than reachable.
-  const shipped = (await walk(dist)).filter((file) =>
-    !file.startsWith("studio/") && !/\/examples\/[^/]+\.html$/.test(file)
+  const shipped = (await walk(dist)).filter(
+    (file) => !file.startsWith("studio/") && !/\/examples\/[^/]+\.spin$/.test(file),
   );
   const reachable = await reachableFiles(
     dist,
@@ -242,10 +279,8 @@ async function checkPackage(name: string, findings: Findings): Promise<void> {
     for (const specifier of importSpecifiers(await readFile(path, "utf8"))) {
       if (!specifier.startsWith(".")) continue;
       const next = relative(dist, resolve(dirname(path), specifier));
-      if (!await exists(join(dist, next))) {
-        findings.fail(
-          `${name}: ${file} imports ${specifier}, which is not in the dist`,
-        );
+      if (!(await exists(join(dist, next)))) {
+        findings.fail(`${name}: ${file} imports ${specifier}, which is not in the dist`);
       }
     }
   }
@@ -280,9 +315,7 @@ async function checkPackage(name: string, findings: Findings): Promise<void> {
       ? specifier.split("/").slice(0, 2).join("/")
       : specifier.split("/")[0];
     if (!declared.has(packageName)) {
-      findings.fail(
-        `${name}: the dist imports ${specifier} and no dependency declares it`,
-      );
+      findings.fail(`${name}: the dist imports ${specifier} and no dependency declares it`);
     }
   }
   // A peer is the consumer's to provide, and a types-only peer never
@@ -292,16 +325,15 @@ async function checkPackage(name: string, findings: Findings): Promise<void> {
   const peers = new Set(Object.keys(pkg.peerDependencies ?? {}));
   for (const dependency of declared) {
     if (peers.has(dependency)) continue;
-    const used = [...imports].some((specifier) =>
-      specifier === dependency ||
-      specifier.startsWith(dependency + "/")
+    const used = [...imports].some(
+      (specifier) => specifier === dependency || specifier.startsWith(dependency + "/"),
     );
     if (!used) {
-      findings.fail(
-        `${name}: ${dependency} is declared and the dist never imports it`,
-      );
+      findings.fail(`${name}: ${dependency} is declared and the dist never imports it`);
     }
   }
+
+  await checkExampleRegistration(name, pkg, findings);
 }
 
 async function main(): Promise<void> {
@@ -316,8 +348,7 @@ async function main(): Promise<void> {
   if (findings.problems.length > 0) {
     for (const problem of findings.problems) console.error(problem);
     throw new Error(
-      `${findings.problems.length} problem(s) between the manifests and the ` +
-        `built packages`,
+      `${findings.problems.length} problem(s) between the manifests and the ` + `built packages`,
     );
   }
   console.log(

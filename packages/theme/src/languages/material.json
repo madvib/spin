@@ -558,6 +558,15 @@
     },
     "lg": {
       "$value": "1.25rem"
+    },
+    "control": {
+      "$value": "{radius.full}"
+    },
+    "surface": {
+      "$value": "{radius.lg}"
+    },
+    "badge": {
+      "$value": "{radius.full}"
     }
   },
   "shadow": {
@@ -571,27 +580,18 @@
     },
     "lg": {
       "$value": "0 16px 40px -8px rgb(15 19 30 / 0.16), 0 4px 12px -4px rgb(15 19 30 / 0.08)"
-    }
-  },
-  "button": {
-    "shadow": {
-      "$type": "shadow",
-      "$description": "The resting elevation: subtle tonal lift on pill controls.",
+    },
+    "control": {
       "$value": "{shadow.sm}"
     },
-    "shadow-active": {
-      "$type": "shadow",
-      "$description": "The pressed elevation: settles cleanly onto the surface.",
-      "$value": "none"
-    },
-    "shadow-hover": {
-      "$type": "shadow",
-      "$description": "The hovered elevation. The lift is the hover feedback; without it a pointer tells the reader nothing.",
+    "control-hover": {
       "$value": "0 4px 14px -2px rgb(79 70 229 / 0.22)"
     },
-    "radius": {
-      "$type": "dimension",
-      "$value": "{radius.full}"
+    "control-active": {
+      "$value": "none"
+    },
+    "surface": {
+      "$value": "0 2px 10px -2px rgb(49 46 129 / 0.07)"
     }
   },
   "$description": "Tonal & pill: indigo-tinted surface containers that separate hierarchy by tone rather than heavy borders, paired with 9999px pill controls and 20px cards.",
@@ -600,11 +600,6 @@
       "$type": "dimension",
       "$value": "{spacing.5}",
       "$description": "The air inside the card, between its parts and around its edge."
-    },
-    "elevation": {
-      "$type": "shadow",
-      "$value": "0 2px 10px -2px rgb(49 46 129 / 0.07)",
-      "$description": "The theme's resting step: a card sits on the page rather than floating above it."
     }
   }
 }

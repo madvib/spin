@@ -100,6 +100,14 @@ export const def = {
       attrs: (scope: ScopeLike) => ({ id: scope.id(""), dir: scope.context.dir }),
     },
     area: {
+      variants: (scope: ScopeLike) => ({
+        edit: editingOf(scope),
+        preview: !editingOf(scope),
+        placeholder: scope.context.value.trim() === "",
+        autoresize: scope.context.autoResize === true,
+        disabled: scope.context.disabled === true,
+        invalid: scope.context.invalid === true,
+      }),
       attrs: (scope: ScopeLike) => {
         const focused = editingOf(scope);
         const placeholderShown = scope.context.value.trim() === "";
@@ -117,6 +125,12 @@ export const def = {
       },
     },
     label: {
+      variants: (scope: ScopeLike) => ({
+        edit: editingOf(scope),
+        preview: !editingOf(scope),
+        disabled: scope.context.disabled === true,
+        invalid: scope.context.invalid === true,
+      }),
       attrs: (scope: ScopeLike) => {
         const focused = editingOf(scope);
         return {
@@ -137,6 +151,16 @@ export const def = {
       },
     },
     input: {
+      variants: (scope: ScopeLike) => ({
+        edit: editingOf(scope),
+        preview: !editingOf(scope),
+        placeholder: scope.context.value.trim() === "",
+        hidden: !editingOf(scope) && scope.context.autoResize !== true,
+        autoresize: scope.context.autoResize === true,
+        disabled: scope.context.disabled === true,
+        invalid: scope.context.invalid === true,
+        readonly: scope.context.readOnly === true,
+      }),
       attrs: (scope: ScopeLike) => {
         const ctx = scope.context;
         const focused = editingOf(scope);
@@ -234,6 +258,16 @@ export const def = {
       },
     },
     preview: {
+      variants: (scope: ScopeLike) => ({
+        edit: editingOf(scope),
+        preview: !editingOf(scope),
+        placeholder: scope.context.value.trim() === "",
+        hidden: editingOf(scope) && scope.context.autoResize !== true,
+        autoresize: scope.context.autoResize === true,
+        disabled: scope.context.disabled === true,
+        invalid: scope.context.invalid === true,
+        readonly: scope.context.readOnly === true,
+      }),
       attrs: (scope: ScopeLike) => {
         const ctx = scope.context;
         const focused = editingOf(scope);
@@ -283,6 +317,11 @@ export const def = {
       },
     },
     editTrigger: {
+      variants: (scope: ScopeLike) => ({
+        edit: editingOf(scope),
+        preview: !editingOf(scope),
+        disabled: scope.context.disabled === true,
+      }),
       id: "edit",
       attrs: (scope: ScopeLike) => {
         const focused = editingOf(scope);
@@ -307,6 +346,11 @@ export const def = {
       attrs: (scope: ScopeLike) => ({ id: scope.id("control"), dir: scope.context.dir }),
     },
     submitTrigger: {
+      variants: (scope: ScopeLike) => ({
+        edit: editingOf(scope),
+        preview: !editingOf(scope),
+        disabled: scope.context.disabled === true,
+      }),
       id: "submit",
       attrs: (scope: ScopeLike) => {
         const focused = editingOf(scope);
@@ -328,6 +372,11 @@ export const def = {
       },
     },
     cancelTrigger: {
+      variants: (scope: ScopeLike) => ({
+        edit: editingOf(scope),
+        preview: !editingOf(scope),
+        disabled: scope.context.disabled === true,
+      }),
       id: "cancel",
       attrs: (scope: ScopeLike) => {
         const focused = editingOf(scope);
@@ -442,4 +491,4 @@ const reportOutside = (scope: ScopeLike, event: InteractOutsideEvent): void => {
 };
 
 export type EditableApi = ApiOf<typeof def>;
-export const editable = defineComponent<EditableContext, EditableEvents, EditableApi, EditableArgs, EditableState>(def);
+export const editable = defineComponent(def);

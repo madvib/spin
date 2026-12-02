@@ -8,7 +8,6 @@ import {
   resolveAliases,
   designLanguages,
 } from "@spinjs/theme";
-import { shortcutsIn } from "@spinjs/server/project";
 import {
   checkClosedVocabulary,
   type ClassFacts,
@@ -71,9 +70,7 @@ test("a class no theme produces is reported", () => {
   deepStrictEqual(reported(facts, "p-72"), ["p-72"]);
 });
 
-test("a class nothing produces carries the edit that drops it", () => {
-  // The class generates no CSS, so it styles nothing: dropping it changes
-  // nothing, and the finding says so with the edit that does it.
+test("a class nothing produces carries no deletion edit and names the exclude remedy", () => {
   const facts = factsFor(Object.values(designLanguages), engineAnswers(Object.values(designLanguages)));
   const node: ClassFacts = {
     tag: "div",
@@ -87,7 +84,11 @@ test("a class nothing produces carries the edit that drops it", () => {
     position: { line: 1, column: 1 },
   };
   const [finding] = checkClosedVocabulary(facts, node);
-  deepStrictEqual(finding?.fix, { range: [0, 4], text: "" });
+  deepStrictEqual(finding?.fix, undefined);
+  deepStrictEqual(
+    finding?.remedy,
+    "Replace `p-72` with Spin utilities or a semantic primitive. If this file contains legacy non-Spin UI, exclude its path via `!` negations in `include` in `spin.ts` instead of suppressing with shortcuts.",
+  );
 });
 
 test("a scale step the languages declare is part of the vocabulary", () => {
@@ -111,7 +112,7 @@ test("a composition the project does not declare is unknown", () => {
     { acme: projectTheme() },
     engineAnswers([...Object.values(designLanguages), projectTheme()]),
     new Set(),
-    shortcutsIn(`spin.vite({ shortcuts: { stack: "flex flex-col gap-4" } })`),
+    { shortcuts: { stack: ["flex", "flex-col", "gap-4"] }, unreadable: false },
   );
   deepStrictEqual(reported(declared, "stack"), []);
   const bare = projectFacts({ acme: projectTheme() }, engineAnswers([...Object.values(designLanguages), projectTheme()]), new Set());
@@ -159,11 +160,7 @@ test("a class the project declares is known beside the languages", () => {
   deepStrictEqual(reported(facts, "my-stack"), ["my-stack"]);
 });
 
-test("text-text is unknown and carries the edit that drops it", () => {
-  // T5 (remove `text-text`): the catalog no longer names it and no rule
-  // emits it, so the closed vocabulary reports it like any dead class —
-  // and the stuttered `text-text-muted` and `border-border` spellings are
-  // dead with it — while `text-muted` and `border-strong` stay known.
+test("text-text is unknown and carries no deletion edit", () => {
   const facts = factsFor(Object.values(designLanguages), engineAnswers(Object.values(designLanguages)));
   deepStrictEqual(reported(facts, "text-text"), ["text-text"]);
   deepStrictEqual(reported(facts, "text-text-muted"), ["text-text-muted"]);
@@ -182,7 +179,7 @@ test("text-text is unknown and carries the edit that drops it", () => {
   };
   const [finding] = checkClosedVocabulary(facts, node);
   deepStrictEqual(finding?.messageId, "unknown");
-  deepStrictEqual(finding?.fix, { range: [0, 9], text: "" });
+  deepStrictEqual(finding?.fix, undefined);
 });
 test("a removed raw size is unknown while the named style stays known", () => {
   // TYPE-b (remove raw type utilities): no rule emits `text-xs`, and the

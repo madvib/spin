@@ -82,7 +82,9 @@ const move = (
  * The drag param the control's bag carries. The runtime arms the gesture
  * only while the param is enabled, so the press helper honors that.
  */
-const dragParam = (bag: Record<string, unknown>): {
+const dragParam = (
+  bag: Record<string, unknown>,
+): {
   enabled?: boolean;
   onStart?: (p: DragPress) => void;
   onMove?: (d: DragDelta) => void;
@@ -138,13 +140,11 @@ function mount(overrides: Readonly<Record<string, unknown>> = {}): Harness {
     else source(value);
   };
   for (const [name, value] of Object.entries(overrides)) write(name, value);
-  write(
-    "onValueChange",
-    (details: AngleSliderValueChange) => events.valueChange.push(details),
+  write("onValueChange", (details: AngleSliderValueChange) =>
+    events.valueChange.push(details),
   );
-  write(
-    "onValueChangeEnd",
-    (details: AngleSliderValueChangeEnd) => events.valueChangeEnd.push(details),
+  write("onValueChangeEnd", (details: AngleSliderValueChangeEnd) =>
+    events.valueChangeEnd.push(details),
   );
   // The control handler measures against the live control node; linkedom
   // cannot serve getElementById for this tree, so the dial rect is pinned
@@ -188,13 +188,13 @@ test("a dial press jumps the value and the release commits", () => {
   const { api, events } = mount();
   deepStrictEqual(api.value, 0);
   // Right of center: ~90 degrees.
-  pressControl(api.getControlProps(), press(210, 110));
+  pressControl(api.Control(), press(210, 110));
   deepStrictEqual(api.value, 90);
   assert(api.dragging);
   // Bottom of center: ~180.
-  dragParam(api.getControlProps()).onMove?.(move(110, 210, 210, 110));
+  dragParam(api.Control()).onMove?.(move(110, 210, 210, 110));
   deepStrictEqual(api.value, 180);
-  dragParam(api.getControlProps()).onEnd?.({ cancelled: false });
+  dragParam(api.Control()).onEnd?.({ cancelled: false });
   assert(!api.dragging);
   deepStrictEqual(events.valueChangeEnd.length, 1);
   deepStrictEqual(events.valueChangeEnd[0]?.value, 180);
@@ -202,40 +202,74 @@ test("a dial press jumps the value and the release commits", () => {
 
 test("arrows step the focused thumb and Home/End jump", () => {
   const { api } = mount();
-  handler<() => void>(api.getThumbProps(), "onFocus")();
-  handler<(e: KeyboardEvent) => void>(api.getThumbProps(), "onKeydown")(
-    keydown("ArrowRight"),
-  );
+  handler<() => void>(api.Thumb(), "onFocus")();
+  handler<(e: KeyboardEvent) => void>(
+    api.Thumb(),
+    "onKeydown",
+  )(keydown("ArrowRight"));
   deepStrictEqual(api.value, 1);
-  handler<(e: KeyboardEvent) => void>(api.getThumbProps(), "onKeydown")(
-    keydown("End"),
-  );
+  handler<(e: KeyboardEvent) => void>(api.Thumb(), "onKeydown")(keydown("End"));
   deepStrictEqual(api.value, 359);
-  handler<(e: KeyboardEvent) => void>(api.getThumbProps(), "onKeydown")(
-    keydown("Home"),
-  );
+  handler<(e: KeyboardEvent) => void>(
+    api.Thumb(),
+    "onKeydown",
+  )(keydown("Home"));
   deepStrictEqual(api.value, 0);
 });
 
 test("arrows refuse without focus", () => {
   const { api, events } = mount();
-  handler<(e: KeyboardEvent) => void>(api.getThumbProps(), "onKeydown")(
-    keydown("ArrowRight"),
-  );
+  handler<(e: KeyboardEvent) => void>(
+    api.Thumb(),
+    "onKeydown",
+  )(keydown("ArrowRight"));
   deepStrictEqual(api.value, 0);
   deepStrictEqual(events.valueChange.length, 0);
 });
 
 test("a disabled dial refuses presses and keys", () => {
   const { api, events } = mount({ disabled: true });
-  deepStrictEqual(dragParam(api.getControlProps()).enabled, false);
-  pressControl(api.getControlProps(), press(210, 110));
+  deepStrictEqual(dragParam(api.Control()).enabled, false);
+  pressControl(api.Control(), press(210, 110));
   deepStrictEqual(api.value, 0);
-  handler<(e: KeyboardEvent) => void>(api.getThumbProps(), "onKeydown")(
-    keydown("ArrowRight"),
-  );
+  handler<(e: KeyboardEvent) => void>(
+    api.Thumb(),
+    "onKeydown",
+  )(keydown("ArrowRight"));
   deepStrictEqual(api.value, 0);
   deepStrictEqual(events.valueChange.length, 0);
+});
+
+test("angle-slider classes carry thumb and marker variants", () => {
+  const { api } = mount({ value: 45 });
+  const thumbStyle = {
+    base: "h-4 w-4",
+    focused: "ring-2",
+    disabled: "opacity-50",
+  };
+  const markerStyle = {
+    base: "h-1 w-1",
+    underValue: "bg-muted",
+    overValue: "bg-border-strong",
+    atValue: "bg-primary",
+  };
+  handler<() => void>(api.Thumb(), "onFocus")();
+  deepStrictEqual(
+    api.Thumb({ needle: true }, thumbStyle)["class"],
+    "h-4 w-4 ring-2",
+  );
+  deepStrictEqual(api.Marker(0, markerStyle)["class"], "h-1 w-1 bg-muted");
+  deepStrictEqual(api.Marker(45, markerStyle)["class"], "h-1 w-1 bg-primary");
+  deepStrictEqual(
+    api.Marker(90, markerStyle)["class"],
+    "h-1 w-1 bg-border-strong",
+  );
+
+  const disabled = mount({ disabled: true });
+  deepStrictEqual(
+    disabled.api.Thumb({ needle: true }, thumbStyle)["class"],
+    "h-4 w-4 opacity-50",
+  );
 });
 
 test("setValue clamps to the dial", () => {
@@ -263,7 +297,7 @@ test("constrainAngle wraps the top of the dial", () => {
 
 test("the thumb announces the reachable max", () => {
   const { api } = mount({ value: 45 });
-  const thumb = api.getThumbProps({ needle: true }) as Record<string, unknown>;
+  const thumb = api.Thumb({ needle: true }) as Record<string, unknown>;
   deepStrictEqual(thumb["aria-valuemax"], "359");
   deepStrictEqual(thumb["aria-valuemin"], "0");
 });

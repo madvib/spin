@@ -1,0 +1,25 @@
+.panel {
+  @apply block w-full bg-surface-raised border rounded-surface shadow-lg p-2;
+  backdrop-filter: blur(var(--surface-blur));
+  -webkit-backdrop-filter: blur(var(--surface-blur));
+
+  &[popover]:not(:popover-open) {
+    display: none;
+  }
+}
+
+.panel-list {
+  @apply flex flex-col gap-1 min-w-0;
+}
+
+.panel [data-highlighted]:not([data-disabled]):not([aria-selected="true"]), .panel [data-selected]:not([data-disabled]):not([aria-selected="true"]) {
+  @apply bg-surface;
+}
+
+.panel hr {
+  @apply my-1;
+}
+
+.panel [data-disabled] {
+  @apply text-muted cursor-not-allowed;
+}

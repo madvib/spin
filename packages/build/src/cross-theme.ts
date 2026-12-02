@@ -22,7 +22,6 @@ import { spinPreset } from "@spinjs/preset";
 import { joinContent, type ContentMap } from "./content.ts";
 import { candidatesInFile, deadClasses } from "./strict-classes.ts";
 import type { ThemeDocument } from "@spinjs/theme";
-import { filesUnder } from "@spinjs/diagnostics";
 
 /** One class the corpus wears that some shipped theme cannot produce. */
 export interface CrossThemeGap {
@@ -73,6 +72,7 @@ export async function analyzeCrossTheme(options: {
   }
 
   // The corpus: every readable source under the root, keyed by path.
+  const { filesUnder } = await import("@spinjs/diagnostics");
   const files: ContentMap = new Map();
   for (const path of await filesUnder(root)) {
     try {

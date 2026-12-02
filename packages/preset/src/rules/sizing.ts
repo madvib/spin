@@ -6,9 +6,44 @@ import {
 } from "../utils/vocabulary.ts";
 import { named, type ThemeContext } from "../utils/lookup.ts";
 import { arbitraryValue } from "../utils/factories.ts";
+function controlHeight(
+  body: { fontSize: string | undefined; fontLeading: string | undefined },
+  label: { fontSize: string | undefined; fontLeading: string | undefined },
+  geometry: { spacing: string | undefined; borderWidth: string | undefined },
+): string | undefined {
+  const { spacing, borderWidth } = geometry;
+  if (spacing === undefined || borderWidth === undefined) return undefined;
+  const bookends = `(2 * ${spacing}) + (2 * ${borderWidth})`;
+  const bodyLine = body.fontSize !== undefined && body.fontLeading !== undefined
+    ? `${body.fontSize} * ${body.fontLeading}`
+    : body.fontSize;
+  const labelLine = label.fontSize !== undefined && label.fontLeading !== undefined
+    ? `${label.fontSize} * ${label.fontLeading}`
+    : label.fontSize;
+  const content = bodyLine !== undefined && labelLine !== undefined
+    ? `max(${bodyLine}, ${labelLine})`
+    : (bodyLine ?? labelLine);
+  if (content === undefined) return undefined;
+  return `calc(${content} + ${bookends})`;
+}
+
+/** The shared control-height floor every default-size control lands on. */
+function controlFloor(ctx: ThemeContext | undefined): string | undefined {
+  return controlHeight(
+    {
+      fontSize: ctx?.theme?.font?.style?.body?.["font-size"],
+      fontLeading: ctx?.theme?.font?.style?.body?.["line-height"],
+    },
+    {
+      fontSize: ctx?.theme?.font?.style?.label?.["font-size"],
+      fontLeading: ctx?.theme?.font?.style?.label?.["line-height"],
+    },
+    { spacing: ctx?.theme?.spacing?.[2], borderWidth: ctx?.theme?.border?.width },
+  );
+}
 
 /**
- * The sizing names that do not depend on the theme.
+ * The sizing names that are enumerable without a scale step.
  *
  * `w-<spacing>` and `h-<spacing>` come from the theme's scale, so they are not
  * here. The fractions and content keywords are the rule's own vocabulary, and
@@ -31,6 +66,10 @@ export const SIZING_NAMES: readonly string[] = [
   ...["min", "max"].flatMap((edge) =>
     ["w", "h"].map((axis) => `${edge}-${axis}-0`)
   ),
+  // The shared control-height floor, read from the theme: a theme without
+  // the voices it is built from states no floor and the rule abstains.
+  "min-h-control",
+  "h-control",
 ];
 export function sizingRules(): SpinRule[] {
   return [
@@ -132,6 +171,68 @@ export function sizingRules(): SpinRule[] {
         return undefined;
       },
       { autocomplete: "(min|max)-(w|h)-$spacing" },
+    ],
+    [
+      /^min-h-control$/,
+      (_m: string[], ctx?: ThemeContext) => {
+        const floor = controlFloor(ctx);
+        return floor === undefined ? undefined : { "min-height": floor };
+      },
+      { autocomplete: "min-h-control" },
+    ],
+    [
+      /^h-control$/,
+      (_m: string[], ctx?: ThemeContext) => {
+        const floor = controlFloor(ctx);
+        return floor === undefined ? undefined : { height: floor };
+      },
+      { autocomplete: "h-control" },
+    ],
+  ];
+}
+
+function sizedControlFloor(
+  ctx: ThemeContext | undefined,
+  style: "code" | "label" | "subtitle",
+  spacingStep: 1 | 4,
+): string | undefined {
+  const size = ctx?.theme?.font?.style?.[style]?.["font-size"];
+  const space = ctx?.theme?.spacing?.[spacingStep];
+  const borderWidth = ctx?.theme?.border?.width;
+  if (size === undefined || space === undefined || borderWidth === undefined) return undefined;
+  return `calc(${size} + (2 * ${space}) + (2 * ${borderWidth}))`;
+}
+
+/** Internal `@apply` sizing helpers for primitive control sheets. */
+export function internalControlSizingRules(): SpinRule[] {
+  return [
+    [
+      /^min-w-control$/,
+      (_m: string[], ctx?: ThemeContext) => {
+        const floor = controlFloor(ctx);
+        return floor === undefined ? undefined : { "min-width": floor };
+      },
+    ],
+    [
+      /^min-h-control-xs$/,
+      (_m: string[], ctx?: ThemeContext) => {
+        const floor = sizedControlFloor(ctx, "code", 1);
+        return floor === undefined ? undefined : { "min-height": floor };
+      },
+    ],
+    [
+      /^min-h-control-sm$/,
+      (_m: string[], ctx?: ThemeContext) => {
+        const floor = sizedControlFloor(ctx, "label", 1);
+        return floor === undefined ? undefined : { "min-height": floor };
+      },
+    ],
+    [
+      /^min-h-control-lg$/,
+      (_m: string[], ctx?: ThemeContext) => {
+        const floor = sizedControlFloor(ctx, "subtitle", 4);
+        return floor === undefined ? undefined : { "min-height": floor };
+      },
     ],
   ];
 }

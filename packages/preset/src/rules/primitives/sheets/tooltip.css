@@ -1,0 +1,10 @@
+tooltip {
+  @apply invisible absolute z-dropdown type-caption bg-surface-raised border rounded-sm py-1 px-2 overflow-hidden;
+  color: var(--color-text);
+  width: max-content;
+  max-width: var(--tooltip-max-width);
+}
+
+tooltip:popover-open {
+  @apply visible;
+}

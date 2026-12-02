@@ -2,25 +2,20 @@ import { test } from "bun:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 
-const dir = new URL("./examples/", import.meta.url);
 const read = (stem: string): string =>
-  readFileSync(new URL(`./examples/${stem}.html`, import.meta.url), "utf8");
+  readFileSync(new URL(`./examples/${stem}.spin`, import.meta.url), "utf8");
 
 const STEMS = readdirSync(new URL("./examples/", import.meta.url))
-  .filter((file) => file.endsWith(".html"))
-  .map((file) => file.slice(0, -".html".length))
+  .filter((file) => file.endsWith(".spin"))
+  .map((file) => file.slice(0, -".spin".length))
   .sort();
 
 
-test("every specimen renders a card surface from utilities, never a data-variant origin", () => {
+test("every specimen spreads the part bag that owns the card position", () => {
   for (const stem of STEMS) {
     const html = read(stem);
     assert.ok(
-      !html.includes("data-[placement"),
-      `${stem} must not lean on data-variant classes the preset never emits`,
-    );
-    assert.ok(
-      html.includes("getContentProps"),
+      html.includes("{...ctl.Content("),
       `${stem} must spread the content bag that owns the position`,
     );
   }
@@ -29,7 +24,7 @@ test("every specimen renders a card surface from utilities, never a data-variant
 test("every specimen anchors the card free of the layout", () => {
   for (const stem of STEMS) {
     const html = read(stem);
-    const at = html.indexOf("{...ctl.getContentProps()}");
+    const at = html.indexOf("{...ctl.Content(");
     assert.ok(at !== -1, `${stem} must spread the content bag`);
     const tag = html.slice(at, html.indexOf(">", at));
     assert.ok(

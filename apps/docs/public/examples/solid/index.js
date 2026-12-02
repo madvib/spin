@@ -1,4 +1,4 @@
-// ../../node_modules/.bun/solid-js@1.9.17/node_modules/solid-js/dist/solid.js
+// ../../node_modules/.bun/solid-js@1.9.19/node_modules/solid-js/dist/solid.js
 var sharedConfig = {
 	context: void 0,
 	registry: void 0,
@@ -41,7 +41,7 @@ function createRoot(fn, detachedOwner) {
 		cleanups: null,
 		context: current ? current.context : null,
 		owner: current
-	}, updateFn = unowned ? fn : () => fn(() => untrack(() => cleanNode(root)));
+	}, updateFn = unowned ? fn : () => fn(createDisposer(root));
 	Owner = root;
 	Listener = null;
 	try {
@@ -50,6 +50,9 @@ function createRoot(fn, detachedOwner) {
 		Listener = listener;
 		Owner = owner;
 	}
+}
+function createDisposer(root) {
+	return () => untrack(() => cleanNode(root));
 }
 function createSignal(value, options) {
 	options = options ? Object.assign({}, signalOptions, options) : signalOptions;
@@ -120,6 +123,14 @@ function startTransition(fn) {
 }
 var [transPending, setTransPending] = /*@__PURE__*/ createSignal(false);
 var SuspenseContext;
+function repairObserverSlots(source) {
+	source.observerSlots = source.observers.map((observer, slot) => {
+		const sources = observer.sources;
+		if (!sources) return -1;
+		for (let i = sources.length - 1; i >= 0; i--) if (sources[i] === source && observer.sourceSlots && observer.sourceSlots[i] === slot) return i;
+		return sources.lastIndexOf(source);
+	});
+}
 function readSignal() {
 	const runningTransition = Transition && Transition.running;
 	if (this.sources && (runningTransition ? this.tState : this.state)) {
@@ -136,16 +147,21 @@ function readSignal() {
 		if (!observers || observers[observers.length - 1] !== Listener) {
 			const sSlot = observers ? observers.length : 0;
 			if (!Listener.sources) {
-				Listener.sources = [this];
-				Listener.sourceSlots = [sSlot];
+				const sources = [this];
+				const sourceSlots = [sSlot];
+				Listener.sources = sources;
+				Listener.sourceSlots = sourceSlots;
 			} else {
 				Listener.sources.push(this);
 				Listener.sourceSlots.push(sSlot);
 			}
 			if (!observers) {
-				this.observers = [Listener];
-				this.observerSlots = [Listener.sources.length - 1];
+				const newObservers = [Listener];
+				const newObserverSlots = [Listener.sources.length - 1];
+				this.observers = newObservers;
+				this.observerSlots = newObserverSlots;
 			} else {
+				if (!this.observerSlots || this.observerSlots.length !== observers.length) repairObserverSlots(this);
 				observers.push(Listener);
 				this.observerSlots.push(Listener.sources.length - 1);
 			}
@@ -188,7 +204,7 @@ function writeSignal(node, value, isComp) {
 }
 function updateComputation(node) {
 	if (!node.fn) return;
-	cleanNode(node);
+	cleanNode(node, true);
 	const time = ExecCount;
 	runComputation(node, Transition && Transition.running && Transition.sources.has(node) ? node.tValue : node.value, time);
 	if (Transition && !Transition.running && Transition.sources.has(node)) queueMicrotask(() => {
@@ -210,11 +226,11 @@ function runComputation(node, value, time) {
 		if (node.pure) {
 			if (Transition && Transition.running) {
 				node.tState = STALE;
-				node.tOwned && node.tOwned.forEach(cleanNode);
+				node.tOwned && node.tOwned.forEach((n) => cleanNode(n));
 				node.tOwned = void 0;
 			} else {
 				node.state = STALE;
-				node.owned && node.owned.forEach(cleanNode);
+				node.owned && node.owned.forEach((n) => cleanNode(n));
 				node.owned = null;
 			}
 		}
@@ -419,11 +435,18 @@ function markDownstream(node) {
 		}
 	}
 }
-function cleanNode(node) {
+function releaseTransitionSource(node) {
+	if (Transition && Transition.sources.has(node)) {
+		Transition.sources.delete(node);
+		delete node.tValue;
+	}
+}
+function cleanNode(node, recompute) {
 	let i;
 	if (node.sources) while (node.sources.length) {
 		const source = node.sources.pop(), index = node.sourceSlots.pop(), obs = source.observers;
 		if (obs && obs.length) {
+			if (!source.observerSlots || source.observerSlots.length !== obs.length) repairObserverSlots(source);
 			const n = obs.pop(), s = source.observerSlots.pop();
 			if (index < obs.length) {
 				n.sourceSlots[s] = index;
@@ -431,6 +454,7 @@ function cleanNode(node) {
 				source.observerSlots[index] = s;
 			}
 		}
+		if (!recompute && (!obs || !obs.length) && Transition) releaseTransitionSource(source);
 	}
 	if (node.tOwned) {
 		for (i = node.tOwned.length - 1; i >= 0; i--) cleanNode(node.tOwned[i]);
@@ -441,6 +465,7 @@ function cleanNode(node) {
 		for (i = node.owned.length - 1; i >= 0; i--) cleanNode(node.owned[i]);
 		node.owned = null;
 	}
+	if (!recompute) releaseTransitionSource(node);
 	if (node.cleanups) {
 		for (i = node.cleanups.length - 1; i >= 0; i--) node.cleanups[i]();
 		node.cleanups = null;
@@ -452,6 +477,7 @@ function reset(node, top) {
 	if (!top) {
 		node.tState = 0;
 		Transition.disposed.add(node);
+		releaseTransitionSource(node);
 	}
 	if (node.owned) for (let i = 0; i < node.owned.length; i++) reset(node.owned[i]);
 }
@@ -478,7 +504,7 @@ function handleError(err, owner = Owner) {
 	});
 	else runErrors(error, fns, owner);
 }
-// ../../node_modules/.bun/solid-js@1.9.17/node_modules/solid-js/web/dist/web.js
+// ../../node_modules/.bun/solid-js@1.9.19/node_modules/solid-js/web/dist/web.js
 function reconcileArrays(parentNode, a, b) {
 	let bLength = b.length, aEnd = a.length, bEnd = bLength, aStart = 0, bStart = 0, after = a[aEnd - 1].nextSibling, map = null;
 	while (aStart < aEnd || bStart < bEnd) {
@@ -676,81 +702,62 @@ function cleanChildren(parent, current, marker, replacement) {
 	return [node];
 }
 var SUBJECT_HTML = {
-	card: `
-<card class="card-default">
-  <card-header>
-    <card-title>Invite a teammate</card-title>
-    <card-description>Workspace members can edit themes and deploy previews.</card-description>
-    <card-action>
-      <badge variant="primary">Admin</badge>
-    </card-action>
-  </card-header>
-  <card-content class="stack-sm">
-    <div class="stack-xs">
-      <label for="guest">Work email</label>
-      <input id="guest" type="email" placeholder="ada@acme.dev" />
-    </div>
-  </card-content>
-  <card-footer>
+	fieldset: `
+<fieldset>
+  <legend>Invite a teammate</legend>
+  <p class="text-muted">Workspace members can edit themes and deploy previews.</p>
+  <div class="flex flex-col gap-1">
+    <label for="guest">Work email</label>
+    <input id="guest" type="email" placeholder="ada@acme.dev" />
+  </div>
+  <div class="flex flex-wrap gap-2">
     <button class="primary" type="button">Send invite</button>
     <button class="ghost" type="button">Copy link</button>
-  </card-footer>
-</card>`,
+  </div>
+  <badge class="badge-primary">Admin</badge>
+</fieldset>`,
 	tokens: `
-<card class="card-default">
-  <card-header>
-    <card-title>Theme Token Inspector</card-title>
-    <card-description>Every surface and semantic role resolves from the active theme.</card-description>
-    <card-action>
-      <badge variant="neutral">tokens</badge>
-    </card-action>
-  </card-header>
-  <card-content>
-    <div class="grid grid-cols-2 gap-2">
-      <div class="rounded-md bg-primary p-3 text-sm font-medium text-on-primary">primary</div>
-      <div class="rounded-md border border-solid border-border bg-surface p-3 text-sm font-medium">surface</div>
-      <div class="rounded-md bg-semantic-success p-3 text-sm font-medium text-on-semantic-success">success</div>
-      <div class="rounded-md bg-semantic-warning p-3 text-sm font-medium text-on-semantic-warning">warning</div>
-      <div class="rounded-md bg-semantic-error p-3 text-sm font-medium text-on-semantic-error">error</div>
-      <div class="rounded-md bg-accent p-3 text-sm font-medium text-on-accent">accent</div>
-    </div>
-  </card-content>
-</card>`,
+<table class="striped">
+  <thead>
+    <tr><th>Token</th><th>Sample</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>primary</td><td class="bg-primary text-on-primary">primary</td></tr>
+    <tr><td>surface</td><td class="bg-surface">surface</td></tr>
+    <tr><td>success</td><td class="bg-semantic-success text-on-semantic-success">success</td></tr>
+    <tr><td>warning</td><td class="bg-semantic-warning text-on-semantic-warning">warning</td></tr>
+    <tr><td>error</td><td class="bg-semantic-error text-on-semantic-error">error</td></tr>
+    <tr><td>accent</td><td class="bg-accent text-on-accent">accent</td></tr>
+  </tbody>
+</table>`,
 	dialog: `
-<card class="card-default">
-  <card-header>
-    <card-title>Release to production</card-title>
-    <card-description>Native dialog styled by Spin tokens; Escape or Cancel closes it.</card-description>
-    <card-action>
-      <badge variant="success">v2.4.0</badge>
-    </card-action>
-  </card-header>
-  <card-footer>
-    <button
-      class="primary"
-      type="button"
-      onclick="this.closest('card').querySelector('dialog').showModal()"
-    >
-      Open dialog
-    </button>
-  </card-footer>
+<fieldset>
+  <legend>Release to production</legend>
+  <p class="text-muted">Native dialog styled by Spin tokens; Escape or Cancel closes it.</p>
+  <button
+    class="primary"
+    type="button"
+    onclick="this.closest('fieldset').querySelector('dialog').showModal()"
+  >
+    Open dialog
+  </button>
   <dialog>
-    <form method="dialog" class="stack">
+    <form method="dialog" class="flex flex-col gap-4">
       <header>
         <h2>Confirm deployment</h2>
       </header>
-      <p class="text-sm text-text-muted">Promote build 2.4.0 to all production regions?</p>
+      <p class="text-muted">Promote build 2.4.0 to all production regions?</p>
       <footer>
         <button value="cancel">Cancel</button>
         <button class="primary" value="confirm">Deploy now</button>
       </footer>
     </form>
   </dialog>
-</card>`
+</fieldset>`
 };
 // examples/solid/main.tsx
 var _tmpl$ = /*#__PURE__*/ template(`<div>`);
-function mount(root, subject = "card") {
+function mount(root, subject = "fieldset") {
 	return render(() => (() => {
 		var _el$ = _tmpl$();
 		createRenderEffect(() => _el$.innerHTML = SUBJECT_HTML[subject]);

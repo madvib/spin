@@ -1,25 +1,36 @@
+import { matchBrace } from "@spinjs/components/runtime";
 import { test } from "bun:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 
 const read = (stem: string): string =>
-  readFileSync(new URL(`./examples/${stem}.html`, import.meta.url), "utf8");
+  readFileSync(new URL(`./examples/${stem}.spin`, import.meta.url), "utf8");
 
 const STEMS = readdirSync(new URL("./examples/", import.meta.url))
-  .filter((file) => file.endsWith(".html"))
-  .map((file) => file.slice(0, -".html".length))
+  .filter((file) => file.endsWith(".spin"))
+  .map((file) => file.slice(0, -".spin".length))
   .sort();
+
+const triggerStyle = (html: string): string => {
+  const at = html.indexOf("s.Trigger(row,");
+  assert.ok(at !== -1, "example must bind s.Trigger per row");
+  const brace = html.indexOf("{", at);
+  assert.ok(brace !== -1, "trigger style config must open");
+  const close = matchBrace(html, brace, html.length);
+  assert.ok(close < html.length, "trigger style config must close");
+  return html.slice(brace, close + 1);
+};
 
 test("every example binds the tabs root and list", () => {
   for (const stem of STEMS) {
     const html = read(stem);
     assert.ok(
-      html.includes("getRootProps()"),
-      `${stem} example must bind getRootProps for the tabs`,
+      html.includes("s.Root({"),
+      `${stem} example must bind s.Root for the tabs`,
     );
     assert.ok(
-      html.includes("getListProps()"),
-      `${stem} example must bind getListProps for the tablist`,
+      html.includes("s.List({"),
+      `${stem} example must bind s.List for the tablist`,
     );
   }
 });
@@ -28,37 +39,27 @@ test("every example binds triggers and panels per row", () => {
   for (const stem of STEMS) {
     const html = read(stem);
     assert.ok(
-      html.includes("getTriggerProps(row)"),
-      `${stem} example must bind getTriggerProps for each row`,
+      html.includes("s.Trigger(row,"),
+      `${stem} example must bind s.Trigger for each row`,
     );
     assert.ok(
-      html.includes("getContentProps(row)"),
-      `${stem} example must bind getContentProps for each row`,
+      html.includes("s.Content(row,"),
+      `${stem} example must bind s.Content for each row`,
     );
   }
 });
 
-test("triggers style each state from aria-selected, not machine.value", () => {
+test("triggers style each state from declared variants", () => {
   for (const stem of STEMS) {
     const html = read(stem);
+    const style = triggerStyle(html);
     assert.ok(
-      !html.includes("machine.value"),
-      `${stem} example must not read machine.value for paint`,
-    );
-    const at = html.indexOf("getTriggerProps");
-    assert.ok(at !== -1, `${stem} example must bind getTriggerProps`);
-    const tag = html.slice(html.lastIndexOf("<button", at), at);
-    assert.ok(
-      tag.includes("aria-[selected=true]"),
-      `${stem} example must style the selected state via aria-[selected=true]`,
+      style.includes("selected:"),
+      `${stem} example must style the selected state via the selected variant`,
     );
     assert.ok(
-      tag.includes("aria-[selected=false]"),
-      `${stem} example must style the unselected state via aria-[selected=false]`,
-    );
-    assert.ok(
-      !tag.includes("class={["),
-      `${stem} example must collapse the trigger class to a static string`,
+      style.includes("notSelected:"),
+      `${stem} example must style the unselected state via the notSelected variant`,
     );
   }
 });

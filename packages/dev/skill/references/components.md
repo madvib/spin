@@ -1,12 +1,10 @@
 # Machine components reference
 
-The `.html` component template syntax, the framework controllers that bind
-it, and the CLI and MCP commands that list and copy it. For the exact
-primitive vocabulary the templates spend — tags, child parts, closed
-variants, `type-*` voices — read
-[primitives.md](primitives.md), which is generated from the manifest.
+The shared `.spin` component model, framework controllers, and agent tools. For
+per-component contracts and examples, use `npx spin component contract <name>` or
+the project's component catalog.
 
-## The CLI workflow
+## CLI workflow
 
 ```bash
 npx spin component list
@@ -14,114 +12,125 @@ npx spin component contract select
 npx spin component copy select basic
 ```
 
-Copying writes `src/lib/components/select.html`. On the next build or dev
-start, the Spin plugin compiles it into `<app-select>` and updates
-`src/spin-components.d.ts`.
+With the default component directory, copying writes
+`spin/components/select/basic.spin`. Use the file and tag returned by the
+command when the project has a different directory or prefix. Copy refuses to
+replace an existing component. The next dev start or build compiles the file
+and refreshes `src/spin-components.d.ts`.
 
-## Registering project components
-
-Import the virtual module once in the application entry to register all
-compiled custom elements in `src/lib/components/*.html`:
+## Register before render
 
 ```ts
-// src/main.ts
+// src/main.tsx
 import "spin/components";
 ```
 
-## HTML template syntax
+Registration must happen before framework render or hydration when object props
+are involved. Otherwise assign object properties after mount.
 
-Each `.html` component combines a `<script lang="ts">` setup block with
-reactive HTML template directives:
+## `.spin` syntax
+
+A `.spin` component combines a setup block and reactive markup. Part and slot
+bags carry behavior; the object passed to them carries theme-backed utility
+classes:
 
 ```html
-<script lang="ts">
-import { select } from "@spinjs/components";
-
-const machine = select({
-  value: "bun",
-  items: [
-    { value: "bun", label: "bun" },
-    { value: "npm", label: "npm" },
-  ],
-});
-</script>
-<div {...machine.getRootProps()}>
-  <button {...machine.getTriggerProps()}>
-    <span {...machine.getValueTextProps()}>
-      <template for={machine.getSelectedRows()} as={row} key={row.value}>
-        <span>{row.label}</span>
-      </template>
-    </span>
-  </button>
-  <div {...machine.getPositionerProps()}>
-    <panel {...machine.getContentProps()}>
-      <template for={machine.getRows()} as={row} key={row.value}>
-        <div {...machine.getItemProps(row)}>{row.label}</div>
-      </template>
-    </panel>
-  </div>
-  <select class="sr-only" {...machine.getHiddenSelectProps()}></select>
-</div>
+<button {...s.Trigger({ base: "bare flex gap-2", open: "bg-surface-raised" })}>
+  Options
+</button>
 ```
 
-- **Part prop spreads (`{...machine.getTriggerProps()}`):** wire
-  deterministic IDs, ARIA roles and states, keyboard handlers, and focus
-  management.
-- **Reactive loops (`<template for={...} as={row} key={row.value}>`):**
-  keyed fine-grained list rendering.
-- **Reactive conditionals (`<template if={machine.open}>`):** mount or
-  toggle visibility from machine state.
-- **Class arrays (`class={["base", { "bg-surface": machine.open }]}`):**
-  toggle utility classes from state booleans.
+- `base` always applies.
+- Variant keys such as `open` and `disabled` are typed by the component.
+- Repeated parts take their slot identity first: `s.Item(row, { ... })`.
+- `<template for={...} as={...} key={...}>` renders keyed rows; `show={condition}` mounts or removes an element.
+- `on:*` attaches events; `use:*` attaches actions.
 
-## Framework controllers
+Do not add `<style>` blocks inside `.spin`.
+
+## Framework usage
 
 ```tsx
-// Solid — createSpinComponent from @spinjs/components/solid
-import { createSpinComponent } from "@spinjs/components/solid";
-import { select } from "@spinjs/components";
-
-const [element, setElement] = createSignal<HTMLElement>();
-const ctl = createSpinComponent(element, select);
-createEffect(() => ctl.bind({ value: "bun" }, {
-  "value-change": (event) => console.log(event.detail.value),
-}));
-return <app-select ref={setElement} />;
+// React 19
+<acme-select-basic
+  items={[{ value: "apple", label: "Apple" }]}
+  value="apple"
+  onvalue-change={(event) => console.log(event.detail.value)}
+/>
 ```
 
 ```tsx
-// React — useSpinComponent from @spinjs/components/react
-import { useSpinComponent } from "@spinjs/components/react";
-import { select } from "@spinjs/components";
-
-const ref = useRef<HTMLElement>(null);
-const ctl = useSpinComponent(ref, select);
-useEffect(() => ctl.bind({ value: "bun" }), []);
-return <app-select ref={ref} />;
+// Solid
+<acme-select-basic
+  prop:items={[{ value: "apple", label: "Apple" }]}
+  prop:value="apple"
+  on:value-change={(event) => console.log(event.detail.value)}
+/>
 ```
+
+```vue
+<!-- Vue -->
+<acme-select-basic
+  :items="[{ value: 'apple', label: 'Apple' }]"
+  value="apple"
+  @value-change="(event) => console.log(event.detail.value)"
+/>
+```
+
+```svelte
+<!-- Svelte -->
+<acme-select-basic
+  items={[{ value: "apple", label: "Apple" }]}
+  value="apple"
+  onvalue-change={(event) => console.log(event.detail.value)}
+/>
+```
+
+## Controllers
+
+Use a controller binding only for commands and reactive state reads:
 
 ```ts
-// Vanilla, Vue, Svelte — spinComponentCtl from @spinjs/components/controller
-import { spinComponentCtl } from "@spinjs/components/controller";
+import { spinController } from "@spinjs/components/controller";
 import { select } from "@spinjs/components";
 
-const el = document.querySelector("app-select")!;
-const ctl = spinComponentCtl(el, select);
-const unbind = ctl.bind({ value: "bun" }, {
-  "value-change": (event) => console.log(event.detail.value),
-});
-// Call unbind() when the host unmounts.
+const selection = spinController(element, select);
+selection.commands.setOpen(true);
+const open = selection.state.open();
 ```
 
-Always clean up the `ctl.bind(...)` subscription in the framework effect
-that created it.
+React, Solid, and Vue expose `useSpinController`; Svelte exposes `spinController`
+as an action/store whose store value is the same direct binding. Props and events
+remain on the element.
 
-## The MCP equivalents
+## Actions
 
-- `component` tool, `list` action: what `spin component list` prints.
-- `component` tool, `contract` action: what `spin component contract`
-  prints.
-- `component` tool, `copy` action: what `spin component copy` writes.
-- `findings` tool, `list` action: what `spin lint` reports.
-- `utility` tool: the utility classes a theme can produce, grouped by
-  reader intent.
+Attach built-in behavior with `use:name`. For a select instance named `s`, this panel closes on Escape or an outside pointer:
+
+```html
+<div show={s.open} use:dismissable={{ onEscape: () => s.setOpen(false), onOutside: () => s.setOpen(false) }}>Panel content</div>
+```
+
+The select's `Content` part already supplies dismissal behavior; do not attach it there a second time.
+
+Create custom actions in a nearby `actions/*.action.ts` file:
+
+```ts
+import { createAction } from "@spinjs/components/actions";
+
+export const markBusy = createAction<{ busy: boolean }>((node, param) => {
+  const apply = ({ busy }: { busy: boolean }) => node.setAttribute("aria-busy", String(busy));
+  apply(param);
+  return { update: apply };
+});
+```
+
+Actions receive `update` when their parameter changes and `destroy` on unmount.
+They write no visual styles and release every acquired resource.
+
+## MCP equivalents
+
+- `component` — list, contract, examples, copy, primitive diff/update.
+- `findings` — list and fix source findings.
+- `issues` — annotated UI issue inbox.
+- `brand_draft` — stage a Studio draft for human review.

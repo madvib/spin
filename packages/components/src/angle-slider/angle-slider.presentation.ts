@@ -86,7 +86,7 @@ const rimPlacement = (
   return { left: `${left}%`, top: `${top}%` };
 };
 
-const textProp = (raw: unknown): string => typeof raw === "string" ? raw : "";
+const textProp = (raw: unknown): string => (typeof raw === "string" ? raw : "");
 
 /** A marker's slot may be the bare index, whose number is the value. */
 const markerSlot = (
@@ -177,6 +177,9 @@ const def = {
   parts: {
     root: {},
     label: {
+      variants: (scope) => ({
+        disabled: scope.context.disabled === true,
+      }),
       attrs: (scope) => ({
         id: scope.id("label"),
         for: scope.id("hiddenInput"),
@@ -249,7 +252,12 @@ const def = {
       }),
     },
     thumb: {
-      attrs: (scope: ScopeLike, arg?: unknown) => {
+      variants: (scope) => ({
+        focused: scope.state === "focused",
+        dragging: scope.state === "dragging",
+        disabled: scope.context.disabled === true,
+      }),
+      attrs: (scope: ScopeLike, arg?: AngleSliderThumbSlotProps) => {
         const ctx = scope.context;
         const shown = displayAngle(ctx.value, ctx.dir);
         const slot = thumbSlot(arg);
@@ -267,18 +275,20 @@ const def = {
             min: "0",
             now: String(ctx.value),
           }),
-          tabindex: scope.context.readOnly === true || isInteractive(ctx)
-            ? "0"
-            : undefined,
+          tabindex:
+            scope.context.readOnly === true || isInteractive(ctx)
+              ? "0"
+              : undefined,
           // Dot mode positions a rim point for markup to center on; needle
           // mode rotates the markup's own centered line instead.
-          style: slot.needle === true
-            ? {
-              rotate: `${shown}deg`,
-            }
-            : {
-              ...rimPlacement(shown, slot.radius ?? 40),
-            },
+          style:
+            slot.needle === true
+              ? {
+                  rotate: `${shown}deg`,
+                }
+              : {
+                  ...rimPlacement(shown, slot.radius ?? 40),
+                },
           onFocus: (): void => {
             scope.send({ type: "THUMB.FOCUS" });
           },
@@ -334,12 +344,9 @@ const def = {
     },
     valueText: {
       id: "value-text",
-      attrs: (scope, arg) => {
-        void arg;
-        return {
-          id: scope.id("valueText"),
-        };
-      },
+      attrs: (scope) => ({
+        id: scope.id("valueText"),
+      }),
     },
     markerGroup: {
       id: "marker-group",
@@ -348,34 +355,47 @@ const def = {
   slots: {
     marker: {
       indexes: () => MARKERS,
-      attrs: (
-        scope: SlotLike<
-          {
-            readonly value: number;
-            readonly radius?: number;
-            readonly diameter?: boolean;
-          }
-        >,
-      ) => {
+      variants: (scope: SlotLike<AngleSliderMarkerSlotProps | number>) => {
+        const slot = markerSlot(scope.slot);
+        const value = scope.context.value;
+        return {
+          underValue: slot.value < value,
+          overValue: slot.value > value,
+          atValue: slot.value === value,
+        };
+      },
+      attrs: (scope: SlotLike<AngleSliderMarkerSlotProps | number>) => {
         const slot = markerSlot(scope.slot);
         const context = scope.context;
         const shown = displayAngle(slot.value, context.dir);
         const radius = slot.radius ?? 46;
         return {
           id: scope.id("marker", slot.value),
-          style: {
-            // Diameter markup centers itself; the bag keeps rotation only.
-            ...(slot.diameter === true
-              ? {
-                rotate: `${shown}deg`,
-              }
+          style:
+            slot.diameter === true
+              ? { rotate: `${shown}deg` }
               : {
-                ...rimPlacement(shown, radius),
-                rotate: `${shown}deg`,
-              }),
-          },
+                  ...rimPlacement(shown, radius),
+                  rotate: `${shown}deg`,
+                },
         };
       },
+    },
+    markerTick: {
+      id: "marker-tick",
+      indexes: () => MARKERS,
+      variants: (scope: SlotLike<AngleSliderMarkerSlotProps | number>) => {
+        const slot = markerSlot(scope.slot);
+        const value = scope.context.value;
+        return {
+          underValue: slot.value < value,
+          overValue: slot.value > value,
+          atValue: slot.value === value,
+        };
+      },
+      attrs: () => ({
+        "aria-hidden": "true",
+      }),
     },
   },
   commands: {
@@ -419,9 +439,8 @@ const def = {
       watch: (context: AngleSliderContext) => [context.value],
       detail: (watched: readonly unknown[]) => {
         const value = watched[0];
-        const degrees = typeof value === "number" && Number.isFinite(value)
-          ? value
-          : 0;
+        const degrees =
+          typeof value === "number" && Number.isFinite(value) ? value : 0;
         return { value: degrees, valueAsDegree: `${degrees}deg` };
       },
     },
@@ -431,9 +450,8 @@ const def = {
       watch: (context: AngleSliderContext) => [context.value],
       detail: (watched: readonly unknown[]) => {
         const value = watched[0];
-        const degrees = typeof value === "number" && Number.isFinite(value)
-          ? value
-          : 0;
+        const degrees =
+          typeof value === "number" && Number.isFinite(value) ? value : 0;
         return { value: degrees, valueAsDegree: `${degrees}deg` };
       },
     },
@@ -447,10 +465,4 @@ const def = {
 >;
 
 export type AngleSliderApi = ApiOf<typeof def>;
-export const angleSlider = defineComponent<
-  AngleSliderContext,
-  AngleSliderEvents,
-  AngleSliderApi,
-  AngleSliderArgs,
-  AngleSliderState
->(def);
+export const angleSlider = defineComponent(def);

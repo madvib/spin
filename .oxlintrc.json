@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/oxc-project/oxc/main/npm/oxlint/configuration_schema.json",
   "jsPlugins": [
-    "./packages/diagnostics/src/index.ts"
+    "./packages/dev/src/diagnostics.ts"
   ],
   "rules": {
     "spin/no-redundant-class": "error",

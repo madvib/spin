@@ -1,0 +1,44 @@
+input[type="radio"] {
+  @apply inline-block relative cursor-pointer min-h-0 p-0 bg-field border-control duration-fast ease-standard;
+  appearance: none;
+  vertical-align: middle;
+  flex: none;
+  width: var(--spacing-4);
+  height: var(--spacing-4);
+  border-radius: 50%;
+  transition-property: background-color, border-color;
+}
+
+input[type="radio"] {
+  &::after {
+    content: "";
+    @apply absolute m-auto inset-0 bg-primary duration-fast ease-standard;
+    border-radius: 50%;
+    width: calc((var(--spacing-4) - var(--border-width) * 2) / 2);
+    height: calc((var(--spacing-4) - var(--border-width) * 2) / 2);
+    scale: 0;
+    transition-property: scale;
+  }
+
+  &:checked::after {
+    scale: 1;
+  }
+
+  &:checked {
+    @apply border-primary;
+  }
+
+  &:focus-visible {
+    outline: var(--focus-width) solid var(--color-focus-ring);
+    outline-offset: var(--focus-offset);
+    @apply border-focus-ring;
+  }
+
+  &:is(:disabled, [aria-disabled="true"]) {
+    @apply cursor-not-allowed shadow-none bg-disabled text-on-disabled border-on-disabled;
+  }
+
+  &:is(:disabled, [aria-disabled="true"])::after {
+    @apply bg-current;
+  }
+}

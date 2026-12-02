@@ -12,8 +12,8 @@
  */
 
 import assert from "node:assert/strict";
-import { readdir, rm, stat } from "node:fs/promises";
-import { join } from "node:path";
+import { readFile, readdir, rm, rmdir, stat, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { CHILD_PATHS, ROUTE_PATHS } from "../src/lib/routes.ts";
 import { test, withPage } from "./harness.ts";
 import { type StudioPage, studioUrl } from "./studio.ts";
@@ -50,6 +50,11 @@ async function take(path: string): Promise<void> {
     await rm(path, { recursive: true });
   } catch {
     // It was not there to begin with.
+  }
+  try {
+    await rmdir(dirname(path));
+  } catch {
+    // Not empty or not there.
   }
 }
 
@@ -111,7 +116,7 @@ async function heading(page: StudioPage): Promise<string> {
 async function clickText(page: StudioPage, text: string): Promise<string> {
   return await page.eval<string>(
     `(() => {
-      const button = [...document.querySelectorAll("button")].find((b) =>
+      const button = [...document.querySelectorAll("button, [role='button']")].find((b) =>
         (b.textContent ?? "").trim() === ${JSON.stringify(text)}
       );
       if (!button) return "absent";
@@ -143,13 +148,13 @@ test("chrome: every rail link navigates, the pickers seat, the dialogs open", as
     const escaped = await page.eval<string>(
       `(async () => {
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-        const before = document.querySelector(".spin-preview")?.getAttribute("data-theme");
+        const before = document.querySelector("[data-spin-preview]")?.getAttribute("data-theme");
         document.querySelector('[data-testid="theme-picker"]')?.click();
         await wait(300);
         const open = document.querySelector('[role="listbox"]') !== null;
         document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
         await wait(300);
-        const after = document.querySelector(".spin-preview")?.getAttribute("data-theme");
+        const after = document.querySelector("[data-spin-preview]")?.getAttribute("data-theme");
         return open && before === after ? "escaped" : "open=" + open + " before=" + before + " after=" + after;
       })()`,
     );
@@ -193,6 +198,19 @@ test("chrome: every rail link navigates, the pickers seat, the dialogs open", as
     await page.settle(400);
     let checksDialog = page.page.locator('dialog[aria-label="Checks"]');
     assert((await checksDialog.count()) === 1, "the checks dialog never opened");
+    const checksCloseButton = checksDialog.getByRole("button", { name: "Close" });
+    await checksCloseButton.scrollIntoViewIfNeeded();
+    const [dialogBounds, closeBounds] = await Promise.all([
+      checksDialog.boundingBox(),
+      checksCloseButton.boundingBox(),
+    ]);
+    assert(
+      dialogBounds !== null &&
+        closeBounds !== null &&
+        closeBounds.x >= dialogBounds.x &&
+        closeBounds.x + closeBounds.width <= dialogBounds.x + dialogBounds.width,
+      "the Checks dialog's Close button fits inside the dialog",
+    );
     await page.page.keyboard.press("Escape");
     await page.settle(400);
     checksDialog = page.page.locator('dialog[aria-label="Checks"]');
@@ -298,7 +316,7 @@ test("overview: create by copy, fork, reload, seat, delete", async () => {
           if (!name) return "no-card";
           name.click();
           for (let i = 0; i < 100; i++) {
-            const pane = document.querySelector(".spin-preview");
+            const pane = document.querySelector("[data-spin-preview]");
             if (pane?.getAttribute("data-theme") === ${JSON.stringify(copy)}) return "seated";
             await wait(100);
           }
@@ -338,6 +356,7 @@ test("overview: create by copy, fork, reload, seat, delete", async () => {
       assert(reloaded === "answered", `the reload walk says ${reloaded}`);
 
       // Fork minimal via its card menu, then delete the fork by its card.
+      const beforeFork = new Set((await listedThemes(page)).map((theme) => theme.name));
       const forked = await page.eval<string>(
         `(async () => {
           const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -346,25 +365,36 @@ test("overview: create by copy, fork, reload, seat, delete", async () => {
           );
           if (!card) return "no-card";
           const menu = card.querySelector("studio-theme-menu");
-          const trigger = menu ? menu.querySelector("button") : null;
-          if (!trigger) return "no-menu";
+          const trigger = menu ? menu.querySelector('[data-testid="theme-menu"]') : null;
+          if (!(trigger instanceof HTMLElement)) return "no-menu";
           trigger.click();
           await wait(400);
           const dup = [...menu.querySelectorAll('[role="menuitem"], [role="menuitemradio"], [role="option"]')].find((b) => (b.textContent ?? "").trim() === "Duplicate");
           if (!dup) return "no-fork";
           dup.click();
-          await wait(1500);
           return "forked";
         })()`,
       );
       assert(forked === "forked", `the fork walk says ${forked}`);
-      const names = (await listedThemes(page)).map((theme) => theme.name);
-      const forkName = names.find((name) => name.startsWith("minimal-") && name !== "minimal");
+      // The copy writes over RPC, and the registry lists the fork only once
+      // the project serves it. Wait for that answer instead of a fixed
+      // sleep, and name the fork from the registry rather than guessing.
+      let forkName: string | undefined;
+      let names: string[] = [];
+      const forkBy = Date.now() + 15_000;
+      while (forkName === undefined && Date.now() < forkBy) {
+        names = (await listedThemes(page)).map((theme) => theme.name);
+        forkName = names.find((name) =>
+          name.startsWith("minimal-") && name !== "minimal" && !beforeFork.has(name)
+        );
+        if (forkName === undefined) await page.settle(150);
+      }
       assert(forkName !== undefined, `no fork of minimal appeared: ${names.join(",")}`);
       assert(await there(themeFile(root, forkName)), "the fork never landed on disk");
       const backToSilk = await seatTheme(page, "minimal");
       assert(backToSilk === "seated", `minimal never reseated before the fork delete: ${backToSilk}`);
-      await deleteFromCard(page, forkName);
+      const deleted = await deleteFromCard(page, forkName);
+      assert(deleted === "pressed", `deleteFromCard(${forkName}) returned ${deleted}`);
       assert(
         !(await there(themeFile(root, forkName))),
         `the fork survived its delete: ${forkName}`,
@@ -418,72 +448,67 @@ test("colors: card select, picker commit, swatch pick, then discard", async () =
     );
     assert(followed === "followed:3", `the picker heading never followed: ${followed}`);
 
-    // The slot's picker commit lands, then the top bar discards it.
-    const committed = await page.eval<string>(
+    // The slot's spell-check input commits straight to the token, so the
+    // commit sets its value and dispatches change with no panel, no focus,
+    // and no machine timing in the loop.
+    await page.eval<string>(
       `(async () => {
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
         let primary = null;
         for (let i = 0; i < 100 && !primary; i++) {
-          primary = [...document.querySelectorAll('button[aria-label^="Edit "]')].find((b) => (b.getAttribute("aria-label") ?? "").includes("Primary"));
+          primary = [...document.querySelectorAll('button[aria-label^="Edit "]')].find((b) => (b.getAttribute("aria-label") ?? "") === "Edit Primary");
           if (!primary) await wait(100);
         }
         if (!primary) return "no-primary-row";
         primary.click();
         await wait(500);
-        const host = document.querySelector("main studio-color-picker");
-        if (!(host instanceof HTMLElement)) return "no-picker";
-        const trigger = host.querySelector("button");
-        if (!(trigger instanceof HTMLButtonElement)) return "no-trigger";
-        trigger.click();
-        await wait(300);
-        const input = host.querySelector('input[data-channel="hex"]');
-        if (!(input instanceof HTMLInputElement)) return "no-hex";
-        input.focus();
-        input.value = "#1d4ed8";
-        input.dispatchEvent(new Event("blur", { bubbles: true }));
-        await wait(1000);
-        const dirty = document.querySelector('button[aria-label="Discard changes"]') !== null;
-        return dirty ? "dirty" : "clean";
+        return "inspector-open";
       })()`,
     );
+    let committed = "clean";
+    for (let attempt = 0; attempt < 10 && committed === "clean"; attempt++) {
+      await page.settle(300);
+      await page.eval<string>(
+        `(() => {
+          const input = document.querySelector('input[aria-label="color.primary value in light"]');
+          if (!(input instanceof HTMLInputElement)) return "no-field";
+          input.value = "#1d4ed8";
+          input.dispatchEvent(new Event("change", { bubbles: true }));
+          return "changed";
+        })()`,
+      );
+      for (let i = 0; i < 10; i++) {
+        await page.settle(200);
+        const dirty = await page.eval<string>(
+          `document.querySelector('button[aria-label="Discard changes"]') !== null ? "dirty" : "clean"`,
+        );
+        if (dirty === "dirty") {
+          committed = "dirty";
+          break;
+        }
+      }
+    }
     assert(committed === "dirty", `the slot commit never dirtied the document: ${committed}`);
     const discarded = await pressRail(page, "Discard changes");
     assert(discarded === "pressed", `discard never pressed: ${discarded}`);
 
-    // The palette popover opens and picks, then discard.
+    // The palette swatches pick a reference, then discard. Neutral 900 keeps
+    // white on-primary legible, so the gate takes the edit.
     const picked = await page.eval<string>(
       `(async () => {
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-        let trigger = null;
-        for (let i = 0; i < 100 && !trigger; i++) {
-          trigger = document.querySelector('[data-testid="token-combobox-trigger"]');
-          if (!trigger) await wait(100);
+        let follow = null;
+        for (let i = 0; i < 100 && !follow; i++) {
+          follow = document.querySelector('button[aria-label="Follow Neutral 900"]');
+          if (!follow) await wait(100);
         }
-        if (!(trigger instanceof HTMLButtonElement)) return "no-trigger";
-        trigger.click();
-        await wait(600);
-        const host = document.querySelector("studio-token-combobox");
-        const input = host?.querySelector('input[data-testid="token-combobox-input"]');
-        if (!(input instanceof HTMLInputElement)) return "no-field";
-        input.focus();
-        if (!document.execCommand("insertText", false, "Secondary")) return "untyped";
-        let options = [];
-        for (let i = 0; i < 30; i++) {
-          options = [...host.querySelectorAll('[role="option"]')];
-          if (options.length === 1) break;
-          await wait(100);
-        }
-        if (options.length !== 1) return "unfiltered:" + options.length;
-        const swatch = options[0].querySelector("swatch");
-        if (!swatch) return "no-swatch";
-        const bg = getComputedStyle(swatch).backgroundColor;
-        if (bg === "rgba(0, 0, 0, 0)" || bg === "transparent") return "unpainted";
-        options[0].click();
+        if (!(follow instanceof HTMLButtonElement)) return "no-follow-neutral-900";
+        follow.click();
         await wait(1000);
         return document.querySelector('button[aria-label="Discard changes"]') !== null ? "picked" : "clean";
       })()`,
     );
-    assert(picked === "picked", `the palette popover never picked: ${picked}`);
+    assert(picked === "picked", `the palette swatch never picked: ${picked}`);
     assert((await pressRail(page, "Discard changes")) === "pressed", "discard never pressed a third time");
     assertQuiet(noisy, "the colors walk");
   });
@@ -503,26 +528,40 @@ test("type: font commit on a scratch theme, then discard and delete", async () =
       const seated = await seatTheme(page, name);
       assert(seated === "seated", `the scratch theme never seated: ${seated}`);
       await page.goto(`${studioUrl()}/themes/type/faces`);
-
-      const committed = await page.eval<string>(
-        `(async () => {
-          const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-          const input = [...document.querySelectorAll('input[data-testid="font-combobox-input"]')][0];
-          if (!(input instanceof HTMLInputElement)) return "no-field";
-          input.focus();
-          input.select();
-          if (!document.execCommand("insertText", false, "Inter")) return "untyped";
-          for (let i = 0; i < 40; i++) {
-            const list = document.querySelector('studio-font-combobox [role="listbox"]');
-            if (list && list.querySelectorAll('[role="option"]').length > 0) break;
-            await wait(100);
-          }
-          input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-          input.blur();
-          await wait(1000);
-          return document.querySelector('button[aria-label="Discard changes"]') !== null ? "dirty" : "clean";
-        })()`,
+      // The face rows and their combobox arrive with the registry: wait for
+      // the field an author would type into, not for a fixed slice of time.
+      const field = page.page
+        .locator('studio-font-combobox input[data-testid="font-combobox-input"]')
+        .first();
+      await field.waitFor({ state: "visible", timeout: 15_000 });
+      await field.click();
+      await field.press("ControlOrMeta+a");
+      await page.page.keyboard.type("Inter");
+      // The catalogue answers with options; Enter commits only after the
+      // list the author is choosing from is on screen.
+      await page.page.waitForFunction(
+        () => {
+          const list = document.querySelector(
+            'studio-font-combobox [role="listbox"]',
+          );
+          return (list?.querySelectorAll('[role="option"]').length ?? 0) > 0;
+        },
+        undefined,
+        { timeout: 15_000 },
       );
+      await page.page.keyboard.press("Enter");
+      let committed = "clean";
+      try {
+        await page.page.waitForFunction(
+          () =>
+            document.querySelector('button[aria-label="Discard changes"]') !== null,
+          undefined,
+          { timeout: 15_000 },
+        );
+        committed = "dirty";
+      } catch {
+        // The document never became dirty; the assertion names the result.
+      }
       assert(committed === "dirty", `the font commit never dirtied the document: ${committed}`);
       const discarded = await pressRail(page, "Discard changes");
       assert(discarded === "pressed", `discard never pressed: ${discarded}`);
@@ -630,15 +669,36 @@ test("style: first value per section commits and resets, link toggles flip", asy
     assert(unlink.startsWith("unlinked:"), `the unlink walk says ${unlink}`);
 
     // The value field is a combobox literal: real typing plus Enter commits.
+    // WorkbenchShell nests sections, so a plain `has: h2` match lands on an
+    // outer wrapper whose first input belongs to Radius. Tag the innermost
+    // matching section per family first, then drive each family's own rows.
+    await page.eval<string>(
+      `(() => {
+        for (const disclosure of document.querySelectorAll("main details")) {
+          disclosure.open = true;
+        }
+        for (const title of ["Radius", "Border", "Elevation", "Focus", "Opacity", "Stack order"]) {
+          const matches = [...document.querySelectorAll("main section")].filter((s) =>
+            [...s.querySelectorAll("h2")].some((h) => (h.textContent ?? "").includes(title))
+          );
+          const inner = matches.filter((s) => !matches.some((o) => o !== s && s.contains(o)));
+          for (const section of inner) section.setAttribute("data-e2e-family", title);
+        }
+        return "tagged:" + document.querySelectorAll("main section[data-e2e-family]").length;
+      })()`,
+    );
     for (const title of ["Radius", "Border", "Elevation", "Focus", "Opacity", "Stack order"]) {
-      const section = page.page.locator("main section", { has: page.page.locator("h2", { hasText: title }) }).first();
-      assert((await section.count()) === 1, `the ${title} section never rendered`);
+      const section = page.page.locator(`main section[data-e2e-family="${title}"]`).first();
       const field = section.locator('input[type="text"]').first();
       const before = await field.inputValue();
       const trimmed = before.trim();
-      const next = /^-?\d+(\.\d+)?(px|rem|em|%)$/.test(trimmed)
+      // Stack order is unitless: bump the integer and drop any unit, because
+      // a px-suffixed z-index is refused by the token's own type.
+      const next = title === "Stack order"
+        ? String(Number.parseInt(trimmed, 10) + 10)
+        : /^-?\d+(\.\d+)?(px|rem|em|%)$/.test(trimmed)
         ? trimmed.replace(/-?\d+(\.\d+)?/, (n) => String(Number(n) + 2))
-        : /^-?\d+(\.\d+)?$/.test(trimmed) && (title === "Opacity" || title === "Stack order")
+        : /^-?\d+(\.\d+)?$/.test(trimmed) && title === "Opacity"
         ? String(Number(trimmed) + (trimmed.includes(".") ? 0.5 : 1))
         : /^-?\d+(\.\d+)?$/.test(trimmed)
         ? `${Number(trimmed) + 2}px`
@@ -647,12 +707,20 @@ test("style: first value per section commits and resets, link toggles flip", asy
       await field.press("ControlOrMeta+a");
       await page.page.keyboard.type(next);
       await page.page.keyboard.press("Enter");
-      await page.settle(900);
+      await page.page.waitForFunction(
+        (family) => {
+          const section = document.querySelector(
+            `main section[data-e2e-family="${family}"]`,
+          );
+          const reset = section?.querySelector('button[title^="Reset "]');
+          return reset instanceof HTMLButtonElement && !reset.disabled;
+        },
+        title,
+        { timeout: 15_000 },
+      ).catch((error: unknown) => {
+        throw new Error(`${title}: committing ${JSON.stringify(next)} did not enable reset`, { cause: error });
+      });
       const reset = section.locator('button[title^="Reset "]:not([disabled])').first();
-      assert(
-        (await reset.count()) === 1,
-        `the ${title} commit never armed a reset (wrote "${next}")`,
-      );
       await reset.click();
       await page.settle(600);
     }
@@ -694,14 +762,14 @@ test("icons: filters, search, size, copy, keep and remove", async () => {
     const root = await projectRoot(page);
     const seated = await seatTheme(page, "minimal");
     assert(seated === "seated", `minimal never seated: ${seated}`);
-    await page.goto(`${studioUrl()}/themes/icons`);
+    await page.goto(`${studioUrl()}/tokens/icons`);
 
     // Each collection filter redraws the grid.
     const filtered = await page.eval<string>(
       `(async () => {
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
         const first = () => document.querySelector("main [slot='primary'] button, main .drawer-flow button")?.getAttribute("aria-label") ?? "none";
-        for (let i = 0; i < 60 && first() === "none"; i++) await wait(100);
+        for (let i = 0; i < 200 && first() === "none"; i++) await wait(100);
         const filters = [...document.querySelectorAll("main button")].filter((b) =>
           b.getAttribute("aria-pressed") !== null && (b.textContent ?? "").trim() !== "" &&
           !document.querySelector('main [role="group"][aria-label="Glyph size"]')?.contains(b)
@@ -919,7 +987,11 @@ test("components: filter narrows and clears, rail links land", async () => {
           const link = [...document.querySelectorAll('nav[aria-label="Components"] a')].find((a) => (a.getAttribute("href") ?? "").endsWith("/components/${name}"));
           if (!link) return "no-link";
           link.click();
-          await wait(800);
+          for (let i = 0; i < 50; i++) {
+            const current = (document.querySelector("#app h1")?.textContent ?? "").trim().toLowerCase();
+            if (current === ${JSON.stringify(name)}) return current;
+            await wait(100);
+          }
           return (document.querySelector("#app h1")?.textContent ?? "").trim().toLowerCase();
         })()`,
       );
@@ -932,7 +1004,7 @@ test("components: filter narrows and clears, rail links land", async () => {
   });
 }, 300_000);
 
-test("component detail: code switch both ways, copy to project and take away", async () => {
+test("component detail: code switch both ways, copy to project", async () => {
   await withPage(async (page) => {
     const { noisy } = watchNoise(page);
     await openStudio(page);
@@ -944,15 +1016,15 @@ test("component detail: code switch both ways, copy to project and take away", a
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
         const section = [...document.querySelectorAll("#app section")].find((s) =>
           [...s.querySelectorAll("button[aria-pressed]")].some((b) =>
-            ["component", "code"].includes(((b.textContent ?? "").trim()))
+            ["Preview", "Code"].includes(((b.textContent ?? "").trim()))
           )
         );
         if (!section) return "no-switch";
         const code = [...section.querySelectorAll("button[aria-pressed]")].find((b) =>
-          (b.textContent ?? "").trim() === "code"
+          (b.textContent ?? "").trim() === "Code"
         );
         const component = [...section.querySelectorAll("button[aria-pressed]")].find((b) =>
-          (b.textContent ?? "").trim() === "component"
+          (b.textContent ?? "").trim() === "Preview"
         );
         if (!code || !component) return "no-sides";
         code.click();
@@ -968,6 +1040,8 @@ test("component detail: code switch both ways, copy to project and take away", a
 
     await page.goto(`${studioUrl()}/components/slider`);
 
+    const declarations = join(root, "src", "spin-components.d.ts");
+    const declaredBefore = await readFile(declarations, "utf8");
     const copied = await page.eval<string>(
       `(async () => {
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -988,11 +1062,18 @@ test("component detail: code switch both ways, copy to project and take away", a
     // The button wears the tag (`<reference-slider-basic>`); the file lands
     // under the component's own directory by example stem.
     const stem = copied.slice("tag:<".length, -">".length).split("-").pop() ?? "";
-    const file = join(root, "src/lib/components/slider", `${stem}.html`);
+    const tag = copied.slice("tag:<".length, -">".length);
+    const file = join(root, "spin/components/slider", `${stem}.spin`);
     try {
       assert(await there(file), `the copied example never landed: ${file}`);
+      const declaredCopied = await readFile(declarations, "utf8");
+      assert(
+        declaredCopied.includes(`"${tag}"`),
+        `the copied component's generated declarations omit ${tag}`,
+      );
     } finally {
       await take(file);
+      await writeFile(declarations, declaredBefore, "utf8");
     }
     assertQuiet(noisy, "the component detail walk");
   });
@@ -1007,7 +1088,7 @@ test.skip("findings: the empty states render with no fixture", async () => {
   await withPage(async (page) => {
     const { noisy } = watchNoise(page);
     await openStudio(page);
-    await page.goto(`${studioUrl()}/findings`);
+    await page.goto(`${studioUrl()}/diagnostics`);
 
     const states = await page.eval<string>(
       `(async () => {
@@ -1019,7 +1100,7 @@ test.skip("findings: the empty states render with no fixture", async () => {
         }
         const titles = [...document.querySelectorAll("main h2")].map((h) => (h.textContent ?? "").trim());
         const text = document.querySelector("main")?.innerText ?? "";
-        return titles.join("|") + " :: " + text.slice(0, 1200).replace(/\s+/g, " ");
+        return titles.join("|") + " :: " + text.slice(0, 1200).replace(/\\s+/g, " ");
       })()`,
     );
     for (const section of ["The lints", "Repetition", "Class order"]) {
@@ -1036,43 +1117,43 @@ test.skip("findings: the empty states render with no fixture", async () => {
 
 /* ------------------------------------------------------------ preferences -- */
 
-test("preferences: drawer edge left and right, modal badge present", async () => {
+test("preferences: launcher corner seats and persists, project section reports", async () => {
   await withPage(async (page) => {
     const { noisy } = watchNoise(page);
     await openStudio(page);
     await page.goto(`${studioUrl()}/preferences`);
 
-    const edges = await page.eval<string>(
+    const corners = await page.eval<string>(
       `(async () => {
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-        const group = document.querySelector('[aria-label="Drawer edge"]');
-        const left = group?.querySelector('button[data-edge="left"]');
-        const right = group?.querySelector('button[data-edge="right"]');
-        if (!left || !right) return "no-edge";
-        left.click();
-        await wait(400);
-        const afterLeft = localStorage.getItem("spin-dock-side");
-        right.click();
-        await wait(400);
-        const afterRight = localStorage.getItem("spin-dock-side");
-        return afterLeft + ">" + afterRight;
+        const host = document.querySelector("studio-fab-corner");
+        if (!host) return "no-picker";
+        const byText = (label) => [...host.querySelectorAll("button")].find((b) => (b.textContent ?? "").trim() === label);
+        const topLeft = byText("Top left");
+        const bottomRight = byText("Bottom right");
+        if (!topLeft || !bottomRight) return "no-corners";
+        topLeft.click();
+        await wait(300);
+        const left = localStorage.getItem("spin-fab-corner");
+        bottomRight.click();
+        await wait(300);
+        const right = localStorage.getItem("spin-fab-corner");
+        return left + ">" + right;
       })()`,
     );
-    assert(edges === "left>right", `the drawer edge never toggled: ${edges}`);
+    assert(corners === "top-left>bottom-right", `the launcher corner never seated: ${corners}`);
 
-    const badge = await page.eval<boolean>(
-      `[...document.querySelectorAll("main *")].some((el) =>
-        (el.textContent ?? "").trim() === "no effect in a window"
-      )`,
+    const project = await page.eval<boolean>(
+      `[...document.querySelectorAll("main code")].some((el) => (el.textContent ?? "").includes("spin"))`,
     );
-    assert(badge, "the modal badge never rendered in a window");
+    assert(project, "the preferences project section never reported the spin directory");
     assertQuiet(noisy, "the preferences walk");
   });
 }, 300_000);
 
-/* ----------------------------------------------------------------- drawer -- */
+/* ----------------------------------------------------------------- compact -- */
 
-test("drawer: every route renders, navigates, seats, acts, and fits", async () => {
+test("compact: every route renders, navigates, seats, acts, and fits", async () => {
   await withPage(async (page) => {
     const { noisy } = watchNoise(page);
     await page.goto(`${studioUrl()}/`);
@@ -1081,59 +1162,55 @@ test("drawer: every route renders, navigates, seats, acts, and fits", async () =
 
     const HEADINGS: Record<string, string> = {
       "/": "Overview",
-      "/themes/colors": "Colors",
-      "/themes/type": "Type",
-      "/themes/type/faces": "Type",
-      "/themes/type/styles": "Type",
-      "/themes/type/ramps": "Type",
-      "/themes/icons": "Icons",
-      "/themes/motion": "Motion",
-      "/themes/spacing": "Spacing",
-      "/themes/style": "Style",
+      "/brand": "Brand",
+      "/tokens": "Colors",
+      "/tokens/colors": "Colors",
+      "/tokens/type": "Type",
+      "/tokens/type/faces": "Type",
+      "/tokens/type/styles": "Type",
+      "/tokens/type/ramps": "Type",
+      "/tokens/icons": "Icons",
+      "/tokens/motion": "Motion",
+      "/tokens/spacing": "Spacing",
+      "/tokens/style": "Style",
       "/components": "Components",
-      "/findings": "Findings",
+      "/diagnostics": "Diagnostics",
+      "/inbox": "Agent Inbox",
       "/preferences": "Preferences",
       "/init": "Create your brand",
     };
     for (const route of [...ROUTE_PATHS, ...CHILD_PATHS.filter((path) => !path.includes(":"))]) {
-      const h1 = await page.goto(`${studioUrl()}${route}?mode=drawer`);
-      const expected = route === "/themes" ? "Colors" : (HEADINGS[route] ?? "");
+      const h1 = await page.goto(`${studioUrl()}${route}`);
+      const expected = route === "/tokens" ? "Colors" : (HEADINGS[route] ?? "");
       assert(
         (h1 ?? "").trim() === expected,
-        `the drawer never rendered ${route}: h1="${h1 ?? "none"}"`,
+        `compact never rendered ${route}: h1="${h1 ?? "none"}" (expected "${expected}")`,
       );
       const fits = await page.eval<boolean>(
         `document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1`,
       );
-      assert(fits, `the drawer overflows on ${route}`);
+      assert(fits, `compact overflows on ${route}`);
     }
 
-    // Rail navigation works in the drawer: the rail offers the Themes job,
+    // Rail navigation works in compact: the rail offers the Tokens job,
     // and the job's side list offers the groups.
-    await page.goto(`${studioUrl()}/?mode=drawer`);
-    await page.followRail("/themes");
-    assert((await heading(page)) === "Colors", "the drawer rail never landed on /themes");
-    await page.followRail("/themes/colors");
-    assert((await heading(page)) === "Colors", "the drawer never landed on /themes/colors");
-
-    // The theme seats in the drawer.
+    await page.goto(`${studioUrl()}/`);
+    await page.followRail("/tokens");
+    assert((await heading(page)) === "Colors", "compact rail never landed on /tokens");
+    await page.followRail("/tokens/colors");
+    assert((await heading(page)) === "Colors", "compact never landed on /tokens/colors");
+    // The theme seats in compact.
     const seated = await seatTheme(page, "minimal");
-    assert(seated === "seated", `the drawer picker never seated minimal: ${seated}`);
+    assert(seated === "seated", `compact picker never seated minimal: ${seated}`);
 
-    // One primary action per route.
-    const acted = await page.eval<string>(
-      `(async () => {
-        const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-        return "driver-below";
-      })()`,
-    );
-    assert(acted === "driver-below", "unreachable");
+    await page.goto(`${studioUrl()}/`);
+    assert((await clickText(page, "New brand")) === "clicked", "compact New brand link never clicked");
+    for (let i = 0; i < 50 && (await heading(page)) !== "Create your brand"; i++) {
+      await page.settle(100);
+    }
+    assert((await heading(page)) === "Create your brand", "compact never navigated to /init");
 
-    await page.goto(`${studioUrl()}/?mode=drawer`);
-    assert((await clickText(page, "New palette")) === "clicked", "the drawer dialog never opened");
-    assert((await clickText(page, "Cancel")) === "clicked", "the drawer dialog never cancelled");
-
-    await page.goto(`${studioUrl()}/themes/colors?mode=drawer`);
+    await page.goto(`${studioUrl()}/tokens/colors`);
     const colorCommitted = await page.eval<string>(
       `(async () => {
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -1145,24 +1222,40 @@ test("drawer: every route renders, navigates, seats, acts, and fits", async () =
         return document.querySelector('button[aria-label="Discard changes"]') !== null ? "dirty" : "clean";
       })()`,
     );
-    assert(colorCommitted === "dirty", "the drawer color commit never landed");
-    assert((await pressRail(page, "Discard changes")) === "pressed", "the drawer discard never pressed");
+    assert(colorCommitted === "dirty", "compact color commit never landed");
+    assert((await pressRail(page, "Discard changes")) === "pressed", "compact discard never pressed");
 
-    await page.goto(`${studioUrl()}/themes/type/faces?mode=drawer`);
-    const comboOpened = await page.eval<string>(
-      `(async () => {
-        const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-        const input = [...document.querySelectorAll('input[data-testid="font-combobox-input"]')][0];
-        if (!(input instanceof HTMLInputElement)) return "no-field";
-        input.focus();
-        input.click();
-        await wait(800);
-        return "opened";
-      })()`,
-    );
-    assert(comboOpened === "opened", "the drawer font field never opened");
+    await page.goto(`${studioUrl()}/tokens/type/faces`);
+    const compactField = page.page
+      .locator('studio-font-combobox input[data-testid="font-combobox-input"]')
+      .first();
+    await compactField.waitFor({ state: "visible", timeout: 15_000 });
+    await compactField.click();
+    let comboOpened = "closed";
+    try {
+      await page.page.waitForFunction(
+        () => {
+          const input = document.querySelector(
+            'studio-font-combobox input[data-testid="font-combobox-input"]',
+          );
+          const panel = document.querySelector(
+            'studio-font-combobox [role="listbox"]',
+          );
+          return (
+            input?.getAttribute("aria-expanded") === "true" &&
+            panel?.getAttribute("data-state") === "open"
+          );
+        },
+        undefined,
+        { timeout: 10_000 },
+      );
+      comboOpened = "opened";
+    } catch {
+      // The panel never reported itself open; the assertion names the result.
+    }
+    assert(comboOpened === "opened", `compact font field never opened: ${comboOpened}`);
 
-    await page.goto(`${studioUrl()}/themes/spacing?mode=drawer`);
+    await page.goto(`${studioUrl()}/tokens/spacing`);
     const rowSelected = await page.eval<string>(
       `(() => {
         const row = document.querySelector("main ul button[aria-pressed]");
@@ -1171,15 +1264,15 @@ test("drawer: every route renders, navigates, seats, acts, and fits", async () =
         return row.getAttribute("aria-pressed") === "true" ? "selected" : "unpressed";
       })()`,
     );
-    assert(rowSelected === "selected", "the drawer spacing row never selected");
+    assert(rowSelected === "selected", "compact spacing row never selected");
 
-    await page.goto(`${studioUrl()}/themes/style?mode=drawer`);
+    await page.goto(`${studioUrl()}/tokens/style`);
     const resetThere = await page.eval<number>(
       `document.querySelectorAll('main button[title^="Reset "]').length`,
     );
-    assert(resetThere > 0, "no reset button in the drawer style page");
+    assert(resetThere > 0, "no reset button on the compact style page");
 
-    await page.goto(`${studioUrl()}/themes/icons?mode=drawer`);
+    await page.goto(`${studioUrl()}/tokens/icons`);
     const filterClicked = await page.eval<string>(
       `(async () => {
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -1192,9 +1285,9 @@ test("drawer: every route renders, navigates, seats, acts, and fits", async () =
         return "clicked";
       })()`,
     );
-    assert(filterClicked === "clicked", "the drawer icon filter never clicked");
+    assert(filterClicked === "clicked", "compact icon filter never clicked");
 
-    await page.goto(`${studioUrl()}/themes/motion?mode=drawer`);
+    await page.goto(`${studioUrl()}/tokens/motion`);
     const laneSelected = await page.eval<string>(
       `(() => {
         const lane = document.querySelector("main ul button[aria-pressed]");
@@ -1203,9 +1296,9 @@ test("drawer: every route renders, navigates, seats, acts, and fits", async () =
         return lane.getAttribute("aria-pressed") === "true" ? "selected" : "unpressed";
       })()`,
     );
-    assert(laneSelected === "selected", "the drawer motion lane never selected");
+    assert(laneSelected === "selected", "compact motion lane never selected");
 
-    await page.goto(`${studioUrl()}/components?mode=drawer`);
+    await page.goto(`${studioUrl()}/components`);
     const filterTyped = await page.eval<string>(
       `(async () => {
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -1217,40 +1310,36 @@ test("drawer: every route renders, navigates, seats, acts, and fits", async () =
         return "typed";
       })()`,
     );
-    assert(filterTyped === "typed", "the drawer component filter never typed");
+    assert(filterTyped === "typed", "compact component filter never typed");
 
-    await page.goto(`${studioUrl()}/findings?mode=drawer`);
+    await page.goto(`${studioUrl()}/diagnostics`);
     const sections = await page.eval<string>(
       `[...document.querySelectorAll("main h2")].map((h) => (h.textContent ?? "").trim()).join("|")`,
     );
     assert(
       sections.includes("The lints"),
-      `the drawer findings never rendered: ${sections}`,
+      `compact findings never rendered: ${sections}`,
     );
 
-    await page.goto(`${studioUrl()}/preferences?mode=drawer`);
-    const edgeToggled = await page.eval<string>(
+    await page.goto(`${studioUrl()}/preferences`);
+    const cornerSeated = await page.eval<string>(
       `(async () => {
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-        const left = document.querySelector('button[data-edge="left"]');
-        const right = document.querySelector('button[data-edge="right"]');
-        if (!left || !right) return "no-edge";
-        left.click();
-        await wait(300);
-        const side = localStorage.getItem("spin-dock-side");
-        right.click();
-        await wait(300);
-        const badge = [...document.querySelectorAll("main *")].some((el) =>
-          (el.textContent ?? "").trim() === "no effect in a window"
+        const host = document.querySelector("studio-fab-corner");
+        const topLeft = [...(host?.querySelectorAll("button") ?? [])].find((b) =>
+          (b.textContent ?? "").trim() === "Top left"
         );
-        return side + ":badge=" + badge;
+        if (!topLeft) return "no-picker";
+        topLeft.click();
+        await wait(300);
+        return localStorage.getItem("spin-fab-corner") ?? "unset";
       })()`,
     );
     assert(
-      edgeToggled === "left:badge=false",
-      `the drawer edge walk says ${edgeToggled}`,
+      cornerSeated === "top-left",
+      `compact launcher corner never seated: ${cornerSeated}`,
     );
-    assertQuiet(noisy, "the drawer walk");
+    assertQuiet(noisy, "compact walk");
   });
 }, 300_000);
 

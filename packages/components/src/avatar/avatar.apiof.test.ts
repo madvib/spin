@@ -15,9 +15,9 @@ test("AvatarApi promises the component's surface", () => {
     "setSrc",
     "setLoaded",
     "setError",
-    "getRootProps",
-    "getImageProps",
-    "getFallbackProps",
+    "Root",
+    "Image",
+    "Fallback",
   ];
   deepStrictEqual(keys.length, 10);
   // Derived member signatures: state union and typed command tuples.

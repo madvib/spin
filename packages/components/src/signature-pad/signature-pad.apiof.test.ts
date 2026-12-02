@@ -10,14 +10,14 @@ test("SignaturePadApi promises the component's surface", () => {
     "paths",
     "getDataUrl",
     "clear",
-    "getRootProps",
-    "getLabelProps",
-    "getControlProps",
-    "getSegmentProps",
-    "getSegmentPathProps",
-    "getGuideProps",
-    "getClearTriggerProps",
-    "getHiddenInputProps",
+    "Root",
+    "Label",
+    "Control",
+    "Segment",
+    "SegmentPath",
+    "Guide",
+    "ClearTrigger",
+    "HiddenInput",
   ];
   deepStrictEqual(keys.length, 14);
   type AssertExact<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false)

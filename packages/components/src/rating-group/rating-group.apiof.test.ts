@@ -1,5 +1,6 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
+import type { PartStyleConfig } from "@spinjs/components/runtime";
 import type { RatingGroupApi } from "./rating-group.presentation.ts";
 
 test("RatingGroupApi promises the component's surface", () => {
@@ -13,11 +14,11 @@ test("RatingGroupApi promises the component's surface", () => {
     "clearValue",
     "getItems",
     "getItemState",
-    "getRootProps",
-    "getLabelProps",
-    "getControlProps",
-    "getItemProps",
-    "getHiddenInputProps",
+    "Root",
+    "Label",
+    "Control",
+    "Item",
+    "HiddenInput",
   ];
   deepStrictEqual(keys.length, 14);
   type AssertExact<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false)
@@ -30,9 +31,12 @@ test("RatingGroupApi promises the component's surface", () => {
     RatingGroupApi["setValue"],
     (value: number) => void
   > = true;
-  const getItemPropsTyped: AssertExact<
-    RatingGroupApi["getItemProps"],
-    (index: number) => Record<string, unknown>
+  const itemTyped: AssertExact<
+    RatingGroupApi["Item"],
+    (
+      slot: number,
+      style?: PartStyleConfig<"highlighted" | "disabled" | "readonly" | "half">,
+    ) => Record<string, unknown>
   > = true;
   const getItemStateTyped: AssertExact<
     RatingGroupApi["getItemState"],
@@ -45,7 +49,7 @@ test("RatingGroupApi promises the component's surface", () => {
     }
   > = true;
   deepStrictEqual(
-    [stateTyped, setValueTyped, getItemPropsTyped, getItemStateTyped].every(
+    [stateTyped, setValueTyped, itemTyped, getItemStateTyped].every(
       Boolean,
     ),
     true,
