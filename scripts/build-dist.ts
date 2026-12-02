@@ -412,7 +412,10 @@ function rewriteFile(
  * name matches itself and its subpaths (`linkedom`, `linkedom/esm/...`).
  */
 function bareExternals(manifest: Manifest): RegExp[] {
-  const out = [new RegExp("^node:"), new RegExp("^@spinjs/(?:components|dev)(?=/|$)")];
+  const workspace = manifest.name === "@spinjs/dev"
+    ? /^@spinjs\/(?:dev(?=\/|$)|components(?=\/|$)(?!\/(?:compiler|runtime(?:\/syntax\/classes)?)$))/
+    : /^@spinjs\/(?:components|dev)(?=\/|$)/;
+  const out = [/^node:/, workspace];
   for (const name of manifest.bareDeps) {
     out.push(new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?=/|$)`));
   }
@@ -669,7 +672,18 @@ async function buildPackage(
       format: ["esm"],
       sourcemap: true,
       outExtensions: () => ({ js: ".js", dts: ".d.ts" }),
-      deps: { neverBundle: bareExternals(manifest) },
+      deps: {
+        neverBundle: bareExternals(manifest),
+        ...(manifest.name === "@spinjs/dev"
+          ? {
+              alwaysBundle: [/^@spinjs\/components\/(?:compiler|runtime(?:\/syntax\/classes)?)$/],
+              dts: {
+                alwaysBundle: [],
+                neverBundle: [...bareExternals(manifest), /^@spinjs\/components(?=\/|$)/],
+              },
+            }
+          : {}),
+      },
       plugins: [rawLoader()],
       // The kit's `.tsx` is Solid source, not React: rolldown's default
       // automatic runtime would emit `react/jsx-runtime` imports no

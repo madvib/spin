@@ -50,14 +50,14 @@ async function main(): Promise<void> {
     versions.set(raw["name"] as string, raw["version"] as string);
   }
   const saved = new Map<string, string>();
-  for (const { dir, raw } of packages) {
-    const next = packManifestOf(raw, versions);
-    if (next === undefined) continue;
-    const file = join(dir, "package.json");
-    saved.set(file, await readFile(file, "utf8"));
-    await writeFile(file, JSON.stringify(next, null, 2) + "\n");
-  }
   try {
+    for (const { dir, raw } of packages) {
+      const next = packManifestOf(raw, versions);
+      if (next === undefined) continue;
+      const file = join(dir, "package.json");
+      saved.set(file, await readFile(file, "utf8"));
+      await writeFile(file, JSON.stringify(next, null, 2) + "\n");
+    }
     for (const { dir, raw } of packages) {
       const { spawn } = await import("node:child_process");
       const code = await new Promise<number>((resolve, reject) => {
