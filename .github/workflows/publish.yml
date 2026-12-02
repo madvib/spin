@@ -82,23 +82,33 @@ jobs:
         run: DOCS_PREVIEW=1 bun run test:docs:e2e
       - name: Studio end-to-end
         run: |
-          (cd apps/studio && bun run dev -- --port 5196 --strictPort > /tmp/spin-studio-e2e.log 2>&1) &
-          (cd apps/reference && bun run dev -- --port 5197 --strictPort > /tmp/spin-reference-e2e.log 2>&1) &
+          (cd apps/studio && bun run dev -- --host 127.0.0.1 --port 5196 --strictPort > /tmp/spin-studio-e2e.log 2>&1) &
+          (cd apps/reference && bun run dev -- --host 127.0.0.1 --port 5197 --strictPort > /tmp/spin-reference-e2e.log 2>&1) &
           for port in 5196 5197; do
             for i in $(seq 1 60); do
               if curl -fsS "http://127.0.0.1:${port}/" > /dev/null; then break; fi
               sleep 1
             done
+            if ! curl -fsS "http://127.0.0.1:${port}/" > /dev/null; then
+              echo "::error::Server on port ${port} did not start"
+              cat /tmp/spin-studio-e2e.log /tmp/spin-reference-e2e.log
+              exit 1
+            fi
           done
           STUDIO_URL=http://127.0.0.1:5196 APP_URL=http://127.0.0.1:5197 bun run e2e
       - name: Visual geometry + ARIA check (representative matrix)
         run: |
           cd apps/reference
-          bun run dev -- --port 5195 --strictPort > /tmp/spin-visual-server.log 2>&1 &
+          bun run dev -- --host 127.0.0.1 --port 5195 --strictPort > /tmp/spin-visual-server.log 2>&1 &
           for i in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:5195/ > /dev/null; then break; fi
             sleep 1
           done
+          if ! curl -fsS http://127.0.0.1:5195/ > /dev/null; then
+            echo "::error::Visual server did not start"
+            cat /tmp/spin-visual-server.log
+            exit 1
+          fi
           bun run visual -- --url http://127.0.0.1:5195 --themes minimal --themes material --themes neobrutalist --route components/details --route components/badge --route components/checkbox --route components/component-select --route components/component-tabs --route components/component-menu --route components/component-angle-slider --route components/component-color-picker --route components/component-slider --no-hover --no-state-contrast --allow-baseline
 
       - name: Release pipeline checks
