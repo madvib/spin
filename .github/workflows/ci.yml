@@ -11,6 +11,8 @@ jobs:
         with:
           bun-version: latest
       - run: bun install --frozen-lockfile
+      - name: Release pipeline checks
+        run: bun test scripts/npm-dist-tag.test.ts scripts/npm-publish.test.ts scripts/release-on-main.test.ts
       - run: bun run check
       - run: bun run lint:ox
       - run: bun run test:coverage

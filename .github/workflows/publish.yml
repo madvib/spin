@@ -14,7 +14,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: publish-${{ github.event.inputs.tag || github.ref }}
+  group: publish-${{ github.event.inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -46,6 +46,7 @@ jobs:
             echo "::error::Release tag '$TAG' does not exist"
             exit 1
           fi
+          bun run scripts/release-on-main.ts "$TAG"
           git checkout --detach "refs/tags/$TAG"
           VERSION="${TAG#v}"
           node -e '
@@ -100,6 +101,8 @@ jobs:
           done
           bun run visual -- --url http://127.0.0.1:5195 --themes minimal --themes material --themes neobrutalist --route components/details --route components/badge --route components/checkbox --route components/component-select --route components/component-tabs --route components/component-menu --route components/component-angle-slider --route components/component-color-picker --route components/component-slider --no-hover --no-state-contrast --allow-baseline
 
+      - name: Release pipeline checks
+        run: bun test scripts/npm-dist-tag.test.ts scripts/npm-publish.test.ts scripts/release-on-main.test.ts
       - run: bun run pack
 
       - name: Determine npm dist-tag
@@ -107,18 +110,8 @@ jobs:
         env:
           RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
-          TAG="$RELEASE_TAG"
-          if [[ "$TAG" == *-alpha.* ]]; then
-            echo "tag=alpha" >> "$GITHUB_OUTPUT"
-          elif [[ "$TAG" == *-preview.* ]]; then
-            echo "tag=preview" >> "$GITHUB_OUTPUT"
-          elif [[ "$TAG" == *-beta.* ]]; then
-            echo "tag=beta" >> "$GITHUB_OUTPUT"
-          elif [[ "$TAG" == *-rc.* ]]; then
-            echo "tag=rc" >> "$GITHUB_OUTPUT"
-          else
-            echo "tag=latest" >> "$GITHUB_OUTPUT"
-          fi
+          DIST_TAG="$(bun run scripts/npm-dist-tag.ts "$RELEASE_TAG")"
+          echo "tag=$DIST_TAG" >> "$GITHUB_OUTPUT"
 
       - name: Publish @spinjs/components and @spinjs/dev
         env:
@@ -127,5 +120,5 @@ jobs:
           DIST_TAG: ${{ steps.dist_tag.outputs.tag }}
         run: |
           npm --version
-          npm publish "./dist-tarballs/spinjs-components-${VERSION}.tgz" --access public --tag "$DIST_TAG" --provenance
-          npm publish "./dist-tarballs/spinjs-dev-${VERSION}.tgz" --access public --tag "$DIST_TAG" --provenance
+          bun run scripts/npm-publish.ts "$VERSION" "$DIST_TAG" "@spinjs/components" "./dist-tarballs/spinjs-components-${VERSION}.tgz"
+          bun run scripts/npm-publish.ts "$VERSION" "$DIST_TAG" "@spinjs/dev" "./dist-tarballs/spinjs-dev-${VERSION}.tgz"
