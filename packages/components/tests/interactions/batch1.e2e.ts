@@ -253,6 +253,21 @@ test("component interactions batch 1", () =>
       );
     });
 
+    await openComponent(page, PORT, "pagination", "pagination-dropdown");
+
+    await step("pagination: choosing a page from the dropdown moves the page", async () => {
+      const host = page.locator("pagination-dropdown");
+      const readout = host.locator("div.type-body");
+      await readout.waitFor({ state: "attached" });
+      assert.equal((await readout.textContent())?.trim(), "Page 1 of 10");
+      await host.locator("select[aria-label='Go to page']").selectOption("4");
+      assert.equal((await readout.textContent())?.trim(), "Page 4 of 10");
+      assert.equal(
+        await host.locator("select[aria-label='Go to page']").inputValue(),
+        "4",
+      );
+    });
+
     await openComponent(page, PORT, "rating-group", "rating-group-basic");
 
     await step("rating-group: the seeded half rating binds the radio and readout", async () => {

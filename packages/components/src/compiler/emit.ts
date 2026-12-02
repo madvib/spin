@@ -47,39 +47,187 @@ const KEYWORDS = new Set([
   "delete",
   "yield",
 ]);
+const GLOBALS = new Set([
+  "Number",
+  "BigInt",
+  "String",
+  "Boolean",
+  "Symbol",
+  "Math",
+  "JSON",
+  "Object",
+  "Array",
+  "Date",
+  "RegExp",
+  "Map",
+  "Set",
+  "WeakMap",
+  "WeakSet",
+  "Intl",
+  "parseInt",
+  "parseFloat",
+  "isNaN",
+  "isFinite",
+  "decodeURI",
+  "encodeURI",
+  "decodeURIComponent",
+  "encodeURIComponent",
+  "Infinity",
+  "NaN",
+]);
 
-function freeNames(expr: string, bound: Set<string>): string[] {
-  const found: string[] = [];
-  const re = /[A-Za-z_$][A-Za-z0-9_$]*/g;
-  let m: RegExpExecArray | null;
-  const depth = 0;
-  const stripped = expr.replace(/"[^"]*"|'[^']*'|`[^`]*`/g, '""');
-  while ((m = re.exec(stripped)) !== null) {
-    const name = m[0]!;
-    const before = stripped.slice(Math.max(0, m.index - 1), m.index);
-    if (before === ".") continue;
-    // An object-literal key (`{ index: i }`) is a name, not a scope read:
-    // `{` or `,` before (past whitespace) and `:` after means the name
-    // positions a value rather than reading one. Ternary consequents never
-    // match — they follow `?`, not `{`/`,`.
-    const behind = stripped.slice(0, m.index);
-    const ahead = stripped.slice(m.index + name.length);
-    if (/[{,]\s*$/.test(behind) && /^\s*:/.test(ahead)) continue;
-    if (KEYWORDS.has(name)) continue;
-    if (bound.has(name)) continue;
-    if (!found.includes(name)) found.push(name);
+/** Map expression code without rewriting literals or comments. */
+function mapCode(expr: string, fn: (code: string) => string): string {
+  let i = 0;
+  const n = expr.length;
+  let chunk = "";
+  let out = "";
+  const flush = (): void => {
+    if (chunk !== "") out += fn(chunk);
+    chunk = "";
+  };
+  const readQuoted = (quote: string): string => {
+    let j = i + 1;
+    while (j < n) {
+      if (expr[j] === "\\") {
+        j += 2;
+        continue;
+      }
+      if (expr[j] === quote) {
+        j += 1;
+        break;
+      }
+      j += 1;
+    }
+    const text = expr.slice(i, j);
+    i = j;
+    return text;
+  };
+  const readTemplate = (): string => {
+    let s = "`";
+    i += 1;
+    while (i < n) {
+      const t = expr[i]!;
+      if (t === "\\") {
+        s += expr.slice(i, i + 2);
+        i += 2;
+        continue;
+      }
+      if (t === "`") {
+        s += "`";
+        i += 1;
+        break;
+      }
+      if (t === "$" && expr[i + 1] === "{") {
+        s += "${";
+        i += 2;
+        let depth = 1;
+        let inner = "";
+        while (i < n && depth > 0) {
+          const k = expr[i]!;
+          if (k === "'" || k === '"') {
+            inner += readQuoted(k);
+            continue;
+          }
+          if (k === "`") {
+            inner += readTemplate();
+            continue;
+          }
+          if (k === "/" && expr[i + 1] === "/") {
+            const start = i;
+            while (i < n && expr[i] !== "\n") i += 1;
+            inner += expr.slice(start, i);
+            continue;
+          }
+          if (k === "/" && expr[i + 1] === "*") {
+            const end = expr.indexOf("*/", i + 2);
+            const stop = end === -1 ? n : end + 2;
+            inner += expr.slice(i, stop);
+            i = stop;
+            continue;
+          }
+          if (k === "{") depth += 1;
+          if (k === "}") {
+            depth -= 1;
+            if (depth === 0) {
+              i += 1;
+              break;
+            }
+          }
+          inner += k;
+          i += 1;
+        }
+        s += mapCode(inner, fn);
+        s += "}";
+        continue;
+      }
+      s += t;
+      i += 1;
+    }
+    return s;
+  };
+  while (i < n) {
+    const c = expr[i]!;
+    if (c === "'" || c === '"') {
+      flush();
+      out += readQuoted(c);
+      continue;
+    }
+    if (c === "`") {
+      flush();
+      out += readTemplate();
+      continue;
+    }
+    if (c === "/" && expr[i + 1] === "/") {
+      flush();
+      const start = i;
+      while (i < n && expr[i] !== "\n") i += 1;
+      out += expr.slice(start, i);
+      continue;
+    }
+    if (c === "/" && expr[i + 1] === "*") {
+      flush();
+      const end = expr.indexOf("*/", i + 2);
+      const stop = end === -1 ? n : end + 2;
+      out += expr.slice(i, stop);
+      i = stop;
+      continue;
+    }
+    chunk += c;
+    i += 1;
   }
-  void depth;
+  flush();
+  return out;
+}
+
+function freeNames(expr: string, bound: Set<string>, script: ReadonlySet<string>): string[] {
+  const found: string[] = [];
+  mapCode(expr, (code) => {
+    const re = /[A-Za-z_$][A-Za-z0-9_$]*/g;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(code)) !== null) {
+      const name = m[0]!;
+      if (m.index > 0 && code[m.index - 1] === ".") continue;
+      // An object-literal key (`{ index: i }`) is a name, not a scope read:
+      // `{` or `,` before (past whitespace) and `:` after means the name
+      // positions a value rather than reading one. Ternary consequents never
+      // match — they follow `?`, not `{`/`,`.
+      const behind = code.slice(0, m.index);
+      const ahead = code.slice(m.index + name.length);
+      if (/[{,]\s*$/.test(behind) && /^\s*:/.test(ahead)) continue;
+      if (KEYWORDS.has(name)) continue;
+      if (bound.has(name)) continue;
+      if (GLOBALS.has(name) && !script.has(name)) continue;
+      if (!found.includes(name)) found.push(name);
+    }
+    return code;
+  });
   return found;
 }
 
-/** A static handler's own params: `(event) => ...` binds `event`, so the
- * scope rewrite must leave it alone. Simple identifiers only — a handler
- * with destructured or defaulted params keeps the old (broken) rewrite
- * rather than a cleverer wrong one. */
 function handlerParams(handler: string): string[] {
   const arrow = handler.match(
-    /^\s*(?:\(([^()]*)\)|([A-Za-z_$][A-Za-z0-9_$]*))\s*=>/,
+    /^\s*(?:\(([^()]*)\)|([A-Za-z_$][\w$]*))\s*=>/,
   );
   if (arrow === null) return [];
   const list = arrow[1] ?? arrow[2] ?? "";
@@ -90,30 +238,49 @@ function handlerParams(handler: string): string[] {
   return params.length === rawCount ? params : [];
 }
 
-function scopeExpr(expr: string, bound: Set<string>): string {
-  // Rewrite free identifiers to values reads. Member bases stay bare
-  // when bound (row.item) and become values reads otherwise.
-  const names = freeNames(expr, bound);
-  if (names.length === 0) return expr;
-  let out = expr;
-  for (const name of names.sort((a, b) => b.length - a.length)) {
-    const re = new RegExp(`(?<![A-Za-z0-9_$."])${name}(?![A-Za-z0-9_$])`, "g");
-    out = out.replace(re, (match, offset: number, str: string) => {
+/** Rename one identifier outside literals, keeping object keys intact. */
+function renameIdent(expr: string, from: string, to: string): string {
+  const re = new RegExp(`(?<![A-Za-z0-9_$.])${from}(?![A-Za-z0-9_$])`, "g");
+  return mapCode(expr, (code) =>
+    code.replace(re, (match, offset: number, str: string) => {
       const behind = str.slice(0, offset);
       const ahead = str.slice(offset + match.length);
       if (/[{,]\s*$/.test(behind) && /^\s*:/.test(ahead)) return match;
-      if (/[{,]\s*$/.test(behind) && /^\s*[,}]/.test(ahead)) return `${name}: values.${name}`;
-      return `values.${name}`;
-    });
-  }
-  return out;
+      return to;
+    }),
+  );
+}
+
+function scopeExpr(expr: string, bound: Set<string>, script: ReadonlySet<string>): string {
+  // Rewrite free identifiers to values reads. Member bases stay bare
+  // when bound (row.item) and become values reads otherwise. Quoted
+  // words never rewrite — only code spans do.
+  const names = freeNames(expr, bound, script);
+  if (names.length === 0) return expr;
+  const sorted = names.sort((a, b) => b.length - a.length);
+  return mapCode(expr, (code) => {
+    let rewritten = code;
+    for (const name of sorted) {
+      const re = new RegExp(`(?<![A-Za-z0-9_$.])${name}(?![A-Za-z0-9_$])`, "g");
+      rewritten = rewritten.replace(re, (match, offset: number, str: string) => {
+        const behind = str.slice(0, offset);
+        const ahead = str.slice(offset + match.length);
+        if (/[{,]\s*$/.test(behind) && /^\s*:/.test(ahead)) return match;
+        if (/[{,]\s*$/.test(behind) && /^\s*[,}]/.test(ahead)) return `${name}: values.${name}`;
+        return `values.${name}`;
+      });
+    }
+    return rewritten;
+  });
 }
 
 const pad = (depth: number): string => "  ".repeat(depth);
 
-export function emit(ir: ComponentIr): EmitOutput {
+export function emit(ir: ComponentIr, scriptBindings: readonly string[] = []): EmitOutput {
   let bindings = 0;
   let seq = 0;
+  const script = new Set(scriptBindings);
+  const scope = (expr: string, bound: Set<string>): string => scopeExpr(expr, bound, script);
 
   const emitNodes = (
     nodes: readonly Node[],
@@ -141,7 +308,7 @@ export function emit(ir: ComponentIr): EmitOutput {
           const id = `t${seq++}`;
           const reads = node.parts.map((part) => {
             if (part.kind === "static") return JSON.stringify(part.value);
-            return `String((${scopeExpr(part.expr, bound)}) ?? "")`;
+            return `String((${scope(part.expr, bound)}) ?? "")`;
           }).join(" + ");
           out.push(
             `${
@@ -157,15 +324,7 @@ export function emit(ir: ComponentIr): EmitOutput {
         const keyScope = new Set([...bound, node.binding, "item", "i"]);
         const withRow = new Set([...bound, node.binding, "item", "i"]);
         const key = node.key !== undefined
-          ? `(item, i) => (${
-            scopeExpr(node.key, keyScope).replace(
-              new RegExp(
-                `(?<![A-Za-z0-9_$."])${node.binding}(?![A-Za-z0-9_$])`,
-                "g",
-              ),
-              "item",
-            )
-          })`
+          ? `(item, i) => (${renameIdent(scope(node.key, keyScope), node.binding, "item")})`
           : `(_item, i) => i`;
         out.push(
           `${
@@ -175,7 +334,7 @@ export function emit(ir: ComponentIr): EmitOutput {
         out.push(`${pad(depth + 1)}const view${id} = bindFor({ anchor: ${id},`);
         out.push(
           `${pad(depth + 2)}items: () => ((${
-            scopeExpr(node.source, bound)
+            scope(node.source, bound)
           }) ?? []),`,
         );
         out.push(`${pad(depth + 2)}key: ${key},`);
@@ -220,7 +379,7 @@ export function emit(ir: ComponentIr): EmitOutput {
           ? `""`
           : nameAttr.value.kind === "static"
           ? JSON.stringify(nameAttr.value.value)
-          : `String((${scopeExpr(nameAttr.value.expr, bound)}) ?? "")`;
+          : `String((${scope(nameAttr.value.expr, bound)}) ?? "")`;
         const anchor = `s${seq++}`;
         const fragId = `sf${seq++}`;
         const fb = `f${seq++}`;
@@ -260,7 +419,7 @@ export function emit(ir: ComponentIr): EmitOutput {
       // The test indexes two branches ([shown] vs empty), so a truthy read
       // shows and anything else hides — no new syntax beyond the attribute.
       const showTest = node.kind === "element" && node.show !== undefined
-        ? `() => ((${scopeExpr(node.show, bound)}) ? 0 : 1)`
+        ? `() => ((${scope(node.show, bound)}) ? 0 : 1)`
         : undefined;
       // Branch-local frag/parts: named once, threaded through the subtree.
       const bid = showTest !== undefined ? `b${seq++}` : undefined;
@@ -324,7 +483,7 @@ export function emit(ir: ComponentIr): EmitOutput {
           out.push(
             `${pad(iDepth + 1)}bindAttr(${el}, ${
               JSON.stringify(attr.name)
-            }, () => (${merge}${scopeExpr(attr.value.expr, bound)}${close}));`,
+            }, () => (${merge}${scope(attr.value.expr, bound)}${close}));`,
           );
         }
       }
@@ -334,13 +493,13 @@ export function emit(ir: ComponentIr): EmitOutput {
         out.push(
           `${pad(iDepth + 1)}on(${el}, ${
             JSON.stringify(ev.event)
-          }, (...args) => (${scopeExpr(ev.handler, shadowed)})(...args));`,
+          }, (...args) => (${scope(ev.handler, shadowed)})(...args));`,
         );
       }
       for (const use of node.actions) {
         bindings++;
         const param = use.param !== undefined
-          ? `() => (${scopeExpr(use.param, bound)})`
+          ? `() => (${scope(use.param, bound)})`
           : `undefined`;
         out.push(
           `${pad(iDepth + 1)}runAction(${el}, actions[${
@@ -352,7 +511,7 @@ export function emit(ir: ComponentIr): EmitOutput {
         bindings++;
         out.push(
           `${pad(iDepth + 1)}${iParts}.push(bindSpread(${el}, () => (${
-            scopeExpr(spread.expr, bound)
+            scope(spread.expr, bound)
           })));`,
         );
       }

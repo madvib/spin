@@ -455,7 +455,7 @@ export function transformMarkup(source: string, input: TransformInput): string {
     throw new Error(`spin-components: ${input.id} looks like a document, not a component`);
   }
   const ir = parse(markup);
-  const { js } = emit(ir);
+  const { js } = emit(ir, script?.bindings ?? []);
   const scriptBindings = script?.calls ?? [];
   const body = js
     .replace(
