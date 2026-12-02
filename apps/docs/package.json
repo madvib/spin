@@ -14,6 +14,12 @@
     "animejs": "4.5.0",
     "solid-js": "^1.9.3"
   },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
   "scripts": {
     "dev": "vite dev",
     "build": "bun tooling/sync-studio.ts && vite build",
