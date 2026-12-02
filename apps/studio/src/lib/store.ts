@@ -44,7 +44,9 @@ import {
 import { spinClient, spinClientAt } from "./client.ts";
 import { canEditTheme } from "./write-policy.ts";
 import {
+  beginLocalOverlayWrite,
   clearAgentDraft,
+  finishLocalOverlayWrite,
   noteAgentDraft,
   notePushedOverlay,
   pendingAgentDrafts,
@@ -775,12 +777,14 @@ async function pushOverlay(name: string, text: string): Promise<void> {
       // Preview channel only; the text is the source of truth.
     }
   };
+  beginLocalOverlayWrite();
   const previous = overlayWrites.get(name) ?? Promise.resolve();
   const next = previous.then(write);
   overlayWrites.set(name, next);
   try {
     await next;
   } finally {
+    finishLocalOverlayWrite();
     if (overlayWrites.get(name) === next) overlayWrites.delete(name);
   }
 }

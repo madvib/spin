@@ -18,7 +18,7 @@
 
 import assert, { deepStrictEqual } from "node:assert/strict";
 import { test, withPage } from "./harness.ts";
-import { StudioPage, studioUrl } from "./studio.ts";
+import { StudioPage, studioUrl, valueAt } from "./studio.ts";
 import { pressRail, seatTheme } from "./themes.ts";
 
 /**
@@ -668,11 +668,20 @@ test("the keyboard drives undo, redo and save", async () => {
       })()`);
       assert(flow.error === undefined, `the field is ${flow.error}`);
       assert(flow.typed === "3px", `the edit landed as ${flow.typed}`);
+      await page.page.waitForFunction(() => {
+        const undo = document.querySelector<HTMLButtonElement>('button[aria-label="Undo"]');
+        return undo !== null && !undo.disabled;
+      }, undefined, { timeout: 10_000 });
 
       // Focus leaves the field: the document's history is the document's.
       await page.page.click("h1");
       await page.page.keyboard.press("Control+z");
-      await page.settle(600);
+      await page.page.waitForFunction((expected) => {
+        const reset = document.querySelector('button[aria-label^="Reset shadow."]');
+        const input = reset?.parentElement?.querySelector<HTMLInputElement>('input[type="text"]');
+        const redo = document.querySelector<HTMLButtonElement>('button[aria-label="Redo"]');
+        return input?.value === expected && redo !== null && !redo.disabled;
+      }, flow.before, { timeout: 10_000 });
       const afterUndo = await page.eval<string>(
         `[...document.querySelectorAll('button[aria-label^="Reset shadow."]')][0]?.parentElement?.querySelector('input[type="text"]')?.value ?? ""`,
       );
@@ -682,8 +691,53 @@ test("the keyboard drives undo, redo and save", async () => {
         "Mod+Z did not move the field with the document",
       );
 
-      await page.page.keyboard.press("Control+Shift+z");
-      await page.settle(600);
+      const waitForOverlay = async (expected: string | undefined) =>
+        page.page.waitForFunction(async ({ theme, expected }) => {
+          const response = await fetch("/__spin/rpc/overlay/get", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: "{}",
+          });
+          const value = (await response.json()).json?.themes?.[theme]?.shadow?.control?.$value;
+          return typeof value === "string" && value.split(" ")[0] === expected;
+        }, { theme: name, expected }, { timeout: 10_000, polling: 100 });
+      await waitForOverlay(flow.before);
+
+      let releaseSnapshot!: () => void;
+      let snapshotReceived!: (value: string | null) => void;
+      let snapshotDelivered!: () => void;
+      const release = new Promise<void>((resolve) => { releaseSnapshot = resolve; });
+      const received = new Promise<string | null>((resolve) => { snapshotReceived = resolve; });
+      const delivered = new Promise<void>((resolve) => { snapshotDelivered = resolve; });
+      const overlayRoute = "**/__spin/rpc/overlay/get";
+      let held = false;
+      await page.page.route(overlayRoute, async (route) => {
+        if (held) return route.continue();
+        held = true;
+        const response = await route.fetch();
+        const body = await response.json();
+        snapshotReceived(valueAt(body.json?.themes?.[name], ["shadow", "control"]));
+        await release;
+        await route.fulfill({ response });
+        snapshotDelivered();
+      });
+      try {
+        const request = page.page.waitForRequest(overlayRoute, { timeout: 10_000 });
+        const snapshot = await Promise.race([received, request.then(() => received)]);
+        assert.equal(snapshot?.split(" ")[0], flow.before, "the delayed snapshot did not contain the undone value");
+        await page.page.keyboard.press("Control+Shift+z");
+        await page.page.waitForFunction(() => {
+          const reset = document.querySelector('button[aria-label^="Reset shadow."]');
+          return reset?.parentElement?.querySelector<HTMLInputElement>('input[type="text"]')?.value === "3px";
+        }, undefined, { timeout: 10_000 });
+        await waitForOverlay("3px");
+        releaseSnapshot();
+        await delivered;
+        await page.page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+      } finally {
+        releaseSnapshot();
+        await page.page.unroute(overlayRoute);
+      }
       const afterRedo = await page.eval<string>(
         `[...document.querySelectorAll('button[aria-label^="Reset shadow."]')][0]?.parentElement?.querySelector('input[type="text"]')?.value ?? ""`,
       );
