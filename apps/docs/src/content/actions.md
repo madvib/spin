@@ -1,4 +1,4 @@
-Actions are reusable DOM behavior with an element-scoped lifecycle. Reach for one when a node needs direct work—pointer handling, focus, scrolling, timers, observers, or outside interaction—that does not deserve a full component.
+An action is reusable DOM behavior with an element-scoped lifecycle: pointer handling, focus, scrolling, timers, observers, or outside interaction. Use one when a node needs direct DOM work that does not need a full component.
 
 ## Attach a built-in action
 
@@ -21,7 +21,7 @@ The name must exist in Spin's action registry. Representative groups:
 
 The registry is exported from `@spinjs/components/actions`.
 
-## Lifecycle
+## How an action runs
 
 An action receives the element and a parameter. It may return:
 
@@ -34,7 +34,7 @@ interface ActionResult<P> {
 
 Spin calls it on mount, calls `update` when the parameter's reactive reads change, and calls `destroy` when the element goes away. You do not reattach the action on every state change.
 
-## The contract
+## What an action may do
 
 An action may mutate the node it is given: attributes, classes, focus, scroll, and measured runtime geometry. It may listen on the document or use observers, but it must not write visual styles such as color, typography, or spacing. Visual state flows through attributes and utility classes.
 
@@ -52,8 +52,7 @@ import { createAction } from "@spinjs/components/actions";
 
 export const markBusy = createAction<{ busy: boolean }>((node, param) => {
   const apply = ({ busy }: { busy: boolean }) =>
-    node.toggleAttribute("aria-busy", busy);
-
+    node.setAttribute("aria-busy", String(busy));
   apply(param);
   return { update: apply };
 });

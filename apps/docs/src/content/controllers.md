@@ -1,8 +1,8 @@
-A controller binding is the host's instrument for a component. It exposes imperative commands and reactive state reads without moving props or events off the element.
+A controller lets code outside the component call its commands and read its state. Props and events stay on the element; the controller is the extra handle for imperative use.
 
-Most screens do not need one. Reach for a controller when application code must open a dialog, move focus, call a command, or display component state outside the component itself.
+Most screens do not need one. Add a controller when application code must open a dialog, move focus, call a command, or display component state somewhere else in the page.
 
-## The core binding
+## Create a controller
 
 ```ts
 import { spinController } from "@spinjs/components/controller";
@@ -21,13 +21,11 @@ The binding provides:
 - `ref` — an element setter for framework refs.
 - `subscribe(listener)` — reruns a listener on state changes and returns a disposer.
 
-Before the element connects, commands are safe no-ops and unknown state reads return `undefined`. The binding resolves the element lazily, so one controller can survive ref timing and re-renders.
-
-Props and `CustomEvent`s still live on the element. A controller does not replace the component's public prop and event contract.
+Before the element connects, commands are safe no-ops and unknown state reads return `undefined`. The binding resolves the element lazily, so one controller survives ref timing and re-renders.
 
 Every framework adapter returns this same binding directly. Svelte's store emits the binding itself, so `$selection.commands` works without another wrapper.
 
-## Framework adapters
+## Use in React, Solid, Vue, and Svelte
 
 ### React
 
@@ -92,8 +90,6 @@ selection.commands.setOpen(true);
 <button onclick={() => $selection.commands.setOpen(true)}>Open</button>
 ```
 
-## Machine components and platform controllers
+## Machine or browser behavior
 
-A machine component and a platform controller expose the same host surface. The controller does not care whether a statechart or the browser owns the state behind it.
-
-Use a machine when JavaScript owns the interaction states. Use a platform controller when the browser already owns them, such as native `<dialog>`, popover, `<details>`, or tooltip behavior.
+A machine component and a platform controller return the same binding. The difference is what runs behind it: a statechart for select, dialog, tabs, and the rest of the catalog, or the browser for native `<dialog>`, popover, `<details>`, and tooltip behavior.

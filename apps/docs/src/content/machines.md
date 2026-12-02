@@ -1,6 +1,6 @@
-Use the runtime directly when you are building a custom interactive component, not when you are consuming one from the catalog.
+Use the runtime directly when you are building a custom interactive component, not when you are using one from the catalog.
 
-## Signals
+## React to signal changes
 
 The runtime includes a fine-grained reactive core:
 
@@ -23,9 +23,9 @@ const owner = scope();
 
 Effects re-run only when a signal they read changes. Compiled `.spin` templates use the same primitives for loops, conditionals, classes, and part bags.
 
-## Statecharts
+## Model states and transitions
 
-Use `createMachine` and `interpret` when behavior has meaningful states and transitions:
+Use `createMachine` and `interpret` when behavior has distinct states with transitions between them:
 
 ```ts
 import { createMachine, interpret } from "@spinjs/components/fsm";
@@ -60,9 +60,9 @@ actor.state.value;
 actor.state.context;
 ```
 
-## Synthesize a component
+## Turn a machine into a component
 
-`defineComponent` turns a machine, parts, slots, readers, commands, and events into the contract a `.spin` template or framework controller consumes:
+`defineComponent` turns a machine, parts, slots, readers, commands, and events into the definition a `.spin` template or framework controller uses:
 
 ```ts
 import { defineComponent } from "@spinjs/components/runtime";
@@ -98,10 +98,10 @@ export const toggle = defineComponent({
 });
 ```
 
-Parts own behavior bags and typed visual variants. Slots own repeated identities such as rows or thumbs. Readers project state, commands send events or perform view-only work, and events turn watched state into `CustomEvent` payloads.
+Parts describe behavior bags and typed visual variants. Slots describe repeated identities such as rows or thumbs. Readers project state, commands send events or perform view-only work, and events turn watched state into `CustomEvent` payloads.
 
-## Platform controllers and actions
+## When the browser runs the behavior
 
-When the browser already owns the state—native `<dialog>`, popover, `<details>`, or tooltip behavior—use `defineController` instead of inventing a machine.
+When the browser already handles the state—native `<dialog>`, popover, `<details>`, or tooltip behavior—use `defineController` instead of a machine.
 
-Reusable DOM behavior lives in [Actions](/docs/components/actions). The imperative host API lives in [Controllers](/docs/components/controllers).
+Reusable DOM behavior lives in [Actions](/docs/components/actions). The handle for calling commands and reading state lives in [Controllers](/docs/components/controllers).
