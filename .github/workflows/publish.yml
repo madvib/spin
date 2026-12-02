@@ -95,7 +95,7 @@ jobs:
               exit 1
             fi
           done
-          STUDIO_URL=http://127.0.0.1:5196 APP_URL=http://127.0.0.1:5197 bun run e2e
+          STUDIO_URL=http://127.0.0.1:5196 APP_URL=http://127.0.0.1:5197 bun run e2e --bail
       - name: Visual geometry + ARIA check (representative matrix)
         run: |
           cd apps/reference
