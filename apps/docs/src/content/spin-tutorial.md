@@ -1,0 +1,82 @@
+A `.spin` file combines a setup script with the markup for a custom element. The script creates the component's behavior; the markup puts that behavior on elements.
+
+## Make the file
+
+This guide continues the [Quickstart](/docs/getting-started/quickstart) project, which uses the `acme` prefix. Create the `spin/components` directory if it is not there yet, and save this component at `spin/components/desk.spin`. The file path decides the tag: `spin/components/desk.spin` with the `acme` prefix renders as `<acme-desk>`.
+
+## The whole file
+
+Copy this into `spin/components/desk.spin`:
+
+```html
+<script lang="ts">
+import { tabs } from "@spinjs/components";
+
+const s = tabs({
+  items: [
+    { value: "desk", label: "Front desk", content: "3 parties waiting." },
+    { value: "kitchen", label: "Kitchen", content: "Order #4821 is on the pass." },
+  ],
+  defaultValue: "desk",
+});
+</script>
+
+<div {...s.Root({ base: "mx-auto flex w-full max-w-md flex-col items-center" })}>
+  <div {...s.List({ base: "mb-4 flex gap-1 rounded-lg bg-surface-raised p-1" })}>
+    <template for={s.items} as={row} key={row.value}>
+      <button
+        {...s.Trigger(row, {
+          base: "bare rounded-md px-4 py-2 type-label transition-all",
+          selected: "bg-surface shadow-sm",
+          notSelected: "text-muted",
+        })}
+      >{row.label}</button>
+    </template>
+  </div>
+  <template for={s.items} as={row} key={row.value}>
+    <p {...s.Content(row, { base: "text-center text-muted" })}>{row.content}</p>
+  </template>
+  <button class="bare mt-4 rounded-md px-4 py-2 type-label" on:click={() => s.select("kitchen")}>Show kitchen</button>
+</div>
+```
+
+The script imports the `tabs` behavior and creates one instance named `s` with two items. The markup below it reads `s`: each part spread (`Root`, `List`, `Trigger`, `Content`) puts roles, ARIA attributes, ids, keyboard handling, and focus management on that element. See the [.spin syntax guide](/docs/components/spin-syntax) for exactly what a script and template may contain.
+
+## Compile, register, render
+
+The next dev start or build compiles the file and refreshes `src/spin-components.d.ts`, which types the new tag. Add the registration import to `src/main.tsx`, before React renders:
+
+```ts
+import "spin/components";
+```
+
+Then render the tag from the existing React project. Replace `src/App.tsx` with:
+
+```tsx
+export default function App() {
+  return (
+    <main className="mx-auto flex max-w-xl flex-col p-8">
+      <h1>Cafe board</h1>
+      <acme-desk />
+    </main>
+  );
+}
+```
+
+Render after the registration import, so object props arrive as properties instead of strings.
+
+## Click it and watch the state move
+
+Load the page. The Front desk tab is selected and shows "3 parties waiting." Click the "Show kitchen" button: the `on:click` handler calls the `select` command with `"kitchen"`.
+
+After the click, the Kitchen tab shows selected and its paragraph reads "Order #4821 is on the pass." Click the "Front desk" tab to switch back. The tab buttons handle pointer and keyboard selection themselves through the `Trigger` spread; the extra button shows how to change the same state from your own handler.
+
+## Why the expressions update
+
+An expression in braces re-evaluates when the state it reads changes. `{row.label}` shows the current row's label on each pass through the `for` template; `{...s.Trigger(row, {...})}` re-applies the `selected` and `notSelected` classes when the selected value changes. A plain string without braces renders once. Put anything that must track state — labels, counts, selected styles — inside braces or inside a part spread.
+
+## Where the styling goes
+
+Styling goes in the part spread's config object: `base` applies always, and keys such as `selected` and `notSelected` apply when that state holds. Write theme utilities (`bg-surface`, `text-muted`, `type-label`). The syntax guide lists the markup restrictions that keep visual decisions in the theme; interaction handling such as focus, keyboard, and ARIA comes from the spread, so keep the spread on the element and do not add your own.
+
+Next steps: browse the [component catalog](/components) for a behavior to copy, read [Interactive components](/docs/components/overview) for props and events, and [Actions](/docs/components/actions) when one node needs direct DOM work.

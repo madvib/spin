@@ -15,6 +15,8 @@ const CONTENT_MD_FOR_ROUTE: Readonly<Record<string, string>> = {
   "/docs/getting-started/design-systems": "design-systems.md",
   "/docs/utilities/shortcuts": "css-edges.md",
   "/docs/components/overview": "components.md",
+  "/docs/components/spin-tutorial": "spin-tutorial.md",
+  "/docs/components/spin-syntax": "spin-syntax.md",
   "/docs/components/machines": "machines.md",
   "/docs/components/actions": "actions.md",
   "/docs/components/controllers": "controllers.md",

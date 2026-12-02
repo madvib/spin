@@ -51,36 +51,36 @@ export const DOCS_GROUPS: readonly NavGroup[] = [
     label: "Getting Started",
     items: [
       {
-        title: "Why Spin",
+        title: "What is Spin?",
         href: "/docs/getting-started/overview",
-        summary: "A design system and portable component runtime for humans and coding agents.",
+        summary: "What Spin provides and where to start.",
+      },
+      {
+        title: "Quickstart",
+        href: "/docs/getting-started/quickstart",
+        summary: "Add Spin to a React app and build a form.",
       },
       {
         title: "How Spin Works",
         href: "/docs/getting-started/architecture",
         summary:
-          "How universal tokens, atomic utilities, primitives, behavior, and verification form one contract.",
+          "How themes, styles, components, and build checks work together.",
       },
       {
         title: "Design systems",
         href: "/docs/getting-started/design-systems",
-        summary: "The contract Spin creates first, how apps consume it, and how teams share it.",
-      },
-      {
-        title: "Quickstart",
-        href: "/docs/getting-started/quickstart",
-        summary: "Go from an empty Vite + React screen to themed, verified UI.",
+        summary: "Create a theme and share it between projects.",
       },
       {
         title: "Bundler Setup",
         href: "/docs/getting-started/install",
-        summary: "Wire the build once and keep the design contract in spin.ts.",
+        summary: "Set up Spin with Vite, webpack, Rollup, or another bundler.",
       },
       {
         title: "Adopting Spin",
         href: "/docs/getting-started/paths",
         summary:
-          "Bring tokens, primitives, components, and enforcement into an existing product one layer at a time.",
+          "Add Spin gradually to an existing app.",
       },
     ],
   },
@@ -92,13 +92,13 @@ export const DOCS_GROUPS: readonly NavGroup[] = [
         title: "Themes & Tokens",
         href: "/docs/theme/overview",
         summary:
-          "The design contract: languages, brands, facets, resolved themes, and the axes that compose.",
+          "Choose a starting theme and customize colors, type, and spacing.",
       },
       {
         title: "Theme Files",
         href: "/docs/theme/customization",
         summary:
-          "Author token overrides, per-element decisions, and focused palette or density files.",
+          "Edit theme values and organize palettes and spacing.",
       },
       {
         title: "Colors",
@@ -110,6 +110,11 @@ export const DOCS_GROUPS: readonly NavGroup[] = [
         title: "Typography",
         href: "/docs/theme/fonts",
         summary: "Named type styles, font loading, and hierarchy without one-off utility stacks.",
+      },
+      {
+        title: "Long-form content",
+        href: "/docs/theme/long-form",
+        summary: "Style articles, lists, and code with the prose element and named type styles.",
       },
       {
         title: "Light & Dark Modes",
@@ -140,7 +145,7 @@ export const DOCS_GROUPS: readonly NavGroup[] = [
       {
         title: "Utility Classes",
         href: "/docs/utilities/overview",
-        summary: "A familiar atomic language with a closed, theme-backed vocabulary.",
+        summary: "Use utility classes backed by your theme.",
       },
       {
         title: "Layout",
@@ -172,22 +177,17 @@ export const DOCS_GROUPS: readonly NavGroup[] = [
       {
         title: "Overview",
         href: "/docs/primitives/overview",
-        summary: `${Object.keys(PRIMITIVE_SHEETS).length} styled element contracts, one explicit import manifest.`,
+        summary: `${Object.keys(PRIMITIVE_SHEETS).length} stylesheets for HTML elements.`,
       },
       {
         title: "Using primitives",
         href: "/docs/primitives/using",
-        summary: "Write native tags, choose closed variants, and keep layout in utilities.",
+        summary: "Style native elements and choose their variants.",
       },
       {
         title: "Custom primitives",
         href: "/docs/primitives/custom-css",
-        summary: "Copy, replace, or author a stylesheet without leaving the theme contract.",
-      },
-      {
-        title: "Prose",
-        href: "/docs/primitives/prose",
-        summary: "Document typography, inline modifiers, and list behavior from the theme.",
+        summary: "Copy or write a stylesheet for an element.",
       },
     ],
   },
@@ -199,17 +199,27 @@ export const DOCS_GROUPS: readonly NavGroup[] = [
         title: "Interactive components",
         href: "/docs/components/overview",
         summary:
-          "Copy, register, render, and style portable behavior without coupling it to application logic.",
+          "Add a select, menu, or other interactive component.",
+      },
+      {
+        title: "Write a .spin component",
+        href: "/docs/components/spin-tutorial",
+        summary: "Build a small component and use it in a page.",
+      },
+      {
+        title: ".spin syntax",
+        href: "/docs/components/spin-syntax",
+        summary: "Write expressions, events, loops, actions, and slots in .spin files.",
       },
       {
         title: "Controllers",
         href: "/docs/components/controllers",
-        summary: "The host-side API for imperative commands and reactive state across frameworks.",
+        summary: "Control a component and read its state from your app.",
       },
       {
         title: "Actions",
         href: "/docs/components/actions",
-        summary: "Reusable DOM behavior with an element-scoped update and destroy lifecycle.",
+        summary: "Add reusable behavior such as focus or outside-click handling.",
       },
       {
         title: "State machines & runtime",
@@ -225,7 +235,7 @@ export const DOCS_GROUPS: readonly NavGroup[] = [
       {
         title: "Build gate & lints",
         href: "/docs/tooling/lints",
-        summary: "Production enforcement, configurable advisory rules, and the language server.",
+        summary: "Run build checks and configure linting and editor support.",
       },
       {
         title: "MCP & coding agents",
@@ -311,6 +321,7 @@ export const LEGACY_DOCS_REDIRECTS: Readonly<Record<string, string>> = {
   "/docs/themes/schema": "/docs/theme/reference",
   "/docs/themes/languages": "/docs/theme/overview",
   "/docs/themes/styles": "/docs/theme/customization",
+  "/docs/primitives/prose": "/docs/theme/long-form",
   "/guide": "/docs/primitives/overview",
   "/guide/markup": "/docs/primitives/overview",
   "/guide/css": "/docs/utilities/shortcuts",
@@ -320,7 +331,7 @@ export const LEGACY_DOCS_REDIRECTS: Readonly<Record<string, string>> = {
   "/guide/themes": "/docs/theme/overview",
   "/guide/verify": "/docs/tooling/lints",
   "/utilities": "/docs/utilities/catalog",
-  "/tokens": "/docs/utilities/catalog",
+  "/tokens": "/docs/theme/reference",
   "/tooling": "/docs/tooling/lints",
   "/tooling/lints": "/docs/tooling/lints",
   "/tooling/cli": "/docs/tooling/cli",
