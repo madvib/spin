@@ -198,6 +198,19 @@ test("chrome: every rail link navigates, the pickers seat, the dialogs open", as
     await page.settle(400);
     let checksDialog = page.page.locator('dialog[aria-label="Checks"]');
     assert((await checksDialog.count()) === 1, "the checks dialog never opened");
+    const checksCloseButton = checksDialog.getByRole("button", { name: "Close" });
+    await checksCloseButton.scrollIntoViewIfNeeded();
+    const [dialogBounds, closeBounds] = await Promise.all([
+      checksDialog.boundingBox(),
+      checksCloseButton.boundingBox(),
+    ]);
+    assert(
+      dialogBounds !== null &&
+        closeBounds !== null &&
+        closeBounds.x >= dialogBounds.x &&
+        closeBounds.x + closeBounds.width <= dialogBounds.x + dialogBounds.width,
+      "the Checks dialog's Close button fits inside the dialog",
+    );
     await page.page.keyboard.press("Escape");
     await page.settle(400);
     checksDialog = page.page.locator('dialog[aria-label="Checks"]');
