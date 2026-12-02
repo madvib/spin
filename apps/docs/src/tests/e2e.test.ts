@@ -3,6 +3,12 @@
  * nothing overflows, and the interactive surfaces work.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { build } from "vite";
+import { run as runSpin } from "../../../../packages/dev/src/cli/main.ts";
+import { GETTING_STARTED_SNIPPETS } from "../pages/docs/getting-started/getting-started.snippets.ts";
 import { firefox, type Browser, type Page } from "playwright-core";
 import { PRIMITIVE_SHEETS } from "@spinjs/preset";
 import { DOCS_GROUPS, TOP_SECTIONS } from "../shell/nav.ts";
@@ -162,6 +168,51 @@ describe("docs routes", () => {
     await page.close();
   }, 30000);
 
+  test("the old prose guide opens long-form content", async () => {
+    const page = await newPage();
+    try {
+      await page.goto(`${URL}/docs/primitives/prose`, { waitUntil: "domcontentloaded" });
+      await page.waitForURL("**/docs/theme/long-form");
+      expect(await page.locator("main h1").innerText()).toBe("Long-form content");
+      const markdown = await fetch(`${URL}/docs/theme/long-form.md`);
+      expect(markdown.headers.get("content-type")).toContain("text/markdown");
+      expect(await markdown.text()).toContain("<prose>");
+    } finally {
+      await page.close();
+    }
+  }, 30000);
+
+  test("custom primitives link to the HTML element catalog", async () => {
+    const page = await newPage();
+    try {
+      await page.goto(`${URL}/docs/primitives/custom-css`, { waitUntil: "networkidle" });
+      await page.getByRole("link", { name: "the component catalog" }).click();
+      await page.waitForURL("**/components?kind=primitives");
+      expect(await page.locator("main").innerText()).toContain("Styled native HTML tags");
+    } finally {
+      await page.close();
+    }
+  }, 30000);
+
+  test(".spin guides are linked and available as Markdown", async () => {
+    const page = await newPage();
+    try {
+      await page.goto(`${URL}/docs/components/overview`, { waitUntil: "networkidle" });
+      await page.locator("main").getByRole("link", { name: ".spin syntax", exact: true }).click();
+      await page.waitForURL("**/docs/components/spin-syntax");
+      expect(await page.locator("main h1").innerText()).toBe(".spin syntax");
+
+      const syntax = await fetch(`${URL}/docs/components/spin-syntax.md`);
+      expect(syntax.headers.get("content-type")).toContain("text/markdown");
+      expect(await syntax.text()).toContain("show={expr}");
+      const tutorial = await fetch(`${URL}/docs/components/spin-tutorial.md`);
+      expect(tutorial.headers.get("content-type")).toContain("text/markdown");
+      expect(await tutorial.text()).toContain("spin/components/desk.spin");
+    } finally {
+      await page.close();
+    }
+  }, 30000);
+
   test("Markdown for Agents serves /llms.txt and .md endpoints", async () => {
     const llms = await fetch(`${URL}/llms.txt`);
     expect(llms.ok).toBe(true);
@@ -169,8 +220,9 @@ describe("docs routes", () => {
     const llmsText = await llms.text();
     expect(llmsText).toContain("# Spin Documentation");
     const primitiveCount = Object.keys(PRIMITIVE_SHEETS).length;
-    expect(primitiveCount).toBeGreaterThan(0);
     expect(llmsText).toContain(`${primitiveCount} CSS primitives`);
+    expect(llmsText).toContain("spin/primitives/*.css");
+    expect(llmsText).toContain("npm run build");
     expect(llmsText).toContain("spin/shortcuts.json");
     expect(llmsText).toContain("/docs/utilities/shortcuts");
 
@@ -222,6 +274,78 @@ describe("tables", () => {
 });
 
 describe("bundler picker", () => {
+  test("the quickstart builds and updates React state when a fruit is selected", async () => {
+    const root = await mkdtemp(join(tmpdir(), "spin-docs-quickstart-"));
+    const repo = resolve(import.meta.dir, "../../../..");
+    let preview: Bun.Server<unknown> | undefined;
+    let page: Page | undefined;
+    try {
+      await mkdir(join(root, "src"));
+      await mkdir(join(root, "node_modules"));
+      for (const name of ["@spinjs", "vite"]) {
+        await symlink(join(repo, "node_modules", name), join(root, "node_modules", name), "dir");
+      }
+      for (const name of ["react", "react-dom", "@types"]) {
+        await symlink(join(repo, "apps/docs/node_modules", name), join(root, "node_modules", name), "dir");
+      }
+      await writeFile(join(root, "package.json"), JSON.stringify({ name: "quickstart-check", private: true, type: "module" }));
+      await writeFile(join(root, "tsconfig.json"), JSON.stringify({
+        compilerOptions: {
+          target: "ES2022", module: "ESNext", moduleResolution: "bundler",
+          jsx: "react-jsx", strict: true, skipLibCheck: true, noEmit: true,
+          allowImportingTsExtensions: true,
+        },
+        include: ["src"],
+      }));
+      await writeFile(join(root, "vite.config.ts"), 'import { defineConfig } from "vite";\nexport default defineConfig({});\n');
+      await writeFile(join(root, "index.html"), '<!doctype html><html><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>');
+      const messages: string[] = [];
+      const command = async (sample: string, extra: string[] = []) => {
+        const args = sample.replace(/^npx spin\s+/, "").split(/\s+/);
+        const exit = await runSpin([...args, ...extra, "--root", root], (line) => messages.push(line), (line) => messages.push(line));
+        expect(exit, messages.join("\n")).toBe(0);
+      };
+      await command(GETTING_STARTED_SNIPPETS.initAcme, ["--yes", "--bundler", "vite", "--linter", "none"]);
+      await writeFile(join(root, "src/main.tsx"), GETTING_STARTED_SNIPPETS.reactEntry);
+      await writeFile(join(root, "src/App.tsx"), GETTING_STARTED_SNIPPETS.reactScreen);
+      await build({ root, logLevel: "silent" });
+      preview = Bun.serve({
+        hostname: "127.0.0.1",
+        port: 0,
+        async fetch(request) {
+          const path = new globalThis.URL(request.url).pathname;
+          const file = Bun.file(join(root, "dist", path === "/" ? "index.html" : path));
+          return (await file.exists()) ? new Response(file) : new Response("Not found", { status: 404 });
+        },
+      });
+      page = await newPage();
+      await page.goto(preview.url.href);
+      expect(await page.getByLabel("Order name").inputValue()).toBe("Weekly fruit box");
+      await command(GETTING_STARTED_SNIPPETS.selectCopy);
+      const entry = GETTING_STARTED_SNIPPETS.reactEntry.replace(
+        'import App from "./App.tsx";',
+        `${GETTING_STARTED_SNIPPETS.componentsEntry}\nimport App from "./App.tsx";`,
+      );
+      await writeFile(join(root, "src/main.tsx"), entry);
+      await writeFile(join(root, "src/App.tsx"), GETTING_STARTED_SNIPPETS.selectScreen);
+      await build({ root, logLevel: "silent" });
+      const typecheck = Bun.spawn([process.execPath, join(repo, "node_modules/typescript/bin/tsc"), "-p", root], { stdout: "pipe", stderr: "pipe" });
+      const [exit, stdout, stderr] = await Promise.all([
+        typecheck.exited, new Response(typecheck.stdout).text(), new Response(typecheck.stderr).text(),
+      ]);
+      expect(exit, stdout + stderr).toBe(0);
+      await page.goto(preview.url.href);
+      await page.getByText("Current pick: Apple.").waitFor();
+      await page.getByRole("combobox", { name: "Fruit" }).click();
+      await page.getByRole("option", { name: "Banana" }).click();
+      await page.getByText("Current pick: Banana.").waitFor();
+    } finally {
+      await page?.close();
+      await preview?.stop(true);
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 120000);
+
   const TABS = [
     "Vite",
     "Rspack",
@@ -400,6 +524,39 @@ describe("search and studio", () => {
     });
     const h1 = await page.locator("main h1").first().textContent();
     expect(h1?.trim()).toBe("Quickstart");
+    await page.close();
+  }, 60000);
+
+  test("svelte search surfaces and navigates to the controllers guide", async () => {
+    const page = await newPage();
+    await page.goto(`${URL}/docs/getting-started/overview`, {
+      waitUntil: "networkidle",
+    });
+    await page.keyboard.press("Control+k");
+    const dialog = page.getByRole("dialog");
+    await dialog.waitFor({ state: "visible" });
+    await page.getByRole("combobox").fill("svelte");
+    const option = page.getByRole("option", { name: /Controllers/ });
+    await option.first().waitFor({ state: "visible", timeout: 10000 });
+    await option.first().click();
+    await page.waitForURL("**/docs/components/controllers", {
+      timeout: 10000,
+    });
+    const h1 = await page.locator("main h1").first().textContent();
+    expect(h1?.trim()).toBe("Controllers");
+    await page.close();
+  }, 60000);
+
+  test("/tokens navigates to the token reference", async () => {
+    const page = await newPage();
+    await page.goto(`${URL}/tokens`, {
+      waitUntil: "networkidle",
+    });
+    await page.waitForURL("**/docs/theme/reference", {
+      timeout: 10000,
+    });
+    const h1 = await page.locator("main h1").first().textContent();
+    expect(h1?.trim()).toBe("Token Reference");
     await page.close();
   }, 60000);
 
