@@ -142,7 +142,7 @@ async function main(): Promise<void> {
       return;
     }
     const { spawnSync } = await import("node:child_process");
-    const r = spawnSync("bunx", ["tsc", "--noEmit", "--strict", "--target", "esnext", "--module", "esnext", "--moduleResolution", "bundler", "--allowImportingTsExtensions", "--skipLibCheck", ...modules], { cwd: ROOT, encoding: "utf8" });
+    const r = spawnSync("bunx", ["tsc", "--noEmit", "--ignoreConfig", "--strict", "--target", "esnext", "--module", "esnext", "--moduleResolution", "bundler", "--allowImportingTsExtensions", "--skipLibCheck", ...modules], { cwd: ROOT, encoding: "utf8" });
     const code = r.status ?? 1;
     const out = (r.stdout ?? "") + (r.stderr ?? "");
     for (const f of failures) console.log(`FAIL ${f}`);
