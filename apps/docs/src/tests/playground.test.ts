@@ -1,6 +1,6 @@
 import { test } from "bun:test";
 import assert from "node:assert/strict";
-import { withStartupTimeout } from "../playground/jibe-playground.tsx";
+import { withStartupTimeout } from "../playground/embed-startup.ts";
 
 test("a fast mount resolves with its value", async () => {
   assert.equal(await withStartupTimeout(Promise.resolve("mounted"), 50, "too slow"), "mounted");
