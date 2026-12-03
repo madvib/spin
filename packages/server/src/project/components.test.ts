@@ -1,6 +1,6 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import { mkdtemp, mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { writeProjectComponentsDts } from "./components.ts";
@@ -66,4 +66,51 @@ test("a manifest that names no framework falls back to React and Solid", async (
   await writeProjectComponentsDts(root);
   const dts = await readFile(join(root, "src", "spin-components.d.ts"), "utf8");
   deepStrictEqual(declaredModules(dts), ["react", "solid-js"]);
+});
+
+test("generated declarations resolve virtual imports and project element types", async () => {
+  const root = await project({ name: "probe", dependencies: { react: "^19.0.0" } });
+  try {
+    await writeProjectComponentsDts(root);
+    await writeFile(
+      join(root, "src", "main.ts"),
+      [
+        'import "spin/styles.css";',
+        'import "spin.css";',
+        'import "uno.css";',
+        'import "spin/components";',
+        'import "./greet.spin";',
+        'const element = document.createElement("probe-greet-basic");',
+        "const cls: string | undefined = element.class;",
+        "",
+      ].join("\n"),
+    );
+    await writeFile(
+      join(root, "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: {
+          module: "ESNext",
+          moduleResolution: "Bundler",
+          target: "ES2022",
+          strict: true,
+          noEmit: true,
+          noUncheckedSideEffectImports: true,
+          types: [],
+        },
+        include: ["src"],
+      }),
+    );
+    const child = Bun.spawn(
+      [join(import.meta.dir, "../../../../node_modules/.bin/tsc"), "-p", root],
+      { stdout: "pipe", stderr: "pipe" },
+    );
+    const [code, stdout, stderr] = await Promise.all([
+      child.exited,
+      new Response(child.stdout).text(),
+      new Response(child.stderr).text(),
+    ]);
+    deepStrictEqual(code, 0, stdout + stderr);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });

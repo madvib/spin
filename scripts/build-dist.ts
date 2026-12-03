@@ -534,6 +534,38 @@ async function prepare(
     }
   }
 
+  // The declaration generator builds a real TS program over the copy, so
+  // the copy carries the tsconfig that program is discovered from: the
+  // entries as roots, with the workspace's module semantics. Without it
+  // the generator finds no project and emits nothing.
+  await writeFile(
+    join(copyDir, "tsconfig.json"),
+    JSON.stringify(
+      {
+        compilerOptions: {
+          target: "esnext",
+          module: "esnext",
+          moduleResolution: "bundler",
+          jsx: "preserve",
+          strict: true,
+          skipLibCheck: true,
+          allowImportingTsExtensions: true,
+          resolveJsonModule: true,
+          declaration: true,
+        },
+        files: entryFiles.map((file) => file.replace(/^\.\//, "")),
+      },
+      null,
+      2,
+    ),
+  );
+  // tsgo reads the project manifest for module shape; the copy is a root
+  // without one, so it carries a minimal stand-in beside the tsconfig.
+  await writeFile(
+    join(copyDir, "package.json"),
+    JSON.stringify({ name: manifest.name, private: true, type: "module" }, null, 2),
+  );
+
   return { dir, copyDir, copySrc, manifest, entryFiles, declarationExports };
 }
 

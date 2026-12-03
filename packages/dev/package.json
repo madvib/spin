@@ -1,6 +1,6 @@
 {
   "name": "@spinjs/dev",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "The Spin toolchain: bundler plugins, UnoCSS preset, theme engine, Studio, CLI, LSP, lints, and MCP server.",
   "license": "MIT",
   "repository": {

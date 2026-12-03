@@ -1,3 +1,4 @@
+/// <reference path="./spin-virtual-modules.d.ts" />
 /**
  * The project's own components, for TypeScript — every framework, and none.
  *
@@ -6,11 +7,6 @@
 import type { SpinElementCommands, SpinElementEvents, SpinElementProps } from "@spinjs/components/runtime";
 export {};
 
-declare module "spin/styles.css";
-declare module "spin.css";
-declare module "uno.css";
-declare module "spin/components";
-declare module "*.spin";
 /** What every untyped project component accepts: a ref, common attributes, and any prop. */
 interface SpinProjectComponentAttributes {
   ref?: HTMLElement | ((el: HTMLElement) => void);

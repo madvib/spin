@@ -24,4 +24,4 @@ The production build reports classes it cannot generate, such as a misspelled ut
 
 Adding Spin to an existing app? The [adoption guide](/docs/getting-started/paths) shows how to introduce it gradually.
 
-> **Public Alpha · 0.3.0** — Spin includes a theme engine, Studio, HTML primitives, layout utilities, and 38 interactive components under the MIT license. Expect API and token refinements before 1.0.
+> **Public Alpha · 0.3.1** — Spin includes a theme engine, Studio, HTML primitives, layout utilities, and 38 interactive components under the MIT license. Expect API and token refinements before 1.0.

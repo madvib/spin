@@ -47,7 +47,23 @@ test("installed tarballs build a styled and interactive starter and reject inval
         name: "release-check",
         private: true,
         type: "module",
-        scripts: { build: "vite build" },
+        scripts: { build: "tsc --noEmit && vite build" },
+      }),
+    );
+    await writeFile(
+      join(root, "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: {
+          target: "ES2022",
+          module: "ESNext",
+          moduleResolution: "bundler",
+          jsx: "react-jsx",
+          strict: true,
+          noEmit: true,
+          noUncheckedSideEffectImports: true,
+          skipLibCheck: true,
+        },
+        include: ["src"],
       }),
     );
     await mkdir(join(root, "src"));
@@ -65,6 +81,9 @@ test("installed tarballs build a styled and interactive starter and reject inval
       "vite@8",
       "react@19",
       "react-dom@19",
+      "typescript@7.0.2",
+      "@types/react@19",
+      "@types/react-dom@19",
       join(tarballs, `spinjs-components-${manifest.version}.tgz`),
       join(tarballs, `spinjs-dev-${manifest.version}.tgz`),
     ]);

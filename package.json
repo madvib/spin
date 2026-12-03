@@ -28,7 +28,7 @@
     "@unocss/preset-wind4": "66.10.5",
     "@unocss/vite": "66.10.5",
     "playwright-core": "^1.63.0",
-    "typescript": "5.9.2",
+    "typescript": "7.0.2",
     "unplugin": "^3.4.0",
     "valibot": "^1.0.0",
     "vite": "8",
@@ -72,7 +72,7 @@
     "rollup": "4.69.2",
     "rollup-plugin-esbuild": "6.2.1",
     "style-loader": "4.0.0",
-    "tsdown": "^0.23.2",
+    "tsdown": "^0.23.8",
     "webpack": "5.113.0"
   }
 }

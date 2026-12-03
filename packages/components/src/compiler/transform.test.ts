@@ -1,7 +1,9 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/components/testing";
-import ts from "typescript";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 // The shim installs its own globals; declaring them here keeps linkedom's
 // Window out of the shared program, exactly as element.test.ts does.
@@ -151,26 +153,13 @@ function declaredModules(dts: string): string[] {
   return [...dts.matchAll(/^declare module "([^"]+)" \{/gm)].map((m) => m[1]!);
 }
 
-test("the generated types name every tag in the DOM map and the named frameworks", () => {
-  const dts = renderComponentsDts(["studio-b", "studio-a"], ["react", "vue"]);
-  for (const tag of ["studio-a", "studio-b"]) {
-    deepStrictEqual(dts.includes(`"${tag}": HTMLElement & SpinProjectComponentAttributes;`), true);
-    deepStrictEqual(dts.includes(`"${tag}": SpinProjectComponentAttributes;`), true);
-  }
-  deepStrictEqual(declaredModules(dts), ["react", "vue"]);
-  deepStrictEqual(dts.includes('declare module "spin/styles.css";'), true);
-  deepStrictEqual(dts.includes('declare module "spin.css";'), true);
-  deepStrictEqual(dts.includes('declare module "uno.css";'), true);
-  deepStrictEqual(dts.includes('declare module "spin/components";'), true);
-  deepStrictEqual(dts.includes('declare module "*.spin";'), true);
-});
 
 test("an unnamed framework set falls back to React and Solid", () => {
   const dts = renderComponentsDts(["studio-a"]);
   deepStrictEqual(declaredModules(dts), ["react", "solid-js"]);
 });
 
-test("Solid 2 reads the tags through its web JSX runtime", () => {
+test("Solid 2 reads the tags through its web JSX runtime", async () => {
   const dts = renderComponentsDts(["studio-a"], ["solid2"]);
   deepStrictEqual(declaredModules(dts), ["@solidjs/web/jsx-runtime"]);
   deepStrictEqual(dts.includes('"studio-a": SpinProjectComponentAttributes;'), true);
@@ -184,14 +173,29 @@ test("Solid 2 reads the tags through its web JSX runtime", () => {
     ["solid2"],
   );
   deepStrictEqual(typed.includes("on${Capitalize<keyof"), true);
-  const diagnostics = ts.transpileModule(typed, {
-    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ESNext },
-    reportDiagnostics: true,
-  }).diagnostics ?? [];
-  deepStrictEqual(
-    diagnostics.map((diagnostic) => ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n")),
-    [],
-  );
+  const root = await mkdtemp(join(tmpdir(), "spin-dts-"));
+  try {
+    await writeFile(join(root, "components.d.ts"), typed);
+    await writeFile(
+      join(root, "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: { noEmit: true, noCheck: true, target: "esnext", module: "esnext" },
+        files: ["components.d.ts"],
+      }),
+    );
+    const child = Bun.spawn(
+      [join(import.meta.dir, "../../../../node_modules/.bin/tsc"), "-p", root],
+      { stdout: "pipe", stderr: "pipe" },
+    );
+    const [code, stdout, stderr] = await Promise.all([
+      child.exited,
+      new Response(child.stdout).text(),
+      new Response(child.stderr).text(),
+    ]);
+    deepStrictEqual(code, 0, stdout + stderr);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });
 
 test("svelte reads the tags through its elements module", () => {

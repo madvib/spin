@@ -36,8 +36,8 @@ function mount(): { el: HTMLElement; stub: PopoverStub } {
   // the attach listens for, with newState on the event itself.
   const stub: PopoverStub = { open: false };
   const nativeMatches = panel.matches.bind(panel);
-  panel.matches = (selector: string): boolean =>
-    selector === ":popover-open" ? stub.open : nativeMatches(selector);
+  panel.matches = ((selector: string): boolean =>
+    selector === ":popover-open" ? stub.open : nativeMatches(selector)) as typeof panel.matches;
   const fireToggle = (newState: string): void => {
     const event = new CustomEvent("toggle", { bubbles: true });
     (event as unknown as { newState: string }).newState = newState;

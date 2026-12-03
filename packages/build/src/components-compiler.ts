@@ -27,6 +27,7 @@ import {
   projectComponentFiles,
   renderComponentsDts,
   resolveProjectDir,
+  writeComponentDeclarations,
   writeProjectComponentsDts,
   type LoadedSpinIntegration,
   type SpinIntegration,
@@ -201,8 +202,7 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
           (await resolveProjectDir(projectRoot, dirs[0]!, "components")).path,
           "components.d.ts",
         );
-    await fs.mkdir(path.dirname(out), { recursive: true });
-    if ((await fs.readFile(out, "utf8").catch(() => "")) !== body) await fs.writeFile(out, body);
+    await writeComponentDeclarations(out, body);
   };
   return {
     name: "spin-components",
