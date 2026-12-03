@@ -86,6 +86,12 @@ test("component interactions batch 4", () =>
         await text(page.locator("carousel-basic [data-part='progress-text']").first()),
         "3 / 3",
       );
+      await waitForAttr(
+        page,
+        "carousel-basic [data-part='indicator'][data-index='2']",
+        "data-current",
+        "",
+      );
       assert.equal(await indicators.nth(2).getAttribute("data-current"), "");
       assert.equal(
         await page.locator("carousel-basic [data-part='next-trigger']").first().isDisabled(),
