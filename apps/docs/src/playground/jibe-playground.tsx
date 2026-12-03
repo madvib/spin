@@ -6,7 +6,7 @@
  * inside the Jibe workspace; COOP/COEP headers on the docs server enable
  * `SharedArrayBuffer` for Rolldown inside the Jibe iframe.
  */
-import { createEffect, createSignal, onCleanup } from "solid-js";
+import { createEffect, createSignal, onCleanup, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import {
   createJibeEmbed,
@@ -163,8 +163,12 @@ function workspaceFiles(
         private: true,
         type: "module",
         dependencies: {
-          "@spinjs/components": "^0.3.0",
-          "@spinjs/dev": "^0.3.0",
+          // Exact pins: the live demo installs whatever npm serves, so a
+          // caret would silently adopt the next release before it is
+          // verified here. Bump deliberately per release, then re-check
+          // /playground.
+          "@spinjs/components": "0.3.0",
+          "@spinjs/dev": "0.3.0",
           ...wiring.deps,
         },
       },
@@ -272,6 +276,21 @@ export interface SpinEmbedProps {
   readonly onUpdating?: (updating: boolean) => void;
 }
 
+/**
+ * Rejects when the embed overruns its startup budget. The mount keeps
+ * running underneath — a late success still clears the failure — but the
+ * page never sits on a blank box without saying so.
+ */
+export function withStartupTimeout<T>(work: Promise<T>, ms: number, message: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(message)), ms);
+  });
+  return Promise.race([work, timeout]).finally(() => {
+    if (timer !== undefined) clearTimeout(timer);
+  });
+}
+
 export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
   const embedOrigin =
     (import.meta.env["VITE_JIBE_EMBED_ORIGIN"] as string | undefined) ??
@@ -342,6 +361,19 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
     updateDepth += on ? 1 : -1;
     if (updateDepth < 0) updateDepth = 0;
     props.onUpdating?.(updateDepth > 0);
+  };
+  const [attempt, setAttempt] = createSignal(0);
+  const [failure, setFailure] = createSignal<string | null>(null);
+
+  /** Drop the dead session and mount again: the attempt re-runs the effect below. */
+  const retry = (): void => {
+    const previous = activeHandle;
+    activeHandle = undefined;
+    setLiveHandle(undefined);
+    appliedFiles = {};
+    setFailure(null);
+    previous?.destroy();
+    setAttempt((n) => n + 1);
   };
   onCleanup(() => {
     disposed = true;
@@ -441,15 +473,34 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
       palette(),
       spacing(),
     );
+    // The attempt rides the signature so a retry re-runs the mount below;
+    // ordinary theme edits keep their signature and take the apply path.
     const signature = JSON.stringify([
       props.framework ?? "solid",
       props.visibleFiles ?? null,
+      attempt(),
     ]);
     updateTail = updateTail
-      .then(() => run(node, files, signature))
+      .then(() =>
+        withStartupTimeout(
+          run(node, files, signature),
+          30_000,
+          "The playground took too long to start.",
+        )
+      )
+      .then(() => {
+        if (!disposed) setFailure(null);
+      })
       .catch((error: unknown) => {
         if (error instanceof Error && error.message.includes("destroyed")) return;
         console.error("jibe embed update failed", error);
+        if (!disposed) {
+          setFailure(
+            error instanceof Error && error.message !== ""
+              ? error.message
+              : "The playground failed to start.",
+          );
+        }
       });
     return undefined;
   });
@@ -480,6 +531,22 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
       class={`relative w-full overflow-hidden rounded-lg border bg-surface shadow-sm ${
         props.height ?? "h-[28rem]"
       }`}
-    />
+    >
+      <Show when={failure()}>
+        {(message) => (
+          <div class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-surface p-6 text-center">
+            <div class="type-title">The playground didn't start</div>
+            <p class="max-w-prose text-muted">{message()}</p>
+            <button type="button" class="primary" onClick={retry}>
+              Try again
+            </button>
+            <div class="type-caption text-muted">
+              Or run the same example locally — see the{" "}
+              <a href="/docs/getting-started/quickstart">Quickstart</a>.
+            </div>
+          </div>
+        )}
+      </Show>
+    </div>
   );
 }
