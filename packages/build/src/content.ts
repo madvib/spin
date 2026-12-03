@@ -38,9 +38,7 @@ export type ContentMap = Map<string, string>;
  */
 function segmentMatcher(segment: string): RegExp {
   const source = [...segment]
-    .map((
-      char,
-    ) => (char === "*" ? "[^/]*" : char === "?" ? "[^/]" : escapeRegExp(char)))
+    .map((char) => (char === "*" ? "[^/]*" : char === "?" ? "[^/]" : escapeRegExp(char)))
     .join("");
   return new RegExp(`^${source}$`);
 }
@@ -83,6 +81,41 @@ export async function globFiles(pattern: string): Promise<string[]> {
     if (await isFile(candidate)) files.push(candidate);
   }
   return files;
+}
+
+/**
+ * The keys a glob admits, matched against a file map instead of the disk.
+ *
+ * Same segment language as {@link globFiles} (`**` descends, `*` and `?`
+ * stay in one segment), evaluated over key paths. One deliberate
+ * divergence: a trailing `**` matches the files beneath it, where the
+ * disk walk's directory candidates match nothing — every real config ends
+ * its patterns in a filename segment, where the two agree.
+ */
+export function matchFiles(keys: Iterable<string>, pattern: string): string[] {
+  const segments = pattern.split("/").filter((part) => part.length > 0);
+  const out: string[] = [];
+  for (const key of keys) {
+    const parts = key.split("/").filter((part) => part.length > 0);
+    if (matchSegments(segments, parts)) out.push(key);
+  }
+  return out;
+}
+
+function matchSegments(pattern: readonly string[], parts: readonly string[]): boolean {
+  if (pattern.length === 0) return parts.length === 0;
+  const [head, ...rest] = pattern as [string, ...string[]];
+  if (head === "**") {
+    for (let skip = 0; skip <= parts.length; skip++) {
+      if (matchSegments(rest, parts.slice(skip))) return true;
+    }
+    return false;
+  }
+  return (
+    parts.length > 0 &&
+    segmentMatcher(head).test(parts[0] as string) &&
+    matchSegments(rest, parts.slice(1))
+  );
 }
 
 async function recurse(dir: string): Promise<string[]> {
@@ -152,9 +185,7 @@ export async function scanContent(
     }
   }
   for (const pattern of options.filesystem ?? []) {
-    const absolute = /^([a-z]:)?[/\\]/i.test(pattern)
-      ? pattern
-      : join(root, pattern);
+    const absolute = /^([a-z]:)?[/\\]/i.test(pattern) ? pattern : join(root, pattern);
     for (const glob of expandBraces(absolute)) {
       for (const path of await globFiles(glob)) {
         await add(path);
@@ -163,6 +194,34 @@ export async function scanContent(
   }
   if (includeProjectSources) {
     for (const path of await projectSourceFiles(root)) await add(path);
+  }
+  return files;
+}
+
+/**
+ * Read every file the globs admit from a snapshot instead of the disk.
+ *
+ * The sandbox twin of {@link scanContent}: same `filesystem` patterns,
+ * same pipeline include/exclude, but the bytes come from the caller's map
+ * and no filesystem call is made. Key order is snapshot order, which is
+ * what {@link joinContent} emits utilities in.
+ */
+export function scanFileMap(
+  snapshot: Readonly<Record<string, string>>,
+  options: ContentOptions,
+): ContentMap {
+  const include = options.pipeline?.include ?? [];
+  const exclude = options.pipeline?.exclude ?? [];
+  const files: ContentMap = new Map();
+  const keys = Object.keys(snapshot);
+  for (const pattern of options.filesystem ?? []) {
+    for (const glob of expandBraces(pattern)) {
+      for (const key of matchFiles(keys, glob)) {
+        if (!files.has(key) && isIncluded(key, include, exclude)) {
+          files.set(key, snapshot[key] as string);
+        }
+      }
+    }
   }
   return files;
 }

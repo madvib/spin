@@ -127,6 +127,10 @@
     "./design-system": {
       "types": "./src/design-system.ts",
       "default": "./src/design-system.ts"
+    },
+    "./vent": {
+      "types": "./src/plugin/vent.ts",
+      "default": "./src/plugin/vent.ts"
     }
   },
   "publishConfig": {
@@ -241,6 +245,10 @@
       "./design-system": {
         "types": "./dist/design-system.d.ts",
         "default": "./dist/design-system.js"
+      },
+      "./vent": {
+        "types": "./dist/plugin/vent.d.ts",
+        "default": "./dist/plugin/vent.js"
       }
     },
     "access": "public"
