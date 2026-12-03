@@ -4,7 +4,6 @@ import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import { dirname, join } from "node:path";
 import { Linter } from "eslint";
-import * as tsParser from "@typescript-eslint/parser";
 import {
   checkClosedVocabulary,
   checkNoHandwrittenTokens,
@@ -374,7 +373,7 @@ function patched(file: string): string {
 function eslintConfig(semantic: SemanticOptions): Linter.Config {
   return {
     files: ["**/*.tsx"],
-    languageOptions: { parser: tsParser },
+    languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
     plugins: { spin: eslintPlugin },
     rules: {
       "spin/no-redundant-class": ["error", semantic],
