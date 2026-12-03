@@ -834,6 +834,7 @@ test("saving an un-forked language opens Save as project theme instead of overwr
     } finally {
       await take(copyFile);
       await take(minimalFile);
+      await page.clearOverlay(studioUrl());
     }
   });
 });

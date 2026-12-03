@@ -27,6 +27,10 @@ import { renderReady } from "../visual/pages.ts";
 
 test("visual readiness waits for the preview stylesheet", async () => {
   await withPage(async (page) => {
+    await page.page.request.post(new URL("/__spin/rpc/overlay/clear", studioUrl()).toString(), {
+      data: {},
+      failOnStatusCode: true,
+    });
     let release!: () => void;
     const held = new Promise<void>((resolve) => {
       release = resolve;
