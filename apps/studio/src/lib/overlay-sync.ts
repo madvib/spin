@@ -46,6 +46,18 @@ export function setFabCorner(corner: FabCorner): void {
 }
 
 const lastPushedOverlay: Record<string, string> = {};
+let localOverlayWrites = 0;
+let localOverlayRevision = 0;
+
+export function beginLocalOverlayWrite(): void {
+  localOverlayWrites++;
+  localOverlayRevision++;
+}
+
+export function finishLocalOverlayWrite(): void {
+  localOverlayWrites--;
+  localOverlayRevision++;
+}
 
 export function notePushedOverlay(name: string, doc: unknown): void {
   lastPushedOverlay[name] = JSON.stringify(doc);
@@ -140,13 +152,15 @@ export async function pullExternalOverlayDrafts(
   getCurrentText: (name: string) => string | undefined,
   applyDraft: (name: string, formatted: string) => void,
 ): Promise<void> {
+  if (localOverlayWrites > 0) return;
+  const revision = localOverlayRevision;
   try {
     const base = new URLSearchParams(location.search).get("app");
     const client = base !== null
       ? await spinClientAt(new URL("/__spin/rpc", base).toString())
       : await spinClient();
     const state = await client.overlay.get({});
-    if (!state.open) return;
+    if (localOverlayWrites > 0 || localOverlayRevision !== revision || !state.open) return;
     for (const [name, doc] of Object.entries(state.themes)) {
       const compact = JSON.stringify(doc);
       if (lastPushedOverlay[name] === compact) continue;
