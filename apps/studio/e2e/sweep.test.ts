@@ -254,6 +254,10 @@ test("Gate C: range inputs are grooves, not pills", async () => {
   await withPage(async (studio) => {
     for (const route of ["/themes/spacing", "/themes/style", "/themes/motion"]) {
       await open(studio, route);
+      await studio.page.waitForSelector('input[type="range"]', {
+        state: "attached",
+        timeout: 15_000,
+      });
       const boxes = await studio.eval<readonly { height: number; width: number }[]>(
         `(() => [...document.querySelectorAll('input[type="range"]')].map((el) => {
           const r = el.getBoundingClientRect();
@@ -277,6 +281,10 @@ test("Gate C: combobox inputs have borders and non-zero trigger icons", async ()
     };
     for (const [route, tag] of Object.entries(probes)) {
       await open(studio, route);
+      await studio.page.waitForSelector(`${tag} input`, {
+        state: "attached",
+        timeout: 15_000,
+      });
       const states = await studio.eval<readonly { border: string; icon: number }[]>(
         `(() => [...document.querySelectorAll(${JSON.stringify(tag)})].map((host) => {
           const input = host.querySelector("input");
