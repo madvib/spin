@@ -1,4 +1,8 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { delimiter, join, resolve } from "node:path";
 import { test } from "bun:test";
 import {
   compareVersions,
@@ -121,4 +125,39 @@ test("an old re-run leaves a newer latest where it is", async () => {
     /Leaving latest where it is/,
   );
   assert.equal(f.added.length, 0);
+});
+
+test("registry warnings do not corrupt npm's JSON output", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-npm-publish-"));
+  try {
+    const tarball = join(root, "package.tgz");
+    const content = "release fixture";
+    const shasum = createHash("sha1").update(content).digest("hex");
+    await writeFile(tarball, content);
+    await writeFile(join(root, "npm"), `#!/bin/sh
+if [ "$1" = "view" ] && [ "$3" = "dist.shasum" ]; then
+  printf '"${shasum}"\\n'
+elif [ "$1" = "view" ] && [ "$3" = "dist-tags" ]; then
+  printf '{"latest":"0.3.0"}\\n'
+else
+  echo "unexpected npm command: $*" >&2
+  exit 1
+fi
+echo "npm warn registry advisory" >&2
+`, { mode: 0o755 });
+    const child = Bun.spawn(
+      [process.execPath, resolve(import.meta.dir, "npm-publish.ts"), "0.3.0", "latest", "@example/pkg", tarball],
+      { env: { ...process.env, PATH: `${root}${delimiter}${process.env["PATH"] ?? ""}` }, stdout: "pipe", stderr: "pipe" },
+    );
+    const [code, stdout, stderr] = await Promise.all([
+      child.exited,
+      new Response(child.stdout).text(),
+      new Response(child.stderr).text(),
+    ]);
+    assert.equal(code, 0, stderr);
+    assert.match(stdout, /already published: @example\/pkg@0\.3\.0 already carries tag 'latest'/);
+    assert.match(stderr, /npm warn registry advisory/);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });

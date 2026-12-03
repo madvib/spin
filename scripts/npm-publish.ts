@@ -107,33 +107,50 @@ export async function ensurePublishedPackage(
   return `repaired tag '${tag}' to point at ${pkg}@${version}`;
 }
 
-async function runNpm(args: string[], inherit: boolean): Promise<{ code: number; text: string }> {
+async function runNpm(
+  args: string[],
+  inherit: boolean,
+): Promise<{ code: number; stdout: string; stderr: string }> {
   const proc = Bun.spawn(["npm", ...args], {
     stdout: inherit ? "inherit" : "pipe",
     stderr: inherit ? "inherit" : "pipe",
   });
-  const out = inherit ? "" : await new Response(proc.stdout).text();
-  const err = inherit ? "" : await new Response(proc.stderr).text();
-  return { code: await proc.exited, text: `${out}\n${err}` };
+  const [code, stdout, stderr] = await Promise.all([
+    proc.exited,
+    inherit ? "" : new Response(proc.stdout).text(),
+    inherit ? "" : new Response(proc.stderr).text(),
+  ]);
+  if (!inherit && code === 0 && stderr !== "") process.stderr.write(stderr);
+  return { code, stdout, stderr };
 }
 
 function npmRegistry(): NpmRegistry {
   return {
     async versionShasum(pkg, version) {
-      const { code, text } = await runNpm(["view", `${pkg}@${version}`, "dist.shasum", "--json"], false);
+      const { code, stdout, stderr } = await runNpm(["view", `${pkg}@${version}`, "dist.shasum", "--json"], false);
       if (code !== 0) {
-        if (/E404|404 Not Found/.test(text)) return null;
-        throw new Error(`npm view ${pkg}@${version} failed (exit ${code}):\n${text.trim()}`);
+        const detail = `${stdout}\n${stderr}`;
+        if (/E404|404 Not Found/.test(detail)) return null;
+        throw new Error(`npm view ${pkg}@${version} failed (exit ${code}):\n${detail.trim()}`);
       }
-      return JSON.parse(text) as string;
+      try {
+        return JSON.parse(stdout) as string;
+      } catch (cause) {
+        throw new Error(`npm view ${pkg}@${version} returned invalid JSON: ${stdout.trim() || "(empty output)"}`, { cause });
+      }
     },
     async tagVersion(pkg, tag) {
-      const { code, text } = await runNpm(["view", pkg, "dist-tags", "--json"], false);
+      const { code, stdout, stderr } = await runNpm(["view", pkg, "dist-tags", "--json"], false);
       if (code !== 0) {
-        if (/E404|404 Not Found/.test(text)) return null;
-        throw new Error(`npm view ${pkg} dist-tags failed (exit ${code}):\n${text.trim()}`);
+        const detail = `${stdout}\n${stderr}`;
+        if (/E404|404 Not Found/.test(detail)) return null;
+        throw new Error(`npm view ${pkg} dist-tags failed (exit ${code}):\n${detail.trim()}`);
       }
-      return ((JSON.parse(text) as Record<string, string>)[tag] ?? null) as string | null;
+      try {
+        return ((JSON.parse(stdout) as Record<string, string>)[tag] ?? null) as string | null;
+      } catch (cause) {
+        throw new Error(`npm view ${pkg} dist-tags returned invalid JSON: ${stdout.trim() || "(empty output)"}`, { cause });
+      }
     },
     async publish(tarball, tag) {
       const { code } = await runNpm(
