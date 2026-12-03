@@ -1,9 +1,15 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { test } from "bun:test";
+import { afterEach, beforeEach, test } from "bun:test";
 import assert from "node:assert/strict";
 import { spin } from "../../src/plugin/plugin.ts";
 import { designLanguages } from "@spinjs/theme";
+import { clearOverlay } from "@spinjs/server/project";
+
+// The overlay cell is process-global; start and end clean so a leak from
+// another file cannot poison these assertions.
+beforeEach(() => clearOverlay());
+afterEach(() => clearOverlay());
 
 type ViteOptions = {
   configResolved?: (config: { root: string; command: string }) => void;
