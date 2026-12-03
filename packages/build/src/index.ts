@@ -31,7 +31,9 @@ export {
   globFiles,
   isIncluded,
   joinContent,
+  matchFiles,
   scanContent,
+  scanFileMap,
 } from "./content.ts";
 export {
   analyzeCrossTheme,

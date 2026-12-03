@@ -1,6 +1,6 @@
 {
   "name": "@spinjs/components",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "The machine components: headless statecharts with typed bridges, framework adapters, and vendored examples.",
   "license": "MIT",
   "repository": {

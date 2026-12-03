@@ -108,6 +108,7 @@ export {
   prefixForFile,
   projectComponentFiles,
   renderComponentsDts,
+  writeComponentDeclarations,
   writeNewProjectComponent,
   writeProjectComponentsDts,
 } from "./components.ts";

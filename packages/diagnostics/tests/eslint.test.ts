@@ -4,7 +4,6 @@ import { type ESLint, Linter } from "eslint";
 import eslintPlugin, { plugin, rules } from "../src/eslint.ts";
 import { RULES } from "../src/rules.ts";
 import htmlParser from "@html-eslint/parser";
-import * as tsParser from "@typescript-eslint/parser";
 import * as vueParser from "vue-eslint-parser";
 import * as svelteParser from "svelte-eslint-parser";
 
@@ -153,7 +152,10 @@ function parserConfig(
 ): Linter.Config {
   return {
     files: [pattern],
-    languageOptions: { parser: parser as Linter.Parser },
+    languageOptions:
+      parser === undefined
+        ? { parserOptions: { ecmaFeatures: { jsx: true } } }
+        : { parser: parser as Linter.Parser },
     plugins: { spin: typed },
     rules,
   };
@@ -172,7 +174,7 @@ test("tsx, html, vue, and svelte report the same two findings", () => {
   }[] = [
     {
       filename: "app.tsx",
-      parser: tsParser,
+      parser: undefined,
       code: `export const App = () => <>
         <button className="bg-primary">Save</button>
         <span className="unknown-cls">plain</span>

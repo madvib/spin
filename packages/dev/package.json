@@ -1,6 +1,6 @@
 {
   "name": "@spinjs/dev",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "The Spin toolchain: bundler plugins, UnoCSS preset, theme engine, Studio, CLI, LSP, lints, and MCP server.",
   "license": "MIT",
   "repository": {
@@ -127,6 +127,10 @@
     "./design-system": {
       "types": "./src/design-system.ts",
       "default": "./src/design-system.ts"
+    },
+    "./vent": {
+      "types": "./src/plugin/vent.ts",
+      "default": "./src/plugin/vent.ts"
     }
   },
   "publishConfig": {
@@ -241,6 +245,10 @@
       "./design-system": {
         "types": "./dist/design-system.d.ts",
         "default": "./dist/design-system.js"
+      },
+      "./vent": {
+        "types": "./dist/plugin/vent.d.ts",
+        "default": "./dist/plugin/vent.js"
       }
     },
     "access": "public"
@@ -286,7 +294,6 @@
     "@spinjs/server": "workspace:*",
     "@spinjs/theme": "workspace:*",
     "@types/react": "^19.0.0",
-    "@typescript-eslint/parser": "8.71.0",
     "@unocss/core": "66.10.5",
     "@unocss/preset-attributify": "66.10.5",
     "@unocss/preset-tagify": "66.10.5",
