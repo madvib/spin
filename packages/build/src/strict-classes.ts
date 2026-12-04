@@ -376,15 +376,26 @@ export function formatStrictClassesError(dead: readonly DeadClass[]): string {
   const shown = dead.slice(0, 20);
   const lines = shown.map((entry) =>
     entry.shortcut === undefined
-      ? entry.suggestion === undefined
-        ? `[spin] \`${entry.cls}\` in ${entry.file} generates no CSS — it is not in the spin vocabulary. Drop it.`
-        : `[spin] \`${entry.cls}\` in ${entry.file} generates no CSS — it is not in the spin vocabulary. Did you mean \`${entry.suggestion}\`?`
+      ? looksComposed(entry.cls)
+        ? `[spin] \`${entry.cls}\` in ${entry.file} looks composed — the scanner only sees static literals. Branch state into whole static class strings instead of interpolating inside class="…".`
+        : entry.suggestion === undefined
+          ? `[spin] \`${entry.cls}\` in ${entry.file} generates no CSS — it is not in the spin vocabulary. Drop it.`
+          : `[spin] \`${entry.cls}\` in ${entry.file} generates no CSS — it is not in the spin vocabulary. Did you mean \`${entry.suggestion}\`?`
       : `[spin] \`${entry.shortcut}\` in ${entry.file} expands to \`${entry.cls}\`, which the theme cannot produce. The shortcut would style nothing.`,
   );
   if (dead.length > shown.length) {
     lines.push(`…and ${dead.length - shown.length} more.`);
   }
   return lines.join("\n");
+}
+
+/**
+ * Template and expression syntax never names a utility: the class was
+ * composed at runtime and the extractor kept a fragment. Variant colons
+ * are excluded — a mistyped `md:` deserves a suggestion, not a lecture.
+ */
+function looksComposed(cls: string): boolean {
+  return /[$`{}()?"'+]/.test(cls);
 }
 
 /** Every class a file means, in the file's own order. */

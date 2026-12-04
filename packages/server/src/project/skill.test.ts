@@ -115,4 +115,34 @@ describe("project agent skill installation", () => {
     assert(escaped.error !== null && escaped.error.includes("escapes"));
     deepStrictEqual(escaped.written, []);
   });
+  it("renders spent values resolved through the $extends chain", async () => {
+    const skill = await renderBrandSkill(root);
+    assert(skill !== null);
+    assert(skill.text.includes("## Spent Values"));
+    assert(skill.text.includes("primary(#c8102e"));
+    assert(skill.text.includes("40rem"));
+  });
+
+  it("lets brand tokens win over the language in spent values", async () => {
+    const brand = join(root, "custom", "probe");
+    mkdirSync(brand, { recursive: true });
+    writeFileSync(
+      join(brand, "tokens.json"),
+      JSON.stringify({
+        $extends: "editorial",
+        color: {
+          "halide-probe": {
+            $value: "#0dd1ec",
+            $modes: { dark: "{color.halide-ink}" },
+          },
+          "halide-ink": { $value: "#06202a" },
+        },
+      }),
+    );
+    const skill = await renderBrandSkill(root, "custom/probe");
+    assert(skill !== null);
+    assert(skill.text.includes("halide-probe(#0dd1ec"));
+    assert(skill.text.includes("halide-probe(#0dd1ec/#06202a)"));
+  });
+
 });

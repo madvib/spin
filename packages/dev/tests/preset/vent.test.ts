@@ -184,3 +184,10 @@ test("safelist: true emits catalog utilities absent from the snapshot", async ()
   const css = (await plugin.load("/__uno.css")) as string;
   assert.ok(css.includes(".p-4"));
 });
+
+test("the default sheet stays within budget for minimal content", async () => {
+  const plugin = spinVent({ files: files(), themes: THEMES, content: CONTENT });
+  const css = (await plugin.load("/__uno.css")) as string;
+  // A ceiling, not a target: tighten it as emission improves.
+  assert.ok(css.length < 60_000, `sheet grew past budget: ${css.length} bytes`);
+});

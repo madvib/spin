@@ -242,3 +242,19 @@ test("toolchain example content emits only with examples: true", async () => {
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test("the default sheet stays within budget for minimal content", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-emission-budget-"));
+  try {
+    const css = await sheetFor(root, '<main class="w-[137px]">Hello</main>', {
+      themes: probeThemes(),
+    });
+    // A ceiling, not a target: tighten it as emission improves. A safelist
+    // or example-scan regression adds ~100kb and fails here first.
+    assert.ok(css.length < 120_000, `sheet grew past budget: ${css.length} bytes`);
+    const icons = new Set(css.match(/\.i-[a-z0-9-]+/g) ?? []).size;
+    assert.ok(icons < 50, `icon rules grew past budget: ${icons}`);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
