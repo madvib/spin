@@ -127,7 +127,10 @@ variant: dark mode is a theme that declares its own tokens, selected with
 Every class attribute must be a static literal the scanner can see:
 interpolated fragments fail the build as unknown classes. Branch state
 into whole static strings — one literal per state, returned by a helper —
-or hang state on `data-*` attributes.
+or hang state on `data-*` attributes. Toggle visibility at runtime with
+`classList` and the `hidden` utility — never the `hidden` attribute on
+custom elements, where author display beats the UA style, and never
+`style=`.
 
 Do not probe for what is not there. Spin has no `font-*`, `text-*` sizes,
 `leading-*`, `space-x/y`, `dark:`, `bg-danger`-style short aliases,
