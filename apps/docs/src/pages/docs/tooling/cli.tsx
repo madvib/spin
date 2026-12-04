@@ -111,7 +111,16 @@ const PLUGIN_OPTIONS: readonly PropEntry[] = [
   {
     name: "safelist",
     badge: "boolean",
-    description: "Emits the generated utility catalog so classes named only as data still resolve.",
+    defaultValue: "false",
+    description:
+      "Emits the full utility catalog so classes named only as data still resolve. Ordinary apps leave it off and ship only what their sources name.",
+  },
+  {
+    name: "examples",
+    badge: "boolean",
+    defaultValue: "false",
+    description:
+      "Scans the toolchain's example and taxonomy modules as content, for apps that render the element gallery from data.",
   },
   {
     name: "studio",

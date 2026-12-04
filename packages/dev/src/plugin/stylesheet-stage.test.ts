@@ -3,9 +3,11 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "bun:test";
-import { designLanguages } from "@spinjs/theme";
+import { designLanguages, type ThemeDocument } from "@spinjs/theme";
 import { createServer } from "vite";
 import { spin } from "./plugin.ts";
+import { spinStylesheetStage } from "./stylesheet-stage.ts";
+import type { SpinPluginOptions } from "./project-sources.ts";
 
 test("apiBase configures both the launcher and the mounted Studio app", async () => {
   const root = await mkdtemp(join(tmpdir(), "spin-api-base-"));
@@ -148,3 +150,95 @@ test("the default Vite scan refreshes utilities after a source edit", async () =
     await rm(root, { recursive: true, force: true });
   }
 }, 15_000);
+
+/** A brand with one probe token no fixture content ever names. */
+function probeThemes(): Record<string, ThemeDocument> {
+  const doc = JSON.parse(JSON.stringify(designLanguages.minimal)) as Record<
+    string,
+    Record<string, unknown>
+  >;
+  (doc.color as Record<string, unknown>)["halide-probe"] = { $value: "#0dd1ec" };
+  return { halide: doc } as unknown as Record<string, ThemeDocument>;
+}
+
+/**
+ * The virtual sheet for controlled content, without a dev server.
+ *
+ * These tests assert emission, not class discipline, so the strict gate
+ * stays off: the toolchain's own scanned sources would otherwise be
+ * judged by one fixture's vocabulary.
+ */
+async function sheetFor(
+  root: string,
+  html: string,
+  options: SpinPluginOptions,
+): Promise<string> {
+  await mkdir(join(root, "src"), { recursive: true });
+  await writeFile(
+    join(root, "index.html"),
+    '<!doctype html><script type="module" src="/src/main.ts"></script>',
+  );
+  await writeFile(
+    join(root, "src/main.ts"),
+    `import "spin/styles.css";\ndocument.body.innerHTML = ${JSON.stringify(html)};`,
+  );
+  const stage = spinStylesheetStage({ strictClasses: false, ...options }) as unknown as {
+    vite: { configResolved: (config: { root: string; command: string }) => void };
+    resolveId: (id: string) => Promise<string | null> | string | null;
+    load: (id: string) => Promise<string | null> | string | null;
+  };
+  stage.vite.configResolved({ root, command: "build" });
+  const id = await stage.resolveId("uno.css");
+  assert.equal(id, "/__uno.css");
+  const css = await stage.load(id!);
+  assert.equal(typeof css, "string");
+  return css as string;
+}
+
+test("default emission is scoped to scanned content", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-emission-scoped-"));
+  try {
+    const html = '<main class="w-[137px]">Hello</main>';
+    const scoped = await sheetFor(root, html, { themes: probeThemes() });
+    assert.match(scoped, /width:\s*137px/);
+    const catalog = await sheetFor(root, html, { themes: probeThemes(), safelist: true });
+    assert.ok(
+      scoped.length < catalog.length,
+      `scoped (${scoped.length}) should be smaller than safelisted (${catalog.length})`,
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("safelist: true emits catalog utilities absent from content", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-emission-safelist-"));
+  try {
+    const css = await sheetFor(root, '<main class="w-[137px]">Hello</main>', {
+      themes: probeThemes(),
+      safelist: true,
+    });
+    assert.match(css, /\.text-halide-probe\b/);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("toolchain example content emits only with examples: true", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-emission-examples-"));
+  try {
+    const html = '<main class="w-[137px]">Hello</main>';
+    const gallery = await sheetFor(root, html, { themes: probeThemes(), examples: true });
+    assert.ok(
+      gallery.includes("i-lucide-keyboard"),
+      "the taxonomy glyph rule emits with examples: true",
+    );
+    const scoped = await sheetFor(root, html, { themes: probeThemes() });
+    assert.ok(
+      scoped.length < gallery.length,
+      `scoped (${scoped.length}) should be smaller than gallery (${gallery.length})`,
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

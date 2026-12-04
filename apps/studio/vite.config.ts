@@ -38,6 +38,10 @@ export default defineConfig(({ command }) => ({
   },
   plugins: [
     spin.vite({
+      // The rail reads the element taxonomy at runtime and joins its glyph
+      // names there, so the toolchain's example content is scanned with
+      // the chrome's own sources.
+      examples: true,
       // The chrome is themed by the studio's own static theme in
       // `spin.ts`. Project themes are injected at runtime by the preview
       // surface, so editing one cannot restyle the tool doing the

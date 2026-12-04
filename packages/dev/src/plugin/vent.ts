@@ -53,7 +53,10 @@ export interface SpinVentOptions {
   readonly content?: ContentOptions;
   /** Fail the build on classes the theme cannot produce. */
   readonly strictClasses?: boolean;
-  /** Safelist the catalog so a utility named only as data still resolves. */
+  /**
+   * Safelist the catalog so a utility named only as data still resolves.
+   * Default: emission is scoped to the snapshot.
+   */
   readonly safelist?: boolean;
   /** Presets to compose alongside ours — icons are the usual reason. */
   readonly presets?: readonly Preset[];
@@ -224,7 +227,7 @@ export function spinVent(options: SpinVentOptions): SpinVentPlugin {
     primitiveStyles.push(...primitiveSources.values());
 
     const safelist = [
-      ...(options.safelist !== false && emitUtilities ? catalogUtilities(themes) : []),
+      ...(options.safelist === true && emitUtilities ? catalogUtilities(themes) : []),
       ...localPrimitiveRoots,
     ];
     const iconsPreset = defaultIconsPreset(options, cachedIcons);

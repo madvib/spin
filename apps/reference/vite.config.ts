@@ -8,10 +8,11 @@ import lucide from "@iconify-json/lucide/icons.json" with { type: "json" };
 const here = import.meta.dirname!;
 
 /**
- * `spin.vite` is the whole toolchain: it globs, generates, safelists
- * the catalog so the utilities the pages choose from the catalog at
- * runtime still have a rule to demonstrate them with, and carries the
- * specifier table — no app keeps a copy of the resolution.
+ * `spin.vite` is the whole toolchain: it globs, generates, and carries the
+ * specifier table — no app keeps a copy of the resolution. The reference is
+ * a catalog specimen: its pages choose utilities from the catalog and glyphs
+ * from the taxonomy at runtime, so it opts into the catalog safelist and the
+ * toolchain's example content that ordinary apps never ship.
  */
 
 /**
@@ -24,6 +25,8 @@ export default defineConfig({
   plugins: [
     solid(),
     spin.vite({
+      safelist: true,
+      examples: true,
       // The reference renders every language, forked by `spin/<brand/>`
       // at this root — the same files the studio edits — so a theme
       // change in the studio re-themes this app. Languages arrive

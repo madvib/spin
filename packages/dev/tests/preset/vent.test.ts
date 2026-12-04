@@ -161,3 +161,26 @@ test("strict disabled stays silent on the same class", async () => {
   assert.ok(typeof css === "string");
   assert.ok(css.includes("[data-theme"));
 });
+
+test("default emission is scoped to the snapshot", async () => {
+  const plugin = spinVent({ files: files(), themes: THEMES, content: CONTENT });
+  const css = (await plugin.load("/__uno.css")) as string;
+  assert.ok(css.includes(".gap-4"));
+  const wide = spinVent({ files: files(), themes: THEMES, content: CONTENT, safelist: true });
+  const wideCss = (await wide.load("/__uno.css")) as string;
+  assert.ok(
+    css.length < wideCss.length,
+    `scoped (${css.length}) should be smaller than safelisted (${wideCss.length})`,
+  );
+});
+
+test("safelist: true emits catalog utilities absent from the snapshot", async () => {
+  const plugin = spinVent({
+    files: files(),
+    themes: THEMES,
+    content: CONTENT,
+    safelist: true,
+  });
+  const css = (await plugin.load("/__uno.css")) as string;
+  assert.ok(css.includes(".p-4"));
+});
