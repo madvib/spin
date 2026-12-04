@@ -413,6 +413,19 @@ test("the suggestion keeps the variant and stays silent on noise", () => {
   assert.equal(nearestSuggestion("xyzzy-qqq-zzz", vocab), undefined);
 });
 
+test("an interpolated fragment teaches static literals instead of guessing", () => {
+  const message = formatStrictClassesError([
+    {
+      file: "src/orders.ts",
+      cls: "msg-dot${c.online",
+      suggestion: undefined,
+      shortcut: undefined,
+    },
+  ]);
+  assert.match(message, /msg-dot\$\{c\.online/);
+  assert.match(message, /static literal/);
+});
+
 test("checkStrictClasses throws in builds and warns in dev", async () => {
   const base = {
     files: new Map([["/r/a.tsx", '<div class="bogus-xyz">x</div>']]),

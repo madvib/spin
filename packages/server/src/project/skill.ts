@@ -8,6 +8,16 @@ import { loadSpinIntegration } from "./integration.ts";
 import { readProjectShortcutsFile } from "./sync.ts";
 import { createRequire } from "node:module";
 import { projectComponentFiles } from "./components.ts";
+import {
+  aliasTarget,
+  expandExtends,
+  indexTree,
+  isAliasValue,
+  lookupNode,
+  parseTokens,
+  resolveAliases,
+} from "@spinjs/theme";
+import type { ThemeDocument, TokenIndex, TokenNode, TokenTree } from "@spinjs/theme";
 
 export const KNOWN_SKILL_DIRS = [
   ".agents/skills",
@@ -47,7 +57,75 @@ export async function resolveSkillDir(
   return { path: absTarget, relative: rel.replace(/\\/g, "/") };
 }
 
-/** The declared brand and components directory, when the integration can be read. */
+/** A token value compressed to one card entry: raw strings, JSON otherwise. */
+function formatSpentValue(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  return JSON.stringify(value) ?? "?";
+}
+
+/**
+ * An alias chased to its concrete value for display. Alias resolution
+ * inlines base values but leaves per-mode values raw, so the card chases
+ * both itself; a dangling reference reads back as written.
+ */
+function chaseAlias(index: TokenIndex, value: unknown): unknown {
+  let current = value;
+  for (let depth = 0; depth < 10; depth++) {
+    if (!isAliasValue(current)) return current;
+    const target = aliasTarget(current);
+    const node = target === null ? null : lookupNode(index, target);
+    if (node === null || node.kind !== "token") return current;
+    current = node.value;
+  }
+  return current;
+}
+
+/**
+ * The brand's spendable values, one line per token group, resolved through
+ * the `$extends` chain with aliases inlined. A leaf whose dark mode differs
+ * carries both values. Unresolvable documents yield no card rather than a
+ * failing install: the pointers above are still true without it.
+ */
+function spentValues(tokensDoc: unknown): string[] {
+  let tree: TokenTree;
+  let index: TokenIndex;
+  try {
+    const parsed = parseTokens(expandExtends(tokensDoc as ThemeDocument));
+    if (!parsed.ok) return [];
+    tree = resolveAliases(parsed.tree).tree;
+    index = indexTree(tree);
+  } catch {
+    return [];
+  }
+  const lines: string[] = [];
+  for (const node of tree) {
+    if (node.kind !== "group") continue;
+    const leaves: string[] = [];
+    const walk = (current: TokenNode, prefix: string): void => {
+      if (current.kind === "token") {
+        const base = formatSpentValue(chaseAlias(index, current.value));
+        const dark = current.modes?.dark;
+        const darkValue = dark === undefined ? undefined : formatSpentValue(chaseAlias(index, dark));
+        leaves.push(
+          darkValue === undefined || darkValue === base
+            ? `${prefix}(${base})`
+            : `${prefix}(${base}/${darkValue})`,
+        );
+        return;
+      }
+      for (const child of current.children) {
+        walk(child, `${prefix}.${child.name}`);
+      }
+    };
+    for (const child of node.children) walk(child, child.name);
+    if (leaves.length === 0) continue;
+    const title = node.name.charAt(0).toUpperCase() + node.name.slice(1);
+    lines.push(`- **${title}:** ${leaves.join(", ")}`);
+  }
+  return lines;
+}
+
 async function declaredProjectFacts(root: string): Promise<{
   brand?: string;
   componentsDir?: string;
@@ -99,14 +177,13 @@ export async function renderBrandSkill(
     // brand.json is optional when tokens.json sits alone.
   }
 
+  let tokensDoc: unknown;
   try {
-    const tokensDoc = JSON.parse(await readFile(join(dir, "tokens.json"), "utf8")) as {
-      $extends?: unknown;
-      modes?: unknown;
-    };
-    if (typeof tokensDoc.$extends === "string") language = tokensDoc.$extends;
-    if (Array.isArray(tokensDoc.modes)) {
-      const validModes = tokensDoc.modes.filter((m): m is string => typeof m === "string");
+    tokensDoc = JSON.parse(await readFile(join(dir, "tokens.json"), "utf8"));
+    const doc = tokensDoc as { $extends?: unknown; modes?: unknown };
+    if (typeof doc.$extends === "string") language = doc.$extends;
+    if (Array.isArray(doc.modes)) {
+      const validModes = doc.modes.filter((m): m is string => typeof m === "string");
       if (validModes.length > 0) modes = validModes;
     }
   } catch {
@@ -140,6 +217,11 @@ export async function renderBrandSkill(
     ``,
     `These facts are a snapshot of project files. Read the current integration and theme before making changes; regenerate this skill when the project changes.`,
   ];
+
+  const values = spentValues(tokensDoc);
+  if (values.length > 0) {
+    lines.push(``, `## Spent Values`, ``, ...values);
+  }
 
   if (shortcuts.length > 0) {
     lines.push(``, `## Project Shortcuts (\`${PROJECT_DIR}/${SHORTCUTS_FILENAME}\`)`, ``);

@@ -23,6 +23,10 @@ primitives, and components spend it. Markup never repaints the design system.
 - `spin/styles.css` is the import manifest. It selects reset, theme, primitives,
   utilities, and local primitive sheets; authored rules belong in
   `spin/primitives/*.css`.
+- Read `<brand>-brand/SKILL.md` for this project's resolved values — colors,
+  fonts, spacing, breakpoints — under `## Spent Values`. If it is missing or
+  stale, refresh it with `spin skill install --brand-skill`. Never read
+  values out of built `dist/` output: the skill carries them.
 
 While Spin coexists with another UI system, `include` in `spin.ts` can scope
 governance to Spin-owned files. An excluded file is not verified by Spin.
@@ -73,6 +77,18 @@ A primitive owns its visual baseline. Use its declared variants and size steps;
 do not repaint its skin or typography with utilities. Change the theme token when
 the decision should apply everywhere.
 
+Reach for a primitive by what it is for; the tag carries the behavior and
+the theme carries the skin:
+
+- Actions: `button` (`primary`/`secondary`/`danger`/`ghost`/`bare`), `kbd`,
+  `join`, `breadcrumbs`
+- Inputs: `input`, `select`, `textarea`, `label`, `checkbox`, `radio`,
+  `switch`, `range`, `meter`, `fieldset`
+- Containers: `card`, `details`/`summary`, `dialog`, `fieldset`, `panel`, `hr`
+- Display: `table`, `stat`, `swatch`
+- Feedback: `alert`, `badge`, `progress`, `skeleton`, `tooltip`
+- Typography: `prose` for long-form, `a11y` utilities (`visually-hidden`)
+
 For the available primitives and their contracts, read
 [references/primitives.md](references/primitives.md).
 
@@ -93,6 +109,32 @@ Spend semantic roles and named styles: `bg-primary text-on-primary`,
 Every utility must resolve through the theme. Bracketed numbers are for local
 geometry; bracketed colors and font sizes do not resolve. Put design values in
 the theme and spend them through roles or named styles.
+
+Token paths map to utilities by group: `color.<role>` spends as
+`bg-<role>` / `text-<role>` / `border-<role>` (`color.semantic.error` →
+`bg-semantic-error`); `spacing.<step>` as `p-<step>` / `m-<step>` /
+`gap-<step>`; `radius.<step>` as `rounded-<step>`; `shadow.<step>` as
+`shadow-<step>`; `breakpoint.<name>` as the `<name>:` variant.
+
+Write mobile-first: the bare utility is the small screen and breakpoints
+override upward (`flex-col md:flex-row`). The responsive prefixes are the
+theme's own breakpoint names (`sm:`, `md:`, `lg:` — values in Spent
+Values); state variants are `hover:`, `focus:`, and structural variants
+(`focus-visible:`, `disabled:`, `first:`, `odd:`). There is no `dark:`
+variant: dark mode is a theme that declares its own tokens, selected with
+`[data-mode]`, never a utility prefix.
+
+Every class attribute must be a static literal the scanner can see:
+interpolated fragments fail the build as unknown classes. Branch state
+into whole static strings — one literal per state, returned by a helper —
+or hang state on `data-*` attributes.
+
+Do not probe for what is not there. Spin has no `font-*`, `text-*` sizes,
+`leading-*`, `space-x/y`, `duration-*`, `ease-*`, `dark:`, `bg-danger`-style
+short aliases, `max-w-6xl`, or `rounded-xl`: spend `type-*` voices, `gap-*`,
+`transition-*`, the full semantic names (`bg-semantic-error`), and the
+scale steps that exist. A misguessed name is corrected by the build gate's
+did-you-mean suggestion — run the build and read it.
 
 ## Components carry interaction
 
