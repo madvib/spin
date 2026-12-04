@@ -130,11 +130,13 @@ into whole static strings — one literal per state, returned by a helper —
 or hang state on `data-*` attributes.
 
 Do not probe for what is not there. Spin has no `font-*`, `text-*` sizes,
-`leading-*`, `space-x/y`, `duration-*`, `ease-*`, `dark:`, `bg-danger`-style
-short aliases, `max-w-6xl`, or `rounded-xl`: spend `type-*` voices, `gap-*`,
-`transition-*`, the full semantic names (`bg-semantic-error`), and the
-scale steps that exist. A misguessed name is corrected by the build gate's
-did-you-mean suggestion — run the build and read it.
+`leading-*`, `space-x/y`, `dark:`, `bg-danger`-style short aliases,
+`max-w-6xl`, or `rounded-xl`: spend `type-*` voices, `gap-*`, the full
+semantic names (`bg-semantic-error`), and the scale steps that exist.
+Durations and easings are theme-scale names, not milliseconds:
+`duration-fast` / `duration-slow`, `ease-standard` / `ease-decelerate` —
+never `duration-150` or `ease-in-out`. A misguessed name is corrected by
+the build gate's did-you-mean suggestion — run the build and read it.
 
 ## Components carry interaction
 
