@@ -207,7 +207,7 @@ export default defineConfig({
   // presets: [presetIcons()], // compose extra UnoCSS presets
   icons: true,
   content: { filesystem: ["src/**/*.{ts,tsx,html}"] },
-  safelist: true,
+  // safelist: true, // only for catalog-driven specimens that name classes as data
   studio: true,
 });`,
   firstMarkup: `<card class="max-w-md">

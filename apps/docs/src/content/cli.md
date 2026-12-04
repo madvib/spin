@@ -68,7 +68,8 @@ Every bundler plugin accepts the same options object from `@spinjs/dev`. The exi
 - `shortcuts` — overlay `spin/shortcuts.json` for function-based shortcuts.
 - `content` — filesystem globs and pipeline include/exclude filters.
 - `strictClasses` — fail production builds on classes the project cannot produce. Default `true`.
-- `safelist` — emit the generated utility catalog. Boolean.
+- `safelist` — emit the full utility catalog for classes named only as data. Default `false`.
+- `examples` — scan the toolchain's example and taxonomy modules as content. Default `false`; gallery apps pass `true`.
 - `studio` — mount Studio and its API. Default `true`.
 - `mount` — override the Studio mount.
 - `apiBase` — override the API address injected into the launcher.

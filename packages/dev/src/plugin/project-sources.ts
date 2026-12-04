@@ -66,8 +66,18 @@ export interface SpinPluginOptions {
    * checked.
    */
   readonly strictClasses?: boolean;
-  /** Safelist the catalog so a utility named only as data still resolves. */
+  /**
+   * Safelist the catalog so a utility named only as data still resolves.
+   * Default: emission is scoped to scanned content. Pass `true` for
+   * catalog-driven specimens whose classes the scanner never sees.
+   */
   readonly safelist?: boolean;
+  /**
+   * Scan the toolchain's example and taxonomy modules as content. Default
+   * false: apps spend only their own sources. Pass `true` for apps that
+   * render the element gallery from data.
+   */
+  readonly examples?: boolean;
   /**
    * Mount the Studio and its API on the dev server. Default true; `false`
    * disables the mount and the launcher entirely.

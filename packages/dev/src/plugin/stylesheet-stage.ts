@@ -158,10 +158,11 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     const localPrimitivesDir =
       moduleIntegration?.primitivesDir ?? join(PROJECT_DIR, PRIMITIVES_DIR);
     const content = options.content ?? {};
-    // The toolchain's own sources are content in every app: example modules
-    // carry the glyph names and utilities the example markup spends, and the
-    // machine example recipes carry their own utilities. They resolve by
-    // package name, so no app spells the workspace geometry.
+    // The toolchain's machine sources are content in every app: a machine's
+    // internal markup spends utilities the app never names. Example modules
+    // and the taxonomy are content only for gallery apps (`examples: true`):
+    // they carry the glyph names and utilities example markup spends, and
+    // scanning them everywhere ships every example's vocabulary with the app.
     let machines: string | undefined;
     let preset: string | undefined;
     if (import.meta.url.startsWith("file:")) {
@@ -181,15 +182,20 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
         tryResolveDir("@spinjs/preset") ??
         fileURLToPath(new URL("../_internal/preset", import.meta.url));
     }
+    const gallery = options.examples === true;
     const internal = [
-      ...(preset !== undefined
+      ...(preset !== undefined && gallery
         ? [
             `${preset}/rules/primitives/*.examples.{ts,js}`,
             `${preset}/rules/primitives/categories.{ts,js}`,
           ]
         : []),
       ...(machines !== undefined
-        ? [`${machines}/*/examples/*.spin`, `${machines}/*/*.spin`, `${machines}/index.{ts,js}`]
+        ? [
+            ...(gallery ? [`${machines}/*/examples/*.spin`] : []),
+            `${machines}/*/*.spin`,
+            `${machines}/index.{ts,js}`,
+          ]
         : []),
     ];
     const governedDirs = [
@@ -382,7 +388,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     primitiveStyles.push(...primitiveSources.values());
     cachedSources ??= joinContent(governedFiles);
     const safelist = [
-      ...(options.safelist !== false && emitUtilities
+      ...(options.safelist === true && emitUtilities
         ? catalogUtilities(resolveThemes(themes))
         : []),
       ...localPrimitiveRoots,

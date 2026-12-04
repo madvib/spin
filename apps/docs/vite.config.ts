@@ -24,6 +24,10 @@ export default defineConfig({
     markdownForAgents(),
     spin.vite({
       studio: false,
+      // The docs render the element gallery from data: machine examples and
+      // the taxonomy arrive as modules, not markup, so the toolchain's
+      // example content is scanned with the app's own sources.
+      examples: true,
       // The docs' design system arrives through `spin.ts`.
       // The docs' own compositions live in `spin/shortcuts.json` beside
       // the brands: the build compiles them and the lint judges them from
@@ -39,8 +43,6 @@ export default defineConfig({
           resolve(here, "src/**/*.{tsx,ts}"),
           resolve(here, "spin/components/**/*.spin"),
           resolve(here, "../../internal/kit/src/**/*.{tsx,ts}"),
-          resolve(here, "../../packages/components/src/**/examples/*.spin"),
-          resolve(here, "../../packages/preset/src/rules/primitives/*.examples.ts"),
         ],
         pipeline: {
           include: [/\.(tsx?|spin|html)($|\?)/],
