@@ -279,7 +279,7 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
     },
     {
       find: /^@spinjs\/spinnaret\/(.+)$/,
-      replacement: `${source.spinnaretSrc}$1.ts`,
+      replacement: `${source.spinnaretSrc}$1`,
       targets: [source.spinnaretIndex],
     },
     {
