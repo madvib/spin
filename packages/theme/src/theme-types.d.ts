@@ -18,8 +18,8 @@ export interface ThemeTokens {
   "color.on-primary": "#ffffff";
   "color.on-secondary": "#0f172a";
   "color.on-accent": "#ffffff";
-  "color.selected": "{color.text}";
-  "color.on-selected": "{color.surface}";
+  "color.selected": "{color.primary}";
+  "color.on-selected": "{color.on-primary}";
   "color.on-semantic-error": "#ffffff";
   "color.on-semantic-success": "#ffffff";
   "color.on-semantic-warning": "#ffffff";
@@ -246,10 +246,10 @@ export interface ThemeTokens {
   "avatar.sm": "1.5rem";
   "avatar.md": "2.5rem";
   "avatar.lg": "4rem";
-  "height.control": "calc(max(var(--font-style-body-size) * var(--font-style-body-leading), var(--font-style-label-size) * var(--font-style-label-leading)) + (2 * var(--spacing-2)) + (2 * var(--border-width)))";
-  "height.control-xs": "calc(var(--font-style-code-size) + (2 * var(--spacing-1)) + (2 * var(--border-width)))";
-  "height.control-sm": "calc(var(--font-style-label-size) + (2 * var(--spacing-1)) + (2 * var(--border-width)))";
-  "height.control-lg": "calc(var(--font-style-subtitle-size) + (2 * var(--spacing-4)) + (2 * var(--border-width)))";
+  "height.control": "calc(max({font.style.body.size} * {font.style.body.leading}, {font.style.label.size} * {font.style.label.leading}) + (2 * {spacing.2}) + (2 * {border.width}))";
+  "height.control-xs": "calc({font.style.code.size} * {font.style.code.leading} + (2 * {spacing.1}) + (2 * {border.width}))";
+  "height.control-sm": "calc({font.style.label.size} * {font.style.label.leading} + (2 * {spacing.1}) + (2 * {border.width}))";
+  "height.control-lg": "calc({font.style.subtitle.size} * {font.style.subtitle.leading} + (2 * {spacing.4}) + (2 * {border.width}))";
   "element.h1.type.family": "{font.style.display.family}";
   "element.h1.type.size": "{font.style.display.size}";
   "element.h1.type.weight": "{font.style.display.weight}";
