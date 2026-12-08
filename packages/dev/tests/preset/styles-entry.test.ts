@@ -143,11 +143,11 @@ test("governed CSS import guard rejects raw .css files unless excluded", async (
   // reads the warmed cache on the synchronous hook.
   await plugin.load!((await plugin.resolveId!("uno.css"))!);
 
-  assert.throws(
-    () => plugin.load!(`${root}/src/hack.css`),
+  await assert.rejects(
+    async () => plugin.load!(`${root}/src/hack.css`),
     /raw CSS file "src\/hack\.css" cannot be imported directly/,
   );
-  deepStrictEqual(plugin.load!(`${root}/src/legacy/vendor.css`), null);
+  deepStrictEqual(await plugin.load!(`${root}/src/legacy/vendor.css`), null);
 });
 
 test("spin primitive CLI and RPC expose copied and custom primitives", async () => {
