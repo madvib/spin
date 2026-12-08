@@ -2,24 +2,15 @@
 
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { activeMode, activeTree, noteRefusal } from "../../lib/store.ts";
-import {
-  groupTokens,
-  scaleRampEdits,
-  type TokenRow,
-} from "../../lib/tokens.ts";
-import {
-  editToken,
-  editTokens,
-} from "../../lib/editing.ts";
+import { groupTokens, scaleRampEdits, type TokenRow } from "../../lib/tokens.ts";
+import { editToken, editTokens } from "../../lib/editing.ts";
 import { scaleValue } from "../../lib/scale.ts";
 import ValueInput from "../../components/demos/ValueInput.tsx";
-import {
-  ConcernPage,
-  Frame,
-  Section,
-  TokenLine,
-} from "../../components/Concern.tsx";
+import { ConcernPage, Frame, Section, TokenLine } from "../../components/Concern.tsx";
 import { RAMPS, stepName } from "./type-shared.ts";
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { button } from "@spinjs/recipes/primitives";
 
 export default function TypeRampsPage() {
   return (
@@ -33,21 +24,15 @@ export default function TypeRampsPage() {
 
 /** One ramp: compact step rows plus a scale-all tool that multiplies every step. */
 function RampSection(props: { group: string; title: string; info: string }) {
-  const rows = createMemo(() =>
-    groupTokens(activeTree(), [props.group.split(".")], activeMode())
-  );
+  const rows = createMemo(() => groupTokens(activeTree(), [props.group.split(".")], activeMode()));
   return (
     <Section title={props.title} fact={`${rows().length} steps`} info={props.info}>
       <Show
         when={rows().length > 0}
-        fallback={
-          <p>
-            This theme declares no {props.title.toLowerCase()} steps yet.
-          </p>
-        }
+        fallback={<p>This theme declares no {props.title.toLowerCase()} steps yet.</p>}
       >
         <Frame>
-          <ul class="flex flex-col">
+          <ul class={ui({ display: "flex", flexDirection: "column" })}>
             <For each={rows()}>
               {(row) => (
                 <TokenLine
@@ -55,15 +40,22 @@ function RampSection(props: { group: string; title: string; info: string }) {
                   specimen={
                     <span
                       data-studio-specimen=""
-                      class="min-w-0 flex-1 truncate px-2"
+                      class={ui({
+                        minWidth: 0,
+                        flex: 1,
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                        paddingInline: tokens.spacing[2],
+                      })}
                       style={
                         props.group === "font.size"
                           ? { "font-size": `var(${row.variable})` }
                           : props.group === "font.weight"
-                          ? { "font-weight": `var(${row.variable})` }
-                          : props.group === "font.tracking"
-                          ? { "letter-spacing": `var(${row.variable})` }
-                          : { "line-height": `var(${row.variable})` }
+                            ? { "font-weight": `var(${row.variable})` }
+                            : props.group === "font.tracking"
+                              ? { "letter-spacing": `var(${row.variable})` }
+                              : { "line-height": `var(${row.variable})` }
                       }
                     >
                       {props.group === "font.tracking" ? "TRACKING" : "AaBbCc"}
@@ -123,8 +115,15 @@ function ScaleAll(props: { rows: readonly TokenRow[] }) {
     );
   };
   return (
-    <div class="row-sm flex-wrap">
-      <label class="row-sm">
+    <div
+      class={ui({
+        display: "flex",
+        alignItems: "center",
+        gap: tokens.spacing[2],
+        flexWrap: "wrap",
+      })}
+    >
+      <label class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
         Scale all
         <input
           type="text"
@@ -134,13 +133,17 @@ function ScaleAll(props: { rows: readonly TokenRow[] }) {
           aria-label="Factor every step multiplies by"
         />
       </label>
-      <button type="button" class="secondary s-sm" onClick={commit}>
+      <button type="button" class={button({ tone: "secondary", size: "sm" })} onClick={commit}>
         Scale all ×{factor()}
       </button>
       <Show when={preview().length > 0}>
         <span>
           <For each={preview()}>
-            {(entry) => <span>{entry.path} → {entry.value}; </span>}
+            {(entry) => (
+              <span>
+                {entry.path} → {entry.value};{" "}
+              </span>
+            )}
           </For>
         </span>
       </Show>

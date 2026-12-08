@@ -1,31 +1,33 @@
 <script lang="ts">
+import { neg, outset, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { slider } from "../slider.presentation.ts";
 
 const s = slider({ value: [50], markers: [0, 25, 50, 75, 100] });
 </script>
 
-<div {...s.Root({ base: "mx-auto w-full max-w-md" })}>
+<div {...s.Root({ base: ui({ marginInline: "auto", width: "full", maxWidth: tokens.breakpoint.md }) })}>
   <div {...s.ValueText({
-    base: "mb-4 type-code text-muted",
-    focused: "text-primary",
+    base: ui({ marginBottom: tokens.spacing[4], textStyle: "code", color: tokens.color.text_muted }),
+    focused: ui({ color: tokens.color.primary }),
   })}>{s.valueText}</div>
-  <div {...s.Control({ base: "relative flex h-4 w-full touch-none items-center select-none" })}>
-    <div {...s.Track({ base: "relative h-2 w-full overflow-hidden rounded-full bg-surface-sunken" })}>
-      <div {...s.Range({ base: "absolute inset-y-0 rounded-full bg-primary" })}></div>
+  <div {...s.Control({ base: ui({ position: "relative", display: "flex", height: tokens.spacing[4], width: "full", touchAction: "none", alignItems: "center", userSelect: "none" }) })}>
+    <div {...s.Track({ base: ui({ position: "relative", height: tokens.spacing[2], width: "full", overflow: "hidden", borderRadius: tokens.radius.full, backgroundColor: tokens.color.surface_sunken }) })}>
+      <div {...s.Range({ base: ui({ position: "absolute", insetBlock: 0, borderRadius: tokens.radius.full, backgroundColor: tokens.color.primary }) })}></div>
     </div>
     <template for={s.getThumbIndexes()} as={row} key={row}>
       <span {...s.Thumb(row, {
-        base: "bare absolute top-1/2 -mt-2 -ml-2 h-4 w-4 rounded-full border-2 border-solid border-primary bg-surface",
-        focused: "ring-2 ring-border-strong",
-        dragging: "scale-110",
-        disabled: "opacity-50",
+        base: `button-bare ${ui({ position: "absolute", top: "1/2", marginTop: neg(tokens.spacing[2]), marginLeft: neg(tokens.spacing[2]), height: tokens.spacing[4], width: tokens.spacing[4], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", borderColor: tokens.color.primary, backgroundColor: tokens.color.surface })}`,
+        focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
+        dragging: ui({ scale: 1.1 }),
+        disabled: ui({ opacity: 0.5 }),
       })}></span>
       <input {...s.HiddenInput(row)} />
     </template>
   </div>
-  <div {...s.MarkerGroup({ base: "relative mt-2 h-8" })}>
+  <div {...s.MarkerGroup({ base: ui({ position: "relative", marginTop: tokens.spacing[2], height: tokens.spacing[8] }) })}>
     <template for={s.getMarkers()} as={row} key={row}>
-      <span {...s.Marker(row, { base: "absolute top-0 flex w-0 justify-center pt-4 type-caption text-muted" })}>
+      <span {...s.Marker(row, { base: ui({ position: "absolute", top: 0, display: "flex", width: 0, justifyContent: "center", paddingTop: tokens.spacing[4], textStyle: "caption", color: tokens.color.text_muted }) })}>
         <span class={["absolute left-1/2 top-0 ml-0 h-1 w-1 rounded-full bg-border-strong", { "bg-primary": row < (s.value[0] ?? 0) }]} aria-hidden="true"></span>
         {row}
       </span>

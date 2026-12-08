@@ -2,6 +2,8 @@ import { createEffect, createSignal, Show } from "solid-js";
 import { useSpinController } from "@spinjs/components/solid";
 import { colorPicker } from "@spinjs/components/color-picker";
 import { toHex } from "@spinjs/theme";
+import { inset, pct, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 export function ColorField(props: {
   value: string;
   onCommit: (value: string) => boolean;
@@ -45,7 +47,14 @@ export function ColorField(props: {
               hidden = el as HTMLInputElement;
             }}
             tabIndex={-1}
-            class="sr-only"
+            class={ui({
+              position: "absolute",
+              width: 1,
+              height: 1,
+              overflow: "hidden",
+              whiteSpace: "nowrap",
+              clipPath: inset(pct(50)),
+            })}
             onChange={(e) => {
               const ok = props.onCommit(e.currentTarget.value);
               if (!ok) e.currentTarget.value = props2.current;
@@ -67,16 +76,24 @@ export function ColorField(props: {
           // value, and a `!== undefined` test would hand them `true` — which
           // `String()`-ed into a colour input and rendered black.
           when={toHex(props.value)}
-          fallback={<span class="type-caption opacity-80">No picker for this spelling</span>}
+          fallback={
+            <span class={ui({ textStyle: "caption", opacity: 0.8 })}>
+              No picker for this spelling
+            </span>
+          }
         >
           {(current) => <Trigger current={String(current())} />}
         </Show>
       }
     >
-      <div class="row-sm">
+      <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
         <Show
           when={toHex(props.value)}
-          fallback={<span class="type-caption opacity-80">No picker for this spelling</span>}
+          fallback={
+            <span class={ui({ textStyle: "caption", opacity: 0.8 })}>
+              No picker for this spelling
+            </span>
+          }
         >
           {(current) => <Trigger current={String(current())} />}
         </Show>

@@ -28,28 +28,29 @@ export function buildStylingMarkdown(routePath: string): string | undefined {
       "",
       "Use the scale first. Bracketed numbers such as `w-[13rem]` and `top-[3px]` exist for one-off geometry. Bracketed colors and font sizes do not resolve because they make a design decision without telling the theme.",
       "",
-      "Continue with [Layout](/docs/utilities/layout), [Surfaces](/docs/utilities/surfaces), [Motion](/docs/utilities/motion), and [Shortcuts](/docs/utilities/shortcuts). The generated list of every utility lives in the [Utility Catalog](/docs/utilities/catalog).",
+      "Continue with [Layout](/docs/utilities/layout), [Surfaces](/docs/utilities/surfaces), [Motion](/docs/utilities/motion), and [Patterns](/docs/utilities/patterns). The generated list of every utility lives in the [Utility Catalog](/docs/utilities/catalog).",
     ].join("\n");
   }
-  if (routePath === "/docs/utilities/shortcuts") {
+  if (routePath === "/docs/utilities/patterns") {
     return [
-      "## A shortcut is still made of atoms",
+      "## A pattern is still made of atoms",
       "",
-      "Compose utilities directly while a layout is taking shape. When the same arrangement appears across screens, give it a project-owned name. The shortcut expands into the same theme-backed utilities.",
+      "Compose utilities directly while a layout is taking shape. When the same arrangement appears across screens, name it with a pattern call. The pattern expands into the same theme-backed declarations.",
       "",
-      "## Declare static shortcuts in spin/shortcuts.json",
+      "## Four patterns, closed at four",
       "",
-      "```json",
-      "{",
-      '  "stack": "flex flex-col gap-4",',
-      '  "row": "flex items-center gap-4",',
-      '  "split": "flex items-center justify-between gap-4"',
-      "}",
+      "```ts",
+      "import { Row, Stack } from \"@spinjs/recipes/runtime\";",
+      "import { tokens } from \"@spinjs/theme/tokens\";",
+      "",
+      "const stack = Stack({ gap: tokens.spacing[4] });",
+      "const row = Row({ align: \"center\", gap: tokens.spacing[4] });",
+      "const split = Row({ align: \"center\", justify: \"between\", gap: tokens.spacing[4] });",
       "```",
       "",
-      "The build and lints read this file, so the shortcut name and every utility inside it are validated together. The bundler `shortcuts` option is an overlay for function-based shortcuts that JSON cannot express.",
+      "The build checks every call, so a pattern name and every value inside it are validated together.",
       "",
-      "Spin ships no project layout shortcuts. Names such as `stack`, `row`, and `split` exist only because the project declares them.",
+      "New layout needs compose `ui()` calls — never a fifth pattern.",
     ].join("\n");
   }
   if (routePath === "/docs/theme/long-form") {

@@ -10,7 +10,6 @@ const STEMS = readdirSync(new URL("./examples/", import.meta.url))
   .map((file) => file.slice(0, -".spin".length))
   .sort();
 
-
 test("every specimen renders from the tooltip surface", () => {
   for (const stem of STEMS) {
     const html = read(stem);
@@ -28,7 +27,7 @@ test("every specimen zeros the UA margin and anchors free of the layout", () => 
     assert.ok(at !== -1, `${stem} must spread the content bag`);
     const tag = html.slice(at, html.indexOf(">", at));
     assert.ok(
-      tag.includes("fixed m-0"),
+      tag.includes('position: "fixed"') && tag.includes("margin: 0"),
       `${stem} must pin the tip to the measured origin, not the UA auto margin`,
     );
   }
@@ -37,7 +36,10 @@ test("every specimen zeros the UA margin and anchors free of the layout", () => 
 test("the arrow specimen shows only its two outer edges", () => {
   const html = read("with-arrow");
   assert.ok(
-    html.includes("border-b-0 border-r-0 border-l border-t"),
+    html.includes("borderBottomWidth: 0") &&
+      html.includes("borderRightWidth: 0") &&
+      html.includes("borderLeftWidth:") &&
+      html.includes("borderTopWidth:"),
     "with-arrow must open the inner corner so the seam never paints",
   );
 });

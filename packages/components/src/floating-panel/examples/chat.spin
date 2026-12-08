@@ -1,56 +1,58 @@
 <script lang="ts">
+import { pct, rem, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
   import { floatingPanel } from "../floating-panel.presentation.ts";
 
   const s = floatingPanel({ defaultOpen: true, size: "{\"w\":360,\"h\":340}", minSize: "{\"w\":280,\"h\":260}", maxSize: "{\"w\":540,\"h\":480}" });
 </script>
 
-<div class="grid w-full justify-items-center gap-2">
-  <button {...s.Trigger({ base: "s-sm w-fit" })}>Open chat</button>
+<div class={ui({ display: "grid", width: "full", justifyItems: "center", gap: tokens.spacing[2] })}>
+  <button {...s.Trigger({ base: `button-sm ${ui({ width: "fit" })}` })}>Open chat</button>
   <div {...s.Positioner({
-    base: "relative w-full",
-    open: "h-[23rem]",
-    closed: "hidden",
+    base: ui({ position: "relative", width: "full" }),
+    open: ui({ height: rem(23) }),
+    closed: ui({ display: "none" }),
   })}>
     <div {...s.Content({
-      base: "absolute left-0 top-0 flex flex-col overflow-hidden rounded-lg border bg-surface-raised shadow-lg",
-      closed: "pointer-events-none invisible scale-95 opacity-0",
-      minimized: "h-12 overflow-hidden",
-      maximized: "h-full w-full",
+      base: ui({ position: "absolute", left: 0, top: 0, display: "flex", flexDirection: "column", overflow: "hidden", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, boxShadow: tokens.shadow.lg }),
+      closed: ui({ pointerEvents: "none", visibility: "invisible", scale: 0.95, opacity: 0 }),
+      minimized: ui({ height: tokens.spacing[12], overflow: "hidden" }),
+      maximized: ui({ height: "full", width: "full" }),
     })}>
       <div {...s.DragTrigger({
-        base: "flex items-center justify-between gap-2 border-b border p-3 cursor-grab",
-        dragging: "cursor-grabbing",
+        base: ui({ display: "flex", alignItems: "center", justifyContent: "between", gap: tokens.spacing[2], borderBottomWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, padding: tokens.spacing[3], cursor: "grab" }),
+        dragging: ui({ cursor: "grabbing" }),
       })}>
-        <div class="flex min-w-0 items-center gap-2">
-          <span class="i-lucide-grip-vertical shrink-0 type-code text-muted" aria-hidden="true"></span>
-          <span class="truncate type-label">Customer Support</span>
+        <div class={ui({ display: "flex", minWidth: 0, alignItems: "center", gap: tokens.spacing[2] })}>
+          <span class={`i-lucide-grip-vertical ${ui({ flexShrink: 0, textStyle: "code", color: tokens.color.text_muted })}`} aria-hidden="true"></span>
+          <span class={ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textStyle: "label" })}>Customer Support</span>
         </div>
-        <div class="flex shrink-0 items-center gap-1"><button {...s.StageTrigger({ stage: "minimized" }, { base: "ghost icon s-sm text-muted hover:bg-surface" })}><span class="i-lucide-minus type-caption" aria-hidden="true"></span></button>
-          <button {...s.StageTrigger({ stage: "maximized" }, { base: "ghost icon s-sm text-muted hover:bg-surface" })}><span class="i-lucide-square type-caption" aria-hidden="true"></span></button>
-          <button {...s.StageTrigger({ stage: "default" }, { base: "ghost icon s-sm text-muted hover:bg-surface" })}><span class="i-lucide-copy type-caption" aria-hidden="true"></span></button>
-          <button {...s.CloseTrigger({ base: "ghost icon s-sm text-muted hover:bg-surface" })}><span class="i-lucide-x type-caption" aria-hidden="true"></span></button></div>
+        <div class={ui({ display: "flex", flexShrink: 0, alignItems: "center", gap: tokens.spacing[1] })}><button {...s.StageTrigger({ stage: "minimized" }, { base: `button-ghost button-icon-only button-sm ${ui({ color: tokens.color.text_muted, states: { hover: { backgroundColor: tokens.color.surface } } })}` })}><span class={`i-lucide-minus ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
+          <button {...s.StageTrigger({ stage: "maximized" }, { base: `button-ghost button-icon-only button-sm ${ui({ color: tokens.color.text_muted, states: { hover: { backgroundColor: tokens.color.surface } } })}` })}><span class={`i-lucide-square ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
+          <button {...s.StageTrigger({ stage: "default" }, { base: `button-ghost button-icon-only button-sm ${ui({ color: tokens.color.text_muted, states: { hover: { backgroundColor: tokens.color.surface } } })}` })}><span class={`i-lucide-copy ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
+          <button {...s.CloseTrigger({ base: `button-ghost button-icon-only button-sm ${ui({ color: tokens.color.text_muted, states: { hover: { backgroundColor: tokens.color.surface } } })}` })}><span class={`i-lucide-x ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button></div>
       </div>
-      <div class="flex items-center gap-2 border-b border px-4 py-2">
-          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary type-caption-emphasized text-on-primary">CS</span>
-          <div class="min-w-0"><p>Customer Support</p><p class="text-semantic-success">Online</p></div>
+      <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], borderBottomWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, paddingInline: tokens.spacing[4], paddingBlock: tokens.spacing[2] })}>
+          <span class={ui({ display: "flex", height: tokens.spacing[8], width: tokens.spacing[8], flexShrink: 0, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.full, backgroundColor: tokens.color.primary, textStyle: "caption-emphasized", color: tokens.color.on_primary })}>CS</span>
+          <div class={ui({ minWidth: 0 })}><p>Customer Support</p><p class={ui({ color: tokens.color.semantic.success })}>Online</p></div>
         </div>
-<div data-messages class="grid flex-1 content-start gap-2 overflow-y-auto p-4 type-body">
-        <div class="max-w-[80%] rounded-md rounded-sm bg-surface px-3 py-2">Hello! How can I help you today?</div>
-        <div class="max-w-[80%] justify-self-end rounded-md rounded-sm bg-primary px-3 py-2 text-on-primary">Hi, I have a question about your product.</div>
-        <div class="max-w-[80%] rounded-md rounded-sm bg-surface px-3 py-2">Happy to help! What would you like to know?</div>
+<div data-messages class={ui({ display: "grid", flex: 1, alignContent: "start", gap: tokens.spacing[2], overflowY: "auto", padding: tokens.spacing[4], textStyle: "body" })}>
+        <div class={ui({ maxWidth: pct(80), borderRadius: tokens.radius.md, borderRadius: tokens.radius.sm, backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2] })}>Hello! How can I help you today?</div>
+        <div class={ui({ maxWidth: pct(80), justifySelf: "end", borderRadius: tokens.radius.md, borderRadius: tokens.radius.sm, backgroundColor: tokens.color.primary, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2], color: tokens.color.on_primary })}>Hi, I have a question about your product.</div>
+        <div class={ui({ maxWidth: pct(80), borderRadius: tokens.radius.md, borderRadius: tokens.radius.sm, backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2] })}>Happy to help! What would you like to know?</div>
       </div>
-      <div class="flex gap-2 border-t border bg-surface p-3">
-        <input data-chat-input type="text" placeholder="Type a message…" class="bare min-w-0 flex-1 px-3 py-2">
-        <button data-send class="bare flex h-8 max-h-8 min-h-0 w-8 items-center justify-center hover:bg-primary hover:text-on-primary"><span class="i-lucide-send type-code" aria-hidden="true"></span></button>
+      <div class={ui({ display: "flex", gap: tokens.spacing[2], borderTopWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: tokens.spacing[3] })}>
+        <input data-chat-input type="text" placeholder="Type a message…" class={`field-bare ${ui({ minWidth: 0, flex: 1, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2] })}`}>
+        <button data-send class={`button-bare ${ui({ display: "flex", height: tokens.spacing[8], maxHeight: tokens.spacing[8], minHeight: 0, width: tokens.spacing[8], alignItems: "center", justifyContent: "center", states: { hover: { backgroundColor: tokens.color.primary, color: tokens.color.on_primary } } })}`}><span class={`i-lucide-send ${ui({ textStyle: "code" })}`} aria-hidden="true"></span></button>
       </div>
-      <button {...s.ResizeTrigger("n", { base: "bare absolute inset-x-0 top-0 z-10 h-2 min-h-0 border-0 p-0 cursor-ns-resize" })} aria-hidden="true"></button>
-      <button {...s.ResizeTrigger("s", { base: "bare absolute inset-x-0 bottom-0 z-10 h-2 min-h-0 border-0 p-0 cursor-ns-resize" })} aria-hidden="true"></button>
-      <button {...s.ResizeTrigger("e", { base: "bare absolute inset-y-0 right-0 z-10 w-2 min-h-0 border-0 p-0 cursor-ew-resize" })} aria-hidden="true"></button>
-      <button {...s.ResizeTrigger("w", { base: "bare absolute inset-y-0 left-0 z-10 w-2 min-h-0 border-0 p-0 cursor-ew-resize" })} aria-hidden="true"></button>
-      <button {...s.ResizeTrigger("ne", { base: "bare absolute right-0 top-0 z-20 h-3 min-h-0 w-3 border-0 p-0 cursor-nesw-resize" })} aria-hidden="true"></button>
-      <button {...s.ResizeTrigger("nw", { base: "bare absolute left-0 top-0 z-20 h-3 min-h-0 w-3 border-0 p-0 cursor-nwse-resize" })} aria-hidden="true"></button>
-      <button {...s.ResizeTrigger("se", { base: "bare absolute right-0 bottom-0 z-20 flex h-4 min-h-0 w-4 items-end justify-end border-0 p-1 text-muted cursor-nwse-resize" })} aria-hidden="true"><span class="h-2 w-2 border-b-2 border-r-2 border-strong opacity-50"></span></button>
-      <button {...s.ResizeTrigger("sw", { base: "bare absolute left-0 bottom-0 z-20 h-3 min-h-0 w-3 border-0 p-0 cursor-nesw-resize" })} aria-hidden="true"></button>
+      <button {...s.ResizeTrigger("n", { base: `button-bare ${ui({ position: "absolute", insetInline: 0, top: 0, zIndex: 10, height: tokens.spacing[2], minHeight: 0, borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: 0, cursor: "ns-resize" })}` })} aria-hidden="true"></button>
+      <button {...s.ResizeTrigger("s", { base: `button-bare ${ui({ position: "absolute", insetInline: 0, bottom: 0, zIndex: 10, height: tokens.spacing[2], minHeight: 0, borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: 0, cursor: "ns-resize" })}` })} aria-hidden="true"></button>
+      <button {...s.ResizeTrigger("e", { base: `button-bare ${ui({ position: "absolute", insetBlock: 0, right: 0, zIndex: 10, width: tokens.spacing[2], minHeight: 0, borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: 0, cursor: "ew-resize" })}` })} aria-hidden="true"></button>
+      <button {...s.ResizeTrigger("w", { base: `button-bare ${ui({ position: "absolute", insetBlock: 0, left: 0, zIndex: 10, width: tokens.spacing[2], minHeight: 0, borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: 0, cursor: "ew-resize" })}` })} aria-hidden="true"></button>
+      <button {...s.ResizeTrigger("ne", { base: `button-bare ${ui({ position: "absolute", right: 0, top: 0, zIndex: 20, height: tokens.spacing[3], minHeight: 0, width: tokens.spacing[3], borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: 0, cursor: "nesw-resize" })}` })} aria-hidden="true"></button>
+      <button {...s.ResizeTrigger("nw", { base: `button-bare ${ui({ position: "absolute", left: 0, top: 0, zIndex: 20, height: tokens.spacing[3], minHeight: 0, width: tokens.spacing[3], borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: 0, cursor: "nwse-resize" })}` })} aria-hidden="true"></button>
+      <button {...s.ResizeTrigger("se", { base: `button-bare ${ui({ position: "absolute", right: 0, bottom: 0, zIndex: 20, display: "flex", height: tokens.spacing[4], minHeight: 0, width: tokens.spacing[4], alignItems: "end", justifyContent: "end", borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: tokens.spacing[1], color: tokens.color.text_muted, cursor: "nwse-resize" })}` })} aria-hidden="true"><span class={ui({ height: tokens.spacing[2], width: tokens.spacing[2], borderBottomWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderRightWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderColor: tokens.color.border_strong, opacity: 0.5 })}></span></button>
+      <button {...s.ResizeTrigger("sw", { base: `button-bare ${ui({ position: "absolute", left: 0, bottom: 0, zIndex: 20, height: tokens.spacing[3], minHeight: 0, width: tokens.spacing[3], borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: 0, cursor: "nesw-resize" })}` })} aria-hidden="true"></button>
     </div>
   </div>
 </div>

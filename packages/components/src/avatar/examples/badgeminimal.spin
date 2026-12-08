@@ -1,16 +1,18 @@
 <script lang="ts">
+import { neg, rem, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
   import { avatar } from "../avatar.presentation.ts";
 
   const machine = avatar({ label: "Avatar", fallback: "AB", src: "https://i.pravatar.cc/80?img=1" });
 </script>
 
 
-<div class="mx-auto flex w-full max-w-[20rem] justify-center">
-  <div class="relative">
-    <span {...machine.Root({ base: "relative grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-lg bg-surface-sunken type-lead text-muted" })}>
-      <img show={machine.src !== "" && machine.status !== "error"} draggable="false" {...machine.Image({ base: "h-full w-full object-cover", visible: "visible", hidden: "invisible" })} />
-      <span show={!machine.loaded} aria-hidden="true" {...machine.Fallback({ base: "grid h-full w-full place-items-center", visible: "visible", hidden: "invisible" })}>AB</span>
+<div class={ui({ marginInline: "auto", display: "flex", width: "full", maxWidth: rem(20), justifyContent: "center" })}>
+  <div class={ui({ position: "relative" })}>
+    <span {...machine.Root({ base: ui({ position: "relative", display: "grid", height: tokens.spacing[16], width: tokens.spacing[16], flexShrink: 0, placeItems: "center", overflow: "hidden", borderRadius: tokens.radius.lg, backgroundColor: tokens.color.surface_sunken, textStyle: "lead", color: tokens.color.text_muted }) })}>
+      <img show={machine.src !== "" && machine.status !== "error"} draggable="false" {...machine.Image({ base: ui({ height: "full", width: "full", objectFit: "cover" }), visible: ui({ visibility: "visible" }), hidden: ui({ visibility: "invisible" }) })} />
+      <span show={!machine.loaded} aria-hidden="true" {...machine.Fallback({ base: ui({ display: "grid", height: "full", width: "full", placeItems: "center" }), visible: ui({ visibility: "visible" }), hidden: ui({ visibility: "invisible" }) })}>AB</span>
     </span>
-    <badge class="badge-danger absolute -top-1 -right-1 grid h-6 w-6 place-items-center">6</badge>
+    <badge class={`badge-danger ${ui({ position: "absolute", top: neg(tokens.spacing[1]), right: neg(tokens.spacing[1]), display: "grid", height: tokens.spacing[6], width: tokens.spacing[6], placeItems: "center" })}`}>6</badge>
   </div>
 </div>

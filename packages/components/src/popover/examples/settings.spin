@@ -1,36 +1,38 @@
 <script lang="ts">
+import { rem, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { popover } from "../popover.controller-def.ts";
 
 const ctl = popover();
 </script>
 
-<button {...ctl.Trigger({ base: "inline-flex items-center justify-center ghost icon s-sm transition-colors hover:bg-surface" })}>
+<button {...ctl.Trigger({ base: `button-ghost icon button-sm ${ui({ display: "inline-flex", alignItems: "center", justifyContent: "center", transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface } } })}` })}>
   <span class="i-lucide-settings icon-sm" aria-hidden="true"></span>
-  <span class="sr-only">Settings</span>
+  <span class="visually-hidden">Settings</span>
 </button>
 
-<popover {...ctl.Content({ base: "m-0 rounded-lg border bg-surface-raised shadow-lg position-area-bottom-span-right w-64 max-w-[16rem]" })}>
-  <div class="border-b p-3">
+<popover {...ctl.Content({ base: ui({ margin: 0, borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, boxShadow: tokens.shadow.lg, positionArea: "bottom span-right", width: tokens.spacing[64], maxWidth: rem(16) }) })}>
+  <div class={ui({ borderBottomWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, padding: tokens.spacing[3] })}>
     <p>Settings</p>
   </div>
-  <div class="flex flex-col gap-1 p-2">
+  <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1], padding: tokens.spacing[2] })}>
     <label
-      class="flex cursor-pointer items-center justify-between rounded-md px-3 py-2 hover:bg-surface">
+      class={ui({ display: "flex", cursor: "pointer", alignItems: "center", justifyContent: "between", borderRadius: tokens.radius.md, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2], states: { hover: { backgroundColor: tokens.color.surface } } })}>
       <span
-        class="flex items-center gap-2 type-body"><span class="i-lucide-moon icon-sm text-muted" aria-hidden="true"></span>Dark Mode</span>
+        class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], textStyle: "body" })}><span class={`i-lucide-moon icon-sm ${ui({ color: tokens.color.text_muted })}`} aria-hidden="true"></span>Dark Mode</span>
       <input type="checkbox" role="switch" data-setting="dark" />
     </label>
     <label
-      class="flex cursor-pointer items-center justify-between rounded-md px-3 py-2 hover:bg-surface">
+      class={ui({ display: "flex", cursor: "pointer", alignItems: "center", justifyContent: "between", borderRadius: tokens.radius.md, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2], states: { hover: { backgroundColor: tokens.color.surface } } })}>
       <span
-        class="flex items-center gap-2 type-body"><span class="i-lucide-bell icon-sm text-muted" aria-hidden="true"></span>Notifications</span>
+        class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], textStyle: "body" })}><span class={`i-lucide-bell icon-sm ${ui({ color: tokens.color.text_muted })}`} aria-hidden="true"></span>Notifications</span>
       <input type="checkbox" role="switch" checked
         data-setting="notifications" />
     </label>
     <label
-      class="flex cursor-pointer items-center justify-between rounded-md px-3 py-2 hover:bg-surface">
+      class={ui({ display: "flex", cursor: "pointer", alignItems: "center", justifyContent: "between", borderRadius: tokens.radius.md, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2], states: { hover: { backgroundColor: tokens.color.surface } } })}>
       <span
-        class="flex items-center gap-2 type-body"><span class="i-lucide-shield icon-sm text-muted" aria-hidden="true"></span>Two-Factor Auth</span>
+        class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], textStyle: "body" })}><span class={`i-lucide-shield icon-sm ${ui({ color: tokens.color.text_muted })}`} aria-hidden="true"></span>Two-Factor Auth</span>
       <input type="checkbox" role="switch" checked data-setting="twofactor" />
     </label>
   </div>

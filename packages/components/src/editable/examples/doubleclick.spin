@@ -1,19 +1,21 @@
 <script lang="ts">
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
   import { editable } from "../editable.presentation.ts";
 
   const s = editable({ value: "Double-click me to edit", placeholder: "Double-click to edit…", activationMode: "dblclick" });
 </script>
 
-<div {...s.Root({ base: "w-full" })}>
-  <div class="mb-1 flex items-center gap-2">
-    <span class="i-lucide-mouse-pointer-2 text-muted" aria-hidden="true"></span>
-    <label {...s.Label({ base: "transition-colors duration-fast ease-decelerate" })}>Double-click me to edit</label>
+<div {...s.Root({ base: ui({ width: "full" }) })}>
+  <div class={ui({ marginBottom: tokens.spacing[1], display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+    <span class={`i-lucide-mouse-pointer-2 ${ui({ color: tokens.color.text_muted })}`} aria-hidden="true"></span>
+    <label {...s.Label({ base: ui({ transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }) })}>Double-click me to edit</label>
   </div>
 
-  <div {...s.Area({ base: "relative rounded-md border bg-surface-raised transition-shadow duration-fast ease-decelerate" })}>
-    <span show={!s.editing} {...s.Preview({ base: "block min-w-0 cursor-text px-2 py-1 type-body transition-colors duration-fast ease-decelerate hover:text-primary" })}>{s.valueText}</span>
-    <input show={s.editing} {...s.Input({ base: "bare w-full px-2 py-1 transition-colors duration-fast ease-decelerate placeholder:text-muted" })} />
+  <div {...s.Area({ base: ui({ position: "relative", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, transitionProperty: ["box-shadow"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }) })}>
+    <span show={!s.editing} {...s.Preview({ base: ui({ display: "block", minWidth: 0, cursor: "text", paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate, states: { hover: { color: tokens.color.primary } } }) })}>{s.valueText}</span>
+    <input show={s.editing} {...s.Input({ base: `field-bare ${ui({ width: "full", paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate, states: { placeholder: { color: tokens.color.text_muted } } })}` })} />
   </div>
 
-  <p class="text-muted">Double-click the text above to start editing</p>
+  <p class={ui({ color: tokens.color.text_muted })}>Double-click the text above to start editing</p>
 </div>

@@ -1,4 +1,6 @@
 <script lang="ts">
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { splitter } from "../splitter.presentation.ts";
 
 const outer = splitter({
@@ -12,42 +14,42 @@ const inner = splitter({
 });
 </script>
 
-<div class="h-60 w-full">
- <div {...outer.Root({ base: "gap-2" })}>
+<div class={ui({ height: tokens.spacing[60], width: "full" })}>
+ <div {...outer.Root({ base: ui({ gap: tokens.spacing[2] }) })}>
   <template for={outer.getItems()} as={row} key={row.id}>
    <div {...outer.Item(row, {
-     base: "min-h-0 min-w-0 rounded-md border bg-surface-raised transition-colors duration-fast ease-decelerate",
+     base: ui({ minHeight: 0, minWidth: 0, borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
      handle: "grid shrink-0 place-items-center border-transparent bg-transparent hover:bg-surface-sunken focus:bg-surface-sunken",
      handleHorizontal: "w-2 cursor-col-resize",
      handleVertical: "h-2 cursor-row-resize",
    })}>
     <span
       show={row.id !== "middle"}
-      {...outer.ItemLabel(row, { base: "block p-2 type-caption text-muted", handle: "hidden" })}
+      {...outer.ItemLabel(row, { base: ui({ display: "block", padding: tokens.spacing[2], textStyle: "caption", color: tokens.color.text_muted }), handle: "hidden" })}
     >{row.id}</span>
     <span {...outer.ItemIndicator(row, {
-      base: "hidden rounded-full bg-border-strong transition-all duration-fast ease-decelerate",
+      base: ui({ display: "none", borderRadius: tokens.radius.full, backgroundColor: tokens.color.border_strong, transitionProperty: "all", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
       handle: "block",
-      horizontal: "h-8 w-1",
-      vertical: "h-1 w-8",
+      horizontal: ui({ height: tokens.spacing[8], width: tokens.spacing[1] }),
+      vertical: ui({ height: tokens.spacing[1], width: tokens.spacing[8] }),
     })}></span>
     <div
-      {...inner.Root({ base: "h-full w-full gap-2" })}
+      {...inner.Root({ base: ui({ height: "full", width: "full", gap: tokens.spacing[2] }) })}
       show={row.id === "middle"}
     >
      <template for={inner.getItems()} as={cell} key={cell.id}>
       <div {...inner.Item(cell, {
-        base: "min-h-0 min-w-0 rounded-md border bg-surface-raised transition-colors duration-fast ease-decelerate",
+        base: ui({ minHeight: 0, minWidth: 0, borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
         handle: "grid shrink-0 place-items-center border-transparent bg-transparent hover:bg-surface-sunken focus:bg-surface-sunken",
         handleHorizontal: "w-2 cursor-col-resize",
         handleVertical: "h-2 cursor-row-resize",
       })}>
-       <span {...inner.ItemLabel(cell, { base: "block p-2 type-caption text-muted", handle: "hidden" })}>{cell.id}</span>
+       <span {...inner.ItemLabel(cell, { base: ui({ display: "block", padding: tokens.spacing[2], textStyle: "caption", color: tokens.color.text_muted }), handle: "hidden" })}>{cell.id}</span>
        <span {...inner.ItemIndicator(cell, {
-         base: "hidden rounded-full bg-border-strong transition-all duration-fast ease-decelerate",
+         base: ui({ display: "none", borderRadius: tokens.radius.full, backgroundColor: tokens.color.border_strong, transitionProperty: "all", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
          handle: "block",
-         horizontal: "h-8 w-1",
-         vertical: "h-1 w-8",
+         horizontal: ui({ height: tokens.spacing[8], width: tokens.spacing[1] }),
+         vertical: ui({ height: tokens.spacing[1], width: tokens.spacing[8] }),
        })}></span>
       </div>
      </template>

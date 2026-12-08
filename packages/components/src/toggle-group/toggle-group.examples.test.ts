@@ -29,7 +29,8 @@ test("every authored example shows the pressed state live", () => {
       `${stem} must key the off ink on the live pressed state, or the static muted class fights the pressed fill`,
     );
     assert.ok(
-      html.includes("bg-surface") && html.includes("text-muted"),
+      html.includes("backgroundColor: tokens.color.surface") &&
+        html.includes("color: tokens.color.text_muted"),
       `${stem} must paint the on fill and the off ink in its item bag`,
     );
   }
@@ -41,17 +42,14 @@ test("the multiple example reuses the single-select markup", () => {
     html.includes('<include file="./basic.spin"'),
     "multiple must include the basic markup so the pressed visual stays one definition",
   );
-  assert.ok(
-    html.includes("multiple: true"),
-    "multiple must run the group in multiple mode",
-  );
+  assert.ok(html.includes("multiple: true"), "multiple must run the group in multiple mode");
 });
 
 test("icon glyphs outside flex items take inline-block", () => {
   for (const stem of ["icons", "toolbar"]) {
     const html = read(stem);
     assert.ok(
-      html.includes("inline-block i-lucide-"),
+      html.includes("i-lucide-") && html.includes('display: "inline-block"'),
       `${stem} must blockify its icon spans so the glyph takes size`,
     );
   }

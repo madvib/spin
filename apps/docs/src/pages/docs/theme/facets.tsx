@@ -6,6 +6,9 @@ import type { JSX } from "solid-js";
 import { mode } from "@spinjs/kit";
 import { Code, PageHeader, Section, Specimen } from "../../../ui/index.ts";
 import { THEMES_SNIPPETS } from "./themes.snippets.ts";
+import { ch, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { button } from "@spinjs/recipes/primitives";
 
 const PALETTE_SUBTREE_MARKUP = `<card data-palette="terracotta">
   <card-header>
@@ -15,7 +18,7 @@ const PALETTE_SUBTREE_MARKUP = `<card data-palette="terracotta">
     </card-description>
   </card-header>
   <card-footer>
-    <button type="button" class="primary">Explore collection</button>
+    <button type="button" class={button({ tone: "primary" })}>Explore collection</button>
   </card-footer>
 </card>`;
 
@@ -23,26 +26,24 @@ export default function ThemesFacets(): JSX.Element {
   const oppositeMode = () => (mode() === "dark" ? "light" : "dark");
 
   return (
-    <main class="flex flex-col">
+    <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
         title="Alternate Palettes"
         lede="Change the colorway without duplicating the design."
       />
 
       <Section id="model" title="One brand, many colorways">
-        <p class="max-w-prose">
-          A palette facet overrides color roles and inherits everything else from
-          the brand: typography, spacing, shape, motion, and component behavior.
-          That makes seasonal themes, workspace branding, and high-contrast
-          sections variations of one design instead of separate themes to
-          maintain.
+        <p class={ui({ maxWidth: ch(65) })}>
+          A palette facet overrides color roles and inherits everything else from the brand:
+          typography, spacing, shape, motion, and component behavior. That makes seasonal themes,
+          workspace branding, and high-contrast sections variations of one design instead of
+          separate themes to maintain.
         </p>
-        <p class="max-w-prose">
-          Set <code>data-palette="&lt;name&gt;"</code> on the document to switch
-          the whole product, or on a container to recolor one part of the page.
-          Mode still composes with it.
+        <p class={ui({ maxWidth: ch(65) })}>
+          Set <code>data-palette="&lt;name&gt;"</code> on the document to switch the whole product,
+          or on a container to recolor one part of the page. Mode still composes with it.
         </p>
-        <div class="my-4">
+        <div class={ui({ marginBlock: tokens.spacing[4] })}>
           <Specimen
             title="Scoped palette + inverted mode on a single card"
             code={PALETTE_SUBTREE_MARKUP}
@@ -50,18 +51,36 @@ export default function ThemesFacets(): JSX.Element {
               <div
                 data-palette="terracotta"
                 data-mode={oppositeMode()}
-                class="flex min-w-0 flex-col gap-3 rounded-lg border bg-surface p-5"
+                class={ui({
+                  display: "flex",
+                  minWidth: 0,
+                  flexDirection: "column",
+                  gap: tokens.spacing[3],
+                  borderRadius: tokens.radius.lg,
+                  borderWidth: tokens.border.width,
+                  borderStyle: "solid",
+                  borderColor: tokens.color.border,
+                  backgroundColor: tokens.color.surface,
+                  padding: tokens.spacing[5],
+                })}
               >
-                <div class="type-heading">Featured callout</div>
-                <p class="text-muted">
-                  Applies the Terracotta palette in {oppositeMode()} mode while
-                  keeping the active design language's typography and geometry.
+                <div class={ui({ textStyle: "heading" })}>Featured callout</div>
+                <p class={ui({ color: tokens.color.text_muted })}>
+                  Applies the Terracotta palette in {oppositeMode()} mode while keeping the active
+                  design language's typography and geometry.
                 </p>
-                <div class="flex flex-wrap items-center gap-2">
-                  <button type="button" class="primary">
+                <div
+                  class={ui({
+                    display: "flex",
+                    flexWrap: "wrap",
+                    alignItems: "center",
+                    gap: tokens.spacing[2],
+                  })}
+                >
+                  <button type="button" class={button({ tone: "primary" })}>
                     Explore collection
                   </button>
-                  <button type="button" class="secondary">
+                  <button type="button" class={button({ tone: "secondary" })}>
                     Learn more
                   </button>
                 </div>
@@ -72,13 +91,12 @@ export default function ThemesFacets(): JSX.Element {
       </Section>
 
       <Section id="authoring" title="Author the colorway as a focused file">
-        <p class="max-w-prose">
-          Add <code>&lt;name&gt;.palette.json</code> inside{" "}
-          <code>spin/&lt;brand&gt;/themes/</code>. Declare only the color roles that
-          change. Spin validates every fill-and-ink pair in light and dark mode
-          before the palette is served.
+        <p class={ui({ maxWidth: ch(65) })}>
+          Add <code>&lt;name&gt;.palette.json</code> inside <code>spin/&lt;brand&gt;/themes/</code>.
+          Declare only the color roles that change. Spin validates every fill-and-ink pair in light
+          and dark mode before the palette is served.
         </p>
-        <div class="my-3">
+        <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <Code
             code={THEMES_SNIPPETS.paletteFacet}
             lang="json"
@@ -87,7 +105,7 @@ export default function ThemesFacets(): JSX.Element {
         </div>
       </Section>
 
-      <p class="max-w-prose text-muted">
+      <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
         Need a tighter layout instead of a new colorway? See{" "}
         <A href="/docs/theme/density">Density</A>. For the base palette roles, see{" "}
         <A href="/docs/theme/palettes">Colors</A>.

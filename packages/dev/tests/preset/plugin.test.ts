@@ -95,3 +95,23 @@ test("no npm: specifiers survive the cutover", async () => {
   );
   assert(!strip, "the npm: strip is gone with the last npm: import");
 });
+
+test("exports-map subpaths resolve ahead of their prefix", async () => {
+  const entries = await spinAliases();
+  const indexOf = (
+    predicate: (value: typeof entries[number]) => boolean,
+  ): number => entries.findIndex(predicate);
+  const resolve = indexOf((entry) => entry.find === "@spinjs/theme/resolve");
+  const themePrefix = indexOf(
+    (entry) =>
+      entry.find instanceof RegExp &&
+      (entry.find as RegExp).test("@spinjs/theme/resolve"),
+  );
+  assert(resolve > -1, "the resolve subpath has an exact entry");
+  assert(themePrefix > -1, "the theme prefix still exists");
+  assert(resolve < themePrefix, "exact entry precedes the prefix");
+  assert(
+    (entries[resolve] as { replacement: string }).replacement.endsWith("pipeline/resolve.ts"),
+    "resolve maps to the pipeline module, not src/resolve",
+  );
+});

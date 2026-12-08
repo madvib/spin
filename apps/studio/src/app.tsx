@@ -61,6 +61,8 @@ import { installShortcuts } from "./lib/shortcuts.ts";
  * The chrome's own theme. A constant rather than a lookup, so the shell does
  * not depend on discovery having succeeded before it can render.
  */
+import { ui, vh } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 const STUDIO_THEME = "studio";
 
 // The nav reads the route table rather than keeping its own copy of the
@@ -207,7 +209,14 @@ export default function App() {
             // and never changes, so a themed host that stays quiet inherits
             // the document root's ink instead of its own.
             // The shell is one viewport; its panes own the scroll.
-            class="flex h-screen min-h-0 flex-col overflow-hidden bg-surface"
+            class={ui({
+              display: "flex",
+              height: vh(100),
+              minHeight: 0,
+              flexDirection: "column",
+              overflow: "hidden",
+              backgroundColor: tokens.color.surface,
+            })}
           >
             {/* The studio's own boundary. It sits INSIDE the themed shell,
                 so a failure is drawn with the studio's surfaces and ink
@@ -215,15 +224,39 @@ export default function App() {
                 survives: the studio is broken, not gone. A tool that cannot
                 show you its own error is a tool you cannot trust. */}
             <StudioError>
-              <div class="flex min-h-0 min-w-0 flex-1 flex-col">
+              <div
+                class={ui({
+                  display: "flex",
+                  minHeight: 0,
+                  minWidth: 0,
+                  flex: 1,
+                  flexDirection: "column",
+                })}
+              >
                 <TopBar />
-                <main class="flex min-h-0 min-w-0 flex-1 flex-col">
+                <main
+                  class={ui({
+                    display: "flex",
+                    minHeight: 0,
+                    minWidth: 0,
+                    flex: 1,
+                    flexDirection: "column",
+                  })}
+                >
                   <ToastTray />
                   <div
                     data-theme={activeName()}
                     data-mode={activeMode()}
                     data-spin-preview=""
-                    class="drawer-scroll flex min-w-0 flex-1 flex-col overflow-y-auto bg-surface"
+                    class={ui({
+                      minHeight: 0,
+                      minWidth: 0,
+                      flex: 1,
+                      display: "flex",
+                      flexDirection: "column",
+                      overflowY: "auto",
+                      backgroundColor: tokens.color.surface,
+                    })}
                   >
                     <PreviewStyles />
                     <Suspense>{props.children}</Suspense>

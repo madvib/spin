@@ -15,6 +15,9 @@ import {
   type PlaygroundFramework,
 } from "../playground/jibe-playground.tsx";
 import { SUBJECT_HTML, type Subject } from "../../examples/shared.ts";
+import { cx, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { button } from "@spinjs/recipes/primitives";
 
 export interface PlaygroundRecipe {
   readonly id: string;
@@ -49,11 +52,10 @@ export function PlaygroundEmbed(props: {
 }): JSX.Element {
   const [showCode, setShowCode] = createSignal(false);
   const recipe = () =>
-    PLAYGROUND_RECIPES.find((r) => r.id === props.exampleId) ??
-    PLAYGROUND_RECIPES[0]!;
+    PLAYGROUND_RECIPES.find((r) => r.id === props.exampleId) ?? PLAYGROUND_RECIPES[0]!;
 
   return (
-    <div class="flex flex-col gap-2">
+    <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
       <Show
         when={props.compact}
         fallback={
@@ -68,21 +70,47 @@ export function PlaygroundEmbed(props: {
           />
         }
       >
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="type-caption text-muted">
+        <div
+          class={ui({
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "between",
+            gap: tokens.spacing[2],
+          })}
+        >
+          <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
             {props.title ?? recipe().title}
           </span>
-          <div class="flex items-center gap-3">
+          <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[3] })}>
             <button
               type="button"
               onClick={() => setShowCode((v) => !v)}
-               class="bare cursor-pointer rounded-md border bg-surface-raised px-2 py-1 type-code hover:border-strong"
+              class={cx(
+                button({ tone: "bare" }),
+                ui({
+                  cursor: "pointer",
+                  borderRadius: tokens.radius.md,
+                  borderWidth: tokens.border.width,
+                  borderStyle: "solid",
+                  borderColor: tokens.color.border,
+                  backgroundColor: tokens.color.surface_raised,
+                  paddingInline: tokens.spacing[2],
+                  paddingBlock: tokens.spacing[1],
+                  textStyle: "code",
+                  states: { hover: { borderColor: tokens.color.border_strong } },
+                }),
+              )}
             >
               {showCode() ? "Hide markup" : "Show markup"}
             </button>
             <A
               href="/playground"
-              class="text-primary no-underline hover:underline"
+              class={ui({
+                color: tokens.color.primary,
+                textDecorationLine: "none",
+                states: { hover: { textDecorationLine: "underline" } },
+              })}
             >
               Open in Playground →
             </A>
@@ -95,11 +123,7 @@ export function PlaygroundEmbed(props: {
           height={props.height ?? "h-[22rem]"}
         />
         <Show when={showCode()}>
-          <CodeFrame
-            code={SUBJECT_HTML[recipe().subject].trim()}
-            lang="html"
-            title="Markup"
-          />
+          <CodeFrame code={SUBJECT_HTML[recipe().subject].trim()} lang="html" title="Markup" />
         </Show>
       </Show>
     </div>

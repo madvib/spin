@@ -1,19 +1,21 @@
 <script lang="ts">
+import { rem, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { tooltip } from "../tooltip.controller-def.ts";
 
 const ctl = tooltip();
 </script>
 
-<button {...ctl.Trigger({ base: "bare relative grid h-36 w-64 place-items-center overflow-hidden rounded-lg border bg-surface-sunken" })}>
+<button {...ctl.Trigger({ base: `button-bare ${ui({ position: "relative", display: "grid", height: tokens.spacing[36], width: tokens.spacing[64], placeItems: "center", overflow: "hidden", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_sunken })}` })}>
   <span class="i-lucide-play icon-lg" aria-hidden="true"></span>
 </button>
 
-<tooltip {...ctl.Content({ base: "fixed m-0 max-w-[16rem]" })}>
-  <div class="flex flex-col gap-1">
+<tooltip {...ctl.Content({ base: ui({ position: "fixed", margin: 0, maxWidth: rem(16) }) })}>
+  <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
     <p>Product Demo</p>
     <p
-      class="text-muted">Learn platform features in this walkthrough.</p>
-    <div class="flex items-center gap-2 type-caption text-muted">
+      class={ui({ color: tokens.color.text_muted })}>Learn platform features in this walkthrough.</p>
+    <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], textStyle: "caption", color: tokens.color.text_muted })}>
       <span>4:32</span><span>•</span><span>720p</span><span>•</span><span>2.1M</span>
     </div>
   </div>

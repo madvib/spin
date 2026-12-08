@@ -1,38 +1,40 @@
 <script lang="ts">
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { pagination } from "../pagination.presentation.ts";
 
 const s = pagination({ count: 100, pageSize: 10, siblingCount: 1 });
 </script>
 
-<nav {...s.Root({ base: "flex w-full flex-wrap items-center gap-3" })}>
+<nav {...s.Root({ base: ui({ display: "flex", width: "full", flexWrap: "wrap", alignItems: "center", gap: tokens.spacing[3] }) })}>
   <button
-    {...s.FirstTrigger({ base: "secondary icon s-sm disabled:opacity-40" })}
+    {...s.FirstTrigger({ base: `button-secondary button-icon-only button-sm ${ui({ states: { disabled: { opacity: 0.4 } } })}` })}
   ><span aria-hidden="true">«</span></button>
   <button
-    {...s.PrevTrigger({ base: "secondary icon s-sm disabled:opacity-40" })}
+    {...s.PrevTrigger({ base: `button-secondary button-icon-only button-sm ${ui({ states: { disabled: { opacity: 0.4 } } })}` })}
   ><span aria-hidden="true">‹</span></button>
   <template for={s.getItems()} as={row} key={row.key}>
     <button
       {...s.Item(row, {
-        base: "min-w-7 s-sm",
-        notCurrent: "bg-secondary text-on-secondary border-control",
-        hidden: "hidden",
+        base: `button-sm ${ui({ minWidth: tokens.spacing[7] })}`,
+        notCurrent: ui({ backgroundColor: tokens.color.secondary, color: tokens.color.on_secondary, borderColor: tokens.color.border_control }),
+        hidden: ui({ display: "none" }),
       })}
     >{row.label}</button><span
       {...s.Ellipsis(row, {
-        base: "grid h-7 min-w-7 place-items-center px-1 type-caption text-muted",
-        hidden: "hidden",
+        base: ui({ display: "grid", height: tokens.spacing[7], minWidth: tokens.spacing[7], placeItems: "center", paddingInline: tokens.spacing[1], textStyle: "caption", color: tokens.color.text_muted }),
+        hidden: ui({ display: "none" }),
       })}
     >{row.label}</span>
   </template>
   <button
-    {...s.NextTrigger({ base: "secondary icon s-sm disabled:opacity-40" })}
+    {...s.NextTrigger({ base: `button-secondary button-icon-only button-sm ${ui({ states: { disabled: { opacity: 0.4 } } })}` })}
   ><span aria-hidden="true">›</span></button>
   <button
-    {...s.LastTrigger({ base: "secondary icon s-sm disabled:opacity-40" })}
+    {...s.LastTrigger({ base: `button-secondary button-icon-only button-sm ${ui({ states: { disabled: { opacity: 0.4 } } })}` })}
   ><span aria-hidden="true">»</span></button>
-  <div class="flex items-center gap-1" data-jump="">
-    <input type="number" class="w-16 tabular-nums" min="1" value="1" aria-label="Go to page" />
-    <button type="button" class="secondary s-sm" data-go="">Go</button>
+  <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[1] })} data-jump="">
+    <input type="number" class={ui({ width: tokens.spacing[16], fontVariantNumeric: "tabular-nums" })} min="1" value="1" aria-label="Go to page" />
+    <button type="button" class="button-secondary button-sm" data-go="">Go</button>
   </div>
 </nav>

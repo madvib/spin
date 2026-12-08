@@ -7,13 +7,12 @@ const read = (stem: string): string =>
 test("the basic example wires the entry field behind its label", () => {
   const html = read("basic");
   assert.ok(
-    html.includes("t.Label({") && html.includes("t.Control({") &&
-      html.includes("t.Input({"),
+    html.includes("t.Label({") && html.includes("t.Control({") && html.includes("t.Input({"),
     "basic must style the label, control and entry field",
   );
   assert.ok(
-    html.includes('disabled: "opacity-50"') &&
-      html.includes('focused: "ring-2 ring-border-strong"'),
+    html.includes("disabled: ui({ opacity: 0.5 })") &&
+      html.includes("focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) })"),
     "basic must carry the label disabled and control focused variants",
   );
   assert.ok(
@@ -21,13 +20,13 @@ test("the basic example wires the entry field behind its label", () => {
     "basic must render one styled row per tag",
   );
   assert.ok(
-    html.includes('highlighted: "border-primary text-primary"') &&
-      html.includes('highlighted: "text-primary"'),
+    html.includes(
+      "highlighted: ui({ borderColor: tokens.color.primary, color: tokens.color.primary })",
+    ) && html.includes("highlighted: ui({ color: tokens.color.primary })"),
     "basic must light the highlight on the item and its delete trigger",
   );
   assert.ok(
-    html.includes("t.ItemDeleteTrigger(row,") &&
-      html.includes("t.ClearTrigger({"),
+    html.includes("t.ItemDeleteTrigger(row,") && html.includes("t.ClearTrigger({"),
     "basic must offer per-tag and clear-all deletes",
   );
   assert.ok(
@@ -51,8 +50,9 @@ test("the combobox example seeds the options its glue picks from", () => {
     "with-combobox must style each scope's rows through its own slot bag, not data-scope CSS",
   );
   assert.ok(
-    html.includes('highlighted: "border-primary text-primary"') &&
-      html.includes('highlighted: "bg-surface"'),
+    html.includes(
+      "highlighted: ui({ borderColor: tokens.color.primary, color: tokens.color.primary })",
+    ) && html.includes("highlighted: ui({ backgroundColor: tokens.color.surface })"),
     "with-combobox must carry both the tag and option highlight variants",
   );
   assert.ok(
@@ -60,4 +60,3 @@ test("the combobox example seeds the options its glue picks from", () => {
     "with-combobox must render the clear triggers each scope needs",
   );
 });
-

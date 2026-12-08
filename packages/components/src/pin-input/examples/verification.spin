@@ -1,4 +1,6 @@
 <script lang="ts">
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { pinInput } from "../pin-input.presentation.ts";
 
 const s = pinInput({
@@ -8,24 +10,24 @@ const s = pinInput({
   blurOnComplete: true,
 });
 </script>
-<div {...s.Root({ base: "w-full text-center" })}>
-  <div class="mb-4">
-    <div class="type-lead">Verify your phone</div>
+<div {...s.Root({ base: ui({ width: "full", textAlign: "center" }) })}>
+  <div class={ui({ marginBottom: tokens.spacing[4] })}>
+    <div class={ui({ textStyle: "lead" })}>Verify your phone</div>
     <div
-      class="type-body text-muted">We sent a verification code to <br /><span>+1 (555) 123-4567</span></div>
+      class={ui({ textStyle: "body", color: tokens.color.text_muted })}>We sent a verification code to <br /><span>+1 (555) 123-4567</span></div>
   </div>
-  <div {...s.Control({ base: "mb-6 flex items-center justify-center gap-3" })}>
+  <div {...s.Control({ base: ui({ marginBottom: tokens.spacing[6], display: "flex", alignItems: "center", justifyContent: "center", gap: tokens.spacing[3] }) })}>
     <template for={s.getItems()} as={cell} key={cell}>
       <input {...s.Input(cell, {
-        base: "w-10 text-center tabular-nums transition-colors duration-fast ease-decelerate",
-        disabled: "cursor-not-allowed opacity-50",
+        base: ui({ width: tokens.spacing[10], textAlign: "center", fontVariantNumeric: "tabular-nums", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+        disabled: ui({ cursor: "not-allowed", opacity: 0.5 }),
       })} />
     </template>
   </div>
   <input {...s.HiddenInput()} />
-  <div class="flex flex-col gap-2">
-    <div class="type-body text-muted">Didn't receive the code?</div>
+  <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
+    <div class={ui({ textStyle: "body", color: tokens.color.text_muted })}>Didn't receive the code?</div>
     <button type="button"
-      class="bare text-primary transition-colors duration-fast ease-decelerate hover:text-primary">Resend code</button>
+      class={`button-bare ${ui({ color: tokens.color.primary, transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate, states: { hover: { color: tokens.color.primary } } })}`}>Resend code</button>
   </div>
 </div>

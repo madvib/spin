@@ -224,7 +224,7 @@ test("safelist: true emits catalog utilities absent from content", async () => {
   }
 });
 
-test("toolchain example content emits only with examples: true", async () => {
+test("gallery mode emits toolchain examples and catalog glyphs", async () => {
   const root = await mkdtemp(join(tmpdir(), "spin-emission-examples-"));
   try {
     const html = '<main class="w-[137px]">Hello</main>';
@@ -233,11 +233,7 @@ test("toolchain example content emits only with examples: true", async () => {
       gallery.includes("i-lucide-keyboard"),
       "the taxonomy glyph rule emits with examples: true",
     );
-    const scoped = await sheetFor(root, html, { themes: probeThemes() });
-    assert.ok(
-      scoped.length < gallery.length,
-      `scoped (${scoped.length}) should be smaller than gallery (${gallery.length})`,
-    );
+    assert.match(gallery, /\.i-lucide-compass\b/);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -249,12 +245,111 @@ test("the default sheet stays within budget for minimal content", async () => {
     const css = await sheetFor(root, '<main class="w-[137px]">Hello</main>', {
       themes: probeThemes(),
     });
-    // A ceiling, not a target: tighten it as emission improves. A safelist
-    // or example-scan regression adds ~100kb and fails here first.
-    assert.ok(css.length < 120_000, `sheet grew past budget: ${css.length} bytes`);
+    assert.ok(css.length < 65_000, `sheet grew past budget: ${css.length} bytes`);
     const icons = new Set(css.match(/\.i-[a-z0-9-]+/g) ?? []).size;
-    assert.ok(icons < 50, `icon rules grew past budget: ${icons}`);
+    assert.ok(icons < 10, `icon rules grew past budget: ${icons}`);
   } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+async function twoTrackStage(root: string, command: string, options: SpinPluginOptions) {
+  const stage = spinStylesheetStage(options) as unknown as {
+    vite: { configResolved: (config: { root: string; command: string }) => void };
+    resolveId: (id: string) => Promise<string | null> | string | null;
+    load: (id: string) => Promise<string | null> | string | null;
+  };
+  stage.vite.configResolved({ root, command });
+  const id = await stage.resolveId("uno.css");
+  assert.equal(id, "/__uno.css");
+  return stage;
+}
+
+test("two-track sheet carries preset classes and typed calls", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-two-track-"));
+  try {
+    await mkdir(join(root, "src"), { recursive: true });
+    await writeFile(join(root, "index.html"), '<!doctype html><main class="flex">x</main>');
+    await writeFile(
+      join(root, "src/calls.ts"),
+      'import { ui } from "@spinjs/recipes";\nexport const a = ui({ display: "block" });\n',
+    );
+    const stage = await twoTrackStage(root, "build", {
+      themes: { minimal: designLanguages.minimal },
+      strictClasses: true,
+    });
+    const css = (await stage.load("/__uno.css")) as string;
+    assert.match(css, /\.flex\{display:flex;?\}/, "preset track emits");
+    assert.match(css, /\.u-display_block\{display:block\}/, "recipes track emits");
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("track selects one sheet half", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-track-"));
+  try {
+    await mkdir(join(root, "src"), { recursive: true });
+    await writeFile(join(root, "index.html"), '<!doctype html><main class="flex">x</main>');
+    await writeFile(
+      join(root, "src/calls.ts"),
+      'import { ui } from "@spinjs/recipes";\nexport const a = ui({ display: "block" });\n',
+    );
+    const themes = { minimal: designLanguages.minimal };
+    const onlyRecipes = await twoTrackStage(root, "build", { themes, track: "recipes" });
+    const recipesCss = (await onlyRecipes.load("/__uno.css")) as string;
+    assert.match(recipesCss, /\.u-display_block\{display:block\}/, "recipes emits");
+    assert.doesNotMatch(recipesCss, /\.flex\{display:flex;?\}/, "preset dropped");
+    const onlyPreset = await twoTrackStage(root, "build", { themes, track: "preset" });
+    const presetCss = (await onlyPreset.load("/__uno.css")) as string;
+    assert.match(presetCss, /\.flex\{display:flex;?\}/, "preset emits");
+    assert.doesNotMatch(presetCss, /\.u-display_block\{display:block\}/, "recipes dropped");
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("recipes diagnostics throw in builds", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-two-track-diag-"));
+  try {
+    await mkdir(join(root, "src"), { recursive: true });
+    await writeFile(join(root, "index.html"), "<!doctype html><main></main>");
+    await writeFile(
+      join(root, "src/calls.ts"),
+      'import { ui } from "@spinjs/recipes";\nexport const a = ui({ display: "bogus" });\n',
+    );
+    const stage = await twoTrackStage(root, "build", {
+      themes: { minimal: designLanguages.minimal },
+      strictClasses: true,
+    });
+    await assert.rejects(async () => await stage.load("/__uno.css"), /recipes: 1 problem/);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("recipes diagnostics warn in dev", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-two-track-warn-"));
+  const warn = console.warn;
+  let warned = "";
+  console.warn = (message?: unknown) => {
+    warned += String(message);
+  };
+  try {
+    await mkdir(join(root, "src"), { recursive: true });
+    await writeFile(join(root, "index.html"), "<!doctype html><main></main>");
+    await writeFile(
+      join(root, "src/calls.ts"),
+      'import { ui } from "@spinjs/recipes";\nexport const a = ui({ display: "bogus" });\n',
+    );
+    const stage = await twoTrackStage(root, "serve", {
+      themes: { minimal: designLanguages.minimal },
+    });
+    const css = (await stage.load("/__uno.css")) as string;
+    assert.equal(typeof css, "string");
+    assert.ok(warned.includes("recipes: 1 problem"), "dev warns");
+  } finally {
+    console.warn = warn;
     await rm(root, { recursive: true, force: true });
   }
 });

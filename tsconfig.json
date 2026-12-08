@@ -26,6 +26,9 @@
       "@spinjs/theme/*": [
         "./packages/theme/src/*"
       ],
+      "@spinjs/recipes": [
+        "./packages/recipes/src/index.ts"
+      ],
       "@spinjs/preset": [
         "./packages/preset/src/index.ts"
       ],

@@ -13,6 +13,9 @@ import {
   type PropEntry,
 } from "../../../ui/index.ts";
 import { GETTING_STARTED_SNIPPETS } from "./getting-started.snippets.ts";
+import { ch, cx, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { button } from "@spinjs/recipes/primitives";
 
 interface BundlerTab {
   readonly id: string;
@@ -30,8 +33,8 @@ const bundlerList = (): readonly BundlerTab[] => [
     code: GETTING_STARTED_SNIPPETS.vite,
     note: (
       <>
-        Compiles the theme and utility CSS, builds project components, and mounts
-        Studio during local development.
+        Compiles the theme and utility CSS, builds project components, and mounts Studio during
+        local development.
       </>
     ),
   },
@@ -42,8 +45,8 @@ const bundlerList = (): readonly BundlerTab[] => [
     code: GETTING_STARTED_SNIPPETS.rspack,
     note: (
       <>
-        Compiles theme styles and project components during Rspack development
-        and production builds.
+        Compiles theme styles and project components during Rspack development and production
+        builds.
       </>
     ),
   },
@@ -52,55 +55,35 @@ const bundlerList = (): readonly BundlerTab[] => [
     name: "webpack",
     file: "webpack.config.mjs",
     code: GETTING_STARTED_SNIPPETS.webpack,
-    note: (
-      <>
-        Compiles theme styles and project components during webpack builds.
-      </>
-    ),
+    note: <>Compiles theme styles and project components during webpack builds.</>,
   },
   {
     id: "rollup",
     name: "Rollup",
     file: "rollup.config.mjs",
     code: GETTING_STARTED_SNIPPETS.rollup,
-    note: (
-      <>
-        Compiles theme styles and project components in Rollup bundles.
-      </>
-    ),
+    note: <>Compiles theme styles and project components in Rollup bundles.</>,
   },
   {
     id: "rolldown",
     name: "Rolldown",
     file: "rolldown.config.ts",
     code: GETTING_STARTED_SNIPPETS.rolldown,
-    note: (
-      <>
-        Compiles theme styles and project components in Rolldown bundles.
-      </>
-    ),
+    note: <>Compiles theme styles and project components in Rolldown bundles.</>,
   },
   {
     id: "esbuild",
     name: "esbuild",
     file: "spin.config.ts",
     code: GETTING_STARTED_SNIPPETS.esbuild,
-    note: (
-      <>
-        Compiles theme styles and project components for esbuild pipelines.
-      </>
-    ),
+    note: <>Compiles theme styles and project components for esbuild pipelines.</>,
   },
   {
     id: "bun",
     name: "Bun",
     file: "spin.config.ts",
     code: GETTING_STARTED_SNIPPETS.bun,
-    note: (
-      <>
-        Compiles theme styles and project components for Bun bundler builds.
-      </>
-    ),
+    note: <>Compiles theme styles and project components for Bun bundler builds.</>,
   },
   {
     id: "unocss",
@@ -109,8 +92,8 @@ const bundlerList = (): readonly BundlerTab[] => [
     code: GETTING_STARTED_SNIPPETS.unocss,
     note: (
       <>
-        Stylesheet-only preset for an existing UnoCSS setup. Pass the brand
-        theme document directly to <code>spinPreset</code>.
+        Stylesheet-only preset for an existing UnoCSS setup. Pass the brand theme document directly
+        to <code>spinPreset</code>.
       </>
     ),
   },
@@ -119,8 +102,7 @@ const bundlerList = (): readonly BundlerTab[] => [
 function BundlerPicker(): JSX.Element {
   const list = bundlerList();
   const [selectedId, setSelectedId] = createSignal("vite");
-  const current = (): BundlerTab =>
-    list.find((item) => item.id === selectedId()) ?? list[0]!;
+  const current = (): BundlerTab => list.find((item) => item.id === selectedId()) ?? list[0]!;
   const buttons: HTMLButtonElement[] = [];
 
   function onKeyDown(event: KeyboardEvent): void {
@@ -148,12 +130,22 @@ function BundlerPicker(): JSX.Element {
   }
 
   return (
-    <div class="flex flex-col gap-3">
+    <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[3] })}>
       <div
         role="tablist"
         aria-label="Bundler"
         onKeyDown={onKeyDown}
-        class="flex flex-wrap gap-1 rounded-lg border bg-surface-sunken p-1"
+        class={ui({
+          display: "flex",
+          flexWrap: "wrap",
+          gap: tokens.spacing[1],
+          borderRadius: tokens.radius.lg,
+          borderWidth: tokens.border.width,
+          borderStyle: "solid",
+          borderColor: tokens.color.border,
+          backgroundColor: tokens.color.surface_sunken,
+          padding: tokens.spacing[1],
+        })}
       >
         <For each={list}>
           {(tab, index) => {
@@ -170,11 +162,36 @@ function BundlerPicker(): JSX.Element {
                 aria-selected={active()}
                 tabIndex={active() ? 0 : -1}
                 onClick={() => setSelectedId(tab.id)}
-                class={`bare rounded-md px-3 py-1 type-caption-emphasized transition-colors duration-fast ${
+                class={
                   active()
-                    ? "bg-surface text-primary shadow-sm"
-                    : "text-muted hover:text-primary"
-                }`}
+                    ? cx(
+                        button({ tone: "bare" }),
+                        ui({
+                          borderRadius: tokens.radius.md,
+                          paddingInline: tokens.spacing[3],
+                          paddingBlock: tokens.spacing[1],
+                          textStyle: "caption-emphasized",
+                          backgroundColor: tokens.color.surface,
+                          color: tokens.color.primary,
+                          boxShadow: tokens.shadow.sm,
+                          transitionProperty: "colors",
+                          transitionDuration: tokens.motion.duration.fast,
+                        }),
+                      )
+                    : cx(
+                        button({ tone: "bare" }),
+                        ui({
+                          borderRadius: tokens.radius.md,
+                          paddingInline: tokens.spacing[3],
+                          paddingBlock: tokens.spacing[1],
+                          textStyle: "caption-emphasized",
+                          color: tokens.color.text_muted,
+                          transitionProperty: "colors",
+                          transitionDuration: tokens.motion.duration.fast,
+                          states: { hover: { color: tokens.color.primary } },
+                        }),
+                      )
+                }
               >
                 {tab.name}
               </button>
@@ -182,17 +199,9 @@ function BundlerPicker(): JSX.Element {
           }}
         </For>
       </div>
-      <div
-        id="bundler-panel"
-        role="tabpanel"
-        aria-labelledby={`bundler-tab-${current().id}`}
-      >
-        <CodeFrame
-          code={current().code}
-          lang="ts"
-          title={current().file}
-        />
-        <p class="max-w-prose text-muted">{current().note}</p>
+      <div id="bundler-panel" role="tabpanel" aria-labelledby={`bundler-tab-${current().id}`}>
+        <CodeFrame code={current().code} lang="ts" title={current().file} />
+        <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>{current().note}</p>
       </div>
     </div>
   );
@@ -215,79 +224,68 @@ const PACKAGE_ITEMS: readonly PropEntry[] = [
 
 export default function Install(): JSX.Element {
   return (
-    <main class="flex flex-col">
+    <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
         title="Bundler Setup"
         lede="Set up Spin with your bundler. The initializer normally does this for you."
       />
 
       <Section id="packages" title="1. Install the two packages">
-        <div class="mb-4">
-          <Code
-            code={GETTING_STARTED_SNIPPETS.install}
-            lang="bash"
-            title="Terminal"
-          />
+        <div class={ui({ marginBottom: tokens.spacing[4] })}>
+          <Code code={GETTING_STARTED_SNIPPETS.install} lang="bash" title="Terminal" />
         </div>
         <PropList items={PACKAGE_ITEMS} />
       </Section>
 
       <Section id="wire" title="2. Let init write the plugin for your bundler">
-        <p class="max-w-prose">
-          <code>npx spin init</code> detects your bundler and writes the plugin
-          wiring for you. Use the picker below when you are configuring a bundler
-          by hand or adding Spin to an existing UnoCSS setup.
+        <p class={ui({ maxWidth: ch(65) })}>
+          <code>npx spin init</code> detects your bundler and writes the plugin wiring for you. Use
+          the picker below when you are configuring a bundler by hand or adding Spin to an existing
+          UnoCSS setup.
         </p>
-        <p class="max-w-prose">
+        <p class={ui({ maxWidth: ch(65) })}>
           For Bun or esbuild, init writes <code>spin.config.ts</code> exporting a{" "}
-          <code>plugins</code> array. Import that array into your build script and
-          pass it to <code>Bun.build</code> or esbuild's <code>build</code>, with
-          your own entry points and output directory. Init does not create the
-          build script or connect the array to an existing one.
+          <code>plugins</code> array. Import that array into your build script and pass it to{" "}
+          <code>Bun.build</code> or esbuild's <code>build</code>, with your own entry points and
+          output directory. Init does not create the build script or connect the array to an
+          existing one.
         </p>
-        <p class="max-w-prose">
-          The examples below show the Spin plugin, not a complete host build.
-          Your bundler must also handle the app's module resolution, TypeScript,
-          and CSS. For example, Rollup needs those integrations supplied by the
-          project; Rolldown needs CSS handling and a module type configuration
-          appropriate to that handler.
+        <p class={ui({ maxWidth: ch(65) })}>
+          The examples below show the Spin plugin, not a complete host build. Your bundler must also
+          handle the app's module resolution, TypeScript, and CSS. For example, Rollup needs those
+          integrations supplied by the project; Rolldown needs CSS handling and a module type
+          configuration appropriate to that handler.
         </p>
-        <div class="my-4">
+        <div class={ui({ marginBlock: tokens.spacing[4] })}>
           <BundlerPicker />
         </div>
-        <p class="max-w-prose">
-          The bundler config only loads the plugin. The choices that change
-          your output — which brand is active, which app folders get checked,
-          and where copied components live — are set in{" "}
-          <code>spin.ts</code> at the project root.
+        <p class={ui({ maxWidth: ch(65) })}>
+          The bundler config only loads the plugin. The choices that change your output — which
+          brand is active, which app folders get checked, and where copied components live — are set
+          in <code>spin.ts</code> at the project root.
         </p>
       </Section>
 
       <Section id="integration" title="3. Choose the brand and checked folders in spin.ts">
-        <p class="max-w-prose">
-          A generated project already has this file. <code>spin.ts</code> sits
-          at the project root and names the active brand plus which app files
-          the build checks. For a manual setup, select the built-in design
-          system directly:
+        <p class={ui({ maxWidth: ch(65) })}>
+          A generated project already has this file. <code>spin.ts</code> sits at the project root
+          and names the active brand plus which app files the build checks. For a manual setup,
+          select the built-in design system directly:
         </p>
-        <div class="my-3">
-          <Code
-            code={GETTING_STARTED_SNIPPETS.baseIntegration}
-            lang="ts"
-            title="spin.ts"
-          />
+        <div class={ui({ marginBlock: tokens.spacing[3] })}>
+          <Code code={GETTING_STARTED_SNIPPETS.baseIntegration} lang="ts" title="spin.ts" />
         </div>
-        <p class="max-w-prose">
-          Vite, oxlint, ESLint, the language server, Studio, and MCP all read
-          this same <code>spin.ts</code> file, so you set the brand and folder
-          scope once instead of repeating it per tool.
+        <p class={ui({ maxWidth: ch(65) })}>
+          Vite, oxlint, ESLint, the language server, Studio, and MCP all read this same{" "}
+          <code>spin.ts</code> file, so you set the brand and folder scope once instead of repeating
+          it per tool.
         </p>
       </Section>
 
       <Section id="lifecycle" title="4. Know which files to edit">
-        <p class="max-w-prose">
-          Edit the files that hold your design choices and your app code.
-          Spin rewrites the generated files itself, so leave those alone.
+        <p class={ui({ maxWidth: ch(65) })}>
+          Edit the files that hold your design choices and your app code. Spin rewrites the
+          generated files itself, so leave those alone.
         </p>
         <PropList
           items={[
@@ -337,10 +335,10 @@ export default function Install(): JSX.Element {
         />
       </Section>
 
-      <p class="max-w-prose text-muted">
-        See <A href="/docs/tooling/cli">CLI Reference</A> for every flag and
-        plugin option, or <A href="/docs/getting-started/paths">Adopting Spin</A>{" "}
-        to bring Spin into an existing codebase one layer at a time.
+      <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
+        See <A href="/docs/tooling/cli">CLI Reference</A> for every flag and plugin option, or{" "}
+        <A href="/docs/getting-started/paths">Adopting Spin</A> to bring Spin into an existing
+        codebase one layer at a time.
       </p>
     </main>
   );

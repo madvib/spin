@@ -5,24 +5,25 @@ import { A } from "@solidjs/router";
 import type { JSX } from "solid-js";
 import { Code, PageHeader, Section } from "../../../ui/index.ts";
 import { GETTING_STARTED_SNIPPETS } from "./getting-started.snippets.ts";
+import { ch, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 
 export default function Architecture(): JSX.Element {
   return (
-    <main class="flex flex-col">
+    <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
         title="How Spin Works"
         lede="How Spin uses a theme to style HTML and components, and what the build checks."
       />
 
       <Section id="contract" title="From theme to screen">
-        <p class="max-w-prose">
-          Your theme stores values such as <code>color.primary</code>. Spin
-          turns them into CSS variables and utility classes. Its styles for
-          HTML elements and interactive components use those values too.
-          For example, changing <code>color.primary</code> changes primary
-          buttons and elements using <code>bg-primary</code>.
+        <p class={ui({ maxWidth: ch(65) })}>
+          Your theme stores values such as <code>color.primary</code>. Spin turns them into CSS
+          variables and utility classes. Its styles for HTML elements and interactive components use
+          those values too. For example, changing <code>color.primary</code> changes primary buttons
+          and elements using <code>bg-primary</code>.
         </p>
-        <div class="my-4">
+        <div class={ui({ marginBlock: tokens.spacing[4] })}>
           <Code
             code={GETTING_STARTED_SNIPPETS.systemFlow}
             lang="md"
@@ -32,79 +33,66 @@ export default function Architecture(): JSX.Element {
       </Section>
 
       <Section id="tokens" title="1. Tokens hold color, type, spacing, and element defaults">
-        <p class="max-w-prose">
-          Colors, typography, spacing, radii, shadows, motion, and element
-          defaults are declared once as tokens. They are plain design data in
-          JSON, not constants tied to one framework.
+        <p class={ui({ maxWidth: ch(65) })}>
+          Colors, typography, spacing, radii, shadows, motion, and element defaults are declared
+          once as tokens. They are plain design data in JSON, not constants tied to one framework.
         </p>
-        <p class="max-w-prose">
-          The same token feeds a utility class, a styled tag, a copied
-          component, and Studio. Change it once and every layer that reads it
-          updates on the next dev reload or build, so screens stay consistent
-          without per-screen decisions.
+        <p class={ui({ maxWidth: ch(65) })}>
+          The same token feeds a utility class, a styled tag, a copied component, and Studio. Change
+          it once and every layer that reads it updates on the next dev reload or build, so screens
+          stay consistent without per-screen decisions.
         </p>
       </Section>
 
       <Section id="utilities" title="2. Arrange and style elements with utilities">
-        <p class="max-w-prose">
-          Use classes such as <code>flex</code>, <code>gap-4</code>, and{" "}
-          <code>bg-surface</code> in your markup. Spacing and color values
-          come from the active theme. The production build reports classes it
-          cannot generate and may suggest a replacement.
+        <p class={ui({ maxWidth: ch(65) })}>
+          Use classes such as <code>flex</code>, <code>gap-4</code>, and <code>bg-surface</code> in
+          your markup. Spacing and color values come from the active theme. The production build
+          reports classes it cannot generate and may suggest a replacement.
         </p>
       </Section>
-
 
       <Section id="primitives" title="3. Primitives style plain HTML tags">
-        <p class="max-w-prose">
-          Utility classes arrange a screen. Primitives style the HTML itself:
-          buttons, inputs, tables, dialogs, headings, cards, and alerts arrive
-          with typography, spacing, shape, focus, and state styles from the
-          active brand.
+        <p class={ui({ maxWidth: ch(65) })}>
+          Utility classes arrange a screen. Primitives style the HTML itself: buttons, inputs,
+          tables, dialogs, headings, cards, and alerts arrive with typography, spacing, shape,
+          focus, and state styles from the active brand.
         </p>
-        <p class="max-w-prose">
-          Use the HTML element that fits the job; you do not need a wrapper
-          component just to get the theme's default styles.
+        <p class={ui({ maxWidth: ch(65) })}>
+          Use the HTML element that fits the job; you do not need a wrapper component just to get
+          the theme's default styles.
         </p>
       </Section>
-
 
       <Section id="runtime" title="4. Add interactive components">
-        <p class="max-w-prose">
-          The error-prone parts of UI are behavioral: tracking open and closed,
-          selected and highlighted, drag position, focus movement, keyboard
-          handling, and the ARIA attributes that must stay correct as the
-          interface changes.
+        <p class={ui({ maxWidth: ch(65) })}>
+          The error-prone parts of UI are behavioral: tracking open and closed, selected and
+          highlighted, drag position, focus movement, keyboard handling, and the ARIA attributes
+          that must stay correct as the interface changes.
         </p>
-        <p class="max-w-prose">
-          A copied component ships that behavior with its template, and the
-          browser runs it as a standard custom element. The same
-          select, combobox, or date picker works in React, Solid, Vue, or
-          Svelte without rewriting it per framework.
+        <p class={ui({ maxWidth: ch(65) })}>
+          A copied component ships that behavior with its template, and the browser runs it as a
+          standard custom element. The same select, combobox, or date picker works in React, Solid,
+          Vue, or Svelte without rewriting it per framework.
         </p>
       </Section>
-
 
       <Section id="verification" title="5. Check the build">
-        <p class="max-w-prose">
-          The production build checks class names it can find in your source
-          files. It fails when a class cannot generate CSS. Theme validation
-          also reports invalid token values. Lints and editor tools can
-          report problems earlier; see{" "}
-          <A href="/docs/tooling/lints">Build gate &amp; lints</A> for the
-          differences and limits.
+        <p class={ui({ maxWidth: ch(65) })}>
+          The production build checks class names it can find in your source files. It fails when a
+          class cannot generate CSS. Theme validation also reports invalid token values. Lints and
+          editor tools can report problems earlier; see{" "}
+          <A href="/docs/tooling/lints">Build gate &amp; lints</A> for the differences and limits.
         </p>
       </Section>
 
-
       <Section id="ownership" title="Style a component">
-        <p class="max-w-prose">
-          A component's behavior functions provide attributes and event
-          handlers for each part. Pass utility classes to those functions
-          to change how a part looks. This button uses the secondary style
-          and changes its background when the component is open:
+        <p class={ui({ maxWidth: ch(65) })}>
+          A component's behavior functions provide attributes and event handlers for each part. Pass
+          utility classes to those functions to change how a part looks. This button uses the
+          secondary style and changes its background when the component is open:
         </p>
-        <div class="my-4">
+        <div class={ui({ marginBlock: tokens.spacing[4] })}>
           <Code
             code={GETTING_STARTED_SNIPPETS.partBags}
             lang="html"
@@ -113,7 +101,7 @@ export default function Architecture(): JSX.Element {
         </div>
       </Section>
 
-      <p class="max-w-prose text-muted">
+      <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
         Ready to build? Follow the <A href="/docs/getting-started/quickstart">Quickstart</A>.
         Bringing Spin into an existing product? Read{" "}
         <A href="/docs/getting-started/paths">Adopting Spin</A>.

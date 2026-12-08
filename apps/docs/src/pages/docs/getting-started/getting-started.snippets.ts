@@ -40,8 +40,8 @@ createRoot(document.getElementById("root")!).render(
         <input defaultValue="Weekly fruit box" />
       </label>
       <div className="flex justify-end gap-3">
-        <button type="button" className="secondary">Save draft</button>
-        <button type="button" className="primary">Add to run</button>
+        <button type="button" className="button-secondary">Save draft</button>
+        <button type="button" className="button-primary">Add to run</button>
       </div>
     </main>
   );
@@ -55,14 +55,15 @@ createRoot(document.getElementById("root")!).render(
 @import "@spinjs/dev/primitives/button.css";
 @import "@spinjs/dev/primitives/badge.css";
 @import "@spinjs/dev/utilities.css";`,
-  classPrimitiveMarkup: `<button type="button" className="button primary">
+  classPrimitiveMarkup: `<button type="button" className={button({ tone: "primary" })}>
   Save change
 </button>`,
-  staticShortcuts: `{
-  "stack": "flex flex-col gap-4",
-  "row": "flex items-center gap-4",
-  "split": "flex items-center justify-between gap-4"
-}`,
+  sharedPatterns: `import { Row, Stack } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+
+const stack = Stack({ gap: tokens.spacing[4] });
+const row = Row({ align: "center", gap: tokens.spacing[4] });
+const split = Row({ align: "center", justify: "between", gap: tokens.spacing[4] });`,
   copyComponent: `npx spin component copy combobox basic`,
   initAcme: `npx spin init --prefix acme`,
   scaffold: `npm create vite@latest fruit-run -- --template react-ts
@@ -100,8 +101,8 @@ export default function App() {
         onvalue-change={(event) => setValue(event.detail.value)}
       />
       <div className="flex justify-end gap-3">
-        <button type="button" className="secondary">Save draft</button>
-        <button type="button" className="primary">Add to run</button>
+        <button type="button" className="button-secondary">Save draft</button>
+        <button type="button" className="button-primary">Add to run</button>
       </div>
     </main>
   );
@@ -111,7 +112,7 @@ export default function App() {
 export default designSystem({
   include: ["src/checkout/**", "src/account/**", "!src/account/legacy/**"],
 });`,
-  partBags: `<button {...s.Trigger({ base: "secondary", open: "bg-surface-raised" })}>
+  partBags: `<button {...s.Trigger({ base: button({ tone: "secondary" }), open: ui({ backgroundColor: tokens.color.surface_raised }) })}>
   Options
 </button>`,
   studioServe: `npx spin studio`,
@@ -222,8 +223,8 @@ export default defineConfig({
     </label>
   </card-content>
   <card-footer class="justify-end gap-2">
-    <button type="button" class="ghost">Cancel</button>
-    <button type="button" class="primary">Create workspace</button>
+    <button type="button" class={button({ tone: "ghost" })}>Cancel</button>
+    <button type="button" class={button({ tone: "primary" })}>Create workspace</button>
   </card-footer>
 </card>`,
   dev: `npm run dev`,

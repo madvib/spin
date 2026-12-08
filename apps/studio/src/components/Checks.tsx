@@ -41,6 +41,9 @@ import { hostPath } from "../lib/client.ts";
  *
  * Two answers, because the theme's own findings are two kinds of thing.
  */
+import { cx, neg, ui, vw } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { button, panel } from "@spinjs/recipes/primitives";
 type Severity = "error" | "warning";
 
 /**
@@ -85,9 +88,7 @@ const INK: Record<Severity, string> = {
  */
 function severityOf(found: readonly Check[]): Severity | undefined {
   if (found.length === 0) return undefined;
-  return found.some((finding) => finding.remedy === undefined)
-    ? "error"
-    : "warning";
+  return found.some((finding) => finding.remedy === undefined) ? "error" : "warning";
 }
 
 /**
@@ -134,11 +135,7 @@ export default function Checks() {
     editToken(
       remedy.path.split("."),
       remedy.value,
-      remedy.mode === "dark"
-        ? "dark"
-        : remedy.mode === "light"
-        ? "light"
-        : "base",
+      remedy.mode === "dark" ? "dark" : remedy.mode === "light" ? "light" : "base",
     );
   }
 
@@ -150,23 +147,20 @@ export default function Checks() {
         class={`${BUTTON} ${severity() === undefined ? "" : INK[severity()!]}`}
         aria-expanded={checksOpen()}
         aria-haspopup="dialog"
-        aria-label={findings().length === 0
-          ? "No issues"
-          : `${findings().length} ${
-            findings().length === 1 ? "issue" : "issues"
-          }`}
+        aria-label={
+          findings().length === 0
+            ? "No issues"
+            : `${findings().length} ${findings().length === 1 ? "issue" : "issues"}`
+        }
         onClick={() => setChecksOpen(true)}
       >
         <span
           class={`inline-block shrink-0 icon-md ${
-            findings().length > 0
-              ? "i-lucide-shield-alert"
-              : "i-lucide-shield-check"
+            findings().length > 0 ? "i-lucide-shield-alert" : "i-lucide-shield-check"
           }`}
           aria-hidden="true"
         />
-        {
-          /*
+        {/*
             The count, as a badge in the findings' own colour.
 
             It sits at the corner of the row rather than beside the glyph:
@@ -174,24 +168,19 @@ export default function Checks() {
             side do not both fit in it. The badge is the primitive's own, so
             the fill and the ink are the theme's pair — the error's fill with
             the error's ink on it — and not two colours the studio chose.
-          */
-        }
+          */}
         <Show when={severity() !== undefined}>
-          <badge
-            class={`${TONE[severity()!]} badge-sm absolute end-1 top-1`}
-          >
+          <badge class={`${TONE[severity()!]} badge-sm absolute end-1 top-1`}>
             {findings().length}
           </badge>
         </Show>
       </button>
-      {
-        /*
+      {/*
           The checks panel. A dialog rather than a popover, because the
           runtime's popover is not in this tree yet and a dialog is a
           thing the browser has: it takes the focus, it closes on Escape,
           and it puts the findings where the eye already is.
-        */
-      }
+        */}
       <Show when={checksOpen()}>
         <dialog
           aria-label="Checks"
@@ -199,7 +188,17 @@ export default function Checks() {
           // in a document: the theme's heading face belongs to the document
           // the studio previews, and the studio's chrome has one face — the
           // body face it reads in everywhere else.
-          class="stack panel max-w-[90vw] overflow-x-hidden overflow-y-auto"
+          class={cx(
+            panel({}).root,
+            ui({
+              display: "flex",
+              flexDirection: "column",
+              gap: tokens.spacing[4],
+              maxWidth: vw(90),
+              overflowX: "hidden",
+              overflowY: "auto",
+            }),
+          )}
           ref={(el: HTMLDialogElement) => {
             requestAnimationFrame(() => {
               if (el.isConnected && !el.open) el.showModal();
@@ -211,27 +210,26 @@ export default function Checks() {
           <Show
             when={findings().length > 0}
             fallback={
-              <p class="text-muted">
-                Nothing to report: the document parses, and every value it
-                declares clears the floors.
+              <p class={ui({ color: tokens.color.text_muted })}>
+                Nothing to report: the document parses, and every value it declares clears the
+                floors.
               </p>
             }
           >
-            <ul class="stack-sm">
+            <ul class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
               <For each={findings()}>
                 {(finding) => (
-                  <li class="stack-sm">
+                  <li
+                    class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}
+                  >
                     <A
                       href={hostPath(editorRouteFor(finding.path))}
-                      class="hover:underline"
+                      class={ui({ states: { hover: { textDecorationLine: "underline" } } })}
                     >
-                      <code>
-                        {finding.path === "" ? "(document)" : finding.path}
-                      </code>
+                      <code>{finding.path === "" ? "(document)" : finding.path}</code>
                     </A>
-                    <p class="text-muted">{finding.message}</p>
-                    {
-                      /*
+                    <p class={ui({ color: tokens.color.text_muted })}>{finding.message}</p>
+                    {/*
                         What would put it right.
 
                         A finding that names a ratio and a floor and stops
@@ -240,17 +238,35 @@ export default function Checks() {
                         is written into the token when the author takes it,
                         and the studio's own gate has the last word on
                         whether the document may hold it.
-                      */
-                    }
+                      */}
                     <Show when={finding.remedy}>
                       {(remedy) => (
-                        <div class="row-sm flex-wrap">
-                          <span class="text-muted">
+                        <div
+                          class={ui({
+                            display: "flex",
+                            alignItems: "center",
+                            gap: tokens.spacing[2],
+                            flexWrap: "wrap",
+                          })}
+                        >
+                          <span class={ui({ color: tokens.color.text_muted })}>
                             {remedyText(remedy())}
                           </span>
                           <button
                             type="button"
-                            class="bare s-sm flex min-h-0 shrink-0 items-center justify-start gap-2 text-left hover:bg-surface-sunken"
+                            class={cx(
+                              button({ tone: "bare", size: "sm" }),
+                              ui({
+                                display: "flex",
+                                minHeight: 0,
+                                flexShrink: 0,
+                                alignItems: "center",
+                                justifyContent: "start",
+                                gap: tokens.spacing[2],
+                                textAlign: "left",
+                                states: { hover: { backgroundColor: tokens.color.surface_sunken } },
+                              }),
+                            )}
                             title={`Write ${remedy().value} into ${remedy().path}`}
                             onClick={() => apply(remedy())}
                           >
@@ -264,7 +280,16 @@ export default function Checks() {
               </For>
             </ul>
           </Show>
-          <footer class="row-sm -mx-2 -mb-2 justify-end">
+          <footer
+            class={ui({
+              display: "flex",
+              alignItems: "center",
+              gap: tokens.spacing[2],
+              marginInline: neg(tokens.spacing[2]),
+              marginBottom: neg(tokens.spacing[2]),
+              justifyContent: "end",
+            })}
+          >
             <button type="button" onClick={() => setChecksOpen(false)}>
               Close
             </button>

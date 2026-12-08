@@ -1,11 +1,12 @@
 <script lang="ts">
+import { rem, ui } from "@spinjs/recipes/runtime";
 import { tooltip } from "../tooltip.controller-def.ts";
 
 const ctl = tooltip();
 </script>
 
-<button {...ctl.Trigger({ base: "secondary s-sm" })}>Hover me</button>
+<button {...ctl.Trigger({ base: "button-secondary button-sm" })}>Hover me</button>
 
-<tooltip {...ctl.Content({ base: "fixed m-0 max-w-[16rem]" })}>
+<tooltip {...ctl.Content({ base: ui({ position: "fixed", margin: 0, maxWidth: rem(16) }) })}>
   A plain hint on a short clock.
 </tooltip>

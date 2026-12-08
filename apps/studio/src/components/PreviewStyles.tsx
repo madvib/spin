@@ -10,15 +10,10 @@ import { createEffect, createResource, Show } from "solid-js";
 import type { Mode, TokenTree } from "@spinjs/theme";
 import studioTheme from "../../theme.json" with { type: "json" };
 import { previewCssSafely, previewKey } from "../lib/preview.ts";
-import {
-  activeMode,
-  activeName,
-  activeTree,
-  renderedMarkup,
-  themeText,
-} from "../lib/store.ts";
+import { activeMode, activeName, activeTree, renderedMarkup, themeText } from "../lib/store.ts";
 import { analyzeTheme } from "../lib/theme.ts";
 import { groupTokens } from "../lib/tokens.ts";
+import { alert } from "@spinjs/recipes/primitives";
 
 const ISOLATED_GROUPS: string[][] = [
   ["spacing"],
@@ -28,10 +23,7 @@ const ISOLATED_GROUPS: string[][] = [
   ["motion", "easing"],
 ];
 
-function extractScaleDeclarations(
-  tree: TokenTree | undefined,
-  mode: Mode,
-): string {
+function extractScaleDeclarations(tree: TokenTree | undefined, mode: Mode): string {
   if (tree === undefined) return "";
   const rows = groupTokens(tree, ISOLATED_GROUPS, mode);
   return rows
@@ -50,8 +42,7 @@ export default function PreviewStyles() {
     // render, and a resource keyed only on theme would generate for an
     // empty page and never refetch once the route registers what it
     // renders. Every specimen would sit unstyled.
-    () =>
-      previewKey(themeText(), activeName(), activeTree(), renderedMarkup()),
+    () => previewKey(themeText(), activeName(), activeTree(), renderedMarkup()),
     (key) => previewCssSafely(key.text, key.name, key.markup),
   );
 
@@ -68,9 +59,7 @@ export default function PreviewStyles() {
     return typeof rendered === "object" ? rendered.error : undefined;
   };
   const previewHost = () =>
-    document.querySelector<HTMLElement>(
-      "[data-spin-preview][data-theme][data-mode]",
-    );
+    document.querySelector<HTMLElement>("[data-spin-preview][data-theme][data-mode]");
 
   createEffect(() => {
     const host = previewHost();
@@ -85,9 +74,7 @@ export default function PreviewStyles() {
       // Before the chrome's own stylesheet, not after it: the preview
       // scope is zero-specificity, so ties fall to the later sheet — and
       // the later sheet must be the tool's, not the specimen's.
-      const first = document.head.querySelector(
-        'link[rel="stylesheet"], style:not(#spin-preview)',
-      );
+      const first = document.head.querySelector('link[rel="stylesheet"], style:not(#spin-preview)');
       if (first?.parentNode === document.head) {
         document.head.insertBefore(tag, first);
       } else {
@@ -122,7 +109,7 @@ export default function PreviewStyles() {
   return (
     <Show when={failure()}>
       {(message) => (
-        <alert role="alert" class="alert-danger">
+        <alert role="alert" class={alert({ tone: "danger" })}>
           This theme does not build: {message()}
         </alert>
       )}

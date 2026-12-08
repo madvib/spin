@@ -9,6 +9,8 @@
 import { createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { activeMode, activeName } from "../lib/store.ts";
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 
 export type CanvasViewport = "full" | "tablet" | "mobile";
 
@@ -48,7 +50,17 @@ export function CanvasStage(props: {
         props.class ?? ""
       }`}
     >
-      <div class="drawer-scroll flex min-h-0 min-w-0 flex-1 justify-center overflow-auto p-4">
+      <div
+        class={ui({
+          minHeight: 0,
+          minWidth: 0,
+          flex: 1,
+          display: "flex",
+          justifyContent: "center",
+          overflow: "auto",
+          padding: tokens.spacing[4],
+        })}
+      >
         <div
           data-theme={activeName()}
           data-mode={activeMode()}
@@ -65,9 +77,31 @@ export function CanvasStage(props: {
           data-studio-chrome=""
           data-theme="studio"
           data-mode={activeMode()}
-          class="pointer-events-none absolute inset-x-0 bottom-4 z-dropdown flex justify-center"
+          class={ui({
+            pointerEvents: "none",
+            position: "absolute",
+            insetInline: 0,
+            bottom: tokens.spacing[4],
+            zIndex: tokens.z_index.dropdown,
+            display: "flex",
+            justifyContent: "center",
+          })}
         >
-          <div class="pointer-events-auto inline-flex items-center gap-1 rounded-full border bg-surface-raised p-1 shadow-lg">
+          <div
+            class={ui({
+              pointerEvents: "auto",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: tokens.spacing[1],
+              borderRadius: tokens.radius.full,
+              borderWidth: tokens.border.width,
+              borderStyle: "solid",
+              borderColor: tokens.color.border,
+              backgroundColor: tokens.color.surface_raised,
+              padding: tokens.spacing[1],
+              boxShadow: tokens.shadow.lg,
+            })}
+          >
             <For each={VIEWPORTS}>
               {(entry) => (
                 <button

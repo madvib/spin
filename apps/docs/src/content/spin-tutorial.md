@@ -26,7 +26,7 @@ const s = tabs({
     <template for={s.items} as={row} key={row.value}>
       <button
         {...s.Trigger(row, {
-          base: "bare rounded-md px-4 py-2 type-label transition-all",
+          base: "button-bare rounded-md px-4 py-2 type-label transition-all",
           selected: "bg-surface shadow-sm",
           notSelected: "text-muted",
         })}
@@ -36,7 +36,7 @@ const s = tabs({
   <template for={s.items} as={row} key={row.value}>
     <p {...s.Content(row, { base: "text-center text-muted" })}>{row.content}</p>
   </template>
-  <button class="bare mt-4 rounded-md px-4 py-2 type-label" on:click={() => s.select("kitchen")}>Show kitchen</button>
+  <button class="button-bare mt-4 rounded-md px-4 py-2 type-label" on:click={() => s.select("kitchen")}>Show kitchen</button>
 </div>
 ```
 

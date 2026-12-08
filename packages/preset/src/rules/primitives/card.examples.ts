@@ -111,7 +111,7 @@ export const CARD_EXAMPLES: readonly CardExample[] = [
               214 ms and the error rate is 0.42%.</p>
             </card-content>
             <card-footer>
-              <button>${sample.actions.primary}</button><button class="ghost">${sample.actions.secondary}</button>
+              <button>${sample.actions.primary}</button><button class="button-ghost">${sample.actions.secondary}</button>
             </card-footer>
           </card>`,
     ),
@@ -169,7 +169,7 @@ export const CARD_EXAMPLES: readonly CardExample[] = [
       `          <card class="card-narrow">
             <card-content><p>Approve the release, or send it back to the author.</p></card-content>
             <card-footer>
-              <button class="ghost">Cancel</button>
+              <button class="button-ghost">Cancel</button>
               <button>Approve</button>
             </card-footer>
           </card>`,

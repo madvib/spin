@@ -21,6 +21,9 @@ import { tokenValue } from "../../lib/overview.ts";
 import ShadowEditor from "./ShadowEditor.tsx";
 import BezierEditor from "./BezierEditor.tsx";
 import CompositeEditor from "./CompositeEditor.tsx";
+import { cx, rem, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { button } from "@spinjs/recipes/primitives";
 
 function isBezierValue(value: string): boolean {
   return /^cubic-bezier\s*\(/.test(value.trim());
@@ -211,7 +214,15 @@ export default function ValueInput(props: {
   const controlId = () =>
     props.id ?? (props.label === undefined ? undefined : `token-${props.label}`);
   return (
-    <div data-studio-chrome="" class="row-sm flex-wrap gap-2">
+    <div
+      data-studio-chrome=""
+      class={ui({
+        display: "flex",
+        alignItems: "center",
+        gap: tokens.spacing[2],
+        flexWrap: "wrap",
+      })}
+    >
       <Switch fallback={<TextControl {...props} id={controlId()} />}>
         <Match when={isCompositeType(props.type)}>
           <CompositeEditor
@@ -303,7 +314,7 @@ function ResetButton(props: {
   return (
     <button
       type="button"
-      class="secondary s-sm shrink-0"
+      class={cx(button({ tone: "secondary", size: "sm" }), ui({ flexShrink: 0 }))}
       title={title()}
       aria-label={title()}
       disabled={inert()}
@@ -363,7 +374,7 @@ function ColorControl(props: { value: string; onCommit: (value: string) => boole
       fallback={
         <input
           type="text"
-          class="w-full"
+          class={ui({ width: "full" })}
           value={draft()}
           placeholder="oklch(…) or #hex"
           onChange={(event) => {
@@ -401,13 +412,20 @@ function CheckControl(props: {
 }) {
   const checked = () => props.value === "true";
   return (
-    <div class="row-sm flex-wrap gap-2">
+    <div
+      class={ui({
+        display: "flex",
+        alignItems: "center",
+        gap: tokens.spacing[2],
+        flexWrap: "wrap",
+      })}
+    >
       <input
         id={props.id}
         type="checkbox"
         aria-label={props.label}
         checked={checked()}
-        class="h-6 w-6 shrink-0"
+        class={ui({ height: tokens.spacing[6], width: tokens.spacing[6], flexShrink: 0 })}
         onChange={(event) => {
           // A refused commit reports it, and the box goes back to what the
           // document says — the same honesty the colour and track keep.
@@ -458,7 +476,17 @@ function TextTransformControl(props: {
       id={props.id}
       role="group"
       aria-label={props.label ?? "Text transform"}
-      class="row-sm items-center rounded-md border bg-surface p-1"
+      class={ui({
+        display: "flex",
+        alignItems: "center",
+        gap: tokens.spacing[2],
+        borderRadius: tokens.radius.md,
+        borderWidth: tokens.border.width,
+        borderStyle: "solid",
+        borderColor: tokens.color.border,
+        backgroundColor: tokens.color.surface,
+        padding: tokens.spacing[1],
+      })}
     >
       <For each={TEXT_TRANSFORM_OPTIONS}>
         {(option) => {
@@ -467,16 +495,45 @@ function TextTransformControl(props: {
             <button
               type="button"
               aria-pressed={active()}
-              class={`bare min-h-0 cursor-pointer rounded-sm border px-2 py-1 normal-case ${
+              class={
                 active()
-                  ? "border-transparent bg-primary text-on-primary"
-                  : "bare border-transparent text-muted"
-              }`}
+                  ? cx(
+                      button({ tone: "bare" }),
+                      ui({
+                        minHeight: 0,
+                        cursor: "pointer",
+                        borderRadius: tokens.radius.sm,
+                        borderWidth: tokens.border.width,
+                        borderStyle: "solid",
+                        borderColor: "transparent",
+                        backgroundColor: tokens.color.primary,
+                        color: tokens.color.on_primary,
+                        paddingInline: tokens.spacing[2],
+                        paddingBlock: tokens.spacing[1],
+                        textTransform: "none",
+                      }),
+                    )
+                  : cx(
+                      button({ tone: "bare" }),
+                      ui({
+                        minHeight: 0,
+                        cursor: "pointer",
+                        borderRadius: tokens.radius.sm,
+                        borderWidth: tokens.border.width,
+                        borderStyle: "solid",
+                        borderColor: "transparent",
+                        color: tokens.color.text_muted,
+                        paddingInline: tokens.spacing[2],
+                        paddingBlock: tokens.spacing[1],
+                        textTransform: "none",
+                      }),
+                    )
+              }
               onClick={() => {
                 if (!active()) props.onCommit(option);
               }}
             >
-              <span class="type-code">{option}</span>
+              <span class={ui({ textStyle: "code" })}>{option}</span>
             </button>
           );
         }}
@@ -537,7 +594,7 @@ function RangeControl(props: {
       when={current()}
       fallback={<TextControl value={props.value} onCommit={props.onCommit} id={props.id} />}
     >
-      <div class="row-sm items-center gap-2">
+      <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
         <Show when={!isStepperOnly()}>
           <input
             id={props.id}
@@ -548,7 +605,7 @@ function RangeControl(props: {
             step={range().step}
             value={shownNumber() ?? range().min}
             style={{ "--range-progress": progress() }}
-            class="min-w-20 max-w-36 flex-1"
+            class={ui({ minWidth: tokens.spacing[20], maxWidth: tokens.spacing[36], flex: 1 })}
             onInput={(event) => {
               const next = formatStepped(
                 props.value,
@@ -585,11 +642,18 @@ function RangeControl(props: {
             }}
           />
         </Show>
-        <div class="row-sm shrink-0 items-center">
+        <div
+          class={ui({
+            display: "flex",
+            alignItems: "center",
+            gap: tokens.spacing[2],
+            flexShrink: 0,
+          })}
+        >
           <button
             id={props.id === undefined ? undefined : `${props.id}-dec`}
             type="button"
-            class="secondary s-sm type-code"
+            class={cx(button({ tone: "secondary", size: "sm" }), ui({ textStyle: "code" }))}
             aria-label={`Decrease ${props.label ?? "value"}`}
             disabled={(shownNumber() ?? range().min) <= range().min}
             onClick={() => stepBy(-1)}
@@ -603,7 +667,12 @@ function RangeControl(props: {
             }
             type="text"
             aria-label={props.label === undefined ? "Token value" : `${props.label} value`}
-            class="w-24 shrink-0 text-center tabular-nums"
+            class={ui({
+              width: tokens.spacing[24],
+              flexShrink: 0,
+              textAlign: "center",
+              fontVariantNumeric: "tabular-nums",
+            })}
             value={shown()}
             onKeyDown={(event) => {
               if (event.key !== "Enter") return;
@@ -629,7 +698,7 @@ function RangeControl(props: {
           <button
             id={props.id === undefined ? undefined : `${props.id}-inc`}
             type="button"
-            class="secondary s-sm type-code"
+            class={cx(button({ tone: "secondary", size: "sm" }), ui({ textStyle: "code" }))}
             aria-label={`Increase ${props.label ?? "value"}`}
             disabled={(shownNumber() ?? range().max) >= range().max}
             onClick={() => stepBy(1)}
@@ -681,12 +750,12 @@ function TextControl(props: { value: string; onCommit: (value: string) => boolea
         />
       }
     >
-      <div class="stack-sm">
+      <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
         <textarea
           id={props.id}
           spellcheck={false}
           rows={2}
-          class="w-[12rem] min-h-10 resize-y"
+          class={ui({ width: rem(12), minHeight: tokens.spacing[10], resize: "vertical" })}
           value={draft()}
           onChange={(event) => {
             const next = event.currentTarget.value;
@@ -695,7 +764,15 @@ function TextControl(props: { value: string; onCommit: (value: string) => boolea
           }}
         />
         <Show when={isShadow(draft())}>
-          <div class="h-8 w-16 rounded-md bg-surface-raised" style={{ "box-shadow": draft() }} />
+          <div
+            class={ui({
+              height: tokens.spacing[8],
+              width: tokens.spacing[16],
+              borderRadius: tokens.radius.md,
+              backgroundColor: tokens.color.surface_raised,
+            })}
+            style={{ "box-shadow": draft() }}
+          />
         </Show>
       </div>
     </Show>

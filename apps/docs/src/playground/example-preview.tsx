@@ -5,6 +5,8 @@ import { createEffect, createSignal, onCleanup } from "solid-js";
 import type { JSX } from "solid-js";
 import { mode, theme } from "@spinjs/kit";
 import { designLanguages, generateCss, isDesignLanguage, parseTokens } from "@spinjs/theme";
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 
 export interface ExamplePreviewProps {
   readonly kind: "markup" | "module";
@@ -81,7 +83,13 @@ export function ExamplePreview(props: ExamplePreviewProps): JSX.Element {
         }}
         title="Spin example"
         src="/examples/shell.html"
-        class="h-full w-full border-0"
+        class={ui({
+          height: "full",
+          width: "full",
+          borderWidth: 0,
+          borderStyle: "solid",
+          borderColor: tokens.color.border,
+        })}
       />
     </div>
   );

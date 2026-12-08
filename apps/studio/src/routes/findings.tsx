@@ -23,21 +23,10 @@
  * in order.
  */
 
-import {
-  createMemo,
-  createResource,
-  createSignal,
-  Match,
-  Show,
-  Switch,
-} from "solid-js";
+import { createMemo, createResource, createSignal, Match, Show, Switch } from "solid-js";
 import { Badge, ConcernPage, Frame, Section } from "../components/Concern.tsx";
 import { PolicyCard } from "../components/PolicyCard.tsx";
-import {
-  ClassOrders,
-  FindingGroups,
-  Repetitions,
-} from "../components/Findings.tsx";
+import { ClassOrders, FindingGroups, Repetitions } from "../components/Findings.tsx";
 import { checks } from "../lib/floors.ts";
 import { activeName, themeText } from "../lib/store.ts";
 import {
@@ -49,6 +38,8 @@ import {
   loadFindings,
   orderClasses,
 } from "../lib/findings.ts";
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 
 export default function FindingsPage() {
   const [report, { refetch: refetchReport }] = createResource(loadFindings);
@@ -87,10 +78,7 @@ export default function FindingsPage() {
    * the project's stylesheet is declared in — and the project's vocabulary
    * knows the class from then on.
    */
-  async function declare(
-    name: string,
-    classes: readonly string[],
-  ): Promise<void> {
+  async function declare(name: string, classes: readonly string[]): Promise<void> {
     setBusy(true);
     try {
       const outcome = await declareShortcut(name, classes);
@@ -137,53 +125,120 @@ export default function FindingsPage() {
       <Show when={notice() !== null}>
         <div
           role="status"
-          class="rounded-md border bg-surface-raised px-3 py-2 type-body"
+          class={ui({
+            borderRadius: tokens.radius.md,
+            borderWidth: tokens.border.width,
+            borderStyle: "solid",
+            borderColor: tokens.color.border,
+            backgroundColor: tokens.color.surface_raised,
+            paddingInline: tokens.spacing[3],
+            paddingBlock: tokens.spacing[2],
+            textStyle: "body",
+          })}
         >
           {notice()}
         </div>
       </Show>
 
-      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Frame class="stack-xs p-3">
-          <div class="split">
-            <span class="type-caption-emphasized text-muted">
+      <div
+        class={ui({
+          display: "grid",
+          gap: tokens.spacing[3],
+          gridTemplateColumns: { sm: 2, lg: 4 },
+        })}
+      >
+        <Frame
+          class={ui({
+            display: "flex",
+            flexDirection: "column",
+            gap: tokens.spacing[1],
+            padding: tokens.spacing[3],
+          })}
+        >
+          <div
+            class={ui({
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "between",
+              gap: tokens.spacing[4],
+            })}
+          >
+            <span class={ui({ textStyle: "caption-emphasized", color: tokens.color.text_muted })}>
               Theme checks
             </span>
-            <Badge
-              tone={themeChecks().length === 0 ? "primary" : "warning"}
-            >
-              {themeChecks().length === 0
-                ? "ok"
-                : `${themeChecks().length} issues`}
+            <Badge tone={themeChecks().length === 0 ? "primary" : "warning"}>
+              {themeChecks().length === 0 ? "ok" : `${themeChecks().length} issues`}
             </Badge>
           </div>
           <p>{activeName()}</p>
         </Frame>
-        <Frame class="stack-xs p-3">
-          <div class="split">
-            <span class="type-caption-emphasized text-muted">
+        <Frame
+          class={ui({
+            display: "flex",
+            flexDirection: "column",
+            gap: tokens.spacing[1],
+            padding: tokens.spacing[3],
+          })}
+        >
+          <div
+            class={ui({
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "between",
+              gap: tokens.spacing[4],
+            })}
+          >
+            <span class={ui({ textStyle: "caption-emphasized", color: tokens.color.text_muted })}>
               Source lints
             </span>
             <Badge tone={findings().length === 0 ? "primary" : "warning"}>
-              {findings().length === 0 ? "clean" : `${findings().length} ${findings().length === 1 ? "rule" : "rules"}`}
+              {findings().length === 0
+                ? "clean"
+                : `${findings().length} ${findings().length === 1 ? "rule" : "rules"}`}
             </Badge>
           </div>
-          <p>
-            {report()?.files ?? 0} files scanned
-          </p>
+          <p>{report()?.files ?? 0} files scanned</p>
         </Frame>
-        <Frame class="stack-xs p-3">
-          <div class="split">
-            <span class="type-caption-emphasized text-muted">Repetition</span>
+        <Frame
+          class={ui({
+            display: "flex",
+            flexDirection: "column",
+            gap: tokens.spacing[1],
+            padding: tokens.spacing[3],
+          })}
+        >
+          <div
+            class={ui({
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "between",
+              gap: tokens.spacing[4],
+            })}
+          >
+            <span class={ui({ textStyle: "caption-emphasized", color: tokens.color.text_muted })}>
+              Repetition
+            </span>
             <Badge tone="info">{repetition().length}</Badge>
           </div>
-          <p>
-            repeated class lists
-          </p>
+          <p>repeated class lists</p>
         </Frame>
-        <Frame class="stack-xs p-3">
-          <div class="split">
-            <span class="type-caption-emphasized text-muted">
+        <Frame
+          class={ui({
+            display: "flex",
+            flexDirection: "column",
+            gap: tokens.spacing[1],
+            padding: tokens.spacing[3],
+          })}
+        >
+          <div
+            class={ui({
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "between",
+              gap: tokens.spacing[4],
+            })}
+          >
+            <span class={ui({ textStyle: "caption-emphasized", color: tokens.color.text_muted })}>
               Class order
             </span>
             <Badge tone="info">{order().length}</Badge>
@@ -199,21 +254,20 @@ export default function FindingsPage() {
         fact={`${report()?.files ?? 0} files`}
         note="Invalid or conflicting utility classes detected across project source files."
       >
-        <Frame class="p-4">
+        <Frame class={ui({ padding: tokens.spacing[4] })}>
           <Switch>
             <Match when={report() === undefined}>
-              <div class="text-muted">reading the source…</div>
+              <div class={ui({ color: tokens.color.text_muted })}>reading the source…</div>
             </Match>
             <Match when={report.error !== undefined}>
-              <div class="text-muted">
+              <div class={ui({ color: tokens.color.text_muted })}>
                 The findings could not be read. Is the API running?
               </div>
             </Match>
             <Match when={findings().length === 0}>
-              <div class="text-muted">
-                Nothing to report: every class in the project's source is one
-                the theme can produce, and no class fights a decision the theme
-                has already made.
+              <div class={ui({ color: tokens.color.text_muted })}>
+                Nothing to report: every class in the project's source is one the theme can produce,
+                and no class fights a decision the theme has already made.
               </div>
             </Match>
             <Match when={findings().length > 0}>
@@ -225,7 +279,7 @@ export default function FindingsPage() {
             </Match>
           </Switch>
           <Show when={(report()?.unreadable.length ?? 0) > 0}>
-            <div class="text-muted">
+            <div class={ui({ color: tokens.color.text_muted })}>
               {report()?.unreadable.join(", ")} could not be read.
             </div>
           </Show>
@@ -237,13 +291,13 @@ export default function FindingsPage() {
         fact={`${repetition().length}`}
         note="Repeated utility compositions that can be promoted to named shortcuts in your project config."
       >
-        <Frame class="p-4">
+        <Frame class={ui({ padding: tokens.spacing[4] })}>
           <Switch>
             <Match when={corpus() === undefined}>
-              <div class="text-muted">reading the source…</div>
+              <div class={ui({ color: tokens.color.text_muted })}>reading the source…</div>
             </Match>
             <Match when={repetition().length === 0}>
-              <div class="text-muted">
+              <div class={ui({ color: tokens.color.text_muted })}>
                 Nothing repeats: no composition is written twice.
               </div>
             </Match>
@@ -263,13 +317,13 @@ export default function FindingsPage() {
         fact={`${order().length}`}
         note="Source files whose utility classes can be reordered to match canonical stylesheet order."
       >
-        <Frame class="p-4">
+        <Frame class={ui({ padding: tokens.spacing[4] })}>
           <Switch>
             <Match when={corpus() === undefined}>
-              <div class="text-muted">reading the source…</div>
+              <div class={ui({ color: tokens.color.text_muted })}>reading the source…</div>
             </Match>
             <Match when={order().length === 0}>
-              <div class="text-muted">
+              <div class={ui({ color: tokens.color.text_muted })}>
                 Every class list is in the order the stylesheet writes them.
               </div>
             </Match>

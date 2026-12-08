@@ -1,1494 +1,157 @@
-import { createMemo, createSignal, For, Show } from "solid-js";
+/**
+ * THE UTILITIES SIDE — the styling vocabulary, demonstrated rather than listed.
+ *
+ * Each section covers one family of `ui()` props: what values each prop
+ * takes, and a live specimen for every value. The specimens are the
+ * reference's own contract — a prop documented here renders here, with the
+ * theme's own tokens, or the section is a lie.
+ *
+ * The named text styles derive from the served themes: the list is generated
+ * from the theme documents (`bun run codegen`), so a style the theme stops
+ * declaring stops rendering. Counts derive from the data rendered so a
+ * number in the rail cannot drift from what the page shows.
+ */
+
+import { createMemo, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
-import { Dynamic } from "solid-js/web";
+import { SECTIONS } from "@spinjs/preset";
+import { animate, neg, pct, rem, translateX, ui, vh } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import {
-  buildScale,
-  type BuiltScale,
-  describeCatalog,
-  EDGE_AXES,
-  scaleClass,
-  type Section,
-  SECTIONS,
-  utilitiesFor,
-} from "@spinjs/preset";
-import {
-  designLanguages,
   indexTree,
-  inkTokens,
-  isDesignLanguage,
-  LOOP_STEP,
   parseTokens,
   resolveAliases,
-  type TokenTree,
 } from "@spinjs/theme";
+import { THEMES, themeDocuments } from "./themes.ts";
+import { STYLES } from "./specimens.gen.ts";
+import type { Specimen } from "./specimens.gen.ts";
 
 /* ──────────────────────────────────────────────────────────────────────────
- * THE UTILITIES SURFACE.
+ * VALUES.
  *
- * A section is a set of catalog groups, and a group is a set of utilities with
- * one mechanism between them. Each group gets: what it is, why this sample,
- * a working before-and-after of the idea, and then every one of its names
- * shown. Nothing is summarised away and nothing is listed without being
- * demonstrated.
- *
- * Everything the page wears is a utility our own surface carries, so the
- * chrome around a demonstration is drawn by the surface being demonstrated:
- * if a utility breaks, the showcase's own chrome breaks with it.
+ * A swatch names the hex each theme paints a token with, read from the
+ * served documents the way the stylesheet reads them: aliases resolved,
+ * then the leaf. A token a theme does not restate keeps its base value.
  * ────────────────────────────────────────────────────────────────────────── */
 
-/** The theme's own tree, parsed once and shared across every render. */
-let themeTree: TokenTree | undefined;
-function themeTreeOrParse(): TokenTree {
-  if (themeTree === undefined) {
-    const parsed = parseTokens(
-      designLanguages.minimal,
-    );
-    if (!parsed.ok) throw new Error(parsed.error);
-    themeTree = parsed.tree;
+const INDEXES = (() => {
+  const out = new Map<string, Record<string, string>>();
+  for (const name of THEMES) {
+    const doc = themeDocuments[name];
+    if (doc === undefined) continue;
+    const parsed = parseTokens(doc);
+    if (!parsed.ok) continue;
+    const leaves = indexTree(resolveAliases(parsed.tree).tree).leaves;
+    const values: Record<string, string> = {};
+    for (const leaf of Object.values(leaves)) {
+      if (typeof leaf.value !== "string") continue;
+      values[leaf.path.join(".")] = leaf.value;
+    }
+    out.set(name, values);
   }
-  return themeTree;
-}
+  return out;
+})();
 
-/**
- * Each color token's value, by the name the catalog spells it, for one theme
- * and one mode.
- *
- * A swatch is a color a reader can identify, so its label carries the value it
- * resolves to rather than the reference it is declared with: `bg-text` holds
- * `var(--color-text)`, which is a name and not a color, while the value it
- * lands on is the whole point of the row. Aliases are followed, so a role
- * derived from the ramp shows the ramp's step. The theme's base value is the
- * one named: a mode's override is the same token rendered another way, so the
- * `dark` group is read first and the base value is what a token the dark group
- * does not restate keeps. A theme with no dark group overrides nothing.
- */
-function colorValues(
-  theme: string,
-  mode: string,
-): Readonly<Record<string, string>> {
-  if (!isDesignLanguage(theme)) return {};
-  const doc = designLanguages[theme];
-  const parsed = parseTokens(doc);
-  if (!parsed.ok) throw new Error(parsed.error);
-  const index = indexTree(resolveAliases(parsed.tree).tree);
+/** The served themes that paint colors: swatches compare what paints, not what names. */
+const PAINTED_THEMES: readonly string[] = THEMES.filter(
+  (name) => INDEXES.get(name)?.["color.surface"] !== undefined,
+);
+
+/** One token's painted value per served theme, light mode. Missing reads as a dash, never a crash. */
+function valuesFor(path: string): Readonly<Record<string, string>> {
   const out: Record<string, string> = {};
-  for (const leaf of Object.values(index.leaves)) {
-    if (leaf.path[0] !== "color") continue;
-    if (typeof leaf.value !== "string") continue;
-    // The mode's own restatement of this token, by its path in the dark group.
-    const dark = index.leaves[`dark.${leaf.path.join(".")}`];
-    out[leaf.path.slice(1).join("-")] = mode === "dark" &&
-        dark !== undefined && typeof dark.value === "string"
-      ? dark.value
-      : leaf.value;
+  for (const name of PAINTED_THEMES) {
+    out[name] = INDEXES.get(name)?.[path] ?? "—";
   }
   return out;
 }
 
-/** The values the utilities pages read, for the theme they demonstrate. */
-const COLOR_VALUES: Readonly<Record<string, string>> = colorValues(
-  "minimal",
-  "base",
-);
-
 /* ──────────────────────────────────────────────────────────────────────────
- * SAMPLES — what a utility acts ON, decided per family.
+ * CHROME.
  *
- * Every sample is built from our own utilities, which is the point of the
- * whole exercise. A sample has to be the thing the utility acts on, and it
- * has to be a situation where the effect is LEGIBLE — three items and not
- * one, because one item cannot demonstrate a distribution; three overlapping
- * cards and not one, because one card has no "above".
+ * The page furniture: headings, prose, panels, rails. Same visual language
+ * the catalog pages wore, so the rewrite changes what is demonstrated and
+ * not the room it is demonstrated in.
  * ────────────────────────────────────────────────────────────────────────── */
 
-/**
- * A demonstrable sample, named for what the family acts on rather than for what
- * it looks like. `row` is three items because one cannot show a distribution;
- * `said` is text, because a cursor cannot be shown.
- */
-type Demo =
-  | "inset"
-  | "sizes"
-  | "row"
-  | "cells"
-  | "stack"
-  | "prose"
-  | "fill"
-  | "lifted"
-  | "faded"
-  | "motion"
-  | "edge"
-  | "ruled"
-  | "clipped"
-  | "said";
+const PAGE_HEAD = ui({
+  marginBottom: tokens.spacing[8],
+  display: "flex",
+  alignItems: "start",
+  justifyContent: "between",
+  gap: tokens.spacing[4],
+});
+const KIND = ui({ textStyle: "code", color: tokens.color.text_muted });
+const BADGE = ui({
+  flexShrink: 0,
+  borderRadius: tokens.radius.lg,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_raised,
+  paddingInline: tokens.spacing[2],
+  paddingBlock: tokens.spacing[1],
+  textStyle: "code",
+  color: tokens.color.text_muted,
+});
+const SECTION = ui({ marginBottom: tokens.spacing[8] });
+const SUBHEAD = ui({
+  marginTop: tokens.spacing[8],
+  marginBottom: tokens.spacing[2],
+  textTransform: "none",
+  states: { first: { marginTop: 0 } },
+});
+const PROSE = ui({ maxWidth: tokens.breakpoint.md, color: tokens.color.text_muted });
+const LEAD = ui({
+  marginBottom: tokens.spacing[8],
+  maxWidth: tokens.breakpoint.md,
+  color: tokens.color.text_muted,
+});
+const FAMILY_DEMO = ui({
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "start",
+  gap: tokens.spacing[4],
+  borderRadius: tokens.radius.lg,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_raised,
+  padding: tokens.spacing[4],
+});
+const LEGEND = ui({
+  marginTop: tokens.spacing[2],
+  textStyle: "code",
+  color: tokens.color.text_muted,
+});
+const RAIL_WRAP = ui({
+  marginTop: tokens.spacing[4],
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "start",
+  gap: tokens.spacing[2],
+});
+const NOTE_BOX = ui({
+  marginTop: tokens.spacing[4],
+  maxWidth: tokens.breakpoint.md,
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_raised,
+  padding: tokens.spacing[4],
+  color: tokens.color.text_muted,
+});
+const MONO_MUTED = ui({ textStyle: "code", color: tokens.color.text_muted });
+const SWATCH_GRID = ui({
+  marginTop: tokens.spacing[4],
+  display: "grid",
+  gridTemplateColumns: { base: 1, md: 2, xl: 4 },
+  gap: tokens.spacing[2],
+});
+const CAP = ui({ textStyle: "code", color: tokens.color.text_muted });
 
-/** What each sample IS, and why that sample and not another. */
-const DEMO_SAMPLE: Readonly<Record<Demo, string>> = {
-  inset:
-    "A marked element inside a bordered panel, so the gap reads on all four sides.",
-  sizes:
-    "Two panels of different declared sizes, side by side, so the sizes compare.",
-  row:
-    "Three items in a row, because a distribution needs more than one item to show.",
-  cells:
-    "A grid of as many cells as the class declares columns for, so the column count is visible.",
-  stack: "Three overlapping cards, so the order has something to order.",
-  prose: "A run of prose, because type is read rather than seen.",
-  fill:
-    "The filled element itself, with its label in the `on-*` foreground the theme pairs with that fill.",
-  lifted:
-    "An elevated panel over a contrasting backdrop, so the shadow has air.",
-  faded:
-    "A fill at the class's own alpha over a striped backdrop, so partial opacity reads as partial.",
-  motion: "Two elements, one of them moving, so the movement is visible.",
-  edge:
-    "A panel with a visible edge beside a second panel, so the ring or outline reads against what it is drawn outside of.",
-  ruled:
-    "A panel holding two marked rows, so the rule between them is visible.",
-  clipped: "Content larger than its box, so the clipping is visible.",
-  said:
-    "The utility's name as words, because the family acts on the pointer, the selection, or the scroller.",
-};
-
-/**
- * The sample per catalog group.
- *
- * Keyed by the ids `describeCatalog` publishes, so a family that gains a group
- * is mapped by adding a row here and nowhere else. A group with no row returns
- * `undefined`: an unmapped family is a hole to see, and a wrong sample would be
- * worse than an absent one.
- */
-const GROUP_DEMO: Readonly<Record<string, Demo>> = {
-  background: "fill",
-  tones: "fill",
-  "text-color": "prose",
-
-  padding: "inset",
-  margin: "inset",
-  gap: "row",
-  divide: "ruled",
-
-  "font-style": "prose",
-  text: "prose",
-  typography: "prose",
-  "text-decoration": "prose",
-
-  border: "edge",
-  radius: "edge",
-  shadow: "lifted",
-
-  layout: "row",
-  display: "row",
-  grid: "cells",
-  sizing: "sizes",
-  position: "stack",
-
-  opacity: "faded",
-  overflow: "clipped",
-  transitions: "motion",
-
-  interactivity: "said",
-  variants: "said",
-};
-
-/** The sample a catalog group is demonstrated with, or `undefined`. */
-function demoFor(group: string): Demo | undefined {
-  return GROUP_DEMO[group];
-}
-
-/**
- * A value that SHOWS what a family does.
- *
- * A utility whose effect cannot be seen at its smallest step is shown at a step
- * where it can. This is not the utility being demonstrated; it is the family's
- * EFFECT, and the entry still names the real class.
- */
-const DEMO_VALUE: Readonly<Record<string, string>> = {
-  "translate-x-1": "translate-x-8",
-  "translate-y-1": "translate-y-8",
-  "opacity-5": "opacity-75",
-  "opacity-10": "opacity-75",
-};
-
-/** The class a demo shows, which is not always the class it names. */
-function demoClass(name: string): string {
-  return DEMO_VALUE[name] ?? name;
-}
-
-/**
- * What a group cannot show in a picture, said plainly.
- *
- * These families are effects that only exist while something is happening to
- * them, so the reference says what it cannot show instead of faking it.
- */
-const NOT_IN_A_PICTURE: Readonly<Record<string, string>> = {
-  interactivity:
-    "A cursor, a selection, a pointer-event and a scroller each need an interaction to be seen.",
-  variants:
-    "A variant applies only while its prefix matches, such as hover or focus.",
-  transitions: "A transition needs two states to move between.",
-};
-
-/** The sentence a group owes the reader when its effect cannot be rendered. */
-function noteFor(group: string): string | undefined {
-  return NOT_IN_A_PICTURE[group];
-}
-
-/* ──────────────────────────────────────────────────────────────────────────
- * SCALES — which catalog groups are scales, and how each is shaped.
- *
- * The shape is a prefix and its axes, which is what lets a group be split into
- * steps and modifiers without anyone listing forty-two names.
- * ────────────────────────────────────────────────────────────────────────── */
-
-const SCALE_SHAPES: Record<
-  string,
-  {
-    title: string;
-    blurb: string;
-    axes?: readonly { key: string; label: string }[];
-  }
-> = {
-  padding: {
-    title: "Padding",
-    blurb:
-      "Space inside an element. Seven steps, and each step applies to any edge.",
-    axes: EDGE_AXES,
-  },
-  margin: {
-    title: "Margin",
-    blurb: "Space outside an element. Same steps as padding, the same edges.",
-    axes: EDGE_AXES,
-  },
-  gap: {
-    title: "Gap",
-    blurb:
-      "Space between items in a flex or grid row, or between rows. The x and " +
-      "y axes live below the preview, because a single value cannot name both.",
-  },
-  radius: {
-    title: "Radius",
-    blurb: "Corner rounding, from square to a full pill.",
-  },
-  opacity: {
-    title: "Opacity",
-    blurb: "How solid an element is. Read against stripes, because a partial " +
-      "opacity over a flat fill looks like a bug rather than a step.",
-  },
-};
-
-const SCALE_PREFIX: Record<string, string> = {
-  padding: "p",
-  margin: "m",
-  gap: "gap",
-  radius: "rounded",
-  opacity: "opacity",
-};
-
-/** The axis a scale with no modifiers is drawn on: the prefix itself. */
-const ONE_AXIS: readonly { key: string; label: string }[] = [
-  { key: "", label: "only" },
-];
-
-/** The scale for a catalog group, or undefined if it is not one. */
-function scaleFor(
-  group: string,
-  raw: { id: string; utilities: readonly string[] },
-): BuiltScale | undefined {
-  const shape = SCALE_SHAPES[group];
-  const prefix = SCALE_PREFIX[group];
-  if (shape === undefined || prefix === undefined) return undefined;
-  // A scale with no axes still has one: `buildScale` only accepts an axis it
-  // has been told about, so an omitted list matches nothing and the scale
-  // renders with zero steps. Saying so is both the truth and the fix.
-  return buildScale(raw, { prefix, axes: shape.axes ?? ONE_AXIS }, {
-    title: shape.title,
-    blurb: shape.blurb,
-  });
-}
-
-/* ──────────────────────────────────────────────────────────────────────────
- * THE LAYOUT SURFACE — mechanisms, not a matrix.
- *
- * None of these utilities is visible on its own — `justify-between` is a line
- * with three items ON it, `top-4` is a distance FROM something. So the section
- * is cut by MECHANISM: what an element can be told to do.
- * ────────────────────────────────────────────────────────────────────────── */
-
-/** CSS `display` and `visibility`, spelled the way a utility spells them. */
-const DISPLAY_KEYWORD =
-  /^(?:block|inline|flex|grid|contents)(?:-(?:block|inline|flex|grid))?$|^(?:hidden|visible|invisible|collapse)$/;
-
-/** CSS `position`: five values, and every one of them is a bare name. */
-const POSITION_KEYWORD = /^(?:static|relative|absolute|fixed|sticky)$/;
-
-/** PREFIX to mechanism. The lookup decides which prefix is longest. */
-const PREFIX_MECHANISM: Readonly<Record<string, string>> = {
-  inset: "inset",
-  top: "inset",
-  right: "inset",
-  bottom: "inset",
-  left: "inset",
-  grow: "grow-shrink",
-  shrink: "grow-shrink",
-  order: "order",
-  "grid-cols": "grid-columns",
-  "grid-rows": "grid-rows",
-  "grid-flow": "grid-flow",
-  col: "grid-placement",
-  row: "grid-placement",
-  justify: "justify",
-  content: "align-content",
-  items: "align-items",
-  self: "align-self",
-  overflow: "overflow",
-  z: "position",
-};
-
-/** Prefixes that name a PROPERTY FAMILY rather than a property. */
-const SEGMENT_MECHANISM: Readonly<
-  Record<string, Readonly<Record<string, string>>>
-> = {
-  flex: {
-    row: "flex-direction",
-    col: "flex-direction",
-    wrap: "flex-wrap",
-    nowrap: "flex-wrap",
-    basis: "sizing-basis",
-    grow: "grow-shrink",
-    shrink: "grow-shrink",
-    "1": "sizing-basis",
-    auto: "sizing-basis",
-    initial: "sizing-basis",
-    none: "sizing-basis",
-  },
-};
-
-/** Where a name goes when no mechanism claims it. */
-const UNCLAIMED = "unclaimed";
-
-/** The mechanism that owns a utility name, DERIVED from the shape of the name. */
-function mechanismOf(name: string): string {
-  if (DISPLAY_KEYWORD.test(name)) return "display";
-  if (POSITION_KEYWORD.test(name)) return "position";
-  const segments = name.split("-");
-  const prefix = segments[0];
-  const longer = segments.slice(0, 2).join("-");
-  const byProperty = PREFIX_MECHANISM[longer] ?? PREFIX_MECHANISM[prefix];
-  if (byProperty !== undefined) return byProperty;
-  const bySegment = SEGMENT_MECHANISM[prefix];
-  if (bySegment !== undefined) return bySegment[segments[1]] ?? UNCLAIMED;
-  return UNCLAIMED;
-}
-
-const CAP = "type-code text-muted";
-
-/** Three distinct fills, so which item is which is never a guess. */
-const FILL = ["bg-surface-sunken", "bg-primary text-on-primary", "bg-secondary text-on-secondary"] as const;
-
-/**
- * Sizes here are SCALE steps, not wind4's. Our spacing scale is
- * `0,1,2,4,8,16` — `w-64` and `h-32` are not utilities and generate nothing,
- * so a frame sized in them collapses to its content.
- */
-const BOX =
-  "relative h-16 w-1/3 shrink-0 rounded-sm border bg-surface-raised p-1";
-const TALL =
-  "relative h-16 w-1/4 shrink-0 rounded-sm border bg-surface-raised p-1";
-const NARROW =
-  "relative h-16 w-16 shrink-0 rounded-sm border bg-surface-raised p-1";
-const FLEXBOX = `${BOX} flex`;
-const TALLFLEX = `${TALL} flex`;
-const NARROWFLEX = `${NARROW} flex`;
-const TALLGRID = `${TALL} grid`;
-const LINES = `${NARROW} flex flex-col flex-wrap`;
-const CARD = "absolute h-8 w-16 rounded-sm border";
-
-/** Three items, because one item cannot show a distribution. */
-function Tiles(props: { n: number; cls?: string; size?: string }) {
-  return (
-    <For each={Array.from({ length: props.n }, (_, i) => i)}>
-      {(i) => (
-        <b
-          class={`block ${props.size ?? "h-4 w-8"} shrink-0 rounded-sm ${
-            FILL[i % FILL.length]
-          } ${props.cls ?? ""}`}
-        />
-      )}
-    </For>
-  );
-}
-
-/** Three items, each wearing its own class, so a mechanism can act on a MIDDLE
- *  item while its neighbours stay the control. */
-function Trio(props: { first: string; mid: string; last: string }) {
-  return (
-    <For each={[props.first, props.mid, props.last]}>
-      {(c, i) => (
-        <b
-          class={`block h-4 w-8 shrink-0 rounded-sm ${
-            FILL[i() % FILL.length]
-          } ${c}`}
-        />
-      )}
-    </For>
-  );
-}
-
-/** Three items with their names in them, for the mechanisms where WHICH item
- *  moved is the whole demonstration. */
-function Spelled(props: { n: number; cls?: readonly string[] }) {
-  return (
-    <For each={Array.from({ length: props.n }, (_, i) => i)}>
-      {(i) => (
-        <b
-          class={`block h-4 w-8 shrink-0 rounded-sm bg-surface-sunken text-center type-code ${
-            props.cls?.[i] ?? ""
-          }`}
-        >
-          {"abc"[i]}
-        </b>
-      )}
-    </For>
-  );
-}
-
-/** The six items of a grid demonstration, the first one placed. */
-function Placed(props: { cls: string }) {
-  return (
-    <>
-      <b class={`h-4 rounded-sm bg-accent text-on-accent ${props.cls}`} />
-      <Tiles n={6} size="h-4" />
-    </>
-  );
-}
-
-/** Three items of different heights, because equal ones align identically. */
-function Mixed() {
-  return (
-    <For each={["h-2", "h-8", "h-16"]}>
-      {(h, i) => (
-        <b
-          class={`block w-8 shrink-0 rounded-sm ${
-            FILL[i() % FILL.length]
-          } ${h}`}
-        />
-      )}
-    </For>
-  );
-}
-
-/** One mechanism demonstrated: a labelled box wearing the class under test. */
-function Figure(props: {
-  cls: string;
-  label: string;
-  box?: string;
-  overflow?: string;
-  children: JSX.Element;
-}) {
-  return (
-    <figure
-      class={`flex w-1/3 shrink-0 min-w-0 flex-col items-start gap-1 ${
-        props.overflow ?? "overflow-hidden"
-      }`}
-    >
-      <div class={`${props.box ?? BOX} ${props.cls}`}>{props.children}</div>
-      <code class={CAP}>{props.label}</code>
-    </figure>
-  );
-}
-
-/** A frame with items competing for one spot — the only arrangement in which
- *  the positioning schemes differ from each other. */
-function Frame(props: { children: JSX.Element }) {
-  return (
-    <div class="relative h-16 w-1/2 min-w-0 rounded-sm border border-dashed bg-surface">
-      {props.children}
-    </div>
-  );
-}
-
-/** Three cards in one frame, each wearing the same class under test. */
-function Cards(props: { extra: string; offsets: readonly string[] }) {
-  return (
-    <Frame>
-      <For each={props.offsets}>
-        {(o, i) => (
-          <b
-            class={`${CARD} ${FILL[i() % FILL.length]} ${o} ${props.extra}`}
-          />
-        )}
-      </For>
-    </Frame>
-  );
-}
-
-interface Mechanism {
-  readonly id: string;
-  readonly title: string;
-  readonly blurb: string;
-  /** The sample its name rail is drawn in. */
-  readonly demo: Demo;
-  /** One working demonstration, or `null` when the mechanism owns no vocabulary. */
-  readonly sample: () => JSX.Element | null;
-}
-
-const OVERFLOW_BOX =
-  "relative flex h-16 w-1/4 shrink-0 rounded-sm border bg-surface-raised p-1";
-
-const MECHANISMS: readonly Mechanism[] = [
-  {
-    id: "display",
-    title: "Display",
-    blurb:
-      "What kind of box an element generates, and therefore which of the " +
-      "mechanisms below it can act at all. A block takes the full width, a " +
-      "flex or grid box becomes a container and hands its children to a " +
-      "distribution, contents gives its own box away so the parent adopts its " +
-      "children, and hidden takes the element off the page entirely.",
-    demo: "row",
-    sample: () => (
-      <>
-        <Figure cls="block" label="block — the items stack">
-          <Tiles n={3} />
-        </Figure>
-        <Figure
-          cls="inline-flex items-center gap-2"
-          label="inline-flex — one line, side by side"
-        >
-          <Tiles n={3} />
-        </Figure>
-        <Figure cls="grid grid-cols-3 gap-1" label="grid — one track per item">
-          <Tiles n={3} />
-        </Figure>
-        <Figure cls="hidden" label="hidden — no box, and no items either">
-          <Tiles n={3} />
-        </Figure>
-        <Figure
-          cls="contents"
-          label="contents — no box at all; the items join the row around it"
-        >
-          <Tiles n={3} />
-        </Figure>
-      </>
-    ),
-  },
-  {
-    id: "position",
-    title: "Position",
-    blurb:
-      "Whether an element is placed by the flow, taken out of it, or pinned " +
-      "to something else — and, when several compete for the same spot, which " +
-      "of them the reader sees. `static` ignores every offset, `relative` " +
-      "offsets from where the flow would have put it, `absolute` is out of " +
-      "the flow and offsets from its nearest positioned ancestor, and `z-*` " +
-      "orders the overlap.",
-    demo: "stack",
-    sample: () => (
-      <>
-        <Figure
-          cls=""
-          label="static — the offsets are ignored, so the flow stacks them"
-        >
-          <Cards extra="static" offsets={["inset-1", "inset-2", "inset-4"]} />
-        </Figure>
-        <Figure
-          cls=""
-          label="relative — each offsets from where the flow would have put it"
-        >
-          <Cards extra="relative" offsets={["inset-1", "inset-2", "inset-4"]} />
-        </Figure>
-        <Figure
-          cls=""
-          label="absolute — out of the flow, each offset from the frame"
-        >
-          <Cards extra="absolute" offsets={["inset-1", "inset-2", "inset-4"]} />
-        </Figure>
-        <Figure
-          cls=""
-          label="z-modal on all three — equal z means DOM order, so the last wins"
-        >
-          <Cards extra="z-modal" offsets={["inset-1", "inset-2", "inset-1"]} />
-        </Figure>
-      </>
-    ),
-  },
-  {
-    id: "inset",
-    title: "Inset",
-    blurb:
-      "How far an element sits from the edges of whatever it is positioned " +
-      "against, measured on the axis the name gives it: `inset-4` is all four " +
-      "edges, `inset-x-4` is two of them. An offset only means anything on an " +
-      "element that has left the flow or declared itself a containing block.",
-    demo: "stack",
-    sample: () => (
-      <Figure
-        cls=""
-        label="inset-1 · inset-1/2 · inset-x-2 inset-y-1/2 — an edge, a centre, an axis"
-      >
-        <Frame>
-          <b class={`${CARD} bg-secondary text-on-secondary inset-1`} />
-          <b class={`${CARD} bg-accent text-on-accent inset-1/2`} />
-          <b class={`${CARD} bg-surface-raised inset-x-2 inset-y-1/2`} />
-        </Frame>
-      </Figure>
-    ),
-  },
-  {
-    id: "flex-direction",
-    title: "Flex direction",
-    blurb:
-      "The axis the container lays its children out on. Row and column are one " +
-      "distribution read in two directions, and the `-reverse` forms keep every " +
-      "child's place in the DOM while flipping the line.",
-    demo: "row",
-    sample: () => (
-      <>
-        <Figure
-          cls="flex-row items-center gap-2"
-          label="flex-row"
-          box={FLEXBOX}
-        >
-          <Tiles n={3} />
-        </Figure>
-        <Figure
-          cls="flex-row-reverse items-center gap-2"
-          label="flex-row-reverse — the line reads c, b, a"
-          box={FLEXBOX}
-        >
-          <Spelled n={3} />
-        </Figure>
-        <Figure
-          cls="flex-col items-center gap-2"
-          label="flex-col"
-          box={TALLFLEX}
-        >
-          <Tiles n={3} />
-        </Figure>
-        <Figure
-          cls="flex-col-reverse items-center gap-2"
-          label="flex-col-reverse — the same line, running upward"
-          box={TALLFLEX}
-        >
-          <Spelled n={3} />
-        </Figure>
-      </>
-    ),
-  },
-  {
-    id: "flex-wrap",
-    title: "Flex wrap",
-    blurb:
-      "Whether the children stay on one line or fold onto more. The frame " +
-      "below is narrower than its three items on purpose, because a wrap is " +
-      "invisible on a line with room to spare.",
-    demo: "row",
-    sample: () => (
-      <>
-        <Figure cls="flex-wrap items-center" label="flex-wrap" box={NARROWFLEX}>
-          <Tiles n={3} />
-        </Figure>
-        <Figure
-          cls="flex-wrap-reverse items-center"
-          label="flex-wrap-reverse — the same fold, upward"
-          box={NARROWFLEX}
-        >
-          <Tiles n={3} />
-        </Figure>
-        <Figure
-          cls="flex-nowrap items-center"
-          label="flex-nowrap — one line, and the frame loses"
-          box={NARROWFLEX}
-        >
-          <Tiles n={3} />
-        </Figure>
-      </>
-    ),
-  },
-  {
-    id: "sizing-basis",
-    title: "Sizing basis",
-    blurb:
-      "How much of the container an individual item claims before anything is " +
-      "distributed at all. `flex-1` grows from a zero basis, while `flex-none` " +
-      "takes exactly what it measures and refuses both grow and shrink.",
-    demo: "row",
-    sample: () => (
-      <>
-        <Figure
-          cls="items-center"
-          label="flex-1 — the third item takes what the first two left"
-          box={FLEXBOX}
-        >
-          <Trio first="" mid="flex-1" last="" />
-        </Figure>
-        <Figure
-          cls="items-center"
-          label="flex-auto — grows from its own measured size"
-          box={FLEXBOX}
-        >
-          <Trio first="" mid="flex-auto" last="" />
-        </Figure>
-        <Figure
-          cls="items-center"
-          label="flex-initial — no grow, no shrink; the space stays unclaimed"
-          box={FLEXBOX}
-        >
-          <Trio first="" mid="flex-initial" last="" />
-        </Figure>
-        <Figure
-          cls="items-center"
-          label="flex-none — grow and shrink both refused"
-          box={FLEXBOX}
-        >
-          <Trio first="" mid="flex-none" last="" />
-        </Figure>
-      </>
-    ),
-  },
-  {
-    id: "grow-shrink",
-    title: "Grow and shrink",
-    blurb:
-      "Whether an item may take the space the container has left, and whether " +
-      "it may give any back. Growing needs free space to be had; shrinking " +
-      "needs a line that has already overflowed.",
-    demo: "row",
-    sample: () => (
-      <>
-        <Figure
-          cls="items-center"
-          label="grow — the middle item claims the free space"
-          box={FLEXBOX}
-        >
-          <Trio first="" mid="grow" last="" />
-        </Figure>
-        <Figure
-          cls="items-center"
-          label="grow-0 — the middle one refuses, and the others share it"
-          box={FLEXBOX}
-        >
-          <Trio first="grow" mid="grow-0" last="grow" />
-        </Figure>
-        <Figure
-          cls="items-center"
-          label="shrink — three items that do not fit, and all three give way"
-          box={NARROWFLEX}
-        >
-          <Tiles n={3} size="h-4 w-16" />
-        </Figure>
-        <Figure
-          cls="items-center"
-          label="shrink-0 — they hold, and the line overflows the frame"
-          box={NARROWFLEX}
-        >
-          <Tiles n={3} cls="shrink-0" size="h-4 w-16" />
-        </Figure>
-      </>
-    ),
-  },
-  {
-    id: "order",
-    title: "Order",
-    blurb:
-      "The order items are laid out in, which is neither the order they are " +
-      "written in nor the order they are read in. It changes paint order and " +
-      "nothing else — the DOM is untouched.",
-    demo: "row",
-    sample: () => (
-      <>
-        <Figure cls="items-center" label="the DOM order: a, b, c" box={FLEXBOX}>
-          <Spelled n={3} />
-        </Figure>
-        <Figure
-          cls="items-center"
-          label="order-last on a — the row reads c, b, a"
-          box={FLEXBOX}
-        >
-          <Spelled n={3} cls={["order-last", "order-1", "order-1"]} />
-        </Figure>
-        <Figure
-          cls="items-center"
-          label="order-first on c alone — a tie keeps the DOM order"
-          box={FLEXBOX}
-        >
-          <Spelled n={3} cls={["order-1", "order-1", "order-first"]} />
-        </Figure>
-      </>
-    ),
-  },
-  {
-    id: "grid-columns",
-    title: "Grid template columns",
-    blurb:
-      "How many column tracks the grid has, and how it fills them. Counts are " +
-      "vocabulary because a track size is a decision every theme would " +
-      "otherwise have to repeat. The same six items fill every frame below.",
-    demo: "cells",
-    sample: () => (
-      <>
-        <Figure cls="grid-cols-2 gap-1" label="grid-cols-2" box={TALLGRID}>
-          <Tiles n={6} size="h-4" />
-        </Figure>
-        <Figure cls="grid-cols-3 gap-1" label="grid-cols-3" box={TALLGRID}>
-          <Tiles n={6} size="h-4" />
-        </Figure>
-        <Figure cls="grid-cols-6 gap-1" label="grid-cols-6" box={TALLGRID}>
-          <Tiles n={6} size="h-4" />
-        </Figure>
-      </>
-    ),
-  },
-  {
-    id: "grid-rows",
-    title: "Grid template rows",
-    blurb:
-      "The same decision down the other axis. A grid that names its columns " +
-      "but not its rows grows one row per line of items, so a template has to " +
-      "be asked for.",
-    demo: "cells",
-    sample: () => (
-      <>
-        <Figure
-          cls="grid-cols-2 grid-rows-2 gap-1"
-          label="grid-rows-2"
-          box={TALLGRID}
-        >
-          <Tiles n={6} size="h-4" />
-        </Figure>
-        <Figure
-          cls="grid-cols-2 grid-rows-3 gap-1"
-          label="grid-rows-3"
-          box={TALLGRID}
-        >
-          <Tiles n={6} size="h-4" />
-        </Figure>
-        <Figure
-          cls="grid-cols-2 grid-rows-6 gap-1"
-          label="grid-rows-6 — a row per item"
-          box={TALLGRID}
-        >
-          <Tiles n={6} size="h-4" />
-        </Figure>
-      </>
-    ),
-  },
-  {
-    id: "grid-placement",
-    title: "Grid placement",
-    blurb:
-      "How far one item reaches across the tracks the container declared. " +
-      "`col-span-2` takes two of them and `col-span-full` takes all of them, " +
-      "which is how a header row is written without counting columns.",
-    demo: "cells",
-    sample: () => (
-      <>
-        <Figure
-          cls="grid-cols-3 grid-rows-2 gap-1"
-          label="six items in three tracks, before anything is placed"
-          box={TALLGRID}
-        >
-          <Tiles n={6} size="h-4" />
-        </Figure>
-        <Figure
-          cls="grid-cols-3 grid-rows-2 gap-1"
-          label="col-span-2 — the first item reaches across two tracks"
-          box={TALLGRID}
-        >
-          <Placed cls="col-span-2" />
-        </Figure>
-        <Figure
-          cls="grid-cols-3 grid-rows-2 gap-1"
-          label="col-span-full — the whole row, without counting it"
-          box={TALLGRID}
-        >
-          <Placed cls="col-span-full" />
-        </Figure>
-        <Figure
-          cls="grid-cols-3 grid-rows-2 gap-1"
-          label="row-span-2 — the same reach, down the other axis"
-          box={TALLGRID}
-        >
-          <Placed cls="row-span-2" />
-        </Figure>
-      </>
-    ),
-  },
-  {
-    id: "grid-flow",
-    title: "Grid auto flow",
-    blurb:
-      "Which way the grid places items into the tracks it has, and whether it " +
-      "backfills the holes it leaves. Five items in the same two-column grid " +
-      "read completely differently packed along the rows and packed down the " +
-      "columns.",
-    demo: "cells",
-    sample: () => (
-      <>
-        <Figure
-          cls="grid-cols-2 gap-1"
-          label="the default: filled along the rows"
-          box={TALLGRID}
-        >
-          <Tiles n={5} size="h-4" />
-        </Figure>
-        <Figure
-          cls="grid-cols-2 grid-flow-col gap-1"
-          label="grid-flow-col — filled down the columns instead"
-          box={TALLGRID}
-        >
-          <Tiles n={5} size="h-4" />
-        </Figure>
-        <Figure
-          cls="grid-cols-2 grid-flow-row-dense gap-1"
-          label="grid-flow-row-dense — the holes are backfilled as they appear"
-          box={TALLGRID}
-        >
-          <Tiles n={5} size="h-4" />
-        </Figure>
-      </>
-    ),
-  },
-  {
-    id: "justify",
-    title: "Justify content",
-    blurb:
-      "Where the free space along the MAIN axis goes — the one mechanism a " +
-      "single card could never show. One item starts, centres and spreads " +
-      "identically, so every frame below holds three.",
-    demo: "row",
-    sample: () => (
-      <>
-        <Figure cls="justify-start" label="justify-start" box={FLEXBOX}>
-          <Tiles n={3} />
-        </Figure>
-        <Figure cls="justify-center" label="justify-center" box={FLEXBOX}>
-          <Tiles n={3} />
-        </Figure>
-        <Figure
-          cls="justify-between"
-          label="justify-between — the space goes BETWEEN the items"
-          box={FLEXBOX}
-        >
-          <Tiles n={3} />
-        </Figure>
-        <Figure
-          cls="justify-around"
-          label="justify-around — each item owns the space around it"
-          box={FLEXBOX}
-        >
-          <Tiles n={3} />
-        </Figure>
-        <Figure
-          cls="justify-evenly"
-          label="justify-evenly — the same space, edges included"
-          box={FLEXBOX}
-        >
-          <Tiles n={3} />
-        </Figure>
-      </>
-    ),
-  },
-  {
-    id: "align-content",
-    title: "Align content",
-    blurb:
-      "Where the free space across the CROSS axis goes, and only once the " +
-      "container has folded onto more than one LINE. On a single line it does " +
-      "nothing at all.",
-    demo: "row",
-    sample: () => (
-      <>
-        <Figure cls="content-start" label="content-start" box={LINES}>
-          <Tiles n={3} size="h-2 w-8" />
-        </Figure>
-        <Figure cls="content-center" label="content-center" box={LINES}>
-          <Tiles n={3} size="h-2 w-8" />
-        </Figure>
-        <Figure
-          cls="content-between"
-          label="content-between — the three LINES spread, not the items"
-          box={LINES}
-        >
-          <Tiles n={3} size="h-2 w-8" />
-        </Figure>
-      </>
-    ),
-  },
-  {
-    id: "align-items",
-    title: "Align items",
-    blurb:
-      "Where the items sit across the cross axis, as one decision for every " +
-      "child at once. The items below are three different heights, because " +
-      "equal ones align identically whichever way they are pushed.",
-    demo: "row",
-    sample: () => (
-      <>
-        <Figure cls="items-start" label="items-start" box={TALLFLEX}>
-          <Mixed />
-        </Figure>
-        <Figure cls="items-center" label="items-center" box={TALLFLEX}>
-          <Mixed />
-        </Figure>
-        <Figure cls="items-end" label="items-end" box={TALLFLEX}>
-          <Mixed />
-        </Figure>
-        <Figure cls="items-stretch" label="items-stretch" box={TALLFLEX}>
-          <Mixed />
-        </Figure>
-        <Figure
-          cls="items-baseline"
-          label="items-baseline — three labels sitting on one edge"
-          box={TALLFLEX}
-        >
-          <Spelled n={3} />
-        </Figure>
-      </>
-    ),
-  },
-  {
-    id: "align-self",
-    title: "Align self",
-    blurb:
-      "Where ONE item sits across the cross axis, overriding the container's " +
-      "default for that child alone. It exists only because `items-*` cannot " +
-      "say anything different about one of three.",
-    demo: "row",
-    sample: () => (
-      <>
-        <Figure
-          cls="items-center"
-          label="items-center on the box, self-start on the middle item"
-          box={FLEXBOX}
-        >
-          <Trio first="" mid="self-start" last="" />
-        </Figure>
-        <Figure
-          cls="items-center"
-          label="self-end on the middle item"
-          box={FLEXBOX}
-        >
-          <Trio first="" mid="self-end" last="" />
-        </Figure>
-        <Figure
-          cls="items-center"
-          label="self-stretch — one item fills the cross axis"
-          box={FLEXBOX}
-        >
-          <Trio first="" mid="self-stretch h-16" last="" />
-        </Figure>
-        <Figure
-          cls="items-center"
-          label="self-center on the middle item"
-          box={FLEXBOX}
-        >
-          <Trio first="" mid="self-center" last="" />
-        </Figure>
-        <Figure
-          cls="items-center"
-          label="self-auto — the container's default, restated"
-          box={FLEXBOX}
-        >
-          <Trio first="" mid="self-auto" last="" />
-        </Figure>
-      </>
-    ),
-  },
-  {
-    id: "overflow",
-    title: "Overflow",
-    blurb:
-      "What happens to content that does not fit. The three items below are " +
-      "wider than their frame on purpose: visible lets them spill over their " +
-      "neighbours, and every other value decides how much of that the reader " +
-      "is allowed to reach.",
-    demo: "clipped",
-    sample: () => (
-      <>
-        <Figure
-          cls="overflow-visible"
-          label="overflow-visible"
-          box={OVERFLOW_BOX}
-          overflow="overflow-x-auto"
-        >
-          <Tiles n={3} size="h-4 w-16" />
-        </Figure>
-        <Figure
-          cls="overflow-hidden"
-          label="overflow-hidden"
-          box={OVERFLOW_BOX}
-          overflow="overflow-x-auto"
-        >
-          <Tiles n={3} size="h-4 w-16" />
-        </Figure>
-        <Figure
-          cls="overflow-clip"
-          label="overflow-clip"
-          box={OVERFLOW_BOX}
-          overflow="overflow-x-auto"
-        >
-          <Tiles n={3} size="h-4 w-16" />
-        </Figure>
-        <Figure
-          cls="overflow-auto"
-          label="overflow-auto"
-          box={OVERFLOW_BOX}
-          overflow="overflow-x-auto"
-        >
-          <Tiles n={3} size="h-4 w-16" />
-        </Figure>
-        <Figure
-          cls="overflow-x-auto"
-          label="overflow-x-auto — the axis segment narrows it to one direction"
-          box={OVERFLOW_BOX}
-          overflow="overflow-x-auto"
-        >
-          <Tiles n={3} size="h-4 w-16" />
-        </Figure>
-      </>
-    ),
-  },
-  {
-    id: UNCLAIMED,
-    title: "Everything else these families declare",
-    blurb:
-      "Any name in the layout, display, position, grid or overflow groups that " +
-      "no mechanism above claimed. It appears in the rail rather than listed, so a " +
-      "utility can never be catalogued and quietly go undemonstrated — and if " +
-      "this section is ever empty, a mechanism has taken a group it should not " +
-      "have.",
-    demo: "row",
-    sample: () => null,
-  },
-];
-
-/* ──────────────────────────────────────────────────────────────────────────
- * THE SAMPLES — the element that demonstrates a class.
- *
- * Per family, because one sample cannot demonstrate all of them: padding on an
- * empty box shows almost nothing, `top-1/2` on a static panel does nothing, and
- * a cursor is not visible in a picture at all.
- * ────────────────────────────────────────────────────────────────────────── */
-
-/** The themes, so a swatch knows which foregrounds actually exist. */
-/**
- * The foreground a fill DECLARES, as a class — or nothing.
- *
- * `bg-primary` -> `text-on-primary`, because the theme pairs them. `neutral` is a
- * RAMP rather than a pairing: eleven steps and no ink for each.
- */
-function inkOn(name: string): string {
-  // The theme answers which ink goes on which fill: `inkTokens()` is derived
-  // from the contrast floors the theme already declares, so a fill's
-  // foreground is a question the domain answers rather than a convention the
-  // reference invents.
-  if (!name.startsWith("bg-")) return "";
-  const bare = name.slice(3);
-  return inkTokens().includes(`on-${bare}`) ? `text-on-${bare}` : "";
-}
-
-/** The column count a grid utility declares, defaulting to three. */
-function columnsOf(name: string): number {
-  const declared = /^grid-cols-(\d+)$/.exec(name);
-  if (declared === null) return 3;
-  return Math.min(12, Math.max(1, Number(declared[1])));
-}
-
-/**
- * What a bare PREFIX is demonstrated on.
- *
- * `hover:` and `focus:` are catalogue entries and a prefix on its own emits no
- * declaration, so the sample carries a real declaration behind it and the label
- * still says `hover:`.
- */
-const PREFIX_TARGET: Record<string, string> = {
-  "hover:": "hover:bg-primary hover:text-on-primary",
-  "focus:": "focus:bg-primary focus:text-on-primary",
-};
-
-/** The element carrying the class under test. */
-function UnderTest(props: {
-  base: string;
-  cls: string;
-  tag?: "i" | "p" | "span";
-  children?: JSX.Element;
-}) {
-  return (
-    <Dynamic component={props.tag ?? "i"} class={`${props.base} ${props.cls}`}>
-      {props.children}
-    </Dynamic>
-  );
-}
-
-/** The element that demonstrates a class, per family. */
-function Sample(props: { name: string; demo: Demo; group?: string }) {
-  // An accessor, not a snapshot: on a scale the class changes with the step
-  // and the axis, and Solid only tracks a read that happens inside the JSX.
-  const cls = () => props.name;
-  switch (props.demo) {
-    /* A mark inside a bordered panel: the space has something to move away
-       from, and all four edges read at once. */
-    case "inset":
-      return (
-        <UnderTest
-          base="inline-flex h-16 w-1/4 items-center justify-center rounded-sm border bg-surface"
-          cls={cls()}
-        >
-          <b class="block h-4 w-4 rounded-sm bg-accent text-on-accent" />
-        </UnderTest>
-      );
-
-    /* Two panels of different declared sizes: one panel's size is a claim,
-       two panels' sizes are a comparison. */
-    case "sizes":
-      return (
-        <span class="inline-flex items-end gap-2">
-          <i class="block h-8 w-8 shrink-0 rounded-sm border bg-surface-raised" />
-          <UnderTest
-            base="block h-8 w-16 shrink-0 rounded-sm border bg-surface-raised"
-            cls={cls()}
-          />
-        </span>
-      );
-
-    /* Three items, because a distribution cannot be demonstrated by one item.
-       The container carries no gap and no alignment of its own: `gap-0` and
-       `items-end` would otherwise lose to the base on sheet order. */
-    case "row":
-      return (
-        <UnderTest
-          base="inline-flex h-16 w-1/3 rounded-sm border bg-surface p-2"
-          cls={cls()}
-        >
-          <b class="block h-4 w-4 shrink-0 rounded-sm bg-surface-raised" />
-          <b class="block h-4 w-4 shrink-0 rounded-sm bg-accent text-on-accent" />
-          <b class="block h-4 w-4 shrink-0 rounded-sm bg-secondary text-on-secondary" />
-        </UnderTest>
-      );
-
-    /* As many cells as the class declares columns for, so the column count is
-       the thing you count. */
-    case "cells": {
-      const columns = columnsOf(props.name);
-      return (
-        <UnderTest
-          base="inline-grid w-1/3 gap-1 rounded-sm border bg-surface p-1"
-          cls={cls()}
-        >
-          <For each={Array.from({ length: columns }, (_, i) => i)}>
-            {() => <b class="block h-4 w-4 rounded-sm bg-accent text-on-accent" />}
-          </For>
-        </UnderTest>
-      );
-    }
-
-    /* Three overlapping cards: an order is only legible when something
-       competes for the same space. Each card sits in its own offset wrapper,
-       so the class under test moves the CARD and not the wrapper. */
-    case "stack":
-      return (
-        <span class="relative block h-16 w-1/4 shrink-0">
-          <b class="absolute top-0 left-0 block">
-            <UnderTest
-              base="block h-8 w-16 rounded-sm border bg-neutral-300"
-              cls={cls()}
-            />
-          </b>
-          <b class="absolute top-2 left-2 block">
-            <i class="block h-8 w-16 rounded-sm border bg-secondary text-on-secondary" />
-          </b>
-          <b class="absolute top-4 left-4 block">
-            <i class="block h-8 w-16 rounded-sm border bg-surface-raised" />
-          </b>
-        </span>
-      );
-
-    /* A run of prose. Type is read, not seen. The text-color group drops the
-       base ink: both set `color`, and the base would win on sheet
-       order and every row would render the same ink. */
-    case "prose": {
-      const base = props.group === "text-color"
-        ? "m-0 block w-1/2"
-        : "m-0 block w-1/2";
-      return (
-        <UnderTest base={base} cls={cls()} tag="p">
-          {"Handgloves & 0123 — the quick brown fox jumps over the lazy dog, and the measure is what type is for."}
-        </UnderTest>
-      );
-    }
-
-    /* The filled element itself. Its label takes the `on-*` foreground the
-       theme pairs with that fill, and only when the theme declares one. */
-    case "fill": {
-      const ink = inkOn(props.name);
-      const base =
-        "inline-flex h-16 w-full min-w-0 items-center justify-center rounded-sm border";
-      if (ink !== "") {
-        return (
-          <span class="block w-full min-w-0">
-            <UnderTest base={base} cls={`${cls()} ${ink}`}>
-              <span>Aa</span>
-            </UnderTest>
-          </span>
-        );
-      }
-      return (
-        <span class="flex w-full min-w-0 items-center gap-2">
-          <UnderTest base={base} cls={cls()} />
-          <code class="shrink-0">Aa</code>
-        </span>
-      );
-    }
-
-    /* An elevated panel over a contrasting backdrop: a shadow with nothing
-       behind it is a shadow on nothing. */
-    case "lifted":
-      return (
-        <span class="inline-flex h-16 w-full min-w-0 items-center justify-center rounded-md bg-surface p-4">
-          <UnderTest
-            base="block h-8 w-16 rounded-md border bg-surface-raised"
-            cls={cls()}
-          />
-        </span>
-      );
-
-    /* The same fill at the class's own alpha over stripes, so a partial
-       opacity reads as partial instead of as a bug. */
-    case "faded":
-      return (
-        <span class="relative block h-16 w-full min-w-0 overflow-hidden rounded-sm border">
-          <i class="absolute inset-0 flex">
-            <For each={Array.from({ length: 8 }, (_, i) => i)}>
-              {(i) => (
-                <b
-                  class={`block h-full grow rounded-none ${
-                    i % 2 === 0 ? "bg-surface-sunken" : "bg-surface"
-                  }`}
-                />
-              )}
-            </For>
-          </i>
-          <UnderTest
-            base="absolute inset-0 rounded-sm bg-accent"
-            cls={cls()}
-          />
-        </span>
-      );
-
-    /* Two elements, one of them moving. The control carries the same hover
-       targets with no transition at all, so it snaps. */
-    case "motion":
-      return (
-        <span class="inline-flex items-center gap-2">
-          <i class="block h-8 w-8 shrink-0 rounded-sm bg-surface-raised transition hover:bg-accent hover:text-on-accent hover:translate-x-4" />
-          <UnderTest
-            base="block h-8 w-8 shrink-0 rounded-sm bg-accent transition hover:bg-accent hover:translate-x-4"
-            cls={cls()}
-          />
-        </span>
-      );
-
-    /* A panel beside a panel that already has a visible edge, so a ring, an
-       outline or a rounded corner is read against what it is drawn outside. */
-    case "edge":
-      return (
-        <span class="inline-flex items-center gap-2">
-          <UnderTest base="block h-8 w-16 bg-surface-raised" cls={cls()} />
-          <i class="block h-8 w-16 rounded-sm border bg-surface-raised" />
-        </span>
-      );
-
-    /* A divide lives BETWEEN siblings, so a sample with one child can never
-       show one. Two marked rows, in a column. */
-    case "ruled":
-      return (
-        <UnderTest
-          base="inline-flex w-1/3 flex-col overflow-hidden rounded-sm border bg-surface-raised"
-          cls={cls()}
-        >
-          <b class="flex items-center gap-2 px-2 py-2 type-caption">top row</b>
-          <b class="flex items-center gap-2 px-2 py-2 type-caption">bottom row</b>
-        </UnderTest>
-      );
-
-    /* Overflow is a relationship between two sizes, and the small one has to
-       lose: the content is deliberately larger than its box. */
-    case "clipped":
-      return (
-        <UnderTest
-          base="relative block h-16 w-1/3 rounded-sm border bg-surface-raised"
-          cls={cls()}
-        >
-          <b class="block h-16 w-full rounded-sm bg-accent p-2 type-code text-on-accent">
-            This paragraph is deliberately larger than the box around it.
-          </b>
-        </UnderTest>
-      );
-
-    /* Text saying what it is. */
-    case "said":
-      return (
-        <UnderTest
-          base="inline-flex w-full min-w-0 items-start gap-2 rounded-sm border p-2 type-caption text-muted"
-          cls={cls()}
-          tag="span"
-        >
-          <code>{props.name}</code>
-        </UnderTest>
-      );
-  }
-}
-
-/* ──────────────────────────────────────────────────────────────────────────
- * THE PAGE'S OWN CLASSES.
- *
- * Every class the reference chrome itself wears, declared once. Everything
- * here is a utility our own surface carries; anything it cannot say is a gap
- * in the surface, not a stylesheet.
- * ────────────────────────────────────────────────────────────────────────── */
-
-const PAGE_HEAD = "mb-8 flex items-start justify-between gap-4";
-const KIND = "type-code text-muted";
-const BADGE =
-  "shrink-0 rounded-lg border bg-surface-raised px-2 py-1 type-code text-muted";
-const SECTION = "mb-8";
-const SUBHEAD = "mt-8 mb-2 normal-case first:mt-0";
-const PROSE = "max-w-screen-md text-muted";
-const FAMILY_DEMO =
-  "flex flex-wrap items-start gap-4 rounded-lg border bg-surface-raised p-4";
-const LEGEND = "mt-2 type-code text-muted";
-const RAIL_WRAP = "mt-4 flex flex-wrap items-start gap-2";
-const LABEL =
-  "mb-1 type-caption-emphasized normal-case text-muted";
-const PAIR = "flex flex-col items-start gap-2";
-const PAIR_BOX =
-  "flex min-h-16 w-1/3 min-w-0 items-center justify-center rounded-md border bg-surface p-4";
-const SCALE_STAGE =
-  "flex min-h-16 w-full min-w-0 items-center justify-center overflow-hidden rounded-lg border bg-surface-raised p-8";
-const SCALE_CONTROLS = "mt-4 flex flex-wrap items-start gap-8";
-const SCALE_GROUP = "flex flex-col items-start gap-2";
-const SCALE_BUTTONS = "flex flex-wrap gap-1";
-const DECL =
-  "mt-4 max-w-full overflow-x-auto rounded-md border bg-surface-raised px-2 py-2 type-code text-muted";
-const DECL_NAME = "type-code";
-const NAME_LIST = "grid grid-cols-4 gap-2";
-const SWATCH_GRID = "mt-4 grid grid-cols-4 gap-2";
-const NOTE_BOX =
-  "mt-4 max-w-screen-md rounded-md border bg-surface-raised p-4 text-muted";
-const PANEL =
-  "mb-8 rounded-lg border bg-surface p-4";
-const MONO_MUTED = "type-code text-muted";
-const RAIL_COUNT = "shrink-0 type-code text-muted";
-const CHIP =
-  "inline-flex min-h-0 items-center gap-1 rounded-full border bg-surface-raised px-2 py-1 type-code normal-case whitespace-nowrap text-muted not-italic shadow-none cursor-pointer hover:border-strong disabled:cursor-not-allowed disabled:opacity-40 aria-[current]:border-strong";
-
-/* ──────────────────────────────────────────────────────────────────────────
- * THE PAGE — families, scales, and the layout surface.
- * ────────────────────────────────────────────────────────────────────────── */
-
-/** The page heading every family page carries. */
+/** The page heading every section carries. */
 function PageHead(props: { title: string; sub: string; badge: string }) {
   return (
     <header class={PAGE_HEAD}>
@@ -1501,874 +164,1314 @@ function PageHead(props: { title: string; sub: string; badge: string }) {
   );
 }
 
-/**
- * One swatch: the color, the name that spends it, and the value it resolves
- * to. The name the catalog gives the utility is the row's subject, so it is
- * spelled first and in full ink; the value is the answer a reader came for.
- *
- * The values come in, because the theme is a choice the reader makes: the
- * fill is a class and so follows the theme on its own, but the label names a
- * hex and has to be told which theme's hex it is.
- */
-function Swatch(props: {
-  name: string;
-  values: Readonly<Record<string, string>>;
-}) {
-  const bare = props.name.startsWith("bg-")
-    ? props.name.slice(3)
-    : props.name.slice(5);
+/** One family within a section: its heading, its prose, its specimens. */
+function Family(props: { title: string; blurb: string; children: JSX.Element }) {
   return (
-    <div class="flex items-center gap-2 rounded-md border bg-surface-raised p-2">
-      <i
-        class="block h-8 w-8 shrink-0 rounded-sm border"
-        style={{ background: props.values[bare] }}
-      />
-      <span class="min-w-0">
-        <code class="block truncate">
-          {props.name}
-        </code>
-        <span class="block truncate type-code text-muted">
-          {props.values[bare] ?? ""}
-        </span>
-      </span>
-    </div>
-  );
-}
-
-/**
- * The palette as a grid rather than a rail of full-width fills.
- *
- * A color utility is a NAME and a VALUE; a box the width of the page showing
- * one fill says the value and nothing else, and thirty-five of them is a wall.
- * A swatch is both, and a grid of them is a palette a reader can scan.
- */
-function SwatchGrid(props: { names: readonly string[] }) {
-  return (
-    <div class={SWATCH_GRID}>
-      <For each={props.names}>
-        {(name) => <Swatch name={name} values={COLOR_VALUES} />}
-      </For>
-    </div>
-  );
-}
-
-/** One cell of a specimen: the sample, and the name of the class on it. */
-function Cell(props: { name: string; demo?: Demo; children: JSX.Element }) {
-  // overflow-hidden clips the overflow; overflow-x-auto for the clipped demo,
-  // where clipping the frame would hide the very escape the utility shows.
-  const overflow = props.demo === "clipped"
-    ? "overflow-x-auto"
-    : "overflow-hidden";
-  return (
-    <figure
-      class={`flex w-1/3 shrink-0 min-w-0 flex-col items-start gap-1 ${overflow}`}
-    >
+    <section class={SECTION}>
+      <h3 class={SUBHEAD}>{props.title}</h3>
+      <p class={PROSE}>{props.blurb}</p>
       {props.children}
-      <code class={MONO_MUTED}>{props.name}</code>
-    </figure>
-  );
-}
-
-/**
- * The live rail: every one of a family's names, each on its own element.
- *
- * This is where the "one card per utility" failure stops. A rail is the name
- * on a live element and nothing else, so a hundred position utilities cost a
- * hundred small elements instead of a page of furniture.
- */
-function NameRail(props: {
-  groupId: string;
-  demo: Demo;
-  names: readonly string[];
-}) {
-  return (
-    <div class={RAIL_WRAP}>
-      <For each={props.names}>
-        {(name) => {
-          const promoted = demoClass(name);
-          const shown = promoted.endsWith(":")
-            ? PREFIX_TARGET[promoted] ?? promoted
-            : promoted;
-          return (
-            <Cell name={name} demo={props.demo}>
-              <Sample name={shown} demo={props.demo} group={props.groupId} />
-            </Cell>
-          );
-        }}
-      </For>
-    </div>
-  );
-}
-
-/**
- * The two boxes a family's idea is shown in: the same element with the class
- * off, and the same element with it on. A before and an after, because a
- * reference entry that shows only the result tells a reader nothing they could
- * not get from the source.
- */
-function BeforeAfter(props: { group: string; demo: Demo; cls: string }) {
-  // For the clipped demo, the frame must not clip the inner element's
-  // overflow — that would demonstrate the opposite of the utility.
-  const overflow = props.demo === "clipped"
-    ? "overflow-x-auto"
-    : "overflow-hidden";
-  return (
-    <div class={FAMILY_DEMO}>
-      <figure class={PAIR}>
-        <div class={`${PAIR_BOX} ${overflow}`}>
-          <Sample name="" demo={props.demo} group={props.group} />
-        </div>
-        <code class={LEGEND}>without</code>
-      </figure>
-      <figure class={PAIR}>
-        <div class={`${PAIR_BOX} ${overflow}`}>
-          <Sample name={props.cls} demo={props.demo} group={props.group} />
-        </div>
-        <code class={LEGEND}>{props.cls}</code>
-      </figure>
-    </div>
-  );
-}
-
-/** The interactivity bench: the utilities that only exist under a pointer. */
-function VariantsBench() {
-  return (
-    <div class={PANEL}>
-      <div class={LABEL}>the prefix applies while you are here</div>
-      <div class={RAIL_WRAP}>
-        <div class="group flex w-1/3 shrink-0 flex-col items-start gap-2">
-          <span class={MONO_MUTED}>hover the box, not the label</span>
-          <i class="block h-16 w-full rounded-sm bg-surface-raised transition-colors group-hover:bg-accent group-hover:text-on-accent" />
-        </div>
-        <button
-          type="button"
-          class={`bare ${CHIP} transition hover:border-primary focus:border-accent active:scale-95`}
-        >
-          hover, focus and press me
-        </button>
-        <span class="inline-flex w-1/3 shrink-0 items-start gap-2 rounded-sm border border-dashed p-2 type-caption text-muted">
-          nothing here is a still picture: every state below exists only while a
-          pointer is over it, it holds focus, or it is pressed
-        </span>
-      </div>
-    </div>
-  );
-}
-
-/** The interactivity bench: the utilities that only exist under a pointer. */
-function InteractivityBench() {
-  return (
-    <div class={PANEL}>
-      <div class={LABEL}>try these rather than look at them</div>
-      <div class={RAIL_WRAP}>
-        <div class="flex h-16 w-1/3 shrink-0 cursor-grab flex-col gap-1 overflow-auto rounded-md border bg-surface-raised p-2 select-none resize-y">
-          <span class={MONO_MUTED}>grab · scroll · resize</span>
-          <For each={Array.from({ length: 12 }, (_, i) => i + 1)}>
-            {(i) => (
-              <span class="shrink-0 rounded-sm bg-surface px-2 py-1 type-code">
-                row {i}
-              </span>
-            )}
-          </For>
-        </div>
-        <div class="w-1/3 shrink-0 rounded-md border bg-surface-raised p-2 select-text">
-          <span class={MONO_MUTED}>drag across this text</span>
-          <p>
-            Selection is a property of the pointer and the document, not of a
-            picture.
-          </p>
-        </div>
-        <span class="pointer-events-none w-1/4 shrink-0 rounded-md border border-dashed p-2 type-caption text-muted">
-          pointer-events-none: this box cannot be pointed at, and cannot be
-          proven by a screenshot.
-        </span>
-      </div>
-    </div>
-  );
-}
-
-/**
- * The theme's motion steps, read from the theme.
- *
- * The page shows the theme's OWN steps, so a theme that names its durations
- * something else shows those: a list written here would be the reference
- * app's idea of a theme's vocabulary, and a theme that disagreed with it
- * would be shown boxes naming classes that do not exist.
- */
-function motionSteps(): readonly { name: string; value: string }[] {
-  const index = indexTree(resolveAliases(themeTreeOrParse()).tree);
-  const out: { name: string; value: string }[] = [];
-  for (const [path, leaf] of Object.entries(index.leaves)) {
-    if (!path.startsWith("motion.duration.")) continue;
-    if (typeof leaf.value !== "string") continue;
-    out.push({
-      name: path.slice("motion.duration.".length),
-      value: leaf.value,
-    });
-  }
-  return out;
-}
-
-/**
- * The duration a box wears when the row under test is not the duration.
- *
- * The theme's own base step when it has one, and its first step when it does
- * not: a class named here that the theme does not carry would be a box that
- * does not move, which is the one thing this bench cannot show.
- */
-function neutralDuration(steps: readonly { name: string }[]): string {
-  const transitions = steps.filter((step) => step.name !== LOOP_STEP);
-  const chosen = transitions.find((step) => step.name === "base") ??
-    transitions[0];
-  return chosen === undefined ? "" : `duration-${chosen.name}`;
-}
-
-/**
- * The transitions bench: the utilities that only exist while something is
- * moving. Three comparisons — what moves, how long it takes, how it travels —
- * each on boxes the reader hovers.
- */
-function TransitionsBench() {
-  // Every box changes the same four things on hover; the class under test
-  // decides which of them actually transition.
-  const property = [
-    "transition-all",
-    "transition-colors",
-    "transition-transform",
-    "transition-opacity",
-    "transition-shadow",
-    "transition-none",
-  ];
-  const steps = motionSteps();
-  // The loop is a duration but not a transition's: it is the period of an
-  // endless animation, and it is spent by the animations themselves rather
-  // than by a class. The bench shows it on its own, below.
-  const duration = steps
-    .filter((step) => step.name !== LOOP_STEP)
-    .map((step) => `duration-${step.name}`);
-  const loop = steps.find((step) => step.name === LOOP_STEP);
-  const neutral = neutralDuration(steps);
-  const easing = [
-    "ease-linear",
-    "ease-standard",
-    "ease-decelerate",
-    "ease-accelerate",
-  ];
-  return (
-    <div class={PANEL}>
-      <div class={LABEL}>hover a box — the movement is the demonstration</div>
-      <div class="flex flex-col gap-8">
-        <div>
-          <div class={LABEL}>what moves</div>
-          <div class={RAIL_WRAP}>
-            <For each={property}>
-              {(cls) => (
-                <div class="flex w-1/3 shrink-0 flex-col items-start gap-1">
-                  <i
-                    class={`block h-16 w-16 rounded-sm bg-surface-raised ${cls} ${neutral} ease-standard hover:bg-accent hover:text-on-accent hover:translate-x-8 hover:opacity-50 hover:shadow-lg`}
-                  />
-                  <code class={CAP}>{cls}</code>
-                </div>
-              )}
-            </For>
-          </div>
-        </div>
-        <div>
-          <div class={LABEL}>how long it takes</div>
-          <div class={RAIL_WRAP}>
-            <For each={duration}>
-              {(cls) => (
-                <div class="flex w-1/3 shrink-0 flex-col items-start gap-1">
-                  <i
-                    class={`block h-16 w-16 rounded-sm bg-surface-raised transition-all ${cls} ease-standard hover:bg-accent hover:text-on-accent hover:translate-x-8`}
-                  />
-                  <code class={CAP}>{cls}</code>
-                </div>
-              )}
-            </For>
-          </div>
-        </div>
-        <div>
-          <div class={LABEL}>how it travels</div>
-          <div class={RAIL_WRAP}>
-            <For each={easing}>
-              {(cls) => (
-                <div class="flex w-1/4 shrink-0 flex-col items-start gap-1">
-                  <i
-                    class={`block h-16 w-16 rounded-sm bg-surface-raised transition-all ${neutral} ${cls} hover:bg-accent hover:text-on-accent hover:translate-x-8`}
-                  />
-                  <code class={CAP}>{cls}</code>
-                </div>
-              )}
-            </For>
-          </div>
-        </div>
-        <Show when={loop}>
-          {(step) => (
-            <div>
-              <div class={LABEL}>what loops</div>
-              <div class={RAIL_WRAP}>
-                <div class="flex w-1/3 shrink-0 flex-col items-start gap-1">
-                  <i class="block h-16 w-16 rounded-sm bg-surface-raised animate-spin" />
-                  <code class={CAP}>motion.duration.{step().name}</code>
-                  <code class={CAP}>{step().value}</code>
-                </div>
-              </div>
-            </div>
-          )}
-        </Show>
-      </div>
-    </div>
-  );
-}
-
-/**
- * The class a family's working demonstration wears. Not the first name in the
- * group: `p-0` is the least legible member of its family.
- */
-const HEADLINE: Record<string, string> = {
-  background: "bg-primary",
-  // The link: the one colour the contract floors as ink ON THE PAGE. A
-  // theme's primary is a fill, and a fill worn as a word is a word nobody
-  // can read (a brand red on a night panel measures 3.15:1).
-  "text-color": "text-link",
-  sizing: "w-1/2",
-  divide: "divide-y divide-neutral-300",
-  border: "border-4 border-dashed border-primary",
-  shadow: "shadow-lg",
-  font: "type-code",
-  text: "text-center",
-  typography: "normal-case",
-  "text-decoration": "underline",
-  overflow: "overflow-hidden",
-  interactivity: "cursor-grab",
-  variants: "hover:bg-primary",
-};
-
-/** The sentence a family owes the reader when it has no sample. */
-function noSampleLead(group: string): string {
-  return noteFor(group) ?? "This family has no sample declared.";
-}
-
-type Group = { id: string; title: string; utilities: readonly string[] };
-
-/** One family: a scale, or a prose block with a working demonstration. */
-function Family(props: { group: Group }) {
-  const scale = scaleFor(props.group.id, props.group);
-  if (scale !== undefined) {
-    return <ScaleSection scale={scale} group={props.group} />;
-  }
-
-  const demo = demoFor(props.group.id);
-  const note = noteFor(props.group.id);
-  const headline = demoClass(
-    HEADLINE[props.group.id] ?? props.group.utilities[0] ?? "",
-  );
-  const lead = demo === undefined
-    ? noSampleLead(props.group.id)
-    : DEMO_SAMPLE[demo];
-  // The palette is one answer given twice: a fill and an ink over it. A swatch
-  // names both, where a rail of fills showed the color and spent a page on it.
-  const palette = props.group.id === "background" ||
-    props.group.id === "text-color";
-  // The transitions stage was a before/after pair on a still box, which
-  // demonstrates nothing: the bench is the demonstration.
-  const stage = demo === undefined || props.group.id === "transitions"
-    ? null
-    : <BeforeAfter group={props.group.id} demo={demo} cls={headline} />;
-  const bench = props.group.id === "variants"
-    ? <VariantsBench />
-    : props.group.id === "interactivity"
-    ? <InteractivityBench />
-    : props.group.id === "transitions"
-    ? <TransitionsBench />
-    : null;
-
-  return (
-    <section class={SECTION}>
-      <h3 class={SUBHEAD}>
-        {props.group.title}
-        <span class={`${RAIL_COUNT} ml-2`}>{props.group.utilities.length}</span>
-      </h3>
-      <p class={PROSE}>{lead}</p>
-      {stage}
-      {note !== undefined ? <p class={NOTE_BOX}>{note}</p> : null}
-      {bench}
-      {palette
-        ? <SwatchGrid names={props.group.utilities} />
-        : demo === undefined
-        ? (
-          <ul class={NAME_LIST}>
-            <For each={props.group.utilities}>
-              {(n) => (
-                <li>
-                  <code class={MONO_MUTED}>{n}</code>
-                </li>
-              )}
-            </For>
-          </ul>
-        )
-        : (
-          <NameRail
-            groupId={props.group.id}
-            demo={demo}
-            names={props.group.utilities}
-          />
-        )}
     </section>
   );
 }
 
-/** The buttons that pick a scale's step or axis. */
-function ScaleButtons(props: {
-  items: readonly { key: string; label?: string }[];
-  selected: string;
-  onSelect: (key: string) => void;
-}) {
+/* ──────────────────────────────────────────────────────────────────────────
+ * SAMPLES.
+ *
+ * The situations specimens are shown in. A prop is legible only in a
+ * situation where its effect reads: distributions need three items, overlap
+ * needs a stack, clipping needs content larger than its box. Samples take
+ * rendered class strings — the ui() calls live with the specimens, where
+ * their arguments are literals the stylesheet can read.
+ * ────────────────────────────────────────────────────────────────────────── */
+
+const BOX = ui({
+  position: "relative",
+  height: tokens.spacing[16],
+  width: "1/3",
+  flexShrink: 0,
+  borderRadius: tokens.radius.sm,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_raised,
+  padding: tokens.spacing[1],
+});
+const TALL = ui({
+  position: "relative",
+  height: tokens.spacing[16],
+  width: "1/4",
+  flexShrink: 0,
+  borderRadius: tokens.radius.sm,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_raised,
+  padding: tokens.spacing[1],
+});
+const TALLFLEX = `${TALL} ${ui({ display: "flex" })}`;
+/** A text specimen's box: full figure width, growing with the run — a fixed
+ *  height clips prose, and prose is what this box is for. */
+const PROSEBOX = ui({
+  position: "relative",
+  width: "full",
+  minHeight: tokens.spacing[16],
+  flexShrink: 0,
+  borderRadius: tokens.radius.sm,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_raised,
+  padding: tokens.spacing[1],
+});
+
+/** Three distinct fills, so which item is which is never a guess. */
+const FILL = [
+  ui({ backgroundColor: tokens.color.surface_sunken }),
+  ui({ backgroundColor: tokens.color.primary, color: tokens.color.on_primary }),
+  ui({ backgroundColor: tokens.color.secondary, color: tokens.color.on_secondary }),
+] as const;
+
+const TILE = ui({
+  display: "block",
+  flexShrink: 0,
+  borderRadius: tokens.radius.sm,
+});
+
+/** Three items, because one item cannot show a distribution. */
+function Tiles(props: { n: number; cls?: string; size?: string }) {
+  const size = props.size ??
+    ui({ height: tokens.spacing[4], width: tokens.spacing[8] });
   return (
-    <div class={SCALE_BUTTONS}>
-      <For each={props.items}>
-        {(it) => {
-          const pressed = () => it.key === props.selected;
-          return (
-            // The pressed button is ALSO the aria-current one: the selected
-            // state is drawn by the theme's own text-on-surface pair through
-            // the `aria-[current]:` utilities, and a state the stylesheet
-            // cannot see is a state it cannot draw.
-            <button
-              type="button"
-              class={CHIP}
-              aria-pressed={pressed()}
-              aria-current={pressed() ? "true" : undefined}
-              onClick={() => props.onSelect(it.key)}
-            >
-              {it.label ?? it.key}
-            </button>
-          );
-        }}
-      </For>
-    </div>
-  );
-}
-
-/**
- * A scale: one preview, with the steps and the axes as controls on it. The
- * step and the axis are signals, so the preview's class is derived rather than
- * rewritten in the DOM by a delegated listener.
- */
-function ScaleSection(props: { scale: BuiltScale; group: Group }) {
-  const [step, setStep] = createSignal(props.scale.steps[0]?.key ?? "");
-  const [axis, setAxis] = createSignal(props.scale.axes[0]?.key ?? "");
-  // The PREFIX, not the group id: the padding scale is spelled `p-4`, and
-  // handing `scaleClass` the group name produced `padding-0`.
-  const prefix = SCALE_PREFIX[props.group.id] ?? props.group.id;
-  const demo = demoFor(props.group.id) ?? "inset";
-  const cls = createMemo(() => scaleClass(prefix, axis(), step()));
-  const shown = createMemo(() => demoClass(cls()));
-
-  // The names a scale cannot show as steps: `gap-x-4` beside `gap-4`, or
-  // `me-auto` on an edge list that has no `me`. They appear in the rail rather
-  // than dropped, because a catalogue that hides names is a catalogue that
-  // cannot be trusted to be complete.
-  const claimed = new Set(
-    props.scale.steps.flatMap((s) =>
-      props.scale.axes.map((a) => scaleClass(prefix, a.key, s.key))
-    ),
-  );
-  const rest = props.group.utilities.filter((n) => !claimed.has(n));
-
-  return (
-    <section class={SECTION}>
-      <h3 class={SUBHEAD}>
-        {props.scale.title}
-        <span class={`${RAIL_COUNT} ml-2`}>{props.group.utilities.length}</span>
-      </h3>
-      <p class={PROSE}>{props.scale.blurb}</p>
-      <p class={PROSE}>{DEMO_SAMPLE[demo]}</p>
-      <div class={SCALE_STAGE}>
-        <Sample name={shown()} demo={demo} group={props.group.id} />
-      </div>
-      <div class={SCALE_CONTROLS}>
-        <div class={SCALE_GROUP}>
-          <h4 class={LABEL}>
-            step <span class={MONO_MUTED}>{props.scale.steps.length}</span>
-          </h4>
-          <ScaleButtons
-            items={props.scale.steps}
-            selected={step()}
-            onSelect={setStep}
-          />
-        </div>
-        <Show when={props.scale.axes.length > 1}>
-          <div class={SCALE_GROUP}>
-            <h4 class={LABEL}>
-              edge <span class={MONO_MUTED}>{props.scale.axes.length}</span>
-            </h4>
-            <ScaleButtons
-              items={props.scale.axes}
-              selected={axis()}
-              onSelect={setAxis}
-            />
-          </div>
-        </Show>
-      </div>
-      <pre class={DECL}>
-        <code class={DECL_NAME}>{cls()}</code>
-      </pre>
-      <Show when={rest.length > 0}>
-        <h4 class={LABEL}>and the names a step cannot reach</h4>
-        <NameRail groupId={props.group.id} demo={demo} names={rest} />
-      </Show>
-    </section>
-  );
-}
-
-/** One mechanism: its prose, its demonstration, and its names. */
-function MechanismBlock(props: {
-  mechanism: Mechanism;
-  names: readonly string[];
-}) {
-  const sample = props.mechanism.sample();
-  return (
-    <section class={SECTION}>
-      <h3 class={SUBHEAD}>
-        {props.mechanism.title}
-        <span class={`${RAIL_COUNT} ml-2`}>{props.names.length}</span>
-      </h3>
-      <p class={PROSE}>{props.mechanism.blurb}</p>
-      {sample === null ? null : <div class={FAMILY_DEMO}>{sample}</div>}
-      <NameRail
-        groupId={props.mechanism.title}
-        demo={props.mechanism.demo}
-        names={props.names}
-      />
-    </section>
-  );
-}
-
-/** The layout surface, cut by mechanism rather than by catalog group. */
-function LayoutSurface(props: { groups: readonly Group[] }) {
-  const names = [...new Set(props.groups.flatMap((g) => g.utilities))];
-  const blocks = MECHANISMS
-    .map((mechanism) => ({
-      mechanism,
-      mine: names.filter((n) => mechanismOf(n) === mechanism.id),
-    }))
-    .filter((b) => b.mine.length > 0);
-  return (
-    <For each={blocks}>
-      {(b) => <MechanismBlock mechanism={b.mechanism} names={b.mine} />}
+    <For each={Array.from({ length: props.n }, (_, i) => i)}>
+      {(i) => (
+        <b class={`${TILE} ${size} ${FILL[i % FILL.length]} ${props.cls ?? ""}`} />
+      )}
     </For>
   );
 }
 
-/** One section of the reference, rendered. */
+/** Three items with their names in them, for the mechanisms where WHICH item
+ *  moved is the whole demonstration. */
+function Spelled(props: { n: number; cls?: readonly string[] }) {
+  const size = ui({ height: tokens.spacing[4], width: tokens.spacing[8] });
+  const ink = ui({
+    backgroundColor: tokens.color.surface_sunken,
+    textAlign: "center",
+    textStyle: "code",
+  });
+  return (
+    <For each={Array.from({ length: props.n }, (_, i) => i)}>
+      {(i) => (
+        <b class={`${TILE} ${size} ${ink} ${props.cls?.[i] ?? ""}`}>
+          {"abc"[i]}
+        </b>
+      )}
+    </For>
+  );
+}
+
+/** One mechanism demonstrated: a labelled box wearing the class under test. */
+function Figure(props: {
+  cls: string;
+  label: string;
+  box?: string;
+  children: JSX.Element;
+}) {
+  const frame = ui({
+    display: "flex",
+    width: "1/3",
+    flexShrink: 0,
+    minWidth: 0,
+    flexDirection: "column",
+    alignItems: "start",
+    gap: tokens.spacing[1],
+    overflow: "hidden",
+  });
+  return (
+    <figure class={frame}>
+      <div class={`${props.box ?? BOX} ${props.cls}`}>{props.children}</div>
+      <code class={CAP}>{props.label}</code>
+    </figure>
+  );
+}
+
+/** A frame with items competing for one spot — the only arrangement in which
+ *  the positioning schemes differ from each other. */
+function Frame(props: { children: JSX.Element }) {
+  const frame = ui({
+    position: "relative",
+    height: tokens.spacing[16],
+    width: "1/2",
+    minWidth: 0,
+    borderRadius: tokens.radius.sm,
+    borderWidth: tokens.border.width,
+    borderStyle: "dashed",
+    borderColor: tokens.color.border,
+    backgroundColor: tokens.color.surface,
+  });
+  return <div class={frame}>{props.children}</div>;
+}
+
+const CARD = ui({
+  position: "absolute",
+  height: tokens.spacing[8],
+  width: tokens.spacing[16],
+  borderRadius: tokens.radius.sm,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+});
+
+/** Three cards in one frame, each wearing the same class under test. */
+function Cards(props: { extra: string; offsets: readonly string[] }) {
+  return (
+    <Frame>
+      <For each={props.offsets}>
+        {(o) => <b class={`${CARD} ${props.extra} ${o}`} />}
+      </For>
+    </Frame>
+  );
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+ * RAILS.
+ *
+ * A vocabulary, enumerated live: each value rendered in the sample that
+ * shows it, with the spelling that produced it. Data-driven, so the count
+ * beside a rail is the length of what it shows.
+ * ────────────────────────────────────────────────────────────────────────── */
+
+/** A rail of specimens, each in its own figure. */
+function ValueRail(props: {
+  values: readonly Specimen[];
+  box?: string;
+  children: (cls: string) => JSX.Element;
+}) {
+  return (
+    <div class={RAIL_WRAP}>
+      <For each={props.values}>
+        {(v) => (
+          <Figure cls="" label={v.name} box={props.box}>
+            {props.children(v.cls)}
+          </Figure>
+        )}
+      </For>
+    </div>
+  );
+}
+
+/** One swatch: the fill, the token that paints it, and each theme's hex. */
+function Swatch(props: { name: string; cls: string; path: string }) {
+  const fill = ui({
+    display: "block",
+    height: tokens.spacing[16],
+    borderRadius: tokens.radius.sm,
+    borderWidth: tokens.border.width,
+    borderStyle: "solid",
+    borderColor: tokens.color.border,
+  });
+  const values = valuesFor(props.path);
+  return (
+    <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
+      <span class={`${fill} ${props.cls}`} />
+      <code class={CAP}>{props.name}</code>
+      <For each={PAINTED_THEMES}>
+        {(theme) => (
+          <div class={ui({ display: "flex", justifyContent: "between", gap: tokens.spacing[2] })}>
+            <span class={MONO_MUTED}>{theme}</span>
+            <code class={CAP}>{values[theme]}</code>
+          </div>
+        )}
+      </For>
+    </div>
+  );
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+ * COLORS.
+ *
+ * One palette reaching three properties: fills, ink, and edges. A swatch is
+ * the only honest sample for a colour — the element itself, filled — and the
+ * hex beside it is the answer a reader came for.
+ * ────────────────────────────────────────────────────────────────────────── */
+
+const FILLS: readonly Specimen[] = [
+  { name: "surface", cls: ui({ backgroundColor: tokens.color.surface }) },
+  { name: "surface-raised", cls: ui({ backgroundColor: tokens.color.surface_raised }) },
+  { name: "surface-sunken", cls: ui({ backgroundColor: tokens.color.surface_sunken }) },
+  { name: "field", cls: ui({ backgroundColor: tokens.color.field }) },
+  { name: "primary", cls: ui({ backgroundColor: tokens.color.primary }) },
+  { name: "secondary", cls: ui({ backgroundColor: tokens.color.secondary }) },
+  { name: "accent", cls: ui({ backgroundColor: tokens.color.accent }) },
+  { name: "selected", cls: ui({ backgroundColor: tokens.color.selected }) },
+  { name: "disabled", cls: ui({ backgroundColor: tokens.color.disabled }) },
+  { name: "success", cls: ui({ backgroundColor: tokens.color.semantic.success }) },
+  { name: "warning", cls: ui({ backgroundColor: tokens.color.semantic.warning }) },
+  { name: "error", cls: ui({ backgroundColor: tokens.color.semantic.error }) },
+  { name: "info", cls: ui({ backgroundColor: tokens.color.semantic.info }) },
+];
+
+const FILL_PATHS: Readonly<Record<string, string>> = {
+  surface: "color.surface",
+  "surface-raised": "color.surface-raised",
+  "surface-sunken": "color.surface-sunken",
+  field: "color.field",
+  primary: "color.primary",
+  secondary: "color.secondary",
+  accent: "color.accent",
+  selected: "color.selected",
+  disabled: "color.disabled",
+  success: "color.semantic.success",
+  warning: "color.semantic.warning",
+  error: "color.semantic.error",
+  info: "color.semantic.info",
+};
+
+const INKS: readonly Specimen[] = [
+  { name: "text", cls: ui({ color: tokens.color.text }) },
+  { name: "text-muted", cls: ui({ color: tokens.color.text_muted }) },
+  { name: "link", cls: ui({ color: tokens.color.link }) },
+];
+
+const PAIRINGS: readonly (Specimen & { readonly label: string })[] = [
+  { name: "on-primary", label: "primary / on-primary", cls: ui({ backgroundColor: tokens.color.primary, color: tokens.color.on_primary }) },
+  { name: "on-secondary", label: "secondary / on-secondary", cls: ui({ backgroundColor: tokens.color.secondary, color: tokens.color.on_secondary }) },
+  { name: "on-accent", label: "accent / on-accent", cls: ui({ backgroundColor: tokens.color.accent, color: tokens.color.on_accent }) },
+  { name: "on-selected", label: "selected / on-selected", cls: ui({ backgroundColor: tokens.color.selected, color: tokens.color.on_selected }) },
+  { name: "on-disabled", label: "disabled / on-disabled", cls: ui({ backgroundColor: tokens.color.disabled, color: tokens.color.on_disabled }) },
+];
+
+const EDGES: readonly Specimen[] = [
+  { name: "border", cls: ui({ borderColor: tokens.color.border }) },
+  { name: "border-strong", cls: ui({ borderColor: tokens.color.border_strong }) },
+  { name: "focus-ring", cls: ui({ borderColor: tokens.color.focus_ring }) },
+];
+
+function ColorsSection() {
+  const inkSample = ui({
+    backgroundColor: tokens.color.surface_raised,
+    borderRadius: tokens.radius.sm,
+    padding: tokens.spacing[2],
+    textStyle: "body",
+  });
+  const edgeSample = ui({
+    borderWidth: tokens.border.width_2,
+    borderStyle: "solid",
+    borderRadius: tokens.radius.sm,
+    padding: tokens.spacing[2],
+    textStyle: "code",
+  });
+  const pairing = ui({
+    borderRadius: tokens.radius.sm,
+    padding: tokens.spacing[2],
+    textStyle: "body",
+  });
+  const clear = ui({
+    backgroundColor: "transparent",
+    borderRadius: tokens.radius.sm,
+    borderWidth: tokens.border.width,
+    borderStyle: "dashed",
+    borderColor: tokens.color.border_strong,
+    padding: tokens.spacing[2],
+    textStyle: "code",
+    color: tokens.color.text_muted,
+  });
+  return (
+    <>
+      <Family
+        title="Fills"
+        blurb="What a surface is painted with: the surfaces themselves, the accents that mark action and state, and the semantic set. Each swatch carries every theme's hex, so a fill can be compared across the languages it ships in."
+      >
+        <div class={SWATCH_GRID}>
+          <For each={FILLS}>
+            {(f) => <Swatch name={f.name} cls={f.cls} path={FILL_PATHS[f.name]!} />}
+          </For>
+        </div>
+      </Family>
+      <Family
+        title="Ink"
+        blurb="What words are painted with: the text pair and the link read on the raised surface, and each on-* ink reads on the fill that carries it — an ink without its surface is a colour without a context."
+      >
+        <div class={RAIL_WRAP}>
+          <For each={INKS}>
+            {(ink) => (
+              <Figure cls="" label={ink.name}>
+                <span class={`${inkSample} ${ink.cls}`}>Ag</span>
+              </Figure>
+            )}
+          </For>
+        </div>
+        <div class={FAMILY_DEMO}>
+          <For each={PAIRINGS}>
+            {(pair) => (
+              <Figure cls="" label={pair.label}>
+                <span class={`${pairing} ${pair.cls}`}>Ag</span>
+              </Figure>
+            )}
+          </For>
+        </div>
+        <p class={LEGEND}>the on-* inks on the fills that carry them</p>
+      </Family>
+      <Family
+        title="Edges"
+        blurb="What rules are painted with: the default edge, the strong one current things wear, and the ring keyboard focus draws. Shown as boxes, because an edge needs something to bound."
+      >
+        <div class={RAIL_WRAP}>
+          <For each={EDGES}>
+            {(edge) => (
+              <Figure cls="" label={edge.name}>
+                <span class={`${edgeSample} ${edge.cls}`}>edge</span>
+              </Figure>
+            )}
+          </For>
+        </div>
+        <div class={FAMILY_DEMO}>
+          <Figure cls={clear} label="transparent — the panel shows through">
+            <span>clear</span>
+          </Figure>
+        </div>
+      </Family>
+    </>
+  );
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+ * LAYOUT.
+ *
+ * What kind of box an element is, where it sits, and how containers place
+ * their children. One item proves nothing here — every family shows three.
+ * ────────────────────────────────────────────────────────────────────────── */
+
+function LayoutSection() {
+  const row = ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] });
+  const grid3 = ui({
+    display: "grid",
+    gridTemplateColumns: 3,
+    gap: tokens.spacing[1],
+  });
+  const off1 = ui({ inset: tokens.spacing[1] });
+  const off2 = ui({ inset: tokens.spacing[2] });
+  const off4 = ui({ inset: tokens.spacing[4] });
+  const half = ui({ left: "1/2" });
+  const axisX = ui({ insetInline: tokens.spacing[2] });
+  const axisY = ui({ insetBlock: "1/2" });
+  const above = ui({ zIndex: tokens.z_index.modal });
+  const col = ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] });
+  const between = ui({ display: "flex", justifyContent: "between", alignItems: "center" });
+  const centered = ui({ display: "flex", justifyContent: "center", alignItems: "center" });
+  const tall = ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], height: tokens.spacing[16] });
+  const scroller = ui({
+    height: tokens.spacing[16],
+    width: tokens.spacing[16],
+    overflow: "auto",
+    borderRadius: tokens.radius.sm,
+    borderWidth: tokens.border.width,
+    borderStyle: "solid",
+    borderColor: tokens.color.border,
+    backgroundColor: tokens.color.surface_raised,
+  });
+  const clipped = ui({
+    height: tokens.spacing[16],
+    width: tokens.spacing[16],
+    overflow: "hidden",
+    borderRadius: tokens.radius.sm,
+    borderWidth: tokens.border.width,
+    borderStyle: "solid",
+    borderColor: tokens.color.border,
+    backgroundColor: tokens.color.surface_raised,
+  });
+  const oversize = ui({ display: "block", height: rem(6), width: rem(6), backgroundColor: tokens.color.accent });
+  const shifted = ui({ translate: translateX(pct(-50)) });
+  return (
+    <>
+      <Family
+        title="Display"
+        blurb="What kind of box an element generates, and therefore which of the mechanisms below it can act at all. A block stacks, a flex row lines up, a grid places on tracks, and hidden takes the element off the page entirely."
+      >
+        <div class={FAMILY_DEMO}>
+          <Figure cls={ui({ display: "block" })} label='display: "block" — the items stack'>
+            <Tiles n={3} />
+          </Figure>
+          <Figure cls={row} label='display: "flex" — one line, side by side'>
+            <Tiles n={3} />
+          </Figure>
+          <Figure cls={grid3} label="display: grid, columns: 3 — one track per item">
+            <Tiles n={3} />
+          </Figure>
+          <Figure cls={ui({ display: "none" })} label='display: "none" — no box, and no items either'>
+            <Tiles n={3} />
+          </Figure>
+        </div>
+      </Family>
+      <Family
+        title="Position"
+        blurb="Whether an element is placed by the flow, taken out of it, or pinned — and, when several compete for the same spot, which the reader sees. Static ignores every offset, relative offsets from where the flow would have put it, absolute leaves the flow for its nearest positioned ancestor, and z-index orders the overlap."
+      >
+        <div class={FAMILY_DEMO}>
+          <Figure cls="" label="static — the offsets are ignored, so the flow stacks them">
+            <Cards extra={ui({ position: "static" })} offsets={[off1, off2, off4]} />
+          </Figure>
+          <Figure cls="" label="relative — each offsets from where the flow put it">
+            <Cards extra={ui({ position: "relative" })} offsets={[off1, off2, off4]} />
+          </Figure>
+          <Figure cls="" label="absolute — out of the flow, each offset from the frame">
+            <Cards extra={ui({ position: "absolute" })} offsets={[off1, off2, off4]} />
+          </Figure>
+          <Figure cls="" label="z-index: modal on all three — equal z means DOM order, so the last wins">
+            <Cards extra={above} offsets={[off1, off2, off1]} />
+          </Figure>
+        </div>
+      </Family>
+      <Family
+        title="Inset"
+        blurb="How far an element sits from the edges of whatever it is positioned against: all four edges, one axis, or a fraction of the frame. An offset only means anything on an element that has left the flow or declared itself a containing block."
+      >
+        <div class={FAMILY_DEMO}>
+          <Figure cls="" label="inset — an edge held on all four sides">
+            <Frame>
+              <b class={`${CARD} ${ui({ backgroundColor: tokens.color.secondary, color: tokens.color.on_secondary })} ${off1}`} />
+            </Frame>
+          </Figure>
+          <Figure cls="" label='left: "1/2" — half the frame across'>
+            <Frame>
+              <b class={`${CARD} ${ui({ backgroundColor: tokens.color.accent, color: tokens.color.on_accent })} ${half}`} />
+            </Frame>
+          </Figure>
+          <Figure cls="" label="insetInline + insetBlock — an axis apiece">
+            <Frame>
+              <b class={`${CARD} ${ui({ backgroundColor: tokens.color.surface_raised })} ${axisX} ${axisY}`} />
+            </Frame>
+          </Figure>
+          <Figure cls="" label="translate: -50% — half its own width back, centred">
+            <Frame>
+              <b class={`${CARD} ${ui({ backgroundColor: tokens.color.primary, color: tokens.color.on_primary })} ${half} ${shifted}`} />
+            </Frame>
+          </Figure>
+        </div>
+      </Family>
+      <Family
+        title="Flexbox"
+        blurb="The axis the container lays its children on, how they wrap and spread, and how each one aligns. Row and column are one distribution read in two directions; the spelled items show which child moved."
+      >
+        <div class={FAMILY_DEMO}>
+          <Figure cls={row} label='direction: "row" — abc reads across'>
+            <Spelled n={3} />
+          </Figure>
+          <Figure cls={col} label='direction: "column" — abc reads down'>
+            <Spelled n={3} />
+          </Figure>
+          <Figure cls={between} label='justify: "between" — the air between, not around'>
+            <Tiles n={3} />
+          </Figure>
+          <Figure cls={centered} label='justify: "center" — the row packs to the middle'>
+            <Tiles n={3} />
+          </Figure>
+          <Figure cls={tall} label='align: "center" — unequal heights meet mid-line'>
+            <Tiles n={3} />
+          </Figure>
+        </div>
+      </Family>
+      <Family
+        title="Grid"
+        blurb="Tracks rather than a line: the container declares columns, and each child takes a cell. Six cells need no placing — the first one does, spanning two."
+      >
+        <div class={FAMILY_DEMO}>
+          <Figure cls={grid3} label="columns: 3 — one track per item">
+            <Tiles n={3} />
+          </Figure>
+          <Figure cls={grid3} label='"span 2" — the first cell takes two tracks'>
+            <b class={ui({ height: tokens.spacing[4], borderRadius: tokens.radius.sm, backgroundColor: tokens.color.accent, color: tokens.color.on_accent, gridColumn: "span 2" })} />
+            <Tiles n={4} size={ui({ height: tokens.spacing[4] })} />
+          </Figure>
+        </div>
+      </Family>
+      <Family
+        title="Overflow"
+        blurb="What happens when content is larger than its box: scroll it, or clip it. The amber block is bigger than its frame either way — the frame decides what the reader gets."
+      >
+        <div class={FAMILY_DEMO}>
+          <Figure cls={scroller} label='overflow: "auto" — the frame scrolls'>
+            <span class={oversize} />
+          </Figure>
+          <Figure cls={clipped} label='overflow: "hidden" — the frame clips'>
+            <span class={oversize} />
+          </Figure>
+        </div>
+      </Family>
+    </>
+  );
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+ * SIZING.
+ *
+ * How big a box declares itself: scale steps, fractions of the parent, and
+ * the floors and ceilings that bound it. Bars, because a size reads as a
+ * length against its neighbours.
+ * ────────────────────────────────────────────────────────────────────────── */
+
+const WIDTHS: readonly Specimen[] = [
+  { name: "4", cls: ui({ width: tokens.spacing[4] }) },
+  { name: "8", cls: ui({ width: tokens.spacing[8] }) },
+  { name: "16", cls: ui({ width: tokens.spacing[16] }) },
+  { name: "50%", cls: ui({ width: "50%" }) },
+  { name: "1/2", cls: ui({ width: "1/2" }) },
+  { name: "full", cls: ui({ width: "full" }) },
+];
+
+const HEIGHTS: readonly Specimen[] = [
+  { name: "4", cls: ui({ height: tokens.spacing[4] }) },
+  { name: "8", cls: ui({ height: tokens.spacing[8] }) },
+  { name: "16", cls: ui({ height: tokens.spacing[16] }) },
+  { name: "15rem", cls: ui({ height: rem(15) }) },
+];
+
+function SizingSection() {
+  const bar = ui({
+    display: "block",
+    height: tokens.spacing[4],
+    borderRadius: tokens.radius.sm,
+    backgroundColor: tokens.color.accent,
+  });
+  const pillar = ui({
+    display: "block",
+    width: tokens.spacing[8],
+    borderRadius: tokens.radius.sm,
+    backgroundColor: tokens.color.accent,
+  });
+  const floor = ui({
+    minHeight: tokens.spacing[16],
+    borderRadius: tokens.radius.sm,
+    borderWidth: tokens.border.width,
+    borderStyle: "dashed",
+    borderColor: tokens.color.border,
+    backgroundColor: tokens.color.surface,
+    padding: tokens.spacing[2],
+    textStyle: "code",
+    color: tokens.color.text_muted,
+  });
+  const ceiling = ui({
+    maxWidth: tokens.breakpoint.md,
+    borderRadius: tokens.radius.sm,
+    borderWidth: tokens.border.width,
+    borderStyle: "dashed",
+    borderColor: tokens.color.border,
+    backgroundColor: tokens.color.surface,
+    padding: tokens.spacing[2],
+    textStyle: "code",
+    color: tokens.color.text_muted,
+  });
+  const screen = ui({
+    minHeight: vh(100),
+    borderRadius: tokens.radius.sm,
+    backgroundColor: tokens.color.surface_sunken,
+    padding: tokens.spacing[2],
+    textStyle: "code",
+    color: tokens.color.text_muted,
+  });
+  return (
+    <>
+      <Family
+        title="Width"
+        blurb="Scale steps, fractions, and the full measure of the parent. A half is spelled two ways — the percent and the fraction — and both paint the same bar."
+      >
+        <ValueRail values={WIDTHS}>
+          {(cls) => <span class={`${bar} ${cls}`} />}
+        </ValueRail>
+      </Family>
+      <Family
+        title="Height"
+        blurb="The same vocabulary read vertically, plus absolute lengths for the things a scale cannot name — a dial, a stage, a fixed measure."
+      >
+        <ValueRail values={HEIGHTS} box={TALLFLEX}>
+          {(cls) => <span class={`${pillar} ${cls}`} />}
+        </ValueRail>
+      </Family>
+      <Family
+        title="Min & max"
+        blurb="The floor and the ceiling: a minimum that holds while content is small, a maximum that binds it when it grows, and the viewport as the largest measure there is. The screen box is drawn short — its paint claims the full height."
+      >
+        <div class={FAMILY_DEMO}>
+          <Figure cls={floor} label="minHeight: 16 — small content, full floor">
+            <span>hi</span>
+          </Figure>
+          <Figure cls={ceiling} label="maxWidth: md — wide content, bound measure">
+            <span>hi</span>
+          </Figure>
+          <Figure cls={screen} label="minHeight: 100vh — at least the viewport">
+            <span>hi</span>
+          </Figure>
+        </div>
+        <p class={LEGEND}>floors hold small content up; ceilings hold wide content in</p>
+      </Family>
+    </>
+  );
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+ * SPACING.
+ *
+ * The air inside a box, the air around it, and the air between siblings.
+ * Padding shows on a marked element in a panel, margin on the gap it keeps,
+ * and negative margin on the overlap it takes back.
+ * ────────────────────────────────────────────────────────────────────────── */
+
+const PADDINGS: readonly Specimen[] = [
+  { name: "0", cls: ui({ padding: 0 }) },
+  { name: "1", cls: ui({ padding: tokens.spacing[1] }) },
+  { name: "2", cls: ui({ padding: tokens.spacing[2] }) },
+  { name: "4", cls: ui({ padding: tokens.spacing[4] }) },
+  { name: "8", cls: ui({ padding: tokens.spacing[8] }) },
+];
+
+const MARGINS: readonly Specimen[] = [
+  { name: "0", cls: ui({ margin: 0 }) },
+  { name: "1", cls: ui({ margin: tokens.spacing[1] }) },
+  { name: "2", cls: ui({ margin: tokens.spacing[2] }) },
+  { name: "4", cls: ui({ margin: tokens.spacing[4] }) },
+  { name: "auto", cls: ui({ marginInline: "auto" }) },
+];
+
+const GAPS: readonly Specimen[] = [
+  { name: "0", cls: ui({ gap: 0 }) },
+  { name: "1", cls: ui({ gap: tokens.spacing[1] }) },
+  { name: "2", cls: ui({ gap: tokens.spacing[2] }) },
+  { name: "4", cls: ui({ gap: tokens.spacing[4] }) },
+  { name: "8", cls: ui({ gap: tokens.spacing[8] }) },
+];
+
+function SpacingSection() {
+  const mark = ui({
+    display: "block",
+    borderRadius: tokens.radius.sm,
+    backgroundColor: tokens.color.accent,
+    color: tokens.color.on_accent,
+    textAlign: "center",
+    textStyle: "code",
+  });
+  const panel = ui({
+    display: "block",
+    borderRadius: tokens.radius.sm,
+    borderWidth: tokens.border.width,
+    borderStyle: "solid",
+    borderColor: tokens.color.border,
+    backgroundColor: tokens.color.surface,
+  });
+  const row = ui({ display: "flex", alignItems: "center" });
+  const pull = ui({
+    marginTop: tokens.spacing[4],
+    display: "flex",
+    flexDirection: "column",
+    gap: tokens.spacing[1],
+  });
+  return (
+    <>
+      <Family
+        title="Padding"
+        blurb="The air inside the edge: a marked element in a bordered panel, so the gap reads on all four sides. Each step doubles roughly — the scale is a ramp, not a ruler."
+      >
+        <ValueRail values={PADDINGS}>
+          {(cls) => (
+            <span class={`${panel} ${cls}`}>
+              <span class={mark}>pad</span>
+            </span>
+          )}
+        </ValueRail>
+      </Family>
+      <Family
+        title="Margin"
+        blurb="The air outside the edge: the gap an element keeps from its neighbours. Auto margins stop keeping air and start taking space — the centred tile below holds its row's whole spare width on both sides."
+      >
+        <ValueRail values={MARGINS} box={TALLFLEX}>
+          {(cls) => <span class={`${mark} ${cls}`}>m</span>}
+        </ValueRail>
+        <div class={FAMILY_DEMO}>
+          <Figure cls={pull} label="marginTop: -4 — the tile climbs its own height">
+            <Tiles n={1} />
+            <b class={`${TILE} ${ui({ height: tokens.spacing[4], width: tokens.spacing[8] })} ${FILL[1]} ${ui({ marginTop: neg(tokens.spacing[4]) })}`} />
+          </Figure>
+        </div>
+      </Family>
+      <Family
+        title="Gap"
+        blurb="The air between siblings, spent by the container rather than the children: three tiles in a row, and the only thing that changes down the rail is the space between them."
+      >
+        <ValueRail values={GAPS}>
+          {(cls) => (
+            <span class={`${row} ${cls}`}>
+              <Tiles n={3} />
+            </span>
+          )}
+        </ValueRail>
+      </Family>
+    </>
+  );
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+ * TYPOGRAPHY.
+ *
+ * Named styles for the roles words play, and the properties that tune a run
+ * of prose. Type is read rather than seen, so every specimen is a sentence.
+ * ────────────────────────────────────────────────────────────────────────── */
+
+function TypographySection() {
+  const sentence = "A rollback takes under two minutes.";
+  const left = ui({ textAlign: "left", textStyle: "body" });
+  const center = ui({ textAlign: "center", textStyle: "body" });
+  const underline = ui({ textDecorationLine: "underline", textStyle: "body" });
+  const strike = ui({ textDecorationLine: "line-through", textStyle: "body" });
+  const tinted = ui({
+    textDecorationLine: "underline",
+    textDecorationColor: tokens.color.accent,
+    textStyle: "body",
+  });
+  const upper = ui({ textTransform: "uppercase", textStyle: "body" });
+  const italic = ui({ fontStyle: "italic", textStyle: "body" });
+  const tabular = ui({ fontVariantNumeric: "tabular-nums", textStyle: "code" });
+  const clipped = ui({
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    textStyle: "body",
+  });
+  return (
+    <>
+      <Family
+        title="Styles"
+        blurb="Every named role the theme declares for words, each shown in its own voice. The theme sets the family, size, weight, tracking, and leading as one decision."
+      >
+        <ValueRail values={STYLES} box={PROSEBOX}>
+          {(cls) => <span class={cls}>{sentence}</span>}
+        </ValueRail>
+      </Family>
+      <Family
+        title="Tuning"
+        blurb="What a run of prose can still say for itself: where it aligns, what line it wears and in which ink, which case it reads in, and whether its figures align on the digit. The last box is too narrow for its sentence — the ellipsis says so."
+      >
+        <div class={FAMILY_DEMO}>
+          <Figure cls={left} box={PROSEBOX} label='textAlign: "left" — the default, at the edge'>
+            <span>{sentence}</span>
+          </Figure>
+          <Figure cls={center} box={PROSEBOX} label='textAlign: "center" — the line packs middle'>
+            <span>{sentence}</span>
+          </Figure>
+          <Figure cls={underline} box={PROSEBOX} label="underline — the link's line, unlinked">
+            <span>{sentence}</span>
+          </Figure>
+          <Figure cls={strike} box={PROSEBOX} label="line-through — the retracted line">
+            <span>{sentence}</span>
+          </Figure>
+          <Figure cls={tinted} box={PROSEBOX} label="underline in accent — the line takes ink">
+            <span>{sentence}</span>
+          </Figure>
+          <Figure cls={upper} box={PROSEBOX} label='textTransform: "uppercase" — the small caps shout'>
+            <span>{sentence}</span>
+          </Figure>
+          <Figure cls={italic} box={PROSEBOX} label='fontStyle: "italic" — the aside voice'>
+            <span>{sentence}</span>
+          </Figure>
+          <Figure cls={tabular} box={PROSEBOX} label="tabular-nums — 214 over 198, aligned">
+            <span>214 198 61</span>
+          </Figure>
+          <Figure cls={clipped} box={PROSEBOX} label="ellipsis — the narrow box says so">
+            <span>{sentence}</span>
+          </Figure>
+        </div>
+      </Family>
+    </>
+  );
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+ * BORDERS.
+ *
+ * Edges, corners, and the shadows that lift them. An edge needs a width, a
+ * style, and an ink — every border here names all three, because a border
+ * that names two inherits the third from wherever it lands.
+ * ────────────────────────────────────────────────────────────────────────── */
+
+const RADII: readonly Specimen[] = [
+  { name: "sm", cls: ui({ borderRadius: tokens.radius.sm }) },
+  { name: "md", cls: ui({ borderRadius: tokens.radius.md }) },
+  { name: "lg", cls: ui({ borderRadius: tokens.radius.lg }) },
+  { name: "full", cls: ui({ borderRadius: tokens.radius.full }) },
+];
+
+const SHADOWS: readonly Specimen[] = [
+  { name: "sm", cls: ui({ boxShadow: tokens.shadow.sm }) },
+  { name: "md", cls: ui({ boxShadow: tokens.shadow.md }) },
+  { name: "lg", cls: ui({ boxShadow: tokens.shadow.lg }) },
+];
+
+function BordersSection() {
+  const chip = ui({
+    borderWidth: tokens.border.width,
+    borderRadius: tokens.radius.md,
+    backgroundColor: tokens.color.surface,
+    padding: tokens.spacing[4],
+    textStyle: "code",
+    color: tokens.color.text_muted,
+  });
+  const lift = ui({
+    height: tokens.spacing[8],
+    width: tokens.spacing[16],
+    borderRadius: tokens.radius.md,
+    backgroundColor: tokens.color.surface_raised,
+  });
+  const stage = ui({
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: tokens.radius.sm,
+    backgroundColor: tokens.color.surface_sunken,
+    padding: tokens.spacing[4],
+  });
+  return (
+    <>
+      <Family
+        title="Borders"
+        blurb="Width, style, and ink on every side — or on one. The bottom rule is the rail's own: it bounds the header from the list it introduces."
+      >
+        <div class={FAMILY_DEMO}>
+          <Figure
+            cls={ui({ borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, borderRadius: tokens.radius.md, backgroundColor: tokens.color.surface, padding: tokens.spacing[4], textStyle: "code", color: tokens.color.text_muted })}
+            label="solid — the default edge"
+          >
+            <span>edge</span>
+          </Figure>
+          <Figure
+            cls={ui({ borderWidth: tokens.border.width, borderStyle: "dashed", borderColor: tokens.color.border, borderRadius: tokens.radius.md, backgroundColor: tokens.color.surface, padding: tokens.spacing[4], textStyle: "code", color: tokens.color.text_muted })}
+            label="dashed — the provisional edge"
+          >
+            <span>edge</span>
+          </Figure>
+          <Figure
+            cls={ui({ borderBottomWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: tokens.spacing[4], textStyle: "code", color: tokens.color.text_muted })}
+            label="bottom only — the rule under a header"
+          >
+            <span>edge</span>
+          </Figure>
+        </div>
+      </Family>
+      <Family
+        title="Radius"
+        blurb="The corner's curve, from the small step to the pill. Shown on chips, because a corner needs an edge to round."
+      >
+        <ValueRail values={RADII}>
+          {(cls) => <span class={`${chip} ${cls}`}>chip</span>}
+        </ValueRail>
+      </Family>
+      <Family
+        title="Shadow"
+        blurb="The lift: a panel over a sunken stage, because a shadow with nothing behind it is a shadow on nothing. Each step up is a step further from the surface."
+      >
+        <ValueRail values={SHADOWS} box={stage}>
+          {(cls) => <span class={`${lift} ${cls}`} />}
+        </ValueRail>
+      </Family>
+      <Family
+        title="Outline"
+        blurb="Drawn outside the edge, so it never moves layout: the ring keyboard focus wears. The second box holds focus styling without holding focus — what the eye gets is the same ring."
+      >
+        <div class={FAMILY_DEMO}>
+          <Figure
+            cls={ui({ outlineWidth: tokens.border.width_2, outlineStyle: "solid", outlineColor: tokens.color.focus_ring, outlineOffset: tokens.spacing[1], borderRadius: tokens.radius.sm, backgroundColor: tokens.color.surface, padding: tokens.spacing[2], textStyle: "code" })}
+            label="the focus ring, drawn still"
+          >
+            <span>focus</span>
+          </Figure>
+        </div>
+      </Family>
+    </>
+  );
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+ * EFFECTS.
+ *
+ * Opacity, the pointer, and the states a control can be in. Opacity shows
+ * over stripes, because a fill at half alpha over nothing reads as a tint;
+ * cursors show as words, because a cursor cannot be screenshotted.
+ * ────────────────────────────────────────────────────────────────────────── */
+
+const OPACITIES: readonly Specimen[] = [
+  { name: "1", cls: ui({ opacity: 1 }) },
+  { name: "0.5", cls: ui({ opacity: 0.5 }) },
+  { name: "0.4", cls: ui({ opacity: 0.4 }) },
+  { name: "0", cls: ui({ opacity: 0 }) },
+];
+
+const CURSORS: readonly Specimen[] = [
+  { name: "pointer", cls: ui({ cursor: "pointer" }) },
+  { name: "grab", cls: ui({ cursor: "grab" }) },
+  { name: "not-allowed", cls: ui({ cursor: "not-allowed" }) },
+];
+
+function EffectsSection() {
+  const slab = ui({
+    display: "block",
+    height: tokens.spacing[8],
+    borderRadius: tokens.radius.sm,
+    backgroundColor: tokens.color.accent,
+  });
+  const said = ui({
+    borderRadius: tokens.radius.sm,
+    backgroundColor: tokens.color.surface,
+    borderWidth: tokens.border.width,
+    borderStyle: "solid",
+    borderColor: tokens.color.border,
+    padding: tokens.spacing[2],
+    textStyle: "code",
+    color: tokens.color.text_muted,
+  });
+  const control = ui({
+    display: "inline-flex",
+    alignItems: "center",
+    borderRadius: tokens.radius.md,
+    borderWidth: tokens.border.width,
+    borderStyle: "solid",
+    borderColor: tokens.color.border,
+    backgroundColor: tokens.color.surface,
+    paddingInline: tokens.spacing[4],
+    paddingBlock: tokens.spacing[2],
+    textStyle: "body",
+    cursor: "pointer",
+    states: {
+      hover: { borderColor: tokens.color.border_strong },
+      focusVisible: {
+        outlineWidth: tokens.border.width_2,
+        outlineStyle: "solid",
+        outlineColor: tokens.color.focus_ring,
+      },
+      disabled: { opacity: 0.4, cursor: "not-allowed" },
+    },
+  });
+  return (
+    <>
+      <Family
+        title="Opacity"
+        blurb="A fill at partial alpha over the sunken stage, so partial reads as partial. One is the control, zero is gone but still laid out — the box holds its room either way."
+      >
+        <ValueRail values={OPACITIES}>
+          {(cls) => <span class={`${slab} ${cls}`} />}
+        </ValueRail>
+      </Family>
+      <Family
+        title="Cursor"
+        blurb="What the pointer becomes over the box: the hand for actions, the grab for things that move, the refusal for things that cannot. Said in words, because the pointer itself cannot be shown."
+      >
+        <ValueRail values={CURSORS}>
+          {(cls) => <span class={`${said} ${cls}`}>hover me</span>}
+        </ValueRail>
+      </Family>
+      <Family
+        title="States"
+        blurb="What a control does when the reader reaches it: the edge answers on hover, the ring draws on keyboard focus, and the disabled control fades and refuses the pointer. All three are live — tab to the middle one."
+      >
+        <div class={FAMILY_DEMO}>
+          <Figure cls="" label="hover — the edge answers">
+            <span class={control} tabindex="0">hover me</span>
+          </Figure>
+          <Figure cls="" label="focus-visible — the ring draws for keyboards">
+            <span class={control} tabindex="0">tab to me</span>
+          </Figure>
+          <Figure cls="" label="disabled — faded, pointer refused">
+            <span class={control} aria-disabled="true">cannot</span>
+          </Figure>
+        </div>
+      </Family>
+    </>
+  );
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+ * TRANSITIONS.
+ *
+ * What moves, how long it takes, and the curve it follows. Hover a box —
+ * the movement is the demonstration. The loop at the end is endless: it
+ * spins on the theme's own loop duration, the period of animations that
+ * never finish.
+ * ────────────────────────────────────────────────────────────────────────── */
+
+const DURATIONS: readonly Specimen[] = [
+  { name: "fast", cls: ui({ transitionDuration: tokens.motion.duration.fast }) },
+  { name: "base", cls: ui({ transitionDuration: tokens.motion.duration.base }) },
+  { name: "slow", cls: ui({ transitionDuration: tokens.motion.duration.slow }) },
+];
+
+const EASINGS: readonly Specimen[] = [
+  { name: "linear", cls: ui({ transitionTimingFunction: tokens.motion.easing.linear }) },
+  { name: "standard", cls: ui({ transitionTimingFunction: tokens.motion.easing.standard }) },
+  { name: "decelerate", cls: ui({ transitionTimingFunction: tokens.motion.easing.decelerate }) },
+  { name: "accelerate", cls: ui({ transitionTimingFunction: tokens.motion.easing.accelerate }) },
+];
+
+function TransitionsSection() {
+  const mover = ui({
+    display: "block",
+    height: tokens.spacing[8],
+    width: tokens.spacing[8],
+    borderRadius: tokens.radius.sm,
+    backgroundColor: tokens.color.accent,
+    transitionProperty: "default",
+    transitionDuration: tokens.motion.duration.base,
+    transitionTimingFunction: tokens.motion.easing.standard,
+    states: { hover: { translate: translateX(tokens.spacing[8]) } },
+  });
+  const tinter = ui({
+    display: "block",
+    height: tokens.spacing[8],
+    width: tokens.spacing[8],
+    borderRadius: tokens.radius.sm,
+    backgroundColor: tokens.color.accent,
+    transitionProperty: "colors",
+    transitionDuration: tokens.motion.duration.base,
+    transitionTimingFunction: tokens.motion.easing.standard,
+    states: { hover: { backgroundColor: tokens.color.primary } },
+  });
+  const still = ui({
+    display: "block",
+    height: tokens.spacing[8],
+    width: tokens.spacing[8],
+    borderRadius: tokens.radius.sm,
+    backgroundColor: tokens.color.accent,
+    transitionProperty: "none",
+    transitionDuration: tokens.motion.duration.base,
+    transitionTimingFunction: tokens.motion.easing.standard,
+    states: { hover: { translate: translateX(tokens.spacing[8]) } },
+  });
+  const loop = ui({
+    display: "block",
+    height: tokens.spacing[16],
+    width: tokens.spacing[16],
+    borderRadius: tokens.radius.sm,
+    backgroundColor: tokens.color.surface_raised,
+    animation: animate("spin", tokens.motion.duration.loop, tokens.motion.easing.linear),
+  });
+  return (
+    <>
+      <Family
+        title="Property"
+        blurb="What moves when the state changes: everything by default, colours only for a tint, and nothing when the change should land at once. Hover each box — the movement, or its absence, is the demonstration."
+      >
+        <div class={FAMILY_DEMO}>
+          <Figure cls="" label="default — the box travels">
+            <span class={mover} />
+          </Figure>
+          <Figure cls="" label="colors — the box tints in place">
+            <span class={tinter} />
+          </Figure>
+          <Figure cls="" label="none — the box jumps">
+            <span class={still} />
+          </Figure>
+        </div>
+      </Family>
+      <Family
+        title="Duration"
+        blurb="How long the travel takes: the fast step for small acknowledgements, the base for ordinary movement, the slow for the things a reader should notice arriving."
+      >
+        <ValueRail values={DURATIONS}>
+          {(cls) => (
+            <span
+              class={`${ui({
+                display: "block",
+                height: tokens.spacing[8],
+                width: tokens.spacing[8],
+                borderRadius: tokens.radius.sm,
+                backgroundColor: tokens.color.accent,
+                transitionProperty: "default",
+                transitionTimingFunction: tokens.motion.easing.standard,
+                states: { hover: { translate: translateX(tokens.spacing[8]) } },
+              })} ${cls}`}
+            />
+          )}
+        </ValueRail>
+        <p class={NOTE_BOX}>
+          The rail shows the durations as paint; hover any box and the travel takes that long. Each box moves the same distance on the same curve — only the clock changes.
+        </p>
+      </Family>
+      <Family
+        title="Easing"
+        blurb="The curve the travel follows: linear at one unchanging speed, standard easing in and out, decelerate arriving softly, accelerate leaving in a hurry."
+      >
+        <ValueRail values={EASINGS}>
+          {(cls) => (
+            <span
+              class={`${ui({
+                display: "block",
+                height: tokens.spacing[8],
+                width: tokens.spacing[8],
+                borderRadius: tokens.radius.sm,
+                backgroundColor: tokens.color.accent,
+                transitionProperty: "default",
+                transitionDuration: tokens.motion.duration.base,
+                states: { hover: { translate: translateX(tokens.spacing[8]) } },
+              })} ${cls}`}
+            />
+          )}
+        </ValueRail>
+      </Family>
+      <Family
+        title="Loop"
+        blurb="The endless animation: it spins on the loop duration, the period of movement that never finishes, and it never rests. What the easings start, the loop does forever."
+      >
+        <div class={FAMILY_DEMO}>
+          <Figure cls="" label="spin — forever, on the loop">
+            <span class={loop} />
+          </Figure>
+        </div>
+      </Family>
+    </>
+  );
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+ * COUNTS.
+ *
+ * What the rail shows beside each section: the live specimens the section
+ * renders. Rails contribute their lengths, so a vocabulary that grows moves
+ * its count with it; benches contribute their figures, counted where they
+ * stand.
+ * ────────────────────────────────────────────────────────────────────────── */
+
+export const SECTION_COUNTS: Readonly<Record<string, number>> = {
+  colors: FILLS.length + INKS.length + EDGES.length + PAIRINGS.length + 1,
+  layout: 4 + 4 + 4 + 5 + 2 + 2,
+  sizing: WIDTHS.length + HEIGHTS.length + 3,
+  spacing: PADDINGS.length + MARGINS.length + GAPS.length + 1,
+  typography: STYLES.length + 9,
+  borders: 3 + RADII.length + SHADOWS.length + 1,
+  effects: OPACITIES.length + CURSORS.length + 3,
+  transitions: 3 + DURATIONS.length + EASINGS.length + 1,
+};
+
+/* ──────────────────────────────────────────────────────────────────────────
+ * PAGES.
+ * ────────────────────────────────────────────────────────────────────────── */
+
+const SECTION_BODY: Readonly<Record<string, () => JSX.Element>> = {
+  colors: ColorsSection,
+  layout: LayoutSection,
+  sizing: SizingSection,
+  spacing: SpacingSection,
+  typography: TypographySection,
+  borders: BordersSection,
+  effects: EffectsSection,
+  transitions: TransitionsSection,
+};
+
+/** Blurbs where this side's content diverges from the preset's organization. */
+const BLURB_OVERRIDES: Readonly<Record<string, string>> = {
+  spacing: "Padding, margin, and gap.",
+};
+
 export function UtilitiesPage(props: { group: string }) {
-  const catalog = createMemo(() => describeCatalog(themeTreeOrParse()));
   const section = createMemo(() => SECTIONS.find((x) => x.id === props.group));
-  const groups = createMemo(() => {
-    const sec = section();
-    if (sec === undefined) return [];
-    const cat = catalog();
-    return sec.groups
-      .map((id) => cat.find((g) => g.id === id))
-      .filter((g): g is (typeof cat)[number] => g !== undefined);
+  const Body = createMemo(() => {
+    const found = section();
+    return found === undefined ? undefined : SECTION_BODY[found.id];
+  });
+  const count = createMemo(() => {
+    const found = section();
+    return found === undefined ? 0 : (SECTION_COUNTS[found.id] ?? 0);
+  });
+  const blurb = createMemo(() => {
+    const found = section();
+    return found === undefined
+      ? ""
+      : (BLURB_OVERRIDES[found.id] ?? found.blurb);
   });
   return (
     <Show
-      when={section()}
+      when={section() !== undefined && Body() !== undefined}
       fallback={
         <header class={PAGE_HEAD}>
           <h2>No such section</h2>
         </header>
       }
     >
-      {(sec) => (
-        <>
-          <PageHead
-            title={sec().title}
-            sub={sec().blurb}
-            badge={`${utilitiesFor(sec(), catalog()).length} names`}
-          />
-          <Show
-            when={sec().id === "layout"}
-            fallback={<For each={groups()}>{(g) => <Family group={g} />}</For>}
-          >
-            <LayoutSurface groups={groups()} />
-          </Show>
-        </>
-      )}
+      <PageHead
+        title={section()!.title}
+        sub={`spin reference · ${count()} specimens`}
+        badge={`${count()} specimens`}
+      />
+      <p class={LEAD}>{blurb()}</p>
+      {Body() !== undefined ? Body()!() : null}
     </Show>
   );
 }
 
-/* ──────────────────────────────────────────────────────────────────────────
- * THE UTILITIES LANDING.
- *
- * The primitives landing's shape, spent on the other surface: the line the
- * thing stands for, the specimens, and the index. Here the index is the
- * sections — a card each, with the count of names the section carries — and
- * a specimen is shown for the sections where one utility's effect is legible
- * in a picture. A specimen is built out of the utilities themselves rather
- * than out of markup written to look like them: the demo IS the class, and
- * the panel it is demoed in wears the surface being demonstrated.
- * ────────────────────────────────────────────────────────────────────────── */
-
-const SPECIMEN_PANEL =
-  "flex min-h-16 items-center rounded-md border border-dashed bg-surface p-8";
-
-/** The quiet way out of a specimen: a link-shaped button. */
-const QUIET_BUTTON =
-  "self-start inline-flex min-h-0 items-center gap-1 rounded-md border border-solid border-transparent bg-transparent px-2 py-1 type-code normal-case text-muted not-italic shadow-none cursor-pointer hover:border-strong";
-
-/** The fills the palette is made of, each with the foreground it is paired
- *  with by the theme — the label is the class, so the tile is also the name. */
-const FILLS = [
-  "bg-primary",
-  "bg-secondary",
-  "bg-accent",
-  "bg-semantic-success",
-  "bg-semantic-warning",
-  "bg-semantic-error",
-  "bg-semantic-info",
-] as const;
-
-/** The type ladder: the named styles, each shown in its own voice. */
-const TYPE_STEPS = [
-  "type-display",
-  "type-title",
-  "type-heading",
-  "type-lead",
-  "type-body",
-  "type-body-emphasized",
-  "type-label",
-  "type-caption",
-  "type-caption-emphasized",
-  "type-overline",
-  "type-code",
-  "type-quote",
-  "type-subtitle",
-] as const;
-
-/** The spacing scale, one box per step, with a mark inside it. */
-const SPACING_STEPS = ["p-1", "p-2", "p-4", "p-8"] as const;
-
-/** Corners, and the elevation that lifts them. */
-const RADIUS_STEPS = ["rounded-sm", "rounded-md", "rounded-lg", "rounded-full"];
-const SHADOW_STEPS = ["shadow-sm", "shadow-md", "shadow-lg"];
-
-/**
- * Every fill at once, each labelled with the ink the theme pairs with it.
- *
- * A fill without a declared pair carries its label BELOW it rather than on
- * it: `bg-secondary` and the neutral ramp have no `on-*` token, so painting
-  * the class name on top of them is the reference inventing a foreground the
-  * theme never declared — measured 1.2:1 to 3.3:1 across the languages. Only a
- * fill whose ink the theme answers gets text on it.
- */
-function ColorSpecimen() {
-  return (
-    <div class="flex flex-wrap items-end gap-2">
-      <For each={FILLS}>
-        {(cls) => {
-          const ink = inkOn(cls);
-          return (
-            <div class="flex min-w-0 flex-1 flex-col gap-1">
-              <div
-              class={`flex h-16 min-w-0 items-end rounded-md p-2 type-code ${cls} ${ink}`}
-              >
-                {ink === "" ? "" : cls}
-              </div>
-              <code class={MONO_MUTED}>{cls}</code>
-            </div>
-          );
-        }}
-      </For>
-    </div>
-  );
-}
-
-function TypeSpecimen() {
-  return (
-    <div class="flex flex-col gap-2">
-      <For each={TYPE_STEPS}>
-        {(cls) => (
-          <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-            <span class={`min-w-0 ${cls}`}>
-              Handgloves &amp; 0123
-            </span>
-            <code>{cls}</code>
-          </div>
-        )}
-      </For>
-    </div>
-  );
-}
-
-function SpacingSpecimen() {
-  return (
-    <div class="flex flex-wrap items-end gap-4">
-      <For each={SPACING_STEPS}>
-        {(cls) => (
-          <figure class="flex flex-col items-start gap-1">
-            <div
-              class={`inline-block rounded-sm border border-dashed bg-surface ${cls}`}
-            >
-              <b class="block h-4 w-4 rounded-sm bg-accent text-on-accent" />
-            </div>
-            <code>{cls}</code>
-          </figure>
-        )}
-      </For>
-    </div>
-  );
-}
-
-function BorderSpecimen() {
-  return (
-    <div class="flex flex-col gap-4">
-      <div class="flex flex-wrap items-end gap-4">
-        <For each={RADIUS_STEPS}>
-          {(cls) => (
-            <figure class="flex flex-col items-start gap-1">
-              <div
-                class={`block h-12 w-20 border bg-surface-raised ${cls}`}
-              />
-              <code>{cls}</code>
-            </figure>
-          )}
-        </For>
-      </div>
-      <div class="flex flex-wrap items-end gap-4">
-        <For each={SHADOW_STEPS}>
-          {(cls) => (
-            <figure class="flex flex-col items-start gap-1">
-              <div
-                class={`block h-12 w-20 rounded-md border bg-surface-raised ${cls}`}
-              />
-              <code>{cls}</code>
-            </figure>
-          )}
-        </For>
-      </div>
-    </div>
-  );
-}
-
-/** The section a specimen belongs to, and the specimen it is shown with. */
-const SECTION_SPECIMEN: Readonly<Record<string, () => JSX.Element>> = {
-  colors: ColorSpecimen,
-  typography: TypeSpecimen,
-  spacing: SpacingSpecimen,
-  borders: BorderSpecimen,
-};
-
-/** One specimen of the utilities landing: the section, what it looks like,
- *  and the way in. */
-function SectionSpecimen(props: { id: string }) {
-  const section = SECTIONS.find((s) => s.id === props.id)!;
-  const Specimen = SECTION_SPECIMEN[props.id]!;
-  return (
-    <section class="flex min-w-0 flex-col gap-2">
-      <div class="flex items-center gap-2">
-        <h4>{section.title}</h4>
-      </div>
-      <div class={SPECIMEN_PANEL}>
-        <div class="w-full">
-          <Specimen />
-        </div>
-      </div>
-      <button
-        type="button"
-        onClick={() => (location.hash = `#/utilities/${props.id}`)}
-        class={QUIET_BUTTON}
-      >
-        <i class="i-lucide-arrow-right icon-md" />
-        open {section.title.toLowerCase()}
-      </button>
-    </section>
-  );
-}
-
-/** One card of the index: the section, its count, and the way in. */
-function SectionCard(props: { section: Section; count: number }) {
+/** One section's card on the landing: the title, the count, the blurb. */
+function SectionCard(props: { id: string; title: string; blurb: string; count: number }) {
+  const card = ui({
+    display: "flex",
+    width: "full",
+    flexDirection: "column",
+    alignItems: "start",
+    gap: tokens.spacing[2],
+    textAlign: "left",
+    states: { hover: { borderColor: tokens.color.border_strong } },
+  });
+  const row = ui({
+    display: "flex",
+    width: "full",
+    alignItems: "center",
+    gap: tokens.spacing[2],
+  });
   return (
     <button
       type="button"
-      onClick={() => (location.hash = `#/utilities/${props.section.id}`)}
-      class="secondary s-lg flex w-full flex-col items-start gap-2 text-left hover:border-strong"
+      onClick={() => (location.hash = `#/utilities/${props.id}`)}
+      class={`button-secondary button-lg ${card}`}
     >
-      <span class="flex w-full items-center gap-2">
-          <span class="type-body-emphasized">
-          {props.section.title}
-        </span>
-        <span class="ms-auto shrink-0 type-code text-muted">
+      <span class={row}>
+        <span class={ui({ textStyle: "body-emphasized" })}>{props.title}</span>
+        <span class={ui({ marginInlineStart: "auto", flexShrink: 0, textStyle: "code", color: tokens.color.text_muted })}>
           {props.count}
         </span>
       </span>
-      <span class="type-caption text-muted">{props.section.blurb}</span>
+      <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>{props.blurb}</span>
     </button>
   );
 }
 
 /**
- * The utilities side, at a glance: what the surface is, where each section
- * lives, and four of them looked at rather than listed.
+ * The utilities side, at a glance: what the surface is, and where each
+ * section lives. Every card links by id, so the rail and the landing route
+ * to the same pages the check measures.
  */
 export function UtilitiesLanding() {
-  const catalog = createMemo(() => describeCatalog(themeTreeOrParse()));
-  const cards = createMemo(() =>
-    SECTIONS.map((section) => ({
-      section,
-      count: utilitiesFor(section, catalog()).length,
-    }))
-  );
-  const total = () => cards().reduce((sum, c) => sum + c.count, 0);
+  const total = SECTIONS.reduce((sum, s) => sum + (SECTION_COUNTS[s.id] ?? 0), 0);
   return (
     <>
-      <header class={PAGE_HEAD}>
-        <div>
-          <h2>Utilities</h2>
-          <div class={KIND}>
-            spin reference · {SECTIONS.length} sections · {total()} names
-          </div>
-        </div>
-        <span class={BADGE}>{total()} names</span>
-      </header>
-      <p class="max-w-screen-md text-muted">
-        Every page on this side is drawn by the utilities it describes: the
-        chrome around a demonstration wears the surface being demonstrated, so a
-        utility that breaks breaks the showcase with it.
+      <PageHead
+        title="Utilities"
+        sub={`spin reference · ${SECTIONS.length} sections · ${total} specimens`}
+        badge={`${total} specimens`}
+      />
+      <p class={LEAD}>
+        Every page on this side is drawn by the vocabulary it describes: the
+        chrome around a demonstration wears typed calls, so a prop that breaks
+        breaks the showcase with it.
       </p>
-
-      <section class="mb-8">
+      <section class={SECTION}>
         <h3 class={SUBHEAD}>Sections</h3>
-        <p class="max-w-screen-md text-muted">
+        <p class={PROSE}>
           The surface cut by what a reader is looking for, not by which file the
           rule lives in.
         </p>
-        <div class="grid grid-cols-2 gap-2">
-          <For each={cards()}>
-            {(card) => (
+        <div class={ui({ display: "grid", gridTemplateColumns: { base: 1, md: 2 }, gap: tokens.spacing[2] })}>
+          <For each={SECTIONS}>
+            {(section) => (
               <SectionCard
-                section={card.section}
-                count={card.count}
+                id={section.id}
+                title={section.title}
+                blurb={BLURB_OVERRIDES[section.id] ?? section.blurb}
+                count={SECTION_COUNTS[section.id] ?? 0}
               />
             )}
-          </For>
-        </div>
-      </section>
-
-      <section class="mb-8">
-        <h3 class={SUBHEAD}>Specimens</h3>
-        <p class="max-w-screen-md text-muted">
-          Four of the{" "}
-          {SECTIONS.length}, each one built out of the utilities it names — the
-          demo is the class rather than a picture of it.
-        </p>
-        <div class="grid grid-cols-2 gap-4">
-          <For each={Object.keys(SECTION_SPECIMEN)}>
-            {(id) => <SectionSpecimen id={id} />}
           </For>
         </div>
       </section>

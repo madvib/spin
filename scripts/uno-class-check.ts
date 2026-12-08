@@ -1,29 +1,27 @@
 /**
- * The class check: every utility the sources name must have a rule.
+ * The class check: every typed style call the sources name must compile.
  *
- * Uno resolves a class against the preset and, when nothing matches, emits
- * nothing — silently. A CSS property that never lands looks like a bug in
- * the browser, not in the vocabulary, and the theme's spacing scale once
- * dropped the entire named mid-range (`px-6`, `gap-6`, `h-14`) without a
- * word. This walks the sources, hands every named class to the generator,
- * and fails on the ones nothing claims.
+ * Recipes compiles statically — a prop typo, an unknown token path, or a
+ * variant value no definition declares emits nothing, silently. A CSS
+ * property that never lands looks like a bug in the browser, not in the
+ * call, and a token that exists in one language but not the next breaks
+ * every other theme without a word. This walks the sources, compiles every
+ * `ui()`, pattern, and primitive call per design language, and fails on
+ * the diagnostics — with the nearest name when the failure is a typo.
  *
- *   deno task -f check:classes
+ * A call must compile under EVERY language: tokens exist per theme, so a
+ * call that reads a token one language does not declare is dead in that
+ * language's browser.
  *
- * The exit code is the point: this belongs beside `deno check`, not in a
- * human's memory of which utilities exist.
+ * The exit code is the point: this belongs beside `bun run check`, not in a
+ * human's memory of which tokens exist.
  */
 
-import { createGenerator } from "@unocss/core";
-import presetIcons from "@unocss/preset-icons";
-import lucide from "@iconify-json/lucide/icons.json" with { type: "json" };
 import { readdir, readFile } from "node:fs/promises";
-import { classTokens, expandVariantGroups, parse } from "../packages/components/src/runtime/syntax/index.ts";
-import { spinPreset } from "@spinjs/preset";
-import { designLanguages } from "@spinjs/theme";
-import { spinCompositions } from "../packages/dev/src/compositions.ts";
+import { CSS_PROPS, closest, compileProject, KEYFRAME_NAMES } from "@spinjs/recipes";
+import { designLanguages, indexTree, parseTokens } from "@spinjs/theme";
 
-/** Where the classes live: the recipes (markup) and the specimens (Solid). */
+/** Where the calls live: the components, the studios, the docs, the reference. */
 const SOURCES = [
   "packages/components/src",
   "apps/studio/spin/components",
@@ -31,35 +29,6 @@ const SOURCES = [
   "apps/docs/spin/components",
   "apps/reference/spin/components",
 ];
-
-/** A `class="..."` attribute's value, minus anything dynamic. */
-function classesOf(source: string): string[] {
-  const out: string[] = [];
-  for (
-    const match of expandVariantGroups(source).matchAll(/class="([^"]*)"/g)
-  ) {
-    for (const token of (match[1] ?? "").split(/\s+/)) {
-      // A dynamic value (`class={...}`) is not literal text; the emitter's
-      // own output is checked by the build, not here.
-      if (token.length === 0 || token.includes("{")) continue;
-      out.push(token);
-    }
-  }
-  return out;
-}
-
-/** The classes a markup file names, expressions included: a dynamic
- * class names its utilities in its string literals, and those are
- * utilities the build must have. */
-function classesOfMarkup(source: string): string[] {
-  const stripped = expandVariantGroups(
-    source
-      .replace(/<style(\s[^>]*)?>[\s\S]*?<\/style>/g, "")
-      .replace(/<!--[\s\S]*?-->/g, "")
-      .replace(/<script(\s[^>]*)?>[\s\S]*?<\/script>\s*/g, ""),
-  );
-  return classTokens(parse(stripped));
-}
 
 async function* walkFiles(root: string, exts: string[]): AsyncGenerator<string> {
   const entries = await readdir(root, { withFileTypes: true });
@@ -71,82 +40,133 @@ async function* walkFiles(root: string, exts: string[]): AsyncGenerator<string> 
     }
   }
 }
-const tokens = new Set<string>();
-for (const root of SOURCES) {
-  for await (const entryPath of walkFiles(root, [".spin", ".html", ".tsx", ".ts"])) {
-    const source = await readFile(entryPath, "utf8");
-    const found = entryPath.endsWith(".spin") || entryPath.endsWith(".html")
-      ? classesOfMarkup(source)
-      : classesOf(source);
-    for (const token of found) tokens.add(token);
+/**
+ * Whether a source can carry style calls: a call without the import does
+ * not exist, so runtime files that merely share a name (a machine's local
+ * `field()`) are not calls.
+ */
+export function carriesStyleCalls(source: string): boolean {
+  return source.includes("@spinjs/recipes");
+}
+
+/** One call that fails to compile, and the languages that fail it. */
+export interface RecipesProblem {
+  readonly file: string;
+  readonly languages: readonly string[];
+  readonly message: string;
+  readonly fix: string;
+  readonly suggestion: string | null;
+}
+
+/** Every dotted token path the languages declare, for typo suggestions. */
+function leafPaths(languages: Record<string, unknown>): string[] {
+  const out = new Set<string>();
+  for (const doc of Object.values(languages)) {
+    const parsed = parseTokens(doc);
+    if (!parsed.ok) continue;
+    for (const leaf of Object.values(indexTree(parsed.tree).leaves)) {
+      out.add(leaf.path.join("."));
+    }
   }
+  return [...out];
 }
 
-// The same generator the specimens app builds with: a class the app can
-// compile is a class that passes, and nothing else counts.
-// The `animate-*` utilities are not Uno rules — they ship as plain CSS from
-// `@spinjs/animation`'s preflight — so they are allowlisted rather than
-// generated: the generator would never match them either way.
-import { animationVariants } from "@spinjs/preset";
-const ANIMATED = animationVariants();
-/** Scope markers: not utilities, but load-bearing hooks the sheet reads. */
-const SCOPED = new Set(["spin-preview"]);
-const uno = await createGenerator({
-  presets: [
-    spinPreset({
-      themes: designLanguages,
-      shortcuts: { ...spinCompositions },
-    }),
-    presetIcons({
-      extraProperties: { display: "inline-block", "vertical-align": "middle" },
-      collections: { lucide } as never,
-    }),
-  ],
-});
-
-const generated = await uno.generate(new Set(tokens), { preflights: false });
-const dead = [...tokens].filter((token) =>
-  !generated.matched.has(token) && !ANIMATED.has(token) && !SCOPED.has(token)
-)
-  .sort();
-
-if (dead.length > 0) {
-  console.error(`uno: ${dead.length} class(es) match no rule:`);
-  for (const token of dead) console.error(`  ${token}`);
-  process.exit(1);
+/** The quoted name a diagnostic carries, if it carries one. */
+function quotedName(message: string): string | null {
+  const match = /"([^"]+)"/.exec(message);
+  return match === null ? null : (match[1] as string);
 }
 
-// A class that matches but reads a variable no theme declares is dead in
-// the browser: `rounded-xl` emits `var(--radius-xl)` and only one language
-// declares it. Every `var()` a matched rule reads without a fallback must
-// be declared by EVERY language.
-const declaredBy = new Map<string, Set<string>>();
-for (const [name, doc] of Object.entries(designLanguages)) {
-  const scoped = await createGenerator({
-    presets: [spinPreset({ themes: { [name]: doc } })],
+/**
+ * Every error compiling `files` under each language, deduplicated across
+ * languages: the same failure everywhere is one problem wearing many names.
+ */
+export function checkRecipes(
+  files: Record<string, string>,
+  languages: Record<string, unknown>,
+): RecipesProblem[] {
+  const keyframes = new Set<string>(KEYFRAME_NAMES);
+  const paths = leafPaths(languages);
+  const byKey = new Map<
+    string,
+    { file: string; message: string; fix: string; languages: Set<string> }
+  >();
+  for (const [language, doc] of Object.entries(languages)) {
+    const out = compileProject(files, { [language]: doc }, "migration", {
+      animationExists: (name) => keyframes.has(name),
+      emitTheme: false,
+    });
+    for (const diagnostic of out.diagnostics) {
+      if (diagnostic.severity !== "error") continue;
+      const key = `${diagnostic.code}\u0000${diagnostic.message}\u0000${diagnostic.fix}`;
+      const entry = byKey.get(key) ?? {
+        file: "",
+        message: diagnostic.message,
+        fix: diagnostic.fix,
+        languages: new Set<string>(),
+      };
+      const fileMatch = /^([^:]+): /.exec(diagnostic.message);
+      // Token failures carry the call hash, not the file: only a prefix
+      // naming a compiled file is one. The quoted path locates the rest.
+      if (fileMatch !== null && (fileMatch[1] as string) in files) {
+        entry.file = fileMatch[1] as string;
+      }
+      entry.languages.add(language);
+      byKey.set(key, entry);
+    }
+  }
+  const problems: RecipesProblem[] = [];
+  for (const entry of byKey.values()) {
+    const quoted = quotedName(entry.message);
+    let suggestion: string | null = null;
+    if (quoted !== null) {
+      if (entry.message.includes("unknown token")) {
+        suggestion = closest(paths, quoted);
+      } else if (entry.message.includes("not utility-shaped")) {
+        const segments = quoted.split(".");
+        suggestion = closest([...CSS_PROPS], segments[segments.length - 1] as string);
+      }
+    }
+    // The message repeats the file the report already names; strip it.
+    const message = entry.file === "" ? entry.message : entry.message.slice(entry.file.length + 2);
+    problems.push({
+      file: entry.file,
+      languages: [...entry.languages].sort(),
+      message,
+      fix: entry.fix,
+      suggestion,
+    });
+  }
+  problems.sort((a, b) => {
+    if (a.file !== b.file) return a.file < b.file ? -1 : 1;
+    if (a.message !== b.message) return a.message < b.message ? -1 : 1;
+    return 0;
   });
-  const { css } = await scoped.generate("x", { preflights: true });
-  for (const match of css.matchAll(/(--[\w-]+)\s*:/g)) {
-    const set = declaredBy.get(match[1]) ?? new Set<string>();
-    set.add(name);
-    declaredBy.set(match[1], set);
+  return problems;
+}
+
+if (import.meta.main) {
+  const files: Record<string, string> = {};
+  for (const root of SOURCES) {
+    for await (const entryPath of walkFiles(root, [".spin", ".html", ".tsx", ".ts"])) {
+      const source = await readFile(entryPath, "utf8");
+      if (!carriesStyleCalls(source)) continue;
+      files[entryPath] = source;
+    }
   }
+  const problems = checkRecipes(files, designLanguages as Record<string, unknown>);
+  const count = Object.keys(files).length;
+  if (problems.length > 0) {
+    console.error(`recipes: ${problems.length} problem(s) in ${count} file(s):`);
+    for (const problem of problems) {
+      const where = problem.file === "" ? "" : `${problem.file} `;
+      console.error(`  ${where}[${problem.languages.join(", ")}]: ${problem.message}`);
+      console.error(`    fix: ${problem.fix}`);
+      if (problem.suggestion !== null) {
+        console.error(`    Did you mean "${problem.suggestion}"?`);
+      }
+    }
+    process.exit(1);
+  }
+  console.log(`recipes: ${count} files, all compiled`);
 }
-const names = new Set(Object.keys(designLanguages));
-const undeclared = new Set<string>();
-for (const match of generated.css.matchAll(/var\((--[\w-]+)\)/g)) {
-  const owners = declaredBy.get(match[1]);
-  if (owners === undefined || owners.size !== names.size) undeclared.add(match[1]);
-}
-// Wind4's own internals (`--un-*`) are registered by the engine, not the theme.
-for (const name of [...undeclared]) {
-  if (name.startsWith("--un-") || name === "--surface-blur") undeclared.delete(name);
-}
-if (undeclared.size > 0) {
-  console.error(
-    `uno: ${undeclared.size} variable(s) read but not declared by every language:`,
-  );
-  for (const name of [...undeclared].sort()) console.error(`  ${name}`);
-  process.exit(1);
-}
-console.log(`uno: ${tokens.size} classes, all matched`);

@@ -5,18 +5,17 @@ import {
   componentExamples,
   primitiveElements,
   PRIMITIVE_SHEETS,
-  primitiveComponents,
 } from "@spinjs/preset";
+import { describeRecipeCatalog } from "@spinjs/recipes";
 import { listedPrimitives as listedComponents } from "../../src/api/components-procedures.ts";
 
 /**
- * The gallery list is a CONTRACT, not a projection of the manifest.
+ * The gallery list is a CONTRACT, not a projection of the catalog.
  *
- * The manifest also holds two entries that are not things anyone browses —
- * `a11y` is a utility family and `field` is the contract input/textarea
- * share — and it misses five components whose examples are authored beside
- * rules the manifest does not name at all. Deriving the list from either one
- * alone ships a gallery with dead ends and holes.
+ * The catalog also holds an entry that is not something anyone browses —
+ * `hide` is a display primitive with nothing to show — and the examples
+ * hold entries the catalog does not model at all. Deriving the list from
+ * either one alone ships a gallery with dead ends and holes.
  */
 
 const listed = listedComponents();
@@ -79,23 +78,22 @@ test("every shipped CSS primitive sheet (except internal a11y) has taxonomy, exa
   );
 });
 
-test("manifest data rides along where the manifest models the component", () => {
+test("catalog data rides along where the catalog models the component", () => {
   const button = listed.find((component) => component.name === "button");
-  const manifest = primitiveComponents.button;
+  const summary = describeRecipeCatalog({}).primitives.find((p) => p.name === "button");
   assert(button !== undefined);
-  deepStrictEqual(button.tags, [...manifest.tags]);
-  deepStrictEqual(button.variants, [...manifest.variants]);
-  deepStrictEqual(button.reads, [...manifest.reads]);
+  assert(summary !== undefined);
+  // Class APIs claim no tags: they attach to whatever element wears them.
+  deepStrictEqual(button.tags, []);
+  deepStrictEqual(button.variants, [...summary.variants]);
+  deepStrictEqual(button.reads, [...summary.reads]);
 });
 
-test("the field component lists the tags its box owns", () => {
-  // input, textarea, and select are tags of one component, not components of
-  // their own: the field entry is where their examples and claims live.
+test("the field examples show the elements one field covers", () => {
+  // input and textarea are one component's examples, not components of
+  // their own: the field entry is where their examples live.
   const field = listed.find((component) => component.name === "field");
   assert(field !== undefined, "field must be browsable");
-  for (const tag of ["input", "textarea", "select"]) {
-    assert(field.tags.includes(tag), `field does not claim ${tag}`);
-  }
   const html = (field.examples?.rows ?? []).map((row) => row.html).join(" ");
   assert(html.includes("<input"), "field examples omit the input");
   assert(html.includes("<textarea"), "field examples omit the textarea");

@@ -5,10 +5,7 @@ import { readFileSync, readdirSync } from "node:fs";
 const read = (stem: string): string =>
   readFileSync(new URL(`./examples/${stem}.spin`, import.meta.url), "utf8");
 
-const presentation = readFileSync(
-  new URL("./listbox.presentation.ts", import.meta.url),
-  "utf8",
-);
+const presentation = readFileSync(new URL("./listbox.presentation.ts", import.meta.url), "utf8");
 
 const STEMS = readdirSync(new URL("./examples/", import.meta.url))
   .filter((file) => file.endsWith(".spin"))
@@ -52,18 +49,15 @@ test("every example binds its surfaces and rows noun-first", () => {
 test("every example keys the row's live state on declared style-bag variants", () => {
   const declared = variantsOf("item");
   const states: Record<string, string> = {
-    highlighted: "bg-surface",
-    selected: "bg-selected text-on-selected",
-    disabled: "cursor-not-allowed opacity-50",
+    highlighted: "ui({ backgroundColor: tokens.color.surface })",
+    selected: "ui({ backgroundColor: tokens.color.selected, color: tokens.color.on_selected })",
+    disabled: 'ui({ cursor: "not-allowed", opacity: 0.5 })',
   };
   for (const [key, utilities] of Object.entries(states)) {
     assert.match(declared, new RegExp(`\\b${key}:`), `item must declare ${key}`);
-    const bag = `${key}: "${utilities}"`;
+    const bag = `${key}: ${utilities}`;
     for (const stem of STEMS) {
-      assert.ok(
-        read(stem).includes(bag),
-        `${stem} must pass ${bag} in its item bag`,
-      );
+      assert.ok(read(stem).includes(bag), `${stem} must pass ${bag} in its item bag`);
     }
   }
   const labelVariants = variantsOf("label");
@@ -73,11 +67,11 @@ test("every example keys the row's live state on declared style-bag variants", (
   for (const stem of STEMS) {
     const html = read(stem);
     assert.ok(
-      html.includes('disabled: "opacity-50 cursor-not-allowed"'),
+      html.includes('disabled: ui({ opacity: 0.5, cursor: "not-allowed" })'),
       `${stem} must carry the label's disabled utilities in its bag`,
     );
     assert.ok(
-      html.includes('empty: "hidden"'),
+      html.includes('empty: ui({ display: "none" })'),
       `${stem} must hide the empty readout through the valueText bag`,
     );
   }
@@ -87,12 +81,12 @@ test("every example keeps its surfaces in bags", () => {
   for (const stem of STEMS) {
     const html = read(stem);
     for (const [part, base] of [
-      ["Root", "w-64 max-w-full"],
-      ["Content", "panel max-h-60"],
-      ["Item", "relative flex cursor-default"],
+      ["Root", 'ui({ width: tokens.spacing[64], maxWidth: "full" })'],
+      ["Content", "`panel ${ui({ maxHeight: tokens.spacing[60]"],
+      ["Item", 'ui({ position: "relative", display: "flex", cursor: "default"'],
     ] as const) {
       assert.ok(
-        html.includes(`base: "${base}`),
+        html.includes(`base: ${base}`),
         `${stem} must pass ${part}'s base utilities in its bag`,
       );
     }

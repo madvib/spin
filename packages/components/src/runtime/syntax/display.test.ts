@@ -54,7 +54,7 @@ test("a .spin SFC formats into separated, readable sections", () => {
 <div {...ctl.Root()}
  class="a">
   <span>Hi</span>
-  <button type="button" class="primary" id="save">Save</button>
+  <button type="button" class="button-primary" id="save">Save</button>
 </div>
 <style>
   .a {
@@ -72,7 +72,7 @@ const c = ctl.button();
 
 <div {...ctl.Root()} class="a">
   <span>Hi</span>
-  <button type="button" class="primary" id="save">Save</button>
+  <button type="button" class="button-primary" id="save">Save</button>
 </div>
 
 <style>

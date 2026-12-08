@@ -1,25 +1,27 @@
 <script lang="ts">
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { menu } from "@spinjs/components/menu";
 
 const s = menu({});
 </script>
 
-<div class="relative shrink-0">
+<div class={ui({ position: "relative", flexShrink: 0 })}>
   <button
     aria-label="Studio options"
     data-testid="studio-overflow"
-    {...s.Trigger({ base: "bare inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md p-0 text-muted hover:bg-surface" })}
+    {...s.Trigger({ base: `button-bare ${ui({ display: "inline-flex", height: tokens.spacing[8], width: tokens.spacing[8], flexShrink: 0, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.md, padding: 0, color: tokens.color.text_muted, states: { hover: { backgroundColor: tokens.color.surface } } })}` })}
   >
-    <span class="inline-block h-4 w-4 icon-md i-lucide-ellipsis-vertical" aria-hidden="true"></span>
+    <span class={`icon-md i-lucide-ellipsis-vertical ${ui({ display: "inline-block", height: tokens.spacing[4], width: tokens.spacing[4] })}`} aria-hidden="true"></span>
   </button>
-  <div {...s.Positioner({ base: "absolute right-0 z-dropdown w-max" })}>
-    <div {...s.Content({ base: "rounded-lg border bg-surface-raised p-1 shadow-lg" })}>
+  <div {...s.Positioner({ base: ui({ position: "absolute", right: 0, zIndex: tokens.z_index.dropdown, width: "max-content" }) })}>
+    <div {...s.Content({ base: ui({ borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[1], boxShadow: tokens.shadow.lg }) })}>
       <template for={s.getBlocks()} as={block} key={block.id}>
-        <div {...s.ItemGroup(block, { base: "py-1" })}>
-          <span show={block.label !== null} {...s.ItemGroupLabel(block, { base: "block px-2 pb-1 type-caption-emphasized text-muted" })}>{block.label}</span>
+        <div {...s.ItemGroup(block, { base: ui({ paddingBlock: tokens.spacing[1] }) })}>
+          <span show={block.label !== null} {...s.ItemGroupLabel(block, { base: ui({ display: "block", paddingInline: tokens.spacing[2], paddingBottom: tokens.spacing[1], textStyle: "caption-emphasized", color: tokens.color.text_muted }) })}>{block.label}</span>
           <template for={s.getRows(block)} as={row} key={row.value}>
-            <div {...s.Item(row, { base: "bare relative flex items-center gap-2 rounded-md px-2 py-1 type-body transition-colors duration-fast cursor-default hover:bg-surface-sunken" })}>
-              <span {...s.ItemText(row, { base: "min-w-0 flex-1 truncate" })}>{row.label}</span>
+            <div {...s.Item(row, { base: `button-bare ${ui({ position: "relative", display: "flex", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, cursor: "default", states: { hover: { backgroundColor: tokens.color.surface_sunken } } })}` })}>
+              <span {...s.ItemText(row, { base: ui({ minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }) })}>{row.label}</span>
             </div>
           </template>
         </div>

@@ -3,11 +3,7 @@ import ValueInput from "../components/demos/ValueInput.tsx";
 import ScaleBar from "../components/demos/ScaleBar.tsx";
 import LinkToggle from "../components/demos/LinkToggle.tsx";
 import { WorkbenchShell, type WorkbenchTab } from "../components/WorkbenchShell.tsx";
-import {
-  Frame,
-  Section,
-  TokenLine,
-} from "../components/Concern.tsx";
+import { Frame, Section, TokenLine } from "../components/Concern.tsx";
 
 import { actingColour, tokenValue } from "../lib/overview.ts";
 import { groupTokens, toPx } from "../lib/tokens.ts";
@@ -18,6 +14,9 @@ import { createLockstep } from "../lib/lockstep.ts";
 /** Spacing — the scale as one ramp, and each step as padding and gap. */
 
 /** `spacing.4` → `4`, the suffix every spacing utility spends. */
+import { cx, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { badge, button } from "@spinjs/recipes/primitives";
 function stepOf(path: string): string {
   return path.split(".").slice(1).join("-");
 }
@@ -25,13 +24,11 @@ function stepOf(path: string): string {
 export default function SpacingPage() {
   const stepRows = createMemo(() => groupTokens(activeTree(), [["spacing"]], activeMode()));
   const steps = createLockstep(() => stepRows(), "spacing");
-  const breakpointRows = createMemo(() => groupTokens(activeTree(), [["breakpoint"]], activeMode()));
+  const breakpointRows = createMemo(() =>
+    groupTokens(activeTree(), [["breakpoint"]], activeMode()),
+  );
   const breakpoints = createLockstep(() => breakpointRows(), "breakpoint");
-  const widest = () =>
-    Math.max(
-      1,
-      ...breakpoints.rows().map((row) => toPx(row.value) ?? 0),
-    );
+  const widest = () => Math.max(1, ...breakpoints.rows().map((row) => toPx(row.value) ?? 0));
   /**
    * The theme's own value for a colour, in the mode being shown.
    *
@@ -39,8 +36,7 @@ export default function SpacingPage() {
    * specimen shows the theme's colour, and a utility paints whatever the
    * studio's own sheet happens to say.
    */
-  const colour = (path: string): string | undefined =>
-    tokenValue(activeTree(), activeMode(), path);
+  const colour = (path: string): string | undefined => tokenValue(activeTree(), activeMode(), path);
   const acting = createMemo(() => actingColour(activeTree(), activeMode()));
   const upstream = () => projectTopology()?.designSystem?.name ?? "upstream";
 
@@ -48,21 +44,23 @@ export default function SpacingPage() {
   // the length parser cannot read still has to appear — at the end, where
   // its row simply claims no ratio.
   const ramp = createMemo(() =>
-    steps.rows()
+    steps
+      .rows()
       .map((row) => ({ row, px: toPx(row.value) }))
-      .sort((a, b) => (a.px ?? Infinity) - (b.px ?? Infinity))
+      .sort((a, b) => (a.px ?? Infinity) - (b.px ?? Infinity)),
   );
   // Where the track ends: twice the longest bar, so the widest step sits at
   // half of it and a drag has somewhere to go.
   const rampMax = () => 2 * Math.max(16, ...ramp().map((s) => s.px ?? 0));
 
-  const [selectedPath, setSelectedPath] = createSignal<string | undefined>(
-    undefined,
-  );
+  const [selectedPath, setSelectedPath] = createSignal<string | undefined>(undefined);
   const selected = createMemo(() => {
     const rows = ramp();
-    return rows.find((r) => r.row.path === selectedPath()) ??
-      rows.find((r) => (r.px ?? 0) > 0) ?? rows[0];
+    return (
+      rows.find((r) => r.row.path === selectedPath()) ??
+      rows.find((r) => (r.px ?? 0) > 0) ??
+      rows[0]
+    );
   });
 
   /** This step over the one before it: the ratio the scale is made of. */
@@ -79,10 +77,19 @@ export default function SpacingPage() {
   };
 
   const inspector = (): JSX.Element => (
-    <div class="stack">
+    <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4] })}>
       <Show when={!activeThemeWritable()}>
         <div
-          class="rounded-md border bg-surface-sunken p-2 type-caption text-muted"
+          class={ui({
+            borderRadius: tokens.radius.md,
+            borderWidth: tokens.border.width,
+            borderStyle: "solid",
+            borderColor: tokens.color.border,
+            backgroundColor: tokens.color.surface_sunken,
+            padding: tokens.spacing[2],
+            textStyle: "caption",
+            color: tokens.color.text_muted,
+          })}
           data-testid="upstream-readonly-notice"
         >
           Upstream tokens from {upstream()} are read-only here.
@@ -90,28 +97,54 @@ export default function SpacingPage() {
       </Show>
       <Show
         when={selected()}
-        fallback={<p class="text-muted">This theme declares no spacing steps yet.</p>}
+        fallback={
+          <p class={ui({ color: tokens.color.text_muted })}>
+            This theme declares no spacing steps yet.
+          </p>
+        }
       >
         {(entry) => {
-          const shownVal = () =>
-            steps.shown(entry().row.path, entry().row.value);
+          const shownVal = () => steps.shown(entry().row.path, entry().row.value);
           const shownPx = () => toPx(shownVal()) ?? entry().px ?? 0;
           return (
-            <div class="stack">
-              <div class="split items-baseline gap-2">
-                <div class="row-sm items-baseline">
-                  <span class="type-body-emphasized">
+            <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4] })}>
+              <div
+                class={ui({
+                  display: "flex",
+                  alignItems: "baseline",
+                  justifyContent: "between",
+                  gap: tokens.spacing[2],
+                })}
+              >
+                <div
+                  class={ui({ display: "flex", alignItems: "baseline", gap: tokens.spacing[2] })}
+                >
+                  <span class={ui({ textStyle: "body-emphasized" })}>
                     Step {stepOf(entry().row.path)}
                   </span>
-                  <span class="type-code text-muted">{entry().row.path}</span>
+                  <span class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
+                    {entry().row.path}
+                  </span>
                 </div>
-                <badge class="badge-primary shrink-0 tabular-nums">
+                <badge
+                  class={cx(
+                    badge({ tone: "primary" }),
+                    ui({ flexShrink: 0, fontVariantNumeric: "tabular-nums" }),
+                  )}
+                >
                   {Math.round(shownPx())}px
                 </badge>
               </div>
-              <div class="row-sm flex-wrap">
+              <div
+                class={ui({
+                  display: "flex",
+                  alignItems: "center",
+                  gap: tokens.spacing[2],
+                  flexWrap: "wrap",
+                })}
+              >
                 <LinkToggle group="spacing" ratio={steps.activeRatio()} />
-                <span class="type-caption text-muted">
+                <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
                   {ratioFor(entry().row.path) || "—"} over the previous step
                 </span>
               </div>
@@ -119,24 +152,39 @@ export default function SpacingPage() {
                 <ValueInput
                   value={entry().row.value}
                   type={entry().row.type}
-                  onCommit={(value) =>
-                    steps.commit(entry().row.path, value)
-                  }
+                  onCommit={(value) => steps.commit(entry().row.path, value)}
                   group={steps.rows().map((row) => row.value)}
                   variable={entry().row.variable}
                   label={entry().row.path}
-                  onPreview={(value) =>
-                    steps.preview(entry().row.path, value)
-                  }
+                  onPreview={(value) => steps.preview(entry().row.path, value)}
                   onCancel={steps.abandon}
                   proposed={shownVal()}
                 />
               </div>
-              <div class="stack-sm border-t pt-3">
-                <span class="type-caption-emphasized text-muted">
+              <div
+                class={ui({
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: tokens.spacing[2],
+                  borderTopWidth: tokens.border.width,
+                  borderStyle: "solid",
+                  borderColor: tokens.color.border,
+                  paddingTop: tokens.spacing[3],
+                })}
+              >
+                <span
+                  class={ui({ textStyle: "caption-emphasized", color: tokens.color.text_muted })}
+                >
                   Utility classes
                 </span>
-                <div class="row-sm flex-wrap">
+                <div
+                  class={ui({
+                    display: "flex",
+                    alignItems: "center",
+                    gap: tokens.spacing[2],
+                    flexWrap: "wrap",
+                  })}
+                >
                   <code>.p-{stepOf(entry().row.path)}</code>
                   <code>.gap-{stepOf(entry().row.path)}</code>
                 </div>
@@ -165,15 +213,41 @@ export default function SpacingPage() {
       left={<TokenGroupNav />}
       rightTabs={tabs}
     >
-      <div class="stack-lg min-w-0">
-        <header class="stack-sm border-b pb-3">
-          <div class="split">
+      <div
+        class={ui({
+          display: "flex",
+          flexDirection: "column",
+          gap: tokens.spacing[8],
+          minWidth: 0,
+        })}
+      >
+        <header
+          class={ui({
+            display: "flex",
+            flexDirection: "column",
+            gap: tokens.spacing[2],
+            borderBottomWidth: tokens.border.width,
+            borderStyle: "solid",
+            borderColor: tokens.color.border,
+            paddingBottom: tokens.spacing[3],
+          })}
+        >
+          <div
+            class={ui({
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "between",
+              gap: tokens.spacing[4],
+            })}
+          >
             <h1>Spacing</h1>
-            <div class="row-sm">
-              <badge class="badge-primary shrink-0">{activeMode()}</badge>
+            <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+              <badge class={cx(badge({ tone: "primary" }), ui({ flexShrink: 0 }))}>
+                {activeMode()}
+              </badge>
               <Show when={!activeThemeWritable()}>
                 <badge
-                  class="badge-neutral shrink-0"
+                  class={cx(badge({ tone: "neutral" }), ui({ flexShrink: 0 }))}
                   data-testid="upstream-readonly"
                 >
                   App → {upstream()} · read-only
@@ -181,9 +255,9 @@ export default function SpacingPage() {
               </Show>
             </div>
           </div>
-          <p class="text-muted">
-            One ramp, one origin. Select a step to spend it as padding and gap;
-            the inspector holds its editor and the ratio that made it.
+          <p class={ui({ color: tokens.color.text_muted })}>
+            One ramp, one origin. Select a step to spend it as padding and gap; the inspector holds
+            its editor and the ratio that made it.
           </p>
         </header>
 
@@ -196,87 +270,137 @@ export default function SpacingPage() {
           <Show
             when={steps.rows().length > 0}
             fallback={
-              <p class="text-muted">
+              <p class={ui({ color: tokens.color.text_muted })}>
                 This theme declares no spacing steps yet.
               </p>
             }
           >
-            <Frame class="min-w-0 p-2">
-              <ul class="flex flex-col divide-y">
+            <Frame class={ui({ minWidth: 0, padding: tokens.spacing[2] })}>
+              <ul class={ui({ display: "flex", flexDirection: "column" })}>
                 <For each={ramp()}>
                   {(entry, index) => {
-                    const shownVal = () =>
-                      steps.shown(entry.row.path, entry.row.value);
+                    const shownVal = () => steps.shown(entry.row.path, entry.row.value);
                     const shownPx = () => toPx(shownVal()) ?? entry.px;
                     return (
-                      <li>
+                      <li
+                        class={
+                          index() === 0
+                            ? ui({ borderTopWidth: 0 })
+                            : ui({
+                                borderTopWidth: tokens.border.width,
+                                borderTopStyle: "solid",
+                                borderColor: tokens.color.border,
+                              })
+                        }
+                      >
                         <button
                           type="button"
-                          class="bare w-full select-none"
-                          aria-pressed={
-                            selected()?.row.path === entry.row.path
-                          }
+                          class={cx(
+                            button({ tone: "bare" }),
+                            ui({ width: "full", userSelect: "none" }),
+                          )}
+                          aria-pressed={selected()?.row.path === entry.row.path}
                           onClick={() => setSelectedPath(entry.row.path)}
                         >
                           <span
-                            class="row-sm w-full gap-3 rounded-md border border-transparent px-3 py-2 data-[current]:border-primary"
-                            data-current={
+                            class={
                               selected()?.row.path === entry.row.path
-                                ? ""
-                                : undefined
+                                ? ui({
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: tokens.spacing[3],
+                                    width: "full",
+                                    borderRadius: tokens.radius.md,
+                                    borderWidth: tokens.border.width,
+                                    borderStyle: "solid",
+                                    borderColor: tokens.color.primary,
+                                    backgroundColor: tokens.color.surface_sunken,
+                                    paddingInline: tokens.spacing[3],
+                                    paddingBlock: tokens.spacing[2],
+                                  })
+                                : ui({
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: tokens.spacing[3],
+                                    width: "full",
+                                    borderRadius: tokens.radius.md,
+                                    borderWidth: tokens.border.width,
+                                    borderStyle: "solid",
+                                    borderColor: "transparent",
+                                    paddingInline: tokens.spacing[3],
+                                    paddingBlock: tokens.spacing[2],
+                                  })
                             }
-                            classList={{
-                              "bg-surface-sunken":
-                                selected()?.row.path === entry.row.path,
-                            }}
                           >
                             <span
                               data-studio-chrome=""
-                              class="w-8 shrink-0 type-caption-emphasized"
+                              class={ui({
+                                width: tokens.spacing[8],
+                                flexShrink: 0,
+                                textStyle: "caption-emphasized",
+                              })}
                             >
                               {stepOf(entry.row.path)}
                             </span>
                             <span
                               data-studio-chrome=""
-                              class="w-24 shrink-0 truncate type-code text-muted"
+                              class={ui({
+                                width: tokens.spacing[24],
+                                flexShrink: 0,
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                                whiteSpace: "nowrap",
+                                textStyle: "code",
+                                color: tokens.color.text_muted,
+                              })}
                             >
                               {entry.row.path}
                             </span>
-                            <span
-                              data-studio-specimen=""
-                              class="min-w-0 flex-1"
-                            >
+                            <span data-studio-specimen="" class={ui({ minWidth: 0, flex: 1 })}>
                               <ScaleBar
                                 fill={acting()}
                                 variable={entry.row.variable}
                                 px={entry.px}
                                 maxPx={rampMax()}
-                                onCommit={(rem) =>
-                                  steps.commit(entry.row.path, rem)
-                                }
-                                onPreview={(rem) =>
-                                  steps.preview(entry.row.path, rem)
-                                }
+                                onCommit={(rem) => steps.commit(entry.row.path, rem)}
+                                onPreview={(rem) => steps.preview(entry.row.path, rem)}
                                 onCancel={steps.abandon}
                               />
                             </span>
                             <code
                               data-studio-chrome=""
-                              class="w-16 shrink-0 text-right tabular-nums"
+                              class={ui({
+                                width: tokens.spacing[16],
+                                flexShrink: 0,
+                                textAlign: "right",
+                                fontVariantNumeric: "tabular-nums",
+                              })}
                             >
                               {shownVal()}
                             </code>
                             <span
                               data-studio-chrome=""
-                              class="w-12 shrink-0 text-right type-code text-muted tabular-nums"
+                              class={ui({
+                                width: tokens.spacing[12],
+                                flexShrink: 0,
+                                textAlign: "right",
+                                textStyle: "code",
+                                color: tokens.color.text_muted,
+                                fontVariantNumeric: "tabular-nums",
+                              })}
                             >
-                              {shownPx() !== undefined
-                                ? `${Math.round(shownPx()!)}px`
-                                : ""}
+                              {shownPx() !== undefined ? `${Math.round(shownPx()!)}px` : ""}
                             </span>
                             <span
                               data-studio-chrome=""
-                              class="w-12 shrink-0 text-right type-code text-muted tabular-nums"
+                              class={ui({
+                                width: tokens.spacing[12],
+                                flexShrink: 0,
+                                textAlign: "right",
+                                textStyle: "code",
+                                color: tokens.color.text_muted,
+                                fontVariantNumeric: "tabular-nums",
+                              })}
                             >
                               {ratioAt(index())}
                             </span>
@@ -298,56 +422,106 @@ export default function SpacingPage() {
         >
           <Show when={selected()}>
             {(entry) => (
-              <StepFigures
-                row={entry().row}
-                fill={acting()}
-                edge={colour("color.border-strong")}
-              />
+              <StepFigures row={entry().row} fill={acting()} edge={colour("color.border-strong")} />
             )}
           </Show>
         </Section>
 
-        <details class="p-4" id="spacing-breakpoints">
-          <summary class="cursor-pointer type-label">
+        <details class={ui({ padding: tokens.spacing[4] })} id="spacing-breakpoints">
+          <summary class={ui({ cursor: "pointer", textStyle: "label" })}>
             Breakpoints
-            <span class="ms-2 type-caption text-muted">
+            <span
+              class={ui({
+                marginInlineStart: tokens.spacing[2],
+                textStyle: "caption",
+                color: tokens.color.text_muted,
+              })}
+            >
               {breakpoints.rows().length} widths · viewport min-widths
             </span>
           </summary>
-          <div class="stack pt-4">
+          <div
+            class={ui({
+              display: "flex",
+              flexDirection: "column",
+              gap: tokens.spacing[4],
+              paddingTop: tokens.spacing[4],
+            })}
+          >
             <Show
               when={breakpoints.rows().length > 0}
               fallback={
-                <p class="text-muted">
+                <p class={ui({ color: tokens.color.text_muted })}>
                   This theme declares no breakpoints yet.
                 </p>
               }
             >
-              <Frame class="stack">
+              <Frame
+                class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4] })}
+              >
                 <div
                   data-studio-specimen=""
-                  class="stack-sm rounded-md border bg-surface-sunken p-4"
+                  class={ui({
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: tokens.spacing[2],
+                    borderRadius: tokens.radius.md,
+                    borderWidth: tokens.border.width,
+                    borderStyle: "solid",
+                    borderColor: tokens.color.border,
+                    backgroundColor: tokens.color.surface_sunken,
+                    padding: tokens.spacing[4],
+                  })}
                 >
                   <For each={breakpoints.rows()}>
                     {(row) => {
                       const shown = () => breakpoints.shown(row.path, row.value);
-                      const pct = () =>
-                        Math.max(8, ((toPx(shown()) ?? 0) / widest()) * 100);
+                      const pct = () => Math.max(8, ((toPx(shown()) ?? 0) / widest()) * 100);
                       return (
-                        <div class="row-sm items-center gap-3">
-                          <span class="w-10 shrink-0 type-caption-emphasized">
+                        <div
+                          class={ui({
+                            display: "flex",
+                            alignItems: "center",
+                            gap: tokens.spacing[3],
+                          })}
+                        >
+                          <span
+                            class={ui({
+                              width: tokens.spacing[10],
+                              flexShrink: 0,
+                              textStyle: "caption-emphasized",
+                            })}
+                          >
                             {row.path.split(".").pop()}
                           </span>
-                          <div class="h-4 min-w-0 flex-1 overflow-hidden rounded-sm bg-surface">
+                          <div
+                            class={ui({
+                              height: tokens.spacing[4],
+                              minWidth: 0,
+                              flex: 1,
+                              overflow: "hidden",
+                              borderRadius: tokens.radius.sm,
+                              backgroundColor: tokens.color.surface,
+                            })}
+                          >
                             <div
-                              class="h-full rounded-sm"
+                              class={ui({ height: "full", borderRadius: tokens.radius.sm })}
                               style={{
                                 background: colour("color.accent"),
                                 width: `${pct()}%`,
                               }}
                             />
                           </div>
-                          <span class="w-16 shrink-0 text-right type-code text-muted tabular-nums">
+                          <span
+                            class={ui({
+                              width: tokens.spacing[16],
+                              flexShrink: 0,
+                              textAlign: "right",
+                              textStyle: "code",
+                              color: tokens.color.text_muted,
+                              fontVariantNumeric: "tabular-nums",
+                            })}
+                          >
                             {shown()}
                           </span>
                         </div>
@@ -355,7 +529,7 @@ export default function SpacingPage() {
                     }}
                   </For>
                 </div>
-                <ul class="flex flex-col">
+                <ul class={ui({ display: "flex", flexDirection: "column" })}>
                   <For each={breakpoints.rows()}>
                     {(row) => (
                       <TokenLine
@@ -365,15 +539,11 @@ export default function SpacingPage() {
                           <ValueInput
                             value={row.value}
                             type={row.type}
-                            onCommit={(value) =>
-                              breakpoints.commit(row.path, value)
-                            }
+                            onCommit={(value) => breakpoints.commit(row.path, value)}
                             group={breakpoints.rows().map((r) => r.value)}
                             variable={row.variable}
                             label={row.path}
-                            onPreview={(value) =>
-                              breakpoints.preview(row.path, value)
-                            }
+                            onPreview={(value) => breakpoints.preview(row.path, value)}
                             onCancel={breakpoints.abandon}
                             proposed={breakpoints.shown(row.path, row.value)}
                           />
@@ -391,52 +561,123 @@ export default function SpacingPage() {
   );
 }
 
-
-function StepFigures(props: {
-  row: TokenRow;
-  fill: string | undefined;
-  edge: string | undefined;
-}) {
+function StepFigures(props: { row: TokenRow; fill: string | undefined; edge: string | undefined }) {
   const step = () => stepOf(props.row.path);
   return (
-    <div class="stack-sm">
-      <div class="stack-xs rounded-md border bg-surface-sunken p-3">
-        <div class="split items-center">
-          <span class="type-caption-emphasized">Container padding</span>
-          <span class="type-code text-muted">{`p-${step()}`}</span>
+    <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
+      <div
+        class={ui({
+          display: "flex",
+          flexDirection: "column",
+          gap: tokens.spacing[1],
+          borderRadius: tokens.radius.md,
+          borderWidth: tokens.border.width,
+          borderStyle: "solid",
+          borderColor: tokens.color.border,
+          backgroundColor: tokens.color.surface_sunken,
+          padding: tokens.spacing[3],
+        })}
+      >
+        <div
+          class={ui({
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "between",
+            gap: tokens.spacing[4],
+          })}
+        >
+          <span class={ui({ textStyle: "caption-emphasized" })}>Container padding</span>
+          <span
+            class={ui({ textStyle: "code", color: tokens.color.text_muted })}
+          >{`p-${step()}`}</span>
         </div>
         <div
-          data-spin-preview="" class="overflow-hidden rounded-sm border border-dashed bg-surface"
+          data-spin-preview=""
+          class={ui({
+            overflow: "hidden",
+            borderRadius: tokens.radius.sm,
+            borderWidth: tokens.border.width,
+            borderStyle: "dashed",
+            borderColor: tokens.color.border,
+            backgroundColor: tokens.color.surface,
+          })}
           style={{
             "border-color": props.edge,
             padding: `var(${props.row.variable})`,
           }}
         >
           <div
-            class="h-6 w-full rounded-sm"
+            class={ui({ height: tokens.spacing[6], width: "full", borderRadius: tokens.radius.sm })}
             style={{ background: props.fill }}
           />
         </div>
       </div>
-      <div class="stack-xs rounded-md border bg-surface-sunken p-3">
-        <div class="split items-center">
-          <span class="type-caption-emphasized">Stack / row gap</span>
-          <span class="type-code text-muted">{`gap-${step()}`}</span>
+      <div
+        class={ui({
+          display: "flex",
+          flexDirection: "column",
+          gap: tokens.spacing[1],
+          borderRadius: tokens.radius.md,
+          borderWidth: tokens.border.width,
+          borderStyle: "solid",
+          borderColor: tokens.color.border,
+          backgroundColor: tokens.color.surface_sunken,
+          padding: tokens.spacing[3],
+        })}
+      >
+        <div
+          class={ui({
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "between",
+            gap: tokens.spacing[4],
+          })}
+        >
+          <span class={ui({ textStyle: "caption-emphasized" })}>Stack / row gap</span>
+          <span
+            class={ui({ textStyle: "code", color: tokens.color.text_muted })}
+          >{`gap-${step()}`}</span>
         </div>
         <div
-          data-spin-preview="" class="flex items-center overflow-hidden rounded-sm border bg-surface p-2"
+          data-spin-preview=""
+          class={ui({
+            display: "flex",
+            alignItems: "center",
+            overflow: "hidden",
+            borderRadius: tokens.radius.sm,
+            borderWidth: tokens.border.width,
+            borderStyle: "solid",
+            borderColor: tokens.color.border,
+            backgroundColor: tokens.color.surface,
+            padding: tokens.spacing[2],
+          })}
           style={{ gap: `var(${props.row.variable})` }}
         >
           <div
-            class="h-6 w-10 shrink-0 rounded-sm"
+            class={ui({
+              height: tokens.spacing[6],
+              width: tokens.spacing[10],
+              flexShrink: 0,
+              borderRadius: tokens.radius.sm,
+            })}
             style={{ background: props.fill }}
           />
           <div
-            class="h-6 w-10 shrink-0 rounded-sm"
+            class={ui({
+              height: tokens.spacing[6],
+              width: tokens.spacing[10],
+              flexShrink: 0,
+              borderRadius: tokens.radius.sm,
+            })}
             style={{ background: props.fill }}
           />
           <div
-            class="h-6 w-10 shrink-0 rounded-sm"
+            class={ui({
+              height: tokens.spacing[6],
+              width: tokens.spacing[10],
+              flexShrink: 0,
+              borderRadius: tokens.radius.sm,
+            })}
             style={{ background: props.fill }}
           />
         </div>

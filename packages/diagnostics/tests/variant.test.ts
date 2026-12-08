@@ -97,13 +97,13 @@ test("a class the variant cleared is not dead weight", () => {
   // The bare variant clears the edge, so `border` is not what the button
   // already says — it is what the variant took away. Dropping it would
   // change the page.
-  deepStrictEqual(redundant("button", "bare border"), []);
+  deepStrictEqual(redundant("button", "button-bare border"), []);
 });
 
 test("the variant's own answer is dead weight", () => {
   // The secondary button wears `on-secondary`, so `text-on-secondary` says what it
   // already says.
-  const [finding] = redundant("button", "secondary text-on-secondary");
+  const [finding] = redundant("button", "button-secondary text-on-secondary");
   deepStrictEqual(finding?.messageId, "redundant");
   deepStrictEqual(finding?.data, {
     tag: "button",
@@ -116,8 +116,8 @@ test("a class that sets what the variant claimed is not a fight", () => {
   // The ghost button has no fill, and a class that puts one back is the
   // variant's own answer or a deliberate override — neither is a second
   // opinion about the base.
-  deepStrictEqual(override("button", "ghost bg-primary"), []);
-  deepStrictEqual(override("button", "secondary bg-primary"), []);
+  deepStrictEqual(override("button", "button-ghost bg-primary"), []);
+  deepStrictEqual(override("button", "button-secondary bg-primary"), []);
 });
 
 test("the remedy names only the variants that carry the decision", () => {
@@ -128,27 +128,27 @@ test("the remedy names only the variants that carry the decision", () => {
   deepStrictEqual(
     renderMessage(RULES["prefer-theme-value"].meta, fill!),
     "`<button>` sets its own fill; `bg-primary` fights it. " +
-      "Use a variant (`bare`, `contrast`, …) or the theme's value.",
+      "Use a variant (`button-bare`, `button-contrast`, …) or the theme's value.",
   );
-  // `bare` carries the corner — it zeroes the radius — so it is offered
+  // `button-bare` carries the corner — it zeroes the radius — so it is offered
   // beside the theme's own value; a variant that said nothing about the
   // decision would not be.
   const [corner] = override("button", "rounded-full");
   deepStrictEqual(
     renderMessage(RULES["prefer-theme-value"].meta, corner!),
     "`<button>` sets its own fill; `rounded-full` fights it. " +
-      "Use a variant (`bare`) or the theme's value.",
+      "Use a variant (`button-bare`) or the theme's value.",
   );
 });
 
 test("the remedy never offers a variant the element already wears", () => {
   // The size variant the element wears is the size it is: offering it again
   // is not advice.
-  const [worn] = override("button", "s-sm px-3");
+  const [worn] = override("button", "button-sm px-3");
   deepStrictEqual(
     renderMessage(RULES["prefer-theme-value"].meta, worn!),
     "the theme owns the space between blocks; `px-3` fights it. " +
-      "Use a variant (`s-lg`, `s-xs`) or the theme's value.",
+      "Use a variant (`button-lg`, `button-xs`) or the theme's value.",
   );
 });
 
@@ -156,9 +156,9 @@ test("a variant paints the element it belongs to and no other", () => {
   // The secondary variant's selector names the button, so a span that wears
   // the class is not wearing the variant: the rule reads what the element
   // is, and a span is not a button.
-  deepStrictEqual(facts.surfaces.variants("button", ["bare", "secondary"]), [
-    "bare",
-    "secondary",
+  deepStrictEqual(facts.surfaces.variants("button", ["button-bare", "button-secondary"]), [
+    "button-bare",
+    "button-secondary",
   ]);
-  deepStrictEqual(facts.surfaces.variants("span", ["secondary"]), []);
+  deepStrictEqual(facts.surfaces.variants("span", ["button-secondary"]), []);
 });

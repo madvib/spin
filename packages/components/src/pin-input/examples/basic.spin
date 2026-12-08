@@ -1,4 +1,6 @@
 <script lang="ts">
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { pinInput } from "../pin-input.presentation.ts";
 
 const s = pinInput({
@@ -7,16 +9,16 @@ const s = pinInput({
   otp: true,
 });
 </script>
-<div {...s.Root({ base: "w-full" })}>
+<div {...s.Root({ base: ui({ width: "full" }) })}>
   <label {...s.Label({
-    base: "block transition-opacity duration-fast ease-decelerate",
-    disabled: "opacity-50",
+    base: ui({ display: "block", transitionProperty: ["opacity"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+    disabled: ui({ opacity: 0.5 }),
   })}>Verification code</label>
-  <div {...s.Control({ base: "flex items-center gap-2" })}>
+  <div {...s.Control({ base: ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] }) })}>
     <template for={s.getItems()} as={cell} key={cell}>
       <input {...s.Input(cell, {
-        base: "w-10 text-center tabular-nums transition-colors duration-fast ease-decelerate",
-        disabled: "cursor-not-allowed opacity-50",
+        base: ui({ width: tokens.spacing[10], textAlign: "center", fontVariantNumeric: "tabular-nums", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+        disabled: ui({ cursor: "not-allowed", opacity: 0.5 }),
       })} />
     </template>
   </div>

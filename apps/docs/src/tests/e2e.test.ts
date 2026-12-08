@@ -241,8 +241,8 @@ describe("docs routes", () => {
     expect(llmsText).toContain(`${primitiveCount} CSS primitives`);
     expect(llmsText).toContain("spin/primitives/*.css");
     expect(llmsText).toContain("npm run build");
-    expect(llmsText).toContain("spin/shortcuts.json");
-    expect(llmsText).toContain("/docs/utilities/shortcuts");
+    expect(llmsText).toContain("`Stack`/`Row`/`Box`/`Grid`");
+    expect(llmsText).toContain("/docs/utilities/patterns");
 
     const md = await fetch(`${URL}/docs/theme/overview.md`);
     expect(md.ok).toBe(true);

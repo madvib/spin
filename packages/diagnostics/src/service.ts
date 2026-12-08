@@ -245,7 +245,7 @@ export async function lint(
  * them; they never ask for them.
  */
 async function serviceAnswers(files: readonly string[]): Promise<EngineAnswers> {
-  const { engineAnswers } = await import("@spinjs/preset");
+  const { recipeAnswers } = await import("./recipe-answers.ts");
   const { designLanguages } = await import("@spinjs/theme");
   const { cachedIntegration } = await import("@spinjs/server/project");
   const { readProjectThemesAt } = await import("./project.ts");
@@ -259,7 +259,7 @@ async function serviceAnswers(files: readonly string[]): Promise<EngineAnswers> 
     : first === undefined
     ? {}
     : diskThemes;
-  return engineAnswers([
+  return recipeAnswers([
     ...Object.values(designLanguages),
     ...Object.values(themes),
   ]);

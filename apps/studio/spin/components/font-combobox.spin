@@ -1,33 +1,35 @@
 <script lang="ts">
+import { cx, em, rem, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { combobox } from "@spinjs/components/combobox";
 
 const s = combobox({});
 </script>
 
-<div {...s.Root({ base: "relative w-full min-w-0" })}>
-  <div {...s.Control({ base: "relative min-w-0" })}>
+<div {...s.Root({ base: ui({ position: "relative", width: "full", minWidth: 0 }) })}>
+  <div {...s.Control({ base: ui({ position: "relative", minWidth: 0 }) })}>
     <input
       data-testid="font-combobox-input"
       style={'font-family: "' + s.inputValue + '", ui-sans-serif, system-ui, sans-serif'}
-      {...s.Input({ base: "w-full min-w-0 placeholder:text-muted" })}
+      {...s.Input({ base: ui({ width: "full", minWidth: 0, states: { placeholder: { color: tokens.color.text_muted } } }) })}
     />
-    <div class="absolute inset-y-0 right-0 flex items-center gap-1 pr-1">
-      <button {...s.ClearTrigger({ base: "ghost icon s-sm" })}><span aria-hidden="true"><span class="inline-block icon-sm i-lucide-x" aria-hidden="true"></span></span></button>
-      <button {...s.Trigger({ base: "ghost icon s-sm" })}><span {...s.TriggerIndicator()}><span class="inline-block icon-sm i-lucide-chevron-down" aria-hidden="true"></span></span></button>
+    <div class={ui({ position: "absolute", insetBlock: 0, right: 0, display: "flex", alignItems: "center", gap: tokens.spacing[1], paddingRight: tokens.spacing[1] })}>
+      <button {...s.ClearTrigger({ base: "button-ghost button-sm" })}><span aria-hidden="true"><span class={cx("i-lucide-x", ui({ display: "inline-block", verticalAlign: em(-0.125), fontSize: tokens.icon.sm }))} aria-hidden="true"></span></span></button>
+      <button {...s.Trigger({ base: "button-ghost button-sm" })}><span {...s.TriggerIndicator()}><span class={cx("i-lucide-chevron-down", ui({ display: "inline-block", verticalAlign: em(-0.125), fontSize: tokens.icon.sm }))} aria-hidden="true"></span></span></button>
     </div>
     <div {...s.Positioner({
-      base: "absolute left-0 top-full z-dropdown mt-1 w-full origin-top transition duration-fast ease-decelerate",
-      closed: "pointer-events-none invisible scale-95 opacity-0",
+      base: ui({ position: "absolute", left: 0, top: "full", zIndex: tokens.z_index.dropdown, marginTop: tokens.spacing[1], width: "full", transformOrigin: "top", transitionProperty: "default", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+      closed: ui({ pointerEvents: "none", visibility: "invisible", scale: 0.95, opacity: 0 }),
     })}>
-      <div {...s.Content({ base: "overflow-hidden rounded-lg border bg-surface-raised shadow-lg" })}>
-        <div {...s.List({ base: "max-h-[15rem] overflow-y-auto p-1" })}>
+      <div {...s.Content({ base: ui({ overflow: "hidden", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, boxShadow: tokens.shadow.lg }) })}>
+        <div {...s.List({ base: ui({ maxHeight: rem(15), overflowY: "auto", padding: tokens.spacing[1] }) })}>
           <template for={s.getBlocks()} as={block} key={block.id}>
-            <div {...s.ItemGroup(block, { base: "py-1" })}>
-              <span {...s.ItemGroupLabel(block, { base: "block px-2 py-1 type-caption-emphasized text-muted" })}>{block.label}</span>
+            <div {...s.ItemGroup(block, { base: ui({ paddingBlock: tokens.spacing[1] }) })}>
+              <span {...s.ItemGroupLabel(block, { base: ui({ display: "block", paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "caption-emphasized", color: tokens.color.text_muted }) })}>{block.label}</span>
               <template for={s.getRows(block)} as={row} key={row.value}>
-                <div {...s.Item(row, { base: "relative flex cursor-default select-none items-center gap-2 rounded-md px-2 py-1 type-body" })}>
-                  <span style={'font-family: "' + row.label + '", ui-sans-serif, system-ui, sans-serif'} {...s.ItemText(row, { base: "min-w-0 flex-1 truncate" })}>{row.label}</span>
-                  <span {...s.ItemIndicator(row, { base: "shrink-0 type-caption text-primary" })}><span class="inline-block icon-sm i-lucide-check" aria-hidden="true"></span></span>
+                <div {...s.Item(row, { base: ui({ position: "relative", display: "flex", cursor: "default", userSelect: "none", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body" }) })}>
+                  <span style={'font-family: "' + row.label + '", ui-sans-serif, system-ui, sans-serif'} {...s.ItemText(row, { base: ui({ minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }) })}>{row.label}</span>
+                  <span {...s.ItemIndicator(row, { base: ui({ flexShrink: 0, textStyle: "caption", color: tokens.color.primary }) })}><span class={cx("i-lucide-check", ui({ display: "inline-block", verticalAlign: em(-0.125), fontSize: tokens.icon.sm }))} aria-hidden="true"></span></span>
                 </div>
               </template>
             </div>

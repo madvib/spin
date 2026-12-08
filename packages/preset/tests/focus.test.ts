@@ -101,7 +101,7 @@ function selectorList(selector: string): string[] {
  * What one selector declares, wherever it appears in the sheet.
  *
  * The selector is compared as a whole, whitespace aside: a rule that merely
- * MENTIONS the selector — `table.striped` for `table` — is not read as the
+ * MENTIONS the selector — `table.table-striped` for `table` — is not read as the
  * rule itself.
  */
 function declarationsFor(
@@ -175,10 +175,10 @@ test("a focused ghost button keeps its edge, so the ring is the only edge", asyn
   // A ghost is paint-free: no fill, no edge. A ring-coloured border beside
   // the ring would be the second edge the ring exists to replace, so the
   // ghost keeps its transparent edge while it is focused.
-  const css = await sheetFor('<button class="ghost">Dismiss</button>');
+  const css = await sheetFor('<button class="button-ghost">Dismiss</button>');
   const focused = declarationsFor(
     css,
-    `${BUTTON}.ghost:focus-visible:not(:disabled):not([aria-disabled="true"])`,
+    `${BUTTON}.button-ghost:focus-visible:not(:disabled):not([aria-disabled="true"])`,
   );
   deepStrictEqual(
     focused["border-color"],

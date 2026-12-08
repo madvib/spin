@@ -1,0 +1,425 @@
+// Recipes catalog: the descriptive index over props, primitives, and themes.
+// Families group properties for readers (skill, docs, MCP) — they are NOT
+// a generatable vocabulary, because recipes has no string utilities to name.
+// Node-side: imports every shipped definition.
+import { GROUP_STATE_PREFIX, STATE_PSEUDO } from "./compiler.ts";
+import { closest } from "./diagnostics.ts";
+import { KEYFRAME_NAMES } from "./keyframes.ts";
+import type { CssProp, Primitive, StateKey } from "./schema.ts";
+import type { SlotPrimitiveDef } from "./slots.ts";
+import { loadTheme } from "./theme.ts";
+import { recipeDefinitions } from "./definitions.ts";
+import {
+  cssVarName,
+  designLanguages,
+  indexTree,
+  parseTokens,
+  resolveAliases,
+} from "@spinjs/theme";
+
+export { closest };
+
+export interface RecipeFamily {
+  readonly id: string;
+  readonly props: CssProp[];
+  readonly scales?: string[];
+}
+
+export interface RecipeComponentToken {
+  readonly path: string;
+  readonly type: string;
+  readonly value: string;
+}
+
+export interface RecipePrimitiveSummary {
+  readonly name: string;
+  /** Every declared selection, `axis: value` — the calls an author can make. */
+  readonly variants: string[];
+  readonly slots?: string[];
+  /** Every `--*` name the definition spends, sorted. Composite members included. */
+  readonly reads: string[];
+  /** The `<name>.*` tokens a brand states, resolved from the default theme. */
+  readonly component: RecipeComponentToken[];
+}
+
+export interface RecipePatternSummary {
+  readonly name: string;
+  readonly props: string[];
+}
+
+export interface RecipeCatalog {
+  readonly families: RecipeFamily[];
+  readonly primitives: RecipePrimitiveSummary[];
+  readonly states: StateKey[];
+  readonly breakpoints: Record<string, string>;
+  readonly keyframes: string[];
+  readonly patterns: RecipePatternSummary[];
+}
+
+const FAMILIES: RecipeFamily[] = [
+  {
+    id: "layout",
+    props: [
+      "display",
+      "position",
+      "top",
+      "right",
+      "bottom",
+      "left",
+      "inset",
+      "insetInline",
+      "insetBlock",
+      "insetBlockStart",
+      "insetBlockEnd",
+      "insetInlineStart",
+      "insetInlineEnd",
+      "zIndex",
+      "boxSizing",
+      "overflow",
+      "overflowX",
+      "overflowY",
+      "overflowWrap",
+      "scrollSnapType",
+      "scrollSnapAlign",
+      "scrollBehavior",
+      "overscrollBehavior",
+      "visibility",
+      "anchorName",
+      "positionAnchor",
+      "positionArea",
+      "interpolateSize",
+    ],
+    scales: ["spacing", "z-index"],
+  },
+  {
+    id: "flexbox",
+    props: [
+      "flexDirection",
+      "flexWrap",
+      "flex",
+      "flexGrow",
+      "flexShrink",
+      "justifyContent",
+      "alignItems",
+      "alignSelf",
+      "alignContent",
+      "placeItems",
+      "justifyItems",
+      "justifySelf",
+      "gap",
+      "rowGap",
+      "columnGap",
+      "order",
+    ],
+    scales: ["spacing"],
+  },
+  {
+    id: "grid",
+    props: ["gridTemplateColumns", "gridTemplateRows", "gridColumn", "gridRow", "gridAutoFlow"],
+  },
+  {
+    id: "spacing",
+    props: [
+      "margin",
+      "marginInline",
+      "marginBlock",
+      "marginTop",
+      "marginRight",
+      "marginBottom",
+      "marginLeft",
+      "marginBlockStart",
+      "marginBlockEnd",
+      "marginInlineStart",
+      "marginInlineEnd",
+      "padding",
+      "paddingInline",
+      "paddingBlock",
+      "paddingTop",
+      "paddingRight",
+      "paddingBottom",
+      "paddingLeft",
+      "paddingBlockStart",
+      "paddingBlockEnd",
+      "paddingInlineStart",
+      "paddingInlineEnd",
+      "scrollMargin",
+      "scrollMarginTop",
+      "borderSpacing",
+    ],
+    scales: ["spacing"],
+  },
+  {
+    id: "sizing",
+    props: [
+      "width",
+      "height",
+      "minWidth",
+      "maxWidth",
+      "minHeight",
+      "maxHeight",
+      "blockSize",
+      "inlineSize",
+      "minInlineSize",
+      "aspectRatio",
+    ],
+    scales: ["spacing"],
+  },
+  {
+    id: "typography",
+    props: [
+      "fontFamily",
+      "fontSize",
+      "fontWeight",
+      "fontStyle",
+      "lineHeight",
+      "letterSpacing",
+      "textAlign",
+      "textDecoration",
+      "textDecorationLine",
+      "textDecorationColor",
+      "textDecorationThickness",
+      "textUnderlineOffset",
+      "textTransform",
+      "whiteSpace",
+      "verticalAlign",
+      "fontVariantNumeric",
+      "textOverflow",
+      "wordBreak",
+      "listStyleType",
+    ],
+    scales: ["font"],
+  },
+  { id: "color", props: ["color", "backgroundColor", "fill", "stroke"], scales: ["color"] },
+  {
+    id: "borders",
+    props: [
+      "border",
+      "borderTop",
+      "borderBottom",
+      "borderInlineStart",
+      "borderInlineEnd",
+      "borderBlockStart",
+      "borderBlockEnd",
+      "borderWidth",
+      "borderTopWidth",
+      "borderBottomWidth",
+      "borderLeftWidth",
+      "borderRightWidth",
+      "borderInlineStartWidth",
+      "borderInlineEndWidth",
+      "borderInlineWidth",
+      "borderStyle",
+      "borderTopStyle",
+      "borderBottomStyle",
+      "borderLeftStyle",
+      "borderRightStyle",
+      "borderColor",
+      "borderInlineStartColor",
+      "borderBlockStartColor",
+      "borderCollapse",
+      "outline",
+      "outlineWidth",
+      "outlineStyle",
+      "outlineColor",
+      "outlineOffset",
+    ],
+    scales: ["border", "color"],
+  },
+  {
+    id: "radius",
+    props: [
+      "borderRadius",
+      "borderStartStartRadius",
+      "borderStartEndRadius",
+      "borderEndStartRadius",
+      "borderEndEndRadius",
+    ],
+    scales: ["radius"],
+  },
+  {
+    id: "backgrounds",
+    props: ["backgroundImage", "backgroundSize", "backgroundRepeat", "backgroundClip", "objectFit"],
+    scales: ["color"],
+  },
+  {
+    id: "effects",
+    props: ["boxShadow", "backdropFilter", "WebkitBackdropFilter", "opacity", "clipPath", "isolation"],
+    scales: ["shadow", "opacity", "color"],
+  },
+  {
+    id: "transforms",
+    props: ["transform", "transformOrigin", "rotate", "scale", "translate"],
+    scales: ["spacing"],
+  },
+  {
+    id: "transitions",
+    props: [
+      "transition",
+      "transitionProperty",
+      "transitionDuration",
+      "transitionTimingFunction",
+      "transitionDelay",
+      "transitionBehavior",
+    ],
+    scales: ["motion"],
+  },
+  {
+    id: "animation",
+    props: [
+      "animation",
+      "animationName",
+      "animationDuration",
+      "animationTimingFunction",
+      "animationDelay",
+      "animationIterationCount",
+      "animationDirection",
+      "animationFillMode",
+      "animationPlayState",
+    ],
+    scales: ["motion"],
+  },
+  {
+    id: "interactivity",
+    props: [
+      "cursor",
+      "pointerEvents",
+      "userSelect",
+      "touchAction",
+      "resize",
+      "appearance",
+      "MozAppearance",
+      "WebkitAppearance",
+      "WebkitTapHighlightColor",
+    ],
+  },
+  { id: "other", props: ["content", "tableLayout"] },
+];
+
+const PRIMITIVES = recipeDefinitions.map(({ name, def }) => [name, def] as const);
+
+/** Every `{token}` path a definition spends, walking decls uniformly. */
+function tokenRefsOf(value: unknown, out: Set<string>): void {
+  if (Array.isArray(value)) {
+    for (const item of value) tokenRefsOf(item, out);
+    return;
+  }
+  if (typeof value !== "object" || value === null) return;
+  const record = value as Record<string, unknown>;
+  if (typeof record.token === "string") {
+    out.add(record.token);
+    return;
+  }
+  for (const item of Object.values(record)) tokenRefsOf(item, out);
+}
+
+/** The default theme's resolved leaves by dotted path, read once. */
+let minimalByPath: Map<string, { type: string; value: string }> | undefined;
+function defaultLeaves(): Map<string, { type: string; value: string }> {
+  if (minimalByPath === undefined) {
+    minimalByPath = new Map();
+    const parsed = parseTokens(designLanguages.minimal);
+    if (parsed.ok) {
+      for (
+        const leaf of Object.values(indexTree(resolveAliases(parsed.tree).tree).leaves)
+      ) {
+        if (leaf.value === undefined || leaf.value === null) continue;
+        minimalByPath.set(leaf.path.join("."), {
+          type: String(leaf.type),
+          value: String(leaf.value),
+        });
+      }
+    }
+  }
+  return minimalByPath;
+}
+
+/** Every declared `axis: value` selection, unioned across slots. */
+function variantSelections(def: Primitive | SlotPrimitiveDef): string[] {
+  const defs: Primitive[] = "slots" in def
+    ? Object.values(def.slots as Record<string, Primitive>)
+    : [def];
+  const out = new Set<string>();
+  for (const single of defs) {
+    for (const [axis, values] of Object.entries(single.variants ?? {})) {
+      for (const value of Object.keys(values)) out.add(`${axis}: ${value}`);
+    }
+  }
+  return [...out].sort();
+}
+
+/** A definition's reads and component tokens, from its token refs. */
+function summarizePrimitive(
+  name: string,
+  def: Primitive | SlotPrimitiveDef,
+): Pick<RecipePrimitiveSummary, "reads" | "component"> {
+  const refs = new Set<string>();
+  tokenRefsOf(def as unknown, refs);
+  const leaves = defaultLeaves();
+  const reads = [...new Set([...refs].map((ref) => cssVarName(ref.split("."))))].sort();
+  const component = [...refs]
+    .filter((ref) => ref.startsWith(`${name}.`))
+    .map((ref) => {
+      const leaf = leaves.get(ref);
+      return leaf === undefined ? undefined : { path: ref, ...leaf };
+    })
+    .filter((entry) => entry !== undefined)
+    .sort((a, b) => (a.path < b.path ? -1 : 1));
+  return { reads, component };
+}
+
+const BOX_PROPS = [
+  "display",
+  "direction",
+  "gap",
+  "align",
+  "justify",
+  "padding",
+  "width",
+  "maxWidth",
+  "marginInline",
+  "textAlign",
+  "flex",
+  "minWidth",
+  "columns",
+  "rows",
+  "wrap",
+];
+
+const PATTERNS: RecipePatternSummary[] = [
+  { name: "Box", props: [...BOX_PROPS] },
+  { name: "Stack", props: [...BOX_PROPS] },
+  { name: "Row", props: BOX_PROPS.filter((p) => p !== "direction") },
+  { name: "Grid", props: [...BOX_PROPS] },
+];
+
+export function describeRecipeCatalog(
+  themeDocuments: Record<string, unknown>,
+): RecipeCatalog {
+  const breakpoints: Record<string, string> = {};
+  for (const doc of Object.values(themeDocuments)) {
+    for (const [key, value] of Object.entries(loadTheme(doc).breakpoints())) {
+      breakpoints[key] ??= value;
+    }
+  }
+  return {
+    families: FAMILIES,
+    primitives: PRIMITIVES.map(([name, def]) => {
+      const summary = summarizePrimitive(name, def);
+      const variants = variantSelections(def);
+      if ("slots" in def) {
+        const slots = def.slots as Record<string, Primitive>;
+        return {
+          name,
+          variants,
+          slots: Object.keys(slots),
+          ...summary,
+        };
+      }
+      return { name, variants, ...summary };
+    }),
+    states: [...Object.keys(STATE_PSEUDO), ...Object.keys(GROUP_STATE_PREFIX)] as StateKey[],
+    breakpoints,
+    keyframes: [...KEYFRAME_NAMES],
+    patterns: PATTERNS,
+  };
+}

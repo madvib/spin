@@ -286,8 +286,8 @@ test("a quiet variant shares the pair's resting posture", async () => {
   // the declaration is absent, not "none" — so the base's posture shows
   // through. The divider edge still frames it: the quiet fill with the
   // shared edge is what makes it the quiet half of one pair.
-  const result = await generate('<button class="secondary">Save</button>');
-  const info = result.matched.get("secondary");
+  const result = await generate('<button class="button-secondary">Save</button>');
+  const info = result.matched.get("button-secondary");
   assert(info !== undefined && info.data.length > 0);
   const resting = declarations(info.data[0][2] as string);
   deepStrictEqual(resting["box-shadow"], undefined);
@@ -304,10 +304,10 @@ test("a bare control takes the component tokens' padding and movement back", asy
   >;
   const body = declarations(
     bodyFor(
-      await generate('<button class="bare">Go</button>', {
+      await generate('<button class="button-bare">Go</button>', {
         themes: { light: lifting },
       }),
-      "bare",
+      "button-bare",
     ),
   );
   deepStrictEqual(body["padding"], "0");

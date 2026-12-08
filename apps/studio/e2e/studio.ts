@@ -12,18 +12,12 @@ import { CHILD_PATHS, ROUTE_PATHS } from "../src/lib/routes.ts";
 
 /** The studio under test; the dev server's default port, overridable. */
 export function studioUrl(): string {
-  return (process.env.STUDIO_URL ?? "http://localhost:5173").replace(
-    /\/$/,
-    "",
-  );
+  return (process.env.STUDIO_URL ?? "http://localhost:5173").replace(/\/$/, "");
 }
 
 /** The app the studio edits and previews. */
 export function appUrl(): string {
-  return (process.env.APP_URL ?? "http://localhost:5174").replace(
-    /\/$/,
-    "",
-  );
+  return (process.env.APP_URL ?? "http://localhost:5174").replace(/\/$/, "");
 }
 
 /** One browser for the whole file; `SPIN_CHROMIUM` names a binary if needed. */
@@ -69,8 +63,7 @@ export function valueAt(
  * the document is replaced — and nothing else is a page that left.
  */
 function pageWentAway(error: unknown): boolean {
-  return error instanceof Error &&
-    error.message.includes("Execution context was destroyed");
+  return error instanceof Error && error.message.includes("Execution context was destroyed");
 }
 
 export class StudioPage {
@@ -97,19 +90,16 @@ export class StudioPage {
    */
   async eval<T>(expression: string): Promise<T> {
     try {
-      return await this.page.evaluate(expression) as T;
+      return (await this.page.evaluate(expression)) as T;
     } catch (error) {
       if (!pageWentAway(error)) throw error;
       await this.settle(300);
-      return await this.page.evaluate(expression) as T;
+      return (await this.page.evaluate(expression)) as T;
     }
   }
 
   /** A command refused mid-navigation means ask again, not give up. */
-  async #waitFor<T>(
-    expression: string,
-    timeoutMs: number,
-  ): Promise<T | undefined> {
+  async #waitFor<T>(expression: string, timeoutMs: number): Promise<T | undefined> {
     const deadline = Date.now() + timeoutMs;
     for (;;) {
       try {
@@ -157,10 +147,7 @@ export class StudioPage {
     } catch {
       // Same as goto: readiness below reports it.
     }
-    await this.#waitFor(
-      `document.querySelector("#app h1")?.textContent ?? null`,
-      15_000,
-    );
+    await this.#waitFor(`document.querySelector("#app h1")?.textContent ?? null`, 15_000);
     await this.settle(400);
   }
 
@@ -176,9 +163,9 @@ export class StudioPage {
   /** Read from computed style, not from the token: the claim is about the page. */
   async cssVar(name: string): Promise<string | null> {
     return await this.eval<string | null>(
-      `(() => { const t = document.querySelector("[data-theme]"); return t ? getComputedStyle(t).getPropertyValue(${
-        JSON.stringify(name)
-      }).trim() : null; })()`,
+      `(() => { const t = document.querySelector("[data-theme]"); return t ? getComputedStyle(t).getPropertyValue(${JSON.stringify(
+        name,
+      )}).trim() : null; })()`,
     );
   }
 
@@ -188,17 +175,17 @@ export class StudioPage {
     dirty: string[];
   }> {
     return await this.eval(
-      `fetch(${
-        JSON.stringify(new URL("/__spin/rpc/overlay/get", base).toString())
-      }, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }).then((r) => r.json()).then((b) => b.json ?? { open: false, themes: {}, dirty: [] })`,
+      `fetch(${JSON.stringify(
+        new URL("/__spin/rpc/overlay/get", base).toString(),
+      )}, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }).then((r) => r.json()).then((b) => b.json ?? { open: false, themes: {}, dirty: [] })`,
     );
   }
 
   async clearOverlay(base: string): Promise<void> {
     await this.eval(
-      `(async () => { await fetch(${
-        JSON.stringify(new URL("/__spin/rpc/overlay/clear", base).toString())
-      }, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }); })()`,
+      `(async () => { await fetch(${JSON.stringify(
+        new URL("/__spin/rpc/overlay/clear", base).toString(),
+      )}, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }); })()`,
     );
   }
 
@@ -237,9 +224,9 @@ export class StudioPage {
           for (const link of links) link.click();
           await wait(300);
         }
-        const input = document.querySelector(${
-        JSON.stringify(`input[type="range"][aria-label="${label}"], input[aria-label="${label} value"]`)
-      });
+        const input = document.querySelector(${JSON.stringify(
+          `input[type="range"][aria-label="${label}"], input[aria-label="${label} value"]`,
+        )});
         if (input === null) return "no-track";
         // A range snaps to min + k·step: write the value the track can
         // hold, not the decimal the walk names. A walk asserting the
@@ -260,14 +247,14 @@ export class StudioPage {
    *
    * The spacing ramp draws every step but edits only the selected one, so a
    * row is picked before its track exists. The row's click handler is on the
-   * button, which is why the label is looked up as the row's `code`.
+   * button, which is why the label is looked up as the row's path text.
    */
   async selectStep(path: string): Promise<string> {
     return await this.eval<string>(
       `(() => {
-        const code = [...document.querySelectorAll("code, main ul button .type-code")].find((c) => (c.textContent ?? "").trim() === ${
-      JSON.stringify(path)
-    });
+        const code = [...document.querySelectorAll("code, main button span[data-studio-chrome]")].find((c) => (c.textContent ?? "").trim() === ${JSON.stringify(
+          path,
+        )});
         const button = code ? code.closest("button") : null;
         if (button === null) return "no-row";
         button.click();
@@ -334,13 +321,11 @@ export class StudioPage {
         if (!button) return "absent";
         button.click();
         await wait(300);
-        const selector = '[role="option"][data-theme-option=' + ${
-        JSON.stringify(name)
-      } + '], [role="option"][data-value=' + ${
-        JSON.stringify(name)
-      } + '], [role="option"][data-theme=' + ${
-        JSON.stringify(name)
-      } + ']';
+        const selector = '[role="option"][data-theme-option=' + ${JSON.stringify(
+          name,
+        )} + '], [role="option"][data-value=' + ${JSON.stringify(
+          name,
+        )} + '], [role="option"][data-theme=' + ${JSON.stringify(name)} + ']';
         const deadline = Date.now() + 15000;
         while (!document.querySelector(selector)) {
           if (Date.now() > deadline) return "not-offered";
@@ -365,7 +350,7 @@ export class StudioPage {
    */
   async hover(selector: string): Promise<string> {
     const target = this.page.locator(selector).first();
-    if (await target.count() === 0) return "absent";
+    if ((await target.count()) === 0) return "absent";
     await target.hover();
     await this.settle(600);
     return "hovered";
@@ -493,16 +478,13 @@ export class StudioPage {
       route === "/"
         ? `(location.pathname === "/" || location.pathname.endsWith("/studio") || location.pathname.endsWith("/studio/")) ? location.pathname : null`
         : route === "/tokens"
-        ? `(location.pathname === "/tokens" || location.pathname.endsWith("/tokens") || location.pathname.endsWith("/tokens/colors")) ? location.pathname : null`
-        : route === "/tokens/type"
-        ? `(location.pathname === "/tokens/type" || location.pathname.endsWith("/tokens/type") || location.pathname.endsWith("/tokens/type/styles")) ? location.pathname : null`
-        : `location.pathname === ${JSON.stringify(route)} || location.pathname.endsWith(${JSON.stringify(route)}) ? location.pathname : null`,
+          ? `(location.pathname === "/tokens" || location.pathname.endsWith("/tokens") || location.pathname.endsWith("/tokens/colors")) ? location.pathname : null`
+          : route === "/tokens/type"
+            ? `(location.pathname === "/tokens/type" || location.pathname.endsWith("/tokens/type") || location.pathname.endsWith("/tokens/type/styles")) ? location.pathname : null`
+            : `location.pathname === ${JSON.stringify(route)} || location.pathname.endsWith(${JSON.stringify(route)}) ? location.pathname : null`,
       20_000,
     );
-    await this.#waitFor(
-      `document.querySelector("#app h1")?.textContent ?? null`,
-      20_000,
-    );
+    await this.#waitFor(`document.querySelector("#app h1")?.textContent ?? null`, 20_000);
     await this.settle(400);
   }
 
@@ -576,10 +558,7 @@ export class StudioPage {
 }
 
 /** Every path the studio serves, with each open segment filled from the library. */
-export async function routeTargets(
-  page: StudioPage,
-  studio: string,
-): Promise<string[]> {
+export async function routeTargets(page: StudioPage, studio: string): Promise<string[]> {
   await page.goto(`${studio}/`);
   const subject = await page.eval<string>(
     `(async () => {
@@ -592,7 +571,8 @@ export async function routeTargets(
       return listed.length > 0 ? String(listed[0].name) : "";
     })()`,
   );
-  const children = CHILD_PATHS.map((path) => path.replace(":name", subject))
-    .filter((path) => !path.includes(":"));
+  const children = CHILD_PATHS.map((path) => path.replace(":name", subject)).filter(
+    (path) => !path.includes(":"),
+  );
   return [...new Set([...ROUTE_PATHS, ...children])];
 }

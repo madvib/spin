@@ -6,16 +6,12 @@
  */
 import { A, useLocation } from "@solidjs/router";
 import type { RouteSectionProps } from "@solidjs/router";
-import {
-  createEffect,
-  createSignal,
-  For,
-  onCleanup,
-  Show,
-} from "solid-js";
+import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { type TocRow } from "@spinjs/components/toc";
 import { DOCS_GROUPS, docsPageContext } from "../shell/nav.ts";
+import { cx, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 
 export function DocsRail(props: { onSelect?: () => void }): JSX.Element {
   const location = useLocation();
@@ -23,25 +19,52 @@ export function DocsRail(props: { onSelect?: () => void }): JSX.Element {
     items.some((item) => location.pathname === item.href);
 
   return (
-    <div class="flex flex-col gap-6">
+    <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[6] })}>
       <For each={DOCS_GROUPS}>
         {(group) => (
-          <div class="flex flex-col gap-1">
+          <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
             <span
-              class={`px-2 pb-1 type-overline uppercase ${
-                isGroupActive(group.items) ? "text-primary" : "text-muted"
-              }`}
+              class={cx(
+                ui({
+                  paddingInline: tokens.spacing[2],
+                  paddingBottom: tokens.spacing[1],
+                  textStyle: "overline",
+                  textTransform: "uppercase",
+                }),
+                isGroupActive(group.items)
+                  ? ui({ color: tokens.color.primary })
+                  : ui({ color: tokens.color.text_muted }),
+              )}
             >
               {group.label}
             </span>
-            <div class="flex flex-col border-s ms-2 ps-2">
+            <div
+              class={ui({
+                display: "flex",
+                flexDirection: "column",
+                borderInlineStartWidth: tokens.border.width,
+                borderStyle: "solid",
+                borderColor: tokens.color.border,
+                marginInlineStart: tokens.spacing[2],
+                paddingInlineStart: tokens.spacing[2],
+              })}
+            >
               <For each={group.items}>
                 {(item) => (
                   <A
                     href={item.href}
                     end
                     onClick={() => props.onSelect?.()}
-                    class="block rounded-sm px-2 py-1 type-label no-underline transition-colors duration-fast"
+                    class={ui({
+                      display: "block",
+                      borderRadius: tokens.radius.sm,
+                      paddingInline: tokens.spacing[2],
+                      paddingBlock: tokens.spacing[1],
+                      textStyle: "label",
+                      textDecorationLine: "none",
+                      transitionProperty: "colors",
+                      transitionDuration: tokens.motion.duration.fast,
+                    })}
                     activeClass="bg-surface-raised text-primary"
                     inactiveClass="text-muted"
                   >
@@ -163,34 +186,106 @@ export function DocsLayout(props: RouteSectionProps): JSX.Element {
   return (
     <div
       ref={scrollEl}
-      class="flex h-full min-h-0 w-full items-start overflow-y-auto bg-surface"
+      class={ui({
+        display: "flex",
+        height: "full",
+        minHeight: 0,
+        width: "full",
+        alignItems: "start",
+        overflowY: "auto",
+        backgroundColor: tokens.color.surface,
+      })}
     >
       <nav
-        class="sticky top-0 hidden h-full w-60 shrink-0 flex-col overflow-y-auto border-e px-4 py-8 md:flex"
+        class={ui({
+          position: "sticky",
+          top: 0,
+          display: { base: "none", md: "flex" },
+          height: "full",
+          width: tokens.spacing[60],
+          flexShrink: 0,
+          flexDirection: "column",
+          overflowY: "auto",
+          borderInlineEndWidth: tokens.border.width,
+          borderStyle: "solid",
+          borderColor: tokens.color.border,
+          paddingInline: tokens.spacing[4],
+          paddingBlock: tokens.spacing[8],
+        })}
         aria-label="Documentation"
       >
         <DocsRail />
       </nav>
 
-      <div class="flex min-w-0 flex-1 items-start justify-center">
-        <div class="min-w-0 flex-1 max-w-screen-md px-6 py-10 md:px-10 md:py-12">
+      <div
+        class={ui({
+          display: "flex",
+          minWidth: 0,
+          flex: 1,
+          alignItems: "start",
+          justifyContent: "center",
+        })}
+      >
+        <div
+          class={ui({
+            minWidth: 0,
+            flex: 1,
+            maxWidth: tokens.breakpoint.md,
+            paddingInline: { base: tokens.spacing[6], md: tokens.spacing[10] },
+            paddingBlock: { base: tokens.spacing[10], md: tokens.spacing[12] },
+          })}
+        >
           {props.children}
 
           <Show when={navContext().prev || navContext().next}>
             <nav
               aria-label="Pagination"
-              class="mt-14 grid gap-4 border-t pt-8 sm:grid-cols-2"
+              class={ui({
+                marginTop: tokens.spacing[14],
+                display: "grid",
+                gap: tokens.spacing[4],
+                borderTopWidth: tokens.border.width,
+                borderStyle: "solid",
+                borderColor: tokens.color.border,
+                paddingTop: tokens.spacing[8],
+                gridTemplateColumns: { sm: 2 },
+              })}
             >
               <Show when={navContext().prev} fallback={<div />}>
                 {(prev) => (
                   <A
                     href={prev().href}
-                    class="flex flex-col gap-1 rounded-lg border bg-surface p-4 no-underline transition-colors duration-fast hover:border-strong hover:bg-surface-raised"
+                    class={ui({
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: tokens.spacing[1],
+                      borderRadius: tokens.radius.lg,
+                      borderWidth: tokens.border.width,
+                      borderStyle: "solid",
+                      borderColor: tokens.color.border,
+                      backgroundColor: tokens.color.surface,
+                      padding: tokens.spacing[4],
+                      textDecorationLine: "none",
+                      transitionProperty: "colors",
+                      transitionDuration: tokens.motion.duration.fast,
+                      states: {
+                        hover: {
+                          borderColor: tokens.color.border_strong,
+                          backgroundColor: tokens.color.surface_raised,
+                        },
+                      },
+                    })}
                   >
-                    <span class="type-caption uppercase text-muted">
+                    <span
+                      class={ui({
+                        textStyle: "caption",
+                        textTransform: "uppercase",
+                        color: tokens.color.text_muted,
+                      })}
+                    >
                       ← {prev().groupLabel}
                     </span>
-                    <span class="type-body-emphasized">{prev().title}</span>
+                    <span class={ui({ textStyle: "body-emphasized" })}>{prev().title}</span>
                   </A>
                 )}
               </Show>
@@ -198,12 +293,39 @@ export function DocsLayout(props: RouteSectionProps): JSX.Element {
                 {(next) => (
                   <A
                     href={next().href}
-                    class="flex flex-col items-end gap-1 rounded-lg border bg-surface p-4 text-right no-underline transition-colors duration-fast hover:border-strong hover:bg-surface-raised"
+                    class={ui({
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "end",
+                      gap: tokens.spacing[1],
+                      borderRadius: tokens.radius.lg,
+                      borderWidth: tokens.border.width,
+                      borderStyle: "solid",
+                      borderColor: tokens.color.border,
+                      backgroundColor: tokens.color.surface,
+                      padding: tokens.spacing[4],
+                      textAlign: "right",
+                      textDecorationLine: "none",
+                      transitionProperty: "colors",
+                      transitionDuration: tokens.motion.duration.fast,
+                      states: {
+                        hover: {
+                          borderColor: tokens.color.border_strong,
+                          backgroundColor: tokens.color.surface_raised,
+                        },
+                      },
+                    })}
                   >
-                    <span class="type-caption uppercase text-muted">
+                    <span
+                      class={ui({
+                        textStyle: "caption",
+                        textTransform: "uppercase",
+                        color: tokens.color.text_muted,
+                      })}
+                    >
                       {next().groupLabel} →
                     </span>
-                    <span class="type-body-emphasized">{next().title}</span>
+                    <span class={ui({ textStyle: "body-emphasized" })}>{next().title}</span>
                   </A>
                 )}
               </Show>
@@ -221,12 +343,20 @@ export function DocsLayout(props: RouteSectionProps): JSX.Element {
             if (!targetId || !scrollEl) return;
             event.preventDefault();
             setActiveIds([targetId]);
-            const target = scrollEl.querySelector<HTMLElement>(
-              `#${CSS.escape(targetId)}`,
-            );
+            const target = scrollEl.querySelector<HTMLElement>(`#${CSS.escape(targetId)}`);
             target?.scrollIntoView({ behavior: "smooth", block: "start" });
           }}
-          class="sticky top-0 hidden h-full w-56 shrink-0 overflow-y-auto py-10 pe-6 xl:block"
+          class={ui({
+            position: "sticky",
+            top: 0,
+            display: { base: "none", xl: "block" },
+            height: "full",
+            width: tokens.spacing[56],
+            flexShrink: 0,
+            overflowY: "auto",
+            paddingBlock: tokens.spacing[10],
+            paddingInlineEnd: tokens.spacing[6],
+          })}
         >
           <Show when={headings().length > 0}>
             <docs-toc prop:items={headings()} prop:activeIds={activeIds()} />

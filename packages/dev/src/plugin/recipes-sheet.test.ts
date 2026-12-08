@@ -1,0 +1,213 @@
+import { test } from "bun:test";
+import assert, { deepStrictEqual } from "node:assert/strict";
+import { designLanguages } from "@spinjs/theme";
+import { compileRecipesSheet, spinToJs, throwOrReportRecipes } from "./recipes-sheet.ts";
+import { createProjectCache } from "@spinjs/recipes";
+
+const themes = { minimal: designLanguages.minimal };
+
+test("typed calls compile to utilities and primitives", () => {
+  const out = compileRecipesSheet({
+    files: {
+      "src/app.ts": `import { ui } from "@spinjs/recipes";\nimport { badge } from "@spinjs/recipes/runtime";\nexport const a = ui({ display: "flex" });\nexport const b = badge({ tone: "primary" });\n`,
+    },
+    themes,
+    emitReset: true,
+    cache: createProjectCache(),
+  });
+  deepStrictEqual(out.diagnostics, []);
+  assert.ok(out.css.includes("display:flex"), "utility emits");
+  assert.ok(out.css.includes(".badge--tone-primary{"), "primitive emits");
+});
+
+test("layered themes resolve $extends before compiling", () => {
+  const out = compileRecipesSheet({
+    files: {
+      "src/app.ts": `import { ui } from "@spinjs/recipes";\nexport const a = ui({ textStyle: "code" });\n`,
+    },
+    themes: {
+      studio: {
+        $extends: "minimal",
+        font: { style: { display: (designLanguages.minimal.font as { style: { display: unknown } }).style.display } },
+      } as never,
+    },
+    emitReset: false,
+    cache: createProjectCache(),
+  });
+  deepStrictEqual(out.diagnostics, []);
+  assert.ok(out.css.includes("u-textStyle_code"), "inherited style emits");
+});
+
+test("used keyframes append their blocks", () => {
+  const out = compileRecipesSheet({
+    files: {
+      "src/app.ts": `import { ui } from "@spinjs/recipes";\nimport { animate } from "@spinjs/recipes";\nimport { tokens } from "@spinjs/theme/tokens";\nexport const a = ui({ animation: animate("spin", tokens.motion.duration.loop, tokens.motion.easing.linear) });\n`,
+    },
+    themes,
+    emitReset: true,
+    cache: createProjectCache(),
+  });
+  deepStrictEqual(out.diagnostics, []);
+  assert.ok(out.css.includes("@keyframes spin {"), "block appends");
+});
+
+test("unknown keyframes diagnose against the manifest", () => {
+  const out = compileRecipesSheet({
+    files: {
+      "src/app.ts": `import { ui } from "@spinjs/recipes";\nimport { animate } from "@spinjs/recipes";\nimport { tokens } from "@spinjs/theme/tokens";\nexport const a = ui({ animation: animate("bogus", tokens.motion.duration.loop, tokens.motion.easing.linear) });\n`,
+    },
+    themes,
+    emitReset: true,
+    cache: createProjectCache(),
+  });
+  deepStrictEqual(out.diagnostics.length, 1);
+  deepStrictEqual(out.diagnostics[0]!.code, "unknown-value");
+});
+
+test("test files never compile", () => {
+  const out = compileRecipesSheet({
+    files: {
+      "src/app.test.ts": `import { ui } from "@spinjs/recipes";\nexport const a = ui({ display: "bogus" });\n`,
+    },
+    themes,
+    emitReset: true,
+    cache: createProjectCache(),
+  });
+  deepStrictEqual(out.diagnostics, []);
+});
+
+test("non-code files never compile", () => {
+  const withMarkup = compileRecipesSheet({
+    files: {
+      "src/app.spin": `<button class="flex">x</button>`,
+      "index.html": `<div class="flex">x</div>`,
+    },
+    themes,
+    emitReset: true,
+    cache: createProjectCache(),
+  });
+  const empty = compileRecipesSheet({ files: {}, themes, emitReset: true, cache: createProjectCache() });
+  deepStrictEqual(withMarkup.css, empty.css);
+  deepStrictEqual(withMarkup.diagnostics, []);
+});
+
+test(".spin typed calls compile from script, attrs, and bags", () => {
+  const out = compileRecipesSheet({
+    files: {
+      "spin/components/thing/basic.spin": [
+        `<script lang="ts">`,
+        `import { ui } from "@spinjs/recipes";`,
+        `const base = ui({ display: "flex" });`,
+        `</script>`,
+        `<div class={ui({ color: "transparent" })}>`,
+        `  <span {...s.Root({ base: ui({ gap: 4 }) })} />`,
+        `</div>`,
+        ``,
+      ].join("\n"),
+    },
+    themes,
+    emitReset: true,
+    cache: createProjectCache(),
+  });
+  deepStrictEqual(out.diagnostics, []);
+  assert.ok(out.css.includes("display:flex"), "script call emits");
+  assert.ok(out.css.includes("color:transparent"), "attr call emits");
+  assert.ok(out.css.includes("gap:4px"), "bag call emits");
+});
+
+test("spinToJs keeps every unit on its source line", () => {
+  const js = spinToJs(
+    [
+      `<script lang="ts">`,
+      `import { ui } from "@spinjs/recipes";`,
+      `</script>`,
+      ``,
+      `<div class={ui({ display: "flex" })}>`,
+      `  {ui({ color: "transparent" })}`,
+      `</div>`,
+      ``,
+    ].join("\n"),
+  );
+  const lines = js.split("\n");
+  assert.ok(lines[1]!.includes(`import { ui }`), "script line kept");
+  assert.ok(lines[4]!.includes(`ui({ display: "flex" })`), "attr line kept");
+  assert.ok(lines[5]!.includes(`ui({ color: "transparent" })`), "text line kept");
+});
+
+test("broken .spin markup still compiles the script", () => {
+  const out = compileRecipesSheet({
+    files: {
+      "spin/components/thing/basic.spin": [
+        `<script lang="ts">`,
+        `import { ui } from "@spinjs/recipes";`,
+        `const base = ui({ display: "flex" });`,
+        `</script>`,
+        `<div class={ui({ color: "red" })}>`,
+        ``,
+      ].join("\n"),
+    },
+    themes,
+    emitReset: true,
+    cache: createProjectCache(),
+  });
+  deepStrictEqual(out.diagnostics, []);
+  assert.ok(out.css.includes("display:flex"), "script call emits");
+  assert.ok(!out.css.includes("color:red"), "broken template skipped");
+});
+
+test("recipes diagnostics throw, warn, or silence by mode", () => {
+  const diagnostics = [
+    { code: "unknown-value", severity: "error", message: "x: bad", fix: "fix it" },
+  ] as never;
+  assert.throws(
+    () =>
+      throwOrReportRecipes(diagnostics, { strict: undefined, envMode: "build", report: () => {} }),
+    /recipes: 1 problem/,
+    "build throws",
+  );
+  assert.throws(
+    () =>
+      throwOrReportRecipes(diagnostics, { strict: true, envMode: "dev", report: () => {} }),
+    /recipes: 1 problem/,
+    "strict throws in dev",
+  );
+  let warned = "";
+  throwOrReportRecipes(diagnostics, {
+    strict: undefined,
+    envMode: "dev",
+    report: (m) => {
+      warned = m;
+    },
+  });
+  assert.ok(warned.includes("recipes: 1 problem"), "dev warns");
+  let silent = false;
+  throwOrReportRecipes(diagnostics, {
+    strict: false,
+    envMode: "build",
+    report: () => {
+      silent = true;
+    },
+  });
+  assert.equal(silent, false);
+});
+
+test("spin conversions persist across generates and prune with membership", () => {
+  const cache = createProjectCache();
+  const spin = "<script>import { ui } from \"@spinjs/recipes\";</script><div class={ui({ display: \"flex\" })}></div>";
+  const first = compileRecipesSheet({
+    files: { "a.spin": spin, "b.spin": spin },
+    themes,
+    emitReset: false,
+    cache,
+  });
+  deepStrictEqual(cache.spun.size, 2, "one conversion per spin file");
+  const second = compileRecipesSheet({
+    files: { "a.spin": spin },
+    themes,
+    emitReset: false,
+    cache,
+  });
+  deepStrictEqual(cache.spun.size, 1, "removed file prunes");
+  assert.ok(second.css.includes("display:flex"), "reused conversion emits");
+  deepStrictEqual(second.diagnostics, first.diagnostics);
+});

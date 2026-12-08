@@ -55,7 +55,7 @@ test("spin/styles.css imports decide shipped primitives, class mode, and opt-out
     "spin/primitives/callout.css":
       ".callout {\n  @apply bg-surface-raised border rounded-md p-4;\n}\n",
     "src/index.html":
-      '<button class="button primary mt-4">Go</button><div class="callout">Note</div><badge>x</badge>\n',
+      '<button class="button button-primary mt-4">Go</button><div class="callout">Note</div><badge>x</badge>\n',
   });
 
   const stages = spin.vite({
@@ -224,7 +224,7 @@ test("omitting reset and theme imports omits their layers", async () => {
   const css = (await plugin.load!("/__uno.css")) as string;
   deepStrictEqual(layersOf(css), ["primitives", "default, alias: utilities"]);
   const primitives = css.split("/* layer: primitives */")[1]?.split("/* layer:")[0] ?? "";
-  assert(primitives.includes("button{"), "the imported primitive still ships");
+  assert(primitives.includes(":is(button:where"), "the imported primitive still ships");
 });
 
 test("omitting the utilities import emits primitives and preflights only", async () => {
@@ -247,7 +247,7 @@ test("omitting the utilities import emits primitives and preflights only", async
   const css = (await plugin.load!("/__uno.css")) as string;
   deepStrictEqual(layersOf(css), ["reset", "theme", "primitives"]);
   const primitives = css.split("/* layer: primitives */")[1]?.split("/* layer:")[0] ?? "";
-  assert(primitives.includes("button{"), "the imported primitive still ships");
+  assert(primitives.includes(":is(button:where"), "the imported primitive still ships");
 });
 
 test("project spin/primitives/*.css still emits when utilities.css is omitted", async () => {

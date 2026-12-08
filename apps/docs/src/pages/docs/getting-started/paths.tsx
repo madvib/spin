@@ -3,14 +3,10 @@
  */
 import { A } from "@solidjs/router";
 import type { JSX } from "solid-js";
-import {
-  Code,
-  PageHeader,
-  PropList,
-  Section,
-  type PropEntry,
-} from "../../../ui/index.ts";
+import { Code, PageHeader, PropList, Section, type PropEntry } from "../../../ui/index.ts";
 import { GETTING_STARTED_SNIPPETS } from "./getting-started.snippets.ts";
+import { ch, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 
 const ROLLOUT_STAGES: readonly PropEntry[] = [
   {
@@ -41,188 +37,159 @@ const ROLLOUT_STAGES: readonly PropEntry[] = [
 
 export default function Paths(): JSX.Element {
   return (
-    <main class="flex flex-col">
+    <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
         title="Adopting Spin"
         lede="Add Spin to an existing app one layer at a time, without rewriting what works."
       />
 
       <Section id="stages" title="Migrate in four steps, smallest first">
-        <p class="max-w-prose">
-          You do not need to replace everything at once. Each step below
-          works on its own, so you can migrate one route at a time and widen
-          the build checks as more files move over.
+        <p class={ui({ maxWidth: ch(65) })}>
+          You do not need to replace everything at once. Each step below works on its own, so you
+          can migrate one route at a time and widen the build checks as more files move over.
         </p>
-        <div class="mt-3">
+        <div class={ui({ marginTop: tokens.spacing[3] })}>
           <PropList items={ROLLOUT_STAGES} />
         </div>
       </Section>
 
       <Section id="utilities" title="1. Start with tokens and atomic utilities">
-        <p class="max-w-prose">
-          New screens are the easiest place to start. Keep your existing element
-          CSS and remove only the primitives import from{" "}
-          <code>spin/styles.css</code>:
+        <p class={ui({ maxWidth: ch(65) })}>
+          New screens are the easiest place to start. Keep your existing element CSS and remove only
+          the primitives import from <code>spin/styles.css</code>:
         </p>
-        <div class="my-3">
+        <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <Code
             code={GETTING_STARTED_SNIPPETS.utilitiesOnlyStyles}
             lang="css"
             title="spin/styles.css"
           />
         </div>
-        <p class="max-w-prose">
-          New screens can use the same theme values for spacing, color, and
-          type while your existing stylesheets keep styling every native tag.
+        <p class={ui({ maxWidth: ch(65) })}>
+          New screens can use the same theme values for spacing, color, and type while your existing
+          stylesheets keep styling every native tag.
         </p>
       </Section>
 
-      <Section id="shortcuts" title="Name repeated layouts in shortcuts.json">
-        <p class="max-w-prose">
-          Put class lists you reuse — card rows, page shells, form stacks — in
-          <code>spin/shortcuts.json</code>. The build and lints check that one
-          file, so a typo in a shared layout fails with a location:
+      <Section id="patterns" title="Name repeated layouts with patterns">
+        <p class={ui({ maxWidth: ch(65) })}>
+          Put arrangements you reuse — card rows, page shells, form stacks — in pattern calls. The
+          build checks every call, so a typo in a shared layout fails with a location:
         </p>
-        <div class="my-3">
-          <Code
-            code={GETTING_STARTED_SNIPPETS.staticShortcuts}
-            lang="json"
-            title="spin/shortcuts.json"
-          />
+        <div class={ui({ marginBlock: tokens.spacing[3] })}>
+          <Code code={GETTING_STARTED_SNIPPETS.sharedPatterns} lang="ts" title="layouts.ts" />
         </div>
-        <p class="max-w-prose">
-          The bundler <code>shortcuts</code> option is an overlay for
-          function-based shortcuts. Keep ordinary class lists in the JSON file.
+        <p class={ui({ maxWidth: ch(65) })}>
+          Four patterns cover the space: <code>Stack</code>, <code>Row</code>, <code>Box</code>, and{" "}
+          <code>Grid</code>. Anything else composes <code>ui()</code> calls.
         </p>
       </Section>
 
       <Section id="primitives" title="2. Let Spin style selected elements">
-        <p class="max-w-prose">
-          When an old stylesheet is ready to retire, import the matching tag
-          stylesheet from the brand. Tag mode styles every matching element:
+        <p class={ui({ maxWidth: ch(65) })}>
+          When an old stylesheet is ready to retire, import the matching tag stylesheet from the
+          brand. Tag mode styles every matching element:
         </p>
-        <div class="my-3">
+        <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <Code
             code={GETTING_STARTED_SNIPPETS.selectivePrimitiveStyles}
             lang="css"
             title="spin/styles.css"
           />
         </div>
-        <p class="max-w-prose">
-          If legacy selectors still own the tag, use class mode and opt in on
-          each element instead:
+        <p class={ui({ maxWidth: ch(65) })}>
+          If legacy selectors still own the tag, use class mode and opt in on each element instead:
         </p>
-        <div class="my-3">
-          <Code
-            code={GETTING_STARTED_SNIPPETS.classPrimitiveMarkup}
-            lang="ts"
-            title="React"
-          />
+        <div class={ui({ marginBlock: tokens.spacing[3] })}>
+          <Code code={GETTING_STARTED_SNIPPETS.classPrimitiveMarkup} lang="ts" title="React" />
         </div>
       </Section>
 
       <Section id="components" title="3. Copy one interactive component">
-        <p class="max-w-prose">
-          Add behavior where you need it. Copy a single component into{" "}
-          <code>spin/components/</code>:
+        <p class={ui({ maxWidth: ch(65) })}>
+          Add behavior where you need it. Copy a single component into <code>spin/components/</code>
+          :
         </p>
-        <div class="my-3">
-          <Code
-            code={GETTING_STARTED_SNIPPETS.copyComponent}
-            lang="bash"
-            title="Terminal"
-          />
+        <div class={ui({ marginBlock: tokens.spacing[3] })}>
+          <Code code={GETTING_STARTED_SNIPPETS.copyComponent} lang="bash" title="Terminal" />
         </div>
-        <p class="max-w-prose">
-          The next dev start or build compiles the copied files and refreshes
-          the generated types. Render the custom element with props and
-          events; a controller is only needed when outside code must call a
-          command or read state. The component keeps its keyboard and ARIA
-          behavior while your brand decides its colors and type.
+        <p class={ui({ maxWidth: ch(65) })}>
+          The next dev start or build compiles the copied files and refreshes the generated types.
+          Render the custom element with props and events; a controller is only needed when outside
+          code must call a command or read state. The component keeps its keyboard and ARIA behavior
+          while your brand decides its colors and type.
         </p>
       </Section>
 
       <Section id="scope" title="4. Check only the folders you have migrated">
-        <p class="max-w-prose">
-          Set <code>include</code> in <code>spin.ts</code> when the build
-          should check only part of the application. Positive globs opt
-          folders in;{" "}
-          <code>!</code> patterns exclude legacy paths inside them:
+        <p class={ui({ maxWidth: ch(65) })}>
+          Set <code>include</code> in <code>spin.ts</code> when the build should check only part of
+          the application. Positive globs opt folders in; <code>!</code> patterns exclude legacy
+          paths inside them:
         </p>
-        <div class="my-3">
-          <Code
-            code={GETTING_STARTED_SNIPPETS.migrationScope}
-            lang="ts"
-            title="spin.ts"
-          />
+        <div class={ui({ marginBlock: tokens.spacing[3] })}>
+          <Code code={GETTING_STARTED_SNIPPETS.migrationScope} lang="ts" title="spin.ts" />
         </div>
-        <p class="max-w-prose">
-          Omit <code>include</code> and the build checks every app file. The
-          point is a check that is strict where the migration is done and
-          silent where legacy code still rules, widening as you migrate.
+        <p class={ui({ maxWidth: ch(65) })}>
+          Omit <code>include</code> and the build checks every app file. The point is a check that
+          is strict where the migration is done and silent where legacy code still rules, widening
+          as you migrate.
         </p>
       </Section>
 
       <Section id="upgrade-0-2" title="Upgrading from 0.2 alpha">
-        <p class="max-w-prose">
-          Keep a copy of your existing project and update <code>@spinjs/dev</code>{" "}
-          and <code>@spinjs/components</code> together. Review your bundler wiring
-          and brand files against a newly initialized 0.3 project before changing
-          an existing configuration. Run your application build and interaction
-          tests after each component is migrated.
+        <p class={ui({ maxWidth: ch(65) })}>
+          Keep a copy of your existing project and update <code>@spinjs/dev</code> and{" "}
+          <code>@spinjs/components</code> together. Review your bundler wiring and brand files
+          against a newly initialized 0.3 project before changing an existing configuration. Run
+          your application build and interaction tests after each component is migrated.
         </p>
-        <p class="max-w-prose">
-          In 0.2 alpha, copied component templates used <code>.html</code> files
-          under <code>src/lib/components</code>. The 0.3 compiler defaults to{" "}
-          <code>.spin</code> files under <code>spin/components</code>. Copy the
-          current example with <code>spin component copy</code> and reapply your
-          project changes; changing the extension alone is not sufficient.
+        <p class={ui({ maxWidth: ch(65) })}>
+          In 0.2 alpha, copied component templates used <code>.html</code> files under{" "}
+          <code>src/lib/components</code>. The 0.3 compiler defaults to <code>.spin</code> files
+          under <code>spin/components</code>. Copy the current example with{" "}
+          <code>spin component copy</code> and reapply your project changes; changing the extension
+          alone is not sufficient.
         </p>
-        <p class="max-w-prose">
-          The old template is not discovered by the new default. A production
-          build can succeed while the old custom element is no longer
-          registered, so check the rendered component and its interactions in
-          a browser as well as running the build. Keep the configured element
-          prefix when copying the replacement, and register{" "}
-          <code>spin/components</code> before your framework renders.
+        <p class={ui({ maxWidth: ch(65) })}>
+          The old template is not discovered by the new default. A production build can succeed
+          while the old custom element is no longer registered, so check the rendered component and
+          its interactions in a browser as well as running the build. Keep the configured element
+          prefix when copying the replacement, and register <code>spin/components</code> before your
+          framework renders.
         </p>
-        <p class="max-w-prose">
+        <p class={ui({ maxWidth: ch(65) })}>
           Component part calls changed too: for example, a 0.2 select used{" "}
-          <code>getTriggerProps()</code>, while a 0.3 template uses{" "}
-          <code>Trigger()</code> with its optional style configuration. Compare
-          each customized template with its current example and documented
-          props and events. Check
-          object props, events, keyboard behavior, and form submission in your
-          application before removing the old component.
+          <code>getTriggerProps()</code>, while a 0.3 template uses <code>Trigger()</code> with its
+          optional style configuration. Compare each customized template with its current example
+          and documented props and events. Check object props, events, keyboard behavior, and form
+          submission in your application before removing the old component.
         </p>
-        <p class="max-w-prose">
-          If your application uses framework bindings, review those imports as
-          well. The 0.2 <code>useSpinComponent</code>,{" "}
-          <code>createSpinComponent</code>, and <code>spinComponentCtl</code>{" "}
-          APIs have been replaced by controller bindings such as{" "}
+        <p class={ui({ maxWidth: ch(65) })}>
+          If your application uses framework bindings, review those imports as well. The 0.2{" "}
+          <code>useSpinComponent</code>, <code>createSpinComponent</code>, and{" "}
+          <code>spinComponentCtl</code> APIs have been replaced by controller bindings such as{" "}
           <code>useSpinController</code> and <code>spinController</code>. The{" "}
-          <code>@spinjs/components/spin-element</code> entry is also removed;
-          bind props and events on the custom element and use a controller when
-          you need commands or state. Review the{" "}
-          <A href="/docs/components/controllers">controller guide</A> and
-          update each call for its new props and events, rather than renaming
-          imports alone.
+          <code>@spinjs/components/spin-element</code> entry is also removed; bind props and events
+          on the custom element and use a controller when you need commands or state. Review the{" "}
+          <A href="/docs/components/controllers">controller guide</A> and update each call for its
+          new props and events, rather than renaming imports alone.
         </p>
-        <p class="max-w-prose">
-          The 0.3 build reports icon classes that cannot generate CSS. Fix a
-          misspelled glyph or enable a preset that provides it; this also
-          applies when icons have been disabled in the bundler configuration.
+        <p class={ui({ maxWidth: ch(65) })}>
+          The 0.3 build reports icon classes that cannot generate CSS. Fix a misspelled glyph or
+          enable a preset that provides it; this also applies when icons have been disabled in the
+          bundler configuration.
         </p>
-        <p class="max-w-prose text-muted">
-          These steps cover the changes above; they are not an exhaustive list
-          of every API or token change between alpha versions.
+        <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
+          These steps cover the changes above; they are not an exhaustive list of every API or token
+          change between alpha versions.
         </p>
       </Section>
 
-      <p class="max-w-prose text-muted">
+      <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
         Need another bundler or a manual setup? See{" "}
-        <A href="/docs/getting-started/install">Bundler Setup</A>. Ready to add
-        interaction? See <A href="/docs/components/overview">Interactive Components</A>.
+        <A href="/docs/getting-started/install">Bundler Setup</A>. Ready to add interaction? See{" "}
+        <A href="/docs/components/overview">Interactive Components</A>.
       </p>
     </main>
   );

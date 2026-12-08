@@ -26,15 +26,12 @@ import {
   registry,
   themeText,
 } from "../../lib/store.ts";
-import {
-  layersOf,
-  leafOrigin,
-  originFile,
-  originLabel,
-} from "../../lib/origin.ts";
+import { layersOf, leafOrigin, originFile, originLabel } from "../../lib/origin.ts";
 import ValueInput from "./ValueInput.tsx";
 
 /** `color.neutral.50` → `neutral-50`, the utility suffix a swatch spends. */
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 function tokenSuffix(path: string): string {
   return path.split(".").slice(1).join("-").toLowerCase();
 }
@@ -57,10 +54,9 @@ export default function TokenRow_(props: {
   proposed?: string;
 }) {
   const id = () => `token-${props.row.path}`;
-  const projectText = () =>
-    registry()?.find((theme) => theme.name === activeName())?.text;
+  const projectText = () => registry()?.find((theme) => theme.name === activeName())?.text;
   const status = createMemo(() =>
-    tokenStatus(themeText(), projectText(), props.row.path, activeMode())
+    tokenStatus(themeText(), projectText(), props.row.path, activeMode()),
   );
   const layers = createMemo(() => {
     const brand = activeBrand();
@@ -69,21 +65,51 @@ export default function TokenRow_(props: {
   });
   return (
     <>
-      <card class="min-h-12 flex-row items-center justify-between gap-4 px-3 py-2">
-        <div class="row-sm min-w-0">
+      <card
+        class={ui({
+          minHeight: tokens.spacing[12],
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "between",
+          gap: tokens.spacing[4],
+          paddingInline: tokens.spacing[3],
+          paddingBlock: tokens.spacing[2],
+        })}
+      >
+        <div
+          class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], minWidth: 0 })}
+        >
           <Show when={props.swatch ?? false}>
             <div
-              class="h-8 w-16 shrink-0 rounded-sm border"
+              class={ui({
+                height: tokens.spacing[8],
+                width: tokens.spacing[16],
+                flexShrink: 0,
+                borderRadius: tokens.radius.sm,
+                borderWidth: tokens.border.width,
+                borderStyle: "solid",
+                borderColor: tokens.color.border,
+              })}
               style={{ background: `var(${props.row.variable})` }}
             />
           </Show>
-          <label for={id()} class="truncate">
+          <label
+            for={id()}
+            class={ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}
+          >
             {props.row.path}
           </label>
           <Show when={status().aliasOf}>
             {(target) => (
               <span
-                class="rounded-sm bg-surface-sunken px-1 py-0 type-code text-muted"
+                class={ui({
+                  borderRadius: tokens.radius.sm,
+                  backgroundColor: tokens.color.surface_sunken,
+                  paddingInline: tokens.spacing[1],
+                  paddingBlock: 0,
+                  textStyle: "code",
+                  color: tokens.color.text_muted,
+                })}
                 title={`Points at ${target()}`}
               >
                 → {target()}
@@ -92,7 +118,13 @@ export default function TokenRow_(props: {
           </Show>
           <Show when={activeMode() === "dark" && status().restatedInDark}>
             <span
-                class="rounded-sm bg-surface-sunken px-1 py-0 text-accent"
+              class={ui({
+                borderRadius: tokens.radius.sm,
+                backgroundColor: tokens.color.surface_sunken,
+                paddingInline: tokens.spacing[1],
+                paddingBlock: 0,
+                color: tokens.color.accent,
+              })}
               title="Overridden in dark mode"
             >
               dark
@@ -100,7 +132,13 @@ export default function TokenRow_(props: {
           </Show>
           <Show when={status().modified}>
             <span
-                class="rounded-sm bg-surface-sunken px-1 py-0 text-primary"
+              class={ui({
+                borderRadius: tokens.radius.sm,
+                backgroundColor: tokens.color.surface_sunken,
+                paddingInline: tokens.spacing[1],
+                paddingBlock: 0,
+                color: tokens.color.primary,
+              })}
               title="Modified in this session"
             >
               edited
@@ -111,7 +149,14 @@ export default function TokenRow_(props: {
               const origin = () => leafOrigin(props.row.path.split("."), held());
               return (
                 <span
-                  class="rounded-sm bg-surface-sunken px-1 py-0 type-caption text-muted"
+                  class={ui({
+                    borderRadius: tokens.radius.sm,
+                    backgroundColor: tokens.color.surface_sunken,
+                    paddingInline: tokens.spacing[1],
+                    paddingBlock: 0,
+                    textStyle: "caption",
+                    color: tokens.color.text_muted,
+                  })}
                   title={originFile(origin(), props.row.path.split("."), held())}
                 >
                   {originLabel(origin())}
@@ -120,7 +165,16 @@ export default function TokenRow_(props: {
             }}
           </Show>
         </div>
-        <div class="row-sm min-w-0 shrink-0 items-center justify-end gap-2">
+        <div
+          class={ui({
+            display: "flex",
+            alignItems: "center",
+            gap: tokens.spacing[2],
+            minWidth: 0,
+            flexShrink: 0,
+            justifyContent: "end",
+          })}
+        >
           <ValueInput
             id={id()}
             value={props.row.value}
@@ -129,21 +183,21 @@ export default function TokenRow_(props: {
             onCommit={(value) => props.onEdit(props.row.path.split("."), value)}
             group={props.group}
             variable={props.variable ?? props.row.variable}
-            onPreview={props.onPreview === undefined
-              ? undefined
-              : (value) => props.onPreview!(props.row.path, value)}
+            onPreview={
+              props.onPreview === undefined
+                ? undefined
+                : (value) => props.onPreview!(props.row.path, value)
+            }
             onCancel={props.onCancel}
             proposed={props.proposed}
           />
         </div>
       </card>
-      {
-        /* The refusal belongs beside the control that asked for the value:
-          the banner at the top of the work is a different line of sight. */
-      }
+      {/* The refusal belongs beside the control that asked for the value:
+          the banner at the top of the work is a different line of sight. */}
       <Show when={refusalFor(props.row.path)}>
         {(message) => (
-          <p class="text-semantic-error" role="alert">
+          <p class={ui({ color: tokens.color.semantic.error })} role="alert">
             {message()}
           </p>
         )}

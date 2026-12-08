@@ -20,7 +20,7 @@ The error includes the file and the class, for example:
 [spin] `p-99999` in src/App.tsx generates no CSS — …
 ```
 
-Fix the class (here, `p-99999` → `p-4`) and rebuild. A passing build means every class the extractor can see resolves through the active theme, shortcuts, or primitives; classes the scanner cannot see — computed names built at runtime — stay outside this check, so keep reusable bundles in `spin/shortcuts.json` where the build can validate them.
+Fix the class (here, `p-99999` → `p-4`) and rebuild. A passing build means every class the extractor can see resolves through the active theme or primitives; classes the scanner cannot see — computed names built at runtime — stay outside this check, so keep reusable compositions in typed calls where the build can validate them.
 
 The linter catches the same mistake earlier, in the editor or CI, without a build round-trip:
 
@@ -37,7 +37,7 @@ Run the production build before shipping. Lints and the language server can repo
 
 | Tool | When to use it | What it checks |
 | --- | --- | --- |
-| Production build (`npm run build`) | Release | Every extractor-visible class in governed files must resolve through the theme, shortcuts, or primitives. With `strictClasses` (default on), an unknown class fails the build. This is the gate. |
+| Production build (`npm run build`) | Release | Every extractor-visible class in governed files must resolve through the theme or primitives. With `strictClasses` (default on), an unknown class fails the build. This is the gate. |
 | `spin/closed-vocabulary` lint | Edit / CI | The build mirror plus icon-collection policy. Flags unknown classes early and flags icons outside the declared collections — a policy finding the build does not check. |
 | Advisory rules (five) | Edit / CI | Quality checks the build never enforces: redundancy, theme-value overrides, element choice, ink pairing, handwritten tokens. Tune or disable freely; the gate does not move. |
 | `spin lsp` language server | Keystroke | Same rules plus hover CSS, completion, and quick fixes over stdio. Reads the unsaved document, so a valid geometry utility like `w-[137px]` resolves before you save. |

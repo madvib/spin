@@ -22,6 +22,8 @@
  */
 
 import { For, Show } from "solid-js";
+import { neg, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { renderingsFor, themeIsServed, THEMES } from "./themes.ts";
 
 /* ──────────────────────────────────────────────────────────────────────────
@@ -45,7 +47,7 @@ import { renderingsFor, themeIsServed, THEMES } from "./themes.ts";
  * scrolled by the box around it rather than crushing its columns.
  * ────────────────────────────────────────────────────────────────────────── */
 
-const SCREEN_MARKUP = `<div class="flex flex-col gap-4">
+const SCREEN_MARKUP = `<div class="${ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4] })}">
 <card>
   <card-header>
     <card-title>checkout-api</card-title>
@@ -57,10 +59,10 @@ const SCREEN_MARKUP = `<div class="flex flex-col gap-4">
   </card-content>
   <card-footer>
     <button>Deploy</button>
-    <button class="ghost">Roll back</button>
+    <button class="button-ghost">Roll back</button>
   </card-footer>
 </card>
-<form class="flex flex-col items-start gap-2">
+<form class="${ui({ display: "flex", flexDirection: "column", alignItems: "start", gap: tokens.spacing[2] })}">
   <label><input type="text" value="checkout-api"><span>Service name</span></label>
   <label><input type="checkbox" checked><span>Auto-drain traffic</span></label>
   <label><input type="checkbox" role="switch" checked><span>Canary gate</span></label>
@@ -84,8 +86,8 @@ const SCREEN_MARKUP = `<div class="flex flex-col gap-4">
     <div class="stat-desc">7 days</div>
   </div>
 </div>
-<div class="overflow-x-auto">
-  <table class="striped">
+<div class="${ui({ overflowX: "auto" })}">
+  <table class="table-striped">
     <caption>Deploys by service, last 7 days</caption>
     <thead>
       <tr>
@@ -105,7 +107,7 @@ const SCREEN_MARKUP = `<div class="flex flex-col gap-4">
   <strong>Deploy #4821 is running</strong>
   <p>Ten per cent of traffic is on v4.12.0 in eu-west-1.</p>
 </alert>
-<div class="flex flex-wrap items-center gap-2">
+<div class="${ui({ display: "flex", flexWrap: "wrap", alignItems: "center", gap: tokens.spacing[2] })}">
   <badge class="badge-primary">production</badge>
   <badge class="badge-accent">beta</badge>
   <badge class="badge-success">passing</badge>
@@ -123,11 +125,10 @@ const SCREEN_MARKUP = `<div class="flex flex-col gap-4">
  * the labels.
  * ────────────────────────────────────────────────────────────────────────── */
 
-const PAGE_HEAD = "mb-8 flex items-start justify-between gap-4";
-const KIND = "type-code text-muted";
-const BADGE =
-  "shrink-0 rounded-lg border bg-surface-raised px-2 py-1 type-code text-muted";
-const LEAD = "mb-8 max-w-screen-md text-muted";
+const PAGE_HEAD = ui({ marginBottom: tokens.spacing[8], display: "flex", alignItems: "start", justifyContent: "between", gap: tokens.spacing[4] });
+const KIND = ui({ textStyle: "code", color: tokens.color.text_muted });
+const BADGE = ui({ flexShrink: 0, borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "code", color: tokens.color.text_muted });
+const LEAD = ui({ marginBottom: tokens.spacing[8], maxWidth: tokens.breakpoint.md, color: tokens.color.text_muted });
 
 /**
  * The four columns, side by side, each as wide as the page allows it.
@@ -144,13 +145,12 @@ const LEAD = "mb-8 max-w-screen-md text-muted";
  * four columns beside the rail. One column is a page of themes read down;
  * two are compared in two rows; four are compared in one glance.
  */
-const GRID =
-  "-mx-8 grid grid-cols-1 items-start gap-2 md:grid-cols-2 xl:grid-cols-4";
+const GRID = ui({ marginInline: neg(tokens.spacing[8]), display: "grid", gridTemplateColumns: { base: 1, md: 2, xl: 4 }, alignItems: "start", gap: tokens.spacing[2] });
 
 /** One theme's column: the name, and the renderings under it. */
-const COLUMN = "flex min-w-0 flex-col gap-2";
-const THEME_NAME = "m-0 truncate type-body-emphasized";
-const MODE_LABEL = "type-code text-muted";
+const COLUMN = ui({ display: "flex", minWidth: 0, flexDirection: "column", gap: tokens.spacing[2] });
+const THEME_NAME = ui({ margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textStyle: "body-emphasized" });
+const MODE_LABEL = ui({ textStyle: "code", color: tokens.color.text_muted });
 
 /**
  * The screen's own frame.
@@ -161,12 +161,10 @@ const MODE_LABEL = "type-code text-muted";
  * no naming: the column declares its own custom property, so the text that
  * nothing else painted is the theme's ink and not the app's.
  */
-const SCREEN =
-  "rounded-md border bg-surface p-2";
+const SCREEN = ui({ borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: tokens.spacing[2] });
 
 /** What a column says when its theme never reached the page. */
-const NOT_RENDERED =
-  "rounded-md border border-dashed bg-surface p-2 text-muted";
+const NOT_RENDERED = ui({ borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "dashed", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: tokens.spacing[2], color: tokens.color.text_muted });
 
 /* ──────────────────────────────────────────────────────────────────────────
  * THE PAGE.
@@ -195,7 +193,7 @@ function ThemeColumn(props: { name: string }) {
       >
         <For each={renderings()}>
           {(rendering) => (
-            <div class="flex flex-col gap-1">
+            <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
               <span class={MODE_LABEL}>{rendering.label}</span>
               <div
                 class={SCREEN}

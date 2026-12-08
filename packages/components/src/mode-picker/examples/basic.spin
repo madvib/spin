@@ -1,4 +1,6 @@
 <script lang="ts">
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { modePicker } from "../mode-picker.presentation.ts";
 
 const s = modePicker({ defaultValue: "system" });
@@ -6,14 +8,14 @@ const s = modePicker({ defaultValue: "system" });
 
 <button
   {...s.Trigger({
-    base: "bare inline-flex h-8 w-8 items-center justify-center rounded-md border bg-surface p-0 transition-colors hover:bg-surface-raised",
-    disabled: "opacity-50 cursor-not-allowed",
+    base: `button-bare ${ui({ display: "inline-flex", height: tokens.spacing[8], width: tokens.spacing[8], alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: 0, transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface_raised } } })}`,
+    disabled: ui({ opacity: 0.5, cursor: "not-allowed" }),
   })}
 >
-  <span {...s.Icon({ base: "inline-flex h-4 w-4 items-center justify-center" })}>
-    <span class="inline-block i-lucide-sun icon-sm" show={s.singleMode ? s.resolvedMode === "light" : s.next === "light"}></span>
-    <span class="inline-block i-lucide-moon icon-sm" show={s.singleMode ? s.resolvedMode === "dark" : s.next === "dark"}></span>
-    <span class="inline-block i-lucide-monitor icon-sm" show={!s.singleMode && s.next === "system"}></span>
+  <span {...s.Icon({ base: ui({ display: "inline-flex", height: tokens.spacing[4], width: tokens.spacing[4], alignItems: "center", justifyContent: "center" }) })}>
+    <span class={`i-lucide-sun icon-sm ${ui({ display: "inline-block" })}`} show={s.singleMode ? s.resolvedMode === "light" : s.next === "light"}></span>
+    <span class={`i-lucide-moon icon-sm ${ui({ display: "inline-block" })}`} show={s.singleMode ? s.resolvedMode === "dark" : s.next === "dark"}></span>
+    <span class={`i-lucide-monitor icon-sm ${ui({ display: "inline-block" })}`} show={!s.singleMode && s.next === "system"}></span>
   </span>
-  <span class="sr-only">{s.label}</span>
+  <span class="visually-hidden">{s.label}</span>
 </button>

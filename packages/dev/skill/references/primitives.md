@@ -1,212 +1,16 @@
 # Spin primitives reference
 
-Generated from the primitive manifest (`@spinjs/preset`) and the design
+Generated from the recipes catalog (`@spinjs/recipes`) and the design
 languages' `font.style` entries (`@spinjs/theme`). Do not edit by hand —
 run `bun run skill` in `packages/dev` to regenerate.
 
-## Actions
-
-### breadcrumbs
-
-Write `<a>`, `<li>`.
-
-
-Closed variants: `breadcrumbs`, `breadcrumbs-arrow`, `breadcrumbs-box`, `breadcrumbs-list`.
-
-### button
-
-Write `<button>`, `<span>`.
-
-- `<button>` owns background, corner, decoration, edge, elevation, face, ink, size, tracking, weight.
-- `<span>` lays out only.
-
-Closed variants: `bare`, `button-icon`, `contrast`, `danger`, `ghost`, `icon`, `outline`, `primary`, `s-lg`, `s-sm`, `s-xs`, `secondary`, `subtle`.
-
-### join
-
-Class-only primitive: no bare tag.
-
-
-Closed variants: `join`, `join-item`.
-
-### kbd
-
-Write `<kbd>`.
-
-- `<kbd>` owns background, corner, edge, elevation, face, ink, size, tracking, weight.
-
-No variants.
-
-## Inputs
-
-### checkbox
-
-Write `<input>`.
-
-- `<input>` owns background, corner, edge, elevation, ink.
-
-No variants.
-
-Brand tokens a brand states for this primitive:
-- `checkbox.depth` (number).
-
-### field
-
-Write `<input>`, `<select>`, `<textarea>`.
-
-- `<input>` owns background, corner, edge, elevation, face, ink, size, tracking, weight.
-- `<select>` owns background, corner, edge, elevation, face, ink, size, tracking, weight.
-- `<textarea>` owns background, corner, edge, elevation, face, ink, size, tracking, weight.
-
-Closed variants: `bare`, `s-lg`, `s-sm`.
-
-### label
-
-Write `<label>`.
-
-- `<label>` owns face, ink, size, tracking, weight.
-
-No variants.
-
-### meter
-
-Write `<meter>`.
-
-- `<meter>` owns background, corner, edge, face, size, tracking, weight.
-
-No variants.
-
-### radio
-
-Write `<input>`.
-
-- `<input>` owns background, corner, edge, elevation, ink.
-
-No variants.
-
-### range
-
-Write `<input>`.
-
-- `<input>` owns background, corner, edge, elevation, ink.
-
-No variants.
-
-### switch
-
-Write `<input>`.
-
-- `<input>` owns background, corner, edge, elevation, ink.
-
-No variants.
-
-Brand tokens a brand states for this primitive:
-- `switch.depth` (number).
-
-## Containers & layout
-
-### card
-
-Write `<card>`, `<card-action>`, `<card-content>`, `<card-description>`, `<card-figure>`, `<card-footer>`, `<card-header>`, `<card-title>`.
-
-- `<card>` owns background, corner, edge, elevation.
-- `<card-action>` lays out only.
-- `<card-content>` lays out only.
-- `<card-description>` owns face, ink, size, tracking, weight.
-- `<card-figure>` owns edge.
-- `<card-footer>` lays out only.
-- `<card-header>` lays out only.
-- `<card-title>` owns face, ink, size, tracking, weight.
-
-Closed variants: `card-default`, `card-ghost`, `card-interactive`, `card-narrow`, `card-wide`.
-
-Brand tokens a brand states for this primitive:
-- `card.padding` (dimension).
-- `card.width` (dimension).
-- `card.width-narrow` (dimension).
-- `card.width-wide` (dimension).
-
-### details
-
-Write `<details>`, `<summary>`.
-
-- `<details>` owns background, corner, edge.
-- `<summary>` owns background, corner, edge, ink, weight.
-
-No variants.
-
-### dialog
-
-Write `<dialog>`, `<footer>`, `<h1>`, `<h2>`, `<h3>`, `<header>`.
-
-- `<dialog>` owns background, corner, edge, elevation, ink, opacity.
-
-No variants.
-
-### fieldset
-
-Write `<fieldset>`, `<legend>`.
-
-- `<fieldset>` owns corner, edge.
-
-No variants.
-
-### hr
-
-Write `<hr>`.
-
-- `<hr>` owns edge.
-
-Closed variants: `divider-dashed`, `divider-vertical`.
-
-### panel
-
-Write `<hr>`.
-
-
-Closed variants: `panel`, `panel-list`.
-
-## Display
-
-### stat
-
-Class-only primitive: no bare tag.
-
-
-Closed variants: `stat`, `stat-desc`, `stat-row`, `stat-title`, `stat-value`.
-
-### swatch
-
-Write `<swatch>`.
-
-- `<swatch>` owns background, corner, edge.
-
-Closed variants: `s-lg`, `s-md`, `s-sm`.
-
-### table
-
-Write `<caption>`, `<table>`, `<td>`, `<th>`.
-
-- `<caption>` owns face, ink, size, tracking, weight.
-- `<table>` owns edge, face, ink, size, tracking, weight.
-- `<td>` owns edge.
-- `<th>` owns background, edge, face, ink, size, tracking, weight.
-
-Closed variants: `striped`, `wrap`.
-
-Brand tokens a brand states for this primitive:
-- `table.rule` (color).
-- `table.zebra` (color).
-
-## Feedback & status
+## Primitives
 
 ### alert
 
-Write `<alert>`.
+Call `alert()` from `@spinjs/recipes/primitives/alert`.
 
-- `<alert>` owns background, corner, edge, face, ink, size, tracking, weight.
-
-Closed variants: `alert-accent`, `alert-accent-muted`, `alert-danger`, `alert-danger-muted`, `alert-neutral`, `alert-neutral-muted`, `alert-primary`, `alert-primary-muted`, `alert-secondary`, `alert-secondary-muted`, `alert-success`, `alert-success-muted`, `alert-warning`, `alert-warning-muted`.
+Closed variants: `style: muted`, `style: solid`, `tone: accent`, `tone: danger`, `tone: neutral`, `tone: primary`, `tone: secondary`, `tone: success`, `tone: warning`.
 
 Brand tokens a brand states for this primitive:
 - `alert.padding` (dimension).
@@ -214,163 +18,264 @@ Brand tokens a brand states for this primitive:
 
 ### badge
 
-Write `<badge>`.
+Call `badge()` from `@spinjs/recipes/primitives/badge`.
 
-- `<badge>` owns background, corner, edge, face, ink, size, tracking, weight.
-
-Closed variants: `badge-accent`, `badge-accent-muted`, `badge-close`, `badge-danger`, `badge-danger-muted`, `badge-info`, `badge-info-muted`, `badge-lg`, `badge-neutral`, `badge-neutral-muted`, `badge-primary`, `badge-primary-muted`, `badge-secondary`, `badge-secondary-muted`, `badge-sm`, `badge-success`, `badge-success-muted`, `badge-warning`, `badge-warning-muted`.
+Closed variants: `size: lg`, `size: sm`, `style: muted`, `style: solid`, `tone: accent`, `tone: danger`, `tone: info`, `tone: neutral`, `tone: primary`, `tone: secondary`, `tone: success`, `tone: warning`.
 
 Brand tokens a brand states for this primitive:
 - `badge.edge` (dimension).
 
-### progress
+### breadcrumbs
 
-Write `<progress>`.
+Call `breadcrumbs()` from `@spinjs/recipes/primitives/breadcrumbs`.
 
-- `<progress>` owns background, corner, edge.
+Slots: `root`, `list`.
 
-Closed variants: `progress-indeterminate`.
+Closed variants: `arrow: true`, `box: true`.
 
-### skeleton
+### button
 
-Class-only primitive: no bare tag.
+Call `button()` from `@spinjs/recipes/primitives/button`.
 
+Closed variants: `size: icon`, `size: lg`, `size: sm`, `size: xs`, `tone: bare`, `tone: contrast`, `tone: danger`, `tone: ghost`, `tone: outline`, `tone: primary`, `tone: secondary`, `tone: subtle`.
 
-Closed variants: `skeleton`, `skeleton-circle`, `skeleton-text`.
+Brand tokens a brand states for this primitive:
+- `button.active-x` (dimension).
+- `button.active-y` (dimension).
+- `button.hover-lift-x` (dimension).
+- `button.hover-lift-y` (dimension).
 
-### tooltip
+### card
 
-Write `<tooltip>`.
+Call `card()` from `@spinjs/recipes/primitives/card`.
 
-- `<tooltip>` owns background, corner, edge, face, ink, size, tracking, weight.
+Slots: `root`, `header`, `title`, `description`, `action`, `content`, `footer`, `figure`.
+
+Closed variants: `ghost: true`, `interactive: true`, `width: default`, `width: narrow`, `width: wide`.
+
+Brand tokens a brand states for this primitive:
+- `card.padding` (dimension).
+- `card.width` (dimension).
+- `card.width-narrow` (dimension).
+- `card.width-wide` (dimension).
+
+### checkbox
+
+Call `checkbox()` from `@spinjs/recipes/primitives/checkbox`.
 
 No variants.
 
-## Typography
-
-### icon
-
-Class-only primitive: no bare tag.
-
-
-Closed variants: `icon-lg`, `icon-md`, `icon-sm`.
-
 Brand tokens a brand states for this primitive:
-- `icon.sm` (dimension).
-- `icon.md` (dimension).
-- `icon.lg` (dimension).
+- `checkbox.checked` (shadow).
+- `checkbox.checked-border` (color).
+- `checkbox.resting` (shadow).
+
+### details
+
+Call `details()` from `@spinjs/recipes/primitives/details`.
+
+No variants.
+
+### dialog
+
+Call `dialog()` from `@spinjs/recipes/primitives/dialog`.
+
+No variants.
+
+### field
+
+Call `field()` from `@spinjs/recipes/primitives/field`.
+
+Closed variants: `bare: true`, `size: lg`, `size: sm`.
+
+### fieldset
+
+Call `fieldset()` from `@spinjs/recipes/primitives/fieldset`.
+
+No variants.
+
+### hide
+
+Call `hide()` from `@spinjs/recipes/primitives/hide`.
+
+No variants.
+
+### hr
+
+Call `hr()` from `@spinjs/recipes/primitives/hr`.
+
+Closed variants: `style: dashed`, `style: vertical`.
+
+### join
+
+Call `join()` from `@spinjs/recipes/primitives/join`.
+
+Slots: `root`, `item`.
+
+No variants.
+
+### kbd
+
+Call `kbd()` from `@spinjs/recipes/primitives/kbd`.
+
+No variants.
+
+### label
+
+Call `label()` from `@spinjs/recipes/primitives/label`.
+
+No variants.
+
+### meter
+
+Call `meter()` from `@spinjs/recipes/primitives/meter`.
+
+No variants.
+
+### panel
+
+Call `panel()` from `@spinjs/recipes/primitives/panel`.
+
+Slots: `root`, `list`.
+
+No variants.
+
+### progress
+
+Call `progress()` from `@spinjs/recipes/primitives/progress`.
+
+Closed variants: `indeterminate: true`.
 
 ### prose
 
-Write `<a>`, `<abbr>`, `<b>`, `<blockquote>`, `<body>`, `<canvas>`, `<code>`, `<dd>`, `<del>`, `<dl>`, `<dt>`, `<embed>`, `<figcaption>`, `<figure>`, `<footer>`, `<h1>`, `<h2>`, `<h3>`, `<h4>`, `<h5>`, `<h6>`, `<iframe>`, `<img>`, `<ins>`, `<li>`, `<mark>`, `<object>`, `<ol>`, `<p>`, `<pre>`, `<prose>`, `<samp>`, `<small>`, `<strong>`, `<sub>`, `<sup>`, `<svg>`, `<ul>`, `<video>`.
-
-- `<a>` owns corner, decoration, edge, ink.
-- `<abbr>` owns decoration.
-- `<b>` owns weight.
-- `<blockquote>` owns face, size, tracking, weight.
-- `<body>` owns background, face, ink, size, tracking, weight.
-- `<code>` owns background, corner, face, ink, size, tracking, weight.
-- `<dd>` lays out only.
-- `<dl>` lays out only.
-- `<dt>` owns face, size, tracking, weight.
-- `<figcaption>` owns face, ink, size, tracking, weight.
-- `<figure>` lays out only.
-- `<h1>` owns face, size, tracking, weight.
-- `<h2>` owns face, size, tracking, weight.
-- `<h3>` owns face, size, tracking, weight.
-- `<h4>` owns face, size, tracking, weight.
-- `<h5>` owns face, size, tracking, weight.
-- `<h6>` owns face, size, tracking, weight.
-- `<li>` owns face, size, tracking, weight.
-- `<ol>` owns face, size, tracking, weight.
-- `<p>` owns face, size, tracking, weight.
-- `<pre>` owns face.
-- `<prose>` lays out only.
-- `<samp>` owns face, size, tracking, weight.
-- `<small>` owns face, ink, size, tracking, weight.
-- `<strong>` owns weight.
-- `<sub>` owns face, size, tracking, weight.
-- `<sup>` owns face, size, tracking, weight.
-- `<ul>` owns face, size, tracking, weight.
+Call `prose()` from `@spinjs/recipes/primitives/prose`.
 
 No variants.
 
-## Utilities
+Brand tokens a brand states for this primitive:
+- `prose.measure` (dimension).
 
-### a11y
+### radio
 
-Class-only primitive: no bare tag.
+Call `radio()` from `@spinjs/recipes/primitives/radio`.
 
+No variants.
 
-Closed variants: `visually-hidden`.
+### range
+
+Call `range()` from `@spinjs/recipes/primitives/range`.
+
+No variants.
+
+### skeleton
+
+Call `skeleton()` from `@spinjs/recipes/primitives/skeleton`.
+
+Closed variants: `shape: circle`, `shape: text`.
+
+### stat
+
+Call `stat()` from `@spinjs/recipes/primitives/stat`.
+
+Slots: `root`, `row`, `title`, `value`, `desc`.
+
+No variants.
+
+### swatch
+
+Call `swatch()` from `@spinjs/recipes/primitives/swatch`.
+
+Closed variants: `size: lg`, `size: md`, `size: sm`.
+
+### switch
+
+Call `switch()` from `@spinjs/recipes/primitives/switch`.
+
+No variants.
+
+Brand tokens a brand states for this primitive:
+- `switch.checked-border` (color).
+- `switch.radius` (dimension).
+- `switch.shadow` (shadow).
+- `switch.thumb-radius` (dimension).
+
+### table
+
+Call `table()` from `@spinjs/recipes/primitives/table`.
+
+Closed variants: `striped: true`, `wrap: true`.
+
+Brand tokens a brand states for this primitive:
+- `table.rule` (color).
+- `table.zebra` (color).
 
 ## Semantic role molecules
 
 Spend the role, not the value: the theme states each molecule per language.
 
-- `rounded-control` — corners for interactive controls.
-- `rounded-surface` — corners for cards, panels, and dialogs.
-- `rounded-badge` — corners for tags and badges.
-- `shadow-control`, `shadow-control-hover`, `shadow-control-active` — resting, hovered, and pressed elevation for controls.
-- `shadow-surface` — elevation for cards, panels, and dialogs.
-- `border-control` — edge color for framed controls.
+- `tokens.radius.control` — corners for interactive controls.
+- `tokens.radius.surface` — corners for cards, panels, and dialogs.
+- `tokens.radius.badge` — corners for tags and badges.
+- `tokens.shadow.control`, `tokens.shadow.control_hover`, `tokens.shadow.control_active` — resting, hovered, and pressed elevation for controls.
+- `tokens.shadow.surface` — elevation for cards, panels, and dialogs.
+- `tokens.color.border_control` — edge color for framed controls.
 
 ## Named text styles
 
-Spend one `type-<name>` class to read in that voice.
+Spend `textStyle: "<name>"` to read in that voice.
 
-### type-brand
+### "brand"
 
 Tuple: family {font.family.brand}, size {font.size.lg}, weight {font.weight.bold}, tracking {font.tracking.tight}, leading {font.leading.none}.
 
-### type-display
+### "display"
 
 Tuple: family {font.family.serif}, size {font.size.3xl}, weight {font.weight.bold}, tracking {font.tracking.tight}, leading {font.leading.tight}.
 
-### type-title
+### "title"
 
 Tuple: family {font.family.sans}, size {font.size.2xl}, weight {font.weight.semibold}, tracking {font.tracking.normal}, leading {font.leading.snug}.
 
-### type-heading
+### "heading"
 
 Tuple: family {font.family.sans}, size {font.size.xl}, weight {font.weight.semibold}, tracking {font.tracking.normal}, leading {font.leading.snug}.
 
-### type-subtitle
+### "subtitle"
 
 Tuple: family {font.family.sans}, size {font.size.lg}, weight {font.weight.medium}, tracking {font.tracking.normal}, leading {font.leading.snug}.
 
-### type-lead
+### "lead"
 
 Tuple: family {font.family.sans}, size {font.size.lg}, weight {font.weight.regular}, tracking {font.tracking.normal}, leading {font.leading.relaxed}.
 
-### type-body
+### "body"
 
 Tuple: family {font.family.sans}, size {font.size.md}, weight {font.weight.regular}, tracking {font.tracking.normal}, leading {font.leading.relaxed}.
 
-### type-quote
+### "quote"
 
 Tuple: family {font.family.serif}, size {font.size.lg}, weight {font.weight.regular}, tracking {font.tracking.normal}, leading {font.leading.relaxed}.
 
-### type-code
+### "code"
 
 Tuple: family {font.family.mono}, size {font.size.sm}, weight {font.weight.regular}, tracking {font.tracking.normal}, leading {font.leading.normal}.
 
-### type-label
+### "label"
 
 Tuple: family {font.family.sans}, size {font.size.sm}, weight {font.weight.medium}, tracking {font.tracking.wide}, leading {font.leading.snug}.
 
-### type-caption
+### "caption"
 
 Tuple: family {font.family.sans}, size {font.size.xs}, weight {font.weight.regular}, tracking {font.tracking.normal}, leading {font.leading.snug}.
 
-### type-overline
+### "overline"
 
 Tuple: family {font.family.sans}, size {font.size.xs}, weight {font.weight.semibold}, tracking {font.tracking.wider}, leading {font.leading.snug}.
 
-### type-body-emphasized
+### "body-emphasized"
 
 Tuple: family {font.style.body.family}, size {font.style.body.size}, weight {font.weight.semibold}, tracking {font.style.body.tracking}, leading {font.style.body.leading}.
 
-### type-caption-emphasized
+### "caption-emphasized"
 
 Tuple: family {font.style.caption.family}, size {font.style.caption.size}, weight {font.weight.semibold}, tracking {font.style.caption.tracking}, leading {font.style.caption.leading}.

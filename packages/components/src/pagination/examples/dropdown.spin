@@ -1,20 +1,22 @@
 <script lang="ts">
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { pagination } from "../pagination.presentation.ts";
 
 const s = pagination({ count: 100, pageSize: 10, siblingCount: 1 });
 </script>
 
-<nav {...s.Root({ base: "flex w-full flex-wrap items-center justify-between gap-3" })}>
-  <div class="type-body text-muted">Page {s.page} of {s.totalPages}</div>
-  <div class="flex items-center gap-1">
+<nav {...s.Root({ base: ui({ display: "flex", width: "full", flexWrap: "wrap", alignItems: "center", justifyContent: "between", gap: tokens.spacing[3] }) })}>
+  <div class={ui({ textStyle: "body", color: tokens.color.text_muted })}>Page {s.page} of {s.totalPages}</div>
+  <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[1] })}>
     <button
-      {...s.FirstTrigger({ base: "secondary icon s-sm disabled:opacity-40" })}
+      {...s.FirstTrigger({ base: `button-secondary button-icon-only button-sm ${ui({ states: { disabled: { opacity: 0.4 } } })}` })}
     ><span aria-hidden="true">«</span></button>
     <button
-      {...s.PrevTrigger({ base: "secondary icon s-sm disabled:opacity-40" })}
+      {...s.PrevTrigger({ base: `button-secondary button-icon-only button-sm ${ui({ states: { disabled: { opacity: 0.4 } } })}` })}
     ><span aria-hidden="true">‹</span></button>
     <select
-      class="h-7 min-w-20"
+      class={ui({ height: tokens.spacing[7], minWidth: tokens.spacing[20] })}
       aria-label="Go to page"
       on:change={(event) => s.setPage(Number(event.target.value))}
     >
@@ -23,10 +25,10 @@ const s = pagination({ count: 100, pageSize: 10, siblingCount: 1 });
       </template>
     </select>
     <button
-      {...s.NextTrigger({ base: "secondary icon s-sm disabled:opacity-40" })}
+      {...s.NextTrigger({ base: `button-secondary button-icon-only button-sm ${ui({ states: { disabled: { opacity: 0.4 } } })}` })}
     ><span aria-hidden="true">›</span></button>
     <button
-      {...s.LastTrigger({ base: "secondary icon s-sm disabled:opacity-40" })}
+      {...s.LastTrigger({ base: `button-secondary button-icon-only button-sm ${ui({ states: { disabled: { opacity: 0.4 } } })}` })}
     ><span aria-hidden="true">»</span></button>
   </div>
 </nav>

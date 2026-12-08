@@ -21,36 +21,37 @@ interface Specifier {
 }
 
 /**
- * One alias per `@spinjs/components` subpath, read off its exports map.
+ * One alias per subpath in a package's exports map, read off the map.
  *
- * The generic `components/(.+)` entry below maps a subpath to a source
- * DIRECTORY, which the bundler cannot load — and the filename is not
- * derivable (`cascade-select` lives in `cascade.presentation.ts`). The
- * exports map already names every file, so the entries are generated from
- * it instead of maintained by hand. Missing map (published layout) falls
- * away, and resolution runs natively — the same rule as every other
- * table entry.
+ * A generic `pkg/(.+)` entry maps a subpath to a source DIRECTORY, which
+ * the bundler cannot load — and the filename is not derivable from the
+ * subpath (`cascade-select` lives in `cascade.presentation.ts`,
+ * `theme/resolve` in `pipeline/resolve.ts`). The exports map already
+ * names every file, so the entries are generated from it instead of
+ * maintained by hand. Missing map (published layout) falls away, and
+ * resolution runs natively — the same rule as every other table entry.
  */
-async function componentSubpathEntries(
-  componentsIndex: string,
+async function exportsSubpathEntries(
+  packageIndex: string,
+  specifier: string,
 ): Promise<Specifier[]> {
   const { readFile } = await import("node:fs/promises");
   const { dirname, join } = await import("node:path");
   try {
-    const componentsDir = dirname(dirname(componentsIndex));
+    const packageDir = dirname(dirname(packageIndex));
     const manifest = JSON.parse(
-      await readFile(join(componentsDir, "package.json"), "utf8"),
+      await readFile(join(packageDir, "package.json"), "utf8"),
     ) as { exports?: Record<string, { default?: unknown }> };
     const out: Specifier[] = [];
     for (const [key, value] of Object.entries(manifest.exports ?? {})) {
       if (!key.startsWith("./") || key === "./package.json") continue;
       const target = value?.default;
-      if (typeof target !== "string" || !target.endsWith(".ts")) continue;
-      const replacement = join(componentsDir, target.slice("./".length));
+      if (typeof target !== "string" || !target.endsWith(".ts") || target.endsWith(".d.ts")) continue;
+      const replacement = join(packageDir, target.slice("./".length));
       out.push({
-        find: `@spinjs/components/${key.slice("./".length)}`,
+        find: `${specifier}/${key.slice("./".length)}`,
         replacement,
-        targets: [replacement, componentsIndex],
+        targets: [replacement, packageIndex],
       });
     }
     return out;
@@ -163,13 +164,15 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
     "node_modules/@unocss/core/dist/index.mjs",
   );
   // Subpaths must precede their parent prefix; Vite applies aliases in order.
-  const componentsEntries = (await componentSubpathEntries(source.componentsIndex))
-    .sort((a, b) =>
-      (b.find instanceof RegExp ? b.find.source.length : b.find.length) -
-      (a.find instanceof RegExp ? a.find.source.length : a.find.length)
-    );
+  const generatedEntries = [
+    ...(await exportsSubpathEntries(source.componentsIndex, "@spinjs/components")),
+    ...(await exportsSubpathEntries(source.themeIndex, "@spinjs/theme")),
+  ].sort((a, b) =>
+    (b.find instanceof RegExp ? b.find.source.length : b.find.length) -
+    (a.find instanceof RegExp ? a.find.source.length : a.find.length)
+  );
   const table: readonly Specifier[] = [
-    ...componentsEntries,
+    ...generatedEntries,
     {
       find: "@spinjs/dev/vite",
       replacement: pkg("./plugin.ts"),

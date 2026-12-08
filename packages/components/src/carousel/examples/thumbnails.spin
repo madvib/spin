@@ -1,4 +1,6 @@
 <script lang="ts">
+import { outset, rem, scale, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { carousel } from "../carousel.presentation.ts";
 
 const s = carousel({
@@ -11,61 +13,61 @@ const s = carousel({
 });
 </script>
 
-<div {...s.Root({ base: "relative mx-auto w-full max-w-[32rem] rounded-lg border bg-surface-raised p-4" })}>
+<div {...s.Root({ base: ui({ position: "relative", marginInline: "auto", width: "full", maxWidth: rem(32), borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] }) })}>
   <div {...s.ItemGroup({
-    base: "flex gap-2 py-1 snap-x snap-mandatory overflow-x-auto scroll-smooth cursor-grab select-none",
-    dragging: "cursor-grabbing snap-none scroll-auto",
+    base: ui({ display: "flex", gap: tokens.spacing[2], paddingBlock: tokens.spacing[1], scrollSnapType: "x mandatory", overflowX: "auto", scrollBehavior: "smooth", cursor: "grab", userSelect: "none" }),
+    dragging: ui({ cursor: "grabbing", scrollSnapType: "none", scrollBehavior: "auto" }),
   })}>
     <template for={s.getItemIndexes()} as={row} key={row.value}>
       <div {...s.Item(row, {
-        base: "w-full shrink-0 min-w-0 snap-start transition-opacity duration-base ease-standard opacity-50",
-        inView: "opacity-100",
+        base: ui({ width: "full", flexShrink: 0, minWidth: 0, scrollSnapAlign: "start", transitionProperty: ["opacity"], transitionDuration: tokens.motion.duration.base, transitionTimingFunction: tokens.motion.easing.standard, opacity: 0.5 }),
+        inView: ui({ opacity: 1 }),
       })}>
         <div
-          class="flex min-h-[8rem] flex-col items-center justify-center rounded-md border bg-surface p-6 text-center">
-          <span class="type-code text-primary">{row.tag}</span>
-          <div class="mt-1 type-body-emphasized">{row.label}</div>
-          <div class="mt-1 type-caption text-muted">{row.content}</div>
+          class={ui({ display: "flex", minHeight: rem(8), flexDirection: "column", alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: tokens.spacing[6], textAlign: "center" })}>
+          <span class={ui({ textStyle: "code", color: tokens.color.primary })}>{row.tag}</span>
+          <div class={ui({ marginTop: tokens.spacing[1], textStyle: "body-emphasized" })}>{row.label}</div>
+          <div class={ui({ marginTop: tokens.spacing[1], textStyle: "caption", color: tokens.color.text_muted })}>{row.content}</div>
         </div>
       </div>
     </template>
   </div>
 
   <div {...s.AutoplayProgress({
-    base: "mt-2 h-1 overflow-hidden rounded-full bg-surface-raised opacity-0 transition-opacity duration-fast ease-standard pointer-events-none",
-    playing: "opacity-100",
+    base: ui({ marginTop: tokens.spacing[2], height: tokens.spacing[1], overflow: "hidden", borderRadius: tokens.radius.full, backgroundColor: tokens.color.surface_raised, opacity: 0, transitionProperty: ["opacity"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.standard, pointerEvents: "none" }),
+    playing: ui({ opacity: 1 }),
   })}>
     <div {...s.AutoplayProgressFill({
-      base: "h-full w-full rounded-full bg-primary origin-left scale-x-0 transition-transform duration-fast ease-standard",
-      playing: "scale-x-100",
+      base: ui({ height: "full", width: "full", borderRadius: tokens.radius.full, backgroundColor: tokens.color.primary, transformOrigin: "left", scale: scale(0, 1), transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.standard }),
+      playing: ui({ scale: scale(1, 1) }),
     })}></div>
   </div>
 
-  <div {...s.Control({ base: "flex items-center gap-2 pt-4" })}>
+  <div {...s.Control({ base: ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], paddingTop: tokens.spacing[4] }) })}>
     <button {...s.PrevTrigger({
-      base: "ghost icon s-sm",
-      focused: "ring-2 ring-border-strong",
+      base: "button-ghost button-icon-only button-sm",
+      focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
     })}>‹</button>
-    <div {...s.IndicatorGroup({ base: "flex flex-1 items-center justify-center gap-1" })}>
+    <div {...s.IndicatorGroup({ base: ui({ display: "flex", flex: 1, alignItems: "center", justifyContent: "center", gap: tokens.spacing[1] }) })}>
       <template for={s.getItemIndexes()} as={row} key={row.value}>
         <button {...s.Indicator(row, {
-          base: "bare shrink-0 border-2 border-transparent px-2 py-1 text-muted transition-all hover:border",
-          current: "border-primary",
-          focused: "ring-2 ring-border-strong",
+          base: `button-bare ${ui({ flexShrink: 0, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderColor: "transparent", paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], color: tokens.color.text_muted, transitionProperty: "all", states: { hover: { borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border } } })}`,
+          current: ui({ borderColor: tokens.color.primary }),
+          focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
         })}>{row.label}</button>
       </template>
     </div>
     <button {...s.AutoplayTrigger({
-      base: "ghost icon s-sm",
-      playing: "text-primary",
-      focused: "ring-2 ring-border-strong",
+      base: "button-ghost button-icon-only button-sm",
+      playing: ui({ color: tokens.color.primary }),
+      focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
     })}>▶</button>
     <template for={s.getProgressRows()} as={row} key={row.value}>
-      <span {...s.ProgressText({ base: "type-caption text-muted" })}>{row.value}</span>
+      <span {...s.ProgressText({ base: ui({ textStyle: "caption", color: tokens.color.text_muted }) })}>{row.value}</span>
     </template>
     <button {...s.NextTrigger({
-      base: "ghost icon s-sm",
-      focused: "ring-2 ring-border-strong",
+      base: "button-ghost button-icon-only button-sm",
+      focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
     })}>›</button>
   </div>
 </div>

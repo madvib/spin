@@ -1,6 +1,8 @@
 import { createGenerator, type Preset } from "@unocss/core";
 import { type UnpluginOptions } from "unplugin";
 import { defaultIconsPreset } from "./icons-preset.ts";
+import { compileRecipesSheet, throwOrReportRecipes } from "./recipes-sheet.ts";
+import { createProjectCache } from "@spinjs/recipes";
 import { spinAliases, spinWorkspaceRoot } from "./workspace-aliases.ts";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { readdir } from "node:fs/promises";
@@ -98,6 +100,9 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
   // documents behind the rules are not. Watched disk edits clear it first.
   let cachedFiles: ContentMap | null = null;
   let cachedSources: string | null = null;
+  // The recipes compile memory, held across generates: an HMR recompile
+  // rescans what changed and reuses the rest.
+  const recipesCache = createProjectCache();
   // The default icons preset, built once and shared across generates: the
   // collections are parsed lazily per glyph, so holding one instance costs
   // a handful of file lookups rather than five parsed datasets.
@@ -158,11 +163,10 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     const localPrimitivesDir =
       moduleIntegration?.primitivesDir ?? join(PROJECT_DIR, PRIMITIVES_DIR);
     const content = options.content ?? {};
-    // The toolchain's machine sources are content in every app: a machine's
-    // internal markup spends utilities the app never names. Example modules
-    // and the taxonomy are content only for gallery apps (`examples: true`):
-    // they carry the glyph names and utilities example markup spends, and
-    // scanning them everywhere ships every example's vocabulary with the app.
+    // Machine example templates and the component catalog name glyphs and
+    // utilities no app markup spends, so they are content only for gallery
+    // apps (`examples: true`). Project copies and app sources carry the
+    // vocabulary everywhere else.
     let machines: string | undefined;
     let preset: string | undefined;
     if (import.meta.url.startsWith("file:")) {
@@ -190,12 +194,8 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
             `${preset}/rules/primitives/categories.{ts,js}`,
           ]
         : []),
-      ...(machines !== undefined
-        ? [
-            ...(gallery ? [`${machines}/*/examples/*.spin`] : []),
-            `${machines}/*/*.spin`,
-            `${machines}/index.{ts,js}`,
-          ]
+      ...(machines !== undefined && gallery
+        ? [`${machines}/*/examples/*.spin`, `${machines}/index.{ts,js}`]
         : []),
     ];
     const governedDirs = [
@@ -448,7 +448,26 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       root,
       report: (message) => console.warn(message),
     });
-    return scanned.css;
+    const recipesFiles: Record<string, string> = {};
+    for (const [path, text] of cachedFiles) {
+      const rel = relative(root, path).replace(/\\/g, "/");
+      if (!governed(rel)) continue;
+      recipesFiles[rel] = text;
+    }
+    const recipes = compileRecipesSheet({
+      files: recipesFiles,
+      themes,
+      emitReset: !(omitLayers ?? []).includes("reset"),
+      cache: recipesCache,
+    });
+    throwOrReportRecipes(recipes.diagnostics, {
+      strict: options.strictClasses,
+      envMode,
+      report: (message) => console.warn(message),
+    });
+    if (options.track === "recipes") return recipes.css;
+    if (options.track === "preset") return scanned.css;
+    return scanned.css + recipes.css;
   }
 
   /** The JSON the generator reads: the configured themes tree. */

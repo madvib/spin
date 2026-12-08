@@ -1,4 +1,6 @@
 <script lang="ts">
+import { scale, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { asyncList } from "../async-list.presentation.ts";
 
 const s = asyncList({
@@ -33,37 +35,37 @@ const s = asyncList({
   },
 });
 </script>
-<div {...s.Root({ base: "w-64 max-w-full" })}>
-  <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-    <div class="flex items-center gap-1">
+<div {...s.Root({ base: ui({ width: tokens.spacing[64], maxWidth: "full" }) })}>
+  <div class={ui({ marginBottom: tokens.spacing[2], display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "between", gap: tokens.spacing[2] })}>
+    <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[1] })}>
       <button
         aria-label="Sort ascending"
         {...s.SortTrigger({ column: "name", direction: "ascending" }, {
-          base: "secondary s-sm",
+          base: "button-secondary button-sm",
         })}
-      ><span aria-hidden="true">A</span><span class="i-lucide-arrow-right type-caption" aria-hidden="true"></span><span aria-hidden="true">Z</span></button>
+      ><span aria-hidden="true">A</span><span class={`i-lucide-arrow-right ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span><span aria-hidden="true">Z</span></button>
       <button
         aria-label="Sort descending"
         {...s.SortTrigger({ column: "name", direction: "descending" }, {
-          base: "secondary s-sm",
+          base: "button-secondary button-sm",
         })}
-      ><span aria-hidden="true">Z</span><span class="i-lucide-arrow-right type-caption" aria-hidden="true"></span><span aria-hidden="true">A</span></button>
+      ><span aria-hidden="true">Z</span><span class={`i-lucide-arrow-right ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span><span aria-hidden="true">A</span></button>
     </div>
-    <div class="flex items-center gap-2">
+    <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
       <input
         aria-label="Filter"
-        {...s.FilterInput({ base: "s-sm w-36 transition-colors duration-fast ease-decelerate" })}
+        {...s.FilterInput({ base: `button-sm ${ui({ width: tokens.spacing[36], transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate })}` })}
       />
       <button
         {...s.ClearFilter({
-          base: "secondary s-sm",
-          filled: "inline-flex",
+          base: "button-secondary button-sm",
+          filled: ui({ display: "inline-flex" }),
         })}
       >Clear</button>
       <button
         {...s.Reload({
-          base: "secondary s-sm",
-          loading: "text-primary",
+          base: "button-secondary button-sm",
+          loading: ui({ color: tokens.color.primary }),
         })}
       >Reload</button>
     </div>
@@ -71,51 +73,51 @@ const s = asyncList({
 
   <div
     {...s.List({
-      base: "relative max-h-60 overflow-y-auto rounded-lg border bg-surface-raised shadow-sm transition-shadow duration-fast ease-decelerate",
+      base: ui({ position: "relative", maxHeight: tokens.spacing[60], overflowY: "auto", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, boxShadow: tokens.shadow.sm, transitionProperty: ["box-shadow"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
     })}
   >
-    <div class="relative p-1">
+    <div class={ui({ position: "relative", padding: tokens.spacing[1] })}>
       <div
         {...s.Progress({
-          base: "pointer-events-none absolute inset-x-0 top-0 h-1 origin-left scale-x-0 rounded-full bg-primary transition-transform duration-fast ease-decelerate",
-          loading: "scale-x-100",
-          sorting: "scale-x-100",
+          base: ui({ pointerEvents: "none", position: "absolute", insetInline: 0, top: 0, height: tokens.spacing[1], transformOrigin: "left", scale: scale(0, 1), borderRadius: tokens.radius.full, backgroundColor: tokens.color.primary, transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+          loading: ui({ scale: scale(1, 1) }),
+          sorting: ui({ scale: scale(1, 1) }),
         })}
       ></div>
       <template for={s.getRows()} as={row} key={row.value}>
         <div
           {...s.Item(row, {
-            base: "flex items-center gap-2 rounded-md px-2 py-1 type-body transition-colors duration-fast ease-decelerate",
+            base: ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
           })}
         >
-          <span class="min-w-0 flex-1 truncate">{row.label}</span>
-          <span class="type-caption text-muted tabular-nums">{row.value}</span>
+          <span class={ui({ minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}>{row.label}</span>
+          <span class={ui({ textStyle: "caption", color: tokens.color.text_muted, fontVariantNumeric: "tabular-nums" })}>{row.value}</span>
         </div>
       </template>
       <span
         {...s.Empty({
-          base: "px-2 py-6 text-center type-body text-muted transition-colors duration-fast ease-decelerate",
-          empty: "block",
-          notEmpty: "hidden",
+          base: ui({ paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[6], textAlign: "center", textStyle: "body", color: tokens.color.text_muted, transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+          empty: ui({ display: "block" }),
+          notEmpty: ui({ display: "none" }),
         })}>Nothing loaded yet</span>
-      <div {...s.Sentinel({ base: "h-[1px]" })}></div>
+      <div {...s.Sentinel({ base: ui({ height: 1 }) })}></div>
     </div>
   </div>
 
-  <div class="mt-2 flex justify-center">
+  <div class={ui({ marginTop: tokens.spacing[2], display: "flex", justifyContent: "center" })}>
     <button
       {...s.LoadMore({
-        base: "secondary s-sm",
-        more: "inline-flex",
+        base: "button-secondary button-sm",
+        more: ui({ display: "inline-flex" }),
       })}
     >Load more</button>
   </div>
 
   <div
     {...s.Error({
-      base: "mt-2 rounded-md border bg-surface px-3 py-2 type-body transition-colors duration-fast ease-decelerate",
-      error: "block",
-      idle: "hidden",
+      base: ui({ marginTop: tokens.spacing[2], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2], textStyle: "body", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+      error: ui({ display: "block" }),
+      idle: ui({ display: "none" }),
     })}
   >Something went wrong.</div>
 </div>

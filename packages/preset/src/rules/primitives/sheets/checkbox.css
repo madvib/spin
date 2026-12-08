@@ -6,7 +6,7 @@ input[type="checkbox"]:not([role]) {
   width: var(--spacing-4);
   height: var(--spacing-4);
   color: var(--color-text);
-  box-shadow: var(--checkbox-shadow, none), inset 0 var(--border-width) calc(var(--border-width) * 2) 0 rgba(0, 0, 0, calc(var(--checkbox-depth, 1.5) * 0.1)), inset 0 calc(-1 * var(--border-width)) 0 0 rgba(255, 255, 255, calc(var(--checkbox-depth, 1.5) * 0.1)), inset 0 0 0 0 rgba(0, 0, 0, 0), 0 0 0 0 rgba(0, 0, 0, 0);
+  box-shadow: var(--checkbox-resting, var(--checkbox-shadow, none), inset 0 var(--border-width) calc(var(--border-width) * 2) 0 rgba(0, 0, 0, calc(var(--checkbox-depth, 1.5) * 0.1)), inset 0 calc(-1 * var(--border-width)) 0 0 rgba(255, 255, 255, calc(var(--checkbox-depth, 1.5) * 0.1)), inset 0 0 0 0 rgba(0, 0, 0, 0), 0 0 0 0 rgba(0, 0, 0, 0));
   transition-property: background-color, box-shadow, border-color;
 }
 
@@ -27,13 +27,13 @@ input[type="checkbox"]:not([role]) {
   &:checked {
     @apply bg-primary text-on-primary;
     border-color: var(--checkbox-checked-border, var(--color-primary));
-    box-shadow: var(--checkbox-shadow, none), inset 0 0 0 0 rgba(0, 0, 0, 0), inset 0 calc(-1 * var(--border-width)) 0 0 rgba(255, 255, 255, 0), inset 0 var(--spacing-2) calc(-1 * var(--spacing-1)) 0 rgba(255, 255, 255, calc(var(--checkbox-depth, 1.5) * 0.1)), inset 0 var(--border-width) 0 0 rgba(0, 0, 0, calc(var(--checkbox-depth, 1.5) * 0.1));
+    box-shadow: var(--checkbox-checked, var(--checkbox-shadow, none), inset 0 0 0 0 rgba(0, 0, 0, 0), inset 0 calc(-1 * var(--border-width)) 0 0 rgba(255, 255, 255, 0), inset 0 var(--spacing-2) calc(-1 * var(--spacing-1)) 0 rgba(255, 255, 255, calc(var(--checkbox-depth, 1.5) * 0.1)), inset 0 var(--border-width) 0 0 rgba(0, 0, 0, calc(var(--checkbox-depth, 1.5) * 0.1)));
   }
 
   &:indeterminate {
     @apply bg-primary text-on-primary;
     border-color: var(--checkbox-checked-border, var(--color-primary));
-    box-shadow: var(--checkbox-shadow, none), inset 0 0 0 0 rgba(0, 0, 0, 0), inset 0 calc(-1 * var(--border-width)) 0 0 rgba(255, 255, 255, 0), inset 0 var(--spacing-2) calc(-1 * var(--spacing-1)) 0 rgba(255, 255, 255, calc(var(--checkbox-depth, 1.5) * 0.1)), inset 0 var(--border-width) 0 0 rgba(0, 0, 0, calc(var(--checkbox-depth, 1.5) * 0.1));
+    box-shadow: var(--checkbox-checked, var(--checkbox-shadow, none), inset 0 0 0 0 rgba(0, 0, 0, 0), inset 0 calc(-1 * var(--border-width)) 0 0 rgba(255, 255, 255, 0), inset 0 var(--spacing-2) calc(-1 * var(--spacing-1)) 0 rgba(255, 255, 255, calc(var(--checkbox-depth, 1.5) * 0.1)), inset 0 var(--border-width) 0 0 rgba(0, 0, 0, calc(var(--checkbox-depth, 1.5) * 0.1)));
   }
 
   &:focus-visible {

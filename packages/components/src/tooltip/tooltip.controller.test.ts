@@ -203,7 +203,7 @@ test("Trigger and Content parts resolve styles reactively and preserve data-plac
   const owner = scope();
   try {
     owner.run(() => {
-      bindSpread(triggerEl, () => api.Trigger({ base: "secondary", open: "bg-surface-raised" }));
+      bindSpread(triggerEl, () => api.Trigger({ base: "button-secondary", open: "bg-surface-raised" }));
       const contentBag = api.Content({ base: "fixed", open: "opacity-100", closed: "opacity-0" });
       deepStrictEqual(contentBag["class"], "fixed opacity-0");
 
@@ -215,7 +215,7 @@ test("Trigger and Content parts resolve styles reactively and preserve data-plac
 
       bindSpread(panelEl, () => api.Content({ base: "fixed", open: "opacity-100", closed: "opacity-0" }));
       api.show();
-      deepStrictEqual(triggerEl.getAttribute("class"), "secondary bg-surface-raised");
+      deepStrictEqual(triggerEl.getAttribute("class"), "button-secondary bg-surface-raised");
       deepStrictEqual(panelEl.getAttribute("class"), "fixed opacity-100");
       deepStrictEqual(tooltip.manifest.parts, ["trigger", "content"]);
     });

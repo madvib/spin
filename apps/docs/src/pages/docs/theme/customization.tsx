@@ -5,6 +5,8 @@ import { A } from "@solidjs/router";
 import type { JSX } from "solid-js";
 import { Code, PageHeader, PropList, Section, type PropEntry } from "../../../ui/index.ts";
 import { THEMES_SNIPPETS } from "./themes.snippets.ts";
+import { ch, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 
 const MAPPING_ITEMS: readonly PropEntry[] = [
   {
@@ -22,8 +24,7 @@ const MAPPING_ITEMS: readonly PropEntry[] = [
   {
     name: "radius.md → --radius-md",
     badge: "rounded-md",
-    description:
-      "A shape step becomes the value spent by rounded-* utilities and element rules.",
+    description: "A shape step becomes the value spent by rounded-* utilities and element rules.",
   },
   {
     name: "shadow.md → --shadow-md",
@@ -35,107 +36,83 @@ const MAPPING_ITEMS: readonly PropEntry[] = [
 
 export default function ThemesCustomization(): JSX.Element {
   return (
-    <main class="flex flex-col">
+    <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
         title="Theme Files"
         lede="Edit the design contract directly; Spin compiles it into CSS."
       />
 
       <Section id="layout" title="One brand directory, focused layers">
-        <p class="max-w-prose">
-          A brand starts with <code>tokens.json</code>. Add palette, density, and
-          element files only when those concerns need their own source. The
-          generated manifest keeps the layers aligned.
+        <p class={ui({ maxWidth: ch(65) })}>
+          A brand starts with <code>tokens.json</code>. Add palette, density, and element files only
+          when those concerns need their own source. The generated manifest keeps the layers
+          aligned.
         </p>
-        <div class="my-3">
-          <Code
-            code={THEMES_SNIPPETS.brandLayers}
-            lang="bash"
-            title="Brand directory layout"
-          />
+        <div class={ui({ marginBlock: tokens.spacing[3] })}>
+          <Code code={THEMES_SNIPPETS.brandLayers} lang="bash" title="Brand directory layout" />
         </div>
-        <p class="max-w-prose">
-          The root <code>spin.ts</code> selects the design system and brand. The
-          bundler config remains tool wiring; it does not hold design decisions.
+        <p class={ui({ maxWidth: ch(65) })}>
+          The root <code>spin.ts</code> selects the design system and brand. The bundler config
+          remains tool wiring; it does not hold design decisions.
         </p>
-        <div class="my-3">
-          <Code
-            code={THEMES_SNIPPETS.studioConfig}
-            lang="ts"
-            title="spin.ts"
-          />
+        <div class={ui({ marginBlock: tokens.spacing[3] })}>
+          <Code code={THEMES_SNIPPETS.studioConfig} lang="ts" title="spin.ts" />
         </div>
       </Section>
 
       <Section id="overrides" title="Override only what changes">
-        <p class="max-w-prose">
-          Name the design language with <code>$extends</code>, then state the
-          decisions that make the brand distinct. Everything else continues to
-          resolve from the language.
+        <p class={ui({ maxWidth: ch(65) })}>
+          Name the design language with <code>$extends</code>, then state the decisions that make
+          the brand distinct. Everything else continues to resolve from the language.
         </p>
-        <div class="my-3">
-          <Code
-            code={THEMES_SNIPPETS.sparseExtends}
-            lang="json"
-            title="spin/acme/tokens.json"
-          />
+        <div class={ui({ marginBlock: tokens.spacing[3] })}>
+          <Code code={THEMES_SNIPPETS.sparseExtends} lang="json" title="spin/acme/tokens.json" />
         </div>
-        <p class="max-w-prose text-muted">
-          A full vendored snapshot is available through <code>--vendor</code>, but
-          it gives up the automatic benefit of language improvements.
+        <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
+          A full vendored snapshot is available through <code>--vendor</code>, but it gives up the
+          automatic benefit of language improvements.
         </p>
       </Section>
 
       <Section id="mapping" title="Tokens become variables and utilities">
-        <p class="max-w-prose">
-          The token path is the contract. Its segments become the CSS custom
-          property name, and the closed utility vocabulary spends that property.
-          Learn these four patterns and the rest of the theme reads the same way.
+        <p class={ui({ maxWidth: ch(65) })}>
+          The token path is the contract. Its segments become the CSS custom property name, and the
+          closed utility vocabulary spends that property. Learn these four patterns and the rest of
+          the theme reads the same way.
         </p>
-        <div class="my-3">
+        <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <PropList items={MAPPING_ITEMS} />
         </div>
       </Section>
 
       <Section id="elements" title="Change an element without changing the scale">
-        <p class="max-w-prose">
-          Global scales keep the product coherent. Per-element tokens handle the
-          exceptions: a card that needs more padding, a badge with a sharper edge,
-          or a checkbox with a different depth.
+        <p class={ui({ maxWidth: ch(65) })}>
+          Global scales keep the product coherent. Per-element tokens handle the exceptions: a card
+          that needs more padding, a badge with a sharper edge, or a checkbox with a different
+          depth.
         </p>
-        <div class="my-3">
-          <Code
-            code={THEMES_SNIPPETS.elementOverride}
-            lang="json"
-            title="Per-element overrides"
-          />
+        <div class={ui({ marginBlock: tokens.spacing[3] })}>
+          <Code code={THEMES_SNIPPETS.elementOverride} lang="json" title="Per-element overrides" />
         </div>
-        <p class="max-w-prose">
-          Typography follows the same rule. Re-point an element's{" "}
-          <code>.type</code> alias when you want it to use another named style
-          instead of forking the global type scale.
+        <p class={ui({ maxWidth: ch(65) })}>
+          Typography follows the same rule. Re-point an element's <code>.type</code> alias when you
+          want it to use another named style instead of forking the global type scale.
         </p>
-        <div class="my-3">
-          <Code
-            code={THEMES_SNIPPETS.typeAlias}
-            lang="json"
-            title="Type aliases"
-          />
+        <div class={ui({ marginBlock: tokens.spacing[3] })}>
+          <Code code={THEMES_SNIPPETS.typeAlias} lang="json" title="Type aliases" />
         </div>
       </Section>
 
       <Section id="facets" title="Keep variations in their own files">
-        <p class="max-w-prose">
+        <p class={ui({ maxWidth: ch(65) })}>
           Palette facets live in <code>spin/&lt;brand&gt;/themes/*.palette.json</code>. Density
           facets live in <code>spin/&lt;brand&gt;/themes/*.spacing.json</code>. They change one axis
-          and inherit everything else, so a new colorway never becomes a second
-          brand to maintain.
+          and inherit everything else, so a new colorway never becomes a second brand to maintain.
         </p>
-        <p class="max-w-prose text-muted">
+        <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
           See <A href="/docs/theme/facets">Alternate Palettes</A> and{" "}
-          <A href="/docs/theme/density">Density</A>. The complete token and
-          per-element catalog lives in{" "}
-          <A href="/docs/theme/reference">Token Reference</A>.
+          <A href="/docs/theme/density">Density</A>. The complete token and per-element catalog
+          lives in <A href="/docs/theme/reference">Token Reference</A>.
         </p>
       </Section>
     </main>

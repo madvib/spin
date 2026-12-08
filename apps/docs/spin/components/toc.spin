@@ -1,4 +1,6 @@
 <script lang="ts">
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { toc } from "@spinjs/components/toc";
 
 const s = toc({
@@ -7,19 +9,19 @@ const s = toc({
 });
 </script>
 
-<div {...s.Root({ base: "w-full" })}>
-  <nav {...s.Nav({ base: "flex flex-col gap-2" })}>
-    <span {...s.Title({ base: "flex items-center gap-2 type-overline uppercase text-muted" })}>
-      <span class="i-lucide-align-left icon-sm shrink-0" aria-hidden="true"></span>
+<div {...s.Root({ base: ui({ width: "full" }) })}>
+  <nav {...s.Nav({ base: ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] }) })}>
+    <span {...s.Title({ base: ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], textStyle: "overline", textTransform: "uppercase", color: tokens.color.text_muted }) })}>
+      <span class={`i-lucide-align-left icon-sm ${ui({ flexShrink: 0 })}`} aria-hidden="true"></span>
       <span>On this page</span>
     </span>
-    <ul {...s.List({ base: "flex flex-col" })}>
+    <ul {...s.List({ base: ui({ display: "flex", flexDirection: "column" }) })}>
       <template for={s.items} as={row} key={row.value}>
         <li {...s.Item(row)}>
           <a {...s.Link(row, {
-            base: "bare block border-s-2 py-1 ps-3 type-caption text-muted transition-colors duration-fast hover:border-strong",
-            deep: "ps-6",
-            active: "border-primary text-primary",
+            base: `button-bare ${ui({ display: "block", borderInlineStartWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, paddingBlock: tokens.spacing[1], paddingInlineStart: tokens.spacing[3], textStyle: "caption", color: tokens.color.text_muted, transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, states: { hover: { borderColor: tokens.color.border_strong } } })}`,
+            deep: ui({ paddingInlineStart: tokens.spacing[6] }),
+            active: ui({ borderColor: tokens.color.primary, color: tokens.color.primary }),
           })}>{row.label}</a>
         </li>
       </template>

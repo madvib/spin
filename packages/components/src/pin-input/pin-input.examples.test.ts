@@ -10,10 +10,7 @@ const LABELLED = ["basic", "field", "masked", "placeholder", "twofactor"];
 test("every labelled example names its field and renders its cells", () => {
   for (const stem of LABELLED) {
     const html = read(stem);
-    assert.ok(
-      html.includes("s.Label("),
-      `${stem} must render the label that names the pin`,
-    );
+    assert.ok(html.includes("s.Label("), `${stem} must render the label that names the pin`);
     assert.ok(
       html.includes("s.getItems()") && html.includes("s.Input(cell,"),
       `${stem} must iterate one cell input per index`,
@@ -40,7 +37,7 @@ test("the verification example renders cells without a form label", () => {
 test("the field example reports the weak pin in error ink", () => {
   const html = read("field");
   assert.ok(
-    html.includes("text-semantic-error"),
+    html.includes("tokens.color.semantic.error"),
     "the weak-pin warning must use the semantic error token",
   );
   assert.ok(

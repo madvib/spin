@@ -1,13 +1,13 @@
 /**
- * The authoring skill's reference, emitted from the primitive manifest and
+ * The authoring skill's reference, emitted from the recipes catalog and
  * the languages' named text styles.
  *
  * `references/primitives.md` is the exact closed vocabulary an agent spends:
- * every primitive's selector, its child parts, its closed variants, and every
- * `type-*` named text style the theme declares. The file is generated —
- * `renderAuthoringSkill` rebuilds it from `primitiveComponents` and
- * `authoringStyles` — so the reference and the rules cannot disagree; the
- * hand-written `references/components.md` beside it shows the machine
+ * every primitive's call, its slots, its closed selections, and every
+ * `textStyle` value the theme declares. The file is generated —
+ * `renderAuthoringSkill` rebuilds it from `describeRecipeCatalog` and
+ * `authoringStyles` — so the reference and the definitions cannot disagree;
+ * the hand-written `references/components.md` beside it shows the machine
  * workflow those primitives plug into.
  */
 
@@ -16,117 +16,102 @@ import {
   type ThemeDocument,
 } from "@spinjs/theme";
 import {
-  primitiveCategories,
-  primitiveComponents,
-  type PrimitiveComponent,
-} from "@spinjs/preset";
+  describeRecipeCatalog,
+  type RecipePrimitiveSummary,
+} from "@spinjs/recipes";
 
 /**
  * The named text styles the languages declare, in the order the documents
  * read them.
  */
 export function authoringStyles(): readonly string[] {
-  const styles: string[] = [];
-  const seen = new Set<string>();
+  const out: string[] = [];
   for (const document of Object.values(designLanguages)) {
     for (const name of documentStyles(document)) {
-      if (seen.has(name)) continue;
-      seen.add(name);
-      styles.push(name);
+      if (!out.includes(name)) out.push(name);
     }
   }
-  return styles;
+  return out;
 }
 
 /** The style names one theme document declares under `font.style`. */
 function documentStyles(document: ThemeDocument): readonly string[] {
-  const font = document["font"];
-  if (typeof font !== "object" || font === null) return [];
-  const style = (font as Record<string, unknown>)["style"];
-  if (typeof style !== "object" || style === null) return [];
-  return Object.keys(style).filter((key) => !key.startsWith("$"));
+  const font = (document as Record<string, unknown>)["font"] as
+    | Record<string, unknown>
+    | undefined;
+  const styles = font?.["style"] as Record<string, unknown> | undefined;
+  if (styles === undefined || typeof styles !== "object") return [];
+  return Object.keys(styles).filter((name) => !name.startsWith("$"));
 }
 
 /** One style's declared tuple, as the theme document states it. */
 export function authoringStyleTuple(name: string): Record<string, string> | undefined {
   for (const document of Object.values(designLanguages)) {
-    const font = (document as ThemeDocument)["font"];
-    if (typeof font !== "object" || font === null) continue;
-    const style = (font as Record<string, unknown>)["style"];
-    if (typeof style !== "object" || style === null) continue;
-    const entry = (style as Record<string, unknown>)[name];
-    if (typeof entry !== "object" || entry === null) continue;
-    const value = (entry as Record<string, unknown>)["$value"];
-    if (typeof value !== "object" || value === null) continue;
-    return value as Record<string, string>;
+    const font = (document as Record<string, unknown>)["font"] as
+      | Record<string, unknown>
+      | undefined;
+    const styles = font?.["style"] as Record<string, unknown> | undefined;
+    const body = styles?.[name] as Record<string, unknown> | undefined;
+    const value = body?.["$value"] as Record<string, unknown> | undefined;
+    if (value !== undefined && typeof value === "object") {
+      const tuple: Record<string, string> = {};
+      for (const [key, member] of Object.entries(value)) {
+        if (typeof member === "string") tuple[key] = member;
+      }
+      return tuple;
+    }
   }
   return undefined;
 }
 
 /**
- * The primitives reference, generated from the manifest and the languages.
+ * The primitives reference, generated from the catalog and the languages.
  *
- * A deterministic rendering: categories and components in manifest order, each
- * primitive naming its tags, its owned painted elements, its closed variants,
- * and the component tokens a brand states for it — then every `type-*` style
- * with its declared tuple. An agent reading the file gets the exact closed
- * vocabulary, and a primitive added to the rules appears without prose edits.
+ * A deterministic rendering: every primitive the definitions declare, each
+ * naming its call, its slots, its closed selections, and the component
+ * tokens a brand states for it — then every `textStyle` value with its
+ * declared tuple. An agent reading the file gets the exact closed
+ * vocabulary, and a primitive added to the definitions appears without
+ * prose edits.
  */
 export function renderAuthoringSkill(_template: string): string {
+  const catalog = describeRecipeCatalog(
+    designLanguages as unknown as Record<string, unknown>,
+  );
   const lines: string[] = [
     "# Spin primitives reference",
     "",
-    "Generated from the primitive manifest (`@spinjs/preset`) and the design",
+    "Generated from the recipes catalog (`@spinjs/recipes`) and the design",
     "languages' `font.style` entries (`@spinjs/theme`). Do not edit by hand —",
     "run `bun run skill` in `packages/dev` to regenerate.",
     "",
+    "## Primitives",
+    "",
   ];
-  for (const category of primitiveCategories) {
-    const members = Object.values(primitiveComponents).filter(
-      (component) => component.category === category.id,
-    );
-    if (members.length === 0) continue;
-    lines.push(`## ${category.label}`, "");
-    for (const component of members) lines.push(...renderComponent(component), "");
-  }
-  const unfiled = Object.values(primitiveComponents).filter(
-    (component) => component.category === undefined,
-  );
-  if (unfiled.length > 0) {
-    lines.push("## Utilities", "");
-    for (const component of unfiled) lines.push(...renderComponent(component), "");
+  for (const primitive of catalog.primitives) {
+    lines.push(...renderPrimitive(primitive), "");
   }
   lines.push(...renderMolecules(), ...renderStyles());
   return lines.join("\n");
 }
 
-/** One primitive's catalog entry: selector, parts, variants, brand tokens. */
-function renderComponent(component: PrimitiveComponent): string[] {
-  const lines: string[] = [`### ${component.name}`, ""];
-  const tags = [...component.tags];
+/** One primitive's catalog entry: call, slots, selections, brand tokens. */
+function renderPrimitive(primitive: RecipePrimitiveSummary): string[] {
+  const lines: string[] = [`### ${primitive.name}`, ""];
   lines.push(
-    tags.length > 0
-      ? `Write ${tags.map((tag) => `\`<${tag}>\``).join(", ")}.`
-      : "Class-only primitive: no bare tag.",
-  );
-  lines.push("");
-  for (const paint of component.scope.paints) {
-    if (paint.where === "descendant") continue;
-    const owns = [...paint.owns];
-    lines.push(
-      owns.length > 0
-        ? `- \`<${paint.tag}>\` owns ${owns.join(", ")}.`
-        : `- \`<${paint.tag}>\` lays out only.`,
-    );
-  }
-  const variants = [...component.variants];
-  lines.push(
+    `Call \`${primitive.name}()\` from \`@spinjs/recipes/primitives/${primitive.name}\`.`,
     "",
+  );
+  if (primitive.slots !== undefined && primitive.slots.length > 0) {
+    lines.push(`Slots: ${primitive.slots.map((slot) => `\`${slot}\``).join(", ")}.`, "");
+  }
+  const variants = [...primitive.variants];
+  lines.push(
     variants.length > 0
       ? `Closed variants: ${variants.map((variant) => `\`${variant}\``).join(", ")}.`
       : "No variants.",
   );
-  const tokens = [...component.component];
+  const tokens = [...primitive.component];
   if (tokens.length > 0) {
     lines.push("", "Brand tokens a brand states for this primitive:");
     for (const token of tokens) {
@@ -139,11 +124,11 @@ function renderComponent(component: PrimitiveComponent): string[] {
 /** Every named text style with its declared tuple. */
 function renderStyles(): string[] {
   const lines: string[] = ["## Named text styles", ""];
-  lines.push("Spend one `type-<name>` class to read in that voice.", "");
+  lines.push('Spend `textStyle: "<name>"` to read in that voice.', "");
   for (const name of authoringStyles()) {
     const tuple = authoringStyleTuple(name);
     lines.push(
-      `### type-${name}`,
+      `### "${name}"`,
       "",
       tuple === undefined
         ? "The theme declares this style."
@@ -163,12 +148,12 @@ function renderMolecules(): string[] {
     "",
     "Spend the role, not the value: the theme states each molecule per language.",
     "",
-    "- `rounded-control` — corners for interactive controls.",
-    "- `rounded-surface` — corners for cards, panels, and dialogs.",
-    "- `rounded-badge` — corners for tags and badges.",
-    "- `shadow-control`, `shadow-control-hover`, `shadow-control-active` — resting, hovered, and pressed elevation for controls.",
-    "- `shadow-surface` — elevation for cards, panels, and dialogs.",
-    "- `border-control` — edge color for framed controls.",
+    "- `tokens.radius.control` — corners for interactive controls.",
+    "- `tokens.radius.surface` — corners for cards, panels, and dialogs.",
+    "- `tokens.radius.badge` — corners for tags and badges.",
+    "- `tokens.shadow.control`, `tokens.shadow.control_hover`, `tokens.shadow.control_active` — resting, hovered, and pressed elevation for controls.",
+    "- `tokens.shadow.surface` — elevation for cards, panels, and dialogs.",
+    "- `tokens.color.border_control` — edge color for framed controls.",
     "",
   ];
 }

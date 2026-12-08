@@ -1,27 +1,29 @@
 <script lang="ts">
+import { rem, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { hoverCard } from "../hover-card.controller-def.ts";
 
 const ctl = hoverCard();
 </script>
 
-<div class="w-full flex flex-col gap-8 p-6">
-  <div class="flex flex-col gap-2">
+<div class={ui({ width: "full", display: "flex", flexDirection: "column", gap: tokens.spacing[8], padding: tokens.spacing[6] })}>
+  <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
     <strong>External Controls</strong>
-    <div class="flex gap-2">
-      <button id="hc-show" class="s-sm">Show Hover Card</button>
-      <button id="hc-hide" class="s-sm">Hide Hover Card</button>
+    <div class={ui({ display: "flex", gap: tokens.spacing[2] })}>
+      <button id="hc-show" class="button-sm">Show Hover Card</button>
+      <button id="hc-hide" class="button-sm">Hide Hover Card</button>
     </div>
     <p
-      class="text-muted">Current state: <span class="type-label" id="hc-state">Closed</span></p>
+      class={ui({ color: tokens.color.text_muted })}>Current state: <span class={ui({ textStyle: "label" })} id="hc-state">Closed</span></p>
   </div>
-  <div {...ctl.Root({ base: "flex items-center justify-center py-12" })}>
-    <span {...ctl.Trigger({ base: "cursor-pointer rounded-lg border bg-surface-raised px-4 py-2 type-body transition-colors hover:bg-surface" })}>Controlled Hover Card</span>
+  <div {...ctl.Root({ base: ui({ display: "flex", alignItems: "center", justifyContent: "center", paddingBlock: tokens.spacing[12] }) })}>
+    <span {...ctl.Trigger({ base: ui({ cursor: "pointer", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, paddingInline: tokens.spacing[4], paddingBlock: tokens.spacing[2], textStyle: "body", transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface } } }) })}>Controlled Hover Card</span>
 
-    <div {...ctl.Content({ base: "fixed m-0 rounded-lg border bg-surface-raised p-4 shadow-lg max-w-[20rem]" })}>
-      <div class="flex flex-col gap-2">
+    <div {...ctl.Content({ base: ui({ position: "fixed", margin: 0, borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4], boxShadow: tokens.shadow.lg, maxWidth: rem(20) }) })}>
+      <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
         <strong>Controlled Hover Card</strong>
         <p
-          class="text-muted">This hover card's open state is controlled externally via the buttons above.</p>
+          class={ui({ color: tokens.color.text_muted })}>This hover card's open state is controlled externally via the buttons above.</p>
       </div>
     </div>
   </div>

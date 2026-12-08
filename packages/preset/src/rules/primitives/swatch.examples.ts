@@ -40,26 +40,26 @@ export const SWATCH_EXAMPLES: readonly SwatchExample[] = [
   {
     name: "Dot in a list row",
     html: row(
-      `          <swatch style="--swatch: #3b82f6" class="s-md" aria-label="blue"></swatch>
+      `          <swatch style="--swatch: #3b82f6" class="swatch-md" aria-label="blue"></swatch>
           <span>Primary</span>`,
     ),
   },
   {
     name: "Palette",
     html: row(
-      `          <swatch style="--swatch: #3b82f6" class="s-lg" aria-label="blue"></swatch>
-          <swatch style="--swatch: #22c55e" class="s-lg" aria-label="green"></swatch>
-          <swatch style="--swatch: #eab308" class="s-lg" aria-label="yellow"></swatch>
-          <swatch style="--swatch: #ef4444" class="s-lg" aria-label="red"></swatch>
-          <swatch style="--swatch: #a855f7" class="s-lg" aria-label="purple"></swatch>`,
+      `          <swatch style="--swatch: #3b82f6" class="swatch-lg" aria-label="blue"></swatch>
+          <swatch style="--swatch: #22c55e" class="swatch-lg" aria-label="green"></swatch>
+          <swatch style="--swatch: #eab308" class="swatch-lg" aria-label="yellow"></swatch>
+          <swatch style="--swatch: #ef4444" class="swatch-lg" aria-label="red"></swatch>
+          <swatch style="--swatch: #a855f7" class="swatch-lg" aria-label="purple"></swatch>`,
     ),
   },
   {
     name: "Sized variants",
     html: row(
-      `          <swatch style="--swatch: #ef4444" class="s-sm" aria-label="small"></swatch>
-          <swatch style="--swatch: #22c55e" class="s-md" aria-label="medium"></swatch>
-          <swatch style="--swatch: #eab308" class="s-lg" aria-label="large"></swatch>`,
+      `          <swatch style="--swatch: #ef4444" class="swatch-sm" aria-label="small"></swatch>
+          <swatch style="--swatch: #22c55e" class="swatch-md" aria-label="medium"></swatch>
+          <swatch style="--swatch: #eab308" class="swatch-lg" aria-label="large"></swatch>`,
     ),
   },
 ];

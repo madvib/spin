@@ -37,16 +37,16 @@ export const PANEL_EXAMPLES: readonly PanelExample[] = [
     name: "Panel · options",
     html: `<div class="panel w-64">
       <div class="panel-list" role="listbox" aria-label="Region">
-        <button type="button" class="bare flex w-full items-center justify-between rounded-sm px-2 py-1 text-left" data-highlighted>
+        <button type="button" class="button-bare flex w-full items-center justify-between rounded-sm px-2 py-1 text-left" data-highlighted>
           <span>Europe (Frankfurt)</span>
           <kbd>1</kbd>
         </button>
-        <button type="button" class="bare flex w-full items-center justify-between rounded-sm px-2 py-1 text-left" aria-selected="true">
+        <button type="button" class="button-bare flex w-full items-center justify-between rounded-sm px-2 py-1 text-left" aria-selected="true">
           <span>US East (Virginia)</span>
           <span class="i-lucide-check icon-sm text-primary" aria-hidden="true"></span>
         </button>
         <hr>
-        <button type="button" class="bare flex w-full items-center justify-between rounded-sm px-2 py-1 text-left" disabled data-disabled>
+        <button type="button" class="button-bare flex w-full items-center justify-between rounded-sm px-2 py-1 text-left" disabled data-disabled>
           <span>Asia Pacific (Tokyo)</span>
           <badge class="badge-sm badge-neutral">Full</badge>
         </button>

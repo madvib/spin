@@ -1,17 +1,13 @@
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  For,
-  Show,
-} from "solid-js";
+import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import { themeModes, toHex } from "@spinjs/theme";
 import { registry, refetchThemes, note } from "../lib/store.ts";
 import { refetchProjectThemes } from "../components/Settings.tsx";
 import { createFacet, problemText } from "../lib/themes.ts";
 import { ThemePreview } from "./ThemePreview.tsx";
 import { seedTokens } from "../lib/overview.ts";
-
+import { cx, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { button } from "@spinjs/recipes/primitives";
 
 const TITLES = ["Source", "Palette", "Name"];
 
@@ -96,23 +92,65 @@ export function GenerateTheme(props: { onDone: () => void; onCancel: () => void 
     const labelOf = (r: Role): string =>
       r === "primary" ? "Primary" : r === "secondary" ? "Secondary" : "Accent";
     return (
-      <div class="stack gap-4 pt-2">
-        <div class="flex items-center gap-2" role="group" aria-label="Roles">
+      <div
+        class={ui({
+          display: "flex",
+          flexDirection: "column",
+          gap: tokens.spacing[4],
+          paddingTop: tokens.spacing[2],
+        })}
+      >
+        <div
+          class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}
+          role="group"
+          aria-label="Roles"
+        >
           <For each={roles}>
             {(r) => (
               <button
                 type="button"
-                class="bare flex min-w-0 flex-1 items-center gap-2 rounded-md border p-2 text-left"
+                class={cx(
+                  button({ tone: "bare" }),
+                  ui({
+                    display: "flex",
+                    minWidth: 0,
+                    flex: 1,
+                    alignItems: "center",
+                    gap: tokens.spacing[2],
+                    borderRadius: tokens.radius.md,
+                    borderWidth: tokens.border.width,
+                    borderStyle: "solid",
+                    borderColor: tokens.color.border,
+                    padding: tokens.spacing[2],
+                    textAlign: "left",
+                  }),
+                )}
                 classList={{ "border-primary border-2": role() === r }}
                 aria-pressed={role() === r}
                 onClick={() => setRole(r)}
               >
                 <span
-                  class="h-8 w-8 shrink-0 rounded-md border"
+                  class={ui({
+                    height: tokens.spacing[8],
+                    width: tokens.spacing[8],
+                    flexShrink: 0,
+                    borderRadius: tokens.radius.md,
+                    borderWidth: tokens.border.width,
+                    borderStyle: "solid",
+                    borderColor: tokens.color.border,
+                  })}
                   style={{ background: toHex(shownFor(r)) ?? shownFor(r) }}
                 />
-                <span class="min-w-0">
-                  <span class="block truncate type-label">
+                <span class={ui({ minWidth: 0 })}>
+                  <span
+                    class={ui({
+                      display: "block",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                      textStyle: "label",
+                    })}
+                  >
                     {labelOf(r)}
                   </span>
                 </span>
@@ -120,13 +158,14 @@ export function GenerateTheme(props: { onDone: () => void; onCancel: () => void 
             )}
           </For>
         </div>
-        <div class="stack-sm">
+        <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
           <studio-color-picker-inline
             prop:value={seed()}
             prop:format="hex"
             prop:inline={true}
             on:value-change-end={(e: CustomEvent<{ value: string }>) =>
-              setRoleValue(role(), e.detail.value)}
+              setRoleValue(role(), e.detail.value)
+            }
           >
             <span slot="label">{labelOf(role())}</span>
           </studio-color-picker-inline>
@@ -140,14 +179,53 @@ export function GenerateTheme(props: { onDone: () => void; onCancel: () => void 
   }
 
   return (
-    <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
-      <div class="stack min-w-0 gap-6">
-        <ol class="flex flex-wrap items-center gap-2" aria-label="New palette steps">
+    <div
+      class={ui({
+        display: "grid",
+        gridTemplateColumns: { base: 1, md: 2 },
+        gap: tokens.spacing[6],
+      })}
+    >
+      <div
+        class={ui({
+          display: "flex",
+          flexDirection: "column",
+          gap: tokens.spacing[6],
+          minWidth: 0,
+        })}
+      >
+        <ol
+          class={ui({
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            gap: tokens.spacing[2],
+          })}
+          aria-label="New palette steps"
+        >
           <For each={TITLES}>
             {(title, index) => (
-              <li class="flex flex-none items-center gap-2">
+              <li
+                class={ui({
+                  display: "flex",
+                  flex: "none",
+                  alignItems: "center",
+                  gap: tokens.spacing[2],
+                })}
+              >
                 <span
-                  class="grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-solid type-body-emphasized"
+                  class={ui({
+                    display: "grid",
+                    height: tokens.spacing[8],
+                    width: tokens.spacing[8],
+                    flexShrink: 0,
+                    placeItems: "center",
+                    borderRadius: tokens.radius.full,
+                    borderWidth: tokens.border.width_2,
+                    borderStyle: "solid",
+                    borderColor: tokens.color.border,
+                    textStyle: "body-emphasized",
+                  })}
                   classList={{
                     "border-primary bg-primary text-on-primary": index() <= step(),
                     "border bg-surface-raised text-muted": index() > step(),
@@ -156,20 +234,43 @@ export function GenerateTheme(props: { onDone: () => void; onCancel: () => void 
                 >
                   {index() + 1}
                 </span>
-                <span class="whitespace-nowrap type-caption-emphasized">{title}</span>
+                <span class={ui({ whiteSpace: "nowrap", textStyle: "caption-emphasized" })}>
+                  {title}
+                </span>
               </li>
             )}
           </For>
         </ol>
 
-        <div class="min-w-0">
+        <div class={ui({ minWidth: 0 })}>
           <Show when={step() === 0}>
-            <div class="grid min-w-0 grid-cols-2 gap-2" role="group" aria-label="Source">
+            <div
+              class={ui({
+                display: "grid",
+                minWidth: 0,
+                gridTemplateColumns: 2,
+                gap: tokens.spacing[2],
+              })}
+              role="group"
+              aria-label="Source"
+            >
               <For each={registry() ?? []}>
                 {(theme) => (
                   <button
                     type="button"
-                    class="bare min-w-0 overflow-hidden rounded-md border p-1 text-left"
+                    class={cx(
+                      button({ tone: "bare" }),
+                      ui({
+                        minWidth: 0,
+                        overflow: "hidden",
+                        borderRadius: tokens.radius.md,
+                        borderWidth: tokens.border.width,
+                        borderStyle: "solid",
+                        borderColor: tokens.color.border,
+                        padding: tokens.spacing[1],
+                        textAlign: "left",
+                      }),
+                    )}
                     classList={{ "border-primary border-2": sourceName() === theme.name }}
                     aria-pressed={sourceName() === theme.name}
                     onClick={() => setSourceName(theme.name)}
@@ -179,7 +280,9 @@ export function GenerateTheme(props: { onDone: () => void; onCancel: () => void 
                 )}
               </For>
               <Show when={(registry() ?? []).length === 0}>
-                <span class="block type-caption">No themes yet — save one first, then start from it.</span>
+                <span class={ui({ display: "block", textStyle: "caption" })}>
+                  No themes yet — save one first, then start from it.
+                </span>
               </Show>
             </div>
           </Show>
@@ -189,7 +292,14 @@ export function GenerateTheme(props: { onDone: () => void; onCancel: () => void 
           </Show>
 
           <Show when={step() === 2}>
-            <div class="stack gap-4 pt-2">
+            <div
+              class={ui({
+                display: "flex",
+                flexDirection: "column",
+                gap: tokens.spacing[4],
+                paddingTop: tokens.spacing[2],
+              })}
+            >
               <input
                 type="text"
                 placeholder="Name"
@@ -197,7 +307,7 @@ export function GenerateTheme(props: { onDone: () => void; onCancel: () => void 
                 onInput={(e) => setName(e.currentTarget.value)}
               />
               <Show when={problem() !== null}>
-                <p class="text-semantic-error" role="alert">
+                <p class={ui({ color: tokens.color.semantic.error })} role="alert">
                   {problem()}
                 </p>
               </Show>
@@ -205,20 +315,34 @@ export function GenerateTheme(props: { onDone: () => void; onCancel: () => void 
           </Show>
         </div>
 
-        <div class="flex items-center justify-between gap-4 border-t pt-4">
+        <div
+          class={ui({
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "between",
+            gap: tokens.spacing[4],
+            borderTopWidth: tokens.border.width,
+            borderStyle: "solid",
+            borderColor: tokens.color.border,
+            paddingTop: tokens.spacing[4],
+          })}
+        >
           <button
             type="button"
-            class="secondary disabled:opacity-50"
+            class={cx(
+              button({ tone: "secondary" }),
+              ui({ states: { disabled: { opacity: 0.5 } } }),
+            )}
             disabled={step() === 0}
             onClick={() => setStep((s) => Math.max(0, s - 1))}
           >
             Back
           </button>
-          <div class="flex items-center gap-2">
+          <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
             <Show when={step() < 2}>
               <button
                 type="button"
-                class="disabled:opacity-50"
+                class={ui({ states: { disabled: { opacity: 0.5 } } })}
                 onClick={() => setStep((s) => Math.min(2, s + 1))}
               >
                 Next
@@ -229,14 +353,14 @@ export function GenerateTheme(props: { onDone: () => void; onCancel: () => void 
                 Create
               </button>
             </Show>
-            <button type="button" class="secondary" onClick={props.onCancel}>
+            <button type="button" class={button({ tone: "secondary" })} onClick={props.onCancel}>
               Cancel
             </button>
           </div>
         </div>
       </div>
 
-      <div class="sticky top-0 min-w-0">
+      <div class={ui({ position: "sticky", top: 0, minWidth: 0 })}>
         <ThemePreview text={sourceText()} name={previewName()} />
       </div>
     </div>

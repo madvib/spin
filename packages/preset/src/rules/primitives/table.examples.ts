@@ -92,7 +92,7 @@ export const TABLE_EXAMPLES: readonly TableExample[] = [
   },
   {
     name: "Striped rows",
-    html: `<table class="striped">
+    html: `<table class="table-striped">
           <thead>
             <tr><th scope="col">Service</th><th scope="col">Deploys</th></tr>
           </thead>
@@ -106,7 +106,7 @@ export const TABLE_EXAMPLES: readonly TableExample[] = [
   },
   {
     name: "Wrapping prose cells",
-    html: `<table class="wrap">
+    html: `<table class="table-wrap">
           <thead>
             <tr><th scope="col">Command</th><th scope="col">What it does</th></tr>
           </thead>

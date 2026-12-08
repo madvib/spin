@@ -168,7 +168,7 @@ test("variants a component defines reach the lint's vocabulary", () => {
   // defines has to survive into the union — otherwise authored code is
   // rejected for using a class the theme itself ships.
   const all = primitiveVariants();
-  for (const variant of ["striped", "secondary", "contrast", "panel-list"]) {
+  for (const variant of ["table-striped", "button-secondary", "button-contrast", "panel-list"]) {
     if (!all.has(variant)) {
       throw new Error(
         `--${variant} is defined by a component but missing from the lint vocabulary`,

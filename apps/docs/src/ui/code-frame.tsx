@@ -5,6 +5,9 @@
 import { createMemo, createSignal, For, onCleanup, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { CODE_INK, tokenizeCode } from "@spinjs/kit";
+import { cx, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { button } from "@spinjs/recipes/primitives";
 
 const COPIED_MS = 1400;
 
@@ -24,19 +27,13 @@ export function CodeFrame(props: {
     const trimmed = props.code.trim();
     if (trimmed.startsWith("<")) return "html";
     if (trimmed.startsWith("{") || trimmed.startsWith("[")) return "json";
-    if (
-      trimmed.startsWith("npm ") ||
-      trimmed.startsWith("npx ") ||
-      trimmed.startsWith("bun ")
-    ) {
+    if (trimmed.startsWith("npm ") || trimmed.startsWith("npx ") || trimmed.startsWith("bun ")) {
       return "bash";
     }
     return "ts";
   };
 
-  const tokens = createMemo(() =>
-    tokenizeCode(props.code.trim(), effectiveLang()),
-  );
+  const codeTokens = createMemo(() => tokenizeCode(props.code.trim(), effectiveLang()));
 
   const onCopy = async () => {
     try {
@@ -58,23 +55,45 @@ export function CodeFrame(props: {
         props.class ?? ""
       }`}
     >
-      <div class="flex items-center justify-between gap-2 border-b bg-surface-raised px-3 py-1">
-        <span class="type-caption text-muted">
+      <div
+        class={ui({
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "between",
+          gap: tokens.spacing[2],
+          borderBottomWidth: tokens.border.width,
+          borderStyle: "solid",
+          borderColor: tokens.color.border,
+          backgroundColor: tokens.color.surface_raised,
+          paddingInline: tokens.spacing[3],
+          paddingBlock: tokens.spacing[1],
+        })}
+      >
+        <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
           {headerLabel()}
         </span>
         <Show when={showCopy()}>
           <button
             type="button"
             onClick={onCopy}
-            aria-label={
-              props.title ? `Copy ${props.title}` : "Copy code snippet"
-            }
-             class="subtle s-xs inline-flex items-center gap-1 type-code text-muted transition-colors duration-fast"
+            aria-label={props.title ? `Copy ${props.title}` : "Copy code snippet"}
+            class={cx(
+              button({ tone: "subtle", size: "xs" }),
+              ui({
+                display: "inline-flex",
+                alignItems: "center",
+                gap: tokens.spacing[1],
+                textStyle: "code",
+                color: tokens.color.text_muted,
+                transitionProperty: "colors",
+                transitionDuration: tokens.motion.duration.fast,
+              }),
+            )}
           >
             <span
               class={
                 copied()
-                  ? "i-lucide-check icon-sm text-primary"
+                  ? cx("i-lucide-check icon-sm", ui({ color: tokens.color.primary }))
                   : "i-lucide-copy icon-sm"
               }
               aria-hidden="true"
@@ -83,12 +102,23 @@ export function CodeFrame(props: {
           </button>
         </Show>
       </div>
-      <pre class="max-w-full whitespace-pre-wrap break-words rounded-none border-0 bg-surface p-4 type-code">
+      <pre
+        class={ui({
+          maxWidth: "full",
+          whiteSpace: "pre-wrap",
+          overflowWrap: "break-word",
+          borderRadius: 0,
+          borderWidth: 0,
+          borderStyle: "solid",
+          borderColor: tokens.color.border,
+          backgroundColor: tokens.color.surface,
+          padding: tokens.spacing[4],
+          textStyle: "code",
+        })}
+      >
         <code>
-          <For each={tokens()}>
-            {(token) => (
-              <span class={CODE_INK[token.type]}>{token.value}</span>
-            )}
+          <For each={codeTokens()}>
+            {(token) => <span class={CODE_INK[token.type]}>{token.value}</span>}
           </For>
         </code>
       </pre>
@@ -99,15 +129,8 @@ export function CodeFrame(props: {
 export function Code(props: {
   code: string;
   class?: string;
-  lang?: "html" | "json" | "ts" | "bash" | "md" | "css";
+  lang?: "html" | "json" | "ts" | "bash" | "md" | "css" | "text";
   title?: string;
 }): JSX.Element {
-  return (
-    <CodeFrame
-      code={props.code}
-      class={props.class}
-      lang={props.lang}
-      title={props.title}
-    />
-  );
+  return <CodeFrame code={props.code} class={props.class} lang={props.lang} title={props.title} />;
 }

@@ -11,45 +11,57 @@ import studioTheme from "../../theme.json" with { type: "json" };
  * Studio preferences. How the tool behaves — never what the project
  * contains.
  */
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 export default function PreferencesPage() {
-  const studioChips = createMemo(() =>
-    paletteChips(JSON.stringify(studioTheme), "light")
-  );
+  const studioChips = createMemo(() => paletteChips(JSON.stringify(studioTheme), "light"));
 
   return (
-    <ConcernPage
-      title="Preferences"
-      note="Project configuration and studio behavior settings."
-    >
+    <ConcernPage title="Preferences" note="Project configuration and studio behavior settings.">
       <Section
         title="Project"
         fact={project()?.wired ? "wired" : "unwired"}
         note="The project directory and build configuration the studio is connected to."
       >
         <Frame>
-          <div class="grid gap-3 sm:grid-cols-2">
-            <div class="stack-xs">
-              <span class="type-caption text-muted">Root</span>
-              <code class="truncate">{project()?.root ?? "—"}</code>
+          <div
+            class={ui({ display: "grid", gap: tokens.spacing[3], gridTemplateColumns: { sm: 2 } })}
+          >
+            <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
+              <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>Root</span>
+              <code
+                class={ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}
+              >
+                {project()?.root ?? "—"}
+              </code>
             </div>
-            <div class="stack-xs">
-              <span class="type-caption text-muted">Preset status</span>
-              <code class="truncate">
+            <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
+              <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
+                Preset status
+              </span>
+              <code
+                class={ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}
+              >
                 {project()?.wired ? "spinPreset wired" : "not wired"}
               </code>
             </div>
-            <div class="stack-xs">
-              <span class="type-caption text-muted">Themes</span>
-              <span class="type-body">
+            <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
+              <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
+                Themes
+              </span>
+              <span class={ui({ textStyle: "body" })}>
                 {registry()?.filter((t) => t.file !== null).length ?? 0} project
                 {" · "}
-                {registry()?.filter((t) => t.file === null).length ?? 0}{" "}
-                built-ins
+                {registry()?.filter((t) => t.file === null).length ?? 0} built-ins
               </span>
             </div>
-            <div class="stack-xs">
-              <span class="type-caption text-muted">Themes directory</span>
-              <code class="truncate">
+            <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
+              <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
+                Themes directory
+              </span>
+              <code
+                class={ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}
+              >
                 {project()?.spin ? "spin/" : "not initialized"}
               </code>
             </div>
@@ -75,17 +87,48 @@ export default function PreferencesPage() {
         note="The top bar and studio chrome wear this theme and never the project's, so editing a theme cannot restyle the tool you are editing it with."
       >
         <Frame>
-          <div class="flex flex-wrap gap-3">
+          <div class={ui({ display: "flex", flexWrap: "wrap", gap: tokens.spacing[3] })}>
             <For each={studioChips()}>
               {(chip) => (
-                <figure class="stack-sm w-20">
+                <figure
+                  class={ui({
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: tokens.spacing[2],
+                    width: tokens.spacing[20],
+                  })}
+                >
                   <span
-                    class="block h-10 w-full rounded-md border"
+                    class={ui({
+                      display: "block",
+                      height: tokens.spacing[10],
+                      width: "full",
+                      borderRadius: tokens.radius.md,
+                      borderWidth: tokens.border.width,
+                      borderStyle: "solid",
+                      borderColor: tokens.color.border,
+                    })}
                     style={{ background: chip.value }}
                     aria-hidden="true"
                   />
-                  <figcaption class="truncate">{chip.label}</figcaption>
-                  <code class="truncate">{chip.value}</code>
+                  <figcaption
+                    class={ui({
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                    })}
+                  >
+                    {chip.label}
+                  </figcaption>
+                  <code
+                    class={ui({
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                    })}
+                  >
+                    {chip.value}
+                  </code>
                 </figure>
               )}
             </For>
@@ -95,4 +138,3 @@ export default function PreferencesPage() {
     </ConcernPage>
   );
 }
-

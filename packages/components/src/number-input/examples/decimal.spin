@@ -1,34 +1,36 @@
 <script lang="ts">
+import { outset, rem, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { numberInput } from "../number-input.presentation.ts";
 
 const s = numberInput({ defaultValue: "3.14159", step: "0.001" });
 </script>
 
-<div {...s.Root({ base: "w-full" })}>
-  <div class="mb-1 flex items-center justify-between gap-2">
+<div {...s.Root({ base: ui({ width: "full" }) })}>
+  <div class={ui({ marginBottom: tokens.spacing[1], display: "flex", alignItems: "center", justifyContent: "between", gap: tokens.spacing[2] })}>
     <label {...s.Label({
-      base: "transition-opacity duration-fast ease-decelerate",
-      disabled: "opacity-50",
+      base: ui({ transitionProperty: ["opacity"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+      disabled: ui({ opacity: 0.5 }),
     })}>Precision Value</label>
-    <span {...s.ValueText({ base: "type-caption text-muted tabular-nums transition-colors duration-fast" })}>{s.value}</span>
+    <span {...s.ValueText({ base: ui({ textStyle: "caption", color: tokens.color.text_muted, fontVariantNumeric: "tabular-nums", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast }) })}>{s.value}</span>
   </div>
 
-  <div {...s.Control({ base: "flex items-center gap-2" })}>
+  <div {...s.Control({ base: ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] }) })}>
     <button {...s.DecrementTrigger({
-      base: "secondary icon s-sm",
-      disabled: "cursor-not-allowed opacity-50",
-    })}><span aria-hidden="true"><span class="inline-block icon-sm i-lucide-minus" aria-hidden="true"></span></span></button>
+      base: "button-secondary button-icon-only button-sm",
+      disabled: ui({ cursor: "not-allowed", opacity: 0.5 }),
+    })}><span aria-hidden="true"><span class={`icon-sm i-lucide-minus ${ui({ display: "inline-block" })}`} aria-hidden="true"></span></span></button>
     <input {...s.Input({
-      base: "w-[5rem] tabular-nums",
-      disabled: "opacity-50",
-      focused: "ring-2 ring-border-strong",
-      invalid: "border-strong text-primary",
+      base: ui({ width: rem(5), fontVariantNumeric: "tabular-nums" }),
+      disabled: ui({ opacity: 0.5 }),
+      focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
+      invalid: ui({ borderColor: tokens.color.border_strong, color: tokens.color.primary }),
     })} />
     <button {...s.IncrementTrigger({
-      base: "secondary icon s-sm",
-      disabled: "cursor-not-allowed opacity-50",
-    })}><span aria-hidden="true"><span class="inline-block icon-sm i-lucide-plus" aria-hidden="true"></span></span></button>
+      base: "button-secondary button-icon-only button-sm",
+      disabled: ui({ cursor: "not-allowed", opacity: 0.5 }),
+    })}><span aria-hidden="true"><span class={`icon-sm i-lucide-plus ${ui({ display: "inline-block" })}`} aria-hidden="true"></span></span></button>
   </div>
 
-  <div class="type-caption text-muted">Step: 0.001, up to 5 decimal places</div>
+  <div class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>Step: 0.001, up to 5 decimal places</div>
 </div>

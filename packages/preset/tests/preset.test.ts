@@ -985,7 +985,7 @@ test("the primitives layer can be turned off entirely", async () => {
     primitives: false,
   }).then((uno) => uno.generate("button"));
   assert(
-    !css.includes(".secondary"),
+    !css.includes(".button-secondary"),
     `expected no primitive rules with primitives: false, got:\n${css}`,
   );
   // The utilities still work; only the component layer is gone.
@@ -1004,9 +1004,9 @@ test("the primitives layer can be opted into per component", async () => {
   const { css } = await generatorFor({
     themes: { default: workingTreeDocument() },
     primitives: ["button"],
-  }).then((uno) => uno.generate("button secondary"));
+  }).then((uno) => uno.generate("button button-secondary"));
   assert(
-    css.includes(".secondary"),
+    css.includes(".button-secondary"),
     `button should be present when named:\n${css}`,
   );
   assert(

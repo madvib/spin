@@ -45,8 +45,8 @@ export const JOIN_EXAMPLES: readonly JoinExample[] = [
     html: row(
       `  <div class="join">
     <button class="join-item" type="button">Deploy</button>
-    <button class="join-item secondary" type="button">Schedule</button>
-    <button class="join-item secondary" type="button">Rollback</button>
+    <button class="join-item button-secondary" type="button">Schedule</button>
+    <button class="join-item button-secondary" type="button">Rollback</button>
   </div>`,
     ),
   },
@@ -64,7 +64,7 @@ export const JOIN_EXAMPLES: readonly JoinExample[] = [
     html: row(
       `  <div class="join">
     <button class="join-item" type="button">Deploy v4.12.0</button>
-    <button class="join-item secondary icon" type="button" aria-label="More deploy options"><i class="i-lucide-chevron-down button-icon"></i></button>
+    <button class="join-item button-secondary button-icon-only" type="button" aria-label="More deploy options"><i class="i-lucide-chevron-down button-icon"></i></button>
   </div>`,
     ),
   },
@@ -73,7 +73,7 @@ export const JOIN_EXAMPLES: readonly JoinExample[] = [
     html: `<div class="flex flex-wrap items-center justify-center gap-2">
   <div class="join">
     <button class="join-item" type="button">Deploy</button>
-    <button class="join-item secondary" type="button">Deploy and watch</button>
+    <button class="join-item button-secondary" type="button">Deploy and watch</button>
   </div>
   <span>The build log streams while the deploy runs.</span>
 </div>`,

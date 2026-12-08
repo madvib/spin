@@ -7,6 +7,8 @@ import type { JSX } from "solid-js";
 import { Markdown } from "../../../markdown/markdown.tsx";
 import { PageHeader, PlaygroundEmbed, Section } from "../../../ui/index.ts";
 import startMd from "../../../content/start.md?raw";
+import { ch, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 
 const NEXT: readonly {
   readonly title: string;
@@ -47,7 +49,7 @@ const NEXT: readonly {
 
 export default function GettingStartedOverview(): JSX.Element {
   return (
-    <main class="flex flex-col">
+    <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
         title="What is Spin?"
         lede="Styles for HTML, interactive components, and a visual theme editor."
@@ -56,25 +58,50 @@ export default function GettingStartedOverview(): JSX.Element {
       <Markdown text={startMd} />
 
       <Section id="live-preview" title="Interactive preview">
-        <p class="max-w-prose">
-          Switch themes and light or dark mode in the top bar to see how
-          semantic HTML and Spin elements adapt live, or open the example in
-          the full Playground.
+        <p class={ui({ maxWidth: ch(65) })}>
+          Switch themes and light or dark mode in the top bar to see how semantic HTML and Spin
+          elements adapt live, or open the example in the full Playground.
         </p>
-        <div class="mt-3">
+        <div class={ui({ marginTop: tokens.spacing[3] })}>
           <PlaygroundEmbed exampleId="elements-form" compact />
         </div>
       </Section>
 
       <Section id="next-steps" title="Explore Getting Started">
-        <div class="mt-2 grid gap-3 sm:grid-cols-2">
+        <div
+          class={ui({
+            marginTop: tokens.spacing[2],
+            display: "grid",
+            gap: tokens.spacing[3],
+            gridTemplateColumns: { sm: 2 },
+          })}
+        >
           <For each={NEXT}>
             {(item) => (
               <A
                 href={item.href}
-                class="flex flex-col gap-1 rounded-lg border bg-surface p-4 no-underline transition-colors duration-fast hover:border-strong hover:bg-surface-raised"
+                class={ui({
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: tokens.spacing[1],
+                  borderRadius: tokens.radius.lg,
+                  borderWidth: tokens.border.width,
+                  borderStyle: "solid",
+                  borderColor: tokens.color.border,
+                  backgroundColor: tokens.color.surface,
+                  padding: tokens.spacing[4],
+                  textDecorationLine: "none",
+                  transitionProperty: "colors",
+                  transitionDuration: tokens.motion.duration.fast,
+                  states: {
+                    hover: {
+                      borderColor: tokens.color.border_strong,
+                      backgroundColor: tokens.color.surface_raised,
+                    },
+                  },
+                })}
               >
-                <div class="type-body-emphasized">{item.title}</div>
+                <div class={ui({ textStyle: "body-emphasized" })}>{item.title}</div>
                 <small>{item.blurb}</small>
               </A>
             )}

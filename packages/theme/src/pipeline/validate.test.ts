@@ -244,3 +244,29 @@ test("font.leading and font.style.*.leading reject dimensions with units", () =>
   );
   assert(issues[0]!.message.includes("unitless number"));
 });
+
+test("calc accepts balanced expressions over vars, units, and math", () => {
+  const parsed = parseTokens({
+    height: {
+      $type: "calc",
+      control: { $value: "calc(max(1rem * 1.5, 2rem) + (2 * var(--spacing-2)))" },
+    },
+  });
+  if (!parsed.ok) throw new Error(parsed.error);
+  deepStrictEqual(
+    validateTokens(parsed.tree).issues.filter((issue) => issue.path.startsWith("height.")),
+    [],
+    "a well-formed calc passes",
+  );
+});
+
+test("calc rejects unbalanced or foreign expressions", () => {
+  for (const bad of ["calc(1rem + 2px", "calc(1rem + alert(1))", "1rem", ""]) {
+    const parsed = parseTokens({ height: { $type: "calc", control: { $value: bad } } });
+    if (!parsed.ok) throw new Error(parsed.error);
+    assert(
+      validateTokens(parsed.tree).issues.some((issue) => issue.path === "height.control"),
+      `calc rejects ${JSON.stringify(bad)}`,
+    );
+  }
+});

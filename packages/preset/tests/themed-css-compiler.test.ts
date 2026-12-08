@@ -431,7 +431,7 @@ test("class mode transforms native tag selectors to class opt-in without touchin
     ],
   });
   const { css } = await uno.generate(
-    '<button class="button primary">Save</button><div class="prose"><h1>Title</h1></div><button>Bare</button>',
+    '<button class="button button-primary">Save</button><div class="prose"><h1>Title</h1></div><button>Bare</button>',
     { preflights: true },
   );
   assert(css.includes("@layer reset, theme, primitives, utilities;"));
@@ -439,7 +439,7 @@ test("class mode transforms native tag selectors to class opt-in without touchin
   assert(primitives.length > 0 && primitives.every((rule) => rule.layer === "primitives"));
   const selectors = primitives.flatMap((rule) => rule.selector.split(",").map((s) => s.trim()));
   assert(selectors.includes(".button"));
-  assert(selectors.includes(".button.primary"));
+  assert(selectors.includes(".button.button-primary"));
   assert(selectors.includes(".prose h1"));
   const bareSelectors = selectors.filter((s) => s === "button" || s === "h1" || s.startsWith(":is(button:where"));
   deepStrictEqual(bareSelectors, []);

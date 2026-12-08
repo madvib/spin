@@ -25,30 +25,16 @@ const styleConfig = (html: string, call: string): string => {
 test("every example binds the stepper root and list", () => {
   for (const stem of STEMS) {
     const html = read(stem);
-    assert.ok(
-      html.includes("s.Root({ base:"),
-      `${stem} example must bind s.Root for the stepper`,
-    );
-    assert.ok(
-      html.includes("s.List({ base:"),
-      `${stem} example must bind s.List for the tablist`,
-    );
+    assert.ok(html.includes("s.Root({ base:"), `${stem} example must bind s.Root for the stepper`);
+    assert.ok(html.includes("s.List({ base:"), `${stem} example must bind s.List for the tablist`);
   }
 });
 
 test("every example binds the item quartet", () => {
   for (const stem of STEMS) {
     const html = read(stem);
-    for (const part of [
-      "s.Item(row,",
-      "s.Trigger(row,",
-      "s.Indicator(row,",
-      "s.Separator(row,",
-    ]) {
-      assert.ok(
-        html.includes(part),
-        `${stem} example must bind ${part} for each step`,
-      );
+    for (const part of ["s.Item(row,", "s.Trigger(row,", "s.Indicator(row,", "s.Separator(row,"]) {
+      assert.ok(html.includes(part), `${stem} example must bind ${part} for each step`);
     }
   }
 });
@@ -56,7 +42,7 @@ test("every example binds the item quartet", () => {
 test("horizontals lay out in a row, verticals in a flow", () => {
   for (const stem of ["vertical", "verticallabels", "verticalnavigation"]) {
     assert.ok(
-      styleConfig(read(stem), "s.List({ base:").includes("flow-list"),
+      styleConfig(read(stem), "s.List({ base:").includes('flexDirection: "column"'),
       `${stem} example must stack its steps vertically`,
     );
   }
@@ -64,7 +50,7 @@ test("horizontals lay out in a row, verticals in a flow", () => {
     (s) => s !== "vertical" && s !== "verticallabels" && s !== "verticalnavigation",
   )) {
     assert.ok(
-      styleConfig(read(stem), "s.List({ base:").includes("row-list"),
+      styleConfig(read(stem), "s.List({ base:").includes("columnGap"),
       `${stem} example must lay its steps out in a row`,
     );
   }
@@ -113,14 +99,8 @@ test("driven specimens bind both step buttons", () => {
     "verticalnavigation",
   ]) {
     const html = read(stem);
-    assert.ok(
-      html.includes("s.PrevTrigger({ base:"),
-      `${stem} example must bind s.PrevTrigger`,
-    );
-    assert.ok(
-      html.includes("s.NextTrigger({ base:"),
-      `${stem} example must bind s.NextTrigger`,
-    );
+    assert.ok(html.includes("s.PrevTrigger({ base:"), `${stem} example must bind s.PrevTrigger`);
+    assert.ok(html.includes("s.NextTrigger({ base:"), `${stem} example must bind s.NextTrigger`);
   }
 });
 
@@ -129,7 +109,7 @@ test("indicators style each state in exactly one variant key", () => {
     const html = read(stem);
     const indicator = styleConfig(html, "s.Indicator(row, {");
     assert.ok(
-      indicator.includes("rounded-full"),
+      indicator.includes("borderRadius: tokens.radius.full"),
       `${stem} example must keep the indicator shape in its base bag`,
     );
     for (const state of ["upcoming", "complete", "current"]) {
@@ -147,4 +127,3 @@ test("indicators style each state in exactly one variant key", () => {
     );
   }
 });
-

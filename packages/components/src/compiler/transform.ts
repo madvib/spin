@@ -376,7 +376,9 @@ export function renderComponentsDts(
  * parse, so the parser never sees it: the included file's body is
  * inlined, and the INCLUDING file's scope decl stands (the included
  * file's own scope decl is dropped — it is the family's, and the
- * example's is narrower).
+ * example's is narrower). The dropped script's imports are hoisted into
+ * the including file instead: the inlined markup names them, and without
+ * them it would read undefined at runtime.
  */
 export async function resolveIncludes(
   source: string,
@@ -386,6 +388,27 @@ export async function resolveIncludes(
   const file = id.split("?")[0]!;
   const dir = file.split("/").slice(0, -1).join("/");
   let code = source;
+  // The including file keeps its own declarations; only imports travel.
+  // Relative imports resolve beside the included file, so they hoist only
+  // when both files share a directory — otherwise the specifier would point
+  // somewhere the including file never meant.
+  const hoistIncludedImports = (script: string, resolved: string): void => {
+    const includedDir = resolved.split("/").slice(0, -1).join("/");
+    const imports = script.match(/^import\s+[\s\S]*?from\s*["'][^"']+["'];?\s*$/gm) ?? [];
+    const missing = imports.filter((line) => {
+      const specifier = /from\s*["']([^"']+)["']/.exec(line)?.[1] ?? "";
+      if (specifier.startsWith(".")) {
+        const includingDir = file.split("/").slice(0, -1).join("/");
+        if (includingDir !== includedDir) return false;
+      }
+      return !code.includes(line.trim());
+    });
+    if (missing.length === 0) return;
+    code = code.replace(
+      /<script(\s[^>]*)?>/,
+      (open) => `${open}\n${missing.map((line) => line.trim()).join("\n")}`,
+    );
+  };
   for (let pass = 0; pass < 8; pass += 1) {
     const m = /<include\s+file="([^"]+)"\s*\/?>/.exec(code);
     if (m === null) break;
@@ -405,8 +428,10 @@ export async function resolveIncludes(
     } catch {
       throw new Error(`spin-components: ${id} includes ${target}, which is not there`);
     }
+    const script = /<script(\s[^>]*)?>([\s\S]*?)<\/script>/.exec(included);
     const body = included.replace(/<script(\s[^>]*)?>[\s\S]*?<\/script>\s*/, "");
     code = code.replace(m[0], body);
+    if (script !== null) hoistIncludedImports(script[2]!, resolved);
   }
   return code;
 }
@@ -481,6 +506,14 @@ export function transformMarkup(source: string, input: TransformInput): string {
       );
     }
   }
+  const valueWirings: string[] = [];
+  if (script !== undefined) {
+    const bridged = new Set(scriptBindings.map((b) => b.name));
+    for (const name of [...script.imports, ...script.consumes.map((c) => c.name)]) {
+      if (bridged.has(name)) continue;
+      valueWirings.push(`  values[${JSON.stringify(name)}] = ${name};`);
+    }
+  }
   const hasConsume = scriptCalls.length > 0;
   const hasBindings = scriptBindings.length > 0;
   const componentRefs = scriptBindings.map((b) => b.factory);
@@ -513,6 +546,7 @@ export function transformMarkup(source: string, input: TransformInput): string {
     defineHead,
     `  const values = {};`,
     ...scriptCalls,
+    ...valueWirings,
     `  values["@@slots"] = projectSlots(el);`,
     `  const { nodes } = create(actions, values, el);`,
     `  for (const node of nodes) el.appendChild(node);`,

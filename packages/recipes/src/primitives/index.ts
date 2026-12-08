@@ -1,0 +1,27 @@
+// Shipped class APIs, one import: the runtime half of auto-seed.
+export { alert } from "./alert.primitive.ts";
+export { badge } from "./badge.primitive.ts";
+export { breadcrumbs } from "./breadcrumbs.primitive.ts";
+export { button } from "./button.primitive.ts";
+export { card } from "./card.primitive.ts";
+export { checkbox } from "./checkbox.primitive.ts";
+export { details } from "./details.primitive.ts";
+export { dialog } from "./dialog.primitive.ts";
+export { field } from "./field.primitive.ts";
+export { fieldset } from "./fieldset.primitive.ts";
+export { hide } from "./hide.primitive.ts";
+export { hr } from "./hr.primitive.ts";
+export { join } from "./join.primitive.ts";
+export { kbd } from "./kbd.primitive.ts";
+export { label } from "./label.primitive.ts";
+export { meter } from "./meter.primitive.ts";
+export { panel } from "./panel.primitive.ts";
+export { progress } from "./progress.primitive.ts";
+export { prose } from "./prose.primitive.ts";
+export { radio } from "./radio.primitive.ts";
+export { range } from "./range.primitive.ts";
+export { skeleton } from "./skeleton.primitive.ts";
+export { stat } from "./stat.primitive.ts";
+export { swatch } from "./swatch.primitive.ts";
+export { switchInput } from "./switch.primitive.ts";
+export { table } from "./table.primitive.ts";

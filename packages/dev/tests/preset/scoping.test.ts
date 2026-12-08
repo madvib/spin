@@ -166,7 +166,7 @@ test("spin.ts utilities:layout gates skin to components and never hides behind d
     "spin/components/panel.spin":
       '<div class="bg-surface-raised p-4 rounded-surface"><slot></slot></div>\n',
     "src/Host.tsx":
-      'export const Host = () => <div className="flex gap-4"><probe-panel><button className="primary">Go</button></probe-panel></div>;\n',
+      'export const Host = () => <div className="flex gap-4"><probe-panel><button className="button-primary">Go</button></probe-panel></div>;\n',
   });
   const loadCss = async (): Promise<string> => {
     const stages = spin.vite({

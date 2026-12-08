@@ -1,4 +1,6 @@
 import { createSignal } from "solid-js";
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 
 function toRem(px: number): string {
   if (px <= 0) return "0";
@@ -64,21 +66,27 @@ export default function ScaleBar(props: {
   };
 
   return (
-    <div class="h-6 overflow-hidden rounded-md bg-surface-sunken">
+    <div
+      class={ui({
+        height: tokens.spacing[6],
+        overflow: "hidden",
+        borderRadius: tokens.radius.md,
+        backgroundColor: tokens.color.surface_sunken,
+      })}
+    >
       <div
-        class="h-full rounded-md cursor-col-resize"
+        class={ui({ height: "full", borderRadius: tokens.radius.md, cursor: "col-resize" })}
         style={{
           background: props.fill,
-          width: dragPx() === undefined
-            ? `var(${props.variable})`
-            : `${Math.min(dragPx() ?? 0, max())}px`,
+          width:
+            dragPx() === undefined
+              ? `var(${props.variable})`
+              : `${Math.min(dragPx() ?? 0, max())}px`,
         }}
         onPointerDown={(event) => {
           startX = event.clientX;
           startPx = shown();
-          (event.currentTarget as Element).setPointerCapture?.(
-            event.pointerId,
-          );
+          (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
           event.currentTarget.onpointermove = onPointerMove;
           event.currentTarget.onpointerup = endDrag;
           event.currentTarget.onpointercancel = () => {

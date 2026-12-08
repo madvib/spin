@@ -13,19 +13,8 @@ const STEMS = readdirSync(new URL("./examples/", import.meta.url))
 test("every example binds the full menubar contract", () => {
   for (const stem of STEMS) {
     const html = read(stem);
-    for (
-      const call of [
-        "s.Root(",
-        "s.List(",
-        "s.Item(row,",
-        "s.Link(row,",
-        "s.ItemContent(row,",
-      ]
-    ) {
-      assert.ok(
-        html.includes(call),
-        `${stem} example must bind ${call}`,
-      );
+    for (const call of ["s.Root(", "s.List(", "s.Item(row,", "s.Link(row,", "s.ItemContent(row,"]) {
+      assert.ok(html.includes(call), `${stem} example must bind ${call}`);
     }
   }
 });
@@ -33,7 +22,7 @@ test("every example binds the full menubar contract", () => {
 test("every bar lays its items out horizontally", () => {
   for (const stem of STEMS) {
     assert.ok(
-      read(stem).includes("row-list"),
+      read(stem).includes('display: "flex"'),
       `${stem} example must run its triggers through row-list`,
     );
   }
@@ -43,7 +32,7 @@ test("every panel floats above the page", () => {
   for (const stem of STEMS) {
     const html = read(stem);
     assert.ok(
-      html.includes("absolute") && html.includes("z-dropdown"),
+      html.includes('position: "absolute"') && html.includes("zIndex: tokens.z_index.dropdown"),
       `${stem} example must float its panels on the dropdown layer`,
     );
   }
@@ -64,15 +53,18 @@ test("the chevron and selected link carry their own slot styling", () => {
   for (const stem of ["basic", "grouped"]) {
     assert.ok(
       read(stem).includes(
-        '{...s.LinkIndicator(row, { base: "i-lucide-chevron-down type-caption text-muted transition-transform duration-fast", selected: "rotate-180 text-primary" })}',
+        '{...s.LinkIndicator(row, { base: `i-lucide-chevron-down ${ui({ textStyle: "caption", color: tokens.color.text_muted, transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast })}`, selected: ui({ rotate: 180, color: tokens.color.primary }) })}',
       ),
       `${stem} example must rotate its chevron through the linkIndicator slot`,
     );
   }
   assert.ok(
     read("grouped").includes(
-      'selected: "bg-surface-raised text-primary shadow-sm"',
-    ) && read("minimal").includes('selected: "bg-surface-raised shadow-sm"'),
+      "selected: ui({ backgroundColor: tokens.color.surface_raised, color: tokens.color.primary, boxShadow: tokens.shadow.sm })",
+    ) &&
+      read("minimal").includes(
+        "selected: ui({ backgroundColor: tokens.color.surface_raised, boxShadow: tokens.shadow.sm })",
+      ),
     "selected links must keep their own surface styling",
   );
 });
@@ -84,8 +76,7 @@ test("every panel link carries its own destination", () => {
   );
   const grouped = read("grouped");
   assert.ok(
-    grouped.includes("href={row.primaryHref}") &&
-      grouped.includes("href={row.secondaryHref}"),
+    grouped.includes("href={row.primaryHref}") && grouped.includes("href={row.secondaryHref}"),
     "grouped footer links must read their destinations from the row",
   );
 });
@@ -96,7 +87,7 @@ test("no anchor leans on bare for its decoration", () => {
     const anchors = [...html.matchAll(/<a[\s>][\s\S]*?(?=<a[\s>]|$)/g)];
     for (const anchor of anchors) {
       assert.ok(
-        anchor[0].includes("no-underline"),
+        anchor[0].includes("textDecoration"),
         `${stem} example anchors must strip the UA underline — bare is a button reset`,
       );
     }

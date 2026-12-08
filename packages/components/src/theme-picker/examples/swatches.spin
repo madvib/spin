@@ -1,33 +1,35 @@
 <script lang="ts">
+import { outset, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { themePicker } from "../theme-picker.presentation.ts";
 
 const s = themePicker({
   syncDocument: false,
-  defaultValue: "silk",
+  defaultValue: "minimal",
   themes: [
-    { value: "silk", label: "Silk" },
-    { value: "neobrut", label: "Neobrut", modes: ["light"] },
-    { value: "nord", label: "Nord" },
-    { value: "synthwave", label: "Synthwave", modes: ["dark"] },
+    { value: "minimal", label: "Minimal" },
+    { value: "material", label: "Material" },
+    { value: "neobrutalist", label: "Neobrutalist" },
+    { value: "editorial", label: "Editorial" },
   ],
 });
 </script>
 
-<div {...s.Root({ base: "flex flex-wrap items-center gap-2" })}>
+<div {...s.Root({ base: ui({ display: "flex", flexWrap: "wrap", alignItems: "center", gap: tokens.spacing[2] }) })}>
   <template for={s.getItems()} as={row} key={row.value}>
     <button
       {...s.Item(row, {
-        base: "bare inline-flex items-center gap-2 rounded-full border bg-surface px-3 py-1 transition-colors",
-        selected: "border-primary ring-1 ring-primary",
+        base: `button-bare ${ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.full, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[1], transitionProperty: "colors" })}`,
+        selected: ui({ borderColor: tokens.color.primary, boxShadow: outset(0, 0, 0, 1, tokens.color.primary) }),
       })}
     >
-      <span {...s.ItemSwatch(row, { base: "inline-flex h-3 items-center gap-1" })}>
-        <span class="h-2 w-2 shrink-0 rounded-full border bg-surface"></span>
-        <span class="h-2 w-2 shrink-0 rounded-full bg-primary"></span>
-        <span class="h-2 w-2 shrink-0 rounded-full bg-text"></span>
+      <span data-theme={row.value} {...s.ItemSwatch(row, { base: ui({ display: "inline-flex", height: tokens.spacing[3], alignItems: "center", gap: tokens.spacing[1] }) })}>
+        <span class={ui({ height: tokens.spacing[2], width: tokens.spacing[2], flexShrink: 0, borderRadius: tokens.radius.full, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface })}></span>
+        <span class={ui({ height: tokens.spacing[2], width: tokens.spacing[2], flexShrink: 0, borderRadius: tokens.radius.full, backgroundColor: tokens.color.primary })}></span>
+        <span class={ui({ height: tokens.spacing[2], width: tokens.spacing[2], flexShrink: 0, borderRadius: tokens.radius.full, backgroundColor: tokens.color.text })}></span>
       </span>
       <span {...s.ItemLabel(row)}>{row.label}</span>
-      <span show={s.getItemState(row).selected} {...s.ItemIndicator(row, { base: "inline-block i-lucide-check h-3 w-3 text-primary" })}></span>
+      <span show={s.getItemState(row).selected} {...s.ItemIndicator(row, { base: `i-lucide-check ${ui({ display: "inline-block", height: tokens.spacing[3], width: tokens.spacing[3], color: tokens.color.primary })}` })}></span>
     </button>
   </template>
 </div>

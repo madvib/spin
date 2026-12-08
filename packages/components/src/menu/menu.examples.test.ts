@@ -28,11 +28,11 @@ const COMMON_CALLS = [
 
 const STYLE_BAGS = [
   'base: "panel"',
-  'base: "py-1"',
-  'open: "rotate-180"',
-  'open: "rotate-90"',
-  'checked: "scale-100 opacity-100"',
-  'disabled: "opacity-50"',
+  "base: ui({ paddingBlock: tokens.spacing[1] })",
+  "open: ui({ rotate: 180 })",
+  "open: ui({ rotate: 90 })",
+  "checked: ui({ scale: 1, opacity: 1 })",
+  "disabled: ui({ opacity: 0.5 })",
 ];
 
 test("every example uses noun-first part and slot calls", () => {
@@ -45,20 +45,15 @@ test("every example uses noun-first part and slot calls", () => {
 });
 
 test("every example keeps its styles in part and slot bags", () => {
-  const withIndicator = STEMS.filter((stem) =>
-    read(stem).includes("s.TriggerIndicator(")
-  );
+  const withIndicator = STEMS.filter((stem) => read(stem).includes("s.TriggerIndicator("));
   assert.ok(withIndicator.length > 0, "an example renders a trigger indicator");
   for (const stem of STEMS) {
     const html = read(stem);
     const bags = withIndicator.includes(stem)
       ? STYLE_BAGS
-      : STYLE_BAGS.filter((bag) => bag !== 'open: "rotate-180"');
+      : STYLE_BAGS.filter((bag) => bag !== "open: ui({ rotate: 180 })");
     for (const bag of bags) {
-      assert.ok(
-        html.includes(bag),
-        `${stem} example must pass ${bag} in a style bag`,
-      );
+      assert.ok(html.includes(bag), `${stem} example must pass ${bag} in a style bag`);
     }
   }
 });
@@ -79,7 +74,7 @@ test("every example renders its submenu level inline", () => {
       `${stem} example must bind the level's rows to submenu items`,
     );
     assert.ok(
-      html.includes("start-full"),
+      html.includes("insetInlineStart: pct(100)"),
       `${stem} example must place the level beside its row, where the content scan reads it`,
     );
   }
@@ -94,10 +89,7 @@ test("the user example colors the logout row through a ClassInput array", () => 
 });
 
 test("the presentation declares the variants the examples pass", () => {
-  const presentation = readFileSync(
-    new URL("./menu.presentation.ts", import.meta.url),
-    "utf8",
-  );
+  const presentation = readFileSync(new URL("./menu.presentation.ts", import.meta.url), "utf8");
   for (const declaration of [
     'open: scope.state === "open"',
     "disabled: scope.slot.disabled === true",

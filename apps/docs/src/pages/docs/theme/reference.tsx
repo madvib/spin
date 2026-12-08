@@ -1,7 +1,7 @@
 /**
  * Token Reference: DTCG grammar, the live token groups, grouped required
-  * roles, and per-element tokens. Every group, role, and token renders from
-  * live data — the schema, the language documents, and the preset manifest —
+ * roles, and per-element tokens. Every group, role, and token renders from
+ * live data — the schema, the language documents, and the preset manifest —
  * so a token added to the theme is listed by the same change that added
  * it. The Typography guide owns the how-to; this page owns the surface.
  */
@@ -26,6 +26,9 @@ import {
   statedValue,
   TYPES,
 } from "../../../markdown/theme-docs.ts";
+import { ch, cx, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { badge } from "@spinjs/recipes/primitives";
 
 const RESERVED_KEYS: readonly PropEntry[] = [
   {
@@ -42,14 +45,12 @@ const RESERVED_KEYS: readonly PropEntry[] = [
   {
     name: "$modes",
     badge: "{ light?, dark? }",
-    description:
-      "Optional per-mode override map on color, shadow, and focus tokens.",
+    description: "Optional per-mode override map on color, shadow, and focus tokens.",
   },
   {
     name: "$description",
     badge: "Optional",
-    description:
-      "Human-readable note on the document root, a group, or a token leaf.",
+    description: "Human-readable note on the document root, a group, or a token leaf.",
   },
   {
     name: "$extensions",
@@ -60,18 +61,15 @@ const RESERVED_KEYS: readonly PropEntry[] = [
   {
     name: "$deprecated",
     badge: "boolean | string",
-    description:
-      "Marks a token as deprecated while keeping its CSS variable emitted.",
+    description: "Marks a token as deprecated while keeping its CSS variable emitted.",
   },
 ];
 
 const GROUP_DESCRIPTIONS: Readonly<Record<string, string>> = {
   color:
     "Surfaces, inks, primary/secondary/accent actions, semantic status pairs, borders, and raw palette ramps.",
-  font:
-    "Font family stacks, the named type styles (font.style.* — the styles type-<name> spends, each a composite $type typography tuple), and the size/weight/tracking/leading scales the styles alias.",
-  spacing:
-    "Monotonic spatial scale (0, 1..64) consumed by padding, margin, and gap utilities.",
+  font: "Font family stacks, the named type styles (font.style.* — the styles type-<name> spends, each a composite $type typography tuple), and the size/weight/tracking/leading scales the styles alias.",
+  spacing: "Monotonic spatial scale (0, 1..64) consumed by padding, margin, and gap utilities.",
   radius:
     "Corner radius steps (none, sm, md, lg, full) consumed by rounded-* utilities and element rules.",
   shadow:
@@ -79,14 +77,10 @@ const GROUP_DESCRIPTIONS: Readonly<Record<string, string>> = {
   motion:
     "Transition durations (fast, base, slow, loop) and easing curves (standard, decelerate, accelerate, linear).",
   icon: "Icon sizing scale (xs, sm, md, lg, xl) consumed by icon-* utilities.",
-  breakpoint:
-    "Responsive viewport widths (sm, md, lg, xl, 2xl) for responsive variant prefixes.",
-  opacity:
-    "Named opacity steps (disabled, muted, backdrop) for disabled controls and overlays.",
-  border:
-    "Stroke widths (width, width-2, width-4, width-8) and composite border tokens.",
-  focus:
-    "Keyboard focus ring width (focus.width) and offset (focus.offset).",
+  breakpoint: "Responsive viewport widths (sm, md, lg, xl, 2xl) for responsive variant prefixes.",
+  opacity: "Named opacity steps (disabled, muted, backdrop) for disabled controls and overlays.",
+  border: "Stroke widths (width, width-2, width-4, width-8) and composite border tokens.",
+  focus: "Keyboard focus ring width (focus.width) and offset (focus.offset).",
   "z-index":
     "Stacking layers (base, raised, dropdown, sticky, overlay, modal, popover, toast, tooltip).",
 };
@@ -159,8 +153,8 @@ const ROLE_FAMILIES: readonly RoleFamily[] = [
 ];
 
 /**
-  * The named type styles the active language declares. Read live from
-  * the active document, so the table is the theme file, not a copy of it.
+ * The named type styles the active language declares. Read live from
+ * the active document, so the table is the theme file, not a copy of it.
  */
 function fontStyleEntries(): readonly PropEntry[] {
   const font = (languageDoc() as Record<string, unknown>)["font"] as
@@ -208,10 +202,10 @@ export default function ThemesReference(): JSX.Element {
       type: types.join(" | "),
       badge: required ? "required" : "optional",
       description: (
-        <div class="flex flex-col gap-2">
+        <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
           <span>{GROUP_DESCRIPTIONS[group] ?? `${group} token group.`}</span>
           <Show when={reqRoles.length > 0}>
-            <div class="flex flex-wrap gap-1">
+            <div class={ui({ display: "flex", flexWrap: "wrap", gap: tokens.spacing[1] })}>
               <For each={reqRoles}>{(role) => <Chip>{role}</Chip>}</For>
             </div>
           </Show>
@@ -234,43 +228,66 @@ export default function ThemesReference(): JSX.Element {
         name: role.path,
         type: role.type,
         defaultValue: currentVal,
-        badge:
-          floor !== undefined ? `≥ ${floor.min}:1 on ${floor.bg}` : undefined,
+        badge: floor !== undefined ? `≥ ${floor.min}:1 on ${floor.bg}` : undefined,
         description: role.doc,
       };
     });
 
   return (
-    <main class="flex flex-col">
+    <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
         title="Token Reference"
         lede="Complete catalog of color roles, typography, spacing, radius, shadow, and element tokens."
       />
 
       <Section id="grammar" title="Document keys and token types">
-        <p class="max-w-prose">
-          A Spin theme is a W3C DTCG JSON document. Any object with a{" "}
-          <code>$value</code> property is a token leaf; any other object is a
-          group whose path segments join with <code>-</code> to form the CSS
-          custom property name (<code>color.surface-raised</code> →{" "}
+        <p class={ui({ maxWidth: ch(65) })}>
+          A Spin theme is a W3C DTCG JSON document. Any object with a <code>$value</code> property
+          is a token leaf; any other object is a group whose path segments join with <code>-</code>{" "}
+          to form the CSS custom property name (<code>color.surface-raised</code> →{" "}
           <code>--color-surface-raised</code>).
         </p>
         <PropList items={RESERVED_KEYS} />
 
         <h3 id="token-types">Supported $type values ({TYPES.length})</h3>
-        <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div
+          class={ui({
+            marginTop: tokens.spacing[3],
+            display: "grid",
+            gridTemplateColumns: { base: 1, sm: 2 },
+            gap: tokens.spacing[2],
+          })}
+        >
           <For each={typeEntries}>
             {(entry) => (
-              <div class="flex flex-col gap-1 rounded-md border bg-surface-raised p-3">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <span class="type-code">
-                    {entry.name}
-                  </span>
+              <div
+                class={ui({
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: tokens.spacing[1],
+                  borderRadius: tokens.radius.md,
+                  borderWidth: tokens.border.width,
+                  borderStyle: "solid",
+                  borderColor: tokens.color.border,
+                  backgroundColor: tokens.color.surface_raised,
+                  padding: tokens.spacing[3],
+                })}
+              >
+                <div
+                  class={ui({
+                    display: "flex",
+                    flexWrap: "wrap",
+                    alignItems: "center",
+                    justifyContent: "between",
+                    gap: tokens.spacing[2],
+                  })}
+                >
+                  <span class={ui({ textStyle: "code" })}>{entry.name}</span>
                   <Show when={entry.badge}>
-                    <span class="badge shrink-0">{entry.badge}</span>
+                    <span class={cx(badge({}), ui({ flexShrink: 0 }))}>{entry.badge}</span>
                   </Show>
                 </div>
-                <span class="type-caption">{entry.description}</span>
+                <span class={ui({ textStyle: "caption" })}>{entry.description}</span>
               </div>
             )}
           </For>
@@ -278,23 +295,29 @@ export default function ThemesReference(): JSX.Element {
       </Section>
 
       <Section id="groups" title="Core token groups">
-        <p class="max-w-prose">
-          The theme schema defines {schema.groups.length} top-level token
-          groups ({schema.requiredGroups.length} required and{" "}
-          {schema.groups.length - schema.requiredGroups.length} optional with
-          built-in fallbacks):
+        <p class={ui({ maxWidth: ch(65) })}>
+          The theme schema defines {schema.groups.length} top-level token groups (
+          {schema.requiredGroups.length} required and{" "}
+          {schema.groups.length - schema.requiredGroups.length} optional with built-in fallbacks):
         </p>
         <PropList items={groupEntries} />
       </Section>
 
       <Section id="roles" title="Required roles by family">
-        <p class="max-w-prose">
-          Every theme must declare {ROLES.length} required roles. Default
-          values shown below are read live from the active language.
+        <p class={ui({ maxWidth: ch(65) })}>
+          Every theme must declare {ROLES.length} required roles. Default values shown below are
+          read live from the active language.
         </p>
         <For each={ROLE_FAMILIES}>
           {(family) => (
-            <div class="mt-6 flex flex-col gap-2">
+            <div
+              class={ui({
+                marginTop: tokens.spacing[6],
+                display: "flex",
+                flexDirection: "column",
+                gap: tokens.spacing[2],
+              })}
+            >
               <h3 id={family.id}>{family.title}</h3>
               <PropList items={entriesForFamily(family)} />
             </div>
@@ -303,39 +326,60 @@ export default function ThemesReference(): JSX.Element {
       </Section>
 
       <Section id="styles" title="Named type styles">
-        <p class="max-w-prose">
-          Write <code>type-&lt;name&gt;</code> to spend one of these{" "}
-          {fontStyleEntries().length} styles — the face, the size, the weight,
-          the tracking, the leading, all at once, each declared as a composite{" "}
-          <code>$type: "typography"</code> tuple in{" "}
-          <code>font.style.&lt;name&gt;</code>. The table reads the active
-          language, so switching languages rewrites it; every style, its
-          element default, and a live specimen lives in the{" "}
+        <p class={ui({ maxWidth: ch(65) })}>
+          Write <code>type-&lt;name&gt;</code> to spend one of these {fontStyleEntries().length}{" "}
+          styles — the face, the size, the weight, the tracking, the leading, all at once, each
+          declared as a composite <code>$type: "typography"</code> tuple in{" "}
+          <code>font.style.&lt;name&gt;</code>. The table reads the active language, so switching
+          languages rewrites it; every style, its element default, and a live specimen lives in the{" "}
           <A href="/docs/theme/long-form">long-form content guide</A>.
         </p>
         <PropList items={fontStyleEntries()} />
       </Section>
 
       <Section id="element-tokens" title="Per-element token reference">
-        <p class="max-w-prose">
-          All {elements.length} per-element groups are optional. When
-          omitted, each element falls back to the system scales above —
-          type arrives only through named styles now, so no element carries
-          weight, case, or tracking tokens of its own.
+        <p class={ui({ maxWidth: ch(65) })}>
+          All {elements.length} per-element groups are optional. When omitted, each element falls
+          back to the system scales above — type arrives only through named styles now, so no
+          element carries weight, case, or tracking tokens of its own.
         </p>
-        <div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div
+          class={ui({
+            marginTop: tokens.spacing[3],
+            display: "grid",
+            gridTemplateColumns: { base: 1, md: 2 },
+            gap: tokens.spacing[3],
+          })}
+        >
           <For each={elements}>
             {(group) => (
-              <div class="flex flex-col gap-2 rounded-md border bg-surface-raised p-4">
-                <div class="flex items-baseline justify-between gap-2">
-                  <span class="type-code">
-                    {group}
-                  </span>
-                  <span class="type-caption">
+              <div
+                class={ui({
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: tokens.spacing[2],
+                  borderRadius: tokens.radius.md,
+                  borderWidth: tokens.border.width,
+                  borderStyle: "solid",
+                  borderColor: tokens.color.border,
+                  backgroundColor: tokens.color.surface_raised,
+                  padding: tokens.spacing[4],
+                })}
+              >
+                <div
+                  class={ui({
+                    display: "flex",
+                    alignItems: "baseline",
+                    justifyContent: "between",
+                    gap: tokens.spacing[2],
+                  })}
+                >
+                  <span class={ui({ textStyle: "code" })}>{group}</span>
+                  <span class={ui({ textStyle: "caption" })}>
                     {elementTokens(group).length} tokens
                   </span>
                 </div>
-                <div class="flex flex-wrap gap-1">
+                <div class={ui({ display: "flex", flexWrap: "wrap", gap: tokens.spacing[1] })}>
                   <For each={elementTokens(group)}>
                     {(token) => (
                       <Chip>

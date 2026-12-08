@@ -1,4 +1,6 @@
 <script lang="ts">
+import { pct, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { menu } from "../menu.presentation.ts";
 
 const s = menu({
@@ -12,64 +14,64 @@ const s = menu({
   ],
 });
 </script>
-<div class="relative inline-block">
-  <div {...s.ContextTrigger({ base: "relative" })}>
+<div class={ui({ position: "relative", display: "inline-block" })}>
+  <div {...s.ContextTrigger({ base: ui({ position: "relative" }) })}>
     <button
-      {...s.Trigger({ base: "secondary s-sm inline-flex items-center gap-2" })}>
-      <span class="truncate">Deploy</span>
+      {...s.Trigger({ base: `button-secondary button-sm ${ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[2] })}` })}>
+      <span class={ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}>Deploy</span>
       <span aria-hidden="true"
         {...s.TriggerIndicator({
-          base: "type-caption text-muted transition-transform duration-fast ease-decelerate",
-          open: "rotate-180",
-        })}><span class="inline-block i-lucide-chevron-down type-caption" aria-hidden="true"></span></span>
+          base: ui({ textStyle: "caption", color: tokens.color.text_muted, transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+          open: ui({ rotate: 180 }),
+        })}><span class={`i-lucide-chevron-down ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true"></span></span>
     </button>
   </div>
   <div {...s.Positioner()}>
     <div {...s.Content({ base: "panel" })}>
       <template for={s.getBlocks()} as={block} key={block.id}>
-        <div {...s.ItemGroup(block, { base: "py-1" })}>
+        <div {...s.ItemGroup(block, { base: ui({ paddingBlock: tokens.spacing[1] }) })}>
           <span show={block.label !== null}
-            {...s.ItemGroupLabel(block, { base: "block px-2 pb-1 type-caption-emphasized text-muted" })}>{block.label}</span>
+            {...s.ItemGroupLabel(block, { base: ui({ display: "block", paddingInline: tokens.spacing[2], paddingBottom: tokens.spacing[1], textStyle: "caption-emphasized", color: tokens.color.text_muted }) })}>{block.label}</span>
           <template for={s.getRows(block)} as={row} key={row.value}>
             <div
               {...s.Item(row, {
-                base: "bare relative flex items-center gap-2 rounded-md px-2 py-1 type-body transition-colors duration-fast cursor-default",
-                disabled: "opacity-50",
+                base: `button-bare ${ui({ position: "relative", display: "flex", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, cursor: "default" })}`,
+                disabled: ui({ opacity: 0.5 }),
               })}>
-              <span class="shrink-0 type-caption text-muted"
-                aria-hidden="true"><span class="inline-block i-lucide-rocket type-caption" aria-hidden="true" show={row.value === "deploy"}></span><span class="inline-block i-lucide-scroll-text type-caption" aria-hidden="true" show={row.value === "logs"}></span><span class="inline-block i-lucide-undo-2 type-caption" aria-hidden="true" show={row.value === "rollback"}></span><span class="inline-block i-lucide-copy type-caption" aria-hidden="true" show={row.value === "copy"}></span><span class="inline-block i-lucide-pause type-caption" aria-hidden="true" show={row.value === "pause"}></span><span class="inline-block i-lucide-trash-2 type-caption" aria-hidden="true" show={row.value === "delete"}></span></span>
-              <span {...s.ItemText(row, { base: "min-w-0 flex-1 truncate" })}>{row.label}</span>
-              <span {...s.ItemShortcut(row, { base: "shrink-0 type-caption text-muted" })}>{row.shortcut}</span>
+              <span class={ui({ flexShrink: 0, textStyle: "caption", color: tokens.color.text_muted })}
+                aria-hidden="true"><span class={`i-lucide-rocket ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true" show={row.value === "deploy"}></span><span class={`i-lucide-scroll-text ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true" show={row.value === "logs"}></span><span class={`i-lucide-undo-2 ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true" show={row.value === "rollback"}></span><span class={`i-lucide-copy ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true" show={row.value === "copy"}></span><span class={`i-lucide-pause ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true" show={row.value === "pause"}></span><span class={`i-lucide-trash-2 ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true" show={row.value === "delete"}></span></span>
+              <span {...s.ItemText(row, { base: ui({ minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }) })}>{row.label}</span>
+              <span {...s.ItemShortcut(row, { base: ui({ flexShrink: 0, textStyle: "caption", color: tokens.color.text_muted }) })}>{row.shortcut}</span>
               <span aria-hidden="true"
                 {...s.ItemIndicator(row, {
-                  base: "shrink-0 text-primary transition-transform duration-fast ease-decelerate scale-50 opacity-0",
-                  checked: "scale-100 opacity-100",
-                })}><span class="inline-block i-lucide-check type-caption" aria-hidden="true"></span></span>
+                  base: ui({ flexShrink: 0, color: tokens.color.primary, transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate, scale: 0.5, opacity: 0 }),
+                  checked: ui({ scale: 1, opacity: 1 }),
+                })}><span class={`i-lucide-check ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true"></span></span>
               <span aria-hidden="true"
                 {...s.ItemSubmenuIndicator(row, {
-                  base: "shrink-0 type-caption text-muted transition-transform duration-fast ease-decelerate",
-                  open: "rotate-90",
-                })}><span class="inline-block i-lucide-chevron-right type-caption" aria-hidden="true"></span></span>
+                  base: ui({ flexShrink: 0, textStyle: "caption", color: tokens.color.text_muted, transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+                  open: ui({ rotate: 90 }),
+                })}><span class={`i-lucide-chevron-right ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true"></span></span>
               <div
-                {...s.SubmenuContent(row, { base: "panel absolute start-full top-0 ms-2 min-w-40" })}
+                {...s.SubmenuContent(row, { base: `panel ${ui({ position: "absolute", insetInlineStart: pct(100), top: 0, marginInlineStart: tokens.spacing[2], minWidth: tokens.spacing[40] })}` })}
                 show={s.openSubmenu === row.value}>
                 <template for={s.getSubmenuBlocks(row)} as={sub} key={sub.id}>
-                  <div {...s.ItemGroup(sub, { base: "py-1" })}>
+                  <div {...s.ItemGroup(sub, { base: ui({ paddingBlock: tokens.spacing[1] }) })}>
                     <span show={sub.label !== null}
-                      {...s.ItemGroupLabel(sub, { base: "block px-2 pb-1 type-caption-emphasized text-muted" })}>{sub.label}</span>
+                      {...s.ItemGroupLabel(sub, { base: ui({ display: "block", paddingInline: tokens.spacing[2], paddingBottom: tokens.spacing[1], textStyle: "caption-emphasized", color: tokens.color.text_muted }) })}>{sub.label}</span>
                     <template for={s.getRows(sub)} as={child} key={child.value}>
                       <div
                         {...s.SubmenuItem(child, {
-                          base: "bare relative flex items-center gap-2 rounded-md px-2 py-1 type-body transition-colors duration-fast cursor-default",
-                          disabled: "opacity-50",
+                          base: `button-bare ${ui({ position: "relative", display: "flex", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, cursor: "default" })}`,
+                          disabled: ui({ opacity: 0.5 }),
                         })}>
-                        <span {...s.ItemText(child, { base: "min-w-0 flex-1 truncate" })}>{child.label}</span>
-                        <span {...s.ItemShortcut(child, { base: "shrink-0 type-caption text-muted" })}>{child.shortcut}</span>
+                        <span {...s.ItemText(child, { base: ui({ minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }) })}>{child.label}</span>
+                        <span {...s.ItemShortcut(child, { base: ui({ flexShrink: 0, textStyle: "caption", color: tokens.color.text_muted }) })}>{child.shortcut}</span>
                         <span aria-hidden="true"
                           {...s.ItemIndicator(child, {
-                            base: "shrink-0 text-primary transition-transform duration-fast ease-decelerate scale-50 opacity-0",
-                            checked: "scale-100 opacity-100",
-                          })}><span class="inline-block i-lucide-check type-caption" aria-hidden="true"></span></span>
+                            base: ui({ flexShrink: 0, color: tokens.color.primary, transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate, scale: 0.5, opacity: 0 }),
+                            checked: ui({ scale: 1, opacity: 1 }),
+                          })}><span class={`i-lucide-check ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true"></span></span>
                       </div>
                     </template>
                   </div>

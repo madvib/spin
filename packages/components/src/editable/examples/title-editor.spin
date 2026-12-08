@@ -1,13 +1,15 @@
 <script lang="ts">
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
   import { editable } from "../editable.presentation.ts";
 
   const s = editable({ value: "Q4 Architecture Roadmap" });
 </script>
 
-<div {...s.Root({ base: "w-full max-w-md" })}>
-  <span {...s.Label({ base: "sr-only" })}>Document title</span>
-  <div {...s.Area({ base: "rounded-lg border bg-surface-raised px-3 py-2" })}>
-    <span show={!s.editing} {...s.Preview({ base: "block cursor-text type-heading hover:text-primary" })}>{s.valueText}</span>
-    <input show={s.editing} {...s.Input({ base: "bare w-full" })} />
+<div {...s.Root({ base: ui({ width: "full", maxWidth: tokens.breakpoint.md }) })}>
+  <span {...s.Label({ base: "visually-hidden" })}>Document title</span>
+  <div {...s.Area({ base: ui({ borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2] }) })}>
+    <span show={!s.editing} {...s.Preview({ base: ui({ display: "block", cursor: "text", textStyle: "heading", states: { hover: { color: tokens.color.primary } } }) })}>{s.valueText}</span>
+    <input show={s.editing} {...s.Input({ base: `field-bare ${ui({ width: "full" })}` })} />
   </div>
 </div>

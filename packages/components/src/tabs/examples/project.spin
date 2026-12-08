@@ -1,4 +1,6 @@
 <script lang="ts">
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { tabs } from "../tabs.presentation.ts";
 
 const s = tabs({
@@ -12,77 +14,77 @@ const s = tabs({
 });
 </script>
 
-<div {...s.Root({ base: "mx-auto flex w-full max-w-xl flex-col gap-6" })}>
- <div {...s.List({ base: "flex gap-1 rounded-lg bg-surface-raised p-1" })}>
+<div {...s.Root({ base: ui({ marginInline: "auto", display: "flex", width: "full", maxWidth: tokens.breakpoint.xl, flexDirection: "column", gap: tokens.spacing[6] }) })}>
+ <div {...s.List({ base: ui({ display: "flex", gap: tokens.spacing[1], borderRadius: tokens.radius.lg, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[1] }) })}>
   <template for={s.items} as={row} key={row.value}>
    <button
     {...s.Trigger(row, {
-     base: "bare flex items-center gap-2 rounded-md px-4 py-2 type-body-emphasized transition-colors",
-     selected: "bg-surface shadow-sm",
-     notSelected: "text-muted",
+     base: `button-bare ${ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[4], paddingBlock: tokens.spacing[2], textStyle: "body-emphasized", transitionProperty: "colors" })}`,
+     selected: ui({ backgroundColor: tokens.color.surface, boxShadow: tokens.shadow.sm }),
+     notSelected: ui({ color: tokens.color.text_muted }),
     })}
    >{row.label}</button>
   </template>
  </div>
  <template for={s.items} as={row} key={row.value}>
-  <div {...s.Content(row, { base: "grid gap-6" })}>
-   <div class="grid grid-cols-3 gap-4" show={row.value === "board"}>
-    <div class="grid gap-3 rounded-md border bg-surface-raised p-4">
-     <span class="type-label">To do</span>
-     <div class="grid gap-2">
-      <div class="rounded-md bg-surface p-3 type-body">Draft release notes</div>
-      <div class="rounded-md bg-surface p-3 type-body">Review PR #482</div>
+  <div {...s.Content(row, { base: ui({ display: "grid", gap: tokens.spacing[6] }) })}>
+   <div class={ui({ display: "grid", gridTemplateColumns: 3, gap: tokens.spacing[4] })} show={row.value === "board"}>
+    <div class={ui({ display: "grid", gap: tokens.spacing[3], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] })}>
+     <span class={ui({ textStyle: "label" })}>To do</span>
+     <div class={ui({ display: "grid", gap: tokens.spacing[2] })}>
+      <div class={ui({ borderRadius: tokens.radius.md, backgroundColor: tokens.color.surface, padding: tokens.spacing[3], textStyle: "body" })}>Draft release notes</div>
+      <div class={ui({ borderRadius: tokens.radius.md, backgroundColor: tokens.color.surface, padding: tokens.spacing[3], textStyle: "body" })}>Review PR #482</div>
      </div>
     </div>
-    <div class="grid gap-3 rounded-md border bg-surface-raised p-4">
-     <span class="type-label">In progress</span>
-     <div class="grid gap-2">
-      <div class="rounded-md bg-surface p-3 type-body">Migrate auth module</div>
+    <div class={ui({ display: "grid", gap: tokens.spacing[3], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] })}>
+     <span class={ui({ textStyle: "label" })}>In progress</span>
+     <div class={ui({ display: "grid", gap: tokens.spacing[2] })}>
+      <div class={ui({ borderRadius: tokens.radius.md, backgroundColor: tokens.color.surface, padding: tokens.spacing[3], textStyle: "body" })}>Migrate auth module</div>
      </div>
     </div>
-    <div class="grid gap-3 rounded-md border bg-surface-raised p-4">
-     <span class="type-label">Done</span>
-     <div class="grid gap-2">
-      <div class="rounded-md bg-surface p-3 type-body">Ship v0.9</div>
+    <div class={ui({ display: "grid", gap: tokens.spacing[3], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] })}>
+     <span class={ui({ textStyle: "label" })}>Done</span>
+     <div class={ui({ display: "grid", gap: tokens.spacing[2] })}>
+      <div class={ui({ borderRadius: tokens.radius.md, backgroundColor: tokens.color.surface, padding: tokens.spacing[3], textStyle: "body" })}>Ship v0.9</div>
      </div>
     </div>
    </div>
-   <div class="grid gap-2" show={row.value === "list"}>
-    <div class="flex items-center gap-3 rounded-md border bg-surface-raised p-3">
+   <div class={ui({ display: "grid", gap: tokens.spacing[2] })} show={row.value === "list"}>
+    <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[3], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[3] })}>
      <input type="checkbox" />
-     <span class="type-body">Draft release notes</span>
+     <span class={ui({ textStyle: "body" })}>Draft release notes</span>
     </div>
-    <div class="flex items-center gap-3 rounded-md border bg-surface-raised p-3">
+    <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[3], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[3] })}>
      <input type="checkbox" checked />
-     <span class="type-body line-through">Ship v0.9</span>
+     <span class={ui({ textStyle: "body", textDecorationLine: "line-through" })}>Ship v0.9</span>
     </div>
-    <div class="flex items-center gap-3 rounded-md border bg-surface-raised p-3">
+    <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[3], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[3] })}>
      <input type="checkbox" />
-     <span class="type-body">Migrate auth module</span>
+     <span class={ui({ textStyle: "body" })}>Migrate auth module</span>
     </div>
    </div>
-   <div class="rounded-md border bg-surface-raised p-6" show={row.value === "calendar"}>
-    <span class="type-body-emphasized">October 2026</span>
-    <div class="grid grid-cols-7 gap-1 text-center type-body text-muted">
+   <div class={ui({ borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[6] })} show={row.value === "calendar"}>
+    <span class={ui({ textStyle: "body-emphasized" })}>October 2026</span>
+    <div class={ui({ display: "grid", gridTemplateColumns: 7, gap: tokens.spacing[1], textAlign: "center", textStyle: "body", color: tokens.color.text_muted })}>
      <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
     </div>
-    <div class="mt-2 grid grid-cols-7 gap-1 text-center type-body">
-     <span class="rounded-md bg-primary text-on-primary">15</span>
+    <div class={ui({ marginTop: tokens.spacing[2], display: "grid", gridTemplateColumns: 7, gap: tokens.spacing[1], textAlign: "center", textStyle: "body" })}>
+     <span class={ui({ borderRadius: tokens.radius.md, backgroundColor: tokens.color.primary, color: tokens.color.on_primary })}>15</span>
      <span>16</span><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span>
     </div>
    </div>
-   <div class="grid gap-3" show={row.value === "files"}>
-    <div class="flex items-center justify-between rounded-md border bg-surface-raised p-4">
-     <span class="type-body">spec.md</span>
-     <span class="type-body text-muted">12 KB</span>
+   <div class={ui({ display: "grid", gap: tokens.spacing[3] })} show={row.value === "files"}>
+    <div class={ui({ display: "flex", alignItems: "center", justifyContent: "between", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] })}>
+     <span class={ui({ textStyle: "body" })}>spec.md</span>
+     <span class={ui({ textStyle: "body", color: tokens.color.text_muted })}>12 KB</span>
     </div>
-    <div class="flex items-center justify-between rounded-md border bg-surface-raised p-4">
-     <span class="type-body">design.fig</span>
-     <span class="type-body text-muted">4.1 MB</span>
+    <div class={ui({ display: "flex", alignItems: "center", justifyContent: "between", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] })}>
+     <span class={ui({ textStyle: "body" })}>design.fig</span>
+     <span class={ui({ textStyle: "body", color: tokens.color.text_muted })}>4.1 MB</span>
     </div>
-    <div class="flex items-center justify-between rounded-md border bg-surface-raised p-4">
-     <span class="type-body">release.zip</span>
-     <span class="type-body text-muted">88 MB</span>
+    <div class={ui({ display: "flex", alignItems: "center", justifyContent: "between", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] })}>
+     <span class={ui({ textStyle: "body" })}>release.zip</span>
+     <span class={ui({ textStyle: "body", color: tokens.color.text_muted })}>88 MB</span>
     </div>
    </div>
   </div>

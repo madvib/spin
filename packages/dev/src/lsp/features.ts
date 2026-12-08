@@ -9,7 +9,10 @@
  * through the surfaces the lint reads, and the unknown-class suggestion
  * rides the build error's edit distance. Completion names the project
  * vocabulary the closed-vocabulary rule enforces; a quick fix is the
- * finding's own edit, in the shape the editor applies.
+ * finding's own edit, in the shape the editor applies. Typed calls get
+ * their own assists beside the class ones: `ui()` props, primitive axes,
+ * and pattern props complete from the recipes catalog, and a `ui()` pair
+ * hovers through the compiler's own emitter.
  */
 
 import {
@@ -32,6 +35,22 @@ import {
 } from "@spinjs/diagnostics";
 import { DEFAULT_SEMANTIC_OPTIONS } from "@spinjs/diagnostics";
 import { nearestSuggestion, suggestFor } from "@spinjs/build";
+import { parseSync } from "oxc-parser";
+import {
+  accessorMap,
+  designLanguages,
+} from "@spinjs/theme";
+import {
+  closest,
+  CSS_PROPS,
+  describeRecipeCatalog,
+  emitDeclarations,
+  loadTheme,
+  readValue,
+  toStyleValue,
+} from "@spinjs/recipes";
+import type { CallValue, LoadedTheme, Oxc, RecipeCatalog, StyleDecls } from "@spinjs/recipes";
+import { readProjectThemes } from "@spinjs/diagnostics";
 /* ------------------------------------------------------------ the document -- */
 
 /** A document, as the editor holds it. */
@@ -251,6 +270,22 @@ export function hoverAt(
       };
     }
   }
+  const hoverRow = text.split("\n")[line];
+  if (hoverRow !== undefined) {
+    const call = callObjectAt(hoverRow, character);
+    if (
+      call !== undefined && call.callee === "ui" &&
+      braceDepth(hoverRow.slice(call.objectStart, character)) === 0
+    ) {
+      const pair = pairAtCursor(hoverRow, call.objectStart, character);
+      if (pair !== undefined) {
+        const rendered = pairDeclarations(path, pair);
+        if (rendered !== undefined) {
+          return { contents: { kind: "markdown", value: rendered } };
+        }
+      }
+    }
+  }
   const found = wordAt(text, line, character);
   if (found === undefined) return undefined;
   const facts = factsForFile(path, answers);
@@ -353,6 +388,8 @@ export function completionsAt(
     }
     return [];
   }
+  const callCompletions = callCandidatesAt(text, line, character);
+  if (callCompletions !== undefined) return callCompletions;
   const site = classSiteAt(text, line, character);
   if (site === undefined) return [];
   let rowStart = 0;
@@ -544,4 +581,289 @@ export function filePathOf(uri: string): string {
 export function suggestionFor(uri: string, cls: string, answers: EngineAnswers = fallbackAnswers()): string | undefined {
   const facts = factsForFile(filePathOf(uri), answers);
   return nearestSuggestion(cls, new Set([...facts.utilities, ...facts.variants]));
+}
+
+/* ----------------------------------------------- the typed-call assists -- */
+
+/** The catalog completion and hover read, loaded once: static definition truth. */
+let assistCatalog: RecipeCatalog | undefined;
+function assistData(): RecipeCatalog {
+  assistCatalog ??= describeRecipeCatalog({});
+  return assistCatalog;
+}
+
+/**
+ * The innermost single-line `name({` open before the cursor.
+ *
+ * Line-scoped on purpose: the migrated corpus writes one call per line,
+ * and a multi-line call's object is a parser's job, not a hover's.
+ */
+export function callObjectAt(
+  line: string,
+  character: number,
+): { callee: string; objectStart: number } | undefined {
+  const before = line.slice(0, character);
+  const opens = [...before.matchAll(/([A-Za-z_$][\w$]*)\s*\(\s*\{/g)];
+  const last = opens[opens.length - 1];
+  if (last?.index === undefined) return undefined;
+  const objectStart = last.index + last[0].length;
+  // A closed object is not a cursor's home: the depth past its brace
+  // goes negative, and only an open one answers.
+  if (braceDepth(before.slice(objectStart)) < 0) return undefined;
+  return { callee: last[1] as string, objectStart };
+}
+
+/** Brace depth over a slice, blind to braces inside strings. */
+export function braceDepth(text: string): number {
+  let depth = 0;
+  let quote: string | null = null;
+  let escaped = false;
+  for (const ch of text) {
+    if (quote !== null) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") quote = ch;
+    else if (ch === "{") depth += 1;
+    else if (ch === "}") depth -= 1;
+  }
+  return depth;
+}
+
+/** A literal with its contents blanked: string-aware scans keep their indices. */
+function blankStrings(text: string): string {
+  return text.replace(
+    /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`/g,
+    (match) => " ".repeat(match.length),
+  );
+}
+
+/**
+ * The `key: value` pair the cursor sits in, top-level only.
+ *
+ * Nested pairs (a `states` entry, a responsive map) belong to the compiler's
+ * flattening, not to a hover: the cursor on one abstains.
+ */
+export function pairAtCursor(
+  line: string,
+  objectStart: number,
+  character: number,
+): { key: string; value: string } | undefined {
+  let depth = 0;
+  let quote: string | null = null;
+  let escaped = false;
+  let pairStart = objectStart;
+  const pairs: [number, number][] = [];
+  const flush = (end: number): void => {
+    pairs.push([pairStart, end]);
+    pairStart = end + 1;
+  };
+  for (let i = objectStart; i < line.length; i++) {
+    const ch = line[i] as string;
+    if (quote !== null) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") {
+      quote = ch;
+      continue;
+    }
+    if (ch === "{" || ch === "(" || ch === "[") depth += 1;
+    else if (ch === "}" || ch === ")" || ch === "]") {
+      if (depth === 0) {
+        flush(i);
+        break;
+      }
+      depth -= 1;
+    } else if (ch === "," && depth === 0) {
+      flush(i);
+    }
+  }
+  const last = pairs[pairs.length - 1];
+  if (last === undefined || last[1] < line.length) {
+    pairs.push([pairStart, line.length]);
+  }
+  const span = pairs.find(([from, to]) => character >= from && character <= to);
+  if (span === undefined) return undefined;
+  const text = line.slice(span[0], span[1]);
+  const match = /^\s*([A-Za-z_$][\w$]*|"[^"]*"|'[^']*')\s*:([\s\S]*)$/.exec(text);
+  if (match === null) return undefined;
+  const rawKey = match[1] as string;
+  const value = (match[2] as string).trim();
+  if (value === "") return undefined;
+  const key = rawKey.startsWith('"') || rawKey.startsWith("'") ? rawKey.slice(1, -1) : rawKey;
+  return { key, value };
+}
+
+/** The themes a hover reads: the languages plus the file's own project. */
+function hoverThemes(path: string): LoadedTheme[] {
+  const docs: unknown[] = [...Object.values(designLanguages)];
+  const root = rootOf(path);
+  if (root !== undefined) {
+    try {
+      docs.push(...Object.values(readProjectThemes(root)));
+    } catch {
+      // Disk unreadable: the languages answer alone.
+    }
+  }
+  const out: LoadedTheme[] = [];
+  for (const doc of docs) {
+    try {
+      out.push(loadTheme(doc));
+    } catch {
+      // Unparseable: skipped, like the engine skips it.
+    }
+  }
+  return out;
+}
+
+/**
+ * The CSS one `ui()` pair sets, through the compiler's own emitter.
+ *
+ * The value parses as TypeScript and resolves exactly the way
+ * `compileProject` resolves it — token accessors through the merged
+ * accessor map, calls through `readValue` — so the hover shows what the
+ * build emits, not an approximation of it. Anything the compiler cannot
+ * prove (a dynamic value, a nested pair handed in by mistake) abstains.
+ */
+export function pairDeclarations(
+  path: string,
+  pair: { key: string; value: string },
+): string | undefined {
+  let init: unknown;
+  try {
+    const ast = parseSync("hover.ts", `const __spin_hover_value = ${pair.value};`) as unknown as {
+      program: { body: [{ declarations: [{ init: unknown }] }] };
+    };
+    init = ast.program.body[0].declarations[0].init;
+  } catch {
+    return undefined;
+  }
+  const themes = hoverThemes(path);
+  if (themes.length === 0) return undefined;
+  const accessors = new Map<string, string>();
+  for (const theme of themes) {
+    for (const [spelling, resolved] of accessorMap(theme.tree)) {
+      if (!accessors.has(spelling)) accessors.set(spelling, resolved);
+    }
+  }
+  const known = new Set(accessors.values());
+  let read: unknown;
+  try {
+    read = readValue(
+      init as Oxc,
+      new Map(),
+      new Set(),
+      (segments) => accessors.get(segments.join(".")) ?? null,
+    );
+  } catch {
+    return undefined;
+  }
+  if (read === null) return undefined;
+  if (typeof read === "object" && ("oneOf" in read || "absent" in read)) {
+    return undefined;
+  }
+  const style = toStyleValue(read as CallValue);
+  if (style === null) return undefined;
+  const composites: Record<string, Record<string, Record<string, string>>> = {};
+  for (const theme of themes) {
+    for (const [group, table] of Object.entries(theme.composites())) {
+      const out = composites[group] ?? {};
+      for (const [key, value] of Object.entries(table)) out[key] ??= value;
+      composites[group] = out;
+    }
+  }
+  const rows = emitDeclarations(
+    "hover",
+    { [pair.key]: style } as StyleDecls,
+    (name) => known.has(name),
+    [],
+    { composites },
+  );
+  if (rows.length > 0) {
+    const body = rows.map((row) => `  ${row};`).join("\n");
+    return `**\`${pair.key}\`**\n\n\`\`\`css\n${body}\n\`\`\``;
+  }
+  // Nothing emitted: a misspelled key names its neighbor, the way the
+  // unknown-class hover does — anything else stays silent.
+  if (!(CSS_PROPS as readonly string[]).includes(pair.key) && pair.key !== "textStyle") {
+    const suggestion = closest([...CSS_PROPS], pair.key);
+    const offer = suggestion === null ? "Drop it." : `Did you mean \`${suggestion}\`?`;
+    return `**\`${pair.key}\`** is not a style prop and generates no CSS. ${offer}`;
+  }
+  return undefined;
+}
+
+/** Prop, axis, or pattern-prop candidates for a call callee. */
+function callCandidates(callee: string): { label: string; detail: string }[] | undefined {
+  const catalog = assistData();
+  if (callee === "ui") {
+    return catalog.families.flatMap((family) =>
+      family.props.map((prop) => ({ label: prop, detail: family.id }))
+    );
+  }
+  const primitive = catalog.primitives.find((p) => p.name === callee);
+  if (primitive !== undefined) {
+    const axes = new Map<string, string[]>();
+    for (const entry of primitive.variants) {
+      const axis = (entry.split(": ")[0] ?? entry) as string;
+      const value = entry.slice(axis.length + 2);
+      const values = axes.get(axis) ?? [];
+      values.push(value);
+      axes.set(axis, values);
+    }
+    return [...axes.entries()].map(([axis, values]) => ({
+      label: axis,
+      detail: values.join(", "),
+    }));
+  }
+  const pattern = catalog.patterns.find((p) => p.name === callee);
+  if (pattern !== undefined) {
+    return pattern.props.map((prop) => ({ label: prop, detail: "pattern" }));
+  }
+  return undefined;
+}
+
+/**
+ * Completions for the typed call the cursor sits in, if it sits in one.
+ *
+ * `ui()` completes style props with their family; a primitive call
+ * completes its variant axes with their values; a pattern call completes
+ * its props. Ranked by use in the file, capped at 200 — the same contract
+ * as the class-attribute list. Value positions complete nothing: token
+ * references are TypeScript's own completion.
+ */
+export function callCandidatesAt(
+  text: string,
+  line: number,
+  character: number,
+): LspCompletion[] | undefined {
+  const row = text.split("\n")[line];
+  if (row === undefined) return undefined;
+  const call = callObjectAt(row, character);
+  if (call === undefined) return undefined;
+  const candidates = callCandidates(call.callee);
+  if (candidates === undefined) return undefined;
+  const slice = blankStrings(row.slice(call.objectStart, character));
+  const boundary = Math.max(slice.lastIndexOf("{"), slice.lastIndexOf(","));
+  const chunk = slice.slice(boundary + 1);
+  const prefix = /^\s*([A-Za-z0-9_$]*)$/.exec(chunk)?.[1];
+  if (prefix === undefined) return [];
+  const names = new Map(candidates.map((c) => [c.label, c.detail]));
+  const spent = new Set<string>();
+  for (const token of text.split(/[^A-Za-z0-9_$]+/)) {
+    if (names.has(token)) spent.add(token);
+  }
+  const matched = [...names].filter(([label]) => label.startsWith(prefix));
+  const used = matched.filter(([label]) => spent.has(label)).sort();
+  const rest = matched.filter(([label]) => !spent.has(label)).sort();
+  return [...used, ...rest].slice(0, 200).map(([label, detail]) => ({
+    label,
+    detail,
+    insertText: label,
+  }));
 }

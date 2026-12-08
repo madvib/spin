@@ -77,139 +77,139 @@
   @apply bg-surface-raised shadow-none border;
 }
 
-[type="reset"].outline {
+[type="reset"].button-outline {
   @apply text-primary border-accent bg-transparent;
 }
 
-[type="reset"].outline:hover:not(:disabled):not([aria-disabled="true"]) {
+[type="reset"].button-outline:hover:not(:disabled):not([aria-disabled="true"]) {
   @apply bg-primary text-on-primary;
 }
 
 :is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])) {
-  &.primary {
+  &.button-primary {
     @apply bg-primary text-on-primary type-label border-primary;
   }
 
-  &.primary:is(:disabled, [aria-disabled="true"]) {
+  &.button-primary:is(:disabled, [aria-disabled="true"]) {
     @apply bg-disabled text-on-disabled border-on-disabled;
   }
 
-  &.secondary {
+  &.button-secondary {
     @apply bg-secondary text-on-secondary type-label border-control;
   }
 
-  &.secondary:is(:disabled, [aria-disabled="true"]) {
+  &.button-secondary:is(:disabled, [aria-disabled="true"]) {
     @apply bg-disabled text-on-disabled border-on-disabled;
   }
 
-  &.outline {
+  &.button-outline {
     @apply type-label border-accent shadow-none bg-transparent;
     color: var(--color-text);
   }
 
-  &.outline:is(:disabled, [aria-disabled="true"]) {
+  &.button-outline:is(:disabled, [aria-disabled="true"]) {
     @apply bg-disabled text-on-disabled border-on-disabled;
   }
 
-  &.outline:hover:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]) {
+  &.button-outline:hover:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]) {
     @apply bg-accent text-on-accent border-accent shadow-none;
   }
 
-  &.ghost {
+  &.button-ghost {
     @apply type-label border-transparent shadow-none bg-transparent;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     color: var(--color-text);
   }
 
-  &.ghost:is(:disabled, [aria-disabled="true"]) {
+  &.button-ghost:is(:disabled, [aria-disabled="true"]) {
     @apply bg-disabled text-on-disabled border-on-disabled;
   }
 
-  &.ghost:hover:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]) {
+  &.button-ghost:hover:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]) {
     @apply border-transparent shadow-none bg-transparent;
     transform: none;
     color: var(--color-text);
   }
 
-  &.ghost:active:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]) {
+  &.button-ghost:active:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]) {
     @apply shadow-none;
     transform: none;
   }
 
-  &.ghost:focus-visible:not(:disabled):not([aria-disabled="true"]) {
+  &.button-ghost:focus-visible:not(:disabled):not([aria-disabled="true"]) {
     @apply border-transparent;
   }
 }
 
 @supports not selector(:focus-visible) {
-  :is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).ghost:focus:not(:disabled):not([aria-disabled="true"]) {
+  :is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).button-ghost:focus:not(:disabled):not([aria-disabled="true"]) {
     @apply border-transparent;
   }
 }
 
 :is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])) {
-  &.subtle {
+  &.button-subtle {
     @apply bg-surface-raised type-label border-control shadow-none;
     color: var(--color-text);
   }
 
-  &.subtle:is(:disabled, [aria-disabled="true"]) {
+  &.button-subtle:is(:disabled, [aria-disabled="true"]) {
     @apply bg-disabled text-on-disabled border-on-disabled;
   }
 
-  &.subtle:hover:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]) {
+  &.button-subtle:hover:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]) {
     @apply bg-surface border-strong shadow-none;
     transform: none;
   }
 
-  &.subtle:active:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]) {
+  &.button-subtle:active:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]) {
     @apply shadow-none;
     transform: none;
   }
 
-  &.danger {
+  &.button-danger {
     @apply bg-semantic-error text-on-semantic-error type-label border-semantic-error;
   }
 
-  &.danger:is(:disabled, [aria-disabled="true"]) {
+  &.button-danger:is(:disabled, [aria-disabled="true"]) {
     @apply bg-disabled text-on-disabled border-on-disabled;
   }
 }
 
-:is(button:where(:not([role])), :where([type="submit"], [type="button"]:not([role]), [role="button"])).contrast {
+:is(button:where(:not([role])), :where([type="submit"], [type="button"]:not([role]), [role="button"])).button-contrast {
   @apply bg-text text-surface type-label border-text;
 }
 
-:is(button:where(:not([role])), :where([type="submit"], [type="button"]:not([role]), [role="button"])).contrast:is(:disabled, [aria-disabled="true"]) {
+:is(button:where(:not([role])), :where([type="submit"], [type="button"]:not([role]), [role="button"])).button-contrast:is(:disabled, [aria-disabled="true"]) {
   @apply bg-disabled text-on-disabled border-on-disabled;
 }
 
 :is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])) {
-  &.s-xs {
+  &.button-xs {
     @apply min-h-control-xs type-code ps-2 pe-2 pt-1 pb-1;
   }
 
-  &.s-sm {
+  &.button-sm {
     @apply min-h-control-sm type-label ps-2 pe-2 pt-1 pb-1;
   }
 
-  &.s-lg {
+  &.button-lg {
     @apply min-h-control-lg type-subtitle ps-8 pe-8 pt-4 pb-4;
   }
 
-  &.icon {
+  &.button-icon-only {
     @apply w-auto min-w-control;
     padding-inline: 0;
     aspect-ratio: 1;
   }
 
-  &.bare {
+  &.button-bare {
     @apply min-h-0 type-label;
   }
 }
 
-.bare {
+.button-bare {
   @apply bg-transparent border-transparent rounded-none shadow-none backdrop-blur-none cursor-pointer min-h-0 normal-case;
   padding: 0;
   border-width: 0;
@@ -219,17 +219,17 @@
 }
 
 :is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])) {
-  &.bare:hover:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]) {
+  &.button-bare:hover:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]) {
     @apply shadow-none;
     transform: none;
   }
 
-  &.bare:active:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]) {
+  &.button-bare:active:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]) {
     @apply shadow-none;
     transform: none;
   }
 
-  &.bare:is(:disabled, [aria-disabled="true"]) {
+  &.button-bare:is(:disabled, [aria-disabled="true"]) {
     @apply bg-transparent text-muted border-transparent shadow-none;
   }
 }

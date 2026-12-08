@@ -1,25 +1,27 @@
 <script lang="ts">
+import { outset, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { dateInput } from "../date-input.presentation.ts";
 
 const s = dateInput({});
 </script>
 
-<div {...s.Root({ base: "w-fit max-w-full" })}>
+<div {...s.Root({ base: ui({ width: "fit", maxWidth: "full" }) })}>
   <label {...s.Label({
-    base: "block transition-opacity duration-fast ease-decelerate",
-    disabled: "opacity-50",
+    base: ui({ display: "block", transitionProperty: ["opacity"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+    disabled: ui({ opacity: 0.5 }),
   })}>Date</label>
   <div {...s.Control({
-    base: "flex h-7 items-center gap-1 rounded-md border bg-surface px-2 type-body shadow-sm transition-colors duration-fast ease-decelerate",
-    focused: "ring-2 ring-border-strong",
-    disabled: "cursor-not-allowed opacity-50",
+    base: ui({ display: "flex", height: tokens.spacing[7], alignItems: "center", gap: tokens.spacing[1], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[2], textStyle: "body", boxShadow: tokens.shadow.sm, transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+    focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
+    disabled: ui({ cursor: "not-allowed", opacity: 0.5 }),
   })}>
     <template for={s.getSegments()} as={row} key={row.index}>
       <span {...s.Segment(row.fieldIndex, {
-        base: "rounded-sm px-1 tabular-nums outline-none transition-colors duration-fast ease-decelerate",
-        placeholder: "text-muted",
-        separator: "px-0 select-none text-muted",
-        active: "bg-primary text-on-primary",
+        base: ui({ borderRadius: tokens.radius.sm, paddingInline: tokens.spacing[1], fontVariantNumeric: "tabular-nums", outlineWidth: tokens.focus.width, outlineStyle: "solid", outlineColor: "transparent", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+        placeholder: ui({ color: tokens.color.text_muted }),
+        separator: ui({ paddingInline: 0, userSelect: "none", color: tokens.color.text_muted }),
+        active: ui({ backgroundColor: tokens.color.primary, color: tokens.color.on_primary }),
       })}>{row.text}</span>
     </template>
   </div>

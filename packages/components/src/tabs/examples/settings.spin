@@ -1,4 +1,6 @@
 <script lang="ts">
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { tabs } from "../tabs.presentation.ts";
 
 const s = tabs({
@@ -12,90 +14,90 @@ const s = tabs({
 });
 </script>
 
-<div {...s.Root({ base: "mx-auto flex w-full max-w-xl flex-col gap-6" })}>
- <div {...s.List({ base: "flex gap-1 border-b" })}>
+<div {...s.Root({ base: ui({ marginInline: "auto", display: "flex", width: "full", maxWidth: tokens.breakpoint.xl, flexDirection: "column", gap: tokens.spacing[6] }) })}>
+ <div {...s.List({ base: ui({ display: "flex", gap: tokens.spacing[1], borderBottomWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border }) })}>
   <template for={s.items} as={row} key={row.value}>
    <button
     {...s.Trigger(row, {
-     base: "bare px-4 py-3 type-body-emphasized transition-colors",
-     selected: "border-b-2 border-primary",
-     notSelected: "text-muted",
+     base: `button-bare ${ui({ paddingInline: tokens.spacing[4], paddingBlock: tokens.spacing[3], textStyle: "body-emphasized", transitionProperty: "colors" })}`,
+     selected: ui({ borderBottomWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderColor: tokens.color.primary }),
+     notSelected: ui({ color: tokens.color.text_muted }),
     })}
    >{row.label}</button>
   </template>
  </div>
  <template for={s.items} as={row} key={row.value}>
-  <div {...s.Content(row, { base: "grid gap-6" })}>
-   <div class="grid gap-4" show={row.value === "account"}>
-    <div class="grid gap-2">
+  <div {...s.Content(row, { base: ui({ display: "grid", gap: tokens.spacing[6] }) })}>
+   <div class={ui({ display: "grid", gap: tokens.spacing[4] })} show={row.value === "account"}>
+    <div class={ui({ display: "grid", gap: tokens.spacing[2] })}>
      <label>Display name</label>
      <input type="text" value="Ada Lovelace" />
     </div>
-    <div class="grid gap-2">
+    <div class={ui({ display: "grid", gap: tokens.spacing[2] })}>
      <label>Email</label>
      <input type="email" value="ada@spinjs.dev" />
     </div>
-    <div class="flex items-center justify-between rounded-md border bg-surface-raised p-4">
-     <div class="grid gap-1">
-      <span class="type-body-emphasized">Public profile</span>
-      <span class="type-body text-muted">Show your profile to everyone.</span>
+    <div class={ui({ display: "flex", alignItems: "center", justifyContent: "between", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] })}>
+     <div class={ui({ display: "grid", gap: tokens.spacing[1] })}>
+      <span class={ui({ textStyle: "body-emphasized" })}>Public profile</span>
+      <span class={ui({ textStyle: "body", color: tokens.color.text_muted })}>Show your profile to everyone.</span>
      </div>
      <input type="checkbox" checked />
     </div>
-    <button class="primary w-fit">Save changes</button>
+    <button class={`button-primary ${ui({ width: "fit" })}`}>Save changes</button>
    </div>
-   <div class="grid gap-4" show={row.value === "notifications"}>
-    <div class="flex items-center justify-between rounded-md border bg-surface-raised p-4">
-     <div class="grid gap-1">
-      <span class="type-body-emphasized">Email digest</span>
-      <span class="type-body text-muted">Weekly summary of activity.</span>
+   <div class={ui({ display: "grid", gap: tokens.spacing[4] })} show={row.value === "notifications"}>
+    <div class={ui({ display: "flex", alignItems: "center", justifyContent: "between", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] })}>
+     <div class={ui({ display: "grid", gap: tokens.spacing[1] })}>
+      <span class={ui({ textStyle: "body-emphasized" })}>Email digest</span>
+      <span class={ui({ textStyle: "body", color: tokens.color.text_muted })}>Weekly summary of activity.</span>
      </div>
      <input type="checkbox" checked />
     </div>
-    <div class="flex items-center justify-between rounded-md border bg-surface-raised p-4">
-     <div class="grid gap-1">
-      <span class="type-body-emphasized">Push notifications</span>
-      <span class="type-body text-muted">Real-time alerts on your devices.</span>
+    <div class={ui({ display: "flex", alignItems: "center", justifyContent: "between", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] })}>
+     <div class={ui({ display: "grid", gap: tokens.spacing[1] })}>
+      <span class={ui({ textStyle: "body-emphasized" })}>Push notifications</span>
+      <span class={ui({ textStyle: "body", color: tokens.color.text_muted })}>Real-time alerts on your devices.</span>
      </div>
      <input type="checkbox" />
     </div>
-    <div class="flex items-center justify-between rounded-md border bg-surface-raised p-4">
-     <div class="grid gap-1">
-      <span class="type-body-emphasized">Mention alerts</span>
-      <span class="type-body text-muted">When someone mentions you.</span>
+    <div class={ui({ display: "flex", alignItems: "center", justifyContent: "between", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] })}>
+     <div class={ui({ display: "grid", gap: tokens.spacing[1] })}>
+      <span class={ui({ textStyle: "body-emphasized" })}>Mention alerts</span>
+      <span class={ui({ textStyle: "body", color: tokens.color.text_muted })}>When someone mentions you.</span>
      </div>
      <input type="checkbox" checked />
     </div>
    </div>
-   <div class="grid gap-4" show={row.value === "security"}>
-    <div class="grid gap-2">
+   <div class={ui({ display: "grid", gap: tokens.spacing[4] })} show={row.value === "security"}>
+    <div class={ui({ display: "grid", gap: tokens.spacing[2] })}>
      <label>Current password</label>
      <input type="password" />
     </div>
-    <div class="grid gap-2">
+    <div class={ui({ display: "grid", gap: tokens.spacing[2] })}>
      <label>New password</label>
      <input type="password" />
     </div>
-    <button class="primary w-fit">Update password</button>
-    <div class="rounded-md border bg-surface-raised p-4">
-     <div class="grid gap-1">
-      <span class="type-body-emphasized">Two-factor authentication</span>
-      <span class="type-body text-muted">Add an authenticator app.</span>
+    <button class={`button-primary ${ui({ width: "fit" })}`}>Update password</button>
+    <div class={ui({ borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] })}>
+     <div class={ui({ display: "grid", gap: tokens.spacing[1] })}>
+      <span class={ui({ textStyle: "body-emphasized" })}>Two-factor authentication</span>
+      <span class={ui({ textStyle: "body", color: tokens.color.text_muted })}>Add an authenticator app.</span>
      </div>
-     <button class="secondary s-sm mt-3 w-fit">Enable</button>
+     <button class={`button-secondary button-sm ${ui({ marginTop: tokens.spacing[3], width: "fit" })}`}>Enable</button>
     </div>
    </div>
-   <div class="grid gap-4" show={row.value === "billing"}>
-    <div class="flex items-center justify-between rounded-md border bg-surface-raised p-4">
-     <div class="grid gap-1">
-      <span class="type-body-emphasized">Current plan</span>
-      <span class="type-body text-muted">Pro — $24 / month</span>
+   <div class={ui({ display: "grid", gap: tokens.spacing[4] })} show={row.value === "billing"}>
+    <div class={ui({ display: "flex", alignItems: "center", justifyContent: "between", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] })}>
+     <div class={ui({ display: "grid", gap: tokens.spacing[1] })}>
+      <span class={ui({ textStyle: "body-emphasized" })}>Current plan</span>
+      <span class={ui({ textStyle: "body", color: tokens.color.text_muted })}>Pro — $24 / month</span>
      </div>
-     <button class="secondary s-sm">Change plan</button>
+     <button class="button-secondary button-sm">Change plan</button>
     </div>
-    <div class="grid gap-1 rounded-md border bg-surface-raised p-4">
-     <span class="type-body-emphasized">Payment method</span>
-     <p class="text-muted">Visa ending 4242, expires 08/27.</p>
+    <div class={ui({ display: "grid", gap: tokens.spacing[1], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] })}>
+     <span class={ui({ textStyle: "body-emphasized" })}>Payment method</span>
+     <p class={ui({ color: tokens.color.text_muted })}>Visa ending 4242, expires 08/27.</p>
     </div>
    </div>
   </div>

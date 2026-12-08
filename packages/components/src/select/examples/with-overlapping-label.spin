@@ -1,4 +1,6 @@
 <script lang="ts">
+import { outset, rem, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { select } from "../select.presentation.ts";
 
 const s = select({
@@ -10,52 +12,52 @@ const s = select({
   ],
 });
 </script>
-<div {...s.Root({ base: "relative w-64 max-w-full" })}>
-  <div {...s.Control({ base: "flex items-center gap-1" })}>
+<div {...s.Root({ base: ui({ position: "relative", width: tokens.spacing[64], maxWidth: "full" }) })}>
+  <div {...s.Control({ base: ui({ display: "flex", alignItems: "center", gap: tokens.spacing[1] }) })}>
     <button {...s.Trigger({
-      base: "bare flex h-10 min-w-0 flex-1 items-center gap-2 rounded-md border bg-surface px-3 type-label transition-colors duration-fast ease-decelerate hover:bg-surface-raised",
-      open: "bg-surface-raised border-strong",
-      focused: "ring-2 ring-border-strong",
-      disabled: "opacity-50 cursor-not-allowed",
+      base: `button-bare ${ui({ display: "flex", height: tokens.spacing[10], minWidth: 0, flex: 1, alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[3], textStyle: "label", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate, states: { hover: { backgroundColor: tokens.color.surface_raised } } })}`,
+      open: ui({ backgroundColor: tokens.color.surface_raised, borderColor: tokens.color.border_strong }),
+      focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
+      disabled: ui({ opacity: 0.5, cursor: "not-allowed" }),
     })}>
-      <span {...s.ValueText({ base: "min-w-0 flex-1 truncate text-left" })}>
+      <span {...s.ValueText({ base: ui({ minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textAlign: "left" }) })}>
         <template for={s.getSelectedRows()} as={row} key={row.value}>
           <span>{row.label}</span>
         </template>
       </span>
       <span {...s.TriggerIndicator({
-        base: "shrink-0 text-muted transition-transform duration-fast ease-decelerate",
-        open: "rotate-180",
-      })}><span class="i-lucide-chevron-down type-caption" aria-hidden="true"></span></span>
+        base: ui({ flexShrink: 0, color: tokens.color.text_muted, transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+        open: ui({ rotate: 180 }),
+      })}><span class={`i-lucide-chevron-down ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></span>
     </button>
   </div>
 
   <label {...s.Label({
-    base: "absolute left-2 top-0 type-body text-muted pointer-events-none px-1 bg-surface-raised",
+    base: ui({ position: "absolute", left: tokens.spacing[2], top: 0, textStyle: "body", color: tokens.color.text_muted, pointerEvents: "none", paddingInline: tokens.spacing[1], backgroundColor: tokens.color.surface_raised }),
   })}>Select with overlapping label</label>
 
   <div {...s.Positioner({
-    base: "absolute z-dropdown left-0 top-full mt-1 w-full origin-top-left transition duration-fast ease-decelerate min-w-[12rem]",
-    closed: "pointer-events-none invisible scale-95 opacity-0",
+    base: ui({ position: "absolute", zIndex: tokens.z_index.dropdown, left: 0, top: "full", marginTop: tokens.spacing[1], width: "full", transformOrigin: "top left", transitionProperty: "default", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate, minWidth: rem(12) }),
+    closed: ui({ pointerEvents: "none", visibility: "invisible", scale: 0.95, opacity: 0 }),
   })}>
-    <div {...s.Content({ base: "max-h-56 overflow-y-auto overscroll-contain rounded-lg border bg-surface-raised p-1 shadow-lg" })}>
-      <div role="group" {...s.List({ base: "flex flex-col p-1" })}>
+    <div {...s.Content({ base: ui({ maxHeight: tokens.spacing[56], overflowY: "auto", overscrollBehavior: "contain", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[1], boxShadow: tokens.shadow.lg }) })}>
+      <div role="group" {...s.List({ base: ui({ display: "flex", flexDirection: "column", padding: tokens.spacing[1] }) })}>
         <template for={s.getRows()} as={row} key={row.value}>
           <div {...s.Item(row, {
-            base: "flex cursor-default items-center gap-2 rounded-md px-2 py-1 type-body transition-colors duration-fast ease-decelerate",
-            highlighted: "bg-surface",
-            disabled: "opacity-50 pointer-events-none",
+            base: ui({ display: "flex", cursor: "default", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+            highlighted: ui({ backgroundColor: tokens.color.surface }),
+            disabled: ui({ opacity: 0.5, pointerEvents: "none" }),
           })}>
-            <span {...s.ItemText(row, { base: "min-w-0 flex-1 truncate" })}>{row.label}</span>
+            <span {...s.ItemText(row, { base: ui({ minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }) })}>{row.label}</span>
             <span {...s.ItemIndicator(row, {
-              base: "shrink-0 text-primary opacity-0 transition-opacity duration-fast ease-decelerate",
-              selected: "opacity-100",
-            })}><span class="i-lucide-check type-caption" aria-hidden="true"></span></span>
+              base: ui({ flexShrink: 0, color: tokens.color.primary, opacity: 0, transitionProperty: ["opacity"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+              selected: ui({ opacity: 1 }),
+            })}><span class={`i-lucide-check ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></span>
           </div>
         </template>
       </div>
     </div>
   </div>
 
-  <select {...s.HiddenSelect({ base: "sr-only" })} aria-hidden="true"></select>
+  <select {...s.HiddenSelect({ base: "visually-hidden" })} aria-hidden="true"></select>
 </div>

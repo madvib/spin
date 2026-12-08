@@ -1,6 +1,6 @@
 /**
  * Implements {@link componentsContract}. Primitives are in-memory data from
- * the manifest; machines are discovered on the filesystem — each ships
+ * the recipes catalog; machines are discovered on the filesystem — each ships
  * `examples/*.spin` beside it (file stem = variant name), so the directory
  * listing IS the list.
  */
@@ -11,13 +11,12 @@ import { implement } from "@orpc/server";
 import {
   extractRootClaims,
   parsePrimitiveSheet,
-  primitiveComponents,
   primitiveCustomTags,
-  primitiveReadsByGroup,
   PRIMITIVE_SHEETS,
   transformSheetToClassMode,
 } from "@spinjs/preset";
 import { componentExamples } from "@spinjs/preset";
+import { describeRecipeCatalog } from "@spinjs/recipes";
 import { ELEMENT_ROLES } from "@spinjs/theme";
 import { EXAMPLE_ONLOAD } from "../examples/index.ts";
 import { componentsContract } from "./components-contract.ts";
@@ -39,14 +38,22 @@ import { rootFor } from "@spinjs/server/procedures";
 export { componentsContract };
 
 /**
+ * The shipped primitive summaries, read once: names, selections, reads, and
+ * component tokens are definition truth, independent of any project theme.
+ */
+let recipeCatalogCache: ReturnType<typeof describeRecipeCatalog> | undefined;
+function recipeCatalog(): ReturnType<typeof describeRecipeCatalog> {
+  recipeCatalogCache ??= describeRecipeCatalog({});
+  return recipeCatalogCache;
+}
+
+/**
  * Every primitive a reader can browse: the ones that ship examples.
  *
- * The manifest is not that set. It also holds `a11y`, a utility family, and
- * `field`, the contract input/textarea share — neither is something a
- * gallery card can open. And it misses the components whose examples are
- * authored beside rules it does not name at all. The gallery is therefore
- * driven by what has something to show, and the manifest's tags, variants and
- * reads ride along wherever it models the same name.
+ * The catalog is not that set. It also holds `hide`, a display primitive
+ * no gallery card can open — and the gallery is driven by what has
+ * something to show, with the catalog's selections and reads riding along
+ * wherever it models the same name.
  */
 export function listedPrimitives(): {
   name: string;
@@ -60,13 +67,15 @@ export function listedPrimitives(): {
     rows: { name: string; html: string }[];
   };
 }[] {
+  const summaries = new Map(recipeCatalog().primitives.map((p) => [p.name, p]));
   return Object.values(componentExamples).map((examples) => {
-    const component = primitiveComponents[examples.id];
+    // Class APIs claim no tags: they attach to whatever element wears them.
+    const summary = summaries.get(examples.id);
     return {
       name: examples.id,
-      tags: [...(component?.tags ?? [])],
-      variants: [...(component?.variants ?? [])],
-      reads: [...(component?.reads ?? [])],
+      tags: [],
+      variants: [...(summary?.variants ?? [])],
+      reads: [...(summary?.reads ?? [])],
       examples: {
         ...(examples.onLoad !== undefined ? { onLoad: examples.onLoad } : {}),
         ...(examples.classes !== undefined
@@ -531,16 +540,17 @@ const contract = os.components.contract.handler(async ({ input }) => {
   if (preferSpin && discovered !== undefined) {
     return await buildSpinEntry(name, discovered, await tagMoniker(input));
   }
-  const primitive = primitiveComponents[name] ?? primitiveComponents[input.name];
+  const summaries = new Map(recipeCatalog().primitives.map((p) => [p.name, p]));
+  const primitive = summaries.get(name) ?? summaries.get(input.name);
   if (primitive !== undefined) {
     const examples = componentExamples[primitive.name];
     return {
       kind: "css" as const,
       name: primitive.name,
-      tags: [...primitive.tags],
+      tags: [],
       variants: [...primitive.variants],
       reads: [...primitive.reads],
-      component: [...primitive.component],
+      component: primitive.component.map((entry) => ({ ...entry })),
       ...(examples !== undefined
         ? {
           examples: {
@@ -599,22 +609,36 @@ const contract = os.components.contract.handler(async ({ input }) => {
   return { error: `Unknown component: ${input.name}` };
 });
 
-const tokens = os.components.tokens.handler(async ({ input }) => {
-  const all = primitiveReadsByGroup();
-  const merged: Record<string, Set<string>> = {};
-  for (const [group, names] of Object.entries(all)) {
-    merged[group] = new Set(names);
+/** Every catalog read, grouped by its first dash segment. */
+function catalogReadsByGroup(): Record<string, string[]> {
+  const out = new Map<string, Set<string>>();
+  for (const primitive of recipeCatalog().primitives) {
+    for (const read of primitive.reads) {
+      const bare = read.startsWith("--") ? read.slice(2) : read;
+      const [group, ...rest] = bare.split("-") as [string, ...string[]];
+      // A single-segment name like `white` has no group; color takes it.
+      const key = rest.length > 0 ? group : "color";
+      let set = out.get(key);
+      if (set === undefined) {
+        set = new Set<string>();
+        out.set(key, set);
+      }
+      set.add(read);
+    }
   }
+  return Object.fromEntries(
+    [...out.entries()].map(([group, names]) => [group, [...names].sort()]),
+  );
+}
+
+const tokens = os.components.tokens.handler(async ({ input }) => {
+  const all = catalogReadsByGroup();
   if (input.name === undefined) {
-    return {
-      reads: Object.fromEntries(
-        Object.entries(merged).map(([group, names]) => [group, [...names]]),
-      ),
-    };
+    return { reads: all };
   }
   const name = bareName(input.name);
-  const primitive = primitiveComponents[name] ??
-    primitiveComponents[input.name];
+  const summaries = new Map(recipeCatalog().primitives.map((p) => [p.name, p]));
+  const primitive = summaries.get(name) ?? summaries.get(input.name);
   if (primitive !== undefined) {
     const wanted: ReadonlySet<string> = new Set(primitive.reads);
     const filtered: Record<string, string[]> = {};

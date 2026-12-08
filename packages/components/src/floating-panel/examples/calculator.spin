@@ -1,67 +1,69 @@
 <script lang="ts">
+import { rem, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
   import { floatingPanel } from "../floating-panel.presentation.ts";
 
   const s = floatingPanel({ defaultOpen: true, size: "{\"w\":300,\"h\":380}", minSize: "{\"w\":260,\"h\":360}", maxSize: "{\"w\":480,\"h\":520}" });
 </script>
 
-<div class="grid w-full justify-items-center gap-2">
-  <button {...s.Trigger({ base: "s-sm w-fit" })}>Open calculator</button>
+<div class={ui({ display: "grid", width: "full", justifyItems: "center", gap: tokens.spacing[2] })}>
+  <button {...s.Trigger({ base: `button-sm ${ui({ width: "fit" })}` })}>Open calculator</button>
   <div {...s.Positioner({
-    base: "relative w-full",
-    open: "h-[25rem]",
-    closed: "hidden",
+    base: ui({ position: "relative", width: "full" }),
+    open: ui({ height: rem(25) }),
+    closed: ui({ display: "none" }),
   })}>
     <div {...s.Content({
-      base: "absolute left-0 top-0 flex flex-col overflow-hidden rounded-lg border bg-surface-raised shadow-lg",
-      closed: "pointer-events-none invisible scale-95 opacity-0",
-      minimized: "h-12 overflow-hidden",
-      maximized: "h-full w-full",
+      base: ui({ position: "absolute", left: 0, top: 0, display: "flex", flexDirection: "column", overflow: "hidden", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, boxShadow: tokens.shadow.lg }),
+      closed: ui({ pointerEvents: "none", visibility: "invisible", scale: 0.95, opacity: 0 }),
+      minimized: ui({ height: tokens.spacing[12], overflow: "hidden" }),
+      maximized: ui({ height: "full", width: "full" }),
     })}>
       <div {...s.DragTrigger({
-        base: "flex items-center justify-between gap-2 border-b border p-3 cursor-grab",
-        dragging: "cursor-grabbing",
+        base: ui({ display: "flex", alignItems: "center", justifyContent: "between", gap: tokens.spacing[2], borderBottomWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, padding: tokens.spacing[3], cursor: "grab" }),
+        dragging: ui({ cursor: "grabbing" }),
       })}>
-        <div class="flex min-w-0 items-center gap-2">
-          <span class="i-lucide-grip-vertical shrink-0 type-code text-muted" aria-hidden="true"></span>
-          <span class="truncate type-label">Calculator</span>
+        <div class={ui({ display: "flex", minWidth: 0, alignItems: "center", gap: tokens.spacing[2] })}>
+          <span class={`i-lucide-grip-vertical ${ui({ flexShrink: 0, textStyle: "code", color: tokens.color.text_muted })}`} aria-hidden="true"></span>
+          <span class={ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textStyle: "label" })}>Calculator</span>
         </div>
-        <div class="flex shrink-0 items-center gap-1"><button {...s.StageTrigger({ stage: "minimized" }, { base: "ghost icon s-sm text-muted hover:bg-surface" })}><span class="i-lucide-minus type-caption" aria-hidden="true"></span></button>
-          <button {...s.StageTrigger({ stage: "maximized" }, { base: "ghost icon s-sm text-muted hover:bg-surface" })}><span class="i-lucide-square type-caption" aria-hidden="true"></span></button>
-          <button {...s.StageTrigger({ stage: "default" }, { base: "ghost icon s-sm text-muted hover:bg-surface" })}><span class="i-lucide-copy type-caption" aria-hidden="true"></span></button>
-          <button {...s.CloseTrigger({ base: "ghost icon s-sm text-muted hover:bg-surface" })}><span class="i-lucide-x type-caption" aria-hidden="true"></span></button></div>
+        <div class={ui({ display: "flex", flexShrink: 0, alignItems: "center", gap: tokens.spacing[1] })}><button {...s.StageTrigger({ stage: "minimized" }, { base: `button-ghost button-icon-only button-sm ${ui({ color: tokens.color.text_muted, states: { hover: { backgroundColor: tokens.color.surface } } })}` })}><span class={`i-lucide-minus ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
+          <button {...s.StageTrigger({ stage: "maximized" }, { base: `button-ghost button-icon-only button-sm ${ui({ color: tokens.color.text_muted, states: { hover: { backgroundColor: tokens.color.surface } } })}` })}><span class={`i-lucide-square ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
+          <button {...s.StageTrigger({ stage: "default" }, { base: `button-ghost button-icon-only button-sm ${ui({ color: tokens.color.text_muted, states: { hover: { backgroundColor: tokens.color.surface } } })}` })}><span class={`i-lucide-copy ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
+          <button {...s.CloseTrigger({ base: `button-ghost button-icon-only button-sm ${ui({ color: tokens.color.text_muted, states: { hover: { backgroundColor: tokens.color.surface } } })}` })}><span class={`i-lucide-x ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button></div>
       </div>
-      <div class="grid flex-1 content-start gap-2 p-3">
-        <output data-display class="rounded-md border bg-surface-sunken px-3 py-2 text-right type-title tabular-nums">0</output>
-        <div class="grid grid-cols-4 gap-2">
-          <button type="button" data-key="C" data-act="clear" class="danger flex h-10 min-h-0 items-center justify-center">C</button>
-          <button type="button" data-key="±" data-act="negate" class="bare flex h-10 min-h-0 items-center justify-center rounded-md border bg-surface p-0 type-label hover:bg-surface-sunken">±</button>
-          <button type="button" data-key="%" data-act="percent" class="bare flex h-10 min-h-0 items-center justify-center rounded-md border bg-surface p-0 type-label hover:bg-surface-sunken">%</button>
-          <button type="button" data-key="÷" data-act="op" class="bare flex h-10 min-h-0 items-center justify-center rounded-md bg-primary p-0 type-label text-on-primary">÷</button>
-          <button type="button" data-key="7" data-act="digit" class="bare flex h-10 min-h-0 items-center justify-center rounded-md border bg-surface p-0 type-label hover:bg-surface-sunken">7</button>
-          <button type="button" data-key="8" data-act="digit" class="bare flex h-10 min-h-0 items-center justify-center rounded-md border bg-surface p-0 type-label hover:bg-surface-sunken">8</button>
-          <button type="button" data-key="9" data-act="digit" class="bare flex h-10 min-h-0 items-center justify-center rounded-md border bg-surface p-0 type-label hover:bg-surface-sunken">9</button>
-          <button type="button" data-key="×" data-act="op" class="bare flex h-10 min-h-0 items-center justify-center rounded-md bg-primary p-0 type-label text-on-primary">×</button>
-          <button type="button" data-key="4" data-act="digit" class="bare flex h-10 min-h-0 items-center justify-center rounded-md border bg-surface p-0 type-label hover:bg-surface-sunken">4</button>
-          <button type="button" data-key="5" data-act="digit" class="bare flex h-10 min-h-0 items-center justify-center rounded-md border bg-surface p-0 type-label hover:bg-surface-sunken">5</button>
-          <button type="button" data-key="6" data-act="digit" class="bare flex h-10 min-h-0 items-center justify-center rounded-md border bg-surface p-0 type-label hover:bg-surface-sunken">6</button>
-          <button type="button" data-key="−" data-act="op" class="bare flex h-10 min-h-0 items-center justify-center rounded-md bg-primary p-0 type-label text-on-primary">−</button>
-          <button type="button" data-key="1" data-act="digit" class="bare flex h-10 min-h-0 items-center justify-center rounded-md border bg-surface p-0 type-label hover:bg-surface-sunken">1</button>
-          <button type="button" data-key="2" data-act="digit" class="bare flex h-10 min-h-0 items-center justify-center rounded-md border bg-surface p-0 type-label hover:bg-surface-sunken">2</button>
-          <button type="button" data-key="3" data-act="digit" class="bare flex h-10 min-h-0 items-center justify-center rounded-md border bg-surface p-0 type-label hover:bg-surface-sunken">3</button>
-          <button type="button" data-key="+" data-act="op" class="bare flex h-10 min-h-0 items-center justify-center rounded-md bg-primary p-0 type-label text-on-primary">+</button>
-          <button type="button" data-key="0" data-act="digit" class="bare col-span-2 flex h-10 min-h-0 items-center justify-center rounded-md border bg-surface p-0 type-label hover:bg-surface-sunken">0</button>
-          <button type="button" data-key="." data-act="digit" class="bare flex h-10 min-h-0 items-center justify-center rounded-md border bg-surface p-0 type-label hover:bg-surface-sunken">.</button>
-          <button type="button" data-key="=" data-act="eq" class="bare flex h-10 min-h-0 items-center justify-center rounded-md bg-primary p-0 type-label text-on-primary">=</button>
+      <div class={ui({ display: "grid", flex: 1, alignContent: "start", gap: tokens.spacing[2], padding: tokens.spacing[3] })}>
+        <output data-display class={ui({ borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_sunken, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2], textAlign: "right", textStyle: "title", fontVariantNumeric: "tabular-nums" })}>0</output>
+        <div class={ui({ display: "grid", gridTemplateColumns: 4, gap: tokens.spacing[2] })}>
+          <button type="button" data-key="C" data-act="clear" class={`button-danger ${ui({ display: "flex", height: tokens.spacing[10], minHeight: 0, alignItems: "center", justifyContent: "center" })}`}>C</button>
+          <button type="button" data-key="±" data-act="negate" class={`button-bare ${ui({ display: "flex", height: tokens.spacing[10], minHeight: 0, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: 0, textStyle: "label", states: { hover: { backgroundColor: tokens.color.surface_sunken } } })}`}>±</button>
+          <button type="button" data-key="%" data-act="percent" class={`button-bare ${ui({ display: "flex", height: tokens.spacing[10], minHeight: 0, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: 0, textStyle: "label", states: { hover: { backgroundColor: tokens.color.surface_sunken } } })}`}>%</button>
+          <button type="button" data-key="÷" data-act="op" class={`button-bare ${ui({ display: "flex", height: tokens.spacing[10], minHeight: 0, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.md, backgroundColor: tokens.color.primary, padding: 0, textStyle: "label", color: tokens.color.on_primary })}`}>÷</button>
+          <button type="button" data-key="7" data-act="digit" class={`button-bare ${ui({ display: "flex", height: tokens.spacing[10], minHeight: 0, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: 0, textStyle: "label", states: { hover: { backgroundColor: tokens.color.surface_sunken } } })}`}>7</button>
+          <button type="button" data-key="8" data-act="digit" class={`button-bare ${ui({ display: "flex", height: tokens.spacing[10], minHeight: 0, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: 0, textStyle: "label", states: { hover: { backgroundColor: tokens.color.surface_sunken } } })}`}>8</button>
+          <button type="button" data-key="9" data-act="digit" class={`button-bare ${ui({ display: "flex", height: tokens.spacing[10], minHeight: 0, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: 0, textStyle: "label", states: { hover: { backgroundColor: tokens.color.surface_sunken } } })}`}>9</button>
+          <button type="button" data-key="×" data-act="op" class={`button-bare ${ui({ display: "flex", height: tokens.spacing[10], minHeight: 0, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.md, backgroundColor: tokens.color.primary, padding: 0, textStyle: "label", color: tokens.color.on_primary })}`}>×</button>
+          <button type="button" data-key="4" data-act="digit" class={`button-bare ${ui({ display: "flex", height: tokens.spacing[10], minHeight: 0, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: 0, textStyle: "label", states: { hover: { backgroundColor: tokens.color.surface_sunken } } })}`}>4</button>
+          <button type="button" data-key="5" data-act="digit" class={`button-bare ${ui({ display: "flex", height: tokens.spacing[10], minHeight: 0, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: 0, textStyle: "label", states: { hover: { backgroundColor: tokens.color.surface_sunken } } })}`}>5</button>
+          <button type="button" data-key="6" data-act="digit" class={`button-bare ${ui({ display: "flex", height: tokens.spacing[10], minHeight: 0, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: 0, textStyle: "label", states: { hover: { backgroundColor: tokens.color.surface_sunken } } })}`}>6</button>
+          <button type="button" data-key="−" data-act="op" class={`button-bare ${ui({ display: "flex", height: tokens.spacing[10], minHeight: 0, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.md, backgroundColor: tokens.color.primary, padding: 0, textStyle: "label", color: tokens.color.on_primary })}`}>−</button>
+          <button type="button" data-key="1" data-act="digit" class={`button-bare ${ui({ display: "flex", height: tokens.spacing[10], minHeight: 0, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: 0, textStyle: "label", states: { hover: { backgroundColor: tokens.color.surface_sunken } } })}`}>1</button>
+          <button type="button" data-key="2" data-act="digit" class={`button-bare ${ui({ display: "flex", height: tokens.spacing[10], minHeight: 0, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: 0, textStyle: "label", states: { hover: { backgroundColor: tokens.color.surface_sunken } } })}`}>2</button>
+          <button type="button" data-key="3" data-act="digit" class={`button-bare ${ui({ display: "flex", height: tokens.spacing[10], minHeight: 0, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: 0, textStyle: "label", states: { hover: { backgroundColor: tokens.color.surface_sunken } } })}`}>3</button>
+          <button type="button" data-key="+" data-act="op" class={`button-bare ${ui({ display: "flex", height: tokens.spacing[10], minHeight: 0, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.md, backgroundColor: tokens.color.primary, padding: 0, textStyle: "label", color: tokens.color.on_primary })}`}>+</button>
+          <button type="button" data-key="0" data-act="digit" class={`button-bare ${ui({ gridColumn: "span 2", display: "flex", height: tokens.spacing[10], minHeight: 0, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: 0, textStyle: "label", states: { hover: { backgroundColor: tokens.color.surface_sunken } } })}`}>0</button>
+          <button type="button" data-key="." data-act="digit" class={`button-bare ${ui({ display: "flex", height: tokens.spacing[10], minHeight: 0, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: 0, textStyle: "label", states: { hover: { backgroundColor: tokens.color.surface_sunken } } })}`}>.</button>
+          <button type="button" data-key="=" data-act="eq" class={`button-bare ${ui({ display: "flex", height: tokens.spacing[10], minHeight: 0, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.md, backgroundColor: tokens.color.primary, padding: 0, textStyle: "label", color: tokens.color.on_primary })}`}>=</button>
         </div>
       </div>
-      <button {...s.ResizeTrigger("n", { base: "bare absolute inset-x-0 top-0 z-10 h-2 min-h-0 border-0 p-0 cursor-ns-resize" })} aria-hidden="true"></button>
-      <button {...s.ResizeTrigger("s", { base: "bare absolute inset-x-0 bottom-0 z-10 h-2 min-h-0 border-0 p-0 cursor-ns-resize" })} aria-hidden="true"></button>
-      <button {...s.ResizeTrigger("e", { base: "bare absolute inset-y-0 right-0 z-10 w-2 min-h-0 border-0 p-0 cursor-ew-resize" })} aria-hidden="true"></button>
-      <button {...s.ResizeTrigger("w", { base: "bare absolute inset-y-0 left-0 z-10 w-2 min-h-0 border-0 p-0 cursor-ew-resize" })} aria-hidden="true"></button>
-      <button {...s.ResizeTrigger("ne", { base: "bare absolute right-0 top-0 z-20 h-3 min-h-0 w-3 border-0 p-0 cursor-nesw-resize" })} aria-hidden="true"></button>
-      <button {...s.ResizeTrigger("nw", { base: "bare absolute left-0 top-0 z-20 h-3 min-h-0 w-3 border-0 p-0 cursor-nwse-resize" })} aria-hidden="true"></button>
-      <button {...s.ResizeTrigger("se", { base: "bare absolute right-0 bottom-0 z-20 flex h-4 min-h-0 w-4 items-end justify-end border-0 p-1 text-muted cursor-nwse-resize" })} aria-hidden="true"><span class="h-2 w-2 border-b-2 border-r-2 border-strong opacity-50"></span></button>
-      <button {...s.ResizeTrigger("sw", { base: "bare absolute left-0 bottom-0 z-20 h-3 min-h-0 w-3 border-0 p-0 cursor-nesw-resize" })} aria-hidden="true"></button>
+      <button {...s.ResizeTrigger("n", { base: `button-bare ${ui({ position: "absolute", insetInline: 0, top: 0, zIndex: 10, height: tokens.spacing[2], minHeight: 0, borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: 0, cursor: "ns-resize" })}` })} aria-hidden="true"></button>
+      <button {...s.ResizeTrigger("s", { base: `button-bare ${ui({ position: "absolute", insetInline: 0, bottom: 0, zIndex: 10, height: tokens.spacing[2], minHeight: 0, borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: 0, cursor: "ns-resize" })}` })} aria-hidden="true"></button>
+      <button {...s.ResizeTrigger("e", { base: `button-bare ${ui({ position: "absolute", insetBlock: 0, right: 0, zIndex: 10, width: tokens.spacing[2], minHeight: 0, borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: 0, cursor: "ew-resize" })}` })} aria-hidden="true"></button>
+      <button {...s.ResizeTrigger("w", { base: `button-bare ${ui({ position: "absolute", insetBlock: 0, left: 0, zIndex: 10, width: tokens.spacing[2], minHeight: 0, borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: 0, cursor: "ew-resize" })}` })} aria-hidden="true"></button>
+      <button {...s.ResizeTrigger("ne", { base: `button-bare ${ui({ position: "absolute", right: 0, top: 0, zIndex: 20, height: tokens.spacing[3], minHeight: 0, width: tokens.spacing[3], borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: 0, cursor: "nesw-resize" })}` })} aria-hidden="true"></button>
+      <button {...s.ResizeTrigger("nw", { base: `button-bare ${ui({ position: "absolute", left: 0, top: 0, zIndex: 20, height: tokens.spacing[3], minHeight: 0, width: tokens.spacing[3], borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: 0, cursor: "nwse-resize" })}` })} aria-hidden="true"></button>
+      <button {...s.ResizeTrigger("se", { base: `button-bare ${ui({ position: "absolute", right: 0, bottom: 0, zIndex: 20, display: "flex", height: tokens.spacing[4], minHeight: 0, width: tokens.spacing[4], alignItems: "end", justifyContent: "end", borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: tokens.spacing[1], color: tokens.color.text_muted, cursor: "nwse-resize" })}` })} aria-hidden="true"><span class={ui({ height: tokens.spacing[2], width: tokens.spacing[2], borderBottomWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderRightWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderColor: tokens.color.border_strong, opacity: 0.5 })}></span></button>
+      <button {...s.ResizeTrigger("sw", { base: `button-bare ${ui({ position: "absolute", left: 0, bottom: 0, zIndex: 20, height: tokens.spacing[3], minHeight: 0, width: tokens.spacing[3], borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: 0, cursor: "nesw-resize" })}` })} aria-hidden="true"></button>
     </div>
   </div>
 </div>

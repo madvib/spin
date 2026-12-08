@@ -3,13 +3,23 @@
  */
 import { A } from "@solidjs/router";
 import type { JSX } from "solid-js";
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 
 export default function NotFound(): JSX.Element {
   return (
-    <main class="mx-auto max-w-screen-md px-4 py-24 text-center">
-      <p class="text-muted">
+    <main
+      class={ui({
+        marginInline: "auto",
+        maxWidth: tokens.breakpoint.md,
+        paddingInline: tokens.spacing[4],
+        paddingBlock: tokens.spacing[24],
+        textAlign: "center",
+      })}
+    >
+      <p class={ui({ color: tokens.color.text_muted })}>
         This page does not exist.{" "}
-        <A href="/" class="text-primary underline">
+        <A href="/" class={ui({ color: tokens.color.primary, textDecorationLine: "underline" })}>
           home
         </A>
       </p>

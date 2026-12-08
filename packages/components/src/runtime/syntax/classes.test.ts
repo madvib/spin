@@ -86,10 +86,10 @@ test("nested templates in class expressions contribute only static template text
 test("part spread style configs extract base, variant values, and ClassInput keys without domain args", () => {
   const ir = parse(`
     <div {...s.Root({ base: "relative w-64", open: "hover:(bg-surface border)" })}>
-      <button {...s.Trigger({ base: "bare flex", disabled: "opacity-50" })}>Go</button>
+      <button {...s.Trigger({ base: "button-bare flex", disabled: "opacity-50" })}>Go</button>
       <span {...s.Thumb({ needle: true }, { base: "w-[2px]" })}></span>
       <span {...s.Thumb({ needle: true })}></span>
-      <button {...s.ClearTrigger("Clear signature", { base: "ghost" })}></button>
+      <button {...s.ClearTrigger("Clear signature", { base: "button-ghost" })}></button>
       <div {...s.Item(row, { base: ["flex px-2", { "text-semantic-error": row.value === "logout" }], highlighted: "bg-surface" })}></div>
     </div>
   `);
@@ -98,11 +98,11 @@ test("part spread style configs extract base, variant values, and ClassInput key
     "w-64",
     "hover:bg-surface",
     "hover:border",
-    "bare",
+    "button-bare",
     "flex",
     "opacity-50",
     "w-[2px]",
-    "ghost",
+    "button-ghost",
     "flex",
     "px-2",
     "text-semantic-error",

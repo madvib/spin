@@ -26,6 +26,9 @@ import { GROUPS } from "../routes/themes.tsx";
 import { editorRouteFor } from "../lib/tokens.ts";
 import { designLanguages, indexTree } from "@spinjs/theme";
 import { COMPONENT_GROUPS } from "@spinjs/components";
+import { cx, mix, rem, sub, ui, vw } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { button, panel } from "@spinjs/recipes/primitives";
 
 interface PaletteRow {
   readonly value: string;
@@ -199,23 +202,78 @@ export default function CommandPalette() {
   });
   return (
     <>
-      <span class="inline-flex items-center rounded-full border bg-surface">
+      <span
+        class={ui({
+          display: "inline-flex",
+          alignItems: "center",
+          borderRadius: tokens.radius.full,
+          borderWidth: tokens.border.width,
+          borderStyle: "solid",
+          borderColor: tokens.color.border,
+          backgroundColor: tokens.color.surface,
+        })}
+      >
         <button
           type="button"
           data-testid="command-palette-trigger"
-          class="bare inline-flex h-8 w-8 items-center justify-center gap-2 rounded-full border-0 px-3 text-muted transition-colors hover:bg-surface-sunken md:w-56 md:justify-start lg:w-64"
+          class={cx(
+            button({ tone: "bare" }),
+            ui({
+              display: "inline-flex",
+              height: tokens.spacing[8],
+              width: { base: tokens.spacing[8], md: tokens.spacing[56], lg: tokens.spacing[64] },
+              alignItems: "center",
+              justifyContent: { base: "center", md: "start" },
+              gap: tokens.spacing[2],
+              borderRadius: tokens.radius.full,
+              borderWidth: 0,
+              borderStyle: "solid",
+              borderColor: tokens.color.border,
+              paddingInline: tokens.spacing[3],
+              color: tokens.color.text_muted,
+              transitionProperty: "colors",
+              states: { hover: { backgroundColor: tokens.color.surface_sunken } },
+            }),
+          )}
           aria-label="Command palette"
           title="Search Brand, Tokens, Components, Diagnostics (Cmd+K)"
           onClick={() => setOpen(true)}
         >
-          <span class="i-lucide-search h-4 w-4 shrink-0" aria-hidden="true" />
-          <span class="hidden flex-1 truncate text-left type-caption md:inline">Search…</span>
-          <kbd class="hidden md:inline">⌘K</kbd>
+          <span
+            class={cx(
+              "i-lucide-search",
+              ui({ height: tokens.spacing[4], width: tokens.spacing[4], flexShrink: 0 }),
+            )}
+            aria-hidden="true"
+          />
+          <span
+            class={ui({
+              display: { base: "none", md: "inline" },
+              flex: 1,
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+              textAlign: "left",
+              textStyle: "caption",
+            })}
+          >
+            Search…
+          </span>
+          <kbd class={ui({ display: { base: "none", md: "inline" } })}>⌘K</kbd>
         </button>
       </span>
       <Show when={open()}>
         <div
-          class="fixed inset-0 z-modal flex items-start justify-center bg-surface/60 pt-16"
+          class={ui({
+            position: "fixed",
+            inset: 0,
+            zIndex: tokens.z_index.modal,
+            display: "flex",
+            alignItems: "start",
+            justifyContent: "center",
+            backgroundColor: mix(tokens.color.surface, "transparent", 60),
+            paddingTop: tokens.spacing[16],
+          })}
           onClick={(event) => {
             if (event.target === event.currentTarget) setOpen(false);
           }}
@@ -227,7 +285,10 @@ export default function CommandPalette() {
             open
             data-testid="command-palette"
             aria-label="Command palette"
-            class="panel w-[32rem] max-w-[calc(100vw-2rem)] overflow-hidden"
+            class={cx(
+              panel({}).root,
+              ui({ width: rem(32), maxWidth: sub(vw(100), rem(2)), overflow: "hidden" }),
+            )}
             onClose={() => setOpen(false)}
           >
             <studio-command-palette

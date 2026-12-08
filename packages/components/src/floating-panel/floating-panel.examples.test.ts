@@ -10,7 +10,6 @@ const STEMS = readdirSync(new URL("./examples/", import.meta.url))
   .map((file) => file.slice(0, -".spin".length))
   .sort();
 
-
 test("every specimen carries the full eight-handle resize frame", () => {
   for (const stem of STEMS) {
     const html = read(stem);
@@ -38,7 +37,7 @@ test("every resize handle zeros the button padding and the bottom corners seat a
     for (const edge of ["s", "se", "sw"]) {
       const line = lines.find((line) => line.includes(`ResizeTrigger("${edge}"`));
       assert.ok(
-        line?.includes("bottom-0"),
+        line?.includes("bottom: 0"),
         `${stem} must seat the ${edge} handle at the bottom edge`,
       );
     }
@@ -49,19 +48,21 @@ test("every specimen dims, shrinks, and clips the closed and minimized stages", 
   for (const stem of STEMS) {
     const html = read(stem);
     assert.ok(
-      html.includes('closed: "pointer-events-none invisible scale-95 opacity-0"'),
+      html.includes(
+        'closed: ui({ pointerEvents: "none", visibility: "invisible", scale: 0.95, opacity: 0 })',
+      ),
       `${stem} must dim and shrink the closed panel through the content variant`,
     );
     assert.ok(
-      html.includes('minimized: "h-12 overflow-hidden"'),
+      html.includes('minimized: ui({ height: tokens.spacing[12], overflow: "hidden" })'),
       `${stem} must clip the minimized panel to its header`,
     );
     assert.ok(
-      html.includes('maximized: "h-full w-full"'),
+      html.includes('maximized: ui({ height: "full", width: "full" })'),
       `${stem} must fill the stage when maximized`,
     );
     assert.ok(
-      html.includes('dragging: "cursor-grabbing"'),
+      html.includes('dragging: ui({ cursor: "grabbing" })'),
       `${stem} must show the grab cursor while dragging`,
     );
   }

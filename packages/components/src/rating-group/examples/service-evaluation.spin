@@ -1,26 +1,28 @@
 <script lang="ts">
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { ratingGroup } from "../rating-group.presentation.ts";
 
 const s = ratingGroup({ value: "4", count: 5 });
 </script>
 
-<div {...s.Root({ base: "mx-auto w-full max-w-sm rounded-lg border bg-surface-raised p-4 shadow-sm" })}>
-  <div class="mb-3 flex items-center justify-between">
+<div {...s.Root({ base: ui({ marginInline: "auto", width: "full", maxWidth: tokens.breakpoint.sm, borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4], boxShadow: tokens.shadow.sm }) })}>
+  <div class={ui({ marginBottom: tokens.spacing[3], display: "flex", alignItems: "center", justifyContent: "between" })}>
     <div>
       <strong {...s.Label()}>Support Quality</strong>
-      <p class="text-muted">How was your recent support interaction?</p>
+      <p class={ui({ color: tokens.color.text_muted })}>How was your recent support interaction?</p>
     </div>
     <span
-      class="rounded-full bg-surface px-3 py-1 type-code">{s.value} / {s.count}</span>
+      class={ui({ borderRadius: tokens.radius.full, backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[1], textStyle: "code" })}>{s.value} / {s.count}</span>
   </div>
-  <div {...s.Control({ base: "inline-flex gap-1" })}>
+  <div {...s.Control({ base: ui({ display: "inline-flex", gap: tokens.spacing[1] }) })}>
     <template for={s.getItems()} as={row} key={row}>
       <span {...s.Item(row, {
-        base: "bare grid h-8 w-8 cursor-pointer place-items-center rounded-md text-border-strong transition-all",
-        highlighted: "scale-110 text-semantic-info",
-        disabled: "cursor-not-allowed opacity-50",
+        base: `button-bare ${ui({ display: "grid", height: tokens.spacing[8], width: tokens.spacing[8], cursor: "pointer", placeItems: "center", borderRadius: tokens.radius.md, color: tokens.color.border_strong, transitionProperty: "all" })}`,
+        highlighted: ui({ scale: 1.1, color: tokens.color.semantic.info }),
+        disabled: ui({ cursor: "not-allowed", opacity: 0.5 }),
       })}>
-        <span class="relative" aria-hidden="true">★︎</span>
+        <span class={ui({ position: "relative" })} aria-hidden="true">★︎</span>
       </span>
     </template>
   </div>

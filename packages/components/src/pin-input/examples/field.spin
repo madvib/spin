@@ -1,4 +1,6 @@
 <script lang="ts">
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { pinInput } from "../pin-input.presentation.ts";
 
 const s = pinInput({
@@ -6,21 +8,21 @@ const s = pinInput({
   invalid: false,
 });
 </script>
-<div {...s.Root({ base: "w-full" })}>
+<div {...s.Root({ base: ui({ width: "full" }) })}>
   <label {...s.Label({
-    base: "block transition-opacity duration-fast ease-decelerate",
-    disabled: "opacity-50",
+    base: ui({ display: "block", transitionProperty: ["opacity"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+    disabled: ui({ opacity: 0.5 }),
   })}>Enter PIN</label>
-  <div {...s.Control({ base: "flex items-center gap-2" })}>
+  <div {...s.Control({ base: ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] }) })}>
     <template for={s.getItems()} as={cell} key={cell}>
       <input {...s.Input(cell, {
-        base: "w-10 text-center tabular-nums transition-colors duration-fast ease-decelerate",
-        disabled: "cursor-not-allowed opacity-50",
+        base: ui({ width: tokens.spacing[10], textAlign: "center", fontVariantNumeric: "tabular-nums", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+        disabled: ui({ cursor: "not-allowed", opacity: 0.5 }),
       })} />
     </template>
   </div>
   <input {...s.HiddenInput()} />
-  <p class="text-muted">Enter a 4-digit PIN (don't use 1234)</p>
-  <p class="text-semantic-error"
+  <p class={ui({ color: tokens.color.text_muted })}>Enter a 4-digit PIN (don't use 1234)</p>
+  <p class={ui({ color: tokens.color.semantic.error })}
     show={s.valueAsString === "1234"}>This PIN is too common. Please choose a different one.</p>
 </div>

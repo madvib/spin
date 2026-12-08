@@ -1,26 +1,28 @@
 <script lang="ts">
+import { ch, rem, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { timer } from "../timer.presentation.ts";
 
 const machine = timer({
  targetMs: "300000",
 });
 </script>
-<div {...machine.Root({ base: "mx-auto w-full max-w-[20rem]" })}>
- <div {...machine.Area({ base: "text-center" })}>
-  <div class="inline-flex items-center stat-value tabular-nums">
+<div {...machine.Root({ base: ui({ marginInline: "auto", width: "full", maxWidth: rem(20) }) })}>
+ <div {...machine.Area({ base: ui({ textAlign: "center" }) })}>
+  <div class={`stat-value ${ui({ display: "inline-flex", alignItems: "center", fontVariantNumeric: "tabular-nums" })}`}>
    <template for={machine.getUnits()} as={unit} key={unit.type}>
-    <div class="flex items-center"
+    <div class={ui({ display: "flex", alignItems: "center" })}
      show={unit.type === "minutes" || unit.type === "seconds"}>
      <div {...machine.Item({ type: unit.type }, {
-       base: "flex flex-col items-center",
-       hidden: "hidden",
-       visible: "flex",
+       base: ui({ display: "flex", flexDirection: "column", alignItems: "center" }),
+       hidden: ui({ display: "none" }),
+       visible: ui({ display: "flex" }),
      })}>
-      <span {...machine.ItemValue({ type: unit.type }, { base: "min-w-[2ch] text-center" })}>{machine.formattedTime[unit.type]}</span>
+      <span {...machine.ItemValue({ type: unit.type }, { base: ui({ minWidth: ch(2), textAlign: "center" }) })}>{machine.formattedTime[unit.type]}</span>
      </div><span aria-hidden="true" {...machine.Separator({ after: unit.type, last: unit.last }, {
-       base: "text-muted",
-       hidden: "hidden",
-       last: "hidden",
+       base: ui({ color: tokens.color.text_muted }),
+       hidden: ui({ display: "none" }),
+       last: ui({ display: "none" }),
      })}>:</span>
     </div>
    </template>

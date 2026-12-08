@@ -6,6 +6,9 @@ import { createSignal, For } from "solid-js";
 import type { JSX } from "solid-js";
 import { mode, theme } from "@spinjs/kit";
 import { PageHeader, Section, Specimen } from "../../../ui/index.ts";
+import { ch, cx, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { badge, button } from "@spinjs/recipes/primitives";
 
 const SURFACE_CARDS: readonly {
   readonly name: string;
@@ -62,37 +65,61 @@ export default function StylingSurfaces(): JSX.Element {
     scopedMode() ?? (mode() === "dark" ? "light" : "dark");
 
   return (
-    <main class="flex flex-col">
-      <PageHeader
-        title="Surfaces"
-        lede="Compose color roles without guessing raw values."
-      />
+    <main class={ui({ display: "flex", flexDirection: "column" })}>
+      <PageHeader title="Surfaces" lede="Compose color roles without guessing raw values." />
 
       <Section id="layers" title="Surfaces create hierarchy">
-        <p class="max-w-prose">
-          Most interfaces need three grounds: the page canvas, raised surfaces
-          above it, and sunken wells inside it. Spin names those roles so markup
-          stays semantic and the theme can change the geometry of the hierarchy.
+        <p class={ui({ maxWidth: ch(65) })}>
+          Most interfaces need three grounds: the page canvas, raised surfaces above it, and sunken
+          wells inside it. Spin names those roles so markup stays semantic and the theme can change
+          the geometry of the hierarchy.
         </p>
-        <p class="max-w-prose">
-          Body text inherits the default foreground. Add <code>text-muted</code>{" "}
-          for secondary labels, or pair a colored fill with its declared{" "}
-          <code>text-on-*</code> role.
+        <p class={ui({ maxWidth: ch(65) })}>
+          Body text inherits the default foreground. Add <code>text-muted</code> for secondary
+          labels, or pair a colored fill with its declared <code>text-on-*</code> role.
         </p>
-        <div class="my-3 grid gap-3 sm:grid-cols-3">
+        <div
+          class={ui({
+            marginBlock: tokens.spacing[3],
+            display: "grid",
+            gap: tokens.spacing[3],
+            gridTemplateColumns: { sm: 3 },
+          })}
+        >
           <For each={SURFACE_CARDS}>
             {(item) => (
-              <div class="flex flex-col justify-between gap-2 rounded-lg border bg-surface p-2">
+              <div
+                class={ui({
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "between",
+                  gap: tokens.spacing[2],
+                  borderRadius: tokens.radius.lg,
+                  borderWidth: tokens.border.width,
+                  borderStyle: "solid",
+                  borderColor: tokens.color.border,
+                  backgroundColor: tokens.color.surface,
+                  padding: tokens.spacing[2],
+                })}
+              >
                 <div
                   class={`flex min-h-24 flex-col justify-between rounded-md p-3 ${item.boxClass}`}
                 >
-                  <span class="type-body-emphasized">{item.name}</span>
-                  <span class="type-caption text-muted">{item.usage}</span>
+                  <span class={ui({ textStyle: "body-emphasized" })}>{item.name}</span>
+                  <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
+                    {item.usage}
+                  </span>
                 </div>
-                <div class="flex flex-wrap gap-1 px-1 pb-1">
-                  <For each={item.classes}>
-                    {(className) => <code>{className}</code>}
-                  </For>
+                <div
+                  class={ui({
+                    display: "flex",
+                    flexWrap: "wrap",
+                    gap: tokens.spacing[1],
+                    paddingInline: tokens.spacing[1],
+                    paddingBottom: tokens.spacing[1],
+                  })}
+                >
+                  <For each={item.classes}>{(className) => <code>{className}</code>}</For>
                 </div>
               </div>
             )}
@@ -101,18 +128,49 @@ export default function StylingSurfaces(): JSX.Element {
       </Section>
 
       <Section id="alpha" title="Opacity modifies a role; it does not invent one">
-        <p class="max-w-prose">
-          Add a percentage from <code>/0</code> to <code>/100</code> to a color
-          utility. Use <code>bg-surface/80</code> for a translucent header or{" "}
-          <code>bg-primary/10</code> for a quiet highlight. The underlying role
-          still comes from the theme.
+        <p class={ui({ maxWidth: ch(65) })}>
+          Add a percentage from <code>/0</code> to <code>/100</code> to a color utility. Use{" "}
+          <code>bg-surface/80</code> for a translucent header or <code>bg-primary/10</code> for a
+          quiet highlight. The underlying role still comes from the theme.
         </p>
-        <div class="my-3 grid grid-cols-2 gap-2 rounded-lg border bg-surface-raised p-4 sm:grid-cols-3 lg:grid-cols-6">
+        <div
+          class={ui({
+            marginBlock: tokens.spacing[3],
+            display: "grid",
+            gridTemplateColumns: { base: 2, sm: 3, lg: 6 },
+            gap: tokens.spacing[2],
+            borderRadius: tokens.radius.lg,
+            borderWidth: tokens.border.width,
+            borderStyle: "solid",
+            borderColor: tokens.color.border,
+            backgroundColor: tokens.color.surface_raised,
+            padding: tokens.spacing[4],
+          })}
+        >
           <For each={ALPHA_STEPS}>
             {(step) => (
-              <div class="flex flex-col gap-2 rounded-md border bg-surface p-2">
+              <div
+                class={ui({
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: tokens.spacing[2],
+                  borderRadius: tokens.radius.md,
+                  borderWidth: tokens.border.width,
+                  borderStyle: "solid",
+                  borderColor: tokens.color.border,
+                  backgroundColor: tokens.color.surface,
+                  padding: tokens.spacing[2],
+                })}
+              >
                 <div class={`h-12 w-full rounded-sm border ${step.swatchClass}`} />
-                <div class="flex items-center justify-between gap-1">
+                <div
+                  class={ui({
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "between",
+                    gap: tokens.spacing[1],
+                  })}
+                >
                   <code>{step.utility}</code>
                   <small>{step.pct}</small>
                 </div>
@@ -123,16 +181,16 @@ export default function StylingSurfaces(): JSX.Element {
       </Section>
 
       <Section id="modes" title="Modes change the values, not the markup">
-        <p class="max-w-prose">
-          Write each color role once. Light and dark mode resolve it differently
-          through <code>data-mode</code>, so there is no second set of{" "}
-          <code>dark:</code> classes to maintain.
+        <p class={ui({ maxWidth: ch(65) })}>
+          Write each color role once. Light and dark mode resolve it differently through{" "}
+          <code>data-mode</code>, so there is no second set of <code>dark:</code> classes to
+          maintain.
         </p>
-        <p class="max-w-prose">
-          Set <code>data-mode</code> on a container when one part of the page needs
-          the opposite appearance. The same utilities repaint inside that subtree.
+        <p class={ui({ maxWidth: ch(65) })}>
+          Set <code>data-mode</code> on a container when one part of the page needs the opposite
+          appearance. The same utilities repaint inside that subtree.
         </p>
-        <div class="my-3">
+        <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <Specimen
             title="Scoped subtree mode"
             code={SCOPED_MODE_SNIPPET}
@@ -140,14 +198,22 @@ export default function StylingSurfaces(): JSX.Element {
               <>
                 <button
                   type="button"
-                  class={activeScopedMode() === "light" ? "primary s-sm" : "secondary s-sm"}
+                  class={
+                    activeScopedMode() === "light"
+                      ? button({ tone: "primary", size: "sm" })
+                      : button({ tone: "secondary", size: "sm" })
+                  }
                   onClick={() => setScopedMode("light")}
                 >
                   Light
                 </button>
                 <button
                   type="button"
-                  class={activeScopedMode() === "dark" ? "primary s-sm" : "secondary s-sm"}
+                  class={
+                    activeScopedMode() === "dark"
+                      ? button({ tone: "primary", size: "sm" })
+                      : button({ tone: "secondary", size: "sm" })
+                  }
                   onClick={() => setScopedMode("dark")}
                 >
                   Dark
@@ -158,14 +224,38 @@ export default function StylingSurfaces(): JSX.Element {
               <div
                 data-theme={theme()}
                 data-mode={activeScopedMode()}
-                class="w-full max-w-md rounded-lg border bg-surface p-4"
+                class={ui({
+                  width: "full",
+                  maxWidth: tokens.breakpoint.md,
+                  borderRadius: tokens.radius.lg,
+                  borderWidth: tokens.border.width,
+                  borderStyle: "solid",
+                  borderColor: tokens.color.border,
+                  backgroundColor: tokens.color.surface,
+                  padding: tokens.spacing[4],
+                })}
               >
-                <div class="flex items-center justify-between gap-3 rounded-md border bg-surface-raised p-3">
+                <div
+                  class={ui({
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "between",
+                    gap: tokens.spacing[3],
+                    borderRadius: tokens.radius.md,
+                    borderWidth: tokens.border.width,
+                    borderStyle: "solid",
+                    borderColor: tokens.color.border,
+                    backgroundColor: tokens.color.surface_raised,
+                    padding: tokens.spacing[3],
+                  })}
+                >
                   <div>
                     <strong>Scoped {activeScopedMode()} preview</strong>
-                    <small class="block">Same utilities, different resolution</small>
+                    <small class={ui({ display: "block" })}>
+                      Same utilities, different resolution
+                    </small>
                   </div>
-                  <badge class="badge-success">Live</badge>
+                  <badge class={badge({ tone: "success" })}>Live</badge>
                 </div>
               </div>
             }
@@ -173,10 +263,9 @@ export default function StylingSurfaces(): JSX.Element {
         </div>
       </Section>
 
-      <p class="max-w-prose text-muted">
-        Change the roles themselves in <A href="/docs/theme/palettes">Colors</A>.
-        Browse every surface utility in the{" "}
-        <A href="/docs/utilities/catalog">Utility Catalog</A>.
+      <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
+        Change the roles themselves in <A href="/docs/theme/palettes">Colors</A>. Browse every
+        surface utility in the <A href="/docs/utilities/catalog">Utility Catalog</A>.
       </p>
     </main>
   );

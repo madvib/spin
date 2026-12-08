@@ -200,6 +200,7 @@ function languageValue(
 export const ELEMENT_ROLES: readonly ElementDeclaration[] = [
   ...scalarLeaves(primitives, [
     "badge",
+    "button",
     "checkbox",
     "switch",
     "card",

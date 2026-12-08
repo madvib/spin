@@ -14,19 +14,19 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="
   line-height: 1;
 }
 
-:is(input, textarea, select).s-sm {
+:is(input, textarea, select).field-sm {
   @apply min-h-0 type-label p-1;
 }
 
-:is(input, select).s-sm {
+:is(input, select).field-sm {
   @apply min-h-control-sm;
 }
 
-:is(input, textarea, select).s-lg {
+:is(input, textarea, select).field-lg {
   @apply type-subtitle p-4;
 }
 
-:is(input, select).s-lg {
+:is(input, select).field-lg {
   @apply min-h-control-lg;
 }
 
@@ -34,15 +34,15 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="
   @apply p-0 w-auto;
 }
 
-:is(input, textarea, select).bare {
+:is(input, textarea, select).field-bare {
   @apply bg-transparent border-0 rounded-none shadow-none p-0 min-h-0 h-auto;
 }
 
-:where(input, textarea, select).bare {
+:where(input, textarea, select).field-bare {
   @apply w-auto;
 }
 
-:is(input, textarea, select).bare:focus-visible, :is(input, textarea, select).bare:focus {
+:is(input, textarea, select).field-bare:focus-visible, :is(input, textarea, select).field-bare:focus {
   @apply outline-none;
 }
 

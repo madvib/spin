@@ -153,7 +153,6 @@ function declaredModules(dts: string): string[] {
   return [...dts.matchAll(/^declare module "([^"]+)" \{/gm)].map((m) => m[1]!);
 }
 
-
 test("an unnamed framework set falls back to React and Solid", () => {
   const dts = renderComponentsDts(["studio-a"]);
   deepStrictEqual(declaredModules(dts), ["react", "solid-js"]);
@@ -209,7 +208,7 @@ test(".spin components reject <style> blocks", () => {
     `<style>`,
     `button[aria-current="true"] { @apply w-4; }`,
     `</style>`,
-    `<button class="primary" aria-current="true">1</button>`,
+    `<button class="button-primary" aria-current="true">1</button>`,
   ].join("\n");
   let err = "";
   try {
@@ -257,4 +256,84 @@ test("tagForComponentSource resolves example and project .spin paths uniformly",
     ),
     "spin-color-picker",
   );
+});
+
+test("template-used imports are wired into values", () => {
+  const code = transformMarkup(
+    [
+      `<script lang="ts">`,
+      `import { ui } from "@spinjs/recipes/runtime";`,
+      `import type { X } from "./x.ts";`,
+      `</script>`,
+      `<div class={ui({ display: "flex" })}>x</div>`,
+      ``,
+    ].join("\n"),
+    { id: "/virtual/wired.spin?spin-component", tag: "spin-wired", actions: EMPTY_ACTIONS },
+  );
+  deepStrictEqual(code.includes(`values["ui"] = ui;`), true);
+  deepStrictEqual(code.includes(`values["X"]`), false);
+});
+
+test("a wired import renders through the template", async () => {
+  const tag = "spin-wired-render";
+  const code = transformMarkup(
+    [
+      `<script lang="ts">`,
+      `import { ui } from "@spinjs/recipes/runtime";`,
+      `</script>`,
+      `<div class={ui({ display: "flex" })}>x</div>`,
+      ``,
+    ].join("\n"),
+    { id: `/virtual/${tag}.spin?spin-component`, tag, actions: EMPTY_ACTIONS },
+  );
+  const generated = code
+    .replace(/^import .*$/gm, "")
+    .replace(/^export default .*$/m, "")
+    .replace("export function create", "function create");
+  const names = [...Object.keys(RUNTIME), "ui"];
+  const args: unknown[] = [...Object.values(RUNTIME), () => "u-wired"];
+  new Function(...names, generated)(...args);
+  const el = document.createElement(tag);
+  document.body.appendChild(el);
+  deepStrictEqual(el.querySelector("div")?.className, "u-wired");
+});
+
+test("an include hoists the included script's imports", async () => {
+  const resolved = await resolveIncludes(
+    [
+      `<script lang="ts">`,
+      `import { slider } from "../slider.presentation.ts";`,
+      ``,
+      `const s = slider({ value: [7.5] });`,
+      `</script>`,
+      ``,
+      `<include file="./basic.spin" />`,
+      ``,
+    ].join("\n"),
+    "/virtual/slider/fractional.spin?spin-component",
+    async () =>
+      [
+        `<script lang="ts">`,
+        `import { ui } from "@spinjs/recipes/runtime";`,
+        `import { tokens } from "@spinjs/theme/tokens";`,
+        `import { slider } from "../slider.presentation.ts";`,
+        ``,
+        `const s = slider({ value: [50] });`,
+        `</script>`,
+        ``,
+        `<div class={ui({ maxWidth: tokens.breakpoint.md })}>x</div>`,
+        ``,
+      ].join("\n"),
+  );
+  // The inlined markup names both helpers, so both imports travel; the
+  // presentation import is already there, so it is not duplicated, and the
+  // including file's own narrower declaration stands.
+  deepStrictEqual(resolved.includes(`import { ui } from "@spinjs/recipes/runtime";`), true);
+  deepStrictEqual(resolved.includes(`import { tokens } from "@spinjs/theme/tokens";`), true);
+  deepStrictEqual(
+    resolved.includes(`<div class={ui({ maxWidth: tokens.breakpoint.md })}>x</div>`),
+    true,
+  );
+  deepStrictEqual(resolved.includes(`slider({ value: [7.5] })`), true);
+  deepStrictEqual(resolved.includes(`slider({ value: [50] })`), false);
 });

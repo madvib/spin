@@ -445,12 +445,12 @@ test("a small field lands on the small button height", async () => {
   // subtitle style. Both land on their step's floor, and the default floor
   // is still the taller md one.
   const css = await sheetFor(
-    '<input class="s-sm"><button class="s-sm">Go</button>',
+    '<input class="field-sm"><button class="button-sm">Go</button>',
   );
-  const field = declarationsFor(css, ":is(input, select).s-sm");
+  const field = declarationsFor(css, ":is(input, select).field-sm");
   const button = declarationsFor(
     css,
-    ':is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).s-sm',
+    ':is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).button-sm',
   );
   deepStrictEqual(
     field["min-height"],
@@ -638,14 +638,14 @@ test("a bare label stacks vertically while <label class=\"flex\"> lays out as a 
 });
 
 test("an icon button sets min-width to match control height so it stays square in flex rows", async () => {
-  const css = await sheetFor('<button type="button" class="icon">x</button>');
+  const css = await sheetFor('<button type="button" class="button-icon-only">x</button>');
   const baseDecls = declarationsFor(
     css,
     ':is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"]))',
   );
   const iconDecls = declarationsFor(
     css,
-    ':is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).icon',
+    ':is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).button-icon-only',
   );
   assert(
     baseDecls["min-height"] !== undefined,
@@ -659,7 +659,7 @@ test("an icon button sets min-width to match control height so it stays square i
 });
 
 test("a link acting as a button clears text-decoration above bare <a>", async () => {
-  const css = await sheetFor('<a href="/demo" role="button" class="primary">Demo</a>');
+  const css = await sheetFor('<a href="/demo" role="button" class="button-primary">Demo</a>');
   const decls = declarationsFor(css, '[role="button"]');
   deepStrictEqual(
     decls["text-decoration"],
@@ -672,10 +672,10 @@ test("a subtle button wears the raised surface with the default edge and no shad
   // The quiet toolbar control: the raised fill and the divider edge it
   // would otherwise rebuild from utilities, with the page's ink — and no
   // shadow, because a row of quiet controls must not float.
-  const css = await sheetFor('<button class="subtle">Copy</button>');
+  const css = await sheetFor('<button class="button-subtle">Copy</button>');
   const decls = declarationsFor(
     css,
-    ':is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).subtle',
+    ':is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).button-subtle',
   );
   deepStrictEqual(decls["background-color"], "var(--color-surface-raised)");
   deepStrictEqual(decls["border-color"], "var(--color-border-control)");
@@ -687,10 +687,10 @@ test("a subtle hover answers without lifting", async () => {
   // The edge takes the strong step and the fill settles to the page
   // surface; the shadow and the transform stay suppressed, because a
   // quiet control that floats on hover is not quiet.
-  const css = await sheetFor('<button class="subtle">Copy</button>');
+  const css = await sheetFor('<button class="button-subtle">Copy</button>');
   const hover = declarationsFor(
     css,
-    ':is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).subtle:hover:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"])',
+    ':is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"])).button-subtle:hover:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"])',
   );
   deepStrictEqual(hover["background-color"], "var(--color-surface)");
   deepStrictEqual(hover["border-color"], "var(--color-border-strong)");
@@ -702,10 +702,10 @@ test("an extra-small button floors below the small step but above a badge", asyn
   // The toolbar size: the small step's padding with the code voice, so the
   // min-height lands under `s-sm` — and the floor accounts for the edge,
   // which is what keeps the control distinguishable from an edgeless pill.
-  const css = await sheetFor('<button class="s-xs">Copy</button><button class="s-sm">Save</button>');
+  const css = await sheetFor('<button class="button-xs">Copy</button><button class="button-sm">Save</button>');
   const base = ':is(button:where(:not([role])), :where([type="submit"], [type="reset"], [type="button"]:not([role]), [role="button"]))';
-  const xs = declarationsFor(css, `${base}.s-xs`);
-  const sm = declarationsFor(css, `${base}.s-sm`);
+  const xs = declarationsFor(css, `${base}.button-xs`);
+  const sm = declarationsFor(css, `${base}.button-sm`);
   deepStrictEqual(xs["padding-inline-start"], "var(--spacing-2)");
   deepStrictEqual(xs["padding-top"], "var(--spacing-1)");
   deepStrictEqual(xs["font-size"], "var(--font-style-code-size)");
@@ -734,9 +734,9 @@ test("a focused join-item lifts above its sibling so the focus ring is not clipp
 });
 
 test("an s-sm search input keeps its size min-height over the search floor", async () => {
-  const css = await sheetFor('<input type="search" class="s-sm" />');
+  const css = await sheetFor('<input type="search" class="field-sm" />');
   const searchFloor = declarationsFor(css, ':where(input[type="search"])');
-  const sm = declarationsFor(css, ":is(input, select).s-sm");
+  const sm = declarationsFor(css, ":is(input, select).field-sm");
   deepStrictEqual(searchFloor["line-height"], "1");
   assert(
     (sm["min-height"] ?? "").includes("--spacing-1"),

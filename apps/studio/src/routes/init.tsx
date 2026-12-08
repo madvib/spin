@@ -7,14 +7,7 @@
  * it owns no init logic. A brand that renders a finished page, unique by
  * construction.
  */
-import {
-  createEffect,
-  createMemo,
-  createResource,
-  createSignal,
-  For,
-  Show,
-} from "solid-js";
+import { createEffect, createMemo, createResource, createSignal, For, Show } from "solid-js";
 import { designLanguages, type DesignLanguageName, typeSuggestions } from "@spinjs/theme";
 import { A, useNavigate } from "@solidjs/router";
 import {
@@ -35,6 +28,9 @@ import { ThemePreview } from "../components/ThemePreview.tsx";
 import { FamilyField } from "../components/FamilyField.tsx";
 import ColorField from "../components/ColorField.tsx";
 import { ConcernPage, Section } from "../components/Concern.tsx";
+import { cx, inset, pct, rem, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { button } from "@spinjs/recipes/primitives";
 
 const TITLES = ["Brand", "Design language", "Color", "Type and icons"];
 
@@ -83,13 +79,16 @@ export default function InitPage() {
       name: key,
       text: JSON.stringify(designLanguages[key]),
       caption: LANGUAGE_CAPTIONS[key] ?? "",
-    }))
+    })),
   );
 
   const suggestions = createMemo(() => typeSuggestions());
   const [collections] = createResource(loadIconCollections);
 
-  async function run(label: string, call: () => Promise<{ error: string | null }>): Promise<boolean> {
+  async function run(
+    label: string,
+    call: () => Promise<{ error: string | null }>,
+  ): Promise<boolean> {
     setBusy(true);
     setProblem(null);
     try {
@@ -113,11 +112,13 @@ export default function InitPage() {
     const client = await spinClient();
     const trim = name().trim();
     const ok = await run("Create brand", () =>
-      client.project.brand.create({
-        root,
-        name: trim,
-        ...(description().trim() === "" ? {} : { description: description().trim() }),
-      }).then((result) => ({ error: result.error })),
+      client.project.brand
+        .create({
+          root,
+          name: trim,
+          ...(description().trim() === "" ? {} : { description: description().trim() }),
+        })
+        .then((result) => ({ error: result.error })),
     );
     if (!ok) return;
     setStep(1);
@@ -128,11 +129,13 @@ export default function InitPage() {
     if (root === undefined) return;
     const client = await spinClient();
     const ok = await run("Set design language", () =>
-      client.project.brand.setDesignLanguage({
-        root,
-        brand: name().trim(),
-        language: language(),
-      }).then((result) => ({ error: result.error })),
+      client.project.brand
+        .setDesignLanguage({
+          root,
+          brand: name().trim(),
+          language: language(),
+        })
+        .then((result) => ({ error: result.error })),
     );
     if (ok) setStep(2);
   }
@@ -142,12 +145,14 @@ export default function InitPage() {
     if (root === undefined) return;
     const client = await spinClient();
     const ok = await run("Set palette", () =>
-      client.project.brand.setPalette({
-        root,
-        brand: name().trim(),
-        primary: primary(),
-        ...(neutral().trim() === "" ? {} : { neutral: neutral().trim() }),
-      }).then((result) => ({ error: result.error })),
+      client.project.brand
+        .setPalette({
+          root,
+          brand: name().trim(),
+          primary: primary(),
+          ...(neutral().trim() === "" ? {} : { neutral: neutral().trim() }),
+        })
+        .then((result) => ({ error: result.error })),
     );
     if (ok) setStep(3);
   }
@@ -157,11 +162,13 @@ export default function InitPage() {
     if (root === undefined) return;
     const client = await spinClient();
     await run("Reset palette", () =>
-      client.project.brand.setPalette({
-        root,
-        brand: name().trim(),
-        primary: primary(),
-      }).then((result) => ({ error: result.error })),
+      client.project.brand
+        .setPalette({
+          root,
+          brand: name().trim(),
+          primary: primary(),
+        })
+        .then((result) => ({ error: result.error })),
     );
   }
 
@@ -171,16 +178,18 @@ export default function InitPage() {
     const client = await spinClient();
     const held = faces();
     const ok = await run("Set type", () =>
-      client.project.brand.setType({
-        root,
-        brand: name().trim(),
-        ...(suggestion() === undefined ? {} : { suggestion: suggestion() }),
-        ...(held.display === undefined ? {} : { display: held.display }),
-        ...(held.body === undefined ? {} : { body: held.body }),
-        ...(held.mono === undefined ? {} : { mono: held.mono }),
-        ...(icons() === undefined ? {} : { icons: icons() }),
-        ...(stroke() === undefined ? {} : { stroke: stroke() }),
-      }).then((result) => ({ error: result.error })),
+      client.project.brand
+        .setType({
+          root,
+          brand: name().trim(),
+          ...(suggestion() === undefined ? {} : { suggestion: suggestion() }),
+          ...(held.display === undefined ? {} : { display: held.display }),
+          ...(held.body === undefined ? {} : { body: held.body }),
+          ...(held.mono === undefined ? {} : { mono: held.mono }),
+          ...(icons() === undefined ? {} : { icons: icons() }),
+          ...(stroke() === undefined ? {} : { stroke: stroke() }),
+        })
+        .then((result) => ({ error: result.error })),
     );
     if (!ok) return;
     refetchProject();
@@ -192,15 +201,58 @@ export default function InitPage() {
   }
 
   return (
-    <div class="drawer-scroll overflow-y-auto bg-surface p-4 sm:p-6">
-      <div class="mx-auto stack-lg max-w-[72rem]">
+    <div
+      class={ui({
+        minHeight: 0,
+        minWidth: 0,
+        flex: 1,
+        overflowY: "auto",
+        backgroundColor: tokens.color.surface,
+        padding: { base: tokens.spacing[4], sm: tokens.spacing[6] },
+      })}
+    >
+      <div
+        class={ui({
+          marginInline: "auto",
+          display: "flex",
+          flexDirection: "column",
+          gap: tokens.spacing[8],
+          maxWidth: rem(72),
+        })}
+      >
         <ConcernPage title="Create your brand">
-          <ol class="flex flex-wrap items-center gap-2" aria-label="Brand steps">
+          <ol
+            class={ui({
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              gap: tokens.spacing[2],
+            })}
+            aria-label="Brand steps"
+          >
             <For each={TITLES}>
               {(title, index) => (
-                <li class="flex flex-none items-center gap-2">
+                <li
+                  class={ui({
+                    display: "flex",
+                    flex: "none",
+                    alignItems: "center",
+                    gap: tokens.spacing[2],
+                  })}
+                >
                   <span
-                    class="grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-solid type-body-emphasized"
+                    class={ui({
+                      display: "grid",
+                      height: tokens.spacing[8],
+                      width: tokens.spacing[8],
+                      flexShrink: 0,
+                      placeItems: "center",
+                      borderRadius: tokens.radius.full,
+                      borderWidth: tokens.border.width_2,
+                      borderStyle: "solid",
+                      borderColor: tokens.color.border,
+                      textStyle: "body-emphasized",
+                    })}
                     classList={{
                       "border-primary bg-primary text-on-primary": index() <= step(),
                       "border bg-surface-raised text-muted": index() > step(),
@@ -209,7 +261,9 @@ export default function InitPage() {
                   >
                     {index() + 1}
                   </span>
-                  <span class="whitespace-nowrap type-caption-emphasized">{title}</span>
+                  <span class={ui({ whiteSpace: "nowrap", textStyle: "caption-emphasized" })}>
+                    {title}
+                  </span>
                 </li>
               )}
             </For>
@@ -217,7 +271,7 @@ export default function InitPage() {
 
           <Show when={problem()}>
             {(message) => (
-              <p class="text-semantic-error" role="alert">
+              <p class={ui({ color: tokens.color.semantic.error })} role="alert">
                 {message()}
               </p>
             )}
@@ -304,12 +358,12 @@ function BrandScreen(props: {
 }) {
   return (
     <Section title="The brand" fact="identity, not tokens">
-      <div class="stack-sm">
-        <label class="stack-xs">
+      <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
+        <label class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
           Name
           <input
             type="text"
-            class="w-36"
+            class={ui({ width: tokens.spacing[36] })}
             aria-label="Brand name"
             placeholder="acme"
             value={props.name}
@@ -317,35 +371,54 @@ function BrandScreen(props: {
             onBlur={() => props.onBlurName()}
           />
         </label>
-        <div class="type-code text-muted">
+        <div class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
           {props.name.trim() === "" ? "spin/<name>/" : `spin/${props.name.trim()}/`}
         </div>
         <Show when={props.nameError}>
           {(error) => (
-            <p class="text-semantic-error" role="alert">
+            <p class={ui({ color: tokens.color.semantic.error })} role="alert">
               {error()}
             </p>
           )}
         </Show>
-        <label class="stack-xs">
+        <label class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
           Description
           <textarea
             rows={2}
-            class="w-full"
+            class={ui({ width: "full" })}
             aria-label="Brand description"
             placeholder="What this brand is for."
             value={props.description}
             onInput={(event) => props.onDescription(event.currentTarget.value)}
           />
         </label>
-        <div class="stack-xs">
+        <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
           <span>Logo</span>
-          <label class="flex cursor-pointer items-center gap-2 rounded-md border border-dashed p-3">
+          <label
+            class={ui({
+              display: "flex",
+              cursor: "pointer",
+              alignItems: "center",
+              gap: tokens.spacing[2],
+              borderRadius: tokens.radius.md,
+              borderWidth: tokens.border.width,
+              borderStyle: "dashed",
+              borderColor: tokens.color.border,
+              padding: tokens.spacing[3],
+            })}
+          >
             Drop an SVG here, or pick one
             <input
               type="file"
               accept=".svg,image/svg+xml"
-              class="sr-only"
+              class={ui({
+                position: "absolute",
+                width: 1,
+                height: 1,
+                overflow: "hidden",
+                whiteSpace: "nowrap",
+                clipPath: inset(pct(50)),
+              })}
               onChange={async (event) => {
                 const file = event.currentTarget.files?.[0];
                 if (file === undefined) return;
@@ -356,17 +429,27 @@ function BrandScreen(props: {
           <Show when={props.logo}>
             {(held) => (
               <div
-                class="block h-12 w-12 overflow-hidden rounded-md border bg-surface"
+                class={ui({
+                  display: "block",
+                  height: tokens.spacing[12],
+                  width: tokens.spacing[12],
+                  overflow: "hidden",
+                  borderRadius: tokens.radius.md,
+                  borderWidth: tokens.border.width,
+                  borderStyle: "solid",
+                  borderColor: tokens.color.border,
+                  backgroundColor: tokens.color.surface,
+                })}
                 title={held().name}
                 innerHTML={held().svg}
               />
             )}
           </Show>
         </div>
-        <div class="row">
+        <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[4] })}>
           <button
             type="button"
-            class="primary"
+            class={button({ tone: "primary" })}
             disabled={!props.canContinue || props.busy}
             onClick={props.onContinue}
           >
@@ -389,12 +472,25 @@ function LanguageScreen(props: {
 }) {
   return (
     <Section title="Design language" fact="pick one look">
-      <div class="grid gap-3 sm:grid-cols-2">
+      <div class={ui({ display: "grid", gap: tokens.spacing[3], gridTemplateColumns: { sm: 2 } })}>
         <For each={props.languages}>
           {(entry) => (
             <button
               type="button"
-              class="bare stack-sm rounded-lg border p-3 text-left"
+              class={cx(
+                button({ tone: "bare" }),
+                ui({
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: tokens.spacing[2],
+                  borderRadius: tokens.radius.lg,
+                  borderWidth: tokens.border.width,
+                  borderStyle: "solid",
+                  borderColor: tokens.color.border,
+                  padding: tokens.spacing[3],
+                  textAlign: "left",
+                }),
+              )}
               classList={{
                 "border-primary": props.language === entry.name,
               }}
@@ -402,14 +498,26 @@ function LanguageScreen(props: {
               onClick={() => props.onPick(entry.name)}
             >
               <ThemePreview text={entry.text} name={entry.name} static />
-              <span class="block capitalize type-label">{entry.name}</span>
-              <span class="block type-caption text-muted">{entry.caption}</span>
+              <span
+                class={ui({ display: "block", textTransform: "capitalize", textStyle: "label" })}
+              >
+                {entry.name}
+              </span>
+              <span
+                class={ui({
+                  display: "block",
+                  textStyle: "caption",
+                  color: tokens.color.text_muted,
+                })}
+              >
+                {entry.caption}
+              </span>
             </button>
           )}
         </For>
       </div>
-      <div class="row-sm">
-        <button type="button" class="secondary" onClick={props.onBack}>
+      <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+        <button type="button" class={button({ tone: "secondary" })} onClick={props.onBack}>
           Back
         </button>
         <button type="button" disabled={props.busy} onClick={props.onContinue}>
@@ -435,41 +543,65 @@ function ColorScreen(props: {
 }) {
   return (
     <Section title="Color" fact="one primary seeds the palette">
-      <div class="grid gap-6 md:grid-cols-2">
-        <div class="stack-sm">
-          <div class="row-sm">
-            <label class="flex flex-row flex-nowrap items-center gap-2">
+      <div class={ui({ display: "grid", gap: tokens.spacing[6], gridTemplateColumns: { md: 2 } })}>
+        <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
+          <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+            <label
+              class={ui({
+                display: "flex",
+                flexDirection: "row",
+                flexWrap: "nowrap",
+                alignItems: "center",
+                gap: tokens.spacing[2],
+              })}
+            >
               Primary
               <input
                 type="text"
-                class="w-36"
+                class={ui({ width: tokens.spacing[36] })}
                 aria-label="Primary color"
                 value={props.primary}
                 onInput={(event) => props.onPrimary(event.currentTarget.value)}
               />
             </label>
-            <ColorField value={props.primary} onCommit={(value) => {
-              props.onPrimary(value);
-              return true;
-            }} bare />
+            <ColorField
+              value={props.primary}
+              onCommit={(value) => {
+                props.onPrimary(value);
+                return true;
+              }}
+              bare
+            />
           </div>
-          <label class="flex flex-row flex-nowrap items-center gap-2">
+          <label
+            class={ui({
+              display: "flex",
+              flexDirection: "row",
+              flexWrap: "nowrap",
+              alignItems: "center",
+              gap: tokens.spacing[2],
+            })}
+          >
             Neutral seed
             <input
               type="text"
-              class="w-36"
+              class={ui({ width: tokens.spacing[36] })}
               aria-label="Neutral seed"
               placeholder="Paper and charcoal follow the primary"
               value={props.neutral}
               onInput={(event) => props.onNeutral(event.currentTarget.value)}
             />
           </label>
-          <div class="row-sm" role="group" aria-label="Modes">
+          <div
+            class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}
+            role="group"
+            aria-label="Modes"
+          >
             <For each={["light", "dark", "both"] as const}>
               {(choice) => (
                 <button
                   type="button"
-                  class="secondary s-sm"
+                  class={button({ tone: "secondary", size: "sm" })}
                   classList={{ "border-primary": props.modes === choice }}
                   aria-pressed={props.modes === choice}
                   onClick={() => props.onModes(choice)}
@@ -479,14 +611,21 @@ function ColorScreen(props: {
               )}
             </For>
           </div>
-          <button type="button" class="bare self-start p-0 text-muted" onClick={props.onReset}>
+          <button
+            type="button"
+            class={cx(
+              button({ tone: "bare" }),
+              ui({ alignSelf: "start", padding: 0, color: tokens.color.text_muted }),
+            )}
+            onClick={props.onReset}
+          >
             Use the design language palette
           </button>
         </div>
         <ThemePreview text={props.languageText} name="preview" static />
       </div>
-      <div class="row-sm">
-        <button type="button" class="secondary" onClick={props.onBack}>
+      <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+        <button type="button" class={button({ tone: "secondary" })} onClick={props.onBack}>
           Back
         </button>
         <button type="button" disabled={props.busy} onClick={props.onContinue}>
@@ -498,7 +637,13 @@ function ColorScreen(props: {
 }
 
 function TypeScreen(props: {
-  suggestions: readonly { language: string; display: string; body: string; mono: string; ratio: number }[];
+  suggestions: readonly {
+    language: string;
+    display: string;
+    body: string;
+    mono: string;
+    ratio: number;
+  }[];
   faces: { display?: string; body?: string; mono?: string };
   suggestion: string | undefined;
   icons: string | undefined;
@@ -535,12 +680,25 @@ function TypeScreen(props: {
   });
   return (
     <Section title="Type and icons" fact="faces, then the stroke beside them">
-      <div class="grid gap-3 sm:grid-cols-2">
+      <div class={ui({ display: "grid", gap: tokens.spacing[3], gridTemplateColumns: { sm: 2 } })}>
         <For each={props.suggestions}>
           {(entry) => (
             <button
               type="button"
-              class="bare stack-sm rounded-lg border p-3 text-left"
+              class={cx(
+                button({ tone: "bare" }),
+                ui({
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: tokens.spacing[2],
+                  borderRadius: tokens.radius.lg,
+                  borderWidth: tokens.border.width,
+                  borderStyle: "solid",
+                  borderColor: tokens.color.border,
+                  padding: tokens.spacing[3],
+                  textAlign: "left",
+                }),
+              )}
               classList={{ "border-primary": props.suggestion === entry.language }}
               aria-pressed={props.suggestion === entry.language}
               onClick={() => {
@@ -548,26 +706,65 @@ function TypeScreen(props: {
                 props.onFaces({});
               }}
             >
-              <span class="block type-label capitalize">{entry.language}</span>
-              <span class="block truncate type-title" style={{ "font-family": entry.display }}>
+              <span
+                class={ui({ display: "block", textStyle: "label", textTransform: "capitalize" })}
+              >
+                {entry.language}
+              </span>
+              <span
+                class={ui({
+                  display: "block",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                  textStyle: "title",
+                })}
+                style={{ "font-family": entry.display }}
+              >
                 Ag
               </span>
-              <span class="block truncate type-body" style={{ "font-family": entry.body }}>
+              <span
+                class={ui({
+                  display: "block",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                  textStyle: "body",
+                })}
+                style={{ "font-family": entry.body }}
+              >
                 The quick brown fox jumps over the lazy dog.
               </span>
-              <span class="block truncate type-code" style={{ "font-family": entry.mono }}>
+              <span
+                class={ui({
+                  display: "block",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                  textStyle: "code",
+                })}
+                style={{ "font-family": entry.mono }}
+              >
                 const brand = true;
               </span>
             </button>
           )}
         </For>
       </div>
-      <div class="stack-sm">
-        <label class="flex flex-row flex-nowrap items-center gap-2">
+      <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
+        <label
+          class={ui({
+            display: "flex",
+            flexDirection: "row",
+            flexWrap: "nowrap",
+            alignItems: "center",
+            gap: tokens.spacing[2],
+          })}
+        >
           Or search for a face
           <input
             type="text"
-            class="w-36"
+            class={ui({ width: tokens.spacing[36] })}
             aria-label="Search faces"
             placeholder="Inter, Fraunces"
             value={query()}
@@ -575,21 +772,35 @@ function TypeScreen(props: {
           />
         </label>
         <Show when={custom().length > 0}>
-          <ul class="stack-xs">
+          <ul class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
             <For each={custom()}>
               {(font) => (
-                <li class="row-sm flex-wrap">
+                <li
+                  class={ui({
+                    display: "flex",
+                    alignItems: "center",
+                    gap: tokens.spacing[2],
+                    flexWrap: "wrap",
+                  })}
+                >
                   <button
                     type="button"
-                    class="secondary s-sm"
+                    class={button({ tone: "secondary", size: "sm" })}
                     onClick={() => {
                       props.onSuggestion(undefined);
-                      props.onFaces({ ...props.faces, body: `"${font.family}", ui-sans-serif, system-ui, sans-serif` });
+                      props.onFaces({
+                        ...props.faces,
+                        body: `"${font.family}", ui-sans-serif, system-ui, sans-serif`,
+                      });
                     }}
                   >
                     {font.family}
                   </button>
-                  <span style={{ "font-family": `"${font.family}", ui-sans-serif, system-ui, sans-serif` }}>
+                  <span
+                    style={{
+                      "font-family": `"${font.family}", ui-sans-serif, system-ui, sans-serif`,
+                    }}
+                  >
                     {font.category}
                   </span>
                 </li>
@@ -597,11 +808,21 @@ function TypeScreen(props: {
             </For>
           </ul>
         </Show>
-        <div class="stack-xs">
-          <span class="type-caption-emphasized text-muted">Custom faces</span>
-          <label class="flex flex-row flex-nowrap items-center gap-2">
+        <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
+          <span class={ui({ textStyle: "caption-emphasized", color: tokens.color.text_muted })}>
+            Custom faces
+          </span>
+          <label
+            class={ui({
+              display: "flex",
+              flexDirection: "row",
+              flexWrap: "nowrap",
+              alignItems: "center",
+              gap: tokens.spacing[2],
+            })}
+          >
             Display
-            <div class="min-w-0 flex-1">
+            <div class={ui({ minWidth: 0, flex: 1 })}>
               <FamilyField
                 value={props.faces.display ?? ""}
                 label="Display face"
@@ -612,9 +833,17 @@ function TypeScreen(props: {
               />
             </div>
           </label>
-          <label class="flex flex-row flex-nowrap items-center gap-2">
+          <label
+            class={ui({
+              display: "flex",
+              flexDirection: "row",
+              flexWrap: "nowrap",
+              alignItems: "center",
+              gap: tokens.spacing[2],
+            })}
+          >
             Body
-            <div class="min-w-0 flex-1">
+            <div class={ui({ minWidth: 0, flex: 1 })}>
               <FamilyField
                 value={props.faces.body ?? ""}
                 label="Body face"
@@ -625,9 +854,17 @@ function TypeScreen(props: {
               />
             </div>
           </label>
-          <label class="flex flex-row flex-nowrap items-center gap-2">
+          <label
+            class={ui({
+              display: "flex",
+              flexDirection: "row",
+              flexWrap: "nowrap",
+              alignItems: "center",
+              gap: tokens.spacing[2],
+            })}
+          >
             Mono
-            <div class="min-w-0 flex-1">
+            <div class={ui({ minWidth: 0, flex: 1 })}>
               <FamilyField
                 value={props.faces.mono ?? ""}
                 label="Mono face"
@@ -639,14 +876,25 @@ function TypeScreen(props: {
             </div>
           </label>
         </div>
-        <div class="stack-xs">
-          <span class="type-caption-emphasized text-muted">Icons</span>
-          <div class="row-sm flex-wrap" role="group" aria-label="Icon collection">
+        <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
+          <span class={ui({ textStyle: "caption-emphasized", color: tokens.color.text_muted })}>
+            Icons
+          </span>
+          <div
+            class={ui({
+              display: "flex",
+              alignItems: "center",
+              gap: tokens.spacing[2],
+              flexWrap: "wrap",
+            })}
+            role="group"
+            aria-label="Icon collection"
+          >
             <For each={props.collections}>
               {(collection) => (
                 <button
                   type="button"
-                  class="secondary s-sm"
+                  class={button({ tone: "secondary", size: "sm" })}
                   classList={{ "border-primary": props.icons === collection.prefix }}
                   aria-pressed={props.icons === collection.prefix}
                   onClick={() => props.onIcons(collection.prefix)}
@@ -656,12 +904,16 @@ function TypeScreen(props: {
               )}
             </For>
           </div>
-          <div class="row-sm" role="group" aria-label="Icon stroke">
+          <div
+            class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}
+            role="group"
+            aria-label="Icon stroke"
+          >
             <For each={["outline", "filled"] as const}>
               {(choice) => (
                 <button
                   type="button"
-                  class="secondary s-sm"
+                  class={button({ tone: "secondary", size: "sm" })}
                   classList={{ "border-primary": props.stroke === choice }}
                   aria-pressed={props.stroke === choice}
                   onClick={() => props.onStroke(choice)}
@@ -673,8 +925,8 @@ function TypeScreen(props: {
           </div>
         </div>
       </div>
-      <div class="row-sm">
-        <button type="button" class="secondary" onClick={props.onBack}>
+      <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+        <button type="button" class={button({ tone: "secondary" })} onClick={props.onBack}>
           Back
         </button>
         <button type="button" disabled={props.busy} onClick={props.onFinish}>

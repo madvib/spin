@@ -4,12 +4,9 @@
 import { A } from "@solidjs/router";
 import { For } from "solid-js";
 import type { JSX } from "solid-js";
-import {
-  PageHeader,
-  PropList,
-  Section,
-  type PropEntry,
-} from "../../../ui/index.ts";
+import { PageHeader, PropList, Section, type PropEntry } from "../../../ui/index.ts";
+import { ch, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 
 const COLOR_FAMILIES: readonly PropEntry[] = [
   {
@@ -27,8 +24,7 @@ const COLOR_FAMILIES: readonly PropEntry[] = [
   {
     name: "Status",
     badge: "success · warning · error · info",
-    description:
-      "Meaningful feedback colors that stay distinct from the brand's action colors.",
+    description: "Meaningful feedback colors that stay distinct from the brand's action colors.",
   },
   {
     name: "Structure",
@@ -87,42 +83,42 @@ const LIVE_PAIRS: readonly {
 
 export default function ThemesPalettes(): JSX.Element {
   return (
-    <main class="flex flex-col">
-      <PageHeader
-        title="Colors"
-        lede="A palette of semantic roles, not a bag of hex values."
-      />
+    <main class={ui({ display: "flex", flexDirection: "column" })}>
+      <PageHeader title="Colors" lede="A palette of semantic roles, not a bag of hex values." />
 
       <Section id="roles" title="Color is organized by job">
-        <p class="max-w-prose">
-          Raw swatches make every screen a new design decision. Spin organizes
-          color by the job it performs, so markup stays readable and the theme
-          can change without finding every hardcoded value.
+        <p class={ui({ maxWidth: ch(65) })}>
+          Raw swatches make every screen a new design decision. Spin organizes color by the job it
+          performs, so markup stays readable and the theme can change without finding every
+          hardcoded value.
         </p>
-        <div class="my-3">
+        <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <PropList items={COLOR_FAMILIES} />
         </div>
       </Section>
 
       <Section id="pairs" title="Every fill carries its foreground">
-        <p class="max-w-prose">
-          A button is only readable when its fill and text work together. Spin
-          pairs every colored fill with a foreground role and validates the pair
-          in every mode the theme declares.
+        <p class={ui({ maxWidth: ch(65) })}>
+          A button is only readable when its fill and text work together. Spin pairs every colored
+          fill with a foreground role and validates the pair in every mode the theme declares.
         </p>
-        <p class="max-w-prose">
-          Markup spends the pair directly: <code>bg-primary text-on-primary</code>.
-          Change the palette or flip to dark mode and both sides resolve from the
-          same contract.
+        <p class={ui({ maxWidth: ch(65) })}>
+          Markup spends the pair directly: <code>bg-primary text-on-primary</code>. Change the
+          palette or flip to dark mode and both sides resolve from the same contract.
         </p>
-        <div class="my-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div
+          class={ui({
+            marginBlock: tokens.spacing[4],
+            display: "grid",
+            gap: tokens.spacing[3],
+            gridTemplateColumns: { sm: 2, lg: 4 },
+          })}
+        >
           <For each={LIVE_PAIRS}>
             {(item) => (
-              <div
-                class={`flex flex-col justify-between gap-2 rounded-md p-4 ${item.classes}`}
-              >
-                <span class="type-body-emphasized">{item.title}</span>
-                <span class="type-caption opacity-90">{item.subtitle}</span>
+              <div class={`flex flex-col justify-between gap-2 rounded-md p-4 ${item.classes}`}>
+                <span class={ui({ textStyle: "body-emphasized" })}>{item.title}</span>
+                <span class={ui({ textStyle: "caption", opacity: 0.9 })}>{item.subtitle}</span>
               </div>
             )}
           </For>
@@ -130,17 +126,16 @@ export default function ThemesPalettes(): JSX.Element {
       </Section>
 
       <Section id="authoring" title="Shape the palette visually or in code">
-        <p class="max-w-prose">
-          In <A href="/studio">Studio</A>, seed a complete light and dark palette
-          from one primary color, then tune individual roles against real UI. Every
-          pair shows its contrast ratio while you edit, and an unsafe value is
-          refused before it reaches the document.
+        <p class={ui({ maxWidth: ch(65) })}>
+          In <A href="/studio">Studio</A>, seed a complete light and dark palette from one primary
+          color, then tune individual roles against real UI. Every pair shows its contrast ratio
+          while you edit, and an unsafe value is refused before it reaches the document.
         </p>
-        <p class="max-w-prose">
-          In code, change the role in <code>spin/&lt;brand&gt;/tokens.json</code>.
-          The same validation runs in the linter, CLI, and production build path.
+        <p class={ui({ maxWidth: ch(65) })}>
+          In code, change the role in <code>spin/&lt;brand&gt;/tokens.json</code>. The same
+          validation runs in the linter, CLI, and production build path.
         </p>
-        <div class="my-3">
+        <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <PropList
             items={[
               {
@@ -160,9 +155,9 @@ export default function ThemesPalettes(): JSX.Element {
         </div>
       </Section>
 
-      <p class="max-w-prose text-muted">
-        Apply the roles with <A href="/docs/utilities/surfaces">Surfaces &amp; Opacity</A>.
-        For exact contrast floors and validation commands, see{" "}
+      <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
+        Apply the roles with <A href="/docs/utilities/surfaces">Surfaces &amp; Opacity</A>. For
+        exact contrast floors and validation commands, see{" "}
         <A href="/docs/theme/validation">Theme Validation</A> and{" "}
         <A href="/docs/theme/reference">Token Reference</A>.
       </p>

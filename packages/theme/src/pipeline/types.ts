@@ -32,6 +32,7 @@ export const TOKEN_TYPES = [
   // brutalist button from a terminal one. Added deliberately, with a closed
   // keyword set validated in `validate.ts`.
   "textTransform",
+  "calc",
 ] as const;
 
 /** Closed set of design-token types. */

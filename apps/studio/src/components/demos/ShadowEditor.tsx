@@ -5,6 +5,9 @@ import { formatHex, parseColor } from "@spinjs/theme";
  * Every shadow color is normalized into hex + alpha% so rows never mix raw
  * `rgb(...)`, `oklch(...)`, and `#hex` text boxes.
  */
+import { cx, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { button } from "@spinjs/recipes/primitives";
 export default function ShadowEditor(props: {
   value: string;
   onCommit: (value: string) => boolean;
@@ -12,7 +15,12 @@ export default function ShadowEditor(props: {
   const parsed = () => parse(props.value);
   const [draft, setDraft] = createSignal(parsed());
 
-  createEffect(on(() => props.value, (value) => setDraft(parse(value))));
+  createEffect(
+    on(
+      () => props.value,
+      (value) => setDraft(parse(value)),
+    ),
+  );
 
   function commit(next: ShadowParts) {
     const color = formatShadowColor(next.hex, next.alpha);
@@ -49,90 +57,125 @@ export default function ShadowEditor(props: {
   const isNone = () => props.value.trim() === "none";
 
   return (
-    <div class="row-sm flex-wrap items-center gap-2">
+    <div
+      class={ui({
+        display: "flex",
+        alignItems: "center",
+        gap: tokens.spacing[2],
+        flexWrap: "wrap",
+      })}
+    >
       <Show
         when={!isNone()}
         fallback={
           <>
-            <span class="rounded-sm bg-surface-sunken px-2 py-1 type-code text-muted">
+            <span
+              class={ui({
+                borderRadius: tokens.radius.sm,
+                backgroundColor: tokens.color.surface_sunken,
+                paddingInline: tokens.spacing[2],
+                paddingBlock: tokens.spacing[1],
+                textStyle: "code",
+                color: tokens.color.text_muted,
+              })}
+            >
               none
             </span>
             <button
               type="button"
-              class="secondary s-sm min-h-0 cursor-pointer type-caption normal-case hover:border-primary"
-              onClick={() =>
-                props.onCommit("0 4px 12px 0 rgb(0 0 0 / 0.12)")
-              }
+              class={cx(
+                button({ tone: "secondary", size: "sm" }),
+                ui({
+                  minHeight: 0,
+                  cursor: "pointer",
+                  textStyle: "caption",
+                  textTransform: "none",
+                  states: { hover: { borderColor: tokens.color.primary } },
+                }),
+              )}
+              onClick={() => props.onCommit("0 4px 12px 0 rgb(0 0 0 / 0.12)")}
             >
               + shadow
             </button>
           </>
         }
       >
-        <label class="row-sm items-center gap-1">
+        <label class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[1] })}>
           <span>x</span>
           <input
             type="text"
-            class="w-12 text-center tabular-nums"
+            class={ui({
+              width: tokens.spacing[12],
+              textAlign: "center",
+              fontVariantNumeric: "tabular-nums",
+            })}
             value={draft().x}
             onKeyDown={(e) => stepKey(e, "x")}
             onChange={(e) => commit({ ...draft(), x: e.currentTarget.value })}
           />
         </label>
-        <label class="row-sm items-center gap-1">
+        <label class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[1] })}>
           <span>y</span>
           <input
             type="text"
-            class="w-12 text-center tabular-nums"
+            class={ui({
+              width: tokens.spacing[12],
+              textAlign: "center",
+              fontVariantNumeric: "tabular-nums",
+            })}
             value={draft().y}
             onKeyDown={(e) => stepKey(e, "y")}
             onChange={(e) => commit({ ...draft(), y: e.currentTarget.value })}
           />
         </label>
-        <label class="row-sm items-center gap-1">
+        <label class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[1] })}>
           <span>blur</span>
           <input
             type="text"
-            class="w-12 text-center tabular-nums"
+            class={ui({
+              width: tokens.spacing[12],
+              textAlign: "center",
+              fontVariantNumeric: "tabular-nums",
+            })}
             value={draft().blur}
             onKeyDown={(e) => stepKey(e, "blur")}
-            onChange={(e) =>
-              commit({ ...draft(), blur: e.currentTarget.value })
-            }
+            onChange={(e) => commit({ ...draft(), blur: e.currentTarget.value })}
           />
         </label>
-        <label class="row-sm items-center gap-1">
+        <label class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[1] })}>
           <span>spread</span>
           <input
             type="text"
-            class="w-12 text-center tabular-nums"
+            class={ui({
+              width: tokens.spacing[12],
+              textAlign: "center",
+              fontVariantNumeric: "tabular-nums",
+            })}
             value={draft().spread}
             onKeyDown={(e) => stepKey(e, "spread")}
-            onChange={(e) =>
-              commit({ ...draft(), spread: e.currentTarget.value })
-            }
+            onChange={(e) => commit({ ...draft(), spread: e.currentTarget.value })}
           />
         </label>
-        <ShadowColorSwatch
-          value={draft().hex}
-          onCommit={(hex) => commit({ ...draft(), hex })}
-        />
-        <label class="row-sm items-center gap-1">
+        <ShadowColorSwatch value={draft().hex} onCommit={(hex) => commit({ ...draft(), hex })} />
+        <label class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[1] })}>
           <span>α</span>
           <input
             type="text"
             aria-label="Shadow opacity"
-            class="w-12 text-center tabular-nums"
+            class={ui({
+              width: tokens.spacing[12],
+              textAlign: "center",
+              fontVariantNumeric: "tabular-nums",
+            })}
             value={`${draft().alpha}%`}
             onKeyDown={stepAlpha}
             onChange={(e) => {
-              const raw = Number.parseFloat(
-                e.currentTarget.value.replace("%", "").trim(),
-              );
+              const raw = Number.parseFloat(e.currentTarget.value.replace("%", "").trim());
               if (!Number.isFinite(raw)) return;
-              const nextAlpha = raw <= 1 && !e.currentTarget.value.includes("%")
-                ? Math.round(raw * 100)
-                : Math.round(raw);
+              const nextAlpha =
+                raw <= 1 && !e.currentTarget.value.includes("%")
+                  ? Math.round(raw * 100)
+                  : Math.round(raw);
               commit({
                 ...draft(),
                 alpha: Math.max(0, Math.min(100, nextAlpha)),
@@ -142,7 +185,15 @@ export default function ShadowEditor(props: {
         </label>
         <button
           type="button"
-          class="bare px-1 type-code normal-case text-muted"
+          class={cx(
+            button({ tone: "bare" }),
+            ui({
+              paddingInline: tokens.spacing[1],
+              textStyle: "code",
+              textTransform: "none",
+              color: tokens.color.text_muted,
+            }),
+          )}
           title="Remove shadow (set to none)"
           onClick={() => props.onCommit("none")}
         >
@@ -153,10 +204,7 @@ export default function ShadowEditor(props: {
   );
 }
 
-function ShadowColorSwatch(props: {
-  value: string;
-  onCommit: (hex: string) => void;
-}) {
+function ShadowColorSwatch(props: { value: string; onCommit: (hex: string) => void }) {
   return (
     <studio-color-picker
       prop:value={props.value}
@@ -212,9 +260,11 @@ function parse(value: string): ShadowParts {
       alpha: 12,
     };
   }
-  const match = value.trim().match(
-    /^\s*(-?\d+(?:\.\d+)?(?:px|rem|em|%)?)\s+(-?\d+(?:\.\d+)?(?:px|rem|em|%)?)\s+(\d+(?:\.\d+)?(?:px|rem|em|%)?)(?:\s+(-?\d+(?:\.\d+)?(?:px|rem|em|%)?))?\s+((?:#|rgb|hsl|oklch|var\(|color\(|[a-zA-Z]).*)$/,
-  );
+  const match = value
+    .trim()
+    .match(
+      /^\s*(-?\d+(?:\.\d+)?(?:px|rem|em|%)?)\s+(-?\d+(?:\.\d+)?(?:px|rem|em|%)?)\s+(\d+(?:\.\d+)?(?:px|rem|em|%)?)(?:\s+(-?\d+(?:\.\d+)?(?:px|rem|em|%)?))?\s+((?:#|rgb|hsl|oklch|var\(|color\(|[a-zA-Z]).*)$/,
+    );
   if (!match) {
     return {
       x: "0",

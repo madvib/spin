@@ -1,32 +1,34 @@
 <script lang="ts">
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { ratingGroup } from "../rating-group.presentation.ts";
 
 const s = ratingGroup({ value: "0", allowHalf: true });
 </script>
 
-<div {...s.Root({ base: "mx-auto w-full max-w-sm rounded-lg border bg-surface" })}>
-  <div class="border-b p-4">
+<div {...s.Root({ base: ui({ marginInline: "auto", width: "full", maxWidth: tokens.breakpoint.sm, borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface }) })}>
+  <div class={ui({ borderBottomWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, padding: tokens.spacing[4] })}>
     <strong>Product Review</strong>
     <p
-      class="text-muted">Share your experience with this product</p>
+      class={ui({ color: tokens.color.text_muted })}>Share your experience with this product</p>
   </div>
-  <div class="flex flex-col gap-4 p-4">
+  <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4], padding: tokens.spacing[4] })}>
     <div>
-      <div {...s.Label({ base: "mb-2 block type-caption-emphasized" })}>Overall Rating</div>
-      <div {...s.Control({ base: "inline-flex" })}>
+      <div {...s.Label({ base: ui({ marginBottom: tokens.spacing[2], display: "block", textStyle: "caption-emphasized" }) })}>Overall Rating</div>
+      <div {...s.Control({ base: ui({ display: "inline-flex" }) })}>
         <template for={s.getItems()} as={row} key={row}>
           <span {...s.Item(row, {
-            base: "bare grid h-8 w-8 cursor-pointer place-items-center rounded-md text-border-strong transition-all",
-            highlighted: "scale-110 text-semantic-info",
-            disabled: "cursor-not-allowed opacity-50",
+            base: `button-bare ${ui({ display: "grid", height: tokens.spacing[8], width: tokens.spacing[8], cursor: "pointer", placeItems: "center", borderRadius: tokens.radius.md, color: tokens.color.border_strong, transitionProperty: "all" })}`,
+            highlighted: ui({ scale: 1.1, color: tokens.color.semantic.info }),
+            disabled: ui({ cursor: "not-allowed", opacity: 0.5 }),
           })}>
-            <span class="relative"
-              aria-hidden="true">★︎<span class="absolute inset-y-0 right-0 w-1/2 overflow-hidden" show={s.getItemState(row).half}><span class="absolute top-0 right-0 text-border-strong">★︎</span></span></span>
+            <span class={ui({ position: "relative" })}
+              aria-hidden="true">★︎<span class={ui({ position: "absolute", insetBlock: 0, right: 0, width: "1/2", overflow: "hidden" })} show={s.getItemState(row).half}><span class={ui({ position: "absolute", top: 0, right: 0, color: tokens.color.border_strong })}>★︎</span></span></span>
           </span>
         </template>
       </div>
       <input {...s.HiddenInput()} />
-      <div class="type-caption text-muted" show={s.value > 0}>
+      <div class={ui({ textStyle: "caption", color: tokens.color.text_muted })} show={s.value > 0}>
         <span show={s.value - s.value % 1 === 1}>Poor</span>
         <span show={s.value - s.value % 1 === 2}>Fair</span>
         <span show={s.value - s.value % 1 === 3}>Good</span>
@@ -35,16 +37,16 @@ const s = ratingGroup({ value: "0", allowHalf: true });
       </div>
     </div>
     <div>
-      <label class="mb-2 block"
+      <label class={ui({ marginBottom: tokens.spacing[2], display: "block" })}
         for="rv-text">Your Review</label>
       <textarea
-        class="w-full"
+        class={ui({ width: "full" })}
         id="rv-text" rows="3"
         placeholder="Share your thoughts about this product..."></textarea>
     </div>
   </div>
-  <div class="border-t p-4">
-    <button type="button" class="primary" id="rv-submit">Submit Review</button>
-    <p class="text-muted" id="rv-note"></p>
+  <div class={ui({ borderTopWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, padding: tokens.spacing[4] })}>
+    <button type="button" class="button-primary" id="rv-submit">Submit Review</button>
+    <p class={ui({ color: tokens.color.text_muted })} id="rv-note"></p>
   </div>
 </div>

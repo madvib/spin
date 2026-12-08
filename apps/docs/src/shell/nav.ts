@@ -63,8 +63,7 @@ export const DOCS_GROUPS: readonly NavGroup[] = [
       {
         title: "How Spin Works",
         href: "/docs/getting-started/architecture",
-        summary:
-          "How themes, styles, components, and build checks work together.",
+        summary: "How themes, styles, components, and build checks work together.",
       },
       {
         title: "Design systems",
@@ -79,8 +78,7 @@ export const DOCS_GROUPS: readonly NavGroup[] = [
       {
         title: "Adopting Spin",
         href: "/docs/getting-started/paths",
-        summary:
-          "Add Spin gradually to an existing app.",
+        summary: "Add Spin gradually to an existing app.",
       },
     ],
   },
@@ -91,14 +89,12 @@ export const DOCS_GROUPS: readonly NavGroup[] = [
       {
         title: "Themes & Tokens",
         href: "/docs/theme/overview",
-        summary:
-          "Choose a starting theme and customize colors, type, and spacing.",
+        summary: "Choose a starting theme and customize colors, type, and spacing.",
       },
       {
         title: "Theme Files",
         href: "/docs/theme/customization",
-        summary:
-          "Edit theme values and organize palettes and spacing.",
+        summary: "Edit theme values and organize palettes and spacing.",
       },
       {
         title: "Colors",
@@ -164,9 +160,9 @@ export const DOCS_GROUPS: readonly NavGroup[] = [
         summary: "Theme-backed transitions, easing, entrances, and reduced-motion protection.",
       },
       {
-        title: "Shortcuts",
-        href: "/docs/utilities/shortcuts",
-        summary: "Name the utility compositions your project repeats in spin/shortcuts.json.",
+        title: "Patterns",
+        href: "/docs/utilities/patterns",
+        summary: "Name the layouts your project repeats with pattern calls.",
       },
     ],
   },
@@ -198,8 +194,7 @@ export const DOCS_GROUPS: readonly NavGroup[] = [
       {
         title: "Interactive components",
         href: "/docs/components/overview",
-        summary:
-          "Add a select, menu, or other interactive component.",
+        summary: "Add a select, menu, or other interactive component.",
       },
       {
         title: "Write a .spin component",
@@ -324,7 +319,7 @@ export const LEGACY_DOCS_REDIRECTS: Readonly<Record<string, string>> = {
   "/docs/primitives/prose": "/docs/theme/long-form",
   "/guide": "/docs/primitives/overview",
   "/guide/markup": "/docs/primitives/overview",
-  "/guide/css": "/docs/utilities/shortcuts",
+  "/guide/css": "/docs/utilities/patterns",
   "/guide/components": "/docs/components/overview",
   "/guide/machines": "/docs/components/machines",
   "/guide/install": "/docs/getting-started/install",

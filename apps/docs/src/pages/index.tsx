@@ -1,20 +1,8 @@
 // Docs landing page: full-bleed orb-weaver canvas with single-stage threshold-scroll carousel, compact w-fit specimens, live component preview HoverCards, and tiny FAB.
-import {
-  createEffect,
-  createSignal,
-  For,
-  Match,
-  onCleanup,
-  onMount,
-  Show,
-  Switch,
-} from "solid-js";
+import { createEffect, createSignal, For, Match, onCleanup, onMount, Show, Switch } from "solid-js";
 import type { JSX } from "solid-js";
 import { A, useNavigate } from "@solidjs/router";
-import {
-  COMPONENT_ICONS,
-  UNIFIED_COMPONENT_GROUPS,
-} from "@spinjs/components";
+import { COMPONENT_ICONS, UNIFIED_COMPONENT_GROUPS } from "@spinjs/components";
 // Only the specimens the hover cards mount: the full example registry is a
 // gallery concern, not a first-load one.
 import "@spinjs/components/mode-picker/examples/basic.spin";
@@ -25,10 +13,7 @@ import "@spinjs/components/pagination/examples/basic.spin";
 import "@spinjs/components/steps/examples/basic.spin";
 import "@spinjs/components/angle-slider/examples/basic.spin";
 import "@spinjs/components/date-input/examples/basic.spin";
-import {
-  primitiveContracts,
-  primitiveElements,
-} from "@spinjs/preset";
+import { primitiveContracts, primitiveElements } from "@spinjs/preset";
 import {
   Mark,
   type MarkPluckEvent,
@@ -41,6 +26,9 @@ import {
   languageList,
   theme,
 } from "@spinjs/kit";
+import { blur, cx, mix, rem, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { badge, button } from "@spinjs/recipes/primitives";
 const STAGE_COUNT = 7;
 const WHEEL_THRESHOLD = 62;
 const STEP_COOLDOWN_MS = 650;
@@ -142,9 +130,7 @@ interface OracleFinding {
 }
 
 // Encoded so the docs build does not lint its own failing specimen.
-const BAD_SCALE_SPECIMEN = atob(
-  "PGRpdiBjbGFzcz0icC0xMyByb3VuZGVkLVs3cHhdIj5DYXJkPC9kaXY+",
-);
+const BAD_SCALE_SPECIMEN = atob("PGRpdiBjbGFzcz0icC0xMyByb3VuZGVkLVs3cHhdIj5DYXJkPC9kaXY+");
 
 const ORACLE_FINDINGS: readonly OracleFinding[] = [
   {
@@ -180,8 +166,8 @@ export default function Home(): JSX.Element {
   const [copiedCmd, setCopiedCmd] = createSignal(false);
   const [packageManager, setPackageManager] = createSignal<PackageManager>("bun");
   const installCommand = (): string =>
-    PACKAGE_MANAGERS.find((manager) => manager.id === packageManager())
-      ?.command ?? PACKAGE_MANAGERS[0].command;
+    PACKAGE_MANAGERS.find((manager) => manager.id === packageManager())?.command ??
+    PACKAGE_MANAGERS[0].command;
 
   /** The custom property a token path resolves to. */
   const cssVarOf = (path: string): string => `--${path.replaceAll(".", "-")}`;
@@ -192,18 +178,18 @@ export default function Home(): JSX.Element {
     palette();
     spacing();
     if (typeof document === "undefined") return "";
-    return getComputedStyle(document.documentElement)
-      .getPropertyValue(cssVarOf(path))
-      .trim();
+    return getComputedStyle(document.documentElement).getPropertyValue(cssVarOf(path)).trim();
   };
 
   // Section 1 (Themes / DTCG): selected token path
   const [selectedDtcgIdx, setSelectedDtcgIdx] = createSignal(0);
 
   // Section 2 (Utilities): live utility toggles
-  const [utilPad, setUtilPad] = createSignal<"p-3" | "p-5">("p-3");
-  const [utilRadius, setUtilRadius] = createSignal<"rounded-sm" | "rounded-lg">("rounded-lg");
-  const [utilSurface, setUtilSurface] = createSignal<"bg-surface" | "bg-surface-raised">("bg-surface-raised");
+  const [utilPad, setUtilPad] = createSignal<3 | 5>(3);
+  const [utilRadius, setUtilRadius] = createSignal<"sm" | "lg">("lg");
+  const [utilSurface, setUtilSurface] = createSignal<"surface" | "surface-raised">(
+    "surface-raised",
+  );
   const [utilTryInvalid, setUtilTryInvalid] = createSignal(false);
 
   // Section 3 (Primitives): interactive native controls
@@ -266,7 +252,11 @@ export default function Home(): JSX.Element {
       }
       const el = target instanceof HTMLElement ? target : null;
       if (el === null) return false;
-      if (el.closest("dialog, [popover], [role='listbox'], [data-part='content'][data-state='open']") !== null) {
+      if (
+        el.closest(
+          "dialog, [popover], [role='listbox'], [data-part='content'][data-state='open']",
+        ) !== null
+      ) {
         return true;
       }
       return false;
@@ -281,10 +271,7 @@ export default function Home(): JSX.Element {
         wheelAccum = 0;
         return;
       }
-      if (
-        (e.deltaY > 0 && wheelAccum < 0) ||
-        (e.deltaY < 0 && wheelAccum > 0)
-      ) {
+      if ((e.deltaY > 0 && wheelAccum < 0) || (e.deltaY < 0 && wheelAccum > 0)) {
         wheelAccum = 0;
       }
       wheelAccum += e.deltaY;
@@ -359,15 +346,10 @@ export default function Home(): JSX.Element {
       const r = triggerEl.getBoundingClientRect();
       const cardW = 490;
       const cardH = 220;
-      const left = Math.max(
-        16,
-        Math.min(window.innerWidth - cardW - 16, r.left),
-      );
+      const left = Math.max(16, Math.min(window.innerWidth - cardW - 16, r.left));
       const preferTop = r.top - cardH - 10;
       const top =
-        preferTop > 64
-          ? preferTop
-          : Math.min(window.innerHeight - cardH - 16, r.bottom + 10);
+        preferTop > 64 ? preferTop : Math.min(window.innerHeight - cardH - 16, r.bottom + 10);
       setHoverCardPos({ top: Math.round(top), left: Math.round(left) });
       setHoveredTile(tile);
     }, 90);
@@ -393,20 +375,27 @@ export default function Home(): JSX.Element {
     setFixedIds({ hex: true, scale: true, ink: true });
   };
 
-  const remainingFindings = () =>
-    ORACLE_FINDINGS.filter((item) => !fixedIds()[item.id]).length;
+  const remainingFindings = () => ORACLE_FINDINGS.filter((item) => !fixedIds()[item.id]).length;
 
   const currentDtcg = () => DTCG_SAMPLES[selectedDtcgIdx()] ?? DTCG_SAMPLES[0]!;
 
   return (
     <main
       style={{ height: "calc(100dvh - 3.5rem)" }}
-      class="relative w-full overflow-hidden "
+      class={ui({ position: "relative", width: "full", overflow: "hidden" })}
     >
       {/* FULL-PAGE ORB-WEAVER CANVAS (Spans the entire 1440x900 window including behind TopNav) */}
-      <div class="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+      <div
+        class={ui({
+          pointerEvents: "none",
+          position: "fixed",
+          inset: 0,
+          zIndex: 0,
+          overflow: "hidden",
+        })}
+      >
         <Mark
-          class="h-full w-full select-none"
+          class={ui({ height: "full", width: "full", userSelect: "none" })}
           stage={stage()}
           reweaveKey={reweaveKey()}
           activeToken={pluckedToken()}
@@ -426,23 +415,81 @@ export default function Home(): JSX.Element {
               left: `${hoverCardPos().left}px`,
               width: "30rem",
             }}
-            class="z-modal"
+            class={ui({ zIndex: tokens.z_index.modal })}
             onPointerEnter={keepTileHoverCardOpen}
             onPointerLeave={scheduleCloseTileHoverCard}
           >
-            <div class="overflow-hidden rounded-md border-strong bg-surface-raised shadow-lg">
-              <div class="flex min-h-[8rem] items-center justify-center overflow-visible border-b bg-surface p-4">
-                <div class="flex w-full min-w-0 flex-col items-center text-center [&>*]:text-left" innerHTML={tile().mountHtml} />
+            <div
+              class={ui({
+                overflow: "hidden",
+                borderRadius: tokens.radius.md,
+                borderColor: tokens.color.border_strong,
+                backgroundColor: tokens.color.surface_raised,
+                boxShadow: tokens.shadow.lg,
+              })}
+            >
+              <div
+                class={ui({
+                  display: "flex",
+                  minHeight: rem(8),
+                  alignItems: "center",
+                  justifyContent: "center",
+                  overflow: "visible",
+                  borderBottomWidth: tokens.border.width,
+                  borderStyle: "solid",
+                  borderColor: tokens.color.border,
+                  backgroundColor: tokens.color.surface,
+                  padding: tokens.spacing[4],
+                })}
+              >
+                <div
+                  class={ui({
+                    display: "flex",
+                    width: "full",
+                    minWidth: 0,
+                    flexDirection: "column",
+                    alignItems: "center",
+                    textAlign: "left",
+                  })}
+                  innerHTML={tile().mountHtml}
+                />
               </div>
-              <div class="flex items-center justify-between gap-2 px-4 py-2">
-                <span class="flex min-w-0 items-center gap-2 type-body">
+              <div
+                class={ui({
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "between",
+                  gap: tokens.spacing[2],
+                  paddingInline: tokens.spacing[4],
+                  paddingBlock: tokens.spacing[2],
+                })}
+              >
+                <span
+                  class={ui({
+                    display: "flex",
+                    minWidth: 0,
+                    alignItems: "center",
+                    gap: tokens.spacing[2],
+                    textStyle: "body",
+                  })}
+                >
                   <span
                     class={`inline-block h-4 w-4 ${tile().icon} shrink-0 text-muted`}
                     aria-hidden="true"
                   />
-                  <span class="truncate">{tile().name}</span>
+                  <span
+                    class={ui({
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                    })}
+                  >
+                    {tile().name}
+                  </span>
                 </span>
-                <span class="shrink-0 type-code text-muted">
+                <span
+                  class={ui({ flexShrink: 0, textStyle: "code", color: tokens.color.text_muted })}
+                >
                   {tile().meta}
                 </span>
               </div>
@@ -452,23 +499,75 @@ export default function Home(): JSX.Element {
       </Show>
 
       {/* TINY FLOATING CONTROL PANEL FAB (Init = Scroll cue; Active = compact dots + prev/next/auto/replay, NO section names) */}
-      <div class="pointer-events-none fixed inset-x-0 bottom-4 z-dropdown flex justify-start px-4 sm:justify-center">
+      <div
+        class={ui({
+          pointerEvents: "none",
+          position: "fixed",
+          insetInline: 0,
+          bottom: tokens.spacing[4],
+          zIndex: tokens.z_index.dropdown,
+          display: "flex",
+          justifyContent: { base: "start", sm: "center" },
+          paddingInline: tokens.spacing[4],
+        })}
+      >
         <Show
           when={stage() > 0 || controlsUnlocked()}
           fallback={
             <button
               type="button"
               onClick={() => selectStage(1)}
-               class="bare pointer-events-auto inline-flex w-fit items-center gap-2 rounded-full border-strong bg-surface-raised px-3 py-1 type-code shadow-md transition-colors duration-fast hover:border-primary"
+              class={cx(
+                button({ tone: "bare" }),
+                ui({
+                  pointerEvents: "auto",
+                  display: "inline-flex",
+                  width: "fit",
+                  alignItems: "center",
+                  gap: tokens.spacing[2],
+                  borderRadius: tokens.radius.full,
+                  borderColor: tokens.color.border_strong,
+                  backgroundColor: tokens.color.surface_raised,
+                  paddingInline: tokens.spacing[3],
+                  paddingBlock: tokens.spacing[1],
+                  textStyle: "code",
+                  boxShadow: tokens.shadow.md,
+                  transitionProperty: "colors",
+                  transitionDuration: tokens.motion.duration.fast,
+                  states: { hover: { borderColor: tokens.color.primary } },
+                }),
+              )}
             >
-              <span class="h-2 w-2 rounded-full bg-primary text-on-primary" />
+              <span
+                class={ui({
+                  height: tokens.spacing[2],
+                  width: tokens.spacing[2],
+                  borderRadius: tokens.radius.full,
+                  backgroundColor: tokens.color.primary,
+                  color: tokens.color.on_primary,
+                })}
+              />
               <span>Scroll</span>
-              <span aria-hidden="true" class="text-primary">↓</span>
+              <span aria-hidden="true" class={ui({ color: tokens.color.primary })}>
+                ↓
+              </span>
             </button>
           }
         >
           <div
-            class="pointer-events-auto inline-flex w-fit items-center gap-1 rounded-full border-strong bg-surface-raised px-2 py-1 shadow-md sm:gap-2"
+            class={ui({
+              pointerEvents: "auto",
+              display: "inline-flex",
+              width: "fit",
+              alignItems: "center",
+              gap: { base: tokens.spacing[1], sm: tokens.spacing[2] },
+              borderRadius: tokens.radius.full,
+              borderColor: tokens.color.border_strong,
+              backgroundColor: tokens.color.surface_raised,
+              paddingInline: tokens.spacing[2],
+              paddingBlock: tokens.spacing[1],
+              boxShadow: tokens.shadow.md,
+            })}
             role="group"
             aria-label="Stage controls"
           >
@@ -476,14 +575,34 @@ export default function Home(): JSX.Element {
               type="button"
               disabled={stage() === 0}
               onClick={() => selectStage(stage() - 1)}
-               class="bare inline-flex h-5 w-5 items-center justify-center rounded-full p-0 type-caption hover:bg-surface disabled:opacity-40"
+              class={cx(
+                button({ tone: "bare" }),
+                ui({
+                  display: "inline-flex",
+                  height: tokens.spacing[5],
+                  width: tokens.spacing[5],
+                  alignItems: "center",
+                  justifyContent: "center",
+                  borderRadius: tokens.radius.full,
+                  padding: 0,
+                  textStyle: "caption",
+                  states: {
+                    hover: { backgroundColor: tokens.color.surface },
+                    disabled: { opacity: 0.4 },
+                  },
+                }),
+              )}
               title="Previous stage"
               aria-label="Previous stage"
             >
               ‹
             </button>
 
-            <div class="flex items-center gap-1" role="tablist" aria-label="Stages">
+            <div
+              class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[1] })}
+              role="tablist"
+              aria-label="Stages"
+            >
               <For each={[0, 1, 2, 3, 4, 5, 6]}>
                 {(idx) => {
                   const active = () => stage() === idx;
@@ -494,11 +613,38 @@ export default function Home(): JSX.Element {
                       aria-selected={active()}
                       aria-label={`Stage ${idx + 1}`}
                       onClick={() => selectStage(idx)}
-                       class={`bare h-2 rounded-full transition-all duration-fast ${
+                      class={
                         active()
-                          ? "w-4 bg-primary text-on-primary"
-                          : "w-2 bg-surface-raised hover:bg-secondary hover:text-on-secondary"
-                      }`}
+                          ? cx(
+                              button({ tone: "bare" }),
+                              ui({
+                                height: tokens.spacing[2],
+                                borderRadius: tokens.radius.full,
+                                width: tokens.spacing[4],
+                                backgroundColor: tokens.color.primary,
+                                color: tokens.color.on_primary,
+                                transitionProperty: "all",
+                                transitionDuration: tokens.motion.duration.fast,
+                              }),
+                            )
+                          : cx(
+                              button({ tone: "bare" }),
+                              ui({
+                                height: tokens.spacing[2],
+                                borderRadius: tokens.radius.full,
+                                width: tokens.spacing[2],
+                                backgroundColor: tokens.color.surface_raised,
+                                transitionProperty: "all",
+                                transitionDuration: tokens.motion.duration.fast,
+                                states: {
+                                  hover: {
+                                    backgroundColor: tokens.color.secondary,
+                                    color: tokens.color.on_secondary,
+                                  },
+                                },
+                              }),
+                            )
+                      }
                     />
                   );
                 }}
@@ -509,24 +655,72 @@ export default function Home(): JSX.Element {
               type="button"
               disabled={stage() === STAGE_COUNT - 1}
               onClick={() => selectStage(stage() + 1)}
-               class="bare inline-flex h-5 w-5 items-center justify-center rounded-full p-0 type-caption hover:bg-surface disabled:opacity-40"
+              class={cx(
+                button({ tone: "bare" }),
+                ui({
+                  display: "inline-flex",
+                  height: tokens.spacing[5],
+                  width: tokens.spacing[5],
+                  alignItems: "center",
+                  justifyContent: "center",
+                  borderRadius: tokens.radius.full,
+                  padding: 0,
+                  textStyle: "caption",
+                  states: {
+                    hover: { backgroundColor: tokens.color.surface },
+                    disabled: { opacity: 0.4 },
+                  },
+                }),
+              )}
               title="Next stage"
               aria-label="Next stage"
             >
               ›
             </button>
 
-            <span class="text-border-strong">·</span>
+            <span class={ui({ color: tokens.color.border_strong })}>·</span>
 
             <button
               type="button"
               aria-pressed={autoPlay()}
               onClick={() => setAutoPlay((v) => !v)}
-               class={`bare inline-flex h-5 w-5 items-center justify-center rounded-full p-0 type-caption transition-colors duration-fast ${
+              class={
                 autoPlay()
-                  ? "bg-primary text-on-primary"
-                  : "text-muted hover:bg-surface"
-              }`}
+                  ? cx(
+                      button({ tone: "bare" }),
+                      ui({
+                        display: "inline-flex",
+                        height: tokens.spacing[5],
+                        width: tokens.spacing[5],
+                        alignItems: "center",
+                        justifyContent: "center",
+                        borderRadius: tokens.radius.full,
+                        padding: 0,
+                        textStyle: "caption",
+                        backgroundColor: tokens.color.primary,
+                        color: tokens.color.on_primary,
+                        transitionProperty: "colors",
+                        transitionDuration: tokens.motion.duration.fast,
+                      }),
+                    )
+                  : cx(
+                      button({ tone: "bare" }),
+                      ui({
+                        display: "inline-flex",
+                        height: tokens.spacing[5],
+                        width: tokens.spacing[5],
+                        alignItems: "center",
+                        justifyContent: "center",
+                        borderRadius: tokens.radius.full,
+                        padding: 0,
+                        textStyle: "caption",
+                        color: tokens.color.text_muted,
+                        transitionProperty: "colors",
+                        transitionDuration: tokens.motion.duration.fast,
+                        states: { hover: { backgroundColor: tokens.color.surface } },
+                      }),
+                    )
+              }
               title={autoPlay() ? "Pause auto-play" : "Auto-play stages"}
               aria-label="Toggle auto-play"
             >
@@ -536,7 +730,23 @@ export default function Home(): JSX.Element {
             <button
               type="button"
               onClick={() => setReweaveKey((k) => k + 1)}
-               class="bare inline-flex h-5 w-5 items-center justify-center rounded-full p-0 type-caption text-muted hover:bg-surface hover:text-primary"
+              class={cx(
+                button({ tone: "bare" }),
+                ui({
+                  display: "inline-flex",
+                  height: tokens.spacing[5],
+                  width: tokens.spacing[5],
+                  alignItems: "center",
+                  justifyContent: "center",
+                  borderRadius: tokens.radius.full,
+                  padding: 0,
+                  textStyle: "caption",
+                  color: tokens.color.text_muted,
+                  states: {
+                    hover: { backgroundColor: tokens.color.surface, color: tokens.color.primary },
+                  },
+                }),
+              )}
               title="Replay current ring weave"
               aria-label="Replay current ring weave"
             >
@@ -547,7 +757,21 @@ export default function Home(): JSX.Element {
       </div>
 
       {/* SINGLE ACTIVE CAROUSEL STAGE (Never 2+ sections on screen at once; responsive on mobile, capped on desktop) */}
-      <div class="relative z-10 mx-auto flex h-full max-w-screen-xl overflow-y-auto px-4 pt-2 pb-16 sm:px-6 md:py-0 md:px-10">
+      <div
+        class={ui({
+          position: "relative",
+          zIndex: 10,
+          marginInline: "auto",
+          display: "flex",
+          height: "full",
+          maxWidth: tokens.breakpoint.xl,
+          overflowY: "auto",
+          paddingInline: { base: tokens.spacing[4], sm: tokens.spacing[6], md: tokens.spacing[10] },
+          paddingTop: tokens.spacing[2],
+          paddingBottom: tokens.spacing[16],
+          paddingBlock: { md: 0 },
+        })}
+      >
         <Switch>
           {/* ===============================================================
               STAGE 0 · HERO
@@ -556,45 +780,126 @@ export default function Home(): JSX.Element {
             <section
               id="sec-hero"
               style={{ "max-width": "42rem" }}
-              class="pointer-events-auto my-auto flex w-full min-w-0 max-w-full flex-col items-start gap-2 sm:gap-4"
+              class={ui({
+                pointerEvents: "auto",
+                marginBlock: "auto",
+                display: "flex",
+                width: "full",
+                minWidth: 0,
+                maxWidth: "full",
+                flexDirection: "column",
+                alignItems: "start",
+                gap: { base: tokens.spacing[2], sm: tokens.spacing[4] },
+              })}
             >
-              <span class="inline-flex w-fit max-w-full items-center gap-2 rounded-full border-strong bg-surface-raised px-3 py-1 type-code text-muted shadow-sm">
-                <span class="h-2 w-2 shrink-0 rounded-full bg-primary text-on-primary" />
-                <span class="truncate">
+              <span
+                class={ui({
+                  display: "inline-flex",
+                  width: "fit",
+                  maxWidth: "full",
+                  alignItems: "center",
+                  gap: tokens.spacing[2],
+                  borderRadius: tokens.radius.full,
+                  borderColor: tokens.color.border_strong,
+                  backgroundColor: tokens.color.surface_raised,
+                  paddingInline: tokens.spacing[3],
+                  paddingBlock: tokens.spacing[1],
+                  textStyle: "code",
+                  color: tokens.color.text_muted,
+                  boxShadow: tokens.shadow.sm,
+                })}
+              >
+                <span
+                  class={ui({
+                    height: tokens.spacing[2],
+                    width: tokens.spacing[2],
+                    flexShrink: 0,
+                    borderRadius: tokens.radius.full,
+                    backgroundColor: tokens.color.primary,
+                    color: tokens.color.on_primary,
+                  })}
+                />
+                <span
+                  class={ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}
+                >
                   HTML styles · Utilities · Components · Studio
                 </span>
               </span>
 
-              <div class="flex max-w-full flex-col gap-1 rounded-md bg-surface/40 py-1 backdrop-blur-xs sm:gap-2">
-                <h1>
-                  Build interfaces with HTML and a shared theme.
-                </h1>
+              <div
+                class={ui({
+                  display: "flex",
+                  maxWidth: "full",
+                  flexDirection: "column",
+                  gap: { base: tokens.spacing[1], sm: tokens.spacing[2] },
+                  borderRadius: tokens.radius.md,
+                  backgroundColor: mix(tokens.color.surface, "transparent", 40),
+                  paddingBlock: tokens.spacing[1],
+                  backdropFilter: blur(2),
+                })}
+              >
+                <h1>Build interfaces with HTML and a shared theme.</h1>
 
-                <p class="text-muted">
-                  Spin styles native HTML elements and provides utility classes
-                  for layout. For controls such as selects and menus, copy an
-                  interactive component into your project. Change colors and
-                  fonts in Studio, Spin's visual theme editor.
+                <p class={ui({ color: tokens.color.text_muted })}>
+                  Spin styles native HTML elements and provides utility classes for layout. For
+                  controls such as selects and menus, copy an interactive component into your
+                  project. Change colors and fonts in Studio, Spin's visual theme editor.
                 </p>
               </div>
 
-              <div class="flex w-fit max-w-full flex-wrap items-center gap-2">
-                <A href="/docs/getting-started/quickstart" role="button" class="no-underline">
+              <div
+                class={ui({
+                  display: "flex",
+                  width: "fit",
+                  maxWidth: "full",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  gap: tokens.spacing[2],
+                })}
+              >
+                <A
+                  href="/docs/getting-started/quickstart"
+                  role="button"
+                  class={ui({ textDecorationLine: "none" })}
+                >
                   Quickstart →
                 </A>
-                <A href="/components" role="button" class="secondary no-underline">
+                <A
+                  href="/components"
+                  role="button"
+                  class={cx(button({ tone: "secondary" }), ui({ textDecorationLine: "none" }))}
+                >
                   Components
                 </A>
                 <A
                   href="/studio"
                   role="button"
-                  class="secondary hidden no-underline sm:inline-flex"
+                  class={cx(
+                    button({ tone: "secondary" }),
+                    ui({
+                      display: { base: "none", sm: "inline-flex" },
+                      textDecorationLine: "none",
+                    }),
+                  )}
                 >
                   Live Studio
                 </A>
               </div>
 
-              <div class="flex w-full max-w-full items-center gap-1 rounded-md border-strong bg-surface-raised p-1 shadow-sm">
+              <div
+                class={ui({
+                  display: "flex",
+                  width: "full",
+                  maxWidth: "full",
+                  alignItems: "center",
+                  gap: tokens.spacing[1],
+                  borderRadius: tokens.radius.md,
+                  borderColor: tokens.color.border_strong,
+                  backgroundColor: tokens.color.surface_raised,
+                  padding: tokens.spacing[1],
+                  boxShadow: tokens.shadow.sm,
+                })}
+              >
                 <docs-select
                   id="install-pm"
                   prop:items={PACKAGE_MANAGERS.map((manager) => ({
@@ -611,10 +916,34 @@ export default function Home(): JSX.Element {
                 <button
                   type="button"
                   onClick={copyInstall}
-                   class="bare inline-flex min-w-0 flex-1 items-center justify-center gap-2 rounded-md px-2 py-1 type-code hover:bg-surface"
+                  class={cx(
+                    button({ tone: "bare" }),
+                    ui({
+                      display: "inline-flex",
+                      minWidth: 0,
+                      flex: 1,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: tokens.spacing[2],
+                      borderRadius: tokens.radius.md,
+                      paddingInline: tokens.spacing[2],
+                      paddingBlock: tokens.spacing[1],
+                      textStyle: "code",
+                      states: { hover: { backgroundColor: tokens.color.surface } },
+                    }),
+                  )}
                 >
-                  <span class="shrink-0 text-muted">$</span>
-                  <span class="min-w-0 flex-1 truncate text-left">
+                  <span class={ui({ flexShrink: 0, color: tokens.color.text_muted })}>$</span>
+                  <span
+                    class={ui({
+                      minWidth: 0,
+                      flex: 1,
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                      textAlign: "left",
+                    })}
+                  >
                     {installCommand()}
                   </span>
                   <span
@@ -628,11 +957,33 @@ export default function Home(): JSX.Element {
                 </button>
               </div>
 
-              <div class="hidden w-full max-w-full flex-wrap items-center gap-2 pt-1 sm:flex">
+              <div
+                class={ui({
+                  display: { base: "none", sm: "flex" },
+                  width: "full",
+                  maxWidth: "full",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  gap: tokens.spacing[2],
+                  paddingTop: tokens.spacing[1],
+                })}
+              >
                 <div
                   role="group"
                   aria-label="Design language"
-                  class="inline-flex flex-wrap items-center gap-1 rounded-lg border bg-surface-raised p-1 shadow-sm"
+                  class={ui({
+                    display: "inline-flex",
+                    flexWrap: "wrap",
+                    alignItems: "center",
+                    gap: tokens.spacing[1],
+                    borderRadius: tokens.radius.lg,
+                    borderWidth: tokens.border.width,
+                    borderStyle: "solid",
+                    borderColor: tokens.color.border,
+                    backgroundColor: tokens.color.surface_raised,
+                    padding: tokens.spacing[1],
+                    boxShadow: tokens.shadow.sm,
+                  })}
                 >
                   <For each={languageList}>
                     {(name) => {
@@ -642,18 +993,59 @@ export default function Home(): JSX.Element {
                           type="button"
                           aria-pressed={active()}
                           onClick={() => setTheme(name)}
-                          class={`bare inline-flex h-7 items-center gap-1 rounded-md px-2 type-caption-emphasized transition-colors duration-fast ${
+                          class={
                             active()
-                              ? "bg-primary text-on-primary"
-                              : "text-muted hover:bg-surface"
-                          }`}
+                              ? cx(
+                                  button({ tone: "bare" }),
+                                  ui({
+                                    display: "inline-flex",
+                                    height: tokens.spacing[7],
+                                    alignItems: "center",
+                                    gap: tokens.spacing[1],
+                                    borderRadius: tokens.radius.md,
+                                    paddingInline: tokens.spacing[2],
+                                    textStyle: "caption-emphasized",
+                                    backgroundColor: tokens.color.primary,
+                                    color: tokens.color.on_primary,
+                                    transitionProperty: "colors",
+                                    transitionDuration: tokens.motion.duration.fast,
+                                  }),
+                                )
+                              : cx(
+                                  button({ tone: "bare" }),
+                                  ui({
+                                    display: "inline-flex",
+                                    height: tokens.spacing[7],
+                                    alignItems: "center",
+                                    gap: tokens.spacing[1],
+                                    borderRadius: tokens.radius.md,
+                                    paddingInline: tokens.spacing[2],
+                                    textStyle: "caption-emphasized",
+                                    color: tokens.color.text_muted,
+                                    transitionProperty: "colors",
+                                    transitionDuration: tokens.motion.duration.fast,
+                                    states: { hover: { backgroundColor: tokens.color.surface } },
+                                  }),
+                                )
+                          }
                         >
                           <span
                             data-swatch-theme={name}
-                            class="inline-flex shrink-0 items-center"
+                            class={ui({
+                              display: "inline-flex",
+                              flexShrink: 0,
+                              alignItems: "center",
+                            })}
                             aria-hidden="true"
                           >
-                            <span class="h-2 w-2 rounded-full bg-primary" />
+                            <span
+                              class={ui({
+                                height: tokens.spacing[2],
+                                width: tokens.spacing[2],
+                                borderRadius: tokens.radius.full,
+                                backgroundColor: tokens.color.primary,
+                              })}
+                            />
                           </span>
                           <span>{`${name[0]!.toUpperCase()}${name.slice(1)}`}</span>
                         </button>
@@ -666,7 +1058,18 @@ export default function Home(): JSX.Element {
                   <div
                     role="group"
                     aria-label="Palette"
-                    class="inline-flex items-center gap-1 rounded-lg border bg-surface-raised p-1 shadow-sm"
+                    class={ui({
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: tokens.spacing[1],
+                      borderRadius: tokens.radius.lg,
+                      borderWidth: tokens.border.width,
+                      borderStyle: "solid",
+                      borderColor: tokens.color.border,
+                      backgroundColor: tokens.color.surface_raised,
+                      padding: tokens.spacing[1],
+                      boxShadow: tokens.shadow.sm,
+                    })}
                   >
                     <For each={paletteOptions()}>
                       {(option) => {
@@ -676,19 +1079,63 @@ export default function Home(): JSX.Element {
                             type="button"
                             aria-pressed={active()}
                             onClick={() => setPalette(option.value)}
-                            class={`bare inline-flex h-7 items-center gap-2 rounded-md px-2 type-caption transition-colors duration-fast ${
+                            class={
                               active()
-                                ? "bg-surface text-primary border"
-                                : "text-muted hover:bg-surface"
-                            }`}
+                                ? cx(
+                                    button({ tone: "bare" }),
+                                    ui({
+                                      display: "inline-flex",
+                                      height: tokens.spacing[7],
+                                      alignItems: "center",
+                                      gap: tokens.spacing[2],
+                                      borderRadius: tokens.radius.md,
+                                      paddingInline: tokens.spacing[2],
+                                      textStyle: "caption",
+                                      backgroundColor: tokens.color.surface,
+                                      color: tokens.color.primary,
+                                      borderWidth: tokens.border.width,
+                                      borderStyle: "solid",
+                                      borderColor: tokens.color.border,
+                                      transitionProperty: "colors",
+                                      transitionDuration: tokens.motion.duration.fast,
+                                    }),
+                                  )
+                                : cx(
+                                    button({ tone: "bare" }),
+                                    ui({
+                                      display: "inline-flex",
+                                      height: tokens.spacing[7],
+                                      alignItems: "center",
+                                      gap: tokens.spacing[2],
+                                      borderRadius: tokens.radius.md,
+                                      paddingInline: tokens.spacing[2],
+                                      textStyle: "caption",
+                                      color: tokens.color.text_muted,
+                                      transitionProperty: "colors",
+                                      transitionDuration: tokens.motion.duration.fast,
+                                      states: { hover: { backgroundColor: tokens.color.surface } },
+                                    }),
+                                  )
+                            }
                           >
                             <span
                               data-swatch-theme={option.value === "" ? theme() : undefined}
                               data-swatch-palette={option.value === "" ? undefined : option.value}
-                              class="inline-flex shrink-0 items-center"
+                              class={ui({
+                                display: "inline-flex",
+                                flexShrink: 0,
+                                alignItems: "center",
+                              })}
                               aria-hidden="true"
                             >
-                              <span class="h-2 w-2 rounded-full bg-primary" />
+                              <span
+                                class={ui({
+                                  height: tokens.spacing[2],
+                                  width: tokens.spacing[2],
+                                  borderRadius: tokens.radius.full,
+                                  backgroundColor: tokens.color.primary,
+                                })}
+                              />
                             </span>
                             <span>{option.label}</span>
                           </button>
@@ -708,24 +1155,72 @@ export default function Home(): JSX.Element {
             <section
               id="sec-themes"
               style={{ "max-width": "29rem" }}
-              class="pointer-events-auto my-auto flex w-full min-w-0 max-w-full flex-col items-start gap-2 sm:gap-3"
+              class={ui({
+                pointerEvents: "auto",
+                marginBlock: "auto",
+                display: "flex",
+                width: "full",
+                minWidth: 0,
+                maxWidth: "full",
+                flexDirection: "column",
+                alignItems: "start",
+                gap: { base: tokens.spacing[2], sm: tokens.spacing[3] },
+              })}
             >
-              <span class="type-code uppercase text-primary">
+              <span
+                class={ui({
+                  textStyle: "code",
+                  textTransform: "uppercase",
+                  color: tokens.color.primary,
+                })}
+              >
                 01 · Appearance · Language · Palette · Density · Mode
               </span>
-              <div class="flex max-w-full flex-col gap-1 rounded-md bg-surface/40 py-1 backdrop-blur-xs sm:gap-2">
-                <h2>
-                  Change colors and fonts in one place.
-                </h2>
-                <p class="text-muted">
-                  Set colors, typefaces, radii, and shadows in your theme.
-                  Elements, utilities, and components use those values wherever
-                  they reference them.
+              <div
+                class={ui({
+                  display: "flex",
+                  maxWidth: "full",
+                  flexDirection: "column",
+                  gap: { base: tokens.spacing[1], sm: tokens.spacing[2] },
+                  borderRadius: tokens.radius.md,
+                  backgroundColor: mix(tokens.color.surface, "transparent", 40),
+                  paddingBlock: tokens.spacing[1],
+                  backdropFilter: blur(2),
+                })}
+              >
+                <h2>Change colors and fonts in one place.</h2>
+                <p class={ui({ color: tokens.color.text_muted })}>
+                  Set colors, typefaces, radii, and shadows in your theme. Elements, utilities, and
+                  components use those values wherever they reference them.
                 </p>
               </div>
 
-              <div class="flex w-full max-w-full flex-col gap-2 rounded-lg border-strong bg-surface-raised p-3 shadow-sm sm:gap-3 sm:p-4">
-                <div class="flex flex-wrap items-center gap-2 border-b pb-2">
+              <div
+                class={ui({
+                  display: "flex",
+                  width: "full",
+                  maxWidth: "full",
+                  flexDirection: "column",
+                  gap: { base: tokens.spacing[2], sm: tokens.spacing[3] },
+                  borderRadius: tokens.radius.lg,
+                  borderColor: tokens.color.border_strong,
+                  backgroundColor: tokens.color.surface_raised,
+                  padding: { base: tokens.spacing[3], sm: tokens.spacing[4] },
+                  boxShadow: tokens.shadow.sm,
+                })}
+              >
+                <div
+                  class={ui({
+                    display: "flex",
+                    flexWrap: "wrap",
+                    alignItems: "center",
+                    gap: tokens.spacing[2],
+                    borderBottomWidth: tokens.border.width,
+                    borderStyle: "solid",
+                    borderColor: tokens.color.border,
+                    paddingBottom: tokens.spacing[2],
+                  })}
+                >
                   <For each={DTCG_SAMPLES}>
                     {(sample, idx) => {
                       const active = () => selectedDtcgIdx() === idx();
@@ -733,11 +1228,41 @@ export default function Home(): JSX.Element {
                         <button
                           type="button"
                           onClick={() => setSelectedDtcgIdx(idx())}
-                           class={`bare rounded-md border px-2 py-1 transition-colors duration-fast ${
+                          class={
                             active()
-                              ? "border-primary bg-primary type-body-emphasized text-on-primary"
-                              : "border bg-surface type-code hover:border-strong"
-                          }`}
+                              ? cx(
+                                  button({ tone: "bare" }),
+                                  ui({
+                                    borderRadius: tokens.radius.md,
+                                    borderWidth: tokens.border.width,
+                                    borderStyle: "solid",
+                                    borderColor: tokens.color.primary,
+                                    backgroundColor: tokens.color.primary,
+                                    paddingInline: tokens.spacing[2],
+                                    paddingBlock: tokens.spacing[1],
+                                    textStyle: "body-emphasized",
+                                    color: tokens.color.on_primary,
+                                    transitionProperty: "colors",
+                                    transitionDuration: tokens.motion.duration.fast,
+                                  }),
+                                )
+                              : cx(
+                                  button({ tone: "bare" }),
+                                  ui({
+                                    borderRadius: tokens.radius.md,
+                                    borderWidth: tokens.border.width,
+                                    borderStyle: "solid",
+                                    borderColor: tokens.color.border,
+                                    backgroundColor: tokens.color.surface,
+                                    paddingInline: tokens.spacing[2],
+                                    paddingBlock: tokens.spacing[1],
+                                    textStyle: "code",
+                                    transitionProperty: "colors",
+                                    transitionDuration: tokens.motion.duration.fast,
+                                    states: { hover: { borderColor: tokens.color.border_strong } },
+                                  }),
+                                )
+                          }
                         >
                           {sample.path}
                         </button>
@@ -746,7 +1271,7 @@ export default function Home(): JSX.Element {
                   </For>
                 </div>
 
-                <div class="flex items-center gap-3">
+                <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[3] })}>
                   <Show
                     when={currentDtcg().sample === "color"}
                     fallback={
@@ -762,23 +1287,62 @@ export default function Home(): JSX.Element {
                       aria-hidden="true"
                     />
                   </Show>
-                  <div class="flex min-w-0 flex-col gap-1 type-code">
-                    <span class="text-muted">
+                  <div
+                    class={ui({
+                      display: "flex",
+                      minWidth: 0,
+                      flexDirection: "column",
+                      gap: tokens.spacing[1],
+                      textStyle: "code",
+                    })}
+                  >
+                    <span class={ui({ color: tokens.color.text_muted })}>
                       {cssVarOf(currentDtcg().path)}
                     </span>
-                    <strong class="truncate">
+                    <strong
+                      class={ui({
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                      })}
+                    >
                       {liveTokenValue(currentDtcg().path) || "—"}
                     </strong>
                   </div>
                 </div>
 
-                <div class="flex items-center justify-between gap-4 border-t pt-2 type-caption">
-                  <span class="truncate text-muted">
+                <div
+                  class={ui({
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "between",
+                    gap: tokens.spacing[4],
+                    borderTopWidth: tokens.border.width,
+                    borderStyle: "solid",
+                    borderColor: tokens.color.border,
+                    paddingTop: tokens.spacing[2],
+                    textStyle: "caption",
+                  })}
+                >
+                  <span
+                    class={ui({
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                      color: tokens.color.text_muted,
+                    })}
+                  >
                     {currentDtcg().pairing}
                   </span>
                   <A
                     href="/docs/theme/overview"
-                    class="shrink-0 type-body-emphasized text-primary no-underline hover:underline"
+                    class={ui({
+                      flexShrink: 0,
+                      textStyle: "body-emphasized",
+                      color: tokens.color.primary,
+                      textDecorationLine: "none",
+                      states: { hover: { textDecorationLine: "underline" } },
+                    })}
                   >
                     Themes →
                   </A>
@@ -794,101 +1358,249 @@ export default function Home(): JSX.Element {
             <section
               id="sec-utilities"
               style={{ "max-width": "29rem" }}
-              class="pointer-events-auto my-auto flex w-full min-w-0 max-w-full flex-col items-start gap-2 sm:gap-3"
+              class={ui({
+                pointerEvents: "auto",
+                marginBlock: "auto",
+                display: "flex",
+                width: "full",
+                minWidth: 0,
+                maxWidth: "full",
+                flexDirection: "column",
+                alignItems: "start",
+                gap: { base: tokens.spacing[2], sm: tokens.spacing[3] },
+              })}
             >
-              <span class="type-code uppercase text-primary">
-                02 · Styling · Utility classes
+              <span
+                class={ui({
+                  textStyle: "code",
+                  textTransform: "uppercase",
+                  color: tokens.color.primary,
+                })}
+              >
+                02 · Styling · Typed calls
               </span>
-              <div class="flex max-w-full flex-col gap-1 rounded-md bg-surface/40 py-1 backdrop-blur-xs sm:gap-2">
-                <h2>
-                  Arrange a page with utility classes.
-                </h2>
-                <p class="text-muted">
-                  Use classes such as <code>p-4</code>,{" "}
-                  <code>bg-surface-raised</code>, and <code>rounded-lg</code>.
-                  Their values come from your theme. The production build
-                  reports classes it cannot generate.
+              <div
+                class={ui({
+                  display: "flex",
+                  maxWidth: "full",
+                  flexDirection: "column",
+                  gap: { base: tokens.spacing[1], sm: tokens.spacing[2] },
+                  borderRadius: tokens.radius.md,
+                  backgroundColor: mix(tokens.color.surface, "transparent", 40),
+                  paddingBlock: tokens.spacing[1],
+                  backdropFilter: blur(2),
+                })}
+              >
+                <h2>Arrange a page with typed calls.</h2>
+                <p class={ui({ color: tokens.color.text_muted })}>
+                  Use calls such as{" "}
+                  <code>
+                    ui({"{"} padding: tokens.spacing[4] {"}"})
+                  </code>
+                  . Their values come from your theme. The production build reports values it cannot
+                  generate.
                 </p>
               </div>
 
-              <div class="flex w-full max-w-full flex-col gap-2 rounded-lg border-strong bg-surface-raised p-3 shadow-sm sm:gap-3 sm:p-4">
-                <div class="flex flex-wrap items-center gap-2">
+              <div
+                class={ui({
+                  display: "flex",
+                  width: "full",
+                  maxWidth: "full",
+                  flexDirection: "column",
+                  gap: { base: tokens.spacing[2], sm: tokens.spacing[3] },
+                  borderRadius: tokens.radius.lg,
+                  borderColor: tokens.color.border_strong,
+                  backgroundColor: tokens.color.surface_raised,
+                  padding: { base: tokens.spacing[3], sm: tokens.spacing[4] },
+                  boxShadow: tokens.shadow.sm,
+                })}
+              >
+                <div
+                  class={ui({
+                    display: "flex",
+                    flexWrap: "wrap",
+                    alignItems: "center",
+                    gap: tokens.spacing[2],
+                  })}
+                >
                   <button
                     type="button"
-                    onClick={() =>
-                      setUtilPad((p) => (p === "p-3" ? "p-5" : "p-3"))
-                    }
-                     class="bare rounded-md border bg-surface px-2 py-1 type-code text-primary hover:border-primary"
+                    onClick={() => setUtilPad((p) => (p === 3 ? 5 : 3))}
+                    class={cx(
+                      button({ tone: "bare" }),
+                      ui({
+                        borderRadius: tokens.radius.md,
+                        borderWidth: tokens.border.width,
+                        borderStyle: "solid",
+                        borderColor: tokens.color.border,
+                        backgroundColor: tokens.color.surface,
+                        paddingInline: tokens.spacing[2],
+                        paddingBlock: tokens.spacing[1],
+                        textStyle: "code",
+                        color: tokens.color.primary,
+                        states: { hover: { borderColor: tokens.color.primary } },
+                      }),
+                    )}
                   >
-                    {utilPad()}
+                    {`spacing[${utilPad()}]`}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setUtilRadius((r) => (r === "lg" ? "sm" : "lg"))}
+                    class={cx(
+                      button({ tone: "bare" }),
+                      ui({
+                        borderRadius: tokens.radius.md,
+                        borderWidth: tokens.border.width,
+                        borderStyle: "solid",
+                        borderColor: tokens.color.border,
+                        backgroundColor: tokens.color.surface,
+                        paddingInline: tokens.spacing[2],
+                        paddingBlock: tokens.spacing[1],
+                        textStyle: "code",
+                        color: tokens.color.primary,
+                        states: { hover: { borderColor: tokens.color.primary } },
+                      }),
+                    )}
+                  >
+                    {`radius.${utilRadius()}`}
                   </button>
                   <button
                     type="button"
                     onClick={() =>
-                      setUtilRadius((r) =>
-                        r === "rounded-lg" ? "rounded-sm" : "rounded-lg",
-                      )
+                      setUtilSurface((s) => (s === "surface-raised" ? "surface" : "surface-raised"))
                     }
-                     class="bare rounded-md border bg-surface px-2 py-1 type-code text-primary hover:border-primary"
+                    class={cx(
+                      button({ tone: "bare" }),
+                      ui({
+                        borderRadius: tokens.radius.md,
+                        borderWidth: tokens.border.width,
+                        borderStyle: "solid",
+                        borderColor: tokens.color.border,
+                        backgroundColor: tokens.color.surface,
+                        paddingInline: tokens.spacing[2],
+                        paddingBlock: tokens.spacing[1],
+                        textStyle: "code",
+                        color: tokens.color.primary,
+                        states: { hover: { borderColor: tokens.color.primary } },
+                      }),
+                    )}
                   >
-                    {utilRadius()}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setUtilSurface((s) =>
-                        s === "bg-surface-raised"
-                          ? "bg-surface"
-                          : "bg-surface-raised",
-                      )
-                    }
-                     class="bare rounded-md border bg-surface px-2 py-1 type-code text-primary hover:border-primary"
-                  >
-                    {utilSurface()}
+                    {`color.${utilSurface()}`}
                   </button>
                   <button
                     type="button"
                     aria-pressed={utilTryInvalid()}
                     onClick={() => setUtilTryInvalid((v) => !v)}
-                     class={`bare rounded-md border px-2 py-1 type-code ${
+                    class={
                       utilTryInvalid()
-                        ? "border-primary bg-primary text-on-primary"
-                        : "border bg-surface text-muted"
-                    }`}
+                        ? cx(
+                            button({ tone: "bare" }),
+                            ui({
+                              borderRadius: tokens.radius.md,
+                              borderWidth: tokens.border.width,
+                              borderStyle: "solid",
+                              borderColor: tokens.color.primary,
+                              backgroundColor: tokens.color.primary,
+                              color: tokens.color.on_primary,
+                              paddingInline: tokens.spacing[2],
+                              paddingBlock: tokens.spacing[1],
+                              textStyle: "code",
+                            }),
+                          )
+                        : cx(
+                            button({ tone: "bare" }),
+                            ui({
+                              borderRadius: tokens.radius.md,
+                              borderWidth: tokens.border.width,
+                              borderStyle: "solid",
+                              borderColor: tokens.color.border,
+                              backgroundColor: tokens.color.surface,
+                              color: tokens.color.text_muted,
+                              paddingInline: tokens.spacing[2],
+                              paddingBlock: tokens.spacing[1],
+                              textStyle: "code",
+                            }),
+                          )
+                    }
                   >
-                    + p-13
+                    + flrx
                   </button>
                 </div>
 
                 <div
-                  class={`flex max-w-full flex-col gap-1 border-strong transition-all duration-fast ${utilPad()} ${utilRadius()} ${utilSurface()}`}
+                  class={cx(
+                    ui({
+                      display: "flex",
+                      maxWidth: "full",
+                      flexDirection: "column",
+                      gap: tokens.spacing[1],
+                      borderColor: tokens.color.border_strong,
+                      transitionProperty: "all",
+                      transitionDuration: tokens.motion.duration.fast,
+                    }),
+                    utilPad() === 3
+                      ? ui({ padding: tokens.spacing[3] })
+                      : ui({ padding: tokens.spacing[5] }),
+                    utilRadius() === "sm"
+                      ? ui({ borderRadius: tokens.radius.sm })
+                      : ui({ borderRadius: tokens.radius.lg }),
+                    utilSurface() === "surface"
+                      ? ui({ backgroundColor: tokens.color.surface })
+                      : ui({ backgroundColor: tokens.color.surface_raised }),
+                  )}
                 >
-                  <div class="flex items-center justify-between gap-3">
-                    <strong>
-                      Themed surface
-                    </strong>
+                  <div
+                    class={ui({
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "between",
+                      gap: tokens.spacing[3],
+                    })}
+                  >
+                    <strong>Themed surface</strong>
                     <badge
                       class={
-                        utilTryInvalid() ? "badge-warning" : "badge-success"
+                        utilTryInvalid() ? badge({ tone: "warning" }) : badge({ tone: "success" })
                       }
                     >
-                      {utilTryInvalid() ? "unknown: p-13" : "Verified"}
+                      {utilTryInvalid() ? "unknown: flrx" : "Verified"}
                     </badge>
                   </div>
-                  <code class="truncate">
+                  <code
+                    class={ui({
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                    })}
+                  >
                     {utilTryInvalid()
-                      ? "Rejected: step 13 is not in spacing scale"
-                      : `class="${utilSurface()} ${utilPad()} ${utilRadius()}"`}
+                      ? `Rejected: "flrx" is not a valid "display". Did you mean "flex"?`
+                      : `ui({ padding: tokens.spacing[${utilPad()}], borderRadius: tokens.radius.${utilRadius()}, backgroundColor: tokens.color.${utilSurface().replace("-", "_")} })`}
                   </code>
                 </div>
 
-                <div class="flex items-center justify-between gap-4 type-caption">
-                  <span class="type-code text-muted">
+                <div
+                  class={ui({
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "between",
+                    gap: tokens.spacing[4],
+                    textStyle: "caption",
+                  })}
+                >
+                  <span class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
                     Theme values only
                   </span>
                   <A
                     href="/docs/utilities/catalog"
-                    class="type-body-emphasized text-primary no-underline hover:underline"
+                    class={ui({
+                      textStyle: "body-emphasized",
+                      color: tokens.color.primary,
+                      textDecorationLine: "none",
+                      states: { hover: { textDecorationLine: "underline" } },
+                    })}
                   >
                     Utilities →
                   </A>
@@ -904,83 +1616,205 @@ export default function Home(): JSX.Element {
             <section
               id="sec-primitives"
               style={{ "max-width": "29rem" }}
-              class="pointer-events-auto my-auto flex w-full min-w-0 max-w-full flex-col items-start gap-2 sm:gap-3"
+              class={ui({
+                pointerEvents: "auto",
+                marginBlock: "auto",
+                display: "flex",
+                width: "full",
+                minWidth: 0,
+                maxWidth: "full",
+                flexDirection: "column",
+                alignItems: "start",
+                gap: { base: tokens.spacing[2], sm: tokens.spacing[3] },
+              })}
             >
-              <span class="type-code uppercase text-primary">
+              <span
+                class={ui({
+                  textStyle: "code",
+                  textTransform: "uppercase",
+                  color: tokens.color.primary,
+                })}
+              >
                 03 · Elements · Styled HTML
               </span>
-              <div class="flex max-w-full flex-col gap-1 rounded-md bg-surface/40 py-1 backdrop-blur-xs sm:gap-2">
-                <h2>
-                  Use HTML elements with built-in styles.
-                </h2>
-                <p class="text-muted">
-                  Write <code>&lt;button&gt;</code>,{" "}
-                  <code>&lt;input&gt;</code>, <code>&lt;dialog&gt;</code>, or{" "}
-                  <code>&lt;table&gt;</code> without an extra wrapper. Their
-                  default styles come from your theme.
+              <div
+                class={ui({
+                  display: "flex",
+                  maxWidth: "full",
+                  flexDirection: "column",
+                  gap: { base: tokens.spacing[1], sm: tokens.spacing[2] },
+                  borderRadius: tokens.radius.md,
+                  backgroundColor: mix(tokens.color.surface, "transparent", 40),
+                  paddingBlock: tokens.spacing[1],
+                  backdropFilter: blur(2),
+                })}
+              >
+                <h2>Use HTML elements with built-in styles.</h2>
+                <p class={ui({ color: tokens.color.text_muted })}>
+                  Write <code>&lt;button&gt;</code>, <code>&lt;input&gt;</code>,{" "}
+                  <code>&lt;dialog&gt;</code>, or <code>&lt;table&gt;</code> without an extra
+                  wrapper. Their default styles come from your theme.
                 </p>
               </div>
 
-              <div class="flex w-full max-w-full flex-col gap-2 rounded-lg border-strong bg-surface-raised p-3 shadow-sm sm:p-4">
-                <div class="flex items-center justify-between gap-2 border-b pb-1 sm:pb-2">
-                  <div class="flex shrink-0 items-center gap-2">
-                    <button type="button" class="s-sm">
+              <div
+                class={ui({
+                  display: "flex",
+                  width: "full",
+                  maxWidth: "full",
+                  flexDirection: "column",
+                  gap: tokens.spacing[2],
+                  borderRadius: tokens.radius.lg,
+                  borderColor: tokens.color.border_strong,
+                  backgroundColor: tokens.color.surface_raised,
+                  padding: { base: tokens.spacing[3], sm: tokens.spacing[4] },
+                  boxShadow: tokens.shadow.sm,
+                })}
+              >
+                <div
+                  class={ui({
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "between",
+                    gap: tokens.spacing[2],
+                    borderBottomWidth: tokens.border.width,
+                    borderStyle: "solid",
+                    borderColor: tokens.color.border,
+                    paddingBottom: { base: tokens.spacing[1], sm: tokens.spacing[2] },
+                  })}
+                >
+                  <div
+                    class={ui({
+                      display: "flex",
+                      flexShrink: 0,
+                      alignItems: "center",
+                      gap: tokens.spacing[2],
+                    })}
+                  >
+                    <button type="button" class={button({ size: "sm" })}>
                       Save
                     </button>
-                    <button type="button" class="secondary s-sm">
+                    <button type="button" class={button({ tone: "secondary", size: "sm" })}>
                       Cancel
                     </button>
                   </div>
-                  <code class="shrink-0">&lt;button&gt;</code>
+                  <code class={ui({ flexShrink: 0 })}>&lt;button&gt;</code>
                 </div>
 
-                <div class="flex items-center justify-between gap-2 border-b pb-1 sm:pb-2">
-                  <label class="shrink-0 whitespace-nowrap">
+                <div
+                  class={ui({
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "between",
+                    gap: tokens.spacing[2],
+                    borderBottomWidth: tokens.border.width,
+                    borderStyle: "solid",
+                    borderColor: tokens.color.border,
+                    paddingBottom: { base: tokens.spacing[1], sm: tokens.spacing[2] },
+                  })}
+                >
+                  <label class={ui({ flexShrink: 0, whiteSpace: "nowrap" })}>
                     <input
                       type="checkbox"
                       role="switch"
                       checked={switchChecked()}
-                      onChange={(e) =>
-                        setSwitchChecked(e.currentTarget.checked)
-                      }
+                      onChange={(e) => setSwitchChecked(e.currentTarget.checked)}
                     />
                     Auto-deploy
                   </label>
-                  <code class="shrink-0">role="switch"</code>
+                  <code class={ui({ flexShrink: 0 })}>role="switch"</code>
                 </div>
 
-                <div class="flex items-center justify-between gap-2 border-b pb-1 sm:pb-2">
-                  <div class="flex shrink-0 items-center gap-2">
-                    <progress value={progressVal()} max={100} class="w-16 sm:w-20" />
+                <div
+                  class={ui({
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "between",
+                    gap: tokens.spacing[2],
+                    borderBottomWidth: tokens.border.width,
+                    borderStyle: "solid",
+                    borderColor: tokens.color.border,
+                    paddingBottom: { base: tokens.spacing[1], sm: tokens.spacing[2] },
+                  })}
+                >
+                  <div
+                    class={ui({
+                      display: "flex",
+                      flexShrink: 0,
+                      alignItems: "center",
+                      gap: tokens.spacing[2],
+                    })}
+                  >
+                    <progress
+                      value={progressVal()}
+                      max={100}
+                      class={ui({ width: { base: tokens.spacing[16], sm: tokens.spacing[20] } })}
+                    />
                     <button
                       type="button"
-                      onClick={() =>
-                        setProgressVal((v) => (v >= 100 ? 35 : v + 20))
-                      }
-                       class="bare type-code text-primary hover:underline"
+                      onClick={() => setProgressVal((v) => (v >= 100 ? 35 : v + 20))}
+                      class={cx(
+                        button({ tone: "bare" }),
+                        ui({
+                          textStyle: "code",
+                          color: tokens.color.primary,
+                          states: { hover: { textDecorationLine: "underline" } },
+                        }),
+                      )}
                     >
                       {progressVal()}%
                     </button>
                   </div>
-                  <code class="shrink-0">&lt;progress&gt;</code>
+                  <code class={ui({ flexShrink: 0 })}>&lt;progress&gt;</code>
                 </div>
 
-                <div class="flex items-center justify-between gap-2 border-b pb-1 sm:pb-2">
-                  <div class="flex shrink-0 items-center gap-2">
-                    <badge class="badge-success">Ready</badge>
-                    <badge class="badge-neutral">CSS</badge>
+                <div
+                  class={ui({
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "between",
+                    gap: tokens.spacing[2],
+                    borderBottomWidth: tokens.border.width,
+                    borderStyle: "solid",
+                    borderColor: tokens.color.border,
+                    paddingBottom: { base: tokens.spacing[1], sm: tokens.spacing[2] },
+                  })}
+                >
+                  <div
+                    class={ui({
+                      display: "flex",
+                      flexShrink: 0,
+                      alignItems: "center",
+                      gap: tokens.spacing[2],
+                    })}
+                  >
+                    <badge class={badge({ tone: "success" })}>Ready</badge>
+                    <badge class={badge({ tone: "neutral" })}>CSS</badge>
                     <kbd>⌘K</kbd>
                   </div>
-                  <code class="shrink-0">&lt;badge&gt; · &lt;kbd&gt;</code>
+                  <code class={ui({ flexShrink: 0 })}>&lt;badge&gt; · &lt;kbd&gt;</code>
                 </div>
 
-                <div class="flex items-center justify-between gap-4 type-caption">
-                  <span class="type-code text-muted">
+                <div
+                  class={ui({
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "between",
+                    gap: tokens.spacing[4],
+                    textStyle: "caption",
+                  })}
+                >
+                  <span class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
                     {ELEMENT_COUNT} styled elements
                   </span>
                   <A
                     href="/components?kind=elements"
-                    class="type-body-emphasized text-primary no-underline hover:underline"
+                    class={ui({
+                      textStyle: "body-emphasized",
+                      color: tokens.color.primary,
+                      textDecorationLine: "none",
+                      states: { hover: { textDecorationLine: "underline" } },
+                    })}
                   >
                     Explore elements →
                   </A>
@@ -996,44 +1830,98 @@ export default function Home(): JSX.Element {
             <section
               id="sec-components"
               style={{ "max-width": "29rem" }}
-              class="pointer-events-auto my-auto flex w-full min-w-0 max-w-full flex-col items-start gap-2 sm:gap-3"
+              class={ui({
+                pointerEvents: "auto",
+                marginBlock: "auto",
+                display: "flex",
+                width: "full",
+                minWidth: 0,
+                maxWidth: "full",
+                flexDirection: "column",
+                alignItems: "start",
+                gap: { base: tokens.spacing[2], sm: tokens.spacing[3] },
+              })}
             >
-              <span class="type-code uppercase text-primary">
+              <span
+                class={ui({
+                  textStyle: "code",
+                  textTransform: "uppercase",
+                  color: tokens.color.primary,
+                })}
+              >
                 04 · Components · {MACHINE_COUNT} Interactive Widgets
               </span>
-              <div class="flex max-w-full flex-col gap-1 rounded-md bg-surface/40 py-1 backdrop-blur-xs sm:gap-2">
-                <h2>
-                  Add a select, menu, or dialog.
-                </h2>
-                <p class="text-muted">
-                  Copy a component into your project and edit its markup.
-                  The component handles interaction and uses your theme; you
-                  can render it in React, Solid, Vue, Svelte, or HTML.
+              <div
+                class={ui({
+                  display: "flex",
+                  maxWidth: "full",
+                  flexDirection: "column",
+                  gap: { base: tokens.spacing[1], sm: tokens.spacing[2] },
+                  borderRadius: tokens.radius.md,
+                  backgroundColor: mix(tokens.color.surface, "transparent", 40),
+                  paddingBlock: tokens.spacing[1],
+                  backdropFilter: blur(2),
+                })}
+              >
+                <h2>Add a select, menu, or dialog.</h2>
+                <p class={ui({ color: tokens.color.text_muted })}>
+                  Copy a component into your project and edit its markup. The component handles
+                  interaction and uses your theme; you can render it in React, Solid, Vue, Svelte,
+                  or HTML.
                 </p>
               </div>
 
-              <div class="flex max-w-full flex-wrap gap-2">
+              <div
+                class={ui({
+                  display: "flex",
+                  maxWidth: "full",
+                  flexWrap: "wrap",
+                  gap: tokens.spacing[2],
+                })}
+              >
                 <For each={HOVER_TILES}>
                   {(tile) => (
                     <A
                       href={tile.href}
-                      onPointerEnter={(e) =>
-                        openTileHoverCard(tile, e.currentTarget)
-                      }
+                      onPointerEnter={(e) => openTileHoverCard(tile, e.currentTarget)}
                       onPointerLeave={scheduleCloseTileHoverCard}
                       onFocus={(e) => openTileHoverCard(tile, e.currentTarget)}
                       onBlur={scheduleCloseTileHoverCard}
-                      class="inline-flex w-fit items-center gap-2 rounded-md border bg-surface-raised px-3 py-1 type-caption no-underline shadow-sm transition-colors duration-fast hover:border-primary"
+                      class={ui({
+                        display: "inline-flex",
+                        width: "fit",
+                        alignItems: "center",
+                        gap: tokens.spacing[2],
+                        borderRadius: tokens.radius.md,
+                        borderWidth: tokens.border.width,
+                        borderStyle: "solid",
+                        borderColor: tokens.color.border,
+                        backgroundColor: tokens.color.surface_raised,
+                        paddingInline: tokens.spacing[3],
+                        paddingBlock: tokens.spacing[1],
+                        textStyle: "caption",
+                        textDecorationLine: "none",
+                        boxShadow: tokens.shadow.sm,
+                        transitionProperty: "colors",
+                        transitionDuration: tokens.motion.duration.fast,
+                        states: { hover: { borderColor: tokens.color.primary } },
+                      })}
                     >
                       <span
                         class={`inline-block h-4 w-4 ${tile.icon} text-primary`}
                         aria-hidden="true"
                       />
-                      <span class="type-code">
-                        {tile.name}
-                      </span>
+                      <span class={ui({ textStyle: "code" })}>{tile.name}</span>
                       <span
-                        class="inline-block h-3 w-3 i-lucide-arrow-up-right text-muted"
+                        class={cx(
+                          "i-lucide-arrow-up-right",
+                          ui({
+                            display: "inline-block",
+                            height: tokens.spacing[3],
+                            width: tokens.spacing[3],
+                            color: tokens.color.text_muted,
+                          }),
+                        )}
                         aria-hidden="true"
                       />
                     </A>
@@ -1043,7 +1931,12 @@ export default function Home(): JSX.Element {
 
               <A
                 href="/components?kind=machines"
-                class="type-code text-primary no-underline hover:underline"
+                class={ui({
+                  textStyle: "code",
+                  color: tokens.color.primary,
+                  textDecorationLine: "none",
+                  states: { hover: { textDecorationLine: "underline" } },
+                })}
               >
                 Browse all {MACHINE_COUNT} components →
               </A>
@@ -1057,44 +1950,90 @@ export default function Home(): JSX.Element {
             <section
               id="sec-tooling"
               style={{ "max-width": "29rem" }}
-              class="pointer-events-auto my-auto flex w-full min-w-0 max-w-full flex-col items-start gap-2 sm:gap-3"
+              class={ui({
+                pointerEvents: "auto",
+                marginBlock: "auto",
+                display: "flex",
+                width: "full",
+                minWidth: 0,
+                maxWidth: "full",
+                flexDirection: "column",
+                alignItems: "start",
+                gap: { base: tokens.spacing[2], sm: tokens.spacing[3] },
+              })}
             >
-              <span class="type-code uppercase text-primary">
+              <span
+                class={ui({
+                  textStyle: "code",
+                  textTransform: "uppercase",
+                  color: tokens.color.primary,
+                })}
+              >
                 05 · Verification · Lints, CLI &amp; MCP
               </span>
-              <div class="flex max-w-full flex-col gap-1 rounded-md bg-surface/40 py-1 backdrop-blur-xs sm:gap-2">
-                <h2>
-                  Find styling mistakes before shipping.
-                </h2>
-                <p class="text-muted">
-                  The build reports unknown classes. Lints can also flag
-                  hardcoded colors and other issues while you work.
+              <div
+                class={ui({
+                  display: "flex",
+                  maxWidth: "full",
+                  flexDirection: "column",
+                  gap: { base: tokens.spacing[1], sm: tokens.spacing[2] },
+                  borderRadius: tokens.radius.md,
+                  backgroundColor: mix(tokens.color.surface, "transparent", 40),
+                  paddingBlock: tokens.spacing[1],
+                  backdropFilter: blur(2),
+                })}
+              >
+                <h2>Find styling mistakes before shipping.</h2>
+                <p class={ui({ color: tokens.color.text_muted })}>
+                  The build reports unknown classes. Lints can also flag hardcoded colors and other
+                  issues while you work.
                 </p>
               </div>
 
-              <div class="flex w-full max-w-full flex-col gap-2 rounded-lg border-strong bg-surface-raised p-3 shadow-sm sm:gap-3 sm:p-4">
-                <div class="flex items-center justify-between gap-4 border-b pb-2">
-                  <badge
-                    class={
-                      remainingFindings() === 0
-                        ? "badge-success"
-                        : "badge-warning"
-                    }
-                  >
+              <div
+                class={ui({
+                  display: "flex",
+                  width: "full",
+                  maxWidth: "full",
+                  flexDirection: "column",
+                  gap: { base: tokens.spacing[2], sm: tokens.spacing[3] },
+                  borderRadius: tokens.radius.lg,
+                  borderColor: tokens.color.border_strong,
+                  backgroundColor: tokens.color.surface_raised,
+                  padding: { base: tokens.spacing[3], sm: tokens.spacing[4] },
+                  boxShadow: tokens.shadow.sm,
+                })}
+              >
+                <div
+                  class={ui({
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "between",
+                    gap: tokens.spacing[4],
+                    borderBottomWidth: tokens.border.width,
+                    borderStyle: "solid",
+                    borderColor: tokens.color.border,
+                    paddingBottom: tokens.spacing[2],
+                  })}
+                >
+                  <badge class={remainingFindings() === 0 ? "badge-success" : "badge-warning"}>
                     {remainingFindings() === 0
                       ? "0 errors · PASS"
                       : `${remainingFindings()} errors`}
                   </badge>
-                  <button
-                    type="button"
-                    onClick={fixAllFindings}
-                    class="s-sm"
-                  >
+                  <button type="button" onClick={fixAllFindings} class={button({ size: "sm" })}>
                     Autofix all
                   </button>
                 </div>
 
-                <div class="flex w-full flex-col gap-2">
+                <div
+                  class={ui({
+                    display: "flex",
+                    width: "full",
+                    flexDirection: "column",
+                    gap: tokens.spacing[2],
+                  })}
+                >
                   <For each={ORACLE_FINDINGS}>
                     {(item) => {
                       const isFixed = () => fixedIds()[item.id] === true;
@@ -1102,16 +2041,69 @@ export default function Home(): JSX.Element {
                         <button
                           type="button"
                           onClick={() => toggleFix(item.id)}
-                           class={`bare flex w-full min-w-0 items-center justify-between gap-2 rounded-md border px-3 py-2 text-left transition-colors duration-fast ${
+                          class={
                             isFixed()
-                              ? "border bg-surface"
-                              : "border-primary bg-surface"
-                          }`}
+                              ? cx(
+                                  button({ tone: "bare" }),
+                                  ui({
+                                    display: "flex",
+                                    width: "full",
+                                    minWidth: 0,
+                                    alignItems: "center",
+                                    justifyContent: "between",
+                                    gap: tokens.spacing[2],
+                                    borderRadius: tokens.radius.md,
+                                    borderWidth: tokens.border.width,
+                                    borderStyle: "solid",
+                                    borderColor: tokens.color.border,
+                                    backgroundColor: tokens.color.surface,
+                                    paddingInline: tokens.spacing[3],
+                                    paddingBlock: tokens.spacing[2],
+                                    textAlign: "left",
+                                    transitionProperty: "colors",
+                                    transitionDuration: tokens.motion.duration.fast,
+                                  }),
+                                )
+                              : cx(
+                                  button({ tone: "bare" }),
+                                  ui({
+                                    display: "flex",
+                                    width: "full",
+                                    minWidth: 0,
+                                    alignItems: "center",
+                                    justifyContent: "between",
+                                    gap: tokens.spacing[2],
+                                    borderRadius: tokens.radius.md,
+                                    borderWidth: tokens.border.width,
+                                    borderStyle: "solid",
+                                    borderColor: tokens.color.primary,
+                                    backgroundColor: tokens.color.surface,
+                                    paddingInline: tokens.spacing[3],
+                                    paddingBlock: tokens.spacing[2],
+                                    textAlign: "left",
+                                    transitionProperty: "colors",
+                                    transitionDuration: tokens.motion.duration.fast,
+                                  }),
+                                )
+                          }
                         >
-                          <code class="min-w-0 truncate">
+                          <code
+                            class={ui({
+                              minWidth: 0,
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                              whiteSpace: "nowrap",
+                            })}
+                          >
                             {isFixed() ? item.fixedCode : item.badCode}
                           </code>
-                          <span class="shrink-0 type-code text-primary">
+                          <span
+                            class={ui({
+                              flexShrink: 0,
+                              textStyle: "code",
+                              color: tokens.color.primary,
+                            })}
+                          >
                             {isFixed() ? "✓ Fixed" : "Fix →"}
                           </span>
                         </button>
@@ -1120,16 +2112,34 @@ export default function Home(): JSX.Element {
                   </For>
                 </div>
 
-                <div class="flex items-center justify-between gap-4 type-caption">
+                <div
+                  class={ui({
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "between",
+                    gap: tokens.spacing[4],
+                    textStyle: "caption",
+                  })}
+                >
                   <A
                     href="/docs/tooling/lints"
-                    class="type-body-emphasized text-primary no-underline hover:underline"
+                    class={ui({
+                      textStyle: "body-emphasized",
+                      color: tokens.color.primary,
+                      textDecorationLine: "none",
+                      states: { hover: { textDecorationLine: "underline" } },
+                    })}
                   >
                     Lint rules →
                   </A>
                   <A
                     href="/docs/tooling/mcp"
-                    class="type-body-emphasized text-primary no-underline hover:underline"
+                    class={ui({
+                      textStyle: "body-emphasized",
+                      color: tokens.color.primary,
+                      textDecorationLine: "none",
+                      states: { hover: { textDecorationLine: "underline" } },
+                    })}
                   >
                     MCP server →
                   </A>
@@ -1145,66 +2155,168 @@ export default function Home(): JSX.Element {
             <section
               id="sec-studio"
               style={{ "max-width": "29rem" }}
-              class="pointer-events-auto my-auto flex w-full min-w-0 max-w-full flex-col items-start gap-2 sm:gap-3"
+              class={ui({
+                pointerEvents: "auto",
+                marginBlock: "auto",
+                display: "flex",
+                width: "full",
+                minWidth: 0,
+                maxWidth: "full",
+                flexDirection: "column",
+                alignItems: "start",
+                gap: { base: tokens.spacing[2], sm: tokens.spacing[3] },
+              })}
             >
-              <span class="type-code uppercase text-primary">
+              <span
+                class={ui({
+                  textStyle: "code",
+                  textTransform: "uppercase",
+                  color: tokens.color.primary,
+                })}
+              >
                 06 · Workbench · Spin Studio
               </span>
-              <div class="flex max-w-full flex-col gap-1 rounded-md bg-surface/40 py-1 backdrop-blur-xs sm:gap-2">
-                <h2>
-                  Edit your theme in Studio.
-                </h2>
-                <p class="text-muted">
-                  Open Studio from your development server to change colors,
-                  fonts, and spacing. Preview your changes and save them to
-                  your project's theme files.
+              <div
+                class={ui({
+                  display: "flex",
+                  maxWidth: "full",
+                  flexDirection: "column",
+                  gap: { base: tokens.spacing[1], sm: tokens.spacing[2] },
+                  borderRadius: tokens.radius.md,
+                  backgroundColor: mix(tokens.color.surface, "transparent", 40),
+                  paddingBlock: tokens.spacing[1],
+                  backdropFilter: blur(2),
+                })}
+              >
+                <h2>Edit your theme in Studio.</h2>
+                <p class={ui({ color: tokens.color.text_muted })}>
+                  Open Studio from your development server to change colors, fonts, and spacing.
+                  Preview your changes and save them to your project's theme files.
                 </p>
               </div>
 
-              <div class="flex w-full max-w-full flex-col gap-2 rounded-lg border-strong bg-surface-raised p-3 shadow-sm sm:gap-3 sm:p-4">
-                <div class="grid grid-cols-2 gap-2">
-                  <div class="flex flex-col gap-1 rounded-md border bg-surface p-2 sm:p-3">
-                    <span class="type-code text-primary">
+              <div
+                class={ui({
+                  display: "flex",
+                  width: "full",
+                  maxWidth: "full",
+                  flexDirection: "column",
+                  gap: { base: tokens.spacing[2], sm: tokens.spacing[3] },
+                  borderRadius: tokens.radius.lg,
+                  borderColor: tokens.color.border_strong,
+                  backgroundColor: tokens.color.surface_raised,
+                  padding: { base: tokens.spacing[3], sm: tokens.spacing[4] },
+                  boxShadow: tokens.shadow.sm,
+                })}
+              >
+                <div
+                  class={ui({ display: "grid", gridTemplateColumns: 2, gap: tokens.spacing[2] })}
+                >
+                  <div
+                    class={ui({
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: tokens.spacing[1],
+                      borderRadius: tokens.radius.md,
+                      borderWidth: tokens.border.width,
+                      borderStyle: "solid",
+                      borderColor: tokens.color.border,
+                      backgroundColor: tokens.color.surface,
+                      padding: { base: tokens.spacing[2], sm: tokens.spacing[3] },
+                    })}
+                  >
+                    <span class={ui({ textStyle: "code", color: tokens.color.primary })}>
                       Theme &amp; Type
                     </span>
-                    <span class="type-caption text-muted">
+                    <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
                       Palettes &amp; scales
                     </span>
                   </div>
-                  <div class="flex flex-col gap-1 rounded-md border bg-surface p-2 sm:p-3">
-                    <span class="type-code text-primary">
+                  <div
+                    class={ui({
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: tokens.spacing[1],
+                      borderRadius: tokens.radius.md,
+                      borderWidth: tokens.border.width,
+                      borderStyle: "solid",
+                      borderColor: tokens.color.border,
+                      backgroundColor: tokens.color.surface,
+                      padding: { base: tokens.spacing[2], sm: tokens.spacing[3] },
+                    })}
+                  >
+                    <span class={ui({ textStyle: "code", color: tokens.color.primary })}>
                       Contrast Gate
                     </span>
-                    <span class="type-caption text-muted">
+                    <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
                       AA / AAA matrix
                     </span>
                   </div>
-                  <div class="flex flex-col gap-1 rounded-md border bg-surface p-2 sm:p-3">
-                    <span class="type-code text-primary">
+                  <div
+                    class={ui({
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: tokens.spacing[1],
+                      borderRadius: tokens.radius.md,
+                      borderWidth: tokens.border.width,
+                      borderStyle: "solid",
+                      borderColor: tokens.color.border,
+                      backgroundColor: tokens.color.surface,
+                      padding: { base: tokens.spacing[2], sm: tokens.spacing[3] },
+                    })}
+                  >
+                    <span class={ui({ textStyle: "code", color: tokens.color.primary })}>
                       Icons &amp; Motion
                     </span>
-                    <span class="type-caption text-muted">
+                    <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
                       Glyphs &amp; easing
                     </span>
                   </div>
-                  <div class="flex flex-col gap-1 rounded-md border bg-surface p-2 sm:p-3">
-                    <span class="type-code text-primary">
+                  <div
+                    class={ui({
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: tokens.spacing[1],
+                      borderRadius: tokens.radius.md,
+                      borderWidth: tokens.border.width,
+                      borderStyle: "solid",
+                      borderColor: tokens.color.border,
+                      backgroundColor: tokens.color.surface,
+                      padding: { base: tokens.spacing[2], sm: tokens.spacing[3] },
+                    })}
+                  >
+                    <span class={ui({ textStyle: "code", color: tokens.color.primary })}>
                       Recipes
                     </span>
-                    <span class="type-caption text-muted">
+                    <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
                       Copyable markup
                     </span>
                   </div>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2 pt-1">
-                  <A href="/studio" role="button" class="s-sm no-underline">
+                <div
+                  class={ui({
+                    display: "flex",
+                    flexWrap: "wrap",
+                    alignItems: "center",
+                    gap: tokens.spacing[2],
+                    paddingTop: tokens.spacing[1],
+                  })}
+                >
+                  <A
+                    href="/studio"
+                    role="button"
+                    class={cx(button({ size: "sm" }), ui({ textDecorationLine: "none" }))}
+                  >
                     Open Live Studio →
                   </A>
                   <A
                     href="/docs/getting-started/quickstart"
                     role="button"
-                    class="secondary s-sm no-underline"
+                    class={cx(
+                      button({ tone: "secondary", size: "sm" }),
+                      ui({ textDecorationLine: "none" }),
+                    )}
                   >
                     Quickstart →
                   </A>

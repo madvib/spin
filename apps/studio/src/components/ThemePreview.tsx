@@ -4,6 +4,9 @@ import { summarySwatches, surfaceSteps, tokenValue } from "../lib/overview.ts";
 import type { Chip, SwatchGroup } from "../lib/overview.ts";
 import { facesOf, injectFontFaces } from "../lib/fonts.ts";
 import { PANGRAM } from "../lib/specimen-copy.ts";
+import { cx, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { button } from "@spinjs/recipes/primitives";
 
 export const ensureDraftFontStyles = injectFontFaces;
 export { facesOf };
@@ -56,25 +59,59 @@ export function ThemePreview(props: { text: string; name: string; static?: boole
     <Show
       when={!invalid()}
       fallback={
-        <div class="rounded-md border min-h-24" />
+        <div
+          class={ui({
+            borderRadius: tokens.radius.md,
+            borderWidth: tokens.border.width,
+            borderStyle: "solid",
+            borderColor: tokens.color.border,
+            minHeight: tokens.spacing[24],
+          })}
+        />
       }
     >
       <div
-        class="stack-xs w-full min-w-0 rounded-md border border-solid p-3"
-        style={{ background: surface() ?? "transparent", "border-color": border() ?? "currentColor" }}
+        class={ui({
+          display: "flex",
+          flexDirection: "column",
+          gap: tokens.spacing[1],
+          width: "full",
+          minWidth: 0,
+          borderRadius: tokens.radius.md,
+          borderWidth: tokens.border.width,
+          borderStyle: "solid",
+          borderColor: tokens.color.border,
+          padding: tokens.spacing[3],
+        })}
+        style={{
+          background: surface() ?? "transparent",
+          "border-color": border() ?? "currentColor",
+        }}
       >
-        <div class="flex items-center justify-between gap-2">
+        <div
+          class={ui({
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "between",
+            gap: tokens.spacing[2],
+          })}
+        >
           <span
-            class="truncate type-body-emphasized"
+            class={ui({
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+              textStyle: "body-emphasized",
+            })}
             style={{ "font-family": headingStack() ?? "inherit", color: text() ?? "inherit" }}
           >
             {props.name}
           </span>
           <Show when={groups().length >= 2 && props.static !== true}>
-            <div class="flex gap-1">
+            <div class={ui({ display: "flex", gap: tokens.spacing[1] })}>
               <button
                 type="button"
-                class="bare type-caption"
+                class={cx(button({ tone: "bare" }), ui({ textStyle: "caption" }))}
                 style={{ color: muted() ?? "inherit" }}
                 onClick={() => setMode("light")}
               >
@@ -82,7 +119,7 @@ export function ThemePreview(props: { text: string; name: string; static?: boole
               </button>
               <button
                 type="button"
-                class="bare type-caption"
+                class={cx(button({ tone: "bare" }), ui({ textStyle: "caption" }))}
                 style={{ color: muted() ?? "inherit" }}
                 onClick={() => setMode("dark")}
               >
@@ -92,18 +129,35 @@ export function ThemePreview(props: { text: string; name: string; static?: boole
           </Show>
         </div>
         <Show when={props.static !== true}>
-          <p
-            style={{ "font-family": bodyStack() ?? "inherit", color: muted() ?? "inherit" }}
-          >
+          <p style={{ "font-family": bodyStack() ?? "inherit", color: muted() ?? "inherit" }}>
             {PANGRAM}
           </p>
         </Show>
         <div
-          class="mt-2 flex items-center gap-2 rounded-md border border-solid p-2"
-          style={{ background: raised() ?? "transparent", "border-color": border() ?? "currentColor" }}
+          class={ui({
+            marginTop: tokens.spacing[2],
+            display: "flex",
+            alignItems: "center",
+            gap: tokens.spacing[2],
+            borderRadius: tokens.radius.md,
+            borderWidth: tokens.border.width,
+            borderStyle: "solid",
+            borderColor: tokens.color.border,
+            padding: tokens.spacing[2],
+          })}
+          style={{
+            background: raised() ?? "transparent",
+            "border-color": border() ?? "currentColor",
+          }}
         >
           <span
-            class="inline-block rounded-md px-3 py-2 type-code"
+            class={ui({
+              display: "inline-block",
+              borderRadius: tokens.radius.md,
+              paddingInline: tokens.spacing[3],
+              paddingBlock: tokens.spacing[2],
+              textStyle: "code",
+            })}
             style={{
               "font-family": bodyStack() ?? "inherit",
               background: primary() ?? "transparent",
@@ -114,45 +168,82 @@ export function ThemePreview(props: { text: string; name: string; static?: boole
           </span>
           <Show when={props.static !== true}>
             <span
-              class="truncate type-caption"
+              class={ui({
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+                textStyle: "caption",
+              })}
               style={{ "font-family": bodyStack() ?? "inherit", color: text() ?? "inherit" }}
             >
               {PANGRAM}
             </span>
           </Show>
         </div>
-        <div class="mt-2 flex items-center gap-2">
+        <div
+          class={ui({
+            marginTop: tokens.spacing[2],
+            display: "flex",
+            alignItems: "center",
+            gap: tokens.spacing[2],
+          })}
+        >
           <For each={surfaces()}>
             {(chip: Chip) => (
               <span
-                class="h-6 flex-1 rounded-sm border border-solid"
+                class={ui({
+                  height: tokens.spacing[6],
+                  flex: 1,
+                  borderRadius: tokens.radius.sm,
+                  borderWidth: tokens.border.width,
+                  borderStyle: "solid",
+                  borderColor: tokens.color.border,
+                })}
                 style={{ background: chip.value, "border-color": border() ?? "currentColor" }}
                 title={`${chip.label} ${chip.value}`}
               />
             )}
           </For>
         </div>
-        <div class="mt-2 stack-sm">
+        <div
+          class={ui({
+            marginTop: tokens.spacing[2],
+            display: "flex",
+            flexDirection: "column",
+            gap: tokens.spacing[2],
+          })}
+        >
           <Show
             when={props.static !== true}
             fallback={
               <For each={groups()}>
                 {(group: SwatchGroup) => (
-                  <div class="flex items-center gap-2">
+                  <div
+                    class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}
+                  >
                     <span
-                      class="w-10 shrink-0 type-code"
+                      class={ui({ width: tokens.spacing[10], flexShrink: 0, textStyle: "code" })}
                       style={{ color: muted() ?? "inherit" }}
                     >
                       {group.mode}
                     </span>
                     <div
-                      class="flex h-6 flex-1 overflow-hidden rounded-sm border border-solid"
+                      class={ui({
+                        display: "flex",
+                        height: tokens.spacing[6],
+                        flex: 1,
+                        overflow: "hidden",
+                        borderRadius: tokens.radius.sm,
+                        borderWidth: tokens.border.width,
+                        borderStyle: "solid",
+                        borderColor: tokens.color.border,
+                      })}
                       style={{ "border-color": border() ?? "currentColor" }}
                     >
                       <For each={group.chips}>
                         {(chip: Chip) => (
                           <span
-                            class="flex-1"
+                            class={ui({ flex: 1 })}
                             style={{ background: chip.value }}
                             title={`${chip.label} ${chip.value}`}
                           />
@@ -166,21 +257,30 @@ export function ThemePreview(props: { text: string; name: string; static?: boole
           >
             <Show when={activeGroup()}>
               {(group: () => SwatchGroup) => (
-                <div class="flex items-center gap-2">
+                <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
                   <span
-                    class="w-10 shrink-0 type-code"
+                    class={ui({ width: tokens.spacing[10], flexShrink: 0, textStyle: "code" })}
                     style={{ color: muted() ?? "inherit" }}
                   >
                     {group().mode}
                   </span>
                   <div
-                    class="flex h-6 flex-1 overflow-hidden rounded-sm border border-solid"
+                    class={ui({
+                      display: "flex",
+                      height: tokens.spacing[6],
+                      flex: 1,
+                      overflow: "hidden",
+                      borderRadius: tokens.radius.sm,
+                      borderWidth: tokens.border.width,
+                      borderStyle: "solid",
+                      borderColor: tokens.color.border,
+                    })}
                     style={{ "border-color": border() ?? "currentColor" }}
                   >
                     <For each={group().chips}>
                       {(chip: Chip) => (
                         <span
-                          class="flex-1"
+                          class={ui({ flex: 1 })}
                           style={{ background: chip.value }}
                           title={`${chip.label} ${chip.value}`}
                         />

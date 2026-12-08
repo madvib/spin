@@ -18,12 +18,24 @@ import { CODE_INK, tokenizeCode } from "./specimen.tsx";
  * is the one mark every page puts in the same place, so a reader who knows one
  * page knows all of them.
  */
+import { cx, ui } from "@spinjs/recipes/runtime";
+import { button } from "@spinjs/recipes/primitives";
+import { tokens } from "@spinjs/theme/tokens";
 export function Marker(props: { tone?: "primary" | "accent" }) {
   return (
     <span
-      class={`block h-1 w-4 shrink-0 rounded-full ${
-        props.tone === "accent" ? "bg-accent text-on-accent" : "bg-primary text-on-primary"
-      }`}
+      class={cx(
+        ui({
+          display: "block",
+          height: tokens.spacing[1],
+          width: tokens.spacing[4],
+          flexShrink: 0,
+          borderRadius: tokens.radius.full,
+        }),
+        props.tone === "accent"
+          ? ui({ backgroundColor: tokens.color.accent, color: tokens.color.on_accent })
+          : ui({ backgroundColor: tokens.color.primary, color: tokens.color.on_primary }),
+      )}
       aria-hidden="true"
     />
   );
@@ -55,50 +67,131 @@ export function Section(props: {
 }) {
   return (
     <section
-      class={`flex flex-col gap-2 ${props.class ?? ""}`}
+      class={cx(
+        ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] }),
+        props.class ?? "",
+      )}
       id={props.id}
       aria-label={props.title}
     >
-      <div class="flex items-center justify-between gap-4">
-        <h2 class="flex items-center gap-2">
+      <div
+        class={ui({
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "between",
+          gap: tokens.spacing[4],
+        })}
+      >
+        <h2 class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
           <Marker tone={props.tone} />
-          <Show when={props.id} fallback={<span class="min-w-0">{props.title}</span>}>
+          <Show when={props.id} fallback={<span class={ui({ minWidth: 0 })}>{props.title}</span>}>
             {(id) => (
-              <a href={`#${id()}`} class="bare group inline-flex min-w-0 items-center gap-2 no-underline hover:underline"><span class="min-w-0">{props.title}</span><span class="type-code text-muted opacity-0 transition-opacity duration-fast group-hover:opacity-100" aria-hidden="true">#</span></a>
+              <a
+                href={`#${id()}`}
+                class={cx(
+                  "group",
+                  ui({
+                    display: "inline-flex",
+                    minWidth: 0,
+                    alignItems: "center",
+                    gap: tokens.spacing[2],
+                    textDecorationLine: "none",
+                    states: { hover: { textDecorationLine: "underline" } },
+                  }),
+                )}
+              >
+                <span class={ui({ minWidth: 0 })}>{props.title}</span>
+                <span
+                  class={ui({
+                    textStyle: "code",
+                    color: tokens.color.text_muted,
+                    opacity: 0,
+                    transitionProperty: "opacity",
+                    transitionDuration: tokens.motion.duration.fast,
+                    states: { groupHover: { opacity: 1 } },
+                  })}
+                  aria-hidden="true"
+                >
+                  #
+                </span>
+              </a>
             )}
           </Show>
           <Show when={props.info}>
             {(info) => (
-              <span class="relative inline-flex items-center">
+              <span
+                class={cx(
+                  "group",
+                  ui({ position: "relative", display: "inline-flex", alignItems: "center" }),
+                )}
+              >
                 <button
                   type="button"
-                  class="bare peer inline-flex items-center text-muted"
+                  class={ui({
+                    display: "inline-flex",
+                    alignItems: "center",
+                    color: tokens.color.text_muted,
+                  })}
                   aria-label={info()}
                 >
                   <span
-                    class="i-lucide-info inline-block shrink-0 type-code"
+                    class={cx(
+                      "i-lucide-info",
+                      ui({ display: "inline-block", flexShrink: 0, textStyle: "code" }),
+                    )}
                     aria-hidden="true"
                   />
                 </button>
-                <tooltip class="start-0 top-full mt-1 translate-none whitespace-normal peer-hover:visible peer-focus-visible:visible">
+                <tooltip
+                  class={ui({
+                    insetInlineStart: 0,
+                    top: "full",
+                    marginTop: tokens.spacing[1],
+                    whiteSpace: "normal",
+                    states: {
+                      groupHover: { visibility: "visible" },
+                      groupFocus: { visibility: "visible" },
+                    },
+                  })}
+                >
                   {info()}
                 </tooltip>
               </span>
             )}
           </Show>
         </h2>
-        <div class="flex shrink-0 items-center gap-2">
+        <div
+          class={ui({
+            display: "flex",
+            flexShrink: 0,
+            alignItems: "center",
+            gap: tokens.spacing[2],
+          })}
+        >
           <Show when={props.fact}>
-            <span class="type-body text-muted">{props.fact}</span>
+            <span class={ui({ textStyle: "body", color: tokens.color.text_muted })}>
+              {props.fact}
+            </span>
           </Show>
           {props.aside}
         </div>
       </div>
       <Show when={props.note}>
-        <p class="max-w-screen-md text-muted">{props.note}</p>
+        <p class={ui({ maxWidth: tokens.breakpoint.md, color: tokens.color.text_muted })}>
+          {props.note}
+        </p>
       </Show>
       <Show when={props.muted} fallback={props.children}>
-        <div class="flex flex-col gap-4 text-muted">{props.children}</div>
+        <div
+          class={ui({
+            display: "flex",
+            flexDirection: "column",
+            gap: tokens.spacing[4],
+            color: tokens.color.text_muted,
+          })}
+        >
+          {props.children}
+        </div>
       </Show>
     </section>
   );
@@ -133,31 +226,37 @@ export function CodeBlock(props: {
       await navigator.clipboard.writeText(props.code);
       setCopied(true);
       clearTimeout(timer);
-      timer = setTimeout(
-        () => setCopied(false),
-        COPIED_MS,
-      ) as unknown as number;
+      timer = setTimeout(() => setCopied(false), COPIED_MS) as unknown as number;
     } catch {
       // The clipboard is a permission, not a guarantee: no permission, no copy.
     }
   };
-  const tokens = createMemo(() =>
+  const codeTokens = createMemo(() =>
     props.lang === undefined
       ? [{ type: "plain" as const, value: props.code }]
-      : tokenizeCode(props.code, props.lang)
+      : tokenizeCode(props.code, props.lang),
   );
   return (
-    <div class="relative">
+    <div class={ui({ position: "relative" })}>
       <pre
-        class={`overflow-x-auto rounded-md border bg-surface p-4 type-code text-muted${
-          props.class ? ` ${props.class}` : ""
-        }`}
+        class={cx(
+          ui({
+            overflowX: "auto",
+            borderRadius: tokens.radius.md,
+            borderWidth: tokens.border.width,
+            borderStyle: "solid",
+            borderColor: tokens.color.border,
+            backgroundColor: tokens.color.surface,
+            padding: tokens.spacing[4],
+            textStyle: "code",
+            color: tokens.color.text_muted,
+          }),
+          props.class ?? "",
+        )}
       >
         <code>
-          <For each={tokens()}>
-            {(token) => (
-              <span class={CODE_INK[token.type]}>{token.value}</span>
-            )}
+          <For each={codeTokens()}>
+            {(token) => <span class={CODE_INK[token.type]}>{token.value}</span>}
           </For>
         </code>
       </pre>
@@ -165,10 +264,11 @@ export function CodeBlock(props: {
         <button
           type="button"
           onClick={copy}
-          class="secondary s-sm absolute end-2 top-2"
-          aria-label={props.label === undefined
-            ? "Copy this code"
-            : `Copy ${props.label}`}
+          class={cx(
+            button({ tone: "secondary", size: "sm" }),
+            ui({ position: "absolute", insetInlineEnd: tokens.spacing[2], top: tokens.spacing[2] }),
+          )}
+          aria-label={props.label === undefined ? "Copy this code" : `Copy ${props.label}`}
         >
           {copied() ? "copied" : "copy"}
         </button>

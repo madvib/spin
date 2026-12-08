@@ -1,4 +1,6 @@
 <script lang="ts">
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { tabs } from "@spinjs/components/tabs";
 
 const s = tabs({
@@ -10,13 +12,13 @@ const s = tabs({
 });
 </script>
 
-<div {...s.Root({ base: "inline-flex shrink-0" })}>
-  <div {...s.List({ base: "inline-flex items-center gap-1 rounded-md border bg-surface p-1" })}>
+<div {...s.Root({ base: ui({ display: "inline-flex", flexShrink: 0 }) })}>
+  <div {...s.List({ base: ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[1], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: tokens.spacing[1] }) })}>
     <template for={s.items} as={row} key={row.value}>
       <button {...s.Trigger(row, {
-        base: "bare rounded-sm px-2 py-1 type-caption-emphasized transition-colors duration-fast",
-        selected: "bg-primary text-on-primary",
-        notSelected: "text-muted",
+        base: `button-bare ${ui({ borderRadius: tokens.radius.sm, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "caption-emphasized", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast })}`,
+        selected: ui({ backgroundColor: tokens.color.primary, color: tokens.color.on_primary }),
+        notSelected: ui({ color: tokens.color.text_muted }),
       })}>{row.label}</button>
     </template>
   </div>

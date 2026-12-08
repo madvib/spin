@@ -8,14 +8,11 @@ import { editFontFamily } from "../../lib/editing.ts";
 import { fontDeclarationFor, injectFontFaces, type CatalogFont } from "../../lib/fonts.ts";
 import { spinClient } from "../../lib/client.ts";
 import StudioSelect from "../../components/StudioSelect.tsx";
-import {
-  Badge,
-  ConcernPage,
-  Frame,
-  Section,
-  TokenLine,
-} from "../../components/Concern.tsx";
+import { Badge, ConcernPage, Frame, Section, TokenLine } from "../../components/Concern.tsx";
 import { declaredFaces, familyRows, loadedFamilies, SYSTEM_STACKS } from "./type-shared.ts";
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { button } from "@spinjs/recipes/primitives";
 
 export default function TypeFacesPage() {
   return (
@@ -25,18 +22,9 @@ export default function TypeFacesPage() {
         fact={`${declaredFaces().length} faces`}
         info="The faces the theme loads, and the stack each family reads. Pick a webfont into the library or use system fonts."
       >
-        <Show
-          when={declaredFaces().length > 0}
-          fallback={
-            <p>
-              This theme declares no faces yet.
-            </p>
-          }
-        >
-          <ul class="stack-sm">
-            <For each={declaredFaces()}>
-              {(slot) => <FacePickerRow slot={slot} />}
-            </For>
+        <Show when={declaredFaces().length > 0} fallback={<p>This theme declares no faces yet.</p>}>
+          <ul class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
+            <For each={declaredFaces()}>{(slot) => <FacePickerRow slot={slot} />}</For>
           </ul>
         </Show>
         <FontDiscovery />
@@ -48,8 +36,7 @@ export default function TypeFacesPage() {
 /** One family as a picker row: the stack it reads, edited in place. */
 function FacePickerRow(props: { slot: string }) {
   const rows = createMemo(familyRows);
-  const row = () =>
-    rows().find((entry) => entry.path === `font.family.${props.slot}`);
+  const row = () => rows().find((entry) => entry.path === `font.family.${props.slot}`);
   const family = () => firstFamily(row()?.value ?? "");
   const loaded = () => loadedFamilies();
   const status = createMemo(() =>
@@ -58,7 +45,7 @@ function FacePickerRow(props: { slot: string }) {
       registry()?.find((t) => t.name === activeName())?.text,
       `font.family.${props.slot}`,
       activeMode(),
-    )
+    ),
   );
   return (
     <TokenLine
@@ -66,18 +53,41 @@ function FacePickerRow(props: { slot: string }) {
       specimen={
         <span
           data-studio-specimen=""
-          class="min-w-0 flex-1 truncate px-2 type-title"
+          class={ui({
+            minWidth: 0,
+            flex: 1,
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+            paddingInline: tokens.spacing[2],
+            textStyle: "title",
+          })}
           style={row() ? { "font-family": `var(${row()!.variable})` } : undefined}
         >
           AaBbCc 0123
         </span>
       }
       editor={
-        <div class="flex min-w-0 flex-wrap items-center gap-2">
+        <div
+          class={ui({
+            display: "flex",
+            minWidth: 0,
+            flexWrap: "wrap",
+            alignItems: "center",
+            gap: tokens.spacing[2],
+          })}
+        >
           <Show when={status().aliasOf}>
             {(target) => (
               <span
-                class="rounded-sm bg-surface-sunken px-1 py-1 type-code text-muted"
+                class={ui({
+                  borderRadius: tokens.radius.sm,
+                  backgroundColor: tokens.color.surface_sunken,
+                  paddingInline: tokens.spacing[1],
+                  paddingBlock: tokens.spacing[1],
+                  textStyle: "code",
+                  color: tokens.color.text_muted,
+                })}
                 title={`Points at ${target()}`}
               >
                 → {target().split(".").pop() ?? target()}
@@ -87,15 +97,26 @@ function FacePickerRow(props: { slot: string }) {
           <Badge tone={loaded().includes(family()) ? "primary" : "info"}>
             {loaded().includes(family()) ? "webfont" : "system fonts"}
           </Badge>
-          <div class="min-w-0 flex-1">
+          <div class={ui({ minWidth: 0, flex: 1 })}>
             <FamilyField
               value={row()?.value ?? ""}
               label={`font.family.${props.slot}`}
               onCommit={(stack, font) =>
-                editFontFamily(["font", "family", props.slot], stack, font)}
+                editFontFamily(["font", "family", props.slot], stack, font)
+              }
             />
             <Show when={status().aliasOf}>
-              <span class="block truncate type-caption text-muted" title={row()?.value ?? ""}>
+              <span
+                class={ui({
+                  display: "block",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                  textStyle: "caption",
+                  color: tokens.color.text_muted,
+                })}
+                title={row()?.value ?? ""}
+              >
                 {row()?.value ?? ""}
               </span>
             </Show>
@@ -137,13 +158,28 @@ function FontDiscovery() {
     );
   };
   return (
-    <Frame class="stack-sm">
-      <div class="flex flex-nowrap items-center gap-2">
-        <label class="flex flex-row flex-nowrap items-center gap-2">
+    <Frame class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
+      <div
+        class={ui({
+          display: "flex",
+          flexWrap: "nowrap",
+          alignItems: "center",
+          gap: tokens.spacing[2],
+        })}
+      >
+        <label
+          class={ui({
+            display: "flex",
+            flexDirection: "row",
+            flexWrap: "nowrap",
+            alignItems: "center",
+            gap: tokens.spacing[2],
+          })}
+        >
           Discover
           <input
             type="text"
-            class="w-36"
+            class={ui({ width: tokens.spacing[36] })}
             placeholder="Inter, Fraunces, JetBrains Mono"
             value={query()}
             onInput={(event) => setQuery(event.currentTarget.value)}
@@ -155,13 +191,20 @@ function FontDiscovery() {
         </Show>
       </div>
       <Show when={(matches() ?? []).length > 0}>
-        <ul class="stack-xs">
+        <ul class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
           <For each={matches() ?? []}>
             {(font) => (
-              <li class="row-sm flex-wrap">
+              <li
+                class={ui({
+                  display: "flex",
+                  alignItems: "center",
+                  gap: tokens.spacing[2],
+                  flexWrap: "wrap",
+                })}
+              >
                 <button
                   type="button"
-                  class="secondary s-sm"
+                  class={button({ tone: "secondary", size: "sm" })}
                   aria-pressed={picked()?.id === font.id}
                   onClick={() => selectIntoLibrary(font)}
                 >
@@ -173,8 +216,25 @@ function FontDiscovery() {
           </For>
         </ul>
       </Show>
-      <div class="stack-sm border-t pt-3">
-        <span class="flex flex-nowrap items-center gap-2">
+      <div
+        class={ui({
+          display: "flex",
+          flexDirection: "column",
+          gap: tokens.spacing[2],
+          borderTopWidth: tokens.border.width,
+          borderStyle: "solid",
+          borderColor: tokens.color.border,
+          paddingTop: tokens.spacing[3],
+        })}
+      >
+        <span
+          class={ui({
+            display: "flex",
+            flexWrap: "nowrap",
+            alignItems: "center",
+            gap: tokens.spacing[2],
+          })}
+        >
           System fonts
           <StudioSelect
             label="System fonts for a family kept local"
@@ -183,10 +243,17 @@ function FontDiscovery() {
             onPick={(value) => setStack(value)}
           />
         </span>
-        <div class="row-sm flex-wrap">
+        <div
+          class={ui({
+            display: "flex",
+            alignItems: "center",
+            gap: tokens.spacing[2],
+            flexWrap: "wrap",
+          })}
+        >
           <button
             type="button"
-            class="secondary s-sm"
+            class={button({ tone: "secondary", size: "sm" })}
             onClick={() => editFontFamily(["font", "family", "sans"], stack())}
           >
             Use system fonts
@@ -195,7 +262,7 @@ function FontDiscovery() {
             {(font) => (
               <button
                 type="button"
-                class="secondary s-sm"
+                class={button({ tone: "secondary", size: "sm" })}
                 onClick={commitLibraryPick}
               >
                 Select {font().family} into the library

@@ -13,13 +13,22 @@ test("workout example renders separators between units", () => {
   );
   assert.ok(
     html.includes("machine.Separator({ after: unit.type, last: unit.last }, {") &&
-      html.includes('last: "hidden"'),
+      html.includes('last: ui({ display: "none" })'),
     "workout example must pass after/last to machine.Separator and hide the trailing mark via its last variant",
   );
 });
 
 test("every controlled example wires resume", () => {
-  for (const stem of ["basic", "card", "compact", "countdown", "labels", "large", "pomodoro", "workout"]) {
+  for (const stem of [
+    "basic",
+    "card",
+    "compact",
+    "countdown",
+    "labels",
+    "large",
+    "pomodoro",
+    "workout",
+  ]) {
     assert.ok(
       read(stem).includes('machine.ActionTrigger({ action: "resume" }, {') &&
         read(stem).includes("resume:"),
@@ -31,8 +40,7 @@ test("every controlled example wires resume", () => {
 test("card example renders the progress fill", () => {
   const html = read("card");
   assert.ok(
-    html.includes("machine.Progress(") &&
-      html.includes("running:") && html.includes("paused:"),
+    html.includes("machine.Progress(") && html.includes("running:") && html.includes("paused:"),
     "card example must render machine.Progress with its run-state variants",
   );
 });
@@ -42,7 +50,7 @@ test("every unit display separates its units", () => {
     const html = read(stem);
     assert.ok(
       html.includes("machine.Separator({ after: unit.type, last: unit.last }, {") &&
-        html.includes('last: "hidden"'),
+        html.includes('last: ui({ display: "none" })'),
       `${stem} example must separate units with after/last separators and key the trailing mark on the last variant`,
     );
   }

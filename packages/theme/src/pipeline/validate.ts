@@ -55,6 +55,26 @@ function isAcceptableDimension(value: unknown): boolean {
   return text === "0" || DIMENSION.test(text);
 }
 
+/** A calc is `calc(...)` with balanced parens over vars, units, and math. */
+function isAcceptableCalc(value: unknown): boolean {
+  if (typeof value !== "string") return false;
+  const text = value.trim();
+  if (!text.startsWith("calc(") || !text.endsWith(")")) return false;
+  if (!/^[a-zA-Z0-9\s\-_.,*+/()%]+$/.test(text)) return false;
+  for (const fn of text.matchAll(/([a-zA-Z][a-zA-Z0-9-]*)\(/g)) {
+    if (!["calc", "max", "min", "clamp", "var"].includes(fn[1]!)) return false;
+  }
+  let depth = 0;
+  for (const ch of text) {
+    if (ch === "(") depth++;
+    if (ch === ")") {
+      depth--;
+      if (depth < 0) return false;
+    }
+  }
+  return depth === 0;
+}
+
 /**
  * What makes a value sound, per type.
  *
@@ -75,6 +95,8 @@ const VALUE_RULES: Partial<Record<TokenType, ValueRule>> = {
     typeof value === "boolean"
       ? undefined
       : `boolean token must be true or false, got ${JSON.stringify(value)}`,
+  calc: (value) =>
+    isAcceptableCalc(value) ? undefined : `calc token must be a balanced calc() expression, got ${JSON.stringify(value)}`,
   color: (value) =>
     isAcceptableColor(value) ? undefined : `invalid color value ${JSON.stringify(value)}`,
   dimension: (value) =>

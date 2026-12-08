@@ -1,50 +1,52 @@
 <script lang="ts">
+import { rem, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { timer } from "../timer.presentation.ts";
 
 const machine = timer({
  targetMs: "2700000",
 });
 </script>
-<div {...machine.Root({ base: "mx-auto w-full max-w-[20rem]" })}>
+<div {...machine.Root({ base: ui({ marginInline: "auto", width: "full", maxWidth: rem(20) }) })}>
  <div
-  {...machine.Area({ base: "rounded-lg border bg-surface-raised p-4" })}>
+  {...machine.Area({ base: ui({ borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] }) })}>
   <div
-   class="mb-3 flex items-center gap-2"><span class="i-lucide-clock text-primary"></span><span class="type-label">Meeting Timer</span></div>
-  <div class="flex items-center justify-center gap-1">
+   class={ui({ marginBottom: tokens.spacing[3], display: "flex", alignItems: "center", gap: tokens.spacing[2] })}><span class={`i-lucide-clock ${ui({ color: tokens.color.primary })}`}></span><span class={ui({ textStyle: "label" })}>Meeting Timer</span></div>
+  <div class={ui({ display: "flex", alignItems: "center", justifyContent: "center", gap: tokens.spacing[1] })}>
    <template for={machine.getUnits()} as={unit} key={unit.type}>
     <div {...machine.Item({ type: unit.type }, {
-      base: "flex flex-col items-center",
-      hidden: "hidden",
-      visible: "flex",
+      base: ui({ display: "flex", flexDirection: "column", alignItems: "center" }),
+      hidden: ui({ display: "none" }),
+      visible: ui({ display: "flex" }),
     })}>
      <span
-      {...machine.ItemValue({ type: unit.type }, { base: "rounded-md border bg-surface px-3 py-2 stat-value tabular-nums" })}>{machine.formattedTime[unit.type]}</span>
+      {...machine.ItemValue({ type: unit.type }, { base: `stat-value ${ui({ borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2], fontVariantNumeric: "tabular-nums" })}` })}>{machine.formattedTime[unit.type]}</span>
     </div>
     <span aria-hidden="true"
      {...machine.Separator({ after: unit.type, last: unit.last }, {
-       base: "mx-1 text-muted",
-       hidden: "hidden",
-       last: "hidden",
+       base: ui({ marginInline: tokens.spacing[1], color: tokens.color.text_muted }),
+       hidden: ui({ display: "none" }),
+       last: ui({ display: "none" }),
      })}>:</span>
    </template>
   </div>
-  <div class="mt-3 h-2 w-full overflow-hidden rounded-full bg-surface">
+  <div class={ui({ marginTop: tokens.spacing[3], height: tokens.spacing[2], width: "full", overflow: "hidden", borderRadius: tokens.radius.full, backgroundColor: tokens.color.surface })}>
    <div {...machine.Progress({
-     base: "h-full rounded-full",
-     running: "bg-primary",
-     paused: "bg-primary",
-     idle: "bg-primary",
+     base: ui({ height: "full", borderRadius: tokens.radius.full }),
+     running: ui({ backgroundColor: tokens.color.primary }),
+     paused: ui({ backgroundColor: tokens.color.primary }),
+     idle: ui({ backgroundColor: tokens.color.primary }),
    })}></div>
   </div>
  </div>
- <div {...machine.Control({ base: "mt-3 flex items-center justify-center gap-2" })}>
+ <div {...machine.Control({ base: ui({ marginTop: tokens.spacing[3], display: "flex", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] }) })}>
   <button
-   {...machine.ActionTrigger({ action: "start" }, { base: "s-sm", start: "secondary" })}>Start</button>
+   {...machine.ActionTrigger({ action: "start" }, { base: "button-sm", start: "button-secondary" })}>Start</button>
   <button
-   {...machine.ActionTrigger({ action: "pause" }, { base: "s-sm", pause: "secondary" })}>Pause</button>
+   {...machine.ActionTrigger({ action: "pause" }, { base: "button-sm", pause: "button-secondary" })}>Pause</button>
   <button
-   {...machine.ActionTrigger({ action: "resume" }, { base: "s-sm", resume: "secondary" })}>Resume</button>
+   {...machine.ActionTrigger({ action: "resume" }, { base: "button-sm", resume: "button-secondary" })}>Resume</button>
   <button
-   {...machine.ActionTrigger({ action: "reset" }, { base: "s-sm", reset: "secondary" })}>Reset</button>
+   {...machine.ActionTrigger({ action: "reset" }, { base: "button-sm", reset: "button-secondary" })}>Reset</button>
  </div>
 </div>

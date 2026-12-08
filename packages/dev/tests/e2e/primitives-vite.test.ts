@@ -26,7 +26,7 @@ test("starter primitives share a card inset and leave screen rhythm to layout ut
     await writeFile(join(root, "index.html"), `<!doctype html>
 <html lang="en" data-theme="brand" data-mode="light"><body>
 <main class="flex flex-col items-start gap-6 p-6">
-  <button id="with-icon" class="primary"><span class="i-lucide-play button-icon" aria-hidden="true"></span><span>Start</span></button>
+  <button id="with-icon" class="button-primary"><span class="i-lucide-play button-icon" aria-hidden="true"></span><span>Start</span></button>
   <card id="mixed"><p>Mixed content</p><card-footer>Actions</card-footer></card>
   <card id="footer-only"><card-footer>Save</card-footer></card>
   <card id="roomy" class="p-6"><card-header><card-title>Plan</card-title></card-header><card-content><p>Next workout</p></card-content></card>
@@ -429,7 +429,7 @@ test("a project primitive styles real markup through Vite and the utilities laye
         "<fieldset>",
         '<legend><i class="i-lucide-lock"></i>Locked</legend>',
         '<label><span>Service</span><input type="text" value="api"></label>',
-        '<button class="primary" type="button">Save</button>',
+        '<button class="button-primary" type="button">Save</button>',
         '<badge class="badge-primary">Admin</badge>',
         "<hr>",
         '<input type="range" min="0" max="100" value="50">',
@@ -475,7 +475,7 @@ test("a project primitive styles real markup through Vite and the utilities laye
         const host = document.getElementById("layout-probe")!;
         const fieldset = host.querySelector("fieldset")!;
         const label = host.querySelector("label")!;
-        const save = host.querySelector("button.primary")!;
+        const save = host.querySelector("button.button-primary")!;
         const badge = host.querySelector("badge")!;
         const rule = host.querySelector("hr")!;
         const range = host.querySelector('input[type="range"]')!;

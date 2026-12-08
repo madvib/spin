@@ -1,19 +1,21 @@
 <script lang="ts">
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
   import { editable } from "../editable.presentation.ts";
 
   const s = editable({ value: "Finalize statechart transition audit" });
 </script>
 
-<div {...s.Root({ base: "flex w-full max-w-md items-center gap-3 rounded-lg border bg-surface-raised px-3 py-2" })}>
-  <span class="i-lucide-check-circle-2 shrink-0 text-primary" aria-hidden="true"></span>
-  <span {...s.Label({ base: "sr-only" })}>Task</span>
-  <div {...s.Area({ base: "min-w-0 flex-1" })}>
-    <span show={!s.editing} {...s.Preview({ base: "block truncate cursor-text type-body" })}>{s.valueText}</span>
-    <input show={s.editing} {...s.Input({ base: "bare w-full" })} />
+<div {...s.Root({ base: ui({ display: "flex", width: "full", maxWidth: tokens.breakpoint.md, alignItems: "center", gap: tokens.spacing[3], borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2] }) })}>
+  <span class={`i-lucide-check-circle-2 ${ui({ flexShrink: 0, color: tokens.color.primary })}`} aria-hidden="true"></span>
+  <span {...s.Label({ base: "visually-hidden" })}>Task</span>
+  <div {...s.Area({ base: ui({ minWidth: 0, flex: 1 }) })}>
+    <span show={!s.editing} {...s.Preview({ base: ui({ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", cursor: "text", textStyle: "body" }) })}>{s.valueText}</span>
+    <input show={s.editing} {...s.Input({ base: `field-bare ${ui({ width: "full" })}` })} />
   </div>
-  <div {...s.Control({ base: "flex shrink-0 items-center gap-1" })}>
-    <button {...s.EditTrigger({ base: "secondary icon s-sm inline-flex", edit: "hidden" })}><span class="i-lucide-pencil type-caption" aria-hidden="true"></span></button>
-    <button {...s.SubmitTrigger({ base: "secondary icon s-sm inline-flex", preview: "hidden" })}><span class="i-lucide-check type-caption" aria-hidden="true"></span></button>
-    <button {...s.CancelTrigger({ base: "secondary icon s-sm inline-flex", preview: "hidden" })}><span class="i-lucide-x type-caption" aria-hidden="true"></span></button>
+  <div {...s.Control({ base: ui({ display: "flex", flexShrink: 0, alignItems: "center", gap: tokens.spacing[1] }) })}>
+    <button {...s.EditTrigger({ base: `button-secondary button-icon-only button-sm ${ui({ display: "inline-flex" })}`, edit: ui({ display: "none" }) })}><span class={`i-lucide-pencil ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
+    <button {...s.SubmitTrigger({ base: `button-secondary button-icon-only button-sm ${ui({ display: "inline-flex" })}`, preview: ui({ display: "none" }) })}><span class={`i-lucide-check ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
+    <button {...s.CancelTrigger({ base: `button-secondary button-icon-only button-sm ${ui({ display: "inline-flex" })}`, preview: ui({ display: "none" }) })}><span class={`i-lucide-x ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
   </div>
 </div>

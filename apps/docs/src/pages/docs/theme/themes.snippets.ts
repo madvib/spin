@@ -28,7 +28,7 @@ export default spin({ brand: "minimal" });`,
   <strong>Release pipeline</strong>
   <p class="text-muted">Ink from Catppuccin, rhythm from compact, mode scoped to this surface.</p>
   <div class="flex flex-wrap items-center gap-4">
-    <button type="button" class="primary">Promote build</button>
+    <button type="button" class={button({ tone: "primary" })}>Promote build</button>
     <button type="button">Compare diff</button>
   </div>
 </div>`,
@@ -57,7 +57,6 @@ export default spin({ brand: "minimal" });`,
 spin/
   index.ts                 # createDesignSystem(manifest) — embedded design system
   manifest.gen.ts          # Generated from the brand files below
-  shortcuts.json           # Optional shared class compositions
   reference.json           # Optional global scale overrides (color ramps, spacing steps)
   acme/
     brand.json             # Brand definition: { "name": "acme" }
@@ -138,13 +137,13 @@ export default designSystem({
   <article class="panel" data-theme="minimal" data-mode="light">
     <h3>Light Container</h3>
     <p class="type-caption text-muted">Rendered with data-mode="light".</p>
-    <button class="primary">Primary Action</button>
+    <button class={button({ tone: "primary" })}>Primary Action</button>
   </article>
 
   <article class="panel" data-theme="minimal" data-mode="dark">
     <h3>Dark Subtree</h3>
     <p class="type-caption text-muted">Scoped to data-mode="dark" with zero dark: classes.</p>
-    <button class="primary">Primary Action</button>
+    <button class={button({ tone: "primary" })}>Primary Action</button>
   </article>
 </div>`,
   pickers: `<!-- Copy a ready-made control into your app: -->

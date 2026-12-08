@@ -80,9 +80,9 @@ export const ICON_EXAMPLES: readonly IconExample[] = [
   {
     name: "In a button · icon-only",
     html: row(
-      `          <button class="icon"><i class="i-lucide-plus button-icon icon-sm"></i></button>
-          <button class="icon"><i class="i-lucide-plus button-icon icon-md"></i></button>
-          <button class="icon"><i class="i-lucide-plus button-icon icon-lg"></i></button>`,
+      `          <button class="button-icon-only"><i class="i-lucide-plus button-icon icon-sm"></i></button>
+          <button class="button-icon-only"><i class="i-lucide-plus button-icon icon-md"></i></button>
+          <button class="button-icon-only"><i class="i-lucide-plus button-icon icon-lg"></i></button>`,
     ),
   },
   {

@@ -4,6 +4,7 @@
 import type { JSX } from "solid-js";
 import { Code, PageHeader, PropList, Section, type PropEntry } from "../../../ui/index.ts";
 import { GETTING_STARTED_SNIPPETS } from "../getting-started/getting-started.snippets.ts";
+import { ch, ui } from "@spinjs/recipes/runtime";
 
 const COMMANDS: readonly PropEntry[] = [
   {
@@ -94,7 +95,7 @@ const PLUGIN_OPTIONS: readonly PropEntry[] = [
     name: "shortcuts",
     badge: "UserShortcuts",
     description:
-      "Overlays spin/shortcuts.json for function-based shortcuts JSON cannot express. Static shortcuts belong in the JSON file.",
+      "Legacy overlay for function-based shortcuts. Prefer pattern calls (Stack/Row/Box/Grid).",
   },
   {
     name: "content",
@@ -162,7 +163,8 @@ const DEV_SUBPATHS: readonly PropEntry[] = [
   {
     name: "@spinjs/dev",
     badge: "plugin",
-    description: "Plugin entry for Vite, Rspack, webpack, Rollup, Rolldown, esbuild, and Bun. The /vite entry remains an alias.",
+    description:
+      "Plugin entry for Vite, Rspack, webpack, Rollup, Rolldown, esbuild, and Bun. The /vite entry remains an alias.",
   },
   {
     name: "@spinjs/dev/preset",
@@ -316,22 +318,22 @@ const COMPONENT_SUBPATHS: readonly PropEntry[] = [
 
 export default function ToolingCli(): JSX.Element {
   return (
-    <main class="flex flex-col">
+    <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
         title="CLI Reference"
         lede="Commands, flags, plugin options, and package subpaths."
       />
       <Section id="commands" title="Commands and flags">
-        <p class="max-w-prose">
+        <p class={ui({ maxWidth: ch(65) })}>
           Exit codes: <code>0</code> when clean or warnings only, <code>1</code> on validation or
           lint errors, and <code>2</code> on invalid arguments or unreadable files.
         </p>
         <PropList items={COMMANDS} />
       </Section>
       <Section id="plugin" title="SpinPluginOptions">
-        <p class="max-w-prose">
-          Every bundler plugin accepts the same options object from <code>@spinjs/dev</code>.
-          The existing <code>@spinjs/dev/vite</code> entry remains an alias.
+        <p class={ui({ maxWidth: ch(65) })}>
+          Every bundler plugin accepts the same options object from <code>@spinjs/dev</code>. The
+          existing <code>@spinjs/dev/vite</code> entry remains an alias.
         </p>
         <PropList items={PLUGIN_OPTIONS} />
         <Code code={GETTING_STARTED_SNIPPETS.viteOptions} lang="ts" title="Plugin options" />

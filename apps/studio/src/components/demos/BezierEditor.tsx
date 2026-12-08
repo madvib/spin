@@ -6,6 +6,8 @@ import { createEffect, createSignal, on, Show } from "solid-js";
  * exposes the four numbers and paints the curve they describe, so the value
  * being edited is the thing being seen.
  */
+import { rem, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 export default function BezierEditor(props: {
   value: string;
   onCommit: (value: string) => boolean;
@@ -16,11 +18,15 @@ export default function BezierEditor(props: {
   // The document is the source of truth: undo, redo, a reset or a reload
   // moves the curve, and the four fields have to move with it. `on` so the
   // effect answers the value rather than the draft being edited.
-  createEffect(on(() => props.value, (value) => setDraft(parse(value))));
+  createEffect(
+    on(
+      () => props.value,
+      (value) => setDraft(parse(value)),
+    ),
+  );
 
   function commit(next: { x1: string; y1: string; x2: string; y2: string }) {
-    const value =
-      `cubic-bezier(${next.x1}, ${next.y1}, ${next.x2}, ${next.y2})`;
+    const value = `cubic-bezier(${next.x1}, ${next.y1}, ${next.x2}, ${next.y2})`;
     // A refused curve is not the document's: the fields go back to the
     // curve the theme still holds.
     if (!props.onCommit(value)) setDraft(parse(props.value));
@@ -32,25 +38,35 @@ export default function BezierEditor(props: {
       fallback={
         <input
           type="text"
-          class="w-[10rem]"
+          class={ui({ width: rem(10) })}
           value={props.value}
           onChange={(e) => props.onCommit(e.currentTarget.value)}
         />
       }
     >
-      <div class="row-sm flex-wrap items-center gap-2">
+      <div
+        class={ui({
+          display: "flex",
+          alignItems: "center",
+          gap: tokens.spacing[2],
+          flexWrap: "wrap",
+        })}
+      >
         {(["x1", "y1", "x2", "y2"] as const).map((key) => (
-          <label class="row-sm items-center gap-1">
+          <label class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[1] })}>
             <span>{key}</span>
             <input
               type="number"
               step="0.05"
               min={key.startsWith("x") ? "0" : "-0.5"}
               max={key.startsWith("x") ? "1" : "1.5"}
-              class="w-[3.5rem] text-center tabular-nums"
+              class={ui({
+                width: rem(3.5),
+                textAlign: "center",
+                fontVariantNumeric: "tabular-nums",
+              })}
               value={draft()[key]}
-              onChange={(e) =>
-                commit({ ...draft(), [key]: e.currentTarget.value })}
+              onChange={(e) => commit({ ...draft(), [key]: e.currentTarget.value })}
             />
           </label>
         ))}
@@ -59,18 +75,18 @@ export default function BezierEditor(props: {
   );
 }
 
-function parse(
-  value: string,
-): {
+function parse(value: string): {
   kind: "bezier" | "other";
   x1: string;
   y1: string;
   x2: string;
   y2: string;
 } {
-  const match = value.trim().match(
-    /^cubic-bezier\(\s*([-+]?[\d.]+)\s*,\s*([-+]?[\d.]+)\s*,\s*([-+]?[\d.]+)\s*,\s*([-+]?[\d.]+)\s*\)$/,
-  );
+  const match = value
+    .trim()
+    .match(
+      /^cubic-bezier\(\s*([-+]?[\d.]+)\s*,\s*([-+]?[\d.]+)\s*,\s*([-+]?[\d.]+)\s*,\s*([-+]?[\d.]+)\s*\)$/,
+    );
   if (!match) {
     return { kind: "other", x1: "0.2", y1: "0", x2: "0", y2: "1" };
   }

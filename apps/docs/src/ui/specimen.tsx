@@ -9,6 +9,9 @@
 import { createSignal, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { CodeFrame } from "./code-frame.tsx";
+import { cx, ui } from "@spinjs/recipes/runtime";
+import { button } from "@spinjs/recipes/primitives";
+import { tokens } from "@spinjs/theme/tokens";
 
 export function Specimen(props: {
   readonly title: string;
@@ -24,23 +27,57 @@ export function Specimen(props: {
   const both = () => props.mode === "both";
 
   return (
-    <div class="w-full min-w-0 max-w-full overflow-hidden rounded-lg border bg-surface shadow-sm">
-      <div class="flex flex-wrap items-center justify-between gap-2 border-b bg-surface-raised px-4 py-2">
-        <div class="flex min-w-0 flex-col">
-          <span class="type-code">{props.title}</span>
+    <div
+      class={ui({
+        width: "full",
+        minWidth: 0,
+        maxWidth: "full",
+        overflow: "hidden",
+        borderRadius: tokens.radius.lg,
+        borderWidth: tokens.border.width,
+        borderStyle: "solid",
+        borderColor: tokens.color.border,
+        backgroundColor: tokens.color.surface,
+        boxShadow: tokens.shadow.sm,
+      })}
+    >
+      <div
+        class={ui({
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          justifyContent: "between",
+          gap: tokens.spacing[2],
+          borderBottomWidth: tokens.border.width,
+          borderStyle: "solid",
+          borderColor: tokens.color.border,
+          backgroundColor: tokens.color.surface_raised,
+          paddingInline: tokens.spacing[4],
+          paddingBlock: tokens.spacing[2],
+        })}
+      >
+        <div class={ui({ display: "flex", minWidth: 0, flexDirection: "column" })}>
+          <span class={ui({ textStyle: "code" })}>{props.title}</span>
           <Show when={props.description}>
             <small>{props.description}</small>
           </Show>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
+        <div
+          class={ui({
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            gap: tokens.spacing[2],
+          })}
+        >
           {props.controls}
           <Show when={!both()}>
             <button
               type="button"
               class={
                 showCode()
-                  ? "primary s-sm type-code"
-                  : "s-sm type-code"
+                  ? cx(button({ tone: "primary", size: "sm" }), ui({ textStyle: "code" }))
+                  : cx(button({ size: "sm" }), ui({ textStyle: "code" }))
               }
               aria-pressed={showCode()}
               onClick={() => setShowCode((open) => !open)}
@@ -60,7 +97,14 @@ export function Specimen(props: {
           code={props.code}
           lang={props.lang ?? "html"}
           title={`${props.title} markup`}
-          class="rounded-none border-x-0 border-b-0 shadow-none"
+          class={ui({
+            borderRadius: 0,
+            borderInlineWidth: 0,
+            borderBottomWidth: 0,
+            borderStyle: "solid",
+            borderColor: tokens.color.border,
+            boxShadow: "none",
+          })}
         />
       </Show>
     </div>

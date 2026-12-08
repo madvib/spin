@@ -28,10 +28,10 @@ test("every example mounts the shared calendar", () => {
 test("the calendar styles cells from live variants", () => {
   const html = read("appointment");
   for (const variant of [
-    'selected: "bg-selected text-on-selected"',
-    'inRange: "bg-surface-sunken"',
-    'disabled: "pointer-events-none opacity-40"',
-    'outside: "opacity-60"',
+    "selected: ui({ backgroundColor: tokens.color.selected, color: tokens.color.on_selected })",
+    "inRange: ui({ backgroundColor: tokens.color.surface_sunken })",
+    'disabled: ui({ pointerEvents: "none", opacity: 0.4 })',
+    "outside: ui({ opacity: 0.6 })",
   ]) {
     assert.ok(
       html.includes(variant),

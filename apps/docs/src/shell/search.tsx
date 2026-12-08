@@ -8,19 +8,9 @@
  * declarations — so a result cannot name a page, component, or token the
  * site does not have.
  */
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  For,
-  Show,
-} from "solid-js";
+import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
-import {
-  examplesFor,
-  primitiveContracts,
-  SECTIONS,
-} from "@spinjs/preset";
+import { examplesFor, primitiveContracts, SECTIONS } from "@spinjs/preset";
 import { BASE_ROLES } from "@spinjs/theme";
 import { COMPONENT_GROUPS, DOCS_GROUPS } from "./nav.ts";
 import actionsMd from "../content/actions.md?raw";
@@ -33,6 +23,8 @@ import mcpMd from "../content/mcp.md?raw";
 import spinSyntaxMd from "../content/spin-syntax.md?raw";
 import spinTutorialMd from "../content/spin-tutorial.md?raw";
 import startMd from "../content/start.md?raw";
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 
 export interface SearchEntry {
   readonly title: string;
@@ -92,10 +84,9 @@ function buildIndex(): readonly SearchEntry[] {
     for (const item of group.items) {
       const contract = primitiveContracts[item.name];
       const examples = examplesFor(item.name);
-      const detail = [
-        ...(contract?.tags ?? []),
-        ...(contract?.variants.slice(0, 4) ?? []),
-      ].join(" · ");
+      const detail = [...(contract?.tags ?? []), ...(contract?.variants.slice(0, 4) ?? [])].join(
+        " · ",
+      );
       // The note and the vocabulary both narrow a query: searching "textarea"
       // must find the field component that owns the tag.
       const subtitle = [examples?.note, detail === "" ? undefined : detail]
@@ -172,9 +163,7 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
   let inputEl: HTMLInputElement | undefined;
   let trigger: HTMLElement | null = null;
   const hits = createMemo(() => search(query()));
-  const clampedActive = createMemo(() =>
-    Math.min(active(), Math.max(0, hits().length - 1)),
-  );
+  const clampedActive = createMemo(() => Math.min(active(), Math.max(0, hits().length - 1)));
   const grouped = createMemo(() => {
     const groups: { label: string; items: { entry: SearchEntry; idx: number }[] }[] = [
       { label: "Docs", items: [] },
@@ -218,15 +207,13 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
   createEffect(() => {
     const idx = clampedActive();
     if (hits().length === 0) return;
-    document
-      .getElementById(`docs-search-option-${idx}`)
-      ?.scrollIntoView({ block: "nearest" });
+    document.getElementById(`docs-search-option-${idx}`)?.scrollIntoView({ block: "nearest" });
   });
 
   return (
     <dialog
       ref={(el: HTMLDialogElement) => (dialogEl = el)}
-      class="w-full max-w-screen-md"
+      class={ui({ width: "full", maxWidth: tokens.breakpoint.md })}
       aria-label="Search documentation"
       onClose={() => props.onClose()}
       onCancel={(e: Event) => {
@@ -249,7 +236,7 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
         aria-autocomplete="list"
         aria-label="Search documentation"
         placeholder="Search pages, components, utilities, tokens..."
-        class="w-full"
+        class={ui({ width: "full" })}
         value={query()}
         onInput={(e) => {
           setQuery(e.currentTarget.value);
@@ -282,12 +269,23 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
         id="docs-search-listbox"
         role="listbox"
         aria-label="Search results"
-        class="flow-list max-h-64 overflow-y-auto"
+        class={ui({
+          listStyleType: "none",
+          margin: 0,
+          padding: 0,
+          maxHeight: tokens.spacing[64],
+          overflowY: "auto",
+        })}
       >
         <Show when={hits().length === 0}>
           <li
             role="presentation"
-            class="px-3 py-6 text-center text-muted"
+            class={ui({
+              paddingInline: tokens.spacing[3],
+              paddingBlock: tokens.spacing[6],
+              textAlign: "center",
+              color: tokens.color.text_muted,
+            })}
           >
             No matches for “{query()}”.
           </li>
@@ -295,7 +293,15 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
         <For each={grouped()}>
           {(group) => (
             <>
-              <li role="presentation" class="px-2 pt-2 pb-1 text-muted">
+              <li
+                role="presentation"
+                class={ui({
+                  paddingInline: tokens.spacing[2],
+                  paddingTop: tokens.spacing[2],
+                  paddingBottom: tokens.spacing[1],
+                  color: tokens.color.text_muted,
+                })}
+              >
                 {group.label}
               </li>
               <For each={group.items}>
@@ -308,22 +314,43 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => props.onNavigate(item.entry.href)}
                     class={`flex cursor-pointer items-baseline justify-between gap-3 rounded-sm px-3 py-2 ${
-                      item.idx === clampedActive()
-                        ? "bg-surface-raised"
-                        : "text-muted"
+                      item.idx === clampedActive() ? "bg-surface-raised" : "text-muted"
                     }`}
                   >
-                    <span class="min-w-0">
-                      <span class="block truncate type-code">
+                    <span class={ui({ minWidth: 0 })}>
+                      <span
+                        class={ui({
+                          display: "block",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                          textStyle: "code",
+                        })}
+                      >
                         {item.entry.title}
                       </span>
                       <Show when={item.entry.subtitle}>
-                        <span class="block truncate type-caption">
+                        <span
+                          class={ui({
+                            display: "block",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                            textStyle: "caption",
+                          })}
+                        >
                           {item.entry.subtitle}
                         </span>
                       </Show>
                     </span>
-                    <span class="shrink-0 type-caption uppercase text-muted">
+                    <span
+                      class={ui({
+                        flexShrink: 0,
+                        textStyle: "caption",
+                        textTransform: "uppercase",
+                        color: tokens.color.text_muted,
+                      })}
+                    >
                       {item.entry.category}
                     </span>
                   </li>

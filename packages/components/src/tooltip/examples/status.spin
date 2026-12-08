@@ -1,31 +1,33 @@
 <script lang="ts">
+import { rem, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { tooltip } from "../tooltip.controller-def.ts";
 
 const ctl = tooltip();
 </script>
 
-<button {...ctl.Trigger({ base: "secondary s-sm inline-flex items-center gap-2" })}>
-  <span class="i-lucide-activity type-code" aria-hidden="true"></span>
+<button {...ctl.Trigger({ base: `button-secondary button-sm ${ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[2] })}` })}>
+  <span class={`i-lucide-activity ${ui({ textStyle: "code" })}`} aria-hidden="true"></span>
   System Status
 </button>
 
-<tooltip {...ctl.Content({ base: "fixed m-0 max-w-[16rem]" })}>
-  <div class="flex flex-col gap-1">
+<tooltip {...ctl.Content({ base: ui({ position: "fixed", margin: 0, maxWidth: rem(16) }) })}>
+  <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
     <div>
-      <div class="type-caption text-muted">Status</div>
-      <div class="type-caption-emphasized">Operational</div>
+      <div class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>Status</div>
+      <div class={ui({ textStyle: "caption-emphasized" })}>Operational</div>
     </div>
     <div>
-      <div class="type-caption text-muted">Uptime</div>
-      <div class="type-caption-emphasized">99.9%</div>
+      <div class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>Uptime</div>
+      <div class={ui({ textStyle: "caption-emphasized" })}>99.9%</div>
     </div>
     <div>
-      <div class="type-caption text-muted">Deploy</div>
-      <div class="type-caption-emphasized">2h ago</div>
+      <div class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>Deploy</div>
+      <div class={ui({ textStyle: "caption-emphasized" })}>2h ago</div>
     </div>
     <div>
-      <div class="type-caption text-muted">Response</div>
-      <div class="type-caption-emphasized">145ms</div>
+      <div class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>Response</div>
+      <div class={ui({ textStyle: "caption-emphasized" })}>145ms</div>
     </div>
   </div>
 </tooltip>

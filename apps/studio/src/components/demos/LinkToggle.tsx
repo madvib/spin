@@ -8,15 +8,25 @@ import { linkedFor, setLinked } from "../../lib/lockstep.ts";
  * the same ratio, because a scale is one decision rather than fourteen.
  * Unlinked, a step is wrong on its own and moves alone.
  */
-export default function LinkToggle(
-  props: { group: string; ratio?: string },
-) {
+import { cx, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { button } from "@spinjs/recipes/primitives";
+export default function LinkToggle(props: { group: string; ratio?: string }) {
   const linked = () => linkedFor(props.group);
   return (
-    <span class="inline-flex items-center">
+    <span class={ui({ display: "inline-flex", alignItems: "center" })}>
       <button
         type="button"
-        class="secondary s-sm row-sm shrink-0 type-caption"
+        class={cx(
+          button({ tone: "secondary", size: "sm" }),
+          ui({
+            display: "flex",
+            alignItems: "center",
+            gap: tokens.spacing[2],
+            flexShrink: 0,
+            textStyle: "caption",
+          }),
+        )}
         classList={{
           "bg-transparent text-muted": !linked(),
           "border-primary": linked(),
@@ -32,10 +42,12 @@ export default function LinkToggle(
         />
         <span>{linked() ? "Linked" : "Unlinked"}</span>
         <Show when={linked() && props.ratio}>
-          {(factor) => <span class="type-code text-primary">{factor()}</span>}
+          {(factor) => (
+            <span class={ui({ textStyle: "code", color: tokens.color.primary })}>{factor()}</span>
+          )}
         </Show>
       </button>
-      <tooltip class="end-0 start-auto translate-none">
+      <tooltip class={ui({ insetInlineEnd: 0, insetInlineStart: "auto", translate: "none" })}>
         {linked()
           ? "Linked: one step moves every step by the same ratio"
           : "Unlinked: each step moves alone"}

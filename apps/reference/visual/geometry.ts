@@ -18,31 +18,15 @@ import type { GeometryClaim } from "@spin/check";
 const CLAIMS_BY_ROUTE: Record<string, readonly string[]> = {
   "/themes": ["no-horizontal-overflow"],
   "/components/table": ["striped-rows", "no-horizontal-overflow"],
-  "/components/avatar": [
-    "avatar-group-overlap",
-    "avatar-square",
-    "no-horizontal-overflow",
-  ],
+  "/components/avatar": ["avatar-group-overlap", "avatar-square", "no-horizontal-overflow"],
   "/components/join": ["join-seam", "join-heights", "no-horizontal-overflow"],
-  "/components/card": [
-    "card-parts",
-    "card-header",
-    "card-actions",
-    "no-horizontal-overflow",
-  ],
-  "/components/details": [
-    "details-stable",
-    "nested-content-not-clipped",
-    "no-horizontal-overflow",
-  ],
+  "/components/card": ["card-parts", "card-header", "card-actions", "no-horizontal-overflow"],
+  "/components/details": ["details-stable", "nested-content-not-clipped", "no-horizontal-overflow"],
   "/components/checkbox": ["checkbox-square", "no-horizontal-overflow"],
   "/components/switch": ["switch-track", "no-horizontal-overflow"],
   "/components/field": ["form-controls-align", "no-horizontal-overflow"],
   "/components/label": ["flex-label-row", "no-horizontal-overflow"],
-  "/components/component-angle-slider": [
-    "angle-slider-geometry",
-    "no-horizontal-overflow",
-  ],
+  "/components/component-angle-slider": ["angle-slider-geometry", "no-horizontal-overflow"],
 };
 
 /** The claims a route is held to; every route fits, every component paints. */
@@ -77,8 +61,7 @@ export function geometryAudit(options: {
   /** A length the theme named, resolved to pixels by the browser itself. */
   const px = (value: string): number => {
     const probe = document.createElement("div");
-    probe.style.cssText =
-      "position:fixed;left:-9999px;top:0;height:1px;width:" + value;
+    probe.style.cssText = "position:fixed;left:-9999px;top:0;height:1px;width:" + value;
     document.body.appendChild(probe);
     const resolved = getComputedStyle(probe).width;
     probe.remove();
@@ -105,10 +88,7 @@ export function geometryAudit(options: {
     return [pixel[0], pixel[1], pixel[2], pixel[3] / 255];
   };
 
-  const same = (
-    a: readonly number[] | null,
-    b: readonly number[] | null,
-  ): boolean =>
+  const same = (a: readonly number[] | null, b: readonly number[] | null): boolean =>
     a !== null &&
     b !== null &&
     a.length === b.length &&
@@ -155,9 +135,7 @@ export function geometryAudit(options: {
    * opened seam misses by a whole face.
    */
   if (options.claims.includes("avatar-group-overlap")) {
-    const groups = [...document.querySelectorAll(".avatar-group")].filter(
-      painted,
-    );
+    const groups = [...document.querySelectorAll(".avatar-group")].filter(painted);
     if (groups.length === 0) {
       claims.push({
         id: "avatar-group-overlap",
@@ -177,9 +155,7 @@ export function geometryAudit(options: {
           const overlap = previous.width - (current.x - previous.x);
           seams++;
           if (Math.abs(overlap - expected) > 1) {
-            bad.push(
-              `overlap ${round(overlap)}px, expected ${round(expected)}px`,
-            );
+            bad.push(`overlap ${round(overlap)}px, expected ${round(expected)}px`);
           }
         }
       }
@@ -212,9 +188,7 @@ export function geometryAudit(options: {
       let seams = 0;
       let width = 0;
       for (const join of joins) {
-        const items = [...join.children].filter((child) =>
-          child.classList.contains("join-item"),
-        );
+        const items = [...join.children].filter((child) => child.classList.contains("join-item"));
         if (items.length === 0) continue;
         width = parseFloat(getComputedStyle(items[0]!).borderTopWidth) || 0;
         for (let index = 1; index < items.length; index++) {
@@ -223,9 +197,7 @@ export function geometryAudit(options: {
           const gap = current.x - (previous.x + previous.width);
           seams++;
           if (Math.abs(gap + width) > 0.01) {
-            bad.push(
-              `seam ${round(gap)}px, expected -${round(width)}px (one border width)`,
-            );
+            bad.push(`seam ${round(gap)}px, expected -${round(width)}px (one border width)`);
           }
         }
       }
@@ -245,9 +217,7 @@ export function geometryAudit(options: {
    * ones — per theme, straight from the theme's own tokens.
    */
   if (options.claims.includes("striped-rows")) {
-    const striped = [...document.querySelectorAll("table.striped")].filter(
-      painted,
-    )[0];
+    const striped = [...document.querySelectorAll("table.table-striped")].filter(painted)[0];
     if (striped === undefined) {
       claims.push({
         id: "striped-rows",
@@ -267,12 +237,8 @@ export function geometryAudit(options: {
       } else {
         const oddCell = odd.querySelector("td");
         const evenCell = even.querySelector("td");
-        const oddBg = oddCell
-          ? getComputedStyle(oddCell).backgroundColor
-          : "transparent";
-        const evenBg = evenCell
-          ? getComputedStyle(evenCell).backgroundColor
-          : "transparent";
+        const oddBg = oddCell ? getComputedStyle(oddCell).backgroundColor : "transparent";
+        const evenBg = evenCell ? getComputedStyle(evenCell).backgroundColor : "transparent";
         const sunken = (() => {
           const probe = document.createElement("div");
           probe.style.cssText =
@@ -303,9 +269,7 @@ export function geometryAudit(options: {
    * title — never beside the action, never under it.
    */
   if (options.claims.includes("card-header")) {
-    const headers = [...document.querySelectorAll("card-header")].filter(
-      painted,
-    );
+    const headers = [...document.querySelectorAll("card-header")].filter(painted);
     const bad: string[] = [];
     for (const header of headers) {
       const headerRect = box(header);
@@ -340,9 +304,7 @@ export function geometryAudit(options: {
 
   /** Every action in a card's footer stays inside it, and none overlap. */
   if (options.claims.includes("card-actions")) {
-    const footers = [...document.querySelectorAll("card-footer")].filter(
-      painted,
-    );
+    const footers = [...document.querySelectorAll("card-footer")].filter(painted);
     const bad: string[] = [];
     for (const footer of footers) {
       const f = box(footer);
@@ -374,9 +336,7 @@ export function geometryAudit(options: {
       id: "card-actions",
       ok: bad.length === 0,
       detail:
-        bad.length === 0
-          ? `${footers.length} card footers hold their actions`
-          : bad.join(", "),
+        bad.length === 0 ? `${footers.length} card footers hold their actions` : bad.join(", "),
     });
   }
 
@@ -429,10 +389,7 @@ export function geometryAudit(options: {
       const first = box(items[0]!);
       for (const item of items.slice(1)) {
         const r = box(item);
-        if (
-          Math.abs(r.top - first.top) > EPSILON ||
-          Math.abs(r.bottom - first.bottom) > EPSILON
-        ) {
+        if (Math.abs(r.top - first.top) > EPSILON || Math.abs(r.bottom - first.bottom) > EPSILON) {
           bad.push(
             `${item.tagName.toLowerCase()} ${round(r.height)}px beside ${round(first.height)}px`,
           );
@@ -442,10 +399,7 @@ export function geometryAudit(options: {
     claims.push({
       id: "join-heights",
       ok: bad.length === 0,
-      detail:
-        bad.length === 0
-          ? `${joins.length} joins share one height`
-          : bad.join(", "),
+      detail: bad.length === 0 ? `${joins.length} joins share one height` : bad.join(", "),
     });
   }
 
@@ -499,9 +453,9 @@ export function geometryAudit(options: {
 
   /** Every checkbox is a square. */
   if (options.claims.includes("checkbox-square")) {
-    const boxes = [
-      ...document.querySelectorAll('input[type="checkbox"]:not([role])'),
-    ].filter(painted);
+    const boxes = [...document.querySelectorAll('input[type="checkbox"]:not([role])')].filter(
+      painted,
+    );
     if (boxes.length === 0) {
       claims.push({
         id: "checkbox-square",
@@ -520,18 +474,16 @@ export function geometryAudit(options: {
         id: "checkbox-square",
         ok: bad.length === 0,
         detail:
-          bad.length === 0
-            ? `${boxes.length} checkboxes square`
-            : `not square: ${bad.join(", ")}`,
+          bad.length === 0 ? `${boxes.length} checkboxes square` : `not square: ${bad.join(", ")}`,
       });
     }
   }
 
   /** Every switch track is wider than it is tall. */
   if (options.claims.includes("switch-track")) {
-    const switches = [
-      ...document.querySelectorAll('input[type="checkbox"][role="switch"]'),
-    ].filter(painted);
+    const switches = [...document.querySelectorAll('input[type="checkbox"][role="switch"]')].filter(
+      painted,
+    );
     if (switches.length === 0) {
       claims.push({
         id: "switch-track",
@@ -638,10 +590,7 @@ export function geometryAudit(options: {
       // child (the row template's mount point) is still empty. Skeletons
       // are the exception: an empty placeholder IS the content, and a
       // zero-width one is exactly what this claim exists to catch.
-      if (
-        (el.textContent ?? "").trim().length === 0 &&
-        !el.classList.contains("skeleton")
-      ) {
+      if ((el.textContent ?? "").trim().length === 0 && !el.classList.contains("skeleton")) {
         return false;
       }
       // A zero-width centered marker (`w-0 justify-center`) is an anchor
@@ -672,14 +621,9 @@ export function geometryAudit(options: {
       for (const el of candidates) {
         const rect = box(el);
         if (rect.width <= EPSILON || rect.height <= EPSILON) {
-          const label =
-            el.getAttribute("class")?.split(" ")[0] ?? el.tagName.toLowerCase();
+          const label = el.getAttribute("class")?.split(" ")[0] ?? el.tagName.toLowerCase();
           const heading =
-            el
-              .closest("section")
-              ?.querySelector("h3")
-              ?.textContent?.trim()
-              .slice(0, 40) ?? "";
+            el.closest("section")?.querySelector("h3")?.textContent?.trim().slice(0, 40) ?? "";
           bad.push(
             `${heading} ${el.tagName.toLowerCase()}.${label} paints ${round(
               rect.width,
@@ -690,10 +634,7 @@ export function geometryAudit(options: {
       claims.push({
         id: "specimen-paints",
         ok: bad.length === 0,
-        detail:
-          bad.length === 0
-            ? `${candidates.length} leaf boxes paint`
-            : bad.join(", "),
+        detail: bad.length === 0 ? `${candidates.length} leaf boxes paint` : bad.join(", "),
       });
     }
   }
@@ -736,9 +677,7 @@ export function geometryAudit(options: {
       id: "no-orphan-scrim",
       ok: bad.length === 0,
       detail:
-        bad.length === 0
-          ? "no unowned full-viewport layers"
-          : `orphan scrims: ${bad.join(", ")}`,
+        bad.length === 0 ? "no unowned full-viewport layers" : `orphan scrims: ${bad.join(", ")}`,
     });
   }
 
@@ -759,10 +698,7 @@ export function geometryAudit(options: {
     for (const el of panels) {
       const style = getComputedStyle(el);
       const rect = box(el);
-      if (
-        style.display !== "none" &&
-        (rect.width > EPSILON || rect.height > EPSILON)
-      ) {
+      if (style.display !== "none" && (rect.width > EPSILON || rect.height > EPSILON)) {
         bad.push(
           `${el.tagName.toLowerCase()} paints ${round(rect.width)}x${round(
             rect.height,
@@ -773,10 +709,7 @@ export function geometryAudit(options: {
     claims.push({
       id: "top-layer-closed",
       ok: bad.length === 0,
-      detail:
-        bad.length === 0
-          ? `${panels.length} closed panels stay shut`
-          : bad.join(", "),
+      detail: bad.length === 0 ? `${panels.length} closed panels stay shut` : bad.join(", "),
     });
   }
 
@@ -809,9 +742,7 @@ export function geometryAudit(options: {
           const previous = box(controls[index - 1]!);
           const r = box(controls[index]!);
           if (Math.abs(r.top - first.top) > EPSILON) {
-            bad.push(
-              `${controls[index]!.tagName.toLowerCase()} wraps to its own line`,
-            );
+            bad.push(`${controls[index]!.tagName.toLowerCase()} wraps to its own line`);
           }
           if (Math.abs(r.height - first.height) > EPSILON) {
             bad.push(
@@ -821,19 +752,14 @@ export function geometryAudit(options: {
             );
           }
           if (r.left - previous.right <= 0) {
-            bad.push(
-              `${controls[index]!.tagName.toLowerCase()} touches its neighbour`,
-            );
+            bad.push(`${controls[index]!.tagName.toLowerCase()} touches its neighbour`);
           }
         }
       }
       claims.push({
         id: "form-controls-align",
         ok: bad.length === 0,
-        detail:
-          bad.length === 0
-            ? `${rows.length} control rows share one line`
-            : bad.join(", "),
+        detail: bad.length === 0 ? `${rows.length} control rows share one line` : bad.join(", "),
       });
     }
   }
@@ -868,9 +794,7 @@ export function geometryAudit(options: {
         id: "flex-label-row",
         ok: bad.length === 0,
         detail:
-          bad.length === 0
-            ? `${labels.length} flex labels row their children`
-            : bad.join(", "),
+          bad.length === 0 ? `${labels.length} flex labels row their children` : bad.join(", "),
       });
     }
   }
@@ -892,9 +816,7 @@ export function geometryAudit(options: {
         !el.matches("button, input[type=range], [role=button]")
       ) {
         const cls = el.getAttribute("class");
-        bad.push(
-          `${el.tagName.toLowerCase()}${cls ? ` [${cls}]` : ""} h=${round(rect.height)}px`,
-        );
+        bad.push(`${el.tagName.toLowerCase()}${cls ? ` [${cls}]` : ""} h=${round(rect.height)}px`);
       }
     }
     claims.push({
@@ -924,26 +846,16 @@ export function geometryAudit(options: {
         }
         if (!painted(child)) continue;
         const inset = box(child).left - outer.left;
-        if (
-          inset < 8 &&
-          ["UL", "OL", "P", "PRE", "ALERT"].includes(child.tagName)
-        ) {
+        if (inset < 8 && ["UL", "OL", "P", "PRE", "ALERT"].includes(child.tagName)) {
           bad.push(`${child.tagName.toLowerCase()} inset=${round(inset)}px`);
         }
       }
     }
-    const alerts = [...document.querySelectorAll('alert[role="alert"]')].filter(
-      painted,
-    );
+    const alerts = [...document.querySelectorAll('alert[role="alert"]')].filter(painted);
     for (const alert of alerts) {
       const style = getComputedStyle(alert);
-      if (
-        parseFloat(style.borderInlineStartWidth) >= 4 &&
-        style.borderTopLeftRadius !== "0px"
-      ) {
-        bad.push(
-          `alert accent corner radius ${round(parseFloat(style.borderTopLeftRadius))}px`,
-        );
+      if (parseFloat(style.borderInlineStartWidth) >= 4 && style.borderTopLeftRadius !== "0px") {
+        bad.push(`alert accent corner radius ${round(parseFloat(style.borderTopLeftRadius))}px`);
       }
     }
     claims.push({
@@ -959,9 +871,7 @@ export function geometryAudit(options: {
   /** Angle dials are square, reachable, and their indicators follow the value. */
   if (options.claims.includes("angle-slider-geometry")) {
     const sliders = [
-      ...document.querySelectorAll(
-        '[data-scope="angle-slider"][data-part="root"]',
-      ),
+      ...document.querySelectorAll('[data-scope="angle-slider"][data-part="root"]'),
     ].filter(painted);
     if (sliders.length === 0) {
       claims.push({
@@ -997,14 +907,10 @@ export function geometryAudit(options: {
           height: dial.height - borderY,
         };
         if (Math.abs(dial.width - dial.height) > EPSILON) {
-          bad.push(
-            `dial ${round(dial.width)}x${round(dial.height)} is not square`,
-          );
+          bad.push(`dial ${round(dial.width)}x${round(dial.height)} is not square`);
         }
         if (handle.width <= EPSILON || handle.height <= EPSILON) {
-          bad.push(
-            `thumb paints ${round(handle.width)}x${round(handle.height)}`,
-          );
+          bad.push(`thumb paints ${round(handle.width)}x${round(handle.height)}`);
         }
         const center = {
           x: inner.left + inner.width / 2,
@@ -1046,10 +952,7 @@ export function geometryAudit(options: {
         for (const mark of marks) {
           const expected = Number(/marker:(\d+)$/.exec(mark.id)?.[1]);
           const actual = Number.parseFloat(getComputedStyle(mark).rotate);
-          if (
-            !Number.isFinite(expected) ||
-            Math.abs(actual - expected) > EPSILON
-          ) {
+          if (!Number.isFinite(expected) || Math.abs(actual - expected) > EPSILON) {
             bad.push(`marker ${mark.id} rotates ${round(actual)}deg`);
           }
           const rect = box(mark);
@@ -1144,16 +1047,14 @@ export function geometryAudit(options: {
    */
   if (options.claims.includes("no-overlap")) {
     const textSelector = "p, span, label, div";
-    const controlSelector =
-      "button, a, input, select, [role=button], [role=slider]";
+    const controlSelector = "button, a, input, select, [role=button], [role=slider]";
     const scopeSelector = "section, article, .card, card, [data-spin-preview]";
     const texts = [...document.querySelectorAll(textSelector)].filter(
       (el) =>
         painted(el) &&
         el.children.length === 0 &&
         [...el.childNodes].some(
-          (node) =>
-            node.nodeType === 3 && (node.textContent ?? "").trim().length > 0,
+          (node) => node.nodeType === 3 && (node.textContent ?? "").trim().length > 0,
         ) &&
         el.closest(controlSelector) === null,
     );
@@ -1170,11 +1071,9 @@ export function geometryAudit(options: {
         pairs++;
         const controlRect = box(control);
         const width =
-          Math.min(textRect.right, controlRect.right) -
-          Math.max(textRect.left, controlRect.left);
+          Math.min(textRect.right, controlRect.right) - Math.max(textRect.left, controlRect.left);
         const height =
-          Math.min(textRect.bottom, controlRect.bottom) -
-          Math.max(textRect.top, controlRect.top);
+          Math.min(textRect.bottom, controlRect.bottom) - Math.max(textRect.top, controlRect.top);
         if (width > EPSILON && height > EPSILON) {
           const cls = text.getAttribute("class");
           const controlCls = control.getAttribute("class");
@@ -1190,9 +1089,7 @@ export function geometryAudit(options: {
       id: "no-overlap",
       ok: bad.length === 0,
       detail:
-        bad.length === 0
-          ? `${pairs} text/control neighbours keep their own boxes`
-          : bad.join(", "),
+        bad.length === 0 ? `${pairs} text/control neighbours keep their own boxes` : bad.join(", "),
     });
   }
 

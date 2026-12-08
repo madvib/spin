@@ -79,10 +79,10 @@ test("the dial reaches the rule through the linter's options", () => {
   );
   deepStrictEqual(strict.map((message) => message.message), [
     "the theme sets the size of `<button>`; `type-body` fights it. Use the theme's value.",
-    "`<button>` sets its own fill; `bg-primary` fights it. Use a variant (`bare`, `contrast`, …) or the theme's value.",
+    "`<button>` sets its own fill; `bg-primary` fights it. Use a variant (`button-bare`, `button-contrast`, …) or the theme's value.",
   ]);
   deepStrictEqual(balanced.map((message) => message.message), [
-    "`<button>` sets its own fill; `bg-primary` fights it. Use a variant (`bare`, `contrast`, …) or the theme's value.",
+    "`<button>` sets its own fill; `bg-primary` fights it. Use a variant (`button-bare`, `button-contrast`, …) or the theme's value.",
   ]);
 });
 

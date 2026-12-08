@@ -7,10 +7,12 @@ import { Markdown } from "../../../markdown/markdown.tsx";
 import { Code, PageHeader, Section } from "../../../ui/index.ts";
 import { AUTHORING_SNIPPETS } from "./authoring.snippets.ts";
 import componentsMd from "../../../content/components.md?raw";
+import { ch, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 
 export default function AuthoringComponents(): JSX.Element {
   return (
-    <main class="flex flex-col">
+    <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
         title="Interactive components"
         lede="Portable behavior, styled by your theme."
@@ -19,18 +21,18 @@ export default function AuthoringComponents(): JSX.Element {
       <Markdown text={componentsMd} />
 
       <Section id="copy" title="Start with one component">
-        <p class="max-w-prose">
-          The catalog owns the per-component contracts and examples. This guide
-          owns the workflow you use with any of them.
+        <p class={ui({ maxWidth: ch(65) })}>
+          The catalog owns the per-component contracts and examples. This guide owns the workflow
+          you use with any of them.
         </p>
-        <div class="my-3">
+        <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <Code
             code={AUTHORING_SNIPPETS.copySelect}
             lang="bash"
             title="Copy an example into your project"
           />
         </div>
-        <p class="max-w-prose">
+        <p class={ui({ maxWidth: ch(65) })}>
           Browse every component, prop, event, command, and recipe in the{" "}
           <A href="/components">component catalog</A>.
         </p>

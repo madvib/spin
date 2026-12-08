@@ -3,6 +3,9 @@
  */
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import { spinClient } from "../lib/client.ts";
+import { cx, em, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { button, join } from "@spinjs/recipes/primitives";
 
 interface IssueAnnotation {
   readonly selector: string;
@@ -53,9 +56,7 @@ export default function InboxPage() {
 
   const filtered = createMemo(() => {
     const f = filter();
-    return f === "all"
-      ? issues()
-      : issues().filter((item) => item.status === f);
+    return f === "all" ? issues() : issues().filter((item) => item.status === f);
   });
 
   async function toggleStatus(item: IssueItem) {
@@ -75,33 +76,67 @@ export default function InboxPage() {
   }
 
   return (
-    <div class="mx-auto flex w-full max-w-screen-lg flex-col gap-6 p-6">
-      <div class="flex flex-wrap items-center justify-between gap-4">
-        <div class="flex flex-col gap-1">
+    <div
+      class={ui({
+        marginInline: "auto",
+        display: "flex",
+        width: "full",
+        maxWidth: tokens.breakpoint.lg,
+        flexDirection: "column",
+        gap: tokens.spacing[6],
+        padding: tokens.spacing[6],
+      })}
+    >
+      <div
+        class={ui({
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          justifyContent: "between",
+          gap: tokens.spacing[4],
+        })}
+      >
+        <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
           <h1>Agent Inbox</h1>
-          <p class="text-muted">
-            UI annotations captured from the page FAB, stored in <code>.spin/issues.json</code> and readable via <code>spin mcp</code>.
+          <p class={ui({ color: tokens.color.text_muted })}>
+            UI annotations captured from the page FAB, stored in <code>.spin/issues.json</code> and
+            readable via <code>spin mcp</code>.
           </p>
         </div>
-        <div class="flex items-center gap-2">
-          <div class="join">
+        <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+          <div class={join({}).root}>
             <button
               type="button"
-              class={`join-item s-sm ${filter() === "open" ? "primary" : "secondary"}`}
+              class={cx(
+                "join-item",
+                filter() === "open"
+                  ? button({ tone: "primary", size: "sm" })
+                  : button({ tone: "secondary", size: "sm" }),
+              )}
               onClick={() => setFilter("open")}
             >
               Open
             </button>
             <button
               type="button"
-              class={`join-item s-sm ${filter() === "resolved" ? "primary" : "secondary"}`}
+              class={cx(
+                "join-item",
+                filter() === "resolved"
+                  ? button({ tone: "primary", size: "sm" })
+                  : button({ tone: "secondary", size: "sm" }),
+              )}
               onClick={() => setFilter("resolved")}
             >
               Resolved
             </button>
             <button
               type="button"
-              class={`join-item s-sm ${filter() === "all" ? "primary" : "secondary"}`}
+              class={cx(
+                "join-item",
+                filter() === "all"
+                  ? button({ tone: "primary", size: "sm" })
+                  : button({ tone: "secondary", size: "sm" }),
+              )}
               onClick={() => setFilter("all")}
             >
               All
@@ -109,7 +144,7 @@ export default function InboxPage() {
           </div>
           <button
             type="button"
-            class="secondary s-sm"
+            class={button({ tone: "secondary", size: "sm" })}
             onClick={() => void refresh()}
           >
             Refresh
@@ -119,63 +154,125 @@ export default function InboxPage() {
 
       <Show
         when={!loading()}
-        fallback={<p class="text-muted">Loading inbox…</p>}
+        fallback={<p class={ui({ color: tokens.color.text_muted })}>Loading inbox…</p>}
       >
         <Show
           when={filtered().length > 0}
           fallback={
             <card>
-              <div class="flex flex-col items-center gap-2 py-10 text-center">
-                <span class="i-lucide-inbox icon-lg text-muted" aria-hidden="true" />
-                <span class="type-body-emphasized">No {filter() === "all" ? "" : filter() + " "}issues</span>
-                <span class="type-caption text-muted">
-                  Use the Studio FAB → Annotate page on your running app to capture element feedback for coding agents.
+              <div
+                class={ui({
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  gap: tokens.spacing[2],
+                  paddingBlock: tokens.spacing[10],
+                  textAlign: "center",
+                })}
+              >
+                <span
+                  class={cx(
+                    "i-lucide-inbox",
+                    ui({
+                      display: "inline-block",
+                      verticalAlign: em(-0.125),
+                      fontSize: tokens.icon.lg,
+                      color: tokens.color.text_muted,
+                    }),
+                  )}
+                  aria-hidden="true"
+                />
+                <span class={ui({ textStyle: "body-emphasized" })}>
+                  No {filter() === "all" ? "" : filter() + " "}issues
+                </span>
+                <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
+                  Use the Studio FAB → Annotate page on your running app to capture element feedback
+                  for coding agents.
                 </span>
               </div>
             </card>
           }
         >
-          <div class="flex flex-col gap-3">
+          <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[3] })}>
             <For each={filtered()}>
               {(item) => (
                 <card>
                   <card-header>
-                    <card-title class="flex flex-wrap items-center gap-2">
+                    <card-title
+                      class={ui({
+                        display: "flex",
+                        flexWrap: "wrap",
+                        alignItems: "center",
+                        gap: tokens.spacing[2],
+                      })}
+                    >
                       <span>{item.title}</span>
                       <badge class={item.status === "open" ? "badge-warning" : "badge-success"}>
                         {item.status}
                       </badge>
                     </card-title>
-                    <card-description class="flex flex-wrap items-center gap-2">
+                    <card-description
+                      class={ui({
+                        display: "flex",
+                        flexWrap: "wrap",
+                        alignItems: "center",
+                        gap: tokens.spacing[2],
+                      })}
+                    >
                       <code>{item.route}</code>
                       <span>·</span>
                       <span>{item.id}</span>
                     </card-description>
-                    <card-action class="gap-2">
+                    <card-action class={ui({ gap: tokens.spacing[2] })}>
                       <button
                         type="button"
-                        class="secondary s-xs"
+                        class={button({ tone: "secondary", size: "xs" })}
                         onClick={() => void toggleStatus(item)}
                       >
                         {item.status === "open" ? "Resolve" : "Reopen"}
                       </button>
                       <button
                         type="button"
-                        class="ghost s-xs"
+                        class={button({ tone: "ghost", size: "xs" })}
                         onClick={() => void remove(item.id)}
                       >
                         Delete
                       </button>
                     </card-action>
                   </card-header>
-                  <card-content class="flex flex-col gap-2">
+                  <card-content
+                    class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}
+                  >
                     <For each={item.annotations}>
                       {(ann) => (
-                        <div class="flex flex-col gap-1 rounded-md border bg-surface p-3">
-                          <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div
+                          class={ui({
+                            display: "flex",
+                            flexDirection: "column",
+                            gap: tokens.spacing[1],
+                            borderRadius: tokens.radius.md,
+                            borderWidth: tokens.border.width,
+                            borderStyle: "solid",
+                            borderColor: tokens.color.border,
+                            backgroundColor: tokens.color.surface,
+                            padding: tokens.spacing[3],
+                          })}
+                        >
+                          <div
+                            class={ui({
+                              display: "flex",
+                              flexWrap: "wrap",
+                              alignItems: "center",
+                              justifyContent: "between",
+                              gap: tokens.spacing[2],
+                            })}
+                          >
                             <code>{ann.selector}</code>
-                            <span class="type-caption text-muted">
-                              {ann.boundingBox.width}×{ann.boundingBox.height} @ ({ann.boundingBox.x}, {ann.boundingBox.y})
+                            <span
+                              class={ui({ textStyle: "caption", color: tokens.color.text_muted })}
+                            >
+                              {ann.boundingBox.width}×{ann.boundingBox.height} @ (
+                              {ann.boundingBox.x}, {ann.boundingBox.y})
                             </span>
                           </div>
                           <p>{ann.comment}</p>

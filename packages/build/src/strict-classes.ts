@@ -407,6 +407,85 @@ export function candidatesInFile(
   return taggedCandidatesInFile(path, text, runtime).map((entry) => entry.cls);
 }
 
+/**
+ * File text with every `ui(...)` span blanked, length-preserving.
+ *
+ * Typed-call arguments are values, never classes: without this the text
+ * scan reads `"1/2"` and `"full"` out of `ui({ left: "1/2" })` as worn
+ * classes. Strings (and templates, holes and all) scan opaque, so a paren
+ * inside a value cannot unbalance the call.
+ */
+const CALL_HEADS = [
+  "ui",
+  "cx",
+  "button",
+  "badge",
+  "alert",
+  "field",
+  "swatch",
+  "panel",
+  "join",
+  "Stack",
+  "Row",
+  "Box",
+  "Grid",
+];
+
+function blankUiSpans(text: string): string {
+  const out: string[] = [];
+  let i = 0;
+  const isIdent = (ch: string): boolean => /[A-Za-z0-9_$]/.test(ch);
+  const nextHead = (from: number): { at: number; head: string } | null => {
+    let best: { at: number; head: string } | null = null;
+    for (const head of CALL_HEADS) {
+      const at = text.indexOf(head, from);
+      if (at !== -1 && (best === null || at < best.at)) best = { at, head };
+    }
+    return best;
+  };
+  while (i < text.length) {
+    const found = nextHead(i);
+    if (found === null) break;
+    const { at, head } = found;
+    let j = at + head.length;
+    while (j < text.length && /\s/.test(text[j]!)) j++;
+    const boundary = (at === 0 || !isIdent(text[at - 1]!)) && text[j] === "(";
+    if (!boundary) {
+      out.push(text.slice(i, at + head.length));
+      i = at + head.length;
+      continue;
+    }
+    out.push(text.slice(i, at));
+    let depth = 0;
+    let k = j;
+    let quote: string | null = null;
+    let escaped = false;
+    while (k < text.length) {
+      const ch = text[k]!;
+      if (quote !== null) {
+        if (escaped) escaped = false;
+        else if (ch === "\\") escaped = true;
+        else if (ch === quote) quote = null;
+      } else if (ch === "\"" || ch === "'" || ch === "`") {
+        quote = ch;
+      } else if (ch === "(") {
+        depth++;
+      } else if (ch === ")") {
+        depth--;
+        if (depth === 0) {
+          k++;
+          break;
+        }
+      }
+      k++;
+    }
+    out.push(" ".repeat(k - at));
+    i = k;
+  }
+  out.push(text.slice(i));
+  return out.join("");
+}
+
 function taggedCandidatesInFile(
   path: string,
   text: string,
@@ -417,7 +496,7 @@ function taggedCandidatesInFile(
     runtime !== undefined
   ) {
     try {
-      const stripped = text
+      const stripped = blankUiSpans(text)
         .replace(/<style(\s[^>]*)?>[\s\S]*?<\/style>/g, "")
         .replace(/<!--[\s\S]*?-->/g, "")
         .replace(/<script(\s[^>]*)?>[\s\S]*?<\/script>\s*/g, "");
@@ -457,7 +536,8 @@ function taggedCandidatesInFile(
     }
   }
   const out: Array<{ cls: string; tag?: string }> = [];
-  const prose = text.replace(/`[^`\n]*<[^`\n]*`/g, (m) => " ".repeat(m.length));
+  const code = blankUiSpans(text);
+  const prose = code.replace(/`[^`\n]*<[^`\n]*`/g, (m) => " ".repeat(m.length));
   const tagBefore = (idx: number): string | undefined => {
     const open = prose.lastIndexOf("<", idx);
     if (open === -1) return undefined;
@@ -470,10 +550,10 @@ function taggedCandidatesInFile(
     if (before === '"' || before === "'" || before === "`") continue;
     const tag = tagBefore(idx);
     const quoted = match[1] ?? match[2];
-    const list = quoted !== undefined ? quoted : staticText(match[3] ?? "");
+    const list = quoted !== undefined ? staticText(quoted) : staticText(match[3] ?? "");
     for (const cls of splitTokens(list, runtime)) out.push({ cls, tag });
   }
-  for (const match of text.matchAll(
+  for (const match of code.matchAll(
     /(?:class|className)\s*=\s*\{\s*\[([\s\S]*?)\]\s*\}/g,
   )) {
     const tag = tagBefore(match.index ?? 0);

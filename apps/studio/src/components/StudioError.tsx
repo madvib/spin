@@ -25,20 +25,42 @@ import type { JSX } from "solid-js";
  * not the failure's own words is a guess. What the studio adds is the way
  * out, and the fact that nothing was lost.
  */
+import { cx, rem, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { panel } from "@spinjs/recipes/primitives";
 function Failure(props: { error: unknown; reset: () => void }) {
-  const message = () =>
-    props.error instanceof Error ? props.error.message : String(props.error);
+  const message = () => (props.error instanceof Error ? props.error.message : String(props.error));
   return (
-    <div role="alert" class="stack panel m-4 max-w-[42rem]">
+    <div
+      role="alert"
+      class={cx(
+        panel({}).root,
+        ui({
+          display: "flex",
+          flexDirection: "column",
+          gap: tokens.spacing[4],
+          margin: tokens.spacing[4],
+          maxWidth: rem(42),
+        }),
+      )}
+    >
       <h1>The studio hit an error</h1>
-      <p class="text-muted">
-        The page could not be drawn. The theme being edited is untouched —
-        nothing it holds was lost, and the file on disk is as it was.
+      <p class={ui({ color: tokens.color.text_muted })}>
+        The page could not be drawn. The theme being edited is untouched — nothing it holds was
+        lost, and the file on disk is as it was.
       </p>
-      <pre class="overflow-auto rounded-md bg-surface-sunken type-code whitespace-pre-wrap">
+      <pre
+        class={ui({
+          overflow: "auto",
+          borderRadius: tokens.radius.md,
+          backgroundColor: tokens.color.surface_sunken,
+          textStyle: "code",
+          whiteSpace: "pre-wrap",
+        })}
+      >
         {message()}
       </pre>
-      <div class="row-sm">
+      <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
         <button type="button" onClick={() => props.reset()}>
           Try again
         </button>
@@ -60,9 +82,7 @@ function Failure(props: { error: unknown; reset: () => void }) {
  */
 export default function StudioError(props: { children: JSX.Element }) {
   return (
-    <ErrorBoundary
-      fallback={(error, reset) => <Failure error={error} reset={reset} />}
-    >
+    <ErrorBoundary fallback={(error, reset) => <Failure error={error} reset={reset} />}>
       {props.children}
     </ErrorBoundary>
   );

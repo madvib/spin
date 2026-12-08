@@ -768,7 +768,7 @@ test("icons: filters, search, size, copy, keep and remove", async () => {
     const filtered = await page.eval<string>(
       `(async () => {
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-        const first = () => document.querySelector("main [slot='primary'] button, main .drawer-flow button")?.getAttribute("aria-label") ?? "none";
+        const first = () => document.querySelector("main [slot='primary'] button")?.getAttribute("aria-label") ?? "none";
         for (let i = 0; i < 200 && first() === "none"; i++) await wait(100);
         const filters = [...document.querySelectorAll("main button")].filter((b) =>
           b.getAttribute("aria-pressed") !== null && (b.textContent ?? "").trim() !== "" &&
@@ -795,7 +795,7 @@ test("icons: filters, search, size, copy, keep and remove", async () => {
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
         const search = document.querySelector('main input[type="search"]');
         if (!(search instanceof HTMLInputElement)) return "no-search";
-        const count = () => document.querySelectorAll("main [slot='primary'] button, main .drawer-flow button").length;
+        const count = () => document.querySelectorAll("main [slot='primary'] button").length;
         search.focus();
         search.value = "";
         document.execCommand("insertText", false, "arrow-right");
@@ -838,7 +838,7 @@ test("icons: filters, search, size, copy, keep and remove", async () => {
     const copied = await page.eval<string>(
       `(async () => {
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-        const first = document.querySelector("main [slot='primary'] button, main .drawer-flow button");
+        const first = document.querySelector("main [slot='primary'] button");
         if (!first) return "no-glyph";
         first.click();
         await wait(600);

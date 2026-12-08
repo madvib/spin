@@ -12,19 +12,16 @@ test("the example mounts the input with a minimal seed", () => {
     "the example must seed nothing the component does not need",
   );
   for (const part of ["Root(", "Label(", "Control(", "Segment(", "HiddenInput("]) {
-    assert.ok(
-      html.includes(`s.${part}`),
-      `the example must bind the ${part} part`,
-    );
+    assert.ok(html.includes(`s.${part}`), `the example must bind the ${part} part`);
   }
 });
 
 test("segments highlight one at a time and placeholders read muted", () => {
   const html = read("basic");
   for (const variant of [
-    'active: "bg-primary text-on-primary"',
-    'placeholder: "text-muted"',
-    'separator: "px-0 select-none text-muted"',
+    "active: ui({ backgroundColor: tokens.color.primary, color: tokens.color.on_primary })",
+    "placeholder: ui({ color: tokens.color.text_muted })",
+    'separator: ui({ paddingInline: 0, userSelect: "none", color: tokens.color.text_muted })',
   ]) {
     assert.ok(
       html.includes(variant),
@@ -32,8 +29,7 @@ test("segments highlight one at a time and placeholders read muted", () => {
     );
   }
   assert.ok(
-    html.includes("for={s.getSegments()}") &&
-      html.includes("s.Segment(row.fieldIndex,"),
+    html.includes("for={s.getSegments()}") && html.includes("s.Segment(row.fieldIndex,"),
     "each segment must bind its own field so the active variant follows per-segment state",
   );
 });

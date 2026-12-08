@@ -17,6 +17,8 @@ import type { Composite, CompositeLadders } from "../../lib/tokens.ts";
 import { ChoiceField, ColourField, StepField } from "./CompositeEditor.tsx";
 
 /** The parts a border is made of. */
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 type Border = Extract<Composite, { type: "border" }>;
 
 /**
@@ -53,8 +55,10 @@ export default function BorderEditor(props: {
   };
 
   return (
-    <div class="stack-sm">
-      <div class="row-sm flex-wrap items-end gap-3">
+    <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
+      <div
+        class={ui({ display: "flex", alignItems: "end", gap: tokens.spacing[3], flexWrap: "wrap" })}
+      >
         <StepField
           label="Width"
           value={props.composite.width}
@@ -75,7 +79,12 @@ export default function BorderEditor(props: {
         />
       </div>
       <div
-        class="h-10 w-24 rounded-md bg-surface-raised"
+        class={ui({
+          height: tokens.spacing[10],
+          width: tokens.spacing[24],
+          borderRadius: tokens.radius.md,
+          backgroundColor: tokens.color.surface_raised,
+        })}
         style={specimen()}
         aria-hidden="true"
       />

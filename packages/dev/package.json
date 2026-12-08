@@ -291,6 +291,7 @@
     "@spinjs/build": "workspace:*",
     "@spinjs/diagnostics": "workspace:*",
     "@spinjs/preset": "workspace:*",
+    "@spinjs/recipes": "workspace:*",
     "@spinjs/server": "workspace:*",
     "@spinjs/theme": "workspace:*",
     "@types/react": "^19.0.0",

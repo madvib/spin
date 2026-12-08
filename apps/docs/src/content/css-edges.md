@@ -1,17 +1,18 @@
-A shortcut is a project-owned name for a list of atomic utilities. It expands into the same theme-backed CSS; it does not create a second styling system.
+A pattern is a project-owned name for a repeated arrangement. It expands into the same theme-backed CSS; it does not create a second styling system.
 
-## Declare static shortcuts in spin/shortcuts.json
+## Name repeated layouts with pattern calls
 
-```json
-{
-  "stack": "flex flex-col gap-4",
-  "row": "flex items-center gap-4",
-  "split": "flex items-center justify-between gap-4"
-}
+```ts
+import { Row, Stack } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+
+const stack = Stack({ gap: tokens.spacing[4] });
+const row = Row({ align: "center", gap: tokens.spacing[4] });
+const split = Row({ align: "center", justify: "between", gap: tokens.spacing[4] });
 ```
 
-The build and lints read this file, so the shortcut name and every utility inside it are validated together. An undeclared composition is an unknown class.
+The build checks every call, so a pattern name and every value inside it are validated together. An unknown value fails with a location.
 
-The bundler `shortcuts` option is an overlay for function-based shortcuts that JSON cannot express. It wins on name collisions. Keep ordinary static class lists in `spin/shortcuts.json`.
+Four patterns cover the space: `Stack`, `Row`, `Box`, and `Grid`. Anything else composes `ui()` calls — never a fifth pattern.
 
-Every utility inside a shortcut still spends the theme. If `stack` contains `gap-4`, changing `spacing.4` changes every use of `stack`.
+Every value inside a pattern still spends the theme. If a `Stack` carries `tokens.spacing[4]`, changing `spacing.4` changes every use of the pattern.

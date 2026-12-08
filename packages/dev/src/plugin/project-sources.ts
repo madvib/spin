@@ -121,7 +121,18 @@ export interface SpinPluginOptions {
    * else `"app"`.
    */
   readonly prefix?: string;
+  /**
+   * Which stylesheet tracks to emit. Default `"both"`: preset classes and
+   * typed calls concatenate. `"recipes"` emits the typed-call sheet alone
+   * (the step-18 cutover preview — whatever unstyles is still preset-fed);
+   * `"preset"` emits the class sheet alone. Gates judge sources either
+   * way; this switches output only.
+   */
+  readonly track?: StyleTrack;
 }
+
+/** The stylesheet tracks one build can emit. */
+export type StyleTrack = "both" | "recipes" | "preset";
 
 /**
  * Every utility the catalog names across the given documents.

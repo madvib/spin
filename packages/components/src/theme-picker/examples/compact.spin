@@ -1,4 +1,6 @@
 <script lang="ts">
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { themePicker } from "../theme-picker.presentation.ts";
 
 const s = themePicker({
@@ -13,26 +15,26 @@ const s = themePicker({
 });
 </script>
 
-<div {...s.Root({ base: "relative inline-flex" })}>
+<div {...s.Root({ base: ui({ position: "relative", display: "inline-flex" }) })}>
   <button
     {...s.Trigger({
-      base: "bare inline-flex items-center gap-1 rounded-md px-2 py-1 text-muted transition-colors hover:bg-surface",
+      base: `button-bare ${ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[1], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], color: tokens.color.text_muted, transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface } } })}`,
     })}
   >
-    <span class="inline-block i-lucide-palette h-4 w-4"></span>
+    <span class={`i-lucide-palette ${ui({ display: "inline-block", height: tokens.spacing[4], width: tokens.spacing[4] })}`}></span>
     <span {...s.TriggerLabel()}>{s.value}</span>
   </button>
-  <div {...s.Positioner({ base: "absolute z-dropdown" })}>
-    <div {...s.Content({ base: "rounded-lg border bg-surface p-1 shadow-lg" })}>
+  <div {...s.Positioner({ base: ui({ position: "absolute", zIndex: tokens.z_index.dropdown }) })}>
+    <div {...s.Content({ base: ui({ borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: tokens.spacing[1], boxShadow: tokens.shadow.lg }) })}>
       <div {...s.List()}>
         <template for={s.getItems()} as={row} key={row.value}>
           <div
             {...s.Item(row, {
-              base: "bare flex w-full cursor-default items-center gap-2 rounded-md px-2 py-1 type-body transition-colors hover:bg-surface-raised",
+              base: `button-bare ${ui({ display: "flex", width: "full", cursor: "default", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body", transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface_raised } } })}`,
             })}
           >
-            <span {...s.ItemLabel(row, { base: "flex-1" })}>{row.label}</span>
-            <span show={s.getItemState(row).selected} {...s.ItemIndicator(row, { base: "inline-block i-lucide-check h-3 w-3 text-primary" })}></span>
+            <span {...s.ItemLabel(row, { base: ui({ flex: 1 }) })}>{row.label}</span>
+            <span show={s.getItemState(row).selected} {...s.ItemIndicator(row, { base: `i-lucide-check ${ui({ display: "inline-block", height: tokens.spacing[3], width: tokens.spacing[3], color: tokens.color.primary })}` })}></span>
           </div>
         </template>
       </div>

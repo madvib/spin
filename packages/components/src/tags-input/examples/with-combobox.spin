@@ -1,46 +1,48 @@
 <script lang="ts">
 import { tags } from "../tags.presentation.ts";
 import { combobox } from "../../combobox/combobox.presentation.ts";
+import { outset, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 
 const t = tags({});
 const c = combobox({items: [{"value":"react","label":"React"},{"value":"solid","label":"Solid"},{"value":"svelte","label":"Svelte"},{"value":"vue","label":"Vue"}]});
 </script>
-<div class="w-full">
- <label {...t.Label({ base: "mb-1 block" })}>Frameworks</label>
+<div class={ui({ width: "full" })}>
+ <label {...t.Label({ base: ui({ marginBottom: tokens.spacing[1], display: "block" }) })}>Frameworks</label>
  <div {...t.Control({
-  base: "flex flex-wrap items-center gap-1 rounded-md border bg-surface-raised p-1",
-  focused: "ring-2 ring-border-strong",
+  base: ui({ display: "flex", flexWrap: "wrap", alignItems: "center", gap: tokens.spacing[1], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[1] }),
+  focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
  })}>
   <template for={t.getTags()} as={row}
    key={row.value + ":" + row.occurrence}>
    <span {...t.Item(row, {
-    base: "inline-flex items-center gap-1 rounded-sm border bg-surface py-1 pl-2 pr-1 type-caption",
-    highlighted: "border-primary text-primary",
+    base: ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[1], borderRadius: tokens.radius.sm, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, paddingBlock: tokens.spacing[1], paddingLeft: tokens.spacing[2], paddingRight: tokens.spacing[1], textStyle: "caption" }),
+    highlighted: ui({ borderColor: tokens.color.primary, color: tokens.color.primary }),
    })}>
-    <span {...t.ItemPreview(row, { base: "inline-flex items-center gap-1" })}>
-     <span {...t.ItemText(row, { base: "truncate" })}>{row.value}</span>
+    <span {...t.ItemPreview(row, { base: ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[1] }) })}>
+     <span {...t.ItemText(row, { base: ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }) })}>{row.value}</span>
      <button {...t.ItemDeleteTrigger(row, {
-      base: "bare inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-sm text-muted",
-      highlighted: "text-primary",
-     })}><span class="i-lucide-x type-caption" aria-hidden="true"></span></button>
+      base: `button-bare ${ui({ display: "inline-flex", height: tokens.spacing[4], width: tokens.spacing[4], flexShrink: 0, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.sm, color: tokens.color.text_muted })}`,
+      highlighted: ui({ color: tokens.color.primary }),
+     })}><span class={`i-lucide-x ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
     </span>
-    <input {...t.ItemInput(row, { base: "bare w-20 rounded-sm px-1 py-1" })}>
+    <input {...t.ItemInput(row, { base: `field-bare ${ui({ width: tokens.spacing[20], borderRadius: tokens.radius.sm, paddingInline: tokens.spacing[1], paddingBlock: tokens.spacing[1] })}` })}>
    </span>
   </template>
-  <div {...c.Root({ base: "relative flex min-w-16 flex-1" })}>
-   <input {...c.Input({ base: "bare min-w-16 flex-1" })}>
-   <button aria-hidden="true" tabindex="-1" {...c.ClearTrigger({ base: "hidden" })}></button>
+  <div {...c.Root({ base: ui({ position: "relative", display: "flex", minWidth: tokens.spacing[16], flex: 1 }) })}>
+   <input {...c.Input({ base: `button-bare ${ui({ minWidth: tokens.spacing[16], flex: 1 })}` })}>
+   <button aria-hidden="true" tabindex="-1" {...c.ClearTrigger({ base: ui({ display: "none" }) })}></button>
    <div {...c.Positioner({
-    base: "absolute left-0 top-full z-dropdown mt-1 w-full origin-top",
-    closed: "pointer-events-none invisible scale-95 opacity-0",
+    base: ui({ position: "absolute", left: 0, top: "100%", zIndex: tokens.z_index.dropdown, marginTop: tokens.spacing[1], width: "full", transformOrigin: "top" }),
+    closed: ui({ pointerEvents: "none", visibility: "invisible", scale: 0.95, opacity: 0 }),
    })}>
-    <div {...c.Content({ base: "overflow-hidden rounded-lg border bg-surface-raised shadow-lg" })}>
-     <div {...c.List({ base: "max-h-60 overflow-y-auto p-1", empty: "hidden" })}>
+    <div {...c.Content({ base: ui({ overflow: "hidden", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, boxShadow: tokens.shadow.lg }) })}>
+     <div {...c.List({ base: ui({ maxHeight: tokens.spacing[60], overflowY: "auto", padding: tokens.spacing[1] }), empty: ui({ display: "none" }) })}>
       <template for={c.getBlocks()} as={block} key={block.id}>
        <template for={c.getRows(block)} as={brow} key={brow.value}>
         <div {...c.Item(brow, {
-         base: "relative flex cursor-default select-none items-center gap-2 rounded-md px-2 py-1 type-body",
-         highlighted: "bg-surface",
+         base: ui({ position: "relative", display: "flex", cursor: "default", userSelect: "none", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body" }),
+         highlighted: ui({ backgroundColor: tokens.color.surface }),
         })}
          show={brow.label.toLowerCase().indexOf(c.inputValue.toLowerCase()) !== -1}
         >{brow.label}</div>
@@ -51,8 +53,8 @@ const c = combobox({items: [{"value":"react","label":"React"},{"value":"solid","
    </div>
   </div>
   <button aria-label="Clear tags" {...t.ClearTrigger({
-   base: "bare inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm text-muted",
-  })}><span class="i-lucide-x type-caption" aria-hidden="true"></span></button>
+   base: `button-bare ${ui({ display: "inline-flex", height: tokens.spacing[5], width: tokens.spacing[5], flexShrink: 0, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.sm, color: tokens.color.text_muted })}`,
+  })}><span class={`i-lucide-x ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
  </div>
  <input {...t.HiddenInput()} />
 </div>

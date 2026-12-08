@@ -43,7 +43,10 @@ const APP_COMPONENTS = [
   "apps/docs/spin/components",
   "apps/reference/spin/components",
 ];
-async function* walkFiles(root: string, exts: string[]): AsyncGenerator<{ path: string; isFile: boolean }> {
+async function* walkFiles(
+  root: string,
+  exts: string[],
+): AsyncGenerator<{ path: string; isFile: boolean }> {
   const entries = await readdir(root, { withFileTypes: true });
   for (const e of entries) {
     const p = `${root}/${e.name}`;
@@ -90,15 +93,15 @@ async function readersOf(path: string, source: string): Promise<void> {
   const specifiers = new Map<string, string>();
   for (const match of body.matchAll(/import\s*\{([^}]*)\}\s*from\s*["']([^"']+)["']/g)) {
     for (const name of (match[1] ?? "").split(",")) {
-      const trimmed = name.trim().split(/\s+as\s+/).pop() ?? "";
+      const trimmed =
+        name
+          .trim()
+          .split(/\s+as\s+/)
+          .pop() ?? "";
       if (trimmed.length > 0) specifiers.set(trimmed, match[2] ?? "");
     }
   }
-  for (
-    const match of body.matchAll(
-      /const\s+(\w+)\s*=\s*(\w+)\s*\(/g,
-    )
-  ) {
+  for (const match of body.matchAll(/const\s+(\w+)\s*=\s*(\w+)\s*\(/g)) {
     const binding = match[1] ?? "";
     const factory = match[2] ?? "";
     if (factory === "consume") continue;
@@ -113,7 +116,7 @@ async function readersOf(path: string, source: string): Promise<void> {
       if (spec !== undefined && (spec.startsWith("./") || spec.startsWith("../"))) {
         try {
           const url = new URL(spec, `file://${process.cwd()}/${path}`).href;
-          const mod = await import(url) as Record<string, unknown>;
+          const mod = (await import(url)) as Record<string, unknown>;
           const named = mod[factory] as { readonly manifest?: Manifest } | undefined;
           manifest = named?.manifest;
         } catch {
@@ -127,7 +130,9 @@ async function readersOf(path: string, source: string): Promise<void> {
     }
     const valid = membersOf(manifest);
     const expressions: string[] = [];
-    const markup = source.replace(/<script(\s[^>]*)?>[\s\S]*?<\/script>/g, "").replace(/<style(\s[^>]*)?>[\s\S]*?<\/style>/g, "");
+    const markup = source
+      .replace(/<script(\s[^>]*)?>[\s\S]*?<\/script>/g, "")
+      .replace(/<style(\s[^>]*)?>[\s\S]*?<\/style>/g, "");
     for (let i = 0; i < markup.length; i++) {
       if (markup[i] !== "{") continue;
       const close = matchBrace(markup, i, markup.length);
@@ -137,10 +142,7 @@ async function readersOf(path: string, source: string): Promise<void> {
       }
     }
     const refs = expressions.join("\n");
-    const pattern = new RegExp(
-      `(?<![a-zA-Z])${binding}\\.([a-zA-Z][a-zA-Z0-9_]*)`,
-      "g",
-    );
+    const pattern = new RegExp(`(?<![a-zA-Z])${binding}\\.([a-zA-Z][a-zA-Z0-9_]*)`, "g");
     for (const m of refs.matchAll(pattern)) {
       const member = m[1] ?? "";
       if (!valid.has(member)) {
@@ -163,11 +165,7 @@ function writtenHooks(dir: string): Set<string> {
     // the facts the component declares
     const facts = /export const facts = \{([\s\S]*?)\n\};/.exec(source);
     if (facts) {
-      for (
-        const match of (facts[1] ?? "").matchAll(
-          /^ {2}(?:"([^"]+)"|([a-zA-Z_$][\w$]*)):/gm,
-        )
-      ) {
+      for (const match of (facts[1] ?? "").matchAll(/^ {2}(?:"([^"]+)"|([a-zA-Z_$][\w$]*)):/gm)) {
         hooks.add(`data-${match[1] ?? match[2] ?? ""}`);
       }
     }
@@ -189,9 +187,7 @@ function hooksOf(path: string, source: string): void {
   const dir = path.slice(0, at);
   const hooks = writtenHooks(dir);
   if (hooks.size === 0) return;
-  for (
-    const match of source.matchAll(/data-\[([a-z][a-z0-9-]*)(?:=([^\]]*))?\]/g)
-  ) {
+  for (const match of source.matchAll(/data-\[([a-z][a-z0-9-]*)(?:=([^\]]*))?\]/g)) {
     const name = `data-${match[1] ?? ""}`;
     if (!hooks.has(name)) {
       problems.push(`${path}: \`${name}\` — the component never writes it`);
@@ -211,15 +207,10 @@ function hooksOf(path: string, source: string): void {
   }
 }
 
-const kebab = (name: string): string =>
-  name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
+const kebab = (name: string): string => name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
 
 /** Attributes stamped on every machine part or controlled by the platform. */
-const STYLE_STANDARD_HOOKS = new Set([
-  "data-index",
-  "data-orientation",
-  "data-scope",
-]);
+const STYLE_STANDARD_HOOKS = new Set(["data-index", "data-orientation", "data-scope"]);
 
 async function styleHooksOf(path: string, source: string): Promise<void> {
   const at = path.indexOf("/examples/");
@@ -240,7 +231,7 @@ async function styleHooksOf(path: string, source: string): Promise<void> {
   }
   if (defFile === undefined) return;
   const validParts = new Set<string>(["root"]);
-  const mod = await import(`file://${process.cwd()}/${defFile}`) as Record<string, unknown>;
+  const mod = (await import(`file://${process.cwd()}/${defFile}`)) as Record<string, unknown>;
   const def = mod["def"] as
     | { parts?: Record<string, { id?: unknown }>; slots?: Record<string, { id?: unknown }> }
     | undefined;
@@ -332,7 +323,9 @@ function elementsOf(path: string, source: string): void {
         const open = (m.index ?? 0) + 3;
         const close = matchBrace(attrs, m.index ?? 0, attrs.length);
         if (close < attrs.length && spreadStyleEntries(attrs.slice(open, close)).length > 0) {
-          problems.push(`${path}: <${tag}> mixes class= with a styled part spread — put all part classes inside the spread style config`);
+          problems.push(
+            `${path}: <${tag}> mixes class= with a styled part spread — put all part classes inside the spread style config`,
+          );
         }
       }
     }
@@ -357,14 +350,10 @@ function elementsOf(path: string, source: string): void {
     if (tag === "button") {
       const staticType = attrs.match(/type="([^"]*)"/)?.[1];
       if (hasSpread && staticType !== undefined) {
-        problems.push(
-          `${path}: <button> static type is dead — the bag owns it`,
-        );
+        problems.push(`${path}: <button> static type is dead — the bag owns it`);
       }
       if (!hasSpread && staticType === undefined && formDepth > 0) {
-        problems.push(
-          `${path}: <button> in a form without type= submits by default`,
-        );
+        problems.push(`${path}: <button> in a form without type= submits by default`);
       }
     }
   }
@@ -380,11 +369,7 @@ function classObjectsOf(path: string, source: string): void {
     for (const objMatch of inner.matchAll(/\{([^{}]+)\}/g)) {
       const obj = objMatch[1] ?? "";
       const seen = new Set<string>();
-      for (
-        const pair of obj.matchAll(
-          /(?:"([^"]+)"|'([^']+)'|([A-Za-z0-9_-]+))\s*:\s*([^,}]+)/g,
-        )
-      ) {
+      for (const pair of obj.matchAll(/(?:"([^"]+)"|'([^']+)'|([A-Za-z0-9_-]+))\s*:\s*([^,}]+)/g)) {
         const cond = (pair[4] ?? "").trim();
         if (cond.length === 0) continue;
         if (seen.has(cond)) {
@@ -398,9 +383,8 @@ function classObjectsOf(path: string, source: string): void {
   }
 }
 
-
-// Vocabulary is uno-class-check's job (generator truth, same preset +
-// themes the app builds with). This file keeps the structural traps only.
+// Call validity is uno-class-check's job (compileProject truth, every design
+// language). This file keeps the structural traps only.
 const checkSpinFile = async (path: string, exampleOnly: boolean): Promise<void> => {
   const source = await readFile(path, "utf8");
   if (extractStyle(source) !== null) {
@@ -439,9 +423,8 @@ for await (const entry of walkFiles(ROOT, [".ts"])) {
   // The scan is over CODE: a comment that says "never the global
   // document" is not a document access. The block comments are stripped
   // first, then the line comments — a `//` inside a string is neither.
-  const withoutBlocks = source.replace(
-    /\/\*[\s\S]*?\*\//g,
-    (block) => block.replace(/[^\n]/g, " "),
+  const withoutBlocks = source.replace(/\/\*[\s\S]*?\*\//g, (block) =>
+    block.replace(/[^\n]/g, " "),
   );
   const lines = withoutBlocks.split("\n").map((line) => {
     const at = line.indexOf("//");
@@ -453,9 +436,7 @@ for await (const entry of walkFiles(ROOT, [".ts"])) {
   // channels apparatus
   for (let i = 0; i < lines.length; i++) {
     if (/\bchannels\s*:\s*\{/.test(lines[i]!)) {
-      problems.push(
-        `${entry.path}:${i + 1}: channels apparatus in the bindings`,
-      );
+      problems.push(`${entry.path}:${i + 1}: channels apparatus in the bindings`);
     }
   }
   // JSON.parse

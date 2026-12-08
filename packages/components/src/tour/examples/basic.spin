@@ -1,5 +1,7 @@
 <script lang="ts">
 import { tour } from "../tour.presentation.ts";
+import { min, outset, rem, ui, vw } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 
 const s = tour({
   label: "Tour",
@@ -8,49 +10,49 @@ const s = tour({
 });
 </script>
 
-<div class="mx-auto flex w-full max-w-[20rem] flex-col items-center gap-4">
+<div class={ui({ marginInline: "auto", display: "flex", width: "full", maxWidth: rem(20), flexDirection: "column", alignItems: "center", gap: tokens.spacing[4] })}>
   <button id="tour-basic-target"
-    class="secondary s-sm">Feature button</button>
+    class="button-secondary button-sm">Feature button</button>
   <button id="tour-basic-confirm"
-    class="secondary s-sm">Confirm button</button>
+    class="button-secondary button-sm">Confirm button</button>
   <button
-    {...s.StartTrigger({ base: "s-sm" })}>Start tour</button>
+    {...s.StartTrigger({ base: "button-sm" })}>Start tour</button>
 </div>
-<div {...s.Root({ base: "contents" })}>
+<div {...s.Root({ base: ui({ display: "contents" }) })}>
   <div
     show={s.active}
-    {...s.Backdrop({ base: "pointer-events-none fixed inset-0 z-modal bg-surface-sunken opacity-70 transition-opacity duration-fast ease-decelerate" })}></div>
+    {...s.Backdrop({ base: ui({ pointerEvents: "none", position: "fixed", inset: 0, zIndex: tokens.z_index.modal, backgroundColor: tokens.color.surface_sunken, opacity: 0.7, transitionProperty: ["opacity"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }) })}></div>
 
   <div
     show={s.active}
-    {...s.Spotlight({ base: "pointer-events-none fixed z-modal rounded-lg ring-2 ring-primary transition-all duration-fast ease-decelerate" })}></div>
+    {...s.Spotlight({ base: ui({ pointerEvents: "none", position: "fixed", zIndex: tokens.z_index.modal, borderRadius: tokens.radius.lg, boxShadow: outset(0, 0, 0, 2, tokens.color.primary), transitionProperty: "all", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }) })}></div>
 
   <div
     {...s.Positioner({
-      base: "fixed z-modal w-[min(20rem,90vw)] rounded-lg border bg-surface-raised p-3 shadow-lg transition-opacity duration-fast ease-decelerate",
-      inactive: "pointer-events-none invisible opacity-0",
+      base: ui({ position: "fixed", zIndex: tokens.z_index.modal, width: min(rem(20), vw(90)), borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[3], boxShadow: tokens.shadow.lg, transitionProperty: ["opacity"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+      inactive: ui({ pointerEvents: "none", visibility: "invisible", opacity: 0 }),
     })}>
-    <div {...s.Content({ base: "flex flex-col gap-2" })}>
+    <div {...s.Content({ base: ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] }) })}>
       <template for={s.getTextRows()} as={row} key={row.key}>
-        <div class="flex items-center justify-between gap-2">
-          <span {...s.Title({ base: "type-label" })}>{row.title}</span>
-          <span {...s.ProgressText({ base: "type-caption text-muted tabular-nums" })}>{row.progress}</span>
+        <div class={ui({ display: "flex", alignItems: "center", justifyContent: "between", gap: tokens.spacing[2] })}>
+          <span {...s.Title({ base: ui({ textStyle: "label" }) })}>{row.title}</span>
+          <span {...s.ProgressText({ base: ui({ textStyle: "caption", color: tokens.color.text_muted, fontVariantNumeric: "tabular-nums" }) })}>{row.progress}</span>
         </div>
-        <p {...s.Description({ base: "text-muted" })}>{row.description}</p>
+        <p {...s.Description({ base: ui({ color: tokens.color.text_muted }) })}>{row.description}</p>
       </template>
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-1">
+      <div class={ui({ display: "flex", alignItems: "center", justifyContent: "between", gap: tokens.spacing[2] })}>
+        <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[1] })}>
           <button
-            {...s.PrevTrigger({ base: "ghost s-sm" })}>Back</button>
+            {...s.PrevTrigger({ base: "button-ghost button-sm" })}>Back</button>
           <button
-            {...s.NextTrigger({ base: "s-sm" })}>Next</button>
+            {...s.NextTrigger({ base: "button-sm" })}>Next</button>
         </div>
-        <div class="flex items-center gap-1">
+        <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[1] })}>
           <button
-            {...s.SkipTrigger({ base: "ghost s-sm" })}>Skip</button>
+            {...s.SkipTrigger({ base: "button-ghost button-sm" })}>Skip</button>
           <button
-            {...s.DismissTrigger({ base: "ghost icon s-sm" })}>
-            <span class="i-lucide-x type-caption" aria-hidden="true"></span>
+            {...s.DismissTrigger({ base: "button-ghost button-icon-only button-sm" })}>
+            <span class={`i-lucide-x ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span>
           </button>
         </div>
       </div>

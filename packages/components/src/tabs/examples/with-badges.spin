@@ -1,4 +1,6 @@
 <script lang="ts">
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { tabs } from "../tabs.presentation.ts";
 
 const s = tabs({
@@ -26,19 +28,19 @@ const s = tabs({
 });
 </script>
 
-<div {...s.Root({ base: "mx-auto flex w-full max-w-md flex-col items-center" })}>
- <div {...s.List({ base: "mb-4 flex gap-2" })}>
+<div {...s.Root({ base: ui({ marginInline: "auto", display: "flex", width: "full", maxWidth: tokens.breakpoint.md, flexDirection: "column", alignItems: "center" }) })}>
+ <div {...s.List({ base: ui({ marginBottom: tokens.spacing[4], display: "flex", gap: tokens.spacing[2] }) })}>
   <template for={s.items} as={row} key={row.value}>
    <button
     {...s.Trigger(row, {
-     base: "bare flex flex-col items-center gap-1 rounded-md px-4 py-3 type-label transition-all",
-     selected: "bg-surface shadow-sm",
-     notSelected: "text-muted",
+     base: `button-bare ${ui({ display: "flex", flexDirection: "column", alignItems: "center", gap: tokens.spacing[1], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[4], paddingBlock: tokens.spacing[3], textStyle: "label", transitionProperty: "all" })}`,
+     selected: ui({ backgroundColor: tokens.color.surface, boxShadow: tokens.shadow.sm }),
+     notSelected: ui({ color: tokens.color.text_muted }),
     })}
-   ><span class="bare grid h-6 w-6 place-items-center rounded-full type-caption-emphasized aria-[selected=true]:bg-selected aria-[selected=true]:text-on-selected aria-[selected=false]:bg-surface-sunken aria-[selected=false]:text-muted" aria-hidden="true">{row.badge}</span><span>{row.label}</span></button>
+   ><span class={`button-bare ${ui({ display: "grid", height: tokens.spacing[6], width: tokens.spacing[6], placeItems: "center", borderRadius: tokens.radius.full, textStyle: "caption-emphasized" })}`} aria-hidden="true">{row.badge}</span><span>{row.label}</span></button>
   </template>
  </div>
  <template for={s.items} as={row} key={row.value}>
-  <p {...s.Content(row, { base: "text-center text-muted" })}>{row.content}</p>
+  <p {...s.Content(row, { base: ui({ textAlign: "center", color: tokens.color.text_muted }) })}>{row.content}</p>
  </template>
 </div>

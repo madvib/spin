@@ -8,15 +8,15 @@ import type { JSX } from "solid-js";
 import { docsPageContext } from "../shell/nav.ts";
 import { mode, Section as SharedSection, theme } from "@spinjs/kit";
 import { designLanguages, isDesignLanguage } from "@spinjs/theme";
+import { ch, cx, em, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { button } from "@spinjs/recipes/primitives";
 
 export function serializeMainToMarkdown(
   main: HTMLElement,
   meta: { title: string; description?: string; path: string },
 ): string {
-  const lines: string[] = [
-    "---",
-    `title: ${JSON.stringify(meta.title)}`,
-  ];
+  const lines: string[] = ["---", `title: ${JSON.stringify(meta.title)}`];
   if (meta.description) {
     lines.push(`description: ${JSON.stringify(meta.description)}`);
   }
@@ -51,7 +51,12 @@ export function serializeMainToMarkdown(
     }
   };
   walk(main);
-  return lines.join("\n").replace(/\n{3,}/g, "\n\n").trim() + "\n";
+  return (
+    lines
+      .join("\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim() + "\n"
+  );
 }
 
 export function PageHeader(props: {
@@ -97,22 +102,80 @@ export function PageHeader(props: {
   };
 
   return (
-    <header class="mb-8 flex flex-col gap-3 border-b pb-6">
+    <header
+      class={ui({
+        marginBottom: tokens.spacing[8],
+        display: "flex",
+        flexDirection: "column",
+        gap: tokens.spacing[3],
+        borderBottomWidth: tokens.border.width,
+        borderStyle: "solid",
+        borderColor: tokens.color.border,
+        paddingBottom: tokens.spacing[6],
+      })}
+    >
       <div
         data-md-ignore="true"
-        class="flex flex-wrap items-center justify-between gap-2"
+        class={ui({
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          justifyContent: "between",
+          gap: tokens.spacing[2],
+        })}
       >
-        <span class="type-overline uppercase text-primary">
+        <span
+          class={ui({
+            textStyle: "overline",
+            textTransform: "uppercase",
+            color: tokens.color.primary,
+          })}
+        >
           {groupLabel()}
         </span>
-        <div class="flex flex-wrap items-center gap-2">
+        <div
+          class={ui({
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            gap: tokens.spacing[2],
+          })}
+        >
           <Show when={props.playgroundExample}>
             {(ex) => (
               <A
                 href={`/playground?example=${ex()}`}
-                class="inline-flex items-center gap-1 rounded-md border bg-surface-raised px-2 py-1 type-code no-underline transition-colors duration-fast hover:border-primary hover:text-primary"
+                class={ui({
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: tokens.spacing[1],
+                  borderRadius: tokens.radius.md,
+                  borderWidth: tokens.border.width,
+                  borderStyle: "solid",
+                  borderColor: tokens.color.border,
+                  backgroundColor: tokens.color.surface_raised,
+                  paddingInline: tokens.spacing[2],
+                  paddingBlock: tokens.spacing[1],
+                  textStyle: "code",
+                  textDecorationLine: "none",
+                  transitionProperty: "colors",
+                  transitionDuration: tokens.motion.duration.fast,
+                  states: {
+                    hover: { borderColor: tokens.color.primary, color: tokens.color.primary },
+                  },
+                })}
               >
-                <span class="i-lucide-play icon-sm" aria-hidden="true" />
+                <span
+                  class={cx(
+                    "i-lucide-play",
+                    ui({
+                      display: "inline-block",
+                      verticalAlign: em(-0.125),
+                      fontSize: tokens.icon.sm,
+                    }),
+                  )}
+                  aria-hidden="true"
+                />
                 <span>Playground</span>
               </A>
             )}
@@ -120,30 +183,37 @@ export function PageHeader(props: {
           <button
             type="button"
             onClick={onCopyMarkdown}
-             class="subtle s-xs inline-flex items-center gap-1 type-code text-muted transition-colors duration-fast"
+            class={cx(
+              button({ tone: "subtle", size: "xs" }),
+              ui({
+                display: "inline-flex",
+                alignItems: "center",
+                gap: tokens.spacing[1],
+                textStyle: "code",
+                color: tokens.color.text_muted,
+                transitionProperty: "colors",
+                transitionDuration: tokens.motion.duration.fast,
+              }),
+            )}
           >
             <span
               class={
                 copiedMd()
-                  ? "i-lucide-check icon-sm text-primary"
+                  ? cx("i-lucide-check icon-sm", ui({ color: tokens.color.primary }))
                   : "i-lucide-file-text icon-sm"
               }
               aria-hidden="true"
             />
             <span>{copiedMd() ? "Copied .md" : "Copy Markdown"}</span>
           </button>
-          <a
-            href={mdHref()}
-            target="_blank"
-            rel="noreferrer"
-          >
+          <a href={mdHref()} target="_blank" rel="noreferrer">
             View .md
           </a>
         </div>
       </div>
       <h1>{props.title}</h1>
       <Show when={props.lede}>
-        <p class="max-w-prose text-muted">{props.lede}</p>
+        <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>{props.lede}</p>
       </Show>
     </header>
   );
@@ -162,7 +232,11 @@ export function Section(props: {
       id={props.id}
       fact={props.fact}
       note={props.note}
-      class="mb-10 w-full scroll-mt-20"
+      class={ui({
+        marginBottom: tokens.spacing[10],
+        width: "full",
+        scrollMarginTop: tokens.spacing[20],
+      })}
       muted
     >
       {props.children}
@@ -172,7 +246,19 @@ export function Section(props: {
 
 export function Chip(props: { children: JSX.Element }): JSX.Element {
   return (
-    <span class="rounded-sm border bg-surface-raised px-2 py-1 type-code text-muted">
+    <span
+      class={ui({
+        borderRadius: tokens.radius.sm,
+        borderWidth: tokens.border.width,
+        borderStyle: "solid",
+        borderColor: tokens.color.border,
+        backgroundColor: tokens.color.surface_raised,
+        paddingInline: tokens.spacing[2],
+        paddingBlock: tokens.spacing[1],
+        textStyle: "code",
+        color: tokens.color.text_muted,
+      })}
+    >
       {props.children}
     </span>
   );
@@ -181,7 +267,11 @@ export function Chip(props: { children: JSX.Element }): JSX.Element {
 export function Probe(props: { children: JSX.Element }): JSX.Element {
   return (
     <div
-      class="rounded-sm bg-surface p-3"
+      class={ui({
+        borderRadius: tokens.radius.sm,
+        backgroundColor: tokens.color.surface,
+        padding: tokens.spacing[3],
+      })}
       data-theme={theme()}
       data-mode={mode() === "dark" ? "light" : "dark"}
     >
@@ -197,5 +287,7 @@ export interface ThemeDocument {
 
 export function languageDoc(): ThemeDocument {
   const name = theme();
-  return (isDesignLanguage(name) ? designLanguages[name] : designLanguages.editorial) as ThemeDocument;
+  return (
+    isDesignLanguage(name) ? designLanguages[name] : designLanguages.editorial
+  ) as ThemeDocument;
 }

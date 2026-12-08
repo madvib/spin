@@ -89,7 +89,7 @@ async function sheetFor(markup: string, doc: Record<string, unknown>) {
  * The declarations emitted under a target selector, merged across yields.
  *
  * Tag rules emit under bare tags (`p`, `a`), the button under its group
- * (`:is(button, …)`), variants under their class (`.danger`). A selector
+ * (`:is(button, …)`), variants under their class (`.button-danger`). A selector
  * matches when one of its comma-separated parts IS the target — substring
  * matching would let `caption` answer for `a`. Merging is what the cascade
  * does, and a font declaration on any of the yields is a font the element

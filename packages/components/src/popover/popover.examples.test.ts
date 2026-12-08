@@ -10,7 +10,6 @@ const STEMS = readdirSync(new URL("./examples/", import.meta.url))
   .map((file) => file.slice(0, -".spin".length))
   .sort();
 
-
 test("every specimen grounds its panel under the trigger", () => {
   for (const stem of STEMS) {
     const html = read(stem);
@@ -18,11 +17,11 @@ test("every specimen grounds its panel under the trigger", () => {
     assert.ok(at !== -1, `${stem} must spread the content bag`);
     const tag = html.slice(at, html.indexOf(">", at));
     assert.ok(
-      tag.includes("position-area-bottom-span-right"),
+      tag.includes('positionArea: "bottom span-right"'),
       `${stem} must place the panel under the trigger, left-aligned`,
     );
     assert.ok(
-      tag.includes("m-0"),
+      tag.includes("margin: 0"),
       `${stem} must zero the UA auto margin or the panel centers`,
     );
   }
@@ -33,11 +32,13 @@ test("every specimen draws the panel surface from utilities", () => {
     const html = read(stem);
     const at = html.indexOf("{...ctl.Content(");
     const tag = html.slice(at, html.indexOf(">", at));
-    for (const cls of ["rounded-lg", "border", "bg-surface-raised", "shadow-lg"]) {
-      assert.ok(
-        tag.includes(cls),
-        `${stem} must carry the ${cls} surface utility`,
-      );
+    for (const cls of [
+      "borderRadius: tokens.radius.lg",
+      "borderWidth: tokens.border.width",
+      "backgroundColor: tokens.color.surface_raised",
+      "boxShadow: tokens.shadow.lg",
+    ]) {
+      assert.ok(tag.includes(cls), `${stem} must carry the ${cls} surface utility`);
     }
   }
 });
@@ -52,10 +53,11 @@ test("every trigger names itself accessibly", () => {
     const close = after.indexOf(">");
     const tag = open + after.slice(0, close);
     const body = after.slice(close + 1, close + 120);
-    const named = tag.includes("aria-label")
-      || tag.includes("aria-labelledby")
-      || />([^<>]*[A-Za-z][^<>]*)</.test(after.slice(0, close + 120))
-      || /sr-only">[^<]+</.test(body);
+    const named =
+      tag.includes("aria-label") ||
+      tag.includes("aria-labelledby") ||
+      />([^<>]*[A-Za-z][^<>]*)</.test(after.slice(0, close + 120)) ||
+      /sr-only">[^<]+</.test(body);
     assert.ok(named, `${stem} must name its trigger`);
   }
 });

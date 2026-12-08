@@ -1,5 +1,6 @@
 import { COMPONENT_GROUPS, COMPONENT_ICONS, CONTROLLERS } from "@spinjs/components";
 import { exampleSources, mountTag } from "@spinjs/components/examples";
+import { ui } from "@spinjs/recipes/runtime";
 import "@spinjs/components/examples";
 import { EXAMPLE_ONLOAD } from "@spinjs/dev/examples";
 
@@ -32,7 +33,7 @@ for (const [machine, sources] of exampleSources()) {
     const onLoad = EXAMPLE_ONLOAD[key];
     group.examples.push({
       name: titleOf(stem),
-      html: `<${tag} class="flex w-full min-w-0 flex-col items-center"></${tag}>`,
+      html: `<${tag} class="${ui({ display: "flex", width: "full", minWidth: 0, flexDirection: "column", alignItems: "center" })}"></${tag}>`,
       source: html,
       ...(onLoad !== undefined ? { onLoad } : {}),
     });

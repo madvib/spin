@@ -29,10 +29,7 @@ test("every example shows exactly one icon per state", () => {
       `${stem} example must gate three icons, found ${gates.length}`,
     );
     for (const icon of ["sun", "moon", "monitor"]) {
-      assert.ok(
-        html.includes(`i-lucide-${icon}`),
-        `${stem} example must carry the ${icon} icon`,
-      );
+      assert.ok(html.includes(`i-lucide-${icon}`), `${stem} example must carry the ${icon} icon`);
     }
   }
 });
@@ -51,7 +48,7 @@ test("every example dims the trigger when disabled", () => {
     const html = read(stem);
     const trigger = html.slice(html.indexOf("s.Trigger({"));
     assert.ok(
-      /s\.Trigger\(\{[^}]*disabled:\s*"opacity-50 cursor-not-allowed"/.test(
+      /s\.Trigger\(\{[\s\S]*?disabled:\s*ui\(\{ opacity: 0\.5, cursor: "not-allowed" \}\)/.test(
         trigger,
       ),
       `${stem} example must dim the dead trigger via the disabled variant on s.Trigger`,

@@ -5,13 +5,9 @@ import { createMemo, createSignal, For } from "solid-js";
 import type { JSX } from "solid-js";
 import { A } from "@solidjs/router";
 import { animationContract } from "@spinjs/preset";
-import {
-  PageHeader,
-  PropList,
-  Section,
-  languageDoc,
-  type PropEntry,
-} from "../../../ui/index.ts";
+import { PageHeader, PropList, Section, languageDoc, type PropEntry } from "../../../ui/index.ts";
+import { ch, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 
 function typeStyleNames(): readonly string[] {
   const font = (languageDoc() as Record<string, unknown>)["font"] as
@@ -39,9 +35,8 @@ function useReferenceGroups(): readonly UtilityGroupSpec[] {
       title: "Display, Flexbox & Grid",
       summary: (
         <>
-          Standard CSS display, flexbox, grid, and list layout classes. Declare
-          reusable multi-class helpers on{" "}
-          <A href="/docs/utilities/shortcuts">Shortcuts</A>.
+          Standard CSS display, flexbox, grid, and list layout classes. Declare reusable multi-class
+          helpers on <A href="/docs/utilities/patterns">Patterns</A>.
         </>
       ),
       rules: [
@@ -64,9 +59,8 @@ function useReferenceGroups(): readonly UtilityGroupSpec[] {
       title: "Spacing (Padding, Margin & Gap)",
       summary: (
         <>
-          Padding, margin, and gap classes backed by your theme's spacing scale.
-          See <A href="/docs/theme/reference#groups">Token Reference</A> for
-          exact step values.
+          Padding, margin, and gap classes backed by your theme's spacing scale. See{" "}
+          <A href="/docs/theme/reference#groups">Token Reference</A> for exact step values.
         </>
       ),
       rules: [
@@ -85,8 +79,7 @@ function useReferenceGroups(): readonly UtilityGroupSpec[] {
         {
           name: "gap-<step> / gap-x-<step> / gap-y-<step>",
           badge: "gap",
-          description:
-            "Row and column spacing inside flex and grid containers.",
+          description: "Row and column spacing inside flex and grid containers.",
         },
       ],
     },
@@ -95,9 +88,8 @@ function useReferenceGroups(): readonly UtilityGroupSpec[] {
       title: "Backgrounds, Text & Borders",
       summary: (
         <>
-          Semantic color utilities that switch automatically between light and
-          dark modes. Live examples on{" "}
-          <A href="/docs/utilities/surfaces">Surfaces</A>.
+          Semantic color utilities that switch automatically between light and dark modes. Live
+          examples on <A href="/docs/utilities/surfaces">Surfaces</A>.
         </>
       ),
       rules: [
@@ -116,34 +108,29 @@ function useReferenceGroups(): readonly UtilityGroupSpec[] {
         {
           name: "border-<role> / divide-<role> / ring-<role>",
           badge: "strokes",
-          description:
-            "Border, child divider, and focus-ring colors from your theme palette.",
+          description: "Border, child divider, and focus-ring colors from your theme palette.",
         },
       ],
     },
     {
       id: "sizing",
       title: "Sizing & Containers",
-      summary:
-        "Width, height, viewport, and reading-width container classes.",
+      summary: "Width, height, viewport, and reading-width container classes.",
       rules: [
         {
           name: "w-<step> / h-<step> / size-<step> / min-w-* / max-w-*",
           badge: "scale",
-          description:
-            "Fixed and bounded dimensions backed by your theme's spacing scale.",
+          description: "Fixed and bounded dimensions backed by your theme's spacing scale.",
         },
         {
           name: "w-full / w-fit / h-full / h-dvh / min-w-0 / min-h-0",
           badge: "keywords",
-          description:
-            "Percentage, dynamic viewport, and intrinsic content sizing.",
+          description: "Percentage, dynamic viewport, and intrinsic content sizing.",
         },
         {
           name: "max-w-prose / max-w-screen-<sm|md|lg|xl>",
           badge: "containers",
-          description:
-            "Readable 65ch prose measure and responsive page container widths.",
+          description: "Readable 65ch prose measure and responsive page container widths.",
         },
       ],
     },
@@ -152,8 +139,8 @@ function useReferenceGroups(): readonly UtilityGroupSpec[] {
       title: "Typography & Icons",
       summary: (
         <>
-          Named typographic voices and offline Iconify icon classes. Live
-          specimens in <A href="/docs/theme/long-form">Long-form content</A>.
+          Named typographic voices and offline Iconify icon classes. Live specimens in{" "}
+          <A href="/docs/theme/long-form">Long-form content</A>.
         </>
       ),
       rules: [
@@ -161,15 +148,13 @@ function useReferenceGroups(): readonly UtilityGroupSpec[] {
           name: "type-<style>",
           badge: "type voices",
           description: (
-            <div class="flex flex-col gap-2">
+            <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
               <span>
-                Applies a complete typographic style (font family, size, weight,
-                line height, and letter spacing) in a single class:
+                Applies a complete typographic style (font family, size, weight, line height, and
+                letter spacing) in a single class:
               </span>
-              <span class="flex flex-wrap gap-1">
-                <For each={typeStyleNames()}>
-                  {(name) => <code>type-{name}</code>}
-                </For>
+              <span class={ui({ display: "flex", flexWrap: "wrap", gap: tokens.spacing[1] })}>
+                <For each={typeStyleNames()}>{(name) => <code>type-{name}</code>}</For>
               </span>
             </div>
           ),
@@ -197,7 +182,7 @@ function useReferenceGroups(): readonly UtilityGroupSpec[] {
           name: "border / border-strong / border-<t|r|b|l|x|y|s|e>",
           badge: "borders",
           description:
-            "1px theme borders on all or individual sides, plus divide-x and divide-y between children.",
+            "1px theme borders on all or individual sides; use gap + item borders instead of divide utilities.",
         },
         {
           name: "rounded-<none|sm|md|lg|xl|full>",
@@ -219,8 +204,7 @@ function useReferenceGroups(): readonly UtilityGroupSpec[] {
         {
           name: "relative / absolute / fixed / sticky & inset-* / top|right|bottom|left-*",
           badge: "position",
-          description:
-            "Positioning modes and edge offsets from your spacing scale.",
+          description: "Positioning modes and edge offsets from your spacing scale.",
         },
         {
           name: "z-<base|dropdown|sticky|modal|popover|toast>",
@@ -235,16 +219,15 @@ function useReferenceGroups(): readonly UtilityGroupSpec[] {
       title: "Transitions & Animations",
       summary: (
         <>
-          Theme-paced state transitions and entrance keyframes. Interactive
-          demos on <A href="/docs/utilities/motion">Motion</A>.
+          Theme-paced state transitions and entrance keyframes. Interactive demos on{" "}
+          <A href="/docs/utilities/motion">Motion</A>.
         </>
       ),
       rules: [
         {
           name: "transition-colors / transition-all & duration-<fast|base|slow> & ease-<curve>",
           badge: "transitions",
-          description:
-            "Smooth property transitions timed by your theme's motion scale.",
+          description: "Smooth property transitions timed by your theme's motion scale.",
         },
         {
           name: animationContract.variants.join(" / "),
@@ -267,23 +250,21 @@ export default function Catalog(): JSX.Element {
     return groups
       .map((group) => {
         if (group.title.toLowerCase().includes(q)) return group;
-        const rules = group.rules.filter((rule) =>
-          rule.name.toLowerCase().includes(q),
-        );
+        const rules = group.rules.filter((rule) => rule.name.toLowerCase().includes(q));
         return { ...group, rules };
       })
       .filter((g) => g.rules.length > 0);
   });
 
   return (
-    <main class="flex flex-col">
+    <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
         title="Utility Catalog"
         lede="Complete lookup for Spin's layout, spacing, surface, typography, and motion utilities."
       />
 
-      <div class="mb-6">
-        <label class="flex items-center gap-2">
+      <div class={ui({ marginBottom: tokens.spacing[6] })}>
+        <label class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
           <input
             type="search"
             value={query()}
@@ -297,7 +278,7 @@ export default function Catalog(): JSX.Element {
       <For each={filteredGroups()}>
         {(group) => (
           <Section id={group.id} title={group.title}>
-            <p class="max-w-prose text-muted">{group.summary}</p>
+            <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>{group.summary}</p>
             <PropList items={group.rules} />
           </Section>
         )}

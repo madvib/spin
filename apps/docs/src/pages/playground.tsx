@@ -11,6 +11,9 @@ import {
   type PlaygroundFramework,
 } from "../playground/jibe-playground.tsx";
 import type { Subject } from "../../examples/shared.ts";
+import { animate, cx, em, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { button } from "@spinjs/recipes/primitives";
 
 interface Preset {
   readonly title: string;
@@ -37,26 +40,98 @@ export default function PlaygroundPage(): JSX.Element {
   const [examplesOpen, setExamplesOpen] = createSignal(false);
   const current = (): Preset => PRESETS[preset()] ?? PRESETS[0]!;
   return (
-    <div class="flex h-full flex-col bg-surface">
-      <div class="relative z-dropdown flex h-10 min-w-0 shrink-0 items-center justify-between gap-3 overflow-visible border-b bg-surface-raised px-4">
-        <div class="flex min-w-0 items-center gap-3">
-          <div class="relative shrink-0">
+    <div
+      class={ui({
+        display: "flex",
+        height: "full",
+        flexDirection: "column",
+        backgroundColor: tokens.color.surface,
+      })}
+    >
+      <div
+        class={ui({
+          position: "relative",
+          zIndex: tokens.z_index.dropdown,
+          display: "flex",
+          height: tokens.spacing[10],
+          minWidth: 0,
+          flexShrink: 0,
+          alignItems: "center",
+          justifyContent: "between",
+          gap: tokens.spacing[3],
+          overflow: "visible",
+          borderBottomWidth: tokens.border.width,
+          borderStyle: "solid",
+          borderColor: tokens.color.border,
+          backgroundColor: tokens.color.surface_raised,
+          paddingInline: tokens.spacing[4],
+        })}
+      >
+        <div
+          class={ui({ display: "flex", minWidth: 0, alignItems: "center", gap: tokens.spacing[3] })}
+        >
+          <div class={ui({ position: "relative", flexShrink: 0 })}>
             <button
               type="button"
               aria-haspopup="listbox"
               aria-expanded={examplesOpen()}
               onClick={() => setExamplesOpen((open) => !open)}
-              class="subtle s-xs inline-flex h-8 items-center gap-2 transition-colors"
+              class={cx(
+                button({ tone: "subtle", size: "xs" }),
+                ui({
+                  display: "inline-flex",
+                  height: tokens.spacing[8],
+                  alignItems: "center",
+                  gap: tokens.spacing[2],
+                  transitionProperty: "colors",
+                }),
+              )}
             >
-              <span class="i-lucide-sparkles icon-sm text-primary" aria-hidden="true" />
+              <span
+                class={cx(
+                  "i-lucide-sparkles",
+                  ui({
+                    display: "inline-block",
+                    verticalAlign: em(-0.125),
+                    fontSize: tokens.icon.sm,
+                    color: tokens.color.primary,
+                  }),
+                )}
+                aria-hidden="true"
+              />
               <span>{current().title}</span>
-              <span class="i-lucide-chevron-down icon-sm text-muted" aria-hidden="true" />
+              <span
+                class={cx(
+                  "i-lucide-chevron-down",
+                  ui({
+                    display: "inline-block",
+                    verticalAlign: em(-0.125),
+                    fontSize: tokens.icon.sm,
+                    color: tokens.color.text_muted,
+                  }),
+                )}
+                aria-hidden="true"
+              />
             </button>
             <Show when={examplesOpen()}>
               <div
                 role="listbox"
                 aria-label="examples"
-                class="absolute left-0 top-full z-dropdown mt-1 min-w-56 rounded-md border bg-surface-raised p-1 shadow-lg"
+                class={ui({
+                  position: "absolute",
+                  left: 0,
+                  top: "full",
+                  zIndex: tokens.z_index.dropdown,
+                  marginTop: tokens.spacing[1],
+                  minWidth: tokens.spacing[56],
+                  borderRadius: tokens.radius.md,
+                  borderWidth: tokens.border.width,
+                  borderStyle: "solid",
+                  borderColor: tokens.color.border,
+                  backgroundColor: tokens.color.surface_raised,
+                  padding: tokens.spacing[1],
+                  boxShadow: tokens.shadow.lg,
+                })}
               >
                 <For each={PRESETS}>
                   {(item, index) => (
@@ -68,15 +143,59 @@ export default function PlaygroundPage(): JSX.Element {
                         setPreset(index());
                         setExamplesOpen(false);
                       }}
-                      class={`bare flex h-8 w-full items-center justify-between gap-2 rounded-sm px-3 text-left type-label transition-colors ${
+                      class={
                         preset() === index()
-                          ? "bg-surface text-primary"
-                          : "hover:bg-surface"
-                      }`}
+                          ? cx(
+                              button({ tone: "bare" }),
+                              ui({
+                                display: "flex",
+                                height: tokens.spacing[8],
+                                width: "full",
+                                alignItems: "center",
+                                justifyContent: "between",
+                                gap: tokens.spacing[2],
+                                borderRadius: tokens.radius.sm,
+                                paddingInline: tokens.spacing[3],
+                                textAlign: "left",
+                                textStyle: "label",
+                                backgroundColor: tokens.color.surface,
+                                color: tokens.color.primary,
+                                transitionProperty: "colors",
+                              }),
+                            )
+                          : cx(
+                              button({ tone: "bare" }),
+                              ui({
+                                display: "flex",
+                                height: tokens.spacing[8],
+                                width: "full",
+                                alignItems: "center",
+                                justifyContent: "between",
+                                gap: tokens.spacing[2],
+                                borderRadius: tokens.radius.sm,
+                                paddingInline: tokens.spacing[3],
+                                textAlign: "left",
+                                textStyle: "label",
+                                transitionProperty: "colors",
+                                states: { hover: { backgroundColor: tokens.color.surface } },
+                              }),
+                            )
+                      }
                     >
                       <span>{item.title}</span>
                       <Show when={preset() === index()}>
-                        <span class="i-lucide-check icon-sm text-primary" aria-hidden="true" />
+                        <span
+                          class={cx(
+                            "i-lucide-check",
+                            ui({
+                              display: "inline-block",
+                              verticalAlign: em(-0.125),
+                              fontSize: tokens.icon.sm,
+                              color: tokens.color.primary,
+                            }),
+                          )}
+                          aria-hidden="true"
+                        />
                       </Show>
                     </button>
                   )}
@@ -88,7 +207,18 @@ export default function PlaygroundPage(): JSX.Element {
           <div
             role="group"
             aria-label="framework"
-            class="inline-flex h-8 items-center gap-1 rounded-md border bg-surface p-1"
+            class={ui({
+              display: "inline-flex",
+              height: tokens.spacing[8],
+              alignItems: "center",
+              gap: tokens.spacing[1],
+              borderRadius: tokens.radius.md,
+              borderWidth: tokens.border.width,
+              borderStyle: "solid",
+              borderColor: tokens.color.border,
+              backgroundColor: tokens.color.surface,
+              padding: tokens.spacing[1],
+            })}
           >
             <For each={FRAMEWORKS}>
               {(fw) => {
@@ -98,11 +228,39 @@ export default function PlaygroundPage(): JSX.Element {
                     type="button"
                     aria-pressed={active()}
                     onClick={() => setFramework(fw.id)}
-                    class={`bare inline-flex h-6 items-center justify-center rounded-sm px-2 type-caption-emphasized transition-colors ${
+                    class={
                       active()
-                        ? "bg-primary text-on-primary"
-                        : "text-muted hover:bg-surface-raised"
-                    }`}
+                        ? cx(
+                            button({ tone: "bare" }),
+                            ui({
+                              display: "inline-flex",
+                              height: tokens.spacing[6],
+                              alignItems: "center",
+                              justifyContent: "center",
+                              borderRadius: tokens.radius.sm,
+                              paddingInline: tokens.spacing[2],
+                              textStyle: "caption-emphasized",
+                              backgroundColor: tokens.color.primary,
+                              color: tokens.color.on_primary,
+                              transitionProperty: "colors",
+                            }),
+                          )
+                        : cx(
+                            button({ tone: "bare" }),
+                            ui({
+                              display: "inline-flex",
+                              height: tokens.spacing[6],
+                              alignItems: "center",
+                              justifyContent: "center",
+                              borderRadius: tokens.radius.sm,
+                              paddingInline: tokens.spacing[2],
+                              textStyle: "caption-emphasized",
+                              color: tokens.color.text_muted,
+                              transitionProperty: "colors",
+                              states: { hover: { backgroundColor: tokens.color.surface_raised } },
+                            }),
+                          )
+                    }
                   >
                     {fw.label}
                   </button>
@@ -115,17 +273,36 @@ export default function PlaygroundPage(): JSX.Element {
         <Show when={updating()}>
           <span
             role="status"
-            class="flex shrink-0 items-center gap-2 type-caption text-muted"
+            class={ui({
+              display: "flex",
+              flexShrink: 0,
+              alignItems: "center",
+              gap: tokens.spacing[2],
+              textStyle: "caption",
+              color: tokens.color.text_muted,
+            })}
           >
             <span
-              class="i-lucide-loader-circle icon-sm animate-spin"
+              class={cx(
+                "i-lucide-loader-circle",
+                ui({
+                  display: "inline-block",
+                  verticalAlign: em(-0.125),
+                  fontSize: tokens.icon.sm,
+                  animation: animate(
+                    "spin",
+                    tokens.motion.duration.loop,
+                    tokens.motion.easing.linear,
+                  ),
+                }),
+              )}
               aria-hidden="true"
             />
             <span>Bundling…</span>
           </span>
         </Show>
       </div>
-      <div class="min-h-0 flex-1">
+      <div class={ui({ minHeight: 0, flex: 1 })}>
         <SpinEmbed
           files={{}}
           framework={framework()}

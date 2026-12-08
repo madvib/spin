@@ -37,6 +37,8 @@ const PACKAGES: Readonly<Record<string, string>> = {
   "@spinjs/dev": "packages/dev",
   "@spinjs/components/runtime": "packages/components",
   "@spinjs/components": "packages/components",
+  "@spinjs/recipes": "packages/recipes",
+  "@spinjs/theme": "packages/theme",
 };
 
 function specifiers(): readonly string[] {

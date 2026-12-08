@@ -48,7 +48,7 @@
     },
     "tracking": {
       "$type": "dimension",
-      "$description": "How far the letters sit from each other. A theme has a real opinion here — the open end is what separates a plain label from a shouted one — so the ramp is tokens rather than the handful of `em` values the utilities would otherwise carry.",
+      "$description": "How far the letters sit from each other. A theme has a real opinion here \u2014 the open end is what separates a plain label from a shouted one \u2014 so the ramp is tokens rather than the handful of `em` values the utilities would otherwise carry.",
       "tighter": {
         "$value": "-0.05em"
       },
@@ -70,7 +70,7 @@
     },
     "leading": {
       "$type": "dimension",
-      "$description": "How far the lines sit from each other. A theme has a real opinion here — the open end is what separates a poster from a wall of text — so the ramp is tokens rather than the handful of bare numbers the utilities would otherwise carry.",
+      "$description": "How far the lines sit from each other. A theme has a real opinion here \u2014 the open end is what separates a poster from a wall of text \u2014 so the ramp is tokens rather than the handful of bare numbers the utilities would otherwise carry.",
       "none": {
         "$value": 1
       },
@@ -98,7 +98,7 @@
       },
       "brand": {
         "$type": "typography",
-        "$description": "Brand — the lockup wordmark voice spending font.family.brand.",
+        "$description": "Brand \u2014 the lockup wordmark voice spending font.family.brand.",
         "$value": {
           "family": "{font.family.brand}",
           "size": "{font.size.lg}",
@@ -239,6 +239,14 @@
       "$description": "Resting elevation for cards, panels, and dialogs."
     }
   },
+  "surface": {
+    "$description": "Optical frost across translucent containers and controls. Off (0px) unless a theme overrides it.",
+    "blur": {
+      "$type": "dimension",
+      "$value": "0px",
+      "$description": "Backdrop blur radius; glass themes raise this."
+    }
+  },
   "border": {
     "$type": "dimension",
     "$extensions": {
@@ -257,7 +265,7 @@
     },
     "width-4": {
       "$value": "4px",
-      "$description": "The heavy edge. Rare on purpose — a stroke this thick is a statement, not a divider."
+      "$description": "The heavy edge. Rare on purpose \u2014 a stroke this thick is a statement, not a divider."
     },
     "width-8": {
       "$value": "8px",
@@ -268,32 +276,56 @@
       "solid": {
         "$type": "border",
         "$description": "Default solid border.",
-        "$value": { "width": "{border.width}", "style": "solid", "color": "{color.border}" }
+        "$value": {
+          "width": "{border.width}",
+          "style": "solid",
+          "color": "{color.border}"
+        }
       },
       "strong": {
         "$type": "border",
         "$description": "Emphasized strong border.",
-        "$value": { "width": "{border.width}", "style": "solid", "color": "{color.border-strong}" }
+        "$value": {
+          "width": "{border.width}",
+          "style": "solid",
+          "color": "{color.border-strong}"
+        }
       },
       "dashed": {
         "$type": "border",
         "$description": "Dashed border.",
-        "$value": { "width": "{border.width}", "style": "dashed", "color": "{color.border}" }
+        "$value": {
+          "width": "{border.width}",
+          "style": "dashed",
+          "color": "{color.border}"
+        }
       },
       "dotted": {
         "$type": "border",
         "$description": "Dotted border.",
-        "$value": { "width": "{border.width}", "style": "dotted", "color": "{color.border}" }
+        "$value": {
+          "width": "{border.width}",
+          "style": "dotted",
+          "color": "{color.border}"
+        }
       },
       "double": {
         "$type": "border",
         "$description": "Double-line border.",
-        "$value": { "width": "{border.width-4}", "style": "double", "color": "{color.border}" }
+        "$value": {
+          "width": "{border.width-4}",
+          "style": "double",
+          "color": "{color.border}"
+        }
       },
       "none": {
         "$type": "border",
         "$description": "Hidden border.",
-        "$value": { "width": "0px", "style": "none", "color": "#000000" }
+        "$value": {
+          "width": "0px",
+          "style": "none",
+          "color": "#000000"
+        }
       }
     }
   },
@@ -410,7 +442,7 @@
       },
       "loop": {
         "$value": "1.2s",
-        "$description": "The period of an endless animation: the skeleton's pulse and the loop utilities. A loop is watched rather than reacted to, so it is slower than any transition — and never faster than the floor below which it reads as a strobe."
+        "$description": "The period of an endless animation: the skeleton's pulse and the loop utilities. A loop is watched rather than reacted to, so it is slower than any transition \u2014 and never faster than the floor below which it reads as a strobe."
       }
     },
     "easing": {
@@ -472,7 +504,7 @@
     }
   },
   "icon": {
-    "$description": "Glyph sizes, from the reader's own root rather than the element they sit in — a step has to be a jump, and an `em` step against 14px prose is 2px.",
+    "$description": "Glyph sizes, from the reader's own root rather than the element they sit in \u2014 a step has to be a jump, and an `em` step against 14px prose is 2px.",
     "$extensions": {
       "spin": {
         "zone": "layout"
@@ -534,6 +566,27 @@
       "$modes": {
         "dark": "2px"
       }
+    }
+  },
+  "height": {
+    "$type": "calc",
+    "$extensions": {
+      "spin": {
+        "zone": "layout"
+      }
+    },
+    "$description": "Control-height floors: text line plus padding plus borders, shared by buttons, fields, and selects so every control lands on the same heights.",
+    "control": {
+      "$value": "calc(max(var(--font-style-body-size) * var(--font-style-body-leading), var(--font-style-label-size) * var(--font-style-label-leading)) + (2 * var(--spacing-2)) + (2 * var(--border-width)))"
+    },
+    "control-xs": {
+      "$value": "calc(var(--font-style-code-size) + (2 * var(--spacing-1)) + (2 * var(--border-width)))"
+    },
+    "control-sm": {
+      "$value": "calc(var(--font-style-label-size) + (2 * var(--spacing-1)) + (2 * var(--border-width)))"
+    },
+    "control-lg": {
+      "$value": "calc(var(--font-style-subtitle-size) + (2 * var(--spacing-4)) + (2 * var(--border-width)))"
     }
   }
 }

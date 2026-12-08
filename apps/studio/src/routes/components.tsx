@@ -13,19 +13,73 @@ import {
 import { library } from "../lib/store.ts";
 import { studioBase } from "../lib/mount.ts";
 import StudioSelect from "../components/StudioSelect.tsx";
+import { cx, em, inset, pct, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { field } from "@spinjs/recipes/primitives";
 
 const ICONS: Readonly<Record<string, string>> = Object.fromEntries([
   ...primitiveElements.map((element) => [element.name, element.icon] as const),
-  ...Object.entries(COMPONENT_ICONS).map(
-    ([name, icon]) => [`component-${name}`, icon] as const,
-  ),
+  ...Object.entries(COMPONENT_ICONS).map(([name, icon]) => [`component-${name}`, icon] as const),
 ]);
 
-const NAV_LINK =
-  "flex w-full items-center gap-2 justify-start rounded-md border border-solid border-transparent bg-transparent p-2 text-left type-body normal-case text-muted no-underline cursor-pointer hover:border-primary hover:bg-surface-raised data-[current]:border-primary data-[current]:bg-surface-sunken";
+const NAV_LINK_BASE = ui({
+  display: "flex",
+  width: "full",
+  alignItems: "center",
+  gap: tokens.spacing[2],
+  justifyContent: "start",
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: "transparent",
+  backgroundColor: "transparent",
+  padding: tokens.spacing[2],
+  textAlign: "left",
+  textStyle: "body",
+  textTransform: "none",
+  color: tokens.color.text_muted,
+  textDecoration: "none",
+  cursor: "pointer",
+  states: {
+    hover: { borderColor: tokens.color.primary, backgroundColor: tokens.color.surface_raised },
+  },
+});
 
-const NAV_BAND =
-  "mt-4 mb-2 flex items-center gap-2 px-2 py-1 type-body-emphasized normal-case first:mt-0";
+const NAV_LINK_CURRENT = ui({
+  display: "flex",
+  width: "full",
+  alignItems: "center",
+  gap: tokens.spacing[2],
+  justifyContent: "start",
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.primary,
+  backgroundColor: tokens.color.surface_sunken,
+  padding: tokens.spacing[2],
+  textAlign: "left",
+  textStyle: "body",
+  textTransform: "none",
+  color: tokens.color.text_muted,
+  textDecoration: "none",
+  cursor: "pointer",
+  states: {
+    hover: { borderColor: tokens.color.primary, backgroundColor: tokens.color.surface_raised },
+  },
+});
+
+const NAV_BAND = ui({
+  marginTop: tokens.spacing[4],
+  marginBottom: tokens.spacing[2],
+  display: "flex",
+  alignItems: "center",
+  gap: tokens.spacing[2],
+  paddingInline: tokens.spacing[2],
+  paddingBlock: tokens.spacing[1],
+  textStyle: "body-emphasized",
+  textTransform: "none",
+  states: { first: { marginTop: 0 } },
+});
 
 /** The router path without the studio's mount base. */
 function routePath(pathname: string): string {
@@ -63,11 +117,12 @@ export function ComponentNav() {
   const shown = () => {
     const asked = needle();
     const kind = kindFilter();
-    return (library() ?? []).filter((component) =>
-      (kind === "all" || component.kind === kind) &&
-      (asked === "" ||
-        displayComponentName(component.name).includes(asked) ||
-        component.name.replace(/-/g, " ").includes(asked))
+    return (library() ?? []).filter(
+      (component) =>
+        (kind === "all" || component.kind === kind) &&
+        (asked === "" ||
+          displayComponentName(component.name).includes(asked) ||
+          component.name.replace(/-/g, " ").includes(asked)),
     );
   };
   const groups = createMemo(() =>
@@ -84,21 +139,54 @@ export function ComponentNav() {
   };
 
   return (
-    <div class="stack-sm">
-      <div class="flex flex-col gap-2">
-        <label class="flex min-w-0 items-center gap-2">
-          <span class="i-lucide-search icon-sm shrink-0 text-muted" aria-hidden="true" />
+    <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
+      <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
+        <label
+          class={ui({ display: "flex", minWidth: 0, alignItems: "center", gap: tokens.spacing[2] })}
+        >
+          <span
+            class={cx(
+              "i-lucide-search",
+              ui({
+                display: "inline-block",
+                verticalAlign: em(-0.125),
+                fontSize: tokens.icon.sm,
+                flexShrink: 0,
+                color: tokens.color.text_muted,
+              }),
+            )}
+            aria-hidden="true"
+          />
           <input
             type="search"
             value={query()}
             onInput={(event) => setQuery(event.currentTarget.value)}
             aria-label="Filter the components"
             placeholder="filter…"
-            class="min-w-0 w-full flex-1 s-sm"
+            class={cx(field({ size: "sm" }), ui({ minWidth: 0, width: "full", flex: 1 }))}
           />
         </label>
-        <span class="flex items-center gap-2 type-caption text-muted">
-          <span class="sr-only">Kind</span>
+        <span
+          class={ui({
+            display: "flex",
+            alignItems: "center",
+            gap: tokens.spacing[2],
+            textStyle: "caption",
+            color: tokens.color.text_muted,
+          })}
+        >
+          <span
+            class={ui({
+              position: "absolute",
+              width: 1,
+              height: 1,
+              overflow: "hidden",
+              whiteSpace: "nowrap",
+              clipPath: inset(pct(50)),
+            })}
+          >
+            Kind
+          </span>
           <StudioSelect
             label="Component kind"
             value={kindFilter()}
@@ -111,7 +199,16 @@ export function ComponentNav() {
           />
         </span>
       </div>
-      <div class="flex items-center justify-between gap-2 type-caption text-muted">
+      <div
+        class={ui({
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "between",
+          gap: tokens.spacing[2],
+          textStyle: "caption",
+          color: tokens.color.text_muted,
+        })}
+      >
         <span>
           {needle() === "" && kindFilter() === "all"
             ? `${total()} components`
@@ -122,35 +219,65 @@ export function ComponentNav() {
         fallback={
           <Show
             when={shown().length > 0}
-            fallback={<p class="text-muted">No component matches “{query()}”.</p>}
+            fallback={
+              <p class={ui({ color: tokens.color.text_muted })}>
+                No component matches “{query()}”.
+              </p>
+            }
           >
-            <nav aria-label="Components" class="stack-sm">
+            <nav
+              aria-label="Components"
+              class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}
+            >
               <For each={groups()}>
                 {(group) => (
                   <>
                     <div class={NAV_BAND}>{group.label}</div>
-                    <ul class="stack-xs">
+                    <ul
+                      class={ui({
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: tokens.spacing[1],
+                      })}
+                    >
                       <For each={group.rows}>
                         {(row) => (
                           <li>
                             <A
                               href={`/components/${encodeURIComponent(row.name)}`}
-                              class={NAV_LINK}
-                              data-current={
+                              class={
                                 routePath(location.pathname) ===
                                   `/components/${encodeURIComponent(row.name)}` ||
                                 routePath(location.pathname) === `/components/${row.name}`
-                                  ? ""
-                                  : undefined
+                                  ? NAV_LINK_CURRENT
+                                  : NAV_LINK_BASE
                               }
                               activeClass=""
                               inactiveClass=""
                             >
-                              <i class={`${row.icon} icon-md shrink-0`} aria-hidden="true" />
-                              <span class="min-w-0 truncate capitalize">
+                              <i
+                                class={`${row.icon} ${ui({ display: "inline-block", verticalAlign: em(-0.125), fontSize: tokens.icon.md, flexShrink: 0 })}`}
+                                aria-hidden="true"
+                              />
+                              <span
+                                class={ui({
+                                  minWidth: 0,
+                                  overflow: "hidden",
+                                  textOverflow: "ellipsis",
+                                  whiteSpace: "nowrap",
+                                  textTransform: "capitalize",
+                                })}
+                              >
                                 {displayComponentName(row.name)}
                               </span>
-                              <span class="ms-auto shrink-0 type-caption text-muted">
+                              <span
+                                class={ui({
+                                  marginInlineStart: "auto",
+                                  flexShrink: 0,
+                                  textStyle: "caption",
+                                  color: tokens.color.text_muted,
+                                })}
+                              >
                                 {indicator(row.name)}
                               </span>
                             </A>
@@ -166,10 +293,12 @@ export function ComponentNav() {
         }
       >
         <Match when={library() === undefined}>
-          <p class="text-muted">loading…</p>
+          <p class={ui({ color: tokens.color.text_muted })}>loading…</p>
         </Match>
         <Match when={(library() ?? []).length === 0}>
-          <p class="text-muted">No components. Is the daemon running?</p>
+          <p class={ui({ color: tokens.color.text_muted })}>
+            No components. Is the daemon running?
+          </p>
         </Match>
       </Switch>
     </div>
@@ -178,7 +307,9 @@ export function ComponentNav() {
 
 export default function ComponentsLayout(props: { children?: JSX.Element }) {
   return (
-    <div class="flex min-h-0 min-w-0 flex-1 flex-col">
+    <div
+      class={ui({ display: "flex", minHeight: 0, minWidth: 0, flex: 1, flexDirection: "column" })}
+    >
       {props.children}
     </div>
   );

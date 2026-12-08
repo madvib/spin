@@ -1,24 +1,26 @@
 <script lang="ts">
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { themePicker } from "@spinjs/components/theme-picker";
 
 const s = themePicker({ syncDocument: false });
 </script>
 
-<div {...s.Root({ base: "relative inline-flex shrink-0 items-center" })}>
+<div {...s.Root({ base: ui({ position: "relative", display: "inline-flex", flexShrink: 0, alignItems: "center" }) })}>
   <button
     data-testid="theme-picker"
-    {...s.Trigger({ base: "bare inline-flex h-8 shrink-0 items-center gap-2 border-0 px-3 text-muted transition-colors hover:bg-surface-sunken" })}
+    {...s.Trigger({ base: `button-bare ${ui({ display: "inline-flex", height: tokens.spacing[8], flexShrink: 0, alignItems: "center", gap: tokens.spacing[2], borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, paddingInline: tokens.spacing[3], color: tokens.color.text_muted, transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface_sunken } } })}` })}
   >
-    <span data-swatch-theme={s.value} {...s.TriggerSwatch({ base: "inline-flex h-4 items-center" })}>
-      <span class="h-4 w-4 rounded-sm border bg-primary"></span>
+    <span data-swatch-theme={s.value} {...s.TriggerSwatch({ base: ui({ display: "inline-flex", height: tokens.spacing[4], alignItems: "center" }) })}>
+      <span class={ui({ height: tokens.spacing[4], width: tokens.spacing[4], borderRadius: tokens.radius.sm, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.primary })}></span>
     </span>
-    <span {...s.TriggerLabel({ base: "max-w-36 truncate type-caption" })}>{s.value}</span>
-    <span {...s.TriggerIndicator({ base: "inline-flex shrink-0 items-center text-muted" })}><span class="inline-block icon-sm i-lucide-chevron-down" aria-hidden="true"></span></span>
+    <span {...s.TriggerLabel({ base: ui({ maxWidth: tokens.spacing[36], overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textStyle: "caption" }) })}>{s.value}</span>
+    <span {...s.TriggerIndicator({ base: ui({ display: "inline-flex", flexShrink: 0, alignItems: "center", color: tokens.color.text_muted }) })}><span class={`icon-sm i-lucide-chevron-down ${ui({ display: "inline-block" })}`} aria-hidden="true"></span></span>
   </button>
-  <div {...s.Positioner({ base: "absolute z-dropdown" })}>
+  <div {...s.Positioner({ base: ui({ position: "absolute", zIndex: tokens.z_index.dropdown }) })}>
     <div
       data-testid="theme-list"
-      {...s.Content({ base: "min-w-40 rounded-lg border bg-surface-raised p-1 shadow-lg" })}
+      {...s.Content({ base: ui({ minWidth: tokens.spacing[40], borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[1], boxShadow: tokens.shadow.lg }) })}
     >
       <div {...s.List()}>
         <template for={s.getItems()} as={row} key={row.value}>
@@ -26,18 +28,18 @@ const s = themePicker({ syncDocument: false });
             role="option"
             data-theme-option={row.value}
             {...s.Item(row, {
-              base: "bare flex w-full cursor-default items-center gap-2 rounded-md px-2 py-1 type-body transition-colors hover:bg-surface-sunken",
-              selected: "bg-surface-sunken text-primary",
+              base: `button-bare ${ui({ display: "flex", width: "full", cursor: "default", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body", transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface_sunken } } })}`,
+              selected: ui({ backgroundColor: tokens.color.surface_sunken, color: tokens.color.primary }),
             })}
           >
-            <span data-swatch-theme={row.value} {...s.ItemSwatch(row, { base: "inline-flex h-4 items-center gap-1" })}>
-              <span class="h-2 w-2 shrink-0 rounded-full border bg-surface"></span>
-              <span class="h-2 w-2 shrink-0 rounded-full bg-primary"></span>
-              <span class="h-2 w-2 shrink-0 rounded-full bg-secondary"></span>
+            <span data-swatch-theme={row.value} {...s.ItemSwatch(row, { base: ui({ display: "inline-flex", height: tokens.spacing[4], alignItems: "center", gap: tokens.spacing[1] }) })}>
+              <span class={ui({ height: tokens.spacing[2], width: tokens.spacing[2], flexShrink: 0, borderRadius: tokens.radius.full, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface })}></span>
+              <span class={ui({ height: tokens.spacing[2], width: tokens.spacing[2], flexShrink: 0, borderRadius: tokens.radius.full, backgroundColor: tokens.color.primary })}></span>
+              <span class={ui({ height: tokens.spacing[2], width: tokens.spacing[2], flexShrink: 0, borderRadius: tokens.radius.full, backgroundColor: tokens.color.secondary })}></span>
             </span>
-            <span {...s.ItemLabel(row, { base: "flex-1 truncate" })}>{row.label}</span>
-            <span class="inline-block i-lucide-sun h-3 w-3 shrink-0 text-muted" show={s.getItemState(row).dualMode}></span>
-            <span show={s.getItemState(row).selected} {...s.ItemIndicator(row, { base: "inline-block i-lucide-check h-4 w-4 shrink-0 text-primary" })}></span>
+            <span {...s.ItemLabel(row, { base: ui({ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }) })}>{row.label}</span>
+            <span class={`i-lucide-sun ${ui({ display: "inline-block", height: tokens.spacing[3], width: tokens.spacing[3], flexShrink: 0, color: tokens.color.text_muted })}`} show={s.getItemState(row).dualMode}></span>
+            <span show={s.getItemState(row).selected} {...s.ItemIndicator(row, { base: `i-lucide-check ${ui({ display: "inline-block", height: tokens.spacing[4], width: tokens.spacing[4], flexShrink: 0, color: tokens.color.primary })}` })}></span>
           </div>
         </template>
       </div>

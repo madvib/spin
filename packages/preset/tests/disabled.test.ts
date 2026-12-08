@@ -134,10 +134,10 @@ test("a dead variant wears the posture whatever it was", async () => {
   // wears. A dead outline button that kept its accent ink would be the
   // illegibility the posture exists to remove.
   const result = await generate(
-    '<button class="secondary" disabled>Deploy</button>' +
-      '<button class="outline" disabled>Deploy</button>',
+    '<button class="button-secondary" disabled>Deploy</button>' +
+      '<button class="button-outline" disabled>Deploy</button>',
   );
-  for (const variant of ["secondary", "outline"]) {
+  for (const variant of ["button-secondary", "button-outline"]) {
     const dead = state(result, variant, ":disabled,");
     deepStrictEqual(dead["background-color"], FILL, `${variant} wears the fill`);
     deepStrictEqual(dead["color"], INK, `${variant} wears the ink`);

@@ -1,17 +1,19 @@
 <script lang="ts">
+import { rem, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { popover } from "../popover.controller-def.ts";
 
 const ctl = popover();
 </script>
 
-<button {...ctl.Trigger({ base: "inline-flex items-center gap-2 secondary s-sm" })}>
+<button {...ctl.Trigger({ base: `button-secondary button-sm ${ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[2] })}` })}>
   <span class="i-lucide-bell icon-sm" aria-hidden="true"></span>
   Notifications
 </button>
 
-<popover {...ctl.Content({ base: "m-0 rounded-lg border bg-surface-raised p-4 shadow-lg position-area-bottom-span-right max-w-[20rem]" })}>
+<popover {...ctl.Content({ base: ui({ margin: 0, borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4], boxShadow: tokens.shadow.lg, positionArea: "bottom span-right", maxWidth: rem(20) }) })}>
   <p>Notifications</p>
-  <ul class="flow-list flex flex-col gap-1 text-muted">
+  <ul class={ui({ listStyleType: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: tokens.spacing[1], color: tokens.color.text_muted })}>
     <li>Maya liked your post</li>
     <li>David started following you</li>
     <li>Lisa invited you to a workspace</li>

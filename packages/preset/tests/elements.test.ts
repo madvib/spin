@@ -67,6 +67,7 @@ function yieldsFor(
  */
 const SPENDERS: Record<string, string> = {
   badge: "badge",
+  button: "button",
   card: "card",
   checkbox: "checkbox",
   icon: "icon",
@@ -187,8 +188,8 @@ test("the danger button and the danger badge wear the required ink", async () =>
   // second name for the same ink would leave a theme that satisfies the
   // contract shipping a danger button nobody can read.
   const button = yieldsFor(
-    await generate('<button class="danger">Delete</button>', theme),
-    "danger",
+    await generate('<button class="button-danger">Delete</button>', theme),
+    "button-danger",
   );
   assert(
     button.some((yield_) =>

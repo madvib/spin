@@ -1,31 +1,33 @@
 <script lang="ts">
+import { rem, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { hoverCard } from "../hover-card.controller-def.ts";
 
 const ctl = hoverCard();
 </script>
 
-<div {...ctl.Root({ base: "flex items-center gap-4 p-6" })}>
-  <span {...ctl.Trigger({ base: "block h-[8rem] w-[8rem] cursor-pointer overflow-hidden rounded-lg border bg-surface-sunken" })}>
+<div {...ctl.Root({ base: ui({ display: "flex", alignItems: "center", gap: tokens.spacing[4], padding: tokens.spacing[6] }) })}>
+  <span {...ctl.Trigger({ base: ui({ display: "block", height: rem(8), width: rem(8), cursor: "pointer", overflow: "hidden", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_sunken }) })}>
     <span
-      class="grid h-full w-full place-items-center transition-transform hover:scale-105"
+      class={ui({ display: "grid", height: "full", width: "full", placeItems: "center", transitionProperty: ["transform"], states: { hover: { scale: 1.05 } } })}
       aria-hidden="true"><span class="i-lucide-headphones icon-lg"></span></span>
   </span>
 
-  <div {...ctl.Content({ base: "fixed m-0 max-w-[20rem] w-full overflow-hidden rounded-lg border bg-surface-raised shadow-lg max-w-[20rem]" })}>
-    <div class="grid aspect-square w-full place-items-center bg-surface-sunken">
+  <div {...ctl.Content({ base: ui({ position: "fixed", margin: 0, maxWidth: rem(20), width: "full", overflow: "hidden", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, boxShadow: tokens.shadow.lg, maxWidth: rem(20) }) })}>
+    <div class={ui({ display: "grid", aspectRatio: 1, width: "full", placeItems: "center", backgroundColor: tokens.color.surface_sunken })}>
       <span class="i-lucide-headphones icon-lg"
         aria-hidden="true"></span>
     </div>
-    <div class="flex flex-col gap-4 p-4">
-      <div class="flex flex-col gap-2">
+    <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4], padding: tokens.spacing[4] })}>
+      <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
         <h3>Premium Wireless Headphones</h3>
-        <p class="text-muted">High-quality wireless headphones with active noise cancellation and 30-hour battery life.</p>
+        <p class={ui({ color: tokens.color.text_muted })}>High-quality wireless headphones with active noise cancellation and 30-hour battery life.</p>
       </div>
-      <div class="flex items-center justify-between">
+      <div class={ui({ display: "flex", alignItems: "center", justifyContent: "between" })}>
         <p>$299</p>
-        <p class="text-muted">★★★★☆ (4.8)</p>
+        <p class={ui({ color: tokens.color.text_muted })}>★★★★☆ (4.8)</p>
       </div>
-      <button class="w-full s-sm">Add to Cart</button>
+      <button class={`button-sm ${ui({ width: "full" })}`}>Add to Cart</button>
     </div>
   </div>
 </div>

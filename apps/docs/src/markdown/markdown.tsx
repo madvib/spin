@@ -5,35 +5,37 @@ import { For } from "solid-js";
 import type { JSX } from "solid-js";
 import { A } from "@solidjs/router";
 import { CodeFrame } from "../ui/code-frame.tsx";
+import { ch, cx, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 
 type Block =
   | {
-    readonly kind: "heading";
-    readonly level: number;
-    readonly id: string;
-    readonly text: string;
-  }
+      readonly kind: "heading";
+      readonly level: number;
+      readonly id: string;
+      readonly text: string;
+    }
   | { readonly kind: "paragraph"; readonly text: string }
   | {
-    readonly kind: "list";
-    readonly ordered: boolean;
-    readonly items: readonly string[];
-  }
+      readonly kind: "list";
+      readonly ordered: boolean;
+      readonly items: readonly string[];
+    }
   | {
-    readonly kind: "code";
-    readonly lang: string;
-    readonly code: string;
-  }
+      readonly kind: "code";
+      readonly lang: string;
+      readonly code: string;
+    }
   | {
-    readonly kind: "table";
-    readonly headers: readonly string[];
-    readonly rows: readonly (readonly string[])[];
-  }
+      readonly kind: "table";
+      readonly headers: readonly string[];
+      readonly rows: readonly (readonly string[])[];
+    }
   | {
-    readonly kind: "callout";
-    readonly variant: "info" | "warning" | "quote";
-    readonly text: string;
-  };
+      readonly kind: "callout";
+      readonly variant: "info" | "warning" | "quote";
+      readonly text: string;
+    };
 
 export function slugOf(text: string): string {
   return text
@@ -96,10 +98,7 @@ function blocks(text: string): Block[] {
       const lang = fence[1] ?? "";
       index++;
       const body: string[] = [];
-      while (
-        index < lines.length &&
-        !(lines[index] ?? "").trim().startsWith("```")
-      ) {
+      while (index < lines.length && !(lines[index] ?? "").trim().startsWith("```")) {
         body.push(lines[index] ?? "");
         index++;
       }
@@ -129,10 +128,7 @@ function blocks(text: string): Block[] {
       const headers = splitTableRow(trimmed);
       index += 2;
       const rows: string[][] = [];
-      while (
-        index < lines.length &&
-        (lines[index] ?? "").trim().startsWith("|")
-      ) {
+      while (index < lines.length && (lines[index] ?? "").trim().startsWith("|")) {
         rows.push(splitTableRow(lines[index] ?? ""));
         index++;
       }
@@ -142,10 +138,7 @@ function blocks(text: string): Block[] {
 
     if (/^>\s?/.test(trimmed)) {
       const quoteLines: string[] = [];
-      while (
-        index < lines.length &&
-        /^>\s?/.test((lines[index] ?? "").trim())
-      ) {
+      while (index < lines.length && /^>\s?/.test((lines[index] ?? "").trim())) {
         quoteLines.push((lines[index] ?? "").trim().replace(/^>\s?/, ""));
         index++;
       }
@@ -153,18 +146,15 @@ function blocks(text: string): Block[] {
       const variant = /^\*\*(Edge|Warning|Caution):?\*\*/i.test(joined)
         ? "warning"
         : /^\*\*(Note|Tip|Rule):?\*\*/i.test(joined)
-        ? "info"
-        : "quote";
+          ? "info"
+          : "quote";
       out.push({ kind: "callout", variant, text: joined });
       continue;
     }
 
     if (/^[-*]\s/.test(trimmed)) {
       const items: string[] = [];
-      while (
-        index < lines.length &&
-        /^[-*]\s/.test((lines[index] ?? "").trim())
-      ) {
+      while (index < lines.length && /^[-*]\s/.test((lines[index] ?? "").trim())) {
         const parts = [(lines[index] ?? "").trim().slice(2).trim()];
         index++;
         while (
@@ -184,12 +174,12 @@ function blocks(text: string): Block[] {
 
     if (/^\d+\.\s/.test(trimmed)) {
       const items: string[] = [];
-      while (
-        index < lines.length &&
-        /^\d+\.\s/.test((lines[index] ?? "").trim())
-      ) {
+      while (index < lines.length && /^\d+\.\s/.test((lines[index] ?? "").trim())) {
         const parts = [
-          (lines[index] ?? "").trim().replace(/^\d+\.\s*/, "").trim(),
+          (lines[index] ?? "")
+            .trim()
+            .replace(/^\d+\.\s*/, "")
+            .trim(),
         ];
         index++;
         while (
@@ -259,37 +249,42 @@ function inline(text: string): JSX.Element[] {
   return out;
 }
 
-function renderHeading(
-  level: number,
-  id: string,
-  text: string,
-): JSX.Element {
+function renderHeading(level: number, id: string, text: string): JSX.Element {
   const children = inline(text);
-  if (level <= 2) return <h2 id={id} class="scroll-mt-20">{children}</h2>;
-  if (level === 3) return <h3 id={id} class="scroll-mt-20">{children}</h3>;
-  return <h4 id={id} class="scroll-mt-20">{children}</h4>;
+  if (level <= 2)
+    return (
+      <h2 id={id} class={ui({ scrollMarginTop: tokens.spacing[20] })}>
+        {children}
+      </h2>
+    );
+  if (level === 3)
+    return (
+      <h3 id={id} class={ui({ scrollMarginTop: tokens.spacing[20] })}>
+        {children}
+      </h3>
+    );
+  return (
+    <h4 id={id} class={ui({ scrollMarginTop: tokens.spacing[20] })}>
+      {children}
+    </h4>
+  );
 }
 
-export function Markdown(
-  props: { text: string; class?: string },
-): JSX.Element {
+export function Markdown(props: { text: string; class?: string }): JSX.Element {
   return (
-    <prose class={`mb-10 w-full ${props.class ?? ""}`}>
+    <prose class={cx(ui({ marginBottom: tokens.spacing[10], width: "full" }), props.class ?? "")}>
       <For each={blocks(props.text)}>
         {(block) => {
           if (block.kind === "heading") {
             return renderHeading(block.level, block.id, block.text);
           }
           if (block.kind === "paragraph") {
-            return <p class="max-w-prose">{inline(block.text)}</p>;
+            return <p class={ui({ maxWidth: ch(65) })}>{inline(block.text)}</p>;
           }
           if (block.kind === "code") {
             return (
-              <div class="my-4">
-                <CodeFrame
-                  code={block.code}
-                  lang={block.lang === "" ? undefined : block.lang}
-                />
+              <div class={ui({ marginBlock: tokens.spacing[4] })}>
+                <CodeFrame code={block.code} lang={block.lang === "" ? undefined : block.lang} />
               </div>
             );
           }
@@ -302,29 +297,34 @@ export function Markdown(
               );
             }
             return (
-              <blockquote class="max-w-prose">
+              <blockquote class={ui({ maxWidth: ch(65) })}>
                 <p>{inline(block.text)}</p>
               </blockquote>
             );
           }
           if (block.kind === "table") {
             return (
-              <div class="my-4 overflow-x-auto rounded-lg border">
-                <table class="wrap">
+              <div
+                class={ui({
+                  marginBlock: tokens.spacing[4],
+                  overflowX: "auto",
+                  borderRadius: tokens.radius.lg,
+                  borderWidth: tokens.border.width,
+                  borderStyle: "solid",
+                  borderColor: tokens.color.border,
+                })}
+              >
+                <table class="table-wrap">
                   <thead>
                     <tr>
-                      <For each={block.headers}>
-                        {(header) => <th>{inline(header)}</th>}
-                      </For>
+                      <For each={block.headers}>{(header) => <th>{inline(header)}</th>}</For>
                     </tr>
                   </thead>
                   <tbody>
                     <For each={block.rows}>
                       {(row) => (
                         <tr>
-                          <For each={row}>
-                            {(cell) => <td>{inline(cell)}</td>}
-                          </For>
+                          <For each={row}>{(cell) => <td>{inline(cell)}</td>}</For>
                         </tr>
                       )}
                     </For>
@@ -333,14 +333,12 @@ export function Markdown(
               </div>
             );
           }
-          const items = (
-            <For each={block.items}>
-              {(item) => <li>{inline(item)}</li>}
-            </For>
+          const items = <For each={block.items}>{(item) => <li>{inline(item)}</li>}</For>;
+          return block.ordered ? (
+            <ol class={ui({ maxWidth: ch(65) })}>{items}</ol>
+          ) : (
+            <ul class={ui({ maxWidth: ch(65) })}>{items}</ul>
           );
-          return block.ordered
-            ? <ol class="max-w-prose">{items}</ol>
-            : <ul class="max-w-prose">{items}</ul>;
         }}
       </For>
     </prose>

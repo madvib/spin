@@ -1,4 +1,6 @@
 <script lang="ts">
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { tabs } from "../tabs.presentation.ts";
 
 const s = tabs({
@@ -19,19 +21,19 @@ const s = tabs({
 });
 </script>
 
-<div {...s.Root({ base: "mx-auto flex w-full max-w-md flex-col items-center" })}>
- <div {...s.List({ base: "mb-4 flex w-fit gap-1 rounded-lg bg-surface-raised p-1" })}>
+<div {...s.Root({ base: ui({ marginInline: "auto", display: "flex", width: "full", maxWidth: tokens.breakpoint.md, flexDirection: "column", alignItems: "center" }) })}>
+ <div {...s.List({ base: ui({ marginBottom: tokens.spacing[4], display: "flex", width: "fit", gap: tokens.spacing[1], borderRadius: tokens.radius.lg, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[1] }) })}>
   <template for={s.items} as={row} key={row.value}>
    <button
     {...s.Trigger(row, {
-     base: "bare grid h-10 w-10 place-items-center rounded-md transition-all",
-     selected: "bg-surface shadow-sm",
-     notSelected: "text-muted",
+     base: `button-bare ${ui({ display: "grid", height: tokens.spacing[10], width: tokens.spacing[10], placeItems: "center", borderRadius: tokens.radius.md, transitionProperty: "all" })}`,
+     selected: ui({ backgroundColor: tokens.color.surface, boxShadow: tokens.shadow.sm }),
+     notSelected: ui({ color: tokens.color.text_muted }),
     })}
-   ><span class="i-lucide-chart-bar type-code" aria-hidden="true" show={row.value === "tab1"}></span><span class="i-lucide-users type-code" aria-hidden="true" show={row.value === "tab2"}></span><span class="i-lucide-settings type-code" aria-hidden="true" show={row.value === "tab3"}></span><span class="sr-only">{row.label}</span></button>
+   ><span class={`i-lucide-chart-bar ${ui({ textStyle: "code" })}`} aria-hidden="true" show={row.value === "tab1"}></span><span class={`i-lucide-users ${ui({ textStyle: "code" })}`} aria-hidden="true" show={row.value === "tab2"}></span><span class={`i-lucide-settings ${ui({ textStyle: "code" })}`} aria-hidden="true" show={row.value === "tab3"}></span><span class="visually-hidden">{row.label}</span></button>
   </template>
  </div>
  <template for={s.items} as={row} key={row.value}>
-  <p {...s.Content(row, { base: "text-center text-muted" })}>{row.content}</p>
+  <p {...s.Content(row, { base: ui({ textAlign: "center", color: tokens.color.text_muted }) })}>{row.content}</p>
  </template>
 </div>

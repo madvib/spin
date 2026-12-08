@@ -1,63 +1,65 @@
 <script lang="ts">
+import { rem, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
   import { datePicker } from "../date-picker.presentation.ts";
 
   const s = datePicker({});
 </script>
-<div class="relative w-full max-w-[20rem]">
-  <label class="block transition-opacity duration-fast ease-decelerate" for={s.Trigger()["id"]}>Date</label>
+<div class={ui({ position: "relative", width: "full", maxWidth: rem(20) })}>
+  <label class={ui({ display: "block", transitionProperty: ["opacity"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate })} for={s.Trigger()["id"]}>Date</label>
 
   <button {...s.Trigger({
-    base: "secondary s-sm w-full items-center justify-between gap-2",
-    open: "border-primary",
+    base: `button-secondary button-sm ${ui({ width: "full", alignItems: "center", justifyContent: "between", gap: tokens.spacing[2] })}`,
+    open: ui({ borderColor: tokens.color.primary }),
   })}>
-    <span class="flex min-w-0 items-center gap-1">
+    <span class={ui({ display: "flex", minWidth: 0, alignItems: "center", gap: tokens.spacing[1] })}>
       <template for={s.getValueTextRows()} as={row} key={row.value}>
         <span show={!row.first} aria-hidden="true">–</span>
-        <span class="truncate">{row.text}</span>
+        <span class={ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}>{row.text}</span>
       </template>
     </span>
     <span {...s.TriggerIndicator({
-      base: "i-lucide-chevron-down shrink-0 type-caption transition-transform duration-fast ease-decelerate",
-      open: "rotate-180",
+      base: `i-lucide-chevron-down ${ui({ flexShrink: 0, textStyle: "caption", transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate })}`,
+      open: ui({ rotate: 180 }),
     })}></span>
   </button>
 
   <div {...s.Content({
-    base: "absolute left-0 top-full z-dropdown mt-1 w-full origin-top-left transition duration-fast ease-decelerate",
-    closed: "pointer-events-none invisible scale-95 opacity-0",
+    base: ui({ position: "absolute", left: 0, top: "full", zIndex: tokens.z_index.dropdown, marginTop: tokens.spacing[1], width: "full", transformOrigin: "top left", transitionProperty: "default", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+    closed: ui({ pointerEvents: "none", visibility: "invisible", scale: 0.95, opacity: 0 }),
   })}>
-    <div class="rounded-lg border bg-surface-raised p-3 shadow-lg">
-      <div class="mb-2 flex items-center justify-between gap-2">
-        <button {...s.PrevTrigger({ base: "ghost icon s-sm" })}>
-          <span class="i-lucide-chevron-left type-code" aria-hidden="true"></span>
+    <div class={ui({ borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[3], boxShadow: tokens.shadow.lg })}>
+      <div class={ui({ marginBottom: tokens.spacing[2], display: "flex", alignItems: "center", justifyContent: "between", gap: tokens.spacing[2] })}>
+        <button {...s.PrevTrigger({ base: "button-ghost button-icon-only button-sm" })}>
+          <span class={`i-lucide-chevron-left ${ui({ textStyle: "code" })}`} aria-hidden="true"></span>
         </button>
-        <button {...s.ViewControl({ base: "ghost s-sm" })}>
+        <button {...s.ViewControl({ base: "button-ghost button-sm" })}>
           <template for={s.getViewTextRows()} as={row} key={row.value}>
             <span>{row.text}</span>
           </template>
         </button>
-        <button {...s.NextTrigger({ base: "ghost icon s-sm" })}>
-          <span class="i-lucide-chevron-right type-code" aria-hidden="true"></span>
+        <button {...s.NextTrigger({ base: "button-ghost button-icon-only button-sm" })}>
+          <span class={`i-lucide-chevron-right ${ui({ textStyle: "code" })}`} aria-hidden="true"></span>
         </button>
       </div>
 
       <div {...s.Grid()}>
         <template for={s.getWeekdayLabels()} as={day_}>
-          <span class="text-center type-caption-emphasized text-muted">{day_}</span>
+          <span class={ui({ textAlign: "center", textStyle: "caption-emphasized", color: tokens.color.text_muted })}>{day_}</span>
         </template>
         <template for={s.getCells()} as={cell} key={cell.key}>
           <button {...s.Cell(cell, {
-            base: "bare h-7 rounded-sm tabular-nums transition-colors duration-fast ease-decelerate hover:bg-surface focus-visible:outline-none",
-            selected: "bg-selected text-on-selected",
-            inRange: "bg-surface-sunken",
-            disabled: "pointer-events-none opacity-40",
-            outside: "opacity-60",
+            base: `button-bare ${ui({ height: tokens.spacing[7], borderRadius: tokens.radius.sm, fontVariantNumeric: "tabular-nums", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate, states: { hover: { backgroundColor: tokens.color.surface } }, states: { focusVisible: { outlineWidth: tokens.focus.width, outlineStyle: "solid", outlineColor: "transparent" } } })}`,
+            selected: ui({ backgroundColor: tokens.color.selected, color: tokens.color.on_selected }),
+            inRange: ui({ backgroundColor: tokens.color.surface_sunken }),
+            disabled: ui({ pointerEvents: "none", opacity: 0.4 }),
+            outside: ui({ opacity: 0.6 }),
           })}>{s.Cell(cell).text}</button>
         </template>
       </div>
 
-      <div class="mt-2 flex justify-end">
-        <button {...s.ClearTrigger({ base: "ghost s-sm" })}>Clear</button>
+      <div class={ui({ marginTop: tokens.spacing[2], display: "flex", justifyContent: "end" })}>
+        <button {...s.ClearTrigger({ base: "button-ghost button-sm" })}>Clear</button>
       </div>
     </div>
   </div>

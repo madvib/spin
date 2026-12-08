@@ -1,13 +1,15 @@
 <script lang="ts">
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { popover } from "../popover.controller-def.ts";
 
 const ctl = popover();
 </script>
 
-<button {...ctl.Trigger({ base: "secondary s-sm" })}>Open popover</button>
+<button {...ctl.Trigger({ base: "button-secondary button-sm" })}>Open popover</button>
 
-<popover {...ctl.Content({ base: "m-0 rounded-lg border bg-surface-raised p-4 shadow-lg position-area-bottom-span-right" })}>
+<popover {...ctl.Content({ base: ui({ margin: 0, borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4], boxShadow: tokens.shadow.lg, positionArea: "bottom span-right" }) })}>
   <p>Share this page</p>
   <p
-    class="text-muted">Copy the link below to send it to a friend.</p>
+    class={ui({ color: tokens.color.text_muted })}>Copy the link below to send it to a friend.</p>
 </popover>

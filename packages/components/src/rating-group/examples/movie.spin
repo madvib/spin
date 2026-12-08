@@ -1,43 +1,45 @@
 <script lang="ts">
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { ratingGroup } from "../rating-group.presentation.ts";
 
 const s = ratingGroup({ value: "0", allowHalf: true });
 </script>
 
-<div {...s.Root({ base: "mx-auto w-full max-w-sm rounded-lg border bg-surface" })}>
-  <div class="flex items-center gap-3 border-b p-4">
+<div {...s.Root({ base: ui({ marginInline: "auto", width: "full", maxWidth: tokens.breakpoint.sm, borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface }) })}>
+  <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[3], borderBottomWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, padding: tokens.spacing[4] })}>
     <div
-      class="grid h-14 w-10 place-items-center rounded-md bg-primary text-on-primary"
+      class={ui({ display: "grid", height: tokens.spacing[14], width: tokens.spacing[10], placeItems: "center", borderRadius: tokens.radius.md, backgroundColor: tokens.color.primary, color: tokens.color.on_primary })}
       aria-hidden="true">▶</div>
     <div>
       <strong>The Great Adventure</strong>
-      <p class="text-muted">Action • Adventure • 2024</p>
+      <p class={ui({ color: tokens.color.text_muted })}>Action • Adventure • 2024</p>
     </div>
   </div>
-  <div class="flex flex-col gap-4 p-4">
+  <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4], padding: tokens.spacing[4] })}>
     <div>
-      <div {...s.Label({ base: "mb-2 block type-caption-emphasized" })}>Rate this movie</div>
-      <div {...s.Control({ base: "inline-flex" })}>
+      <div {...s.Label({ base: ui({ marginBottom: tokens.spacing[2], display: "block", textStyle: "caption-emphasized" }) })}>Rate this movie</div>
+      <div {...s.Control({ base: ui({ display: "inline-flex" }) })}>
         <template for={s.getItems()} as={row} key={row}>
           <span {...s.Item(row, {
-            base: "bare grid h-8 w-8 cursor-pointer place-items-center rounded-md text-border-strong transition-all",
-            highlighted: "scale-110 text-primary",
-            disabled: "cursor-not-allowed opacity-50",
+            base: `button-bare ${ui({ display: "grid", height: tokens.spacing[8], width: tokens.spacing[8], cursor: "pointer", placeItems: "center", borderRadius: tokens.radius.md, color: tokens.color.border_strong, transitionProperty: "all" })}`,
+            highlighted: ui({ scale: 1.1, color: tokens.color.primary }),
+            disabled: ui({ cursor: "not-allowed", opacity: 0.5 }),
           })}>
-            <span class="relative"
-              aria-hidden="true">★︎<span class="absolute inset-y-0 right-0 w-1/2 overflow-hidden" show={s.getItemState(row).half}><span class="absolute top-0 right-0 text-border-strong">★︎</span></span></span>
+            <span class={ui({ position: "relative" })}
+              aria-hidden="true">★︎<span class={ui({ position: "absolute", insetBlock: 0, right: 0, width: "1/2", overflow: "hidden" })} show={s.getItemState(row).half}><span class={ui({ position: "absolute", top: 0, right: 0, color: tokens.color.border_strong })}>★︎</span></span></span>
           </span>
         </template>
       </div>
       <input {...s.HiddenInput()} />
-      <p class="text-muted"
+      <p class={ui({ color: tokens.color.text_muted })}
         show={s.value > 0}>You rated this {s.value} out of 5 stars</p>
     </div>
-    <div class="flex gap-2">
-      <button type="button" class="primary"
+    <div class={ui({ display: "flex", gap: tokens.spacing[2] })}>
+      <button type="button" class="button-primary"
         id="rt-trailer">Watch Trailer</button>
       <button type="button" id="rt-list">Add to List</button>
     </div>
-    <p class="text-muted" id="rt-note"></p>
+    <p class={ui({ color: tokens.color.text_muted })} id="rt-note"></p>
   </div>
 </div>

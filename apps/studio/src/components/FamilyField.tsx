@@ -9,8 +9,8 @@ import {
 } from "../lib/fonts.ts";
 import { spinClient } from "../lib/client.ts";
 
-
 /** The first family in a stack, without its quotes. */
+import { ui } from "@spinjs/recipes/runtime";
 export function firstFamily(stack: string): string {
   const first = stack.split(",")[0]?.trim() ?? "";
   return first.replace(/^["']|["']$/g, "");
@@ -22,8 +22,8 @@ export function stackFor(font: CatalogFont): string {
   const fallback = category.includes("mono")
     ? "ui-monospace, monospace"
     : category === "serif" || category === "slab-serif"
-    ? "Georgia, serif"
-    : "ui-sans-serif, system-ui, sans-serif";
+      ? "Georgia, serif"
+      : "ui-sans-serif, system-ui, sans-serif";
   return `"${font.family}", ${fallback}`;
 }
 
@@ -50,9 +50,7 @@ export function FamilyField(props: {
 }) {
   const [element, setElement] = createSignal<HTMLElement>();
   const field = useSpinController(element, combobox);
-  const [catalogMatches, setCatalogMatches] = createSignal<
-    readonly CatalogFont[]
-  >([]);
+  const [catalogMatches, setCatalogMatches] = createSignal<readonly CatalogFont[]>([]);
   const items = () =>
     catalogMatches().map((font) => ({
       value: stackFor(font),
@@ -87,10 +85,7 @@ export function FamilyField(props: {
       if (input === null) return;
       const typed = input.value.trim();
       if (typed === "") return;
-      if (
-        !fromEnter &&
-        (typed === displayFamily() || typed === props.value)
-      ) {
+      if (!fromEnter && (typed === displayFamily() || typed === props.value)) {
         return;
       }
       const matched = catalogMatches().find(
@@ -123,7 +118,7 @@ export function FamilyField(props: {
   return (
     <studio-font-combobox
       ref={(el: HTMLElement) => setElement(el)}
-      class="w-full"
+      class={ui({ width: "full" })}
       prop:items={items()}
       prop:allowCustomValue={true}
       prop:inputValue={displayFamily()}

@@ -174,7 +174,7 @@ test("spin file spread style configs validate closed vocabulary and unpaired ink
       documents: [
         {
           path: file,
-          text: `<button {...s.Trigger({ base: "bare flex", open: "bg-bogus-500", disabled: "bg-primary text-on-secondary" })}>Pick</button>\n`,
+          text: `<button {...s.Trigger({ base: "button-bare flex", open: "bg-bogus-500", disabled: "bg-primary text-on-secondary" })}>Pick</button>\n`,
         },
       ],
     });
@@ -192,7 +192,7 @@ test("spin file spread style configs validate closed vocabulary and unpaired ink
       documents: [
         {
           path: file,
-          text: `<button {...s.ClearTrigger("Clear signature", { base: "bare flex", open: "bg-primary text-on-primary" })}>Clear</button>\n`,
+          text: `<button {...s.ClearTrigger("Clear signature", { base: "button-bare flex", open: "bg-primary text-on-primary" })}>Clear</button>\n`,
         },
       ],
     });

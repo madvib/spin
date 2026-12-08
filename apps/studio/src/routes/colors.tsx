@@ -38,6 +38,9 @@ import {
 import { Section } from "../components/Concern.tsx";
 import { tokenValue } from "../lib/overview.ts";
 import { TokenGroupNav } from "./themes.tsx";
+import { cx, em, mix, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { badge, button, swatch } from "@spinjs/recipes/primitives";
 
 const JUMP_LINK =
   "bare flex min-w-0 rounded-sm px-2 py-1 type-caption text-muted no-underline hover:bg-surface-sunken";
@@ -61,7 +64,7 @@ function commitSlot(role: Role, slot: "light" | "dark"): "base" | "light" | "dar
 
 function slotOf(role: Role | null | undefined, mode: string): RoleValue | null {
   if (!role) return null;
-  return mode === "dark" ? role.dark ?? role.base : role.light ?? role.base;
+  return mode === "dark" ? (role.dark ?? role.base) : (role.light ?? role.base);
 }
 
 function opaqueHex(hex: string | null | undefined): string | null {
@@ -107,10 +110,22 @@ export default function ColorsPage() {
   }
 
   const inspector = (): JSX.Element => (
-    <div ref={picker} class="stack">
+    <div
+      ref={picker}
+      class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4] })}
+    >
       <Show when={!activeThemeWritable()}>
         <div
-          class="rounded-md border bg-surface-sunken p-2 type-caption text-muted"
+          class={ui({
+            borderRadius: tokens.radius.md,
+            borderWidth: tokens.border.width,
+            borderStyle: "solid",
+            borderColor: tokens.color.border,
+            backgroundColor: tokens.color.surface_sunken,
+            padding: tokens.spacing[2],
+            textStyle: "caption",
+            color: tokens.color.text_muted,
+          })}
           data-testid="upstream-readonly-notice"
         >
           Upstream tokens from {upstream()} are read-only here.
@@ -171,15 +186,39 @@ export default function ColorsPage() {
       }
       rightTabs={tabs()}
     >
-      <div class="stack-lg min-w-0">
-        <header class="stack-sm border-b pb-3">
-          <div class="split">
+      <div
+        class={ui({
+          display: "flex",
+          flexDirection: "column",
+          gap: tokens.spacing[8],
+          minWidth: 0,
+        })}
+      >
+        <header
+          class={ui({
+            display: "flex",
+            flexDirection: "column",
+            gap: tokens.spacing[2],
+            borderBottomWidth: tokens.border.width,
+            borderStyle: "solid",
+            borderColor: tokens.color.border,
+            paddingBottom: tokens.spacing[3],
+          })}
+        >
+          <div
+            class={ui({
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "between",
+              gap: tokens.spacing[4],
+            })}
+          >
             <h1>Colors</h1>
-            <div class="row-sm">
-              <badge class="badge-primary shrink-0">{mode()}</badge>
+            <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+              <badge class={cx(badge({ tone: "primary" }), ui({ flexShrink: 0 }))}>{mode()}</badge>
               <Show when={!activeThemeWritable()}>
                 <badge
-                  class="badge-neutral shrink-0"
+                  class={cx(badge({ tone: "neutral" }), ui({ flexShrink: 0 }))}
                   data-testid="upstream-readonly"
                 >
                   App → {upstream()} · read-only
@@ -187,9 +226,9 @@ export default function ColorsPage() {
               </Show>
             </div>
           </div>
-          <p class="text-muted">
-            Role cards paint real UI. Pick a role to edit it in the inspector;
-            the contrast tab jumps back to the role behind any failing pair.
+          <p class={ui({ color: tokens.color.text_muted })}>
+            Role cards paint real UI. Pick a role to edit it in the inspector; the contrast tab
+            jumps back to the role behind any failing pair.
           </p>
         </header>
 
@@ -204,7 +243,13 @@ export default function ColorsPage() {
                 title={FAMILY_TITLES[family]}
                 fact={index() === 0 ? mode() : `${cards().length} cards`}
               >
-                <div class="grid gap-3 sm:grid-cols-2">
+                <div
+                  class={ui({
+                    display: "grid",
+                    gap: tokens.spacing[3],
+                    gridTemplateColumns: { sm: 2 },
+                  })}
+                >
                   <For each={cards()}>
                     {(card) => (
                       <RoleCardView
@@ -233,28 +278,50 @@ function ContrastTable(props: {
   floors: readonly MeasuredFloor[];
   onPick: (path: string) => void;
 }) {
-  const level = (min: number): string =>
-    min >= 7 ? "AAA" : min >= 4.5 ? "AA" : "AA large";
+  const level = (min: number): string => (min >= 7 ? "AAA" : min >= 4.5 ? "AA" : "AA large");
   return (
-    <div class="stack">
-      <div class="stack-sm">
+    <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4] })}>
+      <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
         <h2>Contrast floors</h2>
-        <p class="text-muted">
+        <p class={ui({ color: tokens.color.text_muted })}>
           Select a pair to edit the role it reads in the Inspector.
         </p>
       </div>
       <Show
         when={props.floors.length > 0}
-        fallback={<p class="text-muted">No floors to measure yet.</p>}
+        fallback={<p class={ui({ color: tokens.color.text_muted })}>No floors to measure yet.</p>}
       >
-        <div class="w-full max-w-full overflow-x-auto rounded-md border bg-surface text-left type-caption">
-          <table class="m-0 w-full border-collapse text-left">
+        <div
+          class={ui({
+            width: "full",
+            maxWidth: "full",
+            overflowX: "auto",
+            borderRadius: tokens.radius.md,
+            borderWidth: tokens.border.width,
+            borderStyle: "solid",
+            borderColor: tokens.color.border,
+            backgroundColor: tokens.color.surface,
+            textAlign: "left",
+            textStyle: "caption",
+          })}
+        >
+          <table
+            class={ui({ margin: 0, width: "full", borderCollapse: "collapse", textAlign: "left" })}
+          >
             <thead>
-              <tr class="border-b bg-surface-raised text-muted">
-                <th class="whitespace-nowrap">Pair</th>
-                <th class="whitespace-nowrap">Ratio</th>
-                <th class="whitespace-nowrap">Level</th>
-                <th class="whitespace-nowrap">Status</th>
+              <tr
+                class={ui({
+                  borderBottomWidth: tokens.border.width,
+                  borderStyle: "solid",
+                  borderColor: tokens.color.border,
+                  backgroundColor: tokens.color.surface_raised,
+                  color: tokens.color.text_muted,
+                })}
+              >
+                <th class={ui({ whiteSpace: "nowrap" })}>Pair</th>
+                <th class={ui({ whiteSpace: "nowrap" })}>Ratio</th>
+                <th class={ui({ whiteSpace: "nowrap" })}>Level</th>
+                <th class={ui({ whiteSpace: "nowrap" })}>Status</th>
               </tr>
             </thead>
             <tbody>
@@ -262,11 +329,27 @@ function ContrastTable(props: {
                 {(floor) => {
                   const holds = () => floor.ratio >= floor.min;
                   return (
-                    <tr class="border-b last:border-b-0">
+                    <tr
+                      class={ui({
+                        borderBottomWidth: tokens.border.width,
+                        borderStyle: "solid",
+                        borderColor: tokens.color.border,
+                        states: {
+                          last: {
+                            borderBottomWidth: 0,
+                            borderStyle: "solid",
+                            borderColor: tokens.color.border,
+                          },
+                        },
+                      })}
+                    >
                       <td>
                         <button
                           type="button"
-                          class="bare cursor-pointer p-0 text-left"
+                          class={cx(
+                            button({ tone: "bare" }),
+                            ui({ cursor: "pointer", padding: 0, textAlign: "left" }),
+                          )}
                           title={`Edit ${humanName(floor.fg)}`}
                           aria-label={`Edit ${humanName(floor.fg)} on ${humanName(floor.bg)}`}
                           onClick={() => props.onPick(floor.fg)}
@@ -274,12 +357,18 @@ function ContrastTable(props: {
                           {humanName(floor.fg)} on {humanName(floor.bg)}
                         </button>
                       </td>
-                      <td class="whitespace-nowrap type-code tabular-nums">
+                      <td
+                        class={ui({
+                          whiteSpace: "nowrap",
+                          textStyle: "code",
+                          fontVariantNumeric: "tabular-nums",
+                        })}
+                      >
                         {floor.ratio.toFixed(2)}:1 / {floor.min}:1
                       </td>
-                      <td class="whitespace-nowrap">{level(floor.min)}</td>
+                      <td class={ui({ whiteSpace: "nowrap" })}>{level(floor.min)}</td>
                       <td
-                        class="whitespace-nowrap type-caption-emphasized"
+                        class={ui({ whiteSpace: "nowrap", textStyle: "caption-emphasized" })}
                         classList={{
                           "text-semantic-error": !holds(),
                           "text-muted": holds(),
@@ -298,8 +387,6 @@ function ContrastTable(props: {
     </div>
   );
 }
-
-
 
 /**
  * The right-hand inspector: edits the selected role, lets paired Fill/Ink
@@ -330,12 +417,8 @@ function RolePicker(props: {
       : { fill: role, ink: partner };
   });
 
-  const owed = createMemo(() =>
-    props.floors.filter((floor) => floor.fg === props.role?.path)
-  );
-  const carried = createMemo(() =>
-    props.floors.filter((floor) => floor.bg === props.role?.path)
-  );
+  const owed = createMemo(() => props.floors.filter((floor) => floor.fg === props.role?.path));
+  const carried = createMemo(() => props.floors.filter((floor) => floor.bg === props.role?.path));
   const pairs = createMemo(() => {
     const seen = new Set<string>();
     const list: MeasuredFloor[] = [];
@@ -369,23 +452,55 @@ function RolePicker(props: {
     <Show
       when={props.role}
       fallback={
-        <p class="text-muted">
+        <p class={ui({ color: tokens.color.text_muted })}>
           This theme declares no colour roles yet.
         </p>
       }
     >
       {(role) => (
         <div
-          class="stack rounded-md border bg-surface-raised p-4"
+          class={ui({
+            display: "flex",
+            flexDirection: "column",
+            gap: tokens.spacing[4],
+            borderRadius: tokens.radius.md,
+            borderWidth: tokens.border.width,
+            borderStyle: "solid",
+            borderColor: tokens.color.border,
+            backgroundColor: tokens.color.surface_raised,
+            padding: tokens.spacing[4],
+          })}
           data-testid="color-inspector"
         >
-          <div class="stack-sm">
-            <div class="split">
-              <h2 class="truncate" title={role().path}>
+          <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
+            <div
+              class={ui({
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "between",
+                gap: tokens.spacing[4],
+              })}
+            >
+              <h2
+                class={ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}
+                title={role().path}
+              >
                 {humanName(role().path)}
               </h2>
-              <span class="row-sm type-code text-muted">
-                <span class="truncate">{role().path}</span>
+              <span
+                class={ui({
+                  display: "flex",
+                  alignItems: "center",
+                  gap: tokens.spacing[2],
+                  textStyle: "code",
+                  color: tokens.color.text_muted,
+                })}
+              >
+                <span
+                  class={ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}
+                >
+                  {role().path}
+                </span>
                 <CopyButton text={role().path} label={`Copy ${role().path}`} />
               </span>
             </div>
@@ -397,33 +512,93 @@ function RolePicker(props: {
                 const onFill = () => role().path === pair().fill.path;
                 return (
                   <div
-                    class="grid grid-cols-2 gap-1 rounded-md border bg-surface p-1"
+                    class={ui({
+                      display: "grid",
+                      gridTemplateColumns: 2,
+                      gap: tokens.spacing[1],
+                      borderRadius: tokens.radius.md,
+                      borderWidth: tokens.border.width,
+                      borderStyle: "solid",
+                      borderColor: tokens.color.border,
+                      backgroundColor: tokens.color.surface,
+                      padding: tokens.spacing[1],
+                    })}
                     role="group"
                     aria-label="Paired role target"
                   >
                     <button
                       type="button"
-                      class="bare flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1 text-left type-caption-emphasized"
+                      class={cx(
+                        button({ tone: "bare" }),
+                        ui({
+                          display: "flex",
+                          cursor: "pointer",
+                          alignItems: "center",
+                          gap: tokens.spacing[2],
+                          borderRadius: tokens.radius.sm,
+                          paddingInline: tokens.spacing[2],
+                          paddingBlock: tokens.spacing[1],
+                          textAlign: "left",
+                          textStyle: "caption-emphasized",
+                        }),
+                      )}
                       classList={{
                         "bg-surface-raised shadow-sm": onFill(),
                         "text-muted": !onFill(),
                       }}
                       onClick={() => props.onSelectRole(pair().fill.path)}
                     >
-                      <swatch class="s-sm" style={{ "--swatch": fillHex() }} aria-hidden="true" />
-                      <span class="truncate">Fill · {humanName(pair().fill.path)}</span>
+                      <swatch
+                        class={swatch({ size: "sm" })}
+                        style={{ "--swatch": fillHex() }}
+                        aria-hidden="true"
+                      />
+                      <span
+                        class={ui({
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                        })}
+                      >
+                        Fill · {humanName(pair().fill.path)}
+                      </span>
                     </button>
                     <button
                       type="button"
-                      class="bare flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1 text-left type-caption-emphasized"
+                      class={cx(
+                        button({ tone: "bare" }),
+                        ui({
+                          display: "flex",
+                          cursor: "pointer",
+                          alignItems: "center",
+                          gap: tokens.spacing[2],
+                          borderRadius: tokens.radius.sm,
+                          paddingInline: tokens.spacing[2],
+                          paddingBlock: tokens.spacing[1],
+                          textAlign: "left",
+                          textStyle: "caption-emphasized",
+                        }),
+                      )}
                       classList={{
                         "bg-surface-raised shadow-sm": !onFill(),
                         "text-muted": onFill(),
                       }}
                       onClick={() => props.onSelectRole(pair().ink.path)}
                     >
-                      <swatch class="s-sm" style={{ "--swatch": inkHex() }} aria-hidden="true" />
-                      <span class="truncate">Ink · {humanName(pair().ink.path)}</span>
+                      <swatch
+                        class={swatch({ size: "sm" })}
+                        style={{ "--swatch": inkHex() }}
+                        aria-hidden="true"
+                      />
+                      <span
+                        class={ui({
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                        })}
+                      >
+                        Ink · {humanName(pair().ink.path)}
+                      </span>
                     </button>
                   </div>
                 );
@@ -435,12 +610,7 @@ function RolePicker(props: {
 
           <Show when={current()}>
             {(value) => (
-              <SlotEditor
-                role={role()}
-                mode={props.mode}
-                value={value()}
-                targets={props.targets}
-              />
+              <SlotEditor role={role()} mode={props.mode} value={value()} targets={props.targets} />
             )}
           </Show>
 
@@ -448,7 +618,15 @@ function RolePicker(props: {
             {(msg) => (
               <p
                 role="alert"
-                class="rounded-md border border-semantic-error bg-surface p-2 text-semantic-error"
+                class={ui({
+                  borderRadius: tokens.radius.md,
+                  borderWidth: tokens.border.width,
+                  borderStyle: "solid",
+                  borderColor: tokens.color.semantic.error,
+                  backgroundColor: tokens.color.surface,
+                  padding: tokens.spacing[2],
+                  color: tokens.color.semantic.error,
+                })}
               >
                 {msg()}
               </p>
@@ -456,9 +634,28 @@ function RolePicker(props: {
           </Show>
 
           <Show when={pairs().length > 0}>
-            <div class="stack-sm border-t pt-3">
-              <span class="type-caption-emphasized text-muted">Legibility checks</span>
-              <div class="row-sm flex-wrap">
+            <div
+              class={ui({
+                display: "flex",
+                flexDirection: "column",
+                gap: tokens.spacing[2],
+                borderTopWidth: tokens.border.width,
+                borderStyle: "solid",
+                borderColor: tokens.color.border,
+                paddingTop: tokens.spacing[3],
+              })}
+            >
+              <span class={ui({ textStyle: "caption-emphasized", color: tokens.color.text_muted })}>
+                Legibility checks
+              </span>
+              <div
+                class={ui({
+                  display: "flex",
+                  alignItems: "center",
+                  gap: tokens.spacing[2],
+                  flexWrap: "wrap",
+                })}
+              >
                 <For each={pairs()}>
                   {(floor) => (
                     <PairChip
@@ -502,11 +699,7 @@ function RolePicker(props: {
  * Compact live specimen inside the inspector showing the selected role on its
  * actual ground without screaming giant hex text.
  */
-function InspectorSpecimen(props: {
-  role: Role;
-  mode: string;
-  current: RoleValue | null;
-}) {
+function InspectorSpecimen(props: { role: Role; mode: string; current: RoleValue | null }) {
   const kind = () => roleKind(props.role.path);
   const hexOf = (path: string): string | null =>
     opaqueHex(toHex(tokenValue(activeTree(), props.mode, path)));
@@ -536,22 +729,50 @@ function InspectorSpecimen(props: {
 
   return (
     <div
-      class="split rounded-md border px-3 py-2"
+      class={ui({
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "between",
+        gap: tokens.spacing[4],
+        borderRadius: tokens.radius.md,
+        borderWidth: tokens.border.width,
+        borderStyle: "solid",
+        borderColor: tokens.color.border,
+        paddingInline: tokens.spacing[3],
+        paddingBlock: tokens.spacing[2],
+      })}
       style={{
         background: bg(),
         color: fg(),
         "border-color": kind() === "stroke" ? (props.current?.hex ?? undefined) : undefined,
       }}
     >
-      <div class="row-sm min-w-0">
-        <span class="type-body-emphasized">Aa</span>
-        <span class="truncate type-caption-emphasized">
+      <div
+        class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], minWidth: 0 })}
+      >
+        <span class={ui({ textStyle: "body-emphasized" })}>Aa</span>
+        <span
+          class={ui({
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+            textStyle: "caption-emphasized",
+          })}
+        >
           {humanName(props.role.path)}
         </span>
       </div>
       <Show when={props.current?.reference}>
         {(followed) => (
-          <span class="truncate type-code" title={`follows ${followed()}`}>
+          <span
+            class={ui({
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+              textStyle: "code",
+            })}
+            title={`follows ${followed()}`}
+          >
             → {humanName(followed())}
           </span>
         )}
@@ -576,7 +797,16 @@ function CopyButton(props: { text: string; label: string }) {
   return (
     <button
       type="button"
-      class="bare shrink-0 cursor-pointer p-0 opacity-80 hover:opacity-100"
+      class={cx(
+        button({ tone: "bare" }),
+        ui({
+          flexShrink: 0,
+          cursor: "pointer",
+          padding: 0,
+          opacity: 0.8,
+          states: { hover: { opacity: 1 } },
+        }),
+      )}
       title={props.text}
       aria-label={props.label}
       onClick={(e) => {
@@ -586,9 +816,23 @@ function CopyButton(props: { text: string; label: string }) {
     >
       <Show
         when={copied()}
-        fallback={<span class="i-lucide-copy icon-sm" aria-hidden="true" />}
+        fallback={
+          <span
+            class={cx(
+              "i-lucide-copy",
+              ui({ display: "inline-block", verticalAlign: em(-0.125), fontSize: tokens.icon.sm }),
+            )}
+            aria-hidden="true"
+          />
+        }
       >
-        <span class="i-lucide-check icon-sm" aria-hidden="true" />
+        <span
+          class={cx(
+            "i-lucide-check",
+            ui({ display: "inline-block", verticalAlign: em(-0.125), fontSize: tokens.icon.sm }),
+          )}
+          aria-hidden="true"
+        />
       </Show>
     </button>
   );
@@ -600,20 +844,37 @@ function SlotEditor(props: {
   value: RoleValue;
   targets: readonly Target[];
 }) {
-  const slot = (): "light" | "dark" => props.mode === "dark" ? "dark" : "light";
+  const slot = (): "light" | "dark" => (props.mode === "dark" ? "dark" : "light");
   const name = () => humanName(props.role.path);
   function commit(value: string): boolean {
-    return editToken(
-      props.role.path.split("."),
-      value,
-      commitSlot(props.role, slot()),
-    );
+    return editToken(props.role.path.split("."), value, commitSlot(props.role, slot()));
   }
   return (
-    <div class="stack rounded-md border bg-surface p-3">
-      <div class="stack-sm">
-        <span class="type-caption-emphasized text-muted">Color</span>
-        <div class="split">
+    <div
+      class={ui({
+        display: "flex",
+        flexDirection: "column",
+        gap: tokens.spacing[4],
+        borderRadius: tokens.radius.md,
+        borderWidth: tokens.border.width,
+        borderStyle: "solid",
+        borderColor: tokens.color.border,
+        backgroundColor: tokens.color.surface,
+        padding: tokens.spacing[3],
+      })}
+    >
+      <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
+        <span class={ui({ textStyle: "caption-emphasized", color: tokens.color.text_muted })}>
+          Color
+        </span>
+        <div
+          class={ui({
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "between",
+            gap: tokens.spacing[4],
+          })}
+        >
           <ColorField
             bare
             id={`token-${props.role.path}-${slot()}`}
@@ -628,8 +889,20 @@ function SlotEditor(props: {
         </div>
       </div>
 
-      <div class="stack-sm border-t pt-3">
-        <span class="type-caption-emphasized text-muted">Theme swatch</span>
+      <div
+        class={ui({
+          display: "flex",
+          flexDirection: "column",
+          gap: tokens.spacing[2],
+          borderTopWidth: tokens.border.width,
+          borderStyle: "solid",
+          borderColor: tokens.color.border,
+          paddingTop: tokens.spacing[3],
+        })}
+      >
+        <span class={ui({ textStyle: "caption-emphasized", color: tokens.color.text_muted })}>
+          Theme swatch
+        </span>
         <ReferencePicker
           targets={props.targets.filter((t) => t.path !== props.role.path)}
           current={props.value.reference}
@@ -663,7 +936,21 @@ function CopyValue(props: { value: string; label: string }) {
   return (
     <button
       type="button"
-      class="bare relative z-10 inline-flex cursor-pointer items-center gap-1 rounded-sm px-1 type-code hover:bg-surface-sunken"
+      class={cx(
+        button({ tone: "bare" }),
+        ui({
+          position: "relative",
+          zIndex: 10,
+          display: "inline-flex",
+          cursor: "pointer",
+          alignItems: "center",
+          gap: tokens.spacing[1],
+          borderRadius: tokens.radius.sm,
+          paddingInline: tokens.spacing[1],
+          textStyle: "code",
+          states: { hover: { backgroundColor: tokens.color.surface_sunken } },
+        }),
+      )}
       title={`Copy ${props.value}`}
       aria-label={props.label}
       onClick={(e) => {
@@ -674,7 +961,18 @@ function CopyValue(props: { value: string; label: string }) {
       <Show when={copied()} fallback={<span>{props.value}</span>}>
         <span>copied</span>
       </Show>
-      <span class="i-lucide-copy icon-sm text-muted" aria-hidden="true" />
+      <span
+        class={cx(
+          "i-lucide-copy",
+          ui({
+            display: "inline-block",
+            verticalAlign: em(-0.125),
+            fontSize: tokens.icon.sm,
+            color: tokens.color.text_muted,
+          }),
+        )}
+        aria-hidden="true"
+      />
     </button>
   );
 }
@@ -712,13 +1010,9 @@ function RoleCardView(props: {
   const hexOf = (path: string): string | null =>
     opaqueHex(toHex(tokenValue(activeTree(), props.mode, path)));
   const surfaceVal = createMemo(() => hexOf("color.surface") ?? "#ffffff");
-  const surfaceRaisedVal = createMemo(() =>
-    hexOf("color.surface-raised") ?? surfaceVal()
-  );
+  const surfaceRaisedVal = createMemo(() => hexOf("color.surface-raised") ?? surfaceVal());
   const textVal = createMemo(() => hexOf("color.text") ?? "#111111");
-  const textMutedVal = createMemo(() =>
-    hexOf("color.text-muted") ?? textVal()
-  );
+  const textMutedVal = createMemo(() => hexOf("color.text-muted") ?? textVal());
 
   const cardBg = createMemo(() => {
     const k = kind();
@@ -745,9 +1039,7 @@ function RoleCardView(props: {
   const primaryFloor = createMemo<MeasuredFloor | null>(() => {
     const ink = inkRole();
     if (ink) {
-      const exact = props.floors.find(
-        (f) => f.fg === ink.path && f.bg === role().path
-      );
+      const exact = props.floors.find((f) => f.fg === ink.path && f.bg === role().path);
       if (exact) return exact;
     }
     const owed = props.floors.filter((f) => f.fg === role().path);
@@ -782,8 +1074,12 @@ function RoleCardView(props: {
   const name = () => humanName(role().path);
   const other = (): "light" | "dark" | null =>
     props.mode === "dark"
-      ? (role().light === null ? null : "light")
-      : (role().dark === null ? null : "dark");
+      ? role().light === null
+        ? null
+        : "light"
+      : role().dark === null
+        ? null
+        : "dark";
   const otherValue = (): string | null => {
     const slot = other();
     if (slot === null) return null;
@@ -793,7 +1089,19 @@ function RoleCardView(props: {
 
   return (
     <div
-      class="relative flex flex-col justify-between gap-3 rounded-md border p-3 transition-colors"
+      class={ui({
+        position: "relative",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "between",
+        gap: tokens.spacing[3],
+        borderRadius: tokens.radius.md,
+        borderWidth: tokens.border.width,
+        borderStyle: "solid",
+        borderColor: tokens.color.border,
+        padding: tokens.spacing[3],
+        transitionProperty: "colors",
+      })}
       classList={{
         "border-primary border-2 shadow-lg": selectedAny(),
       }}
@@ -805,37 +1113,61 @@ function RoleCardView(props: {
       {/* Whole-card click selects the primary role */}
       <button
         type="button"
-        class="bare absolute inset-0 z-0 min-w-full cursor-pointer"
+        class={cx(
+          button({ tone: "bare" }),
+          ui({ position: "absolute", inset: 0, zIndex: 0, minWidth: "full", cursor: "pointer" }),
+        )}
         title={`Edit ${name()}`}
         aria-label={`Edit ${name()}`}
         aria-current={selectedFill() ? "true" : undefined}
         onClick={() => props.onPick(role().path)}
       />
       {/* Top row: Role Name + Quiet Metadata */}
-      <div class="split">
-        <div class="row-sm min-w-0">
+      <div
+        class={ui({
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "between",
+          gap: tokens.spacing[4],
+        })}
+      >
+        <div
+          class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], minWidth: 0 })}
+        >
           <Show when={kind() === "ink" || kind() === "stroke"}>
             <swatch
-              class="s-md shrink-0"
+              class={cx(swatch({ size: "md" }), ui({ flexShrink: 0 }))}
               style={{ "--swatch": current()?.hex ?? "" }}
               aria-hidden="true"
             />
           </Show>
-          <span class="truncate type-body-emphasized" title={role().path}>
+          <span
+            class={ui({
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+              textStyle: "body-emphasized",
+            })}
+            title={role().path}
+          >
             {name()}
           </span>
         </div>
         <Show
           when={current()?.reference}
           fallback={
-            <span class="shrink-0 type-code">
-              {current()?.hex ?? ""}
-            </span>
+            <span class={ui({ flexShrink: 0, textStyle: "code" })}>{current()?.hex ?? ""}</span>
           }
         >
           {(followed) => (
             <span
-              class="shrink-0 truncate type-code"
+              class={ui({
+                flexShrink: 0,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+                textStyle: "code",
+              })}
               title={`Follows ${followed()} (${current()?.hex ?? ""})`}
             >
               → {humanName(followed())}
@@ -845,22 +1177,67 @@ function RoleCardView(props: {
       </div>
 
       {/* Middle row: Live Legibility Specimen */}
-      <div class="split gap-2 py-1">
+      <div
+        class={ui({
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "between",
+          gap: tokens.spacing[2],
+          paddingBlock: tokens.spacing[1],
+        })}
+      >
         <Show when={kind() === "fill"}>
-          <div class="row-sm min-w-0">
-            <span class="type-heading">Aa</span>
-            <span class="truncate type-label">
+          <div
+            class={ui({
+              display: "flex",
+              alignItems: "center",
+              gap: tokens.spacing[2],
+              minWidth: 0,
+            })}
+          >
+            <span class={ui({ textStyle: "heading" })}>Aa</span>
+            <span
+              class={ui({
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+                textStyle: "label",
+              })}
+            >
               {inkRole() ? `${humanName(inkRole()!.path)} ink` : "Sample text"}
             </span>
           </div>
         </Show>
 
         <Show when={kind() === "surface"}>
-          <div class="stack-xs min-w-0">
-            <span class="truncate type-body-emphasized" style={{ color: safeInk(textVal(), cardBg()) }}>
+          <div
+            class={ui({
+              display: "flex",
+              flexDirection: "column",
+              gap: tokens.spacing[1],
+              minWidth: 0,
+            })}
+          >
+            <span
+              class={ui({
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+                textStyle: "body-emphasized",
+              })}
+              style={{ color: safeInk(textVal(), cardBg()) }}
+            >
               Aa — Text on {name()}
             </span>
-            <span class="truncate type-caption" style={{ color: safeInk(textMutedVal(), cardBg()) }}>
+            <span
+              class={ui({
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+                textStyle: "caption",
+              })}
+              style={{ color: safeInk(textMutedVal(), cardBg()) }}
+            >
               Muted text specimen
             </span>
           </div>
@@ -868,17 +1245,27 @@ function RoleCardView(props: {
 
         <Show when={kind() === "ink" || kind() === "on-ink"}>
           <div
-            class="row-sm min-w-0"
+            class={ui({
+              display: "flex",
+              alignItems: "center",
+              gap: tokens.spacing[2],
+              minWidth: 0,
+            })}
             style={{ color: safeInk(current()?.hex, cardBg()) }}
           >
             <span
-              class="type-heading"
+              class={ui({ textStyle: "heading" })}
               classList={{ underline: role().path === "color.link" }}
             >
               Aa
             </span>
             <span
-              class="truncate type-label"
+              class={ui({
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+                textStyle: "label",
+              })}
               classList={{ underline: role().path === "color.link" }}
             >
               {name()} on Surface
@@ -888,7 +1275,16 @@ function RoleCardView(props: {
 
         <Show when={kind() === "stroke"}>
           <div
-            class="w-full rounded-md border-2 border-solid px-3 py-1 type-caption-emphasized"
+            class={ui({
+              width: "full",
+              borderRadius: tokens.radius.md,
+              borderWidth: tokens.border.width_2,
+              borderStyle: "solid",
+              borderColor: tokens.color.border,
+              paddingInline: tokens.spacing[3],
+              paddingBlock: tokens.spacing[1],
+              textStyle: "caption-emphasized",
+            })}
             style={{
               "border-color": current()?.hex ?? undefined,
               background: surfaceRaisedVal(),
@@ -905,7 +1301,16 @@ function RoleCardView(props: {
             <Show when={liveRatio()}>
               {(ratio) => (
                 <span
-                  class="shrink-0 rounded-sm border border-current px-2 py-1 type-code"
+                  class={ui({
+                    flexShrink: 0,
+                    borderRadius: tokens.radius.sm,
+                    borderWidth: tokens.border.width,
+                    borderStyle: "solid",
+                    borderColor: "currentColor",
+                    paddingInline: tokens.spacing[2],
+                    paddingBlock: tokens.spacing[1],
+                    textStyle: "code",
+                  })}
                   title={`Text on ${name()} · ${ratio().toFixed(2)}:1`}
                 >
                   {ratio().toFixed(1)}:1 ✓
@@ -919,7 +1324,22 @@ function RoleCardView(props: {
             return (
               <button
                 type="button"
-                class="bare relative z-10 shrink-0 cursor-pointer rounded-sm border px-2 py-1 type-code"
+                class={cx(
+                  button({ tone: "bare" }),
+                  ui({
+                    position: "relative",
+                    zIndex: 10,
+                    flexShrink: 0,
+                    cursor: "pointer",
+                    borderRadius: tokens.radius.sm,
+                    borderWidth: tokens.border.width,
+                    borderStyle: "solid",
+                    borderColor: tokens.color.border,
+                    paddingInline: tokens.spacing[2],
+                    paddingBlock: tokens.spacing[1],
+                    textStyle: "code",
+                  }),
+                )}
                 classList={{
                   "border-current": holds(),
                   "border-semantic-error bg-semantic-error text-on-semantic-error": !holds(),
@@ -946,9 +1366,15 @@ function RoleCardView(props: {
       </div>
 
       {/* In-card FloorFix when failing contrast badge is clicked */}
-      <Show when={fixing() && primaryFloor() && primaryFloor()!.ratio < primaryFloor()!.min ? primaryFloor() : undefined}>
+      <Show
+        when={
+          fixing() && primaryFloor() && primaryFloor()!.ratio < primaryFloor()!.min
+            ? primaryFloor()
+            : undefined
+        }
+      >
         {(failed) => (
-          <div class="relative z-10">
+          <div class={ui({ position: "relative", zIndex: 10 })}>
             <FloorFix
               floor={failed()}
               role={role()}
@@ -960,17 +1386,29 @@ function RoleCardView(props: {
       </Show>
 
       {/* Bottom row: Paired Ink selector + Other-mode switch */}
-      <div class="split border-t border-current/20 pt-2 type-caption">
+      <div
+        class={ui({
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "between",
+          gap: tokens.spacing[4],
+          borderTopWidth: tokens.border.width,
+          borderStyle: "solid",
+          borderColor: mix("currentColor", "transparent", 20),
+          paddingTop: tokens.spacing[2],
+          textStyle: "caption",
+        })}
+      >
         <Show
           when={inkRole()}
           fallback={
-            <span class="truncate">
+            <span
+              class={ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}
+            >
               <Show
                 when={primaryFloor()}
                 fallback={
-                  <span>
-                    {kind() === "surface" ? `Carries Text & Border` : `On Surface`}
-                  </span>
+                  <span>{kind() === "surface" ? `Carries Text & Border` : `On Surface`}</span>
                 }
               >
                 {(floor) => (
@@ -985,7 +1423,24 @@ function RoleCardView(props: {
           {(ink) => (
             <button
               type="button"
-              class="bare relative z-10 inline-flex cursor-pointer items-center gap-1 rounded-sm border px-2 py-1 type-caption-emphasized"
+              class={cx(
+                button({ tone: "bare" }),
+                ui({
+                  position: "relative",
+                  zIndex: 10,
+                  display: "inline-flex",
+                  cursor: "pointer",
+                  alignItems: "center",
+                  gap: tokens.spacing[1],
+                  borderRadius: tokens.radius.sm,
+                  borderWidth: tokens.border.width,
+                  borderStyle: "solid",
+                  borderColor: tokens.color.border,
+                  paddingInline: tokens.spacing[2],
+                  paddingBlock: tokens.spacing[1],
+                  textStyle: "caption-emphasized",
+                }),
+              )}
               classList={{
                 "border-current": selectedInk(),
                 "border-transparent hover:border-current": !selectedInk(),
@@ -999,11 +1454,15 @@ function RoleCardView(props: {
               }}
             >
               <swatch
-                class="s-sm"
+                class={swatch({ size: "sm" })}
                 style={{ "--swatch": inkCurrent()?.hex ?? "" }}
                 aria-hidden="true"
               />
-              <span class="truncate">Ink: {humanName(ink().path)}</span>
+              <span
+                class={ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}
+              >
+                Ink: {humanName(ink().path)}
+              </span>
             </button>
           )}
         </Show>
@@ -1012,7 +1471,22 @@ function RoleCardView(props: {
           {(hex) => (
             <button
               type="button"
-              class="bare relative z-10 inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-sm px-1 py-1 type-caption"
+              class={cx(
+                button({ tone: "bare" }),
+                ui({
+                  position: "relative",
+                  zIndex: 10,
+                  display: "inline-flex",
+                  flexShrink: 0,
+                  cursor: "pointer",
+                  alignItems: "center",
+                  gap: tokens.spacing[1],
+                  borderRadius: tokens.radius.sm,
+                  paddingInline: tokens.spacing[1],
+                  paddingBlock: tokens.spacing[1],
+                  textStyle: "caption",
+                }),
+              )}
               title={`Switch to ${other() ?? ""} mode (${hex()})`}
               aria-label={`Show ${name()} in ${other() ?? ""} mode`}
               onClick={(e) => {
@@ -1020,13 +1494,16 @@ function RoleCardView(props: {
                 if (other() !== null) setActiveMode(other()!);
               }}
             >
-              <span class="uppercase">{other()}</span>
-              <swatch class="s-sm" style={{ "--swatch": hex() }} aria-hidden="true" />
+              <span class={ui({ textTransform: "uppercase" })}>{other()}</span>
+              <swatch
+                class={swatch({ size: "sm" })}
+                style={{ "--swatch": hex() }}
+                aria-hidden="true"
+              />
             </button>
           )}
         </Show>
       </div>
-
     </div>
   );
 }
@@ -1039,15 +1516,32 @@ function PairChip(props: {
 }) {
   const [numbers, setNumbers] = createSignal(false);
   const holds = () => props.floor.ratio >= props.floor.min;
-  const bg = createMemo(() => opaqueHex(toHex(tokenValue(activeTree(), props.mode, props.floor.bg))) ?? "#ffffff");
-  const ink = createMemo(() => opaqueHex(toHex(tokenValue(activeTree(), props.mode, props.floor.fg))) ?? "#111111");
+  const bg = createMemo(
+    () => opaqueHex(toHex(tokenValue(activeTree(), props.mode, props.floor.bg))) ?? "#ffffff",
+  );
+  const ink = createMemo(
+    () => opaqueHex(toHex(tokenValue(activeTree(), props.mode, props.floor.fg))) ?? "#111111",
+  );
   const ratio = () => `${props.floor.ratio.toFixed(1)} of ${props.floor.min}`;
   const label = () =>
     `${humanName(props.floor.fg)} on ${humanName(props.floor.bg)} · ${props.floor.ratio.toFixed(2)}:1 of ${props.floor.min}:1`;
   return (
     <button
       type="button"
-      class="bare relative z-10 shrink-0 cursor-pointer rounded-sm border p-0"
+      class={cx(
+        button({ tone: "bare" }),
+        ui({
+          position: "relative",
+          zIndex: 10,
+          flexShrink: 0,
+          cursor: "pointer",
+          borderRadius: tokens.radius.sm,
+          borderWidth: tokens.border.width,
+          borderStyle: "solid",
+          borderColor: tokens.color.border,
+          padding: 0,
+        }),
+      )}
       classList={{ "border-semantic-error border-2": !holds() }}
       style={{ background: bg() }}
       title={label()}
@@ -1059,9 +1553,21 @@ function PairChip(props: {
         if (!holds()) props.onToggle();
       }}
     >
-      <span class="row-sm px-2 py-1 type-caption-emphasized" style={{ color: safeInk(ink(), bg()) }}>
-        <swatch class="s-sm" style={{ "--swatch": ink() }} aria-hidden="true" />
-        <span class="truncate">{humanName(props.floor.fg)} on {humanName(props.floor.bg)}</span>
+      <span
+        class={ui({
+          display: "flex",
+          alignItems: "center",
+          gap: tokens.spacing[2],
+          paddingInline: tokens.spacing[2],
+          paddingBlock: tokens.spacing[1],
+          textStyle: "caption-emphasized",
+        })}
+        style={{ color: safeInk(ink(), bg()) }}
+      >
+        <swatch class={swatch({ size: "sm" })} style={{ "--swatch": ink() }} aria-hidden="true" />
+        <span class={ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}>
+          {humanName(props.floor.fg)} on {humanName(props.floor.bg)}
+        </span>
         <Show when={numbers()} fallback={<span>{props.floor.ratio.toFixed(1)}:1</span>}>
           <span>{ratio()}</span>
         </Show>
@@ -1070,40 +1576,87 @@ function PairChip(props: {
   );
 }
 
-function FloorFix(props: {
-  floor: MeasuredFloor;
-  role: Role;
-  mode: string;
-  onClose: () => void;
-}) {
-  const slot = (): "light" | "dark" => props.mode === "dark" ? "dark" : "light";
+function FloorFix(props: { floor: MeasuredFloor; role: Role; mode: string; onClose: () => void }) {
+  const slot = (): "light" | "dark" => (props.mode === "dark" ? "dark" : "light");
   return (
-    <div class="stack-sm rounded-md border bg-surface p-3">
-      <div class="split type-caption">
+    <div
+      class={ui({
+        display: "flex",
+        flexDirection: "column",
+        gap: tokens.spacing[2],
+        borderRadius: tokens.radius.md,
+        borderWidth: tokens.border.width,
+        borderStyle: "solid",
+        borderColor: tokens.color.border,
+        backgroundColor: tokens.color.surface,
+        padding: tokens.spacing[3],
+      })}
+    >
+      <div
+        class={ui({
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "between",
+          gap: tokens.spacing[4],
+          textStyle: "caption",
+        })}
+      >
         <span>
-          {humanName(props.floor.fg)} on {humanName(props.floor.bg)} is {props.floor.ratio.toFixed(2)}:1 — needs {props.floor.min}:1.
+          {humanName(props.floor.fg)} on {humanName(props.floor.bg)} is{" "}
+          {props.floor.ratio.toFixed(2)}:1 — needs {props.floor.min}:1.
         </span>
         <button
           type="button"
-          class="bare relative z-10 shrink-0 cursor-pointer p-0 opacity-80 hover:opacity-100"
+          class={cx(
+            button({ tone: "bare" }),
+            ui({
+              position: "relative",
+              zIndex: 10,
+              flexShrink: 0,
+              cursor: "pointer",
+              padding: 0,
+              opacity: 0.8,
+              states: { hover: { opacity: 1 } },
+            }),
+          )}
           aria-label="Close"
           onClick={(e) => {
             e.stopPropagation();
             props.onClose();
           }}
         >
-          <span class="i-lucide-x icon-sm" aria-hidden="true" />
+          <span
+            class={cx(
+              "i-lucide-x",
+              ui({ display: "inline-block", verticalAlign: em(-0.125), fontSize: tokens.icon.sm }),
+            )}
+            aria-hidden="true"
+          />
         </button>
       </div>
       <Show
         when={props.floor.remedy !== null}
         fallback={
-          <span class="type-caption text-muted">No automatic fix — adjust the background fill first.</span>
+          <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
+            No automatic fix — adjust the background fill first.
+          </span>
         }
       >
         <button
           type="button"
-          class="bare relative z-10 shrink-0 cursor-pointer justify-start p-0 text-left type-caption-emphasized"
+          class={cx(
+            button({ tone: "bare" }),
+            ui({
+              position: "relative",
+              zIndex: 10,
+              flexShrink: 0,
+              cursor: "pointer",
+              justifyContent: "start",
+              padding: 0,
+              textAlign: "left",
+              textStyle: "caption-emphasized",
+            }),
+          )}
           title={`Set ${props.floor.fg} to ${props.floor.remedy}`}
           onClick={(e) => {
             e.stopPropagation();
@@ -1114,9 +1667,15 @@ function FloorFix(props: {
             );
           }}
         >
-          <span class="row-sm">
-            <swatch class="s-sm" style={{ "--swatch": props.floor.remedy ?? "" }} aria-hidden="true" />
-            <span class="underline">Use {humanName(props.floor.fg)} {props.floor.remedy}</span>
+          <span class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+            <swatch
+              class={swatch({ size: "sm" })}
+              style={{ "--swatch": props.floor.remedy ?? "" }}
+              aria-hidden="true"
+            />
+            <span class={ui({ textDecorationLine: "underline" })}>
+              Use {humanName(props.floor.fg)} {props.floor.remedy}
+            </span>
           </span>
         </button>
       </Show>
@@ -1130,10 +1689,11 @@ function Ramp() {
   const consumers = createMemo(() => stepConsumers(activeTree(), mode()));
   const [custom, setCustom] = createSignal<string | null>(null);
   const valueInMode = (step: { light: string | null; dark: string | null }): string | null =>
-    mode() === "dark" ? step.dark ?? step.light : step.light;
+    mode() === "dark" ? (step.dark ?? step.light) : step.light;
   const base = () =>
-    custom() ?? valueInMode(steps().find((step) => step.step === "500") ?? { light: null, dark: null })
-      ?? "#808080";
+    custom() ??
+    valueInMode(steps().find((step) => step.step === "500") ?? { light: null, dark: null }) ??
+    "#808080";
   const scale = createMemo<string[]>(() => {
     try {
       return generateScale(base(), steps().length);
@@ -1146,31 +1706,83 @@ function Ramp() {
     return names.length > 0 ? `Used by ${names.join(", ")}` : "Unused step";
   };
   return (
-    <details class="p-4" id="color-ramp">
-      <summary class="cursor-pointer type-label">
+    <details class={ui({ padding: tokens.spacing[4] })} id="color-ramp">
+      <summary class={ui({ cursor: "pointer", textStyle: "label" })}>
         Neutral scale &amp; raw ramp
-        <span class="ms-2 type-caption text-muted">
+        <span
+          class={ui({
+            marginInlineStart: tokens.spacing[2],
+            textStyle: "caption",
+            color: tokens.color.text_muted,
+          })}
+        >
           {steps().length} steps · Surface, Border, and Text read these greys
         </span>
       </summary>
-      <div class="stack pt-4">
-        <div class="grid grid-cols-3 gap-2 sm:grid-cols-6">
+      <div
+        class={ui({
+          display: "flex",
+          flexDirection: "column",
+          gap: tokens.spacing[4],
+          paddingTop: tokens.spacing[4],
+        })}
+      >
+        <div
+          class={ui({
+            display: "grid",
+            gridTemplateColumns: { base: 3, sm: 6 },
+            gap: tokens.spacing[2],
+          })}
+        >
           <For each={steps()}>
             {(step) => {
               const rolesUsing = () => consumers().get(step.path) ?? [];
               return (
                 <div
-                  class="stack-xs rounded-sm border bg-surface p-1"
+                  class={ui({
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: tokens.spacing[1],
+                    borderRadius: tokens.radius.sm,
+                    borderWidth: tokens.border.width,
+                    borderStyle: "solid",
+                    borderColor: tokens.color.border,
+                    backgroundColor: tokens.color.surface,
+                    padding: tokens.spacing[1],
+                  })}
                   title={`${step.step} · ${valueInMode(step) ?? ""} — ${usedBy(step.path)}`}
                 >
                   <div
-                    class="h-8 w-full rounded-sm border"
+                    class={ui({
+                      height: tokens.spacing[8],
+                      width: "full",
+                      borderRadius: tokens.radius.sm,
+                      borderWidth: tokens.border.width,
+                      borderStyle: "solid",
+                      borderColor: tokens.color.border,
+                    })}
                     classList={{ "opacity-60": rolesUsing().length === 0 }}
                     style={{ background: valueInMode(step) ?? "" }}
                   />
-                  <div class="split px-1">
-                    <span class="type-code">{step.step}</span>
-                    <span class="truncate type-caption text-muted">
+                  <div
+                    class={ui({
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "between",
+                      gap: tokens.spacing[4],
+                      paddingInline: tokens.spacing[1],
+                    })}
+                  >
+                    <span class={ui({ textStyle: "code" })}>{step.step}</span>
+                    <span
+                      class={ui({
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                        textStyle: "caption",
+                        color: tokens.color.text_muted,
+                      })}
+                    >
                       {rolesUsing()[0] ?? "—"}
                     </span>
                   </div>
@@ -1179,9 +1791,23 @@ function Ramp() {
             }}
           </For>
         </div>
-        <div class="split flex-wrap gap-2 border-t pt-2">
-          <div class="row-sm">
-            <span class="type-caption text-muted">Rebuild from seed</span>
+        <div
+          class={ui({
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "between",
+            gap: tokens.spacing[2],
+            flexWrap: "wrap",
+            borderTopWidth: tokens.border.width,
+            borderStyle: "solid",
+            borderColor: tokens.color.border,
+            paddingTop: tokens.spacing[2],
+          })}
+        >
+          <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+            <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
+              Rebuild from seed
+            </span>
             <ColorField
               bare
               value={base()}
@@ -1193,8 +1819,10 @@ function Ramp() {
           </div>
           <button
             type="button"
-            class="secondary s-sm"
-            title={`Repaints ${steps().map((s) => s.step).join(", ")} from ${base()}`}
+            class={button({ tone: "secondary", size: "sm" })}
+            title={`Repaints ${steps()
+              .map((s) => s.step)
+              .join(", ")} from ${base()}`}
             onClick={() => {
               const names = steps().map((step) => step.step);
               scale().forEach((hex, index) => {
@@ -1217,11 +1845,26 @@ function Ramp() {
 function InUse() {
   return (
     <Section id="color-in-use" title="Palette in use">
-      <div class="row-sm flex-wrap items-center gap-3 rounded-md border bg-surface-raised p-4">
+      <div
+        class={ui({
+          display: "flex",
+          alignItems: "center",
+          gap: tokens.spacing[3],
+          flexWrap: "wrap",
+          borderRadius: tokens.radius.md,
+          borderWidth: tokens.border.width,
+          borderStyle: "solid",
+          borderColor: tokens.color.border,
+          backgroundColor: tokens.color.surface_raised,
+          padding: tokens.spacing[4],
+        })}
+      >
         <button type="button">Primary</button>
-        <button type="button" class="danger">Danger</button>
-        <badge class="badge-success">Success</badge>
-        <badge class="badge-warning">Warning</badge>
+        <button type="button" class={button({ tone: "danger" })}>
+          Danger
+        </button>
+        <badge class={badge({ tone: "success" })}>Success</badge>
+        <badge class={badge({ tone: "warning" })}>Warning</badge>
         <a href="#link">Link</a>
       </div>
     </Section>

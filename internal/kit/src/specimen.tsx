@@ -2,14 +2,7 @@
  * One example, as a reader meets it: the specimen, the markup that produced
  * it, and the copy control for the markup.
  */
-import {
-  createMemo,
-  createSignal,
-  For,
-  onCleanup,
-  onMount,
-  Show,
-} from "solid-js";
+import { createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import {
   CODE_INK,
@@ -19,6 +12,8 @@ import {
   tokenizeCode,
   tokenizeHtml,
 } from "./code.ts";
+import { cx, rem, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 
 export {
   CODE_INK,
@@ -32,12 +27,35 @@ export {
 /** The word the copy control carries after it has copied. */
 const COPIED_MS = 1200;
 
-const CODE_PRE =
-  "max-h-[22rem] max-w-full whitespace-pre overflow-y-auto overflow-x-auto bg-surface p-4 type-code text-muted";
-const SPECIMEN_PANEL =
-  "flex items-center justify-center bg-surface px-6 py-8 sm:px-10 sm:py-10";
-const SPECIMEN_PANEL_OVERLAY =
-  "min-h-24 flex items-center justify-center overflow-visible bg-surface px-6 py-8 sm:px-10 sm:py-10";
+const CODE_PRE = ui({
+  maxHeight: rem(22),
+  maxWidth: "full",
+  whiteSpace: "pre",
+  overflowY: "auto",
+  overflowX: "auto",
+  backgroundColor: tokens.color.surface,
+  padding: tokens.spacing[4],
+  textStyle: "code",
+  color: tokens.color.text_muted,
+});
+const SPECIMEN_PANEL = ui({
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  backgroundColor: tokens.color.surface,
+  paddingInline: { base: tokens.spacing[6], sm: tokens.spacing[10] },
+  paddingBlock: { base: tokens.spacing[8], sm: tokens.spacing[10] },
+});
+const SPECIMEN_PANEL_OVERLAY = ui({
+  minHeight: tokens.spacing[24],
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  overflow: "visible",
+  backgroundColor: tokens.color.surface,
+  paddingInline: { base: tokens.spacing[6], sm: tokens.spacing[10] },
+  paddingBlock: { base: tokens.spacing[8], sm: tokens.spacing[10] },
+});
 export interface SpecimenProps {
   /** The example's name, as the row's heading reads it. */
   readonly name: string;
@@ -106,17 +124,13 @@ function StageHost(props: {
  * markup, and a copy control that belongs to the markup.
  */
 export function Specimen(props: SpecimenProps): JSX.Element {
-  const [view, setView] = createSignal<"component" | "code">(
-    props.initial ?? "component",
-  );
+  const [view, setView] = createSignal<"component" | "code">(props.initial ?? "component");
   const [copied, setCopied] = createSignal(false);
   let timer: number | undefined;
   onCleanup(() => clearTimeout(timer));
 
-  const formatted = createMemo(() =>
-    formatExampleHtml(props.source ?? props.html)
-  );
-  const tokens = createMemo(() => tokenizeHtml(formatted()));
+  const formatted = createMemo(() => formatExampleHtml(props.source ?? props.html));
+  const codeTokens = createMemo(() => tokenizeHtml(formatted()));
 
   const copy = async () => {
     try {
@@ -131,16 +145,50 @@ export function Specimen(props: SpecimenProps): JSX.Element {
 
   return (
     <section
-      class={`mb-4 rounded-lg border bg-surface-raised shadow-sm ${
-        props.overlay === true ? "overflow-visible" : "overflow-hidden"
-      }`}
+      class={cx(
+        ui({
+          marginBottom: tokens.spacing[4],
+          borderRadius: tokens.radius.lg,
+          borderWidth: tokens.border.width,
+          borderStyle: "solid",
+          borderColor: tokens.color.border,
+          backgroundColor: tokens.color.surface_raised,
+          boxShadow: tokens.shadow.sm,
+        }),
+        props.overlay === true ? ui({ overflow: "visible" }) : ui({ overflow: "hidden" }),
+      )}
     >
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b bg-surface-raised px-4 py-2">
-        <span class="type-label">{props.name}</span>
-        <div class="flex items-center gap-2">
+      <div
+        class={ui({
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          justifyContent: "between",
+          gap: tokens.spacing[3],
+          borderBottomWidth: tokens.border.width,
+          borderStyle: "solid",
+          borderColor: tokens.color.border,
+          backgroundColor: tokens.color.surface_raised,
+          paddingInline: tokens.spacing[4],
+          paddingBlock: tokens.spacing[2],
+        })}
+      >
+        <span class={ui({ textStyle: "label" })}>{props.name}</span>
+        <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
           {props.actions}
           <div
-            class="inline-flex h-8 items-center gap-1 rounded-md border bg-surface p-1"
+            class={ui({
+              display: "inline-flex",
+              height: tokens.spacing[8],
+              alignItems: "center",
+              gap: tokens.spacing[1],
+              borderRadius: tokens.radius.md,
+              borderWidth: tokens.border.width,
+              borderStyle: "solid",
+              borderColor: tokens.color.border,
+              backgroundColor: tokens.color.surface,
+              padding: tokens.spacing[1],
+            })}
             role="group"
             aria-label="view"
           >
@@ -148,11 +196,24 @@ export function Specimen(props: SpecimenProps): JSX.Element {
               type="button"
               aria-pressed={view() === "component"}
               onClick={() => setView("component")}
-              class={`bare inline-flex h-6 items-center justify-center rounded-sm px-2 type-caption-emphasized transition-colors ${
+              class={cx(
+                ui({
+                  display: "inline-flex",
+                  height: tokens.spacing[6],
+                  alignItems: "center",
+                  justifyContent: "center",
+                  borderRadius: tokens.radius.sm,
+                  paddingInline: tokens.spacing[2],
+                  textStyle: "caption-emphasized",
+                  transitionProperty: "colors",
+                }),
                 view() === "component"
-                  ? "bg-primary text-on-primary"
-                  : "text-muted hover:bg-surface-raised"
-              }`}
+                  ? ui({ backgroundColor: tokens.color.primary, color: tokens.color.on_primary })
+                  : ui({
+                      color: tokens.color.text_muted,
+                      states: { hover: { backgroundColor: tokens.color.surface_raised } },
+                    }),
+              )}
             >
               Preview
             </button>
@@ -160,11 +221,24 @@ export function Specimen(props: SpecimenProps): JSX.Element {
               type="button"
               aria-pressed={view() === "code"}
               onClick={() => setView("code")}
-              class={`bare inline-flex h-6 items-center justify-center rounded-sm px-2 type-caption-emphasized transition-colors ${
+              class={cx(
+                ui({
+                  display: "inline-flex",
+                  height: tokens.spacing[6],
+                  alignItems: "center",
+                  justifyContent: "center",
+                  borderRadius: tokens.radius.sm,
+                  paddingInline: tokens.spacing[2],
+                  textStyle: "caption-emphasized",
+                  transitionProperty: "colors",
+                }),
                 view() === "code"
-                  ? "bg-primary text-on-primary"
-                  : "text-muted hover:bg-surface-raised"
-              }`}
+                  ? ui({ backgroundColor: tokens.color.primary, color: tokens.color.on_primary })
+                  : ui({
+                      color: tokens.color.text_muted,
+                      states: { hover: { backgroundColor: tokens.color.surface_raised } },
+                    }),
+              )}
             >
               Code
             </button>
@@ -173,10 +247,27 @@ export function Specimen(props: SpecimenProps): JSX.Element {
             type="button"
             onClick={copy}
             aria-label={`Copy the ${props.name} example`}
-            class="bare inline-flex h-8 items-center gap-1 rounded-md border bg-surface px-2 type-caption text-muted transition-colors hover:bg-surface-raised"
+            class={ui({
+              display: "inline-flex",
+              height: tokens.spacing[8],
+              alignItems: "center",
+              gap: tokens.spacing[1],
+              borderRadius: tokens.radius.md,
+              borderWidth: tokens.border.width,
+              borderStyle: "solid",
+              borderColor: tokens.color.border,
+              backgroundColor: tokens.color.surface,
+              paddingInline: tokens.spacing[2],
+              textStyle: "caption",
+              color: tokens.color.text_muted,
+              transitionProperty: "colors",
+              states: { hover: { backgroundColor: tokens.color.surface_raised } },
+            })}
           >
             <i
-              class={copied() ? "i-lucide-check icon-sm text-semantic-success" : "i-lucide-copy icon-sm"}
+              class={
+                copied() ? "i-lucide-check icon-sm text-semantic-success" : "i-lucide-copy icon-sm"
+              }
               aria-hidden="true"
             />
             <span>{copied() ? "Copied" : "Copy"}</span>
@@ -185,7 +276,10 @@ export function Specimen(props: SpecimenProps): JSX.Element {
       </div>
       <Show when={view() === "component"}>
         <div
-          class={`${props.overlay === true ? SPECIMEN_PANEL_OVERLAY : SPECIMEN_PANEL} ${props.panelClass ?? ""}`}
+          class={cx(
+            props.overlay === true ? SPECIMEN_PANEL_OVERLAY : SPECIMEN_PANEL,
+            props.panelClass ?? "",
+          )}
         >
           <Show
             when={props.preview}
@@ -193,7 +287,18 @@ export function Specimen(props: SpecimenProps): JSX.Element {
               <StageHost
                 html={props.html}
                 onLoad={props.onLoad}
-                class={`mx-auto flex w-full max-w-xl min-w-0 flex-col items-center ${props.stage ?? ""}`}
+                class={cx(
+                  ui({
+                    marginInline: "auto",
+                    display: "flex",
+                    width: "full",
+                    maxWidth: tokens.breakpoint.md,
+                    minWidth: 0,
+                    flexDirection: "column",
+                    alignItems: "center",
+                  }),
+                  props.stage ?? "",
+                )}
                 style={props.stageStyle}
                 stagePreview={props.stagePreview}
               />
@@ -204,13 +309,11 @@ export function Specimen(props: SpecimenProps): JSX.Element {
         </div>
       </Show>
       <Show when={view() === "code"}>
-        <div class={`relative ${props.panelClass ?? ""}`}>
-          <pre class={`${CODE_PRE} ${props.codeClass ?? ""}`}>
+        <div class={cx(ui({ position: "relative" }), props.panelClass ?? "")}>
+          <pre class={cx(CODE_PRE, props.codeClass ?? "")}>
             <code>
-              <For each={tokens()}>
-                {(token) => (
-                  <span class={CODE_INK[token.type]}>{token.value}</span>
-                )}
+              <For each={codeTokens()}>
+                {(token) => <span class={CODE_INK[token.type]}>{token.value}</span>}
               </For>
             </code>
           </pre>

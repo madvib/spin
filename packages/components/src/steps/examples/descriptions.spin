@@ -1,4 +1,6 @@
 <script lang="ts">
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { steps } from "../steps.presentation.ts";
 
 const s = steps({
@@ -8,18 +10,18 @@ const s = steps({
 });
 </script>
 
-<div {...s.Root({ base: "w-full" })}>
- <ol {...s.List({ base: "row-list items-start gap-1" })}>
+<div {...s.Root({ base: ui({ width: "full" }) })}>
+ <ol {...s.List({ base: ui({ display: "flex", alignItems: "start", listStyleType: "none", margin: 0, padding: 0, columnGap: tokens.spacing[1] }) })}>
   <template for={s.getItems()} as={row} key={row}>
-   <li {...s.Item(row, { base: "relative flex min-w-0 items-center not-last:flex-1" })}>
-    <button {...s.Trigger(row, { base: "bare flex shrink-0 items-center gap-3 bg-transparent text-left" })}><span {...s.Indicator(row, {
-      base: "relative grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-solid type-label",
-      upcoming: "border bg-surface-raised text-muted",
-      complete: "border-primary bg-primary text-on-primary",
-      current: "border-primary bg-primary text-on-primary",
-    })}><span aria-hidden="true" show={s.getItemState(row).completed}><span class="i-lucide-check type-code"></span></span><span aria-hidden="true" show={s.getItemState(row).completed === false}>{row + 1}</span></span><span class="flex flex-col"><span class="type-label">{s.getItemTitle(row)}</span><span class="type-caption text-muted" show={row === 0}>Image &amp; tags</span><span class="type-caption text-muted" show={row === 1}>Canary &amp; regions</span><span class="type-caption text-muted" show={row === 2}>Health &amp; rollback</span></span></button><span show={row < s.count - 1} aria-hidden="true" {...s.Separator(row, {
-      base: "mx-3 h-1 flex-1 bg-border",
-      complete: "bg-primary",
+   <li {...s.Item(row, { base: ui({ position: "relative", display: "flex", minWidth: 0, alignItems: "center", marginBlockStart: 0, flex: 1, states: { last: { flex: "none" } } }) })}>
+    <button {...s.Trigger(row, { base: `button-bare ${ui({ display: "flex", flexShrink: 0, alignItems: "center", gap: tokens.spacing[3], backgroundColor: "transparent", textAlign: "left" })}` })}><span {...s.Indicator(row, {
+      base: ui({ position: "relative", display: "grid", height: tokens.spacing[8], width: tokens.spacing[8], flexShrink: 0, placeItems: "center", borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", textStyle: "label" }),
+      upcoming: ui({ borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, color: tokens.color.text_muted }),
+      complete: ui({ borderColor: tokens.color.primary, backgroundColor: tokens.color.primary, color: tokens.color.on_primary }),
+      current: ui({ borderColor: tokens.color.primary, backgroundColor: tokens.color.primary, color: tokens.color.on_primary }),
+    })}><span aria-hidden="true" show={s.getItemState(row).completed}><span class={`i-lucide-check ${ui({ textStyle: "code" })}`}></span></span><span aria-hidden="true" show={s.getItemState(row).completed === false}>{row + 1}</span></span><span class={ui({ display: "flex", flexDirection: "column" })}><span class={ui({ textStyle: "label" })}>{s.getItemTitle(row)}</span><span class={ui({ textStyle: "caption", color: tokens.color.text_muted })} show={row === 0}>Image &amp; tags</span><span class={ui({ textStyle: "caption", color: tokens.color.text_muted })} show={row === 1}>Canary &amp; regions</span><span class={ui({ textStyle: "caption", color: tokens.color.text_muted })} show={row === 2}>Health &amp; rollback</span></span></button><span show={row < s.count - 1} aria-hidden="true" {...s.Separator(row, {
+      base: ui({ marginInline: tokens.spacing[3], height: tokens.spacing[1], flex: 1, backgroundColor: tokens.color.border }),
+      complete: ui({ backgroundColor: tokens.color.primary }),
     })}></span>
    </li>
   </template>

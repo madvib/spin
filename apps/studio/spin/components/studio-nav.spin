@@ -1,4 +1,6 @@
 <script lang="ts">
+import { ch, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { menu } from "@spinjs/components/menu";
 
 const s = menu({});
@@ -8,16 +10,16 @@ const s = menu({});
   <button
     aria-label="Navigate"
     data-testid="studio-nav"
-    {...s.Trigger({ base: "bare inline-flex h-8 w-full min-w-0 items-center gap-1 rounded-md px-2 text-muted transition-colors hover:bg-surface" })}
+    {...s.Trigger({ base: `button-bare ${ui({ display: "inline-flex", height: tokens.spacing[8], width: "full", minWidth: 0, alignItems: "center", gap: tokens.spacing[1], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], color: tokens.color.text_muted, transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface } } })}` })}
   >
     <slot name="title"></slot>
     <span {...s.TriggerIndicator({
-      base: "inline-block shrink-0 type-caption text-muted transition-transform duration-fast ease-decelerate",
+      base: ui({ display: "inline-block", flexShrink: 0, textStyle: "caption", color: tokens.color.text_muted, transitionProperty: "transform", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
       open: "rotate-180",
     })}><span class="inline-block icon-sm i-lucide-chevron-down" aria-hidden="true"></span></span>
   </button>
-  <div {...s.Positioner({ base: "absolute left-0 z-dropdown" })}>
-    <div {...s.Content({ base: "w-prose max-w-full rounded-lg border bg-surface-raised p-3 shadow-lg" })}>
+  <div {...s.Positioner({ base: ui({ position: "absolute", left: 0, zIndex: tokens.z_index.dropdown }) })}>
+    <div {...s.Content({ base: ui({ width: ch(65), maxWidth: "100%", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[3], boxShadow: tokens.shadow.lg }) })}>
       <slot name="cards"></slot>
     </div>
   </div>

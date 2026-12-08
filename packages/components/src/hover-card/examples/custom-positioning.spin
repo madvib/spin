@@ -1,25 +1,27 @@
 <script lang="ts">
+import { rem, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { hoverCard } from "../hover-card.controller-def.ts";
 
 const ctl = hoverCard();
 </script>
 
-<div class="w-full flex flex-col gap-8 p-6">
-  <div class="flex flex-col gap-2">
+<div class={ui({ width: "full", display: "flex", flexDirection: "column", gap: tokens.spacing[8], padding: tokens.spacing[6] })}>
+  <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
     <strong>Select Position</strong>
-    <div class="flex flex-wrap gap-2" data-positions>
-      <button class="secondary s-sm" data-placement-choice="top">Top</button>
-      <button class="secondary s-sm" data-placement-choice="bottom">Bottom</button>
+    <div class={ui({ display: "flex", flexWrap: "wrap", gap: tokens.spacing[2] })} data-positions>
+      <button class="button-secondary button-sm" data-placement-choice="top">Top</button>
+      <button class="button-secondary button-sm" data-placement-choice="bottom">Bottom</button>
     </div>
   </div>
-  <div {...ctl.Root({ base: "flex items-center justify-center py-12" })}>
-    <span {...ctl.Trigger({ base: "cursor-pointer rounded-lg bg-primary px-4 py-2 type-body text-on-primary" })}>Hover for bottom positioning</span>
+  <div {...ctl.Root({ base: ui({ display: "flex", alignItems: "center", justifyContent: "center", paddingBlock: tokens.spacing[12] }) })}>
+    <span {...ctl.Trigger({ base: ui({ cursor: "pointer", borderRadius: tokens.radius.lg, backgroundColor: tokens.color.primary, paddingInline: tokens.spacing[4], paddingBlock: tokens.spacing[2], textStyle: "body", color: tokens.color.on_primary }) })}>Hover for bottom positioning</span>
 
-    <div {...ctl.Content({ base: "fixed m-0 rounded-lg border bg-surface-raised p-4 shadow-lg max-w-[20rem]" })}>
-      <div class="flex flex-col gap-2">
+    <div {...ctl.Content({ base: ui({ position: "fixed", margin: 0, borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4], boxShadow: tokens.shadow.lg, maxWidth: rem(20) }) })}>
+      <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
         <strong>Custom Positioning</strong>
         <p
-          class="text-muted">The card prefers the bottom side and flips when the viewport vetoes it.</p>
+          class={ui({ color: tokens.color.text_muted })}>The card prefers the bottom side and flips when the viewport vetoes it.</p>
       </div>
     </div>
   </div>

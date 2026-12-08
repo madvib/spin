@@ -6,6 +6,8 @@ import { A } from "@solidjs/router";
 import { Markdown } from "../../../markdown/markdown.tsx";
 import { Code, PageHeader, Section } from "../../../ui/index.ts";
 import actionsMd from "../../../content/actions.md?raw";
+import { ch, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 
 const LIFECYCLE = `mount → action(node, param)
 param changes → update(nextParam)
@@ -13,32 +15,26 @@ unmount → destroy()`;
 
 export default function ComponentActions(): JSX.Element {
   return (
-    <main class="flex flex-col">
-      <PageHeader
-        title="Actions"
-        lede="Reusable DOM behavior with an element-scoped lifecycle."
-      />
+    <main class={ui({ display: "flex", flexDirection: "column" })}>
+      <PageHeader title="Actions" lede="Reusable DOM behavior with an element-scoped lifecycle." />
       <Markdown text={actionsMd} />
       <Section id="lifecycle" title="One lifecycle, no reattachment">
         <Code code={LIFECYCLE} lang="bash" title="Action lifecycle" />
-        <p class="max-w-prose">
-          Parameters can change without recreating listeners, timers, or
-          observers. That is the difference between an action and an effect that
-          happens to touch the DOM.
+        <p class={ui({ maxWidth: ch(65) })}>
+          Parameters can change without recreating listeners, timers, or observers. That is the
+          difference between an action and an effect that happens to touch the DOM.
         </p>
       </Section>
       <Section id="boundary" title="An action is not a component">
-        <p class="max-w-prose">
-          If behavior coordinates multiple elements, owns meaningful interaction
-          states, or exposes props and events, it is a component. If it performs
-          one DOM job on one node and reports outward through callbacks, it is an
-          action.
+        <p class={ui({ maxWidth: ch(65) })}>
+          If behavior coordinates multiple elements, owns meaningful interaction states, or exposes
+          props and events, it is a component. If it performs one DOM job on one node and reports
+          outward through callbacks, it is an action.
         </p>
-        <p class="max-w-prose text-muted">
+        <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
           For component-level interaction, see{" "}
-          <A href="/docs/components/overview">Interactive components</A>. For the
-          host-side command and state API, see{" "}
-          <A href="/docs/components/controllers">Controllers</A>.
+          <A href="/docs/components/overview">Interactive components</A>. For the host-side command
+          and state API, see <A href="/docs/components/controllers">Controllers</A>.
         </p>
       </Section>
     </main>

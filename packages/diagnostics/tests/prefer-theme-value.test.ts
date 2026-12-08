@@ -43,7 +43,7 @@ test("the skin family says the element sets its own look", () => {
   deepStrictEqual(
     renderMessage(OVERRIDE, finding!),
     "`<button>` sets its own fill; `bg-surface` fights it. " +
-      "Use a variant (`bare`, `contrast`, …) or the theme's value.",
+      "Use a variant (`button-bare`, `button-contrast`, …) or the theme's value.",
   );
 });
 
@@ -116,12 +116,12 @@ test("a utility over a decision the element does not own is free", () => {
 test("the primitives' own variants are not reported", () => {
   // A variant is how the primitive is told to change; a class that is one
   // of them is the way to spend it.
-  deepStrictEqual(redundant("button", "secondary"), []);
-  deepStrictEqual(override("button", "secondary"), []);
+  deepStrictEqual(redundant("button", "button-secondary"), []);
+  deepStrictEqual(override("button", "button-secondary"), []);
   // And what the variant claimed is not the base's: the ghost button has no
   // fill, so a class that puts one back is not dead weight and not a fight.
-  deepStrictEqual(redundant("button", "ghost bg-primary"), []);
-  deepStrictEqual(override("button", "ghost bg-primary"), []);
+  deepStrictEqual(redundant("button", "button-ghost bg-primary"), []);
+  deepStrictEqual(override("button", "button-ghost bg-primary"), []);
 });
 
 test("a class under a state is not compared with the resting value", () => {
@@ -234,7 +234,7 @@ test("a control's spacing is answered by its size variant", () => {
   const [control] = override("button", "px-3");
   deepStrictEqual(
     control?.data["remedy"],
-    "Use a variant (`s-lg`, `s-sm`, …) or the theme's value.",
+    "Use a variant (`button-lg`, `button-sm`, …) or the theme's value.",
   );
   // A block is not a control: the theme's spacing step is the answer there.
   const [block] = override("p", "mt-6", undefined, proseColumn);
@@ -256,9 +256,12 @@ test("a paragraph states the type it renders", () => {
   const [weight] = override("p", "type-caption-emphasized");
   deepStrictEqual(weight?.messageId, "override");
   deepStrictEqual(weight?.data["claim"], "the theme sets the size of `<p>`");
-  // A paragraph wearing `bare` has opted out of its primitive's paint: a
+});
+
+test("a bare element states its own type", () => {
+  // A span wearing `button-bare` has opted out of its primitive's paint: a
   // utility there is the author's own decision, not a fight with the theme.
-  deepStrictEqual(override("p", "bare type-caption"), []);
+  deepStrictEqual(override("span", "button-bare type-caption"), []);
 });
 
 test("a list states the type its rows read in", () => {

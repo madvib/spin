@@ -13,16 +13,8 @@ const STEMS = readdirSync(new URL("./examples/", import.meta.url))
 test("every example binds the dial quartet", () => {
   for (const stem of STEMS) {
     const html = read(stem);
-    for (const part of [
-      "Root(",
-      "Control(",
-      "Thumb(",
-      "HiddenInput(",
-    ]) {
-      assert.ok(
-        html.includes(part),
-        `${stem} example must bind ${part} for the dial`,
-      );
+    for (const part of ["Root(", "Control(", "Thumb(", "HiddenInput("]) {
+      assert.ok(html.includes(part), `${stem} example must bind ${part} for the dial`);
     }
   }
 });
@@ -49,17 +41,11 @@ test("marked dials key marker tick color on MarkerTick variants", () => {
   };
   for (const stem of ["basic", "labeled", "marks"]) {
     const html = read(stem);
-    assert.ok(
-      html.includes("Marker({ value: row"),
-      `${stem} example must bind Marker per marker`,
-    );
-    assert.ok(
-      html.includes("MarkerTick(row"),
-      `${stem} example must bind MarkerTick per marker`,
-    );
+    assert.ok(html.includes("Marker({ value: row"), `${stem} example must bind Marker per marker`);
+    assert.ok(html.includes("MarkerTick(row"), `${stem} example must bind MarkerTick per marker`);
     for (const state of states[stem] ?? []) {
       assert.ok(
-        new RegExp(`${state}:\\s*"[^"]*bg-`).test(html),
+        new RegExp(`${state}:\\s*(ui\\([^)]*backgroundColor|"[^"]*bg-)`).test(html),
         `${stem} example must color ${state} markers via MarkerTick ${state} variant`,
       );
     }
@@ -70,7 +56,7 @@ test("markers render their fill in markup", () => {
   for (const stem of ["basic", "labeled", "marks"]) {
     const html = read(stem);
     assert.ok(
-      html.includes("top-[6%]"),
+      html.includes("top: pct(6)"),
       `${stem} example must render its marker fill in markup`,
     );
   }

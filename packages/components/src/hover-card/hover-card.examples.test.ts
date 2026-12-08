@@ -10,7 +10,6 @@ const STEMS = readdirSync(new URL("./examples/", import.meta.url))
   .map((file) => file.slice(0, -".spin".length))
   .sort();
 
-
 test("every specimen spreads the part bag that owns the card position", () => {
   for (const stem of STEMS) {
     const html = read(stem);
@@ -28,7 +27,7 @@ test("every specimen anchors the card free of the layout", () => {
     assert.ok(at !== -1, `${stem} must spread the content bag`);
     const tag = html.slice(at, html.indexOf(">", at));
     assert.ok(
-      tag.includes("fixed m-0"),
+      tag.includes('position: "fixed", margin: 0'),
       `${stem} must pin the card to the viewport origin, not the layout`,
     );
   }
@@ -36,7 +35,9 @@ test("every specimen anchors the card free of the layout", () => {
 test("the arrow specimen shows only its two outer edges", () => {
   const html = read("with-arrow");
   assert.ok(
-    html.includes("border-b-0 border-r-0 border-l border-t"),
+    html.includes(
+      'borderBottomWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, borderRightWidth: 0',
+    ),
     "with-arrow must open the inner corner so the seam never paints",
   );
 });

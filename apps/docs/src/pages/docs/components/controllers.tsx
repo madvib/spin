@@ -8,6 +8,9 @@ import { select } from "@spinjs/components";
 import { Markdown } from "../../../markdown/markdown.tsx";
 import { Code, PageHeader, Section } from "../../../ui/index.ts";
 import controllersMd from "../../../content/controllers.md?raw";
+import { ch, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { button } from "@spinjs/recipes/primitives";
 
 const ITEMS = [
   { value: "bun", label: "bun" },
@@ -27,7 +30,19 @@ function ControllerDemo(): JSX.Element {
   const [value, setValue] = createSignal<readonly string[]>(["bun"]);
   const [events, setEvents] = createSignal<readonly string[]>([]);
   return (
-    <div class="grid gap-4 rounded-lg border bg-surface-raised p-4 md:grid-cols-2">
+    <div
+      class={ui({
+        display: "grid",
+        gap: tokens.spacing[4],
+        borderRadius: tokens.radius.lg,
+        borderWidth: tokens.border.width,
+        borderStyle: "solid",
+        borderColor: tokens.color.border,
+        backgroundColor: tokens.color.surface_raised,
+        padding: tokens.spacing[4],
+        gridTemplateColumns: { md: 2 },
+      })}
+    >
       <div>
         <docs-select
           ref={setElement}
@@ -40,27 +55,45 @@ function ControllerDemo(): JSX.Element {
             );
           }}
         />
-        <div class="mt-3 flex flex-wrap gap-2">
+        <div
+          class={ui({
+            marginTop: tokens.spacing[3],
+            display: "flex",
+            flexWrap: "wrap",
+            gap: tokens.spacing[2],
+          })}
+        >
           <button
             type="button"
-            class="secondary s-sm"
+            class={button({ tone: "secondary", size: "sm" })}
             onClick={() => selection.commands.setOpen(true)}
           >
             setOpen(true)
           </button>
-          <button type="button" class="secondary s-sm" onClick={() => selection.commands.close()}>
+          <button
+            type="button"
+            class={button({ tone: "secondary", size: "sm" })}
+            onClick={() => selection.commands.close()}
+          >
             close()
           </button>
           <button
             type="button"
-            class="secondary s-sm"
+            class={button({ tone: "secondary", size: "sm" })}
             onClick={() => selection.commands.clearValue()}
           >
             clearValue()
           </button>
         </div>
       </div>
-      <div class="flex flex-col gap-2 type-body">
+      <div
+        class={ui({
+          display: "flex",
+          flexDirection: "column",
+          gap: tokens.spacing[2],
+          textStyle: "body",
+        })}
+      >
         <p>
           <code>state.value</code>: <code>{JSON.stringify(value())}</code>
         </p>
@@ -69,7 +102,7 @@ function ControllerDemo(): JSX.Element {
           <code>{String(selection.state.focused())}</code> · Disabled:{" "}
           <code>{String(selection.state.disabled())}</code>
         </p>
-        <ul class="flow-list">
+        <ul class={ui({ listStyleType: "none", margin: 0, padding: 0 })}>
           {events().map((entry) => (
             <li>
               <code>{entry}</code>
@@ -83,22 +116,22 @@ function ControllerDemo(): JSX.Element {
 
 export default function ComponentControllers(): JSX.Element {
   return (
-    <main class="flex flex-col">
+    <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader title="Controllers" lede="The host-side API for commands and reactive state." />
       <Markdown text={controllersMd} />
       <Section id="core" title="One binding, resolved lazily">
         <Code code={CORE_API} lang="ts" title="Core controller API" />
-        <p class="max-w-prose">
+        <p class={ui({ maxWidth: ch(65) })}>
           The binding is never null. It resolves the element when a command or state read happens,
           which keeps ref timing and re-renders out of the component contract.
         </p>
       </Section>
       <Section id="demo" title="Commands and state, live">
-        <p class="max-w-prose">
+        <p class={ui({ maxWidth: ch(65) })}>
           The select keeps its props and events on the element. The controller only sends commands
           and reads state.
         </p>
-        <div class="mt-3">
+        <div class={ui({ marginTop: tokens.spacing[3] })}>
           <ControllerDemo />
         </div>
       </Section>

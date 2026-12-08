@@ -14,12 +14,7 @@
  * `data-theme="dark"`.
  */
 
-import {
-  aliasTarget,
-  cssVarName,
-  indexTree,
-  type TokenIndex,
-} from "./resolve.ts";
+import { aliasTarget, cssVarName, indexTree, type TokenIndex } from "./resolve.ts";
 import type { CssOptions, TokenGroup, TokenLeaf, TokenNode, TokenTree } from "./types.ts";
 
 interface Block {
@@ -44,11 +39,7 @@ function cssValue(leaf: TokenLeaf, index: TokenIndex, prefix?: string): string {
  * CSS text. Same rules either way, so a token's base and its dark value are
  * indistinguishable to the stylesheet.
  */
-function valueAsCss(
-  value: unknown,
-  index: TokenIndex,
-  prefix?: string,
-): string {
+function valueAsCss(value: unknown, index: TokenIndex, prefix?: string): string {
   const target = aliasTarget(value);
   if (target !== null) {
     const referenced = index.nodes[target] ?? index.vars[target];
@@ -102,17 +93,11 @@ function collectLeaves(
     if (node.modes !== undefined) {
       const lightValue = node.modes["light"];
       if (lightValue !== undefined && light !== undefined) {
-        light.declarations.push([
-          name,
-          valueAsCss(lightValue, index, prefix),
-        ]);
+        light.declarations.push([name, valueAsCss(lightValue, index, prefix)]);
       }
       const darkValue = node.modes["dark"];
       if (darkValue !== undefined && dark !== undefined) {
-        dark.declarations.push([
-          name,
-          valueAsCss(darkValue, index, prefix),
-        ]);
+        dark.declarations.push([name, valueAsCss(darkValue, index, prefix)]);
       }
     }
     return;
@@ -167,7 +152,10 @@ export function generateCss(tree: TokenTree, opts: CssOptions = {}): string {
  *
  * Each theme is emitted under `[data-theme="<name>"]`. A theme that carries its
  * own `dark` group also gets a `[data-theme="<name>"][data-mode="dark"]`
- * override block, so a per-theme dark mode does not fight the global one.
+ * override block, so a per-theme dark mode does not fight the global one —
+ * plus the descendant form (`[data-mode="dark"] [data-theme="<name>"]`), so a
+ * scope nested under a moded ancestor (a picker row, a montage column) follows
+ * the ancestor's mode instead of falling back to base.
  *
  * Palette facets (`opts.palettes`) follow every theme block, and spacing
  * facets (`opts.spacings`) follow the palettes. The three axes touch disjoint
@@ -176,10 +164,7 @@ export function generateCss(tree: TokenTree, opts: CssOptions = {}): string {
  * space, and a nested `data-spacing` subtree tightens gaps without touching
  * either. Order is the contract — facets must come last so they win ties.
  */
-export function generateThemeCss(
-  themes: Record<string, TokenTree>,
-  opts: CssOptions = {},
-): string {
+export function generateThemeCss(themes: Record<string, TokenTree>, opts: CssOptions = {}): string {
   const indent = opts.indent ?? "  ";
   const chunks: string[] = [];
 
@@ -196,15 +181,13 @@ export function generateThemeCss(
   if (opts.rootTheme !== undefined && themes[opts.rootTheme] !== undefined) {
     const names = Object.keys(themes).join(" ");
     chunks.push(`:where(:root) {\n${indent}--spin-themes: ${names};\n}`);
-    for (
-      const block of collectBlocks(
-        themes[opts.rootTheme] as TokenTree,
-        ":where(:root)",
-        opts.prefix,
-        ':where(:root[data-mode="dark"])',
-        ':where(:root[data-mode="light"])',
-      )
-    ) {
+    for (const block of collectBlocks(
+      themes[opts.rootTheme] as TokenTree,
+      ":where(:root)",
+      opts.prefix,
+      ':where(:root[data-mode="dark"])',
+      ':where(:root[data-mode="light"])',
+    )) {
       if (block.declarations.length === 0) continue;
       chunks.push(renderBlock(block, indent));
     }
@@ -217,18 +200,19 @@ export function generateThemeCss(
       tree,
       selector,
       opts.prefix,
-      `${selector}[data-mode="dark"]`,
-      `${selector}[data-mode="light"]`,
+      `${selector}[data-mode="dark"], [data-mode="dark"] ${selector}`,
+      `${selector}[data-mode="light"], [data-mode="light"] ${selector}`,
     );
     const base = blocks[0];
     const dark = blocks[2];
     if (base !== undefined) {
       const declared = opts.modes?.[name]?.join(" ");
-      const modes = declared !== undefined && declared.length > 0
-        ? declared
-        : dark !== undefined && dark.declarations.length > 0
-        ? "light dark"
-        : "light";
+      const modes =
+        declared !== undefined && declared.length > 0
+          ? declared
+          : dark !== undefined && dark.declarations.length > 0
+            ? "light dark"
+            : "light";
       base.declarations.unshift(["--spin-modes", modes]);
     }
     for (const block of blocks) {
@@ -246,18 +230,19 @@ export function generateThemeCss(
       tree,
       selector,
       opts.prefix,
-      `${selector}[data-mode="dark"]`,
-      `${selector}[data-mode="light"]`,
+      `${selector}[data-mode="dark"], [data-mode="dark"] ${selector}`,
+      `${selector}[data-mode="light"], [data-mode="light"] ${selector}`,
     );
     const base = blocks[0];
     const dark = blocks[2];
     if (base !== undefined) {
       const declared = opts.paletteModes?.[name]?.join(" ");
-      const modes = declared !== undefined && declared.length > 0
-        ? declared
-        : dark !== undefined && dark.declarations.length > 0
-        ? "light dark"
-        : "light";
+      const modes =
+        declared !== undefined && declared.length > 0
+          ? declared
+          : dark !== undefined && dark.declarations.length > 0
+            ? "light dark"
+            : "light";
       base.declarations.unshift(["--spin-modes", modes]);
     }
     for (const block of blocks) {
@@ -325,12 +310,8 @@ export function generateTypes(tree: TokenTree): string {
     return `  ${JSON.stringify(leaf.path.join("."))}: ${literal};`;
   });
 
-  const paths =
-    leaves.map((leaf) => JSON.stringify(leaf.path.join("."))).join(" | ") ||
-    "never";
-  const vars =
-    leaves.map((leaf) => JSON.stringify(cssVarName(leaf.path))).join(" | ") ||
-    "never";
+  const paths = leaves.map((leaf) => JSON.stringify(leaf.path.join("."))).join(" | ") || "never";
+  const vars = leaves.map((leaf) => JSON.stringify(cssVarName(leaf.path))).join(" | ") || "never";
 
   const dark = leaves.some((leaf) => leaf.modes?.["dark"] !== undefined);
   const light = leaves.some((leaf) => leaf.modes?.["light"] !== undefined);
@@ -344,23 +325,23 @@ export function generateTypes(tree: TokenTree): string {
     "}",
     ...(dark
       ? [
-        "",
-        "/**",
-        " * These same tokens are re-declared for dark mode under",
-        ' * `[data-mode="dark"]`; the path and custom property are unchanged, only',
-        " * the resolved value differs.",
-        " */",
-      ]
+          "",
+          "/**",
+          " * These same tokens are re-declared for dark mode under",
+          ' * `[data-mode="dark"]`; the path and custom property are unchanged, only',
+          " * the resolved value differs.",
+          " */",
+        ]
       : []),
     ...(light
       ? [
-        "",
-        "/**",
-        " * These same tokens are re-declared for light mode under",
-        ' * `[data-mode="light"]`; the path and custom property are unchanged, only',
-        " * the resolved value differs.",
-        " */",
-      ]
+          "",
+          "/**",
+          " * These same tokens are re-declared for light mode under",
+          ' * `[data-mode="light"]`; the path and custom property are unchanged, only',
+          " * the resolved value differs.",
+          " */",
+        ]
       : []),
     "",
     "/** DTCG paths of every token — the keys of `ThemeTokens`. */",
@@ -423,8 +404,8 @@ function isTypeTuple(node: TokenNode): node is TokenGroup {
   if (node.kind !== "group" || node.children.length !== TYPE_FIELDS.length) {
     return false;
   }
-  return node.children.every((child, index) =>
-    child.kind === "token" && child.name === TYPE_FIELDS[index]?.[0]
+  return node.children.every(
+    (child, index) => child.kind === "token" && child.name === TYPE_FIELDS[index]?.[0],
   );
 }
 
@@ -433,8 +414,8 @@ function isBorderTuple(node: TokenNode): node is TokenGroup {
   if (node.kind !== "group" || node.children.length !== BORDER_FIELDS.length) {
     return false;
   }
-  return node.children.every((child, index) =>
-    child.kind === "token" && child.name === BORDER_FIELDS[index]?.[0]
+  return node.children.every(
+    (child, index) => child.kind === "token" && child.name === BORDER_FIELDS[index]?.[0],
   );
 }
 
@@ -483,3 +464,136 @@ function emitThemeNode(node: TokenNode, depth: number, out: string[]): void {
   out.push(`${pad}};`);
 }
 
+/**
+ * Generate the typed `tokens` accessor for a token tree.
+ *
+ * The object style defs read: every group an object, every leaf a
+ * `{ token }` ref carrying its DTCG path. Closed — no index signatures —
+ * so a typo'd segment is a type error, not a silent `undefined`.
+ */
+export function generateTokens(tree: TokenTree): string {
+  const out: string[] = [
+    "// Generated by @spinjs/dev/theme. Do not edit by hand.",
+    "",
+    "/** A reference to one token: the path CSS resolves through its custom property. Open: closedness lives in property access, and app themes add paths the base union cannot name. */",
+    "export interface TokenRef {",
+    "  readonly token: string;",
+    "}",
+    "",
+    "/** Every token by its nested DTCG path. Closed: a typo'd segment is a type error. */",
+    "export interface Tokens {",
+  ];
+  emitTokensChildren(tree, 1, out);
+  out.push("}");
+  out.push("");
+  out.push("/** Every token by its nested DTCG path. */");
+  out.push("export const tokens: Tokens = {");
+  emitTokensValues(tree, 1, out);
+  out.push("};");
+  out.push("");
+  return out.join("\n");
+}
+
+const IDENT = /^[A-Za-z_$][\w$]*$/;
+const NUMERIC = /^[0-9]+$/;
+
+/** How one segment spells inside its siblings: identifier, numeric key, or brackets. */
+type Accessor =
+  | { readonly kind: "ident"; readonly key: string }
+  | { readonly kind: "numeric" }
+  | { readonly kind: "bracket" };
+
+/**
+ * One shortcut per segment, never ambiguous: literals keep their spelling,
+ * numerics take numeric keys, hyphenates take underscores — and anything
+ * colliding falls back to brackets, so every spelling resolves to exactly
+ * one path.
+ */
+function assignAccessors(names: readonly string[]): Map<string, Accessor> {
+  const out = new Map<string, Accessor>();
+  const used = new Set<string>();
+  for (const name of names) if (IDENT.test(name)) used.add(name);
+  for (const name of names) {
+    if (IDENT.test(name)) {
+      out.set(name, { kind: "ident", key: name });
+    } else if (NUMERIC.test(name)) {
+      out.set(name, { kind: "numeric" });
+    } else {
+      let candidate = name.replace(/-/g, "_");
+      if (/^[0-9]/.test(candidate)) candidate = `_${candidate}`;
+      if (!IDENT.test(candidate) || used.has(candidate)) {
+        out.set(name, { kind: "bracket" });
+      } else {
+        used.add(candidate);
+        out.set(name, { kind: "ident", key: candidate });
+      }
+    }
+  }
+  return out;
+}
+
+function accessorKey(name: string, accessor: Accessor): string {
+  if (accessor.kind === "ident") return accessor.key;
+  if (accessor.kind === "numeric") return name;
+  return JSON.stringify(name);
+}
+
+function emitTokensChildren(children: readonly TokenNode[], depth: number, out: string[]): void {
+  const access = assignAccessors(children.map((child) => child.name));
+  const pad = "  ".repeat(depth);
+  for (const child of children) {
+    const key = accessorKey(child.name, access.get(child.name) as Accessor);
+    if (child.kind === "token") {
+      out.push(`${pad}readonly ${key}: TokenRef;`);
+    } else {
+      out.push(`${pad}readonly ${key}: {`);
+      emitTokensChildren(child.children, depth + 1, out);
+      out.push(`${pad}};`);
+    }
+  }
+}
+
+function emitTokensValues(children: readonly TokenNode[], depth: number, out: string[]): void {
+  const access = assignAccessors(children.map((child) => child.name));
+  const pad = "  ".repeat(depth);
+  for (const child of children) {
+    const key = accessorKey(child.name, access.get(child.name) as Accessor);
+    if (child.kind === "token") {
+      out.push(`${pad}${key}: { token: ${JSON.stringify(child.path.join("."))} },`);
+    } else {
+      out.push(`${pad}${key}: {`);
+      emitTokensValues(child.children, depth + 1, out);
+      out.push(`${pad}},`);
+    }
+  }
+}
+
+/**
+ * Every accessor spelling to its true dotted path: literal spellings plus
+ * shortcuts (`color.text_muted` and `color["text-muted"]` both reach
+ * `color.text-muted`). The extractor resolves member chains through this
+ * so generated shortcuts never need unscrambling by rule.
+ */
+export function accessorMap(tree: TokenTree): Map<string, string> {
+  const out = new Map<string, string>();
+  const walk = (nodes: readonly TokenNode[], prefix: string): void => {
+    const access = assignAccessors(nodes.map((node) => node.name));
+    for (const node of nodes) {
+      const accessor = access.get(node.name) as Accessor;
+      const spelling =
+        prefix.length > 0
+          ? `${prefix}.${accessorKey(node.name, accessor)}`
+          : accessorKey(node.name, accessor);
+      const literal = prefix.length > 0 ? `${prefix}.${node.name}` : node.name;
+      if (node.kind === "token") {
+        out.set(literal, node.path.join("."));
+        if (spelling !== literal) out.set(spelling, node.path.join("."));
+      } else {
+        walk(node.children, literal);
+        if (spelling !== literal) walk(node.children, spelling);
+      }
+    }
+  };
+  walk(tree, "");
+  return out;
+}

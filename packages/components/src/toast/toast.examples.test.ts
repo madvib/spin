@@ -10,7 +10,6 @@ const STEMS = readdirSync(new URL("./examples/", import.meta.url))
   .map((file) => file.slice(0, -".spin".length))
   .sort();
 
-
 test("every renderable group spans the full inset", () => {
   for (const stem of STEMS) {
     const html = read(stem);
@@ -18,16 +17,17 @@ test("every renderable group spans the full inset", () => {
     if (at === -1) continue; // updatable includes the promise render
     const start = html.lastIndexOf("<div", at);
     const tag = html.slice(start, html.indexOf(">", at));
-    assert.ok(
-      tag.includes("fixed"),
-      `${stem} must fix the group to the viewport inset`,
-    );
+    assert.ok(tag.includes("fixed"), `${stem} must fix the group to the viewport inset`);
   }
 });
 
 test("every renderable row caps itself and parks on its alignment", () => {
   const marginFor = (stem: string): string =>
-    stem.endsWith("left") ? "mr-auto" : stem.endsWith("right") ? "ml-auto" : "mx-auto";
+    stem.endsWith("left")
+      ? 'marginRight: "auto"'
+      : stem.endsWith("right")
+        ? 'marginLeft: "auto"'
+        : 'marginInline: "auto"';
   for (const stem of STEMS) {
     const html = read(stem);
     const at = html.indexOf("{...machine.Toast(row,");
@@ -35,13 +35,10 @@ test("every renderable row caps itself and parks on its alignment", () => {
     const start = html.lastIndexOf("<div", at);
     const tag = html.slice(start, html.indexOf(">", at));
     assert.ok(
-      tag.includes("max-w-[38rem]"),
+      tag.includes("maxWidth: rem(38)"),
       `${stem} must cap the row below the viewport, or narrow screens overflow`,
     );
-    assert.ok(
-      tag.includes(marginFor(stem)),
-      `${stem} must park the row with ${marginFor(stem)}`,
-    );
+    assert.ok(tag.includes(marginFor(stem)), `${stem} must park the row with ${marginFor(stem)}`);
     assert.ok(
       /align(Start|Center|End):/.test(tag),
       `${stem} must park the row through an alignment variant`,

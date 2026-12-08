@@ -1,4 +1,6 @@
 <script lang="ts">
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { tabs } from "../tabs.presentation.ts";
 
 const s = tabs({
@@ -23,29 +25,29 @@ const s = tabs({
 });
 </script>
 
-<div {...s.Root({ base: "mx-auto w-full max-w-md" })}>
- <div {...s.List({ base: "flex gap-1 border-b px-2" })}>
+<div {...s.Root({ base: ui({ marginInline: "auto", width: "full", maxWidth: tokens.breakpoint.md }) })}>
+ <div {...s.List({ base: ui({ display: "flex", gap: tokens.spacing[1], borderBottomWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, paddingInline: tokens.spacing[2] }) })}>
   <template for={s.items} as={row} key={row.value}>
    <button
     {...s.Trigger(row, {
-     base: "bare relative flex items-center gap-2 rounded-ss-md rounded-se-md border border-b-0 border-solid px-4 py-2 type-label transition-colors",
-     selected: "border bg-surface",
-     notSelected: "border-transparent text-muted",
+     base: `button-bare ${ui({ position: "relative", display: "flex", alignItems: "center", gap: tokens.spacing[2], borderStartStartRadius: tokens.radius.md, borderStartEndRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, borderBottomWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", paddingInline: tokens.spacing[4], paddingBlock: tokens.spacing[2], textStyle: "label", transitionProperty: "colors" })}`,
+     selected: ui({ borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface }),
+     notSelected: ui({ borderColor: "transparent", color: tokens.color.text_muted }),
     })}
    >
-    <span class="i-lucide-user type-code" aria-hidden="true"
+    <span class={`i-lucide-user ${ui({ textStyle: "code" })}`} aria-hidden="true"
      show={row.value === "profile"}></span>
-    <span class="i-lucide-credit-card type-code" aria-hidden="true"
+    <span class={`i-lucide-credit-card ${ui({ textStyle: "code" })}`} aria-hidden="true"
      show={row.value === "billing"}></span>
-    <span class="i-lucide-bell type-code" aria-hidden="true"
+    <span class={`i-lucide-bell ${ui({ textStyle: "code" })}`} aria-hidden="true"
      show={row.value === "notifications"}></span>
     <span>{row.label}</span>
    </button>
   </template>
  </div>
- <div class="rounded-lg border border-t-0 border-solid border bg-surface p-4">
+ <div class={ui({ borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, borderTopWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: tokens.spacing[4] })}>
   <template for={s.items} as={row} key={row.value}>
-   <p {...s.Content(row, { base: "text-muted" })}>{row.content}</p>
+   <p {...s.Content(row, { base: ui({ color: tokens.color.text_muted }) })}>{row.content}</p>
   </template>
  </div>
 </div>

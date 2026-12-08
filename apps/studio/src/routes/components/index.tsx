@@ -4,20 +4,17 @@ import { createEffect, createMemo, createSignal, For, Match, Switch } from "soli
 import { A, useLocation } from "@solidjs/router";
 import { COMPONENT_ICONS } from "@spinjs/components";
 import { primitiveElements } from "@spinjs/preset";
-import {
-  displayComponentName,
-  unifiedComponentGroups,
-} from "../../lib/primitives.ts";
+import { displayComponentName, unifiedComponentGroups } from "../../lib/primitives.ts";
 import { library } from "../../lib/store.ts";
 import { Marker } from "../../components/Concern.tsx";
 import { WorkbenchShell } from "../../components/WorkbenchShell.tsx";
 import { ComponentNav } from "../components.tsx";
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 
 const ICONS: Readonly<Record<string, string>> = Object.fromEntries([
   ...primitiveElements.map((element) => [element.name, element.icon] as const),
-  ...Object.entries(COMPONENT_ICONS).map(
-    ([name, icon]) => [`component-${name}`, icon] as const,
-  ),
+  ...Object.entries(COMPONENT_ICONS).map(([name, icon]) => [`component-${name}`, icon] as const),
 ]);
 
 const FILTERS: ReadonlyArray<{
@@ -41,9 +38,7 @@ function parseKind(search: string): "all" | "css" | "spin" {
 
 export default function ComponentsIndex() {
   const location = useLocation();
-  const [kind, setKind] = createSignal<"all" | "css" | "spin">(
-    parseKind(location.search),
-  );
+  const [kind, setKind] = createSignal<"all" | "css" | "spin">(parseKind(location.search));
   createEffect(() => setKind(parseKind(location.search)));
 
   const pickKind = (next: "all" | "css" | "spin"): void => {
@@ -67,20 +62,32 @@ export default function ComponentsIndex() {
   });
 
   return (
-    <WorkbenchShell
-      left={<ComponentNav />}
-      leftTitle="Components"
-      defaultRightOpen={false}
-    >
-      <div class="stack-lg min-w-0">
-        <header class="stack-sm">
+    <WorkbenchShell left={<ComponentNav />} leftTitle="Components" defaultRightOpen={false}>
+      <div
+        class={ui({
+          display: "flex",
+          flexDirection: "column",
+          gap: tokens.spacing[8],
+          minWidth: 0,
+        })}
+      >
+        <header class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
           <h1>Components</h1>
-          <p class="max-w-screen-md text-muted">
-            Every CSS primitive and .spin component in the library. Pick one
-            to inspect its variants, specimens, and tokens.
+          <p class={ui({ maxWidth: tokens.breakpoint.md, color: tokens.color.text_muted })}>
+            Every CSS primitive and .spin component in the library. Pick one to inspect its
+            variants, specimens, and tokens.
           </p>
         </header>
-        <div class="row-sm flex-wrap" role="group" aria-label="Component kind">
+        <div
+          class={ui({
+            display: "flex",
+            alignItems: "center",
+            gap: tokens.spacing[2],
+            flexWrap: "wrap",
+          })}
+          role="group"
+          aria-label="Component kind"
+        >
           <For each={FILTERS}>
             {(filter) => (
               <button
@@ -96,35 +103,69 @@ export default function ComponentsIndex() {
         </div>
         <Switch
           fallback={
-            <div class="flex flex-col gap-8">
+            <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[8] })}>
               <For each={groups()}>
                 {(group) => (
-                  <section class="stack-sm" aria-label={group.label}>
-                    <h2 class="row-sm">
+                  <section
+                    class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}
+                    aria-label={group.label}
+                  >
+                    <h2
+                      class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}
+                    >
                       <Marker />
                       <span>{group.label}</span>
                     </h2>
-                    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <div
+                      class={ui({
+                        display: "grid",
+                        gap: tokens.spacing[4],
+                        gridTemplateColumns: { sm: 2, lg: 3 },
+                      })}
+                    >
                       <For each={group.rows}>
                         {(row) => (
                           <A
                             href={`/components/${encodeURIComponent(row.name)}`}
-                            class="stack-sm rounded-lg border bg-surface-raised p-4 no-underline hover:border-primary"
+                            class={ui({
+                              display: "flex",
+                              flexDirection: "column",
+                              gap: tokens.spacing[2],
+                              borderRadius: tokens.radius.lg,
+                              borderWidth: tokens.border.width,
+                              borderStyle: "solid",
+                              borderColor: tokens.color.border,
+                              backgroundColor: tokens.color.surface_raised,
+                              padding: tokens.spacing[4],
+                              textDecorationLine: "none",
+                              states: { hover: { borderColor: tokens.color.primary } },
+                            })}
                           >
-                            <span class="flex items-center gap-2">
+                            <span
+                              class={ui({
+                                display: "flex",
+                                alignItems: "center",
+                                gap: tokens.spacing[2],
+                              })}
+                            >
                               <i
                                 class={`${row.icon} icon-md shrink-0 text-primary`}
                                 aria-hidden="true"
                               />
-                              <strong class="capitalize">
+                              <strong class={ui({ textTransform: "capitalize" })}>
                                 {displayComponentName(row.name)}
                               </strong>
                             </span>
-                            <span class="flex items-center justify-between type-caption text-muted">
-                              <span>
-                                {row.component?.examples?.rows.length ?? 0}{" "}
-                                examples
-                              </span>
+                            <span
+                              class={ui({
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "between",
+                                textStyle: "caption",
+                                color: tokens.color.text_muted,
+                              })}
+                            >
+                              <span>{row.component?.examples?.rows.length ?? 0} examples</span>
                               <span>
                                 {row.component?.kind === "spin"
                                   ? row.component.source === "project"
@@ -150,10 +191,10 @@ export default function ComponentsIndex() {
           }
         >
           <Match when={library() === undefined}>
-            <p class="text-muted">loading…</p>
+            <p class={ui({ color: tokens.color.text_muted })}>loading…</p>
           </Match>
           <Match when={(library() ?? []).length === 0}>
-            <p class="text-muted">No components. Is the API running?</p>
+            <p class={ui({ color: tokens.color.text_muted })}>No components. Is the API running?</p>
           </Match>
         </Switch>
       </div>

@@ -15,6 +15,14 @@
     },
     "./theme-types": {
       "types": "./src/theme-types.d.ts"
+    },
+    "./tokens": {
+      "default": "./src/tokens.ts",
+      "types": "./src/tokens.ts"
+    },
+    "./resolve": {
+      "default": "./src/pipeline/resolve.ts",
+      "types": "./src/pipeline/resolve.ts"
     }
   },
   "files": [
@@ -30,7 +38,7 @@
     "lint": "bunx oxlint@1.85.0 --config ../../.oxlintrc.json src/",
     "fmt": "bunx oxfmt@0.78.0 --write .",
     "schema": "bun -e \"import { writeFile } from 'node:fs/promises'; import { spinThemeJsonSchema } from './src/contract/schema.ts'; await writeFile('schema.json', JSON.stringify(spinThemeJsonSchema(), null, 2) + '\\n');\"",
-    "types": "bun -e \"import { writeFile } from 'node:fs/promises'; import { parseTokens, generateTypes, minimalLanguage } from './src/index.ts'; const parsed = parseTokens(minimalLanguage); if (!parsed.ok) throw new Error(parsed.error); await writeFile('src/theme-types.d.ts', generateTypes(parsed.tree));\""
+    "types": "bun -e \"import { writeFile } from 'node:fs/promises'; import { parseTokens } from './src/pipeline/parse.ts'; import { generateTypes, generateTokens } from './src/pipeline/generate.ts'; import { minimalLanguage } from './src/languages/index.ts'; const parsed = parseTokens(minimalLanguage); if (!parsed.ok) throw new Error(parsed.error); await writeFile('src/theme-types.d.ts', generateTypes(parsed.tree)); await writeFile('src/tokens.ts', generateTokens(parsed.tree));\""
   },
   "type": "module",
   "version": "0.3.0",

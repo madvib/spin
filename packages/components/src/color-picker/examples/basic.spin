@@ -1,5 +1,7 @@
 <!-- reconstructed from the canonical element -->
 <script lang="ts">
+import { rem, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { colorPicker } from "../color-picker.presentation.ts";
 
 const s = colorPicker({
@@ -8,52 +10,52 @@ const s = colorPicker({
   name: "",
 });
 </script>
-<div {...s.Root({ base: "w-full" })}>
+<div {...s.Root({ base: ui({ width: "full" }) })}>
   <label {...s.Label({
-    base: "block transition-colors duration-fast ease-decelerate",
-    disabled: "opacity-50 cursor-not-allowed",
+    base: ui({ display: "block", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+    disabled: ui({ opacity: 0.5, cursor: "not-allowed" }),
   })}>Color</label>
 
-  <div {...s.Control({ base: "relative flex items-center gap-2" })}>
+  <div {...s.Control({ base: ui({ position: "relative", display: "flex", alignItems: "center", gap: tokens.spacing[2] }) })}>
     <button {...s.Trigger({
-      base: "secondary s-sm grid h-7 w-10 place-items-center",
-      disabled: "cursor-not-allowed opacity-60",
-    })}><span {...s.Swatch({ value: s.valueAsString }, { base: "h-4 w-8 rounded-sm border" })} aria-hidden="true"></span></button>
-    <span {...s.ValueText({ base: "type-code transition-colors duration-fast ease-decelerate" })}>{s.valueAsString}</span>
-    <button {...s.EyeDropperTrigger({ base: "ghost icon s-sm grid h-7 w-7 place-items-center" })}><span class="i-lucide-pipette type-code" aria-hidden="true"></span></button>
+      base: `button-secondary button-sm ${ui({ display: "grid", height: tokens.spacing[7], width: tokens.spacing[10], placeItems: "center" })}`,
+      disabled: ui({ cursor: "not-allowed", opacity: 0.6 }),
+    })}><span {...s.Swatch({ value: s.valueAsString }, { base: ui({ height: tokens.spacing[4], width: tokens.spacing[8], borderRadius: tokens.radius.sm, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border }) })} aria-hidden="true"></span></button>
+    <span {...s.ValueText({ base: ui({ textStyle: "code", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }) })}>{s.valueAsString}</span>
+    <button {...s.EyeDropperTrigger({ base: `button-ghost button-icon-only button-sm ${ui({ display: "grid", height: tokens.spacing[7], width: tokens.spacing[7], placeItems: "center" })}` })}><span class={`i-lucide-pipette ${ui({ textStyle: "code" })}`} aria-hidden="true"></span></button>
     <div {...s.Positioner({
-      base: "absolute left-0 top-full z-dropdown mt-1 w-full max-w-[16rem] origin-top rounded-lg border bg-surface-raised p-3 shadow-lg transition duration-fast ease-decelerate",
-      closed: "pointer-events-none invisible scale-95 opacity-0",
+      base: ui({ position: "absolute", left: 0, top: "full", zIndex: tokens.z_index.dropdown, marginTop: tokens.spacing[1], width: "full", maxWidth: rem(16), transformOrigin: "top", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[3], boxShadow: tokens.shadow.lg, transitionProperty: "default", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+      closed: ui({ pointerEvents: "none", visibility: "invisible", scale: 0.95, opacity: 0 }),
     })}>
-      <div {...s.Content({ base: "flex flex-col gap-3" })}>
-        <div {...s.Area({ base: "relative h-40 w-full rounded-md border" })}>
-          <div {...s.AreaBackground({ base: "absolute inset-0 rounded-md" })}>
-            <div class="absolute inset-0 rounded-md"
+      <div {...s.Content({ base: ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[3] }) })}>
+        <div {...s.Area({ base: ui({ position: "relative", height: tokens.spacing[40], width: "full", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border }) })}>
+          <div {...s.AreaBackground({ base: ui({ position: "absolute", inset: 0, borderRadius: tokens.radius.md }) })}>
+            <div class={ui({ position: "absolute", inset: 0, borderRadius: tokens.radius.md })}
               style="background-image: linear-gradient(to right, #fff, rgba(255, 255, 255, 0))"
             ></div>
-            <div class="absolute inset-0 rounded-md"
+            <div class={ui({ position: "absolute", inset: 0, borderRadius: tokens.radius.md })}
               style="background-image: linear-gradient(to top, #000, rgba(0, 0, 0, 0))"
             ></div>
           </div>
-          <div {...s.AreaThumb({ base: "absolute h-4 w-4 rounded-full border-2 border-solid border-on-primary shadow-lg transition-transform duration-fast ease-decelerate" })}></div>
+          <div {...s.AreaThumb({ base: ui({ position: "absolute", height: tokens.spacing[4], width: tokens.spacing[4], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", borderColor: tokens.color.on_primary, boxShadow: tokens.shadow.lg, transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }) })}></div>
         </div>
-        <div {...s.ChannelSlider({ channel: "hue" }, { base: "flex items-center gap-2" })}>
-          <span {...s.ChannelSliderLabel({ channel: "hue" }, { base: "w-12 type-caption text-muted" })}>Hue</span>
-          <div {...s.ChannelSliderTrack({ channel: "hue" }, { base: "relative h-3 flex-1 rounded-full border" })}>
-            <div {...s.ChannelSliderThumb({ channel: "hue" }, { base: "absolute h-4 w-4 rounded-full border-2 border-solid border-on-primary shadow-lg" })}></div>
+        <div {...s.ChannelSlider({ channel: "hue" }, { base: ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] }) })}>
+          <span {...s.ChannelSliderLabel({ channel: "hue" }, { base: ui({ width: tokens.spacing[12], textStyle: "caption", color: tokens.color.text_muted }) })}>Hue</span>
+          <div {...s.ChannelSliderTrack({ channel: "hue" }, { base: ui({ position: "relative", height: tokens.spacing[3], flex: 1, borderRadius: tokens.radius.full, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border }) })}>
+            <div {...s.ChannelSliderThumb({ channel: "hue" }, { base: ui({ position: "absolute", height: tokens.spacing[4], width: tokens.spacing[4], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", borderColor: tokens.color.on_primary, boxShadow: tokens.shadow.lg }) })}></div>
           </div>
-          <span {...s.ChannelSliderValueText({ channel: "hue" }, { base: "w-14 shrink-0 text-right type-code text-muted" })}>{s.getChannelValue("hue")}</span>
+          <span {...s.ChannelSliderValueText({ channel: "hue" }, { base: ui({ width: tokens.spacing[14], flexShrink: 0, textAlign: "right", textStyle: "code", color: tokens.color.text_muted }) })}>{s.getChannelValue("hue")}</span>
         </div>
-        <div {...s.ChannelSlider({ channel: "alpha" }, { base: "flex items-center gap-2" })}>
-          <span {...s.ChannelSliderLabel({ channel: "alpha" }, { base: "w-12 type-caption text-muted" })}>Alpha</span>
-          <div {...s.ChannelSliderTrack({ channel: "alpha" }, { base: "relative h-3 flex-1 rounded-full border" })}>
-            <div {...s.ChannelSliderThumb({ channel: "alpha" }, { base: "absolute h-4 w-4 rounded-full border-2 border-solid border-on-primary shadow-lg" })}></div>
+        <div {...s.ChannelSlider({ channel: "alpha" }, { base: ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] }) })}>
+          <span {...s.ChannelSliderLabel({ channel: "alpha" }, { base: ui({ width: tokens.spacing[12], textStyle: "caption", color: tokens.color.text_muted }) })}>Alpha</span>
+          <div {...s.ChannelSliderTrack({ channel: "alpha" }, { base: ui({ position: "relative", height: tokens.spacing[3], flex: 1, borderRadius: tokens.radius.full, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border }) })}>
+            <div {...s.ChannelSliderThumb({ channel: "alpha" }, { base: ui({ position: "absolute", height: tokens.spacing[4], width: tokens.spacing[4], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", borderColor: tokens.color.on_primary, boxShadow: tokens.shadow.lg }) })}></div>
           </div>
-          <span {...s.ChannelSliderValueText({ channel: "alpha" }, { base: "w-14 shrink-0 text-right type-code text-muted" })}>{s.getChannelValue("alpha")}</span>
+          <span {...s.ChannelSliderValueText({ channel: "alpha" }, { base: ui({ width: tokens.spacing[14], flexShrink: 0, textAlign: "right", textStyle: "code", color: tokens.color.text_muted }) })}>{s.getChannelValue("alpha")}</span>
         </div>
-        <div class="flex items-center gap-2">
-          <input {...s.ChannelInput({ channel: "hex" }, { base: "min-w-0 flex-1" })} />
-          <select {...s.FormatSelect({ base: "h-7" })}>
+        <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+          <input {...s.ChannelInput({ channel: "hex" }, { base: ui({ minWidth: 0, flex: 1 }) })} />
+          <select {...s.FormatSelect({ base: ui({ height: tokens.spacing[7] }) })}>
             <option value="hex">hex</option>
             <option value="rgb">rgb</option>
             <option value="hsl">hsl</option>

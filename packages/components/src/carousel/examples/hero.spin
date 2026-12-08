@@ -1,4 +1,6 @@
 <script lang="ts">
+import { outset, rem, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { carousel } from "../carousel.presentation.ts";
 
 const s = carousel({
@@ -11,45 +13,45 @@ const s = carousel({
 });
 </script>
 
-<div {...s.Root({ base: "relative mx-auto w-full max-w-sm rounded-lg border bg-surface-raised p-4" })}>
+<div {...s.Root({ base: ui({ position: "relative", marginInline: "auto", width: "full", maxWidth: tokens.breakpoint.sm, borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] }) })}>
   <div {...s.ItemGroup({
-    base: "flex gap-2 py-1 snap-x snap-mandatory overflow-x-auto scroll-smooth cursor-grab select-none",
-    dragging: "cursor-grabbing snap-none scroll-auto",
+    base: ui({ display: "flex", gap: tokens.spacing[2], paddingBlock: tokens.spacing[1], scrollSnapType: "x mandatory", overflowX: "auto", scrollBehavior: "smooth", cursor: "grab", userSelect: "none" }),
+    dragging: ui({ cursor: "grabbing", scrollSnapType: "none", scrollBehavior: "auto" }),
   })}>
     <template for={s.getItemIndexes()} as={row} key={row.value}>
       <div {...s.Item(row, {
-        base: "w-full shrink-0 min-w-0 snap-start transition-opacity duration-base ease-standard opacity-50",
-        inView: "opacity-100",
+        base: ui({ width: "full", flexShrink: 0, minWidth: 0, scrollSnapAlign: "start", transitionProperty: ["opacity"], transitionDuration: tokens.motion.duration.base, transitionTimingFunction: tokens.motion.easing.standard, opacity: 0.5 }),
+        inView: ui({ opacity: 1 }),
       })}>
         <div
-          class="relative flex min-h-[10rem] flex-col justify-between rounded-md border bg-surface p-6">
-          <span class="w-fit rounded-full bg-surface-sunken px-2 py-1 type-code text-primary">{row.tag}</span>
-          <div class="mt-4">
-            <div class="type-lead">{row.label}</div>
-            <div class="mt-1 type-body text-muted">{row.content}</div>
+          class={ui({ position: "relative", display: "flex", minHeight: rem(10), flexDirection: "column", justifyContent: "between", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: tokens.spacing[6] })}>
+          <span class={ui({ width: "fit", borderRadius: tokens.radius.full, backgroundColor: tokens.color.surface_sunken, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "code", color: tokens.color.primary })}>{row.tag}</span>
+          <div class={ui({ marginTop: tokens.spacing[4] })}>
+            <div class={ui({ textStyle: "lead" })}>{row.label}</div>
+            <div class={ui({ marginTop: tokens.spacing[1], textStyle: "body", color: tokens.color.text_muted })}>{row.content}</div>
           </div>
         </div>
       </div>
     </template>
   </div>
 
-  <div {...s.Control({ base: "flex items-center gap-2 pt-4" })}>
+  <div {...s.Control({ base: ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], paddingTop: tokens.spacing[4] }) })}>
     <button {...s.PrevTrigger({
-      base: "ghost icon s-sm",
-      focused: "ring-2 ring-border-strong",
+      base: "button-ghost button-icon-only button-sm",
+      focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
     })}>‹</button>
-    <div {...s.IndicatorGroup({ base: "flex flex-1 items-center justify-center gap-1" })}>
+    <div {...s.IndicatorGroup({ base: ui({ display: "flex", flex: 1, alignItems: "center", justifyContent: "center", gap: tokens.spacing[1] }) })}>
       <template for={s.getItemIndexes()} as={row} key={row.value}>
         <button {...s.Indicator(row, {
-          base: "bare h-2 w-2 rounded-full p-0 border bg-surface transition-all duration-base ease-standard",
-          current: "w-4 bg-primary border-transparent",
-          focused: "ring-2 ring-border-strong",
+          base: `button-bare ${ui({ height: tokens.spacing[2], width: tokens.spacing[2], borderRadius: tokens.radius.full, padding: 0, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, transitionProperty: "all", transitionDuration: tokens.motion.duration.base, transitionTimingFunction: tokens.motion.easing.standard })}`,
+          current: ui({ width: tokens.spacing[4], backgroundColor: tokens.color.primary, borderColor: "transparent" }),
+          focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
         })}></button>
       </template>
     </div>
     <button {...s.NextTrigger({
-      base: "ghost icon s-sm",
-      focused: "ring-2 ring-border-strong",
+      base: "button-ghost button-icon-only button-sm",
+      focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
     })}>›</button>
   </div>
 </div>

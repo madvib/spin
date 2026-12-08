@@ -42,11 +42,7 @@ import {
 } from "solid-js";
 import type { JSX } from "solid-js";
 import { formatComposite, parseComposite } from "../../lib/tokens.ts";
-import type {
-  Composite,
-  CompositeLadders,
-  LadderStep,
-} from "../../lib/tokens.ts";
+import type { Composite, CompositeLadders, LadderStep } from "../../lib/tokens.ts";
 import { refusalFor } from "../../lib/store.ts";
 import { tokenPath } from "../../lib/live-edit.ts";
 import BorderEditor from "./BorderEditor.tsx";
@@ -60,8 +56,32 @@ import GradientEditor from "./GradientEditor.tsx";
  * behind the row that is current — so the reader can see where they are
  * without the row shouting.
  */
-const ROW =
-  "flex min-h-0 w-full items-center justify-start gap-2 rounded-md border border-transparent bg-transparent px-2 py-1 text-left type-body text-muted hover:bg-surface-sunken aria-selected:bg-surface-sunken";
+import { cx, rem, ui, vw } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { button } from "@spinjs/recipes/primitives";
+const row = (selected: boolean): string =>
+  cx(
+    ui({
+      display: "flex",
+      minHeight: 0,
+      width: "full",
+      alignItems: "center",
+      justifyContent: "start",
+      gap: tokens.spacing[2],
+      borderRadius: tokens.radius.md,
+      borderWidth: tokens.border.width,
+      borderStyle: "solid",
+      borderColor: "transparent",
+      backgroundColor: "transparent",
+      paddingInline: tokens.spacing[2],
+      paddingBlock: tokens.spacing[1],
+      textAlign: "left",
+      textStyle: "body",
+      color: tokens.color.text_muted,
+      states: { hover: { backgroundColor: tokens.color.surface_sunken } },
+    }),
+    selected ? ui({ backgroundColor: tokens.color.surface_sunken }) : null,
+  );
 
 /**
  * The panel's own frame.
@@ -69,8 +89,22 @@ const ROW =
  * Out of the flow, so opening it moves nothing: the row it hangs off stays
  * where it was, and the panel floats over the page.
  */
-const PANEL =
-  "absolute top-full start-0 z-dropdown mt-1 w-max max-w-[80vw] max-h-[16rem] overflow-y-auto rounded-md border bg-surface-raised p-1 shadow-lg";
+const PANEL = ui({
+  position: "absolute",
+  top: "full",
+  insetInlineStart: 0,
+  zIndex: tokens.z_index.dropdown,
+  marginTop: tokens.spacing[1],
+  maxWidth: vw(80),
+  maxHeight: rem(16),
+  overflowY: "auto",
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  backgroundColor: tokens.color.surface_raised,
+  padding: tokens.spacing[1],
+  boxShadow: tokens.shadow.lg,
+});
 
 /**
  * Which panel is open.
@@ -174,7 +208,7 @@ function Panel(props: {
   };
 
   return (
-    <div class="relative shrink-0" ref={root}>
+    <div class={ui({ position: "relative", flexShrink: 0 })} ref={root}>
       <button
         ref={trigger}
         type="button"
@@ -182,7 +216,16 @@ function Panel(props: {
         aria-expanded={open()}
         aria-label={props.label}
         title={props.label}
-        class="secondary s-sm row-sm min-w-0 gap-2 hover:border-primary"
+        class={cx(
+          button({ tone: "secondary", size: "sm" }),
+          ui({
+            display: "flex",
+            alignItems: "center",
+            gap: tokens.spacing[2],
+            minWidth: 0,
+            states: { hover: { borderColor: tokens.color.primary } },
+          }),
+        )}
         onClick={() => {
           if (open()) hide();
           else show();
@@ -203,7 +246,6 @@ function Panel(props: {
     </div>
   );
 }
-
 
 /**
  * The ladder's rows, owned by the listbox machine.
@@ -260,14 +302,16 @@ export function StepPicker(props: {
   /** Called with the picked step entry; false when refused. */
   onPick: (step: LadderStep) => boolean | void;
 }) {
-  const current = createMemo(() =>
-    props.steps.find((step) => step.value === props.value)
-  );
+  const current = createMemo(() => props.steps.find((step) => step.value === props.value));
   const shown = createMemo(() => current()?.name ?? (props.value || "—"));
   return (
     <Panel
       label={props.label}
-      trigger={<span class="truncate">{shown()}</span>}
+      trigger={
+        <span class={ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}>
+          {shown()}
+        </span>
+      }
     >
       {(close, isOpen) => (
         <StepList
@@ -295,19 +339,17 @@ export function StepField(props: {
   /** Called with the step's value when one is picked; false when refused. */
   onPick: (value: string) => boolean;
 }) {
-  const current = createMemo(() =>
-    props.steps.find((step) => step.value === props.value)
-  );
+  const current = createMemo(() => props.steps.find((step) => step.value === props.value));
   const shown = createMemo(() => current()?.name ?? props.value);
   return (
-    <label class="stack-sm">
+    <label class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
       {props.label}
       <Show
         when={props.steps.length > 0}
         fallback={
           <input
             type="text"
-            class="w-24"
+            class={ui({ width: tokens.spacing[24] })}
             value={props.value}
             onChange={(event) => {
               // A refused value is not the document's: the field says what
@@ -321,7 +363,13 @@ export function StepField(props: {
       >
         <Panel
           label={`${props.label}: ${shown()}`}
-          trigger={<span class="truncate">{shown()}</span>}
+          trigger={
+            <span
+              class={ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}
+            >
+              {shown()}
+            </span>
+          }
         >
           {(close, isOpen) => (
             <StepList
@@ -359,16 +407,30 @@ export function ColourField(props: {
   // The document is the source of truth: undo, redo and a reset move the
   // colour, and a field holding the old spelling is a field lying about the
   // document. `on` so the effect answers the value, not the draft.
-  createEffect(on(() => props.value, (value) => setDraft(value)));
+  createEffect(
+    on(
+      () => props.value,
+      (value) => setDraft(value),
+    ),
+  );
   return (
-    <label class="stack-sm">
+    <label class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
       {props.label}
-      <div class="row-sm gap-2">
+      <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
         <Panel
           label={`${props.label}: ${props.value}`}
           trigger={
             <span
-              class="block h-5 w-8 shrink-0 rounded-sm border"
+              class={ui({
+                display: "block",
+                height: tokens.spacing[5],
+                width: tokens.spacing[8],
+                flexShrink: 0,
+                borderRadius: tokens.radius.sm,
+                borderWidth: tokens.border.width,
+                borderStyle: "solid",
+                borderColor: tokens.color.border,
+              })}
               style={{ background: props.value }}
               aria-hidden="true"
             />
@@ -381,18 +443,35 @@ export function ColourField(props: {
                   type="button"
                   role="option"
                   aria-selected={step.value === props.value}
-                  class={ROW}
+                  class={row(step.value === props.value)}
                   onClick={() => {
                     props.onPick(step.value);
                     close();
                   }}
                 >
                   <span
-                    class="block h-5 w-5 shrink-0 rounded-sm border"
+                    class={ui({
+                      display: "block",
+                      height: tokens.spacing[5],
+                      width: tokens.spacing[5],
+                      flexShrink: 0,
+                      borderRadius: tokens.radius.sm,
+                      borderWidth: tokens.border.width,
+                      borderStyle: "solid",
+                      borderColor: tokens.color.border,
+                    })}
                     style={{ background: step.value }}
                     aria-hidden="true"
                   />
-                  <span class="truncate">{step.name}</span>
+                  <span
+                    class={ui({
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                    })}
+                  >
+                    {step.name}
+                  </span>
                 </button>
               )}
             </For>
@@ -400,7 +479,7 @@ export function ColourField(props: {
         </Panel>
         <input
           type="text"
-          class="w-24"
+          class={ui({ width: tokens.spacing[24] })}
           value={draft()}
           onChange={(event) => {
             const next = event.currentTarget.value;
@@ -423,11 +502,11 @@ export function TextField(props: {
   placeholder?: string;
 }) {
   return (
-    <label class="stack-sm">
+    <label class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
       {props.label}
       <input
         type="text"
-        class="w-36"
+        class={ui({ width: tokens.spacing[36] })}
         placeholder={props.placeholder}
         value={props.value}
         onChange={(event) => {
@@ -459,11 +538,15 @@ export function ChoiceField(props: {
 }) {
   const known = createMemo(() => props.choices.includes(props.value));
   return (
-    <label class="stack-sm">
+    <label class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
       {props.label}
       <Panel
         label={`${props.label}: ${props.value}`}
-        trigger={<span class="truncate">{props.value || "—"}</span>}
+        trigger={
+          <span class={ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}>
+            {props.value || "—"}
+          </span>
+        }
       >
         {(close) => (
           <>
@@ -472,13 +555,17 @@ export function ChoiceField(props: {
                 type="button"
                 role="option"
                 aria-selected="true"
-                class={ROW}
+                class={row(true)}
                 onClick={() => {
                   props.onPick(props.value);
                   close();
                 }}
               >
-                <span class="truncate">{props.value || "—"}</span>
+                <span
+                  class={ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}
+                >
+                  {props.value || "—"}
+                </span>
               </button>
             </Show>
             <For each={props.choices}>
@@ -487,13 +574,21 @@ export function ChoiceField(props: {
                   type="button"
                   role="option"
                   aria-selected={choice === props.value}
-                  class={ROW}
+                  class={row(choice === props.value)}
                   onClick={() => {
                     props.onPick(choice);
                     close();
                   }}
                 >
-                  <span class="truncate">{choice}</span>
+                  <span
+                    class={ui({
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                    })}
+                  >
+                    {choice}
+                  </span>
                 </button>
               )}
             </For>
@@ -532,26 +627,22 @@ export default function CompositeEditor(props: {
     return token === undefined ? undefined : refusalFor(token);
   });
   return (
-    <div class="stack-sm">
+    <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
       <Show
         when={parts()}
         fallback={
-          <p class="text-muted">
+          <p class={ui({ color: tokens.color.text_muted })}>
             This value is not a {props.type} the studio can take apart.
           </p>
         }
       >
         {(composite) => (
-          <Body
-            parts={composite()}
-            ladders={props.ladders}
-            onCommit={props.onCommit}
-          />
+          <Body parts={composite()} ladders={props.ladders} onCommit={props.onCommit} />
         )}
       </Show>
       <Show when={refusal()}>
         {(message) => (
-          <p class="text-semantic-error" role="alert">
+          <p class={ui({ color: tokens.color.semantic.error })} role="alert">
             {message()}
           </p>
         )}

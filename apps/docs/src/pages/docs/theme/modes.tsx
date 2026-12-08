@@ -6,66 +6,115 @@ import type { JSX } from "solid-js";
 import { mode, theme } from "@spinjs/kit";
 import { Code, PageHeader, Section, SplitExample } from "../../../ui/index.ts";
 import { THEMES_SNIPPETS } from "./themes.snippets.ts";
+import { ch, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { badge, button } from "@spinjs/recipes/primitives";
 
 export default function ThemesModes(): JSX.Element {
   const oppositeMode = () => (mode() === "dark" ? "light" : "dark");
   const demoTheme = () => theme();
 
   return (
-    <main class="flex flex-col">
+    <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
         title="Light & Dark Modes"
         lede="A new resolution of the same design, not a second theme."
       />
 
       <Section id="model" title="Markup names roles; the mode supplies values">
-        <p class="max-w-prose">
-          A dark theme is not a pile of <code>dark:</code> overrides. It is the
-          same semantic design resolved with different color, shadow, and focus
-          values.
+        <p class={ui({ maxWidth: ch(65) })}>
+          A dark theme is not a pile of <code>dark:</code> overrides. It is the same semantic design
+          resolved with different color, shadow, and focus values.
         </p>
-        <p class="max-w-prose">
+        <p class={ui({ maxWidth: ch(65) })}>
           Markup keeps using <code>bg-surface</code>, <code>text-muted</code>, and{" "}
-          <code>border</code>. Set <code>data-mode="dark"</code> on the document or
-          a container and the CSS custom properties update in place. Everything
-          inside that subtree repaints without changing the markup.
+          <code>border</code>. Set <code>data-mode="dark"</code> on the document or a container and
+          the CSS custom properties update in place. Everything inside that subtree repaints without
+          changing the markup.
         </p>
-        <div class="my-4">
+        <div class={ui({ marginBlock: tokens.spacing[4] })}>
           <SplitExample
             title={`Live subtree scoping — page is ${mode()}, inner card is ${oppositeMode()}`}
             code={THEMES_SNIPPETS.subtreeMode}
             lang="html"
             playgroundExample="themes-dual-mode"
           >
-            <div class="grid w-full gap-3 sm:grid-cols-2">
+            <div
+              class={ui({
+                display: "grid",
+                width: "full",
+                gap: tokens.spacing[3],
+                gridTemplateColumns: { sm: 2 },
+              })}
+            >
               <div
                 data-theme={demoTheme()}
                 data-mode={mode()}
-                class="flex flex-col gap-2 rounded-md border bg-surface-raised p-4"
+                class={ui({
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: tokens.spacing[2],
+                  borderRadius: tokens.radius.md,
+                  borderWidth: tokens.border.width,
+                  borderStyle: "solid",
+                  borderColor: tokens.color.border,
+                  backgroundColor: tokens.color.surface_raised,
+                  padding: tokens.spacing[4],
+                })}
               >
-                <span class="type-code text-muted">
+                <span class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
                   data-mode="{mode()}" (page)
                 </span>
-                <p class="text-muted">Inherits the page's current mode.</p>
-                <div class="flex items-center gap-2 pt-1">
-                  <button type="button" class="primary">Primary</button>
-                  <span class="badge">Badge</span>
+                <p class={ui({ color: tokens.color.text_muted })}>
+                  Inherits the page's current mode.
+                </p>
+                <div
+                  class={ui({
+                    display: "flex",
+                    alignItems: "center",
+                    gap: tokens.spacing[2],
+                    paddingTop: tokens.spacing[1],
+                  })}
+                >
+                  <button type="button" class={button({ tone: "primary" })}>
+                    Primary
+                  </button>
+                  <span class={badge({})}>Badge</span>
                 </div>
               </div>
               <div
                 data-theme={demoTheme()}
                 data-mode={oppositeMode()}
-                class="flex flex-col gap-2 rounded-md border bg-surface-raised p-4"
+                class={ui({
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: tokens.spacing[2],
+                  borderRadius: tokens.radius.md,
+                  borderWidth: tokens.border.width,
+                  borderStyle: "solid",
+                  borderColor: tokens.color.border,
+                  backgroundColor: tokens.color.surface_raised,
+                  padding: tokens.spacing[4],
+                })}
               >
-                <span class="type-code text-muted">
+                <span class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
                   data-mode="{oppositeMode()}" (subtree)
                 </span>
-                <p class="text-muted">
+                <p class={ui({ color: tokens.color.text_muted })}>
                   Scoped to the opposite mode on this container.
                 </p>
-                <div class="flex items-center gap-2 pt-1">
-                  <button type="button" class="primary">Primary</button>
-                  <span class="badge">Badge</span>
+                <div
+                  class={ui({
+                    display: "flex",
+                    alignItems: "center",
+                    gap: tokens.spacing[2],
+                    paddingTop: tokens.spacing[1],
+                  })}
+                >
+                  <button type="button" class={button({ tone: "primary" })}>
+                    Primary
+                  </button>
+                  <span class={badge({})}>Badge</span>
                 </div>
               </div>
             </div>
@@ -74,64 +123,53 @@ export default function ThemesModes(): JSX.Element {
       </Section>
 
       <Section id="overrides" title="Override only the tokens that change">
-        <p class="max-w-prose">
-          A token's <code>$value</code> is its base. Add <code>$modes.dark</code>{" "}
-          when that token needs a different value in dark mode. Tokens that do not
-          change inherit the base value, and aliases resolve inside the active
-          mode.
+        <p class={ui({ maxWidth: ch(65) })}>
+          A token's <code>$value</code> is its base. Add <code>$modes.dark</code> when that token
+          needs a different value in dark mode. Tokens that do not change inherit the base value,
+          and aliases resolve inside the active mode.
         </p>
-        <div class="my-3">
-          <Code
-            code={THEMES_SNIPPETS.modeToken}
-            lang="json"
-            title="spin/acme/tokens.json"
-          />
+        <div class={ui({ marginBlock: tokens.spacing[3] })}>
+          <Code code={THEMES_SNIPPETS.modeToken} lang="json" title="spin/acme/tokens.json" />
         </div>
-        <p class="max-w-prose">
-          Studio writes these overrides when you edit a role in the dark preview.
-          The JSON is the same document you can edit and review by hand.
+        <p class={ui({ maxWidth: ch(65) })}>
+          Studio writes these overrides when you edit a role in the dark preview. The JSON is the
+          same document you can edit and review by hand.
         </p>
       </Section>
 
       <Section id="invariance" title="Mode changes must not move the layout">
-        <p class="max-w-prose">
-          Switching appearance should never reflow a paragraph or resize a
-          control. Spin therefore allows mode overrides only for roles that can
-          change appearance without changing structure: color, shadow, and focus
-          geometry.
+        <p class={ui({ maxWidth: ch(65) })}>
+          Switching appearance should never reflow a paragraph or resize a control. Spin therefore
+          allows mode overrides only for roles that can change appearance without changing
+          structure: color, shadow, and focus geometry.
         </p>
-        <ul class="max-w-prose">
+        <ul class={ui({ maxWidth: ch(65) })}>
           <li>
-            <strong>May vary:</strong> <code>color.*</code>, <code>shadow.*</code>,
-            per-element color and shadow tokens, and focus ring geometry.
+            <strong>May vary:</strong> <code>color.*</code>, <code>shadow.*</code>, per-element
+            color and shadow tokens, and focus ring geometry.
           </li>
           <li>
-            <strong>Stay constant:</strong> spacing, typography, radius, border
-            width, motion, breakpoints, icon sizes, and stacking.
+            <strong>Stay constant:</strong> spacing, typography, radius, border width, motion,
+            breakpoints, icon sizes, and stacking.
           </li>
         </ul>
-        <p class="max-w-prose text-muted">
-          The invariance check rejects a <code>$modes</code> override on a token
-          that would move the layout.
+        <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
+          The invariance check rejects a <code>$modes</code> override on a token that would move the
+          layout.
         </p>
       </Section>
 
       <Section id="switching" title="Switch modes from your UI">
-        <p class="max-w-prose">
-          Copy the mode picker when you want a ready-made control, or set the
-          dataset directly. Spin reads <code>data-mode</code> from the document,
-          so one assignment changes the whole page.
+        <p class={ui({ maxWidth: ch(65) })}>
+          Copy the mode picker when you want a ready-made control, or set the dataset directly. Spin
+          reads <code>data-mode</code> from the document, so one assignment changes the whole page.
         </p>
-        <div class="my-3">
-          <Code
-            code={THEMES_SNIPPETS.pickers}
-            lang="ts"
-            title="Switching modes"
-          />
+        <div class={ui({ marginBlock: tokens.spacing[3] })}>
+          <Code code={THEMES_SNIPPETS.pickers} lang="ts" title="Switching modes" />
         </div>
       </Section>
 
-      <p class="max-w-prose text-muted">
+      <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
         Palette and density facets compose with mode. See{" "}
         <A href="/docs/theme/facets">Alternate Palettes</A> and{" "}
         <A href="/docs/theme/density">Density</A>.

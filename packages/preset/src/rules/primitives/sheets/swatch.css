@@ -3,14 +3,14 @@ swatch {
   background-color: var(--swatch, transparent);
 }
 
-swatch.s-sm {
+swatch.swatch-sm {
   @apply w-3 h-3;
 }
 
-swatch.s-md {
+swatch.swatch-md {
   @apply w-4 h-4;
 }
 
-swatch.s-lg {
+swatch.swatch-lg {
   @apply w-6 h-6;
 }

@@ -38,3 +38,68 @@ test("the build gate ignores variant props on member-expression components", asy
   ok(!dead.includes("default"), "a member component's variant prop is not a class");
   ok(dead.includes("bogus"), "a bare spin element's unknown variant still reports");
 });
+test("the build gate reads past typed calls to the classes beside them", async () => {
+  const analysis = await analyzeStrictClasses({
+    files: new Map([[
+      "/project/src/card.tsx",
+      [
+        `const a = ui({ display: "flex", left: "1/2" });`,
+        "const t = `<div class=\"static-dead ${ui({ display: \"flex\" })}\">",
+        `</div>\`;`,
+        `<span class={cx("cx-silent", a)}>x</span>`,
+      ].join("\n"),
+    ]]),
+    matched: new Set(),
+    themes: { minimal: designLanguages["minimal"]! },
+    root: "/project",
+  });
+  const dead = analysis.dead.map((entry) => entry.cls);
+  ok(dead.includes("static-dead"), "a static class beside a call still reports");
+  ok(!dead.includes("cx-silent"), "a cx literal stays silent by the documented boundary");
+  for (const fragment of ["ui({", "display:", "1/2", "flex", "a", "${", "}"]) {
+    ok(!dead.includes(fragment), `a typed-call fragment never reports: ${fragment}`);
+  }
+});
+
+test("the build gate reads past typed calls in spin attrs and bags", async () => {
+  const analysis = await analyzeStrictClasses({
+    files: new Map([[
+      "/project/src/example.spin",
+      [
+        `<div {...s.Root({ base: ui({ display: "flex" }) })}>`,
+        `  <span class={\`bag-dead \${ui({ left: "1/2" })}\`}>x</span>`,
+        `  <span class={ui({ width: "full" })}>y</span>`,
+        `</div>`,
+      ].join("\n"),
+    ]]),
+    matched: new Set(),
+    themes: { minimal: designLanguages["minimal"]! },
+    root: "/project",
+  });
+  const dead = analysis.dead.map((entry) => entry.cls);
+  ok(dead.includes("bag-dead"), "a static class beside a call still reports");
+  for (const fragment of ["ui({", "display:", "1/2", "full", "flex"]) {
+    ok(!dead.includes(fragment), `a typed-call fragment never reports: ${fragment}`);
+  }
+});
+
+test("the build gate reads past primitive and pattern calls", async () => {
+  const analysis = await analyzeStrictClasses({
+    files: new Map([[
+      "/project/src/card.tsx",
+      [
+        `const a = cx(button({ tone: "bare", size: "sm" }), ui({ display: "flex" }));`,
+        `const b = Stack({ gap: tokens.spacing[2] });`,
+        `<span class="static-dead">x</span>`,
+      ].join("\n"),
+    ]]),
+    matched: new Set(),
+    themes: { minimal: designLanguages["minimal"]! },
+    root: "/project",
+  });
+  const dead = analysis.dead.map((entry) => entry.cls);
+  ok(dead.includes("static-dead"), "a static class beside calls still reports");
+  for (const fragment of ["bare", "sm", "Stack", "button", "tone:"]) {
+    ok(!dead.includes(fragment), `a call fragment never reports: ${fragment}`);
+  }
+});

@@ -101,16 +101,18 @@ export type { MutationErrorCode } from "./contract/errors.ts";
 
 // Stage 4: generate.
 export {
+  accessorMap,
   generateCss,
   generateThemeCss,
+  generateTokens,
   generateTypes,
 } from "./pipeline/generate.ts";
 
 // Generated token types: the nested `Theme` rules read, the `ThemeType`
 // typography tuples and `ThemeBorder` border tuples spend, and the flat
 // `ThemeTokens` map with its path and custom-property unions. Re-exported
-// here so Uno, StyleX, Flutter and Studio import them from
-// `@spinjs/dev/theme` rather than reaching into the generated file.
+// here so consumers import them from `@spinjs/dev/theme` rather than
+// reaching into the generated file.
 export type {
   Theme,
   ThemeBorder,
@@ -119,6 +121,10 @@ export type {
   ThemeTokens,
   ThemeType,
 } from "./theme-types.d.ts";
+
+// The typed token accessor: every token by its nested path, leaves as refs.
+export { tokens } from "./tokens.ts";
+export type { TokenRef, Tokens } from "./tokens.ts";
 
 // The uno theme: names derived from paths, values as references.
 export { resolveTheme, type ResolvedTheme } from "./resolve-theme.ts";

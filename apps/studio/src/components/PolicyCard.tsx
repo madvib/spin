@@ -12,15 +12,15 @@ import { activeName, projectRole, projectTopology } from "../lib/store.ts";
 import { Frame } from "./Concern.tsx";
 
 /** The project's role, upstream name, and active `spin.ts` policy. */
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 export function PolicyCard(props: { compact?: boolean }) {
   const topology = () => projectTopology();
   const consumer = () => projectRole() === "consumer";
   const upstream = () => topology()?.designSystem?.name ?? activeName();
   const source = () => topology()?.integrationFile ?? "spin/";
-  const roleLabel = () =>
-    consumer() ? "Consumer App (Read-only upstream)" : "Design System";
-  const roleClass = () =>
-    consumer() ? "badge-neutral shrink-0" : "badge-primary shrink-0";
+  const roleLabel = () => (consumer() ? "Consumer App (Read-only upstream)" : "Design System");
+  const roleClass = () => (consumer() ? "badge-neutral shrink-0" : "badge-primary shrink-0");
   const utilities = () => {
     const value = topology()?.policy.utilities;
     return value === "*" || value === undefined ? "all (*)" : value.join(", ");
@@ -38,36 +38,101 @@ export function PolicyCard(props: { compact?: boolean }) {
 
   return (
     <div data-studio-chrome="" data-testid="policy-card">
-      <Frame class={props.compact ? "p-3" : "stack-sm p-4"}>
+      <Frame
+        class={
+          props.compact
+            ? ui({ padding: tokens.spacing[3] })
+            : ui({
+                display: "flex",
+                flexDirection: "column",
+                gap: tokens.spacing[2],
+                padding: tokens.spacing[4],
+              })
+        }
+      >
         <Show
           when={props.compact}
           fallback={
             <>
-              <div class="split flex-wrap">
-                <div class="stack-xs">
-                  <div class="row-sm flex-wrap">
-                    <span class="type-overline uppercase text-muted">Policy</span>
+              <div
+                class={ui({
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "between",
+                  gap: tokens.spacing[4],
+                  flexWrap: "wrap",
+                })}
+              >
+                <div
+                  class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}
+                >
+                  <div
+                    class={ui({
+                      display: "flex",
+                      alignItems: "center",
+                      gap: tokens.spacing[2],
+                      flexWrap: "wrap",
+                    })}
+                  >
+                    <span
+                      class={ui({
+                        textStyle: "overline",
+                        textTransform: "uppercase",
+                        color: tokens.color.text_muted,
+                      })}
+                    >
+                      Policy
+                    </span>
                     <badge class={roleClass()}>{roleLabel()}</badge>
                   </div>
-                  <p class="text-muted">
+                  <p class={ui({ color: tokens.color.text_muted })}>
                     {consumer() ? "Upstream design system" : "Design system"}{" "}
-                    <span class="type-body-emphasized">{upstream()}</span> ·{" "}
+                    <span class={ui({ textStyle: "body-emphasized" })}>{upstream()}</span> ·{" "}
                     <code>{source()}</code>
                   </p>
                 </div>
                 <Show when={consumer()}>
-                  <span class="max-w-sm type-caption text-muted">
-                    Brands and tokens are inspectable only. Change them in the
-                    design system project.
+                  <span
+                    class={ui({
+                      maxWidth: tokens.breakpoint.sm,
+                      textStyle: "caption",
+                      color: tokens.color.text_muted,
+                    })}
+                  >
+                    Brands and tokens are inspectable only. Change them in the design system
+                    project.
                   </span>
                 </Show>
               </div>
-              <div class="grid gap-2 sm:grid-cols-2">
+              <div
+                class={ui({
+                  display: "grid",
+                  gap: tokens.spacing[2],
+                  gridTemplateColumns: { sm: 2 },
+                })}
+              >
                 <For each={rows()}>
                   {(row) => (
-                    <div class="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-surface px-3 py-2">
-                      <span class="type-caption text-muted">{row.label}</span>
-                      <span class="type-code">{row.value}</span>
+                    <div
+                      class={ui({
+                        display: "flex",
+                        flexWrap: "wrap",
+                        alignItems: "center",
+                        justifyContent: "between",
+                        gap: tokens.spacing[2],
+                        borderRadius: tokens.radius.md,
+                        borderWidth: tokens.border.width,
+                        borderStyle: "solid",
+                        borderColor: tokens.color.border,
+                        backgroundColor: tokens.color.surface,
+                        paddingInline: tokens.spacing[3],
+                        paddingBlock: tokens.spacing[2],
+                      })}
+                    >
+                      <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
+                        {row.label}
+                      </span>
+                      <span class={ui({ textStyle: "code" })}>{row.value}</span>
                     </div>
                   )}
                 </For>
@@ -75,19 +140,28 @@ export function PolicyCard(props: { compact?: boolean }) {
             </>
           }
         >
-          <div class="flex flex-wrap items-center gap-3">
+          <div
+            class={ui({
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              gap: tokens.spacing[3],
+            })}
+          >
             <badge class={roleClass()}>{roleLabel()}</badge>
-            <span class="type-caption">
-              <span class="text-muted">{consumer() ? "App →" : "DS"}</span>{" "}
-              <span class="type-body-emphasized">{upstream()}</span>
+            <span class={ui({ textStyle: "caption" })}>
+              <span class={ui({ color: tokens.color.text_muted })}>
+                {consumer() ? "App →" : "DS"}
+              </span>{" "}
+              <span class={ui({ textStyle: "body-emphasized" })}>{upstream()}</span>
             </span>
-            <span class="type-caption text-muted">
+            <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
               <code>{source()}</code>
             </span>
             <For each={rows()}>
               {(row) => (
-                <span class="type-caption text-muted">
-                  {row.label}: <span class="type-code">{row.value}</span>
+                <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
+                  {row.label}: <span class={ui({ textStyle: "code" })}>{row.value}</span>
                 </span>
               )}
             </For>

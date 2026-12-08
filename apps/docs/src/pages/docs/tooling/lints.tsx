@@ -5,18 +5,25 @@ import { Markdown } from "../../../markdown/markdown.tsx";
 import { Code, PageHeader, Section } from "../../../ui/index.ts";
 import lintsMd from "../../../content/lints.md?raw";
 import { PAIRS } from "./lints.specimens.ts";
+import { ch, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 
-function Pair(props: {
-  rule: string;
-  bad: string;
-  good: string;
-  note: string;
-}): JSX.Element {
+function Pair(props: { rule: string; bad: string; good: string; note: string }): JSX.Element {
   return (
-    <div class="mt-4 rounded-lg border bg-surface-raised p-4">
+    <div
+      class={ui({
+        marginTop: tokens.spacing[4],
+        borderRadius: tokens.radius.lg,
+        borderWidth: tokens.border.width,
+        borderStyle: "solid",
+        borderColor: tokens.color.border,
+        backgroundColor: tokens.color.surface_raised,
+        padding: tokens.spacing[4],
+      })}
+    >
       <code>{props.rule}</code>
-      <p class="text-muted">{props.note}</p>
-      <div class="grid gap-3 md:grid-cols-2">
+      <p class={ui({ color: tokens.color.text_muted })}>{props.note}</p>
+      <div class={ui({ display: "grid", gap: tokens.spacing[3], gridTemplateColumns: { md: 2 } })}>
         <Code code={props.bad} lang="html" title="Flagged" />
         <Code code={props.good} lang="html" title="Remedy" />
       </div>
@@ -26,7 +33,7 @@ function Pair(props: {
 
 export default function Lints(): JSX.Element {
   return (
-    <main class="flex flex-col">
+    <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
         title="Build gate & lints"
         lede="Catch invalid classes in the build and find other issues with lints."
@@ -34,18 +41,11 @@ export default function Lints(): JSX.Element {
       <Markdown text={lintsMd} />
 
       <Section id="specimens" title="Flagged and fixed, side by side">
-        <p class="max-w-prose">
+        <p class={ui({ maxWidth: ch(65) })}>
           Each pair below shows a lint finding alongside its remedy:
         </p>
         <For each={PAIRS}>
-          {(pair) => (
-            <Pair
-              rule={pair.rule}
-              bad={pair.bad}
-              good={pair.good}
-              note={pair.note}
-            />
-          )}
+          {(pair) => <Pair rule={pair.rule} bad={pair.bad} good={pair.good} note={pair.note} />}
         </For>
       </Section>
     </main>

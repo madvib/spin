@@ -29,6 +29,9 @@ import { LEGACY_DOCS_REDIRECTS, TOP_SECTIONS } from "./shell/nav.ts";
 import { SearchDialog } from "./shell/search.tsx";
 import "@spinjs/components/mode-picker/examples/basic.spin";
 import "@spinjs/components/theme-picker/examples/basic.spin";
+import { cx, em, rem, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { badge, button, field } from "@spinjs/recipes/primitives";
 
 function segmentToRoute(segment: string): string {
   if (segment.startsWith("[...")) return "*";
@@ -167,11 +170,15 @@ function buildRoutes(): RouteDefinition[] {
         },
         {
           path: "styling/utilities",
-          component: redirect("/docs/utilities/shortcuts"),
+          component: redirect("/docs/utilities/patterns"),
         },
         {
           path: "styling/catalog",
           component: redirect("/docs/utilities/catalog"),
+        },
+        {
+          path: "utilities/shortcuts",
+          component: redirect("/docs/utilities/patterns"),
         },
         {
           path: "authoring",
@@ -225,18 +232,57 @@ function TopNav(props: {
   const isHome = () => location.pathname === "/" && !props.mobileNavOpen;
   return (
     <header
-      class={`shrink-0 z-dropdown flex h-[3.5rem] items-center justify-between gap-2 border-b px-4 md:gap-4 md:px-6 ${
-        isHome() ? "border-transparent bg-transparent" : "border bg-surface"
-      }`}
+      class={cx(
+        ui({
+          flexShrink: 0,
+          zIndex: tokens.z_index.dropdown,
+          display: "flex",
+          height: rem(3.5),
+          alignItems: "center",
+          justifyContent: "between",
+          gap: { base: tokens.spacing[2], md: tokens.spacing[4] },
+          borderBottomWidth: tokens.border.width,
+          borderStyle: "solid",
+          paddingInline: { base: tokens.spacing[4], md: tokens.spacing[6] },
+        }),
+        isHome()
+          ? ui({ borderColor: "transparent", backgroundColor: "transparent" })
+          : ui({
+              borderWidth: tokens.border.width,
+              borderColor: tokens.color.border,
+              backgroundColor: tokens.color.surface,
+            }),
+      )}
     >
-      <div class="flex min-w-0 items-center gap-4">
-        <div class="flex shrink-0 items-center gap-2">
-          <A href="/" end class="shrink-0 no-underline" aria-label="spin home">
+      <div
+        class={ui({ display: "flex", minWidth: 0, alignItems: "center", gap: tokens.spacing[4] })}
+      >
+        <div
+          class={ui({
+            display: "flex",
+            flexShrink: 0,
+            alignItems: "center",
+            gap: tokens.spacing[2],
+          })}
+        >
+          <A
+            href="/"
+            end
+            class={ui({ flexShrink: 0, textDecorationLine: "none" })}
+            aria-label="spin home"
+          >
             <Logo size="md" />
           </A>
-          <badge class="s-sm badge-accent-muted">alpha</badge>
+          <badge class={badge({ tone: "accent", style: "muted", size: "sm" })}>alpha</badge>
         </div>
-        <nav class="hidden items-center gap-1 md:flex" aria-label="sections">
+        <nav
+          class={ui({
+            display: { base: "none", md: "flex" },
+            alignItems: "center",
+            gap: tokens.spacing[1],
+          })}
+          aria-label="sections"
+        >
           <For each={TOP_SECTIONS}>
             {(section) => (
               <A
@@ -251,14 +297,41 @@ function TopNav(props: {
           </For>
         </nav>
       </div>
-      <div class="hidden shrink-0 items-center gap-2 md:flex">
+      <div
+        class={ui({
+          display: { base: "none", md: "flex" },
+          flexShrink: 0,
+          alignItems: "center",
+          gap: tokens.spacing[2],
+        })}
+      >
         <button
           type="button"
           onClick={props.onOpenSearch}
           aria-label="Search documentation"
-          class="subtle s-sm inline-flex items-center gap-3 text-muted transition-colors"
+          class={cx(
+            button({ tone: "subtle", size: "sm" }),
+            ui({
+              display: "inline-flex",
+              alignItems: "center",
+              gap: tokens.spacing[3],
+              color: tokens.color.text_muted,
+              transitionProperty: "colors",
+            }),
+          )}
         >
-          <span class="i-lucide-search icon-sm shrink-0" aria-hidden="true" />
+          <span
+            class={cx(
+              "i-lucide-search",
+              ui({
+                display: "inline-block",
+                verticalAlign: em(-0.125),
+                fontSize: tokens.icon.sm,
+                flexShrink: 0,
+              }),
+            )}
+            aria-hidden="true"
+          />
           <span>Search</span>
           <kbd>⌘K</kbd>
         </button>
@@ -270,11 +343,11 @@ function TopNav(props: {
           role="button"
           aria-label="Spin on GitHub"
           title="View source on GitHub"
-          class="ghost icon s-sm"
+          class={button({ tone: "ghost", size: "sm" })}
         >
           <svg
             viewBox="0 0 24 24"
-            class="w-4 h-4 shrink-0"
+            class={ui({ width: tokens.spacing[4], height: tokens.spacing[4], flexShrink: 0 })}
             width="16"
             height="16"
             fill="currentColor"
@@ -289,7 +362,24 @@ function TopNav(props: {
         onClick={props.onToggleMobileNav}
         aria-expanded={props.mobileNavOpen}
         aria-label="Toggle navigation menu"
-        class="bare inline-flex h-8 w-8 items-center justify-center rounded-md border bg-surface p-0 transition-colors hover:bg-surface-raised md:hidden"
+        class={cx(
+          button({ tone: "bare" }),
+          ui({
+            display: { base: "inline-flex", md: "none" },
+            height: tokens.spacing[8],
+            width: tokens.spacing[8],
+            alignItems: "center",
+            justifyContent: "center",
+            borderRadius: tokens.radius.md,
+            borderWidth: tokens.border.width,
+            borderStyle: "solid",
+            borderColor: tokens.color.border,
+            backgroundColor: tokens.color.surface,
+            padding: 0,
+            transitionProperty: "colors",
+            states: { hover: { backgroundColor: tokens.color.surface_raised } },
+          }),
+        )}
       >
         <span
           class={props.mobileNavOpen ? "i-lucide-x icon-sm" : "i-lucide-menu icon-sm"}
@@ -388,7 +478,15 @@ function Layout(props: RouteSectionProps): JSX.Element {
   };
 
   return (
-    <div class="flex h-dvh flex-col overflow-hidden bg-surface">
+    <div
+      class={ui({
+        display: "flex",
+        flexDirection: "column",
+        overflow: "hidden",
+        backgroundColor: tokens.color.surface,
+      })}
+      style={{ height: "100dvh" }}
+    >
       <BrandFavicon getPrimary={activePrimary} />
       <SearchDialog
         open={searchOpen()}
@@ -400,22 +498,66 @@ function Layout(props: RouteSectionProps): JSX.Element {
         mobileNavOpen={mobileNavOpen()}
         onToggleMobileNav={() => setMobileNavOpen((prev) => !prev)}
       />
-      <div class="relative min-h-0 flex-1">
+      <div class={ui({ position: "relative", minHeight: 0, flex: 1 })}>
         <Show when={mobileNavOpen()}>
           <nav
             aria-label="Mobile navigation"
-            class="absolute inset-0 z-modal flex flex-col gap-4 overflow-y-auto bg-surface px-4 py-4 md:hidden"
+            class={ui({
+              position: "absolute",
+              inset: 0,
+              zIndex: tokens.z_index.modal,
+              display: { base: "flex", md: "none" },
+              flexDirection: "column",
+              gap: tokens.spacing[4],
+              overflowY: "auto",
+              backgroundColor: tokens.color.surface,
+              paddingInline: tokens.spacing[4],
+              paddingBlock: tokens.spacing[4],
+            })}
           >
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+            <div
+              class={ui({
+                display: "flex",
+                flexWrap: "wrap",
+                alignItems: "center",
+                justifyContent: "between",
+                gap: tokens.spacing[2],
+                borderBottomWidth: tokens.border.width,
+                borderStyle: "solid",
+                borderColor: tokens.color.border,
+                paddingBottom: tokens.spacing[3],
+              })}
+            >
               <button
                 type="button"
                 onClick={() => {
                   setMobileNavOpen(false);
                   setSearchOpen(true);
                 }}
-                class="subtle s-xs inline-flex flex-1 items-center gap-2 type-code text-muted transition-colors"
+                class={cx(
+                  button({ tone: "subtle", size: "xs" }),
+                  ui({
+                    display: "inline-flex",
+                    flex: 1,
+                    alignItems: "center",
+                    gap: tokens.spacing[2],
+                    textStyle: "code",
+                    color: tokens.color.text_muted,
+                    transitionProperty: "colors",
+                  }),
+                )}
               >
-                <span class="i-lucide-search icon-sm" aria-hidden="true" />
+                <span
+                  class={cx(
+                    "i-lucide-search",
+                    ui({
+                      display: "inline-block",
+                      verticalAlign: em(-0.125),
+                      fontSize: tokens.icon.sm,
+                    }),
+                  )}
+                  aria-hidden="true"
+                />
                 <span>Search...</span>
               </button>
               <ThemePicker />
@@ -425,11 +567,11 @@ function Layout(props: RouteSectionProps): JSX.Element {
                 rel="noreferrer"
                 role="button"
                 aria-label="Spin on GitHub"
-                class="ghost icon s-sm"
+                class={button({ tone: "ghost", size: "sm" })}
               >
                 <svg
                   viewBox="0 0 24 24"
-                  class="w-4 h-4 shrink-0"
+                  class={ui({ width: tokens.spacing[4], height: tokens.spacing[4], flexShrink: 0 })}
                   width="16"
                   height="16"
                   fill="currentColor"
@@ -439,7 +581,17 @@ function Layout(props: RouteSectionProps): JSX.Element {
                 </svg>
               </a>
             </div>
-            <div class="flex flex-wrap gap-1 border-b pb-3">
+            <div
+              class={ui({
+                display: "flex",
+                flexWrap: "wrap",
+                gap: tokens.spacing[1],
+                borderBottomWidth: tokens.border.width,
+                borderStyle: "solid",
+                borderColor: tokens.color.border,
+                paddingBottom: tokens.spacing[3],
+              })}
+            >
               <For each={TOP_SECTIONS}>
                 {(section) => (
                   <A
@@ -464,14 +616,14 @@ function Layout(props: RouteSectionProps): JSX.Element {
               when={location.pathname.startsWith("/components")}
               fallback={<DocsRail onSelect={() => setMobileNavOpen(false)} />}
             >
-              <div class="flex flex-col gap-3">
+              <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[3] })}>
                 <input
                   type="search"
                   placeholder="Filter components..."
                   value={mobileCompQuery()}
                   onInput={(event) => setMobileCompQuery(event.currentTarget.value)}
                   aria-label="filter components"
-                  class="s-sm w-full"
+                  class={cx(field({ size: "sm" }), ui({ width: "full" }))}
                 />
                 <ComponentsRail
                   filter={mobileCompQuery()}
@@ -484,7 +636,7 @@ function Layout(props: RouteSectionProps): JSX.Element {
           </nav>
         </Show>
 
-        <div class="h-full overflow-y-auto">{props.children}</div>
+        <div class={ui({ height: "full", overflowY: "auto" })}>{props.children}</div>
       </div>
     </div>
   );

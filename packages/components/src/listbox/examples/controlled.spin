@@ -1,4 +1,6 @@
 <script lang="ts">
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { listbox } from "../listbox.presentation.ts";
 
 const s = listbox({
@@ -15,44 +17,44 @@ const s = listbox({
 });
 </script>
 
-<div {...s.Root({ base: "w-64 max-w-full" })}>
+<div {...s.Root({ base: ui({ width: tokens.spacing[64], maxWidth: "full" }) })}>
   <label
     {...s.Label({
-      base: "block transition-colors duration-fast ease-decelerate",
-      disabled: "opacity-50 cursor-not-allowed",
+      base: ui({ display: "block", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+      disabled: ui({ opacity: 0.5, cursor: "not-allowed" }),
     })}>Frameworks</label>
 
   <span
     {...s.ValueText({
-      base: "block type-body text-muted transition-colors duration-fast ease-decelerate",
-      empty: "hidden",
+      base: ui({ display: "block", textStyle: "body", color: tokens.color.text_muted, transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+      empty: ui({ display: "none" }),
     })}
   >{s.valueAsString}</span>
 
   <div
-    {...s.Content({ base: "panel max-h-60 overflow-y-auto" })}
+    {...s.Content({ base: `panel ${ui({ maxHeight: tokens.spacing[60], overflowY: "auto" })}` })}
   >
     <template for={s.getBlocks()} as={block} key={block.id}>
-      <div {...s.ItemGroup(block, { base: "py-1" })}>
+      <div {...s.ItemGroup(block, { base: ui({ paddingBlock: tokens.spacing[1] }) })}>
         <span
           {...s.ItemGroupLabel(block, {
-            base: "block px-2 py-1 type-caption-emphasized text-muted",
+            base: ui({ display: "block", paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "caption-emphasized", color: tokens.color.text_muted }),
           })}>{block.label}</span>
         <template for={s.getRows(block)} as={row} key={row.value}>
           <div
             {...s.Item(row, {
-              base: "relative flex cursor-default select-none items-center gap-2 rounded-md px-2 py-1 type-body transition-colors duration-fast ease-decelerate",
-              highlighted: "bg-surface",
-              selected: "bg-selected text-on-selected",
-              disabled: "cursor-not-allowed opacity-50",
+              base: ui({ position: "relative", display: "flex", cursor: "default", userSelect: "none", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+              highlighted: ui({ backgroundColor: tokens.color.surface }),
+              selected: ui({ backgroundColor: tokens.color.selected, color: tokens.color.on_selected }),
+              disabled: ui({ cursor: "not-allowed", opacity: 0.5 }),
             })}
           >
             <span
-              {...s.ItemText(row, { base: "min-w-0 flex-1 truncate" })}>{row.label}</span>
+              {...s.ItemText(row, { base: ui({ minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }) })}>{row.label}</span>
             <span
               aria-hidden="true"
-              {...s.ItemIndicator(row, { base: "shrink-0 type-caption text-primary" })}
-            ><span class="i-lucide-check type-caption" aria-hidden="true"></span></span>
+              {...s.ItemIndicator(row, { base: ui({ flexShrink: 0, textStyle: "caption", color: tokens.color.primary }) })}
+            ><span class={`i-lucide-check ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></span>
           </div>
         </template>
       </div>

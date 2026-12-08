@@ -1,11 +1,4 @@
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  For,
-  onCleanup,
-  Show,
-} from "solid-js";
+import { createEffect, createMemo, createSignal, For, onCleanup, Show } from "solid-js";
 import { withShares } from "../machines/motion-stage/motion-stage.state.ts";
 import type { MotionLane } from "../machines/motion-stage/motion-stage.state.ts";
 import ValueInput from "../components/demos/ValueInput.tsx";
@@ -52,6 +45,9 @@ import { paintPreview } from "../lib/preview.ts";
  */
 
 /** The side a curve is drawn on, and the dash that identifies it in the overlay. */
+import { cx, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { button } from "@spinjs/recipes/primitives";
 const CHART = 128;
 /**
  * Room drawn around the unit square, so a control point ON the edge — y=0
@@ -137,11 +133,15 @@ function Stage(props: {
     for (const lane of lanes) {
       seen.add(lane.path);
       const prev = rowCache.get(lane.path);
-      const same = prev !== undefined &&
-        prev.utility === lane.utility && prev.value === lane.value &&
-        prev.type === lane.type && prev.variable === lane.variable &&
+      const same =
+        prev !== undefined &&
+        prev.utility === lane.utility &&
+        prev.value === lane.value &&
+        prev.type === lane.type &&
+        prev.variable === lane.variable &&
         ((prev.points === undefined && lane.points === undefined) ||
-          (prev.points !== undefined && lane.points !== undefined &&
+          (prev.points !== undefined &&
+            lane.points !== undefined &&
             prev.points.every((n, i) => n === lane.points?.[i])));
       if (same) {
         next.push(prev);
@@ -189,9 +189,11 @@ function Stage(props: {
                 group={props.lanes.map((other) => other.value)}
                 variable={lane().variable}
                 label={lane().path}
-                onPreview={props.onPreview === undefined
-                  ? undefined
-                  : (value) => props.onPreview?.(lane().path, value)}
+                onPreview={
+                  props.onPreview === undefined
+                    ? undefined
+                    : (value) => props.onPreview?.(lane().path, value)
+                }
                 onCancel={props.onCancel}
                 proposed={props.shown?.(lane().path, lane().value)}
               />
@@ -243,18 +245,18 @@ function EasingChart(props: {
     const chosen = props.lanes.find((lane) => lane.path === selected());
     // At rest the theme's default easing is selected, not whichever curve
     // sorts first: linear puts both handles on the diagonal and shows nothing.
-    return chosen ??
+    return (
+      chosen ??
       props.lanes.find((lane) => lane.utility.endsWith("standard")) ??
-      props.lanes.find((lane) => lane.points !== undefined);
+      props.lanes.find((lane) => lane.points !== undefined)
+    );
   };
   const [drag, setDrag] = createSignal<
     { path: string; points: [number, number, number, number] } | undefined
   >(undefined);
   const [grabbed, setGrabbed] = createSignal<1 | 2 | undefined>(undefined);
   /** A lane's points as they stand: mid-drag, the dragged curve's proposal. */
-  const pointsOf = (
-    lane: Lane,
-  ): [number, number, number, number] | undefined => {
+  const pointsOf = (lane: Lane): [number, number, number, number] | undefined => {
     const current = drag();
     return current?.path === lane.path ? current.points : lane.points;
   };
@@ -269,9 +271,7 @@ function EasingChart(props: {
   const moveHandle = (event: PointerEvent) => {
     const which = grabbed();
     const lane = active();
-    if (
-      which === undefined || lane === undefined || lane.points === undefined
-    ) {
+    if (which === undefined || lane === undefined || lane.points === undefined) {
       return;
     }
     const rect = svg?.getBoundingClientRect();
@@ -335,13 +335,18 @@ function EasingChart(props: {
   });
 
   return (
-    <div class="stack-sm">
-      <div class="flex flex-wrap items-start gap-4">
+    <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
+      <div
+        class={ui({
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "start",
+          gap: tokens.spacing[4],
+        })}
+      >
         <svg
           ref={svg}
-          viewBox={`${-MARGIN} ${-MARGIN} ${CHART + 2 * MARGIN} ${
-            CHART + 2 * MARGIN
-          }`}
+          viewBox={`${-MARGIN} ${-MARGIN} ${CHART + 2 * MARGIN} ${CHART + 2 * MARGIN}`}
           // The chart frame is studio demo geometry, not a theme decision:
           // the largest spacing token is 6rem, too small to drag a control
           // point on. Capped to the panel so the drawer never overflows.
@@ -350,14 +355,20 @@ function EasingChart(props: {
             "max-width": "100%",
             "aspect-ratio": "1",
           }}
-          class="shrink-0 touch-none rounded-md border bg-surface-sunken"
+          class={ui({
+            flexShrink: 0,
+            touchAction: "none",
+            borderRadius: tokens.radius.md,
+            borderWidth: tokens.border.width,
+            borderStyle: "solid",
+            borderColor: tokens.color.border,
+            backgroundColor: tokens.color.surface_sunken,
+          })}
           role="img"
           aria-label="every easing this theme declares, drawn on one chart; the selected curve carries draggable control points"
         >
-          {
-            /* The time and progress axes, so the corner each curve starts
-              from and ends at has a line to be a corner of. */
-          }
+          {/* The time and progress axes, so the corner each curve starts
+              from and ends at has a line to be a corner of. */}
           <line
             x1="0"
             y1={CHART}
@@ -366,30 +377,22 @@ function EasingChart(props: {
             style={{ stroke: props.axis }}
             stroke-width="1"
           />
-          <line
-            x1="0"
-            y1="0"
-            x2="0"
-            y2={CHART}
-            style={{ stroke: props.axis }}
-            stroke-width="1"
-          />
+          <line x1="0" y1="0" x2="0" y2={CHART} style={{ stroke: props.axis }} stroke-width="1" />
           <For each={props.lanes}>
             {(lane, index) => (
               <Show when={pointsOf(lane)}>
                 {(points) => (
                   <path
-                    d={`M ${at(0, 0)} C ${at(points()[0], points()[1])} ${
-                      at(points()[2], points()[3])
-                    } ${at(1, 1)}`}
+                    d={`M ${at(0, 0)} C ${at(points()[0], points()[1])} ${at(
+                      points()[2],
+                      points()[3],
+                    )} ${at(1, 1)}`}
                     // The preset ships no stroke- utility, so the curve takes
                     // the theme's own ink custom property — and the picked
                     // curve takes the accent, which is the colour the
                     // easings family wears.
                     style={{
-                      stroke: active()?.path === lane.path
-                        ? props.ink
-                        : props.curve,
+                      stroke: active()?.path === lane.path ? props.ink : props.curve,
                     }}
                     stroke-dasharray={DASH[index() % DASH.length]}
                     stroke-width={active()?.path === lane.path ? 3 : 2}
@@ -423,7 +426,7 @@ function EasingChart(props: {
                 <circle
                   {...handleAt(points()[0], points()[1])}
                   r="6"
-                  class="cursor-grab"
+                  class={ui({ cursor: "grab" })}
                   style={{
                     fill: props.surface,
                     stroke: props.ink,
@@ -432,9 +435,7 @@ function EasingChart(props: {
                   onPointerDown={(event) => {
                     event.preventDefault();
                     setGrabbed(1);
-                    (event.currentTarget as Element).setPointerCapture?.(
-                      event.pointerId,
-                    );
+                    (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
                   }}
                   onPointerMove={moveHandle}
                   onPointerUp={releaseHandle}
@@ -443,7 +444,7 @@ function EasingChart(props: {
                 <circle
                   {...handleAt(points()[2], points()[3])}
                   r="6"
-                  class="cursor-grab"
+                  class={ui({ cursor: "grab" })}
                   style={{
                     fill: props.surface,
                     stroke: props.ink,
@@ -452,9 +453,7 @@ function EasingChart(props: {
                   onPointerDown={(event) => {
                     event.preventDefault();
                     setGrabbed(2);
-                    (event.currentTarget as Element).setPointerCapture?.(
-                      event.pointerId,
-                    );
+                    (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
                   }}
                   onPointerMove={moveHandle}
                   onPointerUp={releaseHandle}
@@ -481,26 +480,51 @@ function EasingChart(props: {
           </Show>
         </svg>
         <ul
-          class="flex flex-1 flex-col gap-1"
+          class={ui({ display: "flex", flex: 1, flexDirection: "column", gap: tokens.spacing[1] })}
           style={{ "min-width": "14rem" }}
         >
           <For each={props.lanes}>
             {(lane, index) => (
-              <li class="min-w-0">
+              <li class={ui({ minWidth: 0 })}>
                 <button
                   type="button"
-                  class="bare w-full min-w-0 text-left"
+                  class={cx(
+                    button({ tone: "bare" }),
+                    ui({ width: "full", minWidth: 0, textAlign: "left" }),
+                  )}
                   aria-pressed={active()?.path === lane.path}
                   onClick={() => setSelected(lane.path)}
                 >
                   <span
-                    class="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 rounded-md border px-2 py-2"
+                    class={ui({
+                      display: "flex",
+                      width: "full",
+                      minWidth: 0,
+                      flexWrap: "wrap",
+                      alignItems: "center",
+                      justifyContent: "between",
+                      gap: tokens.spacing[2],
+                      borderRadius: tokens.radius.md,
+                      borderWidth: tokens.border.width,
+                      borderStyle: "solid",
+                      borderColor: tokens.color.border,
+                      paddingInline: tokens.spacing[2],
+                      paddingBlock: tokens.spacing[2],
+                    })}
                     classList={{
                       "border-accent bg-surface": active()?.path === lane.path,
                       "border-transparent": active()?.path !== lane.path,
                     }}
                   >
-                    <span class="row-sm min-w-0 flex-wrap items-center gap-2">
+                    <span
+                      class={ui({
+                        display: "flex",
+                        alignItems: "center",
+                        gap: tokens.spacing[2],
+                        minWidth: 0,
+                        flexWrap: "wrap",
+                      })}
+                    >
                       <svg width="20" height="8" aria-hidden="true">
                         <line
                           x1="0"
@@ -508,22 +532,26 @@ function EasingChart(props: {
                           x2="20"
                           y2="4"
                           style={{
-                            stroke: active()?.path === lane.path
-                              ? props.ink
-                              : props.curve,
+                            stroke: active()?.path === lane.path ? props.ink : props.curve,
                           }}
                           stroke-dasharray={DASH[index() % DASH.length]}
                           stroke-width="2"
                         />
                       </svg>
-                      <span class="type-code">
-                        {lane.path.split(".").pop()}
+                      <span class={ui({ textStyle: "code" })}>{lane.path.split(".").pop()}</span>
+                      <span class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
+                        {lane.utility}
                       </span>
-                      <span class="type-code text-muted">{lane.utility}</span>
                     </span>
                     <Show when={lane.points}>
                       {(points) => (
-                        <span class="type-code text-muted tabular-nums">
+                        <span
+                          class={ui({
+                            textStyle: "code",
+                            color: tokens.color.text_muted,
+                            fontVariantNumeric: "tabular-nums",
+                          })}
+                        >
                           {Math.round(bezierY(points(), 0.5) * 100)}% at t=0.5
                         </span>
                       )}
@@ -560,11 +588,36 @@ function LoopButton(props: {
     <button
       type="button"
       aria-pressed={props.running}
-      class={`bare rounded-md border px-2 py-1 type-caption ${
+      class={
         props.running
-          ? `border-transparent ${props.paint}`
-          : "ghost border text-muted"
-      }`}
+          ? cx(
+              button({ tone: "bare" }),
+              ui({
+                borderRadius: tokens.radius.md,
+                borderWidth: tokens.border.width,
+                borderStyle: "solid",
+                borderColor: "transparent",
+                paddingInline: tokens.spacing[2],
+                paddingBlock: tokens.spacing[1],
+                textStyle: "caption",
+              }),
+              props.paint,
+            )
+          : cx(
+              button({ tone: "ghost" }),
+              ui({
+                borderRadius: tokens.radius.md,
+                borderWidth: tokens.border.width,
+                borderStyle: "solid",
+                borderColor: tokens.color.border,
+                paddingInline: tokens.spacing[2],
+                paddingBlock: tokens.spacing[1],
+                textStyle: "caption",
+                minHeight: 0,
+                color: tokens.color.text_muted,
+              }),
+            )
+      }
       onClick={props.onToggle}
     >
       {props.running ? "stop" : props.label}
@@ -573,7 +626,10 @@ function LoopButton(props: {
 }
 
 export default function MotionPage() {
-  const durations = createLockstep(() => groupTokens(activeTree(), [["motion", "duration"]], activeMode()), "motion.duration");
+  const durations = createLockstep(
+    () => groupTokens(activeTree(), [["motion", "duration"]], activeMode()),
+    "motion.duration",
+  );
   const easings = createMemo(() => groupTokens(activeTree(), [["motion", "easing"]], activeMode()));
   /**
    * The transitions the theme spells in one token.
@@ -583,12 +639,11 @@ export default function MotionPage() {
    * written as one value, and it gets a row of its own.
    */
   const transitions = createMemo(() =>
-    groupTokens(activeTree(), [["motion"]], activeMode()).filter((row) =>
-      row.type === "transition"
-    )
+    groupTokens(activeTree(), [["motion"]], activeMode()).filter(
+      (row) => row.type === "transition",
+    ),
   );
-  const edit = (path: string, value: string) =>
-    editToken(path.split("."), value);
+  const edit = (path: string, value: string) => editToken(path.split("."), value);
   /**
    * The theme's own value for a colour, in the mode being shown.
    *
@@ -596,8 +651,7 @@ export default function MotionPage() {
    * property is generated output, and a chart that names one is a chart that
    * has to be re-read every time the theme is edited.
    */
-  const colour = (path: string): string | undefined =>
-    tokenValue(activeTree(), activeMode(), path);
+  const colour = (path: string): string | undefined => tokenValue(activeTree(), activeMode(), path);
 
   const [easingLoop, setEasingLoop] = createSignal(false);
 
@@ -622,10 +676,7 @@ export default function MotionPage() {
   /** The shared duration in ms: the race's unit, and the playhead's period. */
   const anchorMs = () => {
     const preferred = preferredDuration();
-    return (preferred === undefined
-      ? undefined
-      : durationMs(preferred.value)) ??
-      400;
+    return (preferred === undefined ? undefined : durationMs(preferred.value)) ?? 400;
   };
 
   return (
@@ -635,18 +686,15 @@ export default function MotionPage() {
         fact={`${durations.rows().length} steps`}
         info="Every duration raced under a shared easing curve; linked steps scale proportionally."
         aside={
-          <div class="row-sm gap-2">
-            <LinkToggle
-              group="motion.duration"
-              ratio={durations.activeRatio()}
-            />
+          <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+            <LinkToggle group="motion.duration" ratio={durations.activeRatio()} />
           </div>
         }
       >
         <Show
           when={durations.rows().length > 0}
           fallback={
-            <p class="text-muted">
+            <p class={ui({ color: tokens.color.text_muted })}>
               This theme declares no durations yet.
             </p>
           }
@@ -683,13 +731,30 @@ export default function MotionPage() {
         <Show
           when={easings().length > 0}
           fallback={
-            <p class="text-muted">
+            <p class={ui({ color: tokens.color.text_muted })}>
               This theme declares no easings yet.
             </p>
           }
         >
-          <Frame class="stack min-w-0">
-            <div class="min-w-0 rounded-md border bg-surface-sunken p-3">
+          <Frame
+            class={ui({
+              display: "flex",
+              flexDirection: "column",
+              gap: tokens.spacing[4],
+              minWidth: 0,
+            })}
+          >
+            <div
+              class={ui({
+                minWidth: 0,
+                borderRadius: tokens.radius.md,
+                borderWidth: tokens.border.width,
+                borderStyle: "solid",
+                borderColor: tokens.color.border,
+                backgroundColor: tokens.color.surface_sunken,
+                padding: tokens.spacing[3],
+              })}
+            >
               <EasingChart
                 lanes={lanesFor(easings(), easingUtility, true)}
                 ink={colour("color.accent") ?? "currentColor"}
@@ -721,12 +786,12 @@ export default function MotionPage() {
         <Show
           when={transitions().length > 0}
           fallback={
-            <p class="text-muted">
+            <p class={ui({ color: tokens.color.text_muted })}>
               This theme declares no transitions yet.
             </p>
           }
         >
-          <Frame class="p-3">
+          <Frame class={ui({ padding: tokens.spacing[3] })}>
             <ul>
               <For each={transitions()}>
                 {(row) => (

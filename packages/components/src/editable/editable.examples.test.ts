@@ -32,15 +32,12 @@ test("every example gates exactly one part per mode", () => {
 test("the auto-resize example stacks both parts in one grid cell", () => {
   const html = read("resize");
   assert.ok(
-    html.includes("relative grid"),
+    html.includes('position: "relative", display: "grid"'),
     "the resize area must be a grid so both parts share a cell",
   );
+  assert.ok(html.includes("gridColumn: 1, gridRow: 1"), "both parts must name the same cell");
   assert.ok(
-    html.includes("col-start-1 row-start-1"),
-    "both parts must name the same cell",
-  );
-  assert.ok(
-    html.includes('edit: "invisible"') && html.includes("s.Preview("),
+    html.includes('edit: ui({ visibility: "invisible" })') && html.includes("s.Preview("),
     "the sizing preview must turn invisible via its edit variant while typing",
   );
 });

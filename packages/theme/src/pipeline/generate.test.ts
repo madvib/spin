@@ -1,6 +1,12 @@
 import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
-import { generateCss, generateThemeCss, generateTypes } from "./generate.ts";
+import {
+  accessorMap,
+  generateCss,
+  generateThemeCss,
+  generateTokens,
+  generateTypes,
+} from "./generate.ts";
 import { parseTokens } from "./parse.ts";
 import { catppuccinPalette, compactSpacing } from "../facets/index.ts";
 import { designLanguages, minimalLanguage } from "../languages/index.ts";
@@ -25,9 +31,7 @@ function blocks(css: string): CssBlock[] {
   const found: CssBlock[] = [];
   for (const [, selector, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     const declarations: Record<string, string> = {};
-    for (
-      const [, property, value] of body.matchAll(/(--[\w-]+)\s*:\s*([^;]+)/g)
-    ) {
+    for (const [, property, value] of body.matchAll(/(--[\w-]+)\s*:\s*([^;]+)/g)) {
       declarations[property.trim()] = value.trim();
     }
     found.push({ selector: selector.trim(), declarations });
@@ -39,9 +43,9 @@ function blockWithSelector(css: string, selector: string): CssBlock {
   const found = blocks(css).find((block) => block.selector === selector);
   if (!found) {
     throw new Error(
-      `no block for selector "${selector}"; emitted: ${
-        blocks(css).map((b) => b.selector).join(" | ")
-      }`,
+      `no block for selector "${selector}"; emitted: ${blocks(css)
+        .map((b) => b.selector)
+        .join(" | ")}`,
     );
   }
   return found;
@@ -51,9 +55,9 @@ function blockMentioning(css: string, needle: string): CssBlock {
   const found = blocks(css).find((block) => block.selector.includes(needle));
   if (!found) {
     throw new Error(
-      `no block mentioning "${needle}"; emitted: ${
-        blocks(css).map((b) => b.selector).join(" | ")
-      }`,
+      `no block mentioning "${needle}"; emitted: ${blocks(css)
+        .map((b) => b.selector)
+        .join(" | ")}`,
     );
   }
   return found;
@@ -178,7 +182,6 @@ test("generateCss puts every token of the tree into the base block", () => {
   deepStrictEqual(names, ["--color-accent", "--color-brand", "--space-sm", "--spin-modes"]);
 });
 
-
 test("a token's $modes.dark value — literal or alias — lands in the dark block", () => {
   const doc = {
     color: {
@@ -209,13 +212,15 @@ test("a boolean token emits its answer loudly: 1 when on, 0 when off", () => {
   // so silence would inherit that deck's answer instead of carrying the
   // no. A declared `false` is the deck's own answer — it projects `0` and
   // overrides the inherited one. Only an UNdeclared flag is absent.
-  const tree = treeOf(parseTokens({
-    badge: {
-      $type: "boolean",
-      pill: { $type: "boolean", $value: true },
-      sharp: { $type: "boolean", $value: false },
-    },
-  }));
+  const tree = treeOf(
+    parseTokens({
+      badge: {
+        $type: "boolean",
+        pill: { $type: "boolean", $value: true },
+        sharp: { $type: "boolean", $value: false },
+      },
+    }),
+  );
   const css = generateCss(tree);
   assert(css.includes("--badge-pill: 1"), "a true flag emits 1");
   assert(css.includes("--badge-sharp: 0"), "a false flag emits the no it gave");
@@ -231,10 +236,7 @@ test("generateCss honours a custom prefix on every property name", () => {
 test("generateCss honours a custom selector for the base block", () => {
   const css = generateCss(LIGHT, { selector: ".app-theme" });
 
-  deepStrictEqual(
-    blockWithSelector(css, ".app-theme").declarations["--color-brand"],
-    "#ff0000",
-  );
+  deepStrictEqual(blockWithSelector(css, ".app-theme").declarations["--color-brand"], "#ff0000");
 });
 
 test("generateCss keeps the base block on the light values when a dark mode is present", () => {
@@ -280,22 +282,15 @@ test("a token's light value lands in the light block, and the base keeps its own
   };
   const css = generateCss(treeOf(parseTokens(JSON.stringify(doc))));
 
+  deepStrictEqual(blockWithSelector(css, ":root").declarations["--color-brand"], "#101820");
   deepStrictEqual(
-    blockWithSelector(css, ":root").declarations["--color-brand"],
-    "#101820",
-  );
-  deepStrictEqual(
-    blockWithSelector(css, ':root[data-mode="light"]').declarations[
-      "--color-brand"
-    ],
+    blockWithSelector(css, ':root[data-mode="light"]').declarations["--color-brand"],
     "#f8f8ff",
   );
   // A token the light mode does not restate is not restated: the block
   // carries only what the mode says, and the base answers the rest.
   deepStrictEqual(
-    blockWithSelector(css, ':root[data-mode="light"]').declarations[
-      "--color-accent"
-    ],
+    blockWithSelector(css, ':root[data-mode="light"]').declarations["--color-accent"],
     undefined,
   );
 });
@@ -311,27 +306,29 @@ test("a document with no light restatement ships no light block", () => {
 });
 
 test("generateCss emits an alias token as a reference to its target variable", () => {
-  const aliased: TokenTree = [{
-    kind: "group",
-    name: "color",
-    path: ["color"],
-    children: [
-      {
-        kind: "token",
-        name: "primary",
-        path: ["color", "primary"],
-        type: "color",
-        value: "#ff0000",
-      },
-      {
-        kind: "token",
-        name: "action",
-        path: ["color", "action"],
-        type: "color",
-        value: "{color.primary}",
-      },
-    ],
-  }];
+  const aliased: TokenTree = [
+    {
+      kind: "group",
+      name: "color",
+      path: ["color"],
+      children: [
+        {
+          kind: "token",
+          name: "primary",
+          path: ["color", "primary"],
+          type: "color",
+          value: "#ff0000",
+        },
+        {
+          kind: "token",
+          name: "action",
+          path: ["color", "action"],
+          type: "color",
+          value: "{color.primary}",
+        },
+      ],
+    },
+  ];
   const css = generateCss(aliased);
   const root = blockWithSelector(css, ":root");
 
@@ -346,9 +343,9 @@ test("generateThemeCss emits one value block per theme", () => {
   const css = generateThemeCss(themes);
 
   const valueBlock = (needle: string): CssBlock => {
-    const found = blocks(css).find((block) =>
-      block.selector.includes(needle) &&
-      block.declarations["--color-brand"] !== undefined
+    const found = blocks(css).find(
+      (block) =>
+        block.selector.includes(needle) && block.declarations["--color-brand"] !== undefined,
     );
     if (found === undefined) throw new Error(`no value block for "${needle}"`);
     return found;
@@ -372,31 +369,43 @@ test("generateThemeCss scopes each theme to its own selector", () => {
   }
 });
 
+test("a theme's dark block also matches scopes nested under a moded ancestor", () => {
+  // A picker row and a montage column wear data-theme under a document that
+  // wears data-mode: the compound selector alone never matches them, so the
+  // block carries the descendant form beside it.
+  const css = generateThemeCss({ daylight: LIGHT_WITH_DARK_MODES });
+  assert(
+    css.includes(
+      '[data-theme="daylight"][data-mode="dark"], [data-mode="dark"] [data-theme="daylight"]',
+    ),
+    "the dark block carries both forms",
+  );
+});
+
 test("generateThemeCss gives each theme the values of its own token set", () => {
-  const distinct: TokenTree = [{
-    kind: "group",
-    name: "color",
-    path: ["color"],
-    children: [
-      {
-        kind: "token",
-        name: "brand",
-        path: ["color", "brand"],
-        type: "color",
-        value: "#00ff00",
-      },
-    ],
-  }];
+  const distinct: TokenTree = [
+    {
+      kind: "group",
+      name: "color",
+      path: ["color"],
+      children: [
+        {
+          kind: "token",
+          name: "brand",
+          path: ["color", "brand"],
+          type: "color",
+          value: "#00ff00",
+        },
+      ],
+    },
+  ];
   const css = generateThemeCss({
     daylight: LIGHT,
     midnight: MIDNIGHT,
     neon: distinct,
   });
 
-  deepStrictEqual(
-    blockMentioning(css, "neon").declarations["--color-brand"],
-    "#00ff00",
-  );
+  deepStrictEqual(blockMentioning(css, "neon").declarations["--color-brand"], "#00ff00");
 });
 test("two themes aliasing different styles emit distinct type vars per theme", () => {
   const docFor = (buttonTarget: string, h1Target: string) => ({
@@ -449,9 +458,9 @@ test("two themes aliasing different styles emit distinct type vars per theme", (
   const b = treeOf(parseTokens(docFor("font.style.code", "font.style.title")));
   const css = generateThemeCss({ a, b });
   const valueBlock = (needle: string): CssBlock => {
-    const found = blocks(css).find((block) =>
-      block.selector.includes(needle) &&
-      block.declarations["--button-type-size"] !== undefined
+    const found = blocks(css).find(
+      (block) =>
+        block.selector.includes(needle) && block.declarations["--button-type-size"] !== undefined,
     );
     if (found === undefined) throw new Error(`no value block for "${needle}"`);
     return found;
@@ -474,27 +483,17 @@ test("two themes aliasing different styles emit distinct type vars per theme", (
   );
 });
 
-
 /** True when `types` has a token key at exactly `path`, dotted segments and all. */
 function declaresPath(types: string, path: string): boolean {
-  return new RegExp(
-    `(^|[^\\w.$-])${path.replace(/\./g, "\\.")}($|[^\\w-])`,
-    "m",
-  ).test(types);
+  return new RegExp(`(^|[^\\w.$-])${path.replace(/\./g, "\\.")}($|[^\\w-])`, "m").test(types);
 }
 
 test("generateTypes names every token path in the emitted type", () => {
   const types = generateTypes(LIGHT);
 
-  assert(
-    types.includes("ThemeTokens"),
-    "the emitted declaration should be ThemeTokens",
-  );
+  assert(types.includes("ThemeTokens"), "the emitted declaration should be ThemeTokens");
   for (const path of ["color.brand", "color.accent", "space.sm"]) {
-    assert(
-      declaresPath(types, path),
-      `the type is missing the "${path}" key; got: ${types}`,
-    );
+    assert(declaresPath(types, path), `the type is missing the "${path}" key; got: ${types}`);
   }
 });
 
@@ -524,22 +523,7 @@ test("every shipped theme declares the whole spacing scale", () => {
   // shipped themes used to declare 0,1,2,4,8,16, which meant `p-3`, `p-5`,
   // `p-6`, `gap-6` and friends emitted no rule at all, in the studio, the
   // reference and the example app alike, with nothing to say so.
-  const REQUIRED = [
-    "0",
-    "1",
-    "2",
-    "3",
-    "4",
-    "5",
-    "6",
-    "7",
-    "8",
-    "10",
-    "12",
-    "16",
-    "20",
-    "24",
-  ];
+  const REQUIRED = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "10", "12", "16", "20", "24"];
   for (const [name, theme] of Object.entries(designLanguages)) {
     const scale = theme.spacing as Record<string, unknown>;
     const declared = Object.keys(scale).filter((key) => !key.startsWith("$"));
@@ -564,8 +548,7 @@ test("a theme in force beats the root theme's dark block", () => {
   // The root theme's blocks are defaults: no specificity of their own, so any
   // theme in force beats them.
   assert(
-    css.includes(":where(:root) {") &&
-      css.includes(':where(:root[data-mode="dark"]) {'),
+    css.includes(":where(:root) {") && css.includes(':where(:root[data-mode="dark"]) {'),
     "the root theme's blocks carry no specificity",
   );
   // A project's own block is a bare attribute selector, and it is written after
@@ -578,10 +561,7 @@ test("a theme in force beats the root theme's dark block", () => {
 });
 
 test("generateThemeCss writes each theme's declared modes, not a structural guess", () => {
-  const css = generateThemeCss(
-    { console: MIDNIGHT },
-    { modes: { console: ["dark"] } },
-  );
+  const css = generateThemeCss({ console: MIDNIGHT }, { modes: { console: ["dark"] } });
   deepStrictEqual(
     blockWithSelector(css, '[data-theme="console"]').declarations["--spin-modes"],
     "dark",
@@ -612,7 +592,10 @@ test("a palette facet emits after its theme carrying only its own ink", () => {
   const facetBlock = blockWithSelector(css, '[data-palette="catppuccin"]');
   deepStrictEqual(facetBlock.declarations["--color-surface"], "#eff1f5");
   deepStrictEqual(
-    blockWithSelector(css, '[data-palette="catppuccin"][data-mode="dark"]').declarations["--color-surface"],
+    blockWithSelector(
+      css,
+      '[data-palette="catppuccin"][data-mode="dark"], [data-mode="dark"] [data-palette="catppuccin"]',
+    ).declarations["--color-surface"],
     "#11111b",
   );
   assert(
@@ -647,7 +630,8 @@ test("a spacing facet emits last carrying only its own space, never modes", () =
   );
   for (const property of Object.keys(facetBlock.declarations)) {
     assert(
-      property.startsWith("--spacing-") || property.startsWith("--card-") ||
+      property.startsWith("--spacing-") ||
+        property.startsWith("--card-") ||
         property.startsWith("--alert-"),
       `a spacing block carries only space: ${property}`,
     );
@@ -681,7 +665,72 @@ test("a palette block and a spacing block compose without clobbering", () => {
     "the spacing block carries no ink",
   );
   deepStrictEqual(
-    blockWithSelector(css, '[data-palette="catppuccin"][data-mode="dark"]').declarations["--color-text"],
+    blockWithSelector(
+      css,
+      '[data-palette="catppuccin"][data-mode="dark"], [data-mode="dark"] [data-palette="catppuccin"]',
+    ).declarations["--color-text"],
     "#cdd6f4",
   );
+});
+
+const ACCESSORS: TokenTree = [
+  {
+    kind: "group",
+    name: "color",
+    path: ["color"],
+    children: [
+      {
+        kind: "token",
+        name: "primary",
+        path: ["color", "primary"],
+        type: "color",
+        value: "#00a0ff",
+      },
+      {
+        kind: "token",
+        name: "text-muted",
+        path: ["color", "text-muted"],
+        type: "color",
+        value: "#767676",
+      },
+      {
+        kind: "token",
+        name: "text_muted",
+        path: ["color", "text_muted"],
+        type: "color",
+        value: "#888888",
+      },
+    ],
+  },
+  {
+    kind: "group",
+    name: "spacing",
+    path: ["spacing"],
+    children: [
+      { kind: "token", name: "2", path: ["spacing", "2"], type: "dimension", value: "0.5rem" },
+    ],
+  },
+];
+
+test("generateTokens spells identifiers, underscores, and numeric keys", () => {
+  const src = generateTokens(ACCESSORS);
+  assert.ok(src.includes("readonly primary: TokenRef;"), "clean identifier");
+  assert.ok(src.includes("readonly 2: TokenRef;"), "numeric key");
+  assert.ok(src.includes('2: { token: "spacing.2" }'), "numeric value");
+});
+
+test("generateTokens demotes colliding shortcuts to brackets", () => {
+  const src = generateTokens(ACCESSORS);
+  assert.ok(src.includes("readonly text_muted: TokenRef;"), "literal keeps its spelling");
+  assert.ok(src.includes('readonly "text-muted": TokenRef;'), "hyphenate falls back");
+  assert.ok(src.includes('{ token: "color.text-muted" }'), "leaf carries the true path");
+});
+
+test("accessorMap reaches every leaf by literal and shortcut spellings", () => {
+  const map = accessorMap(treeOf(parseTokens(minimalLanguage)));
+  deepStrictEqual(map.get("color.primary"), "color.primary");
+  deepStrictEqual(map.get("color.text_muted"), "color.text-muted");
+  deepStrictEqual(map.get("color.text-muted"), "color.text-muted");
+  deepStrictEqual(map.get("spacing.2"), "spacing.2");
+  deepStrictEqual(map.get("color.nope"), undefined);
 });

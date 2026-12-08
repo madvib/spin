@@ -5,10 +5,11 @@ import type { JSX } from "solid-js";
 import { Markdown } from "../../../markdown/markdown.tsx";
 import { PageHeader } from "../../../ui/index.ts";
 import spinSyntaxMd from "../../../content/spin-syntax.md?raw";
+import { ui } from "@spinjs/recipes/runtime";
 
 export default function ComponentSpinSyntax(): JSX.Element {
   return (
-    <main class="flex flex-col">
+    <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
         title=".spin syntax"
         lede="The component file format: setup script and reactive markup."

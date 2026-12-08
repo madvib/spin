@@ -1,4 +1,6 @@
 <script lang="ts">
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { steps } from "../steps.presentation.ts";
 
 const s = steps({
@@ -8,41 +10,41 @@ const s = steps({
 });
 </script>
 
-<div {...s.Root({ base: "w-full" })}>
- <div class="mb-3 flex items-center justify-between gap-2">
-  <span class="type-label">Checkout</span>
+<div {...s.Root({ base: ui({ width: "full" }) })}>
+ <div class={ui({ marginBottom: tokens.spacing[3], display: "flex", alignItems: "center", justifyContent: "between", gap: tokens.spacing[2] })}>
+  <span class={ui({ textStyle: "label" })}>Checkout</span>
   <span
-   class="type-caption text-muted">Step {s.value + 1} of {s.count}</span>
+   class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>Step {s.value + 1} of {s.count}</span>
  </div>
 
- <ol {...s.List({ base: "row-list items-start gap-1" })}>
+ <ol {...s.List({ base: ui({ display: "flex", alignItems: "start", listStyleType: "none", margin: 0, padding: 0, columnGap: tokens.spacing[1] }) })}>
   <template for={s.getItems()} as={row} key={row}>
-   <li {...s.Item(row, { base: "relative flex min-w-0 items-center not-last:flex-1" })}>
-    <button {...s.Trigger(row, { base: "bare flex shrink-0 items-center gap-3 bg-transparent text-left" })}><span {...s.Indicator(row, {
-      base: "relative grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-solid type-label",
-      upcoming: "border bg-surface-raised text-muted",
-      complete: "border-primary bg-primary text-on-primary",
-      current: "border-primary bg-primary text-on-primary",
-    })}><span aria-hidden="true" show={s.getItemState(row).completed}><span class="i-lucide-check type-code"></span></span><span aria-hidden="true" show={s.getItemState(row).completed === false}>{row + 1}</span></span><span class="type-label">{s.getItemTitle(row)}</span></button><span aria-hidden="true" {...s.Separator(row, {
-      base: "mx-3 h-1 flex-1 bg-border",
-      complete: "bg-primary",
+   <li {...s.Item(row, { base: ui({ position: "relative", display: "flex", minWidth: 0, alignItems: "center", marginBlockStart: 0, flex: 1, states: { last: { flex: "none" } } }) })}>
+    <button {...s.Trigger(row, { base: `button-bare ${ui({ display: "flex", flexShrink: 0, alignItems: "center", gap: tokens.spacing[3], backgroundColor: "transparent", textAlign: "left" })}` })}><span {...s.Indicator(row, {
+      base: ui({ position: "relative", display: "grid", height: tokens.spacing[8], width: tokens.spacing[8], flexShrink: 0, placeItems: "center", borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", textStyle: "label" }),
+      upcoming: ui({ borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, color: tokens.color.text_muted }),
+      complete: ui({ borderColor: tokens.color.primary, backgroundColor: tokens.color.primary, color: tokens.color.on_primary }),
+      current: ui({ borderColor: tokens.color.primary, backgroundColor: tokens.color.primary, color: tokens.color.on_primary }),
+    })}><span aria-hidden="true" show={s.getItemState(row).completed}><span class={`i-lucide-check ${ui({ textStyle: "code" })}`}></span></span><span aria-hidden="true" show={s.getItemState(row).completed === false}>{row + 1}</span></span><span class={ui({ textStyle: "label" })}>{s.getItemTitle(row)}</span></button><span aria-hidden="true" {...s.Separator(row, {
+      base: ui({ marginInline: tokens.spacing[3], height: tokens.spacing[1], flex: 1, backgroundColor: tokens.color.border }),
+      complete: ui({ backgroundColor: tokens.color.primary }),
     })}></span>
    </li>
   </template>
  </ol>
 
- <div {...s.Progress({ base: "mt-3 h-2 w-full overflow-hidden rounded-full bg-surface-sunken" })}>
-  <div {...s.ProgressFill({ base: "h-full rounded-full bg-primary transition-all duration-fast ease-decelerate" })}></div>
+ <div {...s.Progress({ base: ui({ marginTop: tokens.spacing[3], height: tokens.spacing[2], width: "full", overflow: "hidden", borderRadius: tokens.radius.full, backgroundColor: tokens.color.surface_sunken }) })}>
+  <div {...s.ProgressFill({ base: ui({ height: "full", borderRadius: tokens.radius.full, backgroundColor: tokens.color.primary, transitionProperty: "all", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }) })}></div>
  </div>
 
  <template for={s.getItems()} as={row} key={row}>
-  <div {...s.Content(row, { base: "mt-3 hidden" })}>
-   <p class="rounded-md border bg-surface-raised p-3">{s.getItemTitle(row)}</p>
+  <div {...s.Content(row, { base: ui({ marginTop: tokens.spacing[3], display: "none" }) })}>
+   <p class={ui({ borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[3] })}>{s.getItemTitle(row)}</p>
   </div>
  </template>
 
- <div class="mt-3 flex items-center gap-2">
-  <button {...s.PrevTrigger({ base: "secondary s-sm disabled:opacity-50" })}>Back</button>
-  <button {...s.NextTrigger({ base: "s-sm disabled:opacity-50" })}>Next</button>
+ <div class={ui({ marginTop: tokens.spacing[3], display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+  <button {...s.PrevTrigger({ base: `button-secondary button-sm ${ui({ states: { disabled: { opacity: 0.5 } } })}` })}>Back</button>
+  <button {...s.NextTrigger({ base: `button-sm ${ui({ states: { disabled: { opacity: 0.5 } } })}` })}>Next</button>
  </div>
 </div>

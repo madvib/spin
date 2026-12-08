@@ -51,7 +51,7 @@ Write native HTML and Spin custom elements instead of rebuilding controls from
 generic containers:
 
 ```html
-<button type="button" class="primary">Save change</button>
+<button type="button" class="button-primary">Save change</button>
 <input type="text" />
 <card>
   <card-header>
@@ -80,7 +80,7 @@ the decision should apply everywhere.
 Reach for a primitive by what it is for; the tag carries the behavior and
 the theme carries the skin:
 
-- Actions: `button` (`primary`/`secondary`/`danger`/`ghost`/`bare`), `kbd`,
+- Actions: `button` (`button-primary`/`button-secondary`/`button-danger`/`button-ghost`/`button-bare`), `kbd`,
   `join`, `breadcrumbs`
 - Inputs: `input`, `select`, `textarea`, `label`, `checkbox`, `radio`,
   `switch`, `range`, `meter`, `fieldset`
@@ -99,7 +99,7 @@ Use atomic classes for arrangement, spacing, sizing, surfaces, and motion:
 ```html
 <div class="flex items-center justify-between gap-4 rounded-lg border bg-surface p-4">
   <strong>Release pipeline</strong>
-  <button type="button" class="primary">Promote</button>
+  <button type="button" class="button-primary">Promote</button>
 </div>
 ```
 

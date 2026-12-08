@@ -1,4 +1,6 @@
 <script lang="ts">
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { combobox } from "@spinjs/components/combobox";
 
 const s = combobox({
@@ -6,40 +8,40 @@ const s = combobox({
 });
 </script>
 
-<div {...s.Root({ base: "w-full" })}>
-  <div {...s.Control({ base: "flex items-center gap-2 border-b px-3 py-2" })}>
-    <span class="pointer-events-none flex shrink-0 items-center text-muted" aria-hidden="true">
-      <span class="inline-block icon-sm i-lucide-search"></span>
+<div {...s.Root({ base: ui({ width: "full" }) })}>
+  <div {...s.Control({ base: ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], borderBottomWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2] }) })}>
+    <span class={ui({ pointerEvents: "none", display: "flex", flexShrink: 0, alignItems: "center", color: tokens.color.text_muted })} aria-hidden="true">
+      <span class={`icon-sm i-lucide-search ${ui({ display: "inline-block" })}`}></span>
     </span>
     <input
       data-testid="command-palette-input"
       placeholder="Search Brand, Tokens, Components, Diagnostics…"
-      {...s.Input({ base: "bare w-full placeholder:text-muted" })}
+      {...s.Input({ base: `button-bare ${ui({ width: "full", states: { placeholder: { color: tokens.color.text_muted } } })}` })}
     />
-    <kbd class="shrink-0">esc</kbd>
+    <kbd class={ui({ flexShrink: 0 })}>esc</kbd>
   </div>
   <div {...s.Positioner()}>
     <div {...s.Content()}>
-      <div {...s.List({ base: "max-h-64 overflow-y-auto p-2" })}>
+      <div {...s.List({ base: ui({ maxHeight: tokens.spacing[64], overflowY: "auto", padding: tokens.spacing[2] }) })}>
         <template for={s.getBlocks()} as={block} key={block.id}>
-          <div {...s.ItemGroup(block, { base: "py-1" })}>
-            <span {...s.ItemGroupLabel(block, { base: "block px-2 py-1 type-caption-emphasized text-muted" })}>{block.label}</span>
+          <div {...s.ItemGroup(block, { base: ui({ paddingBlock: tokens.spacing[1] }) })}>
+            <span {...s.ItemGroupLabel(block, { base: ui({ display: "block", paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "caption-emphasized", color: tokens.color.text_muted }) })}>{block.label}</span>
             <template for={s.getRows(block)} as={row} key={row.value}>
               <div
                 data-command={row.value}
                 {...s.Item(row, {
-                  base: "relative flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-2 type-body transition-colors duration-fast",
-                  highlighted: "bg-surface-sunken text-primary",
+                  base: ui({ position: "relative", display: "flex", cursor: "pointer", userSelect: "none", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[2], textStyle: "body", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast }),
+                  highlighted: ui({ backgroundColor: tokens.color.surface_sunken, color: tokens.color.primary }),
                 })}
               >
-                <span {...s.ItemText(row, { base: "min-w-0 flex-1 truncate" })}>{row.label}</span>
-                <span {...s.ItemIndicator(row, { base: "shrink-0 type-caption text-muted" })}><span class="inline-block icon-sm i-lucide-corner-down-left" aria-hidden="true"></span></span>
+                <span {...s.ItemText(row, { base: ui({ minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }) })}>{row.label}</span>
+                <span {...s.ItemIndicator(row, { base: ui({ flexShrink: 0, textStyle: "caption", color: tokens.color.text_muted }) })}><span class={`icon-sm i-lucide-corner-down-left ${ui({ display: "inline-block" })}`} aria-hidden="true"></span></span>
               </div>
             </template>
           </div>
         </template>
       </div>
-      <div class="flex items-center justify-between border-t bg-surface px-3 py-2 type-caption text-muted">
+      <div class={ui({ display: "flex", alignItems: "center", justifyContent: "between", borderTopWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2], textStyle: "caption", color: tokens.color.text_muted })}>
         <span>↑↓ to navigate · ↵ to select · esc to close</span>
         <span>⌘K</span>
       </div>

@@ -10,21 +10,17 @@ const STEMS = readdirSync(new URL("./examples/", import.meta.url))
   .map((file) => file.slice(0, -".spin".length))
   .sort();
 
-
 test("every example renders its tree through noun-first parts and slots", () => {
   for (const stem of STEMS) {
     const html = read(stem);
+    assert.ok(html.includes("const s = treeView({"), `${stem} must configure the component as s`);
     assert.ok(
-      html.includes("const s = treeView({"),
-      `${stem} must configure the component as s`,
-    );
-    assert.ok(
-      html.includes("s.Root({") && html.includes("s.Label({") &&
-        html.includes("s.Tree({"),
+      html.includes("s.Root({") && html.includes("s.Label({") && html.includes("s.Tree({"),
       `${stem} must style its parts with noun-first bags`,
     );
     assert.ok(
-      html.includes("s.getVisibleRows()") && html.includes("s.Item(row,") &&
+      html.includes("s.getVisibleRows()") &&
+        html.includes("s.Item(row,") &&
         html.includes("s.BranchControl(row,") &&
         html.includes("s.BranchText(row,"),
       `${stem} must render one styled row per visible node`,
@@ -42,14 +38,14 @@ test("selection and branch visuals live in variant bags", () => {
   for (const stem of STEMS) {
     const html = read(stem);
     assert.ok(
-      html.includes('selected: "bg-surface-sunken"') &&
-        html.includes('notSelected: "bg-transparent"'),
+      html.includes("selected: ui({ backgroundColor: tokens.color.surface_sunken })") &&
+        html.includes('notSelected: ui({ backgroundColor: "transparent" })'),
       `${stem} must move the item selection rules into s.Item variants`,
     );
     assert.ok(
       html.includes('branch: "inline-flex"') &&
         html.includes('leaf: "hidden"') &&
-        html.includes('expanded: "rotate-90"'),
+        html.includes("expanded: ui({ rotate: 90 })"),
       `${stem} must move the branchIndicator rules into slot variants`,
     );
   }
@@ -57,12 +53,9 @@ test("selection and branch visuals live in variant bags", () => {
 
 test("the loading example renders the spinner through the loading slot", () => {
   const html = read("loading");
+  assert.ok(html.includes("s.Loading(row,"), "loading must render the lazy-load slot");
   assert.ok(
-    html.includes("s.Loading(row,"),
-    "loading must render the lazy-load slot",
-  );
-  assert.ok(
-    html.includes('class="i-lucide-loader-circle animate-spin"'),
+    html.includes("i-lucide-loader-circle") && html.includes('animate("spin"'),
     "the spinner stays on a decorative inner span",
   );
 });

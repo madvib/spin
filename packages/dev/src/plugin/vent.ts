@@ -25,7 +25,9 @@ import {
 } from "@spinjs/server/project";
 import type { ThemeDocument } from "@spinjs/theme";
 import { defaultIconsPreset } from "./icons-preset.ts";
-import { catalogUtilities } from "./project-sources.ts";
+import { compileRecipesSheet, throwOrReportRecipes } from "./recipes-sheet.ts";
+import { createProjectCache } from "@spinjs/recipes";
+import { catalogUtilities, type StyleTrack } from "./project-sources.ts";
 
 /** The virtual stylesheet id, shared with the node stage. */
 const VIRTUAL_ID = "/__uno.css";
@@ -62,6 +64,8 @@ export interface SpinVentOptions {
   readonly presets?: readonly Preset[];
   /** Register the default icon collections. Default true. */
   readonly icons?: boolean;
+  /** Which stylesheet tracks to emit. Default `"both"`. Output only; gates judge sources either way. */
+  readonly track?: StyleTrack;
 }
 
 /**
@@ -125,7 +129,7 @@ export interface SpinVentPlugin {
  */
 export function spinVent(options: SpinVentOptions): SpinVentPlugin {
   let cachedIcons: Preset | null | undefined;
-
+  const recipesCache = createProjectCache();
   /** The sheet for this snapshot: the node stage's generate, map-backed. */
   async function generate(): Promise<string> {
     const themes = options.themes;
@@ -283,7 +287,20 @@ export function spinVent(options: SpinVentOptions): SpinVentPlugin {
       root: "/",
       report: (message) => console.warn(message),
     });
-    return result.css;
+    const recipes = compileRecipesSheet({
+      files: { ...options.files },
+      themes,
+      emitReset: !(omitLayers ?? []).includes("reset"),
+      cache: recipesCache,
+    });
+    throwOrReportRecipes(recipes.diagnostics, {
+      strict: options.strictClasses,
+      envMode: "build",
+      report: (message) => console.warn(message),
+    });
+    if (options.track === "recipes") return recipes.css;
+    if (options.track === "preset") return result.css;
+    return result.css + recipes.css;
   }
 
   return {

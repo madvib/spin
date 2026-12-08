@@ -6,48 +6,67 @@ import {
   authoringStyleTuple,
   renderAuthoringSkill,
 } from "./authoring.ts";
-import { primitiveComponents } from "@spinjs/preset";
+import { describeRecipeCatalog } from "@spinjs/recipes";
+import { designLanguages } from "@spinjs/theme";
 /**
- * The primitives reference is generated from the manifest and the languages:
- * every primitive the rules declare appears with its tags, variants, and
- * painted elements, and every `type-*` style the themes declare appears with
- * its tuple. These tests hold the generation to that.
+ * The primitives reference is generated from the catalog and the languages:
+ * every primitive the definitions declare appears with its call, slots,
+ * selections, and component tokens, and every `textStyle` value the themes
+ * declare appears with its tuple. These tests hold the generation to that.
  */
 
-test("the reference walks every primitive the manifest declares", () => {
+const catalog = describeRecipeCatalog(
+  designLanguages as unknown as Record<string, unknown>,
+);
+
+test("the reference walks every primitive the catalog declares", () => {
   const rendered = renderAuthoringSkill("");
-  for (const [name, component] of Object.entries(primitiveComponents)) {
+  for (const primitive of catalog.primitives) {
     deepStrictEqual(
-      rendered.includes(`### ${name}\n`),
+      rendered.includes(`### ${primitive.name}\n`),
       true,
-      `the reference does not walk the ${name} primitive`,
+      `the reference does not walk the ${primitive.name} primitive`,
     );
-    for (const tag of component.tags) {
+    deepStrictEqual(
+      rendered.includes(
+        `\`${primitive.name}()\` from \`@spinjs/recipes/primitives/${primitive.name}\``,
+      ),
+      true,
+      `the reference does not name the ${primitive.name} call`,
+    );
+    for (const slot of primitive.slots ?? []) {
       deepStrictEqual(
-        rendered.includes(`<${tag}>`),
+        rendered.includes(`\`${slot}\``),
         true,
-        `the reference does not name the ${name} tag <${tag}>`,
+        `the reference does not name the ${primitive.name} slot ${slot}`,
       );
     }
-    for (const variant of component.variants) {
+    for (const variant of primitive.variants) {
       deepStrictEqual(
         rendered.includes(`\`${variant}\``),
         true,
-        `the reference does not name the ${name} variant ${variant}`,
+        `the reference does not name the ${primitive.name} selection ${variant}`,
+      );
+    }
+    for (const token of primitive.component) {
+      deepStrictEqual(
+        rendered.includes(`\`${token.path}\` (${token.type})`),
+        true,
+        `the reference does not name the ${primitive.name} token ${token.path}`,
       );
     }
   }
 });
 
-test("the reference walks every type style with its declared tuple", () => {
+test("the reference walks every text style with its declared tuple", () => {
   const rendered = renderAuthoringSkill("");
   const styles = authoringStyles();
   deepStrictEqual(styles.length > 0, true);
   for (const name of styles) {
     deepStrictEqual(
-      rendered.includes(`### type-${name}\n`),
+      rendered.includes(`### "${name}"\n`),
       true,
-      `the reference does not walk the type-${name} style`,
+      `the reference does not walk the "${name}" style`,
     );
     const tuple = authoringStyleTuple(name);
     deepStrictEqual(tuple !== undefined, true);
@@ -55,7 +74,7 @@ test("the reference walks every type style with its declared tuple", () => {
       deepStrictEqual(
         rendered.includes(value),
         true,
-        `the reference does not carry the type-${name} tuple value ${value}`,
+        `the reference does not carry the "${name}" tuple value ${value}`,
       );
     }
   }

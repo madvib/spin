@@ -7,6 +7,9 @@ import type { RouteSectionProps } from "@solidjs/router";
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { COMPONENT_GROUPS } from "../shell/nav.ts";
+import { cx, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { button, field } from "@spinjs/recipes/primitives";
 
 export type ComponentKindFilter = "all" | "primitive" | "machine";
 
@@ -32,11 +35,21 @@ export function ComponentsRail(props: {
     })).filter((group) => group.items.length > 0);
   });
   return (
-    <div class="grid gap-1">
+    <div class={ui({ display: "grid", gap: tokens.spacing[1] })}>
       <div
         role="group"
         aria-label="Component kind"
-        class="flex items-center gap-1 rounded-md border bg-surface-raised p-1"
+        class={ui({
+          display: "flex",
+          alignItems: "center",
+          gap: tokens.spacing[1],
+          borderRadius: tokens.radius.md,
+          borderWidth: tokens.border.width,
+          borderStyle: "solid",
+          borderColor: tokens.color.border,
+          backgroundColor: tokens.color.surface_raised,
+          padding: tokens.spacing[1],
+        })}
       >
         <For
           each={
@@ -54,11 +67,41 @@ export function ComponentsRail(props: {
                 type="button"
                 aria-pressed={active()}
                 onClick={() => props.onKind(entry.id)}
-                class={`bare inline-flex h-6 flex-1 items-center justify-center rounded-sm px-2 type-caption-emphasized transition-colors ${
+                class={
                   active()
-                    ? "bg-primary text-on-primary"
-                    : "text-muted hover:bg-surface"
-                }`}
+                    ? cx(
+                        button({ tone: "bare" }),
+                        ui({
+                          display: "inline-flex",
+                          height: tokens.spacing[6],
+                          flex: 1,
+                          alignItems: "center",
+                          justifyContent: "center",
+                          borderRadius: tokens.radius.sm,
+                          paddingInline: tokens.spacing[2],
+                          textStyle: "caption-emphasized",
+                          backgroundColor: tokens.color.primary,
+                          color: tokens.color.on_primary,
+                          transitionProperty: "colors",
+                        }),
+                      )
+                    : cx(
+                        button({ tone: "bare" }),
+                        ui({
+                          display: "inline-flex",
+                          height: tokens.spacing[6],
+                          flex: 1,
+                          alignItems: "center",
+                          justifyContent: "center",
+                          borderRadius: tokens.radius.sm,
+                          paddingInline: tokens.spacing[2],
+                          textStyle: "caption-emphasized",
+                          color: tokens.color.text_muted,
+                          transitionProperty: "colors",
+                          states: { hover: { backgroundColor: tokens.color.surface } },
+                        }),
+                      )
+                }
               >
                 {entry.label}
               </button>
@@ -67,7 +110,13 @@ export function ComponentsRail(props: {
         </For>
       </div>
       <Show when={props.kind !== "all"}>
-        <span class="px-1 type-caption text-muted">
+        <span
+          class={ui({
+            paddingInline: tokens.spacing[1],
+            textStyle: "caption",
+            color: tokens.color.text_muted,
+          })}
+        >
           {props.kind === "primitive"
             ? "Native HTML tags · CSS only"
             : "Stateful UI · @spinjs/components"}
@@ -77,7 +126,16 @@ export function ComponentsRail(props: {
         href="/components"
         end
         onClick={() => props.onSelect?.()}
-        class="block rounded-sm px-2 py-1 type-label no-underline transition-colors duration-fast"
+        class={ui({
+          display: "block",
+          borderRadius: tokens.radius.sm,
+          paddingInline: tokens.spacing[2],
+          paddingBlock: tokens.spacing[1],
+          textStyle: "label",
+          textDecorationLine: "none",
+          transitionProperty: "colors",
+          transitionDuration: tokens.motion.duration.fast,
+        })}
         activeClass="bg-surface-raised text-primary"
         inactiveClass="text-muted"
       >
@@ -86,7 +144,14 @@ export function ComponentsRail(props: {
       <For each={groups()}>
         {(group) => (
           <>
-            <span class="pt-2 type-overline uppercase text-muted">
+            <span
+              class={ui({
+                paddingTop: tokens.spacing[2],
+                textStyle: "overline",
+                textTransform: "uppercase",
+                color: tokens.color.text_muted,
+              })}
+            >
               {group.label}
             </span>
             <For each={group.items}>
@@ -96,18 +161,50 @@ export function ComponentsRail(props: {
                   <A
                     href={item.href}
                     onClick={() => props.onSelect?.()}
-                    class="flex items-center justify-between gap-2 rounded-sm px-2 py-1 type-label no-underline transition-colors duration-fast"
+                    class={ui({
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "between",
+                      gap: tokens.spacing[2],
+                      borderRadius: tokens.radius.sm,
+                      paddingInline: tokens.spacing[2],
+                      paddingBlock: tokens.spacing[1],
+                      textStyle: "label",
+                      textDecorationLine: "none",
+                      transitionProperty: "colors",
+                      transitionDuration: tokens.motion.duration.fast,
+                    })}
                     activeClass="bg-surface-raised text-primary"
                     inactiveClass="text-muted"
                   >
-                    <span class="flex min-w-0 items-center gap-2">
+                    <span
+                      class={ui({
+                        display: "flex",
+                        minWidth: 0,
+                        alignItems: "center",
+                        gap: tokens.spacing[2],
+                      })}
+                    >
+                      <span class={`${item.icon} icon-sm shrink-0`} aria-hidden="true" />
                       <span
-                        class={`${item.icon} icon-sm shrink-0`}
-                        aria-hidden="true"
-                      />
-                      <span class="min-w-0 truncate">{item.name}</span>
+                        class={ui({
+                          minWidth: 0,
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                        })}
+                      >
+                        {item.name}
+                      </span>
                     </span>
-                    <span class="shrink-0 type-caption text-muted opacity-60">
+                    <span
+                      class={ui({
+                        flexShrink: 0,
+                        textStyle: "caption",
+                        color: tokens.color.text_muted,
+                        opacity: 0.6,
+                      })}
+                    >
                       {itemKind === "primitive" ? "html" : "ui"}
                     </span>
                   </A>
@@ -148,11 +245,7 @@ export function ComponentsLayout(props: RouteSectionProps): JSX.Element {
     setKind(next);
     if (location.pathname === "/components") {
       const suffix =
-        next === "primitive"
-          ? "?kind=primitives"
-          : next === "machine"
-            ? "?kind=machines"
-            : "";
+        next === "primitive" ? "?kind=primitives" : next === "machine" ? "?kind=machines" : "";
       navigate(`/components${suffix}`, { replace: true });
     }
   };
@@ -160,10 +253,32 @@ export function ComponentsLayout(props: RouteSectionProps): JSX.Element {
   return (
     <div
       ref={scrollEl}
-      class="flex h-full min-h-0 items-start overflow-y-auto bg-surface"
+      class={ui({
+        display: "flex",
+        height: "full",
+        minHeight: 0,
+        alignItems: "start",
+        overflowY: "auto",
+        backgroundColor: tokens.color.surface,
+      })}
     >
       <nav
-        class="sticky top-0 hidden h-full w-64 shrink-0 flex-col gap-4 overflow-y-auto border-e px-4 py-6 md:flex"
+        class={ui({
+          position: "sticky",
+          top: 0,
+          display: { base: "none", md: "flex" },
+          height: "full",
+          width: tokens.spacing[64],
+          flexShrink: 0,
+          flexDirection: "column",
+          gap: tokens.spacing[4],
+          overflowY: "auto",
+          borderInlineEndWidth: tokens.border.width,
+          borderStyle: "solid",
+          borderColor: tokens.color.border,
+          paddingInline: tokens.spacing[4],
+          paddingBlock: tokens.spacing[6],
+        })}
         aria-label="components"
       >
         <input
@@ -172,11 +287,11 @@ export function ComponentsLayout(props: RouteSectionProps): JSX.Element {
           value={query()}
           onInput={(event) => setQuery(event.currentTarget.value)}
           aria-label="filter components"
-          class="s-sm w-full"
+          class={cx(field({ size: "sm" }), ui({ width: "full" }))}
         />
         <ComponentsRail filter={query()} kind={kind()} onKind={handleKind} />
       </nav>
-      <div class="min-w-0 flex-1">{props.children}</div>
+      <div class={ui({ minWidth: 0, flex: 1 })}>{props.children}</div>
     </div>
   );
 }

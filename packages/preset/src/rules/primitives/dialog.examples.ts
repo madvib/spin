@@ -35,7 +35,7 @@ ${inner}
  * own square is the hit area.
  */
 const close =
-  `<button class="ghost icon s-sm" aria-label="Close" onclick="this.closest('dialog').close()"><i class="i-lucide-x button-icon"></i></button>`;
+  `<button class="button-ghost button-icon-only button-sm" aria-label="Close" onclick="this.closest('dialog').close()"><i class="i-lucide-x button-icon"></i></button>`;
 export const dialogFixtureNote =
   "A native modal: focus trapping, Escape and inertness are the platform's. Ours is a card that looks like every other card.";
 
@@ -81,8 +81,8 @@ export const DIALOG_EXAMPLES: readonly DialogExample[] = [
             </header>
             <p>Traffic returns to the previous release within 90 seconds. Deploy #4821 stays in the history.</p>
             <footer>
-              <button class="ghost" onclick="this.closest('dialog').close()">Cancel</button>
-              <button class="danger">Roll back</button>
+              <button class="button-ghost" onclick="this.closest('dialog').close()">Cancel</button>
+              <button class="button-danger">Roll back</button>
             </footer>
           </dialog>`,
     ),
@@ -90,7 +90,7 @@ export const DIALOG_EXAMPLES: readonly DialogExample[] = [
   {
     name: "Service readme",
     html: row(
-      `          <button class="secondary" data-open="info">About checkout-api</button>
+      `          <button class="button-secondary" data-open="info">About checkout-api</button>
           <dialog id="info">
             <header>
               <h2>About checkout-api</h2>
@@ -103,7 +103,7 @@ export const DIALOG_EXAMPLES: readonly DialogExample[] = [
   {
     name: "Rename service",
     html: row(
-      `          <button class="outline" data-open="rename">Rename service</button>
+      `          <button class="button-outline" data-open="rename">Rename service</button>
           <dialog id="rename">
             <header>
               <h2>Rename service</h2>
@@ -116,8 +116,8 @@ export const DIALOG_EXAMPLES: readonly DialogExample[] = [
               </label>
             </form>
             <footer>
-              <button class="ghost" onclick="this.closest('dialog').close()">Cancel</button>
-              <button class="primary">Save</button>
+              <button class="button-ghost" onclick="this.closest('dialog').close()">Cancel</button>
+              <button class="button-primary">Save</button>
             </footer>
           </dialog>`,
     ),

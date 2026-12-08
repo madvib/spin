@@ -1,22 +1,24 @@
 <script lang="ts">
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { signaturePad } from "../signature-pad.presentation.ts";
 
 const s = signaturePad({});
 </script>
-<div {...s.Root({ base: "mx-auto w-full max-w-sm rounded-lg border bg-surface-raised p-4 shadow-sm" })}>
+<div {...s.Root({ base: ui({ marginInline: "auto", width: "full", maxWidth: tokens.breakpoint.sm, borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4], boxShadow: tokens.shadow.sm }) })}>
   <div
-    class="mb-3 flex items-center justify-between border-b pb-3">
+    class={ui({ marginBottom: tokens.spacing[3], display: "flex", alignItems: "center", justifyContent: "between", borderBottomWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, paddingBottom: tokens.spacing[3] })}>
     <div>
-      <span class="block type-caption text-muted">Merchant Receipt #4821</span>
+      <span class={ui({ display: "block", textStyle: "caption", color: tokens.color.text_muted })}>Merchant Receipt #4821</span>
       <span
-        class="type-label">Cloud Compute — Annual</span>
+        class={ui({ textStyle: "label" })}>Cloud Compute — Annual</span>
     </div>
-    <span class="type-code">$1,240.00</span>
+    <span class={ui({ textStyle: "code" })}>$1,240.00</span>
   </div>
-  <label {...s.Label({ base: "mb-1 block" })}>Cardholder Signature</label>
+  <label {...s.Label({ base: ui({ marginBottom: tokens.spacing[1], display: "block" }) })}>Cardholder Signature</label>
   <div {...s.Control({
-    base: "relative h-36 w-full touch-none overflow-hidden rounded-lg border bg-surface select-none transition-colors duration-fast ease-decelerate",
-    disabled: "opacity-50",
+    base: ui({ position: "relative", height: tokens.spacing[36], width: "full", touchAction: "none", overflow: "hidden", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, userSelect: "none", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+    disabled: ui({ opacity: 0.5 }),
   })}>
     <svg {...s.Segment()}>
       <template for={s.paths} as={row} key={row}>
@@ -26,10 +28,10 @@ const s = signaturePad({});
         {...s.SegmentPath({ path: s.currentPath })}></path>
     </svg>
     <span show={s.empty && !s.drawing}
-      {...s.Guide({ base: "pointer-events-none absolute inset-0 flex items-center justify-center type-caption text-muted" })}>Sign to authorize payment</span>
+      {...s.Guide({ base: ui({ pointerEvents: "none", position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", textStyle: "caption", color: tokens.color.text_muted }) })}>Sign to authorize payment</span>
     <button show={!s.empty && !s.drawing}
       {...s.ClearTrigger("Clear signature", {
-        base: "absolute right-2 top-2 ghost icon s-sm transition-colors duration-fast ease-decelerate",
+        base: `button-ghost button-icon-only button-sm ${ui({ position: "absolute", right: tokens.spacing[2], top: tokens.spacing[2], transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate })}`,
       })}>Clear</button>
   </div>
   <input {...s.HiddenInput()} />

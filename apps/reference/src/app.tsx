@@ -1,30 +1,17 @@
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
-import {
-  describeCatalog,
-  primitiveElements,
-  SECTIONS,
-  utilitiesFor,
-} from "@spinjs/preset";
-import { designLanguages, parseTokens } from "@spinjs/theme";
-import {
-  createThemeState,
-  Logo,
-  Specimen,
-  ThemePicker,
-  type ThemeState,
-  Web,
-} from "@spinjs/kit";
+import { cx, neg, rem, ui, vh } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { primitiveElements, SECTIONS } from "@spinjs/preset";
+import { createThemeState, Logo, Specimen, ThemePicker, type ThemeState, Web } from "@spinjs/kit";
 import { MontagePage } from "./montage.tsx";
 import { COMPONENT_ICONS, UNIFIED_COMPONENT_GROUPS } from "@spinjs/components";
 import { PRIMITIVES } from "./primitives.ts";
 import { componentRequirement, COMPONENTS } from "./components.ts";
 import { MONTAGE_ROUTE } from "./routes.ts";
 import { themeDocuments, THEMES } from "./themes.ts";
-import { UtilitiesLanding, UtilitiesPage } from "./utilities.tsx";
+import { SECTION_COUNTS, UtilitiesLanding, UtilitiesPage } from "./utilities.tsx";
 
-import type { CatalogSection } from "@spinjs/preset";
 import type { Accessor } from "solid-js";
-import type { TokenTree } from "@spinjs/theme";
 
 /**
  * The glyph each element wears, keyed by the element's name.
@@ -34,31 +21,17 @@ import type { TokenTree } from "@spinjs/theme";
  * here with one glyph and drawn elsewhere with another.
  */
 const ICONS: Readonly<Record<string, string>> = {
-  ...Object.fromEntries(
-    primitiveElements.map((element) => [element.name, element.icon]),
-  ),
+  ...Object.fromEntries(primitiveElements.map((element) => [element.name, element.icon])),
   ...COMPONENT_ICONS,
 };
-
-let themeTree: TokenTree | undefined;
-function themeTreeOrParse(): TokenTree {
-  if (themeTree === undefined) {
-    const parsed = parseTokens(
-      designLanguages.minimal,
-    );
-    if (!parsed.ok) throw new Error(parsed.error);
-    themeTree = parsed.tree;
-  }
-  return themeTree;
-}
 
 /**
  * The app's theme state.
  *
  * The behaviour is the kit's: one signal pair, one document-element effect,
  * one persistence pair, and a stored choice clamped to a theme that exists.
-  * The app brings only the documents it serves — the languages plus the
-  * project's own `spin/*.json`.
+ * The app brings only the documents it serves — the languages plus the
+ * project's own `spin/*.json`.
  */
 function useTheme(): ThemeState {
   return createThemeState({
@@ -84,12 +57,47 @@ function useTheme(): ThemeState {
  * floor that makes a button comfortable to press makes a toolbar two rows
  * taller than its labels.
  */
-const SURFACE_LINK =
-  "flex-1 min-h-0 min-w-0 justify-center whitespace-nowrap rounded-md border border-solid border-transparent bg-transparent px-1 py-1 type-caption normal-case text-muted not-italic shadow-none cursor-pointer hover:border-strong aria-[current]:border-strong aria-[current]:bg-surface-raised";
+const SURFACE_LINK = ui({
+  flex: 1,
+  minHeight: 0,
+  minWidth: 0,
+  justifyContent: "center",
+  whiteSpace: "nowrap",
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: "transparent",
+  backgroundColor: "transparent",
+  paddingInline: tokens.spacing[1],
+  paddingBlock: tokens.spacing[1],
+  textStyle: "caption",
+  textTransform: "none",
+  color: tokens.color.text_muted,
+  fontStyle: "normal",
+  boxShadow: "none",
+  cursor: "pointer",
+  states: { hover: { borderColor: tokens.color.border_strong } },
+});
+
+/** The paint a current tile adds: strong edge, raised surface. Shared by the switch and the rail rows. */
+const CURRENT_TILE = ui({
+  borderColor: tokens.color.border_strong,
+  backgroundColor: tokens.color.surface_raised,
+});
 
 /** The group either switch or toggle is drawn in. */
-const SEGMENT_GROUP =
-  "flex w-full min-w-0 shrink-0 gap-1 rounded-md border p-1";
+const SEGMENT_GROUP = ui({
+  display: "flex",
+  width: "full",
+  minWidth: 0,
+  flexShrink: 0,
+  gap: tokens.spacing[1],
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  padding: tokens.spacing[1],
+});
 
 /**
  * The quiet rail row every entry shares: a hole until it is current, at which
@@ -110,8 +118,27 @@ const SEGMENT_GROUP =
  * own edge, the way the utilities side already reads. The state still paints
  * the whole tile; only where the glyph sits changes.
  */
-const RAIL_LINK =
-  "flex w-full items-center gap-2 justify-start ghost rounded-md border border-solid border-transparent bg-transparent p-2 text-left type-body normal-case text-muted not-italic shadow-none cursor-pointer hover:bg-surface-raised aria-[current]:border-strong aria-[current]:bg-surface-raised";
+const RAIL_LINK = ui({
+  display: "flex",
+  width: "full",
+  alignItems: "center",
+  gap: tokens.spacing[2],
+  justifyContent: "start",
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: "transparent",
+  backgroundColor: "transparent",
+  padding: tokens.spacing[2],
+  textAlign: "left",
+  textStyle: "body",
+  textTransform: "none",
+  color: tokens.color.text_muted,
+  fontStyle: "normal",
+  boxShadow: "none",
+  cursor: "pointer",
+  states: { hover: { backgroundColor: tokens.color.surface_raised } },
+});
 
 /**
  * The band a run of rows is bucketed into.
@@ -127,8 +154,18 @@ const RAIL_LINK =
  * column of tiles instead of hiding in it: a band that is indented exactly as
  * far as its rows does not read as their title.
  */
-const RAIL_BAND =
-  "mt-4 mb-2 flex items-center gap-2 px-2 py-1 type-body-emphasized normal-case first:mt-0";
+const RAIL_BAND = ui({
+  marginTop: tokens.spacing[4],
+  marginBottom: tokens.spacing[2],
+  display: "flex",
+  alignItems: "center",
+  gap: tokens.spacing[2],
+  paddingInline: tokens.spacing[2],
+  paddingBlock: tokens.spacing[1],
+  textStyle: "body-emphasized",
+  textTransform: "none",
+  states: { first: { marginTop: 0 } },
+});
 
 /**
  * The heading over the rail's list.
@@ -138,41 +175,103 @@ const RAIL_BAND =
  * its own groups reads as one band among many, and a rail whose hierarchy is
  * flat is a rail you have to read end to end.
  */
-const RAIL_HEAD =
-  "mb-2 flex items-center gap-2 px-2 pt-3 type-heading normal-case first:mt-0";
+const RAIL_HEAD = ui({
+  marginBottom: tokens.spacing[2],
+  display: "flex",
+  alignItems: "center",
+  gap: tokens.spacing[2],
+  paddingInline: tokens.spacing[2],
+  paddingTop: tokens.spacing[3],
+  textStyle: "heading",
+  textTransform: "none",
+  states: { first: { marginTop: 0 } },
+});
 
 /** What the rail says when the search has left it nothing to say. */
-const RAIL_EMPTY = "px-2 py-1 type-caption text-muted";
+const RAIL_EMPTY = ui({
+  paddingInline: tokens.spacing[2],
+  paddingBlock: tokens.spacing[1],
+  textStyle: "caption",
+  color: tokens.color.text_muted,
+});
 
 /**
  * The glyph beside a page title: the small step in ink, so it supports the
  * heading rather than competing with it. Sized in `em` by the theme, like
  * every other glyph.
  */
-const TITLE_ICON = "icon-sm mt-1 shrink-0 text-muted";
+const TITLE_ICON = `icon-sm ${ui({
+  marginTop: tokens.spacing[1],
+  flexShrink: 0,
+  color: tokens.color.text_muted,
+})}`;
 
 /**
  * The sub-heading every section of a page carries. Same rule as the rail's:
  * never smaller than the items under it — and it is the theme's own step, so
  * the ladder does the sizing and the weight and the ink carry the rest.
  */
-const SUBHEAD = "mt-8 mb-2 normal-case first:mt-0";
+const SUBHEAD = ui({
+  marginTop: tokens.spacing[8],
+  marginBottom: tokens.spacing[2],
+  textTransform: "none",
+  states: { first: { marginTop: 0 } },
+});
 
 /**
  * The search field the rail is filtered through, and the input in it: one
  * line, an icon and a box, and no chrome beyond the field itself.
  */
-const SEARCH_FIELD =
-  "flex min-w-0 items-center gap-2 rounded-md border bg-field px-2 py-1 type-caption";
-// The field primitive pads and borders every `<input>` it claims, so a
-// control inside a chrome of its own is a box within a box: the input spends
-// its border and its padding here, and the field it sits in supplies both.
-const SEARCH_INPUT =
-  "w-full border-transparent bg-transparent p-0 type-caption";
+const SEARCH_FIELD = ui({
+  display: "flex",
+  minWidth: 0,
+  flexDirection: "row",
+  alignItems: "center",
+  gap: tokens.spacing[2],
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.field,
+  paddingInline: tokens.spacing[2],
+  paddingBlock: tokens.spacing[1],
+  textStyle: "caption",
+});
+// The field primitive pads, borders, and sizes every `<input>` it claims, so
+// a control inside a chrome of its own is a box within a box: the input spends
+// its border, its padding, and its height here, and the field it sits in
+// supplies all three.
+const SEARCH_INPUT = ui({
+  width: "full",
+  minHeight: 0,
+  borderColor: "transparent",
+  backgroundColor: "transparent",
+  padding: 0,
+  textStyle: "caption",
+});
 
 /** The quiet way out of a specimen: a link-shaped button. */
-const QUIET_BUTTON =
-  "self-start inline-flex min-h-0 items-center gap-1 rounded-md border border-solid border-transparent bg-transparent px-2 py-1 type-code normal-case text-muted not-italic shadow-none cursor-pointer hover:border-strong";
+const QUIET_BUTTON = ui({
+  alignSelf: "start",
+  display: "inline-flex",
+  minHeight: 0,
+  alignItems: "center",
+  gap: tokens.spacing[1],
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: "transparent",
+  backgroundColor: "transparent",
+  paddingInline: tokens.spacing[2],
+  paddingBlock: tokens.spacing[1],
+  textStyle: "code",
+  textTransform: "none",
+  color: tokens.color.text_muted,
+  fontStyle: "normal",
+  boxShadow: "none",
+  cursor: "pointer",
+  states: { hover: { borderColor: tokens.color.border_strong } },
+});
 
 /**
  * The panel every specimen sits in: ONE box, one surface, and only as much
@@ -184,11 +283,77 @@ const QUIET_BUTTON =
  * stands on, and the floor should not compete. Tall content — a table, a
  * dialog — still gets its room by the panel growing, never by the padding.
  */
-const SPECIMEN_PANEL =
-  "min-h-16 rounded-md border border-dashed bg-surface p-6 shadow-sm";
+const SPECIMEN_PANEL = ui({
+  minHeight: tokens.spacing[16],
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "dashed",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface,
+  padding: tokens.spacing[6],
+  boxShadow: tokens.shadow.sm,
+});
 
 /** The measure a specimen's content is set at. */
-const SPECIMEN_MEASURE = "max-w-md [--spacing-16:12rem]";
+const SPECIMEN_MEASURE = `${ui({ maxWidth: tokens.breakpoint.md })} [--spacing-16:12rem]`;
+
+/** The measure and ink of page prose. */
+const PROSE = ui({ maxWidth: tokens.breakpoint.md, color: tokens.color.text_muted });
+
+/**
+ * Machines whose examples open floating panels: their specimens leave
+ * overflow visible, or the panel is cut at the card's edge.
+ */
+const OVERLAY_MACHINES: ReadonlySet<string> = new Set([
+  "cascade-select",
+  "color-picker",
+  "combobox",
+  "date-input",
+  "date-picker",
+  "floating-panel",
+  "hover-card",
+  "menu",
+  "mode-picker",
+  "navigation-menu",
+  "popover",
+  "select",
+  "tags-input",
+  "theme-picker",
+  "tooltip",
+]);
+
+/** The sticky header chrome: brand row, theme row, pulled to the rail's edges. */
+const APP_HEADER = ui({
+  position: "sticky",
+  top: 0,
+  zIndex: tokens.z_index.dropdown,
+  marginInline: neg(tokens.spacing[4]),
+  marginTop: neg(tokens.spacing[4]),
+  marginBottom: tokens.spacing[2],
+  display: "flex",
+  flexDirection: "column",
+  gap: tokens.spacing[1],
+  borderBottomWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface,
+  paddingInline: tokens.spacing[4],
+  paddingBlock: tokens.spacing[2],
+});
+
+/** The rail itself: full height, fixed measure, ruled from the page. */
+const RAIL_NAV = ui({
+  position: "sticky",
+  top: 0,
+  display: "flex",
+  height: vh(100),
+  width: rem(16),
+  flexShrink: 0,
+  flexDirection: "column",
+  borderInlineEndWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+});
 
 /**
  * The three specimens the landing shows. Each is the example that shows the
@@ -198,38 +363,60 @@ const SPECIMEN_MEASURE = "max-w-md [--spacing-16:12rem]";
 const FEATURED: readonly string[] = ["button", "badge", "alert"];
 
 function PrimitivePage(props: { id: string; onLoad?: string }) {
-  const fixture = createMemo(() =>
-    PRIMITIVES.find((r) => r.id === props.id) ??
-      COMPONENTS.find((r) => r.id === props.id)
+  const fixture = createMemo(
+    () => PRIMITIVES.find((r) => r.id === props.id) ?? COMPONENTS.find((r) => r.id === props.id),
   );
   return (
     <Show when={fixture()} fallback={<p>Not found</p>}>
       {(f) => (
         <>
-          <header class="mb-8 flex items-start justify-between gap-4">
-            <div class="flex items-start gap-2">
-              <i class={`${ICONS[f().id] ?? "i-lucide-cog"} ${TITLE_ICON}`} />
+          <header
+            class={ui({
+              marginBottom: tokens.spacing[8],
+              display: "flex",
+              alignItems: "start",
+              justifyContent: "between",
+              gap: tokens.spacing[4],
+            })}
+          >
+            <div class={ui({ display: "flex", alignItems: "start", gap: tokens.spacing[2] })}>
+              <i class={cx(ICONS[f().id] ?? "i-lucide-cog", TITLE_ICON)} />
               <div>
-                <h2>
-                  {f().title}
-                </h2>
-                <div class="type-code text-muted">
+                <h2>{f().title}</h2>
+                <div class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
                   {f().kind}
                 </div>
                 <Show when={f().id.startsWith("component-")}>
-                  <div class="mt-1 type-caption text-muted">
+                  <div
+                    class={ui({
+                      marginTop: tokens.spacing[1],
+                      textStyle: "caption",
+                      color: tokens.color.text_muted,
+                    })}
+                  >
                     {componentRequirement(f().id)}
                   </div>
                 </Show>
               </div>
             </div>
-            <span class="shrink-0 rounded-lg border bg-surface-raised px-2 py-1 type-code text-muted">
+            <span
+              class={ui({
+                flexShrink: 0,
+                borderRadius: tokens.radius.lg,
+                borderWidth: tokens.border.width,
+                borderStyle: "solid",
+                borderColor: tokens.color.border,
+                backgroundColor: tokens.color.surface_raised,
+                paddingInline: tokens.spacing[2],
+                paddingBlock: tokens.spacing[1],
+                textStyle: "code",
+                color: tokens.color.text_muted,
+              })}
+            >
               {f().examples.length} examples
             </span>
           </header>
-          <p class="max-w-screen-md text-muted">
-            {f().note}
-          </p>
+          <p class={PROSE}>{f().note}</p>
           <For each={[...f().examples]}>
             {(e) => (
               <Specimen
@@ -237,6 +424,7 @@ function PrimitivePage(props: { id: string; onLoad?: string }) {
                 html={e.html}
                 source={e.source}
                 onLoad={e.onLoad ?? f().onLoad ?? props.onLoad}
+                overlay={OVERLAY_MACHINES.has(f().id.replace(/^component-/, ""))}
               />
             )}
           </For>
@@ -247,20 +435,24 @@ function PrimitivePage(props: { id: string; onLoad?: string }) {
 }
 
 /** Every primitive and machine component, by id, for the index rows. */
-const PAGE_BY_ID: Record<
-  string,
-  (typeof PRIMITIVES)[number] | (typeof COMPONENTS)[number]
-> = Object
-  .fromEntries([...PRIMITIVES, ...COMPONENTS].map((p) => [p.id, p]));
+const PAGE_BY_ID: Record<string, (typeof PRIMITIVES)[number] | (typeof COMPONENTS)[number]> =
+  Object.fromEntries([...PRIMITIVES, ...COMPONENTS].map((p) => [p.id, p]));
 
 /** One specimen on the landing: a component, as a consumer writes it. */
 function FeaturedSpecimen(props: { id: string }) {
   const page = PAGE_BY_ID[props.id];
   return (
     <Show when={page}>
-      <section class="flex min-w-0 flex-col gap-2">
-        <div class="flex items-center gap-2">
-          <i class={`${ICONS[props.id]} icon-md text-muted`} />
+      <section
+        class={ui({
+          display: "flex",
+          minWidth: 0,
+          flexDirection: "column",
+          gap: tokens.spacing[2],
+        })}
+      >
+        <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+          <i class={cx(ICONS[props.id], "icon-md", ui({ color: tokens.color.text_muted }))} />
           <h4>{page.title}</h4>
         </div>
         <div class={SPECIMEN_PANEL}>
@@ -292,15 +484,39 @@ function IndexRow(props: { id: string }) {
     <button
       type="button"
       onClick={() => (location.hash = `#/components/${props.id}`)}
-      class="secondary s-sm flex w-full items-center gap-2 text-left hover:border-strong"
+      class={cx(
+        "button-secondary",
+        "button-sm",
+        ui({
+          display: "flex",
+          width: "full",
+          alignItems: "center",
+          gap: tokens.spacing[2],
+          textAlign: "left",
+          states: { hover: { borderColor: tokens.color.border_strong } },
+        }),
+      )}
     >
       <i
-        class={`${ICONS[props.id]} icon-md shrink-0 text-muted`}
+        class={cx(
+          ICONS[props.id],
+          "icon-md",
+          ui({ flexShrink: 0, color: tokens.color.text_muted }),
+        )}
       />
-      <span class="min-w-0 flex-1 truncate type-body">
+      <span
+        class={ui({
+          minWidth: 0,
+          flex: 1,
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          whiteSpace: "nowrap",
+          textStyle: "body",
+        })}
+      >
         {page.title}
       </span>
-      <span class="shrink-0 type-code text-muted">
+      <span class={ui({ flexShrink: 0, textStyle: "code", color: tokens.color.text_muted })}>
         {page.examples.length}
       </span>
     </button>
@@ -317,51 +533,62 @@ function IndexRow(props: { id: string }) {
  */
 function LandingPage() {
   const components = createMemo(() =>
-    [...PRIMITIVES, ...COMPONENTS].sort((a, b) =>
-      a.title.localeCompare(b.title)
-    )
+    [...PRIMITIVES, ...COMPONENTS].sort((a, b) => a.title.localeCompare(b.title)),
   );
   return (
     <>
-      <header class="mb-8">
-        <div class="flex items-center gap-3">
-          <Web class="h-5 w-5 shrink-0 text-primary" />
+      <header class={ui({ marginBottom: tokens.spacing[8] })}>
+        <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[3] })}>
+          <Web
+            class={ui({
+              height: tokens.spacing[5],
+              width: tokens.spacing[5],
+              flexShrink: 0,
+              color: tokens.color.primary,
+            })}
+          />
           <h2>Primitives</h2>
         </div>
-        <div class="type-code text-muted">
+        <div class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
           spin reference · {PRIMITIVES.length + COMPONENTS.length} components
         </div>
-        <p class="max-w-screen-md text-muted">
-          A verification layer and primitives for agent-authored UI. The tag is
-          the component and the theme is the only value source: nothing in this
-          app carries a color, a space or a radius that is not a token.
+        <p class={PROSE}>
+          A verification layer and primitives for agent-authored UI. The tag is the component and
+          the theme is the only value source: nothing in this app carries a color, a space or a
+          radius that is not a token.
         </p>
       </header>
 
-      <section class="mb-8">
+      <section class={ui({ marginBottom: tokens.spacing[8] })}>
         <h3 class={SUBHEAD}>Specimens</h3>
-        <p class="max-w-screen-md text-muted">
-          Three of the{" "}
-          {PRIMITIVES.length}, rendered from the markup a consumer writes — no
-          wrapper, no adapter, the rules beside the rule they came from.
+        <p class={PROSE}>
+          Three of the {PRIMITIVES.length}, rendered from the markup a consumer writes — no wrapper,
+          no adapter, the rules beside the rule they came from.
         </p>
-        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
-          <For each={FEATURED}>
-            {(id) => <FeaturedSpecimen id={id} />}
-          </For>
+        <div
+          class={ui({
+            display: "grid",
+            gridTemplateColumns: { base: 1, lg: 2, xl: 3 },
+            gap: tokens.spacing[4],
+          })}
+        >
+          <For each={FEATURED}>{(id) => <FeaturedSpecimen id={id} />}</For>
         </div>
       </section>
 
-      <section class="mb-8">
+      <section class={ui({ marginBottom: tokens.spacing[8] })}>
         <h3 class={SUBHEAD}>Index</h3>
-        <p class="max-w-screen-md text-muted">
-          Every component, alphabetical, with the number of examples each one
-          carries.
+        <p class={PROSE}>
+          Every component, alphabetical, with the number of examples each one carries.
         </p>
-        <div class="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
-          <For each={components()}>
-            {(page) => <IndexRow id={page.id} />}
-          </For>
+        <div
+          class={ui({
+            display: "grid",
+            gridTemplateColumns: { base: 1, md: 2, xl: 3 },
+            gap: tokens.spacing[2],
+          })}
+        >
+          <For each={components()}>{(page) => <IndexRow id={page.id} />}</For>
         </div>
       </section>
     </>
@@ -391,16 +618,19 @@ function LandingPage() {
  */
 function AppHeader(props: { state: ThemeState }) {
   return (
-    <div class="sticky top-0 z-dropdown -mx-4 -mt-4 mb-2 flex flex-col gap-1 border-b bg-surface px-4 pt-2 pb-2">
-      <div class="flex items-center gap-2 py-4">
+    <div class={APP_HEADER}>
+      <div
+        class={ui({
+          display: "flex",
+          alignItems: "center",
+          gap: tokens.spacing[2],
+          paddingBlock: tokens.spacing[4],
+        })}
+      >
         <Logo size="sm" />
       </div>
-      <div class="flex items-center gap-2">
-        <span class="shrink-0 type-code text-muted">theme</span>
-        <ThemePicker
-          state={props.state}
-          class="min-w-0 flex-1"
-        />
+      <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+        <ThemePicker state={props.state} class={ui({ minWidth: 0, flex: 1 })} />
       </div>
     </div>
   );
@@ -436,7 +666,6 @@ function Rail(props: {
   route: Accessor<string>;
   query: Accessor<string>;
   setQuery: (query: string) => void;
-  catalog: Accessor<readonly CatalogSection[]>;
   state: ThemeState;
 }) {
   const [kindFilter, setKindFilter] = createSignal<"all" | "primitive" | "machine">("all");
@@ -448,23 +677,19 @@ function Rail(props: {
   const montage = () => props.route().startsWith(MONTAGE_ROUTE);
 
   const components = createMemo(() =>
-    [...PRIMITIVES, ...COMPONENTS].filter((page) =>
-      page.title.toLowerCase().includes(needle())
-    )
-      .sort((a, b) => a.title.localeCompare(b.title))
+    [...PRIMITIVES, ...COMPONENTS]
+      .filter((page) => page.title.toLowerCase().includes(needle()))
+      .sort((a, b) => a.title.localeCompare(b.title)),
   );
 
   const sections = createMemo(() =>
-    SECTIONS.filter((s) => s.title.toLowerCase().includes(needle()))
+    SECTIONS.filter((s) => s.title.toLowerCase().includes(needle())),
   );
 
-  const shown = () => utilities() ? sections().length : components().length;
-  const total = () =>
-    utilities() ? SECTIONS.length : PRIMITIVES.length + COMPONENTS.length;
+  const shown = () => (utilities() ? sections().length : components().length);
+  const total = () => (utilities() ? SECTIONS.length : PRIMITIVES.length + COMPONENTS.length);
 
-  const byId = createMemo(
-    () => new Map(components().map((page) => [page.id, page])),
-  );
+  const byId = createMemo(() => new Map(components().map((page) => [page.id, page])));
 
   /**
    * The groups. The primitives side is grouped by what a reader came for —
@@ -475,19 +700,20 @@ function Rail(props: {
   const groups = createMemo<
     readonly {
       readonly label: string;
+      readonly id?: string;
       readonly count?: number;
       readonly rows: readonly RailRow[];
     }[]
   >(() =>
     utilities()
       ? sections().map((sec) => ({
-        label: sec.title,
-        count: utilitiesFor(sec, props.catalog()).length,
-        // A utility is a token's spelling — `bg-primary`, `p-2` — and has no
-        // page of its own, so a rail row per utility is a column of links
-        // that go nowhere.
-        rows: [],
-      }))
+          label: sec.title,
+          id: sec.id,
+          count: SECTION_COUNTS[sec.id] ?? 0,
+          // A section navigates by band: the band's name is the thing clicked,
+          // and rows would be links to pages specimens do not have.
+          rows: [],
+        }))
       : UNIFIED_COMPONENT_GROUPS.map((group) => ({
           label: group.label,
           rows: group.members
@@ -505,27 +731,34 @@ function Rail(props: {
                 icon: ICONS[page.id],
               };
             }),
-        })).filter((group) => group.rows.length > 0)
+        })).filter((group) => group.rows.length > 0),
   );
 
   return (
-    <nav class="sticky top-0 flex h-screen w-[16rem] shrink-0 flex-col border-e">
-      <div class="shrink-0 px-4 pt-4 pb-3">
+    <nav class={RAIL_NAV}>
+      <div
+        class={ui({
+          flexShrink: 0,
+          paddingInline: tokens.spacing[4],
+          paddingTop: tokens.spacing[4],
+          paddingBottom: tokens.spacing[3],
+        })}
+      >
         <AppHeader state={props.state} />
         <div class={SEGMENT_GROUP}>
           <button
             type="button"
             onClick={() => (location.hash = "#/utilities")}
             aria-current={utilities() || undefined}
-            class={SURFACE_LINK}
+            class={cx(SURFACE_LINK, utilities() && CURRENT_TILE)}
           >
             utilities
           </button>
           <button
             type="button"
             onClick={() => (location.hash = "#/components")}
-            aria-current={!utilities() && !montage() || undefined}
-            class={SURFACE_LINK}
+            aria-current={(!utilities() && !montage()) || undefined}
+            class={cx(SURFACE_LINK, !utilities() && !montage() && CURRENT_TILE)}
           >
             primitives
           </button>
@@ -533,14 +766,20 @@ function Rail(props: {
             type="button"
             onClick={() => (location.hash = `#${MONTAGE_ROUTE}`)}
             aria-current={montage() || undefined}
-            class={SURFACE_LINK}
+            class={cx(SURFACE_LINK, montage() && CURRENT_TILE)}
           >
             themes
           </button>
         </div>
         <Show when={!montage()}>
           <label class={SEARCH_FIELD}>
-            <i class="i-lucide-search icon-sm shrink-0 text-muted" />
+            <i
+              class={cx(
+                "i-lucide-search",
+                "icon-sm",
+                ui({ flexShrink: 0, color: tokens.color.text_muted }),
+              )}
+            />
             <input
               type="search"
               value={props.query()}
@@ -549,35 +788,55 @@ function Rail(props: {
               class={SEARCH_INPUT}
             />
           </label>
-        <Show when={!utilities()}>
-          <div role="group" aria-label="Component kind" class="flex gap-1">
-            <For each={(["all", "primitive", "machine"] as const)}>
-              {(kind) => (
-                <button
-                  type="button"
-                  aria-pressed={kindFilter() === kind}
-                  onClick={() => setKindFilter(kind)}
-                  class="bare rounded-sm px-2 py-1 type-caption text-muted aria-[pressed=true]:bg-surface-raised"
-                >
-                  {kind === "all" ? "all" : kind === "primitive" ? "primitives" : "interactive"}
-                </button>
-              )}
-            </For>
-          </div>
-        </Show>
+          <Show when={!utilities()}>
+            <div
+              role="group"
+              aria-label="Component kind"
+              class={ui({ display: "flex", gap: tokens.spacing[1] })}
+            >
+              <For each={["all", "primitive", "machine"] as const}>
+                {(kind) => (
+                  <button
+                    type="button"
+                    aria-pressed={kindFilter() === kind}
+                    onClick={() => setKindFilter(kind)}
+                    class={cx(
+                      "button-bare",
+                      ui({
+                        borderRadius: tokens.radius.sm,
+                        paddingInline: tokens.spacing[2],
+                        paddingBlock: tokens.spacing[1],
+                        textStyle: "caption",
+                        color: tokens.color.text_muted,
+                      }),
+                      kindFilter() === kind && ui({ backgroundColor: tokens.color.surface_raised }),
+                    )}
+                  >
+                    {kind === "all" ? "all" : kind === "primitive" ? "primitives" : "interactive"}
+                  </button>
+                )}
+              </For>
+            </div>
+          </Show>
         </Show>
       </div>
-      <div class="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+      <div
+        class={ui({
+          minHeight: 0,
+          flex: 1,
+          overflowY: "auto",
+          paddingInline: tokens.spacing[4],
+          paddingBottom: tokens.spacing[4],
+        })}
+      >
         <div class={RAIL_HEAD}>
-          <span>
-            {montage() ? "themes" : utilities() ? "sections" : "components"}
-          </span>
-          <span class="type-code">
+          <span>{montage() ? "themes" : utilities() ? "sections" : "components"}</span>
+          <span class={ui({ textStyle: "code" })}>
             {montage()
               ? `${THEMES.length}`
               : needle() === ""
-              ? `${total()}`
-              : `${shown()} of ${total()}`}
+                ? `${total()}`
+                : `${shown()} of ${total()}`}
           </span>
         </div>
         <Show
@@ -586,33 +845,47 @@ function Rail(props: {
             <p class={RAIL_EMPTY}>
               {montage()
                 ? "Every language, side by side. The page compares them."
-                : `No ${
-                  utilities() ? "section" : "component"
-                } matches “${props.query()}”.`}
+                : `No ${utilities() ? "section" : "component"} matches “${props.query()}”.`}
             </p>
           }
         >
           <For each={groups()}>
             {(group) => (
               <>
-                {
-                  /*
+                {/*
                   A group with no rows IS its row: the utilities side
                   navigates by section, and a section's name is the thing you
                   click.
-                */
-                }
+                */}
                 <Show when={group.rows.length === 0}>
                   <button
                     type="button"
-                    onClick={() => (location.hash =
-                      `#/utilities/${group.label.toLowerCase()}`)}
-                    aria-current={routeSection(props.route()) ===
-                        group.label.toLowerCase() || undefined}
-                    class={RAIL_LINK}
+                    onClick={() => (location.hash = `#/utilities/${group.id ?? ""}`)}
+                    aria-current={routeSection(props.route()) === (group.id ?? "") || undefined}
+                    class={cx(
+                      "button-ghost",
+                      RAIL_LINK,
+                      routeSection(props.route()) === (group.id ?? "") && CURRENT_TILE,
+                    )}
                   >
-                    <span class="min-w-0 truncate">{group.label}</span>
-                    <span class="ms-auto shrink-0 type-code text-muted">
+                    <span
+                      class={ui({
+                        minWidth: 0,
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                      })}
+                    >
+                      {group.label}
+                    </span>
+                    <span
+                      class={ui({
+                        marginInlineStart: "auto",
+                        flexShrink: 0,
+                        textStyle: "code",
+                        color: tokens.color.text_muted,
+                      })}
+                    >
                       {group.count}
                     </span>
                   </button>
@@ -629,18 +902,36 @@ function Rail(props: {
                     return (
                       <button
                         type="button"
-                        onClick={() => (location.hash = `#/${
-                          utilities() ? "utilities" : "components"
-                        }/${row.id}`)}
+                        onClick={() =>
+                          (location.hash = `#/${
+                            utilities() ? "utilities" : "components"
+                          }/${row.id}`)
+                        }
                         aria-current={current() || undefined}
-                        class={RAIL_LINK}
+                        class={cx("button-ghost", RAIL_LINK, current() && CURRENT_TILE)}
                       >
                         <Show when={row.icon !== undefined}>
                           <i class={`${row.icon} icon-md`} />
                         </Show>
-                        <span class="min-w-0 truncate">{row.title}</span>
+                        <span
+                          class={ui({
+                            minWidth: 0,
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                          })}
+                        >
+                          {row.title}
+                        </span>
                         <Show when={row.count !== undefined}>
-                          <span class="ms-auto shrink-0 type-code text-muted">
+                          <span
+                            class={ui({
+                              marginInlineStart: "auto",
+                              flexShrink: 0,
+                              textStyle: "code",
+                              color: tokens.color.text_muted,
+                            })}
+                          >
                             {row.count}
                           </span>
                         </Show>
@@ -671,48 +962,40 @@ function routeSection(route: string): string {
 export default function App() {
   const state = useTheme();
   const [query, setQuery] = createSignal("");
-  const [route, setRoute] = createSignal(
-    location.hash.slice(1) || "/components",
-  );
+  const [route, setRoute] = createSignal(location.hash.slice(1) || "/components");
   createEffect(() => {
     const onHash = () => setRoute(location.hash.slice(1) || "/components");
     addEventListener("hashchange", onHash);
     return () => removeEventListener("hashchange", onHash);
   });
-  const catalog = createMemo(() => describeCatalog(themeTreeOrParse()));
 
   const primitiveId = createMemo(() => {
     const parts = route().split("/");
-    return parts[1] === "components" && (parts[2] ?? "") !== ""
-      ? parts[2]
-      : undefined;
+    return parts[1] === "components" && (parts[2] ?? "") !== "" ? parts[2] : undefined;
   });
   const utilities = createMemo(() => route().startsWith("/utilities"));
   const sectionId = createMemo(() => routeSection(route()));
   const montage = createMemo(() => route().startsWith(MONTAGE_ROUTE));
-  const landing = createMemo(
-    () => primitiveId() === undefined && !utilities() && !montage(),
-  );
+  const landing = createMemo(() => primitiveId() === undefined && !utilities() && !montage());
 
   return (
-    <div class="flex min-h-screen bg-surface">
-      {
-        /*
+    <div class={ui({ display: "flex", minHeight: vh(100), backgroundColor: tokens.color.surface })}>
+      {/*
         `min-w-0` on the wrapper and not only on `main`: the wrapper is the
         flex item, and a flex item's automatic minimum size is its
         min-content — which, with one unbreakable line of markup anywhere
         below, was the whole page width. The specimen's pre wraps now, but
-        the column that holds it has to be ALLOWED to shrink. */
-      }
-      <div class="flex min-w-0 flex-1 items-start">
-        <Rail
-          route={route}
-          query={query}
-          setQuery={setQuery}
-          catalog={catalog}
-          state={state}
-        />
-        <main class="min-w-0 flex-1 p-8 pb-16">
+        the column that holds it has to be ALLOWED to shrink. */}
+      <div class={ui({ display: "flex", minWidth: 0, flex: 1, alignItems: "start" })}>
+        <Rail route={route} query={query} setQuery={setQuery} state={state} />
+        <main
+          class={ui({
+            minWidth: 0,
+            flex: 1,
+            padding: tokens.spacing[8],
+            paddingBottom: tokens.spacing[16],
+          })}
+        >
           <Show when={primitiveId()} keyed>
             {(id) => <PrimitivePage id={id} />}
           </Show>

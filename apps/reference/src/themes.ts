@@ -5,10 +5,10 @@
  * switch to is a theme the montage has a column for — a column that was left
  * out is a theme nobody can compare, and a theme compared under a name the
  * app does not serve is a theme that does not exist.
-  *
-  * The list is the languages the app names through `extends`, FORKED by the
-  * project's own files: a file of the same name in `spin/` replaces the
-  * language of that name, and a file of a name the package does not ship
+ *
+ * The list is the languages the app names through `extends`, FORKED by the
+ * project's own files: a file of the same name in `spin/` replaces the
+ * language of that name, and a file of a name the package does not ship
  * adds a theme of its own. The build serves the same set — the plugin
  * reads `spin/*.json` from the same directory — so the names here are
  * the names the page carries, and the montage shows whatever the
@@ -30,10 +30,11 @@ import { designLanguages, themeModes } from "@spinjs/theme";
  */
 function readProjectSources(): Record<string, string> {
   try {
-    return import.meta.glob<string>(
-      "../spin/*.json",
-      { eager: true, query: "?raw", import: "default" },
-    );
+    return import.meta.glob<string>("../spin/*.json", {
+      eager: true,
+      query: "?raw",
+      import: "default",
+    });
   } catch {
     // Outside vite `import.meta.glob` is not a function: the app serves the
     // languages alone, which is what the tests assert against.
@@ -44,24 +45,27 @@ function readProjectSources(): Record<string, string> {
 const PROJECT_SOURCES = readProjectSources();
 
 /** The project's own themes, by name. */
-const PROJECT_THEMES: Record<string, Record<string, unknown>> = Object
-  .fromEntries(
-    Object.entries(PROJECT_SOURCES).flatMap(([path, text]) => {
-      const name = path.split("/").pop()?.replace(/\.json$/, "") ?? path;
-      try {
-        return [[name, JSON.parse(text) as Record<string, unknown>]];
-      } catch {
-        // Skipped: a file that does not parse is not a theme.
-        return [];
-      }
-    }),
-  );
+const PROJECT_THEMES: Record<string, Record<string, unknown>> = Object.fromEntries(
+  Object.entries(PROJECT_SOURCES).flatMap(([path, text]) => {
+    const name =
+      path
+        .split("/")
+        .pop()
+        ?.replace(/\.json$/, "") ?? path;
+    try {
+      return [[name, JSON.parse(text) as Record<string, unknown>]];
+    } catch {
+      // Skipped: a file that does not parse is not a theme.
+      return [];
+    }
+  }),
+);
 
 /**
-  * Every theme the app serves: the named languages, and the project's own.
-  *
-  * A project's file wins over the language of the same name, which is what
-  * "forked" means: the build serves the project's copy, so the app must
+ * Every theme the app serves: the named languages, and the project's own.
+ *
+ * A project's file wins over the language of the same name, which is what
+ * "forked" means: the build serves the project's copy, so the app must
  * too. This merge mirrors the plugin's `extends` layering — same
  * inputs, same order — so the columns are the themes the stylesheet
  * carries.
@@ -90,9 +94,7 @@ export const themeDocuments: Readonly<Record<string, unknown>> = SERVED;
  * of `Object.keys` giving back strings, and the undefined arm is what keeps a
  * name that is not a theme from reading as one.
  */
-export function themeDocument(
-  name: string,
-): Record<string, unknown> | undefined {
+export function themeDocument(name: string): Record<string, unknown> | undefined {
   return SERVED[name];
 }
 
@@ -136,8 +138,8 @@ export function renderingsFor(name: string): readonly Rendering[] {
   //
   // Light first, because the light rendering is the one a reader arrives at
   // on a machine that asks for light.
-  const served = modes.filter((mode): mode is "light" | "dark" =>
-    mode === "light" || mode === "dark"
+  const served = modes.filter(
+    (mode): mode is "light" | "dark" => mode === "light" || mode === "dark",
   );
   if (served.length === 0) return [{ mode: "base", label: "base" }];
   return served.map((mode) => ({ mode, label: mode }));
@@ -157,6 +159,21 @@ export function renderingsFor(name: string): readonly Rendering[] {
  */
 export function themeIsServed(name: string): boolean {
   const selector = `[data-theme="${name}"]`;
+  // The theme blocks live inside cascade layers, and layers nest: a scan
+  // that reads only top-level style rules would miss every theme the
+  // generator emitted and call the whole montage unserved.
+  const carries = (rules: CSSRuleList): boolean =>
+    Array.from(rules).some((rule) => {
+      if (rule instanceof CSSStyleRule) return rule.selectorText.includes(selector);
+      if (
+        rule instanceof CSSLayerBlockRule ||
+        rule instanceof CSSMediaRule ||
+        rule instanceof CSSSupportsRule
+      ) {
+        return carries(rule.cssRules);
+      }
+      return false;
+    });
   let rules = 0;
   for (const sheet of Array.from(document.styleSheets)) {
     let sheetRules: CSSRuleList;
@@ -168,13 +185,7 @@ export function themeIsServed(name: string): boolean {
       continue;
     }
     rules += sheetRules.length;
-    for (const rule of Array.from(sheetRules)) {
-      if (
-        rule instanceof CSSStyleRule && rule.selectorText.includes(selector)
-      ) {
-        return true;
-      }
-    }
+    if (carries(sheetRules)) return true;
   }
   // No stylesheet carried a rule at all: the page's own sheet has not landed
   // yet, and a theme cannot be said to be missing from a sheet that is not

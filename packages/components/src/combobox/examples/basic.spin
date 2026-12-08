@@ -1,61 +1,63 @@
 <script lang="ts">
+import { rem, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
   import { combobox } from "../combobox.presentation.ts";
 
   const s = combobox({items: [{"value":"apple","label":"Apple"},{"value":"apricot","label":"Apricot"},{"value":"banana","label":"Banana"},{"value":"blueberry","label":"Blueberry"}]});
 </script>
 
-<div {...s.Root({ base: "relative w-64 max-w-full" })}>
+<div {...s.Root({ base: ui({ position: "relative", width: tokens.spacing[64], maxWidth: "full" }) })}>
   <label {...s.Label({
-    base: "block transition-colors duration-fast ease-decelerate",
-    disabled: "opacity-50 cursor-not-allowed",
-    focused: "text-primary",
+    base: ui({ display: "block", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+    disabled: ui({ opacity: 0.5, cursor: "not-allowed" }),
+    focused: ui({ color: tokens.color.primary }),
   })}>Fruit</label>
 
-  <div {...s.Control({ base: "relative" })}>
+  <div {...s.Control({ base: ui({ position: "relative" }) })}>
     <input {...s.Input({
-      base: "w-full transition-colors duration-fast ease-decelerate placeholder:text-muted",
-      disabled: "opacity-60 cursor-not-allowed",
-      invalid: "border-strong",
-      open: "border-primary",
+      base: ui({ width: "full", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate, states: { placeholder: { color: tokens.color.text_muted } } }),
+      disabled: ui({ opacity: 0.6, cursor: "not-allowed" }),
+      invalid: ui({ borderColor: tokens.color.border_strong }),
+      open: ui({ borderColor: tokens.color.primary }),
     })} />
 
-    <div class="absolute inset-y-0 right-0 flex items-center gap-1 pr-1">
-      <button {...s.ClearTrigger({ base: "ghost icon s-sm" })}
-      ><span aria-hidden="true"><span class="inline-block icon-sm i-lucide-x" aria-hidden="true"></span></span></button>
-      <button {...s.Trigger({ base: "ghost icon s-sm", disabled: "cursor-not-allowed" })}
+    <div class={ui({ position: "absolute", insetBlock: 0, right: 0, display: "flex", alignItems: "center", gap: tokens.spacing[1], paddingRight: tokens.spacing[1] })}>
+      <button {...s.ClearTrigger({ base: "button-ghost button-icon-only button-sm" })}
+      ><span aria-hidden="true"><span class={`icon-sm i-lucide-x ${ui({ display: "inline-block" })}`} aria-hidden="true"></span></span></button>
+      <button {...s.Trigger({ base: "button-ghost button-icon-only button-sm", disabled: ui({ cursor: "not-allowed" }) })}
       ><span {...s.TriggerIndicator({
-        base: "transition-transform duration-fast ease-decelerate",
-        open: "rotate-180",
-      })}><span class="inline-block icon-sm i-lucide-chevron-down" aria-hidden="true"></span></span></button>
+        base: ui({ transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+        open: ui({ rotate: 180 }),
+      })}><span class={`icon-sm i-lucide-chevron-down ${ui({ display: "inline-block" })}`} aria-hidden="true"></span></span></button>
     </div>
 
     <div {...s.Positioner({
-      base: "absolute left-0 top-full z-dropdown mt-1 w-full origin-top transition duration-fast ease-decelerate",
-      closed: "pointer-events-none invisible scale-95 opacity-0",
+      base: ui({ position: "absolute", left: 0, top: "full", zIndex: tokens.z_index.dropdown, marginTop: tokens.spacing[1], width: "full", transformOrigin: "top", transitionProperty: "default", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+      closed: ui({ pointerEvents: "none", visibility: "invisible", scale: 0.95, opacity: 0 }),
     })}>
       <div {...s.Content({
-        base: "overflow-hidden rounded-lg border bg-surface-raised shadow-lg",
-        disabled: "opacity-60",
+        base: ui({ overflow: "hidden", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, boxShadow: tokens.shadow.lg }),
+        disabled: ui({ opacity: 0.6 }),
       })}>
         <div {...s.List({
-          base: "max-h-[15rem] overflow-y-auto p-1 transition-opacity duration-fast ease-decelerate",
-          empty: "hidden",
+          base: ui({ maxHeight: rem(15), overflowY: "auto", padding: tokens.spacing[1], transitionProperty: ["opacity"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+          empty: ui({ display: "none" }),
         })}>
           <template for={s.getBlocks()} as={block} key={block.id}>
-            <div {...s.ItemGroup(block, { base: "py-1" })}>
-              <span {...s.ItemGroupLabel(block, { base: "block px-2 py-1 type-caption-emphasized text-muted" })}>{block.label}</span>
+            <div {...s.ItemGroup(block, { base: ui({ paddingBlock: tokens.spacing[1] }) })}>
+              <span {...s.ItemGroupLabel(block, { base: ui({ display: "block", paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "caption-emphasized", color: tokens.color.text_muted }) })}>{block.label}</span>
               <template for={s.getRows(block)} as={row} key={row.value}>
                 <div {...s.Item(row, {
-                  base: "relative flex cursor-default select-none items-center gap-2 rounded-md px-2 py-1 type-body transition-colors duration-fast ease-decelerate",
-                  highlighted: "bg-surface",
-                  selected: "text-primary",
-                  disabled: "cursor-not-allowed opacity-50",
+                  base: ui({ position: "relative", display: "flex", cursor: "default", userSelect: "none", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+                  highlighted: ui({ backgroundColor: tokens.color.surface }),
+                  selected: ui({ color: tokens.color.primary }),
+                  disabled: ui({ cursor: "not-allowed", opacity: 0.5 }),
                 })}>
-                  <span {...s.ItemText(row, { base: "min-w-0 flex-1 truncate" })}>{row.label}</span>
+                  <span {...s.ItemText(row, { base: ui({ minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }) })}>{row.label}</span>
                   <span {...s.ItemIndicator(row, {
-                    base: "shrink-0 text-primary scale-50 opacity-0 transition-all duration-fast ease-decelerate",
-                    selected: "scale-100 opacity-100",
-                  })}><span class="inline-block icon-sm i-lucide-check" aria-hidden="true"></span></span>
+                    base: ui({ flexShrink: 0, color: tokens.color.primary, scale: 0.5, opacity: 0, transitionProperty: "all", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+                    selected: ui({ scale: 1, opacity: 1 }),
+                  })}><span class={`icon-sm i-lucide-check ${ui({ display: "inline-block" })}`} aria-hidden="true"></span></span>
                 </div>
               </template>
             </div>

@@ -89,7 +89,7 @@ test("plugin stages operate from a non-file ESM module URL using standard ESM an
     );
     await writeFile(
       join(root, "src/index.html"),
-      `<button class="button primary"><span class="i-lucide-check"></span></button>\n`,
+      `<button class="button button-primary"><span class="i-lucide-check"></span></button>\n`,
     );
 
     const stages = mod.spin.vite({

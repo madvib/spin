@@ -14,8 +14,9 @@
 import { oc } from "@orpc/contract";
 import * as v from "valibot";
 import { implement } from "@orpc/server";
-import { describeCatalog } from "./catalog.ts";
-import { SAMPLES, SECTIONS, utilitiesFor } from "./organization.ts";
+import { SAMPLES } from "./organization.ts";
+import { describeRecipeCatalog } from "@spinjs/recipes/catalog";
+import { propsFor, RECIPE_SECTIONS } from "@spinjs/recipes/organization";
 import { parseTokens } from "@spinjs/theme";
 import type { ParseResult } from "@spinjs/theme";
 
@@ -25,10 +26,10 @@ const ThemeText = v.pipe(
 );
 
 /**
- * The catalog grouped by reader intent, over the raw catalog groups: the
- * sections the reference renders and an MCP client explains the surface
- * through. The membership is joined here, so a caller never re-derives which
- * utilities a section holds.
+ * The recipe props grouped by reader intent: the sections an MCP client
+ * explains the surface through. The membership is joined here, so a caller
+ * never re-derives which props a section holds. Same JSON as the utility
+ * organization this replaces — members are prop names now, not classes.
  */
 export const organization = oc
   .input(v.object({ text: ThemeText }))
@@ -63,15 +64,18 @@ const os = implement(presetContract);
 const organizationHandler = os.preset.organization.handler(({ input }) => {
   const parsed: ParseResult = parseTokens(input.text);
   if (!parsed.ok) return { error: parsed.error, sections: [] };
-  const catalog = describeCatalog(parsed.tree);
+  // Valid JSON: parseTokens just parsed this same text.
+  const catalog = describeRecipeCatalog({ theme: JSON.parse(input.text) });
   return {
     error: null,
-    sections: SECTIONS.map((section) => ({
+    sections: RECIPE_SECTIONS.map((section) => ({
       id: section.id,
       title: section.title,
       blurb: section.blurb,
-      sample: section.sample ?? null,
-      utilities: utilitiesFor(section, catalog),
+      // The catalog names demo kinds freely; the contract holds the closed
+      // set, so a kind that stops existing renders nothing, not garbage.
+      sample: SAMPLES.find((kind) => kind === section.sample) ?? null,
+      utilities: propsFor(section, catalog.families),
     })),
   };
 });

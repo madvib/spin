@@ -43,6 +43,29 @@
       "$description": "The stroke the badge draws around itself, so a small shape holds apart from the page. Zero leaves it a bare fill with no edge."
     }
   },
+  "button": {
+    "$description": "The button's own motion: how far it lifts on hover and presses on activation. Zero is still; a theme with physical buttons answers in pixels.",
+    "hover-lift-x": {
+      "$type": "dimension",
+      "$value": "0",
+      "$description": "Sideways lift on hover."
+    },
+    "hover-lift-y": {
+      "$type": "dimension",
+      "$value": "0",
+      "$description": "Vertical lift on hover."
+    },
+    "active-x": {
+      "$type": "dimension",
+      "$value": "0",
+      "$description": "Sideways press on activation."
+    },
+    "active-y": {
+      "$type": "dimension",
+      "$value": "0",
+      "$description": "Vertical press on activation."
+    }
+  },
   "table": {
     "$description": "The table's own decisions: the weight of a column's heading, the ink of the rule under a row, and the fill a striped row wears.",
     "rule": {
@@ -71,6 +94,16 @@
       "$type": "shadow",
       "$value": "none",
       "$description": "Resting shadow around the checkbox."
+    },
+    "resting": {
+      "$type": "shadow",
+      "$value": "var(--checkbox-shadow), inset 0 var(--border-width) calc(var(--border-width) * 2) 0 rgba(0, 0, 0, calc(var(--checkbox-depth) * 0.1)), inset 0 calc(-1 * var(--border-width)) 0 0 rgba(255, 255, 255, calc(var(--checkbox-depth) * 0.1)), inset 0 0 0 0 rgba(0, 0, 0, 0), 0 0 0 0 rgba(0, 0, 0, 0)",
+      "$description": "The unchecked checkbox: depth-driven inset light over the resting shadow."
+    },
+    "checked": {
+      "$type": "shadow",
+      "$value": "var(--checkbox-shadow), inset 0 0 0 0 rgba(0, 0, 0, 0), inset 0 calc(-1 * var(--border-width)) 0 0 rgba(255, 255, 255, 0), inset 0 var(--spacing-2) calc(-1 * var(--spacing-1)) 0 rgba(255, 255, 255, calc(var(--checkbox-depth) * 0.1)), inset 0 var(--border-width) 0 0 rgba(0, 0, 0, calc(var(--checkbox-depth) * 0.1))",
+      "$description": "The checked or mixed checkbox: depth-driven inset light over the resting shadow."
     }
   },
   "switch": {

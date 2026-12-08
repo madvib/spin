@@ -1,4 +1,6 @@
 <script lang="ts">
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { modePicker } from "../mode-picker.presentation.ts";
 
 const s = modePicker({ defaultValue: "system" });
@@ -6,14 +8,14 @@ const s = modePicker({ defaultValue: "system" });
 
 <button
   {...s.Trigger({
-    base: "bare inline-flex items-center gap-2 rounded-full border bg-surface px-3 py-1 transition-colors hover:bg-surface-raised",
-    disabled: "opacity-50 cursor-not-allowed",
+    base: `button-bare ${ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.full, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[1], transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface_raised } } })}`,
+    disabled: ui({ opacity: 0.5, cursor: "not-allowed" }),
   })}
 >
-  <span {...s.Icon({ base: "inline-flex h-4 w-4 items-center justify-center" })}>
-    <span class="inline-block i-lucide-sun h-4 w-4" show={s.singleMode ? s.resolvedMode === "light" : s.value === "light"}></span>
-    <span class="inline-block i-lucide-moon h-4 w-4" show={s.singleMode ? s.resolvedMode === "dark" : s.value === "dark"}></span>
-    <span class="inline-block i-lucide-monitor h-4 w-4" show={!s.singleMode && s.value === "system"}></span>
+  <span {...s.Icon({ base: ui({ display: "inline-flex", height: tokens.spacing[4], width: tokens.spacing[4], alignItems: "center", justifyContent: "center" }) })}>
+    <span class={`i-lucide-sun ${ui({ display: "inline-block", height: tokens.spacing[4], width: tokens.spacing[4] })}`} show={s.singleMode ? s.resolvedMode === "light" : s.value === "light"}></span>
+    <span class={`i-lucide-moon ${ui({ display: "inline-block", height: tokens.spacing[4], width: tokens.spacing[4] })}`} show={s.singleMode ? s.resolvedMode === "dark" : s.value === "dark"}></span>
+    <span class={`i-lucide-monitor ${ui({ display: "inline-block", height: tokens.spacing[4], width: tokens.spacing[4] })}`} show={!s.singleMode && s.value === "system"}></span>
   </span>
   <span {...s.Label()}>{s.singleMode ? s.resolvedMode : s.value}</span>
 </button>

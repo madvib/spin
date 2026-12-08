@@ -79,8 +79,10 @@ import CommandPalette from "./CommandPalette.tsx";
  * a rule below itself, so it reads as a different thing from the page under
  * it — the same separation the mark has from the concerns in the rail.
  */
-const BAR =
-  "flex h-10 shrink-0 items-center gap-2 border-b bg-surface-raised px-3";
+import { cx, em, mix, rem, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { button, panel } from "@spinjs/recipes/primitives";
+const BAR = "flex h-10 shrink-0 items-center gap-2 border-b bg-surface-raised px-3";
 
 /**
  * A glyph button in the bar.
@@ -97,8 +99,7 @@ const ICON_BUTTON =
 
 const VERBS = "flex items-center gap-2";
 
-const EDIT_PILL =
-  "inline-flex items-center rounded-full border bg-surface";
+const EDIT_PILL = "inline-flex items-center rounded-full border bg-surface";
 
 export default function TopBar() {
   /** The theme being edited. */
@@ -167,63 +168,188 @@ export default function TopBar() {
   }
 
   return (
-    <header
-      aria-label="Document controls"
-      class={BAR}
-    >
-      {
-        /*
+    <header aria-label="Document controls" class={BAR}>
+      {/*
           What the studio is showing: the seat pill — mode, theme, and the
           badge naming the seat. The facts the sentence narrated live on the
           badge's hover card now.
-        */
-      }
-      <div class="flex min-w-0 flex-1 items-center justify-start">
+        */}
+      <div
+        class={ui({
+          display: "flex",
+          minWidth: 0,
+          flex: 1,
+          alignItems: "center",
+          justifyContent: "start",
+        })}
+      >
         <StudioNav />
       </div>
 
-      <div class="flex shrink-0 items-center justify-center">
+      <div
+        class={ui({
+          display: "flex",
+          flexShrink: 0,
+          alignItems: "center",
+          justifyContent: "center",
+        })}
+      >
         <CommandPalette />
       </div>
 
-      <div class="flex shrink-0 items-center justify-end gap-2">
+      <div
+        class={ui({
+          display: "flex",
+          flexShrink: 0,
+          alignItems: "center",
+          justifyContent: "end",
+          gap: tokens.spacing[2],
+        })}
+      >
         <Show when={projectRole() === "consumer"}>
-          <span data-testid="project-role-badge" class="inline-flex items-center gap-1 rounded-full border bg-surface px-2 py-1 type-caption text-muted">
-            <span class="i-lucide-lock icon-sm" aria-hidden="true" />
+          <span
+            data-testid="project-role-badge"
+            class={ui({
+              display: "inline-flex",
+              alignItems: "center",
+              gap: tokens.spacing[1],
+              borderRadius: tokens.radius.full,
+              borderWidth: tokens.border.width,
+              borderStyle: "solid",
+              borderColor: tokens.color.border,
+              backgroundColor: tokens.color.surface,
+              paddingInline: tokens.spacing[2],
+              paddingBlock: tokens.spacing[1],
+              textStyle: "caption",
+              color: tokens.color.text_muted,
+            })}
+          >
+            <span
+              class={cx(
+                "i-lucide-lock",
+                ui({
+                  display: "inline-block",
+                  verticalAlign: em(-0.125),
+                  fontSize: tokens.icon.sm,
+                }),
+              )}
+              aria-hidden="true"
+            />
             <span>App → {dsName()}</span>
           </span>
         </Show>
         <div class={VERBS}>
           <Show when={draft() !== undefined}>
-            <span class="relative inline-flex items-center">
+            <span
+              class={cx(
+                "group",
+                ui({ position: "relative", display: "inline-flex", alignItems: "center" }),
+              )}
+            >
               <button
                 type="button"
                 data-testid="draft-review"
-                class="bare inline-flex h-8 items-center gap-1 rounded-full border border-primary bg-surface px-3 type-caption-emphasized text-primary"
+                class={cx(
+                  button({ tone: "bare" }),
+                  ui({
+                    display: "inline-flex",
+                    height: tokens.spacing[8],
+                    alignItems: "center",
+                    gap: tokens.spacing[1],
+                    borderRadius: tokens.radius.full,
+                    borderWidth: tokens.border.width,
+                    borderStyle: "solid",
+                    borderColor: tokens.color.primary,
+                    backgroundColor: tokens.color.surface,
+                    paddingInline: tokens.spacing[3],
+                    textStyle: "caption-emphasized",
+                    color: tokens.color.primary,
+                  }),
+                )}
                 aria-expanded={reviewOpen()}
                 onClick={() => setReviewOpen(!reviewOpen())}
               >
-                <span class="i-lucide-sparkles icon-sm" aria-hidden="true" />
+                <span
+                  class={cx(
+                    "i-lucide-sparkles",
+                    ui({
+                      display: "inline-block",
+                      verticalAlign: em(-0.125),
+                      fontSize: tokens.icon.sm,
+                    }),
+                  )}
+                  aria-hidden="true"
+                />
                 <span>Draft Review</span>
-                <span class="text-muted">({draft()?.changes.length ?? 0})</span>
+                <span class={ui({ color: tokens.color.text_muted })}>
+                  ({draft()?.changes.length ?? 0})
+                </span>
               </button>
               <Show when={reviewOpen() && draft() !== undefined}>
-                <div class="absolute end-0 top-full z-dropdown mt-2 w-[20rem] rounded-lg border bg-surface-raised p-3 shadow-lg">
-                  <div class="type-label">Agent draft for {theme()}</div>
-                  <div class="mt-2 max-h-[12rem] overflow-y-auto stack-sm">
-                    <For each={draft()?.changes ?? []} fallback={<span class="type-caption text-muted">No token paths changed.</span>}>
+                <div
+                  class={ui({
+                    position: "absolute",
+                    insetInlineEnd: 0,
+                    top: "full",
+                    zIndex: tokens.z_index.dropdown,
+                    marginTop: tokens.spacing[2],
+                    width: rem(20),
+                    borderRadius: tokens.radius.lg,
+                    borderWidth: tokens.border.width,
+                    borderStyle: "solid",
+                    borderColor: tokens.color.border,
+                    backgroundColor: tokens.color.surface_raised,
+                    padding: tokens.spacing[3],
+                    boxShadow: tokens.shadow.lg,
+                  })}
+                >
+                  <div class={ui({ textStyle: "label" })}>Agent draft for {theme()}</div>
+                  <div
+                    class={ui({
+                      marginTop: tokens.spacing[2],
+                      maxHeight: rem(12),
+                      overflowY: "auto",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: tokens.spacing[2],
+                    })}
+                  >
+                    <For
+                      each={draft()?.changes ?? []}
+                      fallback={
+                        <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
+                          No token paths changed.
+                        </span>
+                      }
+                    >
                       {(change) => (
-                        <div class="type-code">
-                          <div class="text-muted">{change.path}</div>
-                          <div><span class="text-semantic-error">{change.before}</span> {"→"} <span class="text-semantic-success">{change.after}</span></div>
+                        <div class={ui({ textStyle: "code" })}>
+                          <div class={ui({ color: tokens.color.text_muted })}>{change.path}</div>
+                          <div>
+                            <span class={ui({ color: tokens.color.semantic.error })}>
+                              {change.before}
+                            </span>{" "}
+                            {"→"}{" "}
+                            <span class={ui({ color: tokens.color.semantic.success })}>
+                              {change.after}
+                            </span>
+                          </div>
                         </div>
                       )}
                     </For>
                   </div>
-                  <div class="mt-3 flex items-center justify-end gap-2">
+                  <div
+                    class={ui({
+                      marginTop: tokens.spacing[3],
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "end",
+                      gap: tokens.spacing[2],
+                    })}
+                  >
                     <button
                       type="button"
-                      class="ghost s-sm"
+                      class={button({ tone: "ghost", size: "sm" })}
                       onClick={() => {
                         rejectAgentDraft(theme());
                         setReviewOpen(false);
@@ -233,7 +359,7 @@ export default function TopBar() {
                     </button>
                     <button
                       type="button"
-                      class="primary s-sm"
+                      class={button({ tone: "primary", size: "sm" })}
                       onClick={() => {
                         void approveAgentDraft(theme()).then((outcome) => {
                           if (outcome.written) setReviewOpen(false);
@@ -247,115 +373,282 @@ export default function TopBar() {
               </Show>
             </span>
           </Show>
-          <Show when={activeThemeWritable()}><div data-testid="edit-pill" class={EDIT_PILL}>
-            <Show when={diverged()}>
-              <span class="relative inline-flex items-center">
+          <Show when={activeThemeWritable()}>
+            <div data-testid="edit-pill" class={EDIT_PILL}>
+              <Show when={diverged()}>
+                <span
+                  class={cx(
+                    "group",
+                    ui({ position: "relative", display: "inline-flex", alignItems: "center" }),
+                  )}
+                >
+                  <button
+                    type="button"
+                    class={ICON_BUTTON}
+                    aria-label="Reload from disk"
+                    onClick={() => {
+                      void reload();
+                    }}
+                  >
+                    <span
+                      class={cx(
+                        "i-lucide-refresh-cw",
+                        ui({
+                          display: "inline-block",
+                          flexShrink: 0,
+                          verticalAlign: em(-0.125),
+                          fontSize: tokens.icon.md,
+                        }),
+                      )}
+                      aria-hidden="true"
+                    />
+                  </button>
+                  <tooltip
+                    class={ui({
+                      insetInlineEnd: 0,
+                      top: "full",
+                      whiteSpace: "nowrap",
+                      states: {
+                        groupHover: { visibility: "visible" },
+                        groupFocus: { visibility: "visible" },
+                      },
+                    })}
+                  >
+                    Re-read this theme from disk
+                  </tooltip>
+                </span>
+                <span
+                  class={ui({
+                    height: tokens.spacing[5],
+                    borderInlineStartWidth: tokens.border.width,
+                    borderStyle: "solid",
+                    borderColor: tokens.color.border,
+                  })}
+                  aria-hidden="true"
+                />
+              </Show>
+              <Show when={dirty() && !diverged()}>
+                <span
+                  class={cx(
+                    "group",
+                    ui({ position: "relative", display: "inline-flex", alignItems: "center" }),
+                  )}
+                >
+                  <button
+                    type="button"
+                    class={ICON_BUTTON}
+                    aria-label="Discard changes"
+                    onClick={discard}
+                  >
+                    <span
+                      class={cx(
+                        "i-lucide-eraser",
+                        ui({
+                          display: "inline-block",
+                          flexShrink: 0,
+                          verticalAlign: em(-0.125),
+                          fontSize: tokens.icon.md,
+                        }),
+                      )}
+                      aria-hidden="true"
+                    />
+                  </button>
+                  <tooltip
+                    class={ui({
+                      insetInlineEnd: 0,
+                      top: "full",
+                      whiteSpace: "nowrap",
+                      states: {
+                        groupHover: { visibility: "visible" },
+                        groupFocus: { visibility: "visible" },
+                      },
+                    })}
+                  >
+                    Drop the edits that have not been saved
+                  </tooltip>
+                </span>
+                <span
+                  class={ui({
+                    height: tokens.spacing[5],
+                    borderInlineStartWidth: tokens.border.width,
+                    borderStyle: "solid",
+                    borderColor: tokens.color.border,
+                  })}
+                  aria-hidden="true"
+                />
+              </Show>
+              <span
+                class={cx(
+                  "group",
+                  ui({
+                    position: "relative",
+                    display: { base: "none", sm: "inline-flex" },
+                    alignItems: "center",
+                  }),
+                )}
+              >
                 <button
                   type="button"
                   class={ICON_BUTTON}
-                  aria-label="Reload from disk"
+                  aria-label="Undo"
+                  disabled={!canUndo()}
+                  onClick={() => undo()}
+                >
+                  <span
+                    class={cx(
+                      "i-lucide-undo-2",
+                      ui({
+                        display: "inline-block",
+                        flexShrink: 0,
+                        verticalAlign: em(-0.125),
+                        fontSize: tokens.icon.md,
+                      }),
+                    )}
+                    aria-hidden="true"
+                  />
+                </button>
+                <tooltip
+                  class={ui({
+                    insetInlineEnd: 0,
+                    top: "full",
+                    whiteSpace: "nowrap",
+                    states: {
+                      groupHover: { visibility: "visible" },
+                      groupFocus: { visibility: "visible" },
+                    },
+                  })}
+                >
+                  Undo
+                </tooltip>
+              </span>
+              <span
+                class={ui({
+                  display: { base: "none", sm: "inline-block" },
+                  height: tokens.spacing[5],
+                  borderInlineStartWidth: tokens.border.width,
+                  borderStyle: "solid",
+                  borderColor: tokens.color.border,
+                })}
+                aria-hidden="true"
+              />
+              <span
+                class={cx(
+                  "group",
+                  ui({
+                    position: "relative",
+                    display: { base: "none", sm: "inline-flex" },
+                    alignItems: "center",
+                  }),
+                )}
+              >
+                <button
+                  type="button"
+                  class={ICON_BUTTON}
+                  aria-label="Redo"
+                  disabled={!canRedo()}
+                  onClick={() => redo()}
+                >
+                  <span
+                    class={cx(
+                      "i-lucide-redo-2",
+                      ui({
+                        display: "inline-block",
+                        flexShrink: 0,
+                        verticalAlign: em(-0.125),
+                        fontSize: tokens.icon.md,
+                      }),
+                    )}
+                    aria-hidden="true"
+                  />
+                </button>
+                <tooltip
+                  class={ui({
+                    insetInlineEnd: 0,
+                    top: "full",
+                    whiteSpace: "nowrap",
+                    states: {
+                      groupHover: { visibility: "visible" },
+                      groupFocus: { visibility: "visible" },
+                    },
+                  })}
+                >
+                  Redo
+                </tooltip>
+              </span>
+              <span
+                class={ui({
+                  display: { base: "none", sm: "inline-block" },
+                  height: tokens.spacing[5],
+                  borderInlineStartWidth: tokens.border.width,
+                  borderStyle: "solid",
+                  borderColor: tokens.color.border,
+                })}
+                aria-hidden="true"
+              />
+              <span
+                class={cx(
+                  "group",
+                  ui({ position: "relative", display: "inline-flex", alignItems: "center" }),
+                )}
+              >
+                <button
+                  type="button"
+                  data-testid="save"
+                  class={ICON_BUTTON}
+                  aria-label={dirty() || diverged() ? "Save to disk" : "Saved"}
+                  disabled={!dirty()}
                   onClick={() => {
-                    void reload();
+                    void saveThemeToDisk(theme());
                   }}
                 >
                   <span
-                    class="inline-block shrink-0 icon-md i-lucide-refresh-cw"
+                    class={cx(
+                      "i-lucide-save",
+                      ui({
+                        display: "inline-block",
+                        flexShrink: 0,
+                        verticalAlign: em(-0.125),
+                        fontSize: tokens.icon.md,
+                      }),
+                    )}
                     aria-hidden="true"
                   />
                 </button>
-                <tooltip class="end-0 top-full whitespace-nowrap peer-hover:visible peer-focus-visible:visible">
-                  Re-read this theme from disk
-                </tooltip>
-              </span>
-              <span class="h-5 border-s" aria-hidden="true" />
-            </Show>
-            <Show when={dirty() && !diverged()}>
-              <span class="relative inline-flex items-center">
-                <button
-                  type="button"
-                  class={ICON_BUTTON}
-                  aria-label="Discard changes"
-                  onClick={discard}
+                <tooltip
+                  class={ui({
+                    insetInlineEnd: 0,
+                    top: "full",
+                    whiteSpace: "nowrap",
+                    states: {
+                      groupHover: { visibility: "visible" },
+                      groupFocus: { visibility: "visible" },
+                    },
+                  })}
                 >
-                  <span
-                    class="inline-block shrink-0 icon-md i-lucide-eraser"
-                    aria-hidden="true"
-                  />
-                </button>
-                <tooltip class="end-0 top-full whitespace-nowrap peer-hover:visible peer-focus-visible:visible">
-                  Drop the edits that have not been saved
+                  {diverged()
+                    ? "The file changed on disk — reload from disk first"
+                    : dirty()
+                      ? "Save to disk"
+                      : "Saved"}
                 </tooltip>
               </span>
-              <span class="h-5 border-s" aria-hidden="true" />
-            </Show>
-            <span class="relative hidden items-center sm:inline-flex">
-              <button
-                type="button"
-                class={ICON_BUTTON}
-                aria-label="Undo"
-                disabled={!canUndo()}
-                onClick={() => undo()}
-              >
-                <span
-                  class="inline-block shrink-0 icon-md i-lucide-undo-2"
-                  aria-hidden="true"
-                />
-              </button>
-              <tooltip class="end-0 top-full whitespace-nowrap peer-hover:visible peer-focus-visible:visible">
-                Undo
-              </tooltip>
-            </span>
-            <span class="hidden h-5 border-s sm:inline-block" aria-hidden="true" />
-            <span class="relative hidden items-center sm:inline-flex">
-              <button
-                type="button"
-                class={ICON_BUTTON}
-                aria-label="Redo"
-                disabled={!canRedo()}
-                onClick={() => redo()}
-              >
-                <span
-                  class="inline-block shrink-0 icon-md i-lucide-redo-2"
-                  aria-hidden="true"
-                />
-              </button>
-              <tooltip class="end-0 top-full whitespace-nowrap peer-hover:visible peer-focus-visible:visible">
-                Redo
-              </tooltip>
-            </span>
-            <span class="hidden h-5 border-s sm:inline-block" aria-hidden="true" />
-            <span class="relative inline-flex items-center">
-              <button
-                type="button"
-                data-testid="save"
-                class={ICON_BUTTON}
-                aria-label={dirty() || diverged() ? "Save to disk" : "Saved"}
-                disabled={!dirty()}
-                onClick={() => {
-                  void saveThemeToDisk(theme());
-                }}
-              >
-                <span
-                  class="inline-block shrink-0 icon-md i-lucide-save"
-                  aria-hidden="true"
-                />
-              </button>
-              <tooltip class="end-0 top-full whitespace-nowrap peer-hover:visible peer-focus-visible:visible">
-                {diverged()
-                  ? "The file changed on disk — reload from disk first"
-                  : dirty()
-                  ? "Save to disk"
-                  : "Saved"}
-              </tooltip>
-            </span>
-          </div></Show>
+            </div>
+          </Show>
           <SeatPill />
           <StudioOverflow />
         </div>
       </div>
       <Show when={pendingSaveCopy()}>
         <div
-          class="fixed inset-0 z-modal flex items-center justify-center bg-surface/60"
+          class={ui({
+            position: "fixed",
+            inset: 0,
+            zIndex: tokens.z_index.modal,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: mix(tokens.color.surface, "transparent", 60),
+          })}
           onClick={(event) => {
             if (event.target === event.currentTarget) closeSaveCopy();
           }}
@@ -366,23 +659,38 @@ export default function TopBar() {
           <dialog
             open
             aria-label="Save as project theme"
-            class="stack panel w-[20rem]"
+            class={cx(
+              panel({}).root,
+              ui({
+                display: "flex",
+                flexDirection: "column",
+                gap: tokens.spacing[4],
+                width: rem(20),
+              }),
+            )}
           >
-            <div class="split">
+            <div
+              class={ui({
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "between",
+                gap: tokens.spacing[4],
+              })}
+            >
               <h2>Save as project theme</h2>
               <button
                 type="button"
-                class="secondary s-sm"
+                class={button({ tone: "secondary", size: "sm" })}
                 onClick={() => closeSaveCopy()}
               >
                 Close
               </button>
             </div>
-            <p class="text-muted">
-              This theme is read-only here. Save your edits as a project
-              theme in <code>spin/</code>.
+            <p class={ui({ color: tokens.color.text_muted })}>
+              This theme is read-only here. Save your edits as a project theme in <code>spin/</code>
+              .
             </p>
-            <div class="flex flex-col gap-1">
+            <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
               <label for="save-copy-name">Theme name</label>
               <input
                 id="save-copy-name"
@@ -403,15 +711,22 @@ export default function TopBar() {
             </div>
             <Show when={copyProblem()}>
               {(msg) => (
-                <p class="text-semantic-error" role="alert">
+                <p class={ui({ color: tokens.color.semantic.error })} role="alert">
                   {msg()}
                 </p>
               )}
             </Show>
-            <div class="row justify-end">
+            <div
+              class={ui({
+                display: "flex",
+                alignItems: "center",
+                gap: tokens.spacing[4],
+                justifyContent: "end",
+              })}
+            >
               <button
                 type="button"
-                class="secondary"
+                class={button({ tone: "secondary" })}
                 onClick={() => closeSaveCopy()}
               >
                 Cancel

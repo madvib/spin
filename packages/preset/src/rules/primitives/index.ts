@@ -14,10 +14,9 @@ const CONSUMER_VARS: Partial<Record<keyof typeof PRIMITIVE_SHEET_CSS, readonly s
   swatch: ["--swatch"],
 };
 
-const EXPLICIT_TRIGGERS: Partial<Record<keyof typeof PRIMITIVE_SHEET_CSS, readonly string[]>> = {
-  field: ["input", "textarea", "select"],
-  swatch: ["swatch"],
-};
+// Trial: prefixed variant tokens are unique per root, so no sheet needs tag
+// attachment to dodge collisions; derivation alone scopes every block.
+const EXPLICIT_TRIGGERS: Partial<Record<keyof typeof PRIMITIVE_SHEET_CSS, readonly string[]>> = {};
 
 export const PRIMITIVE_SHEETS: Readonly<Record<string, PrimitiveStyleSource>> = Object.fromEntries(
   (Object.keys(PRIMITIVE_SHEET_CSS) as Array<keyof typeof PRIMITIVE_SHEET_CSS>).map((root) => [

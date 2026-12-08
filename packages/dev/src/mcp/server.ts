@@ -170,9 +170,9 @@ export function buildSpinMcpServer(client: SpinClient): McpServer {
   server.registerTool(
     "utility",
     {
-      title: "Utility classes",
+      title: "Style props",
       description:
-        "The utility classes a theme can produce, grouped by reader intent (colors, spacing, typography, …) with each section's purpose.",
+        "The style props a theme can produce, grouped by reader intent (colors, spacing, typography, …) with each section's purpose.",
       inputSchema: { theme },
     },
     async ({ theme }) => {

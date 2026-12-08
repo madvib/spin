@@ -1,29 +1,31 @@
 <script lang="ts">
+import { outset, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
   import { fileUpload } from "../file-upload.presentation.ts";
 
   const s = fileUpload({ multiple: true });
 </script>
 
-<div {...s.Root({ base: "w-full" })}>
+<div {...s.Root({ base: ui({ width: "full" }) })}>
   <div {...s.Dropzone({
-    base: "flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-surface px-4 py-6 text-center transition-colors duration-fast ease-decelerate",
-    dragging: "border-primary bg-surface-raised",
-    focused: "ring-2 ring-border-strong",
+    base: ui({ display: "flex", cursor: "pointer", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "dashed", backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[4], paddingBlock: tokens.spacing[6], textAlign: "center", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+    dragging: ui({ borderColor: tokens.color.primary, backgroundColor: tokens.color.surface_raised }),
+    focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
   })}>
-    <span class="i-lucide-clipboard-paste text-muted" aria-hidden="true"></span>
-    <span {...s.Label({ base: "type-label" })}>Click or paste clipboard files</span>
-    <span class="type-caption text-muted">Screenshots and copied attachments</span>
+    <span class={`i-lucide-clipboard-paste ${ui({ color: tokens.color.text_muted })}`} aria-hidden="true"></span>
+    <span {...s.Label({ base: ui({ textStyle: "label" }) })}>Click or paste clipboard files</span>
+    <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>Screenshots and copied attachments</span>
   </div>
 
   <input {...s.HiddenInput()} />
 
-  <div {...s.ItemGroup({ base: "mt-2 flex flex-col gap-1" })}>
+  <div {...s.ItemGroup({ base: ui({ marginTop: tokens.spacing[2], display: "flex", flexDirection: "column", gap: tokens.spacing[1] }) })}>
     <template for={s.getAcceptedRows()} as={row} key={row.value}>
-      <div {...s.Item(row, { base: "flex items-center justify-between gap-2 rounded-md border bg-surface-raised px-3 py-1" })}>
-        <span {...s.ItemName(row, { base: "min-w-0 flex-1 truncate type-body" })}>{row.value}</span>
-        <span class="shrink-0 type-caption text-muted tabular-nums">{s.getItemSizeText(row)}</span>
-        <button {...s.ItemDeleteTrigger(row, { base: "ghost icon s-sm" })}>
-          <span class="i-lucide-x type-caption" aria-hidden="true"></span>
+      <div {...s.Item(row, { base: ui({ display: "flex", alignItems: "center", justifyContent: "between", gap: tokens.spacing[2], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[1] }) })}>
+        <span {...s.ItemName(row, { base: ui({ minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textStyle: "body" }) })}>{row.value}</span>
+        <span class={ui({ flexShrink: 0, textStyle: "caption", color: tokens.color.text_muted, fontVariantNumeric: "tabular-nums" })}>{s.getItemSizeText(row)}</span>
+        <button {...s.ItemDeleteTrigger(row, { base: "button-ghost button-icon-only button-sm" })}>
+          <span class={`i-lucide-x ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span>
         </button>
       </div>
     </template>

@@ -1,15 +1,17 @@
 <script lang="ts">
+import { tokens } from "@spinjs/theme/tokens";
+import { rem, ui } from "@spinjs/recipes/runtime";
 import { combobox } from "@spinjs/components/combobox";
 
 const s = combobox({});
 </script>
 
-<div {...s.Root({ base: "relative w-full" })}>
-  <div {...s.Control({ base: "relative" })}>
+<div {...s.Root({ base: ui({ position: "relative", width: "full" }) })}>
+  <div {...s.Control({ base: ui({ position: "relative" }) })}>
     <button
       data-testid="token-combobox-trigger"
       {...s.Trigger({ focusable: true }, {
-        base: "bare flex w-full cursor-pointer items-center gap-2 rounded-md border border-dashed bg-surface px-2 py-1 text-left shadow-none hover:border-primary",
+        base: `button-bare ${ui({ display: "flex", width: "full", cursor: "pointer", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "dashed", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textAlign: "left", boxShadow: "none", states: { hover: { borderColor: tokens.color.primary } } })}`,
       })}
     >
       <span show={!s.inputValue} class="i-lucide-swatch-book inline-block shrink-0 icon-sm" aria-hidden="true"></span>
@@ -17,23 +19,23 @@ const s = combobox({});
       <span {...s.TriggerIndicator()}><span class="inline-block icon-sm i-lucide-chevron-down" aria-hidden="true"></span></span>
     </button>
     <div {...s.Positioner({
-      base: "absolute left-0 top-full z-dropdown mt-1 w-max min-w-[16rem] max-w-[24rem] origin-top transition duration-fast ease-decelerate",
+      base: ui({ position: "absolute", left: 0, top: "full", zIndex: tokens.z_index.dropdown, marginTop: tokens.spacing[1], width: "max-content", minWidth: rem(16), maxWidth: rem(24), transformOrigin: "top", transitionProperty: "default", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
       closed: "pointer-events-none invisible scale-95 opacity-0",
     })}>
-      <div {...s.Content({ base: "overflow-hidden rounded-lg border bg-surface-raised shadow-lg" })}>
+      <div {...s.Content({ base: ui({ overflow: "hidden", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, boxShadow: tokens.shadow.lg }) })}>
         <div class="border-b p-1">
           <input
             data-testid="token-combobox-input"
             placeholder="Search the palette…"
-            {...s.Input({ base: "w-full placeholder:text-muted" })}
+            {...s.Input({ base: ui({ width: "full", states: { placeholder: { color: tokens.color.text_muted } } }) })}
           />
         </div>
-        <div {...s.List({ base: "max-h-[15rem] overflow-y-auto p-1" })}>
+        <div {...s.List({ base: ui({ maxHeight: rem(15), overflowY: "auto", padding: tokens.spacing[1] }) })}>
           <template for={s.getBlocks()} as={block} key={block.id}>
-            <div {...s.ItemGroup(block, { base: "py-1" })}>
-              <span {...s.ItemGroupLabel(block, { base: "block px-2 py-1 type-caption-emphasized text-muted" })}>{block.label}</span>
+            <div {...s.ItemGroup(block, { base: ui({ paddingBlock: tokens.spacing[1] }) })}>
+              <span {...s.ItemGroupLabel(block, { base: ui({ display: "block", paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "caption-emphasized", color: tokens.color.text_muted }) })}>{block.label}</span>
               <template for={s.getRows(block)} as={row} key={row.value}>
-                <div {...s.Item(row, { base: "relative flex cursor-pointer select-none items-center gap-3 rounded-md px-2 py-1 type-body hover:bg-surface-sunken" })}>
+                <div {...s.Item(row, { base: ui({ position: "relative", display: "flex", cursor: "pointer", userSelect: "none", alignItems: "center", gap: tokens.spacing[3], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body", states: { hover: { backgroundColor: tokens.color.surface_sunken } } }) })}>
                   <swatch show={!row.meta?.kind || row.meta?.kind === "color"} class="shrink-0" aria-hidden="true" style={'--swatch: ' + (row.meta?.swatch ?? 'transparent')}></swatch>
                   <span show={row.meta?.kind === "family"} class="shrink-0 type-body" aria-hidden="true" style={'font-family: ' + (row.meta?.sample ?? 'inherit')}>Ag</span>
                   <span show={row.meta?.kind === "size"} class="shrink-0" aria-hidden="true" style={'font-size: ' + (row.meta?.sample ?? 'inherit')}>Ag</span>
@@ -41,8 +43,8 @@ const s = combobox({});
                   <span show={row.meta?.kind === "tracking"} class="shrink-0 type-body" aria-hidden="true" style={'letter-spacing: ' + (row.meta?.sample ?? 'normal')}>Ag</span>
                   <span show={row.meta?.kind === "leading"} class="shrink-0 type-body" aria-hidden="true" style={'line-height: ' + (row.meta?.sample ?? 'normal')}>Ag</span>
                   <span show={row.meta?.kind === "value"} class="shrink-0 type-code text-muted" aria-hidden="true">{row.meta?.sample}</span>
-                  <span {...s.ItemText(row, { base: "min-w-0 flex-1 break-all" })}>{row.label}</span>
-                  <span {...s.ItemIndicator(row, { base: "shrink-0 type-caption text-primary" })}><span class="inline-block icon-sm i-lucide-check" aria-hidden="true"></span></span>
+                  <span {...s.ItemText(row, { base: ui({ minWidth: 0, flex: 1, wordBreak: "break-all" }) })}>{row.label}</span>
+                  <span {...s.ItemIndicator(row, { base: ui({ flexShrink: 0, textStyle: "caption", color: tokens.color.primary }) })}><span class="inline-block icon-sm i-lucide-check" aria-hidden="true"></span></span>
                 </div>
               </template>
             </div>

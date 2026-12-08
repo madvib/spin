@@ -1,4 +1,6 @@
 <script lang="ts">
+import { rem, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { colorPicker } from "../color-picker.presentation.ts";
 
 const s = colorPicker({
@@ -7,31 +9,31 @@ const s = colorPicker({
   inline: true,
 });
 </script>
-<div {...s.Root({ base: "mx-auto w-full max-w-[16rem] rounded-lg border bg-surface-raised p-4 shadow-sm" })}>
-  <div class="mb-3 flex items-center justify-between">
+<div {...s.Root({ base: ui({ marginInline: "auto", width: "full", maxWidth: rem(16), borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4], boxShadow: tokens.shadow.sm }) })}>
+  <div class={ui({ marginBottom: tokens.spacing[3], display: "flex", alignItems: "center", justifyContent: "between" })}>
     <label {...s.Label()}>Inline Picker</label>
-    <span {...s.ValueText({ base: "rounded-md border bg-surface px-2 py-1 type-code" })}>{s.valueAsString}</span>
+    <span {...s.ValueText({ base: ui({ borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "code" }) })}>{s.valueAsString}</span>
   </div>
-  <div {...s.Content({ base: "flex flex-col gap-3" })}>
-    <div {...s.Area({ base: "relative h-40 w-full rounded-md border" })}>
-      <div {...s.AreaBackground({ base: "absolute inset-0 rounded-md" })}>
-        <div class="absolute inset-0 rounded-md"
+  <div {...s.Content({ base: ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[3] }) })}>
+    <div {...s.Area({ base: ui({ position: "relative", height: tokens.spacing[40], width: "full", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border }) })}>
+      <div {...s.AreaBackground({ base: ui({ position: "absolute", inset: 0, borderRadius: tokens.radius.md }) })}>
+        <div class={ui({ position: "absolute", inset: 0, borderRadius: tokens.radius.md })}
           style="background-image: linear-gradient(to right, #fff, rgba(255, 255, 255, 0))"></div>
-        <div class="absolute inset-0 rounded-md"
+        <div class={ui({ position: "absolute", inset: 0, borderRadius: tokens.radius.md })}
           style="background-image: linear-gradient(to top, #000, rgba(0, 0, 0, 0))"></div>
       </div>
-      <div {...s.AreaThumb({ base: "absolute h-4 w-4 rounded-full border-2 border-solid border-on-primary shadow-lg" })}></div>
+      <div {...s.AreaThumb({ base: ui({ position: "absolute", height: tokens.spacing[4], width: tokens.spacing[4], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", borderColor: tokens.color.on_primary, boxShadow: tokens.shadow.lg }) })}></div>
     </div>
-    <div {...s.ChannelSlider({ channel: "hue" }, { base: "flex items-center gap-2" })}>
-      <span {...s.ChannelSliderLabel({ channel: "hue" }, { base: "w-12 type-caption text-muted" })}>Hue</span>
-      <div {...s.ChannelSliderTrack({ channel: "hue" }, { base: "relative h-3 flex-1 rounded-full border" })}>
-        <div {...s.ChannelSliderThumb({ channel: "hue" }, { base: "absolute h-4 w-4 rounded-full border-2 border-solid border-on-primary shadow-lg" })}></div>
+    <div {...s.ChannelSlider({ channel: "hue" }, { base: ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] }) })}>
+      <span {...s.ChannelSliderLabel({ channel: "hue" }, { base: ui({ width: tokens.spacing[12], textStyle: "caption", color: tokens.color.text_muted }) })}>Hue</span>
+      <div {...s.ChannelSliderTrack({ channel: "hue" }, { base: ui({ position: "relative", height: tokens.spacing[3], flex: 1, borderRadius: tokens.radius.full, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border }) })}>
+        <div {...s.ChannelSliderThumb({ channel: "hue" }, { base: ui({ position: "absolute", height: tokens.spacing[4], width: tokens.spacing[4], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", borderColor: tokens.color.on_primary, boxShadow: tokens.shadow.lg }) })}></div>
       </div>
     </div>
-    <div {...s.ChannelSlider({ channel: "alpha" }, { base: "flex items-center gap-2" })}>
-      <span {...s.ChannelSliderLabel({ channel: "alpha" }, { base: "w-12 type-caption text-muted" })}>Alpha</span>
-      <div {...s.ChannelSliderTrack({ channel: "alpha" }, { base: "relative h-3 flex-1 rounded-full border" })}>
-        <div {...s.ChannelSliderThumb({ channel: "alpha" }, { base: "absolute h-4 w-4 rounded-full border-2 border-solid border-on-primary shadow-lg" })}></div>
+    <div {...s.ChannelSlider({ channel: "alpha" }, { base: ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] }) })}>
+      <span {...s.ChannelSliderLabel({ channel: "alpha" }, { base: ui({ width: tokens.spacing[12], textStyle: "caption", color: tokens.color.text_muted }) })}>Alpha</span>
+      <div {...s.ChannelSliderTrack({ channel: "alpha" }, { base: ui({ position: "relative", height: tokens.spacing[3], flex: 1, borderRadius: tokens.radius.full, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border }) })}>
+        <div {...s.ChannelSliderThumb({ channel: "alpha" }, { base: ui({ position: "absolute", height: tokens.spacing[4], width: tokens.spacing[4], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", borderColor: tokens.color.on_primary, boxShadow: tokens.shadow.lg }) })}></div>
       </div>
     </div>
     <input type="hidden" {...s.HiddenInput()} />

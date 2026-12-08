@@ -5,16 +5,12 @@ import { A } from "@solidjs/router";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { setTheme, theme } from "@spinjs/kit";
-import {
-  Chip,
-  Code,
-  PageHeader,
-  PropList,
-  Section,
-  type PropEntry,
-} from "../../../ui/index.ts";
+import { Chip, Code, PageHeader, PropList, Section, type PropEntry } from "../../../ui/index.ts";
 import { themeSummaries, type ThemeSummary } from "../../../markdown/theme-docs.ts";
 import { THEMES_SNIPPETS } from "./themes.snippets.ts";
+import { ch, cx, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { button } from "@spinjs/recipes/primitives";
 
 const MODEL_ITEMS: readonly PropEntry[] = [
   {
@@ -66,57 +62,85 @@ const SWATCH_ROLES: readonly {
 
 export default function ThemesOverview(): JSX.Element {
   const languages = themeSummaries();
-  const [selectedName, setSelectedName] = createSignal<string>(
-    languages[0]?.name ?? "minimal",
-  );
+  const [selectedName, setSelectedName] = createSignal<string>(languages[0]?.name ?? "minimal");
   const selected = createMemo<ThemeSummary>(
-    () =>
-      languages.find((item) => item.name === selectedName()) ?? languages[0]!,
+    () => languages.find((item) => item.name === selectedName()) ?? languages[0]!,
   );
 
   return (
-    <main class="flex flex-col">
+    <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
         title="Themes & Tokens"
         lede="One source of truth for everything the browser paints."
       />
 
       <Section id="contract" title="The theme is the design contract">
-        <p class="max-w-prose">
-          A Spin theme is not a stylesheet. It is the set of decisions that every
-          stylesheet, utility, primitive, and copied component reads.
+        <p class={ui({ maxWidth: ch(65) })}>
+          A Spin theme is not a stylesheet. It is the set of decisions that every stylesheet,
+          utility, primitive, and copied component reads.
         </p>
-        <p class="max-w-prose text-muted">
+        <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
           This is the design system the rest of Spin spends. Start with the{" "}
-          <A href="/docs/getting-started/design-systems">Design systems guide</A>{" "}
-          for the model, or use <A href="/studio">Studio</A> to shape it visually.
+          <A href="/docs/getting-started/design-systems">Design systems guide</A> for the model, or
+          use <A href="/studio">Studio</A> to shape it visually.
         </p>
-        <p class="max-w-prose">
-          Colors, typography, spacing, radii, shadows, motion, and element
-          defaults are declared once as universal tokens. Change a token at the
-          source and every layer that spends it follows. That is how design stays
-          close to code without turning each screen into a new design exercise.
+        <p class={ui({ maxWidth: ch(65) })}>
+          Colors, typography, spacing, radii, shadows, motion, and element defaults are declared
+          once as universal tokens. Change a token at the source and every layer that spends it
+          follows. That is how design stays close to code without turning each screen into a new
+          design exercise.
         </p>
-        <div class="my-4">
+        <div class={ui({ marginBlock: tokens.spacing[4] })}>
           <PropList items={MODEL_ITEMS} />
         </div>
       </Section>
 
       <Section id="languages" title="Start from a complete design language">
-        <p class="max-w-prose">
-          Spin ships six design languages. Each one is a working design system,
-          not a palette preset: it includes type, spacing, shape, motion, and
-          element defaults that work together.
+        <p class={ui({ maxWidth: ch(65) })}>
+          Spin ships six design languages. Each one is a working design system, not a palette
+          preset: it includes type, spacing, shape, motion, and element defaults that work together.
         </p>
-        <p class="max-w-prose">
-          Select one to inspect its character. Your brand names the language it
-          extends and stores only its own overrides, so improvements to the
-          language can flow through without maintaining a full copy.
+        <p class={ui({ maxWidth: ch(65) })}>
+          Select one to inspect its character. Your brand names the language it extends and stores
+          only its own overrides, so improvements to the language can flow through without
+          maintaining a full copy.
         </p>
 
-        <div class="my-4 flex flex-col gap-4 rounded-lg border bg-surface-raised p-4">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
-            <div class="flex flex-wrap items-center gap-1">
+        <div
+          class={ui({
+            marginBlock: tokens.spacing[4],
+            display: "flex",
+            flexDirection: "column",
+            gap: tokens.spacing[4],
+            borderRadius: tokens.radius.lg,
+            borderWidth: tokens.border.width,
+            borderStyle: "solid",
+            borderColor: tokens.color.border,
+            backgroundColor: tokens.color.surface_raised,
+            padding: tokens.spacing[4],
+          })}
+        >
+          <div
+            class={ui({
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              justifyContent: "between",
+              gap: tokens.spacing[2],
+              borderBottomWidth: tokens.border.width,
+              borderStyle: "solid",
+              borderColor: tokens.color.border,
+              paddingBottom: tokens.spacing[3],
+            })}
+          >
+            <div
+              class={ui({
+                display: "flex",
+                flexWrap: "wrap",
+                alignItems: "center",
+                gap: tokens.spacing[1],
+              })}
+            >
               <For each={languages}>
                 {(item) => {
                   const isSelected = () => selected().name === item.name;
@@ -124,11 +148,44 @@ export default function ThemesOverview(): JSX.Element {
                     <button
                       type="button"
                       onClick={() => setSelectedName(item.name)}
-                      class={`bare cursor-pointer rounded-md border px-3 py-1 transition-colors duration-fast ${
+                      class={
                         isSelected()
-                          ? "border-primary bg-primary text-on-primary type-body-emphasized"
-                          : "border bg-surface text-muted hover:border-strong type-code"
-                      }`}
+                          ? cx(
+                              button({ tone: "bare" }),
+                              ui({
+                                cursor: "pointer",
+                                borderRadius: tokens.radius.md,
+                                borderWidth: tokens.border.width,
+                                borderStyle: "solid",
+                                borderColor: tokens.color.primary,
+                                backgroundColor: tokens.color.primary,
+                                color: tokens.color.on_primary,
+                                paddingInline: tokens.spacing[3],
+                                paddingBlock: tokens.spacing[1],
+                                textStyle: "body-emphasized",
+                                transitionProperty: "colors",
+                                transitionDuration: tokens.motion.duration.fast,
+                              }),
+                            )
+                          : cx(
+                              button({ tone: "bare" }),
+                              ui({
+                                cursor: "pointer",
+                                borderRadius: tokens.radius.md,
+                                borderWidth: tokens.border.width,
+                                borderStyle: "solid",
+                                borderColor: tokens.color.border,
+                                backgroundColor: tokens.color.surface,
+                                color: tokens.color.text_muted,
+                                paddingInline: tokens.spacing[3],
+                                paddingBlock: tokens.spacing[1],
+                                textStyle: "code",
+                                transitionProperty: "colors",
+                                transitionDuration: tokens.motion.duration.fast,
+                                states: { hover: { borderColor: tokens.color.border_strong } },
+                              }),
+                            )
+                      }
                     >
                       {item.name}
                     </button>
@@ -138,7 +195,7 @@ export default function ThemesOverview(): JSX.Element {
             </div>
             <button
               type="button"
-              class="secondary"
+              class={button({ tone: "secondary" })}
               onClick={() => setTheme(selected().name)}
             >
               {theme() === selected().name
@@ -147,34 +204,70 @@ export default function ThemesOverview(): JSX.Element {
             </button>
           </div>
 
-          <div class="flex flex-col gap-3">
-            <div class="flex flex-wrap items-baseline justify-between gap-2">
-              <span class="type-body-emphasized">{selected().name}</span>
-              <div class="flex flex-wrap items-center gap-1">
-                <For each={selected().modes}>
-                  {(item) => <Chip>{item}</Chip>}
-                </For>
+          <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[3] })}>
+            <div
+              class={ui({
+                display: "flex",
+                flexWrap: "wrap",
+                alignItems: "baseline",
+                justifyContent: "between",
+                gap: tokens.spacing[2],
+              })}
+            >
+              <span class={ui({ textStyle: "body-emphasized" })}>{selected().name}</span>
+              <div
+                class={ui({
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  gap: tokens.spacing[1],
+                })}
+              >
+                <For each={selected().modes}>{(item) => <Chip>{item}</Chip>}</For>
               </div>
             </div>
             <Show when={selected().thesis}>
-              <p class="max-w-prose text-muted">{selected().thesis}</p>
+              <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
+                {selected().thesis}
+              </p>
             </Show>
             <div
               data-theme={selected().name}
               data-mode={selected().modes[0] ?? "light"}
-              class="grid grid-cols-2 gap-2 rounded-md border bg-surface p-3 sm:grid-cols-3 md:grid-cols-6"
+              class={ui({
+                display: "grid",
+                gridTemplateColumns: { base: 2, sm: 3, md: 6 },
+                gap: tokens.spacing[2],
+                borderRadius: tokens.radius.md,
+                borderWidth: tokens.border.width,
+                borderStyle: "solid",
+                borderColor: tokens.color.border,
+                backgroundColor: tokens.color.surface,
+                padding: tokens.spacing[3],
+              })}
             >
               <For each={SWATCH_ROLES}>
                 {(role) => {
-                  const swatch = () =>
-                    selected().palette.find((item) => item.path === role.path);
+                  const swatch = () => selected().palette.find((item) => item.path === role.path);
                   return (
-                    <div class="flex flex-col gap-1">
-                      <div
-                        class={`h-8 w-full rounded-sm border ${role.bgClass}`}
-                      />
-                      <span class="type-caption-emphasized">{role.label}</span>
-                      <span class="truncate type-code text-muted">
+                    <div
+                      class={ui({
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: tokens.spacing[1],
+                      })}
+                    >
+                      <div class={`h-8 w-full rounded-sm border ${role.bgClass}`} />
+                      <span class={ui({ textStyle: "caption-emphasized" })}>{role.label}</span>
+                      <span
+                        class={ui({
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                          textStyle: "code",
+                          color: tokens.color.text_muted,
+                        })}
+                      >
                         {swatch()?.value ?? "—"}
                       </span>
                     </div>
@@ -182,12 +275,39 @@ export default function ThemesOverview(): JSX.Element {
                 }}
               </For>
             </div>
-            <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div
+              class={ui({
+                display: "grid",
+                gridTemplateColumns: { base: 2, sm: 4 },
+                gap: tokens.spacing[2],
+              })}
+            >
               <For each={selected().signature}>
                 {(entry) => (
-                  <div class="flex flex-col gap-1 rounded-sm border bg-surface p-2">
-                    <span class="type-code text-muted">{entry.path}</span>
-                    <span class="truncate type-caption-emphasized">
+                  <div
+                    class={ui({
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: tokens.spacing[1],
+                      borderRadius: tokens.radius.sm,
+                      borderWidth: tokens.border.width,
+                      borderStyle: "solid",
+                      borderColor: tokens.color.border,
+                      backgroundColor: tokens.color.surface,
+                      padding: tokens.spacing[2],
+                    })}
+                  >
+                    <span class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
+                      {entry.path}
+                    </span>
+                    <span
+                      class={ui({
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                        textStyle: "caption-emphasized",
+                      })}
+                    >
                       {entry.value}
                     </span>
                   </div>
@@ -197,78 +317,61 @@ export default function ThemesOverview(): JSX.Element {
           </div>
         </div>
 
-        <p class="max-w-prose">
-          A brand stays small because it inherits the language. State the language
-          and the decisions that change:
+        <p class={ui({ maxWidth: ch(65) })}>
+          A brand stays small because it inherits the language. State the language and the decisions
+          that change:
         </p>
-        <div class="my-3">
-          <Code
-            code={THEMES_SNIPPETS.sparseExtends}
-            lang="json"
-            title="spin/acme/tokens.json"
-          />
+        <div class={ui({ marginBlock: tokens.spacing[3] })}>
+          <Code code={THEMES_SNIPPETS.sparseExtends} lang="json" title="spin/acme/tokens.json" />
         </div>
-        <p class="max-w-prose text-muted">
-          Use <code>--vendor</code> only when you need a standalone snapshot of the
-          full language. Most brands should keep the sparse <code>$extends</code>{" "}
-          relationship.
+        <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
+          Use <code>--vendor</code> only when you need a standalone snapshot of the full language.
+          Most brands should keep the sparse <code>$extends</code> relationship.
         </p>
       </Section>
 
       <Section id="axes" title="Four axes compose without collision">
-        <p class="max-w-prose">
-          A page can change its theme, palette, density, and mode independently.
-          Each axis owns a different part of the resolved design, so they layer
-          instead of overwriting one another:
+        <p class={ui({ maxWidth: ch(65) })}>
+          A page can change its theme, palette, density, and mode independently. Each axis owns a
+          different part of the resolved design, so they layer instead of overwriting one another:
         </p>
-        <div class="my-3">
+        <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <Code
             code={THEMES_SNIPPETS.composedAxes}
             lang="html"
             title="Composing theme, palette, density, and mode"
           />
         </div>
-        <p class="max-w-prose">
-          The same attributes work on a nested section. A compact sidebar can keep
-          the page's color and type while tightening its spacing; a callout can
-          use another palette without duplicating the brand.
+        <p class={ui({ maxWidth: ch(65) })}>
+          The same attributes work on a nested section. A compact sidebar can keep the page's color
+          and type while tightening its spacing; a callout can use another palette without
+          duplicating the brand.
         </p>
-        <div class="my-3">
-          <Code
-            code={THEMES_SNIPPETS.nestedFacets}
-            lang="html"
-            title="Scoped composition"
-          />
+        <div class={ui({ marginBlock: tokens.spacing[3] })}>
+          <Code code={THEMES_SNIPPETS.nestedFacets} lang="html" title="Scoped composition" />
         </div>
       </Section>
 
       <Section id="authoring" title="Choose the authoring surface">
-        <p class="max-w-prose">
-          Use <A href="/studio">Studio</A> when you want visual feedback while
-          changing the design. It previews edits in memory, checks contrast and
-          scale invariants, and saves the same token files you would edit by hand.
+        <p class={ui({ maxWidth: ch(65) })}>
+          Use <A href="/studio">Studio</A> when you want visual feedback while changing the design.
+          It previews edits in memory, checks contrast and scale invariants, and saves the same
+          token files you would edit by hand.
         </p>
-        <p class="max-w-prose">
-          Use your editor when you want direct control over the JSON, reviews, and
-          merges. Both paths write the same contract; neither creates a separate
-          runtime theme system.
+        <p class={ui({ maxWidth: ch(65) })}>
+          Use your editor when you want direct control over the JSON, reviews, and merges. Both
+          paths write the same contract; neither creates a separate runtime theme system.
         </p>
-        <div class="my-3">
-          <Code
-            code={THEMES_SNIPPETS.studioConfig}
-            lang="ts"
-            title="spin.ts"
-          />
+        <div class={ui({ marginBlock: tokens.spacing[3] })}>
+          <Code code={THEMES_SNIPPETS.studioConfig} lang="ts" title="spin.ts" />
         </div>
       </Section>
 
-      <p class="max-w-prose text-muted">
-        Continue with <A href="/docs/theme/customization">Theme Files</A>, then
-        use <A href="/docs/theme/palettes">Colors</A>,{" "}
-        <A href="/docs/theme/fonts">Typography</A>, and{" "}
-        <A href="/docs/theme/modes">Light &amp; Dark Modes</A> to shape the
-        individual axes. The complete token list lives in{" "}
-        <A href="/docs/theme/reference">Token Reference</A>.
+      <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
+        Continue with <A href="/docs/theme/customization">Theme Files</A>, then use{" "}
+        <A href="/docs/theme/palettes">Colors</A>, <A href="/docs/theme/fonts">Typography</A>, and{" "}
+        <A href="/docs/theme/modes">Light &amp; Dark Modes</A> to shape the individual axes. The
+        complete token list lives in <A href="/docs/theme/reference">Token Reference</A>.
       </p>
     </main>
   );

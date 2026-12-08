@@ -112,45 +112,45 @@ export const BUTTON_EXAMPLES: readonly ButtonExample[] = [
     name: "Button colors",
     html: row(
       `  <button>Default</button>
-  <button class="primary">Primary</button>
-  <button class="secondary">Secondary</button>
-  <button class="contrast">Contrast</button>
-  <button class="danger">Danger</button>`,
+  <button class="button-primary">Primary</button>
+  <button class="button-secondary">Secondary</button>
+  <button class="button-contrast">Contrast</button>
+  <button class="button-danger">Danger</button>`,
     ),
   },
   {
     name: "Outline and ghost buttons",
     html: row(
-      `  <button class="outline">Outline</button>
-  <button class="ghost">Ghost</button>
-  <button class="subtle">Subtle</button>
-  <button class="bare">Bare reset</button>`,
+      `  <button class="button-outline">Outline</button>
+  <button class="button-ghost">Ghost</button>
+  <button class="button-subtle">Subtle</button>
+  <button class="button-bare">Bare reset</button>`,
     ),
   },
   {
     name: "Button sizes",
     html: row(
-      `  <button class="s-xs">Extra small</button>
-  <button class="s-sm">Small</button>
+      `  <button class="button-xs">Extra small</button>
+  <button class="button-sm">Small</button>
   <button>Default</button>
-  <button class="s-lg">Large</button>`,
+  <button class="button-lg">Large</button>`,
     ),
   },
   {
     name: "Button with icon",
     html: row(
-      `  <button class="primary"><i class="i-lucide-plus button-icon" aria-hidden="true"></i>New service</button>
+      `  <button class="button-primary"><i class="i-lucide-plus button-icon" aria-hidden="true"></i>New service</button>
   <button>Continue<i class="i-lucide-arrow-right button-icon" aria-hidden="true"></i></button>
-  <button class="outline s-sm"><i class="i-lucide-download button-icon" aria-hidden="true"></i>Export</button>`,
+  <button class="button-outline button-sm"><i class="i-lucide-download button-icon" aria-hidden="true"></i>Export</button>`,
     ),
   },
   {
     name: "Icon-only button",
     html: row(
-      `  <button class="icon s-sm" aria-label="Edit"><i class="i-lucide-pencil button-icon" aria-hidden="true"></i></button>
-  <button class="icon" aria-label="Add"><i class="i-lucide-plus button-icon" aria-hidden="true"></i></button>
-  <button class="icon secondary" aria-label="Settings"><i class="i-lucide-settings button-icon" aria-hidden="true"></i></button>
-  <button class="icon ghost" aria-label="Close"><i class="i-lucide-x button-icon" aria-hidden="true"></i></button>`,
+      `  <button class="button-icon-only button-sm" aria-label="Edit"><i class="i-lucide-pencil button-icon" aria-hidden="true"></i></button>
+  <button class="button-icon-only" aria-label="Add"><i class="i-lucide-plus button-icon" aria-hidden="true"></i></button>
+  <button class="button-icon-only button-secondary" aria-label="Settings"><i class="i-lucide-settings button-icon" aria-hidden="true"></i></button>
+  <button class="button-icon-only button-ghost" aria-label="Close"><i class="i-lucide-x button-icon" aria-hidden="true"></i></button>`,
     ),
   },
   {
@@ -158,8 +158,8 @@ export const BUTTON_EXAMPLES: readonly ButtonExample[] = [
     html: row(
       `  <button aria-busy="true"><i class="i-lucide-loader button-icon" aria-hidden="true"></i>Deploying…</button>
   <button disabled>Disabled</button>
-  <button class="secondary" disabled>Secondary disabled</button>
-  <button class="outline" aria-disabled="true">Outline disabled</button>`,
+  <button class="button-secondary" disabled>Secondary disabled</button>
+  <button class="button-outline" aria-disabled="true">Outline disabled</button>`,
     ),
   },
   {

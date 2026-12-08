@@ -4,6 +4,9 @@
 import type { JSX } from "solid-js";
 import { Code, PageHeader, Section, Specimen } from "../../../ui/index.ts";
 import { THEMES_SNIPPETS } from "./themes.snippets.ts";
+import { ch, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { button } from "@spinjs/recipes/primitives";
 
 const DENSITY_MARKUP = `<div class="grid gap-4 sm:grid-cols-2">
   <card>
@@ -12,7 +15,7 @@ const DENSITY_MARKUP = `<div class="grid gap-4 sm:grid-cols-2">
       <card-description>Uses your brand's standard spacing scale.</card-description>
     </card-header>
     <card-footer>
-      <button type="button" class="primary">Save changes</button>
+      <button type="button" class={button({ tone: "primary" })}>Save changes</button>
     </card-footer>
   </card>
 
@@ -22,46 +25,46 @@ const DENSITY_MARKUP = `<div class="grid gap-4 sm:grid-cols-2">
       <card-description>Tighter padding and gaps for dense toolbars and tables.</card-description>
     </card-header>
     <card-footer>
-      <button type="button" class="primary">Save changes</button>
+      <button type="button" class={button({ tone: "primary" })}>Save changes</button>
     </card-footer>
   </card>
 </div>`;
 
 export default function ThemesDensity(): JSX.Element {
   return (
-    <main class="flex flex-col">
-      <PageHeader
-        title="Density"
-        lede="A spacing scale for compact tools and spacious pages."
-      />
+    <main class={ui({ display: "flex", flexDirection: "column" })}>
+      <PageHeader title="Density" lede="A spacing scale for compact tools and spacious pages." />
 
       <Section id="model" title="Density changes rhythm, not identity">
-        <p class="max-w-prose">
-          Data-heavy dashboards, inspector rails, and admin tables often need
-          tighter spacing than marketing pages or forms. A density facet swaps
-          the spacing scale while keeping the brand's color, type, shape, and
-          motion intact.
+        <p class={ui({ maxWidth: ch(65) })}>
+          Data-heavy dashboards, inspector rails, and admin tables often need tighter spacing than
+          marketing pages or forms. A density facet swaps the spacing scale while keeping the
+          brand's color, type, shape, and motion intact.
         </p>
-        <p class="max-w-prose">
-          Set <code>data-spacing="compact"</code> or{" "}
-          <code>data-spacing="spacious"</code> on the document for a user
-          preference, or on a single container for a dense tool.
+        <p class={ui({ maxWidth: ch(65) })}>
+          Set <code>data-spacing="compact"</code> or <code>data-spacing="spacious"</code> on the
+          document for a user preference, or on a single container for a dense tool.
         </p>
-        <div class="my-4">
+        <div class={ui({ marginBlock: tokens.spacing[4] })}>
           <Specimen
             title="Default vs. compact density"
             code={DENSITY_MARKUP}
             preview={
-              <div class="grid min-w-0 gap-4 sm:grid-cols-2">
+              <div
+                class={ui({
+                  display: "grid",
+                  minWidth: 0,
+                  gap: tokens.spacing[4],
+                  gridTemplateColumns: { sm: 2 },
+                })}
+              >
                 <card>
                   <card-header>
                     <card-title>Default density</card-title>
-                    <card-description>
-                      Uses your brand's standard spacing scale.
-                    </card-description>
+                    <card-description>Uses your brand's standard spacing scale.</card-description>
                   </card-header>
                   <card-footer>
-                    <button type="button" class="primary">
+                    <button type="button" class={button({ tone: "primary" })}>
                       Save changes
                     </button>
                   </card-footer>
@@ -69,12 +72,10 @@ export default function ThemesDensity(): JSX.Element {
                 <card data-spacing="compact">
                   <card-header>
                     <card-title>Compact density</card-title>
-                    <card-description>
-                      Tighter padding and gaps for dense tools.
-                    </card-description>
+                    <card-description>Tighter padding and gaps for dense tools.</card-description>
                   </card-header>
                   <card-footer>
-                    <button type="button" class="primary">
+                    <button type="button" class={button({ tone: "primary" })}>
                       Save changes
                     </button>
                   </card-footer>
@@ -86,13 +87,12 @@ export default function ThemesDensity(): JSX.Element {
       </Section>
 
       <Section id="authoring" title="Define the scale as a focused file">
-        <p class="max-w-prose">
-          Create <code>*.spacing.json</code> inside{" "}
-          <code>spin/&lt;brand&gt;/themes/</code>. Override only the steps that
-          change; every <code>p-*</code>, <code>gap-*</code>, and component padding
-          token that reads those steps follows.
+        <p class={ui({ maxWidth: ch(65) })}>
+          Create <code>*.spacing.json</code> inside <code>spin/&lt;brand&gt;/themes/</code>.
+          Override only the steps that change; every <code>p-*</code>, <code>gap-*</code>, and
+          component padding token that reads those steps follows.
         </p>
-        <div class="my-3">
+        <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <Code
             code={THEMES_SNIPPETS.spacingFacet}
             lang="json"
@@ -101,10 +101,9 @@ export default function ThemesDensity(): JSX.Element {
         </div>
       </Section>
 
-      <p class="max-w-prose text-muted">
-        Density composes with palettes and modes. A compact dark panel can set all
-        three attributes on the same container without adding component-specific
-        variants.
+      <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
+        Density composes with palettes and modes. A compact dark panel can set all three attributes
+        on the same container without adding component-specific variants.
       </p>
     </main>
   );

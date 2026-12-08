@@ -22,6 +22,9 @@ import { GROUPS } from "../routes/themes.tsx";
 import { hostPath } from "../lib/client.ts";
 import { studioBase } from "../lib/mount.ts";
 import { activeBrand, library, activeThemeWritable } from "../lib/store.ts";
+import { cx, em, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { button } from "@spinjs/recipes/primitives";
 const HOVER_OPEN_MS = 150;
 const HOVER_CLOSE_MS = 100;
 
@@ -66,18 +69,63 @@ function NavCard(props: {
       <span class={CARD_TILE} aria-hidden="true">
         <span class={`icon-sm ${props.icon}`} />
       </span>
-      <span class="flex min-w-0 flex-1 flex-col gap-1">
-        <span class="flex min-w-0 items-center gap-2">
-          <span class="min-w-0 truncate type-label text-primary">{props.label}</span>
+      <span
+        class={ui({
+          display: "flex",
+          minWidth: 0,
+          flex: 1,
+          flexDirection: "column",
+          gap: tokens.spacing[1],
+        })}
+      >
+        <span
+          class={ui({ display: "flex", minWidth: 0, alignItems: "center", gap: tokens.spacing[2] })}
+        >
+          <span
+            class={ui({
+              minWidth: 0,
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+              textStyle: "label",
+              color: tokens.color.primary,
+            })}
+          >
+            {props.label}
+          </span>
           <Show when={props.badge?.()}>
             {(badge) => (
-              <span class="shrink-0 whitespace-nowrap rounded-full border bg-surface px-2 py-1 type-caption text-muted">
+              <span
+                class={ui({
+                  flexShrink: 0,
+                  whiteSpace: "nowrap",
+                  borderRadius: tokens.radius.full,
+                  borderWidth: tokens.border.width,
+                  borderStyle: "solid",
+                  borderColor: tokens.color.border,
+                  backgroundColor: tokens.color.surface,
+                  paddingInline: tokens.spacing[2],
+                  paddingBlock: tokens.spacing[1],
+                  textStyle: "caption",
+                  color: tokens.color.text_muted,
+                })}
+              >
                 {badge()}
               </span>
             )}
           </Show>
         </span>
-        <span class="truncate type-caption text-muted">{props.description}</span>
+        <span
+          class={ui({
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+            textStyle: "caption",
+            color: tokens.color.text_muted,
+          })}
+        >
+          {props.description}
+        </span>
       </span>
     </A>
   );
@@ -320,25 +368,62 @@ export default function StudioNav() {
         navEl = node;
       }}
       aria-label="Breadcrumb"
-      class="inline-flex min-w-0 max-w-full items-center gap-1"
+      class={ui({
+        display: "inline-flex",
+        minWidth: 0,
+        maxWidth: "full",
+        alignItems: "center",
+        gap: tokens.spacing[1],
+      })}
     >
       <A
         href={hostPath("/")}
         data-testid="studio-home"
         title="Overview"
         aria-label="Overview"
-        class="bare inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-primary transition-colors hover:bg-surface"
+        class={cx(
+          button({ tone: "bare" }),
+          ui({
+            display: "inline-flex",
+            height: tokens.spacing[8],
+            width: tokens.spacing[8],
+            flexShrink: 0,
+            alignItems: "center",
+            justifyContent: "center",
+            borderRadius: tokens.radius.md,
+            color: tokens.color.primary,
+            transitionProperty: "colors",
+            states: { hover: { backgroundColor: tokens.color.surface } },
+          }),
+        )}
         onClick={close}
       >
-        <Web size={16} class="h-4 w-4 shrink-0 text-primary" />
+        <Web
+          size={16}
+          class={ui({
+            height: tokens.spacing[4],
+            width: tokens.spacing[4],
+            flexShrink: 0,
+            color: tokens.color.primary,
+          })}
+        />
       </A>
 
-      <span class="select-none text-muted type-caption" aria-hidden="true">
+      <span
+        class={ui({ userSelect: "none", color: tokens.color.text_muted, textStyle: "caption" })}
+        aria-hidden="true"
+      >
         /
       </span>
 
       <span
-        class="relative inline-flex min-w-0 shrink items-center"
+        class={ui({
+          position: "relative",
+          display: "inline-flex",
+          minWidth: 0,
+          flexShrink: 1,
+          alignItems: "center",
+        })}
         onPointerEnter={(event) => {
           if (event.pointerType === "touch") return;
           cancelClose();
@@ -358,10 +443,21 @@ export default function StudioNav() {
           }, HOVER_CLOSE_MS);
         }}
       >
-        <studio-nav ref={setEl} class="min-w-0 max-w-full">
+        <studio-nav ref={setEl} class={ui({ minWidth: 0, maxWidth: "full" })}>
           <span
             slot="title"
-            class="inline-flex min-w-0 flex-1 items-center gap-1 truncate text-center type-label"
+            class={ui({
+              display: "inline-flex",
+              minWidth: 0,
+              flex: 1,
+              alignItems: "center",
+              gap: tokens.spacing[1],
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+              textAlign: "center",
+              textStyle: "label",
+            })}
           >
             <span>{areaLabel()}</span>
           </span>
@@ -376,29 +472,71 @@ export default function StudioNav() {
       <Show when={tokenGroup()}>
         {(group) => (
           <>
-            <span class="select-none text-muted type-caption" aria-hidden="true">
+            <span
+              class={ui({
+                userSelect: "none",
+                color: tokens.color.text_muted,
+                textStyle: "caption",
+              })}
+              aria-hidden="true"
+            >
               /
             </span>
             <span
-              class="relative inline-flex shrink-0 items-center"
+              class={ui({
+                position: "relative",
+                display: "inline-flex",
+                flexShrink: 0,
+                alignItems: "center",
+              })}
               onPointerEnter={(e) => enterCrumb("area", e)}
               onPointerLeave={() => leaveCrumb("area")}
             >
               <button
                 type="button"
                 data-testid="crumb-themes"
-                class="bare inline-flex h-8 items-center gap-1 rounded-md px-2 type-label text-muted transition-colors hover:bg-surface"
+                class={cx(
+                  button({ tone: "bare" }),
+                  ui({
+                    display: "inline-flex",
+                    height: tokens.spacing[8],
+                    alignItems: "center",
+                    gap: tokens.spacing[1],
+                    borderRadius: tokens.radius.md,
+                    paddingInline: tokens.spacing[2],
+                    textStyle: "label",
+                    color: tokens.color.text_muted,
+                    transitionProperty: "colors",
+                    states: { hover: { backgroundColor: tokens.color.surface } },
+                  }),
+                )}
                 aria-expanded={openCrumb() === "area"}
                 onClick={() => setOpenCrumb((c) => (c === "area" ? null : "area"))}
               >
                 <span>{group()[1]}</span>
                 <span
-                  class="inline-block icon-sm i-lucide-chevron-down text-muted"
+                  class={cx(
+                    "i-lucide-chevron-down",
+                    ui({
+                      display: "inline-block",
+                      verticalAlign: em(-0.125),
+                      fontSize: tokens.icon.sm,
+                      color: tokens.color.text_muted,
+                    }),
+                  )}
                   aria-hidden="true"
                 />
               </button>
               <Show when={openCrumb() === "area"}>
-                <div class="absolute left-0 top-full z-dropdown pt-1">
+                <div
+                  class={ui({
+                    position: "absolute",
+                    left: 0,
+                    top: "full",
+                    zIndex: tokens.z_index.dropdown,
+                    paddingTop: tokens.spacing[1],
+                  })}
+                >
                   <div
                     class={`${CARD_GRID} rounded-lg border bg-surface-raised p-3 shadow-lg`}
                     role="menu"
@@ -427,31 +565,85 @@ export default function StudioNav() {
       <Show when={typeLeaf()}>
         {(leaf) => (
           <>
-            <span class="select-none text-muted type-caption" aria-hidden="true">
+            <span
+              class={ui({
+                userSelect: "none",
+                color: tokens.color.text_muted,
+                textStyle: "caption",
+              })}
+              aria-hidden="true"
+            >
               /
             </span>
             <span
-              class="relative inline-flex shrink-0 items-center"
+              class={ui({
+                position: "relative",
+                display: "inline-flex",
+                flexShrink: 0,
+                alignItems: "center",
+              })}
               onPointerEnter={(e) => enterCrumb("section", e)}
               onPointerLeave={() => leaveCrumb("section")}
             >
               <button
                 type="button"
                 data-testid="crumb-type"
-                class="bare inline-flex h-8 items-center gap-1 rounded-md px-2 type-label text-muted transition-colors hover:bg-surface"
+                class={cx(
+                  button({ tone: "bare" }),
+                  ui({
+                    display: "inline-flex",
+                    height: tokens.spacing[8],
+                    alignItems: "center",
+                    gap: tokens.spacing[1],
+                    borderRadius: tokens.radius.md,
+                    paddingInline: tokens.spacing[2],
+                    textStyle: "label",
+                    color: tokens.color.text_muted,
+                    transitionProperty: "colors",
+                    states: { hover: { backgroundColor: tokens.color.surface } },
+                  }),
+                )}
                 aria-expanded={openCrumb() === "section"}
                 onClick={() => setOpenCrumb((c) => (c === "section" ? null : "section"))}
               >
                 <span>{leaf().label}</span>
                 <span
-                  class="inline-block icon-sm i-lucide-chevron-down text-muted"
+                  class={cx(
+                    "i-lucide-chevron-down",
+                    ui({
+                      display: "inline-block",
+                      verticalAlign: em(-0.125),
+                      fontSize: tokens.icon.sm,
+                      color: tokens.color.text_muted,
+                    }),
+                  )}
                   aria-hidden="true"
                 />
               </button>
               <Show when={openCrumb() === "section"}>
-                <div class="absolute left-0 top-full z-dropdown pt-1">
+                <div
+                  class={ui({
+                    position: "absolute",
+                    left: 0,
+                    top: "full",
+                    zIndex: tokens.z_index.dropdown,
+                    paddingTop: tokens.spacing[1],
+                  })}
+                >
                   <div
-                    class="flex w-36 flex-col gap-1 rounded-lg border bg-surface-raised p-2 shadow-lg"
+                    class={ui({
+                      display: "flex",
+                      width: tokens.spacing[36],
+                      flexDirection: "column",
+                      gap: tokens.spacing[1],
+                      borderRadius: tokens.radius.lg,
+                      borderWidth: tokens.border.width,
+                      borderStyle: "solid",
+                      borderColor: tokens.color.border,
+                      backgroundColor: tokens.color.surface_raised,
+                      padding: tokens.spacing[2],
+                      boxShadow: tokens.shadow.lg,
+                    })}
                     role="menu"
                     aria-label="Type"
                   >
@@ -464,7 +656,17 @@ export default function StudioNav() {
                           class={CARD_ROW}
                           onClick={close}
                         >
-                          <span class="min-w-0 truncate type-label">{tab.label}</span>
+                          <span
+                            class={ui({
+                              minWidth: 0,
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                              whiteSpace: "nowrap",
+                              textStyle: "label",
+                            })}
+                          >
+                            {tab.label}
+                          </span>
                         </A>
                       )}
                     </For>
@@ -477,32 +679,70 @@ export default function StudioNav() {
       </Show>
 
       <Show when={inComponents()}>
-        <span class="select-none text-muted type-caption" aria-hidden="true">
+        <span
+          class={ui({ userSelect: "none", color: tokens.color.text_muted, textStyle: "caption" })}
+          aria-hidden="true"
+        >
           /
         </span>
         <Show
           when={componentLeaf()}
           fallback={
             <span
-              class="relative inline-flex shrink-0 items-center"
+              class={ui({
+                position: "relative",
+                display: "inline-flex",
+                flexShrink: 0,
+                alignItems: "center",
+              })}
               onPointerEnter={(e) => enterCrumb("area", e)}
               onPointerLeave={() => leaveCrumb("area")}
             >
               <button
                 type="button"
                 data-testid="crumb-components"
-                class="bare inline-flex h-8 items-center gap-1 rounded-md px-2 type-label text-muted transition-colors hover:bg-surface"
+                class={cx(
+                  button({ tone: "bare" }),
+                  ui({
+                    display: "inline-flex",
+                    height: tokens.spacing[8],
+                    alignItems: "center",
+                    gap: tokens.spacing[1],
+                    borderRadius: tokens.radius.md,
+                    paddingInline: tokens.spacing[2],
+                    textStyle: "label",
+                    color: tokens.color.text_muted,
+                    transitionProperty: "colors",
+                    states: { hover: { backgroundColor: tokens.color.surface } },
+                  }),
+                )}
                 aria-expanded={openCrumb() === "area"}
                 onClick={() => setOpenCrumb((c) => (c === "area" ? null : "area"))}
               >
                 <span>{componentKind()?.label ?? "All"}</span>
                 <span
-                  class="inline-block icon-sm i-lucide-chevron-down text-muted"
+                  class={cx(
+                    "i-lucide-chevron-down",
+                    ui({
+                      display: "inline-block",
+                      verticalAlign: em(-0.125),
+                      fontSize: tokens.icon.sm,
+                      color: tokens.color.text_muted,
+                    }),
+                  )}
                   aria-hidden="true"
                 />
               </button>
               <Show when={openCrumb() === "area"}>
-                <div class="absolute left-0 top-full z-dropdown pt-1">
+                <div
+                  class={ui({
+                    position: "absolute",
+                    left: 0,
+                    top: "full",
+                    zIndex: tokens.z_index.dropdown,
+                    paddingTop: tokens.spacing[1],
+                  })}
+                >
                   <div
                     class={`${CARD_GRID} rounded-lg border bg-surface-raised p-3 shadow-lg`}
                     role="menu"
@@ -517,7 +757,20 @@ export default function StudioNav() {
             </span>
           }
         >
-          {(title) => <span class="truncate px-2 type-label text-muted">{title()}</span>}
+          {(title) => (
+            <span
+              class={ui({
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+                paddingInline: tokens.spacing[2],
+                textStyle: "label",
+                color: tokens.color.text_muted,
+              })}
+            >
+              {title()}
+            </span>
+          )}
         </Show>
       </Show>
     </nav>

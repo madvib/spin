@@ -1,4 +1,6 @@
 <script lang="ts">
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { toggleGroup } from "../toggle-group.presentation.ts";
 
 const s = toggleGroup({
@@ -10,13 +12,13 @@ const s = toggleGroup({
 });
 </script>
 
-<div class="mx-auto flex w-full max-w-md justify-center">
-  <div {...s.Root({ base: "inline-flex items-center gap-1" })}>
+<div class={ui({ marginInline: "auto", display: "flex", width: "full", maxWidth: tokens.breakpoint.md, justifyContent: "center" })}>
+  <div {...s.Root({ base: ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[1] }) })}>
     <template for={s.getItems()} as={row} key={row.value}>
       <button {...s.Item(row, {
-        base: "bare rounded-md px-3 py-2 transition-all hover:bg-surface",
-        on: "bg-surface-raised",
-        off: "text-muted",
+        base: `button-bare ${ui({ borderRadius: tokens.radius.md, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2], transitionProperty: "all", states: { hover: { backgroundColor: tokens.color.surface } } })}`,
+        on: ui({ backgroundColor: tokens.color.surface_raised }),
+        off: ui({ color: tokens.color.text_muted }),
       })}>{row.label}</button>
     </template>
   </div>

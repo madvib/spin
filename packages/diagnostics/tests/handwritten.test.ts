@@ -88,9 +88,7 @@ function reportsFor(node: GateNode): Report[] {
 test("a token written by hand in a class attribute is reported", () => {
   // The mistake the rule exists for: the component names the token instead
   // of reading the theme, so a renamed token leaves it pointing at nothing.
-  const [report] = reportsFor(
-    attribute("class", literal("bg-primary var(--color-text)")),
-  );
+  const [report] = reportsFor(attribute("class", literal("bg-primary var(--color-text)")));
   deepStrictEqual(report?.messageId, "handwritten");
   deepStrictEqual(report?.data, {
     token: "color-text",
@@ -122,16 +120,14 @@ test("the message names the token, not the variable", () => {
   visit?.(attribute("class", literal("var(--color-text)")));
   deepStrictEqual(seen, [
     "`var(--color-text)` is generated output, not an API. " +
-    "Read the theme's token `color.text`, not its variable.",
+      "Read the theme's token `color.text`, not its variable.",
   ]);
 });
 
 test("a token written by hand in a style attribute is reported", () => {
   // A declaration is markup too: the value reaches the document as the
   // document's own text, and a custom property in it is written by hand.
-  const [report] = reportsFor(
-    attribute("style", literal("color: var(--color-text)")),
-  );
+  const [report] = reportsFor(attribute("style", literal("color: var(--color-text)")));
   deepStrictEqual(report?.messageId, "handwritten");
   deepStrictEqual(report?.data?.["token"], "color-text");
 });
@@ -139,9 +135,7 @@ test("a token written by hand in a style attribute is reported", () => {
 test("a token written by hand in a template used as markup is reported", () => {
   // The template is the class list the element wears, so the token in it is
   // a token in the document's own text.
-  const [report] = reportsFor(
-    attribute("class", expression(template("var(--color-text)"))),
-  );
+  const [report] = reportsFor(attribute("class", expression(template("var(--color-text)"))));
   deepStrictEqual(report?.messageId, "handwritten");
   deepStrictEqual(report?.data?.["token"], "color-text");
 });
@@ -155,10 +149,24 @@ test("a class that spends no token is left alone", () => {
 test("an attribute that carries data is not markup", () => {
   // A title is a sentence the author wrote, not a decision about how the
   // element looks; reading it as markup would report the author's prose.
-  deepStrictEqual(
-    reportsFor(attribute("title", literal("var(--color-text)"))),
-    [],
-  );
+  deepStrictEqual(reportsFor(attribute("title", literal("var(--color-text)"))), []);
+});
+
+test("a runtime value written to a custom property is left alone", () => {
+  // The dynamic-values pattern: the compiler reads `--live-tint` through
+  // v(), and the runtime writes it here. Neither a theme property nor a
+  // literal — nothing for the rule to spend instead.
+  const write = expression({
+    type: "ObjectExpression",
+    properties: [
+      {
+        type: "Property",
+        key: { name: "--live-tint" },
+        value: { type: "Identifier", name: "tint" },
+      },
+    ],
+  } as never as TestNode);
+  deepStrictEqual(reportsFor(attribute("style", write)), []);
 });
 
 test("a stylesheet a package emits is not authored markup", async () => {

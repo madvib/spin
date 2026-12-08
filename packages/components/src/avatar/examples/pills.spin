@@ -1,4 +1,6 @@
 <script lang="ts">
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
   import { avatar } from "../avatar.presentation.ts";
 
   const face1 = avatar({ label: "Jordan Doe", fallback: "JD", src: "https://i.pravatar.cc/80?img=1" });
@@ -12,47 +14,47 @@
 </script>
 
 
-<div class="flex items-center gap-4">
-  <div class="flex items-center gap-2 rounded-full border-2 bg-surface px-4 py-2">
-    <div class="flex">
-      <span {...face1.Root({ base: "relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full bg-surface-sunken type-label text-muted" })}>
-        <img show={face1.src !== "" && face1.status !== "error"} draggable="false" {...face1.Image({ base: "h-full w-full object-cover", visible: "visible", hidden: "invisible" })} />
-        <span show={!face1.loaded} aria-hidden="true" {...face1.Fallback({ base: "grid h-full w-full place-items-center", visible: "visible", hidden: "invisible" })}>JD</span>
+<div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[4] })}>
+  <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[4], paddingBlock: tokens.spacing[1] })}>
+    <div class={ui({ display: "flex" })}>
+      <span {...face1.Root({ base: ui({ position: "relative", display: "grid", height: tokens.spacing[10], width: tokens.spacing[10], flexShrink: 0, placeItems: "center", overflow: "hidden", borderRadius: tokens.radius.full, backgroundColor: tokens.color.surface_sunken, textStyle: "label", color: tokens.color.text_muted }) })}>
+        <img show={face1.src !== "" && face1.status !== "error"} draggable="false" {...face1.Image({ base: ui({ height: "full", width: "full", objectFit: "cover" }), visible: ui({ visibility: "visible" }), hidden: ui({ visibility: "invisible" }) })} />
+        <span show={!face1.loaded} aria-hidden="true" {...face1.Fallback({ base: ui({ display: "grid", height: "full", width: "full", placeItems: "center" }), visible: ui({ visibility: "visible" }), hidden: ui({ visibility: "invisible" }) })}>JD</span>
       </span>
-      <span {...face2.Root({ base: "relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full bg-surface-sunken type-label text-muted" })}>
-        <img show={face2.src !== "" && face2.status !== "error"} draggable="false" {...face2.Image({ base: "h-full w-full object-cover", visible: "visible", hidden: "invisible" })} />
-        <span show={!face2.loaded} aria-hidden="true" {...face2.Fallback({ base: "grid h-full w-full place-items-center", visible: "visible", hidden: "invisible" })}>SM</span>
+      <span {...face2.Root({ base: ui({ position: "relative", display: "grid", height: tokens.spacing[10], width: tokens.spacing[10], flexShrink: 0, placeItems: "center", overflow: "hidden", borderRadius: tokens.radius.full, backgroundColor: tokens.color.surface_sunken, textStyle: "label", color: tokens.color.text_muted }) })}>
+        <img show={face2.src !== "" && face2.status !== "error"} draggable="false" {...face2.Image({ base: ui({ height: "full", width: "full", objectFit: "cover" }), visible: ui({ visibility: "visible" }), hidden: ui({ visibility: "invisible" }) })} />
+        <span show={!face2.loaded} aria-hidden="true" {...face2.Fallback({ base: ui({ display: "grid", height: "full", width: "full", placeItems: "center" }), visible: ui({ visibility: "visible" }), hidden: ui({ visibility: "invisible" }) })}>SM</span>
       </span>
-      <span {...face3.Root({ base: "relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full bg-surface-sunken type-label text-muted" })}>
-        <img show={face3.src !== "" && face3.status !== "error"} draggable="false" {...face3.Image({ base: "h-full w-full object-cover", visible: "visible", hidden: "invisible" })} />
-        <span show={!face3.loaded} aria-hidden="true" {...face3.Fallback({ base: "grid h-full w-full place-items-center", visible: "visible", hidden: "invisible" })}>AB</span>
+      <span {...face3.Root({ base: ui({ position: "relative", display: "grid", height: tokens.spacing[10], width: tokens.spacing[10], flexShrink: 0, placeItems: "center", overflow: "hidden", borderRadius: tokens.radius.full, backgroundColor: tokens.color.surface_sunken, textStyle: "label", color: tokens.color.text_muted }) })}>
+        <img show={face3.src !== "" && face3.status !== "error"} draggable="false" {...face3.Image({ base: ui({ height: "full", width: "full", objectFit: "cover" }), visible: ui({ visibility: "visible" }), hidden: ui({ visibility: "invisible" }) })} />
+        <span show={!face3.loaded} aria-hidden="true" {...face3.Fallback({ base: ui({ display: "grid", height: "full", width: "full", placeItems: "center" }), visible: ui({ visibility: "visible" }), hidden: ui({ visibility: "invisible" }) })}>AB</span>
       </span>
-      <span {...face4.Root({ base: "relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full bg-surface-sunken type-label text-muted" })}>
-        <img show={face4.src !== "" && face4.status !== "error"} draggable="false" {...face4.Image({ base: "h-full w-full object-cover", visible: "visible", hidden: "invisible" })} />
-        <span show={!face4.loaded} aria-hidden="true" {...face4.Fallback({ base: "grid h-full w-full place-items-center", visible: "visible", hidden: "invisible" })}>KL</span>
+      <span {...face4.Root({ base: ui({ position: "relative", display: "grid", height: tokens.spacing[10], width: tokens.spacing[10], flexShrink: 0, placeItems: "center", overflow: "hidden", borderRadius: tokens.radius.full, backgroundColor: tokens.color.surface_sunken, textStyle: "label", color: tokens.color.text_muted }) })}>
+        <img show={face4.src !== "" && face4.status !== "error"} draggable="false" {...face4.Image({ base: ui({ height: "full", width: "full", objectFit: "cover" }), visible: ui({ visibility: "visible" }), hidden: ui({ visibility: "invisible" }) })} />
+        <span show={!face4.loaded} aria-hidden="true" {...face4.Fallback({ base: ui({ display: "grid", height: "full", width: "full", placeItems: "center" }), visible: ui({ visibility: "visible" }), hidden: ui({ visibility: "invisible" }) })}>KL</span>
       </span>
     </div>
-    <span class="type-label text-muted">+3</span>
+    <span class={ui({ textStyle: "label", color: tokens.color.text_muted })}>+3</span>
   </div>
-  <div class="flex items-center gap-2 rounded-full border bg-surface px-4 py-2">
-    <div class="flex">
-      <span {...face5.Root({ base: "relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full bg-surface-sunken type-label text-muted" })}>
-        <img show={face5.src !== "" && face5.status !== "error"} draggable="false" {...face5.Image({ base: "h-full w-full object-cover", visible: "visible", hidden: "invisible" })} />
-        <span show={!face5.loaded} aria-hidden="true" {...face5.Fallback({ base: "grid h-full w-full place-items-center", visible: "visible", hidden: "invisible" })}>JD</span>
+  <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.full, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[4], paddingBlock: tokens.spacing[1] })}>
+    <div class={ui({ display: "flex" })}>
+      <span {...face5.Root({ base: ui({ position: "relative", display: "grid", height: tokens.spacing[10], width: tokens.spacing[10], flexShrink: 0, placeItems: "center", overflow: "hidden", borderRadius: tokens.radius.full, backgroundColor: tokens.color.surface_sunken, textStyle: "label", color: tokens.color.text_muted }) })}>
+        <img show={face5.src !== "" && face5.status !== "error"} draggable="false" {...face5.Image({ base: ui({ height: "full", width: "full", objectFit: "cover" }), visible: ui({ visibility: "visible" }), hidden: ui({ visibility: "invisible" }) })} />
+        <span show={!face5.loaded} aria-hidden="true" {...face5.Fallback({ base: ui({ display: "grid", height: "full", width: "full", placeItems: "center" }), visible: ui({ visibility: "visible" }), hidden: ui({ visibility: "invisible" }) })}>JD</span>
       </span>
-      <span {...face6.Root({ base: "relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full bg-surface-sunken type-label text-muted" })}>
-        <img show={face6.src !== "" && face6.status !== "error"} draggable="false" {...face6.Image({ base: "h-full w-full object-cover", visible: "visible", hidden: "invisible" })} />
-        <span show={!face6.loaded} aria-hidden="true" {...face6.Fallback({ base: "grid h-full w-full place-items-center", visible: "visible", hidden: "invisible" })}>SM</span>
+      <span {...face6.Root({ base: ui({ position: "relative", display: "grid", height: tokens.spacing[10], width: tokens.spacing[10], flexShrink: 0, placeItems: "center", overflow: "hidden", borderRadius: tokens.radius.full, backgroundColor: tokens.color.surface_sunken, textStyle: "label", color: tokens.color.text_muted }) })}>
+        <img show={face6.src !== "" && face6.status !== "error"} draggable="false" {...face6.Image({ base: ui({ height: "full", width: "full", objectFit: "cover" }), visible: ui({ visibility: "visible" }), hidden: ui({ visibility: "invisible" }) })} />
+        <span show={!face6.loaded} aria-hidden="true" {...face6.Fallback({ base: ui({ display: "grid", height: "full", width: "full", placeItems: "center" }), visible: ui({ visibility: "visible" }), hidden: ui({ visibility: "invisible" }) })}>SM</span>
       </span>
-      <span {...face7.Root({ base: "relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full bg-surface-sunken type-label text-muted" })}>
-        <img show={face7.src !== "" && face7.status !== "error"} draggable="false" {...face7.Image({ base: "h-full w-full object-cover", visible: "visible", hidden: "invisible" })} />
-        <span show={!face7.loaded} aria-hidden="true" {...face7.Fallback({ base: "grid h-full w-full place-items-center", visible: "visible", hidden: "invisible" })}>AB</span>
+      <span {...face7.Root({ base: ui({ position: "relative", display: "grid", height: tokens.spacing[10], width: tokens.spacing[10], flexShrink: 0, placeItems: "center", overflow: "hidden", borderRadius: tokens.radius.full, backgroundColor: tokens.color.surface_sunken, textStyle: "label", color: tokens.color.text_muted }) })}>
+        <img show={face7.src !== "" && face7.status !== "error"} draggable="false" {...face7.Image({ base: ui({ height: "full", width: "full", objectFit: "cover" }), visible: ui({ visibility: "visible" }), hidden: ui({ visibility: "invisible" }) })} />
+        <span show={!face7.loaded} aria-hidden="true" {...face7.Fallback({ base: ui({ display: "grid", height: "full", width: "full", placeItems: "center" }), visible: ui({ visibility: "visible" }), hidden: ui({ visibility: "invisible" }) })}>AB</span>
       </span>
-      <span {...face8.Root({ base: "relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full bg-surface-sunken type-label text-muted" })}>
-        <img show={face8.src !== "" && face8.status !== "error"} draggable="false" {...face8.Image({ base: "h-full w-full object-cover", visible: "visible", hidden: "invisible" })} />
-        <span show={!face8.loaded} aria-hidden="true" {...face8.Fallback({ base: "grid h-full w-full place-items-center", visible: "visible", hidden: "invisible" })}>KL</span>
+      <span {...face8.Root({ base: ui({ position: "relative", display: "grid", height: tokens.spacing[10], width: tokens.spacing[10], flexShrink: 0, placeItems: "center", overflow: "hidden", borderRadius: tokens.radius.full, backgroundColor: tokens.color.surface_sunken, textStyle: "label", color: tokens.color.text_muted }) })}>
+        <img show={face8.src !== "" && face8.status !== "error"} draggable="false" {...face8.Image({ base: ui({ height: "full", width: "full", objectFit: "cover" }), visible: ui({ visibility: "visible" }), hidden: ui({ visibility: "invisible" }) })} />
+        <span show={!face8.loaded} aria-hidden="true" {...face8.Fallback({ base: ui({ display: "grid", height: "full", width: "full", placeItems: "center" }), visible: ui({ visibility: "visible" }), hidden: ui({ visibility: "invisible" }) })}>KL</span>
       </span>
     </div>
-    <span class="type-label text-muted">+3</span>
+    <span class={ui({ textStyle: "label", color: tokens.color.text_muted })}>+3</span>
   </div>
 </div>

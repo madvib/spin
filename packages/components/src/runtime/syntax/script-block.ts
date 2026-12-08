@@ -39,8 +39,34 @@ export interface StrippedScript {
   readonly calls: readonly ScriptCall[];
   /** `consume(handle)` ancestor lookups the template may reference. */
   readonly consumes: readonly ScriptConsume[];
+  /** Value import specifiers, wired into template scope. Type imports never are. */
+  readonly imports: readonly string[];
   /** What was stripped, for diagnostics. */
   readonly stripped: readonly string[];
+}
+
+/** The value names an import statement binds: default, namespace, and named
+ *  (aliased to the local name). Type-only imports and specifiers bind none. */
+function importNames(statement: string): readonly string[] {
+  if (/^\s*import\s+type\b/.test(statement)) return [];
+  const from = statement.lastIndexOf(" from ");
+  const head = (from < 0 ? statement : statement.slice(0, from)).replace(/^\s*import\s+/, "");
+  if (!head.includes("{") && !head.includes("*") && !/^[A-Za-z_$][\w$]*$/.test(head.trim())) return [];
+  const out: string[] = [];
+  const star = /^\s*\*\s*as\s+([A-Za-z_$][\w$]*)\s*$/.exec(head);
+  if (star !== null) return [star[1]!];
+  const braced = head.match(/\{([\s\S]*)\}/);
+  const named = braced !== null ? braced[1]! : "";
+  const rest = braced !== null ? head.slice(0, braced.index) : head;
+  const def = /^\s*([A-Za-z_$][\w$]*)\s*,?\s*$/.exec(rest);
+  if (def !== null) out.push(def[1]!);
+  for (const part of named.split(",")) {
+    const spec = part.trim();
+    if (spec === "" || spec.startsWith("type ")) continue;
+    const local = /^(?:([A-Za-z_$][\w$]*)\s+as\s+)?([A-Za-z_$][\w$]*)$/.exec(spec);
+    if (local !== null) out.push(local[2]!);
+  }
+  return out;
 }
 
 const IMPORT_START = /^import(?:\s|\{|\*)/;
@@ -122,6 +148,7 @@ function scanStatementEnd(source: string, start: number): number {
 export function stripScript(body: string): StrippedScript {
   const kept: string[] = [];
   const bindings: string[] = [];
+  const imports: string[] = [];
   const calls: ScriptCall[] = [];
   const consumes: ScriptConsume[] = [];
   const stripped: string[] = [];
@@ -162,7 +189,9 @@ export function stripScript(body: string): StrippedScript {
     }
     if (IMPORT_START.test(rest) || TYPE_START.test(rest)) {
       const stmtEnd = scanStatementEnd(body, pos);
-      kept.push(body.slice(lineStart, stmtEnd));
+      const statement = body.slice(lineStart, stmtEnd);
+      kept.push(statement);
+      if (IMPORT_START.test(rest)) imports.push(...importNames(statement));
       pos = stmtEnd < len && body[stmtEnd] === "\n" ? stmtEnd + 1 : stmtEnd;
       continue;
     }
@@ -204,7 +233,7 @@ export function stripScript(body: string): StrippedScript {
     pos = nl < 0 ? len : nl + 1;
   }
 
-  return { module: kept.join("\n"), bindings, calls, consumes, stripped };
+  return { module: kept.join("\n"), bindings, calls, consumes, imports, stripped };
 }
 
 /** Extract the script block from markup source, if it has one. */

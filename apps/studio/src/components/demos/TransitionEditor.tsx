@@ -19,6 +19,9 @@ import type { Composite, CompositeLadders } from "../../lib/tokens.ts";
 import { StepField, TextField } from "./CompositeEditor.tsx";
 
 /** The parts a transition is made of. */
+import { cx, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { button } from "@spinjs/recipes/primitives";
 type Transition = Extract<Composite, { type: "transition" }>;
 
 export default function TransitionEditor(props: {
@@ -35,9 +38,7 @@ export default function TransitionEditor(props: {
   /** The transition the specimen runs, as the CSS the composite spells. */
   const transition = (): Record<string, string> => {
     const out: Record<string, string> = {
-      "transition-property": props.composite.property === ""
-        ? "all"
-        : props.composite.property,
+      "transition-property": props.composite.property === "" ? "all" : props.composite.property,
     };
     if (props.composite.duration !== "") {
       out["transition-duration"] = props.composite.duration;
@@ -52,8 +53,10 @@ export default function TransitionEditor(props: {
   };
 
   return (
-    <div class="stack-sm">
-      <div class="row-sm flex-wrap items-end gap-3">
+    <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
+      <div
+        class={ui({ display: "flex", alignItems: "end", gap: tokens.spacing[3], flexWrap: "wrap" })}
+      >
         <StepField
           label="Duration"
           value={props.composite.duration}
@@ -73,10 +76,10 @@ export default function TransitionEditor(props: {
           onPick={(value) => change({ property: value })}
         />
       </div>
-      <div class="row-sm items-center gap-3">
+      <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[3] })}>
         <button
           type="button"
-          class="secondary s-sm type-caption"
+          class={cx(button({ tone: "secondary", size: "sm" }), ui({ textStyle: "caption" }))}
           style={{
             ...transition(),
             width: pressed() ? "9rem" : "5.5rem",

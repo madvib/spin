@@ -1,5 +1,8 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { humanName } from "../lib/colors.ts";
+import { cx, em, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { button, swatch } from "@spinjs/recipes/primitives";
 export function ReferencePicker(props: {
   /** Every colour the theme declares, with what each is worth now. */
   targets: readonly { path: string; name: string; hex: string | null; ramp?: boolean }[];
@@ -17,18 +20,19 @@ export function ReferencePicker(props: {
   // Fresh array identity per query, because the row cache keys on it.
   const items = () => {
     const q = query().trim().toLowerCase();
-    const prefix = q === ""
-      ? []
-      : props.targets.filter((target) =>
-          humanName(target.path).toLowerCase().startsWith(q)
-        );
-    const matched = prefix.length > 0
-      ? prefix
-      : props.targets.filter((target) =>
-          q === "" ||
-          humanName(target.path).toLowerCase().includes(q) ||
-          target.path.toLowerCase().includes(q)
-        );
+    const prefix =
+      q === ""
+        ? []
+        : props.targets.filter((target) => humanName(target.path).toLowerCase().startsWith(q));
+    const matched =
+      prefix.length > 0
+        ? prefix
+        : props.targets.filter(
+            (target) =>
+              q === "" ||
+              humanName(target.path).toLowerCase().includes(q) ||
+              target.path.toLowerCase().includes(q),
+          );
     return matched.map((target) => ({
       value: `{${target.path}}`,
       label: humanName(target.path),
@@ -46,47 +50,112 @@ export function ReferencePicker(props: {
   // values.)
   const active = () => props.targets.find((target) => target.path === props.current);
   const paletteTargets = createMemo(() =>
-    props.targets.filter((target) =>
-      !target.ramp &&
-      target.hex !== null &&
-      (target.name === "primary" ||
-        target.name === "secondary" ||
-        target.name === "accent" ||
-        target.name === "link" ||
-        target.name.startsWith("semantic."))
-    )
+    props.targets.filter(
+      (target) =>
+        !target.ramp &&
+        target.hex !== null &&
+        (target.name === "primary" ||
+          target.name === "secondary" ||
+          target.name === "accent" ||
+          target.name === "link" ||
+          target.name.startsWith("semantic.")),
+    ),
   );
   const rampTargets = createMemo(() =>
-    props.targets.filter((target) => target.ramp && target.hex !== null)
+    props.targets.filter((target) => target.ramp && target.hex !== null),
   );
   return (
-    <div class="stack-sm">
+    <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
       <Show when={active()}>
         {(target) => (
-          <div class="split rounded-md border border-primary bg-surface px-2 py-1 type-caption">
-            <span class="row-sm rounded-sm" title={target().path}>
-              <swatch class="s-sm" style={{ "--swatch": target().hex ?? "" }} aria-hidden="true" />
-              <span class="truncate type-caption-emphasized">Follows {humanName(target().path)}</span>
+          <div
+            class={ui({
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "between",
+              gap: tokens.spacing[4],
+              borderRadius: tokens.radius.md,
+              borderWidth: tokens.border.width,
+              borderStyle: "solid",
+              borderColor: tokens.color.primary,
+              backgroundColor: tokens.color.surface,
+              paddingInline: tokens.spacing[2],
+              paddingBlock: tokens.spacing[1],
+              textStyle: "caption",
+            })}
+          >
+            <span
+              class={ui({
+                display: "flex",
+                alignItems: "center",
+                gap: tokens.spacing[2],
+                borderRadius: tokens.radius.sm,
+              })}
+              title={target().path}
+            >
+              <swatch
+                class={swatch({ size: "sm" })}
+                style={{ "--swatch": target().hex ?? "" }}
+                aria-hidden="true"
+              />
+              <span
+                class={ui({
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                  textStyle: "caption-emphasized",
+                })}
+              >
+                Follows {humanName(target().path)}
+              </span>
             </span>
             <button
               type="button"
-              class="bare shrink-0 cursor-pointer p-0 opacity-80 hover:opacity-100"
+              class={cx(
+                button({ tone: "bare" }),
+                ui({
+                  flexShrink: 0,
+                  cursor: "pointer",
+                  padding: 0,
+                  opacity: 0.8,
+                  states: { hover: { opacity: 1 } },
+                }),
+              )}
               title={props.ownHex ? `Use ${props.ownHex} instead` : "Stop following token"}
               aria-label={`Stop following ${humanName(target().path)}`}
               onClick={() => props.onUnlink()}
             >
-              <span class="i-lucide-x icon-sm" aria-hidden="true" />
+              <span
+                class={cx(
+                  "i-lucide-x",
+                  ui({
+                    display: "inline-block",
+                    verticalAlign: em(-0.125),
+                    fontSize: tokens.icon.sm,
+                  }),
+                )}
+                aria-hidden="true"
+              />
             </button>
           </div>
         )}
       </Show>
       <Show when={paletteTargets().length > 0}>
-        <div class="flex flex-wrap gap-1">
+        <div class={ui({ display: "flex", flexWrap: "wrap", gap: tokens.spacing[1] })}>
           <For each={paletteTargets()}>
             {(target) => (
               <button
                 type="button"
-                class="bare cursor-pointer rounded-sm p-0 transition-transform hover:scale-110"
+                class={cx(
+                  button({ tone: "bare" }),
+                  ui({
+                    cursor: "pointer",
+                    borderRadius: tokens.radius.sm,
+                    padding: 0,
+                    transitionProperty: "transform",
+                    states: { hover: { scale: 1.1 } },
+                  }),
+                )}
                 classList={{
                   "border-2 border-primary": props.current === target.path,
                 }}
@@ -94,19 +163,37 @@ export function ReferencePicker(props: {
                 aria-label={`Follow ${humanName(target.path)}`}
                 onClick={() => props.onPick(target.path)}
               >
-                <swatch class="s-md" style={{ "--swatch": target.hex ?? "" }} aria-hidden="true" />
+                <swatch
+                  class={swatch({ size: "md" })}
+                  style={{ "--swatch": target.hex ?? "" }}
+                  aria-hidden="true"
+                />
               </button>
             )}
           </For>
         </div>
       </Show>
       <Show when={rampTargets().length > 0}>
-        <div class="flex gap-1">
+        <div class={ui({ display: "flex", gap: tokens.spacing[1] })}>
           <For each={rampTargets()}>
             {(target) => (
               <button
                 type="button"
-                class="bare h-5 flex-1 cursor-pointer rounded-sm border p-0 transition-transform hover:scale-105"
+                class={cx(
+                  button({ tone: "bare" }),
+                  ui({
+                    height: tokens.spacing[5],
+                    flex: 1,
+                    cursor: "pointer",
+                    borderRadius: tokens.radius.sm,
+                    borderWidth: tokens.border.width,
+                    borderStyle: "solid",
+                    borderColor: tokens.color.border,
+                    padding: 0,
+                    transitionProperty: "transform",
+                    states: { hover: { scale: 1.05 } },
+                  }),
+                )}
                 classList={{
                   "border-2 border-primary": props.current === target.path,
                 }}

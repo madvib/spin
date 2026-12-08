@@ -439,7 +439,7 @@ test("classList, variant attribute, dynamic interpolation, inline style, and Vue
         `  <div>`,
         `    <div classList={{ "bg-primary": props.active, "text-primary": props.active, "bg-accent": props.tone }}>Mismatched</div>`,
         `    <div classList={{ "bg-primary": props.active, "text-on-primary": props.active }}>Paired</div>`,
-        `    <button class="primary text-on-primary">Redundant</button>`,
+        `    <button class="button-primary text-on-primary">Redundant</button>`,
         `    <span class={\`bg-\${props.tone}\`}>Dynamic</span>`,
         `    <p style={{ color: "#ff0000", top: "4px" }}>Inline</p>`,
         `    <style>{".a { color: red; }"}</style>`,
@@ -470,7 +470,7 @@ test("classList, variant attribute, dynamic interpolation, inline style, and Vue
           f.ruleId === "spin/no-redundant-class" &&
           f.message.includes("text-on-primary"),
       ),
-      `expected redundant text-on-primary on <button class="primary">, got: ${JSON.stringify(findings)}`,
+      `expected redundant text-on-primary on <button class="button-primary">, got: ${JSON.stringify(findings)}`,
     );
     assert(
       findings.some(

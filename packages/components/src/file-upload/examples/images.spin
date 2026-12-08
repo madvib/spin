@@ -1,4 +1,6 @@
 <script lang="ts">
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
   import { fileUpload } from "../file-upload.presentation.ts";
 
   const s = fileUpload({
@@ -11,28 +13,28 @@
   });
 </script>
 
-<div {...s.Root({ base: "w-full" })}>
+<div {...s.Root({ base: ui({ width: "full" }) })}>
   <div {...s.Dropzone({
-    base: "flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed bg-surface px-4 py-5 text-center transition-colors duration-fast ease-decelerate",
-    dragging: "border-primary bg-surface-raised",
+    base: ui({ display: "flex", cursor: "pointer", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: tokens.spacing[1], borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "dashed", backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[4], paddingBlock: tokens.spacing[5], textAlign: "center", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+    dragging: ui({ borderColor: tokens.color.primary, backgroundColor: tokens.color.surface_raised }),
   })}>
-    <span class="i-lucide-image-plus icon-lg text-primary" aria-hidden="true"></span>
-    <span {...s.Label({ base: "type-label" })}>Upload gallery images</span>
-    <span class="type-caption text-muted">PNG, JPG, WEBP, or SVG</span>
+    <span class={`i-lucide-image-plus icon-lg ${ui({ color: tokens.color.primary })}`} aria-hidden="true"></span>
+    <span {...s.Label({ base: ui({ textStyle: "label" }) })}>Upload gallery images</span>
+    <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>PNG, JPG, WEBP, or SVG</span>
   </div>
 
   <input {...s.HiddenInput()} />
 
-  <div {...s.ItemGroup({ base: "mt-2 grid grid-cols-2 gap-2" })}>
+  <div {...s.ItemGroup({ base: ui({ marginTop: tokens.spacing[2], display: "grid", gridTemplateColumns: 2, gap: tokens.spacing[2] }) })}>
     <template for={s.getAcceptedRows()} as={row} key={row.value}>
-      <div {...s.Item(row, { base: "flex items-center justify-between gap-2 rounded-lg border bg-surface-raised p-2" })}>
-        <span class="i-lucide-image shrink-0 text-primary" aria-hidden="true"></span>
-        <div class="min-w-0 flex-1">
-          <span {...s.ItemName(row, { base: "block truncate type-body-emphasized" })}>{row.value}</span>
-          <span class="block type-caption text-muted tabular-nums">{s.getItemSizeText(row)}</span>
+      <div {...s.Item(row, { base: ui({ display: "flex", alignItems: "center", justifyContent: "between", gap: tokens.spacing[2], borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[2] }) })}>
+        <span class={`i-lucide-image ${ui({ flexShrink: 0, color: tokens.color.primary })}`} aria-hidden="true"></span>
+        <div class={ui({ minWidth: 0, flex: 1 })}>
+          <span {...s.ItemName(row, { base: ui({ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textStyle: "body-emphasized" }) })}>{row.value}</span>
+          <span class={ui({ display: "block", textStyle: "caption", color: tokens.color.text_muted, fontVariantNumeric: "tabular-nums" })}>{s.getItemSizeText(row)}</span>
         </div>
-        <button {...s.ItemDeleteTrigger(row, { base: "ghost icon s-sm" })}>
-          <span class="i-lucide-x type-caption" aria-hidden="true"></span>
+        <button {...s.ItemDeleteTrigger(row, { base: "button-ghost button-icon-only button-sm" })}>
+          <span class={`i-lucide-x ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span>
         </button>
       </div>
     </template>

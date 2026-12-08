@@ -1,4 +1,6 @@
 <script lang="ts">
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { tabs } from "../tabs.presentation.ts";
 
 const s = tabs({
@@ -11,19 +13,19 @@ const s = tabs({
 });
 </script>
 
-<div {...s.Root({ base: "mx-auto flex w-full max-w-md flex-col items-center" })}>
- <div {...s.List({ base: "mb-3 flex w-full justify-center gap-1 border-b px-2" })}>
+<div {...s.Root({ base: ui({ marginInline: "auto", display: "flex", width: "full", maxWidth: tokens.breakpoint.md, flexDirection: "column", alignItems: "center" }) })}>
+ <div {...s.List({ base: ui({ marginBottom: tokens.spacing[3], display: "flex", width: "full", justifyContent: "center", gap: tokens.spacing[1], borderBottomWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, paddingInline: tokens.spacing[2] }) })}>
   <template for={s.items} as={row} key={row.value}>
    <button
     {...s.Trigger(row, {
-     base: "bare rounded-ss-md rounded-se-md border border-b-0 border-solid px-6 py-2 type-label transition-colors",
-     selected: "border bg-surface",
-     notSelected: "border-transparent text-muted",
+     base: `button-bare ${ui({ borderStartStartRadius: tokens.radius.md, borderStartEndRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, borderBottomWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", paddingInline: tokens.spacing[6], paddingBlock: tokens.spacing[2], textStyle: "label", transitionProperty: "colors" })}`,
+     selected: ui({ borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface }),
+     notSelected: ui({ borderColor: "transparent", color: tokens.color.text_muted }),
     })}
    >{row.label}</button>
   </template>
  </div>
  <template for={s.items} as={row} key={row.value}>
-  <p {...s.Content(row, { base: "text-center text-muted" })}>{row.content}</p>
+  <p {...s.Content(row, { base: ui({ textAlign: "center", color: tokens.color.text_muted }) })}>{row.content}</p>
  </template>
 </div>

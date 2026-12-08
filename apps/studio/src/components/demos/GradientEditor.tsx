@@ -15,14 +15,13 @@
  */
 
 import { For, Show } from "solid-js";
-import type {
-  Composite,
-  CompositeLadders,
-  GradientStop,
-} from "../../lib/tokens.ts";
+import type { Composite, CompositeLadders, GradientStop } from "../../lib/tokens.ts";
 import { ColourField, TextField } from "./CompositeEditor.tsx";
 
 /** The parts a gradient is made of. */
+import { cx, em, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { button } from "@spinjs/recipes/primitives";
 type Gradient = Extract<Composite, { type: "gradient" }>;
 
 export default function GradientEditor(props: {
@@ -37,9 +36,7 @@ export default function GradientEditor(props: {
   const changeStop = (index: number, stop: GradientStop): boolean =>
     props.onCommit({
       ...props.composite,
-      stops: props.composite.stops.map((existing, i) =>
-        i === index ? stop : existing
-      ),
+      stops: props.composite.stops.map((existing, i) => (i === index ? stop : existing)),
     });
 
   const removeStop = (index: number): boolean =>
@@ -63,19 +60,19 @@ export default function GradientEditor(props: {
   /** The specimen, painted with the gradient the composite spells. */
   const specimen = (): Record<string, string> => {
     const stops = props.composite.stops.map((stop) =>
-      stop.position === "" ? stop.color : `${stop.color} ${stop.position}`
+      stop.position === "" ? stop.color : `${stop.color} ${stop.position}`,
     );
-    const parts = [props.composite.direction, ...stops].filter((part) =>
-      part !== ""
-    );
+    const parts = [props.composite.direction, ...stops].filter((part) => part !== "");
     return {
       "background-image": `linear-gradient(${parts.join(", ")})`,
     };
   };
 
   return (
-    <div class="stack-sm">
-      <div class="row-sm flex-wrap items-end gap-3">
+    <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
+      <div
+        class={ui({ display: "flex", alignItems: "end", gap: tokens.spacing[3], flexWrap: "wrap" })}
+      >
         <TextField
           label="Direction"
           value={props.composite.direction}
@@ -83,53 +80,82 @@ export default function GradientEditor(props: {
           onPick={(value) => change({ direction: value })}
         />
       </div>
-      <ul class="stack-sm">
+      <ul class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
         <For each={props.composite.stops}>
           {(stop, index) => (
-            <li class="row-sm flex-wrap items-end gap-3">
+            <li
+              class={ui({
+                display: "flex",
+                alignItems: "end",
+                gap: tokens.spacing[3],
+                flexWrap: "wrap",
+              })}
+            >
               <ColourField
                 label={`Stop ${index() + 1}`}
                 value={stop.color}
                 steps={props.ladders.colors}
-                onPick={(value) =>
-                  changeStop(index(), { ...stop, color: value })}
+                onPick={(value) => changeStop(index(), { ...stop, color: value })}
               />
               <TextField
                 label="Position"
                 value={stop.position}
                 placeholder="0%"
-                onPick={(value) =>
-                  changeStop(index(), { ...stop, position: value })}
+                onPick={(value) => changeStop(index(), { ...stop, position: value })}
               />
               <button
                 type="button"
-                class="secondary s-sm shrink-0 hover:border-primary"
+                class={cx(
+                  button({ tone: "secondary", size: "sm" }),
+                  ui({ flexShrink: 0, states: { hover: { borderColor: tokens.color.primary } } }),
+                )}
                 title="Remove this stop"
                 aria-label={`Remove stop ${index() + 1}`}
                 onClick={() => removeStop(index())}
               >
-                <span class="i-lucide-trash-2 icon-sm" aria-hidden="true" />
+                <span
+                  class={cx(
+                    "i-lucide-trash-2",
+                    ui({
+                      display: "inline-block",
+                      verticalAlign: em(-0.125),
+                      fontSize: tokens.icon.sm,
+                    }),
+                  )}
+                  aria-hidden="true"
+                />
               </button>
             </li>
           )}
         </For>
       </ul>
-      <div class="row-sm items-center gap-3">
+      <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[3] })}>
         <button
           type="button"
-          class="secondary s-sm shrink-0 hover:border-primary"
+          class={cx(
+            button({ tone: "secondary", size: "sm" }),
+            ui({ flexShrink: 0, states: { hover: { borderColor: tokens.color.primary } } }),
+          )}
           onClick={() => addStop()}
         >
           add a stop
         </button>
         <span
-          class="block h-10 w-36 rounded-md border"
+          class={ui({
+            display: "block",
+            height: tokens.spacing[10],
+            width: tokens.spacing[36],
+            borderRadius: tokens.radius.md,
+            borderWidth: tokens.border.width,
+            borderStyle: "solid",
+            borderColor: tokens.color.border,
+          })}
           style={specimen()}
           aria-hidden="true"
         />
       </div>
       <Show when={props.composite.stops.length === 0}>
-        <p class="text-muted">
+        <p class={ui({ color: tokens.color.text_muted })}>
           A gradient with no stops paints nothing.
         </p>
       </Show>

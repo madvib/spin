@@ -1,4 +1,6 @@
 <script lang="ts">
+import { ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { tabs } from "../tabs.presentation.ts";
 
 const s = tabs({
@@ -23,27 +25,27 @@ const s = tabs({
 });
 </script>
 
-<div {...s.Root({ base: "mx-auto flex w-full max-w-md flex-col items-center" })}>
- <div {...s.List({ base: "mb-4 flex w-fit rounded-lg border p-1" })}>
+<div {...s.Root({ base: ui({ marginInline: "auto", display: "flex", width: "full", maxWidth: tokens.breakpoint.md, flexDirection: "column", alignItems: "center" }) })}>
+ <div {...s.List({ base: ui({ marginBottom: tokens.spacing[4], display: "flex", width: "fit", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, padding: tokens.spacing[1] }) })}>
   <template for={s.items} as={row} key={row.value}>
    <button
     {...s.Trigger(row, {
-     base: "bare flex items-center gap-2 rounded-md px-4 py-1 type-label transition-colors",
-     selected: "bg-surface",
-     notSelected: "text-muted",
+     base: `button-bare ${ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[4], paddingBlock: tokens.spacing[1], textStyle: "label", transitionProperty: "colors" })}`,
+     selected: ui({ backgroundColor: tokens.color.surface }),
+     notSelected: ui({ color: tokens.color.text_muted }),
     })}
    >
-    <span class="i-lucide-inbox type-code" aria-hidden="true"
+    <span class={`i-lucide-inbox ${ui({ textStyle: "code" })}`} aria-hidden="true"
      show={row.value === "inbox"}></span>
-    <span class="i-lucide-file-text type-code" aria-hidden="true"
+    <span class={`i-lucide-file-text ${ui({ textStyle: "code" })}`} aria-hidden="true"
      show={row.value === "drafts"}></span>
-    <span class="i-lucide-send type-code" aria-hidden="true"
+    <span class={`i-lucide-send ${ui({ textStyle: "code" })}`} aria-hidden="true"
      show={row.value === "sent"}></span>
     <span>{row.label}</span>
    </button>
   </template>
  </div>
  <template for={s.items} as={row} key={row.value}>
-  <p {...s.Content(row, { base: "text-center text-muted" })}>{row.content}</p>
+  <p {...s.Content(row, { base: ui({ textAlign: "center", color: tokens.color.text_muted }) })}>{row.content}</p>
  </template>
 </div>

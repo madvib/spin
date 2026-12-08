@@ -1,90 +1,92 @@
 <script lang="ts">
+import { pct, rem, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
   import { floatingPanel } from "../floating-panel.presentation.ts";
 
   const s = floatingPanel({ defaultOpen: true, size: "{\"w\":420,\"h\":350}", minSize: "{\"w\":320,\"h\":240}", maxSize: "{\"w\":640,\"h\":500}" });
 </script>
 
-<div class="grid w-full justify-items-center gap-2">
-  <button {...s.Trigger({ base: "s-sm w-fit" })}>Open task</button>
+<div class={ui({ display: "grid", width: "full", justifyItems: "center", gap: tokens.spacing[2] })}>
+  <button {...s.Trigger({ base: `button-sm ${ui({ width: "fit" })}` })}>Open task</button>
   <div {...s.Positioner({
-    base: "relative w-full",
-    open: "h-[24rem]",
-    closed: "hidden",
+    base: ui({ position: "relative", width: "full" }),
+    open: ui({ height: rem(24) }),
+    closed: ui({ display: "none" }),
   })}>
     <div {...s.Content({
-      base: "absolute left-0 top-0 flex flex-col overflow-hidden rounded-lg border bg-surface-raised shadow-lg",
-      closed: "pointer-events-none invisible scale-95 opacity-0",
-      minimized: "h-12 overflow-hidden",
-      maximized: "h-full w-full",
+      base: ui({ position: "absolute", left: 0, top: 0, display: "flex", flexDirection: "column", overflow: "hidden", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, boxShadow: tokens.shadow.lg }),
+      closed: ui({ pointerEvents: "none", visibility: "invisible", scale: 0.95, opacity: 0 }),
+      minimized: ui({ height: tokens.spacing[12], overflow: "hidden" }),
+      maximized: ui({ height: "full", width: "full" }),
     })}>
       <div {...s.DragTrigger({
-        base: "flex items-center justify-between gap-2 border-b border p-3 cursor-grab",
-        dragging: "cursor-grabbing",
+        base: ui({ display: "flex", alignItems: "center", justifyContent: "between", gap: tokens.spacing[2], borderBottomWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, padding: tokens.spacing[3], cursor: "grab" }),
+        dragging: ui({ cursor: "grabbing" }),
       })}>
-        <div class="flex min-w-0 items-center gap-2">
-          <span class="i-lucide-grip-vertical shrink-0 type-code text-muted" aria-hidden="true"></span>
-          <span class="truncate type-label">Task Inspector</span>
+        <div class={ui({ display: "flex", minWidth: 0, alignItems: "center", gap: tokens.spacing[2] })}>
+          <span class={`i-lucide-grip-vertical ${ui({ flexShrink: 0, textStyle: "code", color: tokens.color.text_muted })}`} aria-hidden="true"></span>
+          <span class={ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textStyle: "label" })}>Task Inspector</span>
         </div>
-        <div class="flex shrink-0 items-center gap-1"><button {...s.StageTrigger({ stage: "minimized" }, { base: "ghost icon s-sm text-muted hover:bg-surface" })}><span class="i-lucide-minus type-caption" aria-hidden="true"></span></button>
-          <button {...s.StageTrigger({ stage: "maximized" }, { base: "ghost icon s-sm text-muted hover:bg-surface" })}><span class="i-lucide-square type-caption" aria-hidden="true"></span></button>
-          <button {...s.StageTrigger({ stage: "default" }, { base: "ghost icon s-sm text-muted hover:bg-surface" })}><span class="i-lucide-copy type-caption" aria-hidden="true"></span></button>
-          <button {...s.CloseTrigger({ base: "ghost icon s-sm text-muted hover:bg-surface" })}><span class="i-lucide-x type-caption" aria-hidden="true"></span></button></div>
+        <div class={ui({ display: "flex", flexShrink: 0, alignItems: "center", gap: tokens.spacing[1] })}><button {...s.StageTrigger({ stage: "minimized" }, { base: `button-ghost button-icon-only button-sm ${ui({ color: tokens.color.text_muted, states: { hover: { backgroundColor: tokens.color.surface } } })}` })}><span class={`i-lucide-minus ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
+          <button {...s.StageTrigger({ stage: "maximized" }, { base: `button-ghost button-icon-only button-sm ${ui({ color: tokens.color.text_muted, states: { hover: { backgroundColor: tokens.color.surface } } })}` })}><span class={`i-lucide-square ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
+          <button {...s.StageTrigger({ stage: "default" }, { base: `button-ghost button-icon-only button-sm ${ui({ color: tokens.color.text_muted, states: { hover: { backgroundColor: tokens.color.surface } } })}` })}><span class={`i-lucide-copy ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
+          <button {...s.CloseTrigger({ base: `button-ghost button-icon-only button-sm ${ui({ color: tokens.color.text_muted, states: { hover: { backgroundColor: tokens.color.surface } } })}` })}><span class={`i-lucide-x ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button></div>
       </div>
-<div class="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto p-4">
-        <div class="grid gap-2">
+<div class={ui({ display: "grid", minHeight: 0, flex: 1, alignContent: "start", gap: tokens.spacing[4], overflowY: "auto", padding: tokens.spacing[4] })}>
+        <div class={ui({ display: "grid", gap: tokens.spacing[2] })}>
           <p>Implement user authentication system</p>
-          <div class="flex items-center gap-2">
+          <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
             <badge class="badge-warning">In Progress</badge>
             <badge class="badge-danger">High</badge>
           </div>
-          <p class="text-muted"><code>TASK-123</code></p>
+          <p class={ui({ color: tokens.color.text_muted })}><code>TASK-123</code></p>
         </div>
-        <div class="grid gap-1">
+        <div class={ui({ display: "grid", gap: tokens.spacing[1] })}>
           <p>Description</p>
-          <p class="text-muted">Create a secure authentication system with email/password login, JWT tokens, and role-based access control.</p>
+          <p class={ui({ color: tokens.color.text_muted })}>Create a secure authentication system with email/password login, JWT tokens, and role-based access control.</p>
         </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div class="flex items-center gap-2">
-            <span class="i-lucide-user type-code text-muted" aria-hidden="true"></span>
-            <div><p class="text-muted">Assignee</p><p>Sarah Johnson</p></div>
+        <div class={ui({ display: "grid", gridTemplateColumns: 2, gap: tokens.spacing[3] })}>
+          <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+            <span class={`i-lucide-user ${ui({ textStyle: "code", color: tokens.color.text_muted })}`} aria-hidden="true"></span>
+            <div><p class={ui({ color: tokens.color.text_muted })}>Assignee</p><p>Sarah Johnson</p></div>
           </div>
-          <div class="flex items-center gap-2">
-            <span class="i-lucide-calendar type-code text-muted" aria-hidden="true"></span>
-            <div><p class="text-muted">Due Date</p><p>2024-01-15</p></div>
+          <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+            <span class={`i-lucide-calendar ${ui({ textStyle: "code", color: tokens.color.text_muted })}`} aria-hidden="true"></span>
+            <div><p class={ui({ color: tokens.color.text_muted })}>Due Date</p><p>2024-01-15</p></div>
           </div>
-          <div class="flex items-center gap-2">
-            <span class="i-lucide-circle-check type-code text-muted" aria-hidden="true"></span>
-            <div><p class="text-muted">Progress</p><p>3/7 subtasks</p></div>
+          <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+            <span class={`i-lucide-circle-check ${ui({ textStyle: "code", color: tokens.color.text_muted })}`} aria-hidden="true"></span>
+            <div><p class={ui({ color: tokens.color.text_muted })}>Progress</p><p>3/7 subtasks</p></div>
           </div>
-          <div class="flex items-center gap-2">
-            <span class="i-lucide-clock type-code text-muted" aria-hidden="true"></span>
-            <div><p class="text-muted">Created</p><p>2024-01-08</p></div>
+          <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+            <span class={`i-lucide-clock ${ui({ textStyle: "code", color: tokens.color.text_muted })}`} aria-hidden="true"></span>
+            <div><p class={ui({ color: tokens.color.text_muted })}>Created</p><p>2024-01-08</p></div>
           </div>
         </div>
-        <div class="grid gap-1">
-          <div class="flex justify-between type-caption"><span class="text-muted">Progress</span><span>43%</span></div>
-          <div class="h-2 overflow-hidden rounded-full bg-surface"><div class="h-full w-[43%] rounded-full bg-primary"></div></div>
+        <div class={ui({ display: "grid", gap: tokens.spacing[1] })}>
+          <div class={ui({ display: "flex", justifyContent: "between", textStyle: "caption" })}><span class={ui({ color: tokens.color.text_muted })}>Progress</span><span>43%</span></div>
+          <div class={ui({ height: tokens.spacing[2], overflow: "hidden", borderRadius: tokens.radius.full, backgroundColor: tokens.color.surface })}><div class={ui({ height: "full", width: pct(43), borderRadius: tokens.radius.full, backgroundColor: tokens.color.primary })}></div></div>
         </div>
-        <div class="grid gap-2">
+        <div class={ui({ display: "grid", gap: tokens.spacing[2] })}>
           <p>Recent Comments</p>
-          <div class="grid gap-1 border-l-2 pl-3">
-            <div class="flex items-start justify-between gap-2"><p>John Doe</p><span class="shrink-0 type-caption text-muted">2h ago</span></div>
-            <p class="text-muted">Started working on the JWT implementation</p>
+          <div class={ui({ display: "grid", gap: tokens.spacing[1], borderLeftWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, paddingLeft: tokens.spacing[3] })}>
+            <div class={ui({ display: "flex", alignItems: "start", justifyContent: "between", gap: tokens.spacing[2] })}><p>John Doe</p><span class={ui({ flexShrink: 0, textStyle: "caption", color: tokens.color.text_muted })}>2h ago</span></div>
+            <p class={ui({ color: tokens.color.text_muted })}>Started working on the JWT implementation</p>
           </div>
-          <div class="grid gap-1 border-l-2 pl-3">
-            <div class="flex items-start justify-between gap-2"><p>Sarah Johnson</p><span class="shrink-0 type-caption text-muted">4h ago</span></div>
-            <p class="text-muted">Updated the database schema for user roles</p>
+          <div class={ui({ display: "grid", gap: tokens.spacing[1], borderLeftWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, paddingLeft: tokens.spacing[3] })}>
+            <div class={ui({ display: "flex", alignItems: "start", justifyContent: "between", gap: tokens.spacing[2] })}><p>Sarah Johnson</p><span class={ui({ flexShrink: 0, textStyle: "caption", color: tokens.color.text_muted })}>4h ago</span></div>
+            <p class={ui({ color: tokens.color.text_muted })}>Updated the database schema for user roles</p>
           </div>
         </div>
       </div>
-      <button {...s.ResizeTrigger("n", { base: "bare absolute inset-x-0 top-0 z-10 h-2 min-h-0 border-0 p-0 cursor-ns-resize" })} aria-hidden="true"></button>
-      <button {...s.ResizeTrigger("s", { base: "bare absolute inset-x-0 bottom-0 z-10 h-2 min-h-0 border-0 p-0 cursor-ns-resize" })} aria-hidden="true"></button>
-      <button {...s.ResizeTrigger("e", { base: "bare absolute inset-y-0 right-0 z-10 w-2 min-h-0 border-0 p-0 cursor-ew-resize" })} aria-hidden="true"></button>
-      <button {...s.ResizeTrigger("w", { base: "bare absolute inset-y-0 left-0 z-10 w-2 min-h-0 border-0 p-0 cursor-ew-resize" })} aria-hidden="true"></button>
-      <button {...s.ResizeTrigger("ne", { base: "bare absolute right-0 top-0 z-20 h-3 min-h-0 w-3 border-0 p-0 cursor-nesw-resize" })} aria-hidden="true"></button>
-      <button {...s.ResizeTrigger("nw", { base: "bare absolute left-0 top-0 z-20 h-3 min-h-0 w-3 border-0 p-0 cursor-nwse-resize" })} aria-hidden="true"></button>
-      <button {...s.ResizeTrigger("se", { base: "bare absolute right-0 bottom-0 z-20 flex h-4 min-h-0 w-4 items-end justify-end border-0 p-1 text-muted cursor-nwse-resize" })} aria-hidden="true"><span class="h-2 w-2 border-b-2 border-r-2 border-strong opacity-50"></span></button>
-      <button {...s.ResizeTrigger("sw", { base: "bare absolute left-0 bottom-0 z-20 h-3 min-h-0 w-3 border-0 p-0 cursor-nesw-resize" })} aria-hidden="true"></button>
+      <button {...s.ResizeTrigger("n", { base: `button-bare ${ui({ position: "absolute", insetInline: 0, top: 0, zIndex: 10, height: tokens.spacing[2], minHeight: 0, borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: 0, cursor: "ns-resize" })}` })} aria-hidden="true"></button>
+      <button {...s.ResizeTrigger("s", { base: `button-bare ${ui({ position: "absolute", insetInline: 0, bottom: 0, zIndex: 10, height: tokens.spacing[2], minHeight: 0, borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: 0, cursor: "ns-resize" })}` })} aria-hidden="true"></button>
+      <button {...s.ResizeTrigger("e", { base: `button-bare ${ui({ position: "absolute", insetBlock: 0, right: 0, zIndex: 10, width: tokens.spacing[2], minHeight: 0, borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: 0, cursor: "ew-resize" })}` })} aria-hidden="true"></button>
+      <button {...s.ResizeTrigger("w", { base: `button-bare ${ui({ position: "absolute", insetBlock: 0, left: 0, zIndex: 10, width: tokens.spacing[2], minHeight: 0, borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: 0, cursor: "ew-resize" })}` })} aria-hidden="true"></button>
+      <button {...s.ResizeTrigger("ne", { base: `button-bare ${ui({ position: "absolute", right: 0, top: 0, zIndex: 20, height: tokens.spacing[3], minHeight: 0, width: tokens.spacing[3], borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: 0, cursor: "nesw-resize" })}` })} aria-hidden="true"></button>
+      <button {...s.ResizeTrigger("nw", { base: `button-bare ${ui({ position: "absolute", left: 0, top: 0, zIndex: 20, height: tokens.spacing[3], minHeight: 0, width: tokens.spacing[3], borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: 0, cursor: "nwse-resize" })}` })} aria-hidden="true"></button>
+      <button {...s.ResizeTrigger("se", { base: `button-bare ${ui({ position: "absolute", right: 0, bottom: 0, zIndex: 20, display: "flex", height: tokens.spacing[4], minHeight: 0, width: tokens.spacing[4], alignItems: "end", justifyContent: "end", borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: tokens.spacing[1], color: tokens.color.text_muted, cursor: "nwse-resize" })}` })} aria-hidden="true"><span class={ui({ height: tokens.spacing[2], width: tokens.spacing[2], borderBottomWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderRightWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderColor: tokens.color.border_strong, opacity: 0.5 })}></span></button>
+      <button {...s.ResizeTrigger("sw", { base: `button-bare ${ui({ position: "absolute", left: 0, bottom: 0, zIndex: 20, height: tokens.spacing[3], minHeight: 0, width: tokens.spacing[3], borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: 0, cursor: "nesw-resize" })}` })} aria-hidden="true"></button>
     </div>
   </div>
 </div>

@@ -9,12 +9,7 @@ import {
   registry,
   themeText,
 } from "../lib/store.ts";
-import {
-  layersOf,
-  leafOrigin,
-  originFile,
-  originLabel,
-} from "../lib/origin.ts";
+import { layersOf, leafOrigin, originFile, originLabel } from "../lib/origin.ts";
 
 /**
  * The section furniture is the product's, not the studio's: `@spinjs/kit`
@@ -22,6 +17,8 @@ import {
  * docs and the reference app read the same component. The pages here import
  * them from this module so a concern page reads as one vocabulary.
  */
+import { rem, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 export { Marker, Section } from "@spinjs/kit";
 
 /**
@@ -71,15 +68,41 @@ export function ConcernPage(props: {
   return (
     <div
       data-studio-chrome=""
-      class="drawer-scroll overflow-y-auto bg-surface p-4 sm:p-6"
+      class={ui({
+        minHeight: 0,
+        minWidth: 0,
+        flex: 1,
+        overflowY: "auto",
+        backgroundColor: tokens.color.surface,
+        padding: { base: tokens.spacing[4], sm: tokens.spacing[6] },
+      })}
     >
-      <div class="mx-auto stack-lg max-w-screen-lg">
-        <header class="stack-sm">
-          <div class="split">
+      <div
+        class={ui({
+          marginInline: "auto",
+          display: "flex",
+          flexDirection: "column",
+          gap: tokens.spacing[8],
+          maxWidth: tokens.breakpoint.lg,
+        })}
+      >
+        <header class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
+          <div
+            class={ui({
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "between",
+              gap: tokens.spacing[4],
+            })}
+          >
             <h1>{props.title}</h1>
             {props.action}
           </div>
-          {props.note ? <p class="max-w-screen-md text-muted">{props.note}</p> : null}
+          {props.note ? (
+            <p class={ui({ maxWidth: tokens.breakpoint.md, color: tokens.color.text_muted })}>
+              {props.note}
+            </p>
+          ) : null}
         </header>
         {props.children}
       </div>
@@ -98,11 +121,8 @@ export function ConcernPage(props: {
 export function Frame(props: { children: JSX.Element; class?: string }) {
   const hasPad = () => /\bp[xytrbl]?-\d|\bp-\[/.test(props.class ?? "");
   return (
-    <card
-      data-studio-specimen=""
-      class={`${hasPad() ? "" : "p-4"} ${props.class ?? ""}`.trim()}
-    >
-      <div class="contents">{props.children}</div>
+    <card data-studio-specimen="" class={`${hasPad() ? "" : "p-4"} ${props.class ?? ""}`.trim()}>
+      <div class={ui({ display: "contents" })}>{props.children}</div>
     </card>
   );
 }
@@ -129,10 +149,9 @@ export function TokenLine(props: {
   specimen?: JSX.Element;
   editor: JSX.Element;
 }) {
-  const projectText = () =>
-    registry()?.find((theme) => theme.name === activeName())?.text;
+  const projectText = () => registry()?.find((theme) => theme.name === activeName())?.text;
   const status = createMemo(() =>
-    tokenStatus(themeText(), projectText(), props.path, activeMode())
+    tokenStatus(themeText(), projectText(), props.path, activeMode()),
   );
   const layers = createMemo(() => {
     const brand = activeBrand();
@@ -140,48 +159,94 @@ export function TokenLine(props: {
     return layersOf(brand.layers, brand.designLanguage);
   });
   return (
-    <li data-studio-chrome="" class="flex flex-wrap items-center gap-x-4 gap-y-2 border-b py-3 last:border-b-0">
-      <div class="row-sm min-w-0 max-w-full flex-wrap">
-        <code class="truncate">
+    <li
+      data-studio-chrome=""
+      class={ui({
+        display: "flex",
+        flexWrap: "wrap",
+        alignItems: "center",
+        columnGap: tokens.spacing[4],
+        rowGap: tokens.spacing[2],
+        borderBottomWidth: tokens.border.width,
+        borderStyle: "solid",
+        borderColor: tokens.color.border,
+        paddingBlock: tokens.spacing[3],
+        states: {
+          last: { borderBottomWidth: 0, borderStyle: "solid", borderColor: tokens.color.border },
+        },
+      })}
+    >
+      <div
+        class={ui({
+          display: "flex",
+          alignItems: "center",
+          gap: tokens.spacing[2],
+          minWidth: 0,
+          maxWidth: "full",
+          flexWrap: "wrap",
+        })}
+      >
+        <code class={ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}>
           {props.path}
         </code>
         <Show when={status().aliasOf}>
           {(target) => (
-            <span class="inline-flex items-center">
+            <span class={ui({ display: "inline-flex", alignItems: "center" })}>
               <span
                 tabindex="0"
-                class="rounded-sm bg-surface-sunken px-1 py-1 type-code text-muted"
+                class={ui({
+                  borderRadius: tokens.radius.sm,
+                  backgroundColor: tokens.color.surface_sunken,
+                  paddingInline: tokens.spacing[1],
+                  paddingBlock: tokens.spacing[1],
+                  textStyle: "code",
+                  color: tokens.color.text_muted,
+                })}
               >
                 → {target()}
               </span>
-              <tooltip class="start-0 translate-none">
+              <tooltip class={ui({ insetInlineStart: 0, translate: "none" })}>
                 Points at {target()}
               </tooltip>
             </span>
           )}
         </Show>
         <Show when={activeMode() === "dark" && status().restatedInDark}>
-          <span class="inline-flex items-center">
+          <span class={ui({ display: "inline-flex", alignItems: "center" })}>
             <span
               tabindex="0"
-              class="rounded-sm bg-surface-sunken px-1 py-1 type-code text-accent"
+              class={ui({
+                borderRadius: tokens.radius.sm,
+                backgroundColor: tokens.color.surface_sunken,
+                paddingInline: tokens.spacing[1],
+                paddingBlock: tokens.spacing[1],
+                textStyle: "code",
+                color: tokens.color.accent,
+              })}
             >
               dark
             </span>
-            <tooltip class="start-0 translate-none">
+            <tooltip class={ui({ insetInlineStart: 0, translate: "none" })}>
               Overridden in dark mode
             </tooltip>
           </span>
         </Show>
         <Show when={status().modified}>
-          <span class="inline-flex items-center">
+          <span class={ui({ display: "inline-flex", alignItems: "center" })}>
             <span
               tabindex="0"
-              class="rounded-sm bg-surface-sunken px-1 py-1 type-code text-primary"
+              class={ui({
+                borderRadius: tokens.radius.sm,
+                backgroundColor: tokens.color.surface_sunken,
+                paddingInline: tokens.spacing[1],
+                paddingBlock: tokens.spacing[1],
+                textStyle: "code",
+                color: tokens.color.primary,
+              })}
             >
               edited
             </span>
-            <tooltip class="start-0 translate-none">
+            <tooltip class={ui({ insetInlineStart: 0, translate: "none" })}>
               Modified in this session
             </tooltip>
           </span>
@@ -190,15 +255,22 @@ export function TokenLine(props: {
           {(held) => {
             const origin = () => leafOrigin(props.path.split("."), held());
             return (
-              <span class="inline-flex items-center">
+              <span class={ui({ display: "inline-flex", alignItems: "center" })}>
                 <span
                   tabindex="0"
-                  class="rounded-sm bg-surface-sunken px-1 py-1 type-caption text-muted"
+                  class={ui({
+                    borderRadius: tokens.radius.sm,
+                    backgroundColor: tokens.color.surface_sunken,
+                    paddingInline: tokens.spacing[1],
+                    paddingBlock: tokens.spacing[1],
+                    textStyle: "caption",
+                    color: tokens.color.text_muted,
+                  })}
                   title={originFile(origin(), props.path.split("."), held())}
                 >
                   {originLabel(origin())}
                 </span>
-                <tooltip class="start-0 translate-none">
+                <tooltip class={ui({ insetInlineStart: 0, translate: "none" })}>
                   {originFile(origin(), props.path.split("."), held())}
                 </tooltip>
               </span>
@@ -207,23 +279,40 @@ export function TokenLine(props: {
         </Show>
       </div>
       <Show when={props.utility}>
-        <code class="w-[7rem] shrink-0 truncate">
+        <code
+          class={ui({
+            width: rem(7),
+            flexShrink: 0,
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          })}
+        >
           {props.utility}
         </code>
       </Show>
       <Show when={props.specimen}>
-        <div data-studio-specimen="" class="min-w-[8rem] flex-1">{props.specimen}</div>
+        <div data-studio-specimen="" class={ui({ minWidth: rem(8), flex: 1 })}>
+          {props.specimen}
+        </div>
       </Show>
-      <div class="ms-auto w-full min-w-0 sm:w-auto sm:max-w-full">{props.editor}</div>
-      {
-        /* A refused value is said where the value was asked for. The banner
+      <div
+        class={ui({
+          marginInlineStart: "auto",
+          width: { base: "full", sm: "auto" },
+          minWidth: 0,
+          maxWidth: { sm: "full" },
+        })}
+      >
+        {props.editor}
+      </div>
+      {/* A refused value is said where the value was asked for. The banner
           at the top of the work says what the studio last refused; a reader
           scrolled to a token halfway down a page is not looking at it, and
-          the message they need is the one beside the control they hold. */
-      }
+          the message they need is the one beside the control they hold. */}
       <Show when={refusalFor(props.path)}>
         {(message) => (
-          <p class="w-full text-semantic-error" role="alert">
+          <p class={ui({ width: "full", color: tokens.color.semantic.error })} role="alert">
             {message()}
           </p>
         )}
@@ -248,15 +337,8 @@ const TONE_CLASSES = {
   info: "badge-info",
 } as const;
 
-export function Badge(props: {
-  tone: keyof typeof TONE_CLASSES;
-  children: JSX.Element;
-}) {
-  return (
-    <badge class={`${TONE_CLASSES[props.tone]} shrink-0`}>
-      {props.children}
-    </badge>
-  );
+export function Badge(props: { tone: keyof typeof TONE_CLASSES; children: JSX.Element }) {
+  return <badge class={`${TONE_CLASSES[props.tone]} shrink-0`}>{props.children}</badge>;
 }
 
 /**
@@ -281,11 +363,33 @@ export function Badge(props: {
  */
 export function TokenChip(props: { path: string; value: string }) {
   return (
-    <span class="inline-flex max-w-full items-baseline gap-2 rounded-sm border bg-surface-raised px-1 py-1">
-      <span class="truncate type-code text-muted">
+    <span
+      class={ui({
+        display: "inline-flex",
+        maxWidth: "full",
+        alignItems: "baseline",
+        gap: tokens.spacing[2],
+        borderRadius: tokens.radius.sm,
+        borderWidth: tokens.border.width,
+        borderStyle: "solid",
+        borderColor: tokens.color.border,
+        backgroundColor: tokens.color.surface_raised,
+        paddingInline: tokens.spacing[1],
+        paddingBlock: tokens.spacing[1],
+      })}
+    >
+      <span
+        class={ui({
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          whiteSpace: "nowrap",
+          textStyle: "code",
+          color: tokens.color.text_muted,
+        })}
+      >
         {props.path}
       </span>
-      <span class="shrink-0 type-code">{props.value}</span>
+      <span class={ui({ flexShrink: 0, textStyle: "code" })}>{props.value}</span>
     </span>
   );
 }

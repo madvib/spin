@@ -11,7 +11,7 @@
  */
 
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
-import { engineAnswers } from "@spinjs/preset";
+import { recipeAnswers } from "./recipe-answers.ts";
 import { designLanguages, type ThemeDocument } from "@spinjs/theme";
 import {
   brandIconCollections,
@@ -205,7 +205,7 @@ function projectIconCollections(root: string, themesRoot: string): ReadonlySet<s
  * answers as input either way; only the filling moves.
  */
 function selfAnswers(themes: Record<string, ThemeDocument>): EngineAnswers {
-  return engineAnswers([
+  return recipeAnswers([
     ...Object.values(designLanguages),
     ...Object.values(themes),
   ]);

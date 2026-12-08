@@ -21,6 +21,9 @@ import {
 } from "@spinjs/theme";
 import { SUBJECT_HTML, type Subject } from "../../examples/shared.ts";
 import { spinEmbedPluginModule } from "./spin-embed-plugin.ts";
+import { ch, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { button } from "@spinjs/recipes/primitives";
 export type PlaygroundFramework = "vanilla" | "solid" | "react" | "vue" | "svelte";
 
 interface FrameworkWiring {
@@ -516,13 +519,27 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
     >
       <Show when={failure()}>
         {(message) => (
-          <div class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-surface p-6 text-center">
-            <div class="type-title">The playground didn't start</div>
-            <p class="max-w-prose text-muted">{message()}</p>
-            <button type="button" class="primary" onClick={retry}>
+          <div
+            class={ui({
+              position: "absolute",
+              inset: 0,
+              zIndex: 10,
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: tokens.spacing[3],
+              backgroundColor: tokens.color.surface,
+              padding: tokens.spacing[6],
+              textAlign: "center",
+            })}
+          >
+            <div class={ui({ textStyle: "title" })}>The playground didn't start</div>
+            <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>{message()}</p>
+            <button type="button" class={button({ tone: "primary" })} onClick={retry}>
               Try again
             </button>
-            <div class="type-caption text-muted">
+            <div class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
               Or run the same example locally — see the{" "}
               <a href="/docs/getting-started/quickstart">Quickstart</a>.
             </div>

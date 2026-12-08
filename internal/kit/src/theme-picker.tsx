@@ -20,6 +20,8 @@ import type { JSX } from "solid-js";
 import { attachPopover, type PopoverApi } from "@spinjs/components/popover";
 import type { ThemeState } from "./theme-state.ts";
 import { defaultThemeState } from "./theme-state.ts";
+import { cx, em, mix, rem, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 
 declare module "solid-js" {
   namespace JSX {
@@ -106,11 +108,15 @@ export function ThemePicker(props: ThemePickerProps = {}): JSX.Element {
     if (current === "") return null;
     return state.paletteOptions().find((opt) => opt.value === current)?.label ?? titleCase(current);
   };
-  const hasFacets = (): boolean =>
-    state.paletteOptions().length > 0 || state.spacings.length > 0;
+  const hasFacets = (): boolean => state.paletteOptions().length > 0 || state.spacings.length > 0;
 
   return (
-    <div class={`flex items-center gap-2 ${props.class ?? ""}`}>
+    <div
+      class={cx(
+        ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] }),
+        props.class ?? "",
+      )}
+    >
       <Show
         when={hasFacets()}
         fallback={
@@ -125,34 +131,119 @@ export function ThemePicker(props: ThemePickerProps = {}): JSX.Element {
           />
         }
       >
-        <span ref={(el: HTMLElement) => setPanel(el)} class="contents">
+        <span ref={(el: HTMLElement) => setPanel(el)} class={ui({ display: "contents" })}>
           <button
             type="button"
             {...triggerProps()}
             aria-label="Appearance settings"
-            class="bare inline-flex h-8 items-center gap-2 rounded-md border bg-surface px-3 type-label transition-colors hover:bg-surface-raised"
+            class={ui({
+              display: "inline-flex",
+              height: tokens.spacing[8],
+              alignItems: "center",
+              gap: tokens.spacing[2],
+              borderRadius: tokens.radius.md,
+              borderWidth: tokens.border.width,
+              borderStyle: "solid",
+              borderColor: tokens.color.border,
+              backgroundColor: tokens.color.surface,
+              paddingInline: tokens.spacing[3],
+              textStyle: "label",
+              transitionProperty: "colors",
+              states: { hover: { backgroundColor: tokens.color.surface_raised } },
+            })}
           >
-            <span class="inline-flex items-center gap-1" aria-hidden="true">
-              <span class="h-2 w-2 shrink-0 rounded-full border bg-surface" />
-              <span class="h-2 w-2 shrink-0 rounded-full bg-primary" />
-              <span class="h-2 w-2 shrink-0 rounded-full bg-accent" />
+            <span
+              class={ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[1] })}
+              aria-hidden="true"
+            >
+              <span
+                class={ui({
+                  height: tokens.spacing[2],
+                  width: tokens.spacing[2],
+                  flexShrink: 0,
+                  borderRadius: tokens.radius.full,
+                  borderWidth: tokens.border.width,
+                  borderStyle: "solid",
+                  borderColor: tokens.color.border,
+                  backgroundColor: tokens.color.surface,
+                })}
+              />
+              <span
+                class={ui({
+                  height: tokens.spacing[2],
+                  width: tokens.spacing[2],
+                  flexShrink: 0,
+                  borderRadius: tokens.radius.full,
+                  backgroundColor: tokens.color.primary,
+                })}
+              />
+              <span
+                class={ui({
+                  height: tokens.spacing[2],
+                  width: tokens.spacing[2],
+                  flexShrink: 0,
+                  borderRadius: tokens.radius.full,
+                  backgroundColor: tokens.color.accent,
+                })}
+              />
             </span>
             <span>{titleCase(state.theme())}</span>
             <Show when={activePaletteLabel()}>
               {(palLabel) => (
-                <span class="hidden type-caption text-muted sm:inline">· {palLabel()}</span>
+                <span
+                  class={ui({
+                    display: { base: "none", sm: "inline" },
+                    textStyle: "caption",
+                    color: tokens.color.text_muted,
+                  })}
+                >
+                  · {palLabel()}
+                </span>
               )}
             </Show>
-            <span class="i-lucide-chevron-down icon-sm shrink-0 text-muted" aria-hidden="true" />
+            <span
+              class={cx(
+                "i-lucide-chevron-down",
+                ui({
+                  display: "inline-block",
+                  verticalAlign: em(-0.125),
+                  fontSize: tokens.icon.sm,
+                  flexShrink: 0,
+                  color: tokens.color.text_muted,
+                }),
+              )}
+              aria-hidden="true"
+            />
           </button>
           <popover
             {...contentProps()}
-            class="m-0 min-w-[21rem] rounded-lg border bg-surface-raised p-3 shadow-lg position-area-bottom-span-left"
+            class={cx(
+              "position-area-bottom-span-left",
+              ui({
+                margin: 0,
+                minWidth: rem(21),
+                borderRadius: tokens.radius.lg,
+                borderWidth: tokens.border.width,
+                borderStyle: "solid",
+                borderColor: tokens.color.border,
+                backgroundColor: tokens.color.surface_raised,
+                padding: tokens.spacing[3],
+                boxShadow: tokens.shadow.lg,
+              }),
+            )}
           >
-            <div class="flex flex-col gap-3">
-              <div class="flex flex-col gap-1">
-                <span class="type-caption-emphasized text-muted">Design language</span>
-                <div role="listbox" aria-label="Design Language" class="grid grid-cols-2 gap-1">
+            <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[3] })}>
+              <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
+                <span
+                  class={ui({ textStyle: "caption-emphasized", color: tokens.color.text_muted })}
+                >
+                  Design language
+                </span>
+                <div
+                  role="listbox"
+                  aria-label="Design Language"
+                  class={ui({ display: "grid", gridTemplateColumns: 2, gap: tokens.spacing[1] })}
+                >
                   <For each={state.names}>
                     {(name) => {
                       const active = () => state.theme() === name;
@@ -162,21 +253,78 @@ export function ThemePicker(props: ThemePickerProps = {}): JSX.Element {
                           role="option"
                           aria-selected={active()}
                           onClick={() => state.setTheme(name)}
-                          class={`bare flex h-8 items-center gap-2 rounded-md border px-2 text-left type-label transition-colors ${
+                          class={cx(
+                            ui({
+                              display: "flex",
+                              height: tokens.spacing[8],
+                              alignItems: "center",
+                              gap: tokens.spacing[2],
+                              borderRadius: tokens.radius.md,
+                              borderWidth: tokens.border.width,
+                              borderStyle: "solid",
+                              paddingInline: tokens.spacing[2],
+                              textAlign: "left",
+                              textStyle: "label",
+                              transitionProperty: "colors",
+                            }),
                             active()
-                              ? "border-primary bg-surface text-primary"
-                              : "border bg-surface/60 hover:border-strong hover:bg-surface"
-                          }`}
+                              ? ui({
+                                  borderColor: tokens.color.primary,
+                                  backgroundColor: tokens.color.surface,
+                                  color: tokens.color.primary,
+                                })
+                              : ui({
+                                  backgroundColor: mix(tokens.color.surface, "transparent", 60),
+                                  states: {
+                                    hover: {
+                                      borderColor: tokens.color.border_strong,
+                                      backgroundColor: tokens.color.surface,
+                                    },
+                                  },
+                                }),
+                          )}
                         >
                           <span
                             data-swatch-theme={name}
-                            class="inline-flex shrink-0 items-center gap-1"
+                            class={ui({
+                              display: "inline-flex",
+                              flexShrink: 0,
+                              alignItems: "center",
+                              gap: tokens.spacing[1],
+                            })}
                             aria-hidden="true"
                           >
-                            <span class="h-2 w-2 rounded-full border bg-surface" />
-                            <span class="h-2 w-2 rounded-full bg-primary" />
+                            <span
+                              class={ui({
+                                height: tokens.spacing[2],
+                                width: tokens.spacing[2],
+                                borderRadius: tokens.radius.full,
+                                borderWidth: tokens.border.width,
+                                borderStyle: "solid",
+                                borderColor: tokens.color.border,
+                                backgroundColor: tokens.color.surface,
+                              })}
+                            />
+                            <span
+                              class={ui({
+                                height: tokens.spacing[2],
+                                width: tokens.spacing[2],
+                                borderRadius: tokens.radius.full,
+                                backgroundColor: tokens.color.primary,
+                              })}
+                            />
                           </span>
-                          <span class="min-w-0 flex-1 truncate">{titleCase(name)}</span>
+                          <span
+                            class={ui({
+                              minWidth: 0,
+                              flex: 1,
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                              whiteSpace: "nowrap",
+                            })}
+                          >
+                            {titleCase(name)}
+                          </span>
                         </button>
                       );
                     }}
@@ -185,9 +333,19 @@ export function ThemePicker(props: ThemePickerProps = {}): JSX.Element {
               </div>
 
               <Show when={state.paletteOptions().length > 0}>
-                <div class="flex flex-col gap-1">
-                  <span class="type-caption-emphasized text-muted">Palette</span>
-                  <div role="listbox" aria-label="Palette" class="grid grid-cols-3 gap-1">
+                <div
+                  class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}
+                >
+                  <span
+                    class={ui({ textStyle: "caption-emphasized", color: tokens.color.text_muted })}
+                  >
+                    Palette
+                  </span>
+                  <div
+                    role="listbox"
+                    aria-label="Palette"
+                    class={ui({ display: "grid", gridTemplateColumns: 3, gap: tokens.spacing[1] })}
+                  >
                     <For each={state.paletteOptions()}>
                       {(option) => {
                         const active = () => state.palette() === option.value;
@@ -197,21 +355,66 @@ export function ThemePicker(props: ThemePickerProps = {}): JSX.Element {
                             role="option"
                             aria-selected={active()}
                             onClick={() => state.setPalette(option.value)}
-                            class={`bare flex h-7 items-center justify-center gap-1 rounded-md border px-2 type-caption-emphasized transition-colors ${
+                            class={cx(
+                              ui({
+                                display: "flex",
+                                height: tokens.spacing[7],
+                                alignItems: "center",
+                                justifyContent: "center",
+                                gap: tokens.spacing[1],
+                                borderRadius: tokens.radius.md,
+                                borderWidth: tokens.border.width,
+                                borderStyle: "solid",
+                                paddingInline: tokens.spacing[2],
+                                textStyle: "caption-emphasized",
+                                transitionProperty: "colors",
+                              }),
                               active()
-                                ? "border-primary bg-surface text-primary"
-                                : "border bg-surface/60 text-muted hover:border-strong hover:bg-surface"
-                            }`}
+                                ? ui({
+                                    borderColor: tokens.color.primary,
+                                    backgroundColor: tokens.color.surface,
+                                    color: tokens.color.primary,
+                                  })
+                                : ui({
+                                    backgroundColor: mix(tokens.color.surface, "transparent", 60),
+                                    color: tokens.color.text_muted,
+                                    states: {
+                                      hover: {
+                                        borderColor: tokens.color.border_strong,
+                                        backgroundColor: tokens.color.surface,
+                                      },
+                                    },
+                                  }),
+                            )}
                           >
                             <span
                               data-swatch-theme={option.value === "" ? state.theme() : undefined}
                               data-swatch-palette={option.value === "" ? undefined : option.value}
-                              class="inline-flex shrink-0 items-center"
+                              class={ui({
+                                display: "inline-flex",
+                                flexShrink: 0,
+                                alignItems: "center",
+                              })}
                               aria-hidden="true"
                             >
-                              <span class="h-2 w-2 rounded-full bg-primary" />
+                              <span
+                                class={ui({
+                                  height: tokens.spacing[2],
+                                  width: tokens.spacing[2],
+                                  borderRadius: tokens.radius.full,
+                                  backgroundColor: tokens.color.primary,
+                                })}
+                              />
                             </span>
-                            <span class="truncate">{option.label}</span>
+                            <span
+                              class={ui({
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                                whiteSpace: "nowrap",
+                              })}
+                            >
+                              {option.label}
+                            </span>
                           </button>
                         );
                       }}
@@ -221,12 +424,28 @@ export function ThemePicker(props: ThemePickerProps = {}): JSX.Element {
               </Show>
 
               <Show when={state.spacings.length > 0}>
-                <div class="flex flex-col gap-1">
-                  <span class="type-caption-emphasized text-muted">Density</span>
+                <div
+                  class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}
+                >
+                  <span
+                    class={ui({ textStyle: "caption-emphasized", color: tokens.color.text_muted })}
+                  >
+                    Density
+                  </span>
                   <div
                     role="listbox"
                     aria-label="Density"
-                    class="grid grid-cols-3 gap-1 rounded-md border bg-surface p-1"
+                    class={ui({
+                      display: "grid",
+                      gridTemplateColumns: 3,
+                      gap: tokens.spacing[1],
+                      borderRadius: tokens.radius.md,
+                      borderWidth: tokens.border.width,
+                      borderStyle: "solid",
+                      borderColor: tokens.color.border,
+                      backgroundColor: tokens.color.surface,
+                      padding: tokens.spacing[1],
+                    })}
                   >
                     <For
                       each={[
@@ -243,11 +462,29 @@ export function ThemePicker(props: ThemePickerProps = {}): JSX.Element {
                             role="option"
                             aria-selected={active()}
                             onClick={() => state.setSpacing(option.value)}
-                            class={`bare flex h-6 items-center justify-center rounded-sm px-2 type-caption transition-colors ${
+                            class={cx(
+                              ui({
+                                display: "flex",
+                                height: tokens.spacing[6],
+                                alignItems: "center",
+                                justifyContent: "center",
+                                borderRadius: tokens.radius.sm,
+                                paddingInline: tokens.spacing[2],
+                                textStyle: "caption",
+                                transitionProperty: "colors",
+                              }),
                               active()
-                                ? "bg-primary text-on-primary"
-                                : "text-muted hover:bg-surface-raised"
-                            }`}
+                                ? ui({
+                                    backgroundColor: tokens.color.primary,
+                                    color: tokens.color.on_primary,
+                                  })
+                                : ui({
+                                    color: tokens.color.text_muted,
+                                    states: {
+                                      hover: { backgroundColor: tokens.color.surface_raised },
+                                    },
+                                  }),
+                            )}
                           >
                             {option.label}
                           </button>
@@ -261,10 +498,7 @@ export function ThemePicker(props: ThemePickerProps = {}): JSX.Element {
           </popover>
         </span>
       </Show>
-      <ModeToggle
-        state={state}
-        id={props.id === undefined ? undefined : `${props.id}-mode`}
-      />
+      <ModeToggle state={state} id={props.id === undefined ? undefined : `${props.id}-mode`} />
     </div>
   );
 }

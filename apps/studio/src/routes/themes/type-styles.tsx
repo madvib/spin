@@ -19,18 +19,14 @@ import {
   type StyleGroup,
 } from "../../lib/tokens.ts";
 import { SENTENCE } from "../../lib/specimen-copy.ts";
-import {
-  editToken,
-  upsertToken,
-} from "../../lib/editing.ts";
+import { editToken, upsertToken } from "../../lib/editing.ts";
 import ValueInput from "../../components/demos/ValueInput.tsx";
 import StudioSelect from "../../components/StudioSelect.tsx";
-import {
-  Badge,
-  ConcernPage,
-  Section,
-} from "../../components/Concern.tsx";
+import { Badge, ConcernPage, Section } from "../../components/Concern.tsx";
 import { ELEMENT_SPECIMENS } from "./type-shared.ts";
+import { cx, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+import { button } from "@spinjs/recipes/primitives";
 
 function styleSpecimen(group: StyleGroup): Record<string, string> {
   const out: Record<string, string> = {};
@@ -57,26 +53,82 @@ export default function TypeStylesPage() {
         fact={`${groups().length} styles`}
         info="Named type styles: the theme's complete tuples, spent with type-<name>. Select any style to inspect and edit its family, size, weight, tracking, and leading."
       >
-        <div class="grid min-w-0 items-start gap-4 lg:grid-cols-2">
-          <div class="stack-sm min-w-0">
-            <ul class="flex min-w-0 flex-col gap-2">
+        <div
+          class={ui({
+            display: "grid",
+            minWidth: 0,
+            alignItems: "start",
+            gap: tokens.spacing[4],
+            gridTemplateColumns: { lg: 2 },
+          })}
+        >
+          <div
+            class={ui({
+              display: "flex",
+              flexDirection: "column",
+              gap: tokens.spacing[2],
+              minWidth: 0,
+            })}
+          >
+            <ul
+              class={ui({
+                display: "flex",
+                minWidth: 0,
+                flexDirection: "column",
+                gap: tokens.spacing[2],
+              })}
+            >
               <For each={groups()}>
                 {(group) => {
                   const active = () => selectedGroup()?.name === group.name;
                   return (
-                    <li class="min-w-0">
+                    <li class={ui({ minWidth: 0 })}>
                       <button
                         type="button"
-                        class="bare flex min-w-0 w-full flex-col items-stretch gap-2 overflow-hidden rounded-lg border bg-surface-raised p-3 text-left transition-colors hover:border-primary"
+                        class={cx(
+                          button({ tone: "bare" }),
+                          ui({
+                            display: "flex",
+                            minWidth: 0,
+                            width: "full",
+                            flexDirection: "column",
+                            alignItems: "stretch",
+                            gap: tokens.spacing[2],
+                            overflow: "hidden",
+                            borderRadius: tokens.radius.lg,
+                            borderWidth: tokens.border.width,
+                            borderStyle: "solid",
+                            borderColor: tokens.color.border,
+                            backgroundColor: tokens.color.surface_raised,
+                            padding: tokens.spacing[3],
+                            textAlign: "left",
+                            transitionProperty: "colors",
+                            states: { hover: { borderColor: tokens.color.primary } },
+                          }),
+                        )}
                         classList={{
                           "border-primary border-2": active(),
                         }}
                         aria-pressed={active()}
                         onClick={() => setSelectedName(group.name)}
                       >
-                        <span class="row-sm flex-wrap items-center justify-between gap-2">
-                          <span class="row-sm items-center gap-2">
-                            <span class="type-label">{group.name}</span>
+                        <span
+                          class={ui({
+                            display: "flex",
+                            alignItems: "center",
+                            gap: tokens.spacing[2],
+                            flexWrap: "wrap",
+                            justifyContent: "between",
+                          })}
+                        >
+                          <span
+                            class={ui({
+                              display: "flex",
+                              alignItems: "center",
+                              gap: tokens.spacing[2],
+                            })}
+                          >
+                            <span class={ui({ textStyle: "label" })}>{group.name}</span>
                             <code>type-{group.name}</code>
                           </span>
                           <Show when={group.owned}>
@@ -85,7 +137,17 @@ export default function TypeStylesPage() {
                         </span>
                         <span
                           data-studio-specimen=""
-                          class="block w-full truncate rounded-sm bg-surface px-2 py-1"
+                          class={ui({
+                            display: "block",
+                            width: "full",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                            borderRadius: tokens.radius.sm,
+                            backgroundColor: tokens.color.surface,
+                            paddingInline: tokens.spacing[2],
+                            paddingBlock: tokens.spacing[1],
+                          })}
                           style={styleSpecimen(group)}
                         >
                           {SENTENCE}
@@ -100,7 +162,13 @@ export default function TypeStylesPage() {
           </div>
           <Show when={selectedGroup()}>
             {(group) => (
-              <div class="min-w-0 lg:sticky lg:top-4">
+              <div
+                class={ui({
+                  minWidth: 0,
+                  position: { lg: "sticky" },
+                  top: { lg: tokens.spacing[4] },
+                })}
+              >
                 <StyleCard group={group()} />
               </div>
             )}
@@ -113,7 +181,7 @@ export default function TypeStylesPage() {
         fact={`${elementTargets(activeTree()).length} elements`}
         info="Which style each HTML element reads."
       >
-        <div class="overflow-auto">
+        <div class={ui({ overflow: "auto" })}>
           <table>
             <thead>
               <tr>
@@ -159,10 +227,38 @@ function StyleCard(props: { group: StyleGroup }) {
     setThemeText(next, [`font.style.${name()}`]);
   };
   return (
-    <div class="stack-sm min-w-0 rounded-lg border bg-surface-raised p-4">
-      <div class="row-sm flex-wrap items-center justify-between gap-2">
-        <div class="row-sm flex-wrap items-center gap-2">
-          <span class="type-title">{name()}</span>
+    <div
+      class={ui({
+        display: "flex",
+        flexDirection: "column",
+        gap: tokens.spacing[2],
+        minWidth: 0,
+        borderRadius: tokens.radius.lg,
+        borderWidth: tokens.border.width,
+        borderStyle: "solid",
+        borderColor: tokens.color.border,
+        backgroundColor: tokens.color.surface_raised,
+        padding: tokens.spacing[4],
+      })}
+    >
+      <div
+        class={ui({
+          display: "flex",
+          alignItems: "center",
+          gap: tokens.spacing[2],
+          flexWrap: "wrap",
+          justifyContent: "between",
+        })}
+      >
+        <div
+          class={ui({
+            display: "flex",
+            alignItems: "center",
+            gap: tokens.spacing[2],
+            flexWrap: "wrap",
+          })}
+        >
+          <span class={ui({ textStyle: "title" })}>{name()}</span>
           <Show when={props.group.owned}>
             <span title="Owned styles stay: every theme keeps them, so there is nothing to trim.">
               <Badge tone="info">owned</Badge>
@@ -174,7 +270,10 @@ function StyleCard(props: { group: StyleGroup }) {
         <Show when={!props.group.owned}>
           <button
             type="button"
-            class="bare type-caption-emphasized text-primary"
+            class={cx(
+              button({ tone: "bare" }),
+              ui({ textStyle: "caption-emphasized", color: tokens.color.primary }),
+            )}
             title={`Trim ${name()} from the theme`}
             aria-label={`Trim ${name()} from the theme`}
             onClick={trim}
@@ -183,17 +282,58 @@ function StyleCard(props: { group: StyleGroup }) {
           </button>
         </Show>
       </div>
-      <div data-studio-specimen="" class="min-w-0 overflow-hidden rounded-md border bg-surface p-3">
-        <p class="truncate" style={styleSpecimen(props.group)}>
+      <div
+        data-studio-specimen=""
+        class={ui({
+          minWidth: 0,
+          overflow: "hidden",
+          borderRadius: tokens.radius.md,
+          borderWidth: tokens.border.width,
+          borderStyle: "solid",
+          borderColor: tokens.color.border,
+          backgroundColor: tokens.color.surface,
+          padding: tokens.spacing[3],
+        })}
+      >
+        <p
+          class={ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}
+          style={styleSpecimen(props.group)}
+        >
           {SENTENCE}
         </p>
       </div>
-      <ul class="flex flex-col gap-2">
+      <ul class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
         <For each={props.group.fields}>
           {(row) => (
-            <li class="split flex-wrap gap-2 border-b py-2 last:border-b-0">
-              <span class="row-sm">
-                <span class="w-20 shrink-0 capitalize type-label">
+            <li
+              class={ui({
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "between",
+                gap: tokens.spacing[2],
+                flexWrap: "wrap",
+                borderBottomWidth: tokens.border.width,
+                borderStyle: "solid",
+                borderColor: tokens.color.border,
+                paddingBlock: tokens.spacing[2],
+                states: {
+                  last: {
+                    borderBottomWidth: 0,
+                    borderStyle: "solid",
+                    borderColor: tokens.color.border,
+                  },
+                },
+              })}
+            >
+              <span class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+                <span
+                  class={ui({
+                    width: tokens.spacing[20],
+                    flexShrink: 0,
+                    textTransform: "capitalize",
+                    textStyle: "label",
+                  })}
+                >
                   {row.path.split(".").pop()}
                 </span>
                 <code>{row.path}</code>
@@ -211,7 +351,7 @@ function StyleCard(props: { group: StyleGroup }) {
       </ul>
       <Show when={refusalFor(`font.style.${name()}`)}>
         {(message) => (
-          <p class="text-semantic-error" role="alert">
+          <p class={ui({ color: tokens.color.semantic.error })} role="alert">
             {message()}
           </p>
         )}
@@ -244,12 +384,20 @@ function AddStyle(props: { onAdded?: (name: string) => void }) {
     }
   };
   return (
-    <div data-studio-chrome="" class="row-sm flex-wrap gap-2">
-      <label class="row-sm gap-2">
+    <div
+      data-studio-chrome=""
+      class={ui({
+        display: "flex",
+        alignItems: "center",
+        gap: tokens.spacing[2],
+        flexWrap: "wrap",
+      })}
+    >
+      <label class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
         New style
         <input
           type="text"
-          class="w-36"
+          class={ui({ width: tokens.spacing[36] })}
           placeholder="aside"
           value={name()}
           onInput={(event) => setName(event.currentTarget.value)}
@@ -259,7 +407,7 @@ function AddStyle(props: { onAdded?: (name: string) => void }) {
           aria-label="New style name"
         />
       </label>
-      <button type="button" class="secondary s-sm" onClick={add}>
+      <button type="button" class={button({ tone: "secondary", size: "sm" })} onClick={add}>
         Add style
       </button>
     </div>
@@ -297,12 +445,23 @@ function AttachmentRow(props: { element: string }) {
         <code>{`<${props.element}>`}</code>
       </td>
       <td>
-        <p class="truncate" style={specimen()}>
+        <p
+          class={ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}
+          style={specimen()}
+        >
           {ELEMENT_SPECIMENS[props.element] ?? props.element}
         </p>
       </td>
       <td>
-        <div data-studio-chrome="" class="row-sm flex-wrap gap-2">
+        <div
+          data-studio-chrome=""
+          class={ui({
+            display: "flex",
+            alignItems: "center",
+            gap: tokens.spacing[2],
+            flexWrap: "wrap",
+          })}
+        >
           <StudioSelect
             label={`Style <${props.element}> reads`}
             value={attached() ?? ""}
@@ -315,4 +474,3 @@ function AttachmentRow(props: { element: string }) {
     </tr>
   );
 }
-

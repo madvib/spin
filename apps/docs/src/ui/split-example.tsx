@@ -6,6 +6,8 @@ import { A } from "@solidjs/router";
 import { createSignal, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { CodeFrame } from "./code-frame.tsx";
+import { rem, ui } from "@spinjs/recipes/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 
 export function SplitExample(props: {
   readonly title: string;
@@ -18,20 +20,50 @@ export function SplitExample(props: {
   const [view, setView] = createSignal<"preview" | "code">("preview");
 
   return (
-    <div class="overflow-hidden rounded-lg border bg-surface shadow-sm">
-      <div class="flex flex-wrap items-center justify-between gap-2 border-b bg-surface-raised px-4 py-2">
-        <div class="flex flex-col">
-          <span class="type-code">{props.title}</span>
+    <div
+      class={ui({
+        overflow: "hidden",
+        borderRadius: tokens.radius.lg,
+        borderWidth: tokens.border.width,
+        borderStyle: "solid",
+        borderColor: tokens.color.border,
+        backgroundColor: tokens.color.surface,
+        boxShadow: tokens.shadow.sm,
+      })}
+    >
+      <div
+        class={ui({
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          justifyContent: "between",
+          gap: tokens.spacing[2],
+          borderBottomWidth: tokens.border.width,
+          borderStyle: "solid",
+          borderColor: tokens.color.border,
+          backgroundColor: tokens.color.surface_raised,
+          paddingInline: tokens.spacing[4],
+          paddingBlock: tokens.spacing[2],
+        })}
+      >
+        <div class={ui({ display: "flex", flexDirection: "column" })}>
+          <span class={ui({ textStyle: "code" })}>{props.title}</span>
           <Show when={props.description}>
-            <span class="type-caption text-muted">{props.description}</span>
+            <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
+              {props.description}
+            </span>
           </Show>
         </div>
-        <div class="flex items-center gap-2">
+        <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
           <Show when={props.playgroundExample}>
             {(ex) => (
               <A
                 href={`/playground?example=${ex()}`}
-                class="text-primary no-underline hover:underline"
+                class={ui({
+                  color: tokens.color.primary,
+                  textDecorationLine: "none",
+                  states: { hover: { textDecorationLine: "underline" } },
+                })}
               >
                 Open in Playground →
               </A>
@@ -51,11 +83,27 @@ export function SplitExample(props: {
           <CodeFrame
             code={props.code}
             lang={props.lang ?? "html"}
-            class="rounded-none border-0 shadow-none"
+            class={ui({
+              borderRadius: 0,
+              borderWidth: 0,
+              borderStyle: "solid",
+              borderColor: tokens.color.border,
+              boxShadow: "none",
+            })}
           />
         }
       >
-        <div class="flex min-h-[7rem] flex-col items-center justify-center bg-surface p-6">
+        <div
+          class={ui({
+            display: "flex",
+            minHeight: rem(7),
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: tokens.color.surface,
+            padding: tokens.spacing[6],
+          })}
+        >
           {props.children}
         </div>
       </Show>

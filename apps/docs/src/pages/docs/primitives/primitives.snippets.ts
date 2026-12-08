@@ -21,19 +21,19 @@ export const PRIMITIVES_SNIPPETS = {
 @import "@spinjs/dev/primitives/badge.css";
 @import "@spinjs/dev/primitives/field.css";
 @import "@spinjs/dev/utilities.css";`,
-  markup: `<button type="button" class="primary s-sm">Save change</button>
-<button type="button" class="secondary">Cancel</button>
-<button type="button" class="ghost icon s-sm" aria-label="Refresh">
+  markup: `<button type="button" class={button({ tone: "primary", size: "sm" })}>Save change</button>
+<button type="button" class={button({ tone: "secondary" })}>Cancel</button>
+<button type="button" class={button({ tone: "ghost", size: "sm" })} aria-label="Refresh">
   <span class="i-lucide-refresh-cw" aria-hidden="true"></span>
 </button>`,
-  overrides: `<button type="button" class="primary mt-4">Save change</button>`,
+  overrides: `<button type="button" class={cx(button({ tone: "primary" }), ui({ marginTop: tokens.spacing[4] }))}>Save change</button>`,
   form: `<form class="flex max-w-prose flex-col gap-4">
     <label><span>Service name</span><input type="text" value="checkout-api"></label>
     <label><span>Target</span><select aria-label="Target"><option>production</option><option>staging</option></select></label>
     <label><span>Reason</span><textarea rows="2" placeholder="Why are you rolling back?"></textarea></label>
     <div class="flex flex-wrap gap-2">
-      <button type="submit" class="primary">Deploy</button>
-      <button type="button" class="secondary">Save draft</button>
+      <button type="submit" class={button({ tone: "primary" })}>Deploy</button>
+      <button type="button" class={button({ tone: "secondary" })}>Save draft</button>
     </div>
   </form>`,
   validity: `<label><span>Version</span><input type="text" aria-invalid="true" value="v4.12.0-rc1"></label>`,

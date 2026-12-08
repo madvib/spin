@@ -6,7 +6,7 @@ import {
   treeToJson,
   designLanguages,
 } from "@spinjs/theme";
-import { describeCatalog } from "@spinjs/preset";
+import { describeRecipeCatalog } from "@spinjs/recipes";
 import {
   createSpinClient,
   componentsContract,
@@ -247,25 +247,23 @@ test("analyze reports a value written for a mode the theme does not serve", asyn
   }
 });
 
-test("the organization lists the catalog under reader intent", async () => {
+test("the organization lists the recipe props under reader intent", async () => {
   const { server, client } = serve();
   try {
     const text = JSON.stringify(designLanguages.minimal, null, 2);
-    const parsed = parseTokens(text);
-    assert(parsed.ok, "design language text must parse");
-    const catalog = describeCatalog(parsed.tree);
+    const catalog = describeRecipeCatalog({ theme: JSON.parse(text) });
     const organization = await client.preset.organization({ text });
     deepStrictEqual(organization.error, null);
-    // Lossless by construction: every utility the catalog emits is claimed by
+    // Lossless by construction: every prop the catalog emits is claimed by
     // exactly one section, so a reader can always find what they saw.
     deepStrictEqual(
       organization.sections.flatMap((s) => s.utilities).sort(),
-      catalog.flatMap((s) => s.utilities).sort(),
+      catalog.families.flatMap((f) => [...f.props]).sort(),
     );
     const colors = organization.sections.find((s) => s.id === "colors");
     assert(
-      (colors?.utilities.length ?? 0) > 0,
-      "role colors resolve to background utilities",
+      (colors?.utilities.includes("backgroundColor") ?? false),
+      "the palette answers as one section",
     );
     assert(
       organization.sections.every((s) => s.blurb.length > 0),

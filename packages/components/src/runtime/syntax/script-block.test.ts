@@ -54,3 +54,12 @@ const ctl = slider({
   );
   deepStrictEqual(out.stripped, []);
 });
+
+test("stripScript collects value imports, never types", () => {
+  const body = `import def, { a, b as c, type T } from "./m.ts";
+import * as ns from "./n.ts";
+import type { U } from "./u.ts";
+import "./side.ts";
+const ctl = slider({});`;
+  deepStrictEqual(stripScript(body).imports, ["def", "a", "c", "ns"]);
+});
