@@ -23,6 +23,7 @@ import { compilePattern, resolveProps } from "./patterns.ts";
 import { primitiveDefinitions } from "@spinjs/primitives/definitions";
 import { compileUtilities, flattenUiProps, type UtilityDecl } from "./utilities.ts";
 import { compilePrimitive } from "./compiler.ts";
+import { compileIcon, type IconResolver } from "./icons.ts";
 import { compileSlotPrimitive, slotVariantAxes } from "./slots.ts";
 import { gate, scanSource, type FenceMode, type Violation } from "./fence.ts";
 import type { Primitive, StyleDecls, StyleValue, TransitionStep } from "./schema.ts";
@@ -409,7 +410,8 @@ export interface ProjectOptions {
   readonly emitTheme?: boolean;
   /** Emit the reset floor. Defaults to true; the plugin clears it when the manifest omits reset. */
   readonly emitReset?: boolean;
-
+  /** Brand icon resolver. Absent: icon() calls diagnose. */
+  readonly icons?: IconResolver;
 }
 
 /**
@@ -568,7 +570,7 @@ export function compileProject(
     // Definitions hold helpers, never selections: scanning them would
     // read `side()` as a primitive call when a primitive exports `side`.
     const scanned: ScannedFile = file.endsWith(".primitive.ts")
-      ? { primitiveCalls: [], primitiveDynamics: [], patternCalls: [], uiCalls: [], uiDynamics: [] }
+      ? { primitiveCalls: [], primitiveDynamics: [], patternCalls: [], uiCalls: [], uiDynamics: [], iconCalls: [], iconDynamics: [] }
       : scanFile(parsed, scope, names, {
           files: fileKeys,
           bindings,
@@ -774,6 +776,47 @@ export function compileProject(
       compileOptions,
     ).css;
   }
+  let iconCss = "";
+  {
+    const seenIcons = new Set<string>();
+    for (const entry of states) {
+      const file = entry.file;
+      for (const call of entry.scanned.iconCalls) {
+        const name = call.arg["name"];
+        const style = call.arg["style"];
+        const size = call.arg["size"];
+        if (options.icons === undefined) {
+          diagnostics.push({
+            code: "unknown-value",
+            severity: "error",
+            message: `${file}: icon() needs a brand icon map — the project serves no icons.json.`,
+            fix: `Add spin/<brand>/icons.json, or pass icons explicitly.`,
+          });
+          continue;
+        }
+        const out = compileIcon(
+          file,
+          typeof name === "string" ? name : "",
+          typeof style === "string" ? style : undefined,
+          typeof size === "string" ? size : undefined,
+          options.icons,
+        );
+        diagnostics.push(...out.diagnostics);
+        if (out.css !== "" && !seenIcons.has(out.cls)) {
+          seenIcons.add(out.cls);
+          iconCss += out.css;
+        }
+      }
+      for (const dynamic of entry.scanned.iconDynamics) {
+        diagnostics.push({
+          code: "dynamic-selection",
+          severity: "error",
+          message: `${file}:${dynamic.line}: ${dynamic.callee}() called with a dynamic argument — the compiler cannot prove which glyph to emit.`,
+          fix: `Call icon() with a literal name so the glyph is proven.`,
+        });
+      }
+    }
+  }
   const fontResults =
     options.emitTheme === true
       ? Object.entries(themes).map(([name, doc]) => ({
@@ -831,6 +874,7 @@ export function compileProject(
       primitiveCss +
       patternCss +
       utilityCss +
+      iconCss +
       motionCss +
       hidden,
     diagnostics,

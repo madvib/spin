@@ -945,6 +945,8 @@ export interface ScannedFile {
   readonly patternCalls: CallSite[];
   readonly uiCalls: CallSite[];
   readonly uiDynamics: { fn: string; callee: string; line: number }[];
+  readonly iconCalls: CallSite[];
+  readonly iconDynamics: { fn: string; callee: string; line: number }[];
 }
 
 /**
@@ -969,6 +971,8 @@ export function scanFile(
     patternCalls: [],
     uiCalls: [],
     uiDynamics: [],
+    iconCalls: [],
+    iconDynamics: [],
   };
   const lineAt = (offset: number): number => parsed.source.slice(0, offset).split("\n").length;
   // Patterns resolve without primitive bindings: a shadowed Stack is still
@@ -1037,6 +1041,8 @@ export function scanFile(
         const prim = matchCall(raw, primitiveNames, resolve);
         const pat = prim === null ? matchCall(raw, PATTERN_FNS, patternResolve) : null;
         const uiFn = prim === null && pat === null ? matchCall(raw, ["ui"], resolve) : null;
+        const iconFn =
+          prim === null && pat === null && uiFn === null ? matchCall(raw, ["icon"], resolve) : null;
         const matched: [
           string,
           CallSite[],
@@ -1060,6 +1066,33 @@ export function scanFile(
                 line: typeof n.start === "number" ? lineAt(n.start) : 0,
               });
             }
+          }
+        }
+        // `icon()` takes its name positionally: the literal becomes `name`,
+        // the options object merges beside it. A dynamic name reports like
+        // any unreadable call — the glyph must be known at compile time.
+        if (iconFn !== null) {
+          const helpers: HelperEnv | undefined =
+            resolve === undefined
+              ? undefined
+              : { shadowed: unionShadows(resolve.locals, shadowStack), aliases: resolve.aliases };
+          const args = n.arguments as Oxc[];
+          const name = readValue(args[0], scope, new Set(), resolve?.tokens, helpers);
+          const opts = args[1] === undefined
+            ? {}
+            : readValue(args[1], scope, new Set(), resolve?.tokens, helpers);
+          const optsOk = opts !== null && typeof opts === "object" && !Array.isArray(opts);
+          if (typeof name !== "string" || !optsOk) {
+            out.iconDynamics.push({
+              fn: iconFn,
+              callee: raw,
+              line: typeof n.start === "number" ? lineAt(n.start) : 0,
+            });
+          } else {
+            out.iconCalls.push({
+              fn: iconFn,
+              arg: { name, ...((opts ?? {}) as Record<string, CallValue>) },
+            });
           }
         }
       }

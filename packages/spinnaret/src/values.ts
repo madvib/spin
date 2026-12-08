@@ -187,6 +187,22 @@ export type Geometry = TokenRef | number | Pct | Rem;
 export const cx = (...parts: (string | false | null | undefined)[]): string =>
   parts.filter((p): p is string => typeof p === "string" && p.length > 0).join(" ");
 
+/** A brand icon by semantic name. Sizes are icon scale steps. */
+export interface IconOptions {
+  readonly style?: string;
+  readonly size?: string;
+}
+
+/**
+ * One icon, one class: `ic-<name>-<style>-<size>`. The compiler emits the
+ * mask rule for the same inputs; the brand default fills what the call
+ * omits, and these fallbacks match the starter map so unbranded calls
+ * agree with it.
+ */
+export function icon(name: string, opts: IconOptions = {}): string {
+  return `ic-${name}-${opts.style ?? "outline"}-${opts.size ?? "md"}`;
+}
+
 /** Discriminant keys of constructed values; anything else object-shaped is a map. */
 export const VALUE_MARKERS: ReadonlySet<string> = new Set([
   "token",

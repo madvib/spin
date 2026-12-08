@@ -10,6 +10,7 @@ export {
   div,
   em,
   flex,
+  icon,
   inset,
   insetShadow,
   linearGradient,
