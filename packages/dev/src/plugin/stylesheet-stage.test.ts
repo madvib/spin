@@ -379,7 +379,7 @@ test("brand tokens resolve added paths, persist editor types, and regenerate", a
     stage.vite.configResolved({ root, command: "serve" });
     await stage.buildStart();
     const id = await stage.resolveId("spin/tokens");
-    assert.equal(id, "/__spin_tokens.ts");
+    assert.equal(id, "\0/__spin_tokens.ts");
     const js = await stage.load(id!);
     assert.equal(typeof js, "string");
     assert.ok((js as string).includes("signature"), "module carries the added path");

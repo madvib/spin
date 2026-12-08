@@ -72,12 +72,12 @@ export interface DevServer {
 const VIRTUAL_ID = "/__uno.css";
 
 /**
- * The id the brand tokens module answers to: a path for the same reason
- * as the stylesheet id, with a `.ts` extension so the result loads as a
- * script.
+ * The ids the brand modules answer to: nul-prefixed virtuals, so the
+ * pre-bundler leaves them to the load hook instead of reading them as
+ * files. The `.ts` tail still tells vite to serve the result as a script.
  */
-const VIRTUAL_TOKENS = "/__spin_tokens.ts";
-const VIRTUAL_ICONS = "/__spin_icons.ts";
+const VIRTUAL_TOKENS = "\0/__spin_tokens.ts";
+const VIRTUAL_ICONS = "\0/__spin_icons.ts";
 
 function studioPaths(apiBase: string | undefined): {
   readonly sideRoot: string;
@@ -249,7 +249,8 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       .flatMap((entry) => (entry instanceof Set ? [...entry] : [entry]))
       .filter((node) => {
         const url = (node as { url?: string }).url?.split("?")[0];
-        return url === VIRTUAL_TOKENS || url === VIRTUAL_ICONS;
+        const clean = url?.startsWith("\0") === true ? url.slice(1) : url;
+        return clean === "/__spin_tokens.ts" || clean === "/__spin_icons.ts";
       });
     for (const node of modules) server.moduleGraph.invalidateModule(node as object);
   }
@@ -403,6 +404,8 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       addPrimitive(name, css);
       localPrimitiveRoots.add(name);
     }
+    // Snapshot: awaits below yield to watch events that null the cache;
+    // every iteration in this generate reads this binding, never the live one.
     const files = cachedFiles;
     for (const [path, text] of files) {
       const rel = relative(root, path).replace(/\\/g, "/");
@@ -547,7 +550,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       ? new Set<string>()
       : (await generator.generate(shortcutIcons)).matched;
     const strictFiles: ContentMap = new Map();
-    for (const [path, text] of cachedFiles) {
+    for (const [path, text] of files) {
       const rel = relative(root, path).replace(/\\/g, "/");
       if (!governed(rel)) continue;
       strictFiles.set(path, text);
@@ -563,7 +566,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       report: (message) => console.warn(message),
     });
     const recipesFiles: Record<string, string> = {};
-    for (const [path, text] of cachedFiles) {
+    for (const [path, text] of files) {
       const rel = relative(root, path).replace(/\\/g, "/");
       if (!governed(rel)) continue;
       recipesFiles[rel] = text;
@@ -639,7 +642,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       if (path.includes("/node_modules/")) return;
       // Generated files never trigger: the brand-types write would
       // otherwise refresh itself in a loop.
-      if (path.endsWith("/tokens.d.ts")) return;
+      if (path.endsWith("/tokens.d.ts") || path.endsWith("/icons.d.ts")) return;
       const roots = [join(root, PROJECT_DIR).replace(/\\/g, "/")];
       const dsRoot = watchedDsRoot ?? cachedIntegration(root)?.integration.dsRoot;
       if (dsRoot !== undefined) {
@@ -674,7 +677,11 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       if (id === "uno.css" || id === "spin/styles.css" || id === "spin.css") {
         return VIRTUAL_ID;
       }
-      const cleanId = id.split("?")[0] ?? id;
+      // A stale client may still ask for the bare URL: claim both shapes.
+      const cleanId = (id.startsWith("\0") ? id.slice(1) : id).split("?")[0] ?? id;
+      if (cleanId === "/__spin_tokens.ts") return VIRTUAL_TOKENS;
+      if (cleanId === "/__spin_icons.ts") return VIRTUAL_ICONS;
+      if (cleanId === VIRTUAL_ID) return VIRTUAL_ID;
       if (cleanId.endsWith("/styles.css") || cleanId === "styles.css") {
         const baseDir =
           importer !== undefined && !importer.startsWith("\0") ? dirname(importer) : root;
@@ -684,13 +691,14 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       return null;
     },
     async load(id: string) {
-      const cleanId = id.split("?")[0] ?? id;
+      const cleanId =
+        (id.startsWith("\0") ? id.slice(1) : id).replace(/^\/@id\/__x00__/, "").split("?")[0] ?? id;
       if (id === VIRTUAL_ID || cleanId === VIRTUAL_ID) return generate();
-      if (id === VIRTUAL_TOKENS || cleanId === VIRTUAL_TOKENS) {
+      if (id === VIRTUAL_TOKENS || cleanId === "/__spin_tokens.ts") {
         if (cachedBrandTokens === undefined) await refreshBrandTokens();
         return cachedBrandTokens?.js ?? null;
       }
-      if (id === VIRTUAL_ICONS || cleanId === VIRTUAL_ICONS) {
+      if (id === VIRTUAL_ICONS || cleanId === "/__spin_icons.ts") {
         if (cachedBrandIcons === undefined) await refreshBrandTokens();
         return cachedBrandIcons?.js ?? null;
       }
