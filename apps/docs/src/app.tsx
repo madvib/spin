@@ -343,7 +343,15 @@ function TopNav(props: {
           role="button"
           aria-label="Spin on GitHub"
           title="View source on GitHub"
-          class={button({ tone: "ghost", size: "sm" })}
+          class={cx(
+            button({ tone: "ghost", size: "sm" }),
+            ui({
+              height: tokens.height.control_sm,
+              width: tokens.height.control_sm,
+              alignItems: "center",
+              justifyContent: "center",
+            }),
+          )}
         >
           <svg
             viewBox="0 0 24 24"

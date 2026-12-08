@@ -138,7 +138,7 @@ export function ThemePicker(props: ThemePickerProps = {}): JSX.Element {
             aria-label="Appearance settings"
             class={ui({
               display: "inline-flex",
-              height: tokens.spacing[8],
+              minHeight: tokens.height.control_sm,
               alignItems: "center",
               gap: tokens.spacing[2],
               borderRadius: tokens.radius.md,
@@ -147,6 +147,7 @@ export function ThemePicker(props: ThemePickerProps = {}): JSX.Element {
               borderColor: tokens.color.border,
               backgroundColor: tokens.color.surface,
               paddingInline: tokens.spacing[3],
+              paddingBlock: tokens.spacing[1],
               textStyle: "label",
               transitionProperty: "colors",
               states: { hover: { backgroundColor: tokens.color.surface_raised } },

@@ -8,7 +8,7 @@ const s = modePicker({ defaultValue: "system" });
 
 <button
   {...s.Trigger({
-    base: `button-bare ${ui({ display: "inline-flex", height: tokens.spacing[8], width: tokens.spacing[8], alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: 0, transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface_raised } } })}`,
+    base: `button-bare ${ui({ display: "inline-flex", height: tokens.height.control_sm, width: tokens.height.control_sm, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: 0, transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface_raised } } })}`,
     disabled: ui({ opacity: 0.5, cursor: "not-allowed" }),
   })}
 >
