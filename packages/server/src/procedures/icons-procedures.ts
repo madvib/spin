@@ -143,6 +143,16 @@ interface Collection {
  */
 let cached: readonly Collection[] | undefined;
 
+/** Installed set prefixes, for validation. */
+export function installedIconSets(): readonly string[] {
+  return collections().map((collection) => collection.prefix);
+}
+
+/** Glyph markup for an installed set, or undefined when either is unknown. */
+export function iconGlyph(set: string, name: string): IconBody | undefined {
+  return collections().find((collection) => collection.prefix === set)?.glyphs.get(name);
+}
+
 function collections(): readonly Collection[] {
   if (cached !== undefined) return cached;
   cached = INSTALLED.map(buildCollection).filter(
