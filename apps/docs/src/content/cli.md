@@ -92,7 +92,7 @@ Name repeated layouts with pattern calls — `Stack`, `Row`, `Box`, `Grid` from 
 - `/cli`, `/mcp`, `/lsp` — command, agent server, and language server.
 - `/api`, `/api/client` — project procedures and typed client.
 - `/skill`, `/skill/authoring` — shipped skill and reference generation.
-- `/compositions`, `/examples` — project compositions and component recipes.
+- `/compositions`, `/examples` — project compositions and component examples.
 
 ### @spinjs/components
 
@@ -100,4 +100,4 @@ Name repeated layouts with pattern calls — `Stack`, `Row`, `Box`, `Grid` from 
 - `/react`, `/solid`, `/vue`, `/svelte`, `/controller` — host controller adapters.
 - `/runtime`, `/fsm`, `/props` — reactive runtime, statecharts, and prop helpers.
 - `/load`, `/actions` — load directive and action registry.
-- `/testing`, `/compiler`, `/examples` — test helpers, `.spin` transform, and recipes.
+- `/testing`, `/compiler`, `/examples` — test helpers, `.spin` transform, and the example catalog.

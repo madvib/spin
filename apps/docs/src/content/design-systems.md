@@ -47,7 +47,7 @@ Saving writes the token files. Those files are the durable result, not the start
 
 ## Coding agents use the same class names
 
-Agents use the same utility names, tag styles, component recipes, and build checks. They do not invent a parallel set of styles.
+Agents use the same utility names, tag styles, component examples, and build checks. They do not invent a parallel set of styles.
 
 Studio is also where you review a brand draft an agent produced before it is saved. The token files stay the shared boundary between human direction and generated output.
 

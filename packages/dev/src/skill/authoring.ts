@@ -81,9 +81,10 @@ export function renderAuthoringSkill(_template: string): string {
   const lines: string[] = [
     "# Spin primitives reference",
     "",
-    "Generated from the recipes catalog (`@spinjs/recipes`) and the design",
-    "languages' `font.style` entries (`@spinjs/theme`). Do not edit by hand —",
-    "run `bun run skill` in `packages/dev` to regenerate.",
+    "Generated from the primitives, patterns, and utilities reference",
+    "(`@spinjs/recipes`) and the design languages' `font.style` entries",
+    "(`@spinjs/theme`). Do not edit by hand — run `bun run skill` in",
+    "`packages/dev` to regenerate.",
     "",
     "## Primitives",
     "",
