@@ -22,10 +22,13 @@ export interface Position {
  *
  * The range is in the source's own offsets, which is the shape every
  * linter's fixer speaks — oxlint's, ESLint's, and the CLI's own writer.
+ * The file defaults to the finding's own; a fix that lands elsewhere
+ * (a brand map entry for an unknown icon) names it.
  */
 export interface TextEdit {
   readonly range: readonly [number, number];
   readonly text: string;
+  readonly file?: string;
 }
 
 /**

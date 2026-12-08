@@ -51,6 +51,8 @@ import {
 } from "@spinjs/spinnaret";
 import type { CallValue, LoadedTheme, Oxc, RecipeCatalog, StyleDecls } from "@spinjs/spinnaret";
 import { readProjectThemes } from "@spinjs/diagnostics";
+import { readFileSync } from "node:fs";
+import { iconFindingsFor, iconNamesFor, iconStringAt } from "./features-icons.ts";
 /* ------------------------------------------------------------ the document -- */
 
 /** A document, as the editor holds it. */
@@ -109,7 +111,9 @@ export async function diagnosticsFor(
     { kind: "staged", documents: [{ path, text: document.text }] },
     { answers },
   );
-  return report.findings.map(toLsp);
+  const root = rootOf(path);
+  const icons = root === undefined ? [] : iconFindingsFor(path, document.text, root);
+  return [...report.findings, ...icons].map(toLsp);
 }
 
 /** One service finding, in the shape an editor draws. */
@@ -388,6 +392,15 @@ export function completionsAt(
     }
     return [];
   }
+  const iconCall = iconStringAt(row, character);
+  if (iconCall !== undefined) {
+    const iconRoot = rootOf(path);
+    if (iconRoot === undefined) return [];
+    return iconNamesFor(iconRoot)
+      .filter((name) => name.startsWith(iconCall.prefix))
+      .slice(0, 200)
+      .map((label) => ({ label, insertText: label }));
+  }
   const callCompletions = callCandidatesAt(text, line, character);
   if (callCompletions !== undefined) return callCompletions;
   const site = classSiteAt(text, line, character);
@@ -500,13 +513,27 @@ export async function actionsFor(
     { kind: "staged", documents: [{ path, text: document.text }] },
     { answers },
   );
+  const iconRoot = rootOf(path);
+  const findings = [
+    ...report.findings,
+    ...(iconRoot === undefined ? [] : iconFindingsFor(path, document.text, iconRoot)),
+  ];
   const out: LspAction[] = [];
-  for (const finding of report.findings) {
+  for (const finding of findings) {
     if (finding.fix === undefined) continue;
     // A code action answers the cursor, not the file: only a diagnostic
     // under the requested range offers its edit.
     if (!covers(range, finding)) continue;
-    const edit = rangeOf(document.text, finding.fix.range);
+    const targetUri = finding.fix.file === undefined ? uri : `file://${finding.fix.file}`;
+    let targetText = document.text;
+    if (finding.fix.file !== undefined && finding.fix.file !== path) {
+      try {
+        targetText = readFileSync(finding.fix.file, "utf8");
+      } catch {
+        targetText = "";
+      }
+    }
+    const edit = rangeOf(targetText, finding.fix.range);
     if (edit === undefined) continue;
     out.push({
       title: finding.remedy ?? `Fix ${finding.ruleId}`,
@@ -514,7 +541,7 @@ export async function actionsFor(
       diagnostics: [toLsp(finding)],
       edit: {
         changes: {
-          [uri]: [{ range: edit, newText: finding.fix.text }],
+          [targetUri]: [{ range: edit, newText: finding.fix.text }],
         },
       },
     });
