@@ -410,7 +410,7 @@ test("the example theme's stylesheet is a light block and a dark block", async (
 
   deepStrictEqual(
     blocks(css).map((block) => block.selector),
-    ['[data-theme="minimal"]', '[data-theme="minimal"][data-mode="dark"]'],
+    ['[data-theme="minimal"]', '[data-theme="minimal"][data-mode="dark"], [data-mode="dark"] [data-theme="minimal"]'],
   );
 });
 
@@ -719,7 +719,7 @@ test("the example theme is addressable as the named 'minimal' theme", async () =
 
   deepStrictEqual(
     blocks(css).map((block) => block.selector),
-    ['[data-theme="minimal"]', '[data-theme="minimal"][data-mode="dark"]'],
+    ['[data-theme="minimal"]', '[data-theme="minimal"][data-mode="dark"], [data-mode="dark"] [data-theme="minimal"]'],
   );
   deepStrictEqual(
     blockWithSelector(
@@ -731,7 +731,7 @@ test("the example theme is addressable as the named 'minimal' theme", async () =
   deepStrictEqual(
     blockWithSelector(
       css,
-      '[data-theme="minimal"][data-mode="dark"]',
+      '[data-theme="minimal"][data-mode="dark"], [data-mode="dark"] [data-theme="minimal"]',
     ).declarations["--color-primary"],
     "#8db9fa",
   );
