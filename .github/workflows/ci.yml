@@ -51,22 +51,6 @@ jobs:
         run: bun test --timeout 120000 packages/dev/tests/e2e/primitives-vite.test.ts packages/dev/tests/e2e/bun-bundler.test.ts packages/dev/tests/e2e/bundler-hosts.test.ts packages/dev/tests/e2e/actions-vite.test.ts packages/dev/tests/e2e/composed-form.test.ts packages/dev/tests/e2e/svelte-controller.test.ts packages/dev/tests/e2e/spin-globals.test.ts
       - name: Docs end-to-end
         run: DOCS_PREVIEW=1 bun run test:docs:e2e
-      - name: Studio end-to-end
-        run: |
-          (cd apps/studio && bun run dev -- --host 127.0.0.1 --port 5196 --strictPort > /tmp/spin-studio-e2e.log 2>&1) &
-          (cd apps/reference && bun run dev -- --host 127.0.0.1 --port 5197 --strictPort > /tmp/spin-reference-e2e.log 2>&1) &
-          for port in 5196 5197; do
-            for i in $(seq 1 60); do
-              if curl -fsS "http://127.0.0.1:${port}/" > /dev/null; then break; fi
-              sleep 1
-            done
-            if ! curl -fsS "http://127.0.0.1:${port}/" > /dev/null; then
-              echo "::error::Server on port ${port} did not start"
-              cat /tmp/spin-studio-e2e.log /tmp/spin-reference-e2e.log
-              exit 1
-            fi
-          done
-          STUDIO_URL=http://127.0.0.1:5196 APP_URL=http://127.0.0.1:5197 bun run e2e --bail
       - name: Visual geometry + ARIA check (representative matrix)
         run: |
           cd apps/reference
@@ -81,3 +65,47 @@ jobs:
             exit 1
           fi
           bun run visual -- --url http://127.0.0.1:5195 --themes minimal --themes material --themes neobrutalist --route components/details --route components/badge --route components/checkbox --route components/component-select --route components/component-tabs --route components/component-menu --route components/component-angle-slider --route components/component-color-picker --route components/component-slider --no-hover --no-state-contrast --allow-baseline
+  studio-e2e:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        file:
+          - actions
+          - audit
+          - components
+          - features
+          - interaction
+          - skills
+          - studio
+          - sweep
+          - themes
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: bun install --frozen-lockfile
+      - run: bun node_modules/playwright-core/cli.js install --with-deps chromium firefox
+      - name: Studio end-to-end (${{ matrix.file }})
+        run: |
+          (cd apps/studio && bun run dev -- --host 127.0.0.1 --port 5196 --strictPort > /tmp/spin-studio-e2e.log 2>&1) &
+          (cd apps/reference && bun run dev -- --host 127.0.0.1 --port 5197 --strictPort > /tmp/spin-reference-e2e.log 2>&1) &
+          for port in 5196 5197; do
+            for i in $(seq 1 60); do
+              if curl -fsS "http://127.0.0.1:${port}/" > /dev/null; then break; fi
+              sleep 1
+            done
+            if ! curl -fsS "http://127.0.0.1:${port}/" > /dev/null; then
+              echo "::error::Server on port ${port} did not start"
+              cat /tmp/spin-studio-e2e.log /tmp/spin-reference-e2e.log
+              exit 1
+            fi
+          done
+          cd apps/studio && STUDIO_URL=http://127.0.0.1:5196 APP_URL=http://127.0.0.1:5197 bun test --timeout 120000 e2e/${{ matrix.file }}.test.ts
+
