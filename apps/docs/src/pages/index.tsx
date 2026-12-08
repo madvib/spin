@@ -822,7 +822,7 @@ export default function Home(): JSX.Element {
                 <span
                   class={ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}
                 >
-                  HTML styles · Utilities · Components · Studio
+                  Design system · Atomic CSS · Primitives · Portable behavior
                 </span>
               </span>
 
@@ -838,12 +838,13 @@ export default function Home(): JSX.Element {
                   backdropFilter: blur(2),
                 })}
               >
-                <h1>Build interfaces with HTML and a shared theme.</h1>
+                <h1>Design, code, and agents. One system.</h1>
 
                 <p class={ui({ color: tokens.color.text_muted })}>
-                  Spin styles native HTML elements and provides utility classes for layout. For
-                  controls such as selects and menus, copy an interactive component into your
-                  project. Change colors and fonts in Studio, Spin's visual theme editor.
+                  Spin turns your design into a closed, executable contract: universal tokens,
+                  atomic utilities, semantic primitives, and portable components. Humans shape it
+                  in Studio; coding agents build inside it. The result is beautiful, consistent UI
+                  without a design-to-development handoff.
                 </p>
               </div>
 
