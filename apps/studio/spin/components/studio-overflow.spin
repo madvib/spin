@@ -1,4 +1,5 @@
 <script lang="ts">
+import { icon } from "spin/icons";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { menu } from "@spinjs/components/menu";
@@ -12,7 +13,7 @@ const s = menu({});
     data-testid="studio-overflow"
     {...s.Trigger({ base: `button-bare ${ui({ display: "inline-flex", height: tokens.spacing[8], width: tokens.spacing[8], flexShrink: 0, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.md, padding: 0, color: tokens.color.text_muted, states: { hover: { backgroundColor: tokens.color.surface } } })}` })}
   >
-    <span class={`icon-md i-lucide-ellipsis-vertical ${ui({ display: "inline-block", height: tokens.spacing[4], width: tokens.spacing[4] })}`} aria-hidden="true"></span>
+    <span class={`${icon("ellipsis-vertical")} ${ui({ display: "inline-block" })}`} aria-hidden="true"></span>
   </button>
   <div {...s.Positioner({ base: ui({ position: "absolute", right: 0, zIndex: tokens.z_index.dropdown, width: "max-content" }) })}>
     <div {...s.Content({ base: ui({ borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[1], boxShadow: tokens.shadow.lg }) })}>

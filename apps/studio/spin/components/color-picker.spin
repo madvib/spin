@@ -1,4 +1,5 @@
 <script lang="ts">
+import { icon } from "spin/icons";
 import { inset, pct, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { colorPicker } from "@spinjs/components/color-picker";
@@ -16,7 +17,7 @@ const s = colorPicker({
       {...s.Swatch({ value: s.valueAsString }, { base: ui({ display: "block", height: tokens.spacing[4], width: tokens.spacing[4], flexShrink: 0, borderRadius: tokens.radius.sm, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border }) })}
     ></span>
     <span>Pick color</span>
-    <span class={`i-lucide-pipette icon-sm ${ui({ color: tokens.color.text_muted })}`} aria-hidden="true"></span>
+    <span class={`${icon("pipette", { size: "sm" })} ${ui({ color: tokens.color.text_muted })}`} aria-hidden="true"></span>
     <span {...s.ValueText({ base: ui({ position: "absolute", width: 1, height: 1, overflow: "hidden", whiteSpace: "nowrap", clipPath: inset(pct(50)) }) })}>{s.valueAsString}</span>
   </button>
   <div

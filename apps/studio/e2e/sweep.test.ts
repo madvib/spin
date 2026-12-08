@@ -292,7 +292,7 @@ test("Gate C: combobox inputs have borders and non-zero trigger icons", async ()
       const states = await studio.eval<readonly { border: string; icon: number }[]>(
         `(() => [...document.querySelectorAll(${JSON.stringify(tag)})].map((host) => {
           const input = host.querySelector("input");
-          const icon = host.querySelector(".i-lucide-chevron-down");
+          const icon = host.querySelector('[class*="ic-chevron-down"]');
           const rect = icon?.getBoundingClientRect();
           return {
             border: input === null ? "missing" : getComputedStyle(input).borderTopWidth,

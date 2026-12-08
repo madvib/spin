@@ -1,4 +1,5 @@
 <script lang="ts">
+import { icon } from "spin/icons";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { themePicker } from "@spinjs/components/theme-picker";
@@ -15,7 +16,7 @@ const s = themePicker({ syncDocument: false });
       <span class={ui({ height: tokens.spacing[4], width: tokens.spacing[4], borderRadius: tokens.radius.sm, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.primary })}></span>
     </span>
     <span {...s.TriggerLabel({ base: ui({ maxWidth: tokens.spacing[36], overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textStyle: "caption" }) })}>{s.value}</span>
-    <span {...s.TriggerIndicator({ base: ui({ display: "inline-flex", flexShrink: 0, alignItems: "center", color: tokens.color.text_muted }) })}><span class={`icon-sm i-lucide-chevron-down ${ui({ display: "inline-block" })}`} aria-hidden="true"></span></span>
+    <span {...s.TriggerIndicator({ base: ui({ display: "inline-flex", flexShrink: 0, alignItems: "center", color: tokens.color.text_muted }) })}><span class={`${icon("chevron-down", { size: "sm" })} ${ui({ display: "inline-block" })}`} aria-hidden="true"></span></span>
   </button>
   <div {...s.Positioner({ base: ui({ position: "absolute", zIndex: tokens.z_index.dropdown }) })}>
     <div
@@ -38,8 +39,8 @@ const s = themePicker({ syncDocument: false });
               <span class={ui({ height: tokens.spacing[2], width: tokens.spacing[2], flexShrink: 0, borderRadius: tokens.radius.full, backgroundColor: tokens.color.secondary })}></span>
             </span>
             <span {...s.ItemLabel(row, { base: ui({ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }) })}>{row.label}</span>
-            <span class={`i-lucide-sun ${ui({ display: "inline-block", height: tokens.spacing[3], width: tokens.spacing[3], flexShrink: 0, color: tokens.color.text_muted })}`} show={s.getItemState(row).dualMode}></span>
-            <span show={s.getItemState(row).selected} {...s.ItemIndicator(row, { base: `i-lucide-check ${ui({ display: "inline-block", height: tokens.spacing[4], width: tokens.spacing[4], flexShrink: 0, color: tokens.color.primary })}` })}></span>
+            <span class={`${icon("sun", { size: "sm" })} ${ui({ display: "inline-block", flexShrink: 0, color: tokens.color.text_muted })}`} show={s.getItemState(row).dualMode}></span>
+            <span show={s.getItemState(row).selected} {...s.ItemIndicator(row, { base: `${icon("check", { size: "sm" })} ${ui({ display: "inline-block", flexShrink: 0, color: tokens.color.primary })}` })}></span>
           </div>
         </template>
       </div>

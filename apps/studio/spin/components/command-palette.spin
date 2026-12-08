@@ -1,4 +1,5 @@
 <script lang="ts">
+import { icon } from "spin/icons";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { combobox } from "@spinjs/components/combobox";
@@ -11,7 +12,7 @@ const s = combobox({
 <div {...s.Root({ base: ui({ width: "full" }) })}>
   <div {...s.Control({ base: ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], borderBottomWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2] }) })}>
     <span class={ui({ pointerEvents: "none", display: "flex", flexShrink: 0, alignItems: "center", color: tokens.color.text_muted })} aria-hidden="true">
-      <span class={`icon-sm i-lucide-search ${ui({ display: "inline-block" })}`}></span>
+      <span class={`${icon("search", { size: "sm" })} ${ui({ display: "inline-block" })}`}></span>
     </span>
     <input
       data-testid="command-palette-input"
@@ -35,7 +36,7 @@ const s = combobox({
                 })}
               >
                 <span {...s.ItemText(row, { base: ui({ minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }) })}>{row.label}</span>
-                <span {...s.ItemIndicator(row, { base: ui({ flexShrink: 0, textStyle: "caption", color: tokens.color.text_muted }) })}><span class={`icon-sm i-lucide-corner-down-left ${ui({ display: "inline-block" })}`} aria-hidden="true"></span></span>
+                <span {...s.ItemIndicator(row, { base: ui({ flexShrink: 0, textStyle: "caption", color: tokens.color.text_muted }) })}><span class={`${icon("corner-down-left", { size: "sm" })} ${ui({ display: "inline-block" })}`} aria-hidden="true"></span></span>
               </div>
             </template>
           </div>

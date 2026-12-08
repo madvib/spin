@@ -1,4 +1,5 @@
 <script lang="ts">
+import { icon } from "spin/icons";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { toc } from "@spinjs/components/toc";
@@ -12,7 +13,7 @@ const s = toc({
 <div {...s.Root({ base: ui({ width: "full" }) })}>
   <nav {...s.Nav({ base: ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] }) })}>
     <span {...s.Title({ base: ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], textStyle: "overline", textTransform: "uppercase", color: tokens.color.text_muted }) })}>
-      <span class={`i-lucide-align-left icon-sm ${ui({ flexShrink: 0 })}`} aria-hidden="true"></span>
+      <span class={`${icon("align-left", { size: "sm" })} ${ui({ flexShrink: 0 })}`} aria-hidden="true"></span>
       <span>On this page</span>
     </span>
     <ul {...s.List({ base: ui({ display: "flex", flexDirection: "column" }) })}>

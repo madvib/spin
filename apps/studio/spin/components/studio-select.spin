@@ -1,4 +1,5 @@
 <script lang="ts">
+import { icon } from "spin/icons";
 import { inset, outset, pct, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { select } from "@spinjs/components/select";
@@ -21,7 +22,7 @@ const s = select({});
       <span {...s.TriggerIndicator({
         base: ui({ flexShrink: 0, color: tokens.color.text_muted, transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
         open: ui({ rotate: 180 }),
-      })}><span class={`icon-sm i-lucide-chevron-down ${ui({ display: "inline-block" })}`} aria-hidden="true"></span></span>
+      })}><span class={`${icon("chevron-down", { size: "sm" })} ${ui({ display: "inline-block" })}`} aria-hidden="true"></span></span>
     </button>
   </div>
 
@@ -37,7 +38,7 @@ const s = select({});
             <span {...s.ItemIndicator(row, {
               base: ui({ flexShrink: 0, color: tokens.color.primary, opacity: 0, transitionProperty: ["opacity"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
               selected: ui({ opacity: 1 }),
-            })}><span class={`i-lucide-check ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></span>
+            })}><span class={`${icon("check", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></span>
           </div>
         </template>
       </div>

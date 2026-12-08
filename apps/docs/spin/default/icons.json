@@ -1,6 +1,7 @@
 {
   "$extends": "minimal",
   "icons": {
+    "align-left": "lucide:align-start-vertical",
     "arrow-up-right": "lucide:arrow-up-right",
     "box": "lucide:box",
     "compass": "lucide:compass",

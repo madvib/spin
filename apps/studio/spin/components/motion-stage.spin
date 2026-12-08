@@ -1,5 +1,6 @@
 <script lang="ts">
-import { ui } from "@spinjs/spinnaret/runtime";
+import { icon } from "spin/icons";
+import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { motionStage } from "../../src/machines/motion-stage/motion-stage.presentation.ts";
 const s = motionStage({});
@@ -12,8 +13,8 @@ const s = motionStage({});
         data-testid="motion-play"
         {...s.PlayTrigger({ base: `button-secondary button-sm ${ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], whiteSpace: "nowrap" })}` })}>
       >
-        <span class="inline-block icon-sm i-lucide-play" show={s.state === "idle"}></span>
-        <span class="inline-block icon-sm i-lucide-square" show={s.state !== "idle"}></span>
+        <span class={cx(icon("play", { size: "sm" }), "inline-block")} show={s.state === "idle"}></span>
+        <span class={cx(icon("square", { size: "sm" }), "inline-block")} show={s.state !== "idle"}></span>
         <span>{s.running ? "Stop" : "Play"}</span>
       </button>
       <button
@@ -21,7 +22,7 @@ const s = motionStage({});
         aria-label="Loop"
         {...s.LoopTrigger({ base: `button-secondary button-sm ${ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], whiteSpace: "nowrap" })}` })}>
       >
-        <span class="inline-block icon-sm i-lucide-repeat"></span>
+        <span class={cx(icon("repeat", { size: "sm" }), "inline-block")}></span>
         <span>{s.loop ? "On" : "Off"}</span>
       </button>
       <button

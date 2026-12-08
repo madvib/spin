@@ -1,4 +1,5 @@
 <script lang="ts">
+import { icon } from "spin/icons";
 import { cx, em, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { combobox } from "@spinjs/components/combobox";
@@ -14,8 +15,8 @@ const s = combobox({});
       {...s.Input({ base: ui({ width: "full", minWidth: 0, states: { placeholder: { color: tokens.color.text_muted } } }) })}
     />
     <div class={ui({ position: "absolute", insetBlock: 0, right: 0, display: "flex", alignItems: "center", gap: tokens.spacing[1], paddingRight: tokens.spacing[1] })}>
-      <button {...s.ClearTrigger({ base: "button-ghost button-sm" })}><span aria-hidden="true"><span class={cx("i-lucide-x", ui({ display: "inline-block", verticalAlign: em(-0.125), fontSize: tokens.icon.sm }))} aria-hidden="true"></span></span></button>
-      <button {...s.Trigger({ base: "button-ghost button-sm" })}><span {...s.TriggerIndicator()}><span class={cx("i-lucide-chevron-down", ui({ display: "inline-block", verticalAlign: em(-0.125), fontSize: tokens.icon.sm }))} aria-hidden="true"></span></span></button>
+      <button {...s.ClearTrigger({ base: "button-ghost button-sm" })}><span aria-hidden="true"><span class={cx(icon("close", { size: "sm" }), ui({ display: "inline-block", verticalAlign: em(-0.125), fontSize: tokens.icon.sm }))} aria-hidden="true"></span></span></button>
+      <button {...s.Trigger({ base: "button-ghost button-sm" })}><span {...s.TriggerIndicator()}><span class={cx(icon("chevron-down", { size: "sm" }), ui({ display: "inline-block", verticalAlign: em(-0.125), fontSize: tokens.icon.sm }))} aria-hidden="true"></span></span></button>
     </div>
     <div {...s.Positioner({
       base: ui({ position: "absolute", left: 0, top: "full", zIndex: tokens.z_index.dropdown, marginTop: tokens.spacing[1], width: "full", transformOrigin: "top", transitionProperty: "default", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
@@ -29,7 +30,7 @@ const s = combobox({});
               <template for={s.getRows(block)} as={row} key={row.value}>
                 <div {...s.Item(row, { base: ui({ position: "relative", display: "flex", cursor: "default", userSelect: "none", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body" }) })}>
                   <span style={'font-family: "' + row.label + '", ui-sans-serif, system-ui, sans-serif'} {...s.ItemText(row, { base: ui({ minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }) })}>{row.label}</span>
-                  <span {...s.ItemIndicator(row, { base: ui({ flexShrink: 0, textStyle: "caption", color: tokens.color.primary }) })}><span class={cx("i-lucide-check", ui({ display: "inline-block", verticalAlign: em(-0.125), fontSize: tokens.icon.sm }))} aria-hidden="true"></span></span>
+                  <span {...s.ItemIndicator(row, { base: ui({ flexShrink: 0, textStyle: "caption", color: tokens.color.primary }) })}><span class={cx(icon("check", { size: "sm" }), ui({ display: "inline-block", verticalAlign: em(-0.125), fontSize: tokens.icon.sm }))} aria-hidden="true"></span></span>
                 </div>
               </template>
             </div>

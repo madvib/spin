@@ -1,4 +1,5 @@
 <script lang="ts">
+import { icon } from "spin/icons";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { toast } from "@spinjs/components/toast";
@@ -19,7 +20,7 @@ const s = toast({
         <button
           aria-label="Dismiss"
           {...s.CloseTrigger(row, { base: `button-bare ${ui({ flexShrink: 0, cursor: "pointer", padding: 0, color: tokens.color.text_muted })}` })}
-        ><span class="i-lucide-x icon-sm" aria-hidden="true"></span></button>
+        ><span class={icon("close", { size: "sm" })} aria-hidden="true"></span></button>
       </div>
     </div>
   </template>

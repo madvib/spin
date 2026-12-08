@@ -1,6 +1,7 @@
 <script lang="ts">
+import { icon } from "spin/icons";
 import { tokens } from "@spinjs/theme/tokens";
-import { rem, ui } from "@spinjs/spinnaret/runtime";
+import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { combobox } from "@spinjs/components/combobox";
 
 const s = combobox({});
@@ -14,9 +15,9 @@ const s = combobox({});
         base: `button-bare ${ui({ display: "flex", width: "full", cursor: "pointer", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "dashed", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textAlign: "left", boxShadow: "none", states: { hover: { borderColor: tokens.color.primary } } })}`,
       })}
     >
-      <span show={!s.inputValue} class="i-lucide-swatch-book inline-block shrink-0 icon-sm" aria-hidden="true"></span>
+      <span show={!s.inputValue} class={cx(icon("swatch-book", { size: "sm" }), "inline-block shrink-0")} aria-hidden="true"></span>
       <span class={["min-w-0 flex-1 truncate", { "text-muted": !s.inputValue }]}>{s.inputValue || "Search theme colors…"}</span>
-      <span {...s.TriggerIndicator()}><span class="inline-block icon-sm i-lucide-chevron-down" aria-hidden="true"></span></span>
+      <span {...s.TriggerIndicator()}><span class={cx(icon("chevron-down", { size: "sm" }), "inline-block")} aria-hidden="true"></span></span>
     </button>
     <div {...s.Positioner({
       base: ui({ position: "absolute", left: 0, top: "full", zIndex: tokens.z_index.dropdown, marginTop: tokens.spacing[1], width: "max-content", minWidth: rem(16), maxWidth: rem(24), transformOrigin: "top", transitionProperty: "default", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
@@ -44,7 +45,7 @@ const s = combobox({});
                   <span show={row.meta?.kind === "leading"} class="shrink-0 type-body" aria-hidden="true" style={'line-height: ' + (row.meta?.sample ?? 'normal')}>Ag</span>
                   <span show={row.meta?.kind === "value"} class="shrink-0 type-code text-muted" aria-hidden="true">{row.meta?.sample}</span>
                   <span {...s.ItemText(row, { base: ui({ minWidth: 0, flex: 1, wordBreak: "break-all" }) })}>{row.label}</span>
-                  <span {...s.ItemIndicator(row, { base: ui({ flexShrink: 0, textStyle: "caption", color: tokens.color.primary }) })}><span class="inline-block icon-sm i-lucide-check" aria-hidden="true"></span></span>
+                  <span {...s.ItemIndicator(row, { base: ui({ flexShrink: 0, textStyle: "caption", color: tokens.color.primary }) })}><span class={cx(icon("check", { size: "sm" }), "inline-block")} aria-hidden="true"></span></span>
                 </div>
               </template>
             </div>

@@ -1,5 +1,6 @@
 <script lang="ts">
-import { ui } from "@spinjs/spinnaret/runtime";
+import { icon } from "spin/icons";
+import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { toggleGroup } from "@spinjs/components/toggle-group";
 const s = toggleGroup({
@@ -21,8 +22,8 @@ const s = toggleGroup({
         on: "border-primary",
       })}
     >
-      <span class="inline-block icon-sm i-lucide-panel-left" aria-hidden="true" show={row.value === "left"}></span>
-      <span class="inline-block icon-sm i-lucide-panel-right" aria-hidden="true" show={row.value === "right"}></span>
+      <span class={cx(icon("panel-left", { size: "sm" }), "inline-block")} aria-hidden="true" show={row.value === "left"}></span>
+      <span class={cx(icon("panel-right", { size: "sm" }), "inline-block")} aria-hidden="true" show={row.value === "right"}></span>
       <span>{row.label}</span>
     </button>
   </template>
