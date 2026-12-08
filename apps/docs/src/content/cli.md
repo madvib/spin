@@ -77,7 +77,7 @@ Every bundler plugin accepts the same options object from `@spinjs/dev`. The exi
 - `launcher` — inject the floating launcher. Default `true`.
 - `prefix` — custom-element prefix for compiled project components.
 
-Name repeated layouts with pattern calls — `Stack`, `Row`, `Box`, `Grid` from `@spinjs/recipes/runtime`. The bundler `shortcuts` option remains only for legacy function-based shortcuts.
+Name repeated layouts with pattern calls — `Stack`, `Row`, `Box`, `Grid` from `@spinjs/spinnaret/runtime`. The bundler `shortcuts` option remains only for legacy function-based shortcuts.
 
 ## Published subpaths
 

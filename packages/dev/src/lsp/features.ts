@@ -48,8 +48,8 @@ import {
   loadTheme,
   readValue,
   toStyleValue,
-} from "@spinjs/recipes";
-import type { CallValue, LoadedTheme, Oxc, RecipeCatalog, StyleDecls } from "@spinjs/recipes";
+} from "@spinjs/spinnaret";
+import type { CallValue, LoadedTheme, Oxc, RecipeCatalog, StyleDecls } from "@spinjs/spinnaret";
 import { readProjectThemes } from "@spinjs/diagnostics";
 /* ------------------------------------------------------------ the document -- */
 

@@ -4,7 +4,7 @@
  */
 import { For, Show } from "solid-js";
 import type { JSX } from "solid-js";
-import { cx, ui } from "@spinjs/recipes/runtime";
+import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 
 export interface PropEntry {

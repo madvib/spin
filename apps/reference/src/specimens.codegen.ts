@@ -34,7 +34,7 @@ export function generateSpecimens(): string {
   const rows = names.map(
     (name) => `  { name: "${name}", cls: ui({ textStyle: "${name}" }) },`,
   );
-  return `import { ui } from "@spinjs/recipes/runtime";
+  return `import { ui } from "@spinjs/spinnaret/runtime";
 
 /** One demonstrated value: the spelling, and the rendered class it produced. */
 export interface Specimen {

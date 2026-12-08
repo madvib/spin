@@ -15,7 +15,7 @@
 
 import { tokens } from "@spinjs/theme/tokens";
 import { parse, type Node } from "../packages/components/src/runtime/syntax/index.ts";
-import { isCssProp } from "../packages/recipes/src/schema.ts";
+import { isCssProp } from "../packages/spinnaret/src/schema.ts";
 import { readFileSync, writeFileSync } from "node:fs";
 
 export type EmitOut =
@@ -1056,7 +1056,7 @@ export function convertFile(source: string): { text: string; skipped: string[] }
     }
     if (need("ui")) values.push("ui");
     const lines: string[] = [];
-    if (values.length > 0) lines.push(`import { ${values.join(", ")} } from "@spinjs/recipes/runtime";`);
+    if (values.length > 0) lines.push(`import { ${values.join(", ")} } from "@spinjs/spinnaret/runtime";`);
     if (need("tokens")) lines.push(`import { tokens } from "@spinjs/theme/tokens";`);
     text = text.replace(/<script(\s[^>]*)?>\n/, (m) => `${m}${lines.join("\n")}\n`);
   }

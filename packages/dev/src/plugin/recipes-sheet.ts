@@ -7,7 +7,7 @@ import {
   compileProject,
   type ProjectCache,
   type ProjectOut,
-} from "@spinjs/recipes";
+} from "@spinjs/spinnaret";
 import { extractScript, parse, type Node } from "@spinjs/components/runtime";
 import { expandExtends, type ThemeDocument } from "@spinjs/theme";
 

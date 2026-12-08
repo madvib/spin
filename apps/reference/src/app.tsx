@@ -1,5 +1,5 @@
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
-import { cx, neg, rem, ui, vh } from "@spinjs/recipes/runtime";
+import { cx, neg, rem, ui, vh } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { primitiveElements, SECTIONS } from "@spinjs/preset";
 import { createThemeState, Logo, Specimen, ThemePicker, type ThemeState, Web } from "@spinjs/kit";

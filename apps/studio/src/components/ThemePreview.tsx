@@ -4,9 +4,9 @@ import { summarySwatches, surfaceSteps, tokenValue } from "../lib/overview.ts";
 import type { Chip, SwatchGroup } from "../lib/overview.ts";
 import { facesOf, injectFontFaces } from "../lib/fonts.ts";
 import { PANGRAM } from "../lib/specimen-copy.ts";
-import { cx, ui } from "@spinjs/recipes/runtime";
+import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/recipes/primitives";
+import { button } from "@spinjs/primitives";
 
 export const ensureDraftFontStyles = injectFontFaces;
 export { facesOf };

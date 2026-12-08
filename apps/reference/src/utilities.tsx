@@ -15,7 +15,7 @@
 import { createMemo, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { SECTIONS } from "@spinjs/preset";
-import { animate, neg, pct, rem, translateX, ui, vh } from "@spinjs/recipes/runtime";
+import { animate, neg, pct, rem, translateX, ui, vh } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import {
   indexTree,

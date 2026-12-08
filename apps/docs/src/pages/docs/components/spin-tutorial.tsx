@@ -5,7 +5,7 @@ import type { JSX } from "solid-js";
 import { Markdown } from "../../../markdown/markdown.tsx";
 import { PageHeader } from "../../../ui/index.ts";
 import tutorialMd from "../../../content/spin-tutorial.md?raw";
-import { ui } from "@spinjs/recipes/runtime";
+import { ui } from "@spinjs/spinnaret/runtime";
 
 export default function SpinTutorial(): JSX.Element {
   return (

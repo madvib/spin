@@ -42,9 +42,9 @@ import { seedToken, themeCardMenuItems } from "../lib/overview.ts";
 import { ensureDraftFontStyles, facesOf } from "../components/ThemePreview.tsx";
 import { Badge, ConcernPage, Frame, Section } from "../components/Concern.tsx";
 import { GenerateTheme } from "../components/GenerateTheme.tsx";
-import { ch, cx, rem, sub, ui, vw } from "@spinjs/recipes/runtime";
+import { ch, cx, rem, sub, ui, vw } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button, panel } from "@spinjs/recipes/primitives";
+import { button, panel } from "@spinjs/primitives";
 
 function ThemeCardMenu(props: {
   summary: ThemeSummary;

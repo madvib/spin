@@ -30,7 +30,7 @@ import { layersOf, leafOrigin, originFile, originLabel } from "../../lib/origin.
 import ValueInput from "./ValueInput.tsx";
 
 /** `color.neutral.50` → `neutral-50`, the utility suffix a swatch spends. */
-import { ui } from "@spinjs/recipes/runtime";
+import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 function tokenSuffix(path: string): string {
   return path.split(".").slice(1).join("-").toLowerCase();

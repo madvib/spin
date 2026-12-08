@@ -25,9 +25,9 @@ import { Chip, Section } from "../../ui/index.ts";
 import { ExampleRow } from "../../playground/example-row.tsx";
 
 /** A machine or controller export, read off the library namespace. */
-import { ch, cx, ui } from "@spinjs/recipes/runtime";
+import { ch, cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/recipes/primitives";
+import { button } from "@spinjs/primitives";
 interface ComponentHandle {
   readonly fields?: readonly string[];
   readonly events?: Readonly<Record<string, { readonly on: string }>>;

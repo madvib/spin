@@ -592,15 +592,15 @@ function mergeImports(text: string, needed: Set<string>): string {
     }
     lines.splice(at, 0, line);
   };
-  if (!mergeInto("@spinjs/recipes/runtime", runtime)) {
-    if (runtime.length > 0) insertAfterImports(`import { ${runtime.join(", ")} } from "@spinjs/recipes/runtime";`);
+  if (!mergeInto("@spinjs/spinnaret/runtime", runtime)) {
+    if (runtime.length > 0) insertAfterImports(`import { ${runtime.join(", ")} } from "@spinjs/spinnaret/runtime";`);
   }
   if (wantsTokens && !mergeInto("@spinjs/theme/tokens", ["tokens"])) {
     insertAfterImports(`import { tokens } from "@spinjs/theme/tokens";`);
   }
   const prims = PRIMITIVES.filter((p) => needed.has(p)).sort();
-  if (prims.length > 0 && !mergeInto("@spinjs/recipes/primitives", prims)) {
-    insertAfterImports(`import { ${prims.join(", ")} } from "@spinjs/recipes/primitives";`);
+  if (prims.length > 0 && !mergeInto("@spinjs/primitives", prims)) {
+    insertAfterImports(`import { ${prims.join(", ")} } from "@spinjs/primitives";`);
   }
   return lines.join("\n");
 }

@@ -6,7 +6,7 @@ import { A } from "@solidjs/router";
 import { createSignal, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { CodeFrame } from "./code-frame.tsx";
-import { rem, ui } from "@spinjs/recipes/runtime";
+import { rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 
 export function SplitExample(props: {

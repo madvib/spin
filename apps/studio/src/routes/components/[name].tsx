@@ -41,9 +41,9 @@ import TokenRow from "../../components/demos/TokenRow.tsx";
 import { Badge } from "../../components/Concern.tsx";
 import { WorkbenchShell, type WorkbenchTab } from "../../components/WorkbenchShell.tsx";
 import { ComponentNav } from "../components.tsx";
-import { cx, ui } from "@spinjs/recipes/runtime";
+import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { badge, button } from "@spinjs/recipes/primitives";
+import { badge, button } from "@spinjs/primitives";
 
 const NARROW_COMPONENTS: Readonly<Record<string, true>> = {
   "component-mode-picker": true,

@@ -1,5 +1,5 @@
 <script lang="ts">
-import { neg, rem, ui } from "@spinjs/recipes/runtime";
+import { neg, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { popover } from "../popover.controller-def.ts";
 

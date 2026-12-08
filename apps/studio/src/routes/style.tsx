@@ -11,9 +11,9 @@ import { activeMode, activeTree, projectTopology, activeThemeWritable } from "..
 import { editToken } from "../lib/editing.ts";
 import { createLockstep, type Lockstep } from "../lib/lockstep.ts";
 import { TokenGroupNav } from "./themes.tsx";
-import { cx, ui } from "@spinjs/recipes/runtime";
+import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { badge, button } from "@spinjs/recipes/primitives";
+import { badge, button } from "@spinjs/primitives";
 
 const JUMP_LINK =
   "bare flex min-w-0 rounded-sm px-2 py-1 type-caption text-muted no-underline hover:bg-surface-sunken";

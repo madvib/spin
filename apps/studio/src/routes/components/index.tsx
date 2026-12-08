@@ -9,7 +9,7 @@ import { library } from "../../lib/store.ts";
 import { Marker } from "../../components/Concern.tsx";
 import { WorkbenchShell } from "../../components/WorkbenchShell.tsx";
 import { ComponentNav } from "../components.tsx";
-import { ui } from "@spinjs/recipes/runtime";
+import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 
 const ICONS: Readonly<Record<string, string>> = Object.fromEntries([

@@ -26,7 +26,7 @@ import {
 import type { ThemeDocument } from "@spinjs/theme";
 import { defaultIconsPreset } from "./icons-preset.ts";
 import { compileRecipesSheet, throwOrReportRecipes } from "./recipes-sheet.ts";
-import { createProjectCache } from "@spinjs/recipes";
+import { createProjectCache } from "@spinjs/spinnaret";
 import { catalogUtilities, type StyleTrack } from "./project-sources.ts";
 
 /** The virtual stylesheet id, shared with the node stage. */

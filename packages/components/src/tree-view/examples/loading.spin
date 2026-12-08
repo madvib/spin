@@ -1,5 +1,5 @@
 <script lang="ts">
-import { animate, ui } from "@spinjs/recipes/runtime";
+import { animate, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { treeView } from "../tree-view.presentation.ts";
 

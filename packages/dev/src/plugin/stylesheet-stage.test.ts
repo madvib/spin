@@ -272,7 +272,7 @@ test("two-track sheet carries preset classes and typed calls", async () => {
     await writeFile(join(root, "index.html"), '<!doctype html><main class="flex">x</main>');
     await writeFile(
       join(root, "src/calls.ts"),
-      'import { ui } from "@spinjs/recipes";\nexport const a = ui({ display: "block" });\n',
+      'import { ui } from "@spinjs/spinnaret";\nexport const a = ui({ display: "block" });\n',
     );
     const stage = await twoTrackStage(root, "build", {
       themes: { minimal: designLanguages.minimal },
@@ -293,7 +293,7 @@ test("track selects one sheet half", async () => {
     await writeFile(join(root, "index.html"), '<!doctype html><main class="flex">x</main>');
     await writeFile(
       join(root, "src/calls.ts"),
-      'import { ui } from "@spinjs/recipes";\nexport const a = ui({ display: "block" });\n',
+      'import { ui } from "@spinjs/spinnaret";\nexport const a = ui({ display: "block" });\n',
     );
     const themes = { minimal: designLanguages.minimal };
     const onlyRecipes = await twoTrackStage(root, "build", { themes, track: "recipes" });
@@ -316,7 +316,7 @@ test("recipes diagnostics throw in builds", async () => {
     await writeFile(join(root, "index.html"), "<!doctype html><main></main>");
     await writeFile(
       join(root, "src/calls.ts"),
-      'import { ui } from "@spinjs/recipes";\nexport const a = ui({ display: "bogus" });\n',
+      'import { ui } from "@spinjs/spinnaret";\nexport const a = ui({ display: "bogus" });\n',
     );
     const stage = await twoTrackStage(root, "build", {
       themes: { minimal: designLanguages.minimal },
@@ -340,7 +340,7 @@ test("recipes diagnostics warn in dev", async () => {
     await writeFile(join(root, "index.html"), "<!doctype html><main></main>");
     await writeFile(
       join(root, "src/calls.ts"),
-      'import { ui } from "@spinjs/recipes";\nexport const a = ui({ display: "bogus" });\n',
+      'import { ui } from "@spinjs/spinnaret";\nexport const a = ui({ display: "bogus" });\n',
     );
     const stage = await twoTrackStage(root, "serve", {
       themes: { minimal: designLanguages.minimal },

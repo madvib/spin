@@ -25,9 +25,9 @@ import type { JSX } from "solid-js";
  * not the failure's own words is a guess. What the studio adds is the way
  * out, and the fact that nothing was lost.
  */
-import { cx, rem, ui } from "@spinjs/recipes/runtime";
+import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { panel } from "@spinjs/recipes/primitives";
+import { panel } from "@spinjs/primitives";
 function Failure(props: { error: unknown; reset: () => void }) {
   const message = () => (props.error instanceof Error ? props.error.message : String(props.error));
   return (

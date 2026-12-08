@@ -4,10 +4,10 @@
 import { A } from "@solidjs/router";
 import type { JSX } from "solid-js";
 import { Code, PageHeader, Section, Specimen } from "../../../ui/index.ts";
-import { ch, cx, ui } from "@spinjs/recipes/runtime";
+import { ch, cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { badge, button } from "@spinjs/recipes/primitives";
-import { Row, Stack } from "@spinjs/recipes/runtime";
+import { badge, button } from "@spinjs/primitives";
+import { Row, Stack } from "@spinjs/spinnaret/runtime";
 
 const BEFORE = `<div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4] })}>
   <div class={ui({ display: "flex", alignItems: "center", justifyContent: "between", gap: tokens.spacing[4] })}>
@@ -136,7 +136,7 @@ export default function StylingPatterns(): JSX.Element {
 
       <Section id="authoring" title="Four patterns, closed at four">
         <p class={ui({ maxWidth: ch(65) })}>
-          Import the patterns from <code>@spinjs/recipes</code>. New layout needs compose{" "}
+          Import the patterns from <code>@spinjs/spinnaret</code>. New layout needs compose{" "}
           <code>ui()</code> calls — never a fifth pattern.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>

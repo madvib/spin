@@ -52,9 +52,9 @@ import {
 import type { Chip, ElementSample, Face } from "../lib/overview.ts";
 import { DISPLAY, PANGRAM } from "../lib/specimen-copy.ts";
 import type { RoutePath } from "../lib/routes.ts";
-import { cx, em, rem, ui } from "@spinjs/recipes/runtime";
+import { cx, em, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { badge, button, panel } from "@spinjs/recipes/primitives";
+import { badge, button, panel } from "@spinjs/primitives";
 
 const BRAND_LAYER_SLOTS: readonly {
   readonly file: string;

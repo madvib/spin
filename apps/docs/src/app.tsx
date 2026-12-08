@@ -29,9 +29,9 @@ import { LEGACY_DOCS_REDIRECTS, TOP_SECTIONS } from "./shell/nav.ts";
 import { SearchDialog } from "./shell/search.tsx";
 import "@spinjs/components/mode-picker/examples/basic.spin";
 import "@spinjs/components/theme-picker/examples/basic.spin";
-import { cx, em, rem, ui } from "@spinjs/recipes/runtime";
+import { cx, em, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { badge, button, field } from "@spinjs/recipes/primitives";
+import { badge, button, field } from "@spinjs/primitives";
 
 function segmentToRoute(segment: string): string {
   if (segment.startsWith("[...")) return "*";

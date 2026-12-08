@@ -38,9 +38,9 @@ import {
 import { Section } from "../components/Concern.tsx";
 import { tokenValue } from "../lib/overview.ts";
 import { TokenGroupNav } from "./themes.tsx";
-import { cx, em, mix, ui } from "@spinjs/recipes/runtime";
+import { cx, em, mix, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { badge, button, swatch } from "@spinjs/recipes/primitives";
+import { badge, button, swatch } from "@spinjs/primitives";
 
 const JUMP_LINK =
   "bare flex min-w-0 rounded-sm px-2 py-1 type-caption text-muted no-underline hover:bg-surface-sunken";

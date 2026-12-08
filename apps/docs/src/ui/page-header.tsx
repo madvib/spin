@@ -8,9 +8,9 @@ import type { JSX } from "solid-js";
 import { docsPageContext } from "../shell/nav.ts";
 import { mode, Section as SharedSection, theme } from "@spinjs/kit";
 import { designLanguages, isDesignLanguage } from "@spinjs/theme";
-import { ch, cx, em, ui } from "@spinjs/recipes/runtime";
+import { ch, cx, em, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/recipes/primitives";
+import { button } from "@spinjs/primitives";
 
 export function serializeMainToMarkdown(
   main: HTMLElement,

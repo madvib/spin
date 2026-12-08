@@ -3,9 +3,9 @@ import { Badge, Frame, Section } from "./Concern.tsx";
 import StudioSelect, { type StudioSelectItem } from "./StudioSelect.tsx";
 import { spinClient } from "../lib/client.ts";
 import { project } from "../lib/store.ts";
-import { rem, ui } from "@spinjs/recipes/runtime";
+import { rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/recipes/primitives";
+import { button } from "@spinjs/primitives";
 
 const SKILL_DIR_ITEMS: readonly StudioSelectItem[] = [
   { value: ".agents/skills", label: ".agents/skills" },

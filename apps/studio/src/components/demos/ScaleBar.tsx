@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { ui } from "@spinjs/recipes/runtime";
+import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 
 function toRem(px: number): string {

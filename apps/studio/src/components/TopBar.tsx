@@ -79,9 +79,9 @@ import CommandPalette from "./CommandPalette.tsx";
  * a rule below itself, so it reads as a different thing from the page under
  * it — the same separation the mark has from the concerns in the rail.
  */
-import { cx, em, mix, rem, ui } from "@spinjs/recipes/runtime";
+import { cx, em, mix, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button, panel } from "@spinjs/recipes/primitives";
+import { button, panel } from "@spinjs/primitives";
 const BAR = "flex h-10 shrink-0 items-center gap-2 border-b bg-surface-raised px-3";
 
 /**

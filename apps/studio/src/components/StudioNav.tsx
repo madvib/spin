@@ -22,9 +22,9 @@ import { GROUPS } from "../routes/themes.tsx";
 import { hostPath } from "../lib/client.ts";
 import { studioBase } from "../lib/mount.ts";
 import { activeBrand, library, activeThemeWritable } from "../lib/store.ts";
-import { cx, em, ui } from "@spinjs/recipes/runtime";
+import { cx, em, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/recipes/primitives";
+import { button } from "@spinjs/primitives";
 const HOVER_OPEN_MS = 150;
 const HOVER_CLOSE_MS = 100;
 

@@ -17,7 +17,7 @@ import { layersOf, leafOrigin, originFile, originLabel } from "../lib/origin.ts"
  * docs and the reference app read the same component. The pages here import
  * them from this module so a concern page reads as one vocabulary.
  */
-import { rem, ui } from "@spinjs/recipes/runtime";
+import { rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 export { Marker, Section } from "@spinjs/kit";
 

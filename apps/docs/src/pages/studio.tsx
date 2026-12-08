@@ -7,7 +7,7 @@ import { theme } from "@spinjs/kit";
 import { attachStudioSandbox } from "../shell/studio-sandbox.ts";
 import { Code, Section } from "../ui/index.ts";
 import { GETTING_STARTED_SNIPPETS } from "./docs/getting-started/getting-started.snippets.ts";
-import { ch, ui } from "@spinjs/recipes/runtime";
+import { ch, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 
 export default function Studio(): JSX.Element {

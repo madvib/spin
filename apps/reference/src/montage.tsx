@@ -22,7 +22,7 @@
  */
 
 import { For, Show } from "solid-js";
-import { neg, ui } from "@spinjs/recipes/runtime";
+import { neg, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { renderingsFor, themeIsServed, THEMES } from "./themes.ts";
 

@@ -41,9 +41,9 @@ import { hostPath } from "../lib/client.ts";
  *
  * Two answers, because the theme's own findings are two kinds of thing.
  */
-import { cx, neg, ui, vw } from "@spinjs/recipes/runtime";
+import { cx, neg, ui, vw } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button, panel } from "@spinjs/recipes/primitives";
+import { button, panel } from "@spinjs/primitives";
 type Severity = "error" | "warning";
 
 /**

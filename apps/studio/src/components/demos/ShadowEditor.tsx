@@ -5,9 +5,9 @@ import { formatHex, parseColor } from "@spinjs/theme";
  * Every shadow color is normalized into hex + alpha% so rows never mix raw
  * `rgb(...)`, `oklch(...)`, and `#hex` text boxes.
  */
-import { cx, ui } from "@spinjs/recipes/runtime";
+import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/recipes/primitives";
+import { button } from "@spinjs/primitives";
 export default function ShadowEditor(props: {
   value: string;
   onCommit: (value: string) => boolean;

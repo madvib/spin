@@ -1,0 +1,44 @@
+{
+  "name": "@spinjs/spinnaret",
+  "version": "0.3.0",
+  "private": true,
+  "description": "The styling engine: typed-call schema, compiler, project scanner, and teaching diagnostics.",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "default": "./src/index.ts",
+      "types": "./src/index.ts"
+    },
+    "./runtime": {
+      "default": "./src/runtime.ts",
+      "types": "./src/runtime.ts"
+    },
+    "./catalog": {
+      "default": "./src/catalog.ts",
+      "types": "./src/catalog.ts"
+    },
+    "./organization": {
+      "default": "./src/organization.ts",
+      "types": "./src/organization.ts"
+    }
+  },
+  "scripts": {
+    "test": "bun test tests/ src/",
+    "lint": "bunx oxlint@1.85.0 --config ../../.oxlintrc.json src/ tests/",
+    "fmt": "bunx oxfmt@0.78.0 --write ."
+  },
+  "dependencies": {
+    "@spinjs/primitives": "workspace:*",
+    "@spinjs/theme": "workspace:*",
+    "csstype": "^3.2.4",
+    "oxc-parser": "^0.126.0"
+  },
+  "devDependencies": {
+    "@spinjs/primitives": "workspace:*"
+  }
+}

@@ -1,6 +1,6 @@
 import { COMPONENT_GROUPS, COMPONENT_ICONS, CONTROLLERS } from "@spinjs/components";
 import { exampleSources, mountTag } from "@spinjs/components/examples";
-import { ui } from "@spinjs/recipes/runtime";
+import { ui } from "@spinjs/spinnaret/runtime";
 import "@spinjs/components/examples";
 import { EXAMPLE_ONLOAD } from "@spinjs/dev/examples";
 

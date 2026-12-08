@@ -2,14 +2,14 @@ import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
 import { designLanguages } from "@spinjs/theme";
 import { compileRecipesSheet, spinToJs, throwOrReportRecipes } from "./recipes-sheet.ts";
-import { createProjectCache } from "@spinjs/recipes";
+import { createProjectCache } from "@spinjs/spinnaret";
 
 const themes = { minimal: designLanguages.minimal };
 
 test("typed calls compile to utilities and primitives", () => {
   const out = compileRecipesSheet({
     files: {
-      "src/app.ts": `import { ui } from "@spinjs/recipes";\nimport { badge } from "@spinjs/recipes/runtime";\nexport const a = ui({ display: "flex" });\nexport const b = badge({ tone: "primary" });\n`,
+      "src/app.ts": `import { ui } from "@spinjs/spinnaret";\nimport { badge } from "@spinjs/spinnaret/runtime";\nexport const a = ui({ display: "flex" });\nexport const b = badge({ tone: "primary" });\n`,
     },
     themes,
     emitReset: true,
@@ -23,7 +23,7 @@ test("typed calls compile to utilities and primitives", () => {
 test("layered themes resolve $extends before compiling", () => {
   const out = compileRecipesSheet({
     files: {
-      "src/app.ts": `import { ui } from "@spinjs/recipes";\nexport const a = ui({ textStyle: "code" });\n`,
+      "src/app.ts": `import { ui } from "@spinjs/spinnaret";\nexport const a = ui({ textStyle: "code" });\n`,
     },
     themes: {
       studio: {
@@ -41,7 +41,7 @@ test("layered themes resolve $extends before compiling", () => {
 test("used keyframes append their blocks", () => {
   const out = compileRecipesSheet({
     files: {
-      "src/app.ts": `import { ui } from "@spinjs/recipes";\nimport { animate } from "@spinjs/recipes";\nimport { tokens } from "@spinjs/theme/tokens";\nexport const a = ui({ animation: animate("spin", tokens.motion.duration.loop, tokens.motion.easing.linear) });\n`,
+      "src/app.ts": `import { ui } from "@spinjs/spinnaret";\nimport { animate } from "@spinjs/spinnaret";\nimport { tokens } from "@spinjs/theme/tokens";\nexport const a = ui({ animation: animate("spin", tokens.motion.duration.loop, tokens.motion.easing.linear) });\n`,
     },
     themes,
     emitReset: true,
@@ -54,7 +54,7 @@ test("used keyframes append their blocks", () => {
 test("unknown keyframes diagnose against the manifest", () => {
   const out = compileRecipesSheet({
     files: {
-      "src/app.ts": `import { ui } from "@spinjs/recipes";\nimport { animate } from "@spinjs/recipes";\nimport { tokens } from "@spinjs/theme/tokens";\nexport const a = ui({ animation: animate("bogus", tokens.motion.duration.loop, tokens.motion.easing.linear) });\n`,
+      "src/app.ts": `import { ui } from "@spinjs/spinnaret";\nimport { animate } from "@spinjs/spinnaret";\nimport { tokens } from "@spinjs/theme/tokens";\nexport const a = ui({ animation: animate("bogus", tokens.motion.duration.loop, tokens.motion.easing.linear) });\n`,
     },
     themes,
     emitReset: true,
@@ -67,7 +67,7 @@ test("unknown keyframes diagnose against the manifest", () => {
 test("test files never compile", () => {
   const out = compileRecipesSheet({
     files: {
-      "src/app.test.ts": `import { ui } from "@spinjs/recipes";\nexport const a = ui({ display: "bogus" });\n`,
+      "src/app.test.ts": `import { ui } from "@spinjs/spinnaret";\nexport const a = ui({ display: "bogus" });\n`,
     },
     themes,
     emitReset: true,
@@ -96,7 +96,7 @@ test(".spin typed calls compile from script, attrs, and bags", () => {
     files: {
       "spin/components/thing/basic.spin": [
         `<script lang="ts">`,
-        `import { ui } from "@spinjs/recipes";`,
+        `import { ui } from "@spinjs/spinnaret";`,
         `const base = ui({ display: "flex" });`,
         `</script>`,
         `<div class={ui({ color: "transparent" })}>`,
@@ -119,7 +119,7 @@ test("spinToJs keeps every unit on its source line", () => {
   const js = spinToJs(
     [
       `<script lang="ts">`,
-      `import { ui } from "@spinjs/recipes";`,
+      `import { ui } from "@spinjs/spinnaret";`,
       `</script>`,
       ``,
       `<div class={ui({ display: "flex" })}>`,
@@ -139,7 +139,7 @@ test("broken .spin markup still compiles the script", () => {
     files: {
       "spin/components/thing/basic.spin": [
         `<script lang="ts">`,
-        `import { ui } from "@spinjs/recipes";`,
+        `import { ui } from "@spinjs/spinnaret";`,
         `const base = ui({ display: "flex" });`,
         `</script>`,
         `<div class={ui({ color: "red" })}>`,
@@ -193,7 +193,7 @@ test("recipes diagnostics throw, warn, or silence by mode", () => {
 
 test("spin conversions persist across generates and prune with membership", () => {
   const cache = createProjectCache();
-  const spin = "<script>import { ui } from \"@spinjs/recipes\";</script><div class={ui({ display: \"flex\" })}></div>";
+  const spin = "<script>import { ui } from \"@spinjs/spinnaret\";</script><div class={ui({ display: \"flex\" })}></div>";
   const first = compileRecipesSheet({
     files: { "a.spin": spin, "b.spin": spin },
     themes,

@@ -5,7 +5,7 @@ import type { JSX } from "solid-js";
 import { A } from "@solidjs/router";
 import { Code, PageHeader, Section } from "../../../ui/index.ts";
 import { PRIMITIVES_SNIPPETS as SNIPS } from "./primitives.snippets.ts";
-import { ch, ui } from "@spinjs/recipes/runtime";
+import { ch, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 
 export default function PrimitivesCustomCss(): JSX.Element {

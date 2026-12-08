@@ -122,7 +122,7 @@ test("convertFile rewrites attrs and bags and adds imports", () => {
   );
   deepStrictEqual(out.skipped, []);
   const text = "text" in out ? out.text : "";
-  assert.ok(text.includes(`import { ui } from "@spinjs/recipes/runtime";`), "ui import added");
+  assert.ok(text.includes(`import { ui } from "@spinjs/spinnaret/runtime";`), "ui import added");
   assert.ok(text.includes(`class={ui({ display: "flex", width: "full" })}`), "attr rewritten");
   assert.ok(
     text.includes(`base: ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })`),
@@ -161,5 +161,5 @@ test("convertFile leaves kept literals alone", () => {
   deepStrictEqual(out.skipped, []);
   const text = "text" in out ? out.text : "";
   assert.ok(text.includes(`class="button-ghost visually-hidden"`), "untouched");
-  assert.ok(!text.includes("@spinjs/recipes"), "no imports added");
+  assert.ok(!text.includes("@spinjs/spinnaret"), "no imports added");
 });

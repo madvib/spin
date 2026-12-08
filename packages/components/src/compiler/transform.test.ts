@@ -262,7 +262,7 @@ test("template-used imports are wired into values", () => {
   const code = transformMarkup(
     [
       `<script lang="ts">`,
-      `import { ui } from "@spinjs/recipes/runtime";`,
+      `import { ui } from "@spinjs/spinnaret/runtime";`,
       `import type { X } from "./x.ts";`,
       `</script>`,
       `<div class={ui({ display: "flex" })}>x</div>`,
@@ -279,7 +279,7 @@ test("a wired import renders through the template", async () => {
   const code = transformMarkup(
     [
       `<script lang="ts">`,
-      `import { ui } from "@spinjs/recipes/runtime";`,
+      `import { ui } from "@spinjs/spinnaret/runtime";`,
       `</script>`,
       `<div class={ui({ display: "flex" })}>x</div>`,
       ``,
@@ -314,7 +314,7 @@ test("an include hoists the included script's imports", async () => {
     async () =>
       [
         `<script lang="ts">`,
-        `import { ui } from "@spinjs/recipes/runtime";`,
+        `import { ui } from "@spinjs/spinnaret/runtime";`,
         `import { tokens } from "@spinjs/theme/tokens";`,
         `import { slider } from "../slider.presentation.ts";`,
         ``,
@@ -328,7 +328,7 @@ test("an include hoists the included script's imports", async () => {
   // The inlined markup names both helpers, so both imports travel; the
   // presentation import is already there, so it is not duplicated, and the
   // including file's own narrower declaration stands.
-  deepStrictEqual(resolved.includes(`import { ui } from "@spinjs/recipes/runtime";`), true);
+  deepStrictEqual(resolved.includes(`import { ui } from "@spinjs/spinnaret/runtime";`), true);
   deepStrictEqual(resolved.includes(`import { tokens } from "@spinjs/theme/tokens";`), true);
   deepStrictEqual(
     resolved.includes(`<div class={ui({ maxWidth: tokens.breakpoint.md })}>x</div>`),

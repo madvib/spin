@@ -5,7 +5,7 @@ import { A } from "@solidjs/router";
 import type { JSX } from "solid-js";
 import { Code, PageHeader, Section, Specimen } from "../../../ui/index.ts";
 import { LONGFORM_SNIPPETS } from "./long-form.snippets.ts";
-import { ch, ui } from "@spinjs/recipes/runtime";
+import { ch, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 
 const SAMPLE = "The quick brown fox jumps over the lazy dog";

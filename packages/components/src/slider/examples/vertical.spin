@@ -1,5 +1,5 @@
 <script lang="ts">
-import { neg, outset, rem, ui } from "@spinjs/recipes/runtime";
+import { neg, outset, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { slider } from "../slider.presentation.ts";
 

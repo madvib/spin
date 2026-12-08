@@ -6,7 +6,7 @@ import {
   authoringStyleTuple,
   renderAuthoringSkill,
 } from "./authoring.ts";
-import { describeRecipeCatalog } from "@spinjs/recipes";
+import { describeRecipeCatalog } from "@spinjs/spinnaret";
 import { designLanguages } from "@spinjs/theme";
 /**
  * The primitives reference is generated from the catalog and the languages:
@@ -29,7 +29,7 @@ test("the reference walks every primitive the catalog declares", () => {
     );
     deepStrictEqual(
       rendered.includes(
-        `\`${primitive.name}()\` from \`@spinjs/recipes/primitives/${primitive.name}\``,
+        `\`${primitive.name}()\` from \`@spinjs/primitives/${primitive.name}\``,
       ),
       true,
       `the reference does not name the ${primitive.name} call`,

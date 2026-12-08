@@ -3,7 +3,7 @@ A pattern is a project-owned name for a repeated arrangement. It expands into th
 ## Name repeated layouts with pattern calls
 
 ```ts
-import { Row, Stack } from "@spinjs/recipes/runtime";
+import { Row, Stack } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 
 const stack = Stack({ gap: tokens.spacing[4] });

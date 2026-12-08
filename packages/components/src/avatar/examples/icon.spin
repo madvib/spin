@@ -1,5 +1,5 @@
 <script lang="ts">
-import { rem, ui } from "@spinjs/recipes/runtime";
+import { rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
   import { avatar } from "../avatar.presentation.ts";
 

@@ -56,9 +56,9 @@ import GradientEditor from "./GradientEditor.tsx";
  * behind the row that is current — so the reader can see where they are
  * without the row shouting.
  */
-import { cx, rem, ui, vw } from "@spinjs/recipes/runtime";
+import { cx, rem, ui, vw } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/recipes/primitives";
+import { button } from "@spinjs/primitives";
 const row = (selected: boolean): string =>
   cx(
     ui({

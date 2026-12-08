@@ -38,7 +38,7 @@ import {
   loadFindings,
   orderClasses,
 } from "../lib/findings.ts";
-import { ui } from "@spinjs/recipes/runtime";
+import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 
 export default function FindingsPage() {

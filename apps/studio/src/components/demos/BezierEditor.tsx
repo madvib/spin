@@ -6,7 +6,7 @@ import { createEffect, createSignal, on, Show } from "solid-js";
  * exposes the four numbers and paints the curve they describe, so the value
  * being edited is the thing being seen.
  */
-import { rem, ui } from "@spinjs/recipes/runtime";
+import { rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 export default function BezierEditor(props: {
   value: string;

@@ -13,9 +13,9 @@ import {
   type PropEntry,
 } from "../../../ui/index.ts";
 import { GETTING_STARTED_SNIPPETS } from "./getting-started.snippets.ts";
-import { ch, cx, ui } from "@spinjs/recipes/runtime";
+import { ch, cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/recipes/primitives";
+import { button } from "@spinjs/primitives";
 
 interface BundlerTab {
   readonly id: string;

@@ -6,7 +6,7 @@ import {
   treeToJson,
   designLanguages,
 } from "@spinjs/theme";
-import { describeRecipeCatalog } from "@spinjs/recipes";
+import { describeRecipeCatalog } from "@spinjs/spinnaret";
 import {
   createSpinClient,
   componentsContract,

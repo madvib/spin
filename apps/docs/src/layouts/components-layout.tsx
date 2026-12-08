@@ -7,9 +7,9 @@ import type { RouteSectionProps } from "@solidjs/router";
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { COMPONENT_GROUPS } from "../shell/nav.ts";
-import { cx, ui } from "@spinjs/recipes/runtime";
+import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button, field } from "@spinjs/recipes/primitives";
+import { button, field } from "@spinjs/primitives";
 
 export type ComponentKindFilter = "all" | "primitive" | "machine";
 

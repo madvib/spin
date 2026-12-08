@@ -18,7 +18,7 @@
  */
 
 import { readdir, readFile } from "node:fs/promises";
-import { CSS_PROPS, closest, compileProject, KEYFRAME_NAMES } from "@spinjs/recipes";
+import { CSS_PROPS, closest, compileProject, KEYFRAME_NAMES } from "@spinjs/spinnaret";
 import { designLanguages, indexTree, parseTokens } from "@spinjs/theme";
 
 /** Where the calls live: the components, the studios, the docs, the reference. */
@@ -46,7 +46,7 @@ async function* walkFiles(root: string, exts: string[]): AsyncGenerator<string> 
  * `field()`) are not calls.
  */
 export function carriesStyleCalls(source: string): boolean {
-  return source.includes("@spinjs/recipes");
+  return source.includes("@spinjs/spinnaret");
 }
 
 /** One call that fails to compile, and the languages that fail it. */

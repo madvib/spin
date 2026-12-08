@@ -6,9 +6,9 @@ import { createSignal, For } from "solid-js";
 import type { JSX } from "solid-js";
 import { mode, theme } from "@spinjs/kit";
 import { PageHeader, Section, Specimen } from "../../../ui/index.ts";
-import { ch, cx, ui } from "@spinjs/recipes/runtime";
+import { ch, cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { badge, button } from "@spinjs/recipes/primitives";
+import { badge, button } from "@spinjs/primitives";
 
 const SURFACE_CARDS: readonly {
   readonly name: string;

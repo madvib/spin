@@ -27,9 +27,9 @@ import type { ClassOrderFile, Finding, Repetition, RuleGroup } from "../lib/find
 /**
  * The findings, grouped by the rule that said them.
  */
-import { cx, ui } from "@spinjs/recipes/runtime";
+import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/recipes/primitives";
+import { button } from "@spinjs/primitives";
 export function FindingGroups(props: {
   groups: readonly RuleGroup[];
   /** Applies one finding's edit. */

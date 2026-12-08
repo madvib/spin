@@ -26,9 +26,9 @@ import { GROUPS } from "../routes/themes.tsx";
 import { editorRouteFor } from "../lib/tokens.ts";
 import { designLanguages, indexTree } from "@spinjs/theme";
 import { COMPONENT_GROUPS } from "@spinjs/components";
-import { cx, mix, rem, sub, ui, vw } from "@spinjs/recipes/runtime";
+import { cx, mix, rem, sub, ui, vw } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button, panel } from "@spinjs/recipes/primitives";
+import { button, panel } from "@spinjs/primitives";
 
 interface PaletteRow {
   readonly value: string;

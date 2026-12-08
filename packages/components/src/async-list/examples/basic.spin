@@ -1,5 +1,5 @@
 <script lang="ts">
-import { scale, ui } from "@spinjs/recipes/runtime";
+import { scale, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { asyncList } from "../async-list.presentation.ts";
 

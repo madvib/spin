@@ -10,9 +10,9 @@ import { spinClient } from "../../lib/client.ts";
 import StudioSelect from "../../components/StudioSelect.tsx";
 import { Badge, ConcernPage, Frame, Section, TokenLine } from "../../components/Concern.tsx";
 import { declaredFaces, familyRows, loadedFamilies, SYSTEM_STACKS } from "./type-shared.ts";
-import { ui } from "@spinjs/recipes/runtime";
+import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/recipes/primitives";
+import { button } from "@spinjs/primitives";
 
 export default function TypeFacesPage() {
   return (

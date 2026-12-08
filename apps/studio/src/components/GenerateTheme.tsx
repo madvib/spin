@@ -5,9 +5,9 @@ import { refetchProjectThemes } from "../components/Settings.tsx";
 import { createFacet, problemText } from "../lib/themes.ts";
 import { ThemePreview } from "./ThemePreview.tsx";
 import { seedTokens } from "../lib/overview.ts";
-import { cx, ui } from "@spinjs/recipes/runtime";
+import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/recipes/primitives";
+import { button } from "@spinjs/primitives";
 
 const TITLES = ["Source", "Palette", "Name"];
 

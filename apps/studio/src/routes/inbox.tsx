@@ -3,9 +3,9 @@
  */
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import { spinClient } from "../lib/client.ts";
-import { cx, em, ui } from "@spinjs/recipes/runtime";
+import { cx, em, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button, join } from "@spinjs/recipes/primitives";
+import { button, join } from "@spinjs/primitives";
 
 interface IssueAnnotation {
   readonly selector: string;

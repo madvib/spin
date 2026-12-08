@@ -4,7 +4,7 @@
 import type { JSX } from "solid-js";
 import { Code, PageHeader, PropList, Section, type PropEntry } from "../../../ui/index.ts";
 import { GETTING_STARTED_SNIPPETS } from "../getting-started/getting-started.snippets.ts";
-import { ch, ui } from "@spinjs/recipes/runtime";
+import { ch, ui } from "@spinjs/spinnaret/runtime";
 
 const COMMANDS: readonly PropEntry[] = [
   {

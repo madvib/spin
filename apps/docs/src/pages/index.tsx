@@ -26,9 +26,9 @@ import {
   languageList,
   theme,
 } from "@spinjs/kit";
-import { blur, cx, mix, rem, ui } from "@spinjs/recipes/runtime";
+import { blur, cx, mix, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { badge, button } from "@spinjs/recipes/primitives";
+import { badge, button } from "@spinjs/primitives";
 const STAGE_COUNT = 7;
 const WHEEL_THRESHOLD = 62;
 const STEP_COOLDOWN_MS = 650;

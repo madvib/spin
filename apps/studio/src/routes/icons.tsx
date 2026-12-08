@@ -64,10 +64,10 @@ import { activeMode, activeTree } from "../lib/store.ts";
 import { groupTokens } from "../lib/tokens.ts";
 
 /** One size step the theme states, with the value it is worth right now. */
-import { cx, inset, pct, rem, ui } from "@spinjs/recipes/runtime";
+import { cx, inset, pct, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { iconBox } from "../components/icon-box.primitive.ts";
-import { button } from "@spinjs/recipes/primitives";
+import { button } from "@spinjs/primitives";
 interface Step {
   readonly step: string;
   readonly value: string;

@@ -2,7 +2,7 @@ import { For, Show, type JSX } from "solid-js";
 import { A, useLocation } from "@solidjs/router";
 import { hostPath } from "../lib/client.ts";
 import { studioBase } from "../lib/mount.ts";
-import { ui } from "@spinjs/recipes/runtime";
+import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 
 const NAV_ROW =

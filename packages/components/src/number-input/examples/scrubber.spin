@@ -1,5 +1,5 @@
 <script lang="ts">
-import { outset, rem, ui } from "@spinjs/recipes/runtime";
+import { outset, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { numberInput } from "../number-input.presentation.ts";
 

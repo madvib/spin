@@ -61,7 +61,7 @@ import { installShortcuts } from "./lib/shortcuts.ts";
  * The chrome's own theme. A constant rather than a lookup, so the shell does
  * not depend on discovery having succeeded before it can render.
  */
-import { ui, vh } from "@spinjs/recipes/runtime";
+import { ui, vh } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 const STUDIO_THEME = "studio";
 

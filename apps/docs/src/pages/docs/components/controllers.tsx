@@ -8,9 +8,9 @@ import { select } from "@spinjs/components";
 import { Markdown } from "../../../markdown/markdown.tsx";
 import { Code, PageHeader, Section } from "../../../ui/index.ts";
 import controllersMd from "../../../content/controllers.md?raw";
-import { ch, ui } from "@spinjs/recipes/runtime";
+import { ch, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/recipes/primitives";
+import { button } from "@spinjs/primitives";
 
 const ITEMS = [
   { value: "bun", label: "bun" },

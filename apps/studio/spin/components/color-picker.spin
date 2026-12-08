@@ -1,5 +1,5 @@
 <script lang="ts">
-import { inset, pct, ui } from "@spinjs/recipes/runtime";
+import { inset, pct, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { colorPicker } from "@spinjs/components/color-picker";
 

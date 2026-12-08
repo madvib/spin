@@ -1,6 +1,6 @@
 <script lang="ts">
 import { tags } from "../tags.presentation.ts";
-import { outset, ui } from "@spinjs/recipes/runtime";
+import { outset, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 
 const t = tags({

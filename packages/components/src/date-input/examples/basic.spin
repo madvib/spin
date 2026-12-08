@@ -1,5 +1,5 @@
 <script lang="ts">
-import { outset, ui } from "@spinjs/recipes/runtime";
+import { outset, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { dateInput } from "../date-input.presentation.ts";
 

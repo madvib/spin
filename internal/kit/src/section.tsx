@@ -18,8 +18,8 @@ import { CODE_INK, tokenizeCode } from "./specimen.tsx";
  * is the one mark every page puts in the same place, so a reader who knows one
  * page knows all of them.
  */
-import { cx, ui } from "@spinjs/recipes/runtime";
-import { button } from "@spinjs/recipes/primitives";
+import { cx, ui } from "@spinjs/spinnaret/runtime";
+import { button } from "@spinjs/primitives";
 import { tokens } from "@spinjs/theme/tokens";
 export function Marker(props: { tone?: "primary" | "accent" }) {
   return (

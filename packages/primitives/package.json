@@ -1,0 +1,35 @@
+{
+  "name": "@spinjs/primitives",
+  "version": "0.3.0",
+  "private": true,
+  "description": "The 27 control primitives as typed definitions, compiled by spinnaret.",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "default": "./src/primitives/index.ts",
+      "types": "./src/primitives/index.ts"
+    },
+    "./*": {
+      "default": "./src/primitives/*.ts",
+      "types": "./src/primitives/*.ts"
+    },
+    "./definitions": {
+      "default": "./src/definitions.ts",
+      "types": "./src/definitions.ts"
+    }
+  },
+  "scripts": {
+    "test": "bun test src/",
+    "lint": "bunx oxlint@1.85.0 --config ../../.oxlintrc.json src/",
+    "fmt": "bunx oxfmt@0.78.0 --write ."
+  },
+  "dependencies": {
+    "@spinjs/spinnaret": "workspace:*",
+    "@spinjs/theme": "workspace:*"
+  }
+}

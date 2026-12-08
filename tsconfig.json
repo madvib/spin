@@ -26,8 +26,20 @@
       "@spinjs/theme/*": [
         "./packages/theme/src/*"
       ],
-      "@spinjs/recipes": [
-        "./packages/recipes/src/index.ts"
+      "@spinjs/spinnaret": [
+        "./packages/spinnaret/src/index.ts"
+      ],
+      "@spinjs/spinnaret/*": [
+        "./packages/spinnaret/src/*"
+      ],
+      "@spinjs/primitives": [
+        "./packages/primitives/src/primitives/index.ts"
+      ],
+      "@spinjs/primitives/definitions": [
+        "./packages/primitives/src/definitions.ts"
+      ],
+      "@spinjs/primitives/*": [
+        "./packages/primitives/src/primitives/*"
       ],
       "@spinjs/preset": [
         "./packages/preset/src/index.ts"

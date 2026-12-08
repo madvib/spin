@@ -20,7 +20,7 @@ import type { JSX } from "solid-js";
 import { attachPopover, type PopoverApi } from "@spinjs/components/popover";
 import type { ThemeState } from "./theme-state.ts";
 import { defaultThemeState } from "./theme-state.ts";
-import { cx, em, mix, rem, ui } from "@spinjs/recipes/runtime";
+import { cx, em, mix, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 
 declare module "solid-js" {

@@ -9,7 +9,7 @@ test("vent sheet carries preset classes and typed calls", async () => {
   const vent = spinVent({
     files: {
       "index.html": '<!doctype html><main class="flex">x</main>',
-      "src/app.ts": 'import { ui } from "@spinjs/recipes";\nexport const a = ui({ display: "block" });\n',
+      "src/app.ts": 'import { ui } from "@spinjs/spinnaret";\nexport const a = ui({ display: "block" });\n',
     },
     themes,
     strictClasses: true,
@@ -22,7 +22,7 @@ test("vent sheet carries preset classes and typed calls", async () => {
 test("vent track selects one sheet half", async () => {
   const files = {
     "index.html": '<!doctype html><main class="flex">x</main>',
-    "src/app.ts": 'import { ui } from "@spinjs/recipes";\nexport const a = ui({ display: "block" });\n',
+    "src/app.ts": 'import { ui } from "@spinjs/spinnaret";\nexport const a = ui({ display: "block" });\n',
   };
   const recipesCss = (await spinVent({ files, themes, track: "recipes" }).load("/__uno.css")) as string;
   assert.match(recipesCss, /\.u-display_block\{display:block\}/, "recipes emits");
@@ -35,7 +35,7 @@ test("vent track selects one sheet half", async () => {
 test("vent recipes diagnostics throw", async () => {
   const vent = spinVent({
     files: {
-      "src/app.ts": 'import { ui } from "@spinjs/recipes";\nexport const a = ui({ display: "bogus" });\n',
+      "src/app.ts": 'import { ui } from "@spinjs/spinnaret";\nexport const a = ui({ display: "bogus" });\n',
     },
     themes,
   });

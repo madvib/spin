@@ -1,5 +1,5 @@
 <script lang="ts">
-import { outset, rem, scale, ui } from "@spinjs/recipes/runtime";
+import { outset, rem, scale, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { carousel } from "../carousel.presentation.ts";
 

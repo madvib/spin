@@ -1,6 +1,6 @@
 <script lang="ts">
 import { tour } from "../tour.presentation.ts";
-import { min, outset, rem, ui, vw } from "@spinjs/recipes/runtime";
+import { min, outset, rem, ui, vw } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 
 const s = tour({

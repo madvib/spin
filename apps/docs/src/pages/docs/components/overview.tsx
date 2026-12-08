@@ -7,7 +7,7 @@ import { Markdown } from "../../../markdown/markdown.tsx";
 import { Code, PageHeader, Section } from "../../../ui/index.ts";
 import { AUTHORING_SNIPPETS } from "./authoring.snippets.ts";
 import componentsMd from "../../../content/components.md?raw";
-import { ch, ui } from "@spinjs/recipes/runtime";
+import { ch, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 
 export default function AuthoringComponents(): JSX.Element {

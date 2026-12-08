@@ -6,7 +6,7 @@ import {
   primitiveElements,
   PRIMITIVE_SHEETS,
 } from "@spinjs/preset";
-import { describeRecipeCatalog } from "@spinjs/recipes";
+import { describeRecipeCatalog } from "@spinjs/spinnaret";
 import { listedPrimitives as listedComponents } from "../../src/api/components-procedures.ts";
 
 /**

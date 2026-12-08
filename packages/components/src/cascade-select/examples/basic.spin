@@ -1,5 +1,5 @@
 <script lang="ts">
-import { outset, rem, sub, ui, vw } from "@spinjs/recipes/runtime";
+import { outset, rem, sub, ui, vw } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { cascade } from "../cascade.presentation.ts";
 

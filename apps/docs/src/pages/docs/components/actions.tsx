@@ -6,7 +6,7 @@ import { A } from "@solidjs/router";
 import { Markdown } from "../../../markdown/markdown.tsx";
 import { Code, PageHeader, Section } from "../../../ui/index.ts";
 import actionsMd from "../../../content/actions.md?raw";
-import { ch, ui } from "@spinjs/recipes/runtime";
+import { ch, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 
 const LIFECYCLE = `mount → action(node, param)

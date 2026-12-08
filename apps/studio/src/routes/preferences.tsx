@@ -11,7 +11,7 @@ import studioTheme from "../../theme.json" with { type: "json" };
  * Studio preferences. How the tool behaves — never what the project
  * contains.
  */
-import { ui } from "@spinjs/recipes/runtime";
+import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 export default function PreferencesPage() {
   const studioChips = createMemo(() => paletteChips(JSON.stringify(studioTheme), "light"));

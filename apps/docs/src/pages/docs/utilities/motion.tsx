@@ -5,9 +5,9 @@ import { A } from "@solidjs/router";
 import { createSignal, For } from "solid-js";
 import type { JSX } from "solid-js";
 import { PageHeader, Section, Specimen } from "../../../ui/index.ts";
-import { ch, cx, rem, ui } from "@spinjs/recipes/runtime";
+import { ch, cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/recipes/primitives";
+import { button } from "@spinjs/primitives";
 
 const STATE_TRANSITION_SNIPPET = `<button
   type="button"

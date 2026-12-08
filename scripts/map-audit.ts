@@ -26,10 +26,10 @@ import {
 import { spinPreset } from "@spinjs/preset";
 import { spinCompositions } from "../packages/dev/src/compositions.ts";
 import { primitiveComponents } from "../packages/preset/src/rules/primitives/manifest.ts";
-import { isCssProp, type CssProp } from "../packages/recipes/src/schema.ts";
-import { acceptsKeyword } from "../packages/recipes/src/compiler.ts";
-import { KEYFRAME_NAMES } from "../packages/recipes/src/keyframes.ts";
-import { loadTheme } from "../packages/recipes/src/theme.ts";
+import { isCssProp, type CssProp } from "../packages/spinnaret/src/schema.ts";
+import { acceptsKeyword } from "../packages/spinnaret/src/compiler.ts";
+import { KEYFRAME_NAMES } from "../packages/spinnaret/src/keyframes.ts";
+import { loadTheme } from "../packages/spinnaret/src/theme.ts";
 
 export type AuditStatus = "ok" | "rewrite" | "missing";
 

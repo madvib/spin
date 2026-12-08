@@ -2,7 +2,7 @@ import { createGenerator, type Preset } from "@unocss/core";
 import { type UnpluginOptions } from "unplugin";
 import { defaultIconsPreset } from "./icons-preset.ts";
 import { compileRecipesSheet, throwOrReportRecipes } from "./recipes-sheet.ts";
-import { createProjectCache } from "@spinjs/recipes";
+import { createProjectCache } from "@spinjs/spinnaret";
 import { spinAliases, spinWorkspaceRoot } from "./workspace-aliases.ts";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { readdir } from "node:fs/promises";

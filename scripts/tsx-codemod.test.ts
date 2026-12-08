@@ -82,16 +82,16 @@ test("templates and dynamics never match: convertFile only rewrites static spans
   deepStrictEqual(out.skipped, []);
   assert.ok(text.includes(`class={ui({ display: "flex", gap: tokens.spacing[2] })}`), text);
   assert.ok(text.includes(`class={c ? "flex" : "grid"}`), "dynamic untouched");
-  assert.ok(text.includes(`from "@spinjs/recipes/runtime"`), "runtime imported");
+  assert.ok(text.includes(`from "@spinjs/spinnaret/runtime"`), "runtime imported");
   assert.ok(text.includes(`from "@spinjs/theme/tokens"`), "tokens imported");
 });
 
 test("imports merge into existing lines", () => {
   const { text } = convertFile(
-    `import { ui } from "@spinjs/recipes/runtime";\nexport const a = () => <div class="flex gap-2">x</div>;\n`,
+    `import { ui } from "@spinjs/spinnaret/runtime";\nexport const a = () => <div class="flex gap-2">x</div>;\n`,
     "a.tsx",
   );
-  assert.ok(text.includes(`import { ui } from "@spinjs/recipes/runtime";`), text);
+  assert.ok(text.includes(`import { ui } from "@spinjs/spinnaret/runtime";`), text);
   assert.ok(text.includes(`import { tokens } from "@spinjs/theme/tokens";`), text);
 });
 
@@ -217,13 +217,13 @@ test("imports land past headers and multi-line blocks", () => {
   );
   const lines = text.split("\n");
   deepStrictEqual(lines[0], `/**`);
-  const at = lines.findIndex((l) => l.includes("@spinjs/recipes/runtime"));
+  const at = lines.findIndex((l) => l.includes("@spinjs/spinnaret/runtime"));
   assert.ok(at > lines.findIndex((l) => l.includes('from "solid-js"')), text);
 });
 
 test("imports merge into multi-line blocks", () => {
   const { text } = convertFile(
-    `import {\n  ui,\n} from "@spinjs/recipes/runtime";\nexport const x = () => <div class="flex i-lucide-x">y</div>;\n`,
+    `import {\n  ui,\n} from "@spinjs/spinnaret/runtime";\nexport const x = () => <div class="flex i-lucide-x">y</div>;\n`,
     "a.tsx",
   );
   assert.ok(text.includes(`  ui,\n  cx,`), text);

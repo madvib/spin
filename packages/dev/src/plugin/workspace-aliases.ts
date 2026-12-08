@@ -144,6 +144,8 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
   const serverSrc = tryDir("@spinjs/server") ?? missing;
   const diagnosticsSrc = tryDir("@spinjs/diagnostics") ?? missing;
   const buildSrc = tryDir("@spinjs/build") ?? missing;
+  const spinnaretSrc = tryDir("@spinjs/spinnaret") ?? missing;
+  const primitivesSrc = tryDir("@spinjs/primitives") ?? missing;
   const source = {
     spinSrc: pkg("../"),
     themeSrc: `${themeSrc}/`,
@@ -158,6 +160,10 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
     componentsIndex: join(componentsSrc, "index.ts"),
     diagnosticsIndex: join(diagnosticsSrc, "index.ts"),
     buildIndex: join(buildSrc, "index.ts"),
+    spinnaretSrc: `${spinnaretSrc}/`,
+    spinnaretIndex: join(spinnaretSrc, "index.ts"),
+    primitivesIndex: join(primitivesSrc, "index.ts"),
+    primitiveDefinitions: join(primitivesSrc, "../definitions.ts"),
   };
   const unoCore = join(
     await spinWorkspaceRoot(),
@@ -270,6 +276,26 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
       find: "@spinjs/theme",
       replacement: source.themeIndex,
       targets: [source.themeIndex],
+    },
+    {
+      find: /^@spinjs\/spinnaret\/(.+)$/,
+      replacement: `${source.spinnaretSrc}$1.ts`,
+      targets: [source.spinnaretIndex],
+    },
+    {
+      find: "@spinjs/spinnaret",
+      replacement: source.spinnaretIndex,
+      targets: [source.spinnaretIndex],
+    },
+    {
+      find: "@spinjs/primitives/definitions",
+      replacement: source.primitiveDefinitions,
+      targets: [source.primitiveDefinitions],
+    },
+    {
+      find: "@spinjs/primitives",
+      replacement: source.primitivesIndex,
+      targets: [source.primitivesIndex],
     },
     {
       find: "@spinjs/animation",

@@ -45,9 +45,9 @@ import { paintPreview } from "../lib/preview.ts";
  */
 
 /** The side a curve is drawn on, and the dash that identifies it in the overlay. */
-import { cx, ui } from "@spinjs/recipes/runtime";
+import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/recipes/primitives";
+import { button } from "@spinjs/primitives";
 const CHART = 128;
 /**
  * Room drawn around the unit square, so a control point ON the edge — y=0

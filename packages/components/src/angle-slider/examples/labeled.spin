@@ -1,5 +1,5 @@
 <script lang="ts">
-import { pct, rem, translate, translateX, ui } from "@spinjs/recipes/runtime";
+import { pct, rem, translate, translateX, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { angleSlider } from "../angle-slider.presentation.ts";
 

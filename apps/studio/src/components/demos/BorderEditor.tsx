@@ -17,7 +17,7 @@ import type { Composite, CompositeLadders } from "../../lib/tokens.ts";
 import { ChoiceField, ColourField, StepField } from "./CompositeEditor.tsx";
 
 /** The parts a border is made of. */
-import { ui } from "@spinjs/recipes/runtime";
+import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 type Border = Extract<Composite, { type: "border" }>;
 

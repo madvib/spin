@@ -15,9 +15,9 @@ import {
   type PlaygroundFramework,
 } from "../playground/jibe-playground.tsx";
 import { SUBJECT_HTML, type Subject } from "../../examples/shared.ts";
-import { cx, ui } from "@spinjs/recipes/runtime";
+import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/recipes/primitives";
+import { button } from "@spinjs/primitives";
 
 export interface PlaygroundRecipe {
   readonly id: string;

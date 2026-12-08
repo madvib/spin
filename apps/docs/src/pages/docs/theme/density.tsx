@@ -4,9 +4,9 @@
 import type { JSX } from "solid-js";
 import { Code, PageHeader, Section, Specimen } from "../../../ui/index.ts";
 import { THEMES_SNIPPETS } from "./themes.snippets.ts";
-import { ch, ui } from "@spinjs/recipes/runtime";
+import { ch, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/recipes/primitives";
+import { button } from "@spinjs/primitives";
 
 const DENSITY_MARKUP = `<div class="grid gap-4 sm:grid-cols-2">
   <card>

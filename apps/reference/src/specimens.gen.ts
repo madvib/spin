@@ -1,4 +1,4 @@
-import { ui } from "@spinjs/recipes/runtime";
+import { ui } from "@spinjs/spinnaret/runtime";
 
 /** One demonstrated value: the spelling, and the rendered class it produced. */
 export interface Specimen {

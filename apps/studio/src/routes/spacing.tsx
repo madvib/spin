@@ -14,9 +14,9 @@ import { createLockstep } from "../lib/lockstep.ts";
 /** Spacing — the scale as one ramp, and each step as padding and gap. */
 
 /** `spacing.4` → `4`, the suffix every spacing utility spends. */
-import { cx, ui } from "@spinjs/recipes/runtime";
+import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { badge, button } from "@spinjs/recipes/primitives";
+import { badge, button } from "@spinjs/primitives";
 function stepOf(path: string): string {
   return path.split(".").slice(1).join("-");
 }

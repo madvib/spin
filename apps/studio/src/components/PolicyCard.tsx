@@ -12,7 +12,7 @@ import { activeName, projectRole, projectTopology } from "../lib/store.ts";
 import { Frame } from "./Concern.tsx";
 
 /** The project's role, upstream name, and active `spin.ts` policy. */
-import { ui } from "@spinjs/recipes/runtime";
+import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 export function PolicyCard(props: { compact?: boolean }) {
   const topology = () => projectTopology();

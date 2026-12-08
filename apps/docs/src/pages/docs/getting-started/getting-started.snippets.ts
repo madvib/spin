@@ -58,7 +58,7 @@ createRoot(document.getElementById("root")!).render(
   classPrimitiveMarkup: `<button type="button" className={button({ tone: "primary" })}>
   Save change
 </button>`,
-  sharedPatterns: `import { Row, Stack } from "@spinjs/recipes/runtime";
+  sharedPatterns: `import { Row, Stack } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 
 const stack = Stack({ gap: tokens.spacing[4] });

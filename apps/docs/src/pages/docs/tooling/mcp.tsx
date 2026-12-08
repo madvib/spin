@@ -5,7 +5,7 @@ import type { JSX } from "solid-js";
 import { Markdown } from "../../../markdown/markdown.tsx";
 import { PageHeader } from "../../../ui/index.ts";
 import mcpMd from "../../../content/mcp.md?raw";
-import { ui } from "@spinjs/recipes/runtime";
+import { ui } from "@spinjs/spinnaret/runtime";
 
 export default function Mcp(): JSX.Element {
   return (

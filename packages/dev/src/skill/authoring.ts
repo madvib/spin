@@ -18,7 +18,7 @@ import {
 import {
   describeRecipeCatalog,
   type RecipePrimitiveSummary,
-} from "@spinjs/recipes";
+} from "@spinjs/spinnaret";
 
 /**
  * The named text styles the languages declare, in the order the documents
@@ -82,7 +82,7 @@ export function renderAuthoringSkill(_template: string): string {
     "# Spin primitives reference",
     "",
     "Generated from the primitives, patterns, and utilities reference",
-    "(`@spinjs/recipes`) and the design languages' `font.style` entries",
+    "(`@spinjs/spinnaret`) and the design languages' `font.style` entries",
     "(`@spinjs/theme`). Do not edit by hand — run `bun run skill` in",
     "`packages/dev` to regenerate.",
     "",
@@ -100,7 +100,7 @@ export function renderAuthoringSkill(_template: string): string {
 function renderPrimitive(primitive: RecipePrimitiveSummary): string[] {
   const lines: string[] = [`### ${primitive.name}`, ""];
   lines.push(
-    `Call \`${primitive.name}()\` from \`@spinjs/recipes/primitives/${primitive.name}\`.`,
+    `Call \`${primitive.name}()\` from \`@spinjs/primitives/${primitive.name}\`.`,
     "",
   );
   if (primitive.slots !== undefined && primitive.slots.length > 0) {

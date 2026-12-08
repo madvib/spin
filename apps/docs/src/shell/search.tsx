@@ -23,7 +23,7 @@ import mcpMd from "../content/mcp.md?raw";
 import spinSyntaxMd from "../content/spin-syntax.md?raw";
 import spinTutorialMd from "../content/spin-tutorial.md?raw";
 import startMd from "../content/start.md?raw";
-import { ui } from "@spinjs/recipes/runtime";
+import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 
 export interface SearchEntry {

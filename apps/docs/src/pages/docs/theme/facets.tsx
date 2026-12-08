@@ -6,9 +6,9 @@ import type { JSX } from "solid-js";
 import { mode } from "@spinjs/kit";
 import { Code, PageHeader, Section, Specimen } from "../../../ui/index.ts";
 import { THEMES_SNIPPETS } from "./themes.snippets.ts";
-import { ch, ui } from "@spinjs/recipes/runtime";
+import { ch, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/recipes/primitives";
+import { button } from "@spinjs/primitives";
 
 const PALETTE_SUBTREE_MARKUP = `<card data-palette="terracotta">
   <card-header>

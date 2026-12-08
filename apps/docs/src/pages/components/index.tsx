@@ -13,7 +13,7 @@ import { COMPONENT_ICONS, UNIFIED_COMPONENT_GROUPS } from "@spinjs/components";
 import { exampleSources } from "@spinjs/components/examples";
 import "@spinjs/components/examples";
 import { examplesFor, primitiveContracts, primitiveElements } from "@spinjs/preset";
-import { ch, cx, em, ui } from "@spinjs/recipes/runtime";
+import { ch, cx, em, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 
 const MACHINE_SOURCES = exampleSources();

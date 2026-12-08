@@ -5,7 +5,7 @@ import { Markdown } from "../../../markdown/markdown.tsx";
 import { Code, PageHeader, Section } from "../../../ui/index.ts";
 import lintsMd from "../../../content/lints.md?raw";
 import { PAIRS } from "./lints.specimens.ts";
-import { ch, ui } from "@spinjs/recipes/runtime";
+import { ch, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 
 function Pair(props: { rule: string; bad: string; good: string; note: string }): JSX.Element {

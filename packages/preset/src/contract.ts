@@ -15,8 +15,8 @@ import { oc } from "@orpc/contract";
 import * as v from "valibot";
 import { implement } from "@orpc/server";
 import { SAMPLES } from "./organization.ts";
-import { describeRecipeCatalog } from "@spinjs/recipes/catalog";
-import { propsFor, RECIPE_SECTIONS } from "@spinjs/recipes/organization";
+import { describeRecipeCatalog } from "@spinjs/spinnaret/catalog";
+import { propsFor, RECIPE_SECTIONS } from "@spinjs/spinnaret/organization";
 import { parseTokens } from "@spinjs/theme";
 import type { ParseResult } from "@spinjs/theme";
 

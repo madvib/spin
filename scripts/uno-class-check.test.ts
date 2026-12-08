@@ -8,7 +8,7 @@ const TINY = {
   spacing: { "4": { $value: "1rem", $type: "dimension" } },
 } as unknown as Record<string, unknown>;
 
-const HEADER = `import { ui } from "@spinjs/recipes/runtime";\nimport { tokens } from "@spinjs/theme/tokens";\n`;
+const HEADER = `import { ui } from "@spinjs/spinnaret/runtime";\nimport { tokens } from "@spinjs/theme/tokens";\n`;
 
 test("clean calls compile with no problems", () => {
   const problems = checkRecipes(
@@ -49,7 +49,7 @@ test("the same failure everywhere is one problem wearing many names", () => {
 
 test("a prop typo suggests the nearest prop", () => {
   const problems = checkRecipes(
-    { "a.ts": `import { ui } from "@spinjs/recipes/runtime";\nexport const a = ui({ backgroudColor: "red" });` },
+    { "a.ts": `import { ui } from "@spinjs/spinnaret/runtime";\nexport const a = ui({ backgroudColor: "red" });` },
     { minimal: MINIMAL },
   );
   deepStrictEqual(problems.length, 1);

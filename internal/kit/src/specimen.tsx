@@ -12,7 +12,7 @@ import {
   tokenizeCode,
   tokenizeHtml,
 } from "./code.ts";
-import { cx, rem, ui } from "@spinjs/recipes/runtime";
+import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 
 export {

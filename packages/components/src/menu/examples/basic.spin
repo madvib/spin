@@ -1,5 +1,5 @@
 <script lang="ts">
-import { pct, ui } from "@spinjs/recipes/runtime";
+import { pct, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { menu } from "../menu.presentation.ts";
 

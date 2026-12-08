@@ -5,7 +5,7 @@ import { A } from "@solidjs/router";
 import { For } from "solid-js";
 import type { JSX } from "solid-js";
 import { PageHeader, PropList, Section, type PropEntry } from "../../../ui/index.ts";
-import { ch, ui } from "@spinjs/recipes/runtime";
+import { ch, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 
 const COLOR_FAMILIES: readonly PropEntry[] = [

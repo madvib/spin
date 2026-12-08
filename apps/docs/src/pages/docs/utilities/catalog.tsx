@@ -6,7 +6,7 @@ import type { JSX } from "solid-js";
 import { A } from "@solidjs/router";
 import { animationContract } from "@spinjs/preset";
 import { PageHeader, PropList, Section, languageDoc, type PropEntry } from "../../../ui/index.ts";
-import { ch, ui } from "@spinjs/recipes/runtime";
+import { ch, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 
 function typeStyleNames(): readonly string[] {

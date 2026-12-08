@@ -1,6 +1,6 @@
 <script lang="ts">
 import { tokens } from "@spinjs/theme/tokens";
-import { rem, ui } from "@spinjs/recipes/runtime";
+import { rem, ui } from "@spinjs/spinnaret/runtime";
 import { combobox } from "@spinjs/components/combobox";
 
 const s = combobox({});

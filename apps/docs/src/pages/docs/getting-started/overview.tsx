@@ -7,7 +7,7 @@ import type { JSX } from "solid-js";
 import { Markdown } from "../../../markdown/markdown.tsx";
 import { PageHeader, PlaygroundEmbed, Section } from "../../../ui/index.ts";
 import startMd from "../../../content/start.md?raw";
-import { ch, ui } from "@spinjs/recipes/runtime";
+import { ch, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 
 const NEXT: readonly {

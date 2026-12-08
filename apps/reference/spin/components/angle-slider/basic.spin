@@ -1,6 +1,6 @@
 <script lang="ts">
 import { angleSlider } from "@spinjs/components";
-import { pct, rem, translateX, ui } from "@spinjs/recipes/runtime";
+import { pct, rem, translateX, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 
 const s = angleSlider({ value: "45", ariaLabel: "Angle" });

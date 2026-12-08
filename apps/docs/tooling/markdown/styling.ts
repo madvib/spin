@@ -40,7 +40,7 @@ export function buildStylingMarkdown(routePath: string): string | undefined {
       "## Four patterns, closed at four",
       "",
       "```ts",
-      "import { Row, Stack } from \"@spinjs/recipes/runtime\";",
+      "import { Row, Stack } from \"@spinjs/spinnaret/runtime\";",
       "import { tokens } from \"@spinjs/theme/tokens\";",
       "",
       "const stack = Stack({ gap: tokens.spacing[4] });",

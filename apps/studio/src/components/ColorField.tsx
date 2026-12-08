@@ -2,7 +2,7 @@ import { createEffect, createSignal, Show } from "solid-js";
 import { useSpinController } from "@spinjs/components/solid";
 import { colorPicker } from "@spinjs/components/color-picker";
 import { toHex } from "@spinjs/theme";
-import { inset, pct, ui } from "@spinjs/recipes/runtime";
+import { inset, pct, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 export function ColorField(props: {
   value: string;

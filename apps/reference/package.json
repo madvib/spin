@@ -6,11 +6,12 @@
   "dependencies": {
     "@spin/check": "workspace:*",
     "@spinjs/components": "workspace:*",
+    "@spinjs/dev": "workspace:*",
     "@spinjs/kit": "workspace:*",
     "@spinjs/preset": "workspace:*",
-    "@spinjs/dev": "workspace:*",
+    "@spinjs/primitives": "workspace:*",
+    "@spinjs/spinnaret": "workspace:*",
     "@spinjs/theme": "workspace:*",
-    "@spinjs/recipes": "workspace:*",
     "solid-js": "^1.9.3"
   },
   "scripts": {

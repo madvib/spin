@@ -1,7 +1,7 @@
 # Spin primitives reference
 
 Generated from the primitives, patterns, and utilities reference
-(`@spinjs/recipes`) and the design languages' `font.style` entries
+(`@spinjs/spinnaret`) and the design languages' `font.style` entries
 (`@spinjs/theme`). Do not edit by hand — run `bun run skill` in
 `packages/dev` to regenerate.
 
@@ -9,7 +9,7 @@ Generated from the primitives, patterns, and utilities reference
 
 ### alert
 
-Call `alert()` from `@spinjs/recipes/primitives/alert`.
+Call `alert()` from `@spinjs/primitives/alert`.
 
 Closed variants: `style: muted`, `style: solid`, `tone: accent`, `tone: danger`, `tone: neutral`, `tone: primary`, `tone: secondary`, `tone: success`, `tone: warning`.
 
@@ -19,7 +19,7 @@ Brand tokens a brand states for this primitive:
 
 ### badge
 
-Call `badge()` from `@spinjs/recipes/primitives/badge`.
+Call `badge()` from `@spinjs/primitives/badge`.
 
 Closed variants: `size: lg`, `size: sm`, `style: muted`, `style: solid`, `tone: accent`, `tone: danger`, `tone: info`, `tone: neutral`, `tone: primary`, `tone: secondary`, `tone: success`, `tone: warning`.
 
@@ -28,7 +28,7 @@ Brand tokens a brand states for this primitive:
 
 ### breadcrumbs
 
-Call `breadcrumbs()` from `@spinjs/recipes/primitives/breadcrumbs`.
+Call `breadcrumbs()` from `@spinjs/primitives/breadcrumbs`.
 
 Slots: `root`, `list`.
 
@@ -36,7 +36,7 @@ Closed variants: `arrow: true`, `box: true`.
 
 ### button
 
-Call `button()` from `@spinjs/recipes/primitives/button`.
+Call `button()` from `@spinjs/primitives/button`.
 
 Closed variants: `size: icon`, `size: lg`, `size: sm`, `size: xs`, `tone: bare`, `tone: contrast`, `tone: danger`, `tone: ghost`, `tone: outline`, `tone: primary`, `tone: secondary`, `tone: subtle`.
 
@@ -48,7 +48,7 @@ Brand tokens a brand states for this primitive:
 
 ### card
 
-Call `card()` from `@spinjs/recipes/primitives/card`.
+Call `card()` from `@spinjs/primitives/card`.
 
 Slots: `root`, `header`, `title`, `description`, `action`, `content`, `footer`, `figure`.
 
@@ -62,7 +62,7 @@ Brand tokens a brand states for this primitive:
 
 ### checkbox
 
-Call `checkbox()` from `@spinjs/recipes/primitives/checkbox`.
+Call `checkbox()` from `@spinjs/primitives/checkbox`.
 
 No variants.
 
@@ -73,43 +73,43 @@ Brand tokens a brand states for this primitive:
 
 ### details
 
-Call `details()` from `@spinjs/recipes/primitives/details`.
+Call `details()` from `@spinjs/primitives/details`.
 
 No variants.
 
 ### dialog
 
-Call `dialog()` from `@spinjs/recipes/primitives/dialog`.
+Call `dialog()` from `@spinjs/primitives/dialog`.
 
 No variants.
 
 ### field
 
-Call `field()` from `@spinjs/recipes/primitives/field`.
+Call `field()` from `@spinjs/primitives/field`.
 
 Closed variants: `bare: true`, `size: lg`, `size: sm`.
 
 ### fieldset
 
-Call `fieldset()` from `@spinjs/recipes/primitives/fieldset`.
+Call `fieldset()` from `@spinjs/primitives/fieldset`.
 
 No variants.
 
 ### hide
 
-Call `hide()` from `@spinjs/recipes/primitives/hide`.
+Call `hide()` from `@spinjs/primitives/hide`.
 
 No variants.
 
 ### hr
 
-Call `hr()` from `@spinjs/recipes/primitives/hr`.
+Call `hr()` from `@spinjs/primitives/hr`.
 
 Closed variants: `style: dashed`, `style: vertical`.
 
 ### join
 
-Call `join()` from `@spinjs/recipes/primitives/join`.
+Call `join()` from `@spinjs/primitives/join`.
 
 Slots: `root`, `item`.
 
@@ -117,25 +117,25 @@ No variants.
 
 ### kbd
 
-Call `kbd()` from `@spinjs/recipes/primitives/kbd`.
+Call `kbd()` from `@spinjs/primitives/kbd`.
 
 No variants.
 
 ### label
 
-Call `label()` from `@spinjs/recipes/primitives/label`.
+Call `label()` from `@spinjs/primitives/label`.
 
 No variants.
 
 ### meter
 
-Call `meter()` from `@spinjs/recipes/primitives/meter`.
+Call `meter()` from `@spinjs/primitives/meter`.
 
 No variants.
 
 ### panel
 
-Call `panel()` from `@spinjs/recipes/primitives/panel`.
+Call `panel()` from `@spinjs/primitives/panel`.
 
 Slots: `root`, `list`.
 
@@ -143,13 +143,13 @@ No variants.
 
 ### progress
 
-Call `progress()` from `@spinjs/recipes/primitives/progress`.
+Call `progress()` from `@spinjs/primitives/progress`.
 
 Closed variants: `indeterminate: true`.
 
 ### prose
 
-Call `prose()` from `@spinjs/recipes/primitives/prose`.
+Call `prose()` from `@spinjs/primitives/prose`.
 
 No variants.
 
@@ -158,25 +158,25 @@ Brand tokens a brand states for this primitive:
 
 ### radio
 
-Call `radio()` from `@spinjs/recipes/primitives/radio`.
+Call `radio()` from `@spinjs/primitives/radio`.
 
 No variants.
 
 ### range
 
-Call `range()` from `@spinjs/recipes/primitives/range`.
+Call `range()` from `@spinjs/primitives/range`.
 
 No variants.
 
 ### skeleton
 
-Call `skeleton()` from `@spinjs/recipes/primitives/skeleton`.
+Call `skeleton()` from `@spinjs/primitives/skeleton`.
 
 Closed variants: `shape: circle`, `shape: text`.
 
 ### stat
 
-Call `stat()` from `@spinjs/recipes/primitives/stat`.
+Call `stat()` from `@spinjs/primitives/stat`.
 
 Slots: `root`, `row`, `title`, `value`, `desc`.
 
@@ -184,13 +184,13 @@ No variants.
 
 ### swatch
 
-Call `swatch()` from `@spinjs/recipes/primitives/swatch`.
+Call `swatch()` from `@spinjs/primitives/swatch`.
 
 Closed variants: `size: lg`, `size: md`, `size: sm`.
 
 ### switch
 
-Call `switch()` from `@spinjs/recipes/primitives/switch`.
+Call `switch()` from `@spinjs/primitives/switch`.
 
 No variants.
 
@@ -202,7 +202,7 @@ Brand tokens a brand states for this primitive:
 
 ### table
 
-Call `table()` from `@spinjs/recipes/primitives/table`.
+Call `table()` from `@spinjs/primitives/table`.
 
 Closed variants: `striped: true`, `wrap: true`.
 

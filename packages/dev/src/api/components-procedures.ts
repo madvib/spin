@@ -16,7 +16,7 @@ import {
   transformSheetToClassMode,
 } from "@spinjs/preset";
 import { componentExamples } from "@spinjs/preset";
-import { describeRecipeCatalog } from "@spinjs/recipes";
+import { describeRecipeCatalog } from "@spinjs/spinnaret";
 import { ELEMENT_ROLES } from "@spinjs/theme";
 import { EXAMPLE_ONLOAD } from "../examples/index.ts";
 import { componentsContract } from "./components-contract.ts";

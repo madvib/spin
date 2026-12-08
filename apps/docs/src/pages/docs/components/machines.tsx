@@ -7,9 +7,9 @@ import { computed, effect, signal } from "@spinjs/components/runtime";
 import { Markdown } from "../../../markdown/markdown.tsx";
 import { PageHeader, Section } from "../../../ui/index.ts";
 import machinesMd from "../../../content/machines.md?raw";
-import { ch, ui } from "@spinjs/recipes/runtime";
+import { ch, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/recipes/primitives";
+import { button } from "@spinjs/primitives";
 
 function SignalDemo(): JSX.Element {
   const count = signal(0);

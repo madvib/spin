@@ -21,9 +21,9 @@ import {
 } from "@spinjs/theme";
 import { SUBJECT_HTML, type Subject } from "../../examples/shared.ts";
 import { spinEmbedPluginModule } from "./spin-embed-plugin.ts";
-import { ch, ui } from "@spinjs/recipes/runtime";
+import { ch, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/recipes/primitives";
+import { button } from "@spinjs/primitives";
 export type PlaygroundFramework = "vanilla" | "solid" | "react" | "vue" | "svelte";
 
 interface FrameworkWiring {

@@ -1,5 +1,5 @@
 <script lang="ts">
-import { ch, rem, ui } from "@spinjs/recipes/runtime";
+import { ch, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { timer } from "../timer.presentation.ts";
 

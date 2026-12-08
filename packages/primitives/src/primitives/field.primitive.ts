@@ -1,0 +1,101 @@
+import { tokens } from "@spinjs/theme/tokens";
+import { add, definePrimitive, side } from "@spinjs/spinnaret/runtime";
+
+// Migrated from the field sheet: the control base as a class, called on
+// the input, select, or textarea itself. Type refinements nest under the
+// selection; tags appear only in nested refinements.
+export const field = definePrimitive("field", {
+  base: {
+    width: "full",
+    minHeight: tokens.height.control,
+    backgroundColor: tokens.color.field,
+    borderWidth: tokens.border.width,
+    borderStyle: "solid",
+    borderColor: tokens.color.border_strong,
+    borderRadius: tokens.radius.control,
+    padding: tokens.spacing[2],
+    textStyle: "body",
+    color: tokens.color.text,
+    transitionDuration: tokens.motion.duration.fast,
+    transitionTimingFunction: tokens.motion.easing.standard,
+    transitionProperty: ["color", "background-color", "border-color", "outline"],
+    nest: {
+      'input&:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]):not([type="reset"]):not([type="button"]):not([type="file"]):not([type="image"]):not([type="hidden"]), input&[type="search"]':
+        { lineHeight: 1 },
+      'input&:is([type="submit"], [type="reset"], [type="button"], [type="file"], [type="image"], [type="hidden"])':
+        { padding: tokens.spacing[0], width: "auto" },
+      'input&:is([type="submit"], [type="reset"], [type="button"])': {
+        cursor: "pointer",
+        textAlign: "center",
+        userSelect: "none",
+        verticalAlign: "middle",
+        touchAction: "manipulation",
+        WebkitTapHighlightColor: "transparent",
+      },
+      "textarea&": {
+        display: "block",
+        borderRadius: tokens.radius.surface,
+        resize: "vertical",
+        minHeight: add(tokens.spacing[16], tokens.spacing[4]),
+      },
+      "&::placeholder": { color: tokens.color.text_muted, opacity: tokens.opacity[100] },
+      '&[aria-invalid]:not([aria-invalid="true"]):not([aria-invalid="false"])': {
+        borderColor: tokens.color.primary,
+      },
+      '&[aria-invalid="false"]': { borderColor: tokens.color.semantic.success },
+      '&[aria-invalid="true"]': { borderColor: tokens.color.semantic.error },
+      "&:focus:not(:focus-visible)": { outline: "none" },
+      "&:focus": {
+        borderColor: tokens.color.focus_ring,
+        outline: side(tokens.focus.width, "solid", tokens.color.focus_ring),
+        outlineOffset: tokens.focus.offset,
+      },
+      "&[type='number']::-webkit-outer-spin-button, &[type='number']::-webkit-inner-spin-button": {
+        WebkitAppearance: "none",
+        margin: 0,
+      },
+      "&[type='number']": { appearance: "textfield", MozAppearance: "textfield" },
+    },
+  },
+  variants: {
+    size: {
+      sm: {
+        textStyle: "label",
+        padding: tokens.spacing[1],
+        minHeight: tokens.height.control_sm,
+      },
+      lg: {
+        textStyle: "subtitle",
+        padding: tokens.spacing[4],
+        minHeight: tokens.height.control_lg,
+      },
+    },
+    bare: {
+      true: {
+        backgroundColor: "transparent",
+        borderWidth: 0,
+        borderRadius: tokens.radius.none,
+        boxShadow: "none",
+        padding: tokens.spacing[0],
+        minHeight: 0,
+        width: "auto",
+        height: "auto",
+        outlineStyle: "none",
+        outlineWidth: 0,
+      },
+    },
+  },
+  states: {
+    disabled: {
+      backgroundColor: tokens.color.disabled,
+      color: tokens.color.on_disabled,
+      borderColor: tokens.color.on_disabled,
+      cursor: "not-allowed",
+    },
+    focusVisible: {
+      borderColor: tokens.color.focus_ring,
+      outline: side(tokens.focus.width, "solid", tokens.color.focus_ring),
+      outlineOffset: tokens.focus.offset,
+    },
+  },
+});

@@ -24,9 +24,9 @@ import ValueInput from "../../components/demos/ValueInput.tsx";
 import StudioSelect from "../../components/StudioSelect.tsx";
 import { Badge, ConcernPage, Section } from "../../components/Concern.tsx";
 import { ELEMENT_SPECIMENS } from "./type-shared.ts";
-import { cx, ui } from "@spinjs/recipes/runtime";
+import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/recipes/primitives";
+import { button } from "@spinjs/primitives";
 
 function styleSpecimen(group: StyleGroup): Record<string, string> {
   const out: Record<string, string> = {};

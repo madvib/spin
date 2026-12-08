@@ -8,9 +8,9 @@ import { linkedFor, setLinked } from "../../lib/lockstep.ts";
  * the same ratio, because a scale is one decision rather than fourteen.
  * Unlinked, a step is wrong on its own and moves alone.
  */
-import { cx, ui } from "@spinjs/recipes/runtime";
+import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/recipes/primitives";
+import { button } from "@spinjs/primitives";
 export default function LinkToggle(props: { group: string; ratio?: string }) {
   const linked = () => linkedFor(props.group);
   return (

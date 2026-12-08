@@ -10,7 +10,7 @@ import {
 import { spinClient } from "../lib/client.ts";
 
 /** The first family in a stack, without its quotes. */
-import { ui } from "@spinjs/recipes/runtime";
+import { ui } from "@spinjs/spinnaret/runtime";
 export function firstFamily(stack: string): string {
   const first = stack.split(",")[0]?.trim() ?? "";
   return first.replace(/^["']|["']$/g, "");

@@ -26,7 +26,7 @@ import { stateLabel } from "../lib/theme.ts";
 import { paintThemeSwatches, themeOffered } from "./Settings.tsx";
 import Checks from "./Checks.tsx";
 /** The studio's words for what is true about the file. */
-import { cx, em, inset, pct, ui } from "@spinjs/recipes/runtime";
+import { cx, em, inset, pct, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 function fileStateText(dirty: boolean, diverged: boolean): string {
   const parts: string[] = [];

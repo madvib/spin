@@ -10,7 +10,10 @@ import assert from "node:assert/strict";
  */
 test("the browser entry reaches no node builtin", async () => {
   const entry = new URL("../src/index.ts", import.meta.url).pathname;
-  const proc = Bun.spawn(["bun", "build", entry, "--external:node:*", "--dry-run"], {
+  // `--target=bun` resolves the native parser binding: the check is the
+  // import graph (node builtins must be absent from it), not a browser
+  // bundle, and the browser-conditional WASM binding is not installed.
+  const proc = Bun.spawn(["bun", "build", entry, "--target=bun", "--external:node:*", "--dry-run"], {
     stdout: "pipe",
     stderr: "pipe",
   });

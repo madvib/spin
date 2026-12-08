@@ -3,7 +3,7 @@
  */
 import { A } from "@solidjs/router";
 import type { JSX } from "solid-js";
-import { ui } from "@spinjs/recipes/runtime";
+import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 
 export default function NotFound(): JSX.Element {
