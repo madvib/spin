@@ -1,0 +1,38 @@
+import assert, { deepStrictEqual } from "node:assert/strict";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "bun:test";
+import { loadBrandMap, type BrandIconMap } from "./brand-icons.ts";
+
+const STARTER: BrandIconMap = {
+  library: "tabler",
+  style: "outline",
+  icons: { close: "x", menu: "menu-2" },
+};
+
+test("a brand map merges over its chain with later keys winning", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-brand-icons-"));
+  try {
+    await mkdir(join(root, "spin", "acme"), { recursive: true });
+    await writeFile(
+      join(root, "spin", "acme", "icons.json"),
+      JSON.stringify({ $extends: "minimal", icons: { close: "tabler:circle-x" } }),
+    );
+    const map = await loadBrandMap(root, "acme", STARTER);
+    deepStrictEqual(map.library, "tabler");
+    deepStrictEqual(map.icons["close"], "tabler:circle-x");
+    deepStrictEqual(map.icons["menu"], "menu-2");
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("a missing brand map fails aloud", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-brand-icons-"));
+  try {
+    await assert.rejects(loadBrandMap(root, "ghost", STARTER), /has no spin\/ghost\/icons\.json/);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
