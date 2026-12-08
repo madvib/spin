@@ -32,7 +32,9 @@ import {
   readStylesEntry,
   resolveThemes,
   splitIncludeGlobs,
+  type SpinIntegration,
 } from "@spinjs/server/project";
+import type { ThemeDocument, TokenTree } from "@spinjs/theme";
 import {
   catalogUtilities,
   type SpinPluginOptions,
@@ -65,6 +67,13 @@ export interface DevServer {
  * result as a stylesheet rather than a script.
  */
 const VIRTUAL_ID = "/__uno.css";
+
+/**
+ * The id the brand tokens module answers to: a path for the same reason
+ * as the stylesheet id, with a `.ts` extension so the result loads as a
+ * script.
+ */
+const VIRTUAL_TOKENS = "/__spin_tokens.ts";
 
 function studioPaths(apiBase: string | undefined): {
   readonly sideRoot: string;
@@ -112,17 +121,23 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
   // The dev server exists only while vite serves; both overlay writes and
   // disk changes funnel through it to refresh the generated module.
   let devServer: DevServer | undefined;
+  // The generated brand tokens, held across generates: rebuilt on start
+  // and on theme-file changes, served to `spin/tokens` imports in between.
+  let cachedBrandTokens: { js: string; dts: string } | null | undefined;
 
-  async function generate(): Promise<string> {
-    if ("classless" in options) {
-      throw new Error(
-        "spin.vite: `classless` was removed — use `spin/styles.css` and import `@spinjs/dev/primitives/class.css` for class-based opt-in.",
-      );
-    }
-    // The project's integration: an explicit object or module path, an
-    // auto-discovered `spin.ts`, or the embedded `spin/` conventions. It is
-    // the one source of the design system's directories and documents;
-    // explicit `themes` and `shortcuts` options win when provided.
+  /**
+   * The project's theme inputs: integration documents over the disk brand,
+   * explicit `themes` winning when provided. Both the stylesheet and the
+   * brand-types generator read through here, so the tokens module and the
+   * stylesheet never disagree about what the project serves.
+   */
+  async function loadThemes(): Promise<{
+    themes: Record<string, ThemeDocument>;
+    palettes: Record<string, ThemeDocument>;
+    spacings: Record<string, ThemeDocument>;
+    shortcuts: Awaited<ReturnType<typeof projectShortcuts>>;
+    moduleIntegration: SpinIntegration | undefined;
+  }> {
     const { loadSpinIntegration, cachedIntegration } = await import("@spinjs/server/project");
     await loadSpinIntegration(root, options.config);
     const loaded = cachedIntegration(root);
@@ -131,22 +146,76 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
         ? loaded.integration
         : undefined;
     watchedDsRoot = moduleIntegration?.dsRoot;
-    // No `themes` option means the project's own: the design system layer,
-    // forked by the brand directory at its root. Reading disk on every
-    // generate is cheap — a handful of small files — and means a theme
-    // forked while the server is running is live on the next generate
-    // rather than needing a restart.
     const disk =
       options.themes === undefined
         ? await loadProjectBrand(root)
         : { themes: {}, palettes: {}, spacings: {} };
     await warnForeignFiles(root);
-    const shortcuts = await projectShortcuts(root, options.shortcuts, moduleIntegration?.shortcuts);
-    const themes = options.themes ?? projectThemes({ ...moduleIntegration?.themes }, disk.themes);
-    const palettes =
-      options.themes === undefined ? { ...moduleIntegration?.palettes, ...disk.palettes } : {};
-    const spacings =
-      options.themes === undefined ? { ...moduleIntegration?.spacings, ...disk.spacings } : {};
+    return {
+      themes: options.themes ?? projectThemes({ ...moduleIntegration?.themes }, disk.themes),
+      palettes: options.themes === undefined ? { ...moduleIntegration?.palettes, ...disk.palettes } : {},
+      spacings: options.themes === undefined ? { ...moduleIntegration?.spacings, ...disk.spacings } : {},
+      shortcuts: await projectShortcuts(root, options.shortcuts, moduleIntegration?.shortcuts),
+      moduleIntegration,
+    };
+  }
+
+  /**
+   * The project's merged token tree: every project theme expanded over its
+   * parent and unioned, first brand winning — the same inputs and order
+   * the stylesheet uses, so `spin/tokens` and the CSS never disagree.
+   * Absent when the project serves no themes of its own.
+   */
+  async function mergedProjectTree(): Promise<TokenTree | undefined> {
+    const { expandExtends, mergeThemeDocuments, parseTokens } = await import("@spinjs/theme");
+    const { themes } = await loadThemes();
+    const names = Object.keys(themes);
+    if (names.length === 0) return undefined;
+    let merged: ThemeDocument = {};
+    for (const name of [...names].reverse()) {
+      merged = mergeThemeDocuments(merged, expandExtends(themes[name] as ThemeDocument));
+    }
+    const parsed = parseTokens(merged);
+    return parsed.ok ? parsed.tree : undefined;
+  }
+
+  /**
+   * Rebuild the brand tokens module and persist its editor copy. The
+   * virtual module serves authors at runtime; `spin/tokens.d.ts` serves
+   * editors at rest. Both derive from the same tree in one pass.
+   */
+  async function refreshBrandTokens(): Promise<void> {
+    const { generateTokens } = await import("../theme.ts");
+    const { writeBrandTypes } = await import("@spinjs/server/project");
+    const tree = await mergedProjectTree();
+    if (tree === undefined) {
+      cachedBrandTokens = null;
+      return;
+    }
+    const js = generateTokens(tree);
+    const head = js.split("export const tokens")[0] ?? js;
+    const dts = `declare module "spin/tokens" {\n${head}export const tokens: Tokens;\n}\n`;
+    cachedBrandTokens = { js, dts };
+    await writeBrandTypes(root, dts);
+  }
+
+  /** Make importers re-read the regenerated tokens module. */
+  function invalidateBrandTokens(): void {
+    const server = devServer;
+    if (server === undefined) return;
+    const modules = [...server.moduleGraph.urlToModuleMap.values()]
+      .flatMap((entry) => (entry instanceof Set ? [...entry] : [entry]))
+      .filter((node) => (node as { url?: string }).url?.split("?")[0] === VIRTUAL_TOKENS);
+    for (const node of modules) server.moduleGraph.invalidateModule(node as object);
+  }
+
+  async function generate(): Promise<string> {
+    if ("classless" in options) {
+      throw new Error(
+        "spin.vite: `classless` was removed — use `spin/styles.css` and import `@spinjs/dev/primitives/class.css` for class-based opt-in.",
+      );
+    }
+    const { themes, palettes, spacings, shortcuts, moduleIntegration } = await loadThemes();
     noteDiskDocuments(themes);
     // The walk is expensive and content changes rarely, so the scan is
     // cached and the stylesheet regenerates from it. An overlay change
@@ -509,13 +578,18 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
   return {
     name: "spin",
     enforce: "pre",
-    buildStart() {
+    async buildStart() {
       cachedFiles = null;
       cachedSources = null;
+      cachedBrandTokens = undefined;
+      await refreshBrandTokens();
     },
     watchChange(id: string) {
       const path = (id.split("?")[0] ?? id).replace(/\\/g, "/");
       if (path.includes("/node_modules/")) return;
+      // Generated files never trigger: the brand-types write would
+      // otherwise refresh itself in a loop.
+      if (path.endsWith("/tokens.d.ts")) return;
       const roots = [join(root, PROJECT_DIR).replace(/\\/g, "/")];
       const dsRoot = watchedDsRoot ?? cachedIntegration(root)?.integration.dsRoot;
       if (dsRoot !== undefined) {
@@ -525,20 +599,26 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       const integrationChange =
         roots.some((dir) => path.startsWith(`${dir}/`)) ||
         /(^|\/)spin\.(ts|mts|js|mjs)$/.test(path);
+      const themeChange = path.endsWith(".json") && isProjectJson(path);
       if (
         path.endsWith(".css") ||
         isProjectSource(path) ||
         cachedFiles?.has(path) ||
         integrationChange ||
-        (path.endsWith(".json") && isProjectJson(path))
+        themeChange
       ) {
         cachedFiles = null;
         cachedSources = null;
         if (integrationChange) clearIntegrationCache(root);
+        if (themeChange || integrationChange) {
+          cachedBrandTokens = undefined;
+          void refreshBrandTokens().then(() => invalidateBrandTokens());
+        }
         invalidateStylesheet();
       }
     },
     resolveId(id: string, importer?: string) {
+      if (id === "spin/tokens") return VIRTUAL_TOKENS;
       if (id === "uno.css" || id === "spin/styles.css" || id === "spin.css") {
         return VIRTUAL_ID;
       }
@@ -551,9 +631,13 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       }
       return null;
     },
-    load(id: string) {
+    async load(id: string) {
       const cleanId = id.split("?")[0] ?? id;
       if (id === VIRTUAL_ID || cleanId === VIRTUAL_ID) return generate();
+      if (id === VIRTUAL_TOKENS || cleanId === VIRTUAL_TOKENS) {
+        if (cachedBrandTokens === undefined) await refreshBrandTokens();
+        return cachedBrandTokens?.js ?? null;
+      }
       if (
         cleanId.endsWith(".css") &&
         !cleanId.includes("/node_modules/") &&

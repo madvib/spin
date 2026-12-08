@@ -66,6 +66,7 @@ export {
 } from "./service.ts";
 
 export { resolveProjectDir } from "./resolve-dir.ts";
+export { writeBrandTypes } from "./brand-types.ts";
 export {
   cachedIntegration,
   clearIntegrationCache,

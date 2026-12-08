@@ -353,3 +353,57 @@ test("recipes diagnostics warn in dev", async () => {
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test("brand tokens resolve added paths, persist editor types, and regenerate", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-brand-tokens-"));
+  try {
+    await mkdir(join(root, "src"), { recursive: true });
+    await mkdir(join(root, "spin", "acme"), { recursive: true });
+    await writeFile(join(root, "index.html"), "<!doctype html><main></main>");
+    await writeFile(
+      join(root, "spin", "acme", "tokens.json"),
+      JSON.stringify({
+        $extends: "minimal",
+        brand: {
+          signature: { $type: "color", $value: "#b02a1e" },
+        },
+      }),
+    );
+    const stage = spinStylesheetStage({ strictClasses: false }) as unknown as {
+      vite: { configResolved: (config: { root: string; command: string }) => void };
+      buildStart: () => Promise<void> | void;
+      watchChange: (id: string) => void;
+      resolveId: (id: string) => Promise<string | null> | string | null;
+      load: (id: string) => Promise<string | null> | string | null;
+    };
+    stage.vite.configResolved({ root, command: "serve" });
+    await stage.buildStart();
+    const id = await stage.resolveId("spin/tokens");
+    assert.equal(id, "/__spin_tokens.ts");
+    const js = await stage.load(id!);
+    assert.equal(typeof js, "string");
+    assert.ok((js as string).includes("signature"), "module carries the added path");
+    const { readFile } = await import("node:fs/promises");
+    const dts = await readFile(join(root, "spin", "tokens.d.ts"), "utf8");
+    assert.ok(dts.includes('declare module "spin/tokens"'), "editors get a module");
+    assert.ok(dts.includes("signature"), "types carry the added path");
+    await writeFile(
+      join(root, "spin", "acme", "tokens.json"),
+      JSON.stringify({
+        $extends: "minimal",
+        brand: {
+          signature: { $type: "color", $value: "#b02a1e" },
+          mascot: { $type: "color", $value: "#006974" },
+        },
+      }),
+    );
+    stage.watchChange(join(root, "spin", "acme", "tokens.json"));
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    const js2 = await stage.load(id!);
+    assert.ok((js2 as string).includes("mascot"), "an edit regenerates the module");
+    const dts2 = await readFile(join(root, "spin", "tokens.d.ts"), "utf8");
+    assert.ok(dts2.includes("mascot"), "an edit regenerates the types");
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

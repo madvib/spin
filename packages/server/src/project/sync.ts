@@ -301,6 +301,7 @@ export function foreignFiles(themesPath: string): readonly string[] {
       }
       const rel = full.slice(themesPath.length + 1).replace(/\\/g, "/");
       if (DESIGN_SYSTEM_ENTRY_FILES.includes(rel)) continue;
+      if (rel === "tokens.d.ts") continue;
       if (rel.startsWith("components/") && /\.(?:spin|ts)$/.test(entry.name)) continue;
       if (rel.startsWith("primitives/") && entry.name.endsWith(".css")) continue;
       if (/\.(?:tsx?|mjs|js)$/.test(entry.name)) {

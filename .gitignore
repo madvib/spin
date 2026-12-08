@@ -37,6 +37,8 @@ apps/studio/visual/out-compact/
 
 # The e2e suite writes a copied theme into the reference project
 apps/reference/spin/e2e-copy.json
+# Generated brand types (the plugin rewrites this on every dev/build start)
+**/spin/tokens.d.ts
 
 # Release tarballs (built by `bun run pack`, published, never tracked)
 dist-tarballs/
