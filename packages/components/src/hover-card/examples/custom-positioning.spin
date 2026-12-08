@@ -1,4 +1,5 @@
 <script lang="ts">
+import { button } from "@spinjs/primitives";
 import { rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { hoverCard } from "../hover-card.controller-def.ts";
@@ -10,8 +11,8 @@ const ctl = hoverCard();
   <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
     <strong>Select Position</strong>
     <div class={ui({ display: "flex", flexWrap: "wrap", gap: tokens.spacing[2] })} data-positions>
-      <button class="button-secondary button-sm" data-placement-choice="top">Top</button>
-      <button class="button-secondary button-sm" data-placement-choice="bottom">Bottom</button>
+      <button class={button({ tone: "secondary", size: "sm" })} data-placement-choice="top">Top</button>
+      <button class={button({ tone: "secondary", size: "sm" })} data-placement-choice="bottom">Bottom</button>
     </div>
   </div>
   <div {...ctl.Root({ base: ui({ display: "flex", alignItems: "center", justifyContent: "center", paddingBlock: tokens.spacing[12] }) })}>

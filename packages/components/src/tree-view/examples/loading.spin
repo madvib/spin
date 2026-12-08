@@ -1,4 +1,6 @@
 <script lang="ts">
+import { icon } from "spin/icons";
+import { button } from "@spinjs/primitives";
 import { animate, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { treeView } from "../tree-view.presentation.ts";
@@ -29,26 +31,26 @@ const s = treeView({
         <span {...s.Rail(row, { base: ui({ pointerEvents: "none", position: "absolute", insetBlock: 0, width: 1, backgroundColor: tokens.color.border }) })}
           aria-hidden="true"></span>
         <button {...s.BranchControl(row, {
-          base: `button-bare ${ui({ position: "relative", display: "flex", minHeight: 0, alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.lg, borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2], textAlign: "left", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.standard, states: { hover: { backgroundColor: tokens.color.surface } } })}`,
+          base: `${button({ tone: "bare" })} ${ui({ position: "relative", display: "flex", minHeight: 0, alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.lg, borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2], textAlign: "left", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.standard, states: { hover: { backgroundColor: tokens.color.surface } } })}`,
         })}>
           <span {...s.BranchIndicator(row, {
             base: ui({ height: tokens.spacing[4], width: tokens.spacing[4], flexShrink: 0, alignItems: "center", justifyContent: "center", color: tokens.color.text_muted, transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.standard }),
             branch: "inline-flex",
             leaf: "hidden",
             expanded: ui({ rotate: 90 }),
-          })}><span class={`i-lucide-chevron-right ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></span>
+          })}><span class={`${icon("chevron-right", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></span>
           <span {...s.ItemIcon(row, { base: ui({ flexShrink: 0, color: tokens.color.primary }) })}
             show={s.isBranch(row) && !s.getItemState(row).expanded}
-            aria-hidden="true"><span class="i-lucide-folder" aria-hidden="true"></span></span>
+            aria-hidden="true"><span class={icon("folder", { size: "sm" })} aria-hidden="true"></span></span>
           <span {...s.ItemIcon(row, { base: ui({ flexShrink: 0, color: tokens.color.primary }) })}
             show={s.isBranch(row) && s.getItemState(row).expanded}
-            aria-hidden="true"><span class="i-lucide-folder-open" aria-hidden="true"></span></span>
+            aria-hidden="true"><span class={icon("folder-open", { size: "sm" })} aria-hidden="true"></span></span>
           <span {...s.ItemIcon(row, { base: ui({ flexShrink: 0, color: tokens.color.text_muted }) })}
             show={!s.isBranch(row)}
-            aria-hidden="true"><span class="i-lucide-file" aria-hidden="true"></span></span>
+            aria-hidden="true"><span class={icon("file", { size: "sm" })} aria-hidden="true"></span></span>
           <span {...s.BranchText(row, { base: ui({ minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textStyle: "body" }) })}>{row.node.label}</span>
           <span {...s.Loading(row, { base: ui({ marginInlineStart: "auto", flexShrink: 0, color: tokens.color.text_muted }) })}>
-            <span class={`i-lucide-loader-circle ${ui({ animation: animate("spin", tokens.motion.duration.loop, tokens.motion.easing.linear) })}`} aria-hidden="true"></span>
+            <span class={`${icon("loader-circle", { size: "sm" })} ${ui({ animation: animate("spin", tokens.motion.duration.loop, tokens.motion.easing.linear) })}`} aria-hidden="true"></span>
           </span>
         </button>
       </div>

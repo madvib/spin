@@ -1,4 +1,6 @@
 <script lang="ts">
+import { icon } from "spin/icons";
+import { button } from "@spinjs/primitives";
 import { neg, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { popover } from "../popover.controller-def.ts";
@@ -8,7 +10,7 @@ const ctl = popover();
 
 <button
   aria-label="Sarah Chen's profile"
-  {...ctl.Trigger({ base: `button-bare ${ui({ position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.full, transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface } } })}` })}
+  {...ctl.Trigger({ base: `${button({ tone: "bare" })} ${ui({ position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.full, transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface } } })}` })}
 >
   <span
     class={ui({ display: "grid", height: tokens.spacing[8], width: tokens.spacing[8], placeItems: "center", borderRadius: tokens.radius.full, backgroundColor: tokens.color.primary, textStyle: "caption-emphasized", color: tokens.color.on_primary })}
@@ -32,14 +34,14 @@ const ctl = popover();
   </div>
   <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2], padding: tokens.spacing[3], textStyle: "body", color: tokens.color.text_muted })}>
     <p
-      class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}><span class="i-lucide-mail icon-sm" aria-hidden="true"></span>sarah.chen@example.com</p>
+      class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}><span class={icon("mail", { size: "sm" })} aria-hidden="true"></span>sarah.chen@example.com</p>
     <p
-      class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}><span class="i-lucide-map-pin icon-sm" aria-hidden="true"></span>San Francisco, CA</p>
+      class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}><span class={icon("map-pin", { size: "sm" })} aria-hidden="true"></span>San Francisco, CA</p>
   </div>
   <div class={ui({ display: "flex", gap: tokens.spacing[2], borderTopWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, padding: tokens.spacing[3] })}>
     <button
-      class={`button-sm ${ui({ flex: 1 })}`}>Message</button>
+      class={`${button({ size: "sm" })} ${ui({ flex: 1 })}`}>Message</button>
     <button
-      class={`button-secondary button-sm ${ui({ flex: 1 })}`}>View Profile</button>
+      class={`${button({ tone: "secondary", size: "sm" })} ${ui({ flex: 1 })}`}>View Profile</button>
   </div>
 </popover>

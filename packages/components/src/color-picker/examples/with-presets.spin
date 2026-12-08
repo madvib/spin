@@ -1,4 +1,5 @@
 <script lang="ts">
+import { button } from "@spinjs/primitives";
 import { rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { colorPicker } from "../color-picker.presentation.ts";
@@ -24,12 +25,12 @@ const s = colorPicker({
       <div {...s.AreaThumb({ base: ui({ position: "absolute", height: tokens.spacing[4], width: tokens.spacing[4], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", borderColor: tokens.color.on_primary, boxShadow: tokens.shadow.lg }) })}></div>
     </div>
     <div {...s.SwatchGroup({ base: ui({ display: "grid", gridTemplateColumns: 6, gap: tokens.spacing[2] }) })}>
-      <button {...s.SwatchTrigger({ value: "#ef4444" }, { base: `button-bare ${ui({ height: tokens.spacing[6], width: tokens.spacing[6], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border })}` })}></button>
-      <button {...s.SwatchTrigger({ value: "#f59e0b" }, { base: `button-bare ${ui({ height: tokens.spacing[6], width: tokens.spacing[6], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border })}` })}></button>
-      <button {...s.SwatchTrigger({ value: "#10b981" }, { base: `button-bare ${ui({ height: tokens.spacing[6], width: tokens.spacing[6], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border })}` })}></button>
-      <button {...s.SwatchTrigger({ value: "#3b82f6" }, { base: `button-bare ${ui({ height: tokens.spacing[6], width: tokens.spacing[6], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border })}` })}></button>
-      <button {...s.SwatchTrigger({ value: "#8b5cf6" }, { base: `button-bare ${ui({ height: tokens.spacing[6], width: tokens.spacing[6], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border })}` })}></button>
-      <button {...s.SwatchTrigger({ value: "#ec4899" }, { base: `button-bare ${ui({ height: tokens.spacing[6], width: tokens.spacing[6], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border })}` })}></button>
+      <button {...s.SwatchTrigger({ value: "#ef4444" }, { base: `${button({ tone: "bare" })} ${ui({ height: tokens.spacing[6], width: tokens.spacing[6], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border })}` })}></button>
+      <button {...s.SwatchTrigger({ value: "#f59e0b" }, { base: `${button({ tone: "bare" })} ${ui({ height: tokens.spacing[6], width: tokens.spacing[6], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border })}` })}></button>
+      <button {...s.SwatchTrigger({ value: "#10b981" }, { base: `${button({ tone: "bare" })} ${ui({ height: tokens.spacing[6], width: tokens.spacing[6], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border })}` })}></button>
+      <button {...s.SwatchTrigger({ value: "#3b82f6" }, { base: `${button({ tone: "bare" })} ${ui({ height: tokens.spacing[6], width: tokens.spacing[6], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border })}` })}></button>
+      <button {...s.SwatchTrigger({ value: "#8b5cf6" }, { base: `${button({ tone: "bare" })} ${ui({ height: tokens.spacing[6], width: tokens.spacing[6], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border })}` })}></button>
+      <button {...s.SwatchTrigger({ value: "#ec4899" }, { base: `${button({ tone: "bare" })} ${ui({ height: tokens.spacing[6], width: tokens.spacing[6], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border })}` })}></button>
     </div>
     <input type="hidden" {...s.HiddenInput()} />
   </div>

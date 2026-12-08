@@ -1,4 +1,6 @@
 <script lang="ts">
+import { icon } from "spin/icons";
+import { button, hide } from "@spinjs/primitives";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { tabs } from "../tabs.presentation.ts";
@@ -26,11 +28,11 @@ const s = tabs({
   <template for={s.items} as={row} key={row.value}>
    <button
     {...s.Trigger(row, {
-     base: `button-bare ${ui({ display: "grid", height: tokens.spacing[10], width: tokens.spacing[10], placeItems: "center", borderRadius: tokens.radius.md, transitionProperty: "all" })}`,
+     base: `${button({ tone: "bare" })} ${ui({ display: "grid", height: tokens.spacing[10], width: tokens.spacing[10], placeItems: "center", borderRadius: tokens.radius.md, transitionProperty: "all" })}`,
      selected: ui({ backgroundColor: tokens.color.surface, boxShadow: tokens.shadow.sm }),
      notSelected: ui({ color: tokens.color.text_muted }),
     })}
-   ><span class={`i-lucide-chart-bar ${ui({ textStyle: "code" })}`} aria-hidden="true" show={row.value === "tab1"}></span><span class={`i-lucide-users ${ui({ textStyle: "code" })}`} aria-hidden="true" show={row.value === "tab2"}></span><span class={`i-lucide-settings ${ui({ textStyle: "code" })}`} aria-hidden="true" show={row.value === "tab3"}></span><span class="visually-hidden">{row.label}</span></button>
+   ><span class={`${icon("chart-bar", { size: "sm" })} ${ui({ textStyle: "code" })}`} aria-hidden="true" show={row.value === "tab1"}></span><span class={`${icon("users", { size: "sm" })} ${ui({ textStyle: "code" })}`} aria-hidden="true" show={row.value === "tab2"}></span><span class={`${icon("settings", { size: "sm" })} ${ui({ textStyle: "code" })}`} aria-hidden="true" show={row.value === "tab3"}></span><span class={hide()}>{row.label}</span></button>
   </template>
  </div>
  <template for={s.items} as={row} key={row.value}>

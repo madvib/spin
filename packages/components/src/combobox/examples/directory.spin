@@ -1,5 +1,7 @@
 <script lang="ts">
-import { rem, ui } from "@spinjs/spinnaret/runtime";
+import { icon } from "spin/icons";
+import { button } from "@spinjs/primitives";
+import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
   import { combobox } from "../combobox.presentation.ts";
 
@@ -34,13 +36,13 @@ import { tokens } from "@spinjs/theme/tokens";
     />
 
     <div class={ui({ position: "absolute", insetBlock: 0, right: 0, display: "flex", alignItems: "center", gap: tokens.spacing[1], paddingRight: tokens.spacing[1] })}>
-      <button {...s.ClearTrigger({ base: "button-ghost button-icon-only button-sm" })}
-      ><span aria-hidden="true"><span class={`icon-sm i-lucide-x ${ui({ display: "inline-block" })}`} aria-hidden="true"></span></span></button>
-      <button {...s.Trigger({ base: "button-ghost button-icon-only button-sm", disabled: ui({ cursor: "not-allowed" }) })}
+      <button {...s.ClearTrigger({ base: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })) })}
+      ><span aria-hidden="true"><span class={`${icon("close", { size: "sm" })} ${ui({ display: "inline-block" })}`} aria-hidden="true"></span></span></button>
+      <button {...s.Trigger({ base: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })), disabled: ui({ cursor: "not-allowed" }) })}
       ><span {...s.TriggerIndicator({
         base: ui({ transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
         open: ui({ rotate: 180 }),
-      })}><span class={`icon-sm i-lucide-chevron-down ${ui({ display: "inline-block" })}`} aria-hidden="true"></span></span></button>
+      })}><span class={`${icon("chevron-down", { size: "sm" })} ${ui({ display: "inline-block" })}`} aria-hidden="true"></span></span></button>
     </div>
 
     <div {...s.Positioner({
@@ -69,7 +71,7 @@ import { tokens } from "@spinjs/theme/tokens";
                   <span {...s.ItemIndicator(row, {
                     base: ui({ flexShrink: 0, color: tokens.color.primary, scale: 0.5, opacity: 0, transitionProperty: "all", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
                     selected: ui({ scale: 1, opacity: 1 }),
-                  })}><span class={`icon-sm i-lucide-check ${ui({ display: "inline-block" })}`} aria-hidden="true"></span></span>
+                  })}><span class={`${icon("check", { size: "sm" })} ${ui({ display: "inline-block" })}`} aria-hidden="true"></span></span>
                 </div>
               </template>
             </div>

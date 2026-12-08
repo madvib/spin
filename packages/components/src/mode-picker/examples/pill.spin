@@ -1,4 +1,6 @@
 <script lang="ts">
+import { icon } from "spin/icons";
+import { button } from "@spinjs/primitives";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { modePicker } from "../mode-picker.presentation.ts";
@@ -8,14 +10,14 @@ const s = modePicker({ defaultValue: "system" });
 
 <button
   {...s.Trigger({
-    base: `button-bare ${ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.full, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[1], transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface_raised } } })}`,
+    base: `${button({ tone: "bare" })} ${ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.full, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[1], transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface_raised } } })}`,
     disabled: ui({ opacity: 0.5, cursor: "not-allowed" }),
   })}
 >
   <span {...s.Icon({ base: ui({ display: "inline-flex", height: tokens.spacing[4], width: tokens.spacing[4], alignItems: "center", justifyContent: "center" }) })}>
-    <span class={`i-lucide-sun ${ui({ display: "inline-block", height: tokens.spacing[4], width: tokens.spacing[4] })}`} show={s.singleMode ? s.resolvedMode === "light" : s.value === "light"}></span>
-    <span class={`i-lucide-moon ${ui({ display: "inline-block", height: tokens.spacing[4], width: tokens.spacing[4] })}`} show={s.singleMode ? s.resolvedMode === "dark" : s.value === "dark"}></span>
-    <span class={`i-lucide-monitor ${ui({ display: "inline-block", height: tokens.spacing[4], width: tokens.spacing[4] })}`} show={!s.singleMode && s.value === "system"}></span>
+    <span class={`${icon("sun", { size: "sm" })} ${ui({ display: "inline-block", height: tokens.spacing[4], width: tokens.spacing[4] })}`} show={s.singleMode ? s.resolvedMode === "light" : s.value === "light"}></span>
+    <span class={`${icon("moon", { size: "sm" })} ${ui({ display: "inline-block", height: tokens.spacing[4], width: tokens.spacing[4] })}`} show={s.singleMode ? s.resolvedMode === "dark" : s.value === "dark"}></span>
+    <span class={`${icon("monitor", { size: "sm" })} ${ui({ display: "inline-block", height: tokens.spacing[4], width: tokens.spacing[4] })}`} show={!s.singleMode && s.value === "system"}></span>
   </span>
   <span {...s.Label()}>{s.singleMode ? s.resolvedMode : s.value}</span>
 </button>

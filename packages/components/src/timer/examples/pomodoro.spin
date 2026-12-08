@@ -1,4 +1,6 @@
 <script lang="ts">
+import { icon } from "spin/icons";
+import { button } from "@spinjs/primitives";
 import { ch, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { timer } from "../timer.presentation.ts";
@@ -12,7 +14,7 @@ const machine = timer({
  <div
   {...machine.Area({ base: ui({ borderRadius: tokens.radius.lg, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", borderColor: tokens.color.semantic.error, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] }) })}>
   <div
-   class={ui({ marginBottom: tokens.spacing[3], display: "flex", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}><span class={ui({ display: "grid", height: tokens.spacing[8], width: tokens.spacing[8], placeItems: "center", borderRadius: tokens.radius.full, backgroundColor: tokens.color.semantic.error, color: tokens.color.on_semantic_error })}><span class="i-lucide-coffee"></span></span><span class={ui({ textStyle: "body-emphasized" })}>Focus Time</span></div>
+   class={ui({ marginBottom: tokens.spacing[3], display: "flex", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}><span class={ui({ display: "grid", height: tokens.spacing[8], width: tokens.spacing[8], placeItems: "center", borderRadius: tokens.radius.full, backgroundColor: tokens.color.semantic.error, color: tokens.color.on_semantic_error })}><span class={icon("coffee", { size: "sm" })}></span></span><span class={ui({ textStyle: "body-emphasized" })}>Focus Time</span></div>
   <div
    class={`stat-value ${ui({ display: "flex", alignItems: "center", justifyContent: "center", fontVariantNumeric: "tabular-nums" })}`}>
    <template for={machine.getUnits()} as={unit} key={unit.type}>
@@ -34,13 +36,13 @@ const machine = timer({
    class={ui({ marginTop: tokens.spacing[1], textAlign: "center", textStyle: "caption", color: tokens.color.text_muted })}>25 minutes of focused work</div>
   <div {...machine.Control({ base: ui({ marginTop: tokens.spacing[3], display: "flex", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] }) })}>
    <button
-    {...machine.ActionTrigger({ action: "start" }, { base: "button-sm", start: "button-secondary" })}>Start</button>
+    {...machine.ActionTrigger({ action: "start" }, { base: button({ size: "sm" }), start: button({ tone: "secondary" }) })}>Start</button>
    <button
-    {...machine.ActionTrigger({ action: "pause" }, { base: "button-sm", pause: "button-secondary" })}>Pause</button>
+    {...machine.ActionTrigger({ action: "pause" }, { base: button({ size: "sm" }), pause: button({ tone: "secondary" }) })}>Pause</button>
    <button
-    {...machine.ActionTrigger({ action: "resume" }, { base: "button-sm", resume: "button-secondary" })}>Resume</button>
+    {...machine.ActionTrigger({ action: "resume" }, { base: button({ size: "sm" }), resume: button({ tone: "secondary" }) })}>Resume</button>
    <button
-    {...machine.ActionTrigger({ action: "reset" }, { base: "button-sm", reset: "button-secondary" })}>Reset</button>
+    {...machine.ActionTrigger({ action: "reset" }, { base: button({ size: "sm" }), reset: button({ tone: "secondary" }) })}>Reset</button>
   </div>
  </div>
 </div>

@@ -1,4 +1,6 @@
 <script lang="ts">
+import { icon } from "spin/icons";
+import { button } from "@spinjs/primitives";
 import { outset, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
   import { fileUpload } from "../file-upload.presentation.ts";
@@ -13,7 +15,7 @@ import { tokens } from "@spinjs/theme/tokens";
     focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
     disabled: ui({ cursor: "not-allowed", opacity: 0.5 }),
   })}>
-    <span class={`i-lucide-upload ${ui({ color: tokens.color.text_muted })}`} aria-hidden="true"></span>
+    <span class={`${icon("upload", { size: "sm" })} ${ui({ color: tokens.color.text_muted })}`} aria-hidden="true"></span>
     <span {...s.Label({ base: ui({ textStyle: "label" }) })}>Upload avatar</span>
     <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>or click to browse</span>
   </div>
@@ -25,14 +27,14 @@ import { tokens } from "@spinjs/theme/tokens";
       <div {...s.Item(row, { base: ui({ display: "flex", alignItems: "center", justifyContent: "between", gap: tokens.spacing[2], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1] }) })}>
         <span {...s.ItemName(row, { base: ui({ minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textStyle: "body" }) })}>{row.value}</span>
         <span class={ui({ flexShrink: 0, textStyle: "caption", color: tokens.color.text_muted, fontVariantNumeric: "tabular-nums" })}>{s.getItemSizeText(row)}</span>
-        <button {...s.ItemDeleteTrigger(row, { base: `button-ghost button-icon-only button-sm ${ui({ flexShrink: 0 })}` })}>
-          <span class="i-lucide-x" aria-hidden="true"></span>
+        <button {...s.ItemDeleteTrigger(row, { base: `${button({ tone: "ghost", size: "sm" })} ${ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1, flexShrink: 0 })}` })}>
+          <span class={icon("close", { size: "sm" })} aria-hidden="true"></span>
         </button>
       </div>
     </template>
   </div>
 
   <div class={ui({ marginTop: tokens.spacing[1], display: "flex", justifyContent: "end" })}>
-    <button {...s.ClearTrigger({ base: "button-ghost button-sm" })}>Clear</button>
+    <button {...s.ClearTrigger({ base: button({ tone: "ghost", size: "sm" }) })}>Clear</button>
   </div>
 </div>

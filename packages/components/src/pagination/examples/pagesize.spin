@@ -1,4 +1,5 @@
 <script lang="ts">
+import { button } from "@spinjs/primitives";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { pagination } from "../pagination.presentation.ts";
@@ -19,15 +20,15 @@ const s = pagination({ count: 100, pageSize: 10, siblingCount: 1 });
     data-range="">{s.pageRange.start + 1}-{s.pageRange.end} of {s.count}</div>
   <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[1] })}>
     <button
-      {...s.FirstTrigger({ base: `button-secondary button-icon-only button-sm ${ui({ states: { disabled: { opacity: 0.4 } } })}` })}
+      {...s.FirstTrigger({ base: `${button({ tone: "secondary", size: "sm" })} ${ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1, states: { disabled: { opacity: 0.4 } } })}` })}
     ><span aria-hidden="true">«</span></button>
     <button
-      {...s.PrevTrigger({ base: `button-secondary button-icon-only button-sm ${ui({ states: { disabled: { opacity: 0.4 } } })}` })}
+      {...s.PrevTrigger({ base: `${button({ tone: "secondary", size: "sm" })} ${ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1, states: { disabled: { opacity: 0.4 } } })}` })}
     ><span aria-hidden="true">‹</span></button>
     <template for={s.getItems()} as={row} key={row.key}>
       <button
         {...s.Item(row, {
-          base: `button-sm ${ui({ minWidth: tokens.spacing[7] })}`,
+          base: `${button({ size: "sm" })} ${ui({ minWidth: tokens.spacing[7] })}`,
           notCurrent: ui({ backgroundColor: tokens.color.secondary, color: tokens.color.on_secondary, borderColor: tokens.color.border_control }),
           hidden: ui({ display: "none" }),
         })}
@@ -39,10 +40,10 @@ const s = pagination({ count: 100, pageSize: 10, siblingCount: 1 });
       >{row.label}</span>
     </template>
     <button
-      {...s.NextTrigger({ base: `button-secondary button-icon-only button-sm ${ui({ states: { disabled: { opacity: 0.4 } } })}` })}
+      {...s.NextTrigger({ base: `${button({ tone: "secondary", size: "sm" })} ${ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1, states: { disabled: { opacity: 0.4 } } })}` })}
     ><span aria-hidden="true">›</span></button>
     <button
-      {...s.LastTrigger({ base: `button-secondary button-icon-only button-sm ${ui({ states: { disabled: { opacity: 0.4 } } })}` })}
+      {...s.LastTrigger({ base: `${button({ tone: "secondary", size: "sm" })} ${ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1, states: { disabled: { opacity: 0.4 } } })}` })}
     ><span aria-hidden="true">»</span></button>
   </div>
 </nav>

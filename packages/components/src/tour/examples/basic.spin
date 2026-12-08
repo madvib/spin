@@ -1,6 +1,8 @@
 <script lang="ts">
+import { icon } from "spin/icons";
+import { button } from "@spinjs/primitives";
 import { tour } from "../tour.presentation.ts";
-import { min, outset, rem, ui, vw } from "@spinjs/spinnaret/runtime";
+import { cx, min, outset, rem, ui, vw } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 
 const s = tour({
@@ -12,11 +14,11 @@ const s = tour({
 
 <div class={ui({ marginInline: "auto", display: "flex", width: "full", maxWidth: rem(20), flexDirection: "column", alignItems: "center", gap: tokens.spacing[4] })}>
   <button id="tour-basic-target"
-    class="button-secondary button-sm">Feature button</button>
+    class={button({ tone: "secondary", size: "sm" })}>Feature button</button>
   <button id="tour-basic-confirm"
-    class="button-secondary button-sm">Confirm button</button>
+    class={button({ tone: "secondary", size: "sm" })}>Confirm button</button>
   <button
-    {...s.StartTrigger({ base: "button-sm" })}>Start tour</button>
+    {...s.StartTrigger({ base: button({ size: "sm" }) })}>Start tour</button>
 </div>
 <div {...s.Root({ base: ui({ display: "contents" }) })}>
   <div
@@ -43,16 +45,16 @@ const s = tour({
       <div class={ui({ display: "flex", alignItems: "center", justifyContent: "between", gap: tokens.spacing[2] })}>
         <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[1] })}>
           <button
-            {...s.PrevTrigger({ base: "button-ghost button-sm" })}>Back</button>
+            {...s.PrevTrigger({ base: button({ tone: "ghost", size: "sm" }) })}>Back</button>
           <button
-            {...s.NextTrigger({ base: "button-sm" })}>Next</button>
+            {...s.NextTrigger({ base: button({ size: "sm" }) })}>Next</button>
         </div>
         <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[1] })}>
           <button
-            {...s.SkipTrigger({ base: "button-ghost button-sm" })}>Skip</button>
+            {...s.SkipTrigger({ base: button({ tone: "ghost", size: "sm" }) })}>Skip</button>
           <button
-            {...s.DismissTrigger({ base: "button-ghost button-icon-only button-sm" })}>
-            <span class={`i-lucide-x ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span>
+            {...s.DismissTrigger({ base: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })) })}>
+            <span class={`${icon("close", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span>
           </button>
         </div>
       </div>

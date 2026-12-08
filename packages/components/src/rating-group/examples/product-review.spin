@@ -1,4 +1,5 @@
 <script lang="ts">
+import { button } from "@spinjs/primitives";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { ratingGroup } from "../rating-group.presentation.ts";
@@ -18,7 +19,7 @@ const s = ratingGroup({ value: "0", allowHalf: true });
       <div {...s.Control({ base: ui({ display: "inline-flex" }) })}>
         <template for={s.getItems()} as={row} key={row}>
           <span {...s.Item(row, {
-            base: `button-bare ${ui({ display: "grid", height: tokens.spacing[8], width: tokens.spacing[8], cursor: "pointer", placeItems: "center", borderRadius: tokens.radius.md, color: tokens.color.border_strong, transitionProperty: "all" })}`,
+            base: `${button({ tone: "bare" })} ${ui({ display: "grid", height: tokens.spacing[8], width: tokens.spacing[8], cursor: "pointer", placeItems: "center", borderRadius: tokens.radius.md, color: tokens.color.border_strong, transitionProperty: "all" })}`,
             highlighted: ui({ scale: 1.1, color: tokens.color.semantic.info }),
             disabled: ui({ cursor: "not-allowed", opacity: 0.5 }),
           })}>
@@ -46,7 +47,7 @@ const s = ratingGroup({ value: "0", allowHalf: true });
     </div>
   </div>
   <div class={ui({ borderTopWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, padding: tokens.spacing[4] })}>
-    <button type="button" class="button-primary" id="rv-submit">Submit Review</button>
+    <button type="button" class={button({ tone: "primary" })} id="rv-submit">Submit Review</button>
     <p class={ui({ color: tokens.color.text_muted })} id="rv-note"></p>
   </div>
 </div>

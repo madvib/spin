@@ -1,4 +1,6 @@
 <script lang="ts">
+import { icon } from "spin/icons";
+import { button } from "@spinjs/primitives";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
   import { editable } from "../editable.presentation.ts";
@@ -10,9 +12,9 @@ import { tokens } from "@spinjs/theme/tokens";
   <div class={ui({ display: "flex", alignItems: "center", justifyContent: "between", gap: tokens.spacing[2] })}>
     <label {...s.Label({ base: ui({ textTransform: "uppercase" }) })}>Role Title</label>
     <div {...s.Control({ base: ui({ display: "flex", alignItems: "center", gap: tokens.spacing[1] }) })}>
-      <button {...s.EditTrigger({ base: `button-secondary button-icon-only button-sm ${ui({ display: "inline-flex" })}`, edit: ui({ display: "none" }) })}><span class={`i-lucide-pencil ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
-      <button {...s.SubmitTrigger({ base: `button-secondary button-icon-only button-sm ${ui({ display: "inline-flex" })}`, preview: ui({ display: "none" }) })}><span class={`i-lucide-check ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
-      <button {...s.CancelTrigger({ base: `button-secondary button-icon-only button-sm ${ui({ display: "inline-flex" })}`, preview: ui({ display: "none" }) })}><span class={`i-lucide-x ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
+      <button {...s.EditTrigger({ base: `${button({ tone: "secondary", size: "sm" })} ${ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1, display: "inline-flex" })}`, edit: ui({ display: "none" }) })}><span class={`${icon("edit", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
+      <button {...s.SubmitTrigger({ base: `${button({ tone: "secondary", size: "sm" })} ${ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1, display: "inline-flex" })}`, preview: ui({ display: "none" }) })}><span class={`${icon("check", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
+      <button {...s.CancelTrigger({ base: `${button({ tone: "secondary", size: "sm" })} ${ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1, display: "inline-flex" })}`, preview: ui({ display: "none" }) })}><span class={`${icon("close", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
     </div>
   </div>
   <div {...s.Area({ base: ui({ marginTop: tokens.spacing[1], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", borderColor: "transparent" }) })}>

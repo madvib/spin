@@ -1,6 +1,8 @@
 <script lang="ts">
+import { icon } from "spin/icons";
+import { button, hide } from "@spinjs/primitives";
 import { tags } from "../tags.presentation.ts";
-import { outset, ui } from "@spinjs/spinnaret/runtime";
+import { cx, outset, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 
 const t = tags({
@@ -26,18 +28,18 @@ const t = tags({
     <span {...t.ItemPreview(row, { base: ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[1] }) })}>
      <span {...t.ItemText(row, { base: ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }) })}>{row.value}</span>
      <button {...t.ItemDeleteTrigger(row, {
-      base: "button-bare button-ghost button-icon-only button-sm",
+      base: cx(button({ tone: "bare", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })),
       highlighted: ui({ color: tokens.color.primary }),
-     })}><span class={`i-lucide-x ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
+     })}><span class={`${icon("close", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
     </span>
     <input {...t.ItemInput(row, { base: `field-bare ${ui({ width: tokens.spacing[20], borderRadius: tokens.radius.sm, paddingInline: tokens.spacing[1], paddingBlock: tokens.spacing[1] })}` })}>
    </span>
   </template>
   <input {...t.Input({
-   base: `button-bare ${ui({ minWidth: tokens.spacing[16], flex: 1, backgroundColor: "transparent", paddingBlock: tokens.spacing[1], outlineWidth: tokens.focus.width, outlineStyle: "solid", outlineColor: "transparent" })}`,
+   base: `${button({ tone: "bare" })} ${ui({ minWidth: tokens.spacing[16], flex: 1, backgroundColor: "transparent", paddingBlock: tokens.spacing[1], outlineWidth: tokens.focus.width, outlineStyle: "solid", outlineColor: "transparent" })}`,
   })}>
-  <button aria-label="Clear tags" {...t.ClearTrigger({ base: "button-ghost button-icon-only button-sm" })}><span class={`i-lucide-x ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
+  <button aria-label="Clear tags" {...t.ClearTrigger({ base: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })) })}><span class={`${icon("close", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
  </div>
  <input {...t.HiddenInput()} />
- <div {...t.LiveRegion({ base: "visually-hidden" })}></div>
+ <div {...t.LiveRegion({ base: hide() })}></div>
 </div>

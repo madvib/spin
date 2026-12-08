@@ -1,4 +1,5 @@
 <script lang="ts">
+import { button } from "@spinjs/primitives";
 import { neg, outset, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { slider } from "../slider.presentation.ts";
@@ -14,7 +15,7 @@ const s = slider({ value: [20, 80] });
     </div>
     <template for={s.getThumbIndexes()} as={row} key={row}>
       <span {...s.Thumb(row, {
-        base: `button-bare ${ui({ position: "absolute", top: "1/2", marginTop: neg(tokens.spacing[2]), marginLeft: neg(tokens.spacing[2]), height: tokens.spacing[4], width: tokens.spacing[4], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", borderColor: tokens.color.primary, backgroundColor: tokens.color.surface })}`,
+        base: `${button({ tone: "bare" })} ${ui({ position: "absolute", top: "1/2", marginTop: neg(tokens.spacing[2]), marginLeft: neg(tokens.spacing[2]), height: tokens.spacing[4], width: tokens.spacing[4], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", borderColor: tokens.color.primary, backgroundColor: tokens.color.surface })}`,
         focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
         dragging: ui({ scale: 1.1 }),
         disabled: ui({ opacity: 0.5 }),

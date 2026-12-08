@@ -1,4 +1,5 @@
 <script lang="ts">
+import { icon } from "spin/icons";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { listbox } from "../listbox.presentation.ts";
@@ -61,7 +62,7 @@ const s = listbox({
             <span
               aria-hidden="true"
               {...s.ItemIndicator(row, { base: ui({ flexShrink: 0, textStyle: "caption", color: tokens.color.primary }) })}
-            ><span class={`i-lucide-check ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></span>
+            ><span class={`${icon("check", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></span>
           </div>
         </template>
       </div>

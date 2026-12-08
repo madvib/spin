@@ -1,5 +1,7 @@
 <script lang="ts">
-import { outset, rem, ui } from "@spinjs/spinnaret/runtime";
+import { icon } from "spin/icons";
+import { button } from "@spinjs/primitives";
+import { cx, outset, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { numberInput } from "../number-input.presentation.ts";
 
@@ -23,9 +25,9 @@ const s = numberInput({
 
   <div {...s.Control({ base: ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] }) })}>
     <button {...s.DecrementTrigger({
-      base: "button-secondary button-icon-only button-sm",
+      base: cx(button({ tone: "secondary", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })),
       disabled: ui({ cursor: "not-allowed", opacity: 0.5 }),
-    })}><span aria-hidden="true"><span class={`i-lucide-minus ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></span></button>
+    })}><span aria-hidden="true"><span class={`${icon("minus", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></span></button>
     <input {...s.Input({
       base: ui({ width: rem(5), fontVariantNumeric: "tabular-nums" }),
       disabled: ui({ opacity: 0.5 }),
@@ -33,13 +35,13 @@ const s = numberInput({
       invalid: ui({ borderColor: tokens.color.border_strong, color: tokens.color.primary }),
     })} />
     <button {...s.IncrementTrigger({
-      base: "button-secondary button-icon-only button-sm",
+      base: cx(button({ tone: "secondary", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })),
       disabled: ui({ cursor: "not-allowed", opacity: 0.5 }),
-    })}><span aria-hidden="true"><span class={`i-lucide-plus ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></span></button>
+    })}><span aria-hidden="true"><span class={`${icon("plus", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></span></button>
   </div>
 
   <div class={ui({ marginTop: tokens.spacing[2], display: "flex", alignItems: "center", gap: tokens.spacing[1], textStyle: "caption", color: tokens.color.text_muted })}>
-    <span class={`i-lucide-mouse-pointer ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span>
+    <span class={`${icon("mouse-pointer", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span>
     <span>Focus and use mouse wheel to change</span>
   </div>
 </div>

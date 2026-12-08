@@ -29,7 +29,7 @@ test("every example shows exactly one icon per state", () => {
       `${stem} example must gate three icons, found ${gates.length}`,
     );
     for (const icon of ["sun", "moon", "monitor"]) {
-      assert.ok(html.includes(`i-lucide-${icon}`), `${stem} example must carry the ${icon} icon`);
+      assert.ok(html.includes(`icon("${icon}"`), `${stem} example must carry the ${icon} icon`);
     }
   }
 });

@@ -1,4 +1,5 @@
 <script lang="ts">
+import { button } from "@spinjs/primitives";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { tabs } from "../tabs.presentation.ts";
@@ -18,7 +19,7 @@ const s = tabs({
   <template for={s.items} as={row} key={row.value}>
    <button
     {...s.Trigger(row, {
-     base: `button-bare ${ui({ borderStartStartRadius: tokens.radius.md, borderStartEndRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, borderBottomWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", paddingInline: tokens.spacing[6], paddingBlock: tokens.spacing[2], textStyle: "label", transitionProperty: "colors" })}`,
+     base: `${button({ tone: "bare" })} ${ui({ borderStartStartRadius: tokens.radius.md, borderStartEndRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, borderBottomWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", paddingInline: tokens.spacing[6], paddingBlock: tokens.spacing[2], textStyle: "label", transitionProperty: "colors" })}`,
      selected: ui({ borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface }),
      notSelected: ui({ borderColor: "transparent", color: tokens.color.text_muted }),
     })}

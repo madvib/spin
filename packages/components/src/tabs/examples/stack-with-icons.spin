@@ -1,4 +1,6 @@
 <script lang="ts">
+import { icon } from "spin/icons";
+import { button } from "@spinjs/primitives";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { tabs } from "../tabs.presentation.ts";
@@ -30,16 +32,16 @@ const s = tabs({
   <template for={s.items} as={row} key={row.value}>
    <button
     {...s.Trigger(row, {
-     base: `button-bare ${ui({ position: "relative", display: "flex", alignItems: "center", gap: tokens.spacing[2], borderStartStartRadius: tokens.radius.md, borderStartEndRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, borderBottomWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", paddingInline: tokens.spacing[4], paddingBlock: tokens.spacing[2], textStyle: "label", transitionProperty: "colors" })}`,
+     base: `${button({ tone: "bare" })} ${ui({ position: "relative", display: "flex", alignItems: "center", gap: tokens.spacing[2], borderStartStartRadius: tokens.radius.md, borderStartEndRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, borderBottomWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", paddingInline: tokens.spacing[4], paddingBlock: tokens.spacing[2], textStyle: "label", transitionProperty: "colors" })}`,
      selected: ui({ borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface }),
      notSelected: ui({ borderColor: "transparent", color: tokens.color.text_muted }),
     })}
    >
-    <span class={`i-lucide-user ${ui({ textStyle: "code" })}`} aria-hidden="true"
+    <span class={`${icon("user", { size: "sm" })} ${ui({ textStyle: "code" })}`} aria-hidden="true"
      show={row.value === "profile"}></span>
-    <span class={`i-lucide-credit-card ${ui({ textStyle: "code" })}`} aria-hidden="true"
+    <span class={`${icon("credit-card", { size: "sm" })} ${ui({ textStyle: "code" })}`} aria-hidden="true"
      show={row.value === "billing"}></span>
-    <span class={`i-lucide-bell ${ui({ textStyle: "code" })}`} aria-hidden="true"
+    <span class={`${icon("bell", { size: "sm" })} ${ui({ textStyle: "code" })}`} aria-hidden="true"
      show={row.value === "notifications"}></span>
     <span>{row.label}</span>
    </button>

@@ -1,4 +1,6 @@
 <script lang="ts">
+import { icon } from "spin/icons";
+import { button, hide } from "@spinjs/primitives";
 import { outset, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { select } from "../select.presentation.ts";
@@ -15,7 +17,7 @@ const s = select({
 <div {...s.Root({ base: ui({ position: "relative", width: tokens.spacing[64], maxWidth: "full" }) })}>
   <div {...s.Control({ base: ui({ display: "flex", alignItems: "center", gap: tokens.spacing[1] }) })}>
     <button {...s.Trigger({
-      base: `button-bare ${ui({ display: "flex", height: tokens.spacing[10], minWidth: 0, flex: 1, alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[3], textStyle: "label", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate, states: { hover: { backgroundColor: tokens.color.surface_raised } } })}`,
+      base: `${button({ tone: "bare" })} ${ui({ display: "flex", height: tokens.spacing[10], minWidth: 0, flex: 1, alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[3], textStyle: "label", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate, states: { hover: { backgroundColor: tokens.color.surface_raised } } })}`,
       open: ui({ backgroundColor: tokens.color.surface_raised, borderColor: tokens.color.border_strong }),
       focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
       disabled: ui({ opacity: 0.5, cursor: "not-allowed" }),
@@ -28,7 +30,7 @@ const s = select({
       <span {...s.TriggerIndicator({
         base: ui({ flexShrink: 0, color: tokens.color.text_muted, transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
         open: ui({ rotate: 180 }),
-      })}><span class={`i-lucide-chevron-down ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></span>
+      })}><span class={`${icon("chevron-down", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></span>
     </button>
   </div>
 
@@ -52,12 +54,12 @@ const s = select({
             <span {...s.ItemIndicator(row, {
               base: ui({ flexShrink: 0, color: tokens.color.primary, opacity: 0, transitionProperty: ["opacity"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
               selected: ui({ opacity: 1 }),
-            })}><span class={`i-lucide-check ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></span>
+            })}><span class={`${icon("check", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></span>
           </div>
         </template>
       </div>
     </div>
   </div>
 
-  <select {...s.HiddenSelect({ base: "visually-hidden" })} aria-hidden="true"></select>
+  <select {...s.HiddenSelect({ base: hide() })} aria-hidden="true"></select>
 </div>

@@ -1,4 +1,6 @@
 <script lang="ts">
+import { icon } from "spin/icons";
+import { button } from "@spinjs/primitives";
 import { pct, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { menu } from "../menu.presentation.ts";
@@ -22,13 +24,13 @@ const s = menu({
 <div class={ui({ position: "relative", display: "inline-block" })}>
   <div {...s.ContextTrigger({ base: ui({ position: "relative" }) })}>
     <button
-      {...s.Trigger({ base: `button-secondary button-sm ${ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[2] })}` })}>
+      {...s.Trigger({ base: `${button({ tone: "secondary", size: "sm" })} ${ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[2] })}` })}>
       <span class={ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}>Release</span>
       <span aria-hidden="true"
         {...s.TriggerIndicator({
           base: ui({ textStyle: "caption", color: tokens.color.text_muted, transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
           open: ui({ rotate: 180 }),
-        })}><span class={`i-lucide-chevron-down ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true"></span></span>
+        })}><span class={`${icon("chevron-down", { size: "sm" })} ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true"></span></span>
     </button>
   </div>
   <div {...s.Positioner()}>
@@ -40,7 +42,7 @@ const s = menu({
           <template for={s.getRows(block)} as={row} key={row.value}>
             <div
               {...s.Item(row, {
-                base: `button-bare ${ui({ position: "relative", display: "flex", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, cursor: "default" })}`,
+                base: `${button({ tone: "bare" })} ${ui({ position: "relative", display: "flex", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, cursor: "default" })}`,
                 disabled: ui({ opacity: 0.5 }),
               })}>
               <span {...s.ItemText(row, { base: ui({ minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }) })}>{row.label}</span>
@@ -49,12 +51,12 @@ const s = menu({
                 {...s.ItemIndicator(row, {
                   base: ui({ flexShrink: 0, color: tokens.color.primary, transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate, scale: 0.5, opacity: 0 }),
                   checked: ui({ scale: 1, opacity: 1 }),
-                })}><span class={`i-lucide-check ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true"></span></span>
+                })}><span class={`${icon("check", { size: "sm" })} ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true"></span></span>
               <span aria-hidden="true"
                 {...s.ItemSubmenuIndicator(row, {
                   base: ui({ flexShrink: 0, textStyle: "caption", color: tokens.color.text_muted, transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
                   open: ui({ rotate: 90 }),
-                })}><span class={`i-lucide-chevron-right ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true"></span></span>
+                })}><span class={`${icon("chevron-right", { size: "sm" })} ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true"></span></span>
               <div
                 {...s.SubmenuContent(row, { base: `panel ${ui({ position: "absolute", insetInlineStart: pct(100), top: 0, marginInlineStart: tokens.spacing[2], minWidth: tokens.spacing[40] })}` })}
                 show={s.openSubmenu === row.value}>
@@ -65,7 +67,7 @@ const s = menu({
                     <template for={s.getRows(sub)} as={child} key={child.value}>
                       <div
                         {...s.SubmenuItem(child, {
-                          base: `button-bare ${ui({ position: "relative", display: "flex", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, cursor: "default" })}`,
+                          base: `${button({ tone: "bare" })} ${ui({ position: "relative", display: "flex", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, cursor: "default" })}`,
                           disabled: ui({ opacity: 0.5 }),
                         })}>
                         <span {...s.ItemText(child, { base: ui({ minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }) })}>{child.label}</span>
@@ -74,7 +76,7 @@ const s = menu({
                           {...s.ItemIndicator(child, {
                             base: ui({ flexShrink: 0, color: tokens.color.primary, transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate, scale: 0.5, opacity: 0 }),
                             checked: ui({ scale: 1, opacity: 1 }),
-                          })}><span class={`i-lucide-check ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true"></span></span>
+                          })}><span class={`${icon("check", { size: "sm" })} ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true"></span></span>
                       </div>
                     </template>
                   </div>

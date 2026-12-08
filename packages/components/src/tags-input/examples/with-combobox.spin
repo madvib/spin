@@ -1,4 +1,6 @@
 <script lang="ts">
+import { icon } from "spin/icons";
+import { button } from "@spinjs/primitives";
 import { tags } from "../tags.presentation.ts";
 import { combobox } from "../../combobox/combobox.presentation.ts";
 import { outset, ui } from "@spinjs/spinnaret/runtime";
@@ -22,15 +24,15 @@ const c = combobox({items: [{"value":"react","label":"React"},{"value":"solid","
     <span {...t.ItemPreview(row, { base: ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[1] }) })}>
      <span {...t.ItemText(row, { base: ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }) })}>{row.value}</span>
      <button {...t.ItemDeleteTrigger(row, {
-      base: `button-bare ${ui({ display: "inline-flex", height: tokens.spacing[4], width: tokens.spacing[4], flexShrink: 0, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.sm, color: tokens.color.text_muted })}`,
+      base: `${button({ tone: "bare" })} ${ui({ display: "inline-flex", height: tokens.spacing[4], width: tokens.spacing[4], flexShrink: 0, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.sm, color: tokens.color.text_muted })}`,
       highlighted: ui({ color: tokens.color.primary }),
-     })}><span class={`i-lucide-x ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
+     })}><span class={`${icon("close", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
     </span>
     <input {...t.ItemInput(row, { base: `field-bare ${ui({ width: tokens.spacing[20], borderRadius: tokens.radius.sm, paddingInline: tokens.spacing[1], paddingBlock: tokens.spacing[1] })}` })}>
    </span>
   </template>
   <div {...c.Root({ base: ui({ position: "relative", display: "flex", minWidth: tokens.spacing[16], flex: 1 }) })}>
-   <input {...c.Input({ base: `button-bare ${ui({ minWidth: tokens.spacing[16], flex: 1 })}` })}>
+   <input {...c.Input({ base: `${button({ tone: "bare" })} ${ui({ minWidth: tokens.spacing[16], flex: 1 })}` })}>
    <button aria-hidden="true" tabindex="-1" {...c.ClearTrigger({ base: ui({ display: "none" }) })}></button>
    <div {...c.Positioner({
     base: ui({ position: "absolute", left: 0, top: "100%", zIndex: tokens.z_index.dropdown, marginTop: tokens.spacing[1], width: "full", transformOrigin: "top" }),
@@ -53,8 +55,8 @@ const c = combobox({items: [{"value":"react","label":"React"},{"value":"solid","
    </div>
   </div>
   <button aria-label="Clear tags" {...t.ClearTrigger({
-   base: `button-bare ${ui({ display: "inline-flex", height: tokens.spacing[5], width: tokens.spacing[5], flexShrink: 0, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.sm, color: tokens.color.text_muted })}`,
-  })}><span class={`i-lucide-x ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
+   base: `${button({ tone: "bare" })} ${ui({ display: "inline-flex", height: tokens.spacing[5], width: tokens.spacing[5], flexShrink: 0, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.sm, color: tokens.color.text_muted })}`,
+  })}><span class={`${icon("close", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
  </div>
  <input {...t.HiddenInput()} />
 </div>

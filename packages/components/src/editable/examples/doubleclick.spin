@@ -1,4 +1,5 @@
 <script lang="ts">
+import { icon } from "spin/icons";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
   import { editable } from "../editable.presentation.ts";
@@ -8,7 +9,7 @@ import { tokens } from "@spinjs/theme/tokens";
 
 <div {...s.Root({ base: ui({ width: "full" }) })}>
   <div class={ui({ marginBottom: tokens.spacing[1], display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
-    <span class={`i-lucide-mouse-pointer-2 ${ui({ color: tokens.color.text_muted })}`} aria-hidden="true"></span>
+    <span class={`${icon("mouse-pointer-2", { size: "sm" })} ${ui({ color: tokens.color.text_muted })}`} aria-hidden="true"></span>
     <label {...s.Label({ base: ui({ transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }) })}>Double-click me to edit</label>
   </div>
 

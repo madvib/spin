@@ -1,4 +1,5 @@
 <script lang="ts">
+import { button } from "@spinjs/primitives";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { toggleGroup } from "../toggle-group.presentation.ts";
@@ -19,7 +20,7 @@ const s = toggleGroup({
   })}>
     <template for={s.getItems()} as={row} key={row.value}>
       <button {...s.Item(row, {
-        base: `button-bare ${ui({ borderRadius: tokens.radius.md, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[1], transitionProperty: "all", states: { hover: { backgroundColor: tokens.color.surface } } })}`,
+        base: `${button({ tone: "bare" })} ${ui({ borderRadius: tokens.radius.md, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[1], transitionProperty: "all", states: { hover: { backgroundColor: tokens.color.surface } } })}`,
         on: ui({ backgroundColor: tokens.color.surface, boxShadow: tokens.shadow.sm }),
         off: ui({ color: tokens.color.text_muted }),
         disabled: ui({ cursor: "not-allowed", opacity: 0.5 }),

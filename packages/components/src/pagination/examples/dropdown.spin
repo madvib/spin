@@ -1,4 +1,5 @@
 <script lang="ts">
+import { button } from "@spinjs/primitives";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { pagination } from "../pagination.presentation.ts";
@@ -10,10 +11,10 @@ const s = pagination({ count: 100, pageSize: 10, siblingCount: 1 });
   <div class={ui({ textStyle: "body", color: tokens.color.text_muted })}>Page {s.page} of {s.totalPages}</div>
   <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[1] })}>
     <button
-      {...s.FirstTrigger({ base: `button-secondary button-icon-only button-sm ${ui({ states: { disabled: { opacity: 0.4 } } })}` })}
+      {...s.FirstTrigger({ base: `${button({ tone: "secondary", size: "sm" })} ${ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1, states: { disabled: { opacity: 0.4 } } })}` })}
     ><span aria-hidden="true">«</span></button>
     <button
-      {...s.PrevTrigger({ base: `button-secondary button-icon-only button-sm ${ui({ states: { disabled: { opacity: 0.4 } } })}` })}
+      {...s.PrevTrigger({ base: `${button({ tone: "secondary", size: "sm" })} ${ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1, states: { disabled: { opacity: 0.4 } } })}` })}
     ><span aria-hidden="true">‹</span></button>
     <select
       class={ui({ height: tokens.spacing[7], minWidth: tokens.spacing[20] })}
@@ -25,10 +26,10 @@ const s = pagination({ count: 100, pageSize: 10, siblingCount: 1 });
       </template>
     </select>
     <button
-      {...s.NextTrigger({ base: `button-secondary button-icon-only button-sm ${ui({ states: { disabled: { opacity: 0.4 } } })}` })}
+      {...s.NextTrigger({ base: `${button({ tone: "secondary", size: "sm" })} ${ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1, states: { disabled: { opacity: 0.4 } } })}` })}
     ><span aria-hidden="true">›</span></button>
     <button
-      {...s.LastTrigger({ base: `button-secondary button-icon-only button-sm ${ui({ states: { disabled: { opacity: 0.4 } } })}` })}
+      {...s.LastTrigger({ base: `${button({ tone: "secondary", size: "sm" })} ${ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1, states: { disabled: { opacity: 0.4 } } })}` })}
     ><span aria-hidden="true">»</span></button>
   </div>
 </nav>

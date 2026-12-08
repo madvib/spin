@@ -1,4 +1,6 @@
 <script lang="ts">
+import { icon } from "spin/icons";
+import { button } from "@spinjs/primitives";
 import { scale, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { asyncList } from "../async-list.presentation.ts";
@@ -41,30 +43,30 @@ const s = asyncList({
       <button
         aria-label="Sort ascending"
         {...s.SortTrigger({ column: "name", direction: "ascending" }, {
-          base: "button-secondary button-sm",
+          base: button({ tone: "secondary", size: "sm" }),
         })}
-      ><span aria-hidden="true">A</span><span class={`i-lucide-arrow-right ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span><span aria-hidden="true">Z</span></button>
+      ><span aria-hidden="true">A</span><span class={`${icon("arrow-right", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span><span aria-hidden="true">Z</span></button>
       <button
         aria-label="Sort descending"
         {...s.SortTrigger({ column: "name", direction: "descending" }, {
-          base: "button-secondary button-sm",
+          base: button({ tone: "secondary", size: "sm" }),
         })}
-      ><span aria-hidden="true">Z</span><span class={`i-lucide-arrow-right ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span><span aria-hidden="true">A</span></button>
+      ><span aria-hidden="true">Z</span><span class={`${icon("arrow-right", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span><span aria-hidden="true">A</span></button>
     </div>
     <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
       <input
         aria-label="Filter"
-        {...s.FilterInput({ base: `button-sm ${ui({ width: tokens.spacing[36], transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate })}` })}
+        {...s.FilterInput({ base: `${button({ size: "sm" })} ${ui({ width: tokens.spacing[36], transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate })}` })}
       />
       <button
         {...s.ClearFilter({
-          base: "button-secondary button-sm",
+          base: button({ tone: "secondary", size: "sm" }),
           filled: ui({ display: "inline-flex" }),
         })}
       >Clear</button>
       <button
         {...s.Reload({
-          base: "button-secondary button-sm",
+          base: button({ tone: "secondary", size: "sm" }),
           loading: ui({ color: tokens.color.primary }),
         })}
       >Reload</button>
@@ -107,7 +109,7 @@ const s = asyncList({
   <div class={ui({ marginTop: tokens.spacing[2], display: "flex", justifyContent: "center" })}>
     <button
       {...s.LoadMore({
-        base: "button-secondary button-sm",
+        base: button({ tone: "secondary", size: "sm" }),
         more: ui({ display: "inline-flex" }),
       })}
     >Load more</button>

@@ -1,4 +1,5 @@
 <script lang="ts">
+import { button } from "@spinjs/primitives";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { pinInput } from "../pin-input.presentation.ts";
@@ -28,6 +29,6 @@ const s = pinInput({
   <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
     <div class={ui({ textStyle: "body", color: tokens.color.text_muted })}>Didn't receive the code?</div>
     <button type="button"
-      class={`button-bare ${ui({ color: tokens.color.primary, transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate, states: { hover: { color: tokens.color.primary } } })}`}>Resend code</button>
+      class={`${button({ tone: "bare" })} ${ui({ color: tokens.color.primary, transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate, states: { hover: { color: tokens.color.primary } } })}`}>Resend code</button>
   </div>
 </div>

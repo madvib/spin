@@ -1,4 +1,5 @@
 <script lang="ts">
+import { button } from "@spinjs/primitives";
 import { rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { timer } from "../timer.presentation.ts";
@@ -26,12 +27,12 @@ const machine = timer({
  </div>
  <div {...machine.Control({ base: ui({ marginTop: tokens.spacing[3], display: "flex", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] }) })}>
   <button
-   {...machine.ActionTrigger({ action: "start" }, { base: "button-sm", start: "button-secondary" })}>Start</button>
+   {...machine.ActionTrigger({ action: "start" }, { base: button({ size: "sm" }), start: button({ tone: "secondary" }) })}>Start</button>
   <button
-   {...machine.ActionTrigger({ action: "pause" }, { base: "button-sm", pause: "button-secondary" })}>Pause</button>
+   {...machine.ActionTrigger({ action: "pause" }, { base: button({ size: "sm" }), pause: button({ tone: "secondary" }) })}>Pause</button>
   <button
-   {...machine.ActionTrigger({ action: "resume" }, { base: "button-sm", resume: "button-secondary" })}>Resume</button>
+   {...machine.ActionTrigger({ action: "resume" }, { base: button({ size: "sm" }), resume: button({ tone: "secondary" }) })}>Resume</button>
   <button
-   {...machine.ActionTrigger({ action: "reset" }, { base: "button-sm", reset: "button-secondary" })}>Reset</button>
+   {...machine.ActionTrigger({ action: "reset" }, { base: button({ size: "sm" }), reset: button({ tone: "secondary" }) })}>Reset</button>
  </div>
 </div>

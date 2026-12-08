@@ -1,5 +1,6 @@
 <script lang="ts">
-import { outset, rem, ui } from "@spinjs/spinnaret/runtime";
+import { button } from "@spinjs/primitives";
+import { cx, outset, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { carousel } from "../carousel.presentation.ts";
 
@@ -34,14 +35,14 @@ const s = carousel({
 
   <div {...s.Control({ base: ui({ display: "flex", alignItems: "center", justifyContent: "between", gap: tokens.spacing[2], paddingTop: tokens.spacing[3] }) })}>
     <button {...s.PrevTrigger({
-      base: "button-ghost button-icon-only button-sm",
+      base: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })),
       focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
     })}>‹</button>
     <template for={s.getProgressRows()} as={row} key={row.value}>
       <span {...s.ProgressText({ base: ui({ textStyle: "caption", color: tokens.color.text_muted }) })}>{row.value}</span>
     </template>
     <button {...s.NextTrigger({
-      base: "button-ghost button-icon-only button-sm",
+      base: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })),
       focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
     })}>›</button>
   </div>

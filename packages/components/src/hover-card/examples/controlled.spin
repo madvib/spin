@@ -1,4 +1,5 @@
 <script lang="ts">
+import { button } from "@spinjs/primitives";
 import { rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { hoverCard } from "../hover-card.controller-def.ts";
@@ -10,8 +11,8 @@ const ctl = hoverCard();
   <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
     <strong>External Controls</strong>
     <div class={ui({ display: "flex", gap: tokens.spacing[2] })}>
-      <button id="hc-show" class="button-sm">Show Hover Card</button>
-      <button id="hc-hide" class="button-sm">Hide Hover Card</button>
+      <button id="hc-show" class={button({ size: "sm" })}>Show Hover Card</button>
+      <button id="hc-hide" class={button({ size: "sm" })}>Hide Hover Card</button>
     </div>
     <p
       class={ui({ color: tokens.color.text_muted })}>Current state: <span class={ui({ textStyle: "label" })} id="hc-state">Closed</span></p>

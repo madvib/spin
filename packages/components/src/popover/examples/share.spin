@@ -1,4 +1,6 @@
 <script lang="ts">
+import { icon } from "spin/icons";
+import { button } from "@spinjs/primitives";
 import { rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { popover } from "../popover.controller-def.ts";
@@ -6,8 +8,8 @@ import { popover } from "../popover.controller-def.ts";
 const ctl = popover();
 </script>
 
-<button {...ctl.Trigger({ base: `button-secondary button-sm ${ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[2] })}` })}>
-  <span class="i-lucide-share icon-sm" aria-hidden="true"></span>
+<button {...ctl.Trigger({ base: `${button({ tone: "secondary", size: "sm" })} ${ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[2] })}` })}>
+  <span class={icon("share", { size: "sm" })} aria-hidden="true"></span>
   Share
 </button>
 

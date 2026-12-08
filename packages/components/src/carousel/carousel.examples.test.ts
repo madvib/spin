@@ -41,7 +41,7 @@ test("the cards specimen pages two slides at a time", () => {
 });
 
 const DOT_BASE =
-  'button-bare ${ui({ height: tokens.spacing[2], width: tokens.spacing[2], borderRadius: tokens.radius.full, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, transitionProperty: "all", transitionDuration: tokens.motion.duration.base, transitionTimingFunction: tokens.motion.easing.standard })}';
+  '${button({ tone: "bare" })} ${ui({ height: tokens.spacing[2], width: tokens.spacing[2], borderRadius: tokens.radius.full, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, transitionProperty: "all", transitionDuration: tokens.motion.duration.base, transitionTimingFunction: tokens.motion.easing.standard })}';
 
 test("every dot keys its width on its current variant", () => {
   const withDots = STEMS.filter((stem) => read(stem).includes("s.Indicator(row"));
@@ -55,7 +55,7 @@ test("every dot keys its width on its current variant", () => {
     if (stem === "thumbnails") {
       assert.ok(
         html.includes(
-          'button-bare ${ui({ flexShrink: 0, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderColor: "transparent", paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], color: tokens.color.text_muted',
+          '${button({ tone: "bare" })} ${ui({ flexShrink: 0, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderColor: "transparent", paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], color: tokens.color.text_muted',
         ) && html.includes("current: ui({ borderColor: tokens.color.primary })"),
         "thumbnails must paint its current tab through the current variant",
       );
@@ -64,7 +64,7 @@ test("every dot keys its width on its current variant", () => {
     if (stem === "hero") {
       assert.ok(
         html.includes(
-          'button-bare ${ui({ height: tokens.spacing[2], width: tokens.spacing[2], borderRadius: tokens.radius.full, padding: 0, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface',
+          '${button({ tone: "bare" })} ${ui({ height: tokens.spacing[2], width: tokens.spacing[2], borderRadius: tokens.radius.full, padding: 0, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface',
         ),
         "hero must keep its zero-padding dot base",
       );
@@ -143,7 +143,7 @@ test("controls keep their trigger focus rings and readout text in bags", () => {
     );
     assert.ok(html.includes(control), `${stem} must style Control`);
     assert.ok(
-      html.includes('base: "button-ghost button-icon-only button-sm"') &&
+      html.includes('base: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 }))') &&
         html.includes("focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) })"),
       `${stem} must style its triggers and their focus rings in bags`,
     );

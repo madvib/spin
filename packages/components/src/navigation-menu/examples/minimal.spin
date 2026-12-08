@@ -1,4 +1,5 @@
 <script lang="ts">
+import { button } from "@spinjs/primitives";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { navigationMenu } from "../navigation-menu.presentation.ts";
@@ -32,7 +33,7 @@ const s = navigationMenu({
     <template for={s.items} as={row} key={row.value}>
       <li {...s.Item(row, { base: ui({ position: "relative", marginBlockStart: 0 }) })}>
         <a {...s.Link(row, {
-          base: `button-bare ${ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[1], borderRadius: tokens.radius.full, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[1], color: tokens.color.text_muted, textDecorationLine: "none", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate })}`,
+          base: `${button({ tone: "bare" })} ${ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[1], borderRadius: tokens.radius.full, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[1], color: tokens.color.text_muted, textDecorationLine: "none", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate })}`,
           selected: ui({ backgroundColor: tokens.color.surface_raised, boxShadow: tokens.shadow.sm }),
         })}>
           <span>{row.label}</span>

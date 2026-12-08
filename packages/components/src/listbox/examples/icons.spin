@@ -1,4 +1,5 @@
 <script lang="ts">
+import { icon } from "spin/icons";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { listbox } from "../listbox.presentation.ts";
@@ -50,13 +51,13 @@ const s = listbox({
               disabled: ui({ cursor: "not-allowed", opacity: 0.5 }),
             })}
           >
-            <span class={ui({ flexShrink: 0, textStyle: "body", color: tokens.color.text_muted })} aria-hidden="true"><span show={row.value === "figma"} class={`i-lucide-frame ${ui({ display: "inline-block" })}`}></span><span show={row.value === "photoshop"} class={`i-lucide-image ${ui({ display: "inline-block" })}`}></span><span show={row.value === "illustrator"} class={`i-lucide-pen-tool ${ui({ display: "inline-block" })}`}></span><span show={row.value === "sketch"} class={`i-lucide-square-dashed ${ui({ display: "inline-block" })}`}></span><span show={row.value === "framer"} class={`i-lucide-layers ${ui({ display: "inline-block" })}`}></span><span show={row.value === "vscode"} class={`i-lucide-code ${ui({ display: "inline-block" })}`}></span><span show={row.value === "xd"} class={`i-lucide-droplet ${ui({ display: "inline-block" })}`}></span></span>
+            <span class={ui({ flexShrink: 0, textStyle: "body", color: tokens.color.text_muted })} aria-hidden="true"><span show={row.value === "figma"} class={`${icon("frame", { size: "sm" })} ${ui({ display: "inline-block" })}`}></span><span show={row.value === "photoshop"} class={`${icon("image", { size: "sm" })} ${ui({ display: "inline-block" })}`}></span><span show={row.value === "illustrator"} class={`${icon("pen-tool", { size: "sm" })} ${ui({ display: "inline-block" })}`}></span><span show={row.value === "sketch"} class={`${icon("square-dashed", { size: "sm" })} ${ui({ display: "inline-block" })}`}></span><span show={row.value === "framer"} class={`${icon("layers", { size: "sm" })} ${ui({ display: "inline-block" })}`}></span><span show={row.value === "vscode"} class={`${icon("code", { size: "sm" })} ${ui({ display: "inline-block" })}`}></span><span show={row.value === "xd"} class={`${icon("droplet", { size: "sm" })} ${ui({ display: "inline-block" })}`}></span></span>
             <span
               {...s.ItemText(row, { base: ui({ minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }) })}>{row.label}</span>
             <span
               aria-hidden="true"
               {...s.ItemIndicator(row, { base: ui({ flexShrink: 0, textStyle: "caption", color: tokens.color.primary }) })}
-            ><span class={`i-lucide-check ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></span>
+            ><span class={`${icon("check", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></span>
           </div>
         </template>
       </div>

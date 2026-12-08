@@ -87,12 +87,12 @@ test("the basic example keeps its surfaces and decorative glyphs distinct", () =
     'position: "relative", width: tokens.spacing[64], maxWidth: "full"',
     'panel ${ui({ display: "flex", width: "max-content"',
     "panel-list ${ui({ maxHeight: tokens.spacing[56]",
-    "button-ghost button-icon-only button-sm",
+    "${button({ tone: \"ghost\", size: \"sm\" })} ${ui({ width: \"auto\"",
   ]) {
     assert.ok(html.includes(base), `basic must pass ${base} in a bag`);
   }
   assert.ok(
-    html.includes('i-lucide-chevron-right ${ui({ textStyle: "caption" })}'),
+    html.includes('${icon("chevron-right", { size: "sm" })} ${ui({ textStyle: "caption" })}'),
     "the branch glyph stays a decorative inner span",
   );
 });

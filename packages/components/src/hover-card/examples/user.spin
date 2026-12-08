@@ -1,4 +1,5 @@
 <script lang="ts">
+import { button } from "@spinjs/primitives";
 import { rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { hoverCard } from "../hover-card.controller-def.ts";
@@ -24,7 +25,7 @@ const ctl = hoverCard();
           <h3>John Doe</h3>
           <p class={ui({ color: tokens.color.text_muted })}>@johndoe</p>
         </div>
-        <button class="button-sm">Follow</button>
+        <button class={button({ size: "sm" })}>Follow</button>
       </div>
       <p class={ui({ color: tokens.color.text_muted })}>Frontend developer passionate about creating beautiful and accessible user interfaces.</p>
       <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[4] })}>

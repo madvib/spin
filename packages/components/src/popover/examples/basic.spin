@@ -1,4 +1,5 @@
 <script lang="ts">
+import { button } from "@spinjs/primitives";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { popover } from "../popover.controller-def.ts";
@@ -6,7 +7,7 @@ import { popover } from "../popover.controller-def.ts";
 const ctl = popover();
 </script>
 
-<button {...ctl.Trigger({ base: "button-secondary button-sm" })}>Open popover</button>
+<button {...ctl.Trigger({ base: button({ tone: "secondary", size: "sm" }) })}>Open popover</button>
 
 <popover {...ctl.Content({ base: ui({ margin: 0, borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4], boxShadow: tokens.shadow.lg, positionArea: "bottom span-right" }) })}>
   <p>Share this page</p>

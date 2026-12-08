@@ -1,5 +1,7 @@
 <script lang="ts">
-import { outset, rem, ui } from "@spinjs/spinnaret/runtime";
+import { icon } from "spin/icons";
+import { button } from "@spinjs/primitives";
+import { cx, outset, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { numberInput } from "../number-input.presentation.ts";
 
@@ -17,9 +19,9 @@ const s = numberInput({ defaultValue: "3.14159", step: "0.001" });
 
   <div {...s.Control({ base: ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] }) })}>
     <button {...s.DecrementTrigger({
-      base: "button-secondary button-icon-only button-sm",
+      base: cx(button({ tone: "secondary", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })),
       disabled: ui({ cursor: "not-allowed", opacity: 0.5 }),
-    })}><span aria-hidden="true"><span class={`icon-sm i-lucide-minus ${ui({ display: "inline-block" })}`} aria-hidden="true"></span></span></button>
+    })}><span aria-hidden="true"><span class={`${icon("minus", { size: "sm" })} ${ui({ display: "inline-block" })}`} aria-hidden="true"></span></span></button>
     <input {...s.Input({
       base: ui({ width: rem(5), fontVariantNumeric: "tabular-nums" }),
       disabled: ui({ opacity: 0.5 }),
@@ -27,9 +29,9 @@ const s = numberInput({ defaultValue: "3.14159", step: "0.001" });
       invalid: ui({ borderColor: tokens.color.border_strong, color: tokens.color.primary }),
     })} />
     <button {...s.IncrementTrigger({
-      base: "button-secondary button-icon-only button-sm",
+      base: cx(button({ tone: "secondary", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })),
       disabled: ui({ cursor: "not-allowed", opacity: 0.5 }),
-    })}><span aria-hidden="true"><span class={`icon-sm i-lucide-plus ${ui({ display: "inline-block" })}`} aria-hidden="true"></span></span></button>
+    })}><span aria-hidden="true"><span class={`${icon("plus", { size: "sm" })} ${ui({ display: "inline-block" })}`} aria-hidden="true"></span></span></button>
   </div>
 
   <div class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>Step: 0.001, up to 5 decimal places</div>

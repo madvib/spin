@@ -91,7 +91,7 @@ test("icon specimens gate each icon to its row", () => {
   ]) {
     const html = read(stem);
     assert.ok(
-      html.includes("i-lucide-") && html.includes("show={row.value ==="),
+      html.includes('icon("') && html.includes("show={row.value ==="),
       `${stem} example must render a per-row icon gated on the row value`,
     );
   }

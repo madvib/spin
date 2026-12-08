@@ -1,5 +1,7 @@
 <script lang="ts">
-import { outset, rem, ui } from "@spinjs/spinnaret/runtime";
+import { icon } from "spin/icons";
+import { button } from "@spinjs/primitives";
+import { cx, outset, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { numberInput } from "../number-input.presentation.ts";
 
@@ -22,9 +24,9 @@ const s = numberInput({
 
   <div {...s.Control({ base: ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] }) })}>
     <button {...s.DecrementTrigger({
-      base: "button-secondary button-icon-only button-sm",
+      base: cx(button({ tone: "secondary", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })),
       disabled: ui({ cursor: "not-allowed", opacity: 0.5 }),
-    })}><span aria-hidden="true"><span class={`i-lucide-minus ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></span></button>
+    })}><span aria-hidden="true"><span class={`${icon("minus", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></span></button>
     <input {...s.Input({
       base: ui({ width: rem(5), fontVariantNumeric: "tabular-nums" }),
       disabled: ui({ opacity: 0.5 }),
@@ -32,9 +34,9 @@ const s = numberInput({
       invalid: ui({ borderColor: tokens.color.border_strong, color: tokens.color.primary }),
     })} />
     <button {...s.IncrementTrigger({
-      base: "button-secondary button-icon-only button-sm",
+      base: cx(button({ tone: "secondary", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })),
       disabled: ui({ cursor: "not-allowed", opacity: 0.5 }),
-    })}><span aria-hidden="true"><span class={`i-lucide-plus ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></span></button>
+    })}><span aria-hidden="true"><span class={`${icon("plus", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></span></button>
   </div>
 
   <div {...s.Scrubber({
@@ -44,9 +46,9 @@ const s = numberInput({
   })}>
     <span
       class={ui({ pointerEvents: "none", position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: tokens.spacing[1], textStyle: "caption", color: tokens.color.text_muted, transitionProperty: ["opacity"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate })}
-      aria-hidden="true"><span class={`i-lucide-chevron-left ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span><span class={`i-lucide-chevron-right ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></span>
+      aria-hidden="true"><span class={`${icon("chevron-left", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span><span class={`${icon("chevron-right", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></span>
     <span {...s.Cursor({
       base: ui({ pointerEvents: "none", position: "fixed", zIndex: 50, height: tokens.spacing[5], width: tokens.spacing[5], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, textAlign: "center", textStyle: "caption", boxShadow: tokens.shadow.lg, transitionProperty: ["opacity"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
-    })}><span aria-hidden="true"><span class={`i-lucide-move-horizontal ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></span></span>
+    })}><span aria-hidden="true"><span class={`${icon("move-horizontal", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></span></span>
   </div>
 </div>

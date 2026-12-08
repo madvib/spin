@@ -1,5 +1,7 @@
 <script lang="ts">
-import { ch, rem, ui } from "@spinjs/spinnaret/runtime";
+import { icon } from "spin/icons";
+import { button } from "@spinjs/primitives";
+import { cx, ch, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { timer } from "../timer.presentation.ts";
 
@@ -29,11 +31,11 @@ const machine = timer({
   </div>
   <div {...machine.Control({ base: ui({ display: "flex", alignItems: "center", gap: tokens.spacing[1] }) })}>
    <button aria-label="Start"
-    {...machine.ActionTrigger({ action: "start" }, { base: ui({ display: "grid", height: tokens.spacing[7], width: tokens.spacing[7], placeItems: "center" }), start: "button-ghost icon button-sm" })}><span class={`i-lucide-play ${ui({ textStyle: "caption" })}`}></span></button>
+    {...machine.ActionTrigger({ action: "start" }, { base: ui({ display: "grid", height: tokens.spacing[7], width: tokens.spacing[7], placeItems: "center" }), start: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })) })}><span class={`${icon("play", { size: "sm" })} ${ui({ textStyle: "caption" })}`}></span></button>
    <button aria-label="Pause"
-    {...machine.ActionTrigger({ action: "pause" }, { base: ui({ display: "grid", height: tokens.spacing[7], width: tokens.spacing[7], placeItems: "center" }), pause: "button-ghost icon button-sm" })}><span class={`i-lucide-pause ${ui({ textStyle: "caption" })}`}></span></button>
+    {...machine.ActionTrigger({ action: "pause" }, { base: ui({ display: "grid", height: tokens.spacing[7], width: tokens.spacing[7], placeItems: "center" }), pause: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })) })}><span class={`${icon("pause", { size: "sm" })} ${ui({ textStyle: "caption" })}`}></span></button>
    <button aria-label="Resume"
-    {...machine.ActionTrigger({ action: "resume" }, { base: ui({ display: "grid", height: tokens.spacing[7], width: tokens.spacing[7], placeItems: "center" }), resume: "button-ghost icon button-sm" })}><span class={`i-lucide-play ${ui({ textStyle: "caption" })}`}></span></button>
+    {...machine.ActionTrigger({ action: "resume" }, { base: ui({ display: "grid", height: tokens.spacing[7], width: tokens.spacing[7], placeItems: "center" }), resume: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })) })}><span class={`${icon("play", { size: "sm" })} ${ui({ textStyle: "caption" })}`}></span></button>
   </div>
  </div>
 </div>

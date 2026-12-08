@@ -49,7 +49,7 @@ test("every trigger names itself accessibly", () => {
     const at = html.indexOf("{...ctl.Trigger(");
     assert.ok(at !== -1, `${stem} must spread the trigger bag`);
     const open = html.slice(Math.max(0, at - 200), at);
-    const after = html.slice(at, at + 400);
+    const after = html.slice(at, at + 800);
     const close = after.indexOf(">");
     const tag = open + after.slice(0, close);
     const body = after.slice(close + 1, close + 120);

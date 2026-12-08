@@ -1,5 +1,7 @@
 <script lang="ts">
-import { ui } from "@spinjs/spinnaret/runtime";
+import { icon } from "spin/icons";
+import { button } from "@spinjs/primitives";
+import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
   import { fileUpload } from "../file-upload.presentation.ts";
 
@@ -19,10 +21,10 @@ import { tokens } from "@spinjs/theme/tokens";
       base: ui({ display: "inline-flex", cursor: "pointer", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[1], textStyle: "label", states: { hover: { backgroundColor: tokens.color.surface } } }),
       dragging: ui({ borderColor: tokens.color.primary }),
     })}>
-      <span class={`i-lucide-plus ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span>
+      <span class={`${icon("plus", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span>
       <span {...s.Label()}>Upload Artifacts</span>
     </div>
-    <button {...s.ClearTrigger({ base: "button-secondary button-sm" })}>Clear all</button>
+    <button {...s.ClearTrigger({ base: button({ tone: "secondary", size: "sm" }) })}>Clear all</button>
   </div>
 
   <input {...s.HiddenInput()} />
@@ -32,8 +34,8 @@ import { tokens } from "@spinjs/theme/tokens";
       <div {...s.Item(row, { base: ui({ display: "flex", alignItems: "center", justifyContent: "between", gap: tokens.spacing[3], borderBottomWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2], states: { last: { borderBottomWidth: 0, borderStyle: "solid", borderColor: tokens.color.border } } }) })}>
         <span {...s.ItemName(row, { base: ui({ minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textStyle: "body-emphasized" }) })}>{row.value}</span>
         <span class={ui({ flexShrink: 0, textStyle: "code", color: tokens.color.text_muted, fontVariantNumeric: "tabular-nums" })}>{s.getItemSizeText(row)}</span>
-        <button {...s.ItemDeleteTrigger(row, { base: "button-ghost button-icon-only button-sm" })}>
-          <span class={`i-lucide-x ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span>
+        <button {...s.ItemDeleteTrigger(row, { base: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })) })}>
+          <span class={`${icon("close", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span>
         </button>
       </div>
     </template>

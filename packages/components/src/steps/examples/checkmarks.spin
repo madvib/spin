@@ -1,4 +1,6 @@
 <script lang="ts">
+import { icon } from "spin/icons";
+import { button } from "@spinjs/primitives";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { steps } from "../steps.presentation.ts";
@@ -20,12 +22,12 @@ const s = steps({
  <ol {...s.List({ base: ui({ display: "flex", alignItems: "start", listStyleType: "none", margin: 0, padding: 0, columnGap: tokens.spacing[1] }) })}>
   <template for={s.getItems()} as={row} key={row}>
    <li {...s.Item(row, { base: ui({ position: "relative", display: "flex", minWidth: 0, alignItems: "center", marginBlockStart: 0, flex: 1, states: { last: { flex: "none" } } }) })}>
-    <button {...s.Trigger(row, { base: `button-bare ${ui({ display: "flex", flexShrink: 0, alignItems: "center", gap: tokens.spacing[3], backgroundColor: "transparent", textAlign: "left" })}` })}><span {...s.Indicator(row, {
+    <button {...s.Trigger(row, { base: `${button({ tone: "bare" })} ${ui({ display: "flex", flexShrink: 0, alignItems: "center", gap: tokens.spacing[3], backgroundColor: "transparent", textAlign: "left" })}` })}><span {...s.Indicator(row, {
       base: ui({ position: "relative", display: "grid", height: tokens.spacing[8], width: tokens.spacing[8], flexShrink: 0, placeItems: "center", borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", textStyle: "label" }),
       upcoming: ui({ borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, color: tokens.color.text_muted }),
       complete: ui({ borderColor: tokens.color.primary, backgroundColor: tokens.color.primary, color: tokens.color.on_primary }),
       current: ui({ borderColor: tokens.color.primary, backgroundColor: tokens.color.primary, color: tokens.color.on_primary }),
-    })}><span aria-hidden="true" show={s.getItemState(row).completed}><span class={`i-lucide-check ${ui({ textStyle: "code" })}`}></span></span><span aria-hidden="true" show={s.getItemState(row).completed === false}>{row + 1}</span></span><span class={ui({ textStyle: "label" })}>{s.getItemTitle(row)}</span></button><span show={row < s.count - 1} aria-hidden="true" {...s.Separator(row, {
+    })}><span aria-hidden="true" show={s.getItemState(row).completed}><span class={`${icon("check", { size: "sm" })} ${ui({ textStyle: "code" })}`}></span></span><span aria-hidden="true" show={s.getItemState(row).completed === false}>{row + 1}</span></span><span class={ui({ textStyle: "label" })}>{s.getItemTitle(row)}</span></button><span show={row < s.count - 1} aria-hidden="true" {...s.Separator(row, {
       base: ui({ marginInline: tokens.spacing[3], height: tokens.spacing[1], flex: 1, backgroundColor: tokens.color.border }),
       complete: ui({ backgroundColor: tokens.color.primary }),
     })}></span>

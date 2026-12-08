@@ -1,4 +1,5 @@
 <script lang="ts">
+import { button } from "@spinjs/primitives";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { tabs } from "../tabs.presentation.ts";
@@ -19,7 +20,7 @@ const s = tabs({
   <template for={s.items} as={row} key={row.value}>
    <button
     {...s.Trigger(row, {
-     base: `button-bare ${ui({ paddingInline: tokens.spacing[4], paddingBlock: tokens.spacing[3], textStyle: "body-emphasized", transitionProperty: "colors" })}`,
+     base: `${button({ tone: "bare" })} ${ui({ paddingInline: tokens.spacing[4], paddingBlock: tokens.spacing[3], textStyle: "body-emphasized", transitionProperty: "colors" })}`,
      selected: ui({ borderBottomWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderColor: tokens.color.primary }),
      notSelected: ui({ color: tokens.color.text_muted }),
     })}
@@ -44,7 +45,7 @@ const s = tabs({
      </div>
      <input type="checkbox" checked />
     </div>
-    <button class={`button-primary ${ui({ width: "fit" })}`}>Save changes</button>
+    <button class={`${button({ tone: "primary" })} ${ui({ width: "fit" })}`}>Save changes</button>
    </div>
    <div class={ui({ display: "grid", gap: tokens.spacing[4] })} show={row.value === "notifications"}>
     <div class={ui({ display: "flex", alignItems: "center", justifyContent: "between", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] })}>
@@ -78,13 +79,13 @@ const s = tabs({
      <label>New password</label>
      <input type="password" />
     </div>
-    <button class={`button-primary ${ui({ width: "fit" })}`}>Update password</button>
+    <button class={`${button({ tone: "primary" })} ${ui({ width: "fit" })}`}>Update password</button>
     <div class={ui({ borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] })}>
      <div class={ui({ display: "grid", gap: tokens.spacing[1] })}>
       <span class={ui({ textStyle: "body-emphasized" })}>Two-factor authentication</span>
       <span class={ui({ textStyle: "body", color: tokens.color.text_muted })}>Add an authenticator app.</span>
      </div>
-     <button class={`button-secondary button-sm ${ui({ marginTop: tokens.spacing[3], width: "fit" })}`}>Enable</button>
+     <button class={`${button({ tone: "secondary", size: "sm" })} ${ui({ marginTop: tokens.spacing[3], width: "fit" })}`}>Enable</button>
     </div>
    </div>
    <div class={ui({ display: "grid", gap: tokens.spacing[4] })} show={row.value === "billing"}>
@@ -93,7 +94,7 @@ const s = tabs({
       <span class={ui({ textStyle: "body-emphasized" })}>Current plan</span>
       <span class={ui({ textStyle: "body", color: tokens.color.text_muted })}>Pro — $24 / month</span>
      </div>
-     <button class="button-secondary button-sm">Change plan</button>
+     <button class={button({ tone: "secondary", size: "sm" })}>Change plan</button>
     </div>
     <div class={ui({ display: "grid", gap: tokens.spacing[1], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] })}>
      <span class={ui({ textStyle: "body-emphasized" })}>Payment method</span>

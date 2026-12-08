@@ -1,5 +1,6 @@
 <script lang="ts">
-import { rem, ui } from "@spinjs/spinnaret/runtime";
+import { button } from "@spinjs/primitives";
+import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { toast } from "../toast.presentation.ts";
 
@@ -11,16 +12,16 @@ const machine = toast({
  <div class={ui({ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: tokens.spacing[2] })}>
   <button data-fire="" data-title="Done" data-description="It worked."
    data-type="success" data-duration="5000" data-action=""
-   class="button-secondary button-sm">Success</button>
+   class={button({ tone: "secondary", size: "sm" })}>Success</button>
   <button data-fire="" data-title="Careful" data-description="Check this."
    data-type="warning" data-duration="5000" data-action=""
-   class="button-secondary button-sm">Warning</button>
+   class={button({ tone: "secondary", size: "sm" })}>Warning</button>
   <button data-fire="" data-title="Failed" data-description="Try again."
    data-type="error" data-duration="5000" data-action=""
-   class="button-secondary button-sm">Error</button>
+   class={button({ tone: "secondary", size: "sm" })}>Error</button>
   <button data-fire="" data-title="FYI" data-description="Heads up."
    data-type="info" data-duration="5000" data-action=""
-   class="button-secondary button-sm">Info</button>
+   class={button({ tone: "secondary", size: "sm" })}>Info</button>
  </div>
  <div {...machine.Group({ base: ui({ pointerEvents: "none", position: "fixed", zIndex: tokens.z_index.toast, display: "flex", width: "full", flexDirection: "column" }) })}>
   <template for={machine.getToasts()} as={row} key={row.id}>
@@ -36,7 +37,7 @@ const machine = toast({
       <div {...machine.Description(row, { base: ui({ textStyle: "body", color: tokens.color.text_muted }) })}>{row.description}</div>
      </div>
      <button
-      {...machine.CloseTrigger(row, { base: "button-ghost icon button-sm" })}>X</button>
+      {...machine.CloseTrigger(row, { base: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })) })}>X</button>
     </div>
    </div>
   </template>

@@ -1,5 +1,6 @@
 <script lang="ts">
-import { outset, rem, ui } from "@spinjs/spinnaret/runtime";
+import { button } from "@spinjs/primitives";
+import { cx, outset, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { carousel } from "../carousel.presentation.ts";
 
@@ -37,20 +38,20 @@ const s = carousel({
 
   <div {...s.Control({ base: ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], paddingTop: tokens.spacing[4] }) })}>
     <button {...s.PrevTrigger({
-      base: "button-ghost button-icon-only button-sm",
+      base: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })),
       focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
     })}>‹</button>
     <div {...s.IndicatorGroup({ base: ui({ display: "flex", flex: 1, alignItems: "center", justifyContent: "center", gap: tokens.spacing[1] }) })}>
       <template for={s.getItemIndexes()} as={row} key={row.value}>
         <button {...s.Indicator(row, {
-          base: `button-bare ${ui({ height: tokens.spacing[2], width: tokens.spacing[2], borderRadius: tokens.radius.full, padding: 0, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, transitionProperty: "all", transitionDuration: tokens.motion.duration.base, transitionTimingFunction: tokens.motion.easing.standard })}`,
+          base: `${button({ tone: "bare" })} ${ui({ height: tokens.spacing[2], width: tokens.spacing[2], borderRadius: tokens.radius.full, padding: 0, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, transitionProperty: "all", transitionDuration: tokens.motion.duration.base, transitionTimingFunction: tokens.motion.easing.standard })}`,
           current: ui({ width: tokens.spacing[4], backgroundColor: tokens.color.primary, borderColor: "transparent" }),
           focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
         })}></button>
       </template>
     </div>
     <button {...s.NextTrigger({
-      base: "button-ghost button-icon-only button-sm",
+      base: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })),
       focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
     })}>›</button>
   </div>

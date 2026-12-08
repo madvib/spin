@@ -1,4 +1,5 @@
 <script lang="ts">
+import { button } from "@spinjs/primitives";
 import { rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { toc } from "../toc.presentation.ts";
@@ -23,7 +24,7 @@ const machine = toc({
       <template for={machine.items} as={row} key={row.value}>
         <li {...machine.Item(row)}>
           <a {...machine.Link(row, {
-            base: `button-bare ${ui({ display: "block", borderInlineStartWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, paddingBlock: tokens.spacing[1], paddingInlineStart: tokens.spacing[3], transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast })}`,
+            base: `${button({ tone: "bare" })} ${ui({ display: "block", borderInlineStartWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, paddingBlock: tokens.spacing[1], paddingInlineStart: tokens.spacing[3], transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast })}`,
             deep: ui({ paddingInlineStart: tokens.spacing[6] }),
             active: ui({ borderColor: tokens.color.primary, color: tokens.color.primary }),
           })}>{row.label}</a>

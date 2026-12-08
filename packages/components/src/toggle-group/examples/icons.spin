@@ -1,4 +1,6 @@
 <script lang="ts">
+import { icon } from "spin/icons";
+import { button } from "@spinjs/primitives";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { toggleGroup } from "../toggle-group.presentation.ts";
@@ -19,11 +21,11 @@ const s = toggleGroup({
   })}>
     <template for={s.getItems()} as={row} key={row.value}>
       <button {...s.Item(row, {
-        base: `button-bare ${ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[1], transitionProperty: "all", states: { hover: { backgroundColor: tokens.color.surface } } })}`,
+        base: `${button({ tone: "bare" })} ${ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[1], transitionProperty: "all", states: { hover: { backgroundColor: tokens.color.surface } } })}`,
         on: ui({ backgroundColor: tokens.color.surface, boxShadow: tokens.shadow.sm }),
         off: ui({ color: tokens.color.text_muted }),
         disabled: ui({ cursor: "not-allowed", opacity: 0.5 }),
-      })}><span aria-hidden="true"><span show={row.value === "grid"} class={`i-lucide-layout-grid ${ui({ display: "inline-block", textStyle: "body" })}`}></span><span show={row.value === "list"} class={`i-lucide-list ${ui({ display: "inline-block", textStyle: "body" })}`}></span><span show={row.value === "calendar"} class={`i-lucide-calendar ${ui({ display: "inline-block", textStyle: "body" })}`}></span></span>{row.label}</button>
+      })}><span aria-hidden="true"><span show={row.value === "grid"} class={`${icon("layout-grid", { size: "sm" })} ${ui({ display: "inline-block", textStyle: "body" })}`}></span><span show={row.value === "list"} class={`${icon("list", { size: "sm" })} ${ui({ display: "inline-block", textStyle: "body" })}`}></span><span show={row.value === "calendar"} class={`${icon("calendar", { size: "sm" })} ${ui({ display: "inline-block", textStyle: "body" })}`}></span></span>{row.label}</button>
     </template>
   </div>
 </div>

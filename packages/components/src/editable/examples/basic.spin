@@ -1,4 +1,6 @@
 <script lang="ts">
+import { icon } from "spin/icons";
+import { button } from "@spinjs/primitives";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
   import { editable } from "../editable.presentation.ts";
@@ -22,16 +24,16 @@ import { tokens } from "@spinjs/theme/tokens";
 
   <div {...s.Control({ base: ui({ marginTop: tokens.spacing[2], display: "flex", alignItems: "center", gap: tokens.spacing[1] }) })}>
     <button {...s.EditTrigger({
-      base: `button-secondary button-icon-only button-sm ${ui({ display: "inline-flex" })}`,
+      base: `${button({ tone: "secondary", size: "sm" })} ${ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1, display: "inline-flex" })}`,
       edit: ui({ display: "none" }),
-    })}><span class={`i-lucide-pencil ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
+    })}><span class={`${icon("edit", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
     <button {...s.SubmitTrigger({
-      base: `button-secondary button-icon-only button-sm ${ui({ display: "inline-flex" })}`,
+      base: `${button({ tone: "secondary", size: "sm" })} ${ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1, display: "inline-flex" })}`,
       preview: ui({ display: "none" }),
-    })}><span class={`i-lucide-check ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
+    })}><span class={`${icon("check", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
     <button {...s.CancelTrigger({
-      base: `button-secondary button-icon-only button-sm ${ui({ display: "inline-flex" })}`,
+      base: `${button({ tone: "secondary", size: "sm" })} ${ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1, display: "inline-flex" })}`,
       preview: ui({ display: "none" }),
-    })}><span class={`i-lucide-x ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
+    })}><span class={`${icon("close", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
   </div>
 </div>

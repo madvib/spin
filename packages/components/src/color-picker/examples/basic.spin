@@ -1,5 +1,7 @@
 <!-- reconstructed from the canonical element -->
 <script lang="ts">
+import { icon } from "spin/icons";
+import { button } from "@spinjs/primitives";
 import { rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { colorPicker } from "../color-picker.presentation.ts";
@@ -18,11 +20,11 @@ const s = colorPicker({
 
   <div {...s.Control({ base: ui({ position: "relative", display: "flex", alignItems: "center", gap: tokens.spacing[2] }) })}>
     <button {...s.Trigger({
-      base: `button-secondary button-sm ${ui({ display: "grid", height: tokens.spacing[7], width: tokens.spacing[10], placeItems: "center" })}`,
+      base: `${button({ tone: "secondary", size: "sm" })} ${ui({ display: "grid", height: tokens.spacing[7], width: tokens.spacing[10], placeItems: "center" })}`,
       disabled: ui({ cursor: "not-allowed", opacity: 0.6 }),
     })}><span {...s.Swatch({ value: s.valueAsString }, { base: ui({ height: tokens.spacing[4], width: tokens.spacing[8], borderRadius: tokens.radius.sm, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border }) })} aria-hidden="true"></span></button>
     <span {...s.ValueText({ base: ui({ textStyle: "code", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }) })}>{s.valueAsString}</span>
-    <button {...s.EyeDropperTrigger({ base: `button-ghost button-icon-only button-sm ${ui({ display: "grid", height: tokens.spacing[7], width: tokens.spacing[7], placeItems: "center" })}` })}><span class={`i-lucide-pipette ${ui({ textStyle: "code" })}`} aria-hidden="true"></span></button>
+    <button {...s.EyeDropperTrigger({ base: `${button({ tone: "ghost", size: "sm" })} ${ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1, display: "grid", height: tokens.spacing[7], width: tokens.spacing[7], placeItems: "center" })}` })}><span class={`${icon("pipette", { size: "sm" })} ${ui({ textStyle: "code" })}`} aria-hidden="true"></span></button>
     <div {...s.Positioner({
       base: ui({ position: "absolute", left: 0, top: "full", zIndex: tokens.z_index.dropdown, marginTop: tokens.spacing[1], width: "full", maxWidth: rem(16), transformOrigin: "top", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[3], boxShadow: tokens.shadow.lg, transitionProperty: "default", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
       closed: ui({ pointerEvents: "none", visibility: "invisible", scale: 0.95, opacity: 0 }),

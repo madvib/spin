@@ -49,7 +49,7 @@ test("icon glyphs outside flex items take inline-block", () => {
   for (const stem of ["icons", "toolbar"]) {
     const html = read(stem);
     assert.ok(
-      html.includes("i-lucide-") && html.includes('display: "inline-block"'),
+      html.includes('icon("') && html.includes('display: "inline-block"'),
       `${stem} must blockify its icon spans so the glyph takes size`,
     );
   }

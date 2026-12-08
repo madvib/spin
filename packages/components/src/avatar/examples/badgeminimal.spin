@@ -1,4 +1,5 @@
 <script lang="ts">
+import { badge } from "@spinjs/primitives";
 import { neg, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
   import { avatar } from "../avatar.presentation.ts";
@@ -13,6 +14,6 @@ import { tokens } from "@spinjs/theme/tokens";
       <img show={machine.src !== "" && machine.status !== "error"} draggable="false" {...machine.Image({ base: ui({ height: "full", width: "full", objectFit: "cover" }), visible: ui({ visibility: "visible" }), hidden: ui({ visibility: "invisible" }) })} />
       <span show={!machine.loaded} aria-hidden="true" {...machine.Fallback({ base: ui({ display: "grid", height: "full", width: "full", placeItems: "center" }), visible: ui({ visibility: "visible" }), hidden: ui({ visibility: "invisible" }) })}>AB</span>
     </span>
-    <badge class={`badge-danger ${ui({ position: "absolute", top: neg(tokens.spacing[1]), right: neg(tokens.spacing[1]), display: "grid", height: tokens.spacing[6], width: tokens.spacing[6], placeItems: "center" })}`}>6</badge>
+    <badge class={`${badge({ tone: "danger" })} ${ui({ position: "absolute", top: neg(tokens.spacing[1]), right: neg(tokens.spacing[1]), display: "grid", height: tokens.spacing[6], width: tokens.spacing[6], placeItems: "center" })}`}>6</badge>
   </div>
 </div>

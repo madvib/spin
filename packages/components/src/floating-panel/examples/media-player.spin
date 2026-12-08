@@ -1,4 +1,6 @@
 <script lang="ts">
+import { icon } from "spin/icons";
+import { button } from "@spinjs/primitives";
 import { rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
   import { floatingPanel } from "../floating-panel.presentation.ts";
@@ -7,7 +9,7 @@ import { tokens } from "@spinjs/theme/tokens";
 </script>
 
 <div class={ui({ display: "grid", width: "full", justifyItems: "center", gap: tokens.spacing[2] })}>
-  <button {...s.Trigger({ base: `button-sm ${ui({ width: "fit" })}` })}>Open player</button>
+  <button {...s.Trigger({ base: `${button({ size: "sm" })} ${ui({ width: "fit" })}` })}>Open player</button>
   <div {...s.Positioner({
     base: ui({ position: "relative", width: "full" }),
     open: ui({ height: rem(20) }),
@@ -24,44 +26,44 @@ import { tokens } from "@spinjs/theme/tokens";
         dragging: ui({ cursor: "grabbing" }),
       })}>
         <div class={ui({ display: "flex", minWidth: 0, alignItems: "center", gap: tokens.spacing[2] })}>
-          <span class={`i-lucide-grip-vertical ${ui({ flexShrink: 0, textStyle: "code", color: tokens.color.text_muted })}`} aria-hidden="true"></span>
+          <span class={`${icon("grip-vertical", { size: "sm" })} ${ui({ flexShrink: 0, textStyle: "code", color: tokens.color.text_muted })}`} aria-hidden="true"></span>
           <span class={ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textStyle: "label" })}>Media Player</span>
         </div>
-        <div class={ui({ display: "flex", flexShrink: 0, alignItems: "center", gap: tokens.spacing[1] })}><button {...s.CloseTrigger({ base: `button-ghost button-icon-only button-sm ${ui({ color: tokens.color.text_muted, states: { hover: { backgroundColor: tokens.color.surface } } })}` })}><span class={`i-lucide-x ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button></div>
+        <div class={ui({ display: "flex", flexShrink: 0, alignItems: "center", gap: tokens.spacing[1] })}><button {...s.CloseTrigger({ base: `${button({ tone: "ghost", size: "sm" })} ${ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1, color: tokens.color.text_muted, states: { hover: { backgroundColor: tokens.color.surface } } })}` })}><span class={`${icon("close", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button></div>
       </div>
       <div class={ui({ display: "grid", flex: 1, alignContent: "start", gap: tokens.spacing[4], overflowY: "auto", backgroundColor: tokens.color.surface_sunken, padding: tokens.spacing[4] })}>
         <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[3] })}>
-          <span class={ui({ display: "flex", height: tokens.spacing[14], width: tokens.spacing[14], flexShrink: 0, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.lg, backgroundColor: tokens.color.secondary, color: tokens.color.on_secondary, boxShadow: tokens.shadow.lg })}><span class={`i-lucide-volume-2 ${ui({ textStyle: "lead" })}`} aria-hidden="true"></span></span>
+          <span class={ui({ display: "flex", height: tokens.spacing[14], width: tokens.spacing[14], flexShrink: 0, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.lg, backgroundColor: tokens.color.secondary, color: tokens.color.on_secondary, boxShadow: tokens.shadow.lg })}><span class={`${icon("volume-2")} ${ui({ textStyle: "lead" })}`} aria-hidden="true"></span></span>
           <div class={ui({ minWidth: 0, flex: 1 })}>
             <strong class={ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textStyle: "label" })}>Midnight Drive</strong>
             <p class={ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: tokens.color.text_muted })}>Neon Coast</p>
           </div>
-          <button type="button" data-fav class={`button-ghost button-icon-only button-sm ${ui({ color: tokens.color.semantic.error })}`}><span class="i-lucide-heart button-icon-only-sm" aria-hidden="true"></span></button>
+          <button type="button" data-fav class={`${button({ tone: "ghost", size: "sm" })} ${ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1, color: tokens.color.semantic.error })}`}><span class={icon("heart", { size: "sm" })} aria-hidden="true"></span></button>
         </div>
         <div class={ui({ display: "grid", gap: tokens.spacing[1] })}>
           <div class={ui({ height: tokens.spacing[1], overflow: "hidden", borderRadius: tokens.radius.full, backgroundColor: tokens.color.surface })}><div data-progress class={ui({ height: "full", width: "1/3", borderRadius: tokens.radius.full, backgroundColor: tokens.color.primary })}></div></div>
           <div class={ui({ display: "flex", justifyContent: "between", textStyle: "caption", color: tokens.color.text_muted })}><span data-elapsed>1:12</span><span>3:48</span></div>
         </div>
         <div class={ui({ display: "flex", alignItems: "center", justifyContent: "center", gap: tokens.spacing[4] })}>
-          <button type="button" class={`button-ghost button-icon-only button-sm ${ui({ color: tokens.color.text_muted })}`}><span class={`i-lucide-shuffle ${ui({ textStyle: "code" })}`} aria-hidden="true"></span></button>
-          <button type="button" class={`button-ghost button-icon-only button-sm ${ui({ color: tokens.color.text_muted })}`}><span class="i-lucide-skip-back button-icon-only-sm" aria-hidden="true"></span></button>
-          <button type="button" data-play class={`button-bare ${ui({ display: "flex", height: tokens.spacing[12], maxHeight: tokens.spacing[12], minHeight: 0, width: tokens.spacing[12], alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.full, backgroundColor: tokens.color.surface_raised, boxShadow: tokens.shadow.lg })}`}><span class="i-lucide-play button-icon-only-md" aria-hidden="true"></span></button>
-          <button type="button" class={`button-ghost button-icon-only button-sm ${ui({ color: tokens.color.text_muted })}`}><span class="i-lucide-skip-forward button-icon-only-sm" aria-hidden="true"></span></button>
-          <button type="button" class={`button-ghost button-icon-only button-sm ${ui({ color: tokens.color.text_muted })}`}><span class={`i-lucide-repeat ${ui({ textStyle: "code" })}`} aria-hidden="true"></span></button>
+          <button type="button" class={`${button({ tone: "ghost", size: "sm" })} ${ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1, color: tokens.color.text_muted })}`}><span class={`${icon("shuffle", { size: "sm" })} ${ui({ textStyle: "code" })}`} aria-hidden="true"></span></button>
+          <button type="button" class={`${button({ tone: "ghost", size: "sm" })} ${ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1, color: tokens.color.text_muted })}`}><span class={icon("skip-back", { size: "sm" })} aria-hidden="true"></span></button>
+          <button type="button" data-play class={`${button({ tone: "bare" })} ${ui({ display: "flex", height: tokens.spacing[12], maxHeight: tokens.spacing[12], minHeight: 0, width: tokens.spacing[12], alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.full, backgroundColor: tokens.color.surface_raised, boxShadow: tokens.shadow.lg })}`}><span class={icon("play", { size: "sm" })} aria-hidden="true"></span></button>
+          <button type="button" class={`${button({ tone: "ghost", size: "sm" })} ${ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1, color: tokens.color.text_muted })}`}><span class={icon("skip-forward", { size: "sm" })} aria-hidden="true"></span></button>
+          <button type="button" class={`${button({ tone: "ghost", size: "sm" })} ${ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1, color: tokens.color.text_muted })}`}><span class={`${icon("repeat", { size: "sm" })} ${ui({ textStyle: "code" })}`} aria-hidden="true"></span></button>
         </div>
         <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[3] })}>
-          <span class={`i-lucide-volume-2 ${ui({ textStyle: "code", color: tokens.color.text_muted })}`} aria-hidden="true"></span>
+          <span class={`${icon("volume-2", { size: "sm" })} ${ui({ textStyle: "code", color: tokens.color.text_muted })}`} aria-hidden="true"></span>
           <div class={ui({ height: tokens.spacing[1], flex: 1, overflow: "hidden", borderRadius: tokens.radius.full, backgroundColor: tokens.color.surface })}><div class={ui({ height: "full", width: "3/4", borderRadius: tokens.radius.full, backgroundColor: tokens.color.primary })}></div></div>
         </div>
       </div>
-      <button {...s.ResizeTrigger("n", { base: `button-bare ${ui({ position: "absolute", insetInline: 0, top: 0, zIndex: 10, height: tokens.spacing[2], minHeight: 0, borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: 0, cursor: "ns-resize" })}` })} aria-hidden="true"></button>
-      <button {...s.ResizeTrigger("s", { base: `button-bare ${ui({ position: "absolute", insetInline: 0, bottom: 0, zIndex: 10, height: tokens.spacing[2], minHeight: 0, borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: 0, cursor: "ns-resize" })}` })} aria-hidden="true"></button>
-      <button {...s.ResizeTrigger("e", { base: `button-bare ${ui({ position: "absolute", insetBlock: 0, right: 0, zIndex: 10, width: tokens.spacing[2], minHeight: 0, borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: 0, cursor: "ew-resize" })}` })} aria-hidden="true"></button>
-      <button {...s.ResizeTrigger("w", { base: `button-bare ${ui({ position: "absolute", insetBlock: 0, left: 0, zIndex: 10, width: tokens.spacing[2], minHeight: 0, borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: 0, cursor: "ew-resize" })}` })} aria-hidden="true"></button>
-      <button {...s.ResizeTrigger("ne", { base: `button-bare ${ui({ position: "absolute", right: 0, top: 0, zIndex: 20, height: tokens.spacing[3], minHeight: 0, width: tokens.spacing[3], borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: 0, cursor: "nesw-resize" })}` })} aria-hidden="true"></button>
-      <button {...s.ResizeTrigger("nw", { base: `button-bare ${ui({ position: "absolute", left: 0, top: 0, zIndex: 20, height: tokens.spacing[3], minHeight: 0, width: tokens.spacing[3], borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: 0, cursor: "nwse-resize" })}` })} aria-hidden="true"></button>
-      <button {...s.ResizeTrigger("se", { base: `button-bare ${ui({ position: "absolute", right: 0, bottom: 0, zIndex: 20, display: "flex", height: tokens.spacing[4], minHeight: 0, width: tokens.spacing[4], alignItems: "end", justifyContent: "end", borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: tokens.spacing[1], color: tokens.color.text_muted, cursor: "nwse-resize" })}` })} aria-hidden="true"><span class={ui({ height: tokens.spacing[2], width: tokens.spacing[2], borderBottomWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderRightWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderColor: tokens.color.border_strong, opacity: 0.5 })}></span></button>
-      <button {...s.ResizeTrigger("sw", { base: `button-bare ${ui({ position: "absolute", left: 0, bottom: 0, zIndex: 20, height: tokens.spacing[3], minHeight: 0, width: tokens.spacing[3], borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: 0, cursor: "nesw-resize" })}` })} aria-hidden="true"></button>
+      <button {...s.ResizeTrigger("n", { base: `${button({ tone: "bare" })} ${ui({ position: "absolute", insetInline: 0, top: 0, zIndex: 10, height: tokens.spacing[2], minHeight: 0, borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: 0, cursor: "ns-resize" })}` })} aria-hidden="true"></button>
+      <button {...s.ResizeTrigger("s", { base: `${button({ tone: "bare" })} ${ui({ position: "absolute", insetInline: 0, bottom: 0, zIndex: 10, height: tokens.spacing[2], minHeight: 0, borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: 0, cursor: "ns-resize" })}` })} aria-hidden="true"></button>
+      <button {...s.ResizeTrigger("e", { base: `${button({ tone: "bare" })} ${ui({ position: "absolute", insetBlock: 0, right: 0, zIndex: 10, width: tokens.spacing[2], minHeight: 0, borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: 0, cursor: "ew-resize" })}` })} aria-hidden="true"></button>
+      <button {...s.ResizeTrigger("w", { base: `${button({ tone: "bare" })} ${ui({ position: "absolute", insetBlock: 0, left: 0, zIndex: 10, width: tokens.spacing[2], minHeight: 0, borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: 0, cursor: "ew-resize" })}` })} aria-hidden="true"></button>
+      <button {...s.ResizeTrigger("ne", { base: `${button({ tone: "bare" })} ${ui({ position: "absolute", right: 0, top: 0, zIndex: 20, height: tokens.spacing[3], minHeight: 0, width: tokens.spacing[3], borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: 0, cursor: "nesw-resize" })}` })} aria-hidden="true"></button>
+      <button {...s.ResizeTrigger("nw", { base: `${button({ tone: "bare" })} ${ui({ position: "absolute", left: 0, top: 0, zIndex: 20, height: tokens.spacing[3], minHeight: 0, width: tokens.spacing[3], borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: 0, cursor: "nwse-resize" })}` })} aria-hidden="true"></button>
+      <button {...s.ResizeTrigger("se", { base: `${button({ tone: "bare" })} ${ui({ position: "absolute", right: 0, bottom: 0, zIndex: 20, display: "flex", height: tokens.spacing[4], minHeight: 0, width: tokens.spacing[4], alignItems: "end", justifyContent: "end", borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: tokens.spacing[1], color: tokens.color.text_muted, cursor: "nwse-resize" })}` })} aria-hidden="true"><span class={ui({ height: tokens.spacing[2], width: tokens.spacing[2], borderBottomWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderRightWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderColor: tokens.color.border_strong, opacity: 0.5 })}></span></button>
+      <button {...s.ResizeTrigger("sw", { base: `${button({ tone: "bare" })} ${ui({ position: "absolute", left: 0, bottom: 0, zIndex: 20, height: tokens.spacing[3], minHeight: 0, width: tokens.spacing[3], borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, padding: 0, cursor: "nesw-resize" })}` })} aria-hidden="true"></button>
     </div>
   </div>
 </div>

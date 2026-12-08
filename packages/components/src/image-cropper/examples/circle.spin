@@ -1,5 +1,6 @@
 <script lang="ts">
-import { ui } from "@spinjs/spinnaret/runtime";
+import { icon } from "spin/icons";
+import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { imageCropper } from "../image-cropper.presentation.ts";
 
@@ -12,7 +13,7 @@ const machine = imageCropper({ cropShape: "circle" });
     <div {...machine.Image({
       base: ui({ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2], backgroundColor: tokens.color.surface_raised, color: tokens.color.text_muted }),
     })}>
-      <span class={`i-lucide-image icon-lg ${ui({ color: tokens.color.primary })}`} aria-hidden="true"></span>
+      <span class={`${cx(icon("image", { size: "sm" }), "icon-lg")} ${ui({ color: tokens.color.primary })}`} aria-hidden="true"></span>
       <span class={ui({ textStyle: "caption" })}>Drag to reposition the circular selection</span>
     </div>
     <div {...machine.Selection({

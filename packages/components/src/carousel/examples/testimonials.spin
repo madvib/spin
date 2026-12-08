@@ -1,5 +1,7 @@
 <script lang="ts">
-import { outset, rem, scale, ui } from "@spinjs/spinnaret/runtime";
+import { icon } from "spin/icons";
+import { button } from "@spinjs/primitives";
+import { cx, outset, rem, scale, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { carousel } from "../carousel.presentation.ts";
 
@@ -25,12 +27,12 @@ const s = carousel({
       })}>
         <div
           class={ui({ display: "flex", minHeight: rem(8), flexDirection: "column", alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: tokens.spacing[6], textAlign: "center" })}>
-          <span class={`i-lucide-quote icon-lg ${ui({ color: tokens.color.primary })}`}
+          <span class={`${cx(icon("quote", { size: "sm" }), "icon-lg")} ${ui({ color: tokens.color.primary })}`}
             aria-hidden="true"></span>
           <p class={ui({ fontStyle: "italic" })}>"{row.content}"</p>
           <div class={ui({ marginTop: tokens.spacing[3], display: "flex", alignItems: "center", justifyContent: "center", gap: tokens.spacing[1] })}
             aria-hidden="true">
-            <span class={`i-lucide-star ${ui({ textStyle: "code", color: tokens.color.semantic.warning })}`}></span><span class={`i-lucide-star ${ui({ textStyle: "code", color: tokens.color.semantic.warning })}`}></span><span class={`i-lucide-star ${ui({ textStyle: "code", color: tokens.color.semantic.warning })}`}></span><span class={`i-lucide-star ${ui({ textStyle: "code", color: tokens.color.semantic.warning })}`}></span><span class={`i-lucide-star ${ui({ textStyle: "code", color: tokens.color.semantic.warning })}`}></span>
+            <span class={`${icon("star", { size: "sm" })} ${ui({ textStyle: "code", color: tokens.color.semantic.warning })}`}></span><span class={`${icon("star", { size: "sm" })} ${ui({ textStyle: "code", color: tokens.color.semantic.warning })}`}></span><span class={`${icon("star", { size: "sm" })} ${ui({ textStyle: "code", color: tokens.color.semantic.warning })}`}></span><span class={`${icon("star", { size: "sm" })} ${ui({ textStyle: "code", color: tokens.color.semantic.warning })}`}></span><span class={`${icon("star", { size: "sm" })} ${ui({ textStyle: "code", color: tokens.color.semantic.warning })}`}></span>
           </div>
           <div class={ui({ marginTop: tokens.spacing[3], display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
             <span class={ui({ display: "grid", height: tokens.spacing[10], width: tokens.spacing[10], flexShrink: 0, placeItems: "center", borderRadius: tokens.radius.full, backgroundColor: tokens.color.primary, textStyle: "caption-emphasized", color: tokens.color.on_primary })}>{row.initials}</span>
@@ -56,20 +58,20 @@ const s = carousel({
 
   <div {...s.Control({ base: ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], paddingTop: tokens.spacing[4] }) })}>
     <button {...s.PrevTrigger({
-      base: "button-ghost button-icon-only button-sm",
+      base: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })),
       focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
     })}>‹</button>
     <div {...s.IndicatorGroup({ base: ui({ display: "flex", flex: 1, alignItems: "center", justifyContent: "center", gap: tokens.spacing[1] }) })}>
       <template for={s.getItemIndexes()} as={row} key={row.value}>
         <button {...s.Indicator(row, {
-          base: `button-bare ${ui({ height: tokens.spacing[2], width: tokens.spacing[2], borderRadius: tokens.radius.full, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, transitionProperty: "all", transitionDuration: tokens.motion.duration.base, transitionTimingFunction: tokens.motion.easing.standard })}`,
+          base: `${button({ tone: "bare" })} ${ui({ height: tokens.spacing[2], width: tokens.spacing[2], borderRadius: tokens.radius.full, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, transitionProperty: "all", transitionDuration: tokens.motion.duration.base, transitionTimingFunction: tokens.motion.easing.standard })}`,
           current: ui({ width: tokens.spacing[4], backgroundColor: tokens.color.primary, borderColor: "transparent" }),
           focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
         })}></button>
       </template>
     </div>
     <button {...s.AutoplayTrigger({
-      base: "button-ghost button-icon-only button-sm",
+      base: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })),
       playing: ui({ color: tokens.color.primary }),
       focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
     })}>▶</button>
@@ -77,7 +79,7 @@ const s = carousel({
       <span {...s.ProgressText({ base: ui({ textStyle: "caption", color: tokens.color.text_muted }) })}>{row.value}</span>
     </template>
     <button {...s.NextTrigger({
-      base: "button-ghost button-icon-only button-sm",
+      base: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })),
       focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
     })}>›</button>
   </div>

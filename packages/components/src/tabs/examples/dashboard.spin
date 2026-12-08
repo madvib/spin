@@ -1,4 +1,5 @@
 <script lang="ts">
+import { button } from "@spinjs/primitives";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { tabs } from "../tabs.presentation.ts";
@@ -19,7 +20,7 @@ const s = tabs({
   <template for={s.items} as={row} key={row.value}>
    <button
     {...s.Trigger(row, {
-     base: `button-bare ${ui({ borderRadius: tokens.radius.md, paddingInline: tokens.spacing[4], paddingBlock: tokens.spacing[2], textStyle: "body-emphasized", transitionProperty: "colors" })}`,
+     base: `${button({ tone: "bare" })} ${ui({ borderRadius: tokens.radius.md, paddingInline: tokens.spacing[4], paddingBlock: tokens.spacing[2], textStyle: "body-emphasized", transitionProperty: "colors" })}`,
      selected: ui({ backgroundColor: tokens.color.surface, boxShadow: tokens.shadow.sm }),
      notSelected: ui({ color: tokens.color.text_muted }),
     })}
@@ -83,14 +84,14 @@ const s = tabs({
         <span class={ui({ textStyle: "label" })}>Weekly revenue</span>
         <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>Every Monday, 09:00</span>
        </div>
-       <button class="button-secondary button-sm">Edit</button>
+       <button class={button({ tone: "secondary", size: "sm" })}>Edit</button>
       </li>
       <li class={ui({ display: "flex", alignItems: "center", justifyContent: "between" })}>
        <div class={ui({ display: "grid", gap: tokens.spacing[1] })}>
         <span class={ui({ textStyle: "label" })}>Monthly active users</span>
         <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>First of month</span>
        </div>
-       <button class="button-secondary button-sm">Edit</button>
+       <button class={button({ tone: "secondary", size: "sm" })}>Edit</button>
       </li>
      </ul>
     </div>

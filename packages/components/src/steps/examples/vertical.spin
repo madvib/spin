@@ -1,4 +1,6 @@
 <script lang="ts">
+import { icon } from "spin/icons";
+import { button } from "@spinjs/primitives";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { steps } from "../steps.presentation.ts";
@@ -21,12 +23,12 @@ const s = steps({
  <ol {...s.List({ base: ui({ listStyleType: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", alignItems: "stretch", gap: tokens.spacing[1] }) })}>
   <template for={s.getItems()} as={row} key={row}>
    <li {...s.Item(row, { base: ui({ position: "relative", display: "flex", minWidth: 0, flexDirection: "column", alignItems: "start" }) })}>
-    <button {...s.Trigger(row, { base: `button-bare ${ui({ display: "flex", flexShrink: 0, alignItems: "center", gap: tokens.spacing[3], backgroundColor: "transparent", textAlign: "left" })}` })}><span {...s.Indicator(row, {
+    <button {...s.Trigger(row, { base: `${button({ tone: "bare" })} ${ui({ display: "flex", flexShrink: 0, alignItems: "center", gap: tokens.spacing[3], backgroundColor: "transparent", textAlign: "left" })}` })}><span {...s.Indicator(row, {
       base: ui({ position: "relative", display: "grid", height: tokens.spacing[8], width: tokens.spacing[8], flexShrink: 0, placeItems: "center", borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", textStyle: "label" }),
       upcoming: ui({ borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, color: tokens.color.text_muted }),
       complete: ui({ borderColor: tokens.color.primary, backgroundColor: tokens.color.primary, color: tokens.color.on_primary }),
       current: ui({ borderColor: tokens.color.primary, backgroundColor: tokens.color.surface, color: tokens.color.primary }),
-    })}><span aria-hidden="true" show={s.getItemState(row).completed}><span class={`i-lucide-check ${ui({ textStyle: "code" })}`}></span></span><span aria-hidden="true" show={s.getItemState(row).completed === false && row === 0}><span class={`i-lucide-user ${ui({ textStyle: "code" })}`}></span></span><span aria-hidden="true" show={s.getItemState(row).completed === false && row === 1}><span class={`i-lucide-settings ${ui({ textStyle: "code" })}`}></span></span><span aria-hidden="true" show={s.getItemState(row).completed === false && row === 2}><span class={`i-lucide-refresh-cw ${ui({ textStyle: "code" })}`}></span></span><span aria-hidden="true" show={s.getItemState(row).completed === false && row === 3}><span class={`i-lucide-check ${ui({ textStyle: "code" })}`}></span></span></span><span class={ui({ display: "flex", flexDirection: "column" })}><span class={ui({ textStyle: "label" })}>{s.getItemTitle(row)}</span><span class={ui({ textStyle: "caption", color: tokens.color.text_muted })} show={row === 0}>Personal details</span><span class={ui({ textStyle: "caption", color: tokens.color.text_muted })} show={row === 1}>Account prefs</span><span class={ui({ textStyle: "caption", color: tokens.color.text_muted })} show={row === 2}>Sync data</span><span class={ui({ textStyle: "caption", color: tokens.color.text_muted })} show={row === 3}>All done</span></span></button><span show={row < s.count - 1} aria-hidden="true" {...s.Separator(row, {
+    })}><span aria-hidden="true" show={s.getItemState(row).completed}><span class={`${icon("check", { size: "sm" })} ${ui({ textStyle: "code" })}`}></span></span><span aria-hidden="true" show={s.getItemState(row).completed === false && row === 0}><span class={`${icon("user", { size: "sm" })} ${ui({ textStyle: "code" })}`}></span></span><span aria-hidden="true" show={s.getItemState(row).completed === false && row === 1}><span class={`${icon("settings", { size: "sm" })} ${ui({ textStyle: "code" })}`}></span></span><span aria-hidden="true" show={s.getItemState(row).completed === false && row === 2}><span class={`${icon("refresh-cw", { size: "sm" })} ${ui({ textStyle: "code" })}`}></span></span><span aria-hidden="true" show={s.getItemState(row).completed === false && row === 3}><span class={`${icon("check", { size: "sm" })} ${ui({ textStyle: "code" })}`}></span></span></span><span class={ui({ display: "flex", flexDirection: "column" })}><span class={ui({ textStyle: "label" })}>{s.getItemTitle(row)}</span><span class={ui({ textStyle: "caption", color: tokens.color.text_muted })} show={row === 0}>Personal details</span><span class={ui({ textStyle: "caption", color: tokens.color.text_muted })} show={row === 1}>Account prefs</span><span class={ui({ textStyle: "caption", color: tokens.color.text_muted })} show={row === 2}>Sync data</span><span class={ui({ textStyle: "caption", color: tokens.color.text_muted })} show={row === 3}>All done</span></span></button><span show={row < s.count - 1} aria-hidden="true" {...s.Separator(row, {
       base: ui({ marginLeft: tokens.spacing[4], marginBlock: tokens.spacing[1], height: tokens.spacing[6], width: tokens.spacing[1], borderRadius: tokens.radius.full, backgroundColor: tokens.color.border }),
       complete: ui({ backgroundColor: tokens.color.primary }),
     })}></span>
@@ -45,7 +47,7 @@ const s = steps({
  </template>
 
  <div class={ui({ marginTop: tokens.spacing[3], display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
-  <button {...s.PrevTrigger({ base: `button-secondary button-sm ${ui({ states: { disabled: { opacity: 0.5 } } })}` })}>Back</button>
-  <button {...s.NextTrigger({ base: `button-sm ${ui({ states: { disabled: { opacity: 0.5 } } })}` })}>Next</button>
+  <button {...s.PrevTrigger({ base: `${button({ tone: "secondary", size: "sm" })} ${ui({ states: { disabled: { opacity: 0.5 } } })}` })}>Back</button>
+  <button {...s.NextTrigger({ base: `${button({ size: "sm" })} ${ui({ states: { disabled: { opacity: 0.5 } } })}` })}>Next</button>
  </div>
 </div>

@@ -1,4 +1,6 @@
 <script lang="ts">
+import { icon } from "spin/icons";
+import { badge, button } from "@spinjs/primitives";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { navigationMenu } from "../navigation-menu.presentation.ts";
@@ -50,11 +52,11 @@ const s = navigationMenu({
     <template for={s.items} as={row} key={row.value}>
       <li {...s.Item(row, { base: ui({ position: "relative", marginBlockStart: 0 }) })}>
         <a {...s.Link(row, {
-          base: `button-bare ${ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[1], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[1], textDecorationLine: "none", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate, states: { hover: { backgroundColor: tokens.color.surface_raised } } })}`,
+          base: `${button({ tone: "bare" })} ${ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[1], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[1], textDecorationLine: "none", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate, states: { hover: { backgroundColor: tokens.color.surface_raised } } })}`,
           selected: ui({ backgroundColor: tokens.color.surface_raised, color: tokens.color.primary, boxShadow: tokens.shadow.sm }),
         })}>
           <span>{row.label}</span>
-          <span {...s.LinkIndicator(row, { base: `i-lucide-chevron-down ${ui({ textStyle: "caption", color: tokens.color.text_muted, transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast })}`, selected: ui({ rotate: 180, color: tokens.color.primary }) })}></span>
+          <span {...s.LinkIndicator(row, { base: `${icon("chevron-down", { size: "sm" })} ${ui({ textStyle: "caption", color: tokens.color.text_muted, transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast })}`, selected: ui({ rotate: 180, color: tokens.color.primary }) })}></span>
         </a>
 
         <div {...s.ItemContent(row, {
@@ -62,7 +64,7 @@ const s = navigationMenu({
         })}>
           <div class={ui({ display: "flex", alignItems: "center", justifyContent: "between", gap: tokens.spacing[2] })}>
             <span class={ui({ textTransform: "uppercase", color: tokens.color.text_muted })}>{row.category}</span>
-            <badge class="badge-info">{row.badge}</badge>
+            <badge class={badge({ tone: "info" })}>{row.badge}</badge>
           </div>
           <div class={ui({ display: "grid", gap: tokens.spacing[2], borderTopWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, paddingTop: tokens.spacing[2] })}>
            <div class={ui({ display: "grid", gap: tokens.spacing[1] })}>
@@ -70,18 +72,18 @@ const s = navigationMenu({
             <p class={ui({ color: tokens.color.text_muted })}>{row.description}</p>
            </div>
             <a
-              class={`button-bare ${ui({ display: "flex", alignItems: "center", justifyContent: "between", borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body", textDecorationLine: "none", transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface } } })}`}
+              class={`${button({ tone: "bare" })} ${ui({ display: "flex", alignItems: "center", justifyContent: "between", borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body", textDecorationLine: "none", transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface } } })}`}
               href={row.primaryHref}
             >
               <span>{row.primaryLabel}</span>
-              <span aria-hidden="true" class={`i-lucide-arrow-up-right ${ui({ textStyle: "caption", color: tokens.color.text_muted })}`}></span>
+              <span aria-hidden="true" class={`${icon("arrow-up-right", { size: "sm" })} ${ui({ textStyle: "caption", color: tokens.color.text_muted })}`}></span>
             </a>
             <a
-              class={`button-bare ${ui({ display: "flex", alignItems: "center", justifyContent: "between", borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body", textDecorationLine: "none", transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface } } })}`}
+              class={`${button({ tone: "bare" })} ${ui({ display: "flex", alignItems: "center", justifyContent: "between", borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body", textDecorationLine: "none", transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface } } })}`}
               href={row.secondaryHref}
             >
               <span>{row.secondaryLabel}</span>
-              <span aria-hidden="true" class={`i-lucide-arrow-up-right ${ui({ textStyle: "caption", color: tokens.color.text_muted })}`}></span>
+              <span aria-hidden="true" class={`${icon("arrow-up-right", { size: "sm" })} ${ui({ textStyle: "caption", color: tokens.color.text_muted })}`}></span>
             </a>
           </div>
         </div>

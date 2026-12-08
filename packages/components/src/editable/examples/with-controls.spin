@@ -1,4 +1,5 @@
 <script lang="ts">
+import { button } from "@spinjs/primitives";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
   import { editable } from "../editable.presentation.ts";
@@ -14,9 +15,9 @@ import { tokens } from "@spinjs/theme/tokens";
       <input show={s.editing} {...s.Input({ base: `field-bare ${ui({ width: "full", paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[1] })}` })} />
     </div>
     <div {...s.Control({ base: ui({ display: "flex", flexShrink: 0, alignItems: "center", gap: tokens.spacing[1] }) })}>
-      <button {...s.EditTrigger({ base: `button-secondary button-sm ${ui({ display: "inline-flex" })}`, edit: ui({ display: "none" }) })}>Edit</button>
-      <button {...s.SubmitTrigger({ base: `button-sm ${ui({ display: "inline-flex" })}`, preview: ui({ display: "none" }) })}>Save</button>
-      <button {...s.CancelTrigger({ base: `button-secondary button-sm ${ui({ display: "inline-flex" })}`, preview: ui({ display: "none" }) })}>Cancel</button>
+      <button {...s.EditTrigger({ base: `${button({ tone: "secondary", size: "sm" })} ${ui({ display: "inline-flex" })}`, edit: ui({ display: "none" }) })}>Edit</button>
+      <button {...s.SubmitTrigger({ base: `${button({ size: "sm" })} ${ui({ display: "inline-flex" })}`, preview: ui({ display: "none" }) })}>Save</button>
+      <button {...s.CancelTrigger({ base: `${button({ tone: "secondary", size: "sm" })} ${ui({ display: "inline-flex" })}`, preview: ui({ display: "none" }) })}>Cancel</button>
     </div>
   </div>
 </div>

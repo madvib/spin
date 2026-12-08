@@ -55,7 +55,7 @@ test("the loading example renders the spinner through the loading slot", () => {
   const html = read("loading");
   assert.ok(html.includes("s.Loading(row,"), "loading must render the lazy-load slot");
   assert.ok(
-    html.includes("i-lucide-loader-circle") && html.includes('animate("spin"'),
+    html.includes('icon("loader-circle"') && html.includes('animate("spin"'),
     "the spinner stays on a decorative inner span",
   );
 });

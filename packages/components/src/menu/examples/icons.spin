@@ -1,4 +1,6 @@
 <script lang="ts">
+import { icon } from "spin/icons";
+import { button } from "@spinjs/primitives";
 import { pct, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { menu } from "../menu.presentation.ts";
@@ -17,13 +19,13 @@ const s = menu({
 <div class={ui({ position: "relative", display: "inline-block" })}>
   <div {...s.ContextTrigger({ base: ui({ position: "relative" }) })}>
     <button
-      {...s.Trigger({ base: `button-secondary button-sm ${ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[2] })}` })}>
+      {...s.Trigger({ base: `${button({ tone: "secondary", size: "sm" })} ${ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[2] })}` })}>
       <span class={ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}>Deploy</span>
       <span aria-hidden="true"
         {...s.TriggerIndicator({
           base: ui({ textStyle: "caption", color: tokens.color.text_muted, transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
           open: ui({ rotate: 180 }),
-        })}><span class={`i-lucide-chevron-down ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true"></span></span>
+        })}><span class={`${icon("chevron-down", { size: "sm" })} ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true"></span></span>
     </button>
   </div>
   <div {...s.Positioner()}>
@@ -35,23 +37,23 @@ const s = menu({
           <template for={s.getRows(block)} as={row} key={row.value}>
             <div
               {...s.Item(row, {
-                base: `button-bare ${ui({ position: "relative", display: "flex", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, cursor: "default" })}`,
+                base: `${button({ tone: "bare" })} ${ui({ position: "relative", display: "flex", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, cursor: "default" })}`,
                 disabled: ui({ opacity: 0.5 }),
               })}>
               <span class={ui({ flexShrink: 0, textStyle: "caption", color: tokens.color.text_muted })}
-                aria-hidden="true"><span class={`i-lucide-rocket ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true" show={row.value === "deploy"}></span><span class={`i-lucide-scroll-text ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true" show={row.value === "logs"}></span><span class={`i-lucide-undo-2 ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true" show={row.value === "rollback"}></span><span class={`i-lucide-copy ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true" show={row.value === "copy"}></span><span class={`i-lucide-pause ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true" show={row.value === "pause"}></span><span class={`i-lucide-trash-2 ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true" show={row.value === "delete"}></span></span>
+                aria-hidden="true"><span class={`${icon("rocket", { size: "sm" })} ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true" show={row.value === "deploy"}></span><span class={`${icon("scroll-text", { size: "sm" })} ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true" show={row.value === "logs"}></span><span class={`${icon("undo-2", { size: "sm" })} ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true" show={row.value === "rollback"}></span><span class={`${icon("copy", { size: "sm" })} ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true" show={row.value === "copy"}></span><span class={`${icon("pause", { size: "sm" })} ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true" show={row.value === "pause"}></span><span class={`${icon("trash", { size: "sm" })} ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true" show={row.value === "delete"}></span></span>
               <span {...s.ItemText(row, { base: ui({ minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }) })}>{row.label}</span>
               <span {...s.ItemShortcut(row, { base: ui({ flexShrink: 0, textStyle: "caption", color: tokens.color.text_muted }) })}>{row.shortcut}</span>
               <span aria-hidden="true"
                 {...s.ItemIndicator(row, {
                   base: ui({ flexShrink: 0, color: tokens.color.primary, transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate, scale: 0.5, opacity: 0 }),
                   checked: ui({ scale: 1, opacity: 1 }),
-                })}><span class={`i-lucide-check ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true"></span></span>
+                })}><span class={`${icon("check", { size: "sm" })} ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true"></span></span>
               <span aria-hidden="true"
                 {...s.ItemSubmenuIndicator(row, {
                   base: ui({ flexShrink: 0, textStyle: "caption", color: tokens.color.text_muted, transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
                   open: ui({ rotate: 90 }),
-                })}><span class={`i-lucide-chevron-right ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true"></span></span>
+                })}><span class={`${icon("chevron-right", { size: "sm" })} ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true"></span></span>
               <div
                 {...s.SubmenuContent(row, { base: `panel ${ui({ position: "absolute", insetInlineStart: pct(100), top: 0, marginInlineStart: tokens.spacing[2], minWidth: tokens.spacing[40] })}` })}
                 show={s.openSubmenu === row.value}>
@@ -62,7 +64,7 @@ const s = menu({
                     <template for={s.getRows(sub)} as={child} key={child.value}>
                       <div
                         {...s.SubmenuItem(child, {
-                          base: `button-bare ${ui({ position: "relative", display: "flex", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, cursor: "default" })}`,
+                          base: `${button({ tone: "bare" })} ${ui({ position: "relative", display: "flex", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, cursor: "default" })}`,
                           disabled: ui({ opacity: 0.5 }),
                         })}>
                         <span {...s.ItemText(child, { base: ui({ minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }) })}>{child.label}</span>
@@ -71,7 +73,7 @@ const s = menu({
                           {...s.ItemIndicator(child, {
                             base: ui({ flexShrink: 0, color: tokens.color.primary, transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate, scale: 0.5, opacity: 0 }),
                             checked: ui({ scale: 1, opacity: 1 }),
-                          })}><span class={`i-lucide-check ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true"></span></span>
+                          })}><span class={`${icon("check", { size: "sm" })} ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true"></span></span>
                       </div>
                     </template>
                   </div>

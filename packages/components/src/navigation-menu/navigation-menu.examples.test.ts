@@ -53,7 +53,7 @@ test("the chevron and selected link carry their own slot styling", () => {
   for (const stem of ["basic", "grouped"]) {
     assert.ok(
       read(stem).includes(
-        '{...s.LinkIndicator(row, { base: `i-lucide-chevron-down ${ui({ textStyle: "caption", color: tokens.color.text_muted, transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast })}`, selected: ui({ rotate: 180, color: tokens.color.primary }) })}',
+        '{...s.LinkIndicator(row, { base: `${icon("chevron-down", { size: "sm" })} ${ui({ textStyle: "caption", color: tokens.color.text_muted, transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast })}`, selected: ui({ rotate: 180, color: tokens.color.primary }) })}',
       ),
       `${stem} example must rotate its chevron through the linkIndicator slot`,
     );

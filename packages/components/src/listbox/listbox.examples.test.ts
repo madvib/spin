@@ -106,7 +106,7 @@ test("seeded examples pass real arrays, never encoded strings", () => {
 test("the icons example shows one glyph per row", () => {
   const html = read("icons");
   assert.ok(
-    html.includes("i-lucide-frame") && html.includes("i-lucide-code"),
+    html.includes('icon("frame"') && html.includes('icon("code"'),
     "icons must render per-row glyphs, or the name promises what the specimen does not show",
   );
 });

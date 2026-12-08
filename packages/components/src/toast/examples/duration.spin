@@ -1,5 +1,6 @@
 <script lang="ts">
-import { rem, ui } from "@spinjs/spinnaret/runtime";
+import { button } from "@spinjs/primitives";
+import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { toast } from "../toast.presentation.ts";
 
@@ -10,7 +11,7 @@ const machine = toast({
 <div class={ui({ marginInline: "auto", display: "flex", width: "full", maxWidth: rem(20), flexDirection: "column", alignItems: "center", gap: tokens.spacing[3] })}>
  <button data-fire="" data-title="Slow news" data-description="Stays a while."
   data-type="info" data-duration="15000" data-action=""
-  class="button-sm">Show toast</button>
+  class={button({ size: "sm" })}>Show toast</button>
  <div {...machine.Group({ base: ui({ pointerEvents: "none", position: "fixed", zIndex: tokens.z_index.toast, display: "flex", width: "full", flexDirection: "column" }) })}>
   <template for={machine.getToasts()} as={row} key={row.id}>
    <div {...machine.Toast(row, {
@@ -25,7 +26,7 @@ const machine = toast({
       <div {...machine.Description(row, { base: ui({ textStyle: "body", color: tokens.color.text_muted }) })}>{row.description}</div>
      </div>
      <button
-      {...machine.CloseTrigger(row, { base: "button-ghost icon button-sm" })}>X</button>
+      {...machine.CloseTrigger(row, { base: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })) })}>X</button>
     </div>
    </div>
   </template>

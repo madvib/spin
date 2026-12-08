@@ -1,4 +1,5 @@
 <script lang="ts">
+import { button } from "@spinjs/primitives";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { signaturePad } from "../signature-pad.presentation.ts";
@@ -27,7 +28,7 @@ const s = signaturePad({});
       {...s.Guide({ base: ui({ pointerEvents: "none", position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", textStyle: "caption", color: tokens.color.text_muted }) })}>Draw signature to execute contract</span>
     <button show={!s.empty && !s.drawing}
       {...s.ClearTrigger("Clear signature", {
-        base: `button-ghost button-icon-only button-sm ${ui({ position: "absolute", right: tokens.spacing[2], top: tokens.spacing[2], transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate })}`,
+        base: `${button({ tone: "ghost", size: "sm" })} ${ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1, position: "absolute", right: tokens.spacing[2], top: tokens.spacing[2], transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate })}`,
       })}>Clear</button>
   </div>
   <input {...s.HiddenInput()} />

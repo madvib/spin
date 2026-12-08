@@ -1,5 +1,7 @@
 <script lang="ts">
-import { rem, ui } from "@spinjs/spinnaret/runtime";
+import { icon } from "spin/icons";
+import { button } from "@spinjs/primitives";
+import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
   import { datePicker } from "../date-picker.presentation.ts";
 
@@ -9,7 +11,7 @@ import { tokens } from "@spinjs/theme/tokens";
   <label class={ui({ display: "block", transitionProperty: ["opacity"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate })} for={s.Trigger()["id"]}>Date</label>
 
   <button {...s.Trigger({
-    base: `button-secondary button-sm ${ui({ width: "full", alignItems: "center", justifyContent: "between", gap: tokens.spacing[2] })}`,
+    base: `${button({ tone: "secondary", size: "sm" })} ${ui({ width: "full", alignItems: "center", justifyContent: "between", gap: tokens.spacing[2] })}`,
     open: ui({ borderColor: tokens.color.primary }),
   })}>
     <span class={ui({ display: "flex", minWidth: 0, alignItems: "center", gap: tokens.spacing[1] })}>
@@ -19,7 +21,7 @@ import { tokens } from "@spinjs/theme/tokens";
       </template>
     </span>
     <span {...s.TriggerIndicator({
-      base: `i-lucide-chevron-down ${ui({ flexShrink: 0, textStyle: "caption", transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate })}`,
+      base: `${icon("chevron-down", { size: "sm" })} ${ui({ flexShrink: 0, textStyle: "caption", transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate })}`,
       open: ui({ rotate: 180 }),
     })}></span>
   </button>
@@ -30,16 +32,16 @@ import { tokens } from "@spinjs/theme/tokens";
   })}>
     <div class={ui({ borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[3], boxShadow: tokens.shadow.lg })}>
       <div class={ui({ marginBottom: tokens.spacing[2], display: "flex", alignItems: "center", justifyContent: "between", gap: tokens.spacing[2] })}>
-        <button {...s.PrevTrigger({ base: "button-ghost button-icon-only button-sm" })}>
-          <span class={`i-lucide-chevron-left ${ui({ textStyle: "code" })}`} aria-hidden="true"></span>
+        <button {...s.PrevTrigger({ base: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })) })}>
+          <span class={`${icon("chevron-left", { size: "sm" })} ${ui({ textStyle: "code" })}`} aria-hidden="true"></span>
         </button>
-        <button {...s.ViewControl({ base: "button-ghost button-sm" })}>
+        <button {...s.ViewControl({ base: button({ tone: "ghost", size: "sm" }) })}>
           <template for={s.getViewTextRows()} as={row} key={row.value}>
             <span>{row.text}</span>
           </template>
         </button>
-        <button {...s.NextTrigger({ base: "button-ghost button-icon-only button-sm" })}>
-          <span class={`i-lucide-chevron-right ${ui({ textStyle: "code" })}`} aria-hidden="true"></span>
+        <button {...s.NextTrigger({ base: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })) })}>
+          <span class={`${icon("chevron-right", { size: "sm" })} ${ui({ textStyle: "code" })}`} aria-hidden="true"></span>
         </button>
       </div>
 
@@ -49,7 +51,7 @@ import { tokens } from "@spinjs/theme/tokens";
         </template>
         <template for={s.getCells()} as={cell} key={cell.key}>
           <button {...s.Cell(cell, {
-            base: `button-bare ${ui({ height: tokens.spacing[7], borderRadius: tokens.radius.sm, fontVariantNumeric: "tabular-nums", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate, states: { hover: { backgroundColor: tokens.color.surface } }, states: { focusVisible: { outlineWidth: tokens.focus.width, outlineStyle: "solid", outlineColor: "transparent" } } })}`,
+            base: `${button({ tone: "bare" })} ${ui({ height: tokens.spacing[7], borderRadius: tokens.radius.sm, fontVariantNumeric: "tabular-nums", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate, states: { hover: { backgroundColor: tokens.color.surface } }, states: { focusVisible: { outlineWidth: tokens.focus.width, outlineStyle: "solid", outlineColor: "transparent" } } })}`,
             selected: ui({ backgroundColor: tokens.color.selected, color: tokens.color.on_selected }),
             inRange: ui({ backgroundColor: tokens.color.surface_sunken }),
             disabled: ui({ pointerEvents: "none", opacity: 0.4 }),
@@ -59,7 +61,7 @@ import { tokens } from "@spinjs/theme/tokens";
       </div>
 
       <div class={ui({ marginTop: tokens.spacing[2], display: "flex", justifyContent: "end" })}>
-        <button {...s.ClearTrigger({ base: "button-ghost button-sm" })}>Clear</button>
+        <button {...s.ClearTrigger({ base: button({ tone: "ghost", size: "sm" }) })}>Clear</button>
       </div>
     </div>
   </div>
