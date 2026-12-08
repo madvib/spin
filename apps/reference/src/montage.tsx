@@ -24,6 +24,7 @@
 import { For, Show } from "solid-js";
 import { neg, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
+import { alert, badge, button, stat, table } from "@spinjs/primitives";
 import { renderingsFor, themeIsServed, THEMES } from "./themes.ts";
 
 /* ──────────────────────────────────────────────────────────────────────────
@@ -52,14 +53,14 @@ const SCREEN_MARKUP = `<div class="${ui({ display: "flex", flexDirection: "colum
   <card-header>
     <card-title>checkout-api</card-title>
     <card-description>12 instances across 3 regions</card-description>
-    <card-action><badge class="badge-success">healthy</badge></card-action>
+    <card-action><badge class="${badge({ tone: "success" })}">healthy</badge></card-action>
   </card-header>
   <card-content>
     <p>Running v4.12.0 since 09:14 UTC.</p>
   </card-content>
   <card-footer>
     <button>Deploy</button>
-    <button class="button-ghost">Roll back</button>
+    <button class="${button({ tone: "ghost" })}">Roll back</button>
   </card-footer>
 </card>
 <form class="${ui({ display: "flex", flexDirection: "column", alignItems: "start", gap: tokens.spacing[2] })}">
@@ -69,25 +70,25 @@ const SCREEN_MARKUP = `<div class="${ui({ display: "flex", flexDirection: "colum
   <button>Deploy</button>
 </form>
 <progress value="68" max="100">68%</progress>
-<div class="stat-row">
-  <div class="stat">
-    <div class="stat-title">Errors</div>
-    <div class="stat-value">0.42%</div>
-    <div class="stat-desc">24 hours</div>
+<div class="${stat().row}">
+  <div class="${stat().root}">
+    <div class="${stat().title}">Errors</div>
+    <div class="${stat().value}">0.42%</div>
+    <div class="${stat().desc}">24 hours</div>
   </div>
-  <div class="stat">
-    <div class="stat-title">p95</div>
-    <div class="stat-value">214</div>
-    <div class="stat-desc">24 hours</div>
+  <div class="${stat().root}">
+    <div class="${stat().title}">p95</div>
+    <div class="${stat().value}">214</div>
+    <div class="${stat().desc}">24 hours</div>
   </div>
-  <div class="stat">
-    <div class="stat-title">Deploys</div>
-    <div class="stat-value">38</div>
-    <div class="stat-desc">7 days</div>
+  <div class="${stat().root}">
+    <div class="${stat().title}">Deploys</div>
+    <div class="${stat().value}">38</div>
+    <div class="${stat().desc}">7 days</div>
   </div>
 </div>
 <div class="${ui({ overflowX: "auto" })}">
-  <table class="table-striped">
+  <table class="${table({ striped: "true" })}">
     <caption>Deploys by service, last 7 days</caption>
     <thead>
       <tr>
@@ -103,15 +104,15 @@ const SCREEN_MARKUP = `<div class="${ui({ display: "flex", flexDirection: "colum
     </tbody>
   </table>
 </div>
-<alert role="status" class="alert-accent">
+<alert role="status" class="${alert({ tone: "accent" })}">
   <strong>Deploy #4821 is running</strong>
   <p>Ten per cent of traffic is on v4.12.0 in eu-west-1.</p>
 </alert>
 <div class="${ui({ display: "flex", flexWrap: "wrap", alignItems: "center", gap: tokens.spacing[2] })}">
-  <badge class="badge-primary">production</badge>
-  <badge class="badge-accent">beta</badge>
-  <badge class="badge-success">passing</badge>
-  <badge class="badge-warning">degraded</badge>
+  <badge class="${badge({ tone: "primary" })}">production</badge>
+  <badge class="${badge({ tone: "accent" })}">beta</badge>
+  <badge class="${badge({ tone: "success" })}">passing</badge>
+  <badge class="${badge({ tone: "warning" })}">degraded</badge>
 </div>
 <p>A rollback sends every instance back to the previous release. It takes under two minutes, and it keeps the failed release in the history.</p>
 </div>`;
