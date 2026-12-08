@@ -1,0 +1,7 @@
+{
+  "$extends": "minimal",
+  "icons": {
+    "close": "circle-x",
+    "logo": "./logo.svg"
+  }
+}

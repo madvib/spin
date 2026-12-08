@@ -25,6 +25,10 @@
     "./organization": {
       "default": "./src/organization.ts",
       "types": "./src/organization.ts"
+    },
+    "./icons": {
+      "default": "./src/icons.ts",
+      "types": "./src/icons.ts"
     }
   },
   "scripts": {

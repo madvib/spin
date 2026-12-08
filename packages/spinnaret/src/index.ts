@@ -28,3 +28,4 @@ export type { RecipeSection } from "./organization.ts";
 export { CSS_PROPS } from "./schema.ts";
 export type { Primitive } from "./schema.ts";
 export type { SlotPrimitiveDef } from "./slots.ts";
+export { closest } from "./diagnostics.ts";

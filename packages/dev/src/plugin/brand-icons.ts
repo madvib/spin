@@ -13,13 +13,13 @@ import { join } from "node:path";
 import type { IconResolver } from "@spinjs/spinnaret/icons";
 import { iconGlyph, installedIconSets } from "@spinjs/server/procedures";
 import { loadBrandMap, type BrandIconMap } from "@spinjs/server/project";
-import { closest } from "@spinjs/spinnaret/diagnostics";
+import { closest } from "@spinjs/spinnaret";
 
-/** A shipped library mapping: glyphs per semantic name per style. */
+/** A shipped library mapping: style suffixes per set. */
 export interface LibraryMapping {
   readonly set: string;
   readonly styles: readonly string[];
-  readonly tables: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  readonly suffixes: Readonly<Record<string, string>>;
 }
 
 /** What the plugin passes the icon compiler: resolution plus module text. */
@@ -35,18 +35,14 @@ export interface BrandIcons {
 export async function loadLibraryMapping(path: string): Promise<LibraryMapping> {
   const doc = JSON.parse(await readFile(path, "utf8")) as Record<string, unknown>;
   const styles = Array.isArray(doc["styles"]) ? (doc["styles"] as string[]) : [];
-  const tables: Record<string, Record<string, string>> = {};
-  for (const style of styles) {
-    const table = doc[style];
-    if (table !== undefined && typeof table === "object" && table !== null) {
-      tables[style] = Object.fromEntries(
-        Object.entries(table as Record<string, unknown>).filter(
-          (entry): entry is [string, string] => typeof entry[1] === "string",
-        ),
-      );
+  const raw = doc["suffixes"];
+  const suffixes: Record<string, string> = {};
+  if (raw !== undefined && typeof raw === "object" && raw !== null) {
+    for (const [style, suffix] of Object.entries(raw as Record<string, unknown>)) {
+      if (typeof suffix === "string") suffixes[style] = suffix;
     }
   }
-  return { set: typeof doc["set"] === "string" ? (doc["set"] as string) : "", styles, tables };
+  return { set: typeof doc["set"] === "string" ? (doc["set"] as string) : "", styles, suffixes };
 }
 
 type ParsedRef = { set: string; glyph: string } | { file: string };
@@ -121,11 +117,11 @@ export async function resolveBrandIcons(options: {
     }
     const set = parsed.set === "" ? found.map.library : parsed.set;
     const mapping = options.mappings[set];
-    const glyph = parsed.set === "" ? mapping?.tables[style]?.[name] : parsed.glyph;
-    if (glyph === undefined) {
-      return parsed.set === ""
-        ? { error: `"${name}" has no "${style}" glyph in "${set}".` }
-        : { error: `unreachable` };
+    const stem = parsed.set === "" ? parsed.glyph : parsed.glyph;
+    const suffix = parsed.set === "" ? (mapping?.suffixes[style] ?? "") : "";
+    const glyph = `${stem}${suffix}`;
+    if (parsed.set === "" && mapping !== undefined && mapping.suffixes[style] === undefined) {
+      return { error: `"${name}" has no "${style}" style in "${set}".` };
     }
     if (!installed.has(set)) {
       return { error: `"${set}" is not installed — add "@iconify-json/${set}".` };
@@ -145,10 +141,21 @@ export async function resolveBrandIcons(options: {
       const found = refOf(name);
       if (found === undefined) return null;
       const parsed = parseRef(found.ref);
-      if ("file" in parsed || parsed.set !== "") return [defaultStyle];
+      if ("file" in parsed) return [defaultStyle];
+      if (parsed.set !== "") {
+        const mapping = options.mappings[parsed.set];
+        if (mapping === undefined) return [defaultStyle];
+        return mapping.styles.filter((style) =>
+          iconGlyph(parsed.set, `${parsed.glyph}${mapping.suffixes[style] ?? ""}`) !== undefined,
+        );
+      }
       const mapping = options.mappings[found.map.library];
       if (mapping === undefined) return [];
-      return mapping.styles.filter((style) => mapping.tables[style]?.[name] !== undefined);
+      return mapping.styles.filter(
+        (style) =>
+          mapping.suffixes[style] !== undefined &&
+          iconGlyph(found.map.library, `${parsed.glyph}${mapping.suffixes[style]}`) !== undefined,
+      );
     },
     glyphFor: (name, style) => {
       const out = glyphFor(name, style);

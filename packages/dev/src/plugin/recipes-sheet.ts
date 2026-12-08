@@ -8,6 +8,7 @@ import {
   type ProjectCache,
   type ProjectOut,
 } from "@spinjs/spinnaret";
+import type { IconResolver } from "@spinjs/spinnaret/icons";
 import { extractScript, parse, type Node } from "@spinjs/components/runtime";
 import { expandExtends, type ThemeDocument } from "@spinjs/theme";
 
@@ -19,6 +20,8 @@ export interface RecipesSheetInput {
   readonly emitReset: boolean;
   /** The caller's compile memory, held across generates; required so no caller slow-paths by accident. */
   readonly cache: ProjectCache;
+  /** Brand icon resolver. Absent: icon() calls diagnose. */
+  readonly icons?: IconResolver;
 }
 
 export interface RecipesSheetOut {
@@ -176,6 +179,7 @@ export function compileRecipesSheet(input: RecipesSheetInput): RecipesSheetOut {
     Object.entries(input.themes).map(([name, doc]) => [name, expandExtends(doc)]),
   );
   const out = compileProject(files, themes, "migration", {
+    ...(input.icons === undefined ? {} : { icons: input.icons }),
     emitTheme: false,
     emitReset: input.emitReset,
     animationExists: (name) => KEYFRAME_NAMES.has(name),

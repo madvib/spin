@@ -5,7 +5,8 @@ import { compileRecipesSheet, throwOrReportRecipes } from "./recipes-sheet.ts";
 import { createProjectCache } from "@spinjs/spinnaret";
 import { spinAliases, spinWorkspaceRoot } from "./workspace-aliases.ts";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
-import { readdir } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { readdir, readFile } from "node:fs/promises";
 import { type ContentMap, checkStrictClasses, joinContent, scanContent } from "@spinjs/build";
 import {
   PRIMITIVE_SHEETS,
@@ -35,6 +36,8 @@ import {
   type SpinIntegration,
 } from "@spinjs/server/project";
 import type { ThemeDocument, TokenTree } from "@spinjs/theme";
+import type { BrandIconMap } from "@spinjs/server/project";
+import type { LibraryMapping } from "./brand-icons.ts";
 import {
   catalogUtilities,
   type SpinPluginOptions,
@@ -74,6 +77,7 @@ const VIRTUAL_ID = "/__uno.css";
  * script.
  */
 const VIRTUAL_TOKENS = "/__spin_tokens.ts";
+const VIRTUAL_ICONS = "/__spin_icons.ts";
 
 function studioPaths(apiBase: string | undefined): {
   readonly sideRoot: string;
@@ -124,6 +128,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
   // The generated brand tokens, held across generates: rebuilt on start
   // and on theme-file changes, served to `spin/tokens` imports in between.
   let cachedBrandTokens: { js: string; dts: string } | null | undefined;
+  let cachedBrandIcons: import("./brand-icons.ts").BrandIcons | null | undefined;
 
   /**
    * The project's theme inputs: integration documents over the disk brand,
@@ -166,6 +171,18 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
    * the stylesheet uses, so `spin/tokens` and the CSS never disagree.
    * Absent when the project serves no themes of its own.
    */
+  /** Icon size steps the merged tree states (the `icon` group's leaves). */
+  function iconSizesOf(tree: TokenTree): readonly string[] {
+    const group = (tree as readonly unknown[]).find(
+      (node): node is { kind: string; name: string; children?: readonly unknown[] } =>
+        typeof node === "object" && node !== null && (node as { name?: unknown }).name === "icon",
+    );
+    const children = group?.children ?? [];
+    return children
+      .map((child) => (child as { name?: unknown }).name)
+      .filter((name): name is string => typeof name === "string");
+  }
+
   async function mergedProjectTree(): Promise<TokenTree | undefined> {
     const { expandExtends, mergeThemeDocuments, parseTokens } = await import("@spinjs/theme");
     const { themes } = await loadThemes();
@@ -180,23 +197,48 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
   }
 
   /**
-   * Rebuild the brand tokens module and persist its editor copy. The
-   * virtual module serves authors at runtime; `spin/tokens.d.ts` serves
-   * editors at rest. Both derive from the same tree in one pass.
+   * Rebuild the brand tokens and icons modules and persist their editor
+   * copies. The virtual modules serve authors at runtime; `spin/*.d.ts`
+   * serves editors at rest. All derive from the project's themes and
+   * icon maps in one pass.
    */
   async function refreshBrandTokens(): Promise<void> {
     const { generateTokens } = await import("../theme.ts");
-    const { writeBrandTypes } = await import("@spinjs/server/project");
+    const { writeBrandFile } = await import("@spinjs/server/project");
+    const { resolveBrandIcons, loadLibraryMapping } = await import("./brand-icons.ts");
+    const { themes } = await loadThemes();
     const tree = await mergedProjectTree();
     if (tree === undefined) {
       cachedBrandTokens = null;
+      cachedBrandIcons = null;
       return;
     }
     const js = generateTokens(tree);
     const head = js.split("export const tokens")[0] ?? js;
     const dts = `declare module "spin/tokens" {\n${head}export const tokens: Tokens;\n}\n`;
     cachedBrandTokens = { js, dts };
-    await writeBrandTypes(root, dts);
+    await writeBrandFile(root, "tokens.d.ts", dts);
+    const starter = JSON.parse(
+      await readFile(new URL("../../icons/minimal.json", import.meta.url), "utf8"),
+    ) as BrandIconMap;
+    const mappings: Record<string, LibraryMapping> = {};
+    for (const file of await readdir(new URL("../../icons/", import.meta.url))) {
+      if (!file.endsWith(".json") || file === "minimal.json") continue;
+      const mapping = await loadLibraryMapping(
+        fileURLToPath(new URL(`../../icons/${file}`, import.meta.url)),
+      );
+      mappings[mapping.set] = mapping;
+    }
+    const sizes = iconSizesOf(tree);
+    const icons = await resolveBrandIcons({
+      root,
+      brands: Object.keys(themes),
+      starter,
+      mappings,
+      sizes,
+    });
+    cachedBrandIcons = icons;
+    await writeBrandFile(root, "icons.d.ts", icons.dts);
   }
 
   /** Make importers re-read the regenerated tokens module. */
@@ -205,7 +247,10 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     if (server === undefined) return;
     const modules = [...server.moduleGraph.urlToModuleMap.values()]
       .flatMap((entry) => (entry instanceof Set ? [...entry] : [entry]))
-      .filter((node) => (node as { url?: string }).url?.split("?")[0] === VIRTUAL_TOKENS);
+      .filter((node) => {
+        const url = (node as { url?: string }).url?.split("?")[0];
+        return url === VIRTUAL_TOKENS || url === VIRTUAL_ICONS;
+      });
     for (const node of modules) server.moduleGraph.invalidateModule(node as object);
   }
 
@@ -523,11 +568,15 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       if (!governed(rel)) continue;
       recipesFiles[rel] = text;
     }
+    if (cachedBrandIcons === undefined) await refreshBrandTokens();
     const recipes = compileRecipesSheet({
       files: recipesFiles,
       themes,
       emitReset: !(omitLayers ?? []).includes("reset"),
       cache: recipesCache,
+      ...(cachedBrandIcons === null || cachedBrandIcons === undefined
+        ? {}
+        : { icons: cachedBrandIcons.resolver }),
     });
     throwOrReportRecipes(recipes.diagnostics, {
       strict: options.strictClasses,
@@ -582,6 +631,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       cachedFiles = null;
       cachedSources = null;
       cachedBrandTokens = undefined;
+      cachedBrandIcons = undefined;
       await refreshBrandTokens();
     },
     watchChange(id: string) {
@@ -612,6 +662,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
         if (integrationChange) clearIntegrationCache(root);
         if (themeChange || integrationChange) {
           cachedBrandTokens = undefined;
+          cachedBrandIcons = undefined;
           void refreshBrandTokens().then(() => invalidateBrandTokens());
         }
         invalidateStylesheet();
@@ -619,6 +670,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     },
     resolveId(id: string, importer?: string) {
       if (id === "spin/tokens") return VIRTUAL_TOKENS;
+      if (id === "spin/icons") return VIRTUAL_ICONS;
       if (id === "uno.css" || id === "spin/styles.css" || id === "spin.css") {
         return VIRTUAL_ID;
       }
@@ -637,6 +689,10 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       if (id === VIRTUAL_TOKENS || cleanId === VIRTUAL_TOKENS) {
         if (cachedBrandTokens === undefined) await refreshBrandTokens();
         return cachedBrandTokens?.js ?? null;
+      }
+      if (id === VIRTUAL_ICONS || cleanId === VIRTUAL_ICONS) {
+        if (cachedBrandIcons === undefined) await refreshBrandTokens();
+        return cachedBrandIcons?.js ?? null;
       }
       if (
         cleanId.endsWith(".css") &&

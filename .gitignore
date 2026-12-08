@@ -39,6 +39,7 @@ apps/studio/visual/out-compact/
 apps/reference/spin/e2e-copy.json
 # Generated brand types (the plugin rewrites this on every dev/build start)
 **/spin/tokens.d.ts
+**/spin/icons.d.ts
 
 # Release tarballs (built by `bun run pack`, published, never tracked)
 dist-tarballs/

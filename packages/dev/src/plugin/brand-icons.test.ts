@@ -15,10 +15,7 @@ const STARTER: BrandIconMap = {
 const MAPPING = {
   set: "tabler",
   styles: ["outline", "filled"],
-  tables: {
-    outline: { close: "x", menu: "menu-2" },
-    filled: { close: "circle-x-filled" },
-  },
+  suffixes: { outline: "", filled: "-filled" },
 };
 
 test("brand icons resolve names through mappings to installed glyphs", async () => {
@@ -40,7 +37,7 @@ test("brand icons resolve names through mappings to installed glyphs", async () 
     const glyph = out.resolver.glyphFor("close", "outline");
     assert.ok("svg" in glyph, `close resolves: ${JSON.stringify(glyph)}`);
     deepStrictEqual(out.resolver.stylesFor("close"), ["outline", "filled"]);
-    deepStrictEqual(out.resolver.stylesFor("menu"), ["outline"]);
+    deepStrictEqual(out.resolver.stylesFor("menu"), ["outline", "filled"]);
     assert.ok(out.dts.includes('"close" | "menu"'), "union names the set");
     assert.ok(out.dts.includes("spin/icons"), "editors get a module");
     assert.ok(out.js.includes("baseIcon"), "runtime delegates");
@@ -54,5 +51,5 @@ test("library mappings load from shipped files", async () => {
     new URL("../../icons/tabler.json", import.meta.url).pathname,
   );
   deepStrictEqual(mapping.set, "tabler");
-  assert.ok(mapping.tables["outline"]?.["close"] === "x");
+  assert.ok(mapping.suffixes["filled"] === "-filled");
 });
