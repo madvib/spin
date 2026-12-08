@@ -1,5 +1,6 @@
 <script lang="ts">
 import { ch, ui } from "@spinjs/spinnaret/runtime";
+import { icon } from "spin/icons";
 import { tokens } from "@spinjs/theme/tokens";
 import { menu } from "@spinjs/components/menu";
 
@@ -16,7 +17,7 @@ const s = menu({});
     <span {...s.TriggerIndicator({
       base: ui({ display: "inline-block", flexShrink: 0, textStyle: "caption", color: tokens.color.text_muted, transitionProperty: "transform", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
       open: "rotate-180",
-    })}><span class="inline-block icon-sm i-lucide-chevron-down" aria-hidden="true"></span></span>
+    })}><span class={icon("chevron-down", { size: "sm" })} aria-hidden="true"></span></span>
   </button>
   <div {...s.Positioner({ base: ui({ position: "absolute", left: 0, zIndex: tokens.z_index.dropdown }) })}>
     <div {...s.Content({ base: ui({ width: ch(65), maxWidth: "100%", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[3], boxShadow: tokens.shadow.lg }) })}>

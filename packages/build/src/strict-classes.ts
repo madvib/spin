@@ -418,6 +418,7 @@ export function candidatesInFile(
 const CALL_HEADS = [
   "ui",
   "cx",
+  "icon",
   "button",
   "badge",
   "alert",

@@ -69,6 +69,7 @@ test("the build gate reads past typed calls in spin attrs and bags", async () =>
         `<div {...s.Root({ base: ui({ display: "flex" }) })}>`,
         `  <span class={\`bag-dead \${ui({ left: "1/2" })}\`}>x</span>`,
         `  <span class={ui({ width: "full" })}>y</span>`,
+        `  <span class={icon("chevron-down", { size: "sm" })}>z</span>`,
         `</div>`,
       ].join("\n"),
     ]]),
@@ -78,7 +79,9 @@ test("the build gate reads past typed calls in spin attrs and bags", async () =>
   });
   const dead = analysis.dead.map((entry) => entry.cls);
   ok(dead.includes("bag-dead"), "a static class beside a call still reports");
-  for (const fragment of ["ui({", "display:", "1/2", "full", "flex"]) {
+  for (
+    const fragment of ["ui({", "display:", "1/2", "full", "flex", "chevron-down", "sm"]
+  ) {
     ok(!dead.includes(fragment), `a typed-call fragment never reports: ${fragment}`);
   }
 });
