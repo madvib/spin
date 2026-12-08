@@ -39,6 +39,7 @@
  * a theme must not be restyled by the theme it is saving.
  */
 
+import { icon } from "spin/icons";
 import { createEffect, createSignal, For, Show } from "solid-js";
 import {
   activeName,
@@ -226,7 +227,7 @@ export default function TopBar() {
           >
             <span
               class={cx(
-                "i-lucide-lock",
+                icon("lock", { size: "sm" }),
                 ui({
                   display: "inline-block",
                   verticalAlign: em(-0.125),
@@ -271,7 +272,7 @@ export default function TopBar() {
               >
                 <span
                   class={cx(
-                    "i-lucide-sparkles",
+                    icon("sparkles", { size: "sm" }),
                     ui({
                       display: "inline-block",
                       verticalAlign: em(-0.125),
@@ -392,7 +393,7 @@ export default function TopBar() {
                   >
                     <span
                       class={cx(
-                        "i-lucide-refresh-cw",
+                        icon("refresh-cw"),
                         ui({
                           display: "inline-block",
                           flexShrink: 0,
@@ -442,7 +443,7 @@ export default function TopBar() {
                   >
                     <span
                       class={cx(
-                        "i-lucide-eraser",
+                        icon("eraser"),
                         ui({
                           display: "inline-block",
                           flexShrink: 0,
@@ -496,7 +497,7 @@ export default function TopBar() {
                 >
                   <span
                     class={cx(
-                      "i-lucide-undo-2",
+                      icon("undo-2"),
                       ui({
                         display: "inline-block",
                         flexShrink: 0,
@@ -550,7 +551,7 @@ export default function TopBar() {
                 >
                   <span
                     class={cx(
-                      "i-lucide-redo-2",
+                      icon("redo-2"),
                       ui({
                         display: "inline-block",
                         flexShrink: 0,
@@ -603,7 +604,7 @@ export default function TopBar() {
                 >
                   <span
                     class={cx(
-                      "i-lucide-save",
+                      icon("save"),
                       ui({
                         display: "inline-block",
                         flexShrink: 0,

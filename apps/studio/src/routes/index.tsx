@@ -4,6 +4,7 @@
  * Components (Primitives & Machines), and Diagnostics health.
  */
 
+import { icon } from "spin/icons";
 import {
   createEffect,
   createMemo,
@@ -354,7 +355,7 @@ export default function OverviewPage() {
                 <span class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
                   <span
                     class={cx(
-                      "i-lucide-activity",
+                      icon("activity"),
                       ui({
                         display: "inline-block",
                         verticalAlign: em(-0.125),
@@ -391,7 +392,7 @@ export default function OverviewPage() {
                 <span class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
                   <span
                     class={cx(
-                      "i-lucide-layout-grid",
+                      icon("layout-grid"),
                       ui({
                         display: "inline-block",
                         verticalAlign: em(-0.125),
@@ -429,7 +430,7 @@ export default function OverviewPage() {
                 <span class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
                   <span
                     class={cx(
-                      "i-lucide-eye",
+                      icon("eye"),
                       ui({
                         display: "inline-block",
                         verticalAlign: em(-0.125),
@@ -777,7 +778,7 @@ function BrandStage(props: {
             <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
               <span
                 class={cx(
-                  "i-lucide-palette",
+                  icon("palette"),
                   ui({
                     display: "inline-block",
                     verticalAlign: em(-0.125),
@@ -979,7 +980,7 @@ function ConcernCard(props: {
             <span class={ui({ minWidth: 0 })}>{props.title}</span>
             <span
               class={cx(
-                "i-lucide-arrow-up-right",
+                icon("arrow-up-right", { size: "sm" }),
                 ui({
                   display: "inline-block",
                   verticalAlign: em(-0.125),
@@ -1408,7 +1409,7 @@ function IconsGroupCard(props: { steps: readonly TokenRow[] }) {
           <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
             <span
               class={cx(
-                "i-lucide-sparkles",
+                icon("sparkles"),
                 ui({
                   display: "inline-block",
                   verticalAlign: em(-0.125),
@@ -1420,7 +1421,7 @@ function IconsGroupCard(props: { steps: readonly TokenRow[] }) {
             />
             <span
               class={cx(
-                "i-lucide-palette",
+                icon("palette"),
                 ui({
                   display: "inline-block",
                   verticalAlign: em(-0.125),
@@ -1432,7 +1433,7 @@ function IconsGroupCard(props: { steps: readonly TokenRow[] }) {
             />
             <span
               class={cx(
-                "i-lucide-type",
+                icon("type"),
                 ui({
                   display: "inline-block",
                   verticalAlign: em(-0.125),
@@ -1444,7 +1445,7 @@ function IconsGroupCard(props: { steps: readonly TokenRow[] }) {
             />
             <span
               class={cx(
-                "i-lucide-layers",
+                icon("layers"),
                 ui({
                   display: "inline-block",
                   verticalAlign: em(-0.125),
@@ -1456,7 +1457,7 @@ function IconsGroupCard(props: { steps: readonly TokenRow[] }) {
             />
             <span
               class={cx(
-                "i-lucide-shield-check",
+                icon("shield-check"),
                 ui({
                   display: "inline-block",
                   verticalAlign: em(-0.125),

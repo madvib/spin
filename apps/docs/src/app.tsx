@@ -7,6 +7,7 @@
  * - `pages/studio.tsx` is `/studio`
  * - `pages/[...all].tsx` is the catch-all 404 route
  */
+import { icon } from "spin/icons";
 import { A, Navigate, Router, useLocation, useNavigate } from "@solidjs/router";
 import type { RouteDefinition, RouteSectionProps } from "@solidjs/router";
 import type { JSX } from "solid-js";
@@ -322,7 +323,7 @@ function TopNav(props: {
         >
           <span
             class={cx(
-              "i-lucide-search",
+              icon("search", { size: "sm" }),
               ui({
                 display: "inline-block",
                 verticalAlign: em(-0.125),
@@ -390,7 +391,7 @@ function TopNav(props: {
         )}
       >
         <span
-          class={props.mobileNavOpen ? "i-lucide-x icon-sm" : "i-lucide-menu icon-sm"}
+          class={props.mobileNavOpen ? icon("close", { size: "sm" }) : icon("menu", { size: "sm" })}
           aria-hidden="true"
         />
       </button>
@@ -557,7 +558,7 @@ function Layout(props: RouteSectionProps): JSX.Element {
               >
                 <span
                   class={cx(
-                    "i-lucide-search",
+                    icon("search", { size: "sm" }),
                     ui({
                       display: "inline-block",
                       verticalAlign: em(-0.125),

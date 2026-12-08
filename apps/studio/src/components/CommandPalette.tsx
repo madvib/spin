@@ -8,6 +8,7 @@
  * the rows mean.
  */
 
+import { icon } from "spin/icons";
 import { createEffect, createMemo, createSignal, onCleanup, Show } from "solid-js";
 import { useNavigate } from "@solidjs/router";
 import { useSpinController } from "@spinjs/components/solid";
@@ -241,7 +242,7 @@ export default function CommandPalette() {
         >
           <span
             class={cx(
-              "i-lucide-search",
+              icon("search"),
               ui({ height: tokens.spacing[4], width: tokens.spacing[4], flexShrink: 0 }),
             )}
             aria-hidden="true"

@@ -5,6 +5,7 @@
  * Each example renders as a live `<Specimen>`: the component as a consumer
  * writes it, the markup behind it, and the copy control for the markup.
  */
+import { icon } from "spin/icons";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import {
@@ -219,8 +220,8 @@ export default function ComponentPage(): JSX.Element {
                   <span
                     class={
                       copiedPrimitiveCli()
-                        ? cx("i-lucide-check icon-sm", ui({ color: tokens.color.semantic.success }))
-                        : "i-lucide-copy icon-sm"
+                        ? cx(icon("check", { size: "sm" }), ui({ color: tokens.color.semantic.success }))
+                        : icon("copy", { size: "sm" })
                     }
                     aria-hidden="true"
                   />
@@ -568,8 +569,8 @@ function MachineDetail(props: { name: string; prev?: string; next?: string }): J
             <span
               class={
                 copiedCli()
-                  ? cx("i-lucide-check icon-sm", ui({ color: tokens.color.semantic.success }))
-                  : "i-lucide-copy icon-sm"
+                  ? cx(icon("check", { size: "sm" }), ui({ color: tokens.color.semantic.success }))
+                  : icon("copy", { size: "sm" })
               }
               aria-hidden="true"
             />

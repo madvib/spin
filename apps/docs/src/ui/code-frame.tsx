@@ -2,6 +2,7 @@
  * Syntax-highlighted code block with a header bar (filename or language tag)
  * and an always-available copy control.
  */
+import { icon } from "spin/icons";
 import { createMemo, createSignal, For, onCleanup, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { CODE_INK, tokenizeCode } from "@spinjs/kit";
@@ -93,8 +94,8 @@ export function CodeFrame(props: {
             <span
               class={
                 copied()
-                  ? cx("i-lucide-check icon-sm", ui({ color: tokens.color.primary }))
-                  : "i-lucide-copy icon-sm"
+                  ? cx(icon("check", { size: "sm" }), ui({ color: tokens.color.primary }))
+                  : icon("copy", { size: "sm" })
               }
               aria-hidden="true"
             />

@@ -26,6 +26,7 @@ export async function loadBrandMap(
   const layers: Record<string, unknown>[] = [];
   let current: string | undefined = brand;
   const seen = new Set<string>();
+  let top = true;
   while (current !== undefined && current !== "minimal") {
     if (seen.has(current)) {
       throw new Error(`[spin] icons.json $extends cycle at "${current}".`);
@@ -38,8 +39,12 @@ export async function loadBrandMap(
         unknown
       >;
     } catch {
+      // A brand without a map is the starter; a chain that points at a
+      // missing map is a typo and fails aloud.
+      if (top) return { ...starter, icons: { ...starter.icons } };
       throw new Error(`[spin] brand "${current}" has no spin/${current}/icons.json.`);
     }
+    top = false;
     layers.push(doc);
     const parent = doc["$extends"];
     current = typeof parent === "string" ? parent : undefined;

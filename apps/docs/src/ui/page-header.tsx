@@ -2,6 +2,7 @@
  * Standard header for `/docs/*` pages: subgroup eyebrow, h1, lede, and
  * Markdown-for-Agents controls (`Copy Markdown` and `View .md`).
  */
+import { icon } from "spin/icons";
 import { A, useLocation } from "@solidjs/router";
 import { createSignal, onCleanup, Show } from "solid-js";
 import type { JSX } from "solid-js";
@@ -167,7 +168,7 @@ export function PageHeader(props: {
               >
                 <span
                   class={cx(
-                    "i-lucide-play",
+                    icon("play", { size: "sm" }),
                     ui({
                       display: "inline-block",
                       verticalAlign: em(-0.125),
@@ -199,8 +200,8 @@ export function PageHeader(props: {
             <span
               class={
                 copiedMd()
-                  ? cx("i-lucide-check icon-sm", ui({ color: tokens.color.primary }))
-                  : "i-lucide-file-text icon-sm"
+                  ? cx(icon("check", { size: "sm" }), ui({ color: tokens.color.primary }))
+                  : icon("file-text", { size: "sm" })
               }
               aria-hidden="true"
             />

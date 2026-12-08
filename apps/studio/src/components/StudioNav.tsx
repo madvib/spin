@@ -11,6 +11,7 @@
  * and the dismiss; the cards are the studio's own links, slotted into the
  * menu's content, so they carry descriptions and icons no menu row can.
  */
+import { icon } from "spin/icons";
 import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
 import { A, useLocation } from "@solidjs/router";
 import { useSpinController } from "@spinjs/components/solid";
@@ -160,7 +161,7 @@ const COMPONENT_CARDS: readonly OwnedCard[] = [
     href: "/components",
     value: "/components",
     label: "All",
-    icon: "i-lucide-layout-dashboard",
+    icon: icon("layout-dashboard"),
     description: "Every CSS primitive and .spin component",
     badge: () => {
       const counts = componentCounts();
@@ -171,7 +172,7 @@ const COMPONENT_CARDS: readonly OwnedCard[] = [
     href: "/components?kind=css",
     value: "/components?kind=css",
     label: "CSS Primitives",
-    icon: "i-lucide-box",
+    icon: icon("box"),
     description: "Zero-JS HTML element styles and token reads",
     badge: () => {
       const counts = componentCounts();
@@ -182,7 +183,7 @@ const COMPONENT_CARDS: readonly OwnedCard[] = [
     href: "/components?kind=spin",
     value: "/components?kind=spin",
     label: ".spin Components",
-    icon: "i-lucide-square-mouse-pointer",
+    icon: icon("square-mouse-pointer"),
     description: "Multi-part and statechart-driven .spin SFCs",
     badge: () => {
       const counts = componentCounts();
@@ -516,7 +517,7 @@ export default function StudioNav() {
                 <span>{group()[1]}</span>
                 <span
                   class={cx(
-                    "i-lucide-chevron-down",
+                    icon("chevron-down", { size: "sm" }),
                     ui({
                       display: "inline-block",
                       verticalAlign: em(-0.125),
@@ -609,7 +610,7 @@ export default function StudioNav() {
                 <span>{leaf().label}</span>
                 <span
                   class={cx(
-                    "i-lucide-chevron-down",
+                    icon("chevron-down", { size: "sm" }),
                     ui({
                       display: "inline-block",
                       verticalAlign: em(-0.125),
@@ -722,7 +723,7 @@ export default function StudioNav() {
                 <span>{componentKind()?.label ?? "All"}</span>
                 <span
                   class={cx(
-                    "i-lucide-chevron-down",
+                    icon("chevron-down", { size: "sm" }),
                     ui({
                       display: "inline-block",
                       verticalAlign: em(-0.125),

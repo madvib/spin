@@ -27,6 +27,7 @@
  * value is an offer.
  */
 
+import { icon } from "spin/icons";
 import { A } from "@solidjs/router";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { themeText } from "../lib/store.ts";
@@ -156,7 +157,7 @@ export default function Checks() {
       >
         <span
           class={`inline-block shrink-0 icon-md ${
-            findings().length > 0 ? "i-lucide-shield-alert" : "i-lucide-shield-check"
+            findings().length > 0 ? icon("shield-alert") : icon("shield-check")
           }`}
           aria-hidden="true"
         />

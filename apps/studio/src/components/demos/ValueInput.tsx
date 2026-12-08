@@ -1,3 +1,4 @@
+import { icon } from "spin/icons";
 import { createEffect, createMemo, createSignal, For, Match, on, Show, Switch } from "solid-js";
 import { useSpinController } from "@spinjs/components/solid";
 import { combobox } from "@spinjs/components/combobox";
@@ -329,7 +330,7 @@ function ResetButton(props: {
         props.onCommit(value);
       }}
     >
-      <span class="i-lucide-undo-2" aria-hidden="true" />
+      <span class={icon("undo-2")} aria-hidden="true" />
     </button>
   );
 }

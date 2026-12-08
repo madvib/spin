@@ -2,6 +2,7 @@
   "$extends": "minimal",
   "icons": {
     "close": "circle-x",
+    "cog": "lucide:cog",
     "logo": "./logo.svg"
   }
 }

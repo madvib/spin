@@ -1,3 +1,4 @@
+import { icon } from "spin/icons";
 import { createMemo, createSignal, For, Show, type JSX } from "solid-js";
 import ValueInput from "../components/demos/ValueInput.tsx";
 import ScaleBar from "../components/demos/ScaleBar.tsx";
@@ -200,7 +201,7 @@ export default function SpacingPage() {
     {
       id: "inspector",
       label: "Inspector",
-      icon: "i-lucide-sliders-horizontal",
+      icon: icon("sliders-horizontal"),
       content: inspector,
     },
   ];

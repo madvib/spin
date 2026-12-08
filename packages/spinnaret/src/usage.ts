@@ -130,9 +130,11 @@ export interface HelperEnv {
   readonly aliases: ReadonlyMap<string, ImportAlias>;
 }
 
-/** Helper sources the compiler reads: our packages, or a path beside the importer. */
+/** Helper sources the compiler reads: our packages and virtuals, or a path beside the importer. */
 export function isAcceptedHelperSource(source: string): boolean {
-  return source.startsWith("@spinjs/") || source.startsWith(".");
+  return (
+    source.startsWith("@spinjs/") || source.startsWith("spin/") || source.startsWith(".")
+  );
 }
 
 /** Static outcomes of one value: absent contributes none, oneOf its members. */

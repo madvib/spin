@@ -1,3 +1,4 @@
+import { icon } from "spin/icons";
 import { createMemo, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import ValueInput from "../components/demos/ValueInput.tsx";
@@ -212,7 +213,7 @@ export default function StylePage() {
     {
       id: "overview",
       label: "Overview",
-      icon: "i-lucide-shapes",
+      icon: icon("shapes"),
       content: () => (
         <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4] })}>
           {readOnly()}
@@ -230,7 +231,7 @@ export default function StylePage() {
     {
       id: "inspector",
       label: "Inspector",
-      icon: "i-lucide-sliders-horizontal",
+      icon: icon("sliders-horizontal"),
       content: () => (
         <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4] })}>
           {readOnly()}

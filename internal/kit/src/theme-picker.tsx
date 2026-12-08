@@ -15,6 +15,7 @@
  * Palette, Density — so the docs can demonstrate the full composition while
  * project apps keep the single theme control.
  */
+import { icon } from "spin/icons";
 import { createEffect, createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { attachPopover, type PopoverApi } from "@spinjs/components/popover";
@@ -204,7 +205,7 @@ export function ThemePicker(props: ThemePickerProps = {}): JSX.Element {
             </Show>
             <span
               class={cx(
-                "i-lucide-chevron-down",
+                icon("chevron-down", { size: "sm" }),
                 ui({
                   display: "inline-block",
                   verticalAlign: em(-0.125),

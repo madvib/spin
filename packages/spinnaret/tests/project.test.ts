@@ -739,6 +739,24 @@ test("a theme edit re-resolves against the live theme, not the cache", () => {
   );
 });
 
+test("icon() calls from the spin/icons virtual emit mask rules", () => {
+  const files = {
+    "src/app.ts": `import { icon } from "spin/icons";\nexport const a = icon("close");\n`,
+  };
+  const out = compileProject(files, { minimal: minimalLanguage as never }, "migration", {
+    icons: {
+      names: new Set(["close"]),
+      defaultStyle: "outline",
+      closestName: () => "close",
+      stylesFor: () => ["outline"],
+      glyphFor: () => ({ svg: "<path/>", viewBox: "0 0 24 24" }),
+      sizeExists: (size) => size === "md",
+      sizes: ["md"],
+    },
+  });
+  assert.ok(out.css.includes(".ic-close-outline-md{"), "virtual import emits");
+});
+
 test("icon() calls emit mask rules through the brand resolver", () => {
   const files = {
     "src/app.ts": `import { icon } from "@spinjs/spinnaret";\nexport const a = icon("close");\nexport const b = icon("nope");\n`,

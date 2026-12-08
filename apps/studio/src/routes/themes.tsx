@@ -1,3 +1,4 @@
+import { icon } from "spin/icons";
 import { For, Show, type JSX } from "solid-js";
 import { A, useLocation } from "@solidjs/router";
 import { hostPath } from "../lib/client.ts";
@@ -92,12 +93,12 @@ export function TokenGroupNav(props: { extra?: JSX.Element }) {
 export const GROUPS: ReadonlyArray<
   readonly [path: string, label: string, icon: string, description: string]
 > = [
-  ["/tokens/colors", "Color", "i-lucide-palette", "Roles, ramps, and contrast floors"],
-  ["/tokens/type", "Type", "i-lucide-type", "Faces, styles, and scales"],
-  ["/tokens/spacing", "Spacing", "i-lucide-ruler", "Scale steps and breakpoints"],
-  ["/tokens/style", "Style", "i-lucide-contrast", "Radius, elevation, borders, and focus"],
-  ["/tokens/motion", "Motion", "i-lucide-square-play", "Durations, easings, and transitions"],
-  ["/tokens/icons", "Icons", "i-lucide-layers", "Glyph library and saved icons"],
+  ["/tokens/colors", "Color", icon("palette"), "Roles, ramps, and contrast floors"],
+  ["/tokens/type", "Type", icon("type"), "Faces, styles, and scales"],
+  ["/tokens/spacing", "Spacing", icon("ruler"), "Scale steps and breakpoints"],
+  ["/tokens/style", "Style", icon("contrast"), "Radius, elevation, borders, and focus"],
+  ["/tokens/motion", "Motion", icon("square-play"), "Durations, easings, and transitions"],
+  ["/tokens/icons", "Icons", icon("layers"), "Glyph library and saved icons"],
 ];
 
 export default function ThemesLayout(props: { children?: JSX.Element }) {

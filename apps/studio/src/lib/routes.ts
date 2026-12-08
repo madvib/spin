@@ -1,3 +1,4 @@
+import { icon } from "spin/icons";
 /**
  * The studio's routes, as one table.
  *
@@ -48,21 +49,21 @@ export const ROUTES = [
   {
     path: "/",
     label: "Overview",
-    icon: "i-lucide-loader-pinwheel",
+    icon: icon("loader-pinwheel"),
     description: "Project dashboard: active brand, token groups, components, and diagnostics",
     place: "mark",
   },
   {
     path: "/brand",
     label: "Brand",
-    icon: "i-lucide-layers",
+    icon: icon("layers"),
     description: "Brand identity, parent design language, authored layers, and facets",
     place: "concern",
   },
   {
     path: "/tokens",
     label: "Tokens",
-    icon: "i-lucide-palette",
+    icon: icon("palette"),
     description: "Color, type, spacing, style, motion, and icon tokens",
     place: "concern",
     owns: [["color"], ["font"], ["icon"], ["motion"], ["spacing"], ["breakpoint"], ["radius"], ["shadow"], ["z-index"], ["opacity"], ["border"], [
@@ -73,7 +74,7 @@ export const ROUTES = [
   {
     path: "/components",
     label: "Components",
-    icon: "i-lucide-layout-dashboard",
+    icon: icon("layout-dashboard"),
     description: "Primitives and machine components",
     place: "concern",
     children: ["", "/:name"],
@@ -81,27 +82,27 @@ export const ROUTES = [
   {
     path: "/diagnostics",
     label: "Diagnostics",
-    icon: "i-lucide-list-checks",
+    icon: icon("list-checks"),
     description: "Theme contract checks, source lints, and shortcut opportunities",
     place: "concern",
   },
   {
     path: "/inbox",
     label: "Inbox",
-    icon: "i-lucide-inbox",
+    icon: icon("inbox"),
     description: "Annotated UI issues queued for coding agents",
   },
   {
     path: "/preferences",
     label: "Preferences",
-    icon: "i-lucide-settings",
+    icon: icon("settings"),
     description: "Project wiring and studio behavior",
     place: "foot",
   },
   {
     path: "/init",
     label: "Create your brand",
-    icon: "i-lucide-sparkles",
+    icon: icon("sparkles"),
     description: "The init sequence: brand, language, palette, type",
   },
 ] as const satisfies readonly StudioRoute[];

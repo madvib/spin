@@ -14,6 +14,7 @@
  * stops and the direction are read as the fill they make.
  */
 
+import { icon } from "spin/icons";
 import { For, Show } from "solid-js";
 import type { Composite, CompositeLadders, GradientStop } from "../../lib/tokens.ts";
 import { ColourField, TextField } from "./CompositeEditor.tsx";
@@ -115,7 +116,7 @@ export default function GradientEditor(props: {
               >
                 <span
                   class={cx(
-                    "i-lucide-trash-2",
+                    icon("trash", { size: "sm" }),
                     ui({
                       display: "inline-block",
                       verticalAlign: em(-0.125),

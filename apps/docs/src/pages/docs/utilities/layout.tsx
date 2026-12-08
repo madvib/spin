@@ -1,6 +1,7 @@
 /**
  * Layout: spacing, responsive behavior, positioning, anchors, and control escape.
  */
+import { icon } from "spin/icons";
 import { A } from "@solidjs/router";
 import { createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
@@ -16,9 +17,9 @@ interface IconStep {
 }
 
 const ICON_STEPS: readonly IconStep[] = [
-  { sizeClass: "icon-sm", glyphClass: "i-lucide-compass", label: "Compact inline glyph" },
-  { sizeClass: "icon-md", glyphClass: "i-lucide-layers", label: "Default control glyph" },
-  { sizeClass: "icon-lg", glyphClass: "i-lucide-sparkles", label: "Section header glyph" },
+  { sizeClass: "icon-sm", glyphClass: icon("compass"), label: "Compact inline glyph" },
+  { sizeClass: "icon-md", glyphClass: icon("layers"), label: "Default control glyph" },
+  { sizeClass: "icon-lg", glyphClass: icon("sparkles"), label: "Section header glyph" },
 ];
 
 type PreviewWidth = "compact" | "sm" | "md" | "lg";

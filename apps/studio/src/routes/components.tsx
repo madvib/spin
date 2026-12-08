@@ -1,5 +1,6 @@
 /** The component library's navigation, shared by the gallery and the workbench. */
 
+import { icon } from "spin/icons";
 import { createEffect, createMemo, createSignal, For, Match, Show, Switch } from "solid-js";
 import type { JSX } from "solid-js";
 import { A, useLocation } from "@solidjs/router";
@@ -146,7 +147,7 @@ export function ComponentNav() {
         >
           <span
             class={cx(
-              "i-lucide-search",
+              icon("search", { size: "sm" }),
               ui({
                 display: "inline-block",
                 verticalAlign: em(-0.125),

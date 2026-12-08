@@ -3,6 +3,7 @@
  * subgrouped `/docs/*` handbook rail, and the unified `/components/*`
  * taxonomy rail.
  */
+import { icon } from "@spinjs/spinnaret/runtime";
 import { COMPONENT_ICONS, UNIFIED_COMPONENT_GROUPS } from "@spinjs/components";
 import { primitiveContracts, primitiveElements, PRIMITIVE_SHEETS } from "@spinjs/preset";
 
@@ -366,8 +367,8 @@ function unifiedHref(member: string): string {
 }
 function unifiedIcon(member: string): string {
   const bare = member.replace(/^component-/, "");
-  if (MACHINES.has(bare)) return COMPONENT_ICONS[bare] ?? "i-lucide-box";
-  return primitiveElements.find((element) => element.name === bare)?.icon ?? "i-lucide-box";
+  if (MACHINES.has(bare)) return COMPONENT_ICONS[bare] ?? icon("box");
+  return primitiveElements.find((element) => element.name === bare)?.icon ?? icon("box");
 }
 function unifiedKnown(member: string): boolean {
   const bare = member.replace(/^component-/, "");

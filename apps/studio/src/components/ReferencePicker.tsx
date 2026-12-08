@@ -1,3 +1,4 @@
+import { icon } from "spin/icons";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { humanName } from "../lib/colors.ts";
 import { cx, em, ui } from "@spinjs/spinnaret/runtime";
@@ -127,7 +128,7 @@ export function ReferencePicker(props: {
             >
               <span
                 class={cx(
-                  "i-lucide-x",
+                  icon("close", { size: "sm" }),
                   ui({
                     display: "inline-block",
                     verticalAlign: em(-0.125),

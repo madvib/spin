@@ -1,5 +1,6 @@
 /** One component: live specimens in the stage, its contract and tokens in the dock. */
 
+import { icon } from "spin/icons";
 import {
   createEffect,
   createMemo,
@@ -681,20 +682,20 @@ export default function ComponentPage() {
     {
       id: "tokens",
       label: "Tokens",
-      icon: "i-lucide-sliders-horizontal",
+      icon: icon("sliders-horizontal"),
       badge: declaredTokens().length > 0 ? declaredTokens().length : undefined,
       content: tokensContent,
     },
     {
       id: "contract",
       label: "Contract",
-      icon: "i-lucide-code-2",
+      icon: icon("code"),
       content: contractContent,
     },
     {
       id: "source",
       label: "Source",
-      icon: "i-lucide-file-code",
+      icon: icon("file-code"),
       content: sourceContent,
     },
   ];

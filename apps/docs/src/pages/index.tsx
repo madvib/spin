@@ -1,4 +1,5 @@
 // Docs landing page: full-bleed orb-weaver canvas with single-stage threshold-scroll carousel, compact w-fit specimens, live component preview HoverCards, and tiny FAB.
+import { icon } from "spin/icons";
 import { createEffect, createSignal, For, Match, onCleanup, onMount, Show, Switch } from "solid-js";
 import type { JSX } from "solid-js";
 import { A, useNavigate } from "@solidjs/router";
@@ -79,7 +80,7 @@ function machineTile(tile: (typeof MACHINE_TILES)[number]): HoverTileSpec {
   return {
     name: tile.name,
     href: `/components/machine-${tile.name}`,
-    icon: COMPONENT_ICONS[tile.name] ?? "i-lucide-box",
+    icon: COMPONENT_ICONS[tile.name] ?? icon("box"),
     mountHtml: `<${tile.name}-${tile.stem}></${tile.name}-${tile.stem}>`,
     meta: "state machine",
   };
@@ -950,8 +951,8 @@ export default function Home(): JSX.Element {
                   <span
                     class={
                       copiedCmd()
-                        ? "inline-block h-4 w-4 shrink-0 i-lucide-check text-semantic-success"
-                        : "inline-block h-4 w-4 shrink-0 i-lucide-copy text-muted"
+                        ? cx(icon("check", { size: "sm" }), "inline-block shrink-0 text-semantic-success")
+                        : cx(icon("copy", { size: "sm" }), "inline-block shrink-0 text-muted")
                     }
                     aria-hidden="true"
                   />
@@ -1915,7 +1916,7 @@ export default function Home(): JSX.Element {
                       <span class={ui({ textStyle: "code" })}>{tile.name}</span>
                       <span
                         class={cx(
-                          "i-lucide-arrow-up-right",
+                          icon("arrow-up-right"),
                           ui({
                             display: "inline-block",
                             height: tokens.spacing[3],

@@ -2,6 +2,7 @@
  * One example, as a reader meets it: the specimen, the markup that produced
  * it, and the copy control for the markup.
  */
+import { icon } from "spin/icons";
 import { createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import {
@@ -266,7 +267,7 @@ export function Specimen(props: SpecimenProps): JSX.Element {
           >
             <i
               class={
-                copied() ? "i-lucide-check icon-sm text-semantic-success" : "i-lucide-copy icon-sm"
+                copied() ? cx(icon("check", { size: "sm" }), "text-semantic-success") : icon("copy", { size: "sm" })
               }
               aria-hidden="true"
             />

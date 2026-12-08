@@ -3,6 +3,7 @@
  * in a fullscreen Jibe embed. Host picks framework + example; the embed
  * owns chrome, view, and preview mode internally.
  */
+import { icon } from "spin/icons";
 import { createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import {
@@ -89,7 +90,7 @@ export default function PlaygroundPage(): JSX.Element {
             >
               <span
                 class={cx(
-                  "i-lucide-sparkles",
+                  icon("sparkles", { size: "sm" }),
                   ui({
                     display: "inline-block",
                     verticalAlign: em(-0.125),
@@ -102,7 +103,7 @@ export default function PlaygroundPage(): JSX.Element {
               <span>{current().title}</span>
               <span
                 class={cx(
-                  "i-lucide-chevron-down",
+                  icon("chevron-down", { size: "sm" }),
                   ui({
                     display: "inline-block",
                     verticalAlign: em(-0.125),
@@ -186,7 +187,7 @@ export default function PlaygroundPage(): JSX.Element {
                       <Show when={preset() === index()}>
                         <span
                           class={cx(
-                            "i-lucide-check",
+                            icon("check", { size: "sm" }),
                             ui({
                               display: "inline-block",
                               verticalAlign: em(-0.125),
@@ -284,7 +285,7 @@ export default function PlaygroundPage(): JSX.Element {
           >
             <span
               class={cx(
-                "i-lucide-loader-circle",
+                icon("loader-circle", { size: "sm" }),
                 ui({
                   display: "inline-block",
                   verticalAlign: em(-0.125),

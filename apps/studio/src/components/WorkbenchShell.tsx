@@ -6,6 +6,7 @@
  * over the preview, so a live app in 0.4.0 lands in the same centre slot
  * without the chrome moving.
  */
+import { icon } from "spin/icons";
 import { createSignal, For, onCleanup, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { activeMode } from "../lib/store.ts";
@@ -325,7 +326,7 @@ export function WorkbenchShell(props: {
               >
                 <span
                   class={cx(
-                    "i-lucide-panel-left",
+                    icon("panel-left", { size: "sm" }),
                     ui({
                       display: "inline-block",
                       verticalAlign: em(-0.125),
@@ -348,7 +349,7 @@ export function WorkbenchShell(props: {
               >
                 <span
                   class={cx(
-                    "i-lucide-panel-right",
+                    icon("panel-right", { size: "sm" }),
                     ui({
                       display: "inline-block",
                       verticalAlign: em(-0.125),

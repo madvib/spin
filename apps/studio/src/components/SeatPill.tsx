@@ -7,6 +7,7 @@
  * names the seat, and its hover card carries the facts the bar used to
  * narrate: counts, file state, scope, and design language.
  */
+import { icon } from "spin/icons";
 import { createEffect, Show } from "solid-js";
 import {
   activeBrand,
@@ -156,7 +157,7 @@ export default function SeatPill() {
             fallback={
               <span
                 class={cx(
-                  "i-lucide-info",
+                  icon("info", { size: "sm" }),
                   ui({
                     display: "inline-block",
                     verticalAlign: em(-0.125),
@@ -169,7 +170,7 @@ export default function SeatPill() {
           >
             <span
               class={cx(
-                "i-lucide-lock",
+                icon("lock", { size: "sm" }),
                 ui({
                   display: "inline-block",
                   verticalAlign: em(-0.125),

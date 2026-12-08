@@ -7,6 +7,7 @@
  * they live here once: a page that marks its sections differently from the
  * next page is a page that reads as a different product.
  */
+import { icon } from "spin/icons";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { CODE_INK, tokenizeCode } from "./specimen.tsx";
@@ -136,7 +137,7 @@ export function Section(props: {
                 >
                   <span
                     class={cx(
-                      "i-lucide-info",
+                      icon("info"),
                       ui({ display: "inline-block", flexShrink: 0, textStyle: "code" }),
                     )}
                     aria-hidden="true"

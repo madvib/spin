@@ -1,6 +1,7 @@
 /**
  * Studio Inbox: local annotated UI issues stored in `.spin/issues.json`.
  */
+import { icon } from "spin/icons";
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import { spinClient } from "../lib/client.ts";
 import { cx, em, ui } from "@spinjs/spinnaret/runtime";
@@ -172,7 +173,7 @@ export default function InboxPage() {
               >
                 <span
                   class={cx(
-                    "i-lucide-inbox",
+                    icon("inbox", { size: "lg" }),
                     ui({
                       display: "inline-block",
                       verticalAlign: em(-0.125),

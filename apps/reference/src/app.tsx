@@ -1,3 +1,4 @@
+import { icon } from "spin/icons";
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import { cx, neg, rem, ui, vh } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
@@ -380,7 +381,7 @@ function PrimitivePage(props: { id: string; onLoad?: string }) {
             })}
           >
             <div class={ui({ display: "flex", alignItems: "start", gap: tokens.spacing[2] })}>
-              <i class={cx(ICONS[f().id] ?? "i-lucide-cog", TITLE_ICON)} />
+              <i class={cx(ICONS[f().id] ?? icon("cog"), TITLE_ICON)} />
               <div>
                 <h2>{f().title}</h2>
                 <div class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
@@ -463,7 +464,7 @@ function FeaturedSpecimen(props: { id: string }) {
           onClick={() => (location.hash = `#/components/${props.id}`)}
           class={QUIET_BUTTON}
         >
-          <i class="i-lucide-arrow-right icon-md" />
+          <i class={icon("arrow-right")} />
           open {page.title.toLowerCase()}
         </button>
       </section>
@@ -775,7 +776,7 @@ function Rail(props: {
           <label class={SEARCH_FIELD}>
             <i
               class={cx(
-                "i-lucide-search",
+                icon("search"),
                 "icon-sm",
                 ui({ flexShrink: 0, color: tokens.color.text_muted }),
               )}

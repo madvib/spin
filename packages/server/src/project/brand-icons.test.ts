@@ -28,10 +28,17 @@ test("a brand map merges over its chain with later keys winning", async () => {
   }
 });
 
-test("a missing brand map fails aloud", async () => {
+test("a brand without a map is the starter; a broken chain fails aloud", async () => {
   const root = await mkdtemp(join(tmpdir(), "spin-brand-icons-"));
   try {
-    await assert.rejects(loadBrandMap(root, "ghost", STARTER), /has no spin\/ghost\/icons\.json/);
+    const map = await loadBrandMap(root, "ghost", STARTER);
+    deepStrictEqual(map.icons, STARTER.icons);
+    await mkdir(join(root, "spin", "haunted"), { recursive: true });
+    await writeFile(
+      join(root, "spin", "haunted", "icons.json"),
+      JSON.stringify({ $extends: "ghost", icons: {} }),
+    );
+    await assert.rejects(loadBrandMap(root, "haunted", STARTER), /has no spin\/ghost\/icons\.json/);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

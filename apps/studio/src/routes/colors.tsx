@@ -1,3 +1,4 @@
+import { icon } from "spin/icons";
 import { createEffect, createMemo, createSignal, For, Show, type JSX } from "solid-js";
 
 import { ColorField } from "../components/ColorField.tsx";
@@ -146,13 +147,13 @@ export default function ColorsPage() {
     {
       id: "inspector",
       label: "Inspector",
-      icon: "i-lucide-sliders-horizontal",
+      icon: icon("sliders-horizontal"),
       content: inspector,
     },
     {
       id: "contrast",
       label: "Contrast",
-      icon: "i-lucide-contrast",
+      icon: icon("contrast"),
       badge: failing() > 0 ? failing() : undefined,
       content: () => (
         <ContrastTable
@@ -819,7 +820,7 @@ function CopyButton(props: { text: string; label: string }) {
         fallback={
           <span
             class={cx(
-              "i-lucide-copy",
+              icon("copy", { size: "sm" }),
               ui({ display: "inline-block", verticalAlign: em(-0.125), fontSize: tokens.icon.sm }),
             )}
             aria-hidden="true"
@@ -828,7 +829,7 @@ function CopyButton(props: { text: string; label: string }) {
       >
         <span
           class={cx(
-            "i-lucide-check",
+            icon("check", { size: "sm" }),
             ui({ display: "inline-block", verticalAlign: em(-0.125), fontSize: tokens.icon.sm }),
           )}
           aria-hidden="true"
@@ -963,7 +964,7 @@ function CopyValue(props: { value: string; label: string }) {
       </Show>
       <span
         class={cx(
-          "i-lucide-copy",
+          icon("copy", { size: "sm" }),
           ui({
             display: "inline-block",
             verticalAlign: em(-0.125),
@@ -1627,7 +1628,7 @@ function FloorFix(props: { floor: MeasuredFloor; role: Role; mode: string; onClo
         >
           <span
             class={cx(
-              "i-lucide-x",
+              icon("close", { size: "sm" }),
               ui({ display: "inline-block", verticalAlign: em(-0.125), fontSize: tokens.icon.sm }),
             )}
             aria-hidden="true"

@@ -9,6 +9,7 @@
  * button examples" and it lives with the rules.
  */
 
+import { icon } from "spin/icons";
 import { EXAMPLE_ONLOAD } from "@spinjs/dev/examples";
 import { spinClient } from "./client.ts";
 
@@ -235,7 +236,7 @@ export function unifiedComponentGroups(
   }
   const rowOf = (name: string) => ({
     name,
-    icon: icons[name] ?? "i-lucide-box",
+    icon: icons[name] ?? icon("box"),
   });
   const byName = (a: { name: string }, b: { name: string }): number =>
     displayComponentName(a.name).localeCompare(displayComponentName(b.name));

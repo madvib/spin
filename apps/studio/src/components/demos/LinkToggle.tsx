@@ -1,3 +1,4 @@
+import { icon } from "spin/icons";
 import { Show } from "solid-js";
 import { linkedFor, setLinked } from "../../lib/lockstep.ts";
 
@@ -36,7 +37,7 @@ export default function LinkToggle(props: { group: string; ratio?: string }) {
       >
         <span
           class={`inline-block icon-sm shrink-0 ${
-            linked() ? "i-lucide-link-2" : "i-lucide-unlink"
+            linked() ? icon("link-2") : icon("unlink")
           }`}
           aria-hidden="true"
         />

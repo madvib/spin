@@ -1,0 +1,14 @@
+{
+  "$extends": "minimal",
+  "icons": {
+    "arrow-up-right": "lucide:arrow-up-right",
+    "box": "lucide:box",
+    "compass": "lucide:compass",
+    "file-text": "lucide:file-text",
+    "layers": "lucide:layers",
+    "loader-circle": "lucide:loader-circle",
+    "play": "lucide:play",
+    "refresh-cw": "lucide:refresh-cw",
+    "sparkles": "lucide:sparkles"
+  }
+}

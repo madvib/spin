@@ -6,6 +6,7 @@
  * printing a second gallery under duplicate headings. The groups are the
  * ones the docs rail, the studio rail, and the reference rail draw.
  */
+import { icon } from "spin/icons";
 import { For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { A, useSearchParams } from "@solidjs/router";
@@ -43,11 +44,11 @@ const GALLERY_VIGNETTES: Readonly<Record<string, string>> = {
   "hover-card": `<div class="w-56 rounded-lg border bg-surface-raised p-3 shadow-md"><div class="flex items-center gap-2"><span class="grid h-7 w-7 place-items-center rounded-full bg-primary type-caption-emphasized text-on-primary">AC</span><div><div class="type-label">@ada</div><div class="type-caption text-muted">Maintainer · 42 commits</div></div></div></div>`,
   menu: `<div class="w-40 rounded-md border bg-surface-raised p-1 shadow-md"><div class="flex items-center justify-between rounded-sm bg-surface px-2 py-1 type-caption"><span>Duplicate</span><span class="text-muted">⌘D</span></div><div class="flex items-center justify-between px-2 py-1 type-caption"><span>Rename</span><span class="text-muted">⏎</span></div><div class="mt-1 border-t pt-1 px-2 py-1 type-caption text-semantic-error">Archive</div></div>`,
   "context-menu": `<div class="w-40 rounded-md border bg-surface-raised p-1 shadow-md"><div class="flex items-center justify-between rounded-sm bg-surface px-2 py-1 type-caption"><span>Inspect token</span><span class="text-muted">⌥I</span></div><div class="flex items-center justify-between px-2 py-1 type-caption"><span>Copy class</span><span class="text-muted">⌘C</span></div></div>`,
-  toast: `<div class="flex w-60 items-center justify-between gap-2 rounded-md border bg-surface-raised px-3 py-2 shadow-md"><div class="flex items-center gap-2"><span class="i-lucide-check icon-sm text-semantic-success"></span><span class="type-caption-emphasized">Theme published</span></div><span class="type-caption text-muted">Undo</span></div>`,
-  "floating-panel": `<div class="w-56 overflow-hidden rounded-lg border bg-surface-raised shadow-md"><div class="flex items-center justify-between border-b px-3 py-2"><span class="type-caption-emphasized">Inspector</span><span class="i-lucide-x icon-sm text-muted"></span></div><div class="p-3 type-caption text-muted">Draggable, resizable workspace tool window.</div></div>`,
+  toast: `<div class="flex w-60 items-center justify-between gap-2 rounded-md border bg-surface-raised px-3 py-2 shadow-md"><div class="flex items-center gap-2"><span class="${icon("check", { size: "sm" })} text-semantic-success"></span><span class="type-caption-emphasized">Theme published</span></div><span class="type-caption text-muted">Undo</span></div>`,
+  "floating-panel": `<div class="w-56 overflow-hidden rounded-lg border bg-surface-raised shadow-md"><div class="flex items-center justify-between border-b px-3 py-2"><span class="type-caption-emphasized">Inspector</span><span class="${icon("close", { size: "sm" })} text-muted"></span></div><div class="p-3 type-caption text-muted">Draggable, resizable workspace tool window.</div></div>`,
   breadcrumbs: `<nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li><a href="#actions">Workspace</a></li><li><a href="#actions">Billing</a></li><li aria-current="page">Invoices</li></ol></nav>`,
   table: `<table class="w-full type-caption"><thead><tr><th>Service</th><th>Status</th></tr></thead><tbody><tr><td>api-edge</td><td><badge class="badge-primary">Healthy</badge></td></tr><tr><td>worker</td><td>24ms</td></tr></tbody></table>`,
-  pagination: `<div class="inline-flex items-center gap-1"><button type="button" class="ghost icon s-sm"><span class="i-lucide-chevron-left icon-sm"></span></button><button type="button" class="primary s-sm">1</button><button type="button" class="secondary s-sm">2</button><button type="button" class="secondary s-sm">3</button><button type="button" class="ghost icon s-sm"><span class="i-lucide-chevron-right icon-sm"></span></button></div>`,
+  pagination: `<div class="inline-flex items-center gap-1"><button type="button" class="ghost icon s-sm"><span class="${icon("chevron-left", { size: "sm" })}"></span></button><button type="button" class="primary s-sm">1</button><button type="button" class="secondary s-sm">2</button><button type="button" class="secondary s-sm">3</button><button type="button" class="ghost icon s-sm"><span class="${icon("chevron-right", { size: "sm" })}"></span></button></div>`,
 };
 
 const GROUPS: readonly Group[] = UNIFIED_COMPONENT_GROUPS.map((group) => ({
@@ -62,7 +63,7 @@ const GROUPS: readonly Group[] = UNIFIED_COMPONENT_GROUPS.map((group) => ({
       return [
         {
           name,
-          icon: COMPONENT_ICONS[name] ?? "i-lucide-box",
+          icon: COMPONENT_ICONS[name] ?? icon("box"),
           href: `/components/machine-${name}`,
           mountHtml: GALLERY_VIGNETTES[name] ?? `<${name}-${first}></${name}-${first}>`,
           meta: "Stateful UI",
@@ -77,7 +78,7 @@ const GROUPS: readonly Group[] = UNIFIED_COMPONENT_GROUPS.map((group) => ({
     return [
       {
         name: member,
-        icon: ELEMENT_ICONS.get(member) ?? COMPONENT_ICONS[member] ?? "i-lucide-box",
+        icon: ELEMENT_ICONS.get(member) ?? COMPONENT_ICONS[member] ?? icon("box"),
         href: `/components/${member}`,
         mountHtml: GALLERY_VIGNETTES[member] ?? example?.rows[0]?.html ?? "",
         meta: firstTag !== undefined ? `<${firstTag}>` : "HTML",
