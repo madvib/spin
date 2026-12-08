@@ -577,16 +577,16 @@
     },
     "$description": "Control-height floors: text line plus padding plus borders, shared by buttons, fields, and selects so every control lands on the same heights.",
     "control": {
-      "$value": "calc(max(var(--font-style-body-size) * var(--font-style-body-leading), var(--font-style-label-size) * var(--font-style-label-leading)) + (2 * var(--spacing-2)) + (2 * var(--border-width)))"
+      "$value": "calc(max({font.style.body.size} * {font.style.body.leading}, {font.style.label.size} * {font.style.label.leading}) + (2 * {spacing.2}) + (2 * {border.width}))"
     },
     "control-xs": {
-      "$value": "calc(var(--font-style-code-size) + (2 * var(--spacing-1)) + (2 * var(--border-width)))"
+      "$value": "calc({font.style.code.size} * {font.style.code.leading} + (2 * {spacing.1}) + (2 * {border.width}))"
     },
     "control-sm": {
-      "$value": "calc(var(--font-style-label-size) + (2 * var(--spacing-1)) + (2 * var(--border-width)))"
+      "$value": "calc({font.style.label.size} * {font.style.label.leading} + (2 * {spacing.1}) + (2 * {border.width}))"
     },
     "control-lg": {
-      "$value": "calc(var(--font-style-subtitle-size) + (2 * var(--spacing-4)) + (2 * var(--border-width)))"
+      "$value": "calc({font.style.subtitle.size} * {font.style.subtitle.leading} + (2 * {spacing.4}) + (2 * {border.width}))"
     }
   }
 }

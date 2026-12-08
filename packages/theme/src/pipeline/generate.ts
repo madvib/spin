@@ -46,7 +46,18 @@ function valueAsCss(value: unknown, index: TokenIndex, prefix?: string): string 
     if (referenced === undefined) return `{${target}}`;
     return `var(${cssVarName(referenced.path, prefix)})`;
   }
-  if (typeof value === "string") return value;
+  if (typeof value === "string") {
+    // A formula names its inputs as references: every `{path}` inside the
+    // string resolves to its variable, so renames flow through and unknown
+    // paths stay visible as braces rather than silently becoming vars.
+    if (!value.includes("{")) return value;
+    return value.replace(/\{([^{}]+)\}/g, (match, path: string) => {
+      const key = path.trim();
+      const referenced = index.nodes[key] ?? index.vars[key];
+      if (referenced === undefined) return match;
+      return `var(${cssVarName(referenced.path, prefix)})`;
+    });
+  }
   if (typeof value === "number") return String(value);
   // A boolean is a switch the rules read, not a value CSS consumes: `true`
   // projects as the flag `1` and `false` projects as `0` — not silence.

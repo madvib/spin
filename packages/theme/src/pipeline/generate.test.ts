@@ -335,6 +335,37 @@ test("generateCss emits an alias token as a reference to its target variable", (
   deepStrictEqual(root.declarations["--color-action"], "var(--color-primary)");
 });
 
+test("generateCss resolves references embedded in a formula string", () => {
+  const formula: TokenTree = [
+    {
+      kind: "group",
+      name: "height",
+      path: ["height"],
+      children: [
+        {
+          kind: "token",
+          name: "control-sm",
+          path: ["height", "control-sm"],
+          type: "calc",
+          value: "calc({spacing.1} * 2)",
+        },
+      ],
+    },
+    {
+      kind: "group",
+      name: "spacing",
+      path: ["spacing"],
+      children: [
+        { kind: "token", name: "1", path: ["spacing", "1"], type: "dimension", value: "0.25rem" },
+      ],
+    },
+  ];
+  const css = generateCss(formula);
+  const root = blockWithSelector(css, ":root");
+
+  deepStrictEqual(root.declarations["--height-control-sm"], "calc(var(--spacing-1) * 2)");
+});
+
 test("generateThemeCss emits one value block per theme", () => {
   const themes: Record<string, TokenTree> = {
     daylight: LIGHT,

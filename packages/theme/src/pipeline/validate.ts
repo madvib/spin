@@ -55,10 +55,10 @@ function isAcceptableDimension(value: unknown): boolean {
   return text === "0" || DIMENSION.test(text);
 }
 
-/** A calc is `calc(...)` with balanced parens over vars, units, and math. */
+/** A calc is `calc(...)` with balanced parens over vars, units, math, and `{path}` references. */
 function isAcceptableCalc(value: unknown): boolean {
   if (typeof value !== "string") return false;
-  const text = value.trim();
+  const text = value.trim().replace(/\{[A-Za-z0-9_.-]+\}/g, "0");
   if (!text.startsWith("calc(") || !text.endsWith(")")) return false;
   if (!/^[a-zA-Z0-9\s\-_.,*+/()%]+$/.test(text)) return false;
   for (const fn of text.matchAll(/([a-zA-Z][a-zA-Z0-9-]*)\(/g)) {
