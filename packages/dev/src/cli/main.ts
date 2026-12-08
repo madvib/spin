@@ -153,7 +153,17 @@ export type Command =
   | ComponentCommand
   | PrimitiveCommand
   | SkillCommand
+  | IconsCommand
   | HelpCommand;
+/** What the CLI was asked to do: read the brand icons. */
+export interface IconsCommand {
+  readonly kind: "icons";
+  readonly action: "audit";
+  readonly root?: string;
+  readonly url?: string;
+  readonly format: Format;
+}
+
 /** What the CLI was asked to do when it was asked what it does. */
 export interface HelpCommand {
   readonly kind: "help";
@@ -169,6 +179,7 @@ Usage:
   spin component <list|contract|copy> [name] [example] [options]
   spin primitive <list|expand|copy|diff|update> [name] [options]
   spin skill install [options]
+  spin icons audit [options]
 Commands:
   init        scaffold a project, its first brand, and its bundler wiring
   studio      open the standalone theme editor: the API, and the studio beside it
@@ -178,6 +189,7 @@ Commands:
   component   read the components: list, contract, or copy an example
   primitive   manage CSS primitives: list, expand imports, copy locally, diff, or update
   skill       install or refresh the project agent skill
+  icons       read the brand icons: usage, dead aliases, style coverage
 Options for init:
   --root <dir>           the project root (default: the current directory)
   --name <name>          the first theme's file stem (default: default)
@@ -249,7 +261,7 @@ export function parseArgs(argv: readonly string[]): Command {
   const [command, ...rest] = argv[0] === "--" ? argv.slice(1) : argv;
   if (command === undefined) {
     throw new CliUsageError(
-      "Name a command: init, studio, mcp, lsp, brand, component, primitive, or skill.",
+      "Name a command: init, studio, mcp, lsp, brand, component, primitive, skill, or icons.",
     );
   }
   if (command === "-h" || command === "--help" || command === "help") {
@@ -267,6 +279,7 @@ export function parseArgs(argv: readonly string[]): Command {
   if (command === "component") return parseComponent(rest);
   if (command === "primitive") return parsePrimitive(rest);
   if (command === "skill") return parseSkill(rest);
+  if (command === "icons") return parseIcons(rest);
   throw new CliUsageError(`Unknown command "${command}".`);
 }
 /** Make a project: a theme, and a build config that wires spin. */
@@ -859,7 +872,71 @@ export async function run(
       return await runPrimitive(command, write, warn);
     case "skill":
       return await runSkill(command, write, warn);
+    case "icons":
+      return await runIcons(command, write, warn);
   }
+}
+
+function parseIcons(argv: readonly string[]): Command {
+  let action: IconsCommand["action"] | undefined;
+  let root: string | undefined;
+  let url: string | undefined;
+  let format: Format = "text";
+  for (const argument of read(argv)) {
+    switch (argument.name) {
+      case "help":
+        return { kind: "help" };
+      case "root":
+        root = argument.value;
+        break;
+      case "url":
+        url = argument.value;
+        break;
+      case "format":
+        if (argument.value !== "text" && argument.value !== "json") {
+          throw new CliUsageError(`format takes text or json — not "${argument.value}".`);
+        }
+        format = argument.value;
+        break;
+      default:
+        if (argument.option) throw new CliUsageError(`Unknown option "${argument.raw}".`);
+        if (action !== undefined || argument.name !== "audit") {
+          throw new CliUsageError(`icons takes audit — not "${argument.raw}".`);
+        }
+        action = "audit";
+    }
+  }
+  if (action === undefined) throw new CliUsageError("icons needs an action: audit.");
+  return {
+    kind: "icons",
+    action,
+    format,
+    ...(root === undefined ? {} : { root }),
+    ...(url === undefined ? {} : { url }),
+  };
+}
+
+async function runIcons(
+  command: IconsCommand,
+  write: (line: string) => void,
+  warn: (line: string) => void,
+): Promise<number> {
+  const { auditBrandIcons } = await import("./icons-audit.ts");
+  const report = await auditBrandIcons(command.root ?? process.cwd());
+  if (command.format === "json") {
+    write(JSON.stringify(report, null, 2));
+    return 0;
+  }
+  if (report.brands.length === 0) {
+    warn("No brands with icon maps found.");
+    return 2;
+  }
+  for (const brand of report.brands) {
+    write(`${brand.name} (${brand.library}, ${brand.style}): ${brand.used.length} used, ${brand.dead.length} dead`);
+    for (const name of brand.dead) write(`  dead: ${name}`);
+    for (const name of brand.unmapped) write(`  unmapped use: ${name}`);
+  }
+  return 0;
 }
 
 async function runSkill(
