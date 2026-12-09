@@ -18,10 +18,7 @@ const sweepVars: DeclVars = {
   "--progress-sweep-to": tokens.color.primary,
 };
 
-const sweepFill: Pick<
-  StyleDecls,
-  "backgroundImage" | "backgroundSize" | "backgroundRepeat" | "animation"
-> = {
+const classSweepFill = {
   backgroundImage: linearGradient(
     90,
     [v("--progress-sweep-from"), 0, pct(33)],
@@ -36,8 +33,25 @@ const sweepFill: Pick<
     tokens.motion.easing.linear,
   ),
 };
+// Nest bodies take declarations only (no vars), so the native
+// :indeterminate rule carries the sweep with literal stops.
+const nativeSweepFill = {
+  backgroundImage: linearGradient(
+    90,
+    ["transparent", 0, pct(33)],
+    [tokens.color.primary, pct(42), pct(58)],
+    ["transparent", pct(67), pct(100)],
+  ),
+  backgroundSize: [pct(300), pct(100)],
+  backgroundRepeat: "no-repeat",
+  animation: animate(
+    "progress-indeterminate",
+    tokens.motion.duration.loop,
+    tokens.motion.easing.linear,
+  ),
+};
 
-export const indeterminateBody: StyleDecls = { vars: sweepVars, ...sweepFill };
+export const indeterminateBody: StyleDecls = { vars: sweepVars, ...classSweepFill };
 
 const clearBar: StyleDecls = { backgroundColor: "transparent" };
 
@@ -55,6 +69,46 @@ export const progress = definePrimitive("progress", {
     appearance: "none",
     WebkitAppearance: "none",
     MozAppearance: "none",
+    nest: {
+      "progress&::-webkit-progress-bar": {
+        display: "block",
+        width: "full",
+        backgroundColor: "transparent",
+        borderWidth: 0,
+        borderRadius: tokens.radius.none,
+        height: "full",
+        WebkitAppearance: "none",
+      },
+      "progress&::-webkit-progress-value": {
+        borderRadius: tokens.radius.full,
+        backgroundColor: tokens.color.primary,
+        WebkitAppearance: "none",
+      },
+      "progress&::-moz-progress-bar": {
+        borderRadius: tokens.radius.full,
+        backgroundColor: tokens.color.primary,
+        MozAppearance: "none",
+      },
+      "progress&:indeterminate": { ...nativeSweepFill },
+      "progress&:indeterminate::-webkit-progress-bar": { WebkitAppearance: "none", ...clearBar },
+      "progress&:indeterminate::-moz-progress-bar": { MozAppearance: "none", ...clearBar },
+      "progress&:indeterminate::-webkit-progress-value": { WebkitAppearance: "none", ...clearBar },
+      "&[aria-busy=\"true\"]": { position: "relative" },
+      "&[aria-busy=\"true\"]::before": {
+        content: text(""),
+        position: "absolute",
+        height: tokens.spacing[1],
+        backgroundColor: tokens.color.primary,
+        insetInline: 0,
+        insetBlockStart: 0,
+        transformOrigin: "left",
+        animation: animate(
+          "progress-busy",
+          tokens.motion.duration.loop,
+          tokens.motion.easing.linear,
+        ),
+      },
+    },
   },
   variants: {
     indeterminate: {

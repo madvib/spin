@@ -17,6 +17,12 @@ export interface StatExample {
   readonly name: string;
   /** The markup, exactly as a consumer would write it. */
   readonly html: string;
+  /**
+   * The authored snippet shown in the Code tab: the typed calls as a
+   * consumer writes them, before compilation. `html` is the built output
+   * the Preview renders; `source` is what a reader copies.
+   */
+  readonly source?: string;
 }
 
 export const statFixtureNote =
@@ -57,6 +63,11 @@ export const STAT_EXAMPLES: readonly StatExample[] = [
           <div class="${stat().value}">0.42% <badge class="${badge({ tone: "success" })}">-0.11%</badge></div>
           <div class="${stat().desc}">last 24 hours</div>
         </div>`,
+    source: `        <div class={stat().root}>
+          <div class={stat().title}>Error rate</div>
+          <div class={stat().value}>0.42% <badge class={badge({ tone: "success" })}>-0.11%</badge></div>
+          <div class={stat().desc}>last 24 hours</div>
+        </div>`,
   },
   {
     name: "Stat · three in a row",
@@ -77,6 +88,23 @@ export const STAT_EXAMPLES: readonly StatExample[] = [
             <div class="${stat().desc}">last 24 hours</div>
           </div>
         </div>`,
+    source: `        <div class={stat().row}>
+          <div class={stat().root}>
+            <div class={stat().title}>p95 latency</div>
+            <div class={stat().value}>214 ms</div>
+            <div class={stat().desc}>last 24 hours</div>
+          </div>
+          <div class={stat().root}>
+            <div class={stat().title}>Deploys</div>
+            <div class={stat().value}>38</div>
+            <div class={stat().desc}>last 7 days</div>
+          </div>
+          <div class={stat().root}>
+            <div class={stat().title}>Failed checks</div>
+            <div class={stat().value}>3</div>
+            <div class={stat().desc}>last 24 hours</div>
+          </div>
+        </div>`,
   },
   {
     name: "Stat · with a delta",
@@ -84,6 +112,11 @@ export const STAT_EXAMPLES: readonly StatExample[] = [
           <div class="${stat().title}">Uptime</div>
           <div class="${stat().value}">99.98% <badge class="${badge({ tone: "success" })}">+0.02%</badge></div>
           <div class="${stat().desc}">vs. last week</div>
+        </div>`,
+    source: `        <div class={stat().root}>
+          <div class={stat().title}>Uptime</div>
+          <div class={stat().value}>99.98% <badge class={badge({ tone: "success" })}>+0.02%</badge></div>
+          <div class={stat().desc}>vs. last week</div>
         </div>`,
   },
   {
@@ -93,6 +126,13 @@ export const STAT_EXAMPLES: readonly StatExample[] = [
             <div class="${stat().title}">Deploy lead time</div>
             <div class="${stat().value}">14m 32s</div>
             <div class="${stat().desc}">this week</div>
+          </div>
+        </div>`,
+    source: `        <div class={panel().root}>
+          <div class={stat().root}>
+            <div class={stat().title}>Deploy lead time</div>
+            <div class={stat().value}>14m 32s</div>
+            <div class={stat().desc}>this week</div>
           </div>
         </div>`,
   },

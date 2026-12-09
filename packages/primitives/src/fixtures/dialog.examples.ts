@@ -21,6 +21,12 @@ export interface DialogExample {
   readonly name: string;
   /** The markup, exactly as a consumer would write it. */
   readonly html: string;
+  /**
+   * The authored snippet shown in the Code tab: the typed calls as a
+   * consumer writes them, before compilation. `html` is the built output
+   * the Preview renders; `source` is what a reader copies.
+   */
+  readonly source?: string;
 }
 
 const row = (inner: string): string =>
@@ -89,6 +95,20 @@ export const DIALOG_EXAMPLES: readonly DialogExample[] = [
             </footer>
           </dialog>`,
     ),
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
+          <button data-open="confirm" class={button({})}>Roll back</button>
+          <dialog id="confirm" class={dialog({})}>
+            <header>
+              <h2 class={ui({ textStyle: "title" })}>Roll back to v4.11.2?</h2>
+              <button class={cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 }))} aria-label="Close" onclick="this.closest('dialog').close()"><i class={icon("close")}></i></button>
+            </header>
+            <p class={ui({ textStyle: "body" })}>Traffic returns to the previous release within 90 seconds. Deploy #4821 stays in the history.</p>
+            <footer>
+              <button class={button({ tone: "ghost" })} onclick="this.closest('dialog').close()">Cancel</button>
+              <button class={button({ tone: "danger" })}>Roll back</button>
+            </footer>
+          </dialog>
+        </div>`,
   },
   {
     name: "Service readme",
@@ -102,6 +122,16 @@ export const DIALOG_EXAMPLES: readonly DialogExample[] = [
             <p class="${ui({ textStyle: "body" })}">Created 15 March 2024 · last deployed 19 October 2026 at 09:14 UTC by Tomas Berg. Owns auth, carts, and the tax calculator.</p>
           </dialog>`,
     ),
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
+          <button class={button({ tone: "secondary" })} data-open="info">About checkout-api</button>
+          <dialog id="info" class={dialog({})}>
+            <header>
+              <h2 class={ui({ textStyle: "title" })}>About checkout-api</h2>
+              <button class={cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 }))} aria-label="Close" onclick="this.closest('dialog').close()"><i class={icon("close")}></i></button>
+            </header>
+            <p class={ui({ textStyle: "body" })}>Created 15 March 2024 · last deployed 19 October 2026 at 09:14 UTC by Tomas Berg. Owns auth, carts, and the tax calculator.</p>
+          </dialog>
+        </div>`,
   },
   {
     name: "Rename service",
@@ -124,5 +154,24 @@ export const DIALOG_EXAMPLES: readonly DialogExample[] = [
             </footer>
           </dialog>`,
     ),
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
+          <button class={button({ tone: "outline" })} data-open="rename">Rename service</button>
+          <dialog id="rename" class={dialog({})}>
+            <header>
+              <h2 class={ui({ textStyle: "title" })}>Rename service</h2>
+              <button class={cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 }))} aria-label="Close" onclick="this.closest('dialog').close()"><i class={icon("close")}></i></button>
+            </header>
+            <form>
+              <label class={label({})}>
+                Service name
+                <input type="text" value="checkout-api" class={field({})} />
+              </label>
+            </form>
+            <footer>
+              <button class={button({ tone: "ghost" })} onclick="this.closest('dialog').close()">Cancel</button>
+              <button class={button({ tone: "primary" })}>Save</button>
+            </footer>
+          </dialog>
+        </div>`,
   },
 ];

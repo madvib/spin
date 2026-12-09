@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { CODE_INK, tokenizeCode } from "./code";
+import { CODE_INK, rewriteExampleImports, tokenizeCode } from "./code";
 
 describe("tokenizeCode", () => {
   test("ts: keyword, type, number, comment", () => {
@@ -45,5 +45,19 @@ describe("tokenizeCode", () => {
     expect(tokens).toContainEqual({ type: "attr", value: "data-part" });
     expect(tokens).toContainEqual({ type: "property", value: "opacity" });
     expect(tokens.map((t) => t.value).join("")).toBe(source);
-  });
 });
+
+describe("spin sources", () => {
+  test("spin: script highlights as ts, lossless", () => {
+    const source = '<script lang="ts">import { slider } from "../slider.presentation.ts";</script><button class={button({})}>Go</button>';
+    const tokens = tokenizeCode(source, "spin");
+    expect(tokens).toContainEqual({ type: "keyword", value: "import" });
+    expect(tokens).toContainEqual({ type: "expr", value: "{button({})}" });
+    expect(tokens.map((t) => t.value).join("")).toBe(source);
+  });
+
+  test("rewriteExampleImports maps repo-relative machine imports to subpaths", () => {
+    const source = 'import { slider } from "../slider.presentation.ts";\nimport { popover } from "../popover.controller-def.ts";\nimport { tokens } from "spin/tokens";';
+    expect(rewriteExampleImports(source)).toBe('import { slider } from "@spinjs/components/slider";\nimport { popover } from "@spinjs/components/popover";\nimport { tokens } from "spin/tokens";');
+  });
+});});

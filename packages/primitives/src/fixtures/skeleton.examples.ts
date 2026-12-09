@@ -39,6 +39,12 @@ export interface SkeletonExample {
   readonly name: string;
   /** The markup, exactly as a consumer would write it. */
   readonly html: string;
+  /**
+   * The authored snippet shown in the Code tab: the typed calls as a
+   * consumer writes them, before compilation. `html` is the built output
+   * the Preview renders; `source` is what a reader copies.
+   */
+  readonly source?: string;
 }
 
 export const skeletonFixtureNote =
@@ -53,6 +59,12 @@ export const SKELETON_EXAMPLES: readonly SkeletonExample[] = [
           <div class="${cx(skeleton({}), skeleton({ shape: "text" }))}"></div>
           <div class="${cx(skeleton({}), skeleton({ shape: "text" }))}"></div>
         </div>`,
+    source: `        <div class={ui({ display: "flex", width: "full", maxWidth: tokens.breakpoint.sm, flexDirection: "column", gap: tokens.spacing[2] })}>
+          <div class={cx(skeleton({}), ui({ height: tokens.spacing[36], width: "full" }))}></div>
+          <div class={cx(skeleton({}), skeleton({ shape: "text" }), ui({ width: "3/4" }))}></div>
+          <div class={cx(skeleton({}), skeleton({ shape: "text" }))}></div>
+          <div class={cx(skeleton({}), skeleton({ shape: "text" }))}></div>
+        </div>`,
   },
   {
     name: "Skeleton · text lines and their spacing",
@@ -60,6 +72,11 @@ export const SKELETON_EXAMPLES: readonly SkeletonExample[] = [
           <div class="${cx(skeleton({}), skeleton({ shape: "text" }))}"></div>
           <div class="${cx(skeleton({}), skeleton({ shape: "text" }))}"></div>
           <div class="${cx(skeleton({}), skeleton({ shape: "text" }))}"></div>
+        </div>`,
+    source: `        <div class={ui({ width: "full" })}>
+          <div class={cx(skeleton({}), skeleton({ shape: "text" }))}></div>
+          <div class={cx(skeleton({}), skeleton({ shape: "text" }))}></div>
+          <div class={cx(skeleton({}), skeleton({ shape: "text" }))}></div>
         </div>`,
   },
   {
@@ -69,6 +86,13 @@ export const SKELETON_EXAMPLES: readonly SkeletonExample[] = [
           <div class="${ui({ display: "flex", flexGrow: 1, flexDirection: "column" })}">
             <div class="${cx(skeleton({}), skeleton({ shape: "text" }))}"></div>
             <div class="${cx(skeleton({}), skeleton({ shape: "text" }))}"></div>
+          </div>
+        </div>`,
+    source: `        <div class={ui({ display: "flex", width: "full", alignItems: "center", gap: tokens.spacing[2] })}>
+          <div class={cx(skeleton({}), skeleton({ shape: "circle" }))}></div>
+          <div class={ui({ display: "flex", flexGrow: 1, flexDirection: "column" })}>
+            <div class={cx(skeleton({}), skeleton({ shape: "text" }))}></div>
+            <div class={cx(skeleton({}), skeleton({ shape: "text" }))}></div>
           </div>
         </div>`,
   },

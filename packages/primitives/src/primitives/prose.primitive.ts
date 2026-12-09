@@ -99,10 +99,8 @@ export const prose = definePrimitive("prose", {
               marginBlockStart: 0,
               marginBlockEnd: tokens.spacing[4],
                 color: tokens.color.text_muted,
-              paddingTop: tokens.spacing[2],
-              paddingBottom: tokens.spacing[2],
-              paddingLeft: tokens.spacing[4],
-              paddingRight: tokens.spacing[4],
+              paddingBlock: tokens.spacing[2],
+              paddingInline: tokens.spacing[4],
               borderInlineStart: side(tokens.border.width, "solid", tokens.color.border)
       },
       "code": {
@@ -126,10 +124,8 @@ export const prose = definePrimitive("prose", {
               marginBlockEnd: tokens.spacing[4],
                 borderRadius: tokens.radius.md,
               backgroundColor: tokens.color.surface_raised,
-              paddingTop: tokens.spacing[2],
-              paddingBottom: tokens.spacing[2],
-              paddingLeft: tokens.spacing[4],
-              paddingRight: tokens.spacing[4],
+              paddingBlock: tokens.spacing[2],
+              paddingInline: tokens.spacing[4],
               overflowX: "auto",
               color: tokens.color.text,
               lineHeight: 1.5
@@ -141,6 +137,9 @@ export const prose = definePrimitive("prose", {
               textUnderlineOffset: tokens.link.offset
       },
       "a:hover": {
+        // The generated token API omits color.link-hover; reference the
+        // theme token by path (sheet: color: var(--color-link-hover)).
+        color: { token: "color.link-hover" },
         textDecorationThickness: max(div(tokens.icon.md, 10), mul(tokens.link.underline, 2))
       },
       "a:focus-visible": {

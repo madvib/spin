@@ -17,6 +17,12 @@ export interface KbdExample {
   readonly name: string;
   /** The markup, exactly as a consumer would write it. */
   readonly html: string;
+  /**
+   * The authored snippet shown in the Code tab: the typed calls as a
+   * consumer writes them, before compilation. `html` is the built output
+   * the Preview renders; `source` is what a reader copies.
+   */
+  readonly source?: string;
 }
 
 export const KBD_CLASSES: readonly ClassDoc[] = [
@@ -41,14 +47,24 @@ export const KBD_EXAMPLES: readonly KbdExample[] = [
   <kbd class="${kbd({})}">Enter</kbd>
   <kbd class="${kbd({})}">Esc</kbd>
 </div>`,
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
+  <kbd class={kbd({})}>⌘</kbd>
+  <kbd class={kbd({})}>⇧</kbd>
+  <kbd class={kbd({})}>⌥</kbd>
+  <kbd class={kbd({})}>⌃</kbd>
+  <kbd class={kbd({})}>Enter</kbd>
+  <kbd class={kbd({})}>Esc</kbd>
+</div>`,
   },
   {
     name: "Kbd · combination",
     html: `<span><kbd class="${kbd({})}">Ctrl</kbd> + <kbd class="${kbd({})}">Enter</kbd></span>`,
+    source: `<span><kbd class={kbd({})}>Ctrl</kbd> + <kbd class={kbd({})}>Enter</kbd></span>`,
   },
   {
     name: "Kbd · inline in prose",
     html: `<p class="${ui({ textStyle: "body" })}">Press <kbd class="${kbd({})}">⌘</kbd> + <kbd class="${kbd({})}">K</kbd> to jump to a service, or <kbd class="${kbd({})}">Enter</kbd> to deploy to production.</p>`,
+    source: `<p class={ui({ textStyle: "body" })}>Press <kbd class={kbd({})}>⌘</kbd> + <kbd class={kbd({})}>K</kbd> to jump to a service, or <kbd class={kbd({})}>Enter</kbd> to deploy to production.</p>`,
   },
   {
     name: "Kbd · beside a control",
@@ -56,6 +72,11 @@ export const KBD_EXAMPLES: readonly KbdExample[] = [
   <input class="${cx(field({}), ui({ width: rem(12) }))}" type="search" placeholder="Search services" aria-label="Search services">
   <kbd class="${kbd({})}">⌘</kbd>
   <kbd class="${kbd({})}">K</kbd>
+</label>`,
+    source: `<label class={cx(label({}), ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] }))}>
+  <input class={cx(field({}), ui({ width: rem(12) }))} type="search" placeholder="Search services" aria-label="Search services">
+  <kbd class={kbd({})}>⌘</kbd>
+  <kbd class={kbd({})}>K</kbd>
 </label>`,
   },
 ];

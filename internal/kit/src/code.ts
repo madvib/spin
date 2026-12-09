@@ -61,11 +61,24 @@ const TS_KEYWORDS = new Set([
   "while",
 ]);
 
+/**
+ * Example recipes import their machine by relative path inside the repo
+ * (`../slider.presentation.ts`); a reader copies the package subpath
+ * (`@spinjs/components/slider`, whose export is that same module).
+ * Rewritten for display and copy; the file on disk keeps its import.
+ */
+export function rewriteExampleImports(source: string): string {
+  return source.replace(
+    /from "(?:\.\.?\/)([a-z0-9-]+)\.(?:presentation|controller-def)\.ts"/g,
+    'from "@spinjs/components/$1"',
+  );
+}
+
 export function tokenizeCode(
   source: string,
   lang: string,
 ): readonly CodeToken[] {
-  if (lang === "html") return tokenizeHtml(source);
+  if (lang === "html" || lang === "spin") return tokenizeHtml(source);
   if (lang === "css") return tokenizeCss(source);
   if (
     lang === "ts" || lang === "tsx" || lang === "js" ||

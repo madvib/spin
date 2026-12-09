@@ -41,7 +41,7 @@ export const LAYER_ORDER = "reset,theme,primitives,patterns,utilities";
 // which no layer may override. Everything else proves its use.
 const RESET_CSS =
   "@layer reset{*,::before,::after{box-sizing:border-box;border-width:0}body{margin:0}[aria-controls]{cursor:pointer}:is([disabled],[aria-disabled=true],fieldset[disabled] *){cursor:not-allowed} a{color:inherit;text-decoration:inherit}}";
-const HIDDEN_CSS = "[hidden]{display:none}";
+const HIDDEN_CSS = "[hidden]{display:none!important}";
 
 // The motion floor, shipped once when animations exist. Mirrors the preset's
 // preflight: a component that needs more than stopping overrides it locally.

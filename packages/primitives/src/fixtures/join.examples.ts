@@ -19,6 +19,12 @@ export interface JoinExample {
   readonly name: string;
   /** The markup, exactly as a consumer would write it. */
   readonly html: string;
+  /**
+   * The authored snippet shown in the Code tab: the typed calls as a
+   * consumer writes them, before compilation. `html` is the built output
+   * the Preview renders; `source` is what a reader copies.
+   */
+  readonly source?: string;
 }
 
 const row = (inner: string): string =>
@@ -52,6 +58,13 @@ export const JOIN_EXAMPLES: readonly JoinExample[] = [
     <button class="${cx(button({ tone: "secondary" }), join().item)}" type="button">Rollback</button>
   </div>`,
     ),
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
+  <div class={join().root}>
+    <button class={cx(button({}), join().item)} type="button">Deploy</button>
+    <button class={cx(button({ tone: "secondary" }), join().item)} type="button">Schedule</button>
+    <button class={cx(button({ tone: "secondary" }), join().item)} type="button">Rollback</button>
+  </div>
+</div>`,
   },
   {
     name: "Join · search and submit",
@@ -61,6 +74,12 @@ export const JOIN_EXAMPLES: readonly JoinExample[] = [
     <button class="${cx(button({}), join().item)}" type="submit">Search</button>
   </div>`,
     ),
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
+  <div class={join().root}>
+    <input class={cx(field({}), join().item)} type="search" placeholder="Search services" aria-label="Search services">
+    <button class={cx(button({}), join().item)} type="submit">Search</button>
+  </div>
+</div>`,
   },
   {
     name: "Join · split action",
@@ -70,6 +89,12 @@ export const JOIN_EXAMPLES: readonly JoinExample[] = [
     <button class="${cx(button({ tone: "secondary" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 }), join().item)}" type="button" aria-label="More deploy options"><i class="${icon("chevron-down")}"></i></button>
   </div>`,
     ),
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
+  <div class={join().root}>
+    <button class={cx(button({}), join().item)} type="button">Deploy v4.12.0</button>
+    <button class={cx(button({ tone: "secondary" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 }), join().item)} type="button" aria-label="More deploy options"><i class={icon("chevron-down")}></i></button>
+  </div>
+</div>`,
   },
   {
     name: "Join · beside a caption",
@@ -77,6 +102,13 @@ export const JOIN_EXAMPLES: readonly JoinExample[] = [
   <div class="${join().root}">
     <button class="${cx(button({}), join().item)}" type="button">Deploy</button>
     <button class="${cx(button({ tone: "secondary" }), join().item)}" type="button">Deploy and watch</button>
+  </div>
+  <span>The build log streams while the deploy runs.</span>
+</div>`,
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
+  <div class={join().root}>
+    <button class={cx(button({}), join().item)} type="button">Deploy</button>
+    <button class={cx(button({ tone: "secondary" }), join().item)} type="button">Deploy and watch</button>
   </div>
   <span>The build log streams while the deploy runs.</span>
 </div>`,

@@ -109,6 +109,13 @@ export const CHECKBOX_EXAMPLES: readonly ControlExample[] = [
         inputCheckbox("checked disabled", "Keep the previous release warm")
       }`,
     ),
+    source: `<div class={ui({ display: "grid", gridTemplateColumns: 3, alignItems: "center", justifyItems: "center", gap: tokens.spacing[2] })}>
+          <label class={label({})}><input type="checkbox" class={checkbox({})}> Run health checks</label>
+          <label class={label({})}><input type="checkbox" class={checkbox({})} checked> Require approval</label>
+          <label class={label({})}><input type="checkbox" class={checkbox({})} data-mixed> Notify the on-call engineer</label>
+          <label class={label({})}><input type="checkbox" class={checkbox({})} disabled> Block on failing tests</label>
+          <label class={label({})}><input type="checkbox" class={checkbox({})} checked disabled> Keep the previous release warm</label>
+        </div>`,
   },
   {
     name: "Checkbox · stacked",
@@ -116,6 +123,11 @@ export const CHECKBOX_EXAMPLES: readonly ControlExample[] = [
           ${inputCheckbox("checked", "Run health checks")}
           ${inputCheckbox("", "Require approval")}
           ${inputCheckbox("disabled", "Notify the on-call engineer")}
+        </div>`,
+    source: `<div class={ui({ display: "flex", flexDirection: "column", alignItems: "start", gap: tokens.spacing[2] })}>
+          <label class={label({})}><input type="checkbox" class={checkbox({})} checked> Run health checks</label>
+          <label class={label({})}><input type="checkbox" class={checkbox({})}> Require approval</label>
+          <label class={label({})}><input type="checkbox" class={checkbox({})} disabled> Notify the on-call engineer</label>
         </div>`,
   },
 ];

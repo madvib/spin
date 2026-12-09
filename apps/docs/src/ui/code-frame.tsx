@@ -5,7 +5,7 @@
 import { icon } from "spin/icons";
 import { createMemo, createSignal, For, onCleanup, Show } from "solid-js";
 import type { JSX } from "solid-js";
-import { CODE_INK, tokenizeCode } from "@spinjs/kit";
+import { CODE_INK, rewriteExampleImports, tokenizeCode } from "@spinjs/kit";
 import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { button } from "@spinjs/primitives";
@@ -34,11 +34,12 @@ export function CodeFrame(props: {
     return "ts";
   };
 
-  const codeTokens = createMemo(() => tokenizeCode(props.code.trim(), effectiveLang()));
+  const shown = () => rewriteExampleImports(props.code.trim());
+  const codeTokens = createMemo(() => tokenizeCode(shown(), effectiveLang()));
 
   const onCopy = async () => {
     try {
-      await navigator.clipboard.writeText(props.code.trim());
+      await navigator.clipboard.writeText(shown());
       setCopied(true);
       clearTimeout(timer);
       timer = setTimeout(() => setCopied(false), COPIED_MS);

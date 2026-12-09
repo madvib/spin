@@ -27,6 +27,12 @@ export interface MeterExample {
   readonly name: string;
   /** The markup, exactly as a consumer would write it. */
   readonly html: string;
+  /**
+   * The authored snippet shown in the Code tab: the typed calls as a
+   * consumer writes them, before compilation. `html` is the built output
+   * the Preview renders; `source` is what a reader copies.
+   */
+  readonly source?: string;
 }
 
 export const meterFixtureNote =
@@ -38,13 +44,18 @@ export const METER_EXAMPLES: readonly MeterExample[] = [
     html: `<div class="${ui({ display: "flex", width: "full", flexDirection: "column", gap: tokens.spacing[2] })}"><meter value="90" min="0" max="100" low="40" high="70" optimum="90" class="${meter({})}"></meter>
         <meter value="55" min="0" max="100" low="40" high="70" optimum="90" class="${meter({})}"></meter>
         <meter value="10" min="0" max="100" low="40" high="70" optimum="90" class="${meter({})}"></meter></div>`,
+    source: `<div class={ui({ display: "flex", width: "full", flexDirection: "column", gap: tokens.spacing[2] })}><meter value="90" min="0" max="100" low="40" high="70" optimum="90" class={meter({})}></meter>
+        <meter value="55" min="0" max="100" low="40" high="70" optimum="90" class={meter({})}></meter>
+        <meter value="10" min="0" max="100" low="40" high="70" optimum="90" class={meter({})}></meter></div>`,
   },
   {
     name: "Default range · value only",
     html: `<meter value="0.75" class="${meter({})}"></meter>`,
+    source: `<meter value="0.75" class={meter({})}></meter>`,
   },
   {
     name: "Labeled capacity",
     html: `<div class="${ui({ width: "full" })}"><label class="${label({})}"><span>Storage used (75%)</span><meter value="75" min="0" max="100" low="60" high="85" optimum="20" class="${meter({})}"></meter></label></div>`,
+    source: `<div class={ui({ width: "full" })}><label class={label({})}><span>Storage used (75%)</span><meter value="75" min="0" max="100" low="60" high="85" optimum="20" class={meter({})}></meter></label></div>`,
   },
 ];

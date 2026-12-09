@@ -18,6 +18,7 @@ export const dialog = definePrimitive("dialog", {
       color: tokens.color.text,
       backdropFilter: blur(tokens.surface.blur),
       WebkitBackdropFilter: blur(tokens.surface.blur),
+      // NOTE(scale): no card.width token in the theme (tokens.card carries padding only); 32rem is main's base --card-width, which no language overrides.
       width: min(rem(32), sub(vw(100), tokens.spacing[8])),
       maxHeight: sub(vh(100), tokens.spacing[16]),
       nest: {

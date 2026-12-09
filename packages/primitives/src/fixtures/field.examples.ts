@@ -19,6 +19,12 @@ export interface FieldExample {
   readonly name: string;
   /** The markup, exactly as a consumer would write it. */
   readonly html: string;
+  /**
+   * The authored snippet shown in the Code tab: the typed calls as a
+   * consumer writes them, before compilation. `html` is the built output
+   * the Preview renders; `source` is what a reader copies.
+   */
+  readonly source?: string;
 }
 
 export const INPUT_CLASSES: readonly ClassDoc[] = [
@@ -105,6 +111,12 @@ export const INPUT_EXAMPLES: readonly FieldExample[] = [
           <label class="${label({})}"><span>Locked by policy</span><input type="text" value="payments-worker" disabled class="${field({})}"></label>
           <label class="${label({})}"><span>Version</span><input type="text" value="v4.12.0" readonly class="${field({})}"></label>`,
     ),
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
+          <label class={label({})}><span>Search</span><input type="text" placeholder="Search services" class={field({})}></label>
+          <label class={label({})}><span>Service name</span><input type="text" value="checkout-api" class={field({})}></label>
+          <label class={label({})}><span>Locked by policy</span><input type="text" value="payments-worker" disabled class={field({})}></label>
+          <label class={label({})}><span>Version</span><input type="text" value="v4.12.0" readonly class={field({})}></label>
+        </div>`,
   },
   {
     name: "Input · validity",
@@ -113,6 +125,11 @@ export const INPUT_EXAMPLES: readonly FieldExample[] = [
           <label class="${label({})}"><span>Passed</span><input type="text" aria-invalid="false" value="v4.12.0" class="${field({})}"></label>
           <label class="${label({})}"><span>Failed</span><input type="text" aria-invalid="true" value="v4.12.0-rc1" class="${field({})}"></label>`,
     ),
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
+          <label class={label({})}><span>Unjudged</span><input type="text" aria-invalid value="v4.12" class={field({})}></label>
+          <label class={label({})}><span>Passed</span><input type="text" aria-invalid="false" value="v4.12.0" class={field({})}></label>
+          <label class={label({})}><span>Failed</span><input type="text" aria-invalid="true" value="v4.12.0-rc1" class={field({})}></label>
+        </div>`,
   },
   {
     name: "Input · beside a select and a submit",
@@ -121,6 +138,11 @@ export const INPUT_EXAMPLES: readonly FieldExample[] = [
           <select aria-label="Target" class="${field({})}"><option>production</option><option>staging</option></select>
           <button type="submit" class="${button({})}">Deploy</button>`,
     ),
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
+          <input type="text" placeholder="Service name" aria-label="Service name" class={field({})}>
+          <select aria-label="Target" class={field({})}><option>production</option><option>staging</option></select>
+          <button type="submit" class={button({})}>Deploy</button>
+        </div>`,
   },
   {
     name: "Input · types",
@@ -131,6 +153,13 @@ export const INPUT_EXAMPLES: readonly FieldExample[] = [
           <label class="${label({})}"><span>Instances</span><input type="number" value="12" class="${field({})}"></label>
           <label class="${label({})}"><span>Date</span><input type="date" value="2026-10-19" class="${field({})}"></label>`,
     ),
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
+          <label class={label({})}><span>Email</span><input type="email" placeholder="priya@lodestar.dev" class={field({})}></label>
+          <label class={label({})}><span>Password</span><input type="password" placeholder="••••••" class={field({})}></label>
+          <label class={label({})}><span>Search</span><input type="search" placeholder="Find a service" class={field({})}></label>
+          <label class={label({})}><span>Instances</span><input type="number" value="12" class={field({})}></label>
+          <label class={label({})}><span>Date</span><input type="date" value="2026-10-19" class={field({})}></label>
+        </div>`,
   },
 ];
 
@@ -143,20 +172,31 @@ export const TEXTAREA_EXAMPLES: readonly FieldExample[] = [
     html: row(
       `          <label class="${label({})}"><span>Reason</span><textarea rows="2" placeholder="Why are you rolling back?" class="${field({})}"></textarea></label>
           <label class="${label({})}"><span>Invalid</span><textarea aria-invalid="true" rows="2" class="${field({})}"></textarea></label>
-          <label class="${label({})}"><span>Locked by policy</span><textarea rows="2" disabled>Deploy blocked by failing health checks</textarea></label>`,
+          <label class="${label({})}"><span>Locked by policy</span><textarea rows="2" disabled class="${field({})}">Deploy blocked by failing health checks</textarea></label>`,
     ),
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
+          <label class={label({})}><span>Reason</span><textarea rows="2" placeholder="Why are you rolling back?" class={field({})}></textarea></label>
+          <label class={label({})}><span>Invalid</span><textarea aria-invalid="true" rows="2" class={field({})}></textarea></label>
+          <label class={label({})}><span>Locked by policy</span><textarea rows="2" disabled class={field({})}>Deploy blocked by failing health checks</textarea></label>
+        </div>`,
   },
   {
     name: "Textarea · readonly",
     html: row(
-      `          <label class="${label({})}"><span>Deployed by</span><textarea rows="2" readonly>Deployed at 09:14 UTC by Tomas Berg</textarea></label>`,
+      `          <label class="${label({})}"><span>Deployed by</span><textarea rows="2" readonly class="${field({})}">Deployed at 09:14 UTC by Tomas Berg</textarea></label>`,
     ),
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
+          <label class={label({})}><span>Deployed by</span><textarea rows="2" readonly class={field({})}>Deployed at 09:14 UTC by Tomas Berg</textarea></label>
+        </div>`,
   },
   {
     name: "Textarea · one line at rest",
     html: row(
       `          <label class="${label({})}"><span>Reason</span><textarea rows="1" placeholder="What went wrong?" class="${field({})}"></textarea></label>`,
     ),
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
+          <label class={label({})}><span>Reason</span><textarea rows="1" placeholder="What went wrong?" class={field({})}></textarea></label>
+        </div>`,
   },
 ];
 

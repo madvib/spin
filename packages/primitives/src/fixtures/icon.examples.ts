@@ -22,6 +22,12 @@ export interface IconExample {
   readonly name: string;
   /** The markup, exactly as a consumer would write it. */
   readonly html: string;
+  /**
+   * The authored snippet shown in the Code tab: the typed calls as a
+   * consumer writes them, before compilation. `html` is the built output
+   * the Preview renders; `source` is what a reader copies.
+   */
+  readonly source?: string;
 }
 export const ICON_CLASSES: readonly ClassDoc[] = [
   {
@@ -62,6 +68,11 @@ export const ICON_EXAMPLES: readonly IconExample[] = [
           <i class="${icon("plus")}"></i>
           <i class="${icon("plus", { size: "lg" })}"></i>`,
     ),
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
+          <i class={icon("plus", { size: "sm" })}></i>
+          <i class={icon("plus")}></i>
+          <i class={icon("plus", { size: "lg" })}></i>
+        </div>`,
   },
   {
     name: "Sizes · at the size they read",
@@ -70,6 +81,11 @@ export const ICON_EXAMPLES: readonly IconExample[] = [
           <p class="${ui({ textStyle: "body" })}"><i class="${icon("plus")}"></i> Deploy</p>
           <p class="${ui({ textStyle: "body" })}"><i class="${icon("plus", { size: "lg" })}"></i> Deploy</p>`,
     ),
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
+          <p class={ui({ textStyle: "body" })}><i class={icon("plus", { size: "sm" })}></i> Deploy</p>
+          <p class={ui({ textStyle: "body" })}><i class={icon("plus")}></i> Deploy</p>
+          <p class={ui({ textStyle: "body" })}><i class={icon("plus", { size: "lg" })}></i> Deploy</p>
+        </div>`,
   },
   {
     name: "In a button",
@@ -78,6 +94,11 @@ export const ICON_EXAMPLES: readonly IconExample[] = [
           <button class="${button({})}"><i class="${icon("plus")}"></i>Deploy</button>
           <button class="${button({})}"><i class="${icon("plus", { size: "lg" })}"></i>Deploy</button>`,
     ),
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
+          <button class={button({})}><i class={icon("plus", { size: "sm" })}></i>Deploy</button>
+          <button class={button({})}><i class={icon("plus")}></i>Deploy</button>
+          <button class={button({})}><i class={icon("plus", { size: "lg" })}></i>Deploy</button>
+        </div>`,
   },
   {
     name: "In a button · icon-only",
@@ -86,6 +107,11 @@ export const ICON_EXAMPLES: readonly IconExample[] = [
           <button class="${cx(button({}), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 }))}"><i class="${icon("plus")}"></i></button>
           <button class="${cx(button({}), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 }))}"><i class="${icon("plus", { size: "lg" })}"></i></button>`,
     ),
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
+          <button class={cx(button({}), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 }))}><i class={icon("plus", { size: "sm" })}></i></button>
+          <button class={cx(button({}), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 }))}><i class={icon("plus")}></i></button>
+          <button class={cx(button({}), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 }))}><i class={icon("plus", { size: "lg" })}></i></button>
+        </div>`,
   },
   {
     name: "In a badge",
@@ -94,6 +120,11 @@ export const ICON_EXAMPLES: readonly IconExample[] = [
           <badge class="${badge({})}"><i class="${icon("bell")}"></i>3 alerts</badge>
           <badge class="${badge({})}"><i class="${icon("bell", { size: "lg" })}"></i>3 alerts</badge>`,
     ),
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
+          <badge class={badge({})}><i class={icon("bell", { size: "sm" })}></i>3 alerts</badge>
+          <badge class={badge({})}><i class={icon("bell")}></i>3 alerts</badge>
+          <badge class={badge({})}><i class={icon("bell", { size: "lg" })}></i>3 alerts</badge>
+        </div>`,
   },
   {
     name: "In text",
@@ -101,5 +132,8 @@ export const ICON_EXAMPLES: readonly IconExample[] = [
       `<p class="${ui({ textStyle: "body" })}">An icon inline with a sentence keeps the sentence's own measure, so the line wraps where the prose wraps.</p>
         <p class="${ui({ textStyle: "body" })}">Press <i class="${icon("plus")}"></i> to add an instance, or <i class="${icon("close")}"></i> to remove it.</p>
         <p class="${ui({ textStyle: "body" })}">Open <i class="${icon("compass")}"></i> for regional status, or <i class="${icon("search")}"></i> to find a deploy.</p>`,
+    source: `<p class={ui({ textStyle: "body" })}>An icon inline with a sentence keeps the sentence's own measure, so the line wraps where the prose wraps.</p>
+        <p class={ui({ textStyle: "body" })}>Press <i class={icon("plus")}></i> to add an instance, or <i class={icon("close")}></i> to remove it.</p>
+        <p class={ui({ textStyle: "body" })}>Open <i class={icon("compass")}></i> for regional status, or <i class={icon("search")}></i> to find a deploy.</p>`,
   },
 ];

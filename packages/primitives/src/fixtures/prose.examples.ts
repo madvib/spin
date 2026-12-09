@@ -29,6 +29,12 @@ export interface ProseExample {
   readonly name: string;
   /** The markup, exactly as a consumer would write it. */
   readonly html: string;
+  /**
+   * The authored snippet shown in the Code tab: the typed calls as a
+   * consumer writes them, before compilation. `html` is the built output
+   * the Preview renders; `source` is what a reader copies.
+   */
+  readonly source?: string;
 }
 
 export const PROSE_CLASSES: readonly ClassDoc[] = [
@@ -96,32 +102,51 @@ export const TYPOGRAPHY_EXAMPLES: readonly ProseExample[] = [
         <h4 class="${ui({ textStyle: "label" })}">eu-west-1</h4>
         <h5 class="${ui({ textStyle: "overline" })}">09:14 UTC</h5>
         <h6 class="${ui({ textStyle: "overline" })}">12 of 12 passed</h6>`,
+    source: `<h1 class={ui({ textStyle: "display" })}>Release 4.12.0</h1>
+        <h2 class={ui({ textStyle: "title" })}>Rollout status</h2>
+        <h3 class={ui({ textStyle: "heading" })}>Health checks</h3>
+        <h4 class={ui({ textStyle: "label" })}>eu-west-1</h4>
+        <h5 class={ui({ textStyle: "overline" })}>09:14 UTC</h5>
+        <h6 class={ui({ textStyle: "overline" })}>12 of 12 passed</h6>`,
   },
   {
     name: "Body copy",
     html: `<h2 class="${ui({ textStyle: "title" })}">Rolling back</h2>
         <p class="${ui({ textStyle: "body" })}">A rollback sends every instance back to the previous release and keeps the failed one in the history. It takes under two minutes.</p>
         <ul class="${ui({ textStyle: "body", marginBlockStart: 0, marginBlockEnd: tokens.spacing[4], listStyleType: "disc", paddingInlineStart: mul(tokens.spacing[4], 1.5) })}"><li>Every instance returns to the previous release</li><li>The failed one stays in the history</li></ul>`,
+    source: `<h2 class={ui({ textStyle: "title" })}>Rolling back</h2>
+        <p class={ui({ textStyle: "body" })}>A rollback sends every instance back to the previous release and keeps the failed one in the history. It takes under two minutes.</p>
+        <ul class={ui({ textStyle: "body", marginBlockStart: 0, marginBlockEnd: tokens.spacing[4], listStyleType: "disc", paddingInlineStart: mul(tokens.spacing[4], 1.5) })}><li>Every instance returns to the previous release</li><li>The failed one stays in the history</li></ul>`,
   },
   {
     name: "Inline text",
     html:
       `<p class="${ui({ textStyle: "body" })}">A <a href="#" class="${ui({ color: tokens.color.link, textDecorationLine: "underline", textDecorationThickness: tokens.link.underline, textUnderlineOffset: tokens.link.offset })}">runbook</a>, <strong>deployed</strong>, <em>paused</em>, and <code class="${ui({ textStyle: "code" })}">rollback</code>. <small class="${ui({ textStyle: "caption" })}">Updated 09:14 UTC.</small></p>
         <p class="${ui({ textStyle: "body" })}"><kbd class="${kbd({})}">Ctrl</kbd> + <kbd class="${kbd({})}">Enter</kbd> to deploy.</p>`,
+    source:
+      `<p class={ui({ textStyle: "body" })}>A <a href="#" class={ui({ color: tokens.color.link, textDecorationLine: "underline", textDecorationThickness: tokens.link.underline, textUnderlineOffset: tokens.link.offset })}>runbook</a>, <strong>deployed</strong>, <em>paused</em>, and <code class={ui({ textStyle: "code" })}>rollback</code>. <small class={ui({ textStyle: "caption" })}>Updated 09:14 UTC.</small></p>
+        <p class={ui({ textStyle: "body" })}><kbd class={kbd({})}>Ctrl</kbd> + <kbd class={kbd({})}>Enter</kbd> to deploy.</p>`,
   },
   {
     name: "A quotation in a page",
     html:
       `<blockquote class="${ui({ textStyle: "quote" })}">The canary looked clean for ten minutes, which is exactly how long the last failure took.</blockquote>`,
+    source:
+      `<blockquote class={ui({ textStyle: "quote" })}>The canary looked clean for ten minutes, which is exactly how long the last failure took.</blockquote>`,
   },
   {
     name: "A code block in a page",
     html: `<pre><code class="${ui({ textStyle: "code" })}">deploy status --service checkout-api</code></pre>`,
+    source: `<pre><code class={ui({ textStyle: "code" })}>deploy status --service checkout-api</code></pre>`,
   },
   {
     name: "A figure in a page",
     html: `<figure>
             <pre><code class="${ui({ textStyle: "code" })}">eu-west-1   p95: 42ms\nus-east-2   p95: 58ms</code></pre>
+            <figcaption>p95 latency by region, last 24 hours</figcaption>
+          </figure>`,
+    source: `<figure>
+            <pre><code class={ui({ textStyle: "code" })}>eu-west-1   p95: 42ms\nus-east-2   p95: 58ms</code></pre>
             <figcaption>p95 latency by region, last 24 hours</figcaption>
           </figure>`,
   },
@@ -134,6 +159,10 @@ export const PROSE_DOC_EXAMPLES: readonly ProseExample[] = [
           <h2 class="${ui({ textStyle: "title" })}">Rolling back</h2>
           <p class="${ui({ textStyle: "body" })}">A rollback sends every instance back to the previous release and keeps the failed one in the history. It takes under two minutes.</p>
         </prose>`,
+    source: `<prose class={prose({})}>
+          <h2 class={ui({ textStyle: "title" })}>Rolling back</h2>
+          <p class={ui({ textStyle: "body" })}>A rollback sends every instance back to the previous release and keeps the failed one in the history. It takes under two minutes.</p>
+        </prose>`,
   },
   {
     name: "The furniture of a document",
@@ -145,11 +174,22 @@ export const PROSE_DOC_EXAMPLES: readonly ProseExample[] = [
           </figure>
           <pre><code class="${ui({ textStyle: "code" })}">deploy status --service checkout-api</code></pre>
         </prose>`,
+    source: `<prose class={prose({})}>
+          <blockquote class={ui({ textStyle: "quote" })}>The canary looked clean for ten minutes, which is exactly how long the last failure took.<footer>Tomas Berg, release manager</footer></blockquote>
+          <figure>
+            <pre><code class={ui({ textStyle: "code" })}>eu-west-1   p95: 42ms\nus-east-2   p95: 58ms</code></pre>
+            <figcaption>p95 latency by region, last 24 hours</figcaption>
+          </figure>
+          <pre><code class={ui({ textStyle: "code" })}>deploy status --service checkout-api</code></pre>
+        </prose>`,
   },
   {
     name: "The marks of a document",
     html: `<prose class="${prose({})}">
           <p class="${ui({ textStyle: "body" })}"><mark>Canary</mark>, <ins>eu-west-1</ins>, and <del>us-east-2</del>.</p>
+        </prose>`,
+    source: `<prose class={prose({})}>
+          <p class={ui({ textStyle: "body" })}><mark>Canary</mark>, <ins>eu-west-1</ins>, and <del>us-east-2</del>.</p>
         </prose>`,
   },
   {
@@ -158,12 +198,20 @@ export const PROSE_DOC_EXAMPLES: readonly ProseExample[] = [
           <p class="${ui({ textStyle: "body" })}">Every instance returns to the previous release.</p>
           <p class="${ui({ textStyle: "body" })}">The failed one stays in the history.</p>
         </div>`,
+    source: `<div class={ui({ display: "flex", gap: tokens.spacing[2] })}>
+          <p class={ui({ textStyle: "body" })}>Every instance returns to the previous release.</p>
+          <p class={ui({ textStyle: "body" })}>The failed one stays in the history.</p>
+        </div>`,
   },
   {
     name: "Paragraphs in a grid",
     html: `<div class="${ui({ display: "grid", gap: tokens.spacing[2] })}">
           <p class="${ui({ textStyle: "body" })}">Every instance returns to the previous release.</p>
           <p class="${ui({ textStyle: "body" })}">The failed one stays in the history.</p>
+        </div>`,
+    source: `<div class={ui({ display: "grid", gap: tokens.spacing[2] })}>
+          <p class={ui({ textStyle: "body" })}>Every instance returns to the previous release.</p>
+          <p class={ui({ textStyle: "body" })}>The failed one stays in the history.</p>
         </div>`,
   },
 ];

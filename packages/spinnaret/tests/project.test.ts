@@ -448,8 +448,8 @@ test("hidden ships in the floor", () => {
     { minimal: minimalLanguage as never },
     "migration",
   );
-  assert.ok(out.css.includes("[hidden]{display:none}"), "floor carries hidden");
-  assert.ok(out.css.endsWith("[hidden]{display:none}"), "hidden raw at the tail");
+  assert.ok(out.css.includes("[hidden]{display:none!important}"), "floor carries hidden");
+  assert.ok(out.css.endsWith("[hidden]{display:none!important}"), "hidden raw at the tail");
 });
 
 test("reset ships in the floor", () => {

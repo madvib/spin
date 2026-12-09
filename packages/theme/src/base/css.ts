@@ -19,7 +19,17 @@
  */
 export function documentDefaults(): string {
   return [
-    "body, [data-theme] {",
+    "body {",
+    "  font-family: var(--font-style-body-family);",
+    "  font-size: var(--font-style-body-size);",
+    "  font-weight: var(--font-style-body-weight);",
+    "  letter-spacing: var(--font-style-body-tracking);",
+    "  line-height: var(--font-style-body-leading);",
+    "  color: var(--color-text);",
+    "  background-color: var(--color-surface);",
+    "}",
+    "",
+    "[data-theme] {",
     "  font-family: var(--font-family-body, var(--font-family-sans));",
     "  color: var(--color-text);",
     "  background-color: var(--color-surface);",

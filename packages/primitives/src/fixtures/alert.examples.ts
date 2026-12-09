@@ -19,6 +19,12 @@ export interface AlertExample {
   readonly name: string;
   /** The markup, exactly as a consumer would write it. */
   readonly html: string;
+  /**
+   * The authored snippet shown in the Code tab: the typed calls as a
+   * consumer writes them, before compilation. `html` is the built output
+   * the Preview renders; `source` is what a reader copies.
+   */
+  readonly source?: string;
 }
 
 export const ALERT_CLASSES: readonly ClassDoc[] = [
@@ -69,6 +75,15 @@ export const ALERT_EXAMPLES: readonly AlertExample[] = [
           <alert role="status" class="${alert({ tone: "secondary" })}">v4.11.2 is ready to roll back to</alert>
           <alert role="status" class="${alert({ tone: "neutral" })}">3 regions are running v4.12.0</alert>`,
     ),
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
+          <alert role="status" class={alert({ tone: "accent" })}>Canary is at 10% of traffic</alert>
+          <alert role="status" class={alert({ tone: "success" })}>Deploy #4821 finished in 4m 12s</alert>
+          <alert role="status" class={alert({ tone: "warning" })}>p95 latency is 812 ms in eu-west-1</alert>
+          <alert role="alert" class={alert({ tone: "danger" })}>Deploy #4820 failed 4 health checks</alert>
+          <alert role="status" class={alert({ tone: "primary" })}>Maintenance window at 02:00 UTC</alert>
+          <alert role="status" class={alert({ tone: "secondary" })}>v4.11.2 is ready to roll back to</alert>
+          <alert role="status" class={alert({ tone: "neutral" })}>3 regions are running v4.12.0</alert>
+        </div>`,
   },
   {
     name: "Muted tones",
@@ -81,6 +96,15 @@ export const ALERT_EXAMPLES: readonly AlertExample[] = [
           <alert role="status" class="${alert({ tone: "secondary", style: "muted" })}">v4.11.2 is ready to roll back to</alert>
           <alert role="status" class="${alert({ tone: "neutral", style: "muted" })}">3 regions are running v4.12.0</alert>`,
     ),
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
+          <alert role="status" class={alert({ tone: "accent", style: "muted" })}>Canary is at 10% of traffic</alert>
+          <alert role="status" class={alert({ tone: "success", style: "muted" })}>Deploy #4821 finished in 4m 12s</alert>
+          <alert role="status" class={alert({ tone: "warning", style: "muted" })}>p95 latency is 812 ms in eu-west-1</alert>
+          <alert role="alert" class={alert({ tone: "danger", style: "muted" })}>Deploy #4820 failed 4 health checks</alert>
+          <alert role="status" class={alert({ tone: "primary", style: "muted" })}>Maintenance window at 02:00 UTC</alert>
+          <alert role="status" class={alert({ tone: "secondary", style: "muted" })}>v4.11.2 is ready to roll back to</alert>
+          <alert role="status" class={alert({ tone: "neutral", style: "muted" })}>3 regions are running v4.12.0</alert>
+        </div>`,
   },
   {
     name: "Roles",
@@ -88,6 +112,10 @@ export const ALERT_EXAMPLES: readonly AlertExample[] = [
       `          <alert role="status" class="${alert({})}">The rollout is at 10% of traffic</alert>
           <alert role="alert" class="${alert({})}">checkout-api is returning 503</alert>`,
     ),
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
+          <alert role="status" class={alert({})}>The rollout is at 10% of traffic</alert>
+          <alert role="alert" class={alert({})}>checkout-api is returning 503</alert>
+        </div>`,
   },
   {
     name: "Title and description",
@@ -97,6 +125,12 @@ export const ALERT_EXAMPLES: readonly AlertExample[] = [
             <p class="${ui({ textStyle: "body" })}">${sample.note.body}</p>
           </alert>`,
     ),
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
+          <alert role="status" class={alert({ tone: "accent" })}>
+            <strong>Deploy #4821 is running</strong>
+            <p class={ui({ textStyle: "body" })}>Ten per cent of traffic is on v4.12.0 in eu-west-1. Health checks pass; the share grows in five minutes.</p>
+          </alert>
+        </div>`,
   },
   {
     name: "Layout · horizontal",
@@ -106,5 +140,11 @@ export const ALERT_EXAMPLES: readonly AlertExample[] = [
             <span>${sample.note.body}</span>
           </alert>`,
     ),
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
+          <alert role="status" class={cx(alert({ tone: "accent" }), ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] }))}>
+            <i class={icon("info")}></i>
+            <span>Ten per cent of traffic is on v4.12.0 in eu-west-1. Health checks pass; the share grows in five minutes.</span>
+          </alert>
+        </div>`,
   },
 ];

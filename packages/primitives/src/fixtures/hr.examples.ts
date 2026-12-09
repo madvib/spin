@@ -22,6 +22,12 @@ export interface HrExample {
   readonly name: string;
   /** The markup, exactly as a consumer would write it. */
   readonly html: string;
+  /**
+   * The authored snippet shown in the Code tab: the typed calls as a
+   * consumer writes them, before compilation. `html` is the built output
+   * the Preview renders; `source` is what a reader copies.
+   */
+  readonly source?: string;
 }
 
 export const hrFixtureNote =
@@ -53,6 +59,11 @@ export const HR_EXAMPLES: readonly HrExample[] = [
   <hr class="${hr({})}">
   <p class="${ui({ textStyle: "body" })}">The on-call engineer was notified 90 seconds later.</p>
 </div>`,
+    source: `<div class={ui({ width: "full" })}>
+  <p class={ui({ textStyle: "body" })}>The rollout is paused at 10% of traffic.</p>
+  <hr class={hr({})}>
+  <p class={ui({ textStyle: "body" })}>The on-call engineer was notified 90 seconds later.</p>
+</div>`,
   },
   {
     name: "Between sections",
@@ -62,6 +73,13 @@ export const HR_EXAMPLES: readonly HrExample[] = [
   <hr class="${hr({ style: "dashed" })}">
   <h2 class="${ui({ textStyle: "title" })}">Rollback</h2>
   <p class="${ui({ textStyle: "body" })}">A rollback returns every instance to v4.11.2 in under two minutes.</p>
+</article>`,
+    source: `<article class={ui({ width: "full" })}>
+  <h2 class={ui({ textStyle: "title" })}>Rollout</h2>
+  <p class={ui({ textStyle: "body" })}>Ten per cent of traffic is on v4.12.0 in eu-west-1.</p>
+  <hr class={hr({ style: "dashed" })}>
+  <h2 class={ui({ textStyle: "title" })}>Rollback</h2>
+  <p class={ui({ textStyle: "body" })}>A rollback returns every instance to v4.11.2 in under two minutes.</p>
 </article>`,
   },
   {
@@ -73,6 +91,16 @@ export const HR_EXAMPLES: readonly HrExample[] = [
   <hr class="${hr({ style: "vertical" })}">
   <span class="${ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[2] })}">
     <badge class="${badge({ tone: "warning" })}">canary</badge>
+    <span>staging</span>
+  </span>
+</div>`,
+    source: `<div class={ui({ display: "flex", alignItems: "center" })}>
+  <badge class={badge({ tone: "success" })}>live</badge>
+  <hr class={hr({ style: "vertical" })}>
+  <span>production</span>
+  <hr class={hr({ style: "vertical" })}>
+  <span class={ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[2] })}>
+    <badge class={badge({ tone: "warning" })}>canary</badge>
     <span>staging</span>
   </span>
 </div>`,

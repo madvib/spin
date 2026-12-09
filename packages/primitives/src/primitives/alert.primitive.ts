@@ -4,10 +4,13 @@ import { definePrimitive, mix, mul } from "@spinjs/spinnaret/runtime";
 // Migrated from the alert sheet. Tones tint the inline-start border;
 // muted fills mix surface under the tone (the sheet's color-mix,
 // made explicit). Role shaping lives in alertElements below (attribute-driven).
-// Dead on arrival: flex-wrap on a block, the unset --alert-padding knobs.
+// `flexWrap` is inert on the block base but live when a consumer
+// overrides `display: "flex"` (the horizontal layout), matching the sheet.
+// Dead on arrival: the unset --alert-padding knobs.
 export const alert = definePrimitive("alert", {
   base: {
     display: "block",
+    flexWrap: "wrap",
     borderRadius: tokens.radius.surface,
     backgroundColor: tokens.color.surface_raised,
     textStyle: "label",

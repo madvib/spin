@@ -17,6 +17,13 @@ export interface RangeExample {
   readonly name: string;
   /** The markup, exactly as a consumer would write it. */
   readonly html: string;
+  /**
+   * The authored recipe, as the code view shows it: the same markup with
+   * typed calls instead of their compiled class strings, as a consumer
+   * writes them, before compilation. `html` is the built output the
+   * Preview renders; `source` is what a reader copies.
+   */
+  readonly source?: string;
 }
 
 export const RANGE_CLASSES: readonly ClassDoc[] = [
@@ -48,13 +55,16 @@ export const RANGE_EXAMPLES: readonly RangeExample[] = [
   {
     name: "Default range",
     html: `<input type="range" min="0" max="100" value="40" aria-label="Volume" data-range-live class="${range({})}">`,
+    source: `<input type="range" min="0" max="100" value="40" aria-label="Volume" data-range-live class={range({})}>`,
   },
   {
     name: "Stepped with label",
     html: `<div class="${ui({ width: "full", maxWidth: tokens.breakpoint.sm })}"><label class="${label({})}"><span>Canary traffic (%)</span><input type="range" min="0" max="100" step="25" value="50" data-range-live class="${range({})}"></label></div>`,
+    source: `<div class={ui({ width: "full", maxWidth: tokens.breakpoint.sm })}><label class={label({})}><span>Canary traffic (%)</span><input type="range" min="0" max="100" step="25" value="50" data-range-live class={range({})}></label></div>`,
   },
   {
     name: "Disabled",
     html: `<div class="${ui({ width: "full", maxWidth: tokens.breakpoint.sm })}"><label class="${label({})}"><span>Traffic cap</span><input type="range" min="0" max="100" value="30" disabled data-range-live class="${range({})}"></label></div>`,
+    source: `<div class={ui({ width: "full", maxWidth: tokens.breakpoint.sm })}><label class={label({})}><span>Traffic cap</span><input type="range" min="0" max="100" value="30" disabled data-range-live class={range({})}></label></div>`,
   },
 ];

@@ -11,12 +11,14 @@ import {
   type CodeTokenType,
   formatExampleHtml,
   tokenizeCode,
+  rewriteExampleImports,
   tokenizeHtml,
 } from "./code.ts";
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 
 export {
+  rewriteExampleImports,
   CODE_INK,
   type CodeToken,
   type CodeTokenType,
@@ -130,7 +132,9 @@ export function Specimen(props: SpecimenProps): JSX.Element {
   let timer: number | undefined;
   onCleanup(() => clearTimeout(timer));
 
-  const formatted = createMemo(() => formatExampleHtml(props.source ?? props.html));
+  const formatted = createMemo(() =>
+    rewriteExampleImports(formatExampleHtml(props.source ?? props.html)),
+  );
   const codeTokens = createMemo(() => tokenizeHtml(formatted()));
 
   const copy = async () => {

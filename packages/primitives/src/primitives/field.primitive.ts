@@ -21,10 +21,11 @@ export const field = definePrimitive("field", {
     transitionProperty: ["color", "background-color", "border-color", "outline"],
     nest: {
       'input&:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]):not([type="reset"]):not([type="button"]):not([type="file"]):not([type="image"]):not([type="hidden"]), input&[type="search"]':
-        { lineHeight: 1 },
+        { lineHeight: 1, minHeight: tokens.height.control },
       'input&:is([type="submit"], [type="reset"], [type="button"], [type="file"], [type="image"], [type="hidden"])':
         { padding: tokens.spacing[0], width: "auto" },
       'input&:is([type="submit"], [type="reset"], [type="button"])': {
+        boxShadow: tokens.shadow.control,
         cursor: "pointer",
         textAlign: "center",
         userSelect: "none",
@@ -62,26 +63,46 @@ export const field = definePrimitive("field", {
       sm: {
         textStyle: "label",
         padding: tokens.spacing[1],
-        minHeight: tokens.height.control_sm,
+        minHeight: 0,
+        nest: {
+          "textarea&": { minHeight: 0 },
+        },
       },
       lg: {
         textStyle: "subtitle",
         padding: tokens.spacing[4],
         minHeight: tokens.height.control_lg,
+        nest: {
+          "textarea&": { minHeight: add(tokens.spacing[16], tokens.spacing[4]) },
+        },
       },
     },
     bare: {
       true: {
         backgroundColor: "transparent",
         borderWidth: 0,
+        borderColor: "transparent",
         borderRadius: tokens.radius.none,
         boxShadow: "none",
+        backdropFilter: "none",
+        WebkitBackdropFilter: "none",
         padding: tokens.spacing[0],
         minHeight: 0,
         width: "auto",
         height: "auto",
-        outlineStyle: "none",
-        outlineWidth: 0,
+        cursor: "pointer",
+        color: "inherit",
+        fontWeight: "normal",
+        letterSpacing: "normal",
+        textTransform: "none",
+        nest: {
+          "textarea&": { minHeight: 0 },
+          "input&:focus, textarea&:focus, select&:focus": {
+            outlineWidth: tokens.focus.width,
+            outlineStyle: "solid",
+            outlineColor: "transparent",
+          },
+        },
       },
     },
   },

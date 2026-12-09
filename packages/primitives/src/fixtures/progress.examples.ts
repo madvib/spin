@@ -31,6 +31,12 @@ export interface ProgressExample {
   readonly name: string;
   /** The markup, exactly as a consumer would write it. */
   readonly html: string;
+  /**
+   * The authored snippet shown in the Code tab: the typed calls as a
+   * consumer writes them, before compilation. `html` is the built output
+   * the Preview renders; `source` is what a reader copies.
+   */
+  readonly source?: string;
 }
 
 export const progressFixtureNote =
@@ -44,11 +50,19 @@ export const PROGRESS_EXAMPLES: readonly ProgressExample[] = [
           <label class="${label({})}"><span>Rolled out to 6 of 12 regions</span><progress value="50" max="100" class="${progress({})}"></progress></label>
           <label class="${label({})}"><span>Waiting for the canary verdict</span><progress class="${progress({})}"></progress></label>
         </div>`,
+    source: `<div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
+          <label class={label({})}><span>Fetched 12 of 12 images</span><progress value="100" max="100" class={progress({})}></progress></label>
+          <label class={label({})}><span>Rolled out to 6 of 12 regions</span><progress value="50" max="100" class={progress({})}></progress></label>
+          <label class={label({})}><span>Waiting for the canary verdict</span><progress class={progress({})}></progress></label>
+        </div>`,
   },
   {
     name: "Indeterminate · the class",
     html: `<div class="${ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}">
           <label class="${label({})}"><span>Rebalancing shard replicas</span><progress class="${progress({ indeterminate: "true" })}"></progress></label>
+        </div>`,
+    source: `<div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
+          <label class={label({})}><span>Rebalancing shard replicas</span><progress class={progress({ indeterminate: "true" })}></progress></label>
         </div>`,
   },
 ];
