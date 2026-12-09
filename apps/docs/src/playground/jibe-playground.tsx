@@ -21,6 +21,7 @@ import {
 } from "@spinjs/theme";
 import { SUBJECT_HTML, type Subject } from "../../examples/shared.ts";
 import { spinEmbedPluginModule } from "./spin-embed-plugin.ts";
+import { embedShell } from "./embed-shell.ts";
 import { ch, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { button } from "@spinjs/primitives";
@@ -332,14 +333,11 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
 `,
       "spin/playground/brand.json": `${JSON.stringify({ name: "Playground" }, null, 2)}\n`,
       "spin/playground/tokens.json": `${themeJson}\n`,
-      "index.html": `<!doctype html>
-<html lang="en" data-theme="playground" data-mode="${modeName}"${paletteAttr}${spacingAttr}>
-  <body>
-    <div id="app" class="min-h-dvh bg-surface p-6 type-body">${inner}</div>
-    <script type="module" src="/${entryKey}"></script>
-  </body>
-</html>
-`,
+      "index.html": embedShell(
+        entryKey,
+        inner,
+        ` data-mode="${modeName}"${paletteAttr}${spacingAttr}`,
+      ),
     };
   };
   let appliedFiles: Record<string, string> = {};

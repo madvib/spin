@@ -42,10 +42,32 @@ const TRANSFERS_SNIPPET = `<div class="rounded-lg border bg-surface p-4">
 const BUILD_SNIPPET = `[spin] \`p-13\` in src/App.tsx generates no CSS — it is not in the spin vocabulary. Did you mean \`p-12\`?
 [spin] \`bg-blue-500\` in src/App.tsx generates no CSS — it is not in the spin vocabulary. Drop it.`;
 
-const MEASUREMENT_SNIPPET = `<div class="relative w-[13rem] rounded-md border bg-surface/80 p-3">
-  <span class="absolute top-[3px] right-2 h-2 w-2 rounded-full bg-primary text-on-primary"></span>
+const MEASUREMENT_SNIPPET = `<div
+  class={ui({
+    position: "relative",
+    width: rem(13),
+    borderRadius: tokens.radius.md,
+    borderWidth: tokens.border.width,
+    borderStyle: "solid",
+    borderColor: tokens.color.border,
+    backgroundColor: mix(tokens.color.surface, "transparent", 80),
+    padding: tokens.spacing[3],
+  })}
+>
+  <span
+    class={ui({
+      position: "absolute",
+      top: 3,
+      right: tokens.spacing[2],
+      height: tokens.spacing[2],
+      width: tokens.spacing[2],
+      borderRadius: tokens.radius.full,
+      backgroundColor: tokens.color.primary,
+      color: tokens.color.on_primary,
+    })}
+  />
   <strong>Pinned rail</strong>
-  <small class="block">w-[13rem] · top-[3px]</small>
+  <small class={ui({ display: "block" })}>rem(13) · top: 3</small>
 </div>`;
 
 export default function StylingUtilities(): JSX.Element {
@@ -248,13 +270,15 @@ export default function StylingUtilities(): JSX.Element {
 
       <Section id="measurements" title="Decisions come from tokens. Measurements can be local.">
         <p class={ui({ maxWidth: ch(65) })}>
-          Use the scale first: <code class={ui({ textStyle: "code" })}>p-4</code>, <code class={ui({ textStyle: "code" })}>gap-6</code>, <code class={ui({ textStyle: "code" })}>rounded-lg</code>,{" "}
-          <code class={ui({ textStyle: "code" })}>bg-surface</code>, and <code class={ui({ textStyle: "code" })}>type-body</code>. Bracketed numbers such as{" "}
-          <code class={ui({ textStyle: "code" })}>w-[13rem]</code> and <code class={ui({ textStyle: "code" })}>top-[3px]</code> exist for one-off geometry that the
+          Use the scale first: <code class={ui({ textStyle: "code" })}>tokens.spacing[4]</code>,{" "}
+          <code class={ui({ textStyle: "code" })}>tokens.radius.lg</code>,{" "}
+          <code class={ui({ textStyle: "code" })}>tokens.color.surface</code>, and{" "}
+          <code class={ui({ textStyle: "code" })}>textStyle: "body"</code>. Plain numbers and{" "}
+          <code class={ui({ textStyle: "code" })}>rem()</code> exist for one-off geometry that the
           theme has no reason to name.
         </p>
         <p class={ui({ maxWidth: ch(65) })}>
-          Bracketed colors and font sizes are different. They make a design decision without telling
+          Raw colors and font sizes are different. They make a design decision without telling
           the theme, so they do not resolve. Put the value in the theme and spend it through a role
           or named style.
         </p>
@@ -290,7 +314,7 @@ export default function StylingUtilities(): JSX.Element {
                 />
                 <strong>Pinned rail</strong>
                 <small class={ui({ display: "block" })}>
-                  Measured with <code class={ui({ textStyle: "code" })}>w-[13rem]</code> and <code class={ui({ textStyle: "code" })}>top-[3px]</code>
+                  Measured with <code class={ui({ textStyle: "code" })}>rem(13)</code> and <code class={ui({ textStyle: "code" })}>top: 3</code>
                 </small>
               </div>
             }

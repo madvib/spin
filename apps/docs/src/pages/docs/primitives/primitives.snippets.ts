@@ -9,7 +9,7 @@ export const PRIMITIVES_SNIPPETS = {
 @import "@spinjs/dev/reset.css";
 @import "@spinjs/dev/theme.css";
 @import "@spinjs/dev/utilities.css";`,
-  classMode: `/* spin/styles.css — class-based opt-in (<button class="button">) */
+  classMode: `/* spin/styles.css — class-based opt-in */
 @import "@spinjs/dev/reset.css";
 @import "@spinjs/dev/theme.css";
 @import "@spinjs/dev/primitives/class.css";
@@ -24,7 +24,7 @@ export const PRIMITIVES_SNIPPETS = {
   markup: `<button type="button" class={button({ tone: "primary", size: "sm" })}>Save change</button>
 <button type="button" class={button({ tone: "secondary" })}>Cancel</button>
 <button type="button" class={button({ tone: "ghost", size: "sm" })} aria-label="Refresh">
-  <span class="i-lucide-refresh-cw" aria-hidden="true"></span>
+  <span class={icon("refresh", { size: "sm" })} aria-hidden="true"></span>
 </button>`,
   overrides: `<button type="button" class={cx(button({ tone: "primary" }), ui({ marginTop: tokens.spacing[4] }))}>Save change</button>`,
   form: `<form class="flex max-w-prose flex-col gap-4">

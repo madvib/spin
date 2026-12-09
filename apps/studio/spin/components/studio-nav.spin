@@ -16,7 +16,7 @@ const s = menu({});
     <slot name="title"></slot>
     <span {...s.TriggerIndicator({
       base: ui({ display: "inline-block", flexShrink: 0, textStyle: "caption", color: tokens.color.text_muted, transitionProperty: "transform", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
-      open: "rotate-180",
+      open: ui({ rotate: 180 }),
     })}><span class={icon("chevron-down", { size: "sm" })} aria-hidden="true"></span></span>
   </button>
   <div {...s.Positioner({ base: ui({ position: "absolute", left: 0, zIndex: tokens.z_index.dropdown }) })}>

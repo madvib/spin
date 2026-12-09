@@ -57,6 +57,18 @@ import { cx, em, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { badge, button, field, panel } from "@spinjs/primitives";
 
+/**
+ * The class for a face slot's paint. The paints are a closed set, so the
+ * style is chosen among four static calls — a runtime string in the value
+ * position would not compile.
+ */
+function faceClass(paint: string): string {
+  if (paint === "code") return ui({ textStyle: "code" });
+  if (paint === "quote") return ui({ textStyle: "quote" });
+  if (paint === "heading") return ui({ textStyle: "heading" });
+  return ui({ textStyle: "body" });
+}
+
 const BRAND_LAYER_SLOTS: readonly {
   readonly file: string;
   readonly label: string;
@@ -296,7 +308,7 @@ export default function OverviewPage() {
                 )}
               </For>
               <For each={faces().slice(0, 2)}>
-                {(face) => <span class={ui({ textStyle: face.paint })}>Aa</span>}
+                {(face) => <span class={faceClass(face.paint)}>Aa</span>}
               </For>
             </div>
           </section>
@@ -926,7 +938,7 @@ function BrandStage(props: {
                     <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
                       {face.slot} · {face.role}
                     </span>
-                    <span class={ui({ textStyle: face.paint })}>{DISPLAY.slice(0, 28)}</span>
+                    <span class={faceClass(face.paint)}>{DISPLAY.slice(0, 28)}</span>
                   </div>
                 )}
               </For>
@@ -1146,7 +1158,7 @@ function TypeCard(props: { faces: readonly Face[]; styles: number }) {
                 <code class={ui({ flexShrink: 0 })}>{face.slot}</code>
                 <span
                   class={cx(
-                    ui({ textStyle: face.paint }),
+                    faceClass(face.paint),
                     ui({
                       overflow: "hidden",
                       textOverflow: "ellipsis",

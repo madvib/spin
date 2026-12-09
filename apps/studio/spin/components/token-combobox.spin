@@ -21,7 +21,7 @@ const s = combobox({});
     </button>
     <div {...s.Positioner({
       base: ui({ position: "absolute", left: 0, top: "full", zIndex: tokens.z_index.dropdown, marginTop: tokens.spacing[1], width: "max-content", minWidth: rem(16), maxWidth: rem(24), transformOrigin: "top", transitionProperty: "default", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
-      closed: "pointer-events-none invisible scale-95 opacity-0",
+      closed: ui({ pointerEvents: "none", visibility: "hidden", scale: 0.95, opacity: 0 }),
     })}>
       <div {...s.Content({ base: ui({ overflow: "hidden", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, boxShadow: tokens.shadow.lg }) })}>
         <div class="border-b p-1">
