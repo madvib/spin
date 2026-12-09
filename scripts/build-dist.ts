@@ -465,7 +465,7 @@ async function prepare(
     else entryFiles.push(file);
   }
 
-  const internalCopySrc = name === "dev" ? copySrc : null;
+  const internalCopySrc = name === "dev" || name === "components" ? copySrc : null;
   // The copy, with the cross-package imports pointed at their subpaths.
   for (const file of await walk(join(dir, "src"))) {
     const from = join(dir, "src", file);
@@ -482,8 +482,10 @@ async function prepare(
     await writeFile(to, rewritten);
   }
 
-  if (name === "dev") {
-    for (const internalName of INTERNAL_PACKAGES) {
+  const internalsFor: readonly string[] =
+    name === "dev" ? INTERNAL_PACKAGES : name === "components" ? ["spinnaret", "theme"] : [];
+  if (internalsFor.length > 0) {
+    for (const internalName of internalsFor) {
       const internalDir = join(PACKAGES_DIR, internalName);
       for (const file of await walk(join(internalDir, "src"))) {
         if (/\.test\.tsx?$/.test(file)) continue;

@@ -231,6 +231,10 @@
     "./examples": {
       "types": "./src/examples.ts",
       "default": "./src/examples.ts"
+    },
+    "./styles": {
+      "types": "./src/styles.ts",
+      "default": "./src/styles.ts"
     }
   },
   "publishConfig": {
@@ -446,6 +450,10 @@
       "./examples": {
         "types": "./dist/examples.d.ts",
         "default": "./dist/examples.js"
+      },
+      "./styles": {
+        "types": "./dist/styles.d.ts",
+        "default": "./dist/styles.js"
       }
     },
     "access": "public"
