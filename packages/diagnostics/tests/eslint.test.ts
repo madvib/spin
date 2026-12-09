@@ -57,46 +57,6 @@ test("a flat configuration takes the plugin and it reports", () => {
   deepStrictEqual(messages.map((message) => message.messageId), ["unknown"]);
 });
 
-test("the dial reaches the rule through the linter's options", () => {
-  // `strict` reads a type size as the element's own decision; `balanced`
-  // reads it as a decision about content. The options travel the way ESLint
-  // delivers them: as the rule's first option. TYPE-b: the style fights the
-  // button's size the way the raw step did.
-  const code = `<button className="type-body bg-primary" />`;
-  const strict = linter().verify(
-    code,
-    config({
-      "spin/prefer-theme-value": ["error", { strictness: "strict" }],
-    }),
-    "app.jsx",
-  );
-  const balanced = linter().verify(
-    code,
-    config({
-      "spin/prefer-theme-value": ["error", { strictness: "balanced" }],
-    }),
-    "app.jsx",
-  );
-  deepStrictEqual(strict.map((message) => message.message), [
-    "the theme sets the size of `<button>`; `type-body` fights it. Use the theme's value.",
-    "`<button>` sets its own fill; `bg-primary` fights it. Use a variant (`button-bare`, `button-contrast`, …) or the theme's value.",
-  ]);
-  deepStrictEqual(balanced.map((message) => message.message), [
-    "`<button>` sets its own fill; `bg-primary` fights it. Use a variant (`button-bare`, `button-contrast`, …) or the theme's value.",
-  ]);
-});
-
-test("the plugin's edits are applied by ESLint's fixer", () => {
-  const code = `<button className="rounded-md" />`;
-  const result = linter().verifyAndFix(
-    code,
-    config({ "spin/no-redundant-class": "error" }),
-    "app.jsx",
-  );
-  deepStrictEqual(result.output, `<button />`);
-  deepStrictEqual(result.messages, []);
-});
-
 test("the recommended preset is a flat configuration", () => {
   // The preset is what a configuration spreads: the plugin and the five
   // rules, over the files the rules can read. The parser is the project's
@@ -115,15 +75,6 @@ test("the recommended preset is a flat configuration", () => {
   deepStrictEqual(messages.map((message) => message.ruleId), [
     "spin/closed-vocabulary",
   ]);
-});
-
-test("the preset bans the override and only advises the wrong element", () => {
-  // The stance, as a configuration reads it: a one-off override of a
-  // decision the system made is an error, and the wrong element is a
-  // warning — it cannot be banned.
-  const rules = plugin.configs.recommended[0]?.rules;
-  deepStrictEqual(rules?.["spin/prefer-theme-value"], "error");
-  deepStrictEqual(rules?.["spin/prefer-element"], "warn");
 });
 
 test("the preset covers templates as well as scripts", () => {
@@ -162,7 +113,7 @@ function parserConfig(
 }
 
 const TEMPLATE_RULES: Linter.Config["rules"] = {
-  "spin/prefer-theme-value": "error",
+  "spin/no-handwritten-tokens": "error",
   "spin/closed-vocabulary": "error",
 };
 
@@ -176,24 +127,24 @@ test("tsx, html, vue, and svelte report the same two findings", () => {
       filename: "app.tsx",
       parser: undefined,
       code: `export const App = () => <>
-        <button className="bg-primary">Save</button>
+        <em style="color: var(--color-text)" />
         <span className="unknown-cls">plain</span>
       </>;`,
     },
     {
       filename: "app.html",
       parser: htmlParser,
-      code: `<button class="bg-primary">Save</button><span class="unknown-cls">plain</span>`,
+      code: `<em style="color: var(--color-text)" /><span class="unknown-cls">plain</span>`,
     },
     {
       filename: "app.vue",
       parser: vueParser,
-      code: `<template><button class="bg-primary">Save</button><span class="unknown-cls">plain</span></template>`,
+      code: `<template><em style="color: var(--color-text)" /><span class="unknown-cls">plain</span></template>`,
     },
     {
       filename: "app.svelte",
       parser: svelteParser,
-      code: `<button class="bg-primary">Save</button><span class="unknown-cls">plain</span>`,
+      code: `<em style="color: var(--color-text)" /><span class="unknown-cls">plain</span>`,
     },
   ];
   for (const { filename, parser, code } of cases) {
@@ -205,7 +156,7 @@ test("tsx, html, vue, and svelte report the same two findings", () => {
     deepStrictEqual(
       messages.map((message) => [message.ruleId, message.messageId]),
       [
-        ["spin/prefer-theme-value", "override"],
+        ["spin/no-handwritten-tokens", "handwritten"],
         ["spin/closed-vocabulary", "unknown"],
       ],
     );

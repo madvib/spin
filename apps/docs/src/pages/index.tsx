@@ -146,12 +146,6 @@ const ORACLE_FINDINGS: readonly OracleFinding[] = [
     badCode: BAD_SCALE_SPECIMEN,
     fixedCode: '<div class="p-6 rounded-md">Card</div>',
   },
-  {
-    id: "ink",
-    rule: "spin/no-unpaired-ink",
-    badCode: '<div class="bg-primary text-primary">Save</div>',
-    fixedCode: '<div class="bg-primary text-on-primary">Save</div>',
-  },
 ] as const;
 
 export default function Home(): JSX.Element {

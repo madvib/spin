@@ -7,10 +7,6 @@ import { Linter } from "eslint";
 import {
   checkClosedVocabulary,
   checkNoHandwrittenTokens,
-  checkNoRedundantClass,
-  checkNoUnpairedInk,
-  checkPreferElement,
-  checkPreferThemeValue,
   type ClassFacts,
   type ClassToken,
   type Facts,
@@ -20,7 +16,7 @@ import {
 } from "../src/core.ts";
 import { applyFixes } from "../src/engine.ts";
 import eslintPlugin from "../src/eslint.ts";
-import { engineAnswers } from "@spinjs/preset";
+import { recipeAnswers } from "../src/recipe-answers.ts";
 import { designLanguages } from "@spinjs/theme";
 import { factsForFile } from "../src/provider.ts";
 import { readProjectThemes } from "../src/project.ts";
@@ -69,10 +65,6 @@ const PACKAGE = new URL("../", import.meta.url).pathname;
 
 /** The dials the semantic rules read. */
 const STRICT: SemanticOptions = { strictness: "strict", semanticTags: "all" };
-const BALANCED: SemanticOptions = {
-  strictness: "balanced",
-  semanticTags: "all",
-};
 
 /** One finding, as every front end reports it. */
 interface Canonical {
@@ -213,24 +205,8 @@ const CHECKS: readonly {
   check: (facts: Facts, node: ClassFacts) => Finding[];
 }[] = [
   {
-    rule: "no-redundant-class",
-    check: (facts, node) => checkNoRedundantClass(facts, node, STRICT),
-  },
-  {
-    rule: "prefer-theme-value",
-    check: (facts, node) => checkPreferThemeValue(facts, node, STRICT),
-  },
-  {
-    rule: "prefer-element",
-    check: (facts, node) => checkPreferElement(facts, node, STRICT),
-  },
-  {
     rule: "closed-vocabulary",
     check: (facts, node) => checkClosedVocabulary(facts, node),
-  },
-  {
-    rule: "no-unpaired-ink",
-    check: (facts, node) => checkNoUnpairedInk(facts, node),
   },
 ];
 
@@ -258,7 +234,7 @@ function canonical(
  */
 function coreFindings(file: string, semantic: SemanticOptions): Canonical[] {
   const root = rootOf(file) ?? "";
-  const facts = factsForFile(file, engineAnswers([...Object.values(designLanguages), ...Object.values(readProjectThemes(root))]));
+  const facts = factsForFile(file, recipeAnswers([...Object.values(designLanguages), ...Object.values(readProjectThemes(root))]));
   const out: Canonical[] = [];
   for (const element of elementsOf(FIXTURE)) {
     const node: ClassFacts = {
@@ -267,13 +243,7 @@ function coreFindings(file: string, semantic: SemanticOptions): Canonical[] {
       position: { line: element.line, column: element.column },
     };
     for (const { rule, check } of CHECKS) {
-      const findings = rule === "no-redundant-class"
-        ? checkNoRedundantClass(facts, node, semantic)
-        : rule === "prefer-theme-value"
-        ? checkPreferThemeValue(facts, node, semantic)
-        : rule === "prefer-element"
-        ? checkPreferElement(facts, node, semantic)
-        : check(facts, node);
+      const findings = check(facts, node);
       for (const finding of findings) {
         out.push(canonical(rule, finding, node.position));
       }
@@ -307,7 +277,7 @@ interface Edit {
  */
 function coreEdits(file: string): Edit[] {
   const root = rootOf(file) ?? "";
-  const facts = factsForFile(file, engineAnswers([...Object.values(designLanguages), ...Object.values(readProjectThemes(root))]));
+  const facts = factsForFile(file, recipeAnswers([...Object.values(designLanguages), ...Object.values(readProjectThemes(root))]));
   const out: Edit[] = [];
   for (const element of elementsOf(FIXTURE)) {
     const node: ClassFacts = {
@@ -317,9 +287,6 @@ function coreEdits(file: string): Edit[] {
       attributeRange: element.attributeRange,
       position: { line: element.line, column: element.column },
     };
-    for (const finding of checkNoRedundantClass(facts, node, STRICT)) {
-      if (finding.fix !== undefined) out.push(finding.fix);
-    }
     for (const finding of checkClosedVocabulary(facts, node)) {
       if (finding.fix !== undefined) out.push(finding.fix);
     }
@@ -376,12 +343,8 @@ function eslintConfig(semantic: SemanticOptions): Linter.Config {
     languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
     plugins: { spin: eslintPlugin },
     rules: {
-      "spin/no-redundant-class": ["error", semantic],
-      "spin/prefer-theme-value": ["error", semantic],
-      "spin/prefer-element": ["error", semantic],
       "spin/closed-vocabulary": "error",
       "spin/no-handwritten-tokens": "error",
-      "spin/no-unpaired-ink": "error",
     },
   };
 }
@@ -427,12 +390,8 @@ function oxlintConfig(semantic: SemanticOptions) {
   return {
     jsPlugins: [PLUGIN],
     rules: {
-      "spin/no-redundant-class": ["error", semantic],
-      "spin/prefer-theme-value": ["error", semantic],
-      "spin/prefer-element": ["error", semantic],
       "spin/closed-vocabulary": "error",
       "spin/no-handwritten-tokens": "error",
-      "spin/no-unpaired-ink": "error",
     },
   };
 }
@@ -639,30 +598,6 @@ test("the service carries the edits the core decided", async () => {
   }
 });
 
-test("the dials reach every front end", async () => {
-  const file = await fixture();
-  try {
-    // `balanced` reads a type size as a decision about content rather than
-    // about the element's own look: the heading's `text-xl` is free, and
-    // the button's `p-4` is not.
-    const core = coreFindings(file, BALANCED);
-    const oxlint = await oxlintFindings(file, BALANCED);
-    const eslint = eslintFindings(file, BALANCED);
-    const service = await serviceFindings(file, BALANCED);
-    const sentences = (findings: Canonical[]) =>
-      findings.map((finding) => ({
-        rule: finding.rule,
-        message: finding.message,
-        line: finding.line,
-        column: finding.column,
-      }));
-    deepStrictEqual(sentences(oxlint), sentences(core));
-    deepStrictEqual(sentences(eslint), sentences(core));
-    deepStrictEqual(sentences(service), sentences(core));
-  } finally {
-    await rm(file, { recursive: true });
-  }
-});
 
 test("oxlint warms dynamic preset utilities from the project before judging", async () => {
   const dir = await mkdtemp(join(tmpdir(), "spin-ox-"));

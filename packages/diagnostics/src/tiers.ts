@@ -26,7 +26,7 @@
  * a family arrives without a tier.
  */
 
-import type { UtilityFamily } from "@spinjs/preset";
+import type { UtilityFamily } from "./engine-types.ts";
 import type { Decision } from "./properties.ts";
 
 /** What a utility does to an element. */

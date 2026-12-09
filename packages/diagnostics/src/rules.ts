@@ -13,22 +13,15 @@
  */
 
 import { checkClosedVocabulary } from "./closed-vocabulary.ts";
-import { checkUtilitiesZone, projectStrictness } from "./zone.ts";
+import { checkUtilitiesZone } from "./zone.ts";
 import { THEME_STYLE_PROPERTIES } from "./vocabulary.ts";
 import {
-  DEFAULT_SEMANTIC_OPTIONS,
   type Facts,
   type Finding,
-  type SemanticOptions,
-  type SemanticTags,
-  type Strictness,
 } from "./core.ts";
-import { checkNoHandwrittenTokens, checkNoUnpairedInk } from "./pairing.ts";
-import { checkNoRedundantClass } from "./no-redundant-class.ts";
-import { checkPreferElement } from "./prefer-element.ts";
-import { checkPreferThemeValue, checkTypeStyleClashes } from "./prefer-theme-value.ts";
+import { checkNoHandwrittenTokens } from "./pairing.ts";
 import type { EngineAnswers } from "./engine-types.ts";
-import { factsForFile, isFileInScope, rootOf } from "./provider.ts";
+import { factsForFile, isFileInScope } from "./provider.ts";
 import { ancestorsOf } from "./scope.ts";
 /* ------------------------------------------------------------ the shapes -- */
 
@@ -839,42 +832,6 @@ function classFacts(node: GateNode, _facts?: Facts, sourceText?: string) {
   };
 }
 
-type FactsNode = ReturnType<typeof classFacts>;
-
-/** The core's view of an element wearing its resting classes (including sibling `class`). */
-function restingFacts(base: FactsNode): FactsNode {
-  return { ...base, classes: base.resting };
-}
-
-/** Filter findings to classes owned by this attribute node. */
-function filterOwnFindings(base: FactsNode, findings: readonly Finding[]): Finding[] {
-  return findings.filter((finding) => {
-    const cls = finding.data["cls"];
-    return cls === undefined || base.ownClasses.has(cls);
-  });
-}
-
-/** Run a check across resting and each conditional branch, deduplicated. */
-function checkAcrossBranches(
-  base: FactsNode,
-  check: (node: FactsNode) => Finding[],
-): Finding[] {
-  const seen = new Set<string>();
-  const out: Finding[] = [];
-  const branches = [
-    base.resting,
-    ...base.conditional.map((branch) => [...base.resting, ...branch]),
-  ];
-  for (const branch of branches) {
-    for (const finding of filterOwnFindings(base, check({ ...base, classes: branch }))) {
-      const key = `${finding.messageId}:${JSON.stringify(finding.data)}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      out.push(finding);
-    }
-  }
-  return out;
-}
 
 function carriesClasses(node: GateNode): boolean {
   return (
@@ -1075,70 +1032,6 @@ function report(
   }
 }
 
-/* ------------------------------------------------------------ the options -- */
-
-const STRICTNESS: readonly Strictness[] = ["strict", "balanced", "lenient"];
-const SEMANTIC_TAGS: readonly SemanticTags[] = [
-  "all",
-  "native",
-  "spin",
-  "none",
-];
-
-/** The one of `allowed` a value is, if it is one of them. */
-function oneOf<T extends string>(
-  value: unknown,
-  allowed: readonly T[],
-): T | undefined {
-  return allowed.find((candidate) => candidate === value);
-}
-
-/**
- * The dial the semantic rules read, from the configuration.
- *
- * The options arrive the way every linter delivers them: as the rule's
- * first option, in `context.options`. The first option is the object the
- * dials live in, so `{ strictness, semanticTags }` is what a
- * configuration writes.
- */
-export function semanticOptions(context: GateContext): SemanticOptions {
-  const raw = (context.options?.[0] ?? {}) as {
-    strictness?: unknown;
-    semanticTags?: unknown;
-  };
-  const filename = context.filename;
-  const projectLevel = filename === undefined || filename === ""
-    ? undefined
-    : projectStrictness(rootOf(filename));
-  return {
-    strictness: oneOf(raw.strictness, STRICTNESS) ??
-      projectLevel ??
-      DEFAULT_SEMANTIC_OPTIONS.strictness,
-    semanticTags: oneOf(raw.semanticTags, SEMANTIC_TAGS) ??
-      DEFAULT_SEMANTIC_OPTIONS.semanticTags,
-  };
-}
-
-/** The options the semantic rules accept. */
-const SEMANTIC_SCHEMA: GateSchema[] = [
-  {
-    type: "object",
-    properties: {
-      strictness: {
-        enum: [...STRICTNESS],
-        description:
-          "Which tiers count as painting over the element's own decision.",
-      },
-      semanticTags: {
-        enum: [...SEMANTIC_TAGS],
-        description:
-          "Which tags the rules treat as semantic: native elements, spin's own, both, or neither.",
-      },
-    },
-    additionalProperties: false,
-  },
-];
-
 /* -------------------------------------------------------------- the rules -- */
 
 /**
@@ -1194,36 +1087,6 @@ function routedVisitors(
  * it to the value the element already has. It changes nothing, so it can be
  * dropped — and the rule drops it.
  */
-const noRedundantClass: GateRule = {
-  meta: {
-    type: "problem",
-    fixable: "code",
-    docs: {
-      description:
-        "Disallow a class that sets what the element already sets, and drop it.",
-    },
-    schema: SEMANTIC_SCHEMA,
-    messages: {
-      redundant:
-        "`{{cls}}` sets `{{properties}}` to what `<{{tag}}>` already sets. Drop the class.",
-    },
-  },
-  create(context) {
-    const options = semanticOptions(context);
-    const visit = (node: GateNode) => {
-      if (!carriesClasses(node)) return;
-      const facts = factsForFile(context.filename ?? "", context.answers);
-      const base = classFacts(node, facts, context.sourceCode?.text);
-      report(
-        context,
-        node,
-        filterOwnFindings(base, checkNoRedundantClass(facts, restingFacts(base), options)),
-      );
-    };
-    return routedVisitors(context, classAttributeVisitors(visit));
-  },
-};
-
 /**
  * Disallow a class that says something else where the theme has already
  * said.
@@ -1239,44 +1102,6 @@ const noRedundantClass: GateRule = {
  * theme's value, or the variant the element declares. It does not hedge: a
  * second opinion is not a question.
  */
-const preferThemeValue: GateRule = {
-  meta: {
-    type: "problem",
-    docs: {
-      description:
-        "Disallow a class that overrides a decision the theme already made for the element.",
-    },
-    schema: SEMANTIC_SCHEMA,
-    messages: {
-      override: "{{claim}}; `{{cls}}` fights it. {{remedy}}",
-    },
-  },
-  create(context) {
-    const options = semanticOptions(context);
-    const visit = (node: GateNode) => {
-      if (!carriesClasses(node)) return;
-      const facts = factsForFile(context.filename ?? "", context.answers);
-      const base = classFacts(node, facts, context.sourceCode?.text);
-      const restingFindings = filterOwnFindings(
-        base,
-        checkPreferThemeValue(facts, restingFacts(base), options),
-      );
-      const clashFindings = checkAcrossBranches(base, (probe) =>
-        checkTypeStyleClashes(facts, probe, base.resting),
-      );
-      const seen = new Set(
-        restingFindings.map((f) => `${f.messageId}:${JSON.stringify(f.data)}`),
-      );
-      for (const clash of clashFindings) {
-        const key = `${clash.messageId}:${JSON.stringify(clash.data)}`;
-        if (!seen.has(key)) restingFindings.push(clash);
-      }
-      report(context, node, restingFindings);
-    };
-    return routedVisitors(context, classAttributeVisitors(visit));
-  },
-};
-
 /**
  * Disallow a class that reaches for a decision the theme gave another
  * element.
@@ -1290,37 +1115,6 @@ const preferThemeValue: GateRule = {
  * dropping the class (`element`). Inline text stays silent: a span inside
  * prose is already typed by the column, so there is no reach.
  */
-const preferElement: GateRule = {
-  meta: {
-    type: "suggestion",
-    docs: {
-      description:
-        "Disallow a class that reaches for a decision the theme gave another element.",
-    },
-    schema: SEMANTIC_SCHEMA,
-    messages: {
-      single:
-        "the theme gives `<{{element}}>` that {{decision}}; `<{{tag}}>` is not the element that carries it. Put the class on `<{{element}}>`.",
-      element:
-        "the theme gives `<{{element}}>` that {{decision}}; `<{{tag}}>` is not the element that carries it.",
-    },
-  },
-  create(context) {
-    const options = semanticOptions(context);
-    const visit = (node: GateNode) => {
-      if (!carriesClasses(node)) return;
-      const facts = factsForFile(context.filename ?? "", context.answers);
-      const base = classFacts(node, facts, context.sourceCode?.text);
-      report(
-        context,
-        node,
-        filterOwnFindings(base, checkPreferElement(facts, restingFacts(base), options)),
-      );
-    };
-    return routedVisitors(context, classAttributeVisitors(visit));
-  },
-};
-
 /**
  * Disallow classes the project's own theme cannot produce.
  *
@@ -1513,34 +1307,6 @@ const noHandwrittenTokens: GateRule = {
  * (`bg-transparent` in the same state) opts out; a surface is the page, not
  * a fill, and stays exempt.
  */
-const noUnpairedInk: GateRule = {
-  meta: {
-    type: "problem",
-    docs: {
-      description:
-        "Disallow text ink on a fill the palette pairs with a different ink.",
-    },
-    schema: [],
-    messages: {
-      mismatch:
-        "`bg-{{fill}}` is paired with `{{expected}}`; `{{ink}}` is a different ink on the same fill.",
-    },
-  },
-  create(context) {
-    const visit = (node: GateNode) => {
-      if (!carriesClasses(node)) return;
-      const facts = factsForFile(context.filename ?? "", context.answers);
-      const base = classFacts(node, facts, context.sourceCode?.text);
-      report(
-        context,
-        node,
-        checkAcrossBranches(base, (probe) => checkNoUnpairedInk(facts, probe)),
-      );
-    };
-    return routedVisitors(context, classAttributeVisitors(visit));
-  },
-};
-
 /* ------------------------------------------------------------ the plugin -- */
 
 /**
@@ -1550,12 +1316,8 @@ const noUnpairedInk: GateRule = {
  * configuration, whatever the linter calls it.
  */
 export const RULES = {
-  "no-redundant-class": noRedundantClass,
-  "prefer-theme-value": preferThemeValue,
-  "prefer-element": preferElement,
   "closed-vocabulary": closedVocabulary,
   "no-handwritten-tokens": noHandwrittenTokens,
-  "no-unpaired-ink": noUnpairedInk,
 } satisfies Record<string, GateRule>;
 
 /** The name of a rule. */
@@ -1569,15 +1331,11 @@ export const RULE_NAMES = Object.keys(RULES) as RuleName[];
  *
  * `closed-vocabulary` echoes the build's hard gate into the editor for speed:
  * it is a convenience, not the gate itself, and turning it off changes nothing
- * the build enforces. The other five are advisory style checks.
+ * the build enforces. The other rule is an advisory style check.
  */
 export const RULE_ROLES: Record<RuleName, "foundation-mirror" | "advisory"> = {
   "closed-vocabulary": "foundation-mirror",
   "no-handwritten-tokens": "advisory",
-  "no-redundant-class": "advisory",
-  "prefer-theme-value": "advisory",
-  "prefer-element": "advisory",
-  "no-unpaired-ink": "advisory",
 };
 
 /**

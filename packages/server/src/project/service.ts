@@ -53,9 +53,6 @@ import type {
  */
 const SPIN_OXLINT_RULES: Record<string, string> = {
   "spin/closed-vocabulary": "error",
-  "spin/no-redundant-class": "error",
-  "spin/prefer-theme-value": "error",
-  "spin/no-unpaired-ink": "error",
   "spin/no-handwritten-tokens": "error",
 };
 

@@ -28,10 +28,6 @@ import type {
   SemanticOptions,
   TextEdit,
 } from "./core.ts";
-import { checkNoUnpairedInk } from "./pairing.ts";
-import { checkNoRedundantClass } from "./no-redundant-class.ts";
-import { checkPreferElement } from "./prefer-element.ts";
-import { checkPreferThemeValue, checkTypeStyleClashes } from "./prefer-theme-value.ts";
 import type { EngineAnswers } from "./engine-types.ts";
 import { ParseBudgetError } from "./generated.ts";
 import { factsForFile } from "./provider.ts";
@@ -543,76 +539,9 @@ function lintComponentIr(
         position,
         ancestors: ancestorFacts,
       };
-      const restingNode: ClassFacts = {
-        tag: node.tag,
-        classes: parsedBranches.resting,
-        position,
-        ancestors: ancestorFacts,
-      };
-      const branches = [
-        parsedBranches.resting,
-        ...parsedBranches.conditional.map((b) => [...parsedBranches.resting, ...b]),
-      ];
-      const pushDeduped = (
-        ruleName: RuleName,
-        check: (probe: ClassFacts) => readonly {
-          messageId: string;
-          data: Record<string, string>;
-          remedy?: string;
-          severity?: "error" | "warning";
-        }[],
-      ): void => {
-        const seen = new Set<string>();
-        for (const branch of branches) {
-          for (const finding of check({ ...restingNode, classes: branch })) {
-            const cls = finding.data["cls"];
-            if (cls !== undefined && !seenAll.has(cls)) continue;
-            const key = `${finding.messageId}:${JSON.stringify(finding.data)}`;
-            if (seen.has(key)) continue;
-            seen.add(key);
-            push(ruleName, [finding]);
-          }
-        }
-      };
       if (run.rules.includes("closed-vocabulary") && parsedBranches.all.length > 0) {
         push("closed-vocabulary", checkClosedVocabulary(facts, allNode));
         push("closed-vocabulary", checkUtilitiesZone(facts, allNode, filename));
-      }
-      if (run.rules.includes("no-redundant-class")) {
-        push("no-redundant-class", checkNoRedundantClass(facts, restingNode, run.semantic).filter(
-          (f) => f.data["cls"] === undefined || seenAll.has(f.data["cls"]),
-        ));
-      }
-      if (run.rules.includes("prefer-theme-value")) {
-        const restingFindings = checkPreferThemeValue(
-          facts,
-          restingNode,
-          run.semantic,
-        ).filter((f) => f.data["cls"] === undefined || seenAll.has(f.data["cls"]));
-        const seen = new Set(
-          restingFindings.map((f) => `${f.messageId}:${JSON.stringify(f.data)}`),
-        );
-        push("prefer-theme-value", restingFindings);
-        for (const branch of branches) {
-          for (const clash of checkTypeStyleClashes(facts, { ...restingNode, classes: branch }, parsedBranches.resting)) {
-            const cls = clash.data["cls"];
-            if (cls !== undefined && !seenAll.has(cls)) continue;
-            const key = `${clash.messageId}:${JSON.stringify(clash.data)}`;
-            if (seen.has(key)) continue;
-            seen.add(key);
-            push("prefer-theme-value", [clash]);
-          }
-        }
-      }
-      if (run.rules.includes("prefer-element")) {
-        push("prefer-element", checkPreferElement(facts, restingNode, run.semantic).filter(
-          (f) => f.data["cls"] === undefined || seenAll.has(f.data["cls"]),
-        ));
-      }
-      if (run.rules.includes("no-unpaired-ink") && node.children.length > 0) {
-        pushDeduped("no-unpaired-ink", (probe) =>
-          checkNoUnpairedInk(facts, probe),
-        );
       }
     }
     const frame: AncestorFrame = {

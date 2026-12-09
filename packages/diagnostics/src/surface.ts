@@ -7,4 +7,4 @@
  * same rules the browser's stylesheet comes from.
  */
 
-export type { Ancestor, Surfaces } from "@spinjs/preset";
+export type { Ancestor, Surfaces } from "./engine-types.ts";

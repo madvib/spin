@@ -9,7 +9,7 @@
 import type { Tier } from "./tiers.ts";
 import type { Decision } from "./properties.ts";
 import type { Surfaces } from "./surface.ts";
-import type { ScopeFact } from "@spinjs/preset";
+import type { ScopeFact } from "./engine-types.ts";
 
 /** Where a finding sits: the start of the node that caused it. */
 export interface Position {
@@ -214,22 +214,7 @@ export interface LiteralFacts {
 
 // Every check, beside this contract in its own module.
 export { checkClosedVocabulary } from "./closed-vocabulary.ts";
-export { checkNoHandwrittenTokens, checkNoUnpairedInk } from "./pairing.ts";
-export { checkNoRedundantClass } from "./no-redundant-class.ts";
-export { checkPreferElement } from "./prefer-element.ts";
-export { checkPreferThemeValue, type Family } from "./prefer-theme-value.ts";
-export {
-  claimedBy,
-  coreName,
-  isReported,
-  isSubject,
-  namesOf,
-  nounOf,
-  ownersOf,
-  readings,
-  removalOf,
-  variantDecisionValue,
-  type Reading,
-} from "./semantic.ts";
+export { checkNoHandwrittenTokens } from "./pairing.ts";
+export { coreName, replacementOf } from "./semantic.ts";
 export type { Ancestor } from "./surface.ts";
-export type { Placement, ScopeFact } from "@spinjs/preset";
+export type { Placement, ScopeFact } from "./engine-types.ts";

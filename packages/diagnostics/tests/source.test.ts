@@ -43,20 +43,16 @@ async function project(
   return root;
 }
 
-/** A source with one class nothing can produce, and one the theme owns. */
-// TYPE-b: the override wears a named style — raw sizes are vocabulary
-// warnings now, not theme fights.
+/** A source with one class nothing can produce, and one handwritten token. */
 const DIRTY = `export const App = () => (
   <div className="not-a-class">
-    <h1 className="type-body">Title</h1>
+    <em style="color: var(--color-text)" />
   </div>
 );
 `;
 
 const FIXABLE_DIRTY = `export const App = () => (
-  <button className="rounded-control">
-    <h1 className="type-body">Title</h1>
-  </button>
+  <span className="text-sm">small</span>
 );
 `;
 
@@ -89,13 +85,13 @@ test("a finding with no mechanical fix says what to do instead", async () => {
   try {
     const report = await lintSource(root);
     const findings = report.groups.flatMap((group) => group.findings);
-    const override = findings.find((finding) =>
-      finding.ruleId === "spin/prefer-theme-value"
+    const unknown = findings.find((finding) =>
+      finding.ruleId === "spin/closed-vocabulary"
     );
-    assert(override !== undefined, "the override was not reported");
-    deepStrictEqual(override.fixable, false);
+    assert(unknown !== undefined, "the unknown class was not reported");
+    deepStrictEqual(unknown.fixable, false);
     assert(
-      override.remedy !== null && override.remedy.length > 0,
+      unknown.remedy !== null && unknown.remedy.length > 0,
       "a finding that cannot be fixed says what to do instead",
     );
   } finally {
@@ -139,11 +135,11 @@ test("a fix changes the file, and the finding is gone because of it", async () =
     deepStrictEqual(fixed.applied, true);
     deepStrictEqual(fixed.error, null);
 
-    // The file says what the fix settled: the redundant class is gone from the disk.
+    // The file says what the fix settled: the raw size is gone from the disk.
     const text = await readFile(`${root}/src/app.tsx`, "utf8");
     assert(
-      !text.includes("rounded-control"),
-      `the redundant class is still in the file: ${text}`,
+      !text.includes("text-sm"),
+      `the raw size is still in the file: ${text}`,
     );
 
     // And the finding is gone because the code changed: the rules are run
@@ -151,7 +147,7 @@ test("a fix changes the file, and the finding is gone because of it", async () =
     const after = await lintSource(root);
     deepStrictEqual(
       after.groups.flatMap((group) => group.findings).filter((candidate) =>
-        candidate.ruleId === "spin/no-redundant-class"
+        candidate.ruleId === "spin/closed-vocabulary"
       ),
       [],
     );
@@ -366,7 +362,7 @@ test("markup with an expression class list reports what the literals name", asyn
     await mkdir(`${root}/src`);
     await writeFile(
       `${root}/src/panel.html`,
-      `<script lang="ts">export const x = 1;</script>\n<button class={["p-72", { "rounded-md": true }]}>Go</button>\n`,
+      `<script lang="ts">export const x = 1;</script>\n<button class={["p-72", { "not-a-class": true }]}>Go</button>\n`,
     );
     await writeFile(`${root}/vite.config.ts`, `export default {};`);
     const report = await lintSource(root);
@@ -384,10 +380,10 @@ test("markup with an expression class list reports what the literals name", asyn
     assert(
       findings.some((finding) =>
         finding.file.endsWith("panel.html") &&
-        finding.ruleId === "spin/no-redundant-class" &&
-        finding.message.includes("rounded-md")
+        finding.ruleId === "spin/closed-vocabulary" &&
+        finding.message.includes("not-a-class")
       ),
-      `the redundant class on <button> was not reported: ${
+      `the unknown object key inside class={[...]} was not reported: ${
         JSON.stringify(findings.map((finding) => `${finding.ruleId}: ${finding.message}`))
       }`,
     );
@@ -396,19 +392,19 @@ test("markup with an expression class list reports what the literals name", asyn
   }
 });
 
-test("a source file with a class expression reports both rules", async () => {
+test("a source file with a class expression reports what the literals name", async () => {
   const root = await project(
-    `export const App = () => (\n  <button className={["rounded-control", { "p-72": true }]}>Go</button>\n);\n`,
+    `export const App = () => (\n  <button className={["not-a-class", { "p-72": true }]}>Go</button>\n);\n`,
   );
   try {
     const report = await lintSource(root);
     const findings = report.groups.flatMap((group) => group.findings);
     assert(
       findings.some((finding) =>
-        finding.ruleId === "spin/no-redundant-class" &&
-        finding.message.includes("rounded-control")
+        finding.ruleId === "spin/closed-vocabulary" &&
+        finding.message.includes("not-a-class")
       ),
-      `the redundant class in className={[...]} was not reported: ${
+      `the unknown class in className={[...]} was not reported: ${
         JSON.stringify(findings.map((finding) => `${finding.ruleId}: ${finding.message}`))
       }`,
     );
@@ -426,7 +422,7 @@ test("a source file with a class expression reports both rules", async () => {
   }
 });
 
-test("classList, variant attribute, dynamic interpolation, inline style, and Vue/Svelte files are linted", async () => {
+test("classList, dynamic interpolation, inline style, and Vue/Svelte files are linted", async () => {
   const root = await mkdtemp(join(tmpdir(), "spin-"));
   try {
     await mkdir(`${root}/spin`);
@@ -437,9 +433,7 @@ test("classList, variant attribute, dynamic interpolation, inline style, and Vue
       [
         `export const App = (props: { active: boolean; tone: string }) => (`,
         `  <div>`,
-        `    <div classList={{ "bg-primary": props.active, "text-primary": props.active, "bg-accent": props.tone }}>Mismatched</div>`,
-        `    <div classList={{ "bg-primary": props.active, "text-on-primary": props.active }}>Paired</div>`,
-        `    <button class="button-primary text-on-primary">Redundant</button>`,
+        `    <div classList={{ "not-a-cls": props.active, "bg-primary": props.active }}>Listed</div>`,
         `    <span class={\`bg-\${props.tone}\`}>Dynamic</span>`,
         `    <p style={{ color: "#ff0000", top: "4px" }}>Inline</p>`,
         `    <style>{".a { color: red; }"}</style>`,
@@ -449,28 +443,19 @@ test("classList, variant attribute, dynamic interpolation, inline style, and Vue
     );
     await writeFile(
       `${root}/src/card.vue`,
-      `<template>\n  <div :class="{ 'bg-primary': active, 'text-primary': active }">Vue</div>\n</template>\n`,
+      `<template>\n  <div :class="{ 'not-a-cls': active }">Vue</div>\n</template>\n`,
     );
     await writeFile(
       `${root}/src/item.svelte`,
-      `<div class:bg-primary={active} class:text-primary={active} class:bg-accent={other}>Svelte</div>\n`,
+      `<div class:not-a-cls={active}>Svelte</div>\n`,
     );
     const report = await lintSource(root);
     const findings = report.groups.flatMap((group) => group.findings);
     assert(
       findings.some(
-        (f) => f.file.endsWith("app.tsx") && f.ruleId === "spin/no-unpaired-ink" && f.line === 3,
+        (f) => f.file.endsWith("app.tsx") && f.ruleId === "spin/closed-vocabulary" && f.message.includes("not-a-cls"),
       ),
-      `expected unpaired ink on classList at line 3, got: ${JSON.stringify(findings)}`,
-    );
-    assert(
-      findings.some(
-        (f) =>
-          f.file.endsWith("app.tsx") &&
-          f.ruleId === "spin/no-redundant-class" &&
-          f.message.includes("text-on-primary"),
-      ),
-      `expected redundant text-on-primary on <button class="button-primary">, got: ${JSON.stringify(findings)}`,
+      `expected unknown classList key finding, got: ${JSON.stringify(findings)}`,
     );
     assert(
       findings.some(
@@ -501,15 +486,15 @@ test("classList, variant attribute, dynamic interpolation, inline style, and Vue
     );
     assert(
       findings.some(
-        (f) => f.file.endsWith("card.vue") && f.ruleId === "spin/no-unpaired-ink",
+        (f) => f.file.endsWith("card.vue") && f.ruleId === "spin/closed-vocabulary",
       ),
-      `expected Vue :class unpaired ink finding, got: ${JSON.stringify(findings)}`,
+      `expected Vue :class finding, got: ${JSON.stringify(findings)}`,
     );
     assert(
       findings.some(
-        (f) => f.file.endsWith("item.svelte") && f.ruleId === "spin/no-unpaired-ink",
+        (f) => f.file.endsWith("item.svelte") && f.ruleId === "spin/closed-vocabulary",
       ),
-      `expected Svelte class:bg-primary unpaired ink finding, got: ${JSON.stringify(findings)}`,
+      `expected Svelte class: finding, got: ${JSON.stringify(findings)}`,
     );
   } finally {
     await rm(root, { recursive: true });

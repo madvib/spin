@@ -88,10 +88,8 @@ export const ruleNames = RULE_NAMES;
  * The plugin.
  *
  * `configs.recommended` is the preset: the rules, as errors, over the files
- * the rules can read — except `prefer-element`, which stays a warning. The
- * wrong element is placement advice, not a contradiction, so it is advisory
- * everywhere. A configuration that wants a different set writes the rules
- * out by name instead.
+ * the rules can read. A configuration that wants a different set writes the
+ * rules out by name instead.
  */
 // Linter visitors are synchronous with no async hook; warming the named
 // scope at plugin load resolves the project's dynamic utilities before the
@@ -110,12 +108,8 @@ plugin.configs.recommended = [
     files: ["**/*.js", "**/*.jsx", "**/*.ts", "**/*.tsx", "**/*.html", "**/*.vue", "**/*.svelte"],
     plugins: { spin: plugin },
     rules: {
-      "spin/no-redundant-class": "error",
-      "spin/prefer-theme-value": "error",
-      "spin/prefer-element": "warn",
       "spin/closed-vocabulary": "error",
       "spin/no-handwritten-tokens": "error",
-      "spin/no-unpaired-ink": "error",
     },
   },
 ];

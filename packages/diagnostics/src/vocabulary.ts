@@ -8,10 +8,17 @@
  * reads this module instead: a family added once is known everywhere, and a
  */
 
-import {
-  animationVariants,
-  type EngineAnswers,
-} from "@spinjs/preset";
+import type { EngineAnswers } from "./engine-types.ts";
+
+/** The `animate-*` classes an author may write: the shipped author subset of the keyframes. */
+const ANIMATION_VARIANTS: ReadonlySet<string> = new Set([
+  "animate-fade-in",
+  "animate-none",
+  "animate-ping",
+  "animate-pulse",
+  "animate-slide-up",
+  "animate-spin",
+]);
 import type { TokenTree } from "@spinjs/theme";
 import {
   cssVarName,
@@ -114,7 +121,7 @@ export function deriveVocabulary(input: OracleInput): OracleVocabulary {
     // The animation layer is vocabulary too: `animate-spin` is a real
     // class, not an unknown utility, and a check that flagged it would be
     // wrong.
-    variants: new Set([...input.answers.primitives.variants, ...animationVariants()]),
+    variants: new Set([...input.answers.primitives.variants, ...ANIMATION_VARIANTS]),
     prefixes,
     values,
   };

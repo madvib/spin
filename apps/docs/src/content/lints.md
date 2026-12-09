@@ -39,13 +39,13 @@ Run the production build before shipping. Lints and the language server can repo
 | --- | --- | --- |
 | Production build (`npm run build`) | Release | Every extractor-visible class in governed files must resolve through the theme or primitives. With `strictClasses` (default on), an unknown class fails the build. This is the gate. |
 | `spin/closed-vocabulary` lint | Edit / CI | The build mirror plus icon-collection policy. Flags unknown classes early and flags icons outside the declared collections — a policy finding the build does not check. |
-| Advisory rules (five) | Edit / CI | Quality checks the build never enforces: redundancy, theme-value overrides, element choice, ink pairing, handwritten tokens. Tune or disable freely; the gate does not move. |
+| `spin/no-handwritten-tokens` lint | Edit / CI | Flags theme-owned values written as inline styles, raw CSS values, or `<style>` blocks instead of utilities. Tune or disable freely; the gate does not move. |
 | `spin lsp` language server | Keystroke | Same rules plus hover CSS, completion, and quick fixes over stdio. Reads the unsaved document, so a valid geometry utility like `w-[137px]` resolves before you save. |
 
 Two pairings to remember:
 
 - **Icons need both checks.** The build proves a glyph generates CSS (a misspelled glyph fails the build; so does an icon class when icons are disabled and no other preset produces it). The lint proves the icon sits inside a declared collection, and it will not auto-remove a policy violation. Run both.
-- **Lint settings do not change the build.** The generated oxlint config enables `closed-vocabulary` plus four quality rules as errors; the ESLint recommended config enables those four as errors and `prefer-element` as a warning. Changing a lint severity does not change what the production build accepts. `strictClasses: false` disables the build check itself and should be an explicit, temporary exception.
+- **Lint settings do not change the build.** The generated oxlint config enables both rules as errors, as does the ESLint recommended config. Changing a lint severity does not change what the production build accepts. `strictClasses: false` disables the build check itself and should be an explicit, temporary exception.
 
 The dev server reports the same vocabulary problems as the build and keeps serving. With the default plugin configuration, Spin walks project sources while skipping hidden directories, dependencies, public assets, and common build output; `include` in `spin.ts` narrows enforcement during a migration, and a bundler's explicit `content.filesystem` replaces the default walk.
 
@@ -53,18 +53,14 @@ The dev server reports the same vocabulary problems as the build and keeps servi
 
 `spin init` writes error-severity rules and preserves existing rule settings. It merges strict JSON only: if an existing `.oxlintrc.json` uses comments or cannot be read, it reports an error and leaves the file intact — add the plugin and rules by hand.
 
-This example keeps the build mirror as an error and relaxes the quality checks to warnings:
+This example keeps the build mirror as an error and relaxes the advisory rule to a warning:
 
 ```json
 {
   "jsPlugins": ["@spinjs/dev/diagnostics"],
   "rules": {
     "spin/closed-vocabulary": "error",
-    "spin/no-redundant-class": "warn",
-    "spin/prefer-theme-value": ["warn", { "strictness": "balanced" }],
-    "spin/no-unpaired-ink": "warn",
-    "spin/no-handwritten-tokens": "warn",
-    "spin/prefer-element": "warn"
+    "spin/no-handwritten-tokens": "warn"
   }
 }
 ```
@@ -78,7 +74,7 @@ npx oxlint --fix src/
 
 ## Set up ESLint
 
-The recommended preset registers Spin's rules as errors (build mirror plus four quality rules) and `prefer-element` as a warning. An existing ESLint config is left unchanged by `spin init`; add the preset yourself.
+The recommended preset registers both rules as errors. An existing ESLint config is left unchanged by `spin init`; add the preset yourself.
 
 ```js
 import spin from "@spinjs/dev/eslint";
@@ -86,37 +82,21 @@ import spin from "@spinjs/dev/eslint";
 export default [
   ...spin.configs.recommended,
   {
-    rules: {
-      "spin/prefer-theme-value": ["warn", { strictness: "balanced" }],
-    },
+    rules: { "spin/no-handwritten-tokens": "warn" },
   },
 ];
 ```
 
 The preset registers rules only — it does not install or configure language parsers, so configure the parser for each file type in the project (JSX, Vue, Svelte, HTML). It does not register `.spin` files either; cover those with Studio, MCP findings, or the LSP, plus the production build.
 
-## The six rules
+## The two rules
 
 | Rule | Role | What it catches |
 | --- | --- | --- |
 | `spin/closed-vocabulary` | Build mirror + icon policy | An unknown class, or an icon outside the project's declared collections. |
-| `spin/no-redundant-class` | Advisory | A class that repeats a decision the element or active variant already makes. |
-| `spin/prefer-theme-value` | Advisory | A class that overrides a theme-owned visual decision or creates conflicting type styles. |
-| `spin/prefer-element` | Advisory | A non-semantic element carrying a decision the theme gives to exactly one element. |
-| `spin/no-unpaired-ink` | Advisory | A background paired with the wrong foreground color. |
 | `spin/no-handwritten-tokens` | Advisory | A theme-owned value written as an inline style, raw CSS value, or `<style>` block instead of a utility. |
 
 Inline geometry used for runtime positioning can remain inline. The token rules target visual decisions — color, type, spacing, and surfaces — not measurements a component computes while placing itself.
-
-## Tune the advisory rules
-
-`strictness` controls how strongly `prefer-theme-value` treats element-owned paint. The default is `strict`; the configuration examples above opt into `balanced`:
-
-- `strict` — holds skin, typography, and block spacing.
-- `balanced` — holds skin and typography while relaxing block-margin ownership outside typed prose.
-- `lenient` — disables element-override checks while keeping vocabulary, ink, and handwritten-token checks.
-
-`semanticTags` chooses which elements the semantic rules apply to: `native`, `spin`, `all`, or `none`.
 
 Studio, MCP findings, and the LSP draw on Spin's diagnostics service, which additionally reports theme, integration, and custom-primitive CSS findings such as `spin/themed-css`. Those are service diagnostics, not configurable oxlint or ESLint rule names: their severity comes from Spin, and the service does not read your linter severity settings.
 

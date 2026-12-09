@@ -90,7 +90,7 @@ test("the findings carry the edit that settles them", async () => {
   // edit the finding carries is the one that drops the class.
   const directory = await mkdtemp(join(tmpdir(), "spin-"));
   try {
-    const FIXABLE = `export const App = () => <button className="rounded-md" />;\n`;
+    const FIXABLE = `export const App = () => <span className="text-sm" />;\n`;
     const file = `${directory}/app.tsx`;
     await writeFile(file, FIXABLE);
     const { findings } = await lint(file);
@@ -98,7 +98,7 @@ test("the findings carry the edit that settles them", async () => {
     deepStrictEqual(fix === undefined, false);
     deepStrictEqual(
       applyFixes(FIXABLE, [fix as TextEdit]).code,
-      `export const App = () => <button />;\n`,
+      `export const App = () => <span className="type-label" />;\n`,
     );
   } finally {
     await rm(directory, { recursive: true });
@@ -164,7 +164,7 @@ test("a broken composed theme is reported gate by gate", async () => {
   }
 });
 
-test("spin file spread style configs validate closed vocabulary and unpaired ink without false positives on domain args", async () => {
+test("spin file spread style configs validate closed vocabulary without false positives on domain args", async () => {
   const directory = await mkdtemp(join(tmpdir(), "spin-"));
   try {
     const file = join(directory, "select.spin");
@@ -182,11 +182,6 @@ test("spin file spread style configs validate closed vocabulary and unpaired ink
       dirty.findings.some((f) => f.ruleId === "spin/closed-vocabulary" && f.message.includes("bg-bogus-500")),
       `expected closed-vocabulary finding for bg-bogus-500, got ${JSON.stringify(dirty.findings)}`,
     );
-    assert(
-      dirty.findings.some((f) => f.ruleId === "spin/no-unpaired-ink"),
-      `expected no-unpaired-ink finding for open/disabled bg-primary, got ${JSON.stringify(dirty.findings)}`,
-    );
-
     const clean = await lint(file, {
       kind: "staged",
       documents: [

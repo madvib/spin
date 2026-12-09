@@ -19,8 +19,8 @@ export const TOOLING_SNIPPETS = {
   oxlintConfig: `{
   "jsPlugins": ["@spinjs/dev/diagnostics"],
   "rules": {
-    "spin/no-redundant-class": "error",
-    "spin/prefer-theme-value": ["error", { "strictness": "balanced" }]
+    "spin/closed-vocabulary": "error",
+    "spin/no-handwritten-tokens": "error"
   }
 }`,
   eslintConfig: `import spin from "@spinjs/dev/eslint";
@@ -28,7 +28,7 @@ export const TOOLING_SNIPPETS = {
 export default [
   ...spin.configs.recommended,
   {
-    rules: { "spin/prefer-theme-value": ["error", { strictness: "balanced" }] },
+    rules: { "spin/no-handwritten-tokens": "warn" },
   },
 ];`,
 } as const;

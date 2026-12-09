@@ -1,34 +1,25 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import { describeCatalog } from "@spinjs/preset";
-import { designLanguages, parseTokens } from "@spinjs/theme";
+import { FROZEN_FAMILIES } from "../src/frozen-vocabulary.ts";
 import { TIER_BY_GROUP, tierInPlace } from "../src/tiers.ts";
 
 /**
- * The tiers are the catalog's own grouping, read.
+ * The tiers cover the frozen families.
  *
  * A family that arrives without a tier would be a family the semantic rule
  * cannot judge — and a class it cannot judge is a class it cannot report.
- * The catalog is the source of truth for what families exist, so the test
- * reads the catalog rather than a list of its own.
+ * The frozen vocabulary is the source of truth for what families exist, so
+ * the test reads it rather than a list of its own.
  */
-test("every catalog family has a tier", () => {
-  const parsed = parseTokens(designLanguages.minimal);
-  if (!parsed.ok) throw new Error("the shipped theme does not parse");
-  const families = describeCatalog(parsed.tree).map((section) => section.id);
-  for (const family of families) {
+test("every frozen family has a tier", () => {
+  for (const family of FROZEN_FAMILIES.map((section) => section.id)) {
     // The variants family holds prefixes rather than utilities, so there
     // is nothing in it to tier.
     if (family === "variants") continue;
     deepStrictEqual(
       TIER_BY_GROUP[family] !== undefined,
       true,
-      `the catalog family \`${family}\` has no tier`,
-    );
-    deepStrictEqual(
-      describeCatalog(parsed.tree).find((s) => s.id === family)?.tier,
-      TIER_BY_GROUP[family],
-      `catalog section \`${family}\` tier matches theme-derived group tier`,
+      `the frozen family \`${family}\` has no tier`,
     );
   }
 });
