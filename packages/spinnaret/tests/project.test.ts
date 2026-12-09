@@ -779,6 +779,26 @@ test("icon() calls emit mask rules through the brand resolver", () => {
   );
 });
 
+test("icon() sizes keep their theme variables through pruning", () => {
+  const files = {
+    "src/app.ts": `import { icon } from "@spinjs/spinnaret";\nexport const a = icon("close", { size: "sm" });\n`,
+  };
+  const out = compileProject(files, { minimal: minimalLanguage as never }, "migration", {
+    emitTheme: true,
+    icons: {
+      names: new Set(["close"]),
+      defaultStyle: "outline",
+      closestName: () => "close",
+      stylesFor: () => ["outline"],
+      glyphFor: () => ({ svg: "<path/>", viewBox: "0 0 24 24" }),
+      sizeExists: (size) => size === "sm",
+      sizes: ["sm"],
+    },
+  });
+  assert.ok(out.css.includes(".ic-close-outline-sm{"), "glyph emits");
+  assert.ok(out.css.includes("--icon-sm:"), "size variable survives pruning");
+});
+
 test("the switch export resolves to the switch definition", () => {
   const files = {
     "src/app.ts": `import { switchInput } from "@spinjs/primitives";\nexport const a = switchInput({});\n`,

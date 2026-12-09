@@ -833,6 +833,7 @@ export function compileProject(
         if (out.css !== "" && !seenIcons.has(out.cls)) {
           seenIcons.add(out.cls);
           iconCss += out.css;
+          tokenExists(`icon.${typeof size === "string" ? size : "md"}`);
         }
       }
       for (const dynamic of entry.scanned.iconDynamics) {
