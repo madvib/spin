@@ -56,7 +56,7 @@ const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const PACKAGES_DIR = join(REPO, "packages");
 /** Where the rewritten copy of a package's sources lives while it compiles. */
 const COPY_PREFIX = ".dist-";
-const INTERNAL_PACKAGES = ["theme", "preset", "diagnostics", "server", "build"] as const;
+const INTERNAL_PACKAGES = ["theme", "spinnaret", "primitives", "diagnostics", "server", "build"] as const;
 /**
  * The packages whose skill's checklist is emitted from the contract.
  *
@@ -905,8 +905,8 @@ async function markBins(dir: string): Promise<void> {
  * dependency comes first, the same order a consumer installs them in.
  */
 function dependencyOrder(names: readonly string[], manifests: Map<string, Manifest>): string[] {
-  // Workspace deps are package names (`@spinjs/preset`); the build walks
-  // directory names (`preset`). The index bridges the two — without it the
+  // Workspace deps are package names (`@spinjs/theme`); the build walks
+  // directory names (`theme`). The index bridges the two — without it the
   // filter below matches nothing and the "order" is alphabetical, so a
   // package compiles against siblings whose dists do not exist yet.
   const dirOf = new Map([...manifests].map(([dir, manifest]) => [manifest.name, dir] as const));
