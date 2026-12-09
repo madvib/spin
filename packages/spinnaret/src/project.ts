@@ -546,6 +546,12 @@ export function compileProject(
   }
   const defined = [...primitives].filter(([, p]) => p.def !== undefined);
   const names = defined.map(([name]) => name);
+  // `switch` is reserved, so the barrel exports it as `switchInput`: the scan
+  // matches the export, emission keys the definition.
+  const scanNames = names.includes("switch") && !names.includes("switchInput")
+    ? [...names, "switchInput"]
+    : names;
+  const definitionFor = (fn: string): string => (fn === "switchInput" ? "switch" : fn);
   interface FileState {
     readonly file: string;
     readonly locals: FileLocals;
@@ -571,7 +577,7 @@ export function compileProject(
     // read `side()` as a primitive call when a primitive exports `side`.
     const scanned: ScannedFile = file.endsWith(".primitive.ts")
       ? { primitiveCalls: [], primitiveDynamics: [], patternCalls: [], uiCalls: [], uiDynamics: [], iconCalls: [], iconDynamics: [] }
-      : scanFile(parsed, scope, names, {
+      : scanFile(parsed, scope, scanNames, {
           files: fileKeys,
           bindings,
           global: globalBindings,
@@ -600,9 +606,10 @@ export function compileProject(
   for (const entry of states) {
     const file = entry.file;
     for (const call of entry.scanned.primitiveCalls) {
-      const list = callsByName.get(call.fn) ?? [];
+      const key = definitionFor(call.fn);
+      const list = callsByName.get(key) ?? [];
       list.push({ file, arg: call.arg });
-      callsByName.set(call.fn, list);
+      callsByName.set(key, list);
     }
     for (const dynamic of entry.scanned.primitiveDynamics) {
       diagnostics.push({

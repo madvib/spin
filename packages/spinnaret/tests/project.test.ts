@@ -778,3 +778,12 @@ test("icon() calls emit mask rules through the brand resolver", () => {
     "unknown glyph diagnoses",
   );
 });
+
+test("the switch export resolves to the switch definition", () => {
+  const files = {
+    "src/app.ts": `import { switchInput } from "@spinjs/primitives";\nexport const a = switchInput({});\n`,
+  };
+  const out = compileProject(files, { minimal: minimalLanguage as never }, "migration");
+  deepStrictEqual(out.diagnostics, []);
+  assert.ok(out.css.includes(".switch{"), "switch base emits");
+});
