@@ -1,6 +1,6 @@
 <script lang="ts">
 import { icon } from "spin/icons";
-import { button } from "@spinjs/components/primitives";
+import { button, field } from "@spinjs/components/primitives";
 import { cx, rem, ui } from "@spinjs/components/styles";
 import { tokens } from "spin/tokens";
   import { combobox } from "../combobox.presentation.ts";
@@ -17,7 +17,7 @@ import { tokens } from "spin/tokens";
 
   <div {...s.Control({ base: ui({ position: "relative" }) })}>
     <input {...s.Input({
-      base: ui({ width: "full", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate, states: { placeholder: { color: tokens.color.text_muted } } }),
+      base: cx(field({}), ui({ width: "full", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate, states: { placeholder: { color: tokens.color.text_muted } } })),
       disabled: ui({ opacity: 0.6, cursor: "not-allowed" }),
       invalid: ui({ borderColor: tokens.color.border_strong }),
       open: ui({ borderColor: tokens.color.primary }),

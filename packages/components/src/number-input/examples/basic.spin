@@ -1,6 +1,6 @@
 <script lang="ts">
 import { icon } from "spin/icons";
-import { button } from "@spinjs/components/primitives";
+import { button, field } from "@spinjs/components/primitives";
 import { cx, outset, rem, ui } from "@spinjs/components/styles";
 import { tokens } from "spin/tokens";
 import { numberInput } from "../number-input.presentation.ts";
@@ -28,7 +28,7 @@ const s = numberInput({
       disabled: ui({ cursor: "not-allowed", opacity: 0.5 }),
     })}><span aria-hidden="true"><span class={`${icon("minus", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></span></button>
     <input {...s.Input({
-      base: ui({ width: rem(5), fontVariantNumeric: "tabular-nums" }),
+      base: cx(field({}), ui({ width: rem(5), fontVariantNumeric: "tabular-nums" })),
       disabled: ui({ opacity: 0.5 }),
       focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
       invalid: ui({ borderColor: tokens.color.border_strong, color: tokens.color.primary }),

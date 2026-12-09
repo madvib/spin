@@ -1,6 +1,6 @@
 <script lang="ts">
-import { ui } from "@spinjs/components/styles";
-import { tokens } from "spin/tokens";
+import { field } from "@spinjs/components/primitives";
+import { cx, ui } from "@spinjs/components/styles";
 import { pinInput } from "../pin-input.presentation.ts";
 
 const s = pinInput({
@@ -17,7 +17,7 @@ const s = pinInput({
   <div {...s.Control({ base: ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] }) })}>
     <template for={s.getItems()} as={cell} key={cell}>
       <input {...s.Input(cell, {
-        base: ui({ width: tokens.spacing[10], textAlign: "center", fontVariantNumeric: "tabular-nums", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+        base: cx(field({}), ui({ width: tokens.spacing[10], textAlign: "center", fontVariantNumeric: "tabular-nums", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate })),
         disabled: ui({ cursor: "not-allowed", opacity: 0.5 }),
       })} />
     </template>

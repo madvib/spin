@@ -1,7 +1,7 @@
 <!-- reconstructed from the canonical element -->
 <script lang="ts">
 import { icon } from "spin/icons";
-import { button } from "@spinjs/components/primitives";
+import { button, field } from "@spinjs/components/primitives";
 import { rem, ui } from "@spinjs/components/styles";
 import { tokens } from "spin/tokens";
 import { colorPicker } from "../color-picker.presentation.ts";
@@ -56,7 +56,7 @@ const s = colorPicker({
           <span {...s.ChannelSliderValueText({ channel: "alpha" }, { base: ui({ width: tokens.spacing[14], flexShrink: 0, textAlign: "right", textStyle: "code", color: tokens.color.text_muted }) })}>{s.getChannelValue("alpha")}</span>
         </div>
         <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
-          <input {...s.ChannelInput({ channel: "hex" }, { base: ui({ minWidth: 0, flex: 1 }) })} />
+          <input {...s.ChannelInput({ channel: "hex" }, { base: `${field({})} ${ui({ minWidth: 0, flex: 1 })}` })} />
           <select {...s.FormatSelect({ base: ui({ height: tokens.spacing[7] }) })}>
             <option value="hex">hex</option>
             <option value="rgb">rgb</option>

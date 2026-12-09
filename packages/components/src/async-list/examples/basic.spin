@@ -1,6 +1,6 @@
 <script lang="ts">
 import { icon } from "spin/icons";
-import { button } from "@spinjs/components/primitives";
+import { button, field } from "@spinjs/components/primitives";
 import { scale, ui } from "@spinjs/components/styles";
 import { tokens } from "spin/tokens";
 import { asyncList } from "../async-list.presentation.ts";
@@ -56,7 +56,7 @@ const s = asyncList({
     <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
       <input
         aria-label="Filter"
-        {...s.FilterInput({ base: `${button({ size: "sm" })} ${ui({ width: tokens.spacing[36], transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate })}` })}
+        {...s.FilterInput({ base: `${field({})} ${ui({ width: tokens.spacing[36], transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate })}` })}
       />
       <button
         {...s.ClearFilter({
