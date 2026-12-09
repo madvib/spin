@@ -31,13 +31,13 @@ export const joinFixtureNote =
 
 export const JOIN_CLASSES: readonly ClassDoc[] = [
   {
-    name: ".join",
-    kind: "Component",
+    name: "join({}).root",
+    kind: "Base",
     description: "Merged-controls container; inline-flex with children stretched to a shared height",
   },
   {
-    name: ".join-item",
-    kind: "Part",
+    name: "join().item",
+    kind: "Slot",
     description: "Corner geometry only — squares the corners each child's own rule draws, never restyles paint",
   },
 ];

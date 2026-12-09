@@ -30,23 +30,23 @@ export const breadcrumbsFixtureNote =
 
 export const BREADCRUMBS_CLASSES: readonly ClassDoc[] = [
   {
-    name: ".breadcrumbs",
-    kind: "Component",
+    name: "breadcrumbs({}).root",
+    kind: "Base",
     description: "The trail: its type and spacing, and every rule about what sits in it",
   },
   {
-    name: ".breadcrumbs-list",
-    kind: "Part",
+    name: "breadcrumbs().list",
+    kind: "Slot",
     description: "The list: the steps in a row, wrapping when the trail is long",
   },
   {
-    name: ".breadcrumbs-box",
-    kind: "Part",
+    name: 'box: "true"',
+    kind: "Variant",
     description: "The boxed trail: the trail itself as an object — a raised surface with an edge",
   },
   {
-    name: ".breadcrumbs-arrow",
-    kind: "Part",
+    name: 'arrow: "true"',
+    kind: "Variant",
     description: "The arrow trail: a chevron instead of a slash, reading as direction",
   },
 ];

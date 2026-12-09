@@ -31,76 +31,68 @@ export const buttonFixtureNote =
 
 export const BUTTON_CLASSES: readonly ClassDoc[] = [
   {
-    name: "<button>",
-    kind: "Component",
+    name: "button({})",
+    kind: "Base",
     description:
       "Neutral surface action button (also matches [type=\"button\"], [type=\"submit\"], [type=\"reset\"], [role=\"button\"])",
   },
   {
-    name: ".primary",
-    kind: "Color",
+    name: 'tone: "primary"',
+    kind: "Variant",
     description: "Primary brand fill with on-primary foreground ink",
   },
   {
-    name: ".secondary",
-    kind: "Color",
+    name: 'tone: "secondary"',
+    kind: "Variant",
     description: "Secondary fill with border and on-secondary foreground ink",
   },
   {
-    name: ".contrast",
-    kind: "Color",
+    name: 'tone: "contrast"',
+    kind: "Variant",
     description: "High-contrast inverted fill (foreground surface with background ink)",
   },
   {
-    name: ".danger",
-    kind: "Color",
+    name: 'tone: "danger"',
+    kind: "Variant",
     description: "Destructive action fill using semantic error color",
   },
   {
-    name: ".outline",
-    kind: "Style",
+    name: 'tone: "outline"',
+    kind: "Variant",
     description: "Transparent fill with primary border and ink; fills on hover",
   },
   {
-    name: ".ghost",
-    kind: "Style",
+    name: 'tone: "ghost"',
+    kind: "Variant",
     description: "Transparent chrome with no border or shadow until hovered",
   },
   {
-    name: ".subtle",
-    kind: "Style",
+    name: 'tone: "subtle"',
+    kind: "Variant",
     description: "Raised surface with the default edge and page ink, no shadow; settles to the page surface on hover",
   },
   {
-    name: ".s-xs",
-    kind: "Size",
+    name: 'size: "xs"',
+    kind: "Variant",
     description: "Extra-small toolbar height with the code style and compact padding",
   },
   {
-    name: ".s-sm",
-    kind: "Size",
+    name: 'size: "sm"',
+    kind: "Variant",
     description: "Small button height and compact text size",
   },
   {
-    name: ".s-lg",
-    kind: "Size",
+    name: 'size: "lg"',
+    kind: "Variant",
     description: "Large button height and roomy padding",
   },
+
   {
-    name: ".icon",
-    kind: "Modifier",
-    description: "Square 1:1 aspect ratio with zero horizontal padding for icon-only buttons",
-  },
-  {
-    name: ".bare",
-    kind: "Modifier",
+    name: 'tone: "bare"',
+    kind: "Variant",
     description: "Unstyled reset that strips button paint, border, shadow, and min-height for custom chrome",
   },
-  {
-    name: ".button-icon",
-    kind: "Part",
-    description: "Child icon slot sized to the button's text step (1em)",
-  },
+
 ];
 
 export const buttonOnLoad =

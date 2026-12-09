@@ -26,23 +26,23 @@ export const detailsFixtureNote =
 
 export const DETAILS_CLASSES: readonly ClassDoc[] = [
   {
-    name: "<details>",
-    kind: "Component",
+    name: "details({})",
+    kind: "Base",
     description: "Disclosure container; block-width surface with its own border and radius",
   },
   {
     name: "<summary>",
-    kind: "Part",
+    kind: "Element",
     description: "Full-bleed label row with pointer cursor and chevron indicator",
   },
   {
     name: "open",
-    kind: "Behavior",
+    kind: "Element",
     description: "Reveals the body in place with the platform's animated details-content transition",
   },
   {
     name: 'name="…"',
-    kind: "Behavior",
+    kind: "Element",
     description: "Groups disclosures into an exclusive accordion: opening one closes the others, no JavaScript",
   },
 ];

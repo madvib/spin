@@ -15,35 +15,31 @@ import type { ClassDoc } from "./example.ts";
 
 export const BADGE_CLASSES: readonly ClassDoc[] = [
   {
-    name: "<badge>",
-    kind: "Component",
+    name: "badge({})",
+    kind: "Base",
     description: "Smallest surface; spends a tone for counts and states",
   },
   {
-    name: ".badge-*",
-    kind: "Color",
+    name: 'tone: "…"',
+    kind: "Variant",
     description: "Tone fills the badge",
   },
   {
-    name: ".badge-*-muted",
-    kind: "Color",
+    name: 'style: "muted"',
+    kind: "Variant",
     description: "Quieter tone for states that wait",
   },
   {
-    name: ".badge-sm",
-    kind: "Size",
+    name: 'size: "sm"',
+    kind: "Variant",
     description: "Compact badge for dense rows",
   },
   {
-    name: ".badge-lg",
-    kind: "Size",
+    name: 'size: "lg"',
+    kind: "Variant",
     description: "Roomy badge for standalone counts",
   },
-  {
-    name: ".badge-close",
-    kind: "Part",
-    description: "Dismiss control inside a badge",
-  },
+
 ];
 
 export interface BadgeExample {

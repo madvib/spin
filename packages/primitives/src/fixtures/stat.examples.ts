@@ -12,7 +12,6 @@ import { badge, panel, stat } from "@spinjs/primitives";
  */
 import type { ClassDoc } from "./example.ts";
 
-
 export interface StatExample {
   /** What this example is showing. Rendered as the row's label. */
   readonly name: string;
@@ -25,28 +24,28 @@ export const statFixtureNote =
 
 export const STAT_CLASSES: readonly ClassDoc[] = [
   {
-    name: ".stat",
-    kind: "Component",
+    name: "stat({}).root",
+    kind: "Base",
     description: "Labelled number container; flex column with a gap between the parts",
   },
   {
-    name: ".stat-row",
-    kind: "Modifier",
+    name: "stat().row",
+    kind: "Slot",
     description: "Wrapping row of stats aligned on the shared top edge",
   },
   {
-    name: ".stat-title",
-    kind: "Part",
+    name: "stat().title",
+    kind: "Slot",
     description: "Label above the number; small muted semibold with wide tracking",
   },
   {
-    name: ".stat-value",
-    kind: "Part",
+    name: "stat().value",
+    kind: "Slot",
     description: "The number itself; largest type stat carries, set in mono",
   },
   {
-    name: ".stat-desc",
-    kind: "Part",
+    name: "stat().desc",
+    kind: "Slot",
     description: "Context below the number; small muted supporting line",
   },
 ];

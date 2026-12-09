@@ -30,8 +30,8 @@ export const labelFixtureNote =
 
 export const LABEL_CLASSES: readonly ClassDoc[] = [
   {
-    name: "<label>",
-    kind: "Component",
+    name: "label({})",
+    kind: "Base",
     description: "Bare label as a captioned control",
   },
 ];

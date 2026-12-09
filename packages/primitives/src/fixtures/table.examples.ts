@@ -15,7 +15,6 @@ import { tokens } from "@spinjs/theme/tokens";
  */
 import type { ClassDoc } from "./example.ts";
 
-
 export interface TableExample {
   /** What this example is showing. Rendered as the row's label. */
   readonly name: string;
@@ -27,28 +26,28 @@ export const tableFixtureNote =
   "A document, not a spreadsheet: figures align on the digit, cells are separated by a rule. `striped` stripes rows, `wrap` wraps prose cells.";
 export const TABLE_CLASSES: readonly ClassDoc[] = [
   {
-    name: "<table>",
-    kind: "Component",
+    name: "table({})",
+    kind: "Base",
     description: "Full-width document table; tabular figures, collapsed row rules, scrolling container",
   },
   {
     name: "<caption>",
-    kind: "Part",
+    kind: "Element",
     description: "Table title; muted small type above the header row",
   },
   {
     name: "<th>",
-    kind: "Part",
+    kind: "Element",
     description: "Header cell; semibold sticky header that stays put while the body scrolls",
   },
   {
-    name: ".striped",
-    kind: "Modifier",
+    name: 'striped: "true"',
+    kind: "Variant",
     description: "Zebra fill on every other body row for long tables",
   },
   {
-    name: ".wrap",
-    kind: "Modifier",
+    name: 'wrap: "true"',
+    kind: "Variant",
     description: "Cells re-wrap and top-align, for reference tables that carry sentences",
   },
 ];

@@ -15,13 +15,13 @@ import type { ClassDoc } from "./example.ts";
 
 export const PROGRESS_CLASSES: readonly ClassDoc[] = [
   {
-    name: "<progress>",
-    kind: "Component",
+    name: "progress({})",
+    kind: "Base",
     description: "Native bar for work with a known end",
   },
   {
-    name: ".progress-indeterminate",
-    kind: "Behavior",
+    name: 'indeterminate: "true"',
+    kind: "Variant",
     description: "Sweeping bar for work with no measurable end",
   },
 ];

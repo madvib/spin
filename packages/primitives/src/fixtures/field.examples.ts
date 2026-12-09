@@ -23,58 +23,58 @@ export interface FieldExample {
 
 export const INPUT_CLASSES: readonly ClassDoc[] = [
   {
-    name: "<input>",
-    kind: "Component",
+    name: "field({})",
+    kind: "Base",
     description: "Text field that carries its own box; the tag is the opt-in",
   },
   {
     name: 'input[type="range" | "submit" | "reset" | "button" | "file" | "image" | "hidden"]',
-    kind: "Behavior",
+    kind: "Element",
     description: "Box types that lay out their own contents: no field padding or stretch",
   },
   {
-    name: ".bare",
-    kind: "Behavior",
+    name: 'bare: "true"',
+    kind: "Variant",
     description: "Unstyled reset that drops the box for chrome-adjacent inline editors",
   },
   {
-    name: ".s-sm",
-    kind: "Size",
+    name: 'size: "sm"',
+    kind: "Variant",
     description: "Small control: sm type, one spacing step of padding, small field height",
   },
   {
-    name: ".s-lg",
-    kind: "Size",
+    name: 'size: "lg"',
+    kind: "Variant",
     description: "Large control: lg type, four spacing steps of padding, large field height",
   },
   {
     name: "::placeholder",
-    kind: "Part",
+    kind: "Element",
     description: "Muted placeholder text at full opacity",
   },
   {
-    name: ":focus-visible",
-    kind: "Behavior",
+    name: "focusVisible",
+    kind: "State",
     description: "Focus ring painted as an outline that never changes the field's size",
   },
   {
     name: "[aria-invalid]",
-    kind: "Behavior",
+    kind: "Element",
     description: "Unjudged field: primary border, attention without judgement",
   },
   {
     name: '[aria-invalid="false"]',
-    kind: "Behavior",
+    kind: "Element",
     description: "Passed validation: success border",
   },
   {
     name: '[aria-invalid="true"]',
-    kind: "Behavior",
+    kind: "Element",
     description: "Failed validation: error border",
   },
   {
-    name: ":disabled / [aria-disabled=\"true\"]",
-    kind: "Behavior",
+    name: "disabled",
+    kind: "State",
     description: "Disabled posture: theme's disabled fill and ink, not-allowed cursor",
   },
 ];
@@ -82,44 +82,10 @@ export const INPUT_CLASSES: readonly ClassDoc[] = [
 export const TEXTAREA_CLASSES: readonly ClassDoc[] = [
   {
     name: "<textarea>",
-    kind: "Component",
+    kind: "Element",
     description: "Multi-line field that wraps and resizes vertically, with a min height",
   },
-  {
-    name: ".bare",
-    kind: "Behavior",
-    description: "Unstyled reset that drops the box for chrome-adjacent inline editors",
-  },
-  {
-    name: "::placeholder",
-    kind: "Part",
-    description: "Muted placeholder text at full opacity",
-  },
-  {
-    name: ":focus-visible",
-    kind: "Behavior",
-    description: "Focus ring painted as an outline that never changes the field's size",
-  },
-  {
-    name: "[aria-invalid]",
-    kind: "Behavior",
-    description: "Unjudged field: primary border, attention without judgement",
-  },
-  {
-    name: '[aria-invalid="false"]',
-    kind: "Behavior",
-    description: "Passed validation: success border",
-  },
-  {
-    name: '[aria-invalid="true"]',
-    kind: "Behavior",
-    description: "Failed validation: error border",
-  },
-  {
-    name: ":disabled / [aria-disabled=\"true\"]",
-    kind: "Behavior",
-    description: "Disabled posture: theme's disabled fill and ink, not-allowed cursor",
-  },
+
 ];
 
 const row = (inner: string): string =>

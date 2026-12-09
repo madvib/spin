@@ -21,8 +21,8 @@ export interface KbdExample {
 
 export const KBD_CLASSES: readonly ClassDoc[] = [
   {
-    name: "<kbd>",
-    kind: "Component",
+    name: "kbd({})",
+    kind: "Base",
     description: "Keyboard input: a keycap for a key on the keyboard.",
   },
 ];

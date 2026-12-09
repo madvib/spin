@@ -252,7 +252,7 @@ export default function ComponentPage() {
       })
       .map((tag) => ({
         name: `<${tag}>`,
-        kind: "Component",
+        kind: "Base",
         description:
           component.kind === "spin"
             ? component.source === "project"

@@ -16,8 +16,8 @@ import type { ClassDoc } from "./example.ts";
 
 export const METER_CLASSES: readonly ClassDoc[] = [
   {
-    name: "<meter>",
-    kind: "Component",
+    name: "meter({})",
+    kind: "Base",
     description: "Native gauge over a known range; the platform classifies the value via low, high, and optimum",
   },
 ];

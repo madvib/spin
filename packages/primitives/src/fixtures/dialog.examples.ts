@@ -44,23 +44,23 @@ export const dialogFixtureNote =
 
 export const DIALOG_CLASSES: readonly ClassDoc[] = [
   {
-    name: "<dialog>",
-    kind: "Component",
+    name: "dialog({})",
+    kind: "Base",
     description: "Modal panel; centred card capped to the viewport, scrolling inside itself",
   },
   {
     name: "<header>",
-    kind: "Part",
+    kind: "Element",
     description: "Title row; heading grows while the close control pins to the panel corner",
   },
   {
     name: "<footer>",
-    kind: "Part",
+    kind: "Element",
     description: "Actions row; wraps right-aligned so narrow panels keep their way out",
   },
   {
     name: "::backdrop",
-    kind: "Behavior",
+    kind: "Element",
     description: "Themed scrim behind the top-layer panel; a neutral veil when the theme states none",
   },
 ];

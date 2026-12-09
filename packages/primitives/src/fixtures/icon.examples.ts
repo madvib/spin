@@ -30,22 +30,26 @@ export interface IconExample {
 }
 export const ICON_CLASSES: readonly ClassDoc[] = [
   {
-    name: ".icon-sm",
-    kind: "Size",
+    name: 'icon("name")',
+    kind: "Base",
+    description: "One glyph by semantic name; the brand resolves style and art",
+  },
+  {
+    name: 'size: "sm"',
+    kind: "Variant",
     description: "Small icon step; font-size from the theme's icon.sm (em-scaled)",
   },
   {
-    name: ".icon-md",
-    kind: "Size",
-    description: "Default icon step restated as a class; font-size from the theme's icon.md",
+    name: 'size: "md"',
+    kind: "Variant",
+    description: "Default icon step font-size from the theme's icon.md",
   },
   {
-    name: ".icon-lg",
-    kind: "Size",
+    name: 'size: "lg"',
+    kind: "Variant",
     description: "Large icon step; font-size from the theme's icon.lg (em-scaled)",
   },
 ];
-
 
 const row = (inner: string): string =>
   `<div class="${ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}">

@@ -29,18 +29,18 @@ export const hrFixtureNote =
 
 export const HR_CLASSES: readonly ClassDoc[] = [
   {
-    name: "<hr>",
-    kind: "Component",
+    name: "hr({})",
+    kind: "Base",
     description: "Rule between blocks; zero height with the theme's border on the block-start edge",
   },
   {
-    name: ".divider-vertical",
-    kind: "Modifier",
+    name: 'style: "vertical"',
+    kind: "Variant",
     description: "Turns the rule on its side for a row of items; length from the spacing scale",
   },
   {
-    name: ".divider-dashed",
-    kind: "Modifier",
+    name: 'style: "dashed"',
+    kind: "Variant",
     description: "Breaks the line; reads as continuation where the solid rule reads as a stop",
   },
 ];

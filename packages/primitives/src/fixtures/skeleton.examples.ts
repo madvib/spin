@@ -18,18 +18,18 @@ import type { ClassDoc } from "./example.ts";
 
 export const SKELETON_CLASSES: readonly ClassDoc[] = [
   {
-    name: ".skeleton",
-    kind: "Component",
+    name: "skeleton({})",
+    kind: "Base",
     description: "Pulsing placeholder block; the size is the consumer's",
   },
   {
-    name: ".skeleton-text",
-    kind: "Part",
+    name: 'shape: "text"',
+    kind: "Variant",
     description: "Line-height block that stands in for a line of copy",
   },
   {
-    name: ".skeleton-circle",
-    kind: "Part",
+    name: 'shape: "circle"',
+    kind: "Variant",
     description: "Face-sized circle for avatar slots",
   },
 ];

@@ -23,28 +23,28 @@ export interface AlertExample {
 
 export const ALERT_CLASSES: readonly ClassDoc[] = [
   {
-    name: "<alert>",
-    kind: "Component",
+    name: "alert({})",
+    kind: "Base",
     description: "Surface with a strong edge in its tone",
   },
   {
     name: 'role="status"',
-    kind: "Behavior",
+    kind: "Element",
     description: "Advisory edge for notices that need no action",
   },
   {
     name: 'role="alert"',
-    kind: "Behavior",
+    kind: "Element",
     description: "Heavier edge for failures that demand attention",
   },
   {
-    name: ".alert-*",
-    kind: "Color",
+    name: 'tone: "…"',
+    kind: "Variant",
     description: "Tone marks the edge; the surface stays the surface",
   },
   {
-    name: ".alert-*-muted",
-    kind: "Color",
+    name: 'style: "muted"',
+    kind: "Variant",
     description: "Quieter tone that tints the surface instead",
   },
 ];

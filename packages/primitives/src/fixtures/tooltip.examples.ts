@@ -21,11 +21,7 @@ export interface TooltipExample {
 }
 
 export const TOOLTIP_CLASSES: readonly ClassDoc[] = [
-  {
-    name: "<tooltip>",
-    kind: "Component",
-    description: "Hover chip; hidden at rest, small, floating beside its anchor",
-  },
+
 ];
 
 export const tooltipFixtureNote =

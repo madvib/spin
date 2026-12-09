@@ -18,23 +18,23 @@ export const swatchFixtureNote =
 
 export const SWATCH_CLASSES: readonly ClassDoc[] = [
   {
-    name: "<swatch>",
-    kind: "Component",
+    name: "swatch({})",
+    kind: "Base",
     description: "Color dot; bordered shape painted from the --swatch variable",
   },
   {
-    name: ".s-sm",
-    kind: "Size",
+    name: 'size: "sm"',
+    kind: "Variant",
     description: "Small dot for inline rows and legends",
   },
   {
-    name: ".s-md",
-    kind: "Size",
+    name: 'size: "md"',
+    kind: "Variant",
     description: "Default dot size",
   },
   {
-    name: ".s-lg",
-    kind: "Size",
+    name: 'size: "lg"',
+    kind: "Variant",
     description: "Large dot for palettes and pickers",
   },
 ];

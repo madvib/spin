@@ -14,18 +14,18 @@ export const fieldsetFixtureNote =
 
 export const FIELDSET_CLASSES: readonly ClassDoc[] = [
   {
-    name: "<fieldset>",
-    kind: "Component",
+    name: "fieldset({})",
+    kind: "Base",
     description: "Grouping box; flex column with the field box's border, radius, and spacing",
   },
   {
     name: "<legend>",
-    kind: "Part",
+    kind: "Element",
     description: "Group name on the border; semibold small type with side padding",
   },
   {
     name: "disabled",
-    kind: "Behavior",
+    kind: "Element",
     description: "Disables every control inside at once; the platform does the disabling",
   },
 ];

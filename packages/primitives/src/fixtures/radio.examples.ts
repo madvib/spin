@@ -22,26 +22,26 @@ export interface RadioExample {
 
 export const RADIO_CLASSES: readonly ClassDoc[] = [
   {
-    name: ".radio",
-    kind: "Component",
+    name: "radio({})",
+    kind: "Base",
     description:
       "Drawn radio control: appearance:none with a border, surface, and ::after dot",
   },
   {
-    name: ":checked",
-    kind: "Behavior",
+    name: "checked",
+    kind: "State",
     description:
       "Checked takes the tone in the border, keeping the surface so the ring-and-dot reads",
   },
   {
-    name: ":focus-visible",
-    kind: "Behavior",
+    name: "focusVisible",
+    kind: "State",
     description:
       "Focus ring drawn on the control's own border so a mouse press leaves none",
   },
   {
-    name: ":disabled",
-    kind: "Behavior",
+    name: "disabled",
+    kind: "State",
     description:
       "Disables the control and its dot together, so a dead radio is dead all the way through",
   },

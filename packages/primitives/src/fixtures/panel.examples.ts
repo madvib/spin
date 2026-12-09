@@ -14,13 +14,13 @@ import type { ClassDoc } from "./example.ts";
 
 export const PANEL_CLASSES: readonly ClassDoc[] = [
   {
-    name: ".panel",
-    kind: "Component",
+    name: "panel({}).root",
+    kind: "Base",
     description: "Floating surface: rounded, bordered, raised, elevated, padded",
   },
   {
-    name: ".panel-list",
-    kind: "Part",
+    name: "panel().list",
+    kind: "Slot",
     description: "Option column: vertical stack with gaps between rows",
   },
 ];

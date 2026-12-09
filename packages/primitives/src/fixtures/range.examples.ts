@@ -21,13 +21,13 @@ export interface RangeExample {
 
 export const RANGE_CLASSES: readonly ClassDoc[] = [
   {
-    name: '<input type="range" class="${range({})}">',
-    kind: "Component",
+    name: "range({})",
+    kind: "Base",
     description: "Native slider whose filled track is painted from --range-progress",
   },
   {
     name: "disabled",
-    kind: "Behavior",
+    kind: "Element",
     description: "Dead posture on track and thumb, with a not-allowed cursor",
   },
 ];

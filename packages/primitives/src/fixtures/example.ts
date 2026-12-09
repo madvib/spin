@@ -13,21 +13,14 @@ export interface FixtureExample {
   readonly html: string;
 }
 
-export type ClassDocKind =
-  | "Component"
-  | "Color"
-  | "Style"
-  | "Size"
-  | "Modifier"
-  | "Part"
-  | "Behavior";
+export type ClassDocKind = "Base" | "Variant" | "Slot" | "State" | "Element";
 
-/** One row in a component's class & tag reference table. */
+/** One row in a component's call & element reference table. */
 export interface ClassDoc {
-  /** The tag (`<button>`) or class (`.secondary`) an author writes. */
+  /** The call (`button({})`), selection (`tone: "primary"`), slot (`card().header`), state (`checked`), or element (`<summary>`) an author writes. */
   readonly name: string;
   /** Category badge shown in the Type column. */
   readonly kind: ClassDocKind;
-  /** Concise description of what this tag or class does. */
+  /** Concise description of what this call, slot, state, or element does. */
   readonly description: string;
 }

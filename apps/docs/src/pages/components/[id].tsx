@@ -254,7 +254,7 @@ export default function ComponentPage(): JSX.Element {
           </div>
 
           <Show when={(examples()?.classes ?? []).length > 0}>
-            <Section title="Classes & elements">
+            <Section title="Calls & elements">
               <div
                 class={ui({
                   marginTop: tokens.spacing[3],
@@ -417,7 +417,7 @@ function ClassTable(props: { classes: readonly ClassDoc[] }): JSX.Element {
             color: tokens.color.text_muted,
           })}
         >
-          <th>Class / Tag</th>
+          <th>Call / Element</th>
           <th>Type</th>
           <th>Description</th>
         </tr>

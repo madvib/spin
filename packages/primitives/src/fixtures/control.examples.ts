@@ -23,46 +23,46 @@ export interface ControlExample {
 
 export const CHECKBOX_CLASSES: readonly ClassDoc[] = [
   {
-    name: ".checkbox",
-    kind: "Component",
+    name: "checkbox({})",
+    kind: "Base",
     description: "Self-drawn checkbox; the tick is a clip-path, not a glyph",
   },
   {
-    name: ":checked",
-    kind: "Behavior",
+    name: "checked",
+    kind: "State",
     description: "Draws the tick in via an animating clip-path polygon",
   },
   {
-    name: ":focus-visible",
-    kind: "Behavior",
+    name: "focusVisible",
+    kind: "State",
     description: "Focus ring paint on the control",
   },
   {
-    name: ":disabled",
-    kind: "Behavior",
+    name: "disabled",
+    kind: "State",
     description: "Dead posture: no depth, not-allowed cursor",
   },
 ];
 
 export const SWITCH_CLASSES: readonly ClassDoc[] = [
   {
-    name: ".switch",
-    kind: "Component",
+    name: "switchInput({})",
+    kind: "Base",
     description: "Track plus thumb on a grid; the thumb travels on the grid, not a translate",
   },
   {
-    name: ":checked",
-    kind: "Behavior",
+    name: "checked",
+    kind: "State",
     description: "Primary fill and thumb moves to the other end of the track",
   },
   {
-    name: ":focus-visible",
-    kind: "Behavior",
+    name: "focusVisible",
+    kind: "State",
     description: "Focus ring paint on the control",
   },
   {
-    name: ":disabled",
-    kind: "Behavior",
+    name: "disabled",
+    kind: "State",
     description: "Dead posture on track and thumb",
   },
 ];
