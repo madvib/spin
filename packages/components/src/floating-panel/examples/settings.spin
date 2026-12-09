@@ -61,8 +61,8 @@ import { tokens } from "spin/tokens";
             <input type="checkbox" role="switch" data-toggle="autosave" aria-label="Auto-save" checked />
           </div>
             <button type="button" data-clear class={`${button({ tone: "bare" })} ${ui({ display: "grid", width: "full", justifyItems: "start", gap: tokens.spacing[1], borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: tokens.spacing[3], textAlign: "left", transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface_raised } } })}`}>
-              <p>Clear Cache</p>
-              <p class={ui({ color: tokens.color.text_muted })}>Free up storage space</p>
+              <p class={ui({ textStyle: "body" })}>Clear Cache</p>
+              <p class={ui({ textStyle: "body", color: tokens.color.text_muted })}>Free up storage space</p>
             </button>
             <p data-freed class={ui({ display: "none", color: tokens.color.semantic.success })}>Cache cleared — 1.2 GB freed.</p>
           </div>

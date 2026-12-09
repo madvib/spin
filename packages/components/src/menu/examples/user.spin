@@ -28,7 +28,7 @@ const s = menu({
         {...s.TriggerIndicator({
           base: ui({ textStyle: "caption", color: tokens.color.text_muted, transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
           open: ui({ rotate: 180 }),
-        })}><span class={`${icon("chevron-down", { size: "sm" })} ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true"></span></span>
+        })}><span class={`${icon("chevron-down", { size: "sm" })} ${ui({ display: "inline-block", width: tokens.spacing[3], height: tokens.spacing[3], textStyle: "caption" })}`} aria-hidden="true"></span></span>
     </button>
   </div>
   <div {...s.Positioner()}>
@@ -45,25 +45,26 @@ const s = menu({
             <div
               {...s.Item(row, {
                 base: [
-                  "bare relative flex items-center gap-2 rounded-md px-2 py-1 type-body transition-colors duration-fast cursor-default",
+                  `${button({ tone: "bare" })} ${ui({ position: "relative", display: "flex", width: "full", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, cursor: "default" })}`,
                   { "text-semantic-error": row.value === "logout" },
+                  row.value === "logout" ? ui({ color: tokens.color.semantic.error }) : "",
                 ],
                 disabled: ui({ opacity: 0.5 }),
               })}>
               <span class={ui({ flexShrink: 0, textStyle: "caption", color: tokens.color.text_muted })}
-                aria-hidden="true"><span class={`${icon("circle-user-round", { size: "sm" })} ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true" show={row.value === "profile"}></span><span class={`${icon("key-round", { size: "sm" })} ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true" show={row.value === "tokens"}></span><span class={`${icon("credit-card", { size: "sm" })} ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true" show={row.value === "billing"}></span><span class={`${icon("circle-question-mark", { size: "sm" })} ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true" show={row.value === "help"}></span><span class={`${icon("log-out", { size: "sm" })} ${ui({ display: "inline-block", textStyle: "caption", color: tokens.color.semantic.error })}`} aria-hidden="true" show={row.value === "logout"}></span></span>
+                aria-hidden="true"><span class={`${icon("circle-user-round", { size: "sm" })} ${ui({ display: "inline-block", width: tokens.spacing[3], height: tokens.spacing[3], textStyle: "caption" })}`} aria-hidden="true" show={row.value === "profile"}></span><span class={`${icon("key-round", { size: "sm" })} ${ui({ display: "inline-block", width: tokens.spacing[3], height: tokens.spacing[3], textStyle: "caption" })}`} aria-hidden="true" show={row.value === "tokens"}></span><span class={`${icon("credit-card", { size: "sm" })} ${ui({ display: "inline-block", width: tokens.spacing[3], height: tokens.spacing[3], textStyle: "caption" })}`} aria-hidden="true" show={row.value === "billing"}></span><span class={`${icon("circle-question-mark", { size: "sm" })} ${ui({ display: "inline-block", width: tokens.spacing[3], height: tokens.spacing[3], textStyle: "caption" })}`} aria-hidden="true" show={row.value === "help"}></span><span class={`${icon("log-out", { size: "sm" })} ${ui({ display: "inline-block", width: tokens.spacing[3], height: tokens.spacing[3], textStyle: "caption", color: tokens.color.semantic.error })}`} aria-hidden="true" show={row.value === "logout"}></span></span>
               <span {...s.ItemText(row, { base: ui({ minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }) })}>{row.label}</span>
               <span {...s.ItemShortcut(row, { base: ui({ flexShrink: 0, textStyle: "caption", color: tokens.color.text_muted }) })}>{row.shortcut}</span>
               <span aria-hidden="true"
                 {...s.ItemIndicator(row, {
                   base: ui({ flexShrink: 0, color: tokens.color.primary, transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate, scale: 0.5, opacity: 0 }),
                   checked: ui({ scale: 1, opacity: 1 }),
-                })}><span class={`${icon("check", { size: "sm" })} ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true"></span></span>
+                })}><span class={`${icon("check", { size: "sm" })} ${ui({ display: "inline-block", width: tokens.spacing[3], height: tokens.spacing[3], textStyle: "caption" })}`} aria-hidden="true"></span></span>
               <span aria-hidden="true"
                 {...s.ItemSubmenuIndicator(row, {
                   base: ui({ flexShrink: 0, textStyle: "caption", color: tokens.color.text_muted, transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
                   open: ui({ rotate: 90 }),
-                })}><span class={`${icon("chevron-right", { size: "sm" })} ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true"></span></span>
+                })}><span class={`${icon("chevron-right", { size: "sm" })} ${ui({ display: "inline-block", width: tokens.spacing[3], height: tokens.spacing[3], textStyle: "caption" })}`} aria-hidden="true"></span></span>
               <div
                 {...s.SubmenuContent(row, { base: `panel ${ui({ position: "absolute", insetInlineStart: pct(100), top: 0, marginInlineStart: tokens.spacing[2], minWidth: tokens.spacing[40] })}` })}
                 show={s.openSubmenu === row.value}>
@@ -74,7 +75,7 @@ const s = menu({
                     <template for={s.getRows(sub)} as={child} key={child.value}>
                       <div
                         {...s.SubmenuItem(child, {
-                          base: `${button({ tone: "bare" })} ${ui({ position: "relative", display: "flex", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, cursor: "default" })}`,
+                          base: `${button({ tone: "bare" })} ${ui({ position: "relative", display: "flex", width: "full", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, cursor: "default" })}`,
                           disabled: ui({ opacity: 0.5 }),
                         })}>
                         <span {...s.ItemText(child, { base: ui({ minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }) })}>{child.label}</span>
@@ -83,7 +84,7 @@ const s = menu({
                           {...s.ItemIndicator(child, {
                             base: ui({ flexShrink: 0, color: tokens.color.primary, transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate, scale: 0.5, opacity: 0 }),
                             checked: ui({ scale: 1, opacity: 1 }),
-                          })}><span class={`${icon("check", { size: "sm" })} ${ui({ display: "inline-block", textStyle: "caption" })}`} aria-hidden="true"></span></span>
+                          })}><span class={`${icon("check", { size: "sm" })} ${ui({ display: "inline-block", width: tokens.spacing[3], height: tokens.spacing[3], textStyle: "caption" })}`} aria-hidden="true"></span></span>
                       </div>
                     </template>
                   </div>

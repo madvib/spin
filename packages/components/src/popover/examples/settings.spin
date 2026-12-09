@@ -1,6 +1,6 @@
 <script lang="ts">
 import { icon } from "spin/icons";
-import { button, hide } from "@spinjs/components/primitives";
+import { button, hide, label, switchInput } from "@spinjs/components/primitives";
 import { rem, ui } from "@spinjs/components/styles";
 import { tokens } from "spin/tokens";
 import { popover } from "../popover.controller-def.ts";
@@ -9,7 +9,7 @@ const ctl = popover();
 </script>
 
 <button {...ctl.Trigger({ base: `${button({ tone: "ghost", size: "sm" })} ${ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1, display: "inline-flex", alignItems: "center", justifyContent: "center", transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface } } })}` })}>
-  <span class={icon("settings", { size: "sm" })} aria-hidden="true"></span>
+  <span class={`${icon("settings", { size: "sm" })} ${ui({ flexShrink: 1 })}`} aria-hidden="true"></span>
   <span class={hide()}>Settings</span>
 </button>
 
@@ -19,23 +19,23 @@ const ctl = popover();
   </div>
   <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1], padding: tokens.spacing[2] })}>
     <label
-      class={ui({ display: "flex", cursor: "pointer", alignItems: "center", justifyContent: "between", borderRadius: tokens.radius.md, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2], states: { hover: { backgroundColor: tokens.color.surface } } })}>
+      class={`${label()} ${ui({ display: "flex", cursor: "pointer", alignItems: "center", justifyContent: "between", borderRadius: tokens.radius.md, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2], states: { hover: { backgroundColor: tokens.color.surface } } })}`}>
       <span
-        class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], textStyle: "body" })}><span class={`${icon("moon", { size: "sm" })} ${ui({ color: tokens.color.text_muted })}`} aria-hidden="true"></span>Dark Mode</span>
-      <input type="checkbox" role="switch" data-setting="dark" />
+        class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], textStyle: "body" })}><span class={`${icon("moon", { size: "sm" })} ${ui({ color: tokens.color.text_muted, flexShrink: 1, fontSize: rem(0.875) })}`} aria-hidden="true"></span>Dark Mode</span>
+      <input type="checkbox" role="switch" data-setting="dark" class={switchInput({})} />
     </label>
     <label
-      class={ui({ display: "flex", cursor: "pointer", alignItems: "center", justifyContent: "between", borderRadius: tokens.radius.md, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2], states: { hover: { backgroundColor: tokens.color.surface } } })}>
+      class={`${label()} ${ui({ display: "flex", cursor: "pointer", alignItems: "center", justifyContent: "between", borderRadius: tokens.radius.md, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2], states: { hover: { backgroundColor: tokens.color.surface } } })}`}>
       <span
-        class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], textStyle: "body" })}><span class={`${icon("bell", { size: "sm" })} ${ui({ color: tokens.color.text_muted })}`} aria-hidden="true"></span>Notifications</span>
+        class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], textStyle: "body" })}><span class={`${icon("bell", { size: "sm" })} ${ui({ color: tokens.color.text_muted, flexShrink: 1, fontSize: rem(0.875) })}`} aria-hidden="true"></span>Notifications</span>
       <input type="checkbox" role="switch" checked
-        data-setting="notifications" />
+        data-setting="notifications" class={switchInput({})} />
     </label>
     <label
-      class={ui({ display: "flex", cursor: "pointer", alignItems: "center", justifyContent: "between", borderRadius: tokens.radius.md, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2], states: { hover: { backgroundColor: tokens.color.surface } } })}>
+      class={`${label()} ${ui({ display: "flex", cursor: "pointer", alignItems: "center", justifyContent: "between", borderRadius: tokens.radius.md, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2], states: { hover: { backgroundColor: tokens.color.surface } } })}`}>
       <span
-        class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], textStyle: "body" })}><span class={`${icon("shield", { size: "sm" })} ${ui({ color: tokens.color.text_muted })}`} aria-hidden="true"></span>Two-Factor Auth</span>
-      <input type="checkbox" role="switch" checked data-setting="twofactor" />
+        class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], textStyle: "body" })}><span class={`${icon("shield", { size: "sm" })} ${ui({ color: tokens.color.text_muted, flexShrink: 1, fontSize: rem(0.875) })}`} aria-hidden="true"></span>Two-Factor Auth</span>
+      <input type="checkbox" role="switch" checked data-setting="twofactor" class={switchInput({})} />
     </label>
   </div>
 </popover>

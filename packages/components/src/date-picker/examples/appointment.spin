@@ -51,7 +51,7 @@ import { tokens } from "spin/tokens";
         </template>
         <template for={s.getCells()} as={cell} key={cell.key}>
           <button {...s.Cell(cell, {
-            base: `${button({ tone: "bare" })} ${ui({ height: tokens.spacing[7], borderRadius: tokens.radius.sm, fontVariantNumeric: "tabular-nums", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate, states: { hover: { backgroundColor: tokens.color.surface } }, states: { focusVisible: { outlineWidth: tokens.focus.width, outlineStyle: "solid", outlineColor: "transparent" } } })}`,
+            base: `${button({ tone: "bare" })} ${ui({ height: tokens.spacing[7], borderRadius: tokens.radius.sm, fontVariantNumeric: "tabular-nums", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate, states: { hover: { backgroundColor: tokens.color.surface }, focusVisible: { outlineWidth: tokens.focus.width, outlineStyle: "solid", outlineColor: "transparent" } } })}`,
             selected: ui({ backgroundColor: tokens.color.selected, color: tokens.color.on_selected }),
             inRange: ui({ backgroundColor: tokens.color.surface_sunken }),
             disabled: ui({ pointerEvents: "none", opacity: 0.4 }),

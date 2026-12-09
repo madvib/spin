@@ -1,6 +1,6 @@
 <script lang="ts">
 import { icon } from "spin/icons";
-import { button } from "@spinjs/components/primitives";
+import { button, tooltip as tooltipPrimitive } from "@spinjs/components/primitives";
 import { rem, ui } from "@spinjs/components/styles";
 import { tokens } from "spin/tokens";
 import { tooltip } from "../tooltip.controller-def.ts";
@@ -13,7 +13,7 @@ const ctl = tooltip();
   Analytics
 </button>
 
-<tooltip {...ctl.Content({ base: ui({ position: "fixed", margin: 0, maxWidth: rem(16) }) })}>
+<tooltip {...ctl.Content({ base: `${tooltipPrimitive({})} ${ui({ position: "fixed", margin: 0, maxWidth: rem(16) })}` })}>
   <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
     <div class={ui({ textStyle: "caption-emphasized", color: tokens.color.text_muted })}>Today</div>
     <div class={ui({ display: "flex", alignItems: "center", justifyContent: "between", gap: tokens.spacing[4] })}>

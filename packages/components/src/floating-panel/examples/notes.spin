@@ -45,14 +45,14 @@ import { tokens } from "spin/tokens";
               <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>Today</span>
             </button>
             <button type="button" data-note="1" class={`${button({ tone: "bare" })} ${ui({ display: "grid", justifyItems: "start", gap: tokens.spacing[1], whiteSpace: "normal", padding: tokens.spacing[3], textAlign: "left", states: { hover: { backgroundColor: tokens.color.surface } } })}`}>
-              <p>Ideas</p>
-              <p class={ui({ color: tokens.color.text_muted })}>New feature ideas for the dashboard…</p>
-              <p class={ui({ color: tokens.color.text_muted })}>Yesterday</p>
+              <p class={ui({ textStyle: "body" })}>Ideas</p>
+              <p class={ui({ textStyle: "body", color: tokens.color.text_muted })}>New feature ideas for the dashboard…</p>
+              <p class={ui({ textStyle: "body", color: tokens.color.text_muted })}>Yesterday</p>
             </button>
             <button type="button" data-note="2" class={`${button({ tone: "bare" })} ${ui({ display: "grid", justifyItems: "start", gap: tokens.spacing[1], whiteSpace: "normal", padding: tokens.spacing[3], textAlign: "left", states: { hover: { backgroundColor: tokens.color.surface } } })}`}>
-              <p>Shopping List</p>
-              <p class={ui({ color: tokens.color.text_muted })}>Milk, Bread, Eggs, Coffee beans…</p>
-              <p class={ui({ color: tokens.color.text_muted })}>2 days ago</p>
+              <p class={ui({ textStyle: "body" })}>Shopping List</p>
+              <p class={ui({ textStyle: "body", color: tokens.color.text_muted })}>Milk, Bread, Eggs, Coffee beans…</p>
+              <p class={ui({ textStyle: "body", color: tokens.color.text_muted })}>2 days ago</p>
             </button>
           </div>
         </div>

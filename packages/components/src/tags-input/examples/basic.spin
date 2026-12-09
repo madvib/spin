@@ -36,7 +36,7 @@ const t = tags({
    </span>
   </template>
   <input {...t.Input({
-   base: `${field({})} ${ui({ minWidth: tokens.spacing[16], flex: 1, backgroundColor: "transparent", paddingBlock: tokens.spacing[1], outlineWidth: tokens.focus.width, outlineStyle: "solid", outlineColor: "transparent" })}`,
+   base: `${field({ bare: true })} ${ui({ minWidth: tokens.spacing[16], flex: 1, backgroundColor: "transparent", paddingBlock: tokens.spacing[1], outlineWidth: tokens.focus.width, outlineStyle: "solid", outlineColor: "transparent" })}`,
   })}>
   <button aria-label="Clear tags" {...t.ClearTrigger({ base: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })) })}><span class={`${icon("close", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
  </div>

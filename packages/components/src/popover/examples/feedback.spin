@@ -9,7 +9,7 @@ const ctl = popover();
 </script>
 
 <button {...ctl.Trigger({ base: `${button({ tone: "secondary", size: "sm" })} ${ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[2] })}` })}>
-  <span class={icon("message-square", { size: "sm" })} aria-hidden="true"></span>
+  <span class={`${icon("message-square", { size: "sm" })} ${ui({ flexShrink: 1 })}`} aria-hidden="true"></span>
   Feedback
 </button>
 

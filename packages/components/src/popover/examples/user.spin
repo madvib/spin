@@ -10,13 +10,13 @@ const ctl = popover();
 
 <button
   aria-label="Sarah Chen's profile"
-  {...ctl.Trigger({ base: `${button({ tone: "bare" })} ${ui({ position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.full, transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface } } })}` })}
+  {...ctl.Trigger({ base: `${button({ tone: "bare" })} ${ui({ position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.full, fontWeight: 500, transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface } } })}` })}
 >
   <span
     class={ui({ display: "grid", height: tokens.spacing[8], width: tokens.spacing[8], placeItems: "center", borderRadius: tokens.radius.full, backgroundColor: tokens.color.primary, textStyle: "caption-emphasized", color: tokens.color.on_primary })}
     aria-hidden="true">SC</span>
   <span
-    class={ui({ position: "absolute", bottom: 0, right: 0, height: tokens.spacing[3], width: tokens.spacing[3], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", borderColor: tokens.color.surface_raised, backgroundColor: tokens.color.semantic.success })}
+    class={ui({ position: "absolute", bottom: 0, right: 0, height: tokens.spacing[3], width: tokens.spacing[3], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.semantic.success })}
     aria-hidden="true"></span>
 </button>
 
@@ -25,18 +25,18 @@ const ctl = popover();
     <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[3] })}>
       <span
         class={ui({ position: "relative", display: "grid", height: tokens.spacing[10], width: tokens.spacing[10], flexShrink: 0, placeItems: "center", borderRadius: tokens.radius.full, backgroundColor: tokens.color.primary, textStyle: "caption-emphasized", color: tokens.color.on_primary })}
-        aria-hidden="true">SC<span class={ui({ position: "absolute", bottom: neg(tokens.spacing[1]), right: neg(tokens.spacing[1]), height: tokens.spacing[3], width: tokens.spacing[3], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", borderColor: tokens.color.surface_raised, backgroundColor: tokens.color.semantic.success })}></span></span>
+        aria-hidden="true">SC<span class={ui({ position: "absolute", bottom: neg(tokens.spacing[1]), right: neg(tokens.spacing[1]), height: tokens.spacing[3], width: tokens.spacing[3], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.semantic.success })}></span></span>
       <div class={ui({ minWidth: 0, flex: 1 })}>
-        <strong>Sarah Chen</strong>
+        <strong class={ui({ fontWeight: 600 })}>Sarah Chen</strong>
         <p class={ui({ color: tokens.color.text_muted })}>Product Designer</p>
       </div>
     </div>
   </div>
   <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2], padding: tokens.spacing[3], textStyle: "body", color: tokens.color.text_muted })}>
     <p
-      class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}><span class={icon("mail", { size: "sm" })} aria-hidden="true"></span>sarah.chen@example.com</p>
+      class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}><span class={`${icon("mail", { size: "sm" })} ${ui({ flexShrink: 1, fontSize: rem(0.875) })}`} aria-hidden="true"></span>sarah.chen@example.com</p>
     <p
-      class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}><span class={icon("map-pin", { size: "sm" })} aria-hidden="true"></span>San Francisco, CA</p>
+      class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}><span class={`${icon("map-pin", { size: "sm" })} ${ui({ flexShrink: 1, fontSize: rem(0.875) })}`} aria-hidden="true"></span>San Francisco, CA</p>
   </div>
   <div class={ui({ display: "flex", gap: tokens.spacing[2], borderTopWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, padding: tokens.spacing[3] })}>
     <button

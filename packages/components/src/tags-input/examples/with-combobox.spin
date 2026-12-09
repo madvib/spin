@@ -32,7 +32,7 @@ const c = combobox({items: [{"value":"react","label":"React"},{"value":"solid","
    </span>
   </template>
   <div {...c.Root({ base: ui({ position: "relative", display: "flex", minWidth: tokens.spacing[16], flex: 1 }) })}>
-   <input {...c.Input({ base: `${field({})} ${ui({ minWidth: tokens.spacing[16], flex: 1 })}` })}>
+   <input {...c.Input({ base: `${field({ bare: true })} ${ui({ minWidth: tokens.spacing[16], flex: 1 })}` })}>
    <button aria-hidden="true" tabindex="-1" {...c.ClearTrigger({ base: ui({ display: "none" }) })}></button>
    <div {...c.Positioner({
     base: ui({ position: "absolute", left: 0, top: "100%", zIndex: tokens.z_index.dropdown, marginTop: tokens.spacing[1], width: "full", transformOrigin: "top" }),
