@@ -30,6 +30,12 @@ export interface PanelExample {
   readonly name: string;
   /** The markup, exactly as a consumer would write it. */
   readonly html: string;
+  /**
+   * The authored snippet shown in the Code tab: the typed calls as a
+   * consumer writes them, before compilation. `html` is the built output
+   * the Preview renders; `source` is what a reader copies.
+   */
+  readonly source?: string;
 }
 
 export const panelFixtureNote =
@@ -52,6 +58,23 @@ export const PANEL_EXAMPLES: readonly PanelExample[] = [
         <button type="button" class="${cx(button({ tone: "bare" }), ui({ display: "flex", width: "full", alignItems: "center", justifyContent: "between", borderRadius: tokens.radius.sm, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textAlign: "left" }))}" disabled data-disabled>
           <span>Asia Pacific (Tokyo)</span>
           <badge class="${cx(badge({ tone: "neutral" }), badge({ size: "sm" }))}">Full</badge>
+        </button>
+      </div>
+    </div>`,
+    source: `<div class={cx(panel().root, ui({ width: tokens.spacing[64] }))}>
+      <div class={panel().list} role="listbox" aria-label="Region">
+        <button type="button" class={cx(button({ tone: "bare" }), ui({ display: "flex", width: "full", alignItems: "center", justifyContent: "between", borderRadius: tokens.radius.sm, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textAlign: "left" }))} data-highlighted>
+          <span>Europe (Frankfurt)</span>
+          <kbd class={kbd({})}>1</kbd>
+        </button>
+        <button type="button" class={cx(button({ tone: "bare" }), ui({ display: "flex", width: "full", alignItems: "center", justifyContent: "between", borderRadius: tokens.radius.sm, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textAlign: "left" }))} aria-selected="true">
+          <span>US East (Virginia)</span>
+          <span class={cx(icon("check", { size: "sm" }), ui({ color: tokens.color.primary }))} aria-hidden="true"></span>
+        </button>
+        <hr class={hr({})}>
+        <button type="button" class={cx(button({ tone: "bare" }), ui({ display: "flex", width: "full", alignItems: "center", justifyContent: "between", borderRadius: tokens.radius.sm, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textAlign: "left" }))} disabled data-disabled>
+          <span>Asia Pacific (Tokyo)</span>
+          <badge class={cx(badge({ tone: "neutral" }), badge({ size: "sm" }))}>Full</badge>
         </button>
       </div>
     </div>`,

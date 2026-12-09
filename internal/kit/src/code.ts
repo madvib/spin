@@ -3,6 +3,8 @@
  */
 
 import { matchBrace } from "@spinjs/components/runtime";
+import { ui } from "@spinjs/spinnaret/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 
 export { formatExampleHtml } from "@spinjs/components/runtime";
 
@@ -503,23 +505,28 @@ export function tokenizeHtml(html: string): readonly CodeToken[] {
   return out;
 }
 
+const CODE_PRIMARY = ui({ color: tokens.color.primary });
+const CODE_LINK = ui({ color: tokens.color.link });
+const CODE_SUCCESS = ui({ color: tokens.color.semantic.success });
+const CODE_MUTED = ui({ color: tokens.color.text_muted });
+
 export const CODE_INK: Readonly<Record<CodeTokenType, string>> = {
-  tag: "text-primary",
-  "tag-name": "text-primary",
-  attr: "text-link",
-  string: "text-semantic-success",
-  comment: "text-muted",
-  punct: "text-muted",
+  tag: CODE_PRIMARY,
+  "tag-name": CODE_PRIMARY,
+  attr: CODE_LINK,
+  string: CODE_SUCCESS,
+  comment: CODE_MUTED,
+  punct: CODE_MUTED,
   // T5 (removed stutter): code-ink roles read the muted secondary ink.
-  text: "text-muted",
-  expr: "text-link",
-  keyword: "text-primary",
-  "code-string": "text-semantic-success",
-  number: "text-link",
-  boolean: "text-link",
-  function: "text-link",
-  type: "text-link",
-  property: "text-muted",
-  operator: "text-muted",
-  plain: "text-muted",
+  text: CODE_MUTED,
+  expr: CODE_LINK,
+  keyword: CODE_PRIMARY,
+  "code-string": CODE_SUCCESS,
+  number: CODE_LINK,
+  boolean: CODE_LINK,
+  function: CODE_LINK,
+  type: CODE_LINK,
+  property: CODE_MUTED,
+  operator: CODE_MUTED,
+  plain: CODE_MUTED,
 };

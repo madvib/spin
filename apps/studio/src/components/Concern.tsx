@@ -17,7 +17,8 @@ import { layersOf, leafOrigin, originFile, originLabel } from "../lib/origin.ts"
  * docs and the reference app read the same component. The pages here import
  * them from this module so a concern page reads as one vocabulary.
  */
-import { rem, ui } from "@spinjs/spinnaret/runtime";
+import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
+import { tooltip } from "@spinjs/primitives";
 import { tokens } from "@spinjs/theme/tokens";
 export { Marker, Section } from "@spinjs/kit";
 
@@ -205,7 +206,7 @@ export function TokenLine(props: {
               >
                 → {target()}
               </span>
-              <tooltip class={ui({ insetInlineStart: 0, translate: "none" })}>
+              <tooltip class={cx(tooltip(), ui({ insetInlineStart: 0, translate: "none" }))}>
                 Points at {target()}
               </tooltip>
             </span>
@@ -226,7 +227,7 @@ export function TokenLine(props: {
             >
               dark
             </span>
-            <tooltip class={ui({ insetInlineStart: 0, translate: "none" })}>
+            <tooltip class={cx(tooltip(), ui({ insetInlineStart: 0, translate: "none" }))}>
               Overridden in dark mode
             </tooltip>
           </span>
@@ -246,7 +247,7 @@ export function TokenLine(props: {
             >
               edited
             </span>
-            <tooltip class={ui({ insetInlineStart: 0, translate: "none" })}>
+            <tooltip class={cx(tooltip(), ui({ insetInlineStart: 0, translate: "none" }))}>
               Modified in this session
             </tooltip>
           </span>
@@ -270,7 +271,7 @@ export function TokenLine(props: {
                 >
                   {originLabel(origin())}
                 </span>
-                <tooltip class={ui({ insetInlineStart: 0, translate: "none" })}>
+                <tooltip class={cx(tooltip(), ui({ insetInlineStart: 0, translate: "none" }))}>
                   {originFile(origin(), props.path.split("."), held())}
                 </tooltip>
               </span>

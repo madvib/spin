@@ -1,6 +1,7 @@
 <script lang="ts">
 import { icon } from "spin/icons";
 import { ui } from "@spinjs/spinnaret/runtime";
+import { button } from "@spinjs/primitives";
 import { tokens } from "@spinjs/theme/tokens";
 import { themePicker } from "@spinjs/components/theme-picker";
 
@@ -10,7 +11,7 @@ const s = themePicker({ syncDocument: false });
 <div {...s.Root({ base: ui({ position: "relative", display: "inline-flex", flexShrink: 0, alignItems: "center" }) })}>
   <button
     data-testid="theme-picker"
-    {...s.Trigger({ base: `button-bare ${ui({ display: "inline-flex", height: tokens.spacing[8], flexShrink: 0, alignItems: "center", gap: tokens.spacing[2], borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, paddingInline: tokens.spacing[3], color: tokens.color.text_muted, transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface_sunken } } })}` })}
+    {...s.Trigger({ base: `${button({ tone: "bare" })} ${ui({ display: "inline-flex", height: tokens.spacing[8], flexShrink: 0, alignItems: "center", gap: tokens.spacing[2], borderWidth: 0, borderStyle: "solid", borderColor: "transparent", paddingInline: tokens.spacing[3], backgroundColor: "transparent", textStyle: "caption", color: tokens.color.text_muted, transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface_sunken } } })}` })}
   >
     <span data-swatch-theme={s.value} {...s.TriggerSwatch({ base: ui({ display: "inline-flex", height: tokens.spacing[4], alignItems: "center" }) })}>
       <span class={ui({ height: tokens.spacing[4], width: tokens.spacing[4], borderRadius: tokens.radius.sm, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.primary })}></span>
@@ -29,7 +30,7 @@ const s = themePicker({ syncDocument: false });
             role="option"
             data-theme-option={row.value}
             {...s.Item(row, {
-              base: `button-bare ${ui({ display: "flex", width: "full", cursor: "default", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body", transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface_sunken } } })}`,
+              base: `${button({ tone: "bare" })} ${ui({ display: "flex", width: "full", cursor: "default", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body", transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface_sunken } } })}`,
               selected: ui({ backgroundColor: tokens.color.surface_sunken, color: tokens.color.primary }),
             })}
           >

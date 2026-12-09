@@ -67,7 +67,6 @@ export const checkbox = definePrimitive("checkbox", {
               color: tokens.color.on_primary,
               borderColor: tokens.color.primary,
               boxShadow: [
-                insetShadow(0, tokens.spacing[2], tokens.spacing[1], 0, tokens.color.surface_raised),
                 insetShadow(0, tokens.border.width, 0, 0, tokens.color.border),
               ]
       },
@@ -76,7 +75,6 @@ export const checkbox = definePrimitive("checkbox", {
               color: tokens.color.on_primary,
               borderColor: tokens.color.primary,
               boxShadow: [
-                insetShadow(0, tokens.spacing[2], tokens.spacing[1], 0, tokens.color.surface_raised),
                 insetShadow(0, tokens.border.width, 0, 0, tokens.color.border),
               ]
       },

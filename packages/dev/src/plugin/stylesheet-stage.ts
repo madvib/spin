@@ -63,6 +63,19 @@ const VIRTUAL_ID = "/__uno.css";
 const VIRTUAL_TOKENS = "\0/__spin_tokens.ts";
 const VIRTUAL_ICONS = "\0/__spin_icons.ts";
 
+/**
+ * The document margin floor, restored at the stage: `documentDefaults`
+ * zeroes h1/p margins inside the theme layer, but primitives-layer element
+ * rules (the prose `margin-block-end` on h1/p) outrank that layer, so the
+ * UA 16px margins survived — every docs header grew by 32px. Emitting the
+ * floor in the utilities layer puts it above primitives/patterns, while a
+ * margin utility class on the element itself still wins on specificity
+ * within the layer. Matches main, where the floor computed to 0.
+ */
+const DOCUMENT_MARGIN_RESET =
+  "@layer utilities{body,h1,h2,h3,h4,h5,h6,p,figure,blockquote{margin:0}}";
+
+
 function studioPaths(apiBase: string | undefined): {
   readonly sideRoot: string;
   readonly rpcBase: `/${string}`;
@@ -117,6 +130,8 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
    */
   async function loadThemes(): Promise<{
     themes: Record<string, ThemeDocument>;
+    palettes: Record<string, ThemeDocument>;
+    spacings: Record<string, ThemeDocument>;
     moduleIntegration: SpinIntegration | undefined;
   }> {
     const { loadSpinIntegration, cachedIntegration } = await import("@spinjs/server/project");
@@ -134,6 +149,10 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     await warnForeignFiles(root);
     return {
       themes: options.themes ?? projectThemes({ ...moduleIntegration?.themes }, disk.themes),
+      palettes:
+        options.themes === undefined ? { ...moduleIntegration?.palettes, ...disk.palettes } : {},
+      spacings:
+        options.themes === undefined ? { ...moduleIntegration?.spacings, ...disk.spacings } : {},
       moduleIntegration,
     };
   }
@@ -223,7 +242,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
   }
 
   async function generate(): Promise<string> {
-    const { themes, moduleIntegration } = await loadThemes();
+    const { themes, palettes, spacings, moduleIntegration } = await loadThemes();
     noteDiskDocuments(themes);
     // The walk is expensive and content changes rarely, so the scan is
     // cached and the stylesheet regenerates from it. An overlay change
@@ -415,7 +434,37 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       envMode,
       report: (message) => console.warn(message),
     });
-    return recipes.css;
+    // Facet CSS the recipes engine does not emit: `[data-palette]` and
+    // `[data-spacing]` custom properties, appended inside the theme layer
+    // after the theme blocks so a palette's ink wins ties over the base
+    // theme — the order main's preset kept. Unparseable facets are skipped
+    // (shape-checked on load; a half-written file must not cost the app).
+    let facetCss = "";
+    if (Object.keys(palettes).length > 0 || Object.keys(spacings).length > 0) {
+      const { expandExtends, generateThemeCss, parseTokens, themeModes } =
+        await import("@spinjs/theme");
+      const trees = (docs: Record<string, ThemeDocument>): Record<string, TokenTree> =>
+        Object.fromEntries(
+          Object.entries(docs).flatMap(([name, doc]) => {
+            const parsed = parseTokens(expandExtends(doc));
+            return parsed.ok ? [[name, parsed.tree]] : [];
+          }),
+        );
+      const paletteTrees = trees(palettes);
+      const spacingTrees = trees(spacings);
+      const facetBody = generateThemeCss(
+        {},
+        {
+          palettes: paletteTrees,
+          paletteModes: Object.fromEntries(
+            Object.keys(paletteTrees).map((name) => [name, themeModes(palettes[name]!)]),
+          ),
+          spacings: spacingTrees,
+        },
+      );
+      if (facetBody.length > 0) facetCss = `@layer theme{${facetBody}}`;
+    }
+    return recipes.css + facetCss + DOCUMENT_MARGIN_RESET;
   }
 
   /** The JSON the generator reads: the configured themes tree. */

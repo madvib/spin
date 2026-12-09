@@ -248,6 +248,7 @@ export default function ComponentPage(): JSX.Element {
                 <Specimen
                   name={row.name}
                   html={row.html}
+                  source={(row as { readonly source?: string }).source}
                   onLoad={examples()?.onLoad}
                   overlay={machineId() !== null && OVERLAY_MACHINES.has(machineId()!)}
                 />

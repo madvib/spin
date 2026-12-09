@@ -20,7 +20,7 @@ import { CODE_INK, tokenizeCode } from "./specimen.tsx";
  * page knows all of them.
  */
 import { cx, ui } from "@spinjs/spinnaret/runtime";
-import { button } from "@spinjs/primitives";
+import { button, tooltip } from "@spinjs/primitives";
 import { tokens } from "@spinjs/theme/tokens";
 export function Marker(props: { tone?: "primary" | "accent" }) {
   return (
@@ -97,6 +97,7 @@ export function Section(props: {
                     alignItems: "center",
                     gap: tokens.spacing[2],
                     textDecorationLine: "none",
+                    color: tokens.color.text,
                     states: { hover: { textDecorationLine: "underline" } },
                   }),
                 )}
@@ -144,16 +145,19 @@ export function Section(props: {
                   />
                 </button>
                 <tooltip
-                  class={ui({
-                    insetInlineStart: 0,
-                    top: "full",
-                    marginTop: tokens.spacing[1],
-                    whiteSpace: "normal",
-                    states: {
-                      groupHover: { visibility: "visible" },
-                      groupFocus: { visibility: "visible" },
-                    },
-                  })}
+                  class={cx(
+                    tooltip(),
+                    ui({
+                      insetInlineStart: 0,
+                      top: "full",
+                      marginTop: tokens.spacing[1],
+                      whiteSpace: "normal",
+                      states: {
+                        groupHover: { visibility: "visible" },
+                        groupFocus: { visibility: "visible" },
+                      },
+                    }),
+                  )}
                 >
                   {info()}
                 </tooltip>

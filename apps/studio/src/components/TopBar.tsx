@@ -82,7 +82,7 @@ import CommandPalette from "./CommandPalette.tsx";
  */
 import { cx, em, mix, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button, panel } from "@spinjs/primitives";
+import { button, panel, tooltip } from "@spinjs/primitives";
 const BAR = ui({
   display: "flex",
   height: tokens.spacing[10],
@@ -444,15 +444,19 @@ export default function TopBar() {
                     />
                   </button>
                   <tooltip
-                    class={ui({
-                      insetInlineEnd: 0,
-                      top: "full",
-                      whiteSpace: "nowrap",
-                      states: {
-                        groupHover: { visibility: "visible" },
-                        groupFocus: { visibility: "visible" },
-                      },
-                    })}
+                    class={cx(
+                      tooltip(),
+                      ui({
+                        insetInlineStart: "auto",
+                        insetInlineEnd: 0,
+                        top: "full",
+                        whiteSpace: "nowrap",
+                        states: {
+                          groupHover: { visibility: "visible" },
+                          groupFocus: { visibility: "visible" },
+                        },
+                      }),
+                    )}
                   >
                     Re-read this theme from disk
                   </tooltip>
@@ -494,15 +498,19 @@ export default function TopBar() {
                     />
                   </button>
                   <tooltip
-                    class={ui({
-                      insetInlineEnd: 0,
-                      top: "full",
-                      whiteSpace: "nowrap",
-                      states: {
-                        groupHover: { visibility: "visible" },
-                        groupFocus: { visibility: "visible" },
-                      },
-                    })}
+                    class={cx(
+                      tooltip(),
+                      ui({
+                        insetInlineStart: "auto",
+                        insetInlineEnd: 0,
+                        top: "full",
+                        whiteSpace: "nowrap",
+                        states: {
+                          groupHover: { visibility: "visible" },
+                          groupFocus: { visibility: "visible" },
+                        },
+                      }),
+                    )}
                   >
                     Drop the edits that have not been saved
                   </tooltip>
@@ -548,15 +556,19 @@ export default function TopBar() {
                   />
                 </button>
                 <tooltip
-                  class={ui({
-                    insetInlineEnd: 0,
-                    top: "full",
-                    whiteSpace: "nowrap",
-                    states: {
-                      groupHover: { visibility: "visible" },
-                      groupFocus: { visibility: "visible" },
-                    },
-                  })}
+                  class={cx(
+                    tooltip(),
+                    ui({
+                      insetInlineStart: "auto",
+                      insetInlineEnd: 0,
+                      top: "full",
+                      whiteSpace: "nowrap",
+                      states: {
+                        groupHover: { visibility: "visible" },
+                        groupFocus: { visibility: "visible" },
+                      },
+                    }),
+                  )}
                 >
                   Undo
                 </tooltip>
@@ -602,15 +614,19 @@ export default function TopBar() {
                   />
                 </button>
                 <tooltip
-                  class={ui({
-                    insetInlineEnd: 0,
-                    top: "full",
-                    whiteSpace: "nowrap",
-                    states: {
-                      groupHover: { visibility: "visible" },
-                      groupFocus: { visibility: "visible" },
-                    },
-                  })}
+                  class={cx(
+                    tooltip(),
+                    ui({
+                      insetInlineStart: "auto",
+                      insetInlineEnd: 0,
+                      top: "full",
+                      whiteSpace: "nowrap",
+                      states: {
+                        groupHover: { visibility: "visible" },
+                        groupFocus: { visibility: "visible" },
+                      },
+                    }),
+                  )}
                 >
                   Redo
                 </tooltip>
@@ -655,15 +671,19 @@ export default function TopBar() {
                   />
                 </button>
                 <tooltip
-                  class={ui({
-                    insetInlineEnd: 0,
-                    top: "full",
-                    whiteSpace: "nowrap",
-                    states: {
-                      groupHover: { visibility: "visible" },
-                      groupFocus: { visibility: "visible" },
-                    },
-                  })}
+                  class={cx(
+                    tooltip(),
+                    ui({
+                      insetInlineStart: "auto",
+                      insetInlineEnd: 0,
+                      top: "full",
+                      whiteSpace: "nowrap",
+                      states: {
+                        groupHover: { visibility: "visible" },
+                        groupFocus: { visibility: "visible" },
+                      },
+                    }),
+                  )}
                 >
                   {diverged()
                     ? "The file changed on disk — reload from disk first"

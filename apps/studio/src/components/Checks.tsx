@@ -67,8 +67,8 @@ const TONE: Record<Severity, string> = {
  * read the count still sees that something is wrong.
  */
 const INK: Record<Severity, string> = {
-  error: "text-semantic-error",
-  warning: "text-semantic-warning",
+  error: ui({ color: tokens.color.semantic.error }),
+  warning: ui({ color: tokens.color.semantic.warning }),
 };
 
 /**
@@ -99,8 +99,29 @@ function severityOf(found: readonly Check[]): Severity | undefined {
  * hover is the rail's hover — the accent, like every other icon — and the
  * badge is what says how bad it is.
  */
-const BUTTON =
-  "bare peer relative inline-flex h-8 items-center justify-center rounded-e-full px-2 text-muted transition-colors hover:bg-surface-sunken";
+const BUTTON = cx(
+  button({ tone: "bare" }),
+  ui({
+    position: "relative",
+    display: "inline-flex",
+    height: tokens.spacing[8],
+    alignItems: "center",
+    justifyContent: "center",
+    borderStartEndRadius: tokens.radius.full,
+    borderEndEndRadius: tokens.radius.full,
+    paddingInline: tokens.spacing[2],
+    backgroundColor: "transparent",
+    color: tokens.color.text_muted,
+    transitionProperty: "colors",
+    states: { hover: { backgroundColor: tokens.color.surface_sunken } },
+  }),
+);
+
+/** The shield glyph, by whether there is anything to say. Literal calls so the compiler sees them. */
+const GLYPH = {
+  ok: icon("shield-check"),
+  alert: icon("shield-alert"),
+} as const;
 export default function Checks() {
   /**
    * The checks on the document being edited.
@@ -145,7 +166,7 @@ export default function Checks() {
       <button
         type="button"
         data-testid="checks"
-        class={`${BUTTON} ${severity() === undefined ? "" : INK[severity()!]}`}
+        class={cx(BUTTON, severity() === undefined ? "" : INK[severity()!])}
         aria-expanded={checksOpen()}
         aria-haspopup="dialog"
         aria-label={
@@ -156,9 +177,14 @@ export default function Checks() {
         onClick={() => setChecksOpen(true)}
       >
         <span
-          class={`inline-block shrink-0 icon-md ${
-            findings().length > 0 ? icon("shield-alert") : icon("shield-check")
-          }`}
+          class={cx(
+            GLYPH[findings().length > 0 ? "alert" : "ok"],
+            ui({
+              display: "inline-block",
+              flexShrink: 0,
+              fontSize: tokens.icon.md,
+            }),
+          )}
           aria-hidden="true"
         />
         {/*

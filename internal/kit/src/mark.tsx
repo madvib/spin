@@ -3,6 +3,8 @@ import { animate } from "animejs";
 import type { JSX } from "solid-js";
 import { createEffect, For, onCleanup, onMount } from "solid-js";
 import { Web } from "./web.tsx";
+import { cx, ui } from "@spinjs/spinnaret/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 
 const RAD = Math.PI / 180;
 
@@ -1242,26 +1244,62 @@ export function Mark(props: {
 /**
  * The wordmark beside the mark.
  *
- * Voiced in `type-brand` (`font.style.brand`) so each design language or brand
- * renders the wordmark in its declared `font.family.brand` lockup face.
+ * Voiced in the brand text style (`textStyle: "brand"`, `font.style.brand`) so
+ * each design language or brand renders the wordmark in its declared
+ * `font.family.brand` lockup face.
  */
-const LOGO_WORD: Record<LogoSize, { readonly gap: string }> = {
-  sm: { gap: "gap-2" },
-  md: { gap: "gap-2" },
-  lg: { gap: "gap-3" },
+// Static per-size classes: the recipes compiler only accepts literal token
+// references inside `ui()`, so each size's class is a module-local constant
+// selected by ternary at the call site — never a prop-derived value.
+const LOGO_GAP: Record<LogoSize, string> = {
+  sm: ui({
+    display: "inline-flex",
+    alignItems: "center",
+    gap: tokens.spacing[2],
+  }),
+  md: ui({
+    display: "inline-flex",
+    alignItems: "center",
+    gap: tokens.spacing[2],
+  }),
+  lg: ui({
+    display: "inline-flex",
+    alignItems: "center",
+    gap: tokens.spacing[3],
+  }),
+};
+
+const LOGO_MARK_BOX: Record<LogoSize, string> = {
+  sm: ui({
+    width: tokens.spacing[5],
+    height: tokens.spacing[5],
+    flexShrink: 0,
+    color: tokens.color.primary,
+  }),
+  md: ui({
+    width: tokens.spacing[8],
+    height: tokens.spacing[8],
+    flexShrink: 0,
+    color: tokens.color.primary,
+  }),
+  lg: ui({
+    width: tokens.spacing[8],
+    height: tokens.spacing[8],
+    flexShrink: 0,
+    color: tokens.color.primary,
+  }),
 };
 
 export type LogoSize = "sm" | "md" | "lg";
 
 interface LogoSpec {
   readonly px: number;
-  readonly box: string;
 }
 
 const LOGO_BOX: Record<LogoSize, LogoSpec> = {
-  sm: { px: 22, box: "h-5 w-5" },
-  md: { px: 32, box: "h-8 w-8" },
-  lg: { px: 34, box: "h-8 w-8" },
+  sm: { px: 22 },
+  md: { px: 32 },
+  lg: { px: 34 },
 };
 
 export function logoSpec(size: LogoSize): LogoSpec {
@@ -1274,15 +1312,28 @@ export function Logo(props: {
 }): JSX.Element {
   const size = () => props.size ?? "md";
   const spec = () => logoSpec(size());
-  const word = () => LOGO_WORD[size()];
   return (
     <span
-      class={`inline-flex items-center ${word().gap} ${
-        props.class ?? ""
-      }`}
+      class={cx(
+        size() === "sm"
+          ? LOGO_GAP.sm
+          : size() === "lg"
+            ? LOGO_GAP.lg
+            : LOGO_GAP.md,
+        props.class ?? "",
+      )}
     >
-      <Web size={spec().px} class={`${spec().box} shrink-0 text-primary`} />
-      <span class="type-brand">spin</span>
+      <Web
+        size={spec().px}
+        class={
+          size() === "sm"
+            ? LOGO_MARK_BOX.sm
+            : size() === "lg"
+              ? LOGO_MARK_BOX.lg
+              : LOGO_MARK_BOX.md
+        }
+      />
+      <span class={ui({ textStyle: "brand" })}>spin</span>
     </span>
   );
 }

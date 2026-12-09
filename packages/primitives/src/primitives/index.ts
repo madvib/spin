@@ -25,3 +25,4 @@ export { stat } from "./stat.primitive.ts";
 export { swatch } from "./swatch.primitive.ts";
 export { switchInput } from "./switch.primitive.ts";
 export { table } from "./table.primitive.ts";
+export { tooltip } from "./tooltip.primitive.ts";

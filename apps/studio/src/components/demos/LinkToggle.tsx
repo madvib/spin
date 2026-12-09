@@ -11,7 +11,7 @@ import { linkedFor, setLinked } from "../../lib/lockstep.ts";
  */
 import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/primitives";
+import { button, tooltip } from "@spinjs/primitives";
 export default function LinkToggle(props: { group: string; ratio?: string }) {
   const linked = () => linkedFor(props.group);
   return (
@@ -45,7 +45,7 @@ export default function LinkToggle(props: { group: string; ratio?: string }) {
           )}
         </Show>
       </button>
-      <tooltip class={ui({ insetInlineEnd: 0, insetInlineStart: "auto", translate: "none" })}>
+      <tooltip class={cx(tooltip(), ui({ insetInlineEnd: 0, insetInlineStart: "auto", translate: "none" }))}>
         {linked()
           ? "Linked: one step moves every step by the same ratio"
           : "Unlinked: each step moves alone"}

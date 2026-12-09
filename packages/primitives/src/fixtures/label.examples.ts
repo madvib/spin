@@ -49,14 +49,14 @@ export const LABEL_EXAMPLES: readonly LabelExample[] = [
     name: "With a select",
     html: row(
       `          <label class="${label({})}"><span>Target</span><select class="${field({})}"><option>production</option><option>staging</option></select></label>
-          <label class="${label({})}"><span>Locked by policy</span><select disabled><option>preview</option></select></label>`,
+          <label class="${label({})}"><span>Locked by policy</span><select disabled class="${field({})}"><option>preview</option></select></label>`,
     ),
   },
   {
     name: "With a textarea",
     html: row(
       `          <label class="${label({})}"><span>Reason</span><textarea rows="2" placeholder="Why are you rolling back?" class="${field({})}"></textarea></label>
-          <label class="${label({})}"><span>Locked by policy</span><textarea rows="2" disabled>Deploy blocked by failing health checks</textarea></label>`,
+          <label class="${label({})}"><span>Locked by policy</span><textarea rows="2" disabled class="${field({})}">Deploy blocked by failing health checks</textarea></label>`,
     ),
   },
   {

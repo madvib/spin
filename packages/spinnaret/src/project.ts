@@ -30,7 +30,8 @@ import type { Primitive, StyleDecls, StyleValue, TransitionStep } from "./schema
 import { isValueObject } from "./values.ts";
 import { type Diagnostic, closest } from "./diagnostics.ts";
 import type { SlotPrimitiveDef } from "./slots.ts";
-import { accessorMap, generateThemeCss, themeModes } from "@spinjs/theme";
+import { accessorMap, generateThemeCss, indexTree, themeModes } from "@spinjs/theme";
+import { cssVarName } from "@spinjs/theme/resolve";
 import { loadTheme, pruneTokens } from "./theme.ts";
 import { documentDefaults, fontFaces, readFonts } from "@spinjs/theme/base";
 export const LAYER_ORDER = "reset,theme,primitives,patterns,utilities";
@@ -479,6 +480,26 @@ export function compileProject(
     if (ok) usedTokens.add(path);
     return ok;
   };
+  // Inline var(--…) references (style attrs, raw CSS strings) never reach
+  // the TokenRef scanner, so their tokens would prune away. Map each
+  // emitted custom-property name back to its token path and keep it.
+  {
+    const varToPath = new Map<string, string>();
+    for (const { theme } of loaded) {
+      for (const leaf of Object.values(indexTree(theme.tree).leaves)) {
+        varToPath.set(cssVarName(leaf.path), leaf.path.join("."));
+      }
+    }
+    if (varToPath.size > 0) {
+      for (const source of Object.values(files)) {
+        for (const match of source.matchAll(/var\(\s*(--[A-Za-z0-9_-]+)/g)) {
+          const name = match[1] as string;
+          const hit = varToPath.get(name) ?? varToPath.get(name.toLowerCase());
+          if (hit !== undefined) usedTokens.add(hit);
+        }
+      }
+    }
+  }
   const breakpoints: Record<string, string> = {};
   for (const { theme } of loaded) {
     for (const [key, value] of Object.entries(theme.breakpoints())) breakpoints[key] ??= value;

@@ -344,12 +344,31 @@ export default function StylePage() {
             family={radii}
             specimenOf={(row) => (
               <div
-                class={ui({ backgroundColor: tokens.color.surface_sunken })}
+                class={ui({
+                  backgroundColor: tokens.color.surface_sunken,
+                  borderRadius:
+                    stepOf(row.path) === "none"
+                      ? tokens.radius.none
+                      : stepOf(row.path) === "sm"
+                        ? tokens.radius.sm
+                        : stepOf(row.path) === "md"
+                          ? tokens.radius.md
+                          : stepOf(row.path) === "lg"
+                            ? tokens.radius.lg
+                            : stepOf(row.path) === "full"
+                              ? tokens.radius.full
+                              : stepOf(row.path) === "control"
+                                ? tokens.radius.control
+                                : stepOf(row.path) === "surface"
+                                  ? tokens.radius.surface
+                                  : stepOf(row.path) === "badge"
+                                    ? tokens.radius.badge
+                                    : tokens.radius.md,
+                })}
                 style={{
                   width: stepOf(row.path) === "full" ? "3rem" : "1.75rem",
                   height: "1.25rem",
                   border: `2px solid ${acting() ?? "currentColor"}`,
-                  "border-radius": `var(${row.variable})`,
                 }}
               />
             )}
@@ -730,7 +749,27 @@ function RadiusFigure(props: {
                 style={{ height: "3.5rem" }}
               >
                 <div
-                  class={ui({ backgroundColor: tokens.color.surface })}
+                  class={ui({
+                    backgroundColor: tokens.color.surface,
+                    borderRadius:
+                      stepOf(row.path) === "none"
+                        ? tokens.radius.none
+                        : stepOf(row.path) === "sm"
+                          ? tokens.radius.sm
+                          : stepOf(row.path) === "md"
+                            ? tokens.radius.md
+                            : stepOf(row.path) === "lg"
+                              ? tokens.radius.lg
+                              : stepOf(row.path) === "full"
+                                ? tokens.radius.full
+                                : stepOf(row.path) === "control"
+                                  ? tokens.radius.control
+                                  : stepOf(row.path) === "surface"
+                                    ? tokens.radius.surface
+                                    : stepOf(row.path) === "badge"
+                                      ? tokens.radius.badge
+                                      : tokens.radius.md,
+                  })}
                   style={{
                     width: isFull() ? "5.5rem" : "3.25rem",
                     height: isFull() ? "2.25rem" : "3.25rem",
@@ -738,7 +777,6 @@ function RadiusFigure(props: {
                     background: props.fill
                       ? `color-mix(in oklab, ${props.fill} 16%, transparent)`
                       : undefined,
-                    "border-radius": `var(${row.variable})`,
                   }}
                 />
               </div>

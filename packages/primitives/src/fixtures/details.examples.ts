@@ -50,7 +50,7 @@ export const DETAILS_CLASSES: readonly ClassDoc[] = [
 export const DETAILS_EXAMPLES: readonly DetailsExample[] = [
   {
     name: "With icon and badge",
-    html: `          <details open>
+    html: `          <details open class="${details({})}">
             <summary><i class="${icon("rocket")}" aria-hidden="true"></i>Deploy #4821<badge class="${badge({ tone: "success" })}">live</badge></summary>
             <p class="${ui({ textStyle: "body" })}">Rolled out at 09:14 UTC by Tomas Berg. 12 of 12 health checks passed in 48 seconds.</p>
           </details>`,
@@ -92,7 +92,7 @@ export const DETAILS_EXAMPLES: readonly DetailsExample[] = [
   },
   {
     name: "Deploy log",
-    html: `          <details open>
+    html: `          <details open class="${details({})}">
             <summary><i class="${icon("list")}" aria-hidden="true"></i>Deploy #4821 · full log<badge class="${badge({})}">2 checks</badge></summary>
             <details class="${details({})}">
               <summary><i class="${icon("check")}" aria-hidden="true"></i>Health checks · 12 of 12 passed</summary>
