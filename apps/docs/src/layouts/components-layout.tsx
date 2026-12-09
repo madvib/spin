@@ -18,6 +18,76 @@ function kindOfHref(href: string): "primitive" | "machine" {
   return href.includes("/machine-") ? "machine" : "primitive";
 }
 
+/**
+ * Rail glyphs, resolved through static icon() calls: the catalogs carry
+ * semantic names (primitives) and preset-era `i-lucide-*` strings
+ * (machines), neither of which is a class the compiler emits. The literal
+ * calls below are what let the compiler prove each glyph; unknown names
+ * fall back to the box glyph the catalogs themselves default to.
+ */
+const GLYPHS: Readonly<Record<string, string>> = {
+  "badge-check": icon("check-circle", { size: "sm" }),
+  bell: icon("bell", { size: "sm" }),
+  box: icon("box", { size: "sm" }),
+  boxes: icon("package", { size: "sm" }),
+  calendar: icon("calendar", { size: "sm" }),
+  "calendar-days": icon("calendar", { size: "sm" }),
+  "chevron-down": icon("chevron-down", { size: "sm" }),
+  "chevron-right": icon("chevron-right", { size: "sm" }),
+  "chevrons-left-right": icon("move-horizontal", { size: "sm" }),
+  "chevrons-up-down": icon("chevron-down", { size: "sm" }),
+  "circle-dot": icon("circle", { size: "sm" }),
+  "circle-user": icon("circle-user-round", { size: "sm" }),
+  "columns-2": icon("frame", { size: "sm" }),
+  compass: icon("compass", { size: "sm" }),
+  crop: icon("frame", { size: "sm" }),
+  "folder-tree": icon("folder", { size: "sm" }),
+  form: icon("file-text", { size: "sm" }),
+  "gallery-horizontal": icon("image", { size: "sm" }),
+  gauge: icon("activity", { size: "sm" }),
+  hash: icon("plus", { size: "sm" }),
+  image: icon("image", { size: "sm" }),
+  "key-round": icon("key-round", { size: "sm" }),
+  keyboard: icon("layout-grid", { size: "sm" }),
+  "layout-list": icon("list", { size: "sm" }),
+  list: icon("list", { size: "sm" }),
+  "list-filter": icon("filter", { size: "sm" }),
+  "list-ordered": icon("list", { size: "sm" }),
+  "list-tree": icon("folder", { size: "sm" }),
+  loader: icon("loader-circle", { size: "sm" }),
+  menu: icon("menu", { size: "sm" }),
+  "message-circle": icon("message-square", { size: "sm" }),
+  "message-circle-off": icon("message-square", { size: "sm" }),
+  "message-square": icon("message-square", { size: "sm" }),
+  minus: icon("minus", { size: "sm" }),
+  "mouse-pointer-click": icon("mouse-pointer", { size: "sm" }),
+  navigation: icon("compass", { size: "sm" }),
+  palette: icon("palette", { size: "sm" }),
+  "panel-top": icon("monitor", { size: "sm" }),
+  "pen-line": icon("pen-tool", { size: "sm" }),
+  pencil: icon("edit", { size: "sm" }),
+  route: icon("map-pin", { size: "sm" }),
+  "rows-3": icon("list", { size: "sm" }),
+  sigma: icon("bar-chart-3", { size: "sm" }),
+  "sliders-horizontal": icon("settings", { size: "sm" }),
+  square: icon("square", { size: "sm" }),
+  "square-check": icon("check-circle", { size: "sm" }),
+  "square-dashed": icon("square-dashed", { size: "sm" }),
+  "square-mouse-pointer": icon("mouse-pointer-2", { size: "sm" }),
+  star: icon("star", { size: "sm" }),
+  "sun-moon": icon("sun", { size: "sm" }),
+  "table-2": icon("layout-grid", { size: "sm" }),
+  tag: icon("layers", { size: "sm" }),
+  tags: icon("layers", { size: "sm" }),
+  timer: icon("clock", { size: "sm" }),
+  "toggle-left": icon("circle", { size: "sm" }),
+  "toggle-right": icon("check-circle", { size: "sm" }),
+  "triangle-alert": icon("warning", { size: "sm" }),
+  upload: icon("upload", { size: "sm" }),
+  "whole-word": icon("align-left", { size: "sm" }),
+};
+
+
 export function ComponentsRail(props: {
   filter: string;
   kind: ComponentKindFilter;
