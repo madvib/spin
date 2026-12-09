@@ -25,7 +25,6 @@ import {
   indexTree,
   resolveAliases,
 } from "@spinjs/theme";
-import type { ShortcutDeclaration } from "./shortcuts.ts";
 
 /** What `deriveVocabulary` reads: the themes, the engine, the probe, the project. */
 export interface OracleInput {
@@ -35,20 +34,11 @@ export interface OracleInput {
   readonly answers: EngineAnswers;
   /** The classes the generator produces beyond the families. */
   readonly generated: ReadonlySet<string>;
-  /** The project's own compositions (names are vocabulary, kept by the build). */
-  readonly shortcuts: ShortcutDeclaration;
 }
 
 /** What the themes can produce, derived once. */
 export interface OracleVocabulary {
-  /**
-   * Every utility the catalog names, plus `generated`, plus shortcut names.
-   *
-   * Shortcut names ride here so the build's vocabulary is one set; the
-   * lint filters them back out of `Facts.utilities` (they live in
-   * `Facts.shortcuts` instead) so a shortcut that spends what the theme
-   * cannot make is still reported at its expansion.
-   */
+  /** Every utility the catalog names, plus `generated`. */
   readonly utilities: ReadonlySet<string>;
   /** The primitives' own variants plus the animation layer's. */
   readonly variants: ReadonlySet<string>;
@@ -108,12 +98,6 @@ export function deriveVocabulary(input: OracleInput): OracleVocabulary {
       if (value === undefined || value === null) continue;
       values.set(cssVarName(leaf.path), String(value));
     }
-  }
-
-  // The project's own compositions are vocabulary: a class the project
-  // declared is a class the project produces.
-  for (const name of Object.keys(input.shortcuts.shortcuts)) {
-    utilities.add(name);
   }
 
   return {

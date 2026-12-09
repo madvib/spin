@@ -21,7 +21,6 @@ import { deriveVocabulary } from "./vocabulary.ts";
 import type { Facts } from "./core.ts";
 import { paintKeyFor, tiersForFamilies } from "./tiers.ts";
 import type { Decision } from "./properties.ts";
-import { noShortcuts, type ShortcutDeclaration } from "./shortcuts.ts";
 import type { Surfaces } from "./surface.ts";
 
 /** The catalog group that holds the variant prefixes. */
@@ -43,39 +42,27 @@ function treesOf(documents: readonly ThemeDocument[]): TokenTree[] {
  *
  * An empty set of documents is not "a theme with nothing in it" — it is a
  * vocabulary that could not be read, and the checks abstain rather than flag
- * every class in the file. The same is true of a project's shortcuts: a
- * configuration that declares shortcuts the lint could not read leaves a
- * vocabulary the lint cannot see, so the checks stand down there too.
+ * every class in the file.
  *
  * `generated` is the classes the engine produces beyond the families — the
  * ones wind4 answers for. They are added to the vocabulary, not to the
  * tiers: a class no family names has no tier, so the semantic check has
  * nothing to say about it.
  *
- * `shortcuts` is the project's own compositions, read from the project's
- * build configuration. Their names are vocabulary — a class the project
- * declared is a class the project produces — and what they expand to is
- * what the theme has to be able to make.
  */
 export function factsFor(
   documents: readonly ThemeDocument[],
   answers: EngineAnswers,
   generated: ReadonlySet<string> = new Set(),
-  shortcuts: ShortcutDeclaration = noShortcuts(),
   components: readonly string[] = [],
   iconCollections: ReadonlySet<string> = new Set(),
   savedIcons: ReadonlySet<string> = new Set(),
 ): Facts {
   const trees = treesOf(documents);
-  if (trees.length === 0) return unreadable(answers.surfaces, shortcuts.error);
+  if (trees.length === 0) return unreadable(answers.surfaces);
 
-  const oracle = deriveVocabulary({ trees, answers, generated, shortcuts });
-  // Shortcut names ride the oracle's utilities so the build's vocabulary is
-  // one set; the lint keeps them in `shortcuts` instead, so a shortcut that
-  // spends what the theme cannot make is still reported at its expansion.
-  const utilities = new Set<string>(
-    [...oracle.utilities].filter((utility) => !(utility in shortcuts.shortcuts)),
-  );
+  const oracle = deriveVocabulary({ trees, answers, generated });
+  const utilities = new Set<string>([...oracle.utilities]);
   const tiers = tiersForFamilies(answers.families);
   const paints = new Map<string, Decision>();
   for (const family of answers.families) {
@@ -114,37 +101,10 @@ export function factsFor(
     values: new Map(oracle.values),
     paths: pathsOf(trees),
     surfaces: answers.surfaces,
-  // A declaration the checks could not read leaves the vocabulary
-  // incomplete: the check that asks "can this be produced?" stands down,
-  // and the rest of the facts still stand. A declaration that names its
-  // own error keeps an empty table so the error reports where it is read.
-  //
-  // Only the project's own table is vocabulary: a class the project
-  // declares in its shortcuts file is a class the project produces.
-  // The preset ships no shortcuts of its own, so nothing is seeded here.
-  shortcuts: shortcuts.unreadable && shortcuts.error === undefined ? null : new Map(
-    Object.entries(shortcuts.shortcuts).map((
-      [name, value],
-    ) => [name, shortcutParts(value)] as const),
-  ),
-  ...(shortcuts.error !== undefined ? { shortcutError: shortcuts.error } : {}),
     iconCollections,
     savedIcons,
   };
 }
-
-/**
- * A shortcut's classes, whether it was written as one string or a list.
- *
- * A project's table may already be a list; an object literal kept in a
- * constant of the config reads as Uno's string form. The vocabulary stores
- * the parts either way, so the check that reads what a shortcut expands to
- * reads classes and not characters.
- */
-function shortcutParts(value: string | readonly string[]): readonly string[] {
-  return typeof value === "string" ? value.split(/\s+/).filter(Boolean) : value;
-}
-
 
 /**
  * The theme's token paths, by custom property name.
@@ -166,7 +126,7 @@ function pathsOf(trees: readonly TokenTree[]): Map<string, string> {
 /**
  * The facts of a vocabulary nobody could read.
  */
-function unreadable(surfaces: Surfaces, shortcutError?: string): Facts {
+function unreadable(surfaces: Surfaces): Facts {
   return {
     readable: false,
     utilities: new Set(),
@@ -176,13 +136,11 @@ function unreadable(surfaces: Surfaces, shortcutError?: string): Facts {
     paints: new Map(),
     components: [],
     prefixes: new Set(),
-    shortcuts: shortcutError === undefined ? null : new Map(),
     colors: new Set(),
     inks: new Set(),
     values: new Map(),
     paths: new Map(),
     surfaces,
-    ...(shortcutError !== undefined ? { shortcutError } : {}),
     iconCollections: new Set(),
     savedIcons: new Set(),
   };
@@ -201,7 +159,6 @@ export function projectFacts(
   projectThemes: Record<string, ThemeDocument>,
   answers: EngineAnswers,
   generated: ReadonlySet<string> = new Set<string>(),
-  shortcuts: ShortcutDeclaration = noShortcuts(),
   components: readonly string[] = [],
   iconCollections: ReadonlySet<string> = new Set(),
   savedIcons: ReadonlySet<string> = new Set(),
@@ -210,7 +167,6 @@ export function projectFacts(
     [...Object.values(designLanguages), ...Object.values(projectThemes)],
     answers,
     generated,
-    shortcuts,
     components,
     iconCollections,
     savedIcons,

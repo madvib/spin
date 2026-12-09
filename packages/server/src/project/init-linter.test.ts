@@ -36,9 +36,6 @@ test("oxlint init writes the spin plugin and the spin rules", async () => {
     );
     const rules = config["rules"] as Record<string, unknown>;
     deepStrictEqual(rules["spin/closed-vocabulary"], "error");
-    deepStrictEqual(rules["spin/no-redundant-class"], "error");
-    deepStrictEqual(rules["spin/prefer-theme-value"], "error");
-    deepStrictEqual(rules["spin/no-unpaired-ink"], "error");
     deepStrictEqual(rules["spin/no-handwritten-tokens"], "error");
   } finally {
     await rm(dir, { recursive: true, force: true });

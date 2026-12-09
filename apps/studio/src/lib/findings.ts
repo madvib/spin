@@ -53,48 +53,6 @@ export interface FindingsReport {
   readonly files: number;
 }
 
-/** A composition the source repeats. */
-export interface Repetition {
-  /** The classes, as the source writes them. */
-  readonly classes: readonly string[];
-  /** How many times the source writes that list. */
-  readonly count: number;
-  /** The files that write it. */
-  readonly files: readonly string[];
-  /** A name a shortcut for it could take. */
-  readonly suggested: string;
-}
-
-/** One class list that is not in the order the sheet writes it. */
-export interface ClassOrderAttribute {
-  /** The file, as the project spells it. */
-  readonly file: string;
-  /** The line, counted from one. */
-  readonly line: number;
-  /** The column, counted from one. */
-  readonly column: number;
-  /** The classes, as the author wrote them. */
-  readonly classes: readonly string[];
-  /** The same classes, in the order the sheet writes them. */
-  readonly ordered: readonly string[];
-}
-
-/** The class lists of one file that are not in order. */
-export interface ClassOrderFile {
-  /** The file, as the project spells it. */
-  readonly file: string;
-  /** The class lists that are not in order. */
-  readonly attributes: readonly ClassOrderAttribute[];
-}
-
-/** What the corpus holds about the project's source. */
-export interface CorpusReport {
-  /** The compositions the source repeats. */
-  readonly repetition: readonly Repetition[];
-  /** The files whose class lists are not in the sheet's order. */
-  readonly order: readonly ClassOrderFile[];
-}
-
 /** What a fix did. */
 export interface FixOutcome {
   /** Whether the file changed. */
@@ -105,16 +63,6 @@ export interface FixOutcome {
   readonly file: string | null;
   /** The file's text after the fix. */
   readonly text: string | null;
-}
-
-/** What a shortcut declaration did. */
-export interface ShortcutOutcome {
-  /** The name the shortcut was declared under. */
-  readonly name: string;
-  /** Why it was not declared, when it was not. */
-  readonly error: string | null;
-  /** The file the declaration was written into. */
-  readonly file: string | null;
 }
 
 /** What the lints say about the project's own source. */
@@ -138,33 +86,4 @@ export async function fixFinding(finding: Finding): Promise<FixOutcome> {
     column: finding.column,
   });
   return fixed as FixOutcome;
-}
-
-/** The corpus: the compositions the source repeats, and what is out of order. */
-export async function loadCorpus(): Promise<CorpusReport> {
-  const reported = await (await spinClient()).findings.corpus({});
-  return reported as CorpusReport;
-}
-
-/** Writes a file's class lists in the order the sheet writes them. */
-export async function orderClasses(file: string): Promise<FixOutcome> {
-  const written = await (await spinClient()).findings.order({ file });
-  return written as FixOutcome;
-}
-
-/**
- * Declares a shortcut in the project's own configuration.
- *
- * A shortcut is a class the project composes, and the project's
- * compositions live in the file the project's stylesheet is declared in.
- */
-export async function declareShortcut(
-  name: string,
-  classes: readonly string[],
-): Promise<ShortcutOutcome> {
-  const declared = await (await spinClient()).findings.shortcut({
-    name,
-    classes: [...classes],
-  });
-  return declared as ShortcutOutcome;
 }

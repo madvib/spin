@@ -63,16 +63,6 @@ export function defaultPrefix(packageName?: string): string {
  */
 export const ICONS_DIR = "icons";
 
-/**
- * The file a project's own compositions live in, under its themes directory.
- *
- * Each shortcut's name and the classes it expands to, as JSON — the one
- * table the build compiles and the lint judges. A file that does not
- * parse counts as unreadable: the lint stands down rather than guessing,
- * and the build refuses rather than compiling half a table.
- */
-export const SHORTCUTS_FILENAME = "shortcuts.json";
-
 export const STYLES_FILENAME = "styles.css";
 export const PRIMITIVES_FILENAME = "primitives.json";
 export const PRIMITIVES_DIR = "primitives";

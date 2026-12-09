@@ -25,7 +25,6 @@ import {
   PROJECT_DIR,
   STYLES_FILENAME,
 } from "./facts.ts";
-import { readProjectShortcutsFile } from "./sync.ts";
 
 export interface SpinIntegration {
   readonly themes: Record<string, ThemeDocument>;
@@ -39,8 +38,6 @@ export interface SpinIntegration {
   readonly primitivesDir?: string;
   readonly primitivesDirs?: readonly string[];
   readonly stylesFile?: string;
-  readonly shortcuts?: Record<string, string>;
-  readonly appShortcuts?: Record<string, string>;
   readonly icons?: { readonly collection?: string };
   readonly utilities?: readonly string[] | "*";
   readonly strictness?: "strict" | "balanced" | "lenient";
@@ -135,17 +132,6 @@ export function validateSpinIntegration(value: unknown, label: string): SpinInte
   if (stylesFile !== undefined && typeof stylesFile !== "string") {
     throw new Error(`[spin] ${label}: "stylesFile" must be a string`);
   }
-  const shortcuts = value["shortcuts"];
-  if (shortcuts !== undefined) {
-    if (!isPlainRecord(shortcuts)) {
-      throw new Error(`[spin] ${label}: "shortcuts" must be a record of strings`);
-    }
-    for (const [key, expansion] of Object.entries(shortcuts)) {
-      if (typeof expansion !== "string" || expansion.trim() === "") {
-        throw new Error(`[spin] ${label}: shortcut "${key}" must map to a non-empty string`);
-      }
-    }
-  }
   const icons = value["icons"];
   if (icons !== undefined) {
     if (!isPlainRecord(icons)) {
@@ -158,12 +144,6 @@ export function validateSpinIntegration(value: unknown, label: string): SpinInte
   const utilities = value["utilities"];
   if (utilities !== undefined && utilities !== "*" && !isStringArray(utilities)) {
     throw new Error(`[spin] ${label}: "utilities" must be "*" or an array of utility tier names`);
-  }
-  const appShortcuts = value["appShortcuts"];
-  if (appShortcuts !== undefined) {
-    if (!isPlainRecord(appShortcuts) || !Object.values(appShortcuts).every((v) => typeof v === "string")) {
-      throw new Error(`[spin] ${label}: "appShortcuts" must be a record of strings`);
-    }
   }
   const strictness = value["strictness"];
   if (
@@ -193,8 +173,6 @@ export function validateSpinIntegration(value: unknown, label: string): SpinInte
     ...(primitivesDir === undefined ? {} : { primitivesDir }),
     ...(primitivesDirs === undefined ? {} : { primitivesDirs }),
     ...(stylesFile === undefined ? {} : { stylesFile }),
-    ...(shortcuts === undefined ? {} : { shortcuts: shortcuts as Record<string, string> }),
-    ...(appShortcuts === undefined ? {} : { appShortcuts: appShortcuts as Record<string, string> }),
     ...(icons === undefined ? {} : { icons: icons as { readonly collection?: string } }),
     ...(utilities === undefined ? {} : { utilities }),
     ...(strictness === undefined ? {} : { strictness }),
@@ -351,11 +329,6 @@ export async function loadSpinIntegration(
     palettes: {},
     spacings: {},
   }));
-  const shortcutsDecl = readProjectShortcutsFile(spinRoot);
-  const shortcuts: Record<string, string> = {};
-  for (const [name, tokens] of Object.entries(shortcutsDecl.shortcuts)) {
-    shortcuts[name] = tokens.join(" ");
-  }
   const brand = Object.keys(brandFacets.themes).sort()[0];
   const stylesCandidate = join(spinRoot, STYLES_FILENAME);
 
@@ -367,7 +340,6 @@ export async function loadSpinIntegration(
     componentsDir: join(absRoot, COMPONENTS_DIR),
     primitivesDir: join(absRoot, PROJECT_DIR, PRIMITIVES_DIR),
     ...(existsSync(stylesCandidate) ? { stylesFile: stylesCandidate } : {}),
-    ...(Object.keys(shortcuts).length > 0 ? { shortcuts } : {}),
   };
   const loaded: LoadedSpinIntegration = {
     root: absRoot,

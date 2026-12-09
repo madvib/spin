@@ -4,14 +4,6 @@ import solid from "vite-plugin-solid";
 import { mountSpinApp } from "@spinjs/dev/api";
 import { spin } from "@spinjs/dev/vite";
 
-
-/**
- * The studio's own compositions live in `spin/shortcuts.json` beside its
- * themes: the build compiles them and the lint judges them from the one
- * table — the vertical stacks, the compact rows, the split bars, the two
- * drawer regions, and the preview's scope hook.
- */
-
 export default defineConfig(({ command }) => ({
   // Assets resolve against the index that requested them, so the one bundle
   // serves both the plugin's `/__spin/studio/` mount and the standalone
@@ -44,9 +36,6 @@ export default defineConfig(({ command }) => ({
       // `spin.ts`. Project themes are injected at runtime by the preview
       // surface, so editing one cannot restyle the tool doing the
       // editing.
-      // The compositions the studio's own pages share live in
-      // `spin/shortcuts.json`; the `shortcuts` option stays for what JSON
-      // cannot spell.
       // The studio mounts its own API for dev, and must not then inject a
       // launcher into itself: that is a FAB opening the studio over the studio.
       launcher: false,

@@ -154,9 +154,8 @@ function fileFacet(
  * the file that carries them.
  *
  * Only brand directories serve themes. The project files beside them —
- * `shortcuts.json`, the global `reference.json` — are read
- * where they belong, never as themes, and anything else the shape does
- * not name is not served.
+ * the global `reference.json` — are read where they belong, never as
+ * themes, and anything else the shape does not name is not served.
  */
 export async function loadProjectBrand(
   root: string,
@@ -183,7 +182,6 @@ export async function loadProjectBrand(
   // deterministically: a later brand's facet of the same name wins.
   const brands: string[] = [];
   for (const entry of entries.sort()) {
-    if (entry === "shortcuts.json") continue;
     if (entry === "reference.json") continue;
     const full = join(resolved.path, entry);
     if (entry.endsWith(".json")) {

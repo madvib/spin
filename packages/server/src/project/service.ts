@@ -22,7 +22,6 @@ import {
   isWired,
   PRIMITIVES_FILENAME,
   PROJECT_DIR,
-  SHORTCUTS_FILENAME,
   STYLES_FILENAME,
 } from "./facts.ts";
 import { listIcons, readIcon, removeIcon, writeIcon } from "./icons.ts";
@@ -746,7 +745,7 @@ export async function listThemes(root: string): Promise<ProjectTheme[]> {
   }
   const themes: ProjectTheme[] = [];
   for (const entry of entries.sort()) {
-    if (entry === SHORTCUTS_FILENAME || entry === PRIMITIVES_FILENAME) continue;
+    if (entry === PRIMITIVES_FILENAME) continue;
     // Only brand directories serve themes. Facet files and the project
     // files beside the brands are not themes and are skipped here.
     const stem = entry.endsWith(".json") ? entry.slice(0, -".json".length) : entry;

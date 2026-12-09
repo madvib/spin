@@ -3,9 +3,8 @@
  * generating `<brand>-brand/SKILL.md` from the project's live brand files.
  */
 
-import { COMPONENTS_DIR, PROJECT_DIR, SHORTCUTS_FILENAME } from "./facts.ts";
+import { COMPONENTS_DIR, PROJECT_DIR } from "./facts.ts";
 import { loadSpinIntegration } from "./integration.ts";
-import { readProjectShortcutsFile } from "./sync.ts";
 import { createRequire } from "node:module";
 import { projectComponentFiles } from "./components.ts";
 import {
@@ -190,12 +189,6 @@ export async function renderBrandSkill(
     return null;
   }
 
-  let shortcuts: string[] = [];
-  const declared = readProjectShortcutsFile(join(root, PROJECT_DIR));
-  if (!declared.unreadable) {
-    shortcuts = Object.keys(declared.shortcuts).sort();
-  }
-
   const componentsDir = facts.componentsDir ?? COMPONENTS_DIR;
   const componentsPath = isAbsolute(componentsDir) ? componentsDir : join(root, componentsDir);
   const relDir = relative(root, componentsPath).replace(/\\/g, "/");
@@ -221,13 +214,6 @@ export async function renderBrandSkill(
   const values = spentValues(tokensDoc);
   if (values.length > 0) {
     lines.push(``, `## Spent Values`, ``, ...values);
-  }
-
-  if (shortcuts.length > 0) {
-    lines.push(``, `## Project Shortcuts (\`${PROJECT_DIR}/${SHORTCUTS_FILENAME}\`)`, ``);
-    for (const name of shortcuts) {
-      lines.push(`- \`${name}\``);
-    }
   }
 
   if (componentFiles.length > 0) {

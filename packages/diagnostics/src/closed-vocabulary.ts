@@ -11,23 +11,6 @@ export function checkClosedVocabulary(
 ): Finding[] {
   if (!facts.readable) return [];
   const out: Finding[] = [];
-  // A declaration that names its own error reports it on every class list
-  // instead of standing down: an empty shortcut must fail the lint, not
-  // silence it.
-  if (facts.shortcutError !== undefined) {
-    out.push({
-      messageId: "shortcutError",
-      data: { error: facts.shortcutError },
-      position: node.position,
-      remedy: facts.shortcutError,
-    });
-    return out;
-  }
-  // The project composes, and the lint cannot see what it composed: the
-  // vocabulary is incomplete, and a class the project declared would be
-  // reported as one it does not know. The rule says nothing rather than
-  // say the wrong thing.
-  if (facts.shortcuts === null) return [];
   for (const [index, cls] of node.classes.entries()) {
     if (isStateMarker(cls)) continue;
     if (facts.variants.has(cls)) continue;
@@ -46,28 +29,6 @@ export function checkClosedVocabulary(
         position: node.position,
         remedy: `Choose a glyph from ${[...facts.iconCollections].sort().map((name) => `\`${name}\``).join(", ")}, or save this glyph to \`spin/icons/\`.`,
       });
-      continue;
-    }
-    const shortcut = facts.shortcuts.get(cls) ?? facts.shortcuts.get(core);
-    if (shortcut !== undefined) {
-      for (const part of shortcut) {
-        if (isProducibleClass({ facts, cls: part })) continue;
-        if (coreName(part, facts.prefixes).startsWith("i-")) {
-          out.push({
-            messageId: "iconShortcut",
-            data: { shortcut: cls, cls: part, collections: [...facts.iconCollections].sort().join(", ") },
-            position: node.position,
-            remedy: "Change the icon in `" + cls + "`, or save its glyph to `spin/icons/`.",
-          });
-          continue;
-        }
-        out.push({
-          messageId: "shortcut",
-          data: { shortcut: cls, cls: part },
-          position: node.position,
-          remedy: "Change what `" + cls + "` expands to, or drop it.",
-        });
-      }
       continue;
     }
     const suggestion = suggestTypeStyle(core, facts.values, node.tag);

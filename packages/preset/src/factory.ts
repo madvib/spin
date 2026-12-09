@@ -107,15 +107,10 @@ export interface SpinPresetOptions {
   readonly primitiveStyles?: readonly PrimitiveStyleSource[];
   readonly primitiveMode?: "tag" | "class";
   /**
-   * The project's own compositions — Uno's `shortcuts` option, unchanged.
+   * Legacy project compositions — Uno's `shortcuts` option, unchanged.
    *
-   * A composition is a named bundle of utilities: one class that stands for
-   * a set the app repeats. Spin ships none of its own — the compositions an
-   * app repeats are the app's decision, so they live in `spin/shortcuts.json`
-   * (the utilities guide shows the worked example) — and the VALUES still come from the theme: a
-   * composition that spends `gap-4` spends the theme's spacing step, so a
-   * theme that prefers roomier sections sets it once and every composition
-   * follows.
+   * Static JSON compositions were removed: name repeated layouts as pattern
+   * calls. This option stays only for legacy function-based shortcuts.
    */
   readonly shortcuts?: UserShortcuts;
   /**

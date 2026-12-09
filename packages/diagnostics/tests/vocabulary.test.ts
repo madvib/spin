@@ -15,7 +15,6 @@ import {
 } from "../src/core.ts";
 import { factsFor, projectFacts } from "../src/project-vocabulary.ts";
 import { deriveVocabulary } from "../src/vocabulary.ts";
-import { noShortcuts } from "../src/shortcuts.ts";
 import { animationVariants, variantPrefixes } from "@spinjs/preset";
 import { recipeAnswers } from "../src/recipe-answers.ts";
 import { deadClasses } from "@spinjs/build";
@@ -105,26 +104,18 @@ test("a scale step the languages declare is part of the vocabulary", () => {
   );
 });
 
-test("a composition the project does not declare is unknown", () => {
-  // The preset ships no compositions, so `stack` is unknown unless the
-  // project declares it — and what the project declares is what is known.
+test("a name the vocabulary does not know is unknown", () => {
+  // The preset ships no compositions, so made-up names are unknown.
   // `overline` stays known regardless: it is a static text-decoration
   // utility (Tailwind vocabulary), not a composition.
-  const declared = projectFacts(
-    { acme: projectTheme() },
-    recipeAnswers([...Object.values(designLanguages), projectTheme()]),
-    new Set(),
-    { shortcuts: { stack: ["flex", "flex-col", "gap-4"] }, unreadable: false },
-  );
-  deepStrictEqual(reported(declared, "stack"), []);
-  const bare = projectFacts({ acme: projectTheme() }, recipeAnswers([...Object.values(designLanguages), projectTheme()]), new Set());
-  deepStrictEqual(reported(bare, "stack row split cluster"), [
+  const facts = projectFacts({ acme: projectTheme() }, recipeAnswers([...Object.values(designLanguages), projectTheme()]), new Set());
+  deepStrictEqual(reported(facts, "stack row split cluster"), [
     "stack",
     "row",
     "split",
     "cluster",
   ]);
-  deepStrictEqual(reported(bare, "overline"), []);
+  deepStrictEqual(reported(facts, "overline"), []);
 });
 
 test("with no project theme, the languages' vocabulary applies", () => {
@@ -150,10 +141,9 @@ test("when nothing can be read, the rule abstains", () => {
   deepStrictEqual(reported(facts, "bg-primary p-72 stack-sm"), []);
 });
 
-test("project facts join the frozen vocabulary with project shortcuts", () => {
+test("project facts join the frozen vocabulary with the project", () => {
   // The languages' frozen names are known; a project-added step is unknown
-  // (the frozen gap); an undeclared name is unknown. Shortcuts the project
-  // declares would join the known set.
+  // (the frozen gap); an undeclared name is unknown.
   const facts = projectFacts(
     { acme: projectTheme() },
     recipeAnswers([...Object.values(designLanguages), projectTheme()]),
@@ -215,12 +205,10 @@ test("the oracle derives what both surfaces used to derive by hand", async () =>
     const parsed = parseTokens(document);
     return parsed.ok ? [parsed.tree] : [];
   });
-  const declaration = noShortcuts();
   const oracle = deriveVocabulary({
     trees,
     answers,
     generated: new Set(),
-    shortcuts: declaration,
   });
 
   // The reference, the way `factsFor` built it before the move: every
@@ -263,8 +251,7 @@ test("the oracle derives what both surfaces used to derive by hand", async () =>
     [...new Set([...answers.primitives.variants, ...animationVariants()])].sort(),
   );
 
-  // The lint reads the same oracle: with no project shortcuts, its sets
-  // are the oracle's own.
+  // The lint reads the same oracle: its sets are the oracle's own.
   const facts = factsFor(documents, answers);
   deepStrictEqual([...facts.utilities].sort(), [...oracle.utilities].sort());
   deepStrictEqual([...facts.prefixes].sort(), [...oracle.prefixes].sort());

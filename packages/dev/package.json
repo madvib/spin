@@ -76,10 +76,6 @@
       "types": "./src/eslint.ts",
       "default": "./src/eslint.ts"
     },
-    "./compositions": {
-      "types": "./src/compositions.ts",
-      "default": "./src/compositions.ts"
-    },
     "./cli": {
       "types": "./src/cli/main.ts",
       "default": "./src/cli/main.ts"
@@ -193,10 +189,6 @@
       "./eslint": {
         "types": "./dist/eslint.d.ts",
         "default": "./dist/eslint.js"
-      },
-      "./compositions": {
-        "types": "./dist/compositions.d.ts",
-        "default": "./dist/compositions.js"
       },
       "./cli": {
         "types": "./dist/cli/main.d.ts",

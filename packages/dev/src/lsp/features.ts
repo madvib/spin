@@ -385,8 +385,7 @@ export function completionsAt(
       const tail = applyMatch[1] ?? "";
       const space = tail.search(/\S+$/);
       const prefix = space === -1 ? "" : tail.slice(space);
-      const shortcutKeys = facts.shortcuts === null ? [] : [...facts.shortcuts.keys()];
-      const names = new Set<string>([...facts.utilities, ...facts.variants, ...shortcutKeys]);
+      const names = new Set<string>([...facts.utilities, ...facts.variants]);
       return [...names]
         .filter((name) => name.startsWith(prefix))
         .sort()
@@ -420,8 +419,7 @@ export function completionsAt(
   const attribute = { text: site.text, start: site.start - rowStart };
   const facts = factsForFile(path, answers);
   if (!facts.readable) return [];
-  if (facts.shortcuts === null) return [];
-  const names = new Set<string>([...facts.utilities, ...facts.variants, ...facts.shortcuts.keys()]);
+  const names = new Set<string>([...facts.utilities, ...facts.variants]);
   const root = rootOf(path);
   const policy = projectUtilitiesPolicy(root);
   if (policy !== "*" && resolveFileZone(root, path) === "host") {

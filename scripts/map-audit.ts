@@ -24,7 +24,6 @@ import {
   parse,
 } from "../packages/components/src/runtime/syntax/index.ts";
 import { spinPreset } from "@spinjs/preset";
-import { spinCompositions } from "../packages/dev/src/compositions.ts";
 import { primitiveComponents } from "../packages/preset/src/rules/primitives/manifest.ts";
 import { isCssProp, type CssProp } from "../packages/spinnaret/src/schema.ts";
 import { acceptsKeyword } from "../packages/spinnaret/src/compiler.ts";
@@ -347,11 +346,6 @@ export async function classifyToken(token: string, ctx: AuditContext): Promise<A
     if (r.detail !== "") details.push(`${p}: ${r.detail}`);
   }
   const prim = ctx.primitiveOf.get(bare);
-  if (bare in spinCompositions) {
-    const call = patternCall(bare, spinCompositions[bare as keyof typeof spinCompositions] as string);
-    if (status === "ok") return { token, status: "ok", detail: `pattern ${call}` };
-    return { token, status, detail: details.join("; ") };
-  }
   let row: { status: AuditStatus; detail: string; contextual?: readonly string[] };
   if (S_SIZE.has(bare)) {
     row = { status: "rewrite", detail: "replicate observed computed style, then delete the token" };

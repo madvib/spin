@@ -50,15 +50,8 @@ export {
 } from "./vocabulary.ts";
 export { findProjectRoot, readProjectThemes } from "./project.ts";
 export { factsForFile, isComponentFile, isFileInScope, rootOf } from "./provider.ts";
-export {
-  findConfigRoot,
-  noShortcuts,
-  readProjectShortcuts,
-  type ShortcutDeclaration,
-} from "./shortcuts.ts";
 export { decisionOf, type Tier, TIER_BY_GROUP, tierInPlace, tiersForFamilies } from "./tiers.ts";
 export {
-  checkAppShortcutTiers,
   checkUtilitiesZone,
   type FileZone,
   projectStrictness,
@@ -117,30 +110,13 @@ export {
   type StagedDocument,
 } from "./service.ts";
 export {
-  type ClassAttribute,
-  classAttributesOf,
-  type ClassOrder,
-  classOrderOf,
-  orderedClasses,
-  type Repetition,
-  repetitionsOf,
-  sheetOrder,
-  suggestShortcutName,
-} from "./corpus.ts";
-export {
   applyFix,
-  applyOrder,
-  type ClassOrderFile,
-  corpus,
-  type CorpusReport,
-  declareShortcut,
   type FindingsReport,
   type FixIdentity,
   type FixOutcome,
   lintSource,
   type ProjectFinding,
   type RuleGroup,
-  type ShortcutOutcome,
   sourceFiles,
 } from "./source.ts";
 export {

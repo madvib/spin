@@ -148,8 +148,7 @@ export default function Studio(): JSX.Element {
               actions.
             </li>
             <li>
-              <strong>Diagnostics</strong> — theme checks, source findings, repeated compositions,
-              and class order.
+              <strong>Diagnostics</strong> — theme checks and source findings.
             </li>
             <li>
               <strong>Inbox</strong> — annotated UI issues queued for coding agents.

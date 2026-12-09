@@ -469,47 +469,32 @@ export function buildSpinMcpServer(client: SpinClient): McpServer {
     {
       title: "Project findings from the lints",
       description:
-        "List, fix, and derive from the advisories the lints report about the project's own source: list findings, apply one fix, read the corpus, order a file's class lists, or declare a shortcut.",
+        "List and fix the advisories the lints report about the project's own source: list findings or apply one fix.",
       inputSchema: {
         action: z
-          .enum(["list", "fix", "corpus", "order", "shortcut"])
+          .enum(["list", "fix"])
           .describe("What to do with the project's findings."),
         root: z.string().optional().describe("Project root (defaults to the daemon root)."),
-        file: z.string().optional().describe("fix/order: the file, as the project spells it."),
+        file: z.string().optional().describe("fix: the file, as the project spells it."),
         ruleId: z.string().optional().describe("fix: the rule that said the finding."),
         line: z.number().optional().describe("fix: the line the finding was on."),
         column: z.number().optional().describe("fix: the column the finding was on."),
-        name: z.string().optional().describe("shortcut: the class name to declare."),
-        classes: z.array(z.string()).optional().describe("shortcut: the classes it stands for."),
       },
     },
-    async ({ action, root, file, ruleId, line, column, name, classes }) => {
+    async ({ action, root, file, ruleId, line, column }) => {
       const target = root !== undefined ? { root } : {};
       if (action === "list") {
         return json(await client.findings.list(target));
       }
-      if (action === "corpus") {
-        return json(await client.findings.corpus(target));
+      if (
+        file === undefined ||
+        ruleId === undefined ||
+        line === undefined ||
+        column === undefined
+      ) {
+        return failed("fix requires file, ruleId, line, and column");
       }
-      if (action === "fix") {
-        if (
-          file === undefined ||
-          ruleId === undefined ||
-          line === undefined ||
-          column === undefined
-        ) {
-          return failed("fix requires file, ruleId, line, and column");
-        }
-        return json(await client.findings.fix({ file, ruleId, line, column, ...target }));
-      }
-      if (action === "order") {
-        if (file === undefined) return failed("order requires a file");
-        return json(await client.findings.order({ file, ...target }));
-      }
-      if (name === undefined || classes === undefined) {
-        return failed("shortcut requires a name and classes");
-      }
-      return json(await client.findings.shortcut({ name, classes, ...target }));
+      return json(await client.findings.fix({ file, ruleId, line, column, ...target }));
     },
   );
 

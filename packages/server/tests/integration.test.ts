@@ -50,7 +50,6 @@ test("loadSpinIntegration loads embedded spin/ conventions when no spin.ts exist
   try {
     await mkdir(join(root, "spin/acme"), { recursive: true });
     await writeFile(join(root, "spin/acme/tokens.json"), JSON.stringify(MINIMAL));
-    await writeFile(join(root, "spin/shortcuts.json"), JSON.stringify({ "stack-md": "flex flex-col gap-4" }));
 
     const loaded = await loadSpinIntegration(root);
     deepStrictEqual(loaded.source, "embedded");
@@ -59,7 +58,6 @@ test("loadSpinIntegration loads embedded spin/ conventions when no spin.ts exist
     deepStrictEqual(loaded.integration.utilities, undefined);
     deepStrictEqual(loaded.integration.componentsDir, join(root, "spin/components"));
     deepStrictEqual(loaded.integration.primitivesDir, join(root, "spin/primitives"));
-    deepStrictEqual(loaded.integration.shortcuts, { "stack-md": "flex flex-col gap-4" });
     assert("acme" in loaded.integration.themes);
     deepStrictEqual(cachedIntegration(root)?.integration.brand, "acme");
   } finally {
@@ -223,20 +221,17 @@ test("validateSpinIntegration accepts and checks the full integration contract",
     dsRoot: "spin/design",
     componentsDirs: ["spin/components", "packages/ui/src"],
     primitivesDirs: ["spin/primitives"],
-    appShortcuts: { "cmd-k": "flex gap-4" },
     include: ["src/migrated/**", "!src/legacy/**"],
   }, "test");
   deepStrictEqual(integration.dsRoot, "spin/design");
   deepStrictEqual(integration.componentsDirs, ["spin/components", "packages/ui/src"]);
   deepStrictEqual(integration.primitivesDirs, ["spin/primitives"]);
-  deepStrictEqual(integration.appShortcuts, { "cmd-k": "flex gap-4" });
   deepStrictEqual(integration.include, ["src/migrated/**", "!src/legacy/**"]);
 
   const malformed: readonly [string, unknown, RegExp][] = [
     ["dsRoot", 3, /"dsRoot" must be a string/],
     ["componentsDirs", "spin/components", /"componentsDirs" must be an array of strings/],
     ["primitivesDirs", [1], /"primitivesDirs" must be an array of strings/],
-    ["appShortcuts", { "cmd-k": 2 }, /"appShortcuts" must be a record of strings/],
     ["include", "src/legacy/**", /"include" must be an array of glob strings/],
   ];
   for (const [field, value, pattern] of malformed) {

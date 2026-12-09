@@ -117,37 +117,6 @@ function findings(): Promise<FindingsReport> {
   return call<FindingsReport>("findings/list");
 }
 
-/** A composition the source repeats. */
-interface Repetition {
-  readonly classes: readonly string[];
-  readonly count: number;
-  readonly files: readonly string[];
-  readonly suggested: string;
-}
-
-/** One class list that is not in the order the sheet writes it. */
-interface ClassOrderAttribute {
-  readonly classes: readonly string[];
-  readonly ordered: readonly string[];
-}
-
-/** The class lists of one file that are not in order. */
-interface ClassOrderFile {
-  readonly file: string;
-  readonly attributes: readonly ClassOrderAttribute[];
-}
-
-/** What the corpus holds about the project's source. */
-interface CorpusReport {
-  readonly repetition: readonly Repetition[];
-  readonly order: readonly ClassOrderFile[];
-}
-
-/** The corpus: the repetitions, and the class lists out of order. */
-function corpus(): Promise<CorpusReport> {
-  return call<CorpusReport>("findings/corpus");
-}
-
 /** An icon the project has saved. */
 interface SavedIcon {
   readonly name: string;
@@ -373,59 +342,6 @@ test("the findings panel groups what the lints say by the rule that said it", as
         }`,
       );
 
-      // the corpus's two facts stand beside the findings
-      const facts = await corpus();
-      const repetitions = await page.eval<{ classes: string; text: string }[]>(
-        `(() => {
-          const section = document.querySelector('section[aria-label="Repetition"]');
-          if (!section) return [];
-          return [...section.querySelectorAll("li")].map((row) => ({
-            classes: (row.querySelector("code")?.textContent ?? "").trim(),
-            text: (row.innerText ?? "").trim(),
-          }));
-        })()`,
-      );
-      for (const repetition of facts.repetition) {
-        const row = repetitions.find((candidate) =>
-          candidate.classes === repetition.classes.join(" ")
-        );
-        assert(
-          row !== undefined,
-          `the repetition section does not list ${
-            repetition.classes.join(" ")
-          }`,
-        );
-        assert(
-          row.text.includes(`${repetition.count} times`),
-          `the repetition of ${
-            repetition.classes.join(" ")
-          } does not say how often it is written`,
-        );
-      }
-
-      const orders = await page.eval<{ file: string; text: string }[]>(
-        `(() => {
-          const section = document.querySelector('section[aria-label="Class order"]');
-          if (!section) return [];
-          return [...section.querySelectorAll("li")].map((row) => ({
-            file: (row.querySelector("code")?.textContent ?? "").trim(),
-            text: (row.innerText ?? "").trim(),
-          }));
-        })()`,
-      );
-      for (const file of facts.order) {
-        const row = orders.find((candidate) => candidate.file === file.file);
-        assert(
-          row !== undefined,
-          `the class order section does not list ${file.file}`,
-        );
-        for (const attribute of file.attributes) {
-          assert(
-            row.text.includes(attribute.ordered.join(" ")),
-            `the class order section does not say how ${file.file} reads in order`,
-          );
-        }
-      }
     } finally {
       await removeFixture(root);
     }

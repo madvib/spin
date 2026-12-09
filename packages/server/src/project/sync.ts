@@ -23,26 +23,8 @@ import {
   PRIMITIVES_DIR,
   PRIMITIVES_FILENAME,
   PROJECT_DIR,
-  SHORTCUTS_FILENAME,
   STYLES_FILENAME,
 } from "./facts.ts";
-import { SpinShortcutsFileSchema } from "./schema.ts";
-
-/**
- * The shortcuts a project declares.
- *
- * `unreadable` is the answer "there is a declaration here and I could not
- * read it". It is not the same as "there are no shortcuts": one is a project
- * that composes nothing, the other is a vocabulary this cannot see.
- */
-export interface ShortcutDeclaration {
-  /** Each shortcut's name, and the classes it expands to. */
-  readonly shortcuts: Readonly<Record<string, readonly string[]>>;
-  /** Whether a declaration was found that could not be read. */
-  readonly unreadable: boolean;
-  /** Specific error message when a declaration is structurally invalid (e.g. empty shortcut). */
-  readonly error?: string;
-}
 
 /** Whether a path is a directory. */
 function isDirectory(path: string): boolean {
@@ -55,7 +37,6 @@ function isDirectory(path: string): boolean {
 
 const SPIN_DIR_MARKERS = new Set([
   "config.json",
-  SHORTCUTS_FILENAME,
   STYLES_FILENAME,
   PRIMITIVES_FILENAME,
   "reference.json",
@@ -277,7 +258,7 @@ export function savedIconGlyphs(themesPath: string): ReadonlySet<string> {
 /**
  * The code files inside a themes directory, relative to it.
  *
- * A themes directory holds DTCG JSON, `shortcuts.json`, and `icons/` — a
+ * A themes directory holds DTCG JSON and `icons/` — a
  * `.ts`, `.tsx`, `.js`, or `.mjs` file inside it is a project file in the
  * wrong place, said aloud so it can move out.
  */
@@ -400,51 +381,3 @@ export function isSpinScopedPath(
   return true;
 }
 
-/**
- * The shortcuts a project's themes directory declares.
- *
- * The table in `shortcuts.json`, validated as JSON: each name splits to
- * the classes it expands to. A missing file declares nothing; a file that
- * does not parse — or an entry that is not a string — is reported as
- * unreadable rather than guessed at, and a vocabulary that could not be
- * read is one the lint must not enforce.
- */
-export function readProjectShortcutsFile(themesRoot: string): ShortcutDeclaration {
-  let text: string;
-  try {
-    text = readFileSync(join(themesRoot, SHORTCUTS_FILENAME), "utf8");
-  } catch {
-    return { shortcuts: {}, unreadable: false };
-  }
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    return { shortcuts: {}, unreadable: true };
-  }
-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-    return { shortcuts: {}, unreadable: true };
-  }
-  const table = parsed as Record<string, unknown>;
-  if (v.safeParse(SpinShortcutsFileSchema, table).success) {
-    const shortcuts: Record<string, string[]> = {};
-    for (const [name, value] of Object.entries(table)) {
-      const str = value as string;
-      if (str.trim() === "") {
-        return {
-          shortcuts: {},
-          unreadable: true,
-          error: `Empty shortcut "${name}" in spin/shortcuts.json is forbidden — shortcuts must expand to real Spin utilities. Scope legacy non-Spin files via "include" negations in spin.ts instead.`,
-        };
-      }
-      shortcuts[name] = str.split(/\s+/).filter(Boolean);
-    }
-    return { shortcuts, unreadable: false };
-  }
-  const shortcuts: Record<string, string[]> = {};
-  for (const [name, value] of Object.entries(table)) {
-    if (typeof value !== "string") continue;
-    shortcuts[name] = value.split(/\s+/).filter(Boolean);
-  }
-  return { shortcuts, unreadable: true };
-}

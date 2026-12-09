@@ -29,7 +29,6 @@ import {
   projectRootFor,
   readProjectThemesAt,
 } from "./project.ts";
-import { readProjectShortcuts } from "./shortcuts.ts";
 import { resolveFileZone } from "./zone.ts";
 import type { EngineAnswers } from "./engine-types.ts";
 
@@ -140,14 +139,6 @@ export function factsForFile(filename: string, answers?: EngineAnswers): Facts {
     // forks it by name, exactly like the build's projectThemes merge.
     const diskThemes = readProjectThemesAt(themesRoot);
     const themes = { ...loaded.integration.themes, ...diskThemes };
-    const declared = readProjectShortcuts(themesRoot);
-    const shortcutMap: Record<string, readonly string[]> = {};
-    for (const [name, expansion] of Object.entries(loaded.integration.shortcuts ?? {})) {
-      shortcutMap[name] = expansion.split(/\s+/).filter(Boolean);
-    }
-    for (const [name, parts] of Object.entries(declared.shortcuts)) {
-      shortcutMap[name] = parts;
-    }
     const iconCollections = new Set<string>();
     const declaredCollection = loaded.integration.icons?.collection;
     if (typeof declaredCollection === "string" && declaredCollection !== "") {
@@ -157,9 +148,6 @@ export function factsForFile(filename: string, answers?: EngineAnswers): Facts {
       themes,
       answers ?? selfAnswers(themes),
       generated,
-      declared.unreadable
-        ? { shortcuts: shortcutMap, unreadable: true, error: declared.error }
-        : { shortcuts: shortcutMap, unreadable: false },
       [],
       new Set([...iconCollections, ...brandIconCollections(themesRoot)]),
       savedIconGlyphs(themesRoot),
@@ -173,7 +161,6 @@ export function factsForFile(filename: string, answers?: EngineAnswers): Facts {
     themes,
     answers ?? selfAnswers(themes),
     generated,
-    readProjectShortcuts(themesRoot),
     [],
     projectIconCollections(root, themesRoot),
     savedIconGlyphs(themesRoot),

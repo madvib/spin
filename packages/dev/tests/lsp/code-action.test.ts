@@ -5,9 +5,8 @@
  * is the same shape of question — what does the lint say about the text
  * under the cursor — and the answer is the finding's own edit, in the
  * coordinates the editor applies. What is tested here is the crossing:
- * that a redundant class offers its removal, that the edit drops exactly
- * the class, and that the frameworks the diagnostics read are the ones
- * the server admits.
+ * that a fixable finding offers its edit, that the edit lands exactly,
+ * and that the frameworks the diagnostics read are the ones the server admits.
  */
 
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -24,14 +23,14 @@ import shippedLanguage from "../../../theme/src/languages/editorial.json" with {
   type: "json",
 };
 
-/** A project with a theme, holding a document with a redundant class. */
+/** A project with a theme, holding a document with a fixable finding. */
 async function project(): Promise<{ root: string; uri: string; text: string }> {
   const root = await mkdtemp(join(tmpdir(), "spin-lsp-"));
   await mkdir(`${root}/spin/spin`, { recursive: true });
   await writeFile(`${root}/spin/spin/tokens.json`, JSON.stringify(shippedLanguage));
   await mkdir(`${root}/src`);
   const text = `export const App = () => (
-  <p className="type-body">Hello</p>
+  <p className="text-sm">Hello</p>
 );
 `;
   await writeFile(`${root}/src/app.tsx`, text);
@@ -49,57 +48,6 @@ test("initialize advertises the code action provider", async () => {
   const capabilities = (reply as { result: { capabilities: Record<string, unknown> } })
     .result.capabilities;
   deepStrictEqual(capabilities["codeActionProvider"], true);
-});
-
-test("a redundant class offers its removal under the cursor", async () => {
-  const { root, uri, text } = await project();
-  try {
-    const state = createState(root);
-    await handleMessage(state, {
-      jsonrpc: "2.0",
-      method: "textDocument/didOpen",
-      params: {
-        textDocument: { uri, version: 1, languageId: "typescriptreact", text },
-      },
-    });
-    const [reply] = await handleMessage(state, {
-      jsonrpc: "2.0",
-      method: "textDocument/codeAction",
-      id: 2,
-      params: {
-        textDocument: { uri },
-        range: { start: { line: 0, character: 0 }, end: { line: 5, character: 0 } },
-        context: { diagnostics: [] },
-      },
-    });
-    const actions = (reply as { result: unknown[] }).result;
-    deepStrictEqual(actions.length, 1);
-    const action = actions[0] as {
-      title: string;
-      kind: string;
-      edit: { changes: Record<string, readonly { range: unknown; newText: string }[]> };
-    };
-    deepStrictEqual(action.kind, "quickfix");
-    deepStrictEqual(action.title, "Drop `type-body`");
-    const edits = action.edit.changes[uri] ?? [];
-    deepStrictEqual(edits.length, 1);
-    // The edit drops the entire className attribute when it holds no other classes.
-    const edit = edits[0] as {
-      range: {
-        start: { line: number; character: number };
-        end: { line: number; character: number };
-      };
-      newText: string;
-    };
-    const line = text.split("\n")[edit.range.start.line] as string;
-    deepStrictEqual(
-      line.slice(edit.range.start.character, edit.range.end.character),
-      ' className="type-body"',
-    );
-    deepStrictEqual(edit.newText, "");
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
 });
 
 test("a removed type utility offers its style as the quick fix", async () => {

@@ -25,10 +25,6 @@ describe("project agent skill installation", () => {
       JSON.stringify({ $extends: "editorial", modes: ["light", "dark"] }),
     );
     writeFileSync(
-      join(root, "spin", "shortcuts.json"),
-      JSON.stringify({ "page-shell": "mx-auto max-w-screen-lg" }),
-    );
-    writeFileSync(
       join(root, "spin", "components", "menu.spin"),
       `<button type="button">Menu</button>\n`,
     );
@@ -66,7 +62,6 @@ describe("project agent skill installation", () => {
     const brandText = readFileSync(join(root, ".claude/skills/acme-brand/SKILL.md"), "utf8");
     assert(brandText.includes("name: acme-brand"));
     assert(brandText.includes("`phosphor` (outline)"));
-    assert(brandText.includes("`page-shell`"));
     assert(brandText.includes("`menu`"));
     assert(brandText.includes("`select/basic`"));
     assert(brandText.includes("## Project Components (`spin/components/`)"));

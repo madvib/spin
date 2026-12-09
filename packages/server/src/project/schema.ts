@@ -95,11 +95,6 @@ export const ProjectReportSchema = v.object({
 
 export type ProjectReport = v.InferOutput<typeof ProjectReportSchema>;
 
-/** What `spin/shortcuts.json` holds: each composition's name, and the classes it expands to. */
-export const SpinShortcutsFileSchema = v.record(v.string(), v.string());
-
-export type SpinShortcutsFile = v.InferOutput<typeof SpinShortcutsFileSchema>;
-
 /** A brand's name: the `spin/<brand>/` directory it lives in. */
 export const BrandNameSchema = ThemeNameSchema;
 

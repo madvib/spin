@@ -8,7 +8,6 @@ import {
   foreignFiles,
   isSpinScopedPath,
   loadSpinIntegration,
-  readProjectShortcutsFile,
   splitIncludeGlobs,
 } from "../src/project/index.ts";
 
@@ -74,23 +73,6 @@ test("foreignFiles permits spin/components/*.{spin,ts} and spin/primitives/*.css
     await writeFile(join(root, "spin/stray.ts"), "export const y = 2;");
     await writeFile(join(root, "spin/acme/hack.tsx"), "export const z = 3;");
     deepStrictEqual(foreignFiles(join(root, "spin")), ["acme/hack.tsx", "stray.ts"]);
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
-});
-
-test("readProjectShortcutsFile rejects empty or whitespace shortcuts with an explicit error", async () => {
-  const root = await mkdtemp(join(tmpdir(), "spin-shortcuts-"));
-  try {
-    await writeFile(join(root, "shortcuts.json"), JSON.stringify({ "mantine-Button-root": "" }));
-    const emptyDecl = readProjectShortcutsFile(root);
-    deepStrictEqual(emptyDecl.unreadable, true);
-    assert.match(emptyDecl.error ?? "", /Empty shortcut "mantine-Button-root"/);
-
-    await writeFile(join(root, "shortcuts.json"), JSON.stringify({ "tw-flex": "   " }));
-    const wsDecl = readProjectShortcutsFile(root);
-    deepStrictEqual(wsDecl.unreadable, true);
-    assert.match(wsDecl.error ?? "", /Empty shortcut "tw-flex"/);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

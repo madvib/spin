@@ -1181,7 +1181,7 @@ async function warnForeignFiles(root: string, warn: (line: string) => void): Pro
     if (resolved === null || resolved.file) return;
     for (const file of foreignFiles(resolved.path)) {
       warn(
-        `${join(value, file)} is code inside the themes directory: themes hold DTCG JSON, shortcuts.json, styles.css, and icons/ — move it out.`,
+        `${join(value, file)} is code inside the themes directory: themes hold DTCG JSON, styles.css, and icons/ — move it out.`,
       );
     }
   } catch {

@@ -1137,11 +1137,6 @@ const closedVocabulary: GateRule = {
         "`{{cls}}` is not in the spin vocabulary and generates no CSS. Use a token, or drop it.",
       iconCollection:
         "`{{cls}}` is outside the project's declared icon collections: {{collections}}.",
-      iconShortcut:
-        "`{{shortcut}}` expands to `{{cls}}`, which is outside the project's declared icon collections: {{collections}}.",
-      shortcut:
-        "`{{shortcut}}` expands to `{{cls}}`, which the theme cannot produce. The shortcut would style nothing.",
-      shortcutError: "{{error}}",
       zone:
         "`{{cls}}` paints in a host template. Host templates allow layout utilities, primitives, and `.spin` components; move visual styling into a `.spin` component or `spin/primitives/`.",
     },

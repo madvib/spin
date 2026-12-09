@@ -105,7 +105,7 @@ export function projectThemes(
 /**
  * Warn about code files inside the themes directory.
  *
- * A themes directory holds DTCG JSON, `shortcuts.json`, `styles.css`,
+ * A themes directory holds DTCG JSON, `styles.css`,
  * and `icons/` — a `.ts`, `.tsx`, `.js`, or `.mjs` file inside it is a
  * project file in the wrong place. Said aloud on every generate, the way
  * the strict gate reports, so it moves out.
@@ -115,7 +115,7 @@ export async function warnForeignFiles(root: string): Promise<void> {
   if (resolved === null || resolved.file) return;
   for (const file of foreignFiles(resolved.path)) {
     console.warn(
-      `[spin] ${file} is code inside the themes directory: themes hold DTCG JSON, shortcuts.json, styles.css, and icons/ — move it out.`,
+      `[spin] ${file} is code inside the themes directory: themes hold DTCG JSON, styles.css, and icons/ — move it out.`,
     );
   }
 }

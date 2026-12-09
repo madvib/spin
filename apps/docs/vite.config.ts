@@ -27,9 +27,6 @@ export default defineConfig({
       // example content is scanned with the app's own sources.
       examples: true,
       // The docs' design system arrives through `spin.ts`.
-      // The docs' own compositions live in `spin/shortcuts.json` beside
-      // the brands: the build compiles them and the lint judges them from
-      // the one table.
       content: {
         filesystem: [
           resolve(here, "src/**/*.{tsx,ts}"),

@@ -47,9 +47,7 @@ async function project(): Promise<string> {
     `${root}/src/app.tsx`,
     `export const App = () => (
   <div className="not-a-class">
-    <button className="rounded-control">Save</button>
-    <span className="flex flex-col gap-4" />
-    <span className="flex flex-col gap-4" />
+    <button className="text-sm">Save</button>
   </div>
 );
 `,
@@ -114,8 +112,8 @@ test("a fix crosses the wire and lands in the file", async () => {
 
     const text = await readFile(`${root}/src/app.tsx`, "utf8");
     assert(
-      !text.includes("rounded-control"),
-      `the redundant class is still in the file: ${text}`,
+      !text.includes("text-sm"),
+      `the removed utility is still in the file: ${text}`,
     );
 
     // The finding is gone because the code changed: the lints are run
@@ -123,64 +121,9 @@ test("a fix crosses the wire and lands in the file", async () => {
     const after = await client.findings.list({});
     deepStrictEqual(
       after.groups.flatMap((group) => group.findings).filter((candidate) =>
-        candidate.ruleId === "spin/no-redundant-class"
+        candidate.message.includes("text-sm")
       ),
       [],
-    );
-  } finally {
-    await server.stop();
-    await rm(root, { recursive: true });
-  }
-});
-
-test("the corpus crosses the wire with the actions that settle it", async () => {
-  const root = await project();
-  const { server, client } = serve(root);
-  try {
-    const corpus = await client.findings.corpus({});
-    deepStrictEqual(corpus.repetition.length, 1);
-    const repetition = corpus.repetition[0]!;
-    deepStrictEqual(repetition.classes, ["flex", "flex-col", "gap-4"]);
-    deepStrictEqual(repetition.count, 2);
-    deepStrictEqual(repetition.suggested, "stack");
-
-    // The composition becomes a shortcut the project declares.
-    const declared = await client.findings.shortcut({
-      name: repetition.suggested,
-      classes: repetition.classes,
-    });
-    deepStrictEqual(declared.error, null);
-    deepStrictEqual(declared.file, join("spin", "shortcuts.json"));
-    const table = await readFile(join(root, "spin", "shortcuts.json"), "utf8");
-    assert(
-      table.includes('"stack": "flex flex-col gap-4"'),
-      `the shortcut was not declared: ${table}`,
-    );
-  } finally {
-    await server.stop();
-    await rm(root, { recursive: true });
-  }
-});
-
-test("a file's class lists are written in the order the sheet writes them", async () => {
-  const root = await project();
-  await writeFile(
-    `${root}/src/app.tsx`,
-    `export const App = () => <div className="gap-4 flex" />;
-`,
-  );
-  const { server, client } = serve(root);
-  try {
-    const corpus = await client.findings.corpus({});
-    deepStrictEqual(corpus.order.length, 1);
-    deepStrictEqual(corpus.order[0]?.file, "src/app.tsx");
-
-    const written = await client.findings.order({ file: "src/app.tsx" });
-    deepStrictEqual(written.applied, true);
-    const text = await readFile(`${root}/src/app.tsx`, "utf8");
-    assert(
-      text.includes('className="flex gap-4"'),
-      `the classes are not in order: ${text}`,
     );
   } finally {
     await server.stop();

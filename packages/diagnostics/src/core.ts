@@ -83,10 +83,6 @@ export interface Facts {
   readonly paints: ReadonlyMap<string, Decision>;
   /** The prefixes a variant carries: `hover:`, `md:`, … */
   readonly prefixes: ReadonlySet<string>;
-  /** The project's own shortcuts. `null` means the declaration could not be read. */
-  readonly shortcuts: ReadonlyMap<string, readonly string[]> | null;
-  /** The declaration's own error, when it names one (e.g. an empty shortcut). */
-  readonly shortcutError?: string;
   /** The colours the themes declare. */
   readonly colors: ReadonlySet<string>;
   /** The inks among them — the colours named `on-…`. */

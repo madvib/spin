@@ -27,7 +27,6 @@ export {
   MANIFEST_GEN_FILENAME,
   PRIMITIVES_DIR,
   PRIMITIVES_FILENAME,
-  SHORTCUTS_FILENAME,
   STYLES_FILENAME,
   UNO_FILENAME,
   initFiles,
@@ -86,13 +85,11 @@ export {
   foreignFiles,
   globToRegExp,
   isSpinScopedPath,
-  readProjectShortcutsFile,
   savedIconGlyphs,
   splitIncludeGlobs,
   themeTextsIn,
   themeTextsInAt,
 } from "./sync.ts";
-export type { ShortcutDeclaration } from "./sync.ts";
 export {
   clearOverlay,
   hasOverlay,
@@ -200,7 +197,6 @@ export type {
   ProjectTopology,
   OpenState,
   OverlayState,
-  SpinShortcutsFile,
   ThemeDocuments,
   WriteResult,
 } from "./schema.ts";
@@ -226,7 +222,6 @@ export {
   ProjectTopologySchema,
   OpenStateSchema,
   OverlayStateSchema,
-  SpinShortcutsFileSchema,
   ThemeDocumentsSchema,
   ThemeNameSchema,
   WriteResultSchema,

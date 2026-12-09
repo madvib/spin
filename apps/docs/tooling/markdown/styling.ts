@@ -1,13 +1,8 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { designLanguages, parseTokens } from "@spinjs/theme";
 import { animationContract, describeCatalog, SECTIONS, utilitiesFor } from "@spinjs/preset";
-import { readProjectShortcutsFile } from "../../../../packages/server/src/project/index.ts";
 import { PRIMITIVES_SNIPPETS } from "../../src/pages/docs/primitives/primitives.snippets.ts";
 import { LONGFORM_SNIPPETS } from "../../src/pages/docs/theme/long-form.snippets.ts";
 
-const DOCS_ROOT = resolve(import.meta.dirname, "../..");
-const docsShortcuts = readProjectShortcutsFile(resolve(DOCS_ROOT, "spin")).shortcuts;
 
 export function buildStylingMarkdown(routePath: string): string | undefined {
   if (routePath === "/docs/utilities/overview") {
@@ -115,7 +110,7 @@ export function buildStylingMarkdown(routePath: string): string | undefined {
       "",
       "Size `i-*` glyphs with `icon-sm`, `icon-md`, or `icon-lg`. Use `ghost` when a control needs less paint; use `bare` when a custom trigger needs native semantics without the primitive's visual chrome. A `bare` control that adds a fill must name its paired foreground role.",
       "",
-      "Name repeated layouts in [Shortcuts](/docs/utilities/shortcuts). Browse the full vocabulary in the [Utility Catalog](/docs/utilities/catalog).",
+      "Name repeated layouts as pattern calls (Stack/Row/Box/Grid). Browse the full vocabulary in the [Utility Catalog](/docs/utilities/catalog).",
     ].join("\n");
   }
   if (routePath === "/docs/utilities/motion") {
@@ -262,14 +257,6 @@ export function buildStylingMarkdown(routePath: string): string | undefined {
     "## Utility Catalog by Intent",
     "",
     sections,
-    "",
-    "## Project Shortcuts (Not Shipped)",
-    "",
-    "Spin ships no shortcuts of its own. Declare compositions in `spin/shortcuts.json`; the docs site declares:",
-    "",
-    ...Object.entries(docsShortcuts)
-      .sort(([left], [right]) => left.localeCompare(right))
-      .map(([name, classes]) => `- \`${name}\` → \`${classes.join(" ")}\``),
     "",
     "## Animation Utilities",
     "",

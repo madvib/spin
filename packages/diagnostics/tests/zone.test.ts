@@ -20,7 +20,6 @@ import { lintFiles } from "../src/service.ts";
 
 const vocab: ZoneVocabulary = {
   variants: new Set(["primary", "striped"]),
-  hasShortcut: (name) => name === "card-box",
   tiers: new Map([
     ["flex", "layout"],
     ["gap-4", "layout"],
@@ -32,7 +31,7 @@ const vocab: ZoneVocabulary = {
   coreOf: (cls) => cls.split(":").pop()!,
 };
 
-test("zone kinds classify variants, shortcuts, icons, type voices, and tiers", () => {
+test("zone kinds classify variants, icons, type voices, and tiers", () => {
   const kinds: Record<string, ZoneKind> = {
     "flex": "layout",
     "gap-4": "layout",
@@ -45,7 +44,6 @@ test("zone kinds classify variants, shortcuts, icons, type voices, and tiers", (
     "md:type-title": "type-voice",
     "primary": "variant",
     "striped": "variant",
-    "card-box": "shortcut",
     "i-lucide-check": "icon",
     "not-a-class": "unknown",
   };
@@ -60,7 +58,7 @@ test("layout zone denies paint and type voices", () => {
     assert.equal(zoneDenies("all", kind), false, `all allows ${kind}`);
   }
   for (
-    const kind of ["variant", "shortcut", "icon", "layout", "spacing", "unknown"] as const
+    const kind of ["variant", "icon", "layout", "spacing", "unknown"] as const
   ) {
     assert.equal(zoneDenies("layout", kind), false, `layout allows ${kind}`);
   }

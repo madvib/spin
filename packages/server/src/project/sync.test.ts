@@ -56,6 +56,5 @@ test("code files inside the themes directory are named", () => {
   writeFileSync(join(root, "spin", "acme", "tokens.json"), "{}");
   writeFileSync(join(root, "spin", "theme.ts"), "export const x = 1;");
   writeFileSync(join(root, "spin", "acme", "helper.mjs"), "export const y = 2;");
-  writeFileSync(join(root, "spin", "shortcuts.json"), "{}");
   deepStrictEqual(foreignFiles(join(root, "spin")), ["acme/helper.mjs", "theme.ts"]);
 });

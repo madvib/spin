@@ -58,7 +58,7 @@ The agent calls `icon` with `action: "search"` (optional `query` substring, `col
 
 ### Resolve project findings
 
-The agent calls `findings` with `action: "list"`, applies one supported fix with `action: "fix"` (requires `file` as the project spells it, plus `ruleId`, `line`, `column`), reads repetition patterns with `action: "corpus"`, normalizes a file's class order with `action: "order"` (requires `file`), or promotes a repeated composition to a project shortcut with `action: "shortcut"` (requires `name` and `classes`). An optional `root` defaults to the daemon root.
+The agent calls `findings` with `action: "list"`, or applies one supported fix with `action: "fix"` (requires `file` as the project spells it, plus `ruleId`, `line`, `column`). An optional `root` defaults to the daemon root.
 
 ### Work through UI issues
 
@@ -73,7 +73,7 @@ When Studio is active, `brand_draft` stages token, palette, or typography change
 - **`component`** — list primitives and machines (`list`); read one contract (`contract` needs `name`); list a machine's examples (`examples` needs `name`); copy an example or CSS primitive (`copy` needs `name` and `example`, optional `kind` and `root`); diff or update a copied CSS primitive (`primitive_diff`, `primitive_update`).
 - **`utility`** — list the utility classes a selected theme can produce, grouped by intent. Requires `theme`.
 - **`icon`** — search installed collections (`search`) or fetch a glyph's inline SVG body and box (`body` needs `collection` and `name`).
-- **`findings`** — list, fix, and derive from lint findings: `list`, `fix`, `corpus`, `order`, `shortcut`. See the resolve-findings workflow for required arguments.
+- **`findings`** — list lint findings (`list`) or apply one fix (`fix`). See the resolve-findings workflow for required arguments.
 - **`issues`** — list, create, resolve, or reopen annotated UI issues in `.spin/issues.json`.
 - **`brand_draft`** — stage a brand draft in Studio's overlay. Available only while Studio is active.
 

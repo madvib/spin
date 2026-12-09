@@ -22,14 +22,12 @@ const DEFAULT_UTILITIES_POLICY: readonly string[] = ["layout", "spacing"];
 
 export type ZoneKind =
   | "variant"
-  | "shortcut"
   | "icon"
   | "type-voice"
   | Tier
   | "unknown";
 export interface ZoneVocabulary {
   readonly variants: ReadonlySet<string>;
-  readonly hasShortcut: (name: string) => boolean;
   readonly tiers: ReadonlyMap<string, Tier>;
   readonly coreOf: (cls: string) => string;
 }
@@ -90,7 +88,6 @@ export function projectStrictness(root: string | undefined): Strictness | undefi
 export function zoneVocabularyFromFacts(facts: Facts): ZoneVocabulary {
   return {
     variants: facts.variants,
-    hasShortcut: (name) => facts.shortcuts?.has(name) ?? false,
     tiers: facts.tiers,
     coreOf: (cls) => coreName(cls, facts.prefixes),
   };
@@ -100,10 +97,8 @@ export function zoneVocabularyFromFacts(facts: Facts): ZoneVocabulary {
 /** Classify a token for zone gating; `"unknown"` is left for closed-vocabulary checks. */
 export function zoneKindOf(cls: string, vocab: ZoneVocabulary): ZoneKind {
   if (vocab.variants.has(cls)) return "variant";
-  if (vocab.hasShortcut(cls)) return "shortcut";
   const core = vocab.coreOf(cls);
   if (vocab.variants.has(core)) return "variant";
-  if (vocab.hasShortcut(core)) return "shortcut";
   if (core.startsWith("i-")) return "icon";
   if (core.startsWith("type-")) return "type-voice";
   return vocab.tiers.get(cls) ?? vocab.tiers.get(core) ?? "unknown";
@@ -119,7 +114,7 @@ const LAYOUT_DENIES: ReadonlySet<ZoneKind> = new Set<ZoneKind>([
 export function zoneDenies(mode: UtilitiesMode | UtilitiesPolicy, kind: ZoneKind): boolean {
   if (mode === "all" || mode === "*") return false;
   if (mode === "layout") return LAYOUT_DENIES.has(kind);
-  if (kind === "variant" || kind === "shortcut" || kind === "icon" || kind === "unknown") {
+  if (kind === "variant" || kind === "icon" || kind === "unknown") {
     return false;
   }
   if (kind === "type-voice") {
@@ -128,29 +123,13 @@ export function zoneDenies(mode: UtilitiesMode | UtilitiesPolicy, kind: ZoneKind
   return !mode.includes(kind);
 }
 
-/** Denied utility tokens an app-level shortcut spends under the tier policy. */
-export function checkAppShortcutTiers(
-  appShortcuts: Record<string, string> | undefined,
-  policy: UtilitiesPolicy,
-  vocab: ZoneVocabulary,
-): Array<{ shortcut: string; cls: string }> {
-  if (policy === "*" || appShortcuts === undefined) return [];
-  const out: Array<{ shortcut: string; cls: string }> = [];
-  for (const [shortcut, expansion] of Object.entries(appShortcuts)) {
-    for (const cls of expandVariantGroups(expansion).split(/\s+/).filter(Boolean)) {
-      if (zoneDenies(policy, zoneKindOf(cls, vocab))) out.push({ shortcut, cls });
-    }
-  }
-  return out;
-}
-
 /** Check whether application templates wear utilities outside their allowed tiers. */
 export function checkUtilitiesZone(
   facts: Facts,
   node: ClassFacts,
   filename: string,
 ): Finding[] {
-  if (!facts.readable || facts.shortcuts === null) return [];
+  if (!facts.readable) return [];
   const root = rootOf(filename) ?? judgedRoot(filename);
   const policy = projectUtilitiesPolicy(root);
   if (policy === "*") return [];

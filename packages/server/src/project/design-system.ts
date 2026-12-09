@@ -21,7 +21,6 @@ export interface DesignSystemManifest<
   readonly palettes?: Palettes;
   readonly spacings?: Spacings;
   readonly prefix?: string;
-  readonly shortcuts?: Record<string, string>;
   readonly icons?: { readonly collection?: string };
   readonly componentsDir?: string;
   readonly componentsDirs?: readonly string[];
@@ -38,13 +37,11 @@ export interface DesignSystemCallOptions<BrandName extends string = string> {
   readonly utilities?: readonly string[] | "*";
   readonly strictness?: DesignSystemStrictness;
   readonly include?: readonly string[];
-  readonly shortcuts?: Record<string, string>;
 }
 
 export interface DesignSystemOptions {
   readonly extends?: DesignSystem;
   readonly prefix?: string;
-  readonly shortcuts?: Record<string, string>;
   readonly icons?: { readonly collection?: string };
   readonly componentsDir?: string;
   readonly componentsDirs?: readonly string[];
@@ -68,7 +65,6 @@ export interface DesignSystem<
   readonly brands: Brands;
   readonly palettes: Palettes;
   readonly spacings: Spacings;
-  readonly shortcuts: Record<string, string>;
   readonly icons: { readonly collection?: string };
   readonly componentsDirs: readonly string[];
   readonly primitivesDirs: readonly string[];
@@ -80,7 +76,6 @@ interface StateLayer {
   readonly palettes?: Record<string, ThemeDocument>;
   readonly spacings?: Record<string, ThemeDocument>;
   readonly prefix?: string;
-  readonly shortcuts?: Record<string, string>;
   readonly icons?: { readonly collection?: string };
   readonly componentsDir?: string;
   readonly componentsDirs?: readonly string[];
@@ -97,7 +92,6 @@ interface MutableState {
   palettes: Record<string, ThemeDocument>;
   spacings: Record<string, ThemeDocument>;
   prefix: string | undefined;
-  shortcuts: Record<string, string>;
   icons: { collection?: string };
   componentsDirs: readonly string[];
   primitivesDirs: readonly string[];
@@ -154,7 +148,6 @@ function mergeLayer(state: MutableState, layer: StateLayer): void {
   if (layer.brands !== undefined) Object.assign(state.brands, layer.brands);
   if (layer.palettes !== undefined) Object.assign(state.palettes, layer.palettes);
   if (layer.spacings !== undefined) Object.assign(state.spacings, layer.spacings);
-  if (layer.shortcuts !== undefined) Object.assign(state.shortcuts, layer.shortcuts);
   if (layer.icons !== undefined) Object.assign(state.icons, layer.icons);
   state.componentsDirs = uniqueDirs(
     state.componentsDirs,
@@ -243,7 +236,6 @@ export function createDesignSystem<
     palettes: {},
     spacings: {},
     prefix: undefined,
-    shortcuts: {},
     icons: {},
     componentsDirs: [],
     primitivesDirs: [],
@@ -292,7 +284,6 @@ export function createDesignSystem<
           ? available[0]
           : undefined
         : requested;
-    const shortcuts = { ...state.shortcuts, ...call.shortcuts };
     const integration = {
       themes,
       ...(root !== "" ? { dsRoot: root } : {}),
@@ -300,7 +291,6 @@ export function createDesignSystem<
       componentsDirs: state.componentsDirs,
       primitivesDir: state.primitivesDirs.at(-1),
       primitivesDirs: state.primitivesDirs,
-      shortcuts,
       icons: state.icons,
       utilities: call.utilities ?? state.utilities,
       strictness: call.strictness ?? state.strictness,
@@ -308,10 +298,6 @@ export function createDesignSystem<
       stylesFile: state.stylesFile,
       prefix: state.prefix,
       brand,
-      appShortcuts:
-        call.shortcuts !== undefined && Object.keys(call.shortcuts).length > 0
-          ? call.shortcuts
-          : undefined,
       palettes: Object.keys(state.palettes).length > 0 ? state.palettes : undefined,
       spacings: Object.keys(state.spacings).length > 0 ? state.spacings : undefined,
     };
@@ -325,7 +311,6 @@ export function createDesignSystem<
     brands: state.brands as Brands,
     palettes: state.palettes as Palettes,
     spacings: state.spacings as Spacings,
-    shortcuts: { ...state.shortcuts },
     icons: { ...state.icons },
     componentsDirs: [...state.componentsDirs],
     primitivesDirs: [...state.primitivesDirs],
@@ -432,9 +417,6 @@ export async function generateDesignSystemManifest(spinDir: string): Promise<str
     }
   }
 
-  const shortcuts = (await isFile(join(spinDir, "shortcuts.json")))
-    ? addImport("./shortcuts.json", ["shortcuts"])
-    : undefined;
   const hasStyles = await isFile(join(spinDir, "styles.css"));
   const hasComponents = await isDirectory(join(spinDir, "components"));
   const hasPrimitives = await isDirectory(join(spinDir, "primitives"));
@@ -454,7 +436,6 @@ export async function generateDesignSystemManifest(spinDir: string): Promise<str
   if (collection !== undefined) {
     lines.push(`  icons: { collection: ${JSON.stringify(collection)} } as const,`);
   }
-  if (shortcuts !== undefined) lines.push(`  shortcuts,`);
   if (hasStyles) lines.push(`  stylesFile: "./styles.css",`);
   if (hasComponents) lines.push(`  componentsDirs: ["./components"] as const,`);
   if (hasPrimitives) lines.push(`  primitivesDirs: ["./primitives"] as const,`);
