@@ -10,7 +10,8 @@ export {
   primitiveBindings,
 } from "./usage.ts";
 export type { CallResolution, CallSite, CallValue, FileLocals, MixValue, Oxc, ParsedSource, ScannedFile, Scope } from "./usage.ts";
-export { LAYER_ORDER, compileProject, createProjectCache, toStyleValue } from "./project.ts";
+export { LAYER_ORDER, compileProject, createProjectCache, parseDefinitions, toStyleValue } from "./project.ts";
+export type { ParsedDef } from "./project.ts";
 export { loadTheme } from "./theme.ts";
 export type { LoadedTheme } from "./theme.ts";
 export type { CachedScan, ProjectCache, ProjectOptions, ProjectOut } from "./project.ts";

@@ -2,7 +2,7 @@ import { icon } from "spin/icons";
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import { cx, neg, rem, ui, vh } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { primitiveElements } from "@spinjs/primitives/sheets";
+import { primitiveElements } from "@spinjs/primitives/catalog";
 import { RECIPE_SECTIONS } from "@spinjs/spinnaret/organization";
 import { createThemeState, Logo, Specimen, ThemePicker, type ThemeState, Web } from "@spinjs/kit";
 import { MontagePage } from "./montage.tsx";
@@ -23,7 +23,7 @@ import type { Accessor } from "solid-js";
  * here with one glyph and drawn elsewhere with another.
  */
 const ICONS: Readonly<Record<string, string>> = {
-  ...Object.fromEntries(primitiveElements.map((element) => [element.name, element.icon])),
+  ...Object.fromEntries(primitiveElements().map((element) => [element.name, element.icon])),
   ...COMPONENT_ICONS,
 };
 

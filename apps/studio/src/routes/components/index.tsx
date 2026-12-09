@@ -3,7 +3,7 @@
 import { createEffect, createMemo, createSignal, For, Match, Switch } from "solid-js";
 import { A, useLocation } from "@solidjs/router";
 import { COMPONENT_ICONS } from "@spinjs/components";
-import { primitiveElements } from "@spinjs/primitives/sheets";
+import { primitiveElements } from "@spinjs/primitives/catalog";
 import { displayComponentName, unifiedComponentGroups } from "../../lib/primitives.ts";
 import { library } from "../../lib/store.ts";
 import { Marker } from "../../components/Concern.tsx";
@@ -13,7 +13,7 @@ import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 
 const ICONS: Readonly<Record<string, string>> = Object.fromEntries([
-  ...primitiveElements.map((element) => [element.name, element.icon] as const),
+  ...primitiveElements().map((element) => [element.name, element.icon] as const),
   ...Object.entries(COMPONENT_ICONS).map(([name, icon]) => [`component-${name}`, icon] as const),
 ]);
 

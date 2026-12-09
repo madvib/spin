@@ -31,13 +31,7 @@ export interface BrandIcons {
   readonly dts: string;
 }
 
-/** Read a shipped mapping file (`outline`/`filled` tables) into shape. */
-export async function loadLibraryMapping(path: string): Promise<LibraryMapping> {
-  const doc = JSON.parse(await readFile(path, "utf8")) as Record<string, unknown>;
-  return parseLibraryMapping(doc);
-}
-
-/** A mapping document in shape. Documents arrive imported; only tests read them off disk. */
+/** A mapping document in shape. Documents arrive imported. */
 export function parseLibraryMapping(doc: unknown): LibraryMapping {
   const record = doc as Record<string, unknown>;
   const styles = Array.isArray(record["styles"]) ? (record["styles"] as string[]) : [];

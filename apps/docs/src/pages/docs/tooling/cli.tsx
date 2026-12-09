@@ -40,7 +40,7 @@ const COMMANDS: readonly PropEntry[] = [
     name: "spin primitive",
     badge: "list · expand · copy · diff · update",
     description:
-      "Lists CSS primitives, expands the stylesheet manifest, copies a primitive into the project, and diffs or updates copied primitives.",
+      "Lists typed primitives, copies a shipped definition into the project, and diffs or updates copied definitions.",
     detail: "Actions: list, expand, copy, diff, update. Flags: --root, --url, --format text|json",
   },
   {

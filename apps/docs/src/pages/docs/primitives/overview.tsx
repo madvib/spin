@@ -3,14 +3,14 @@
  */
 import type { JSX } from "solid-js";
 import { A } from "@solidjs/router";
-import { PRIMITIVE_SHEETS } from "@spinjs/primitives/sheets";
+import { primitiveContracts } from "@spinjs/primitives/contracts";
 import { Code, PageHeader, Section, Specimen } from "../../../ui/index.ts";
 import { PRIMITIVES_SNIPPETS as SNIPS } from "./primitives.snippets.ts";
 import { ch, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { button, field } from "@spinjs/primitives";
 
-const SHEET_COUNT = Object.keys(PRIMITIVE_SHEETS).length;
+const PRIMITIVE_COUNT = Object.keys(primitiveContracts).length;
 
 export default function PrimitivesOverview(): JSX.Element {
   return (
@@ -27,10 +27,11 @@ export default function PrimitivesOverview(): JSX.Element {
           decides how the element looks.
         </p>
         <p class={ui({ maxWidth: ch(65) })}>
-          There is no client runtime and no component API to learn. Write the tag, and the styles
-          apply because <code class={ui({ textStyle: "code" })}>spin/styles.css</code> imports the primitive stylesheets. Utilities
-          such as <code class={ui({ textStyle: "code" })}>flex</code> and <code class={ui({ textStyle: "code" })}>gap</code> handle layout around the element; tokens in
-          the brand handle colors, type, and spacing.
+          A primitive is a typed call that returns its classes:{" "}
+          <code class={ui({ textStyle: "code" })}>button({"{"} tone: "primary" {"}"})</code>. The build compiles the definitions
+          behind the calls you make — nothing is imported as a stylesheet, and an unused primitive
+          costs nothing. Utilities such as <code class={ui({ textStyle: "code" })}>ui({"{"} display: "flex" {"}"})</code> handle layout
+          around the element; tokens in the brand handle colors, type, and spacing.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[4] })}>
           <Specimen
@@ -109,12 +110,12 @@ export default function PrimitivesOverview(): JSX.Element {
         </p>
       </Section>
 
-      <Section id="ship" title={`${SHEET_COUNT} stylesheets, one import manifest`}>
+      <Section id="ship" title={`${PRIMITIVE_COUNT} recipes, compiled from your calls`}>
         <p class={ui({ maxWidth: ch(65) })}>
-          Spin ships {SHEET_COUNT} primitive stylesheets for controls, surfaces, tables, dialogs,
-          badges, alerts, and document typography. <code class={ui({ textStyle: "code" })}>spin/styles.css</code> is the manifest:
-          each <code class={ui({ textStyle: "code" })}>@import</code> line decides which layer the build includes, so what your app
-          builds is exactly what that file imports.
+          Spin ships {PRIMITIVE_COUNT} primitive recipes for controls, surfaces, tables, dialogs,
+          badges, alerts, and document typography. Import the calls you use; the plugin compiles
+          the definitions behind them against your brand's tokens. No stylesheet manifest to edit,
+          and no hidden registry to keep in sync.
         </p>
         <div
           class={ui({
@@ -125,19 +126,19 @@ export default function PrimitivesOverview(): JSX.Element {
           })}
         >
           <Code code={SNIPS.appImport} lang="ts" title="Your app entry" />
-          <Code code={SNIPS.entry} lang="css" title="spin/styles.css" />
+          <Code code={SNIPS.typed} lang="ts" title="Calling a primitive" />
         </div>
         <p class={ui({ maxWidth: ch(65) })}>
-          Delete an import and that stylesheet stays out. Add one and the element joins the build.
-          There is no hidden registry to keep in sync.
+          Stop calling a primitive and its styles leave the build. The design system decides which
+          recipes exist; your app decides which ones it uses.
         </p>
       </Section>
 
       <Section id="adoption" title="Adopt primitives without taking over the app">
         <p class={ui({ maxWidth: ch(65) })}>
-          A new project styles every tag. An existing product picks its pace: utilities only while
-          old CSS still rules, class mode to opt elements in by hand, or one stylesheet at a time as
-          old CSS retires.
+          A new project calls primitives everywhere. An existing product picks its pace: utilities
+          only while old CSS still rules, then call primitives element by element as old CSS
+          retires.
         </p>
         <div
           class={ui({
@@ -147,15 +148,15 @@ export default function PrimitivesOverview(): JSX.Element {
             gap: tokens.spacing[3],
           })}
         >
-          <Code code={SNIPS.allOff} lang="css" title="Theme and utilities only" />
-          <Code code={SNIPS.classMode} lang="css" title="Class-based opt-in" />
-          <Code code={SNIPS.staged} lang="css" title="One primitive at a time" />
+          <Code code={SNIPS.typed} lang="ts" title="Call a primitive" />
+          <Code code={SNIPS.vendor} lang="bash" title="Vendor when it must differ" />
         </div>
         <p class={ui({ maxWidth: ch(65) })}>
-          Utilities-only keeps every native tag unstyled until you are ready. Class mode styles only
-          elements carrying the opt-in class, so a page migrates tag by tag. Staged imports retire
-          old CSS one primitive at a time. All three read the same theme, so migrated and unmigrated
-          pages still share colors, type, and spacing.
+          Utilities-only keeps every native tag unstyled until you are ready. Calling a primitive
+          adopts that element everywhere you call it, so a page migrates tag by tag. When a
+          shipped recipe must differ, vendor it: the copy lands in your primitives directory and
+          overrides the shipped definition by name, tracked against upstream. All of it reads the
+          same theme, so migrated and unmigrated pages still share colors, type, and spacing.
         </p>
         <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
           Scope build checks and lints to migrated folders with <code class={ui({ textStyle: "code" })}>include</code> in{" "}
@@ -170,7 +171,7 @@ export default function PrimitivesOverview(): JSX.Element {
           sizes. Start with <A href="/docs/getting-started/design-systems">Design systems</A> for
           the model. <A href="/docs/primitives/using">Using primitives</A> covers variants,
           discovery, and layout. <A href="/docs/primitives/custom-css">Custom primitives</A> covers
-          copying or authoring a stylesheet. <A href="/docs/theme/long-form">Long-form content</A>{" "}
+          copying or authoring a definition. <A href="/docs/theme/long-form">Long-form content</A>{" "}
           covers readable document typography. The generated primitive list lives in{" "}
           <A href="/components?kind=primitives">the component catalog</A>.
         </p>

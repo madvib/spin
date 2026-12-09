@@ -5,7 +5,8 @@
     "@spinjs/components": "workspace:*",
     "@spinjs/server": "workspace:*",
     "@spinjs/theme": "workspace:*",
-    "@spinjs/primitives": "workspace:*"
+    "@spinjs/primitives": "workspace:*",
+    "@spinjs/spinnaret": "workspace:*"
   },
   "exports": {
     ".": {

@@ -17,41 +17,6 @@ test("readableLanguage admits css and spin documents", () => {
   deepStrictEqual(readableLanguage("spin"), true);
 });
 
-test("diagnosticsFor reports themed-css diagnostics on spin/primitives/*.css at exact lines and columns", async () => {
-  const root = await mkdtemp(join(tmpdir(), "spin-lsp-css-"));
-  try {
-    await mkdir(join(root, "spin/local"), { recursive: true });
-    await writeFile(join(root, "spin/local/tokens.json"), JSON.stringify(minimalLanguage));
-    const answers = recipeAnswers([minimalLanguage]);
-    const css = [
-      "button {",
-      "  outline: 0 solid #ff0000;",
-      "  width: var(--does-not-exist);",
-      "}",
-    ].join("\n");
-    const diags = await diagnosticsFor(
-      `file://${root}/spin/primitives/button.css`,
-      { version: 1, languageId: "css", text: css },
-      answers,
-    );
-    deepStrictEqual(
-      diags.map((d) => ({
-        line: d.range.start.line + 1,
-        column: d.range.start.character + 1,
-        code: d.code,
-      })),
-      [
-        { line: 2, column: 3, code: "spin/themed-css" },
-        { line: 3, column: 3, code: "spin/themed-css" },
-      ],
-    );
-    assert.match(diags[0]!.message, /#ff0000/);
-    assert.match(diags[1]!.message, /--does-not-exist/);
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
-});
-
 test("diagnosticsFor flags <style> in .spin as no-handwritten-tokens", async () => {
   const root = await mkdtemp(join(tmpdir(), "spin-lsp-spin-"));
   try {

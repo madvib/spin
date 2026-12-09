@@ -6,8 +6,7 @@ import { tmpdir } from "node:os";
 import { extname, join } from "node:path";
 import { chromium } from "playwright-core";
 import { build } from "vite";
-import { PRIMITIVE_SHEETS, transformSheetToClassMode } from "@spinjs/primitives/sheets";
-import { copyProjectPrimitive, initProject } from "@spinjs/server/project";
+import { initProject } from "@spinjs/server/project";
 import { spin } from "../../src/plugin/plugin.ts";
 
 const TYPES: Record<string, string> = {

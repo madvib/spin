@@ -55,8 +55,8 @@ export default function Paths(): JSX.Element {
 
       <Section id="utilities" title="1. Start with tokens and atomic utilities">
         <p class={ui({ maxWidth: ch(65) })}>
-          New screens are the easiest place to start. Keep your existing element CSS and remove only
-          the primitives import from <code class={ui({ textStyle: "code" })}>spin/styles.css</code>:
+          New screens are the easiest place to start. Keep your existing element CSS; Spin adds
+          theme variables and <code class={ui({ textStyle: "code" })}>ui()</code> utilities without styling any native tag:
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <Code
@@ -87,18 +87,18 @@ export default function Paths(): JSX.Element {
 
       <Section id="primitives" title="2. Let Spin style selected elements">
         <p class={ui({ maxWidth: ch(65) })}>
-          When an old stylesheet is ready to retire, import the matching tag stylesheet from the
-          brand. Tag mode styles every matching element:
+          When an old stylesheet is ready to retire, call the matching primitive where the element
+          is authored. The styles compile from the definition behind the call:
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <Code
             code={GETTING_STARTED_SNIPPETS.selectivePrimitiveStyles}
-            lang="css"
-            title="spin/styles.css"
+            lang="ts"
+            title="Adopted elements"
           />
         </div>
         <p class={ui({ maxWidth: ch(65) })}>
-          If legacy selectors still own the tag, use class mode and opt in on each element instead:
+          Adoption is per call site, so a page migrates element by element:
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <Code code={GETTING_STARTED_SNIPPETS.classPrimitiveMarkup} lang="ts" title="React" />

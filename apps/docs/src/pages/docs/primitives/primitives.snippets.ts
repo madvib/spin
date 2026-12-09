@@ -1,26 +1,17 @@
 export const PRIMITIVES_SNIPPETS = {
-  entry: `/* spin/styles.css */
-@import "@spinjs/dev/reset.css";
-@import "@spinjs/dev/theme.css";
-@import "@spinjs/dev/primitives.css";
-@import "@spinjs/dev/utilities.css";`,
   appImport: `import "spin/styles.css";`,
-  allOff: `/* spin/styles.css — omit primitives.css to leave native tags unstyled */
-@import "@spinjs/dev/reset.css";
-@import "@spinjs/dev/theme.css";
-@import "@spinjs/dev/utilities.css";`,
-  classMode: `/* spin/styles.css — class-based opt-in */
-@import "@spinjs/dev/reset.css";
-@import "@spinjs/dev/theme.css";
-@import "@spinjs/dev/primitives/class.css";
-@import "@spinjs/dev/utilities.css";`,
-  staged: `/* spin/styles.css — opt in one primitive at a time */
-@import "@spinjs/dev/reset.css";
-@import "@spinjs/dev/theme.css";
-@import "@spinjs/dev/primitives/button.css";
-@import "@spinjs/dev/primitives/badge.css";
-@import "@spinjs/dev/primitives/field.css";
-@import "@spinjs/dev/utilities.css";`,
+  typed: `import { button } from "@spinjs/primitives";
+
+export const save = button({ tone: "primary", size: "sm" });
+// → "button button--tone-primary button--size-sm"
+//
+// The plugin compiles the definitions behind the calls you make.`,
+  vendor: `npx spin primitive copy button
+// → spin/primitives/button.primitive.ts
+//
+// The copy is yours: edit its variants, tokens, and compounds. The
+// compiler picks it up as a project definition and it overrides the
+// shipped one by name.`,
   markup: `<button type="button" class={button({ tone: "primary", size: "sm" })}>Save change</button>
 <button type="button" class={button({ tone: "secondary" })}>Cancel</button>
 <button type="button" class={button({ tone: "ghost", size: "sm" })} aria-label="Refresh">
@@ -37,24 +28,27 @@ export const PRIMITIVES_SNIPPETS = {
     </div>
   </form>`,
   validity: `<label><span>Version</span><input type="text" aria-invalid="true" value="v4.12.0-rc1"></label>`,
+  customTyped: `// spin/primitives/callout.primitive.ts
+import { tokens } from "spin/tokens";
+import { definePrimitive } from "@spinjs/spinnaret/runtime";
+
+export const callout = definePrimitive("callout", {
+  base: {
+    borderRadius: tokens.radius.surface,
+    backgroundColor: tokens.color.surface_raised,
+    borderWidth: tokens.border.width,
+    borderStyle: "solid",
+    borderColor: tokens.color.border,
+    padding: tokens.spacing[4],
+    textStyle: "body",
+  },
+  variants: {
+    tone: {
+      quiet: { backgroundColor: tokens.color.surface },
+      loud: { backgroundColor: tokens.color.primary, color: tokens.color.on_primary },
+    },
+  },
+});`,
   listCmd: `npx spin primitive list`,
   copyCmd: `npx spin primitive copy button`,
-  customSheet: `/* spin/primitives/button.css */
-:where(button:not([role])) {
-  @apply inline-flex min-h-control gap-2 type-label rounded-control;
-  color: var(--color-text);
-
-  &.primary {
-    @apply bg-primary text-on-primary border-primary;
-  }
-}`,
-  customSheetNewRoot: `/* spin/primitives/callout.css — a new custom primitive */
-.callout {
-  @apply rounded-surface border bg-surface-raised p-4 type-body;
-}`,
-  rejected: `button {
-  color: #7c3aed;           /* hard-coded color */
-  padding: 12px;            /* hard-coded size */
-  outline: none !important; /* overrides everything */
-}`,
 } as const;

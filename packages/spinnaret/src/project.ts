@@ -316,12 +316,12 @@ const parsePrimitiveShape = (parsed: Record<string, CallValue>): Primitive | nul
   return out;
 };
 
-type ParsedDef =
+export type ParsedDef =
   | { readonly kind: "primitive"; readonly name: string; readonly def: Primitive }
   | { readonly kind: "slot"; readonly name: string; readonly def: SlotPrimitiveDef };
 
 /** `definePrimitive("name", {...})` definitions, parsed. Anything dynamic reports. */
-function parseDefinitions(
+export function parseDefinitions(
   source: string,
   tokens?: (segments: string[]) => string | null,
   filename = "def.ts",

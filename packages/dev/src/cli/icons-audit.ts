@@ -9,7 +9,8 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { loadBrandMap, type BrandIconMap } from "@spinjs/server/project";
-import { MINIMAL_ICONS as starterDoc } from "../plugin/icon-maps.ts";
+import { MINIMAL_ICONS as starterDoc, TABLER_ICONS } from "../plugin/icon-maps.ts";
+import { parseLibraryMapping } from "../plugin/brand-icons.ts";
 
 /** One brand's audit: names served, spent, and silent. */
 export interface BrandIconAudit {
@@ -105,27 +106,8 @@ export async function auditBrandIcons(root: string): Promise<IconsAuditReport> {
     }
   }
   const styles: Record<string, readonly string[]> = {};
-  try {
-    const dir = new URL("../../icons/", import.meta.url);
-    for (const file of readdirSync(dir)) {
-      if (!file.endsWith(".json") || file === "minimal.json") continue;
-      try {
-        const doc = JSON.parse(readFileSync(new URL(file, dir), "utf8")) as {
-          set?: unknown;
-          styles?: unknown;
-        };
-        if (typeof doc.set === "string" && Array.isArray(doc.styles)) {
-          styles[doc.set] = (doc.styles as unknown[]).filter(
-            (style): style is string => typeof style === "string",
-          );
-        }
-      } catch {
-        // An unreadable mapping is the validator's business, not the audit's.
-      }
-    }
-  } catch {
-    // No mappings dir: the audit still reports usage.
-  }
+  const tabler = parseLibraryMapping(TABLER_ICONS);
+  if (tabler.set !== "") styles[tabler.set] = tabler.styles;
   const out: BrandIconAudit[] = [];
   for (const brand of brands) {
     let map: BrandIconMap;

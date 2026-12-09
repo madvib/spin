@@ -74,9 +74,9 @@ test("a theme that does not parse is skipped, not thrown on", async () => {
 });
 
 test("the project's own primitive classes are vocabulary", async () => {
-  // A class a spin/primitives/*.css sheet defines is a class the project
-  // produces — the build generates it — so the closed vocabulary knows it
-  // the way it knows the project's shortcuts.
+  // A class a spin/primitives/*.primitive.ts definition produces is a class
+  // the project produces — the build generates it — so the closed
+  // vocabulary knows it.
   const root = await mkdtemp(join(tmpdir(), "spin-"));
   try {
     await mkdir(`${root}/spin/acme`, { recursive: true });
@@ -86,16 +86,18 @@ test("the project's own primitive classes are vocabulary", async () => {
     );
     await mkdir(`${root}/spin/primitives`, { recursive: true });
     await writeFile(
-      `${root}/spin/primitives/app.css`,
-      `.no-scrollbar {
-  scrollbar-width: none;
-}
+      `${root}/spin/primitives/callout.primitive.ts`,
+      `import { definePrimitive } from "@spinjs/spinnaret/runtime";
+export const callout = definePrimitive("callout", {
+  base: { display: "block" },
+  variants: { tone: { quiet: {} } },
+});
 `,
     );
     await mkdir(`${root}/src`, { recursive: true });
     await writeFile(`${root}/src/page.tsx`, `export const x = 1;\n`);
     deepStrictEqual(
-      factsForFile(`${root}/src/page.tsx`).utilities.has("no-scrollbar"),
+      factsForFile(`${root}/src/page.tsx`).utilities.has("callout--tone-quiet"),
       true,
     );
   } finally {

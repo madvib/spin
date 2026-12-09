@@ -8,13 +8,8 @@
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import { implement } from "@orpc/server";
-import {
-  extractRootClaims,
-  parsePrimitiveSheet,
-  primitiveCustomTags,
-  PRIMITIVE_SHEETS,
-  transformSheetToClassMode,
-} from "@spinjs/primitives/sheets";
+import { primitiveCustomTags } from "@spinjs/primitives/contracts";
+import { PRIMITIVE_SOURCES } from "@spinjs/primitives/primitive-sources";
 import { componentExamples } from "@spinjs/primitives/fixtures";
 import { describeRecipeCatalog } from "@spinjs/spinnaret";
 import { ui } from "@spinjs/spinnaret/runtime";
@@ -385,9 +380,7 @@ const buildSpinEntry = async (
   };
 };
 
-const SHIPPED_CSS_MAP: Readonly<Record<string, string>> = Object.fromEntries(
-  Object.entries(PRIMITIVE_SHEETS).map(([name, sheet]) => [name, sheet.css]),
-);
+const SHIPPED_SOURCES: Readonly<Record<string, string>> = PRIMITIVE_SOURCES;
 // The shipped version comes from the package manifest, never a literal, so
 // copied/updatable primitives track the installed @spinjs/dev release.
 const DEV_MANIFEST = createRequire(import.meta.url)("@spinjs/dev/package.json") as {
@@ -395,29 +388,13 @@ const DEV_MANIFEST = createRequire(import.meta.url)("@spinjs/dev/package.json") 
 };
 const SHIPPED_VERSION = typeof DEV_MANIFEST.version === "string" ? DEV_MANIFEST.version : "0.0.0";
 
-function customCssMetadata(name: string, css: string, file: string) {
-  const parsed = parsePrimitiveSheet(css, name);
-  const claims = new Set<string>();
-  for (const rule of parsed.rules) {
-    for (const claim of extractRootClaims(rule.selector)) claims.add(claim);
-  }
-  const tags: string[] = [];
-  const classes: string[] = [];
-  for (const claim of claims) {
-    if (claim.startsWith("tag:")) tags.push(claim.slice("tag:".length).split("[")[0]!);
-    else if (claim.startsWith("class:.")) classes.push(claim.slice("class:.".length));
-  }
-  const firstTag = tags[0];
-  const firstClass = classes[0];
-  const previewHtml = firstTag !== undefined
-    ? `<${firstTag}${firstClass ? ` class="${firstClass}"` : ""}>${name}</${firstTag}>`
-    : `<div class="${firstClass ?? name}">${name}</div>`;
+function customPrimitiveMetadata(name: string, _source: string, file: string) {
   return {
-    tags,
-    variants: classes,
+    tags: [] as string[],
+    variants: [] as string[],
     examples: {
-      note: `Project primitive CSS in ${file}.`,
-      rows: [{ name: "Preview", html: previewHtml }],
+      note: `Project primitive definition in ${file}.`,
+      rows: [{ name: "Preview", html: `<div class="${name}">${name}</div>` }],
     },
   };
 }
@@ -425,12 +402,12 @@ function customCssMetadata(name: string, css: string, file: string) {
 const list = os.components.list.handler(async ({ input }) => {
   const moniker = await tagMoniker(input);
   let statusByName = new Map<string, ProjectPrimitiveStatus>();
-  let projectFilesByFile = new Map<string, { name: string; file: string; css: string }>();
+  let projectFilesByFile = new Map<string, { name: string; file: string; source: string }>();
   let themesDir = "spin";
   try {
     const root = rootFor(input);
     themesDir = (await readConfiguration(root)).themesDir;
-    const statuses = await listProjectPrimitives(root, SHIPPED_CSS_MAP, SHIPPED_VERSION, themesDir);
+    const statuses = await listProjectPrimitives(root, SHIPPED_SOURCES, SHIPPED_VERSION, themesDir);
     statusByName = new Map(statuses.map((s) => [s.name, s]));
     const files = await readProjectPrimitiveFiles(root, themesDir);
     projectFilesByFile = new Map(files.map((f) => [f.file, f]));
@@ -479,7 +456,7 @@ const list = os.components.list.handler(async ({ input }) => {
     if (status.origin !== "custom" || status.file === undefined) continue;
     const fileInfo = projectFilesByFile.get(status.file);
     if (fileInfo === undefined) continue;
-    const meta = customCssMetadata(status.name, fileInfo.css, status.file);
+    const meta = customPrimitiveMetadata(status.name, fileInfo.source, status.file);
     cssEntries.push({
       kind: "css",
       source: "project",
@@ -593,7 +570,7 @@ const contract = os.components.contract.handler(async ({ input }) => {
     const files = await readProjectPrimitiveFiles(root, config.themesDir);
     const custom = files.find((f) => f.name === name || f.name === input.name);
     if (custom !== undefined) {
-      const meta = customCssMetadata(custom.name, custom.css, custom.file);
+      const meta = customPrimitiveMetadata(custom.name, custom.source, custom.file);
       return {
         kind: "css" as const,
         name: custom.name,
@@ -736,7 +713,7 @@ const copy = os.components.copy.handler(async ({ input }) => {
 });
 
 const copyPrimitive = os.components.copyPrimitive.handler(async ({ input }) => {
-  const shipped = SHIPPED_CSS_MAP[input.name];
+  const shipped = SHIPPED_SOURCES[input.name];
   if (shipped === undefined) {
     return {
       file: null,
@@ -751,14 +728,11 @@ const copyPrimitive = os.components.copyPrimitive.handler(async ({ input }) => {
       root,
       input.name,
       shipped,
-      Object.keys(SHIPPED_CSS_MAP),
+      Object.keys(SHIPPED_SOURCES),
       SHIPPED_VERSION,
-      {
-        themesDir: config.themesDir,
-        toClassMode: transformSheetToClassMode,
-      },
+      { themesDir: config.themesDir },
     );
-    return { file: res.file, stylesFile: res.stylesFile, error: null };
+    return { file: res.file, stylesFile: null, error: null };
   } catch (err) {
     return {
       file: null,
@@ -769,7 +743,7 @@ const copyPrimitive = os.components.copyPrimitive.handler(async ({ input }) => {
 });
 
 const primitiveDiff = os.components.primitiveDiff.handler(async ({ input }) => {
-  const shipped = SHIPPED_CSS_MAP[input.name];
+  const shipped = SHIPPED_SOURCES[input.name];
   if (shipped === undefined) {
     return {
       name: input.name,
@@ -785,7 +759,6 @@ const primitiveDiff = os.components.primitiveDiff.handler(async ({ input }) => {
     const config = await readConfiguration(root);
     const res = await diffProjectPrimitive(root, input.name, shipped, {
       themesDir: config.themesDir,
-      toClassMode: transformSheetToClassMode,
     });
     return {
       name: res.name,
@@ -808,7 +781,7 @@ const primitiveDiff = os.components.primitiveDiff.handler(async ({ input }) => {
 });
 
 const updatePrimitive = os.components.updatePrimitive.handler(async ({ input }) => {
-  const shipped = SHIPPED_CSS_MAP[input.name];
+  const shipped = SHIPPED_SOURCES[input.name];
   if (shipped === undefined) {
     return {
       file: null,
@@ -824,10 +797,7 @@ const updatePrimitive = os.components.updatePrimitive.handler(async ({ input }) 
       input.name,
       shipped,
       SHIPPED_VERSION,
-      {
-        themesDir: config.themesDir,
-        toClassMode: transformSheetToClassMode,
-      },
+      { themesDir: config.themesDir },
     );
     return { file: res.file, version: res.version, error: null };
   } catch (err) {

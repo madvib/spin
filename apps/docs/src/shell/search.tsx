@@ -10,7 +10,7 @@
  */
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
-import { primitiveContracts } from "@spinjs/primitives/sheets";
+import { primitiveContracts } from "@spinjs/primitives/contracts";
 import { examplesFor } from "@spinjs/primitives/fixtures";
 import { RECIPE_SECTIONS } from "@spinjs/spinnaret/organization";
 import { BASE_ROLES } from "@spinjs/theme";

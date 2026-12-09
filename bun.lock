@@ -121,7 +121,7 @@
     },
     "packages/components": {
       "name": "@spinjs/components",
-      "version": "0.3.1",
+      "version": "0.4.0-dev.0",
       "dependencies": {
         "alien-signals": "^3.2.1",
         "perfect-freehand": "^1.2.3",
@@ -144,7 +144,7 @@
     },
     "packages/dev": {
       "name": "@spinjs/dev",
-      "version": "0.3.1",
+      "version": "0.4.0-dev.0",
       "bin": {
         "spin": "./dist/cli/main.js",
       },
@@ -195,6 +195,7 @@
         "@spinjs/components": "workspace:*",
         "@spinjs/primitives": "workspace:*",
         "@spinjs/server": "workspace:*",
+        "@spinjs/spinnaret": "workspace:*",
         "@spinjs/theme": "workspace:*",
         "oxc-parser": "^0.126.0",
       },

@@ -6,8 +6,8 @@
  * variants and slots read live from the definitions beside them, so
  * documentation cannot drift from the calls it documents.
  */
-import { variantSelections } from "@spinjs/spinnaret";
-import type { Primitive, SlotPrimitiveDef } from "@spinjs/spinnaret";
+import { variantSelections } from "@spinjs/spinnaret/catalog";
+import type { Primitive, SlotPrimitiveDef } from "@spinjs/spinnaret/runtime";
 import { CATALOG_ENTRIES } from "./catalog-data.ts";
 import { primitiveDefinitions } from "./definitions.ts";
 import type { PrimitiveCategory } from "./taxonomy.ts";

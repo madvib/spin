@@ -41,8 +41,11 @@
       "@spinjs/primitives/fixtures": [
         "./packages/primitives/src/fixtures/index.ts"
       ],
-      "@spinjs/primitives/sheets": [
-        "./packages/primitives/src/sheets/index.ts"
+      "@spinjs/primitives/contracts": [
+        "./packages/primitives/src/contracts.ts"
+      ],
+      "@spinjs/primitives/primitive-sources": [
+        "./packages/primitives/src/primitive-sources.ts"
       ],
       "@spinjs/primitives/elements": [
         "./packages/primitives/src/elements.d.ts"

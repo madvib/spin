@@ -19,7 +19,7 @@ import {
   type ComponentFramework,
   type ActionImports,
 } from "@spinjs/components/compiler";
-import { primitiveCustomTags } from "@spinjs/primitives/sheets";
+import { primitiveCustomTags } from "@spinjs/primitives/contracts";
 import {
   cachedIntegration,
   loadSpinIntegration,

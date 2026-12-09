@@ -106,15 +106,15 @@ describe("the spin MCP server", () => {
     deepStrictEqual(contract.name, "button");
   });
 
-  it("claims every CSS primitive procedure with kind: css", async () => {
+  it("claims every typed primitive procedure with kind: css", async () => {
     const copied = jsonOf(
       await mcp.callTool({
         name: "component",
         arguments: { action: "copy", kind: "css", name: "button", root: dir },
       }),
     ) as { file: string; stylesFile: string };
-    deepStrictEqual(copied.file, "spin/primitives/button.css");
-    deepStrictEqual(copied.stylesFile, "spin/styles.css");
+    deepStrictEqual(copied.file, "spin/primitives/button.primitive.ts");
+    deepStrictEqual(copied.stylesFile, null);
 
     const listed = jsonOf(
       await mcp.callTool({ name: "component", arguments: { action: "list" } }),
@@ -127,7 +127,7 @@ describe("the spin MCP server", () => {
       updateAvailable?: boolean;
     }>;
     const button = listed.find((entry) => entry.name === "button" && entry.kind === "css");
-    assert(button !== undefined, "the CSS primitive is listed");
+    assert(button !== undefined, "the typed primitive is listed");
     deepStrictEqual(button.origin, "copied");
     deepStrictEqual(button.active, true);
     deepStrictEqual(button.file, copied.file);

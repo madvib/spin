@@ -10,7 +10,7 @@ import { build } from "vite";
 import { run as runSpin } from "../../../../packages/dev/src/cli/main.ts";
 import { GETTING_STARTED_SNIPPETS } from "../pages/docs/getting-started/getting-started.snippets.ts";
 import { firefox, type Browser, type Page } from "playwright-core";
-import { PRIMITIVE_SHEETS } from "@spinjs/primitives/sheets";
+import { PRIMITIVE_SOURCES } from "@spinjs/primitives/primitive-sources";
 import { DOCS_GROUPS, TOP_SECTIONS } from "../shell/nav.ts";
 
 const PORT = Number(process.env.DOCS_PORT ?? "5221");
@@ -237,9 +237,9 @@ describe("docs routes", () => {
     expect(llms.headers.get("content-type")).toContain("text/markdown");
     const llmsText = await llms.text();
     expect(llmsText).toContain("# Spin Documentation");
-    const primitiveCount = Object.keys(PRIMITIVE_SHEETS).length;
-    expect(llmsText).toContain(`${primitiveCount} CSS primitives`);
-    expect(llmsText).toContain("spin/primitives/*.css");
+    const primitiveCount = Object.keys(PRIMITIVE_SOURCES).length;
+    expect(llmsText).toContain(`${primitiveCount} typed primitives`);
+    expect(llmsText).toContain("spin/primitives/*.primitive.ts");
     expect(llmsText).toContain("npm run build");
     expect(llmsText).toContain("`Stack`/`Row`/`Box`/`Grid`");
     expect(llmsText).toContain("/docs/utilities/patterns");

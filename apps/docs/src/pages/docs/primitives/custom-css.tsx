@@ -1,5 +1,5 @@
 /**
- * Custom primitives: copy, replace, or author a theme-bound stylesheet.
+ * Custom primitives: copy, replace, or author a typed recipe.
  */
 import type { JSX } from "solid-js";
 import { A } from "@solidjs/router";
@@ -13,14 +13,15 @@ export default function PrimitivesCustomCss(): JSX.Element {
     <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
         title="Custom primitives"
-        lede="Copy or write a stylesheet that still reads its values from the theme."
+        lede="Copy or write a typed recipe that still reads its values from the theme."
       />
 
       <Section id="decide" title="Theme first, copy second, author last">
         <p class={ui({ maxWidth: ch(65) })}>
-          Most changes never touch CSS. A token change in the brand repaints every instance; a
-          utility on the markup moves one instance. Only reach for a stylesheet when the primitive's
-          own visual contract must differ — a new tone, a new shape, a new element entirely.
+          Most changes never touch a definition. A token change in the brand repaints every
+          instance; a utility on the markup moves one instance. Only change a definition when the
+          primitive's own visual contract must differ — a new tone, a new shape, a new element
+          entirely.
         </p>
         <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
           <A href="/docs/primitives/using">Using primitives</A> walks through the three layers. What
@@ -30,8 +31,9 @@ export default function PrimitivesCustomCss(): JSX.Element {
 
       <Section id="copy" title="Copy a shipped primitive when it is close">
         <p class={ui({ maxWidth: ch(65) })}>
-          Run <code class={ui({ textStyle: "code" })}>npx spin primitive copy button</code> to copy the button stylesheet into{" "}
-          <code class={ui({ textStyle: "code" })}>spin/primitives/button.css</code> and replace its import. The copy is yours to edit.
+          Run <code class={ui({ textStyle: "code" })}>npx spin primitive copy button</code> to copy the shipped definition into{" "}
+          <code class={ui({ textStyle: "code" })}>spin/primitives/button.primitive.ts</code>. The copy is yours to edit, and it
+          overrides the shipped definition by name.
         </p>
         <p class={ui({ maxWidth: ch(65) })}>
           Spin tracks the upstream version in <code class={ui({ textStyle: "code" })}>spin/primitives.json</code>, so{" "}
@@ -43,55 +45,32 @@ export default function PrimitivesCustomCss(): JSX.Element {
         </div>
       </Section>
 
-      <Section id="write" title="Write standard CSS that reads theme values">
+      <Section id="write" title="Author a primitive as a typed recipe">
         <p class={ui({ maxWidth: ch(65) })}>
-          A custom primitive is standard CSS, including nesting, plus <code class={ui({ textStyle: "code" })}>@apply</code> for
-          theme-backed utilities and named type styles. Colors, sizes, radii, and shadows still come
-          from the theme.
+          A primitive is a <code class={ui({ textStyle: "code" })}>definePrimitive</code> call in a{" "}
+          <code class={ui({ textStyle: "code" })}>.primitive.ts</code> file under{" "}
+          <code class={ui({ textStyle: "code" })}>spin/primitives/</code>. Base styles and variants spend theme tokens for every
+          value the theme owns; structural CSS (display, position) is spelled directly.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>
-          <Code code={SNIPS.customSheet} lang="css" title="spin/primitives/button.css" />
+          <Code code={SNIPS.customTyped} lang="ts" title="spin/primitives/callout.primitive.ts" />
         </div>
         <p class={ui({ maxWidth: ch(65) })}>
-          A raw color, fixed pixel size, or <code class={ui({ textStyle: "code" })}>!important</code> breaks the contract. The build
-          points at the exact line instead of letting the stylesheet silently escape the theme.
-        </p>
-        <div class={ui({ marginBlock: tokens.spacing[3] })}>
-          <Code code={SNIPS.rejected} lang="css" title="Values the build refuses" />
-        </div>
-      </Section>
-
-      <Section id="new" title="Add a new primitive as a focused file">
-        <p class={ui({ maxWidth: ch(65) })}>
-          Create a CSS file under <code class={ui({ textStyle: "code" })}>spin/primitives/</code> and import it from{" "}
-          <code class={ui({ textStyle: "code" })}>spin/styles.css</code>. The filename is the primitive&apos;s root:{" "}
-          <code class={ui({ textStyle: "code" })}>callout.css</code> owns <code class={ui({ textStyle: "code" })}>callout</code> or <code class={ui({ textStyle: "code" })}>.callout</code>. Selected
-          roots emit even when a framework adds the class at runtime.
-        </p>
-        <div class={ui({ marginBlock: tokens.spacing[3] })}>
-          <Code code={SNIPS.customSheetNewRoot} lang="css" title="spin/primitives/callout.css" />
-        </div>
-        <p class={ui({ maxWidth: ch(65) })}>
-          Every selector must stay within the primitive it owns, even when a selector list,{" "}
-          <code class={ui({ textStyle: "code" })}>:is()</code>, or <code class={ui({ textStyle: "code" })}>:where()</code> offers multiple matches. Wrap the content in
-          the primitive to style its children. Use layout utilities on the surrounding markup.
-        </p>
-        <p class={ui({ maxWidth: ch(65) })}>
-          Set site-wide colors and typography in the theme. Selection, scrollbars, native control
-          resets, and color-scheme defaults ship in the reset and theme layers. Hide a scrollbar
-          with <code class={ui({ textStyle: "code" })}>scrollbar-none</code>.
+          Definitions are static object literals — the compiler reads them without running your
+          code, so a computed or cross-file value is an error at build time, not a silent escape.
+          Unknown token paths fail the same way, in the editor's type check and again in the build.
         </p>
       </Section>
 
-      <Section id="boundary" title="Keep the import manifest as the only entry">
+      <Section id="boundary" title="The primitives directory is the registry">
         <p class={ui({ maxWidth: ch(65) })}>
-          Import a local primitive as <code class={ui({ textStyle: "code" })}>./primitives/&lt;name&gt;.css</code> in{" "}
-          <code class={ui({ textStyle: "code" })}>spin/styles.css</code>. Keep the stylesheet itself in that directory. The manifest
-          gives the build, lints, and Studio the same active set.
+          There is no import manifest to edit. Every{" "}
+          <code class={ui({ textStyle: "code" })}>.primitive.ts</code> in the primitives directory is picked up by convention, in
+          the design system's directory and then the app's, later definitions overriding earlier
+          ones by name. The same set feeds the build, the lints, and Studio.
         </p>
         <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
-          The exact stylesheet rules live in{" "}
-          <A href="/docs/tooling/lints">Lints &amp; Guardrails</A>. The shipped set lives in{" "}
+          Set site-wide colors and typography in the theme. The shipped set lives in{" "}
           <A href="/components?kind=primitives">the component catalog</A>.
         </p>
       </Section>

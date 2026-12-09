@@ -14,7 +14,8 @@ import "@spinjs/components/pagination/examples/basic.spin";
 import "@spinjs/components/steps/examples/basic.spin";
 import "@spinjs/components/angle-slider/examples/basic.spin";
 import "@spinjs/components/date-input/examples/basic.spin";
-import { primitiveContracts, primitiveElements } from "@spinjs/primitives/sheets";
+import { primitiveContracts } from "@spinjs/primitives/contracts";
+import { primitiveElements } from "@spinjs/primitives/catalog";
 import {
   Mark,
   type MarkPluckEvent,
@@ -39,7 +40,7 @@ const MACHINE_COUNT = UNIFIED_COMPONENT_GROUPS.reduce(
     total + group.members.filter((member) => member.startsWith("component-")).length,
   0,
 );
-const ELEMENT_COUNT = primitiveElements.filter(
+const ELEMENT_COUNT = primitiveElements().filter(
   (element) => primitiveContracts[element.name] !== undefined,
 ).length;
 

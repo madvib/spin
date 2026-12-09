@@ -5,7 +5,8 @@
  */
 import { icon } from "@spinjs/spinnaret/runtime";
 import { COMPONENT_ICONS, UNIFIED_COMPONENT_GROUPS } from "@spinjs/components";
-import { primitiveContracts, primitiveElements, PRIMITIVE_SHEETS } from "@spinjs/primitives/sheets";
+import { primitiveContracts } from "@spinjs/primitives/contracts";
+import { primitiveElements } from "@spinjs/primitives/catalog";
 
 export interface NavLink {
   readonly title: string;
@@ -174,7 +175,7 @@ export const DOCS_GROUPS: readonly NavGroup[] = [
       {
         title: "Overview",
         href: "/docs/primitives/overview",
-        summary: `${Object.keys(PRIMITIVE_SHEETS).length} stylesheets for HTML elements.`,
+        summary: `${Object.keys(primitiveContracts).length} primitive styles for HTML elements.`,
       },
       {
         title: "Using primitives",
@@ -368,7 +369,7 @@ function unifiedHref(member: string): string {
 function unifiedIcon(member: string): string {
   const bare = member.replace(/^component-/, "");
   if (MACHINES.has(bare)) return COMPONENT_ICONS[bare] ?? icon("box");
-  return primitiveElements.find((element) => element.name === bare)?.icon ?? icon("box");
+  return primitiveElements().find((element) => element.name === bare)?.icon ?? icon("box");
 }
 function unifiedKnown(member: string): boolean {
   const bare = member.replace(/^component-/, "");

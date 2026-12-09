@@ -127,7 +127,7 @@ export interface ComponentCommand {
 /** Manage CSS primitives in spin/styles.css and spin/primitives/. */
 export interface PrimitiveCommand {
   readonly kind: "primitive";
-  readonly action: "list" | "expand" | "copy" | "diff" | "update";
+  readonly action: "list" | "copy" | "diff" | "update";
   readonly name?: string;
   readonly root?: string;
   readonly url?: string;
@@ -177,7 +177,7 @@ Usage:
   spin lsp [options]
   spin brand <list|analyze|rename> [name] [options]
   spin component <list|contract|copy> [name] [example] [options]
-  spin primitive <list|expand|copy|diff|update> [name] [options]
+  spin primitive <list|copy|diff|update> [name] [options]
   spin skill install [options]
   spin icons audit [options]
 Commands:
@@ -187,7 +187,7 @@ Commands:
   lsp         run the language server over stdio
   brand       read the brands: list; analyze one document, or the corpus across all; rename one
   component   read the components: list, contract, or copy an example
-  primitive   manage CSS primitives: list, expand imports, copy locally, diff, or update
+  primitive   manage typed primitives: list, copy locally, diff, or update
   skill       install or refresh the project agent skill
   icons       read the brand icons: usage, dead aliases, style coverage
 Options for init:
@@ -713,13 +713,12 @@ function parsePrimitive(argv: readonly string[]): Command {
         if (action === undefined) {
           if (
             argument.name !== "list" &&
-            argument.name !== "expand" &&
             argument.name !== "copy" &&
             argument.name !== "diff" &&
             argument.name !== "update"
           ) {
             throw new CliUsageError(
-              `primitive takes list, expand, copy, diff, or update — not "${argument.name}".`,
+              `primitive takes list, copy, diff, or update — not "${argument.name}".`,
             );
           }
           action = argument.name;
@@ -731,7 +730,7 @@ function parsePrimitive(argv: readonly string[]): Command {
     }
   }
   if (action === undefined) {
-    throw new CliUsageError("primitive needs an action: list, expand, copy, diff, or update.");
+    throw new CliUsageError("primitive needs an action: list, copy, diff, or update.");
   }
   return {
     kind: "primitive",
@@ -1375,14 +1374,12 @@ async function runPrimitive(
 ): Promise<number> {
   // Subcommand handlers load heavy preset/server/api modules lazily so `spin --help` stays instant.
   const { resolveSpinClient } = await import("../api/index.ts");
-  const { PRIMITIVE_SHEETS } = await import("@spinjs/primitives/sheets");
-  const { expandPrimitivesEntry, listProjectPrimitives, readConfiguration } =
+  const { PRIMITIVE_SOURCES } = await import("@spinjs/primitives/primitive-sources");
+  const { listProjectPrimitives, readConfiguration } =
     await import("@spinjs/server/project");
   const root = command.root ?? process.cwd();
   const client = resolveSpinClient({ root: command.root, url: command.url });
-  const shipped = Object.fromEntries(
-    Object.entries(PRIMITIVE_SHEETS).map(([name, sheet]) => [name, sheet.css]),
-  );
+  const shipped = PRIMITIVE_SOURCES;
   const manifest = createRequire(import.meta.url)("@spinjs/dev/package.json") as {
     version?: unknown;
   };
@@ -1410,19 +1407,6 @@ async function runPrimitive(
       return 0;
     }
 
-    if (command.action === "expand") {
-      const config = await readConfiguration(root);
-      const res = await expandPrimitivesEntry(root, Object.keys(shipped), config.themesDir);
-      if (command.format === "json") print(res);
-      else
-        write(
-          res.expanded
-            ? `Expanded primitive imports in ${res.path}`
-            : `No barrel import to expand in ${res.path}`,
-        );
-      return 0;
-    }
-
     if (command.name === undefined) {
       warn(`primitive ${command.action} needs a primitive name.`);
       return 2;
@@ -1438,7 +1422,7 @@ async function runPrimitive(
         return 2;
       }
       if (command.format === "json") print(res);
-      else write(`Copied ${command.name} to ${res.file} (imported in ${res.stylesFile})`);
+      else write(`Copied ${command.name} to ${res.file}`);
       return 0;
     }
 
@@ -1453,7 +1437,7 @@ async function runPrimitive(
       }
       if (res.file === null) {
         warn(
-          `Primitive "${command.name}" has not been copied to spin/primitives/${command.name}.css.`,
+          `Primitive "${command.name}" has not been copied to spin/primitives/${command.name}.primitive.ts.`,
         );
         return 2;
       }

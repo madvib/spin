@@ -6,7 +6,7 @@
  * `/studio` boots and edits live on static hosts (Cloudflare Pages) with no
  * Node daemon.
  */
-import { primitiveComponents } from "@spinjs/primitives/sheets";
+import { primitiveContracts } from "@spinjs/primitives/contracts";
 import { componentExamples } from "@spinjs/primitives/fixtures";
 import {
   demoPalettes,
@@ -197,7 +197,7 @@ export function attachStudioSandbox(
       }
       case "components/list":
         return Object.values(componentExamples).map((examples) => {
-          const component = primitiveComponents[examples.id];
+          const component = primitiveContracts[examples.id];
           return {
             name: examples.id,
             tags: [...(component?.tags ?? [])],

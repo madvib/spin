@@ -5,7 +5,7 @@ import { createEffect, createMemo, createSignal, For, Match, Show, Switch } from
 import type { JSX } from "solid-js";
 import { A, useLocation } from "@solidjs/router";
 import { COMPONENT_ICONS } from "@spinjs/components";
-import { primitiveElements } from "@spinjs/primitives/sheets";
+import { primitiveElements } from "@spinjs/primitives/catalog";
 import {
   displayComponentName,
   unifiedComponentGroups,
@@ -19,7 +19,7 @@ import { tokens } from "@spinjs/theme/tokens";
 import { field } from "@spinjs/primitives";
 
 const ICONS: Readonly<Record<string, string>> = Object.fromEntries([
-  ...primitiveElements.map((element) => [element.name, element.icon] as const),
+  ...primitiveElements().map((element) => [element.name, element.icon] as const),
   ...Object.entries(COMPONENT_ICONS).map(([name, icon]) => [`component-${name}`, icon] as const),
 ]);
 

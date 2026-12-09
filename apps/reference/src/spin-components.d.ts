@@ -20,10 +20,6 @@ interface SpinProjectComponentAttributes {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "alert": HTMLElement & SpinProjectComponentAttributes;
-    "badge": HTMLElement & SpinProjectComponentAttributes;
-    "breadcrumbs": HTMLElement & SpinProjectComponentAttributes;
-    "card": HTMLElement & SpinProjectComponentAttributes;
     "card-action": HTMLElement & SpinProjectComponentAttributes;
     "card-content": HTMLElement & SpinProjectComponentAttributes;
     "card-description": HTMLElement & SpinProjectComponentAttributes;
@@ -31,29 +27,13 @@ declare global {
     "card-footer": HTMLElement & SpinProjectComponentAttributes;
     "card-header": HTMLElement & SpinProjectComponentAttributes;
     "card-title": HTMLElement & SpinProjectComponentAttributes;
-    "checkbox": HTMLElement & SpinProjectComponentAttributes;
-    "field": HTMLElement & SpinProjectComponentAttributes;
-    "icon": HTMLElement & SpinProjectComponentAttributes;
-    "join": HTMLElement & SpinProjectComponentAttributes;
-    "panel": HTMLElement & SpinProjectComponentAttributes;
-    "prose": HTMLElement & SpinProjectComponentAttributes;
-    "radio": HTMLElement & SpinProjectComponentAttributes;
-    "range": HTMLElement & SpinProjectComponentAttributes;
     "reference-angle-slider-basic": HTMLElement & SpinElementProps<typeof import("@spinjs/components").angleSlider> & SpinElementCommands<typeof import("@spinjs/components").angleSlider>;
-    "skeleton": HTMLElement & SpinProjectComponentAttributes;
-    "stat": HTMLElement & SpinProjectComponentAttributes;
-    "swatch": HTMLElement & SpinProjectComponentAttributes;
-    "tooltip": HTMLElement & SpinProjectComponentAttributes;
   }
 }
 
 declare module "solid-js" {
   namespace JSX {
     interface IntrinsicElements {
-      "alert": SpinProjectComponentAttributes;
-      "badge": SpinProjectComponentAttributes;
-      "breadcrumbs": SpinProjectComponentAttributes;
-      "card": SpinProjectComponentAttributes;
       "card-action": SpinProjectComponentAttributes;
       "card-content": SpinProjectComponentAttributes;
       "card-description": SpinProjectComponentAttributes;
@@ -61,19 +41,7 @@ declare module "solid-js" {
       "card-footer": SpinProjectComponentAttributes;
       "card-header": SpinProjectComponentAttributes;
       "card-title": SpinProjectComponentAttributes;
-      "checkbox": SpinProjectComponentAttributes;
-      "field": SpinProjectComponentAttributes;
-      "icon": SpinProjectComponentAttributes;
-      "join": SpinProjectComponentAttributes;
-      "panel": SpinProjectComponentAttributes;
-      "prose": SpinProjectComponentAttributes;
-      "radio": SpinProjectComponentAttributes;
-      "range": SpinProjectComponentAttributes;
       "reference-angle-slider-basic": Omit<JSX.HTMLAttributes<HTMLElementTagNameMap["reference-angle-slider-basic"]>, `on:${keyof (SpinElementEvents<typeof import("@spinjs/components").angleSlider>) & string}`> & SpinElementProps<typeof import("@spinjs/components").angleSlider> & { [K in keyof (SpinElementProps<typeof import("@spinjs/components").angleSlider>) as `prop:${K & string}`]?: (SpinElementProps<typeof import("@spinjs/components").angleSlider>)[K] } & { [K in keyof (SpinElementEvents<typeof import("@spinjs/components").angleSlider>) as `on:${K & string}`]?: (event: (SpinElementEvents<typeof import("@spinjs/components").angleSlider>)[K] & { currentTarget: HTMLElementTagNameMap["reference-angle-slider-basic"]; target: Element }) => void };
-      "skeleton": SpinProjectComponentAttributes;
-      "stat": SpinProjectComponentAttributes;
-      "swatch": SpinProjectComponentAttributes;
-      "tooltip": SpinProjectComponentAttributes;
     }
   }
 }

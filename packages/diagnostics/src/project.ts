@@ -14,7 +14,7 @@
 
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
-import { extractRootClaims, parsePrimitiveSheet } from "@spinjs/primitives/sheets";
+import { parseDefinitions } from "@spinjs/spinnaret";
 import {
   cachedIntegration,
   findProjectRoot,
@@ -89,13 +89,12 @@ export function readProjectThemesAt(
 }
 
 /**
- * The classes the project's own primitive sheets define.
+ * The classes the project's own primitive definitions produce.
  *
- * A class a `spin/primitives/*.css` sheet claims is a class the project
- * produces — the build generates it — so the closed vocabulary knows it
- * the way it knows the project's shortcuts. Claims only: a sheet that
- * fights a shipped selector is the collision gate's business, and an
- * unreadable sheet costs nothing rather than guessing.
+ * A `*.primitive.ts` definition in the integration's primitives dirs
+ * produces its name and variant classes — the build generates them — so
+ * the closed vocabulary knows them. An unparseable definition costs
+ * nothing here rather than guessing; the compiler reports it at build.
  */
 export function projectPrimitiveClasses(root: string): Set<string> {
   const out = new Set<string>();
@@ -110,26 +109,32 @@ export function projectPrimitiveClasses(root: string): Set<string> {
     let entries: { name: string; isFile(): boolean }[];
     try {
       entries = readdirSync(abs, { withFileTypes: true })
-        .filter((entry) => entry.isFile() && entry.name.endsWith(".css"));
+        .filter((entry) => entry.isFile() && entry.name.endsWith(".primitive.ts"));
     } catch {
       continue;
     }
     for (const entry of entries) {
-      let css: string;
+      let source: string;
       try {
-        css = readFileSync(join(abs, entry.name), "utf8");
+        source = readFileSync(join(abs, entry.name), "utf8");
       } catch {
         continue;
       }
-      let selectors: readonly string[];
-      try {
-        selectors = parsePrimitiveSheet(css, entry.name).rules.map((rule) => rule.selector);
-      } catch {
-        continue;
-      }
-      for (const selector of selectors) {
-        for (const claim of extractRootClaims(selector)) {
-          if (claim.startsWith("class:.")) out.add(claim.slice("class:.".length));
+      const { defs } = parseDefinitions(source, undefined, entry.name);
+      for (const parsed of defs) {
+        if (parsed.kind === "primitive") {
+          out.add(parsed.name);
+          for (const [axis, values] of Object.entries(parsed.def.variants ?? {})) {
+            for (const value of Object.keys(values)) out.add(`${parsed.name}--${axis}-${value}`);
+          }
+        } else {
+          for (const [slot, slotDef] of Object.entries(parsed.def.slots)) {
+            const slotName = `${parsed.name}__${slot}`;
+            out.add(slotName);
+            for (const [axis, values] of Object.entries(slotDef.variants ?? {})) {
+              for (const value of Object.keys(values)) out.add(`${slotName}--${axis}-${value}`);
+            }
+          }
         }
       }
     }

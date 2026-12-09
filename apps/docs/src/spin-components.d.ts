@@ -22,7 +22,6 @@ declare global {
   interface HTMLElementTagNameMap {
     "alert": HTMLElement & SpinProjectComponentAttributes;
     "badge": HTMLElement & SpinProjectComponentAttributes;
-    "breadcrumbs": HTMLElement & SpinProjectComponentAttributes;
     "card": HTMLElement & SpinProjectComponentAttributes;
     "card-action": HTMLElement & SpinProjectComponentAttributes;
     "card-content": HTMLElement & SpinProjectComponentAttributes;
@@ -31,19 +30,10 @@ declare global {
     "card-footer": HTMLElement & SpinProjectComponentAttributes;
     "card-header": HTMLElement & SpinProjectComponentAttributes;
     "card-title": HTMLElement & SpinProjectComponentAttributes;
-    "checkbox": HTMLElement & SpinProjectComponentAttributes;
     "docs-select": HTMLElement & SpinElementProps<typeof import("@spinjs/components").select> & SpinElementCommands<typeof import("@spinjs/components").select>;
     "docs-toc": HTMLElement & SpinElementProps<typeof import("@spinjs/components/toc").toc> & SpinElementCommands<typeof import("@spinjs/components/toc").toc>;
     "docs-view-tabs": HTMLElement & SpinElementProps<typeof import("@spinjs/components/tabs").tabs> & SpinElementCommands<typeof import("@spinjs/components/tabs").tabs>;
-    "field": HTMLElement & SpinProjectComponentAttributes;
-    "icon": HTMLElement & SpinProjectComponentAttributes;
-    "join": HTMLElement & SpinProjectComponentAttributes;
-    "panel": HTMLElement & SpinProjectComponentAttributes;
     "prose": HTMLElement & SpinProjectComponentAttributes;
-    "radio": HTMLElement & SpinProjectComponentAttributes;
-    "range": HTMLElement & SpinProjectComponentAttributes;
-    "skeleton": HTMLElement & SpinProjectComponentAttributes;
-    "stat": HTMLElement & SpinProjectComponentAttributes;
     "swatch": HTMLElement & SpinProjectComponentAttributes;
     "tooltip": HTMLElement & SpinProjectComponentAttributes;
   }
@@ -54,7 +44,6 @@ declare module "react" {
     interface IntrinsicElements {
       "alert": SpinProjectComponentAttributes;
       "badge": SpinProjectComponentAttributes;
-      "breadcrumbs": SpinProjectComponentAttributes;
       "card": SpinProjectComponentAttributes;
       "card-action": SpinProjectComponentAttributes;
       "card-content": SpinProjectComponentAttributes;
@@ -63,19 +52,10 @@ declare module "react" {
       "card-footer": SpinProjectComponentAttributes;
       "card-header": SpinProjectComponentAttributes;
       "card-title": SpinProjectComponentAttributes;
-      "checkbox": SpinProjectComponentAttributes;
       "docs-select": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElementTagNameMap["docs-select"]>, HTMLElementTagNameMap["docs-select"]> & SpinElementProps<typeof import("@spinjs/components").select> & { [K in keyof (SpinElementEvents<typeof import("@spinjs/components").select>) as `on${K & string}`]?: (event: (SpinElementEvents<typeof import("@spinjs/components").select>)[K]) => void };
       "docs-toc": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElementTagNameMap["docs-toc"]>, HTMLElementTagNameMap["docs-toc"]> & SpinElementProps<typeof import("@spinjs/components/toc").toc> & { [K in keyof (SpinElementEvents<typeof import("@spinjs/components/toc").toc>) as `on${K & string}`]?: (event: (SpinElementEvents<typeof import("@spinjs/components/toc").toc>)[K]) => void };
       "docs-view-tabs": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElementTagNameMap["docs-view-tabs"]>, HTMLElementTagNameMap["docs-view-tabs"]> & SpinElementProps<typeof import("@spinjs/components/tabs").tabs> & { [K in keyof (SpinElementEvents<typeof import("@spinjs/components/tabs").tabs>) as `on${K & string}`]?: (event: (SpinElementEvents<typeof import("@spinjs/components/tabs").tabs>)[K]) => void };
-      "field": SpinProjectComponentAttributes;
-      "icon": SpinProjectComponentAttributes;
-      "join": SpinProjectComponentAttributes;
-      "panel": SpinProjectComponentAttributes;
       "prose": SpinProjectComponentAttributes;
-      "radio": SpinProjectComponentAttributes;
-      "range": SpinProjectComponentAttributes;
-      "skeleton": SpinProjectComponentAttributes;
-      "stat": SpinProjectComponentAttributes;
       "swatch": SpinProjectComponentAttributes;
       "tooltip": SpinProjectComponentAttributes;
     }
@@ -87,7 +67,6 @@ declare module "solid-js" {
     interface IntrinsicElements {
       "alert": SpinProjectComponentAttributes;
       "badge": SpinProjectComponentAttributes;
-      "breadcrumbs": SpinProjectComponentAttributes;
       "card": SpinProjectComponentAttributes;
       "card-action": SpinProjectComponentAttributes;
       "card-content": SpinProjectComponentAttributes;
@@ -96,19 +75,10 @@ declare module "solid-js" {
       "card-footer": SpinProjectComponentAttributes;
       "card-header": SpinProjectComponentAttributes;
       "card-title": SpinProjectComponentAttributes;
-      "checkbox": SpinProjectComponentAttributes;
       "docs-select": Omit<JSX.HTMLAttributes<HTMLElementTagNameMap["docs-select"]>, `on:${keyof (SpinElementEvents<typeof import("@spinjs/components").select>) & string}`> & SpinElementProps<typeof import("@spinjs/components").select> & { [K in keyof (SpinElementProps<typeof import("@spinjs/components").select>) as `prop:${K & string}`]?: (SpinElementProps<typeof import("@spinjs/components").select>)[K] } & { [K in keyof (SpinElementEvents<typeof import("@spinjs/components").select>) as `on:${K & string}`]?: (event: (SpinElementEvents<typeof import("@spinjs/components").select>)[K] & { currentTarget: HTMLElementTagNameMap["docs-select"]; target: Element }) => void };
       "docs-toc": Omit<JSX.HTMLAttributes<HTMLElementTagNameMap["docs-toc"]>, `on:${keyof (SpinElementEvents<typeof import("@spinjs/components/toc").toc>) & string}`> & SpinElementProps<typeof import("@spinjs/components/toc").toc> & { [K in keyof (SpinElementProps<typeof import("@spinjs/components/toc").toc>) as `prop:${K & string}`]?: (SpinElementProps<typeof import("@spinjs/components/toc").toc>)[K] } & { [K in keyof (SpinElementEvents<typeof import("@spinjs/components/toc").toc>) as `on:${K & string}`]?: (event: (SpinElementEvents<typeof import("@spinjs/components/toc").toc>)[K] & { currentTarget: HTMLElementTagNameMap["docs-toc"]; target: Element }) => void };
       "docs-view-tabs": Omit<JSX.HTMLAttributes<HTMLElementTagNameMap["docs-view-tabs"]>, `on:${keyof (SpinElementEvents<typeof import("@spinjs/components/tabs").tabs>) & string}`> & SpinElementProps<typeof import("@spinjs/components/tabs").tabs> & { [K in keyof (SpinElementProps<typeof import("@spinjs/components/tabs").tabs>) as `prop:${K & string}`]?: (SpinElementProps<typeof import("@spinjs/components/tabs").tabs>)[K] } & { [K in keyof (SpinElementEvents<typeof import("@spinjs/components/tabs").tabs>) as `on:${K & string}`]?: (event: (SpinElementEvents<typeof import("@spinjs/components/tabs").tabs>)[K] & { currentTarget: HTMLElementTagNameMap["docs-view-tabs"]; target: Element }) => void };
-      "field": SpinProjectComponentAttributes;
-      "icon": SpinProjectComponentAttributes;
-      "join": SpinProjectComponentAttributes;
-      "panel": SpinProjectComponentAttributes;
       "prose": SpinProjectComponentAttributes;
-      "radio": SpinProjectComponentAttributes;
-      "range": SpinProjectComponentAttributes;
-      "skeleton": SpinProjectComponentAttributes;
-      "stat": SpinProjectComponentAttributes;
       "swatch": SpinProjectComponentAttributes;
       "tooltip": SpinProjectComponentAttributes;
     }

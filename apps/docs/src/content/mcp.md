@@ -50,7 +50,7 @@ That installs the Spin skill and its component and primitive references under `.
 
 ### Add an interactive component
 
-The agent reads the machine contract with `component` (`action: "contract"`, plus `action: "examples"` for the example list), copies the example with `action: "copy"` — `kind` is `"spin"` by default for machine examples, `"css"` for shipped CSS primitives — and uses the returned file and custom-element tag. The default directory is `spin/components/`; projects can configure another directory or prefix. Copy refuses to replace an existing component. Props and events stay on the element; controllers are only for commands and state reads. `primitive_diff` and `primitive_update` diff or refresh a copied CSS primitive.
+The agent reads the machine contract with `component` (`action: "contract"`, plus `action: "examples"` for the example list), copies the example with `action: "copy"` — `kind` is `"spin"` by default for machine examples, `"css"` for shipped typed primitives — and uses the returned file and custom-element tag. The default directory is `spin/components/`; projects can configure another directory or prefix. Copy refuses to replace an existing component. Props and events stay on the element; controllers are only for commands and state reads. `primitive_diff` and `primitive_update` diff or refresh a copied primitive definition.
 
 ### Find and use icons
 
@@ -70,7 +70,7 @@ When Studio is active, `brand_draft` stages token, palette, or typography change
 
 ## Tools
 
-- **`component`** — list primitives and machines (`list`); read one contract (`contract` needs `name`); list a machine's examples (`examples` needs `name`); copy an example or CSS primitive (`copy` needs `name` and `example`, optional `kind` and `root`); diff or update a copied CSS primitive (`primitive_diff`, `primitive_update`).
+- **`component`** — list primitives and machines (`list`); read one contract (`contract` needs `name`); list a machine's examples (`examples` needs `name`); copy an example or primitive definition (`copy` needs `name` and `example`, optional `kind` and `root`); diff or update a copied primitive definition (`primitive_diff`, `primitive_update`).
 - **`utility`** — list the utility classes a selected theme can produce, grouped by intent. Requires `theme`.
 - **`icon`** — search installed collections (`search`) or fetch a glyph's inline SVG body and box (`body` needs `collection` and `name`).
 - **`findings`** — list lint findings (`list`) or apply one fix (`fix`). See the resolve-findings workflow for required arguments.

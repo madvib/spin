@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { spin } from "../../../../packages/dev/src/plugin/plugin.ts";
-import { PRIMITIVE_SHEETS } from "@spinjs/primitives/sheets";
+import { PRIMITIVE_SOURCES } from "@spinjs/primitives/primitive-sources";
 import {
   indexTree,
   ownedStyleNames,
@@ -67,18 +67,12 @@ function isVirtualStylesheet(subpath: string): boolean {
   if (
     subpath === "reset.css" ||
     subpath === "theme.css" ||
-    subpath === "utilities.css" ||
-    subpath === "primitives.css" ||
-    subpath === "primitives/class.css"
+    subpath === "utilities.css"
   ) {
     return true;
   }
-  const classSheet = /^primitives\/class\/([^/]+)\.css$/.exec(subpath);
-  if (classSheet !== null) {
-    return PRIMITIVE_SHEETS[classSheet[1] ?? ""] !== undefined;
-  }
-  const tagSheet = /^primitives\/([^/]+)\.css$/.exec(subpath);
-  return tagSheet !== null && PRIMITIVE_SHEETS[tagSheet[1] ?? ""] !== undefined;
+  const definition = /^primitives\/([^/]+)\.primitive\.ts$/.exec(subpath);
+  return definition !== null && PRIMITIVE_SOURCES[definition[1] ?? ""] !== undefined;
 }
 
 describe("Per-subgroup docs snippets", () => {
@@ -213,7 +207,7 @@ function statedTokenPaths(sources: readonly string[]): ReadonlySet<string> {
   for (const text of sources) {
     for (const m of text.matchAll(path)) {
       const candidate = (m[1] ?? "").replace(/\.+$/, "");
-      if (candidate === "" || /\.(?:css|json)$/i.test(candidate)) continue;
+      if (candidate === "" || /\.(?:css|json|ts)$/i.test(candidate)) continue;
       found.add(candidate);
     }
   }

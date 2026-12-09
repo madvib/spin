@@ -30,10 +30,6 @@
       "default": "./src/primitives/*.ts",
       "types": "./src/primitives/*.ts"
     },
-    "./sheets": {
-      "default": "./src/sheets/index.ts",
-      "types": "./src/sheets/index.ts"
-    },
     "./elements": {
       "types": "./src/elements.d.ts"
     },
@@ -51,13 +47,21 @@
     },
     "./elements/vue": {
       "types": "./src/elements-vue.d.ts"
+    },
+    "./contracts": {
+      "types": "./src/contracts.ts",
+      "default": "./src/contracts.ts"
+    },
+    "./primitive-sources": {
+      "types": "./src/primitive-sources.ts",
+      "default": "./src/primitive-sources.ts"
     }
   },
   "scripts": {
     "test": "bun test src/",
     "lint": "bunx oxlint@1.85.0 --config ../../.oxlintrc.json src/",
     "fmt": "bunx oxfmt@0.78.0 --write .",
-    "codegen": "bun run src/sheets/codegen.ts"
+    "codegen": "bun run scripts/codegen-sources.ts"
   },
   "dependencies": {
     "@spinjs/spinnaret": "workspace:*",

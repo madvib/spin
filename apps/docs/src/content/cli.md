@@ -1,4 +1,4 @@
-Run `npx spin --help` for the full usage text. The CLI scaffolds projects (`spin init`), inspects and copies brands, components, and CSS primitives, installs agent skills, and starts Studio and the MCP and LSP servers over stdio. Project scope lives in `spin.ts`; the bundler plugin in the app config accepts the same `SpinPluginOptions` object from `@spinjs/dev` for every supported bundler.
+Run `npx spin --help` for the full usage text. The CLI scaffolds projects (`spin init`), inspects and copies brands, components, and typed primitives, installs agent skills, and starts Studio and the MCP and LSP servers over stdio. Project scope lives in `spin.ts`; the bundler plugin in the app config accepts the same `SpinPluginOptions` object from `@spinjs/dev` for every supported bundler.
 
 ## Commands
 
@@ -7,7 +7,7 @@ spin init        scaffold a project and its first brand
 spin studio      open the standalone workbench
 spin brand       list, analyze, or rename brands
 spin component   list, inspect, or copy machine components
-spin primitive   list, expand, copy, diff, or update CSS primitives
+spin primitive   list, copy, diff, or update typed primitives
 spin skill       install or refresh agent skills in an existing project
 spin mcp         run the coding-agent server over stdio
 spin lsp         run the language server over stdio

@@ -11,7 +11,7 @@ import type { JSX } from "solid-js";
 import {
   type PrimitiveContract,
   primitiveContracts,
-} from "@spinjs/primitives/sheets";
+} from "@spinjs/primitives/contracts";
 import {
   examplesFor,
   type ClassDoc,

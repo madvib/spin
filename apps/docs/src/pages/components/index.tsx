@@ -13,14 +13,15 @@ import { A, useSearchParams } from "@solidjs/router";
 import { COMPONENT_ICONS, UNIFIED_COMPONENT_GROUPS } from "@spinjs/components";
 import { exampleSources } from "@spinjs/components/examples";
 import "@spinjs/components/examples";
-import { primitiveContracts, primitiveElements } from "@spinjs/primitives/sheets";
+import { primitiveContracts } from "@spinjs/primitives/contracts";
+import { primitiveElements } from "@spinjs/primitives/catalog";
 import { examplesFor } from "@spinjs/primitives/fixtures";
 import { ch, cx, em, ui } from "@spinjs/spinnaret/runtime";
 import { badge, breadcrumbs, button, table } from "@spinjs/primitives";
 import { tokens } from "@spinjs/theme/tokens";
 
 const MACHINE_SOURCES = exampleSources();
-const ELEMENT_ICONS = new Map(primitiveElements.map((element) => [element.name, element.icon]));
+const ELEMENT_ICONS = new Map(primitiveElements().map((element) => [element.name, element.icon]));
 
 type Kind = "primitive" | "machine";
 

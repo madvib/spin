@@ -14,7 +14,6 @@
 import type { Dirent, Stats } from "node:fs";
 import { readdir, readFile, stat } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
-import { validateThemedCss } from "@spinjs/primitives/sheets";
 import { cachedIntegration } from "@spinjs/server/project";
 import { DEFAULT_SEMANTIC_OPTIONS, type SemanticOptions } from "./core.ts";
 import { factsForFile, forgetFacts, isFileInScope, judgedRoot, rootOf, themesRootOf } from "./provider.ts";
@@ -300,42 +299,7 @@ export async function lintFiles(
       unreadable.push(file);
       continue;
     }
-    if (file.endsWith(".css")) {
-      const root = rootOf(file);
-      const rel = root === undefined ? file.replace(/\\/g, "/") : relative(root, file).replace(/\\/g, "/");
-      const rawDirs = root === undefined
-        ? ["spin/primitives"]
-        : [
-            ...(cachedIntegration(root)?.integration.primitivesDirs ?? []),
-            cachedIntegration(root)?.integration.primitivesDir ?? "spin/primitives",
-          ];
-      const isPrimitiveCss = rawDirs.some((dir) => {
-        const relDir = (root !== undefined && isAbsolute(dir) ? relative(root, dir) : dir)
-          .replace(/\\/g, "/")
-          .replace(/\/+$/, "");
-        return rel.startsWith(`${relDir}/`) || (root === undefined && rel.includes(`/${relDir}/`));
-      });
-      if (isPrimitiveCss) {
-        const stem = basename(file, ".css");
-        const cssFindings = validateThemedCss(
-          { root: stem, css: code },
-          run.answers.cssVars,
-          { optionalVars: run.answers.optionalCssVars },
-        );
-        for (const d of cssFindings) {
-          findings.push({
-            file,
-            ruleId: "spin/themed-css",
-            messageId: d.code,
-            message: d.message,
-            line: d.line,
-            column: d.column,
-            severity: "error",
-          });
-        }
-      }
-      continue;
-    }
+    if (file.endsWith(".css")) continue;
     // A theme document is judged by the battery, gate by gate: each gate's
     // issues land as their own findings, located at the token they name. A
     // brand layer is a fragment — the brand's own voice over its language —
