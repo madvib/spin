@@ -127,7 +127,7 @@ export interface ComponentCommand {
 /** Manage CSS primitives in spin/styles.css and spin/primitives/. */
 export interface PrimitiveCommand {
   readonly kind: "primitive";
-  readonly action: "list" | "copy" | "diff" | "update";
+  readonly action: "list" | "copy";
   readonly name?: string;
   readonly root?: string;
   readonly url?: string;
@@ -177,7 +177,7 @@ Usage:
   spin lsp [options]
   spin brand <list|analyze|rename> [name] [options]
   spin component <list|contract|copy> [name] [example] [options]
-  spin primitive <list|copy|diff|update> [name] [options]
+  spin primitive <list|copy> [name] [options]
   spin skill install [options]
   spin icons audit [options]
 Commands:
@@ -187,7 +187,7 @@ Commands:
   lsp         run the language server over stdio
   brand       read the brands: list; analyze one document, or the corpus across all; rename one
   component   read the components: list, contract, or copy an example
-  primitive   manage typed primitives: list, copy locally, diff, or update
+  primitive   manage typed primitives: list, copy locally
   skill       install or refresh the project agent skill
   icons       read the brand icons: usage, dead aliases, style coverage
 Options for init:
@@ -711,14 +711,9 @@ function parsePrimitive(argv: readonly string[]): Command {
           throw new CliUsageError(`Unknown option "${argument.raw}".`);
         }
         if (action === undefined) {
-          if (
-            argument.name !== "list" &&
-            argument.name !== "copy" &&
-            argument.name !== "diff" &&
-            argument.name !== "update"
-          ) {
+          if (argument.name !== "list" && argument.name !== "copy") {
             throw new CliUsageError(
-              `primitive takes list, copy, diff, or update — not "${argument.name}".`,
+              `primitive takes list or copy — not "${argument.name}".`,
             );
           }
           action = argument.name;
@@ -730,7 +725,7 @@ function parsePrimitive(argv: readonly string[]): Command {
     }
   }
   if (action === undefined) {
-    throw new CliUsageError("primitive needs an action: list, copy, diff, or update.");
+    throw new CliUsageError("primitive needs an action: list or copy.");
   }
   return {
     kind: "primitive",
@@ -1380,27 +1375,18 @@ async function runPrimitive(
   const root = command.root ?? process.cwd();
   const client = resolveSpinClient({ root: command.root, url: command.url });
   const shipped = PRIMITIVE_SOURCES;
-  const manifest = createRequire(import.meta.url)("@spinjs/dev/package.json") as {
-    version?: unknown;
-  };
-  const shippedVersion = typeof manifest.version === "string" ? manifest.version : "0.0.0";
   const print = (value: unknown): void => {
     write(command.format === "json" ? JSON.stringify(value, null, 2) : textOf(value));
   };
   try {
     if (command.action === "list") {
       const config = await readConfiguration(root);
-      const rows = await listProjectPrimitives(root, shipped, shippedVersion, config.themesDir);
+      const rows = await listProjectPrimitives(root, shipped, config.themesDir);
       if (command.format === "json") {
         print(rows);
       } else {
         for (const row of rows) {
-          const flags = [
-            row.origin,
-            row.active ? "active" : "inactive",
-            ...(row.updateAvailable ? ["update available"] : []),
-            ...(row.modified ? ["modified"] : []),
-          ].join(", ");
+          const flags = [row.origin, row.active ? "active" : "inactive"].join(", ");
           write(`${row.name} (${flags})${row.file ? ` -> ${row.file}` : ""}`);
         }
       }
@@ -1425,38 +1411,7 @@ async function runPrimitive(
       else write(`Copied ${command.name} to ${res.file}`);
       return 0;
     }
-
-    if (command.action === "diff") {
-      const res = await client.components.primitiveDiff({
-        name: command.name,
-        ...(command.root === undefined ? {} : { root: command.root }),
-      });
-      if (res.error !== null) {
-        warn(res.error);
-        return 2;
-      }
-      if (res.file === null) {
-        warn(
-          `Primitive "${command.name}" has not been copied to spin/primitives/${command.name}.primitive.ts.`,
-        );
-        return 2;
-      }
-      if (command.format === "json") print(res);
-      else write(res.diff === "" ? `${command.name}: matches upstream` : res.diff);
-      return 0;
-    }
-
-    const updated = await client.components.updatePrimitive({
-      name: command.name,
-      ...(command.root === undefined ? {} : { root: command.root }),
-    });
-    if (updated.error !== null) {
-      warn(updated.error);
-      return 2;
-    }
-    if (command.format === "json") print(updated);
-    else write(`Updated ${command.name} in ${updated.file} (${updated.version})`);
-    return 0;
+    return 2;
   } catch (error) {
     warn(error instanceof Error ? error.message : String(error));
     return 2;

@@ -7,7 +7,7 @@ spin init        scaffold a project and its first brand
 spin studio      open the standalone workbench
 spin brand       list, analyze, or rename brands
 spin component   list, inspect, or copy machine components
-spin primitive   list, copy, diff, or update typed primitives
+spin primitive   list or copy typed primitives
 spin skill       install or refresh agent skills in an existing project
 spin mcp         run the coding-agent server over stdio
 spin lsp         run the language server over stdio

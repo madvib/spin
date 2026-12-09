@@ -79,7 +79,6 @@ const CssSummary = v.object({
   origin: v.optional(v.picklist(["shipped", "copied", "custom"])),
   file: v.optional(v.string()),
   active: v.optional(v.boolean()),
-  updateAvailable: v.optional(v.boolean()),
   name: v.string(),
   tags: v.array(v.string()),
   variants: v.array(v.string()),
@@ -155,21 +154,6 @@ const CopyPrimitiveOutput = v.object({
   error: v.nullable(v.string()),
 });
 
-const PrimitiveDiffOutput = v.object({
-  name: v.string(),
-  file: v.nullable(v.string()),
-  modified: v.boolean(),
-  updateAvailable: v.boolean(),
-  diff: v.string(),
-  error: v.nullable(v.string()),
-});
-
-const UpdatePrimitiveOutput = v.object({
-  file: v.nullable(v.string()),
-  version: v.nullable(v.string()),
-  error: v.nullable(v.string()),
-});
-
 /** List every component — primitives first, then machines — with reads. */
 export const list = oc
   .input(v.object({ root: v.optional(v.string()) }))
@@ -236,25 +220,7 @@ export const copyPrimitive = oc
   .route({
     method: "POST",
     path: "/components/primitive/copy",
-    summary: "Copy a shipped primitive CSS sheet into the project",
-  });
-
-export const primitiveDiff = oc
-  .input(v.object({ name: ComponentName, root: v.optional(v.string()) }))
-  .output(PrimitiveDiffOutput)
-  .route({
-    method: "POST",
-    path: "/components/primitive/diff",
-    summary: "Compare a project primitive CSS sheet against upstream",
-  });
-
-export const updatePrimitive = oc
-  .input(v.object({ name: ComponentName, root: v.optional(v.string()) }))
-  .output(UpdatePrimitiveOutput)
-  .route({
-    method: "POST",
-    path: "/components/primitive/update",
-    summary: "Update a copied project primitive CSS sheet to upstream",
+    summary: "Copy a shipped primitive definition into the project",
   });
 
 export const componentsContract = {
@@ -265,7 +231,5 @@ export const componentsContract = {
     examples,
     copy,
     copyPrimitive,
-    primitiveDiff,
-    updatePrimitive,
   },
 };

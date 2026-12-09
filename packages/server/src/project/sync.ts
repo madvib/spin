@@ -21,8 +21,7 @@ import {
   ICONS_DIR,
   INTEGRATION_FILES,
   PRIMITIVES_DIR,
-  PRIMITIVES_FILENAME,
-  PROJECT_DIR,
+    PROJECT_DIR,
   STYLES_FILENAME,
 } from "./facts.ts";
 
@@ -38,8 +37,7 @@ function isDirectory(path: string): boolean {
 const SPIN_DIR_MARKERS = new Set([
   "config.json",
   STYLES_FILENAME,
-  PRIMITIVES_FILENAME,
-  "reference.json",
+    "reference.json",
   ICONS_DIR,
   PRIMITIVES_DIR,
   "components",

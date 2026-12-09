@@ -16,10 +16,8 @@ import "@spinjs/components/examples";
 import {
   copyComponentExample,
   copyPrimitiveCss,
-  diffPrimitiveCss,
   displayComponentName,
   primitivesContract,
-  updatePrimitiveCss,
   type RpcComponent,
   type RpcExample,
 } from "../../lib/primitives.ts";
@@ -169,9 +167,6 @@ export default function ComponentPage() {
     component.source === "project" ? "project" : (component.origin ?? "shipped");
 
   const [copiedCss, setCopiedCss] = createSignal<string | null>(null);
-  const [diffText, setDiffText] = createSignal<string | null>(null);
-  const [showDiff, setShowDiff] = createSignal(false);
-
   const copyCss = async (name: string): Promise<void> => {
     const res = await copyPrimitiveCss(name);
     if (res.error === null && res.file !== null) {
@@ -179,26 +174,6 @@ export default function ComponentPage() {
       refetchLibrary();
     }
   };
-  const toggleDiff = async (name: string): Promise<void> => {
-    if (showDiff()) {
-      setShowDiff(false);
-      return;
-    }
-    const res = await diffPrimitiveCss(name);
-    if (res.error === null) {
-      setDiffText(res.diff === "" ? "Matches upstream." : res.diff);
-      setShowDiff(true);
-    }
-  };
-  const applyUpdate = async (name: string): Promise<void> => {
-    const res = await updatePrimitiveCss(name);
-    if (res.error === null) {
-      setShowDiff(false);
-      setDiffText(null);
-      refetchLibrary();
-    }
-  };
-
   const declaredTokens = createMemo(() => contract()?.component ?? []);
   const parsedTree = createMemo(() => analyzeTheme(themeText()).tree);
 
@@ -609,61 +584,6 @@ export default function ComponentPage() {
             >
               {copiedCss() ?? "copy css to project"}
             </button>
-          </Show>
-          <Show
-            when={
-              projectWritable() &&
-              component.kind === "css" &&
-              component.origin === "copied" &&
-              component.updateAvailable === true
-            }
-          >
-            <button
-              type="button"
-              class={cx(
-                button({ tone: "primary", size: "sm" }),
-                ui({ minHeight: 0, cursor: "pointer", textStyle: "caption" }),
-              )}
-              onClick={() => void toggleDiff(component.name)}
-            >
-              {showDiff() ? "hide update" : "update available"}
-            </button>
-            <Show when={showDiff() && diffText() !== null}>
-              <div
-                class={ui({
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: tokens.spacing[2],
-                  borderRadius: tokens.radius.md,
-                  borderWidth: tokens.border.width,
-                  borderStyle: "solid",
-                  borderColor: tokens.color.border,
-                  backgroundColor: tokens.color.surface_raised,
-                  padding: tokens.spacing[2],
-                })}
-              >
-                <strong class={ui({ textStyle: "label" })}>Upstream diff</strong>
-                <pre
-                  class={ui({
-                    overflowX: "auto",
-                    textStyle: "code",
-                    color: tokens.color.text_muted,
-                  })}
-                >
-                  {diffText()}
-                </pre>
-                <button
-                  type="button"
-                  class={cx(
-                    button({ tone: "primary", size: "sm" }),
-                    ui({ minHeight: 0, cursor: "pointer", textStyle: "caption" }),
-                  )}
-                  onClick={() => void applyUpdate(component.name)}
-                >
-                  Apply upstream update
-                </button>
-              </div>
-            </Show>
           </Show>
         </div>
       )}

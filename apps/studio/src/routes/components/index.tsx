@@ -174,9 +174,7 @@ export default function ComponentsIndex() {
                                   : row.component?.origin === "custom"
                                     ? "project css"
                                     : row.component?.origin === "copied"
-                                      ? row.component.updateAvailable
-                                        ? "update"
-                                        : "copied"
+                                      ? "copied"
                                       : "css"}
                               </span>
                             </span>

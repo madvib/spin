@@ -64,7 +64,6 @@ export function defaultPrefix(packageName?: string): string {
 export const ICONS_DIR = "icons";
 
 export const STYLES_FILENAME = "styles.css";
-export const PRIMITIVES_FILENAME = "primitives.json";
 export const PRIMITIVES_DIR = "primitives";
 
 /**

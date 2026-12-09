@@ -18,13 +18,11 @@ import { EXAMPLE_ONLOAD } from "../examples/index.ts";
 import { componentsContract } from "./components-contract.ts";
 import {
   copyProjectPrimitive,
-  diffProjectPrimitive,
   listProjectPrimitives,
   prefixOf,
   projectComponentFiles,
   readConfiguration,
   readProjectPrimitiveFiles,
-  updateProjectPrimitive,
   writeNewProjectComponent,
   writeProjectComponentsDts,
   type ProjectPrimitiveStatus,
@@ -381,13 +379,6 @@ const buildSpinEntry = async (
 };
 
 const SHIPPED_SOURCES: Readonly<Record<string, string>> = PRIMITIVE_SOURCES;
-// The shipped version comes from the package manifest, never a literal, so
-// copied/updatable primitives track the installed @spinjs/dev release.
-const DEV_MANIFEST = createRequire(import.meta.url)("@spinjs/dev/package.json") as {
-  version?: unknown;
-};
-const SHIPPED_VERSION = typeof DEV_MANIFEST.version === "string" ? DEV_MANIFEST.version : "0.0.0";
-
 function customPrimitiveMetadata(name: string, _source: string, file: string) {
   return {
     tags: [] as string[],
@@ -407,7 +398,7 @@ const list = os.components.list.handler(async ({ input }) => {
   try {
     const root = rootFor(input);
     themesDir = (await readConfiguration(root)).themesDir;
-    const statuses = await listProjectPrimitives(root, SHIPPED_SOURCES, SHIPPED_VERSION, themesDir);
+    const statuses = await listProjectPrimitives(root, SHIPPED_SOURCES, themesDir);
     statusByName = new Map(statuses.map((s) => [s.name, s]));
     const files = await readProjectPrimitiveFiles(root, themesDir);
     projectFilesByFile = new Map(files.map((f) => [f.file, f]));
@@ -421,7 +412,6 @@ const list = os.components.list.handler(async ({ input }) => {
     origin?: "shipped" | "copied" | "custom";
     file?: string;
     active?: boolean;
-    updateAvailable?: boolean;
     name: string;
     tags: string[];
     variants: string[];
@@ -441,7 +431,6 @@ const list = os.components.list.handler(async ({ input }) => {
         ? {
           origin: status.origin,
           active: status.active,
-          updateAvailable: status.updateAvailable,
           ...(status.file !== undefined ? { file: status.file } : {}),
         }
         : { origin: "shipped" as const }),
@@ -463,7 +452,6 @@ const list = os.components.list.handler(async ({ input }) => {
       origin: "custom",
       file: status.file,
       active: status.active,
-      updateAvailable: false,
       name: status.name,
       tags: meta.tags,
       variants: meta.variants,
@@ -724,86 +712,14 @@ const copyPrimitive = os.components.copyPrimitive.handler(async ({ input }) => {
   try {
     const root = rootFor(input);
     const config = await readConfiguration(root);
-    const res = await copyProjectPrimitive(
-      root,
-      input.name,
-      shipped,
-      Object.keys(SHIPPED_SOURCES),
-      SHIPPED_VERSION,
-      { themesDir: config.themesDir },
-    );
+    const res = await copyProjectPrimitive(root, input.name, shipped, {
+      themesDir: config.themesDir,
+    });
     return { file: res.file, stylesFile: null, error: null };
   } catch (err) {
     return {
       file: null,
       stylesFile: null,
-      error: err instanceof Error ? err.message : String(err),
-    };
-  }
-});
-
-const primitiveDiff = os.components.primitiveDiff.handler(async ({ input }) => {
-  const shipped = SHIPPED_SOURCES[input.name];
-  if (shipped === undefined) {
-    return {
-      name: input.name,
-      file: null,
-      modified: false,
-      updateAvailable: false,
-      diff: "",
-      error: `Unknown primitive: "${input.name}"`,
-    };
-  }
-  try {
-    const root = rootFor(input);
-    const config = await readConfiguration(root);
-    const res = await diffProjectPrimitive(root, input.name, shipped, {
-      themesDir: config.themesDir,
-    });
-    return {
-      name: res.name,
-      file: res.file,
-      modified: res.modified,
-      updateAvailable: res.updateAvailable,
-      diff: res.diff,
-      error: null,
-    };
-  } catch (err) {
-    return {
-      name: input.name,
-      file: null,
-      modified: false,
-      updateAvailable: false,
-      diff: "",
-      error: err instanceof Error ? err.message : String(err),
-    };
-  }
-});
-
-const updatePrimitive = os.components.updatePrimitive.handler(async ({ input }) => {
-  const shipped = SHIPPED_SOURCES[input.name];
-  if (shipped === undefined) {
-    return {
-      file: null,
-      version: null,
-      error: `Unknown primitive: "${input.name}"`,
-    };
-  }
-  try {
-    const root = rootFor(input);
-    const config = await readConfiguration(root);
-    const res = await updateProjectPrimitive(
-      root,
-      input.name,
-      shipped,
-      SHIPPED_VERSION,
-      { themesDir: config.themesDir },
-    );
-    return { file: res.file, version: res.version, error: null };
-  } catch (err) {
-    return {
-      file: null,
-      version: null,
       error: err instanceof Error ? err.message : String(err),
     };
   }
@@ -817,7 +733,5 @@ export const componentsRouter = os.router({
     examples,
     copy,
     copyPrimitive,
-    primitiveDiff,
-    updatePrimitive,
   },
 });

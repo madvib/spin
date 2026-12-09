@@ -20,7 +20,6 @@ import {
   defaultPrefix,
   initFiles,
   isWired,
-  PRIMITIVES_FILENAME,
   PROJECT_DIR,
   STYLES_FILENAME,
 } from "./facts.ts";
@@ -735,7 +734,6 @@ export async function listThemes(root: string): Promise<ProjectTheme[]> {
   }
   const themes: ProjectTheme[] = [];
   for (const entry of entries.sort()) {
-    if (entry === PRIMITIVES_FILENAME) continue;
     // Only brand directories serve themes. Facet files and the project
     // files beside the brands are not themes and are skipped here.
     const stem = entry.endsWith(".json") ? entry.slice(0, -".json".length) : entry;

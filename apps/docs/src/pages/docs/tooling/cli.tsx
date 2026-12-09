@@ -40,7 +40,7 @@ const COMMANDS: readonly PropEntry[] = [
     name: "spin primitive",
     badge: "list · expand · copy · diff · update",
     description:
-      "Lists typed primitives, copies a shipped definition into the project, and diffs or updates copied definitions.",
+      "Lists typed primitives and copies a shipped definition into the project.",
     detail: "Actions: list, expand, copy, diff, update. Flags: --root, --url, --format text|json",
   },
   {

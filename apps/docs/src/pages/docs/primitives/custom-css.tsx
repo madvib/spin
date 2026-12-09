@@ -36,9 +36,8 @@ export default function PrimitivesCustomCss(): JSX.Element {
           overrides the shipped definition by name.
         </p>
         <p class={ui({ maxWidth: ch(65) })}>
-          Spin tracks the upstream version in <code class={ui({ textStyle: "code" })}>spin/primitives.json</code>, so{" "}
-          <code class={ui({ textStyle: "code" })}>spin primitive diff</code> and update remain available without overwriting your
-          changes.
+          The copy is plain owned source — no registry, no tracking. Re-copying overwrites it
+          explicitly; git is your diff.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <Code code={SNIPS.copyCmd} lang="bash" title="Copy a shipped primitive" />

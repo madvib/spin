@@ -26,7 +26,6 @@ export {
   INTEGRATION_FILES,
   MANIFEST_GEN_FILENAME,
   PRIMITIVES_DIR,
-  PRIMITIVES_FILENAME,
   STYLES_FILENAME,
   UNO_FILENAME,
   initFiles,
@@ -138,19 +137,10 @@ export {
 export {
   copyProjectPrimitive,
   defaultStylesCss,
-  diffProjectPrimitive,
-  hashPrimitiveSource,
   listProjectPrimitives,
-  readPrimitivesRegistry,
   readProjectPrimitiveFiles,
-  updateProjectPrimitive,
 } from "./primitives.ts";
-export type {
-  PrimitiveDiffResult,
-  PrimitiveRegistry,
-  PrimitiveRegistryEntry,
-  ProjectPrimitiveStatus,
-} from "./primitives.ts";
+export type { ProjectPrimitiveStatus } from "./primitives.ts";
 export {
   ISSUES_REL_PATH,
   IssueAnnotationSchema,

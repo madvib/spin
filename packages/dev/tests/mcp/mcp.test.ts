@@ -131,26 +131,7 @@ describe("the spin MCP server", () => {
     deepStrictEqual(button.origin, "copied");
     deepStrictEqual(button.active, true);
     deepStrictEqual(button.file, copied.file);
-    deepStrictEqual(button.updateAvailable, false);
 
-    const diff = jsonOf(
-      await mcp.callTool({
-        name: "component",
-        arguments: { action: "primitive_diff", name: "button", root: dir },
-      }),
-    ) as { name: string; file: string; modified: boolean; diff: string };
-    deepStrictEqual(diff.name, "button");
-    deepStrictEqual(diff.file, copied.file);
-    deepStrictEqual(diff.modified, false);
-
-    const updated = jsonOf(
-      await mcp.callTool({
-        name: "component",
-        arguments: { action: "primitive_update", name: "button", root: dir },
-      }),
-    ) as { file: string; version: string };
-    deepStrictEqual(updated.file, copied.file);
-    assert(updated.version.length > 0, "the update reports the shipped version");
   });
 
   it("returns utility sections for a project theme", async () => {

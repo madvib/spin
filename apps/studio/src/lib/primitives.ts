@@ -30,7 +30,6 @@ export interface RpcComponent {
   readonly origin?: "shipped" | "copied" | "custom";
   readonly file?: string;
   readonly active?: boolean;
-  readonly updateAvailable?: boolean;
   readonly manifest?: {
     readonly parts: readonly string[];
     readonly slots: readonly string[];
@@ -60,7 +59,6 @@ type ListedEntry = {
   readonly origin?: "shipped" | "copied" | "custom";
   readonly file?: string;
   readonly active?: boolean;
-  readonly updateAvailable?: boolean;
   readonly name: string;
   readonly tags: readonly string[];
   readonly variants: readonly string[];
@@ -104,7 +102,6 @@ export async function listPrimitives(): Promise<readonly RpcComponent[]> {
       ...(entry.origin === undefined ? {} : { origin: entry.origin }),
       ...(entry.file === undefined ? {} : { file: entry.file }),
       ...(entry.active === undefined ? {} : { active: entry.active }),
-      ...(entry.updateAvailable === undefined ? {} : { updateAvailable: entry.updateAvailable }),
       tags: [...entry.tags],
       variants: [...entry.variants],
       reads: [...entry.reads],
@@ -131,18 +128,6 @@ export async function copyPrimitiveCss(
   name: string,
 ): Promise<{ file: string | null; stylesFile: string | null; error: string | null }> {
   return await (await spinClient()).components.copyPrimitive({ name });
-}
-
-export async function diffPrimitiveCss(
-  name: string,
-): Promise<{ name: string; file: string | null; modified: boolean; updateAvailable: boolean; diff: string; error: string | null }> {
-  return await (await spinClient()).components.primitiveDiff({ name });
-}
-
-export async function updatePrimitiveCss(
-  name: string,
-): Promise<{ file: string | null; version: string | null; error: string | null }> {
-  return await (await spinClient()).components.updatePrimitive({ name });
 }
 
 /** One component token a component declares: its path, type, scaffold value. */
