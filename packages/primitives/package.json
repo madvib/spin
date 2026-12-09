@@ -14,10 +14,6 @@
       "default": "./src/primitives/index.ts",
       "types": "./src/primitives/index.ts"
     },
-    "./*": {
-      "default": "./src/primitives/*.ts",
-      "types": "./src/primitives/*.ts"
-    },
     "./definitions": {
       "default": "./src/definitions.ts",
       "types": "./src/definitions.ts"
@@ -29,6 +25,10 @@
     "./catalog": {
       "default": "./src/catalog.ts",
       "types": "./src/catalog.ts"
+    },
+    "./*": {
+      "default": "./src/primitives/*.ts",
+      "types": "./src/primitives/*.ts"
     }
   },
   "scripts": {

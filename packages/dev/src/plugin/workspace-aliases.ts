@@ -38,7 +38,19 @@ async function exportsSubpathEntries(
   const { readFile } = await import("node:fs/promises");
   const { dirname, join } = await import("node:path");
   try {
-    const packageDir = dirname(dirname(packageIndex));
+    // The index depth differs per package (primitives nests two levels),
+    // so the manifest is found by ascent, not by counting directories.
+    let packageDir = dirname(packageIndex);
+    for (;;) {
+      try {
+        await readFile(join(packageDir, "package.json"), "utf8");
+        break;
+      } catch {
+        const parent = dirname(packageDir);
+        if (parent === packageDir) return [];
+        packageDir = parent;
+      }
+    }
     const manifest = JSON.parse(
       await readFile(join(packageDir, "package.json"), "utf8"),
     ) as { exports?: Record<string, { default?: unknown }> };
@@ -163,7 +175,6 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
     spinnaretSrc: `${spinnaretSrc}/`,
     spinnaretIndex: join(spinnaretSrc, "index.ts"),
     primitivesIndex: join(primitivesSrc, "index.ts"),
-    primitiveDefinitions: join(primitivesSrc, "../definitions.ts"),
   };
   const unoCore = join(
     await spinWorkspaceRoot(),
@@ -173,6 +184,7 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
   const generatedEntries = [
     ...(await exportsSubpathEntries(source.componentsIndex, "@spinjs/components")),
     ...(await exportsSubpathEntries(source.themeIndex, "@spinjs/theme")),
+    ...(await exportsSubpathEntries(source.primitivesIndex, "@spinjs/primitives")),
   ].sort((a, b) =>
     (b.find instanceof RegExp ? b.find.source.length : b.find.length) -
     (a.find instanceof RegExp ? a.find.source.length : a.find.length)
@@ -286,11 +298,6 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
       find: "@spinjs/spinnaret",
       replacement: source.spinnaretIndex,
       targets: [source.spinnaretIndex],
-    },
-    {
-      find: "@spinjs/primitives/definitions",
-      replacement: source.primitiveDefinitions,
-      targets: [source.primitiveDefinitions],
     },
     {
       find: "@spinjs/primitives",

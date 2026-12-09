@@ -115,3 +115,25 @@ test("exports-map subpaths resolve ahead of their prefix", async () => {
     "resolve maps to the pipeline module, not src/resolve",
   );
 });
+
+test("primitives subpaths resolve ahead of the primitives prefix", async () => {
+  const entries = await spinAliases();
+  const indexOf = (
+    predicate: (value: typeof entries[number]) => boolean,
+  ): number => entries.findIndex(predicate);
+  const prefix = indexOf((entry) => entry.find === "@spinjs/primitives");
+  assert(prefix > -1, "the primitives prefix still exists");
+  for (const [subpath, file] of [
+    ["@spinjs/primitives/fixtures", "fixtures/index.ts"],
+    ["@spinjs/primitives/definitions", "definitions.ts"],
+    ["@spinjs/primitives/catalog", "catalog.ts"],
+  ]) {
+    const exact = indexOf((entry) => entry.find === subpath);
+    assert(exact > -1, `${subpath} has an exact entry`);
+    assert(exact < prefix, `${subpath} precedes the prefix`);
+    assert(
+      (entries[exact] as { replacement: string }).replacement.endsWith(file),
+      `${subpath} maps to ${file}`,
+    );
+  }
+});
