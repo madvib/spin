@@ -12,10 +12,7 @@ import {
   nearestSuggestion,
   suggestFor,
 } from "@spinjs/build";
-import { describeCatalog } from "@spinjs/preset";
-import { primitiveVariants } from "@spinjs/preset";
-import { animationVariants } from "@spinjs/preset";
-import { parseTokens } from "@spinjs/theme";
+import { FROZEN_FAMILIES, FROZEN_VARIANTS } from "@spinjs/diagnostics";
 
 type ViteOptions = {
   configResolved?: (config: { root: string; command: string }) => void;
@@ -47,16 +44,9 @@ async function fixture(files: Record<string, string>): Promise<string> {
 }
 
 function vocabulary(): Set<string> {
-  const trees = Object.values(designLanguages).flatMap((document) => {
-    const parsed = parseTokens(document as Parameters<typeof parseTokens>[0]);
-    return parsed.ok ? [parsed.tree] : [];
-  });
   return new Set([
-    ...trees.flatMap((tree) =>
-      describeCatalog(tree).flatMap((section) => section.utilities),
-    ),
-    ...primitiveVariants(),
-    ...animationVariants(),
+    ...FROZEN_FAMILIES.flatMap((family) => family.utilities),
+    ...FROZEN_VARIANTS,
   ]);
 }
 

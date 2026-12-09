@@ -16,7 +16,8 @@ import {
 import { factsFor, projectFacts } from "../src/project-vocabulary.ts";
 import { deriveVocabulary } from "../src/vocabulary.ts";
 import { noShortcuts } from "../src/shortcuts.ts";
-import { animationVariants, engineAnswers, variantPrefixes } from "@spinjs/preset";
+import { animationVariants, variantPrefixes } from "@spinjs/preset";
+import { recipeAnswers } from "../src/recipe-answers.ts";
 import { deadClasses } from "@spinjs/build";
 
 /**
@@ -56,22 +57,23 @@ function projectTheme(): ThemeDocument {
   };
 }
 
-test("a class the project's theme produces is not reported", () => {
-  // The step exists only in this project's theme, so only this project's
-  // vocabulary can know it. The languages alone would call it unknown.
-  const facts = factsFor([projectTheme()], engineAnswers([projectTheme()]));
-  deepStrictEqual(reported(facts, "p-72"), []);
+test("a class only the project's theme produces reports as unknown", () => {
+  // The frozen vocabulary derives from the minimal language, so a project-added
+  // step is unknown here. The remedy is the migration itself (a typed call reads
+  // the project theme live) or a project shortcut declaring the name.
+  const facts = factsFor([projectTheme()], recipeAnswers([projectTheme()]));
+  deepStrictEqual(reported(facts, "p-72"), ["p-72"]);
 });
 
 test("a class no theme produces is reported", () => {
   // The same class, against a vocabulary whose themes do not declare the
   // step: nothing generates it, so the rule has to say so.
-  const facts = factsFor(Object.values(designLanguages), engineAnswers(Object.values(designLanguages)));
+  const facts = factsFor(Object.values(designLanguages), recipeAnswers(Object.values(designLanguages)));
   deepStrictEqual(reported(facts, "p-72"), ["p-72"]);
 });
 
 test("a class nothing produces carries no deletion edit and names the exclude remedy", () => {
-  const facts = factsFor(Object.values(designLanguages), engineAnswers(Object.values(designLanguages)));
+  const facts = factsFor(Object.values(designLanguages), recipeAnswers(Object.values(designLanguages)));
   const node: ClassFacts = {
     tag: "div",
     classes: ["p-72"],
@@ -96,7 +98,7 @@ test("a scale step the languages declare is part of the vocabulary", () => {
   // scales at all, so a vocabulary built from it calls every step unknown.
   // TYPE-b: raw type utilities are no longer vocabulary — the named styles
   // are — so the fixture wears `type-body` where it once wore `text-xs`.
-  const facts = factsFor(Object.values(designLanguages), engineAnswers(Object.values(designLanguages)));
+  const facts = factsFor(Object.values(designLanguages), recipeAnswers(Object.values(designLanguages)));
   deepStrictEqual(
     reported(facts, "type-body type-caption gap-2 rounded-md p-3"),
     [],
@@ -110,12 +112,12 @@ test("a composition the project does not declare is unknown", () => {
   // utility (Tailwind vocabulary), not a composition.
   const declared = projectFacts(
     { acme: projectTheme() },
-    engineAnswers([...Object.values(designLanguages), projectTheme()]),
+    recipeAnswers([...Object.values(designLanguages), projectTheme()]),
     new Set(),
     { shortcuts: { stack: ["flex", "flex-col", "gap-4"] }, unreadable: false },
   );
   deepStrictEqual(reported(declared, "stack"), []);
-  const bare = projectFacts({ acme: projectTheme() }, engineAnswers([...Object.values(designLanguages), projectTheme()]), new Set());
+  const bare = projectFacts({ acme: projectTheme() }, recipeAnswers([...Object.values(designLanguages), projectTheme()]), new Set());
   deepStrictEqual(reported(bare, "stack row split cluster"), [
     "stack",
     "row",
@@ -128,7 +130,7 @@ test("a composition the project does not declare is unknown", () => {
 test("with no project theme, the languages' vocabulary applies", () => {
   // A project that has not forked a theme still renders: it serves the
   // languages. The vocabulary is theirs, and only theirs.
-  const facts = projectFacts({}, engineAnswers(Object.values(designLanguages)), new Set());
+  const facts = projectFacts({}, recipeAnswers(Object.values(designLanguages)), new Set());
   deepStrictEqual(reported(facts, "type-body gap-2 rounded-md"), []);
   deepStrictEqual(reported(facts, "my-stack"), ["my-stack"]);
 });
@@ -136,7 +138,7 @@ test("with no project theme, the languages' vocabulary applies", () => {
 test("a class the animation layer defines is part of the vocabulary", () => {
   // `animate-spin` is a real class — the animation package defines it — and
   // a lint that called it unknown would be wrong.
-  const facts = factsFor(Object.values(designLanguages), engineAnswers(Object.values(designLanguages)));
+  const facts = factsFor(Object.values(designLanguages), recipeAnswers(Object.values(designLanguages)));
   deepStrictEqual(reported(facts, "animate-spin animate-fade-in"), []);
 });
 
@@ -144,24 +146,26 @@ test("when nothing can be read, the rule abstains", () => {
   // No theme at all is not a theme with nothing in it: it is a vocabulary
   // nobody could read, and the rule says nothing rather than flag every
   // class in the file.
-  const facts = factsFor([], engineAnswers([]));
+  const facts = factsFor([], recipeAnswers([]));
   deepStrictEqual(reported(facts, "bg-primary p-72 stack-sm"), []);
 });
 
-test("a class the project declares is known beside the languages", () => {
-  // The project's own themes and the languages are one vocabulary: a project
-  // serves the languages it has not forked, so both are in play.
+test("project facts join the frozen vocabulary with project shortcuts", () => {
+  // The languages' frozen names are known; a project-added step is unknown
+  // (the frozen gap); an undeclared name is unknown. Shortcuts the project
+  // declares would join the known set.
   const facts = projectFacts(
     { acme: projectTheme() },
-    engineAnswers([...Object.values(designLanguages), projectTheme()]),
+    recipeAnswers([...Object.values(designLanguages), projectTheme()]),
     new Set(),
   );
-  deepStrictEqual(reported(facts, "p-72 type-body"), []);
+  deepStrictEqual(reported(facts, "type-body"), []);
+  deepStrictEqual(reported(facts, "p-72 type-body"), ["p-72"]);
   deepStrictEqual(reported(facts, "my-stack"), ["my-stack"]);
 });
 
 test("text-text is unknown and carries no deletion edit", () => {
-  const facts = factsFor(Object.values(designLanguages), engineAnswers(Object.values(designLanguages)));
+  const facts = factsFor(Object.values(designLanguages), recipeAnswers(Object.values(designLanguages)));
   deepStrictEqual(reported(facts, "text-text"), ["text-text"]);
   deepStrictEqual(reported(facts, "text-text-muted"), ["text-text-muted"]);
   deepStrictEqual(reported(facts, "border-border"), ["border-border"]);
@@ -186,7 +190,7 @@ test("a removed raw size is unknown while the named style stays known", () => {
   // catalog never names it, so the closed vocabulary reports it like any
   // dead class — while the named styles stay known. The arbitrary hatch
   // (`text-[14px]`) reads the same way it always did.
-  const facts = factsFor(Object.values(designLanguages), engineAnswers(Object.values(designLanguages)));
+  const facts = factsFor(Object.values(designLanguages), recipeAnswers(Object.values(designLanguages)));
   deepStrictEqual(reported(facts, "text-[14px] text-[15px]"), [
     "text-[14px]",
     "text-[15px]",
@@ -206,7 +210,7 @@ test("the oracle derives what both surfaces used to derive by hand", async () =>
   // read, the same values map, catalog/primitive/animation membership) —
   // if the sets differ on move day, the move is wrong, not the test.
   const documents = Object.values(designLanguages);
-  const answers = engineAnswers(documents);
+  const answers = recipeAnswers(documents);
   const trees = documents.flatMap((document) => {
     const parsed = parseTokens(document);
     return parsed.ok ? [parsed.tree] : [];

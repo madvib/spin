@@ -10,7 +10,7 @@ import {
   type ClassFacts,
   type Facts,
 } from "../src/core.ts";
-import { engineAnswers } from "@spinjs/preset";
+import { recipeAnswers } from "../src/recipe-answers.ts";
 import { fallbackAnswers } from "../src/engine-types.ts";
 import { factsFor } from "../src/project-vocabulary.ts";
 import { factsForFile, forgetFacts, judgedRoot } from "../src/provider.ts";
@@ -65,7 +65,7 @@ const TABLE = JSON.stringify({
 test("a class the project declares passes while undeclared classes are reported", async () => {
   const facts = factsFor(
     Object.values(designLanguages),
-    engineAnswers(Object.values(designLanguages)),
+    recipeAnswers(Object.values(designLanguages)),
     new Set(),
     readProjectShortcutsFile(await themesDir(TABLE)),
   );
@@ -74,7 +74,7 @@ test("a class the project declares passes while undeclared classes are reported"
 test("a class the project does not declare is still reported", async () => {
   const facts = factsFor(
     Object.values(designLanguages),
-    engineAnswers(Object.values(designLanguages)),
+    recipeAnswers(Object.values(designLanguages)),
     new Set(),
     readProjectShortcutsFile(await themesDir(TABLE)),
   );
@@ -87,7 +87,7 @@ test("a bare composition name the project does not declare is unknown", () => {
   // when the adapter supplies token offsets.
   const facts = factsFor(
     Object.values(designLanguages),
-    engineAnswers(Object.values(designLanguages)),
+    recipeAnswers(Object.values(designLanguages)),
     new Set(),
     noShortcuts(),
   );
@@ -115,7 +115,7 @@ test("a shortcut that spends a class the theme cannot make is reported", async (
   // and that is worth saying where the shortcut is used.
   const facts = factsFor(
     Object.values(designLanguages),
-    engineAnswers(Object.values(designLanguages)),
+    recipeAnswers(Object.values(designLanguages)),
     new Set(),
     readProjectShortcutsFile(
       await themesDir(JSON.stringify({ stack: "flex flex-col gap-72" })),
@@ -206,7 +206,7 @@ test("an empty shortcut reports its own error on the class list", async () => {
   const message = `Empty shortcut "mantine-Button-root" in spin/shortcuts.json is forbidden — shortcuts must expand to real Spin utilities. Scope legacy non-Spin files via "include" negations in spin.ts instead.`;
   const facts = factsFor(
     Object.values(designLanguages),
-    engineAnswers(Object.values(designLanguages)),
+    recipeAnswers(Object.values(designLanguages)),
     new Set(),
     readProjectShortcutsFile(
       await themesDir(JSON.stringify({ "mantine-Button-root": "" })),
@@ -233,7 +233,7 @@ test("the rule reports an empty shortcut at the class list instead of standing d
     const seen: { messageId: string; data?: Record<string, string> }[] = [];
     const visit = plugin.rules["closed-vocabulary"].create({
       filename: file,
-      answers: engineAnswers(Object.values(designLanguages)),
+      answers: recipeAnswers(Object.values(designLanguages)),
       report(descriptor) {
         seen.push({ messageId: descriptor.messageId, data: descriptor.data });
       },

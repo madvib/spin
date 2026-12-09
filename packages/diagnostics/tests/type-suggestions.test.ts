@@ -7,7 +7,7 @@ import {
   type Facts,
 } from "../src/core.ts";
 import { factsFor } from "../src/project-vocabulary.ts";
-import { engineAnswers } from "@spinjs/preset";
+import { recipeAnswers } from "../src/recipe-answers.ts";
 import { lintTree, parseFile } from "../src/engine.ts";
 
 /**
@@ -33,7 +33,7 @@ function element(classes: string, tag = "div"): ClassFacts {
 }
 
 function shippedFacts(): Facts {
-  return factsFor(Object.values(designLanguages), engineAnswers(Object.values(designLanguages)));
+  return factsFor(Object.values(designLanguages), recipeAnswers(Object.values(designLanguages)));
 }
 
 test("a removed size utility is unknown with a type-<style> suggestion", () => {
@@ -222,7 +222,7 @@ test("a removed utility is an error with a style suggestion", () => {
     {
       rules: ["closed-vocabulary"],
       semantic: { strictness: "strict", semanticTags: "native" },
-      answers: engineAnswers(Object.values(designLanguages)),
+      answers: recipeAnswers(Object.values(designLanguages)),
     },
     code,
   );

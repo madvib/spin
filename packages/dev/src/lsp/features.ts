@@ -312,6 +312,16 @@ export function hoverAt(
       },
     };
   }
+  // No engine computes declarations for strings anymore; what the frozen
+  // vocabulary still proves is membership, so a known class names its
+  // family instead of showing rules it cannot read.
+  if (facts.utilities.has(found.word) || facts.variants.has(found.word)) {
+    const family = answers.families.find((candidate) => candidate.utilities.includes(found.word));
+    const kind = family === undefined
+      ? "Primitive variant"
+      : `${family.id.slice(0, 1).toUpperCase()}${family.id.slice(1)} utility`;
+    return { contents: { kind: "markdown", value: `**\`${found.word}\`**\n\n${kind}.` } };
+  }
   const suggestion = suggestFor(
     found.word,
     facts.prefixes,

@@ -9,7 +9,7 @@ import { lint } from "../src/service.ts";
 import { createState, handleMessage, type LspState } from "../../dev/src/lsp/server.ts";
 import { completionsAt, hoverAt } from "../../dev/src/lsp/features.ts";
 import { encodeFrame, isRequest, readFrames } from "../../dev/src/lsp/protocol.ts";
-import { engineAnswers } from "@spinjs/preset";
+import { recipeAnswers } from "../src/recipe-answers.ts";
 import { readProjectThemes } from "../src/project.ts";
 import { factsForFile, rootOf } from "../src/provider.ts";
 
@@ -61,7 +61,7 @@ async function fixture(): Promise<{ directory: string; uri: string }> {
 
 /** What the style engine answers for a fixture project. */
 function fixtureAnswers(directory: string) {
-  return engineAnswers([...Object.values(designLanguages), ...Object.values(readProjectThemes(directory))]);
+  return recipeAnswers([...Object.values(designLanguages), ...Object.values(readProjectThemes(directory))]);
 }
 
 /** The published diagnostics a message flow ends with. */
@@ -191,8 +191,8 @@ test("hover resolves a class and suggests for an unknown one", async () => {
     const known = hoverAt(uri, TEXT, 0, TEXT.indexOf("flex") + 1, fixtureAnswers(directory));
     assert(known !== undefined, "a known class hovers");
     assert(
-      known.contents.value.includes("display"),
-      `hover shows the declarations: ${known.contents.value}`,
+      known.contents.value.includes("Layout utility"),
+      `hover names the family: ${known.contents.value}`,
     );
     const unknown = hoverAt(uri, TEXT, 0, TEXT.indexOf("not-a-class") + 1, fixtureAnswers(directory));
     assert(unknown !== undefined, "an unknown class hovers too");
@@ -210,7 +210,7 @@ test("completion names the project vocabulary", async () => {
   try {
     const file = new URL(uri).pathname;
     const root = rootOf(file) ?? "";
-    const facts = factsForFile(file, engineAnswers(Object.values(readProjectThemes(root))));
+    const facts = factsForFile(file, recipeAnswers(Object.values(readProjectThemes(root))));
     assert(facts.readable, "the fixture project reads");
     // The cursor is mid-token: `flex n|` filters the vocabulary to what
     // starts with `n`, and `bg-s|` to what starts with `bg-s`. An empty

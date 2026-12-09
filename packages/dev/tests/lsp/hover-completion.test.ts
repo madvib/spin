@@ -15,8 +15,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "bun:test";
 import { deepStrictEqual, ok } from "node:assert/strict";
-import { engineAnswers } from "@spinjs/preset";
-import { classSitesOf, readProjectThemes } from "@spinjs/diagnostics";
+import { classSitesOf, readProjectThemes, recipeAnswers } from "@spinjs/diagnostics";
 import { designLanguages, editorialLanguage } from "@spinjs/theme";
 import { completionsAt, hoverAt } from "../../src/lsp/features.ts";
 import type { EngineAnswers } from "@spinjs/diagnostics";
@@ -46,7 +45,7 @@ async function project(): Promise<{ root: string; uri: string; vueUri: string; t
 
 /** What the style engine answers for the fixture project, as the server fills them. */
 function answersFor(root: string): EngineAnswers {
-  return engineAnswers([
+  return recipeAnswers([
     ...Object.values(designLanguages),
     ...Object.values(readProjectThemes(root)),
   ]);
@@ -68,13 +67,13 @@ test("hover resolves the class under every class-carrying spelling", async () =>
     for (const line of [`class="bg-primary"`, `classList={{`]) {
       const value = hovered(text, uri, root, line);
       ok(
-        value.includes("background-color"),
+        value.includes("Background utility"),
         `hover shows the declarations in ${line}: ${value}`,
       );
     }
     const value = hovered(vueText, vueUri, root, `:class=`);
     ok(
-      value.includes("background-color"),
+      value.includes("Background utility"),
       `hover shows the declarations in :class=: ${value}`,
     );
   } finally {
@@ -118,7 +117,7 @@ test("hover and completion read classes inside a style bag", async () => {
     const answers = answersFor(root);
     const at = spinText.indexOf("bg-primary") + "bg-".length;
     const hovered = hoverAt(spinUri, spinText, 0, at, answers)?.contents.value;
-    ok(hovered?.includes("background-color"), `hover reads the bag class: ${hovered}`);
+    ok(hovered?.includes("Background utility"), `hover reads the bag class: ${hovered}`);
     deepStrictEqual(
       completionsAt(spinUri, spinText, 0, at, answers).some((item) => item.label === "bg-primary"),
       true,
@@ -147,7 +146,7 @@ test("the shared reader and hover agree on attribute and bag sites", async () =>
       );
       const character = (rows[line] ?? "").indexOf("bg-primary") + "bg-".length;
       const value = hoverAt(uri, text, line, character, answers)?.contents.value;
-      ok(value?.includes("background-color"), `hover reads the ${kind} site: ${value}`);
+      ok(value?.includes("Background utility"), `hover reads the ${kind} site: ${value}`);
     }
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -189,7 +188,7 @@ test("LSP server resolves spin.ts-only projects for diagnostics, hover, and tier
       params: { textDocument: { uri }, position: { line: 0, character: atBg } },
     });
     const hoverVal = (hovered[0] as { result?: { contents?: { value?: string } } })?.result?.contents?.value ?? "";
-    ok(hoverVal.includes("background-color"), `hover resolves CSS from spin.ts: ${hoverVal}`);
+    ok(hoverVal.includes("Background utility"), `hover resolves CSS from spin.ts: ${hoverVal}`);
 
     const atFlex = text.indexOf("flex") + 2;
     const completed = await handleMessage(state, {

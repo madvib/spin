@@ -23,8 +23,10 @@ function splitTokens(
 import type { AttrValue, Node } from "@spinjs/components/runtime";
 import { relative } from "node:path";
 import type { UserShortcuts } from "@unocss/core";
-import { engineAnswers } from "@spinjs/preset";
+
 import {
+  fallbackAnswers,
+  recipeAnswers,
   checkAppShortcutTiers,
   classifyStrictToken,
   coreName,
@@ -133,7 +135,12 @@ export async function analyzeStrictClasses(
     const parsed = parseTokens(document as Parameters<typeof parseTokens>[0]);
     return parsed.ok ? [parsed.tree] : [];
   });
-  const answers = engineAnswers(Object.values(input.themes));
+  // No readable themes, no vocabulary: with nothing served even `flex`
+  // generates nothing, so every class is dead. The frozen vocabulary
+  // assumes the minimal language underneath; with no themes there is none.
+  const answers = trees.length === 0
+    ? fallbackAnswers()
+    : recipeAnswers(Object.values(input.themes));
   const oracle = deriveVocabulary({
     trees,
     answers,

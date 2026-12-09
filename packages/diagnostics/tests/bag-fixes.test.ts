@@ -9,12 +9,11 @@
 
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import { applyFixes, lintFiles } from "@spinjs/diagnostics";
-import { engineAnswers } from "@spinjs/preset";
+import { applyFixes, lintFiles, recipeAnswers } from "@spinjs/diagnostics";
 import { designLanguages } from "@spinjs/theme";
 
 const UNKNOWN = "zzz-parity-missing";
-const answers = engineAnswers(Object.values(designLanguages));
+const answers = recipeAnswers(Object.values(designLanguages));
 
 /** The findings a staged source produces. */
 async function findingsFor(file: string, code: string) {

@@ -13,10 +13,9 @@
 
 import { createRequire } from "node:module";
 import { z } from "zod";
-import { engineAnswers } from "@spinjs/preset";
 import { loadSpinIntegration, cachedIntegration } from "@spinjs/server/project";
 import type { EngineAnswers } from "@spinjs/diagnostics";
-import { readProjectThemes } from "@spinjs/diagnostics";
+import { readProjectThemes, recipeAnswers } from "@spinjs/diagnostics";
 import {
   actionsFor,
   completionsAt,
@@ -271,7 +270,7 @@ async function answersFor(state: LspState): Promise<EngineAnswers> {
         : {}),
       ...readProjectThemes(state.root),
     };
-    state.answers = engineAnswers(Object.values(themes));
+    state.answers = recipeAnswers(Object.values(themes));
   }
   return state.answers;
 }

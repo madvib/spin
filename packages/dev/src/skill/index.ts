@@ -5,7 +5,7 @@
  * carries the method for authoring Spin UI — primitives first, utilities for
  * layout, statechart machines for interaction, the linter to close the loop —
  * and `references/primitives.md` carries the exact closed vocabulary, emitted
- * from the manifest so a primitive added to the rules appears in the file
+ * from the recipes catalog so a primitive added to the definitions appears in the file
  * without anyone editing prose.
  *
  * `renderSkill` rebuilds the checklist section of a template from the theme's

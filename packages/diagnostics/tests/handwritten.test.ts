@@ -3,8 +3,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import plugin from "../src/index.ts";
-import { engineAnswers } from "@spinjs/preset";
+import plugin, { recipeAnswers } from "../src/index.ts";
 import { designLanguages } from "@spinjs/theme";
 import { type GateNode, renderMessage } from "../src/rules.ts";
 import { lint, type LintOptions } from "../src/service.ts";
@@ -76,7 +75,7 @@ function reportsFor(node: GateNode): Report[] {
   const rule = plugin.rules["no-handwritten-tokens"];
   const reports: Report[] = [];
   const visit = rule.create({
-    answers: engineAnswers(Object.values(designLanguages)),
+    answers: recipeAnswers(Object.values(designLanguages)),
     report(descriptor) {
       reports.push({ messageId: descriptor.messageId, data: descriptor.data });
     },
@@ -106,7 +105,7 @@ test("the message names the token, not the variable", () => {
   const rule = plugin.rules["no-handwritten-tokens"];
   const seen: string[] = [];
   const visit = rule.create({
-    answers: engineAnswers(Object.values(designLanguages)),
+    answers: recipeAnswers(Object.values(designLanguages)),
     report(descriptor) {
       seen.push(
         renderMessage(rule.meta, {
