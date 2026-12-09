@@ -15,7 +15,7 @@ import { exampleSources } from "@spinjs/components/examples";
 import "@spinjs/components/examples";
 import { examplesFor, primitiveContracts, primitiveElements } from "@spinjs/preset";
 import { ch, cx, em, ui } from "@spinjs/spinnaret/runtime";
-import { badge, breadcrumbs, button } from "@spinjs/primitives";
+import { badge, breadcrumbs, button, table } from "@spinjs/primitives";
 import { tokens } from "@spinjs/theme/tokens";
 
 const MACHINE_SOURCES = exampleSources();
@@ -48,7 +48,7 @@ const GALLERY_VIGNETTES: Readonly<Record<string, string>> = {
   toast: `<div class="${ui({ display: "flex", width: tokens.spacing[60], alignItems: "center", justifyContent: "between", gap: tokens.spacing[2], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2], boxShadow: tokens.shadow.md })}"><div class="${ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}"><span class="${icon("check", { size: "sm" })} text-semantic-success"></span><span class="${ui({ textStyle: "caption-emphasized" })}">Theme published</span></div><span class="${ui({ textStyle: "caption", color: tokens.color.text_muted })}">Undo</span></div>`,
   "floating-panel": `<div class="${ui({ width: tokens.spacing[56], overflow: "hidden", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, boxShadow: tokens.shadow.md })}"><div class="${ui({ display: "flex", alignItems: "center", justifyContent: "between", borderBottomWidth: tokens.border.width, borderBottomStyle: "solid", borderColor: tokens.color.border, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2] })}"><span class="${ui({ textStyle: "caption-emphasized" })}">Inspector</span><span class="${icon("close", { size: "sm" })} text-muted"></span></div><div class="${ui({ padding: tokens.spacing[3], textStyle: "caption", color: tokens.color.text_muted })}">Draggable, resizable workspace tool window.</div></div>`,
   breadcrumbs: `<nav aria-label="Breadcrumb"><ol class="${breadcrumbs().root}"><li><a href="#actions">Workspace</a></li><li><a href="#actions">Billing</a></li><li aria-current="page">Invoices</li></ol></nav>`,
-  table: `<table class="${ui({ width: "full", textStyle: "caption" })}"><thead><tr><th>Service</th><th>Status</th></tr></thead><tbody><tr><td>api-edge</td><td><badge class="${badge({ tone: "primary" })}">Healthy</badge></td></tr><tr><td>worker</td><td>24ms</td></tr></tbody></table>`,
+  table: `<table class="${cx(table({}), ui({ width: "full", textStyle: "caption" }))}"><thead><tr><th>Service</th><th>Status</th></tr></thead><tbody><tr><td>api-edge</td><td><badge class="${badge({ tone: "primary" })}">Healthy</badge></td></tr><tr><td>worker</td><td>24ms</td></tr></tbody></table>`,
   pagination: `<div class="${ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[1] })}"><button type="button" class="${button({})}"><span class="${icon("chevron-left", { size: "sm" })}"></span></button><button type="button" class="${button({})}">1</button><button type="button" class="${button({})}">2</button><button type="button" class="${button({})}">3</button><button type="button" class="${button({})}"><span class="${icon("chevron-right", { size: "sm" })}"></span></button></div>`,
 };
 

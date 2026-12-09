@@ -41,7 +41,7 @@ import { tokenValue } from "../lib/overview.ts";
 import { TokenGroupNav } from "./themes.tsx";
 import { cx, em, mix, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { badge, button, swatch } from "@spinjs/primitives";
+import { badge, button, swatch, table } from "@spinjs/primitives";
 
 const JUMP_LINK =
   "bare flex min-w-0 rounded-sm px-2 py-1 type-caption text-muted no-underline hover:bg-surface-sunken";
@@ -307,7 +307,7 @@ function ContrastTable(props: {
           })}
         >
           <table
-            class={ui({ margin: 0, width: "full", borderCollapse: "collapse", textAlign: "left" })}
+            class={cx(table({}), ui({ margin: 0, width: "full", borderCollapse: "collapse", textAlign: "left" }))}
           >
             <thead>
               <tr

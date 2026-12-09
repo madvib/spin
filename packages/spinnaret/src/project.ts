@@ -74,7 +74,7 @@ export const toStyleValue = (value: CallValue | MixValue): StyleValue | null => 
   }
   if (!isValueObject(record)) return null;
   if (typeof record["token"] === "string") return { token: record["token"] } as StyleValue;
-  for (const unit of ["pct", "rem", "em", "vw", "vh", "ch"] as const) {
+  for (const unit of ["pct", "rem", "em", "vw", "vh", "dvh", "ch"] as const) {
     if (typeof record[unit] === "number") return { [unit]: record[unit] } as StyleValue;
   }
   if (typeof record["text"] === "string") return { text: record["text"] } as StyleValue;

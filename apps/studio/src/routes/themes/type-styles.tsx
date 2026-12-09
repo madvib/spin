@@ -26,7 +26,7 @@ import { Badge, ConcernPage, Section } from "../../components/Concern.tsx";
 import { ELEMENT_SPECIMENS } from "./type-shared.ts";
 import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/primitives";
+import { button, table } from "@spinjs/primitives";
 
 function styleSpecimen(group: StyleGroup): Record<string, string> {
   const out: Record<string, string> = {};
@@ -182,7 +182,7 @@ export default function TypeStylesPage() {
         info="Which style each HTML element reads."
       >
         <div class={ui({ overflow: "auto" })}>
-          <table>
+          <table class={table({})}>
             <thead>
               <tr>
                 <th>Element</th>

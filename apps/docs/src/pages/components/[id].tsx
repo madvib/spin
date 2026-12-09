@@ -28,7 +28,7 @@ import { ExampleRow } from "../../playground/example-row.tsx";
 /** A machine or controller export, read off the library namespace. */
 import { ch, cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/primitives";
+import { button, table } from "@spinjs/primitives";
 interface ComponentHandle {
   readonly fields?: readonly string[];
   readonly events?: Readonly<Record<string, { readonly on: string }>>;
@@ -286,7 +286,7 @@ export default function ComponentPage(): JSX.Element {
               >
                 <table
                   class={cx(
-                    "table-wrap",
+                    table({ wrap: "true" }),
                     ui({ width: "full", borderCollapse: "collapse", textAlign: "left" }),
                   )}
                 >
@@ -405,7 +405,7 @@ function PrevNextNav(props: { prev?: string; next?: string }): JSX.Element {
 function ClassTable(props: { classes: readonly ClassDoc[] }): JSX.Element {
   return (
     <table
-      class={cx("table-wrap", ui({ width: "full", borderCollapse: "collapse", textAlign: "left" }))}
+      class={cx(table({ wrap: "true" }), ui({ width: "full", borderCollapse: "collapse", textAlign: "left" }))}
     >
       <thead>
         <tr
@@ -614,7 +614,7 @@ function MachineDetail(props: { name: string; prev?: string; next?: string }): J
             >
               <table
                 class={cx(
-                  "table-wrap",
+                  table({ wrap: "true" }),
                   ui({ width: "full", borderCollapse: "collapse", textAlign: "left" }),
                 )}
               >
@@ -676,7 +676,7 @@ function MachineDetail(props: { name: string; prev?: string; next?: string }): J
             >
               <table
                 class={cx(
-                  "table-wrap",
+                  table({ wrap: "true" }),
                   ui({ width: "full", borderCollapse: "collapse", textAlign: "left" }),
                 )}
               >
@@ -745,7 +745,7 @@ function MachineDetail(props: { name: string; prev?: string; next?: string }): J
           >
             <table
               class={cx(
-                "table-wrap",
+                table({ wrap: "true" }),
                 ui({ width: "full", borderCollapse: "collapse", textAlign: "left" }),
               )}
             >

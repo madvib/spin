@@ -44,7 +44,7 @@ import { WorkbenchShell, type WorkbenchTab } from "../../components/WorkbenchShe
 import { ComponentNav } from "../components.tsx";
 import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { badge, button } from "@spinjs/primitives";
+import { badge, button, table } from "@spinjs/primitives";
 
 const NARROW_COMPONENTS: Readonly<Record<string, true>> = {
   "component-mode-picker": true,
@@ -455,12 +455,15 @@ export default function ComponentPage() {
                 aria-label="Classes and tags"
               >
                 <table
-                  class={ui({
-                    margin: 0,
-                    width: "full",
-                    borderCollapse: "collapse",
-                    textAlign: "left",
-                  })}
+                  class={cx(
+                    table({}),
+                    ui({
+                      margin: 0,
+                      width: "full",
+                      borderCollapse: "collapse",
+                      textAlign: "left",
+                    }),
+                  )}
                 >
                   <thead>
                     <tr

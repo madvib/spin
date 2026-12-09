@@ -12,6 +12,7 @@ import { type TocRow } from "@spinjs/components/toc";
 import { DOCS_GROUPS, docsPageContext } from "../shell/nav.ts";
 import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
+import { prose } from "@spinjs/primitives";
 
 export function DocsRail(props: { onSelect?: () => void }): JSX.Element {
   const location = useLocation();
@@ -227,13 +228,16 @@ export function DocsLayout(props: RouteSectionProps): JSX.Element {
         })}
       >
         <div
-          class={ui({
-            minWidth: 0,
-            flex: 1,
-            maxWidth: tokens.breakpoint.md,
-            paddingInline: { base: tokens.spacing[6], md: tokens.spacing[10] },
-            paddingBlock: { base: tokens.spacing[10], md: tokens.spacing[12] },
-          })}
+          class={cx(
+            prose(),
+            ui({
+              minWidth: 0,
+              flex: 1,
+              maxWidth: tokens.breakpoint.md,
+              paddingInline: { base: tokens.spacing[6], md: tokens.spacing[10] },
+              paddingBlock: { base: tokens.spacing[10], md: tokens.spacing[12] },
+            }),
+          )}
         >
           {props.children}
 
