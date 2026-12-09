@@ -9,11 +9,13 @@
 
 import { aliasTarget, contrastRatio, themeModes, valuesInMode } from "@spinjs/theme";
 import type { TokenTree } from "@spinjs/theme";
+import { ui } from "@spinjs/spinnaret/runtime";
+import { tokens } from "@spinjs/theme/tokens";
 import { analyzeTheme, declaredModes } from "./theme.ts";
 import { groupTokens, toPx } from "./tokens.ts";
 import type { TokenRow } from "./tokens.ts";
 
-/** `paint` is written out every time: the scanner reads source, not runtime strings. */
+/** `paint` is the readable name; `chipPaintClass` maps it to the compiled class. */
 interface ChipSpec {
   readonly path: string;
   readonly paint: string;
@@ -66,6 +68,33 @@ const SURFACE_STEPS: readonly ChipSpec[] = [
   },
 ];
 
+/**
+ * What each chip paint compiles to, evaluated once.
+ *
+ * Paints stay readable names in the data (the scanner reads these call
+ * sites, not the table), and the chip behind each name wears the theme's
+ * live value through its variable — the same value the hex beside it
+ * resolves.
+ */
+const CHIP_PAINT: Record<string, string> = {
+  "bg-primary": ui({ backgroundColor: tokens.color.primary }),
+  "bg-secondary": ui({ backgroundColor: tokens.color.secondary }),
+  "bg-accent": ui({ backgroundColor: tokens.color.accent }),
+  "bg-link": ui({ backgroundColor: tokens.color.link }),
+  "bg-semantic-success": ui({ backgroundColor: tokens.color.semantic.success }),
+  "bg-semantic-warning": ui({ backgroundColor: tokens.color.semantic.warning }),
+  "bg-semantic-error": ui({ backgroundColor: tokens.color.semantic.error }),
+  "bg-semantic-info": ui({ backgroundColor: tokens.color.semantic.info }),
+  "bg-surface": ui({ backgroundColor: tokens.color.surface }),
+  "bg-surface-raised": ui({ backgroundColor: tokens.color.surface_raised }),
+  "bg-surface-sunken": ui({ backgroundColor: tokens.color.surface_sunken }),
+};
+
+/** The class a chip paint wears. Unknown paints render unfilled. */
+export function chipPaintClass(paint: string): string {
+  return CHIP_PAINT[paint] ?? "";
+}
+
 /** One face slot the overview can draw, when the theme declares it. */
 export interface Face {
   readonly slot: string;
@@ -79,25 +108,21 @@ export interface Face {
 const FACE_SLOTS: readonly Omit<Face, "stack">[] = [
   {
     slot: "heading",
-    paint: "type-heading",
+    paint: "heading",
     role: "Headings, and anything that leads",
   },
-  { slot: "body", paint: "type-body", role: "Paragraphs, and UI copy" },
-  { slot: "sans", paint: "type-body", role: "The default face" },
-  { slot: "serif", paint: "type-quote", role: "Long-form editorial text" },
+  { slot: "body", paint: "body", role: "Paragraphs, and UI copy" },
+  { slot: "sans", paint: "body", role: "The default face" },
+  { slot: "serif", paint: "quote", role: "Long-form editorial text" },
   {
     slot: "mono",
-    paint: "type-code",
+    paint: "code",
     role: "Code, identifiers, tabular figures",
   },
 ];
 
 /** What a token is worth in a mode, references followed. Undefined on a loop. */
-export function tokenValue(
-  tree: TokenTree,
-  mode: string,
-  path: string,
-): string | undefined {
+export function tokenValue(tree: TokenTree, mode: string, path: string): string | undefined {
   const effective = valuesInMode(tree, mode);
   const seen = new Set<string>();
   let cursor = path;
@@ -106,9 +131,8 @@ export function tokenValue(
     seen.add(cursor);
     const raw = effective.get(cursor);
     if (raw === undefined) return undefined;
-    const value = typeof raw === "string" || typeof raw === "number"
-      ? String(raw)
-      : JSON.stringify(raw);
+    const value =
+      typeof raw === "string" || typeof raw === "number" ? String(raw) : JSON.stringify(raw);
     const target = aliasTarget(value);
     if (target === null) return value;
     cursor = target;
@@ -124,10 +148,7 @@ export function tokenValue(
  * data. The studio's own rule, and the reason the palette paints its swatches
  * the same way.
  */
-export function actingColour(
-  tree: TokenTree,
-  mode: string,
-): string | undefined {
+export function actingColour(tree: TokenTree, mode: string): string | undefined {
   return tokenValue(tree, mode, "color.primary");
 }
 
@@ -143,11 +164,7 @@ const INK_FOR: Readonly<Record<string, string>> = {
 };
 
 /** The specs this theme declares, each with the value it is worth now. */
-function resolve(
-  text: string,
-  mode: string,
-  specs: readonly ChipSpec[],
-): Chip[] {
+function resolve(text: string, mode: string, specs: readonly ChipSpec[]): Chip[] {
   const tree = analyzeTheme(text).tree;
   if (tree === undefined) return [];
   const out: Chip[] = [];
@@ -162,7 +179,7 @@ function resolve(
       const text = tokenValue(tree, mode, "color.text") ?? "#111111";
       const candidates = [text, "#ffffff", "#111111"];
       ink = candidates.reduce((best, candidate) =>
-        contrastRatio(candidate, value) > contrastRatio(best, value) ? candidate : best
+        contrastRatio(candidate, value) > contrastRatio(best, value) ? candidate : best,
       );
     }
     out.push({ ...spec, value, ink });
@@ -221,16 +238,12 @@ const STEPS_PER_CARD = 3;
 export function spaceSteps(text: string, mode: string): TokenRow[] {
   const tree = analyzeTheme(text).tree;
   if (tree === undefined) return [];
-  const scale = groupTokens(tree, [["spacing"]], mode).filter((row) =>
-    (toPx(row.value) ?? 0) > 0
-  );
+  const scale = groupTokens(tree, [["spacing"]], mode).filter((row) => (toPx(row.value) ?? 0) > 0);
   if (scale.length <= STEPS_PER_CARD) return scale;
   const first = scale[0];
   const middle = scale[Math.floor(scale.length / 2)];
   const last = scale[scale.length - 1];
-  return [first, middle, last].filter((row): row is TokenRow =>
-    row !== undefined
-  );
+  return [first, middle, last].filter((row): row is TokenRow => row !== undefined);
 }
 
 /** The utility a duration row plays: `motion.duration.base` → `duration-base`. */
@@ -256,9 +269,7 @@ export interface ElementSample {
 const ELEMENT_SAMPLES = 3;
 
 /** One row from each of the first few components that have examples to give. */
-export function elementSamples(
-  components: readonly ExampleSource[],
-): ElementSample[] {
+export function elementSamples(components: readonly ExampleSource[]): ElementSample[] {
   const out: ElementSample[] = [];
   for (const component of components) {
     const row = component.examples?.rows[0];

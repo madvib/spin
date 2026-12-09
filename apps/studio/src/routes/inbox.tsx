@@ -6,7 +6,7 @@ import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import { spinClient } from "../lib/client.ts";
 import { cx, em, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button, join, card } from "@spinjs/primitives";
+import { badge, button, join, card } from "@spinjs/primitives";
 
 interface IssueAnnotation {
   readonly selector: string;
@@ -208,7 +208,9 @@ export default function InboxPage() {
                       })}
                     >
                       <span>{item.title}</span>
-                      <badge class={item.status === "open" ? "badge-warning" : "badge-success"}>
+                      <badge
+                        class={badge({ tone: item.status === "open" ? "warning" : "success" })}
+                      >
                         {item.status}
                       </badge>
                     </card-title>

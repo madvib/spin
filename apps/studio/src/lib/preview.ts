@@ -31,9 +31,7 @@ function previewTargets(): HTMLElement[] {
   if (typeof document === "undefined") return [];
   const host = document.querySelector<HTMLElement>("[data-spin-preview][data-theme]");
   const specimens = Array.from(
-    document.querySelectorAll<HTMLElement>(
-      "[data-spin-preview] [data-studio-specimen]",
-    ),
+    document.querySelectorAll<HTMLElement>("[data-spin-preview] [data-studio-specimen]"),
   );
   return host === null ? specimens : [host, ...specimens];
 }
@@ -72,7 +70,6 @@ export interface PreviewFailure {
 export interface PreviewKey {
   readonly tree: unknown;
   readonly name: string;
-  readonly markup?: string;
   readonly text: string;
 }
 
@@ -84,14 +81,9 @@ export interface PreviewKey {
  * while leaving every specimen unstyled. No key, no fetch, no banner: the
  * last good stylesheet stays until the registry answers and the key lands.
  */
-export function previewKey(
-  text: string,
-  name: string,
-  tree: unknown,
-  markup?: string,
-): PreviewKey | undefined {
+export function previewKey(text: string, name: string, tree: unknown): PreviewKey | undefined {
   if (text.trim() === "") return undefined;
-  return { tree, name, markup, text };
+  return { tree, name, text };
 }
 
 /**
@@ -109,38 +101,7 @@ export function previewKey(
 export async function previewCssSafely(
   text: string,
   name: string,
-  markup?: string,
 ): Promise<string | PreviewFailure> {
-  const out = await (await spinClient()).preview.css({ text, name, markup });
+  const out = await (await spinClient()).preview.css({ text, name });
   return out.error !== null ? { error: out.error } : out.css;
-}
-
-/**
- * The declarations a set of utilities resolve to, read out of a stylesheet.
- *
- * Still a string read rather than a query: the daemon returns CSS and the
- * utilities route asks what it says. A structured answer per utility would be
- * a better shape, but that is a contract change and this is a move.
- */
-export function cssDeclarations(
-  css: string,
-  utilities: string[],
-): Map<string, string> {
-  const bodies = new Map<string, string>();
-  for (const match of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    const selector = match[1].trim();
-    const body = match[2].trim().replace(/\s+/g, " ");
-    const name = selector
-      .split(",")[0]
-      .trim()
-      .replace(/^\./, "")
-      .replace(/\\(.)/g, "$1");
-    if (!bodies.has(name)) bodies.set(name, body);
-  }
-  const out = new Map<string, string>();
-  for (const utility of utilities) {
-    const body = bodies.get(utility);
-    if (body !== undefined) out.set(utility, body);
-  }
-  return out;
 }

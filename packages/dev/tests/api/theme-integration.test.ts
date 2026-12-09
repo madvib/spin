@@ -72,10 +72,10 @@ const removeToken = (text: string, path: string[]) =>
     { text, path },
   );
 
-const preview = (text: string, name: string, markup?: string) =>
+const preview = (text: string, name: string) =>
   clientFor<{ css: string; error: string | null }>(
     `/preview/css`,
-    { text, name, markup },
+    { text, name },
   );
 
 describe("the theme surface over RPC, against the fixture app", () => {
@@ -118,11 +118,7 @@ describe("the theme surface over RPC, against the fixture app", () => {
       true,
       "a project file reads as a document",
     );
-    const out = await preview(
-      read.text as string,
-      "acme",
-      "<button>x</button>",
-    );
+    const out = await preview(read.text as string, "acme");
     deepStrictEqual(out.error, null, "and generates a stylesheet");
     deepStrictEqual(
       out.css.includes('data-theme="acme"'),
@@ -190,61 +186,22 @@ describe("the theme surface over RPC, against the fixture app", () => {
     );
   });
 
-  it("generates a stylesheet that carries the primitives it is shown", async () => {
-    // The preview is not a list of utilities: it scans the markup it renders,
-    // same as a real application, so the primitives layer is present.
+  it("carries the theme's full variables under its name", async () => {
+    // Specimens render through their own sheets; the preview sheet gives
+    // them values to read. The full tree ships unpruned — the explorer
+    // reads every token — under the theme's own data-theme scope.
     const text = (await themeText("acme")).text as string;
-    const out = await preview(
-      text,
-      "acme",
-      `<badge class="badge-accent">x</badge><button>y</button>`,
-    );
+    const out = await preview(text, "acme");
     deepStrictEqual(out.error, null, "the stylesheet generates");
     deepStrictEqual(
-      out.css.includes("badge"),
+      out.css.includes("--shadow-control-hover:"),
       true,
-      "the badge rule is in the sheet",
+      "the theme's own hover shadow token ships",
     );
     deepStrictEqual(
       out.css.includes('data-theme="acme"'),
       true,
-      "the theme's own name scopes the variables",
-    );
-  });
-
-  it("carries the primitives' rules, scoped, for markup that never spells them", async () => {
-    // The pane's own controls are the project theme's controls on every
-    // route. Generated from markup alone, the sheet changed with the page:
-    // the overview's buttons hovered on the studio's rules because no sample
-    // there spelled `button`. The primitives' vocabulary is scanned on every
-    // generation, and element rules take the host scope like utilities do.
-    const text = (await themeText("acme")).text as string;
-    const out = await preview(text, "acme", "<div>hi</div>");
-    deepStrictEqual(out.error, null, "the stylesheet generates");
-    deepStrictEqual(
-      out.css.includes(":where([data-spin-preview]) :is(button"),
-      true,
-      "the button rule rides along under the host scope",
-    );
-    deepStrictEqual(
-      out.css.includes("--shadow-control-hover:"),
-      true,
-      "and the theme's own hover shadow token ships",
-    );
-  });
-
-  it("scopes preview utilities under the preview host", async () => {
-    // The preview sheet is injected into the studio's own document, so its
-    // utilities must not restyle the chrome around it: a studio row using
-    // grid-cols-4 lost its responsive variant to the preview's own later
-    // grid-cols-4, which is the same specificity winning by order.
-    const text = (await themeText("acme")).text as string;
-    const out = await preview(text, "acme", "<div>hi</div>");
-    deepStrictEqual(out.error, null, "the stylesheet generates");
-    deepStrictEqual(
-      out.css.includes(":where([data-spin-preview]) .grid-cols-4"),
-      true,
-      "utilities carry the host scope",
+      "scoped to its own name",
     );
   });
 
@@ -263,7 +220,7 @@ describe("the theme surface over RPC, against the fixture app", () => {
     );
     setOverlay({ acme: JSON.parse(JSON.stringify(red)) });
     try {
-      const out = await preview(text, "acme", "<div>hi</div>");
+      const out = await preview(text, "acme");
       deepStrictEqual(out.error, null, "the stylesheet generates");
       deepStrictEqual(
         out.css.includes("--color-primary: #b91c1c") === false,

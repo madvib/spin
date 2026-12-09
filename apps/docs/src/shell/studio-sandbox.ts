@@ -2,30 +2,31 @@
  * Browser-side Studio RPC host for static deployments (`/__spin/jibe-studio/`).
  *
  * Answers `studio-bridge.js` MessageChannel calls entirely in memory using
- * `@spinjs/theme`, `@spinjs/preset`, and `@unocss/core` so `/studio` boots and
- * edits live on static hosts (Cloudflare Pages) with no Node daemon.
+ * `@spinjs/theme` (plus the preset's example and component tables) so
+ * `/studio` boots and edits live on static hosts (Cloudflare Pages) with no
+ * Node daemon.
  */
-import { createGenerator } from "@unocss/core";
-import {
-  componentExamples,
-  primitiveComponents,
-  spinPreset,
-} from "@spinjs/preset";
+import { componentExamples, primitiveComponents } from "@spinjs/preset";
 import {
   demoPalettes,
   demoSpacings,
   designLanguages,
+  expandExtends,
+  generateThemeCss,
   isDesignLanguage,
+  judgeComposedTree,
   parseDocument,
   parseTokens,
   removeToken,
   renameToken,
   setToken,
   themeGates,
+  themeModes,
   treeToJson,
   type Mode,
   type ThemeDocument,
 } from "@spinjs/theme";
+import { documentDefaults, fontFaces, readFonts } from "@spinjs/theme/base";
 
 interface StudioBridgeCall {
   readonly id: number;
@@ -37,18 +38,9 @@ export function attachStudioSandbox(
   getFrame: () => HTMLIFrameElement | undefined,
   getInitialLanguage: () => string,
 ): { readonly onLoad: () => void; readonly dispose: () => void } {
-  const initialLang = isDesignLanguage(getInitialLanguage())
-    ? getInitialLanguage()
-    : "editorial";
+  const initialLang = isDesignLanguage(getInitialLanguage()) ? getInitialLanguage() : "editorial";
   const themes = new Map<string, string>([
-    [
-      "acme",
-      JSON.stringify(
-        designLanguages[initialLang as keyof typeof designLanguages],
-        null,
-        2,
-      ),
-    ],
+    ["acme", JSON.stringify(designLanguages[initialLang as keyof typeof designLanguages], null, 2)],
   ]);
   let activeTheme = "acme";
   let connected = false;
@@ -61,10 +53,7 @@ export function attachStudioSandbox(
       origin: "brand" as const,
     }));
 
-  const handleCall = async (
-    path: string,
-    input: Record<string, unknown>,
-  ): Promise<unknown> => {
+  const handleCall = async (path: string, input: Record<string, unknown>): Promise<unknown> => {
     switch (path) {
       case "project/current":
       case "project/detect":
@@ -168,11 +157,7 @@ export function attachStudioSandbox(
         const text = String(input["text"] ?? "{}");
         const parsed = parseTokens(text);
         if (!parsed.ok) return { error: parsed.error, code: null, text: null };
-        const res = renameToken(
-          parsed.tree,
-          input["from"] as string[],
-          input["to"] as string[],
-        );
+        const res = renameToken(parsed.tree, input["from"] as string[], input["to"] as string[]);
         if (!res.ok) return { error: res.detail, code: res.code, text: null };
         return { error: null, code: null, text: treeToJson(res.tree) };
       }
@@ -180,17 +165,27 @@ export function attachStudioSandbox(
         const name = String(input["name"] ?? activeTheme);
         const text = String(input["text"] ?? "{}");
         try {
-          const document = JSON.parse(text) as ThemeDocument;
-          const generator = await createGenerator({
-            outputToCssLayers: {
-              cssLayerName: (layer) => (layer === "default" ? "utilities" : layer),
-            },
-            presets: [spinPreset({ themes: { [name]: document } })],
-          });
-          const { css } = await generator.generate(
-            String(input["markup"] ?? ""),
-            { preflights: true },
-          );
+          const parsed = parseTokens(text);
+          if (!parsed.ok) return { css: "", error: `does not parse: ${parsed.error}` };
+          const document = expandExtends(JSON.parse(text) as ThemeDocument);
+          const composed = parseTokens(document);
+          if (!composed.ok) return { css: "", error: `does not parse: ${composed.error}` };
+          const issues = judgeComposedTree(composed.tree);
+          if (issues.length > 0) {
+            return {
+              css: "",
+              error: `preview: theme "${name}" is incomplete: ${issues.join("; ")}`,
+            };
+          }
+          const fonts = readFonts(document as Record<string, unknown>);
+          const css =
+            `@layer theme{${documentDefaults()}${generateThemeCss(
+              { [name]: composed.tree },
+              {
+                rootTheme: name,
+                modes: { [name]: themeModes(document as Record<string, unknown>) },
+              },
+            )}}` + fontFaces({ fonts: fonts.fonts, issues: [] });
           return { css, error: null };
         } catch (error) {
           return {
@@ -246,9 +241,7 @@ export function attachStudioSandbox(
         channel.port1.postMessage({ id: call.id, response: { json } });
       });
     };
-    target.postMessage({ type: "spin-bridge-init" }, window.location.origin, [
-      channel.port2,
-    ]);
+    target.postMessage({ type: "spin-bridge-init" }, window.location.origin, [channel.port2]);
   };
 
   const onMessage = (event: MessageEvent): void => {

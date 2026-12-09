@@ -31,7 +31,6 @@ import {
   projectRole,
   activeThemeWritable,
   refetchThemes,
-  registerMarkup,
   setActiveName,
   themeSummaries,
   themeText,
@@ -44,6 +43,7 @@ import type { TokenRow } from "../lib/tokens.ts";
 import { authoredLeafCount } from "../lib/theme.ts";
 import { checks } from "../lib/floors.ts";
 import {
+  chipPaintClass,
   elementSamples,
   faceSpecimens,
   paletteChips,
@@ -65,19 +65,6 @@ const BRAND_LAYER_SLOTS: readonly {
   { file: "tokens.json", label: "Identity & roles", href: "/tokens/colors" },
   { file: "../reference.json", label: "Reference scales", href: "/tokens/spacing" },
 ];
-
-/** The classes the live stage wears, so the preview sheet generates for them. */
-const STAGE_MARKUP = [
-  '<button class="button-primary">',
-  '<button class="button-secondary">',
-  '<button class="button-ghost">',
-  '<badge class="badge-success">',
-  '<badge class="badge-warning">',
-  '<badge class="badge-info">',
-  '<badge class="badge-danger">',
-  '<badge class="badge-neutral">',
-  '<span class="type-brand type-display type-lead type-body type-caption">',
-].join("\n");
 
 export default function OverviewPage() {
   const summaries = createMemo(() => themeSummaries());
@@ -120,16 +107,6 @@ export default function OverviewPage() {
 
   const primitiveCount = createMemo(() => (library() ?? []).filter((c) => c.kind === "css").length);
   const machineCount = createMemo(() => (library() ?? []).filter((c) => c.kind === "spin").length);
-
-  createEffect(() => {
-    const markup = samples()
-      .map((sample) => sample.row.html)
-      .concat(faces().map((face) => `<span class="${face.paint}"></span>`))
-      .concat(STAGE_MARKUP)
-      .join("\n");
-    registerMarkup(markup);
-  });
-  onCleanup(() => registerMarkup(""));
 
   const [projectProblem, setProjectProblem] = createSignal<string | null>(null);
   async function init(): Promise<void> {
@@ -303,12 +280,24 @@ export default function OverviewPage() {
               <For each={palette().slice(0, 4)}>
                 {(chip) => (
                   <span
-                    class={`${chip.paint} h-4 w-10 rounded-sm border`}
+                    class={cx(
+                      chipPaintClass(chip.paint),
+                      ui({
+                        height: tokens.spacing[4],
+                        width: tokens.spacing[10],
+                        borderRadius: tokens.radius.sm,
+                        borderWidth: tokens.border.width,
+                        borderStyle: "solid",
+                        borderColor: tokens.color.border,
+                      }),
+                    )}
                     title={`${chip.label} ${chip.value}`}
                   />
                 )}
               </For>
-              <For each={faces().slice(0, 2)}>{(face) => <span class={face.paint}>Aa</span>}</For>
+              <For each={faces().slice(0, 2)}>
+                {(face) => <span class={ui({ textStyle: face.paint })}>Aa</span>}
+              </For>
             </div>
           </section>
           <section
@@ -842,8 +831,15 @@ function BrandStage(props: {
                 </button>
               </div>
               <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
-                <label for="brand-stage-field" class={ui({ textStyle: "label" })}>Project name</label>
-                <input id="brand-stage-field" type="text" placeholder="Aurora design system" class={field({})} />
+                <label for="brand-stage-field" class={ui({ textStyle: "label" })}>
+                  Project name
+                </label>
+                <input
+                  id="brand-stage-field"
+                  type="text"
+                  placeholder="Aurora design system"
+                  class={field({})}
+                />
                 <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
                   Fields read the brand's own ink and edge.
                 </span>
@@ -895,7 +891,20 @@ function BrandStage(props: {
                         {chip.label}
                       </span>
                       <span class={ui({ textStyle: "code" })}>{chip.value}</span>
-                      <span class={`${chip.paint} h-4 w-10 rounded-sm border`} title={chip.value} />
+                      <span
+                        class={cx(
+                          chipPaintClass(chip.paint),
+                          ui({
+                            height: tokens.spacing[4],
+                            width: tokens.spacing[10],
+                            borderRadius: tokens.radius.sm,
+                            borderWidth: tokens.border.width,
+                            borderStyle: "solid",
+                            borderColor: tokens.color.border,
+                          }),
+                        )}
+                        title={chip.value}
+                      />
                     </div>
                   )}
                 </For>
@@ -917,7 +926,7 @@ function BrandStage(props: {
                     <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
                       {face.slot} · {face.role}
                     </span>
-                    <span class={face.paint}>{DISPLAY.slice(0, 28)}</span>
+                    <span class={ui({ textStyle: face.paint })}>{DISPLAY.slice(0, 28)}</span>
                   </div>
                 )}
               </For>
@@ -1135,7 +1144,17 @@ function TypeCard(props: { faces: readonly Face[]; styles: number }) {
                 })}
               >
                 <code class={ui({ flexShrink: 0 })}>{face.slot}</code>
-                <span class={`${face.paint} truncate text-right`}>
+                <span
+                  class={cx(
+                    ui({ textStyle: face.paint }),
+                    ui({
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                      textAlign: "right",
+                    }),
+                  )}
+                >
                   {SPECIMEN[face.slot] ?? PANGRAM}
                 </span>
               </div>
@@ -1286,7 +1305,9 @@ function SpaceCard(props: { steps: readonly TokenRow[]; fill: string | undefined
               gap: tokens.spacing[1],
             })}
           >
-            <For each={props.steps}>{(row) => <code class={ui({ textStyle: "code" })}>{row.path.split(".").pop()}</code>}</For>
+            <For each={props.steps}>
+              {(row) => <code class={ui({ textStyle: "code" })}>{row.path.split(".").pop()}</code>}
+            </For>
           </div>
         </div>
       </Show>
@@ -1482,7 +1503,8 @@ function IconsGroupCard(props: { steps: readonly TokenRow[] }) {
             <For each={props.steps.slice(0, 3)}>
               {(row) => (
                 <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
-                  <code class={ui({ textStyle: "code" })}>{row.path.split(".").pop()}</code> {row.value}
+                  <code class={ui({ textStyle: "code" })}>{row.path.split(".").pop()}</code>{" "}
+                  {row.value}
                 </span>
               )}
             </For>

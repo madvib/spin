@@ -30,7 +30,6 @@ import {
   projectTopology,
   projectWritable,
   refetchLibrary,
-  registerMarkup,
   themeText,
 } from "../../lib/store.ts";
 import { createToken, editToken } from "../../lib/editing.ts";
@@ -199,16 +198,6 @@ export default function ComponentPage() {
       refetchLibrary();
     }
   };
-
-  // Uno scans source text, but the library arrives from the daemon at runtime.
-  createEffect(() => {
-    registerMarkup(
-      rows()
-        .map((row) => row.html)
-        .join("\n"),
-    );
-  });
-  onCleanup(() => registerMarkup(""));
 
   const declaredTokens = createMemo(() => contract()?.component ?? []);
   const parsedTree = createMemo(() => analyzeTheme(themeText()).tree);

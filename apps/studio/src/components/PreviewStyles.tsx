@@ -10,7 +10,7 @@ import { createEffect, createResource, Show } from "solid-js";
 import type { Mode, TokenTree } from "@spinjs/theme";
 import studioTheme from "../../theme.json" with { type: "json" };
 import { previewCssSafely, previewKey } from "../lib/preview.ts";
-import { activeMode, activeName, activeTree, renderedMarkup, themeText } from "../lib/store.ts";
+import { activeMode, activeName, activeTree, themeText } from "../lib/store.ts";
 import { analyzeTheme } from "../lib/theme.ts";
 import { groupTokens } from "../lib/tokens.ts";
 import { alert } from "@spinjs/primitives";
@@ -38,12 +38,10 @@ const STUDIO_CHROME_VARS = (() => {
 })();
 export default function PreviewStyles() {
   const [css] = createResource(
-    // The markup is a key, not just an argument: it arrives after first
-    // render, and a resource keyed only on theme would generate for an
-    // empty page and never refetch once the route registers what it
-    // renders. Every specimen would sit unstyled.
-    () => previewKey(themeText(), activeName(), activeTree(), renderedMarkup()),
-    (key) => previewCssSafely(key.text, key.name, key.markup),
+    // Keyed on the theme alone: specimens render through their own sheets,
+    // so only the theme values come over the wire.
+    () => previewKey(themeText(), activeName(), activeTree()),
+    (key) => previewCssSafely(key.text, key.name),
   );
 
   // A failure is rendered as a banner on the preview surface, never as a

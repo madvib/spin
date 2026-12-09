@@ -170,7 +170,7 @@ test("faceSpecimens carries the stack and the style that draws it", () => {
     f.slot === "heading"
   );
   deepStrictEqual(heading?.stack, "Georgia, serif");
-  deepStrictEqual(heading?.paint, "type-heading");
+  deepStrictEqual(heading?.paint, "heading");
 });
 
 /**
