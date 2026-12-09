@@ -119,6 +119,14 @@
     "./vent": {
       "types": "./src/plugin/vent.ts",
       "default": "./src/plugin/vent.ts"
+    },
+    "./runtime": {
+      "types": "./src/runtime.ts",
+      "default": "./src/runtime.ts"
+    },
+    "./primitives": {
+      "types": "./src/primitives.ts",
+      "default": "./src/primitives.ts"
     }
   },
   "publishConfig": {
@@ -225,6 +233,14 @@
       "./vent": {
         "types": "./dist/plugin/vent.d.ts",
         "default": "./dist/plugin/vent.js"
+      },
+      "./runtime": {
+        "types": "./dist/runtime.d.ts",
+        "default": "./dist/runtime.js"
+      },
+      "./primitives": {
+        "types": "./dist/primitives.d.ts",
+        "default": "./dist/primitives.js"
       }
     },
     "access": "public"

@@ -164,6 +164,16 @@ const DEV_SUBPATHS: readonly PropEntry[] = [
     description: "Token parser, alias resolver, validator, design languages, and facets.",
   },
   {
+    name: "@spinjs/dev/runtime",
+    badge: "styles",
+    description: "Typed style calls: ui, cx, patterns, value helpers, and primitive authorship.",
+  },
+  {
+    name: "@spinjs/dev/primitives",
+    badge: "styles",
+    description: "The typed element calls: badge, button, card, and the rest of the library.",
+  },
+  {
     name: "@spinjs/dev/theme/base",
     badge: "tokens",
     description: "The base reference theme document.",

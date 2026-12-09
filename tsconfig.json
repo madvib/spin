@@ -86,6 +86,12 @@
       "@spinjs/dev/theme": [
         "./packages/dev/src/theme.ts"
       ],
+      "@spinjs/dev/runtime": [
+        "./packages/dev/src/runtime.ts"
+      ],
+      "@spinjs/dev/primitives": [
+        "./packages/dev/src/primitives.ts"
+      ],
       "@spinjs/dev/theme/base": [
         "./packages/dev/src/theme-base.ts"
       ],
