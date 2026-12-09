@@ -20,6 +20,9 @@ interface SpinProjectComponentAttributes {
 
 declare global {
   interface HTMLElementTagNameMap {
+    "alert": HTMLElement & SpinProjectComponentAttributes;
+    "badge": HTMLElement & SpinProjectComponentAttributes;
+    "card": HTMLElement & SpinProjectComponentAttributes;
     "card-action": HTMLElement & SpinProjectComponentAttributes;
     "card-content": HTMLElement & SpinProjectComponentAttributes;
     "card-description": HTMLElement & SpinProjectComponentAttributes;
@@ -27,6 +30,7 @@ declare global {
     "card-footer": HTMLElement & SpinProjectComponentAttributes;
     "card-header": HTMLElement & SpinProjectComponentAttributes;
     "card-title": HTMLElement & SpinProjectComponentAttributes;
+    "prose": HTMLElement & SpinProjectComponentAttributes;
     "studio-color-picker": HTMLElement & SpinElementProps<typeof import("@spinjs/components/color-picker").colorPicker> & SpinElementCommands<typeof import("@spinjs/components/color-picker").colorPicker>;
     "studio-color-picker-inline": HTMLElement & SpinElementProps<typeof import("@spinjs/components/color-picker").colorPicker> & SpinElementCommands<typeof import("@spinjs/components/color-picker").colorPicker>;
     "studio-command-palette": HTMLElement & SpinElementProps<typeof import("@spinjs/components/combobox").combobox> & SpinElementCommands<typeof import("@spinjs/components/combobox").combobox>;
@@ -46,12 +50,17 @@ declare global {
     "studio-theme-picker": HTMLElement & SpinElementProps<typeof import("@spinjs/components/theme-picker").themePicker> & SpinElementCommands<typeof import("@spinjs/components/theme-picker").themePicker>;
     "studio-toast-tray": HTMLElement & SpinElementProps<typeof import("@spinjs/components/toast").toast> & SpinElementCommands<typeof import("@spinjs/components/toast").toast>;
     "studio-token-combobox": HTMLElement & SpinElementProps<typeof import("@spinjs/components/combobox").combobox> & SpinElementCommands<typeof import("@spinjs/components/combobox").combobox>;
+    "swatch": HTMLElement & SpinProjectComponentAttributes;
+    "tooltip": HTMLElement & SpinProjectComponentAttributes;
   }
 }
 
 declare module "solid-js" {
   namespace JSX {
     interface IntrinsicElements {
+      "alert": SpinProjectComponentAttributes;
+      "badge": SpinProjectComponentAttributes;
+      "card": SpinProjectComponentAttributes;
       "card-action": SpinProjectComponentAttributes;
       "card-content": SpinProjectComponentAttributes;
       "card-description": SpinProjectComponentAttributes;
@@ -59,6 +68,7 @@ declare module "solid-js" {
       "card-footer": SpinProjectComponentAttributes;
       "card-header": SpinProjectComponentAttributes;
       "card-title": SpinProjectComponentAttributes;
+      "prose": SpinProjectComponentAttributes;
       "studio-color-picker": Omit<JSX.HTMLAttributes<HTMLElementTagNameMap["studio-color-picker"]>, `on:${keyof (SpinElementEvents<typeof import("@spinjs/components/color-picker").colorPicker>) & string}`> & SpinElementProps<typeof import("@spinjs/components/color-picker").colorPicker> & { [K in keyof (SpinElementProps<typeof import("@spinjs/components/color-picker").colorPicker>) as `prop:${K & string}`]?: (SpinElementProps<typeof import("@spinjs/components/color-picker").colorPicker>)[K] } & { [K in keyof (SpinElementEvents<typeof import("@spinjs/components/color-picker").colorPicker>) as `on:${K & string}`]?: (event: (SpinElementEvents<typeof import("@spinjs/components/color-picker").colorPicker>)[K] & { currentTarget: HTMLElementTagNameMap["studio-color-picker"]; target: Element }) => void };
       "studio-color-picker-inline": Omit<JSX.HTMLAttributes<HTMLElementTagNameMap["studio-color-picker-inline"]>, `on:${keyof (SpinElementEvents<typeof import("@spinjs/components/color-picker").colorPicker>) & string}`> & SpinElementProps<typeof import("@spinjs/components/color-picker").colorPicker> & { [K in keyof (SpinElementProps<typeof import("@spinjs/components/color-picker").colorPicker>) as `prop:${K & string}`]?: (SpinElementProps<typeof import("@spinjs/components/color-picker").colorPicker>)[K] } & { [K in keyof (SpinElementEvents<typeof import("@spinjs/components/color-picker").colorPicker>) as `on:${K & string}`]?: (event: (SpinElementEvents<typeof import("@spinjs/components/color-picker").colorPicker>)[K] & { currentTarget: HTMLElementTagNameMap["studio-color-picker-inline"]; target: Element }) => void };
       "studio-command-palette": Omit<JSX.HTMLAttributes<HTMLElementTagNameMap["studio-command-palette"]>, `on:${keyof (SpinElementEvents<typeof import("@spinjs/components/combobox").combobox>) & string}`> & SpinElementProps<typeof import("@spinjs/components/combobox").combobox> & { [K in keyof (SpinElementProps<typeof import("@spinjs/components/combobox").combobox>) as `prop:${K & string}`]?: (SpinElementProps<typeof import("@spinjs/components/combobox").combobox>)[K] } & { [K in keyof (SpinElementEvents<typeof import("@spinjs/components/combobox").combobox>) as `on:${K & string}`]?: (event: (SpinElementEvents<typeof import("@spinjs/components/combobox").combobox>)[K] & { currentTarget: HTMLElementTagNameMap["studio-command-palette"]; target: Element }) => void };
@@ -78,6 +88,8 @@ declare module "solid-js" {
       "studio-theme-picker": Omit<JSX.HTMLAttributes<HTMLElementTagNameMap["studio-theme-picker"]>, `on:${keyof (SpinElementEvents<typeof import("@spinjs/components/theme-picker").themePicker>) & string}`> & SpinElementProps<typeof import("@spinjs/components/theme-picker").themePicker> & { [K in keyof (SpinElementProps<typeof import("@spinjs/components/theme-picker").themePicker>) as `prop:${K & string}`]?: (SpinElementProps<typeof import("@spinjs/components/theme-picker").themePicker>)[K] } & { [K in keyof (SpinElementEvents<typeof import("@spinjs/components/theme-picker").themePicker>) as `on:${K & string}`]?: (event: (SpinElementEvents<typeof import("@spinjs/components/theme-picker").themePicker>)[K] & { currentTarget: HTMLElementTagNameMap["studio-theme-picker"]; target: Element }) => void };
       "studio-toast-tray": Omit<JSX.HTMLAttributes<HTMLElementTagNameMap["studio-toast-tray"]>, `on:${keyof (SpinElementEvents<typeof import("@spinjs/components/toast").toast>) & string}`> & SpinElementProps<typeof import("@spinjs/components/toast").toast> & { [K in keyof (SpinElementProps<typeof import("@spinjs/components/toast").toast>) as `prop:${K & string}`]?: (SpinElementProps<typeof import("@spinjs/components/toast").toast>)[K] } & { [K in keyof (SpinElementEvents<typeof import("@spinjs/components/toast").toast>) as `on:${K & string}`]?: (event: (SpinElementEvents<typeof import("@spinjs/components/toast").toast>)[K] & { currentTarget: HTMLElementTagNameMap["studio-toast-tray"]; target: Element }) => void };
       "studio-token-combobox": Omit<JSX.HTMLAttributes<HTMLElementTagNameMap["studio-token-combobox"]>, `on:${keyof (SpinElementEvents<typeof import("@spinjs/components/combobox").combobox>) & string}`> & SpinElementProps<typeof import("@spinjs/components/combobox").combobox> & { [K in keyof (SpinElementProps<typeof import("@spinjs/components/combobox").combobox>) as `prop:${K & string}`]?: (SpinElementProps<typeof import("@spinjs/components/combobox").combobox>)[K] } & { [K in keyof (SpinElementEvents<typeof import("@spinjs/components/combobox").combobox>) as `on:${K & string}`]?: (event: (SpinElementEvents<typeof import("@spinjs/components/combobox").combobox>)[K] & { currentTarget: HTMLElementTagNameMap["studio-token-combobox"]; target: Element }) => void };
+      "swatch": SpinProjectComponentAttributes;
+      "tooltip": SpinProjectComponentAttributes;
     }
   }
 }
