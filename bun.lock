@@ -233,6 +233,7 @@
         "@orpc/contract": "catalog:",
         "@orpc/server": "catalog:",
         "@spinjs/components": "workspace:*",
+        "@spinjs/primitives": "workspace:*",
         "@spinjs/theme": "workspace:*",
         "valibot": "catalog:",
       },

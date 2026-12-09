@@ -13,7 +13,7 @@
 import type { ProjectConfiguration } from "./types.ts";
 import { configScaffoldText, wireConfigText } from "./config-text.ts";
 import { writeProjectComponentsDts } from "./components.ts";
-import { defaultStylesCss } from "./primitives.ts";
+import { defaultStylesCss, seedPrimitiveReexports, shippedPrimitiveNames } from "./primitives.ts";
 import {
   COMPONENTS_DIR,
   CONFIG_FILES,
@@ -568,6 +568,12 @@ export async function initProject(options: InitProjectOptions): Promise<WriteRes
     if (!(await exists(stylesPath))) {
       await writeFile(stylesPath, defaultStylesCss(), "utf8");
     }
+    const seeded = await seedPrimitiveReexports(
+      options.root,
+      options.primitives ?? shippedPrimitiveNames(),
+      themesDir,
+    );
+    if (seeded.error !== null) return seeded;
     await writeDesignSystemManifest(spinDir);
     const indexFile = join(spinDir, "index.ts");
     if (!(await exists(indexFile))) {

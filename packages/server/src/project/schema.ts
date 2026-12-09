@@ -236,6 +236,8 @@ export const InitProjectOptionsSchema = v.object({
   ),
   /** The bundler to scaffold a config for. */
   bundler: v.optional(BundlerKindSchema),
+  /** Shipped primitives to seed as re-exports. Absent seeds all; empty seeds none. */
+  primitives: v.optional(v.array(v.string())),
   /** The themes directory. Defaults to `"spin"`. */
   themesDir: v.optional(v.string()),
   /** The components directory. Defaults to `"spin/components"`. */

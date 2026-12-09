@@ -154,6 +154,22 @@ export const currentProject = oc
     summary: "Report the daemon's own project",
   });
 
+export const seedPrimitives = oc
+  .input(
+    v.object({
+      root: v.string(),
+      /** Shipped primitive names to adopt as re-exports. */
+      names: v.array(v.string()),
+      themesDir: v.optional(v.string()),
+    }),
+  )
+  .output(v.object({ error: v.nullable(v.string()) }))
+  .route({
+    method: "POST",
+    path: "/project/seed-primitives",
+    summary: "Seed the primitives index re-exporting shipped defaults",
+  });
+
 export const initProject = oc
   .input(InitProjectOptionsSchema)
   .output(v.object({ error: v.nullable(v.string()) }))
@@ -284,6 +300,7 @@ export const projectContract = {
     detect: detectProject,
     current: currentProject,
     init: initProject,
+    seedPrimitives,
     brand: {
       create: createBrand,
       setDesignLanguage: setBrandDesignLanguage,

@@ -14,7 +14,7 @@
 
 import { implement } from "@orpc/server";
 import { projectService } from "../project/index.ts";
-import { createBrand, getBrand, renameBrand, setBrandDesignLanguage, setBrandPalette, setBrandType } from "../project/index.ts";
+import { createBrand, getBrand, renameBrand, seedPrimitiveReexports, setBrandDesignLanguage, setBrandPalette, setBrandType } from "../project/index.ts";
 import { projectContract } from "./project-contract.ts";
 
 let projectRoot: string | undefined;
@@ -63,6 +63,14 @@ export const projectRouter = os.router({
     ),
 
     init: os.project.init.handler(({ input }) => projectService.init(input)),
+
+    seedPrimitives: os.project.seedPrimitives.handler(({ input }) =>
+      seedPrimitiveReexports(
+        input.root,
+        input.names,
+        ...(input.themesDir === undefined ? [] : [input.themesDir]),
+      ).then((r) => ({ error: r.error }))
+    ),
 
     brand: {
       create: os.project.brand.create.handler(({ input }) =>

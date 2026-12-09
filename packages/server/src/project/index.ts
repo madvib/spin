@@ -139,6 +139,8 @@ export {
   defaultStylesCss,
   listProjectPrimitives,
   readProjectPrimitiveFiles,
+  seedPrimitiveReexports,
+  shippedPrimitiveNames,
 } from "./primitives.ts";
 export type { ProjectPrimitiveStatus } from "./primitives.ts";
 export {

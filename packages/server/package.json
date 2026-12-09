@@ -42,7 +42,8 @@
     "@orpc/server": "catalog:",
     "@spinjs/components": "workspace:*",
     "@spinjs/theme": "workspace:*",
-    "valibot": "catalog:"
+    "valibot": "catalog:",
+    "@spinjs/primitives": "workspace:*"
   },
   "devDependencies": {
     "linkedom": "^0.18.0"

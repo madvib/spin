@@ -51,6 +51,8 @@ export interface InitCommand {
   readonly skillDir?: string;
   /** Generate the `<brand>-brand` skill alongside the general `spin` skill. */
   readonly brandSkill?: boolean;
+  /** Primitive seed: "all" (default), "none", or comma-separated names. */
+  readonly primitives?: string;
   /** The daemon to dial, when the procedures live elsewhere. */
   readonly url?: string;
   /** Seed from an existing brand directory instead of a design language. */
@@ -198,6 +200,7 @@ Options for init:
   --prefix <prefix>      custom-element prefix for project components
   --vendor               vendor the full design language text instead of a sparse document
   --linter <linter>      oxlint | eslint | none (default: detected, else oxlint)
+  --primitives <set>     all | none | comma-separated names (default: all)
   --skill                write the project agent skill (default: .agents/skills/spin)
   --skill-dir <dir>      skill folder (.agents/skills | .claude/skills | .cursor/skills | custom)
   --brand-skill          generate <brand>-brand/SKILL.md beside the spin skill
@@ -294,6 +297,7 @@ function parseInit(argv: readonly string[]): Command {
   let skill: boolean | undefined;
   let skillDir: string | undefined;
   let brandSkill: boolean | undefined;
+  let primitives: string | undefined;
   let url: string | undefined;
   let from: string | undefined;
   let yes = false;
@@ -339,6 +343,9 @@ function parseInit(argv: readonly string[]): Command {
         brandSkill = true;
         skill ??= true;
         break;
+      case "primitives":
+        primitives = argument.value as string;
+        break;
       case "no-skill":
         skill = false;
         break;
@@ -371,6 +378,7 @@ function parseInit(argv: readonly string[]): Command {
     ...(skill === undefined ? {} : { skill }),
     ...(skillDir === undefined ? {} : { skillDir }),
     ...(brandSkill === undefined ? {} : { brandSkill }),
+    ...(primitives === undefined ? {} : { primitives }),
     ...(url === undefined ? {} : { url }),
     ...(from === undefined ? {} : { from }),
     yes,
@@ -972,62 +980,10 @@ async function runInit(
   const { detectBundler } = await import("@spinjs/server/project");
   let { name, language, bundler, linter, skill, skillDir, brandSkill } = command;
   const interactive = process.stdin.isTTY && !command.yes;
-  if (interactive) {
-    const { createInterface } = await import("node:readline/promises");
-    const io = createInterface({ input: process.stdin, output: process.stdout });
-    try {
-      const detected = bundler ?? (await detectBundler(command.root));
-      if (command.name === "default") {
-        const answer = (await io.question(`theme name (default): `)).trim();
-        if (answer !== "") name = answer;
-      }
-      if (command.language === "editorial" && command.from === undefined) {
-        const answer = (await io.question(`design language (editorial): `)).trim();
-        if (answer !== "") language = answer;
-      }
-      if (command.bundler === undefined) {
-        const answer = (await io.question(`bundler (${detected}): `)).trim();
-        bundler = answer === "" ? detected : answer;
-      }
-      const { detectLinter } = await import("@spinjs/server/project");
-      if (command.linter === undefined) {
-        const detectedLinter = await detectLinter(command.root);
-        const fallback = detectedLinter ?? "oxlint";
-        const answer = (await io.question(`linter (oxlint, eslint, none) (${fallback}): `)).trim();
-        const picked = answer === "" ? fallback : answer;
-        if (picked !== "oxlint" && picked !== "eslint" && picked !== "none") {
-          io.close();
-          warn(`--linter takes oxlint, eslint, or none — not "${picked}".`);
-          return 2;
-        }
-        linter = picked;
-      }
-      if (command.skill === undefined) {
-        const answer = (
-          await io.question(
-            "agent skill dir (.agents/skills | .claude/skills | .cursor/skills | custom | skip): ",
-          )
-        ).trim();
-        const lower = answer.toLowerCase();
-        if (lower === "skip" || lower === "no" || lower === "n") {
-          skill = false;
-        } else {
-          skill = true;
-          if (answer !== "" && lower !== "y" && lower !== "yes") {
-            skillDir = answer;
-          }
-          if (command.brandSkill === undefined) {
-            const brandAnswer = (await io.question(`generate ${name}-brand skill? (y/N): `))
-              .trim()
-              .toLowerCase();
-            brandSkill = brandAnswer === "y" || brandAnswer === "yes";
-          }
-        }
-      }
-    } finally {
-      io.close();
-    }
-  }
+  // Interactive init is graphical: scaffold with detected/defaulted choices,
+  // then open Studio's init wizard where language, brand, and seeds are
+  // picked visually. Headless (--yes / pipes) stays flag-driven.
+  const gui = interactive;
   bundler ??= await detectBundler(command.root);
   const client = resolveSpinClient({ root: command.root, url: command.url });
   const fail = (error: string): number => {
@@ -1049,12 +1005,48 @@ async function runInit(
       ...(skillDir === undefined ? {} : { skillDir }),
       ...(brandSkill === undefined ? {} : { brandSkill }),
       ...(command.from === undefined ? {} : { from: command.from }),
+      ...(command.primitives === undefined
+        ? {}
+        : {
+            primitives:
+              command.primitives === "none"
+                ? []
+                : command.primitives === "all"
+                  ? Object.keys(
+                      (await import("@spinjs/primitives/primitive-sources")).PRIMITIVE_SOURCES,
+                    )
+                  : command.primitives.split(",").map((n) => n.trim()).filter(Boolean),
+          }),
     });
     if (inited.error !== null) return fail(inited.error);
   } catch (error) {
     return fail(error instanceof Error ? error.message : String(error));
   }
   write(`Initialized spin/${name}/tokens.json (${language}, ${bundler})`);
+  if (gui) {
+    const { startDaemon } = await import("@spinjs/server/daemon");
+    const { createSpinApp } = await import("../api/index.ts");
+    const daemon = await startDaemon({
+      root: command.root ?? process.cwd(),
+      app: createSpinApp({ root: command.root ?? process.cwd(), base: "/rpc" }),
+    });
+    const studioUrl = new URL("/studio/#/init", daemon.url).toString();
+    write(`${studioUrl} — create your brand`);
+    try {
+      const { spawn } = await import("node:child_process");
+      const opener: readonly [string, readonly string[]] =
+        process.platform === "darwin"
+          ? ["open", [studioUrl]]
+          : process.platform === "win32"
+            ? ["cmd", ["/c", "start", "", studioUrl]]
+            : ["xdg-open", [studioUrl]];
+      spawn(opener[0], [...opener[1]], { detached: true, stdio: "ignore" }).unref();
+    } catch {
+      // No browser opener on this host; the URL above is the way in.
+    }
+    // The process stays up serving: the wizard drives the daemon.
+    return await new Promise<never>(() => {});
+  }
   return 0;
 }
 

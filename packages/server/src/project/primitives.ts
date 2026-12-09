@@ -11,6 +11,7 @@
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { PRIMITIVES_DIR, PROJECT_DIR } from "./facts.ts";
+import { PRIMITIVE_SOURCES } from "@spinjs/primitives/primitive-sources";
 
 export interface ProjectPrimitiveStatus {
   readonly name: string;
@@ -116,4 +117,35 @@ export async function copyProjectPrimitive(
     "utf8",
   );
   return { file: relToRoot };
+}
+
+/** The shipped primitive definition names, sorted. */
+export function shippedPrimitiveNames(): string[] {
+  return Object.keys(PRIMITIVE_SOURCES).sort();
+}
+
+/**
+ * Seed the primitives index: the DS adopts shipped defaults by re-export.
+ *
+ * Writes `<themesDir>/primitives/index.ts` re-exporting the chosen names
+ * from the runtime package. Vendoring a name replaces its re-export with
+ * an owned `*.primitive.ts` (see copyProjectPrimitive). Returns an error
+ * naming any unknown primitive rather than seeding a broken import.
+ */
+export async function seedPrimitiveReexports(
+  root: string,
+  names: readonly string[],
+  themesDir: string = PROJECT_DIR,
+): Promise<{ error: string | null }> {
+  const unknown = names.filter((name) => PRIMITIVE_SOURCES[name] === undefined);
+  if (unknown.length > 0) {
+    return { error: `unknown primitives: ${unknown.join(", ")} (shipped: ${shippedPrimitiveNames().join(", ")})` };
+  }
+  if (names.length === 0) return { error: null };
+  const dir = join(root, themesDir, PRIMITIVES_DIR);
+  await mkdir(dir, { recursive: true });
+  const chosen = [...new Set(names)].sort();
+  const body = `// Spin's shipped primitives, adopted by this design system.\n// Vendor one with \`spin primitive copy <name>\` to customize it.\nexport { ${chosen.join(", ")} } from "@spinjs/components/primitives";\n`;
+  await writeFile(join(dir, "index.ts"), body, "utf8");
+  return { error: null };
 }

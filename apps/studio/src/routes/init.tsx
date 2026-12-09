@@ -21,6 +21,7 @@ import { refetchProjectThemes } from "../components/Settings.tsx";
 import { spinClient } from "../lib/client.ts";
 import { listProjectThemes, problemText } from "../lib/themes.ts";
 import { loadIconCollections } from "../lib/icons.ts";
+import { listPrimitives } from "../lib/primitives.ts";
 import type { IconCollection } from "../lib/icons.ts";
 import type { CatalogFont } from "../lib/fonts.ts";
 import { fontDeclarationFor, injectFontFaces } from "../lib/fonts.ts";
@@ -28,11 +29,11 @@ import { ThemePreview } from "../components/ThemePreview.tsx";
 import { FamilyField } from "../components/FamilyField.tsx";
 import ColorField from "../components/ColorField.tsx";
 import { ConcernPage, Section } from "../components/Concern.tsx";
-import { cx, inset, pct, rem, ui } from "@spinjs/spinnaret/runtime";
+import { ch, cx, inset, pct, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { button } from "@spinjs/primitives";
 
-const TITLES = ["Brand", "Design language", "Color", "Type and icons"];
+const TITLES = ["Brand", "Design language", "Color", "Type and icons", "Primitives"];
 
 const NAME_PATTERN = /^[a-z0-9-]+$/;
 
@@ -57,6 +58,16 @@ export default function InitPage() {
   const [primary, setPrimary] = createSignal("#c8102e");
   const [neutral, setNeutral] = createSignal("");
   const [modes, setModes] = createSignal<"light" | "dark" | "both">("both");
+  const [primitiveNames] = createResource(async () =>
+    (await listPrimitives()).filter((entry) => entry.kind === "css").map((entry) => entry.name),
+  );
+  const [selectedPrimitives, setSelectedPrimitives] = createSignal<ReadonlySet<string>>(new Set());
+  createEffect(() => {
+    const names = primitiveNames();
+    if (names !== undefined && selectedPrimitives().size === 0 && names.length > 0) {
+      setSelectedPrimitives(new Set(names));
+    }
+  });
   const [faces, setFaces] = createSignal<{ display?: string; body?: string; mono?: string }>({});
   const [suggestion, setSuggestion] = createSignal<string | undefined>(undefined);
   const [icons, setIcons] = createSignal<string | undefined>(undefined);
@@ -176,6 +187,12 @@ export default function InitPage() {
     const root = project()?.root;
     if (root === undefined) return;
     const client = await spinClient();
+    const seeded = await run("Seed primitives", () =>
+      client.project
+        .seedPrimitives({ root, names: [...selectedPrimitives()] })
+        .then((result) => ({ error: result.error })),
+    );
+    if (!seeded) return;
     const held = faces();
     const ok = await run("Set type", () =>
       client.project.brand
@@ -334,6 +351,21 @@ export default function InitPage() {
               onIcons={setIcons}
               onStroke={setStroke}
               onBack={() => setStep(2)}
+              onFinish={() => setStep(4)}
+            />
+          </Show>
+          <Show when={step() === 4}>
+            <PrimitivesScreen
+              names={primitiveNames() ?? []}
+              selected={selectedPrimitives()}
+              busy={busy()}
+              onToggle={(name) => {
+                const next = new Set(selectedPrimitives());
+                if (next.has(name)) next.delete(name);
+                else next.add(name);
+                setSelectedPrimitives(next);
+              }}
+              onBack={() => setStep(3)}
               onFinish={() => void finish()}
             />
           </Show>
@@ -924,6 +956,55 @@ function TypeScreen(props: {
             </For>
           </div>
         </div>
+      </div>
+      <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+        <button type="button" class={button({ tone: "secondary" })} onClick={props.onBack}>
+          Back
+        </button>
+        <button type="button" class={button({})} disabled={props.busy} onClick={props.onFinish}>
+          Create brand
+        </button>
+      </div>
+    </Section>
+  );
+}
+
+/** The primitives step: adopt Spin's shipped set by re-export, all by default. */
+function PrimitivesScreen(props: {
+  names: readonly string[];
+  selected: ReadonlySet<string>;
+  busy: boolean;
+  onToggle: (name: string) => void;
+  onBack: () => void;
+  onFinish: () => void;
+}) {
+  return (
+    <Section title="Primitives">
+      <p class={ui({ maxWidth: ch(65) })}>
+        Spin's shipped primitives, adopted by this design system as re-exports. Vendor one later
+        with <code class={ui({ textStyle: "code" })}>spin primitive copy</code> to customize it — until then it always
+        tracks the shipped definition.
+      </p>
+      <div
+        class={ui({
+          display: "flex",
+          flexWrap: "wrap",
+          gap: tokens.spacing[2],
+          marginBlock: tokens.spacing[3],
+        })}
+      >
+        <For each={props.names}>
+          {(name) => (
+            <label class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[1] })}>
+              <input
+                type="checkbox"
+                checked={props.selected.has(name)}
+                onChange={() => props.onToggle(name)}
+              />
+              {name}
+            </label>
+          )}
+        </For>
       </div>
       <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
         <button type="button" class={button({ tone: "secondary" })} onClick={props.onBack}>
