@@ -293,7 +293,7 @@ export function Specimen(props: SpecimenProps): JSX.Element {
                     marginInline: "auto",
                     display: "flex",
                     width: "full",
-                    maxWidth: tokens.breakpoint.md,
+                    maxWidth: tokens.breakpoint.xl,
                     minWidth: 0,
                     flexDirection: "column",
                     alignItems: "center",

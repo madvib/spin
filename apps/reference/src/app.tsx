@@ -439,7 +439,7 @@ const SPECIMEN_PANEL = ui({
 });
 
 /** The measure a specimen's content is set at. */
-const SPECIMEN_MEASURE = ui({ maxWidth: tokens.breakpoint.xl });
+const SPECIMEN_MEASURE = ui({ maxWidth: tokens.breakpoint.md });
 
 /** The measure and ink of page prose. */
 const PROSE = ui({ maxWidth: tokens.breakpoint.md, color: tokens.color.text_muted });
