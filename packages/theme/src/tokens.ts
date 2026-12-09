@@ -341,6 +341,30 @@ export interface Tokens {
     readonly md: TokenRef;
     readonly lg: TokenRef;
   };
+  readonly button: {
+    readonly hover_lift_x: TokenRef;
+    readonly hover_lift_y: TokenRef;
+    readonly active_x: TokenRef;
+    readonly active_y: TokenRef;
+  };
+  readonly checkbox: {
+    readonly depth: TokenRef;
+    readonly checked_border: TokenRef;
+    readonly shadow: TokenRef;
+  };
+  readonly switch: {
+    readonly depth: TokenRef;
+    readonly radius: TokenRef;
+    readonly thumb_radius: TokenRef;
+    readonly checked_border: TokenRef;
+    readonly shadow: TokenRef;
+  };
+  readonly card: {
+    readonly padding: TokenRef;
+  };
+  readonly badge: {
+    readonly edge: TokenRef;
+  };
   readonly height: {
     readonly control: TokenRef;
     readonly control_xs: TokenRef;
@@ -834,6 +858,30 @@ export const tokens: Tokens = {
     sm: { token: "avatar.sm" },
     md: { token: "avatar.md" },
     lg: { token: "avatar.lg" },
+  },
+  button: {
+    hover_lift_x: { token: "button.hover-lift-x" },
+    hover_lift_y: { token: "button.hover-lift-y" },
+    active_x: { token: "button.active-x" },
+    active_y: { token: "button.active-y" },
+  },
+  checkbox: {
+    depth: { token: "checkbox.depth" },
+    checked_border: { token: "checkbox.checked-border" },
+    shadow: { token: "checkbox.shadow" },
+  },
+  switch: {
+    depth: { token: "switch.depth" },
+    radius: { token: "switch.radius" },
+    thumb_radius: { token: "switch.thumb-radius" },
+    checked_border: { token: "switch.checked-border" },
+    shadow: { token: "switch.shadow" },
+  },
+  card: {
+    padding: { token: "card.padding" },
+  },
+  badge: {
+    edge: { token: "badge.edge" },
   },
   height: {
     control: { token: "height.control" },

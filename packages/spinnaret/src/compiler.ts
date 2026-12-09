@@ -489,7 +489,7 @@ const KEYWORDS: Partial<Record<CssProp, readonly string[]>> = {
   ],
   animationIterationCount: ["infinite"],
   positionAnchor: ["auto"],
-  positionArea: ["top", "bottom", "left", "right", "center", "bottom span-right"],
+  positionArea: ["top", "bottom", "left", "right", "center", "top span-all", "top span-left", "top span-right", "top span-top", "top span-bottom", "bottom span-all", "bottom span-left", "bottom span-right", "bottom span-top", "bottom span-bottom", "left span-all", "left span-left", "left span-right", "left span-top", "left span-bottom", "right span-all", "right span-left", "right span-right", "right span-top", "right span-bottom", "center span-all", "center span-left", "center span-right", "center span-top", "center span-bottom"],
   textOverflow: ["clip", "ellipsis"],
   order: ["first", "last"],
   placeItems: ["center", "start", "end", "stretch", "baseline"],

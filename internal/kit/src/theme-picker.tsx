@@ -220,8 +220,8 @@ export function ThemePicker(props: ThemePickerProps = {}): JSX.Element {
           <popover
             {...contentProps()}
             class={cx(
-              "position-area-bottom-span-left",
               ui({
+                positionArea: "bottom span-left",
                 margin: 0,
                 minWidth: rem(21),
                 borderRadius: tokens.radius.lg,

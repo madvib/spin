@@ -603,5 +603,17 @@
     "surface": {
       "$value": "{shadow.sm}"
     }
+  },
+  "checkbox": {
+    "depth": {
+      "$type": "number",
+      "$value": 2
+    }
+  },
+  "switch": {
+    "depth": {
+      "$type": "number",
+      "$value": 2
+    }
   }
 }
