@@ -11,6 +11,8 @@ export const radio = definePrimitive("radio", {
       minHeight: 0,
       padding: tokens.spacing[0],
       backgroundColor: tokens.color.field,
+      borderWidth: tokens.border.width,
+      borderStyle: "solid",
       borderColor: tokens.color.border_control,
       transitionDuration: tokens.motion.duration.fast,
       transitionTimingFunction: tokens.motion.easing.standard,

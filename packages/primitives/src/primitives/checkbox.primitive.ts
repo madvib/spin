@@ -11,6 +11,8 @@ export const checkbox = definePrimitive("checkbox", {
       minHeight: 0,
       cursor: "pointer",
       borderRadius: tokens.radius.sm,
+      borderWidth: tokens.border.width,
+      borderStyle: "solid",
       borderColor: tokens.color.border_control,
       transitionDuration: tokens.motion.duration.fast,
       transitionTimingFunction: tokens.motion.easing.standard,
