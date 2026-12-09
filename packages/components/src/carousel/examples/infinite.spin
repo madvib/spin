@@ -19,7 +19,7 @@ const s = carousel({
 <div {...s.Root({ base: ui({ position: "relative", marginInline: "auto", width: "full", maxWidth: rem(32), borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] }) })}>
   <div {...s.ItemGroup({
     base: ui({ display: "flex", gap: tokens.spacing[2], paddingBlock: tokens.spacing[1], scrollSnapType: "x mandatory", overflowX: "auto", scrollBehavior: "smooth", cursor: "grab", userSelect: "none" }),
-    dragging: ui({ cursor: "grabbing", scrollSnapType: "none", scrollBehavior: "auto" }),
+    dragging: ui({ cursor: "grabbing", scrollSnapType: "none" }),
   })}>
     <template for={s.getItemIndexes()} as={row} key={row.value}>
       <div {...s.Item(row, {
@@ -40,7 +40,7 @@ const s = carousel({
     playing: ui({ opacity: 1 }),
   })}>
     <div {...s.AutoplayProgressFill({
-      base: ui({ height: "full", width: "full", borderRadius: tokens.radius.full, backgroundColor: tokens.color.primary, transformOrigin: "left", scale: scale(0, 1), transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.standard }),
+      base: ui({ height: "full", width: "full", borderRadius: tokens.radius.full, backgroundColor: tokens.color.primary, transformOrigin: "left", scale: scale(0, 1), transitionProperty: ["transform", "translate", "scale", "rotate"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.standard }),
       playing: ui({ scale: scale(1, 1) }),
     })}></div>
   </div>
@@ -48,12 +48,13 @@ const s = carousel({
   <div {...s.Control({ base: ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], paddingTop: tokens.spacing[4] }) })}>
     <button {...s.PrevTrigger({
       base: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })),
+      disabled: ui({ cursor: "not-allowed" }),
       focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
     })}>‹</button>
     <div {...s.IndicatorGroup({ base: ui({ display: "flex", flex: 1, alignItems: "center", justifyContent: "center", gap: tokens.spacing[1] }) })}>
       <template for={s.getItemIndexes()} as={row} key={row.value}>
         <button {...s.Indicator(row, {
-          base: `${button({ tone: "bare" })} ${ui({ height: tokens.spacing[2], width: tokens.spacing[2], borderRadius: tokens.radius.full, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, transitionProperty: "all", transitionDuration: tokens.motion.duration.base, transitionTimingFunction: tokens.motion.easing.standard })}`,
+          base: cx(button({ tone: "bare" }), ui({ aspectRatio: 1, textStyle: "label", height: tokens.spacing[2], borderRadius: tokens.radius.full, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, transitionProperty: "all", transitionDuration: tokens.motion.duration.base, transitionTimingFunction: tokens.motion.easing.standard })),
           current: ui({ width: tokens.spacing[4], backgroundColor: tokens.color.primary, borderColor: "transparent" }),
           focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
         })}></button>
@@ -61,6 +62,7 @@ const s = carousel({
     </div>
     <button {...s.AutoplayTrigger({
       base: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })),
+      disabled: ui({ cursor: "not-allowed" }),
       playing: ui({ color: tokens.color.primary }),
       focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
     })}>▶</button>
@@ -69,6 +71,7 @@ const s = carousel({
     </template>
     <button {...s.NextTrigger({
       base: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })),
+      disabled: ui({ cursor: "not-allowed" }),
       focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
     })}>›</button>
   </div>

@@ -51,3 +51,14 @@ test("a surface fill evicts the earlier fill and its stranded ink", () => {
     "px-2 py-1 bg-surface",
   );
 });
+
+test("a later recipes utility evicts the base bag's same-property class", () => {
+  deepStrictEqual(
+    classOf(["u-color_color.text_muted u-rotate_0deg", { "u-color_color.primary u-rotate_180deg": true }]),
+    "u-color_color.primary u-rotate_180deg",
+  );
+  deepStrictEqual(
+    classOf(["u-opacity_0 u-display_none", { "u-opacity_100": true }]),
+    "u-display_none u-opacity_100",
+  );
+});

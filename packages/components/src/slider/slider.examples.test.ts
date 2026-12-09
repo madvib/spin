@@ -55,9 +55,9 @@ test("the marker specimens key their dots on the live value", () => {
       `${stem} must compare each tick against the live value so the dots follow the thumb`,
     );
     assert.ok(
-      html.includes('class={["absolute left-1/2 top-0') &&
-        html.includes('"bg-primary": row < (s.value[0] ?? 0)'),
-      `${stem} must colour under-value ticks through a class object, not a data-state selector`,
+      html.includes('class={ui({ position: "absolute", left: "1/2", top: 0') &&
+        html.includes("backgroundColor: row < (s.value[0] ?? 0) ? tokens.color.primary : tokens.color.border_strong"),
+      `${stem} must colour under-value ticks through a typed conditional, not a data-state selector`,
     );
   }
 });

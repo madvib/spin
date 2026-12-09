@@ -1,6 +1,6 @@
 <script lang="ts">
 import { button } from "@spinjs/components/primitives";
-import { ui } from "@spinjs/components/styles";
+import { cx, ui } from "@spinjs/components/styles";
 import { tokens } from "spin/tokens";
 import { pagination } from "../pagination.presentation.ts";
 
@@ -11,9 +11,9 @@ const s = pagination({ count: 100, pageSize: 10, siblingCount: 1 });
   <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], textStyle: "body", color: tokens.color.text_muted })}>
     <label for="pg-size">Rows per page</label>
     <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[1] })}>
-      <button class={["s-sm", { "bg-secondary text-on-secondary border-control": s.pageSize !== 10 }]} aria-pressed={s.pageSize === 10} on:click={() => s.setPageSize(10)}>10</button>
-      <button class={["s-sm", { "bg-secondary text-on-secondary border-control": s.pageSize !== 20 }]} aria-pressed={s.pageSize === 20} on:click={() => s.setPageSize(20)}>20</button>
-      <button class={["s-sm", { "bg-secondary text-on-secondary border-control": s.pageSize !== 50 }]} aria-pressed={s.pageSize === 50} on:click={() => s.setPageSize(50)}>50</button>
+      <button class={cx(button({ size: "sm" }), s.pageSize !== 10 ? ui({ backgroundColor: tokens.color.secondary, color: tokens.color.on_secondary, borderColor: tokens.color.border_control }) : "")} aria-pressed={s.pageSize === 10} on:click={() => s.setPageSize(10)}>10</button>
+      <button class={cx(button({ size: "sm" }), s.pageSize !== 20 ? ui({ backgroundColor: tokens.color.secondary, color: tokens.color.on_secondary, borderColor: tokens.color.border_control }) : "")} aria-pressed={s.pageSize === 20} on:click={() => s.setPageSize(20)}>20</button>
+      <button class={cx(button({ size: "sm" }), s.pageSize !== 50 ? ui({ backgroundColor: tokens.color.secondary, color: tokens.color.on_secondary, borderColor: tokens.color.border_control }) : "")} aria-pressed={s.pageSize === 50} on:click={() => s.setPageSize(50)}>50</button>
     </div>
   </div>
   <div class={ui({ textStyle: "body", color: tokens.color.text_muted })}

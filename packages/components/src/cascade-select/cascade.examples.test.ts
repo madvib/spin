@@ -85,9 +85,9 @@ test("the basic example keeps its surfaces and decorative glyphs distinct", () =
   const html = read("basic");
   for (const base of [
     'position: "relative", width: tokens.spacing[64], maxWidth: "full"',
-    'panel ${ui({ display: "flex", width: "max-content"',
-    "panel-list ${ui({ maxHeight: tokens.spacing[56]",
-    "${button({ tone: \"ghost\", size: \"sm\" })} ${ui({ width: \"auto\"",
+    '${panel().root} ${ui({ display: "flex", width: "max-content"',
+    "${panel().list} ${ui({ maxHeight: tokens.spacing[56]",
+    "${button({ tone: \"ghost\", size: \"sm\" })} ${ui({ minWidth: tokens.height.control, minHeight: tokens.spacing[6]",
   ]) {
     assert.ok(html.includes(base), `basic must pass ${base} in a bag`);
   }

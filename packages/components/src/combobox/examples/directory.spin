@@ -40,7 +40,7 @@ import { tokens } from "spin/tokens";
       ><span aria-hidden="true"><span class={`${icon("close", { size: "sm" })} ${ui({ display: "inline-block" })}`} aria-hidden="true"></span></span></button>
       <button {...s.Trigger({ base: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })), disabled: ui({ cursor: "not-allowed" }) })}
       ><span {...s.TriggerIndicator({
-        base: ui({ transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+        base: ui({ transitionProperty: ["transform", "translate", "scale", "rotate"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
         open: ui({ rotate: 180 }),
       })}><span class={`${icon("chevron-down", { size: "sm" })} ${ui({ display: "inline-block" })}`} aria-hidden="true"></span></span></button>
     </div>
@@ -69,8 +69,8 @@ import { tokens } from "spin/tokens";
                 })}>
                   <span {...s.ItemText(row, { base: ui({ minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }) })}>{row.label}</span>
                   <span {...s.ItemIndicator(row, {
-                    base: ui({ flexShrink: 0, color: tokens.color.primary, scale: 0.5, opacity: 0, transitionProperty: "all", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
-                    selected: ui({ scale: 1, opacity: 1 }),
+                    base: ui({ display: "none", flexShrink: 0, color: tokens.color.primary, scale: 0.5, transitionProperty: "all", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+                    selected: ui({ display: "inline-block", scale: 1 }),
                   })}><span class={`${icon("check", { size: "sm" })} ${ui({ display: "inline-block" })}`} aria-hidden="true"></span></span>
                 </div>
               </template>

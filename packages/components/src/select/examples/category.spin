@@ -1,6 +1,6 @@
 <script lang="ts">
 import { icon } from "spin/icons";
-import { button, hide } from "@spinjs/components/primitives";
+import { button, hide, label } from "@spinjs/components/primitives";
 import { outset, rem, ui } from "@spinjs/components/styles";
 import { tokens } from "spin/tokens";
 import { select } from "../select.presentation.ts";
@@ -22,7 +22,7 @@ const s = select({
 </script>
 <div {...s.Root({ base: ui({ position: "relative", width: tokens.spacing[64], maxWidth: "full" }) })}>
   <label {...s.Label({
-    base: ui({ display: "block", transitionProperty: ["opacity"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+    base: `${label()} ${ui({ display: "block", transitionProperty: ["opacity"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate })}`,
     disabled: ui({ opacity: 0.5 }),
   })}>Category</label>
 
@@ -47,7 +47,7 @@ const s = select({
       aria-hidden="true"
       tabindex="-1"
       {...s.ClearTrigger({
-        base: `${button({ tone: "ghost", size: "sm" })} ${ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1, display: "flex", height: tokens.spacing[6], width: tokens.spacing[6], flexShrink: 0, alignItems: "center", justifyContent: "center", color: tokens.color.text_muted, transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate, states: { hover: { backgroundColor: tokens.color.surface } } })}`,
+        base: `${button({ tone: "ghost", size: "sm" })} ${ui({ minWidth: tokens.height.control, minHeight: tokens.spacing[6], paddingInline: 0, aspectRatio: 1, display: "flex", height: tokens.spacing[6], width: tokens.spacing[6], flexShrink: 0, alignItems: "center", justifyContent: "center", color: tokens.color.text_muted, transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate, states: { hover: { backgroundColor: tokens.color.surface } } })}`,
       })}
     ><span class={`${icon("close", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
   </div>

@@ -20,8 +20,8 @@ const s = tabs({
   <template for={s.items} as={row} key={row.value}>
    <button
     {...s.Trigger(row, {
-     base: `${button({ tone: "bare" })} ${ui({ paddingInline: tokens.spacing[4], paddingBlock: tokens.spacing[3], textStyle: "body-emphasized", transitionProperty: "colors" })}`,
-     selected: ui({ borderBottomWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderColor: tokens.color.primary }),
+     base: `${ui({ paddingInline: tokens.spacing[4], paddingBlock: tokens.spacing[3], textStyle: "body-emphasized", transitionProperty: "colors" })}`,
+     selected: ui({ borderBottomWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.primary }),
      notSelected: ui({ color: tokens.color.text_muted }),
     })}
    >{row.label}</button>
@@ -31,11 +31,11 @@ const s = tabs({
   <div {...s.Content(row, { base: ui({ display: "grid", gap: tokens.spacing[6] }) })}>
    <div class={ui({ display: "grid", gap: tokens.spacing[4] })} show={row.value === "account"}>
     <div class={ui({ display: "grid", gap: tokens.spacing[2] })}>
-     <label>Display name</label>
+     <label class={ui({ display: "flex", gap: tokens.spacing[1], textStyle: "label" })}>Display name</label>
      <input type="text" value="Ada Lovelace" class={field({})} />
     </div>
     <div class={ui({ display: "grid", gap: tokens.spacing[2] })}>
-     <label>Email</label>
+     <label class={ui({ display: "flex", gap: tokens.spacing[1], textStyle: "label" })}>Email</label>
      <input type="email" value="ada@spinjs.dev" class={field({})} />
     </div>
     <div class={ui({ display: "flex", alignItems: "center", justifyContent: "between", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] })}>
@@ -72,11 +72,11 @@ const s = tabs({
    </div>
    <div class={ui({ display: "grid", gap: tokens.spacing[4] })} show={row.value === "security"}>
     <div class={ui({ display: "grid", gap: tokens.spacing[2] })}>
-     <label>Current password</label>
+     <label class={ui({ display: "flex", gap: tokens.spacing[1], textStyle: "label" })}>Current password</label>
      <input type="password" class={field({})} />
     </div>
     <div class={ui({ display: "grid", gap: tokens.spacing[2] })}>
-     <label>New password</label>
+     <label class={ui({ display: "flex", gap: tokens.spacing[1], textStyle: "label" })}>New password</label>
      <input type="password" class={field({})} />
     </div>
     <button class={`${button({ tone: "primary" })} ${ui({ width: "fit" })}`}>Update password</button>

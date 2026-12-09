@@ -1,6 +1,6 @@
 <script lang="ts">
 import { icon } from "spin/icons";
-import { button, hide } from "@spinjs/components/primitives";
+import { hide } from "@spinjs/components/primitives";
 import { ui } from "@spinjs/components/styles";
 import { tokens } from "spin/tokens";
 import { tabs } from "../tabs.presentation.ts";
@@ -28,7 +28,7 @@ const s = tabs({
   <template for={s.items} as={row} key={row.value}>
    <button
     {...s.Trigger(row, {
-     base: `${button({ tone: "bare" })} ${ui({ display: "grid", height: tokens.spacing[10], width: tokens.spacing[10], placeItems: "center", borderRadius: tokens.radius.md, transitionProperty: "all" })}`,
+     base: `${ui({ display: "grid", height: tokens.spacing[10], width: tokens.spacing[10], placeItems: "center", borderRadius: tokens.radius.md, transitionProperty: "all" })}`,
      selected: ui({ backgroundColor: tokens.color.surface, boxShadow: tokens.shadow.sm }),
      notSelected: ui({ color: tokens.color.text_muted }),
     })}

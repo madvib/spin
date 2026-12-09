@@ -1,6 +1,7 @@
 <script lang="ts">
 import { icon } from "spin/icons";
 import { ui } from "@spinjs/components/styles";
+import { label, panel } from "@spinjs/components/primitives";
 import { tokens } from "spin/tokens";
 import { listbox } from "../listbox.presentation.ts";
 
@@ -23,7 +24,7 @@ const s = listbox({
 <div {...s.Root({ base: ui({ width: tokens.spacing[64], maxWidth: "full" }) })}>
   <label
     {...s.Label({
-      base: ui({ display: "block", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+      base: `${label()} ${ui({ display: "block", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate })}`,
       disabled: ui({ opacity: 0.5, cursor: "not-allowed" }),
     })}>Languages</label>
 
@@ -35,7 +36,7 @@ const s = listbox({
   >{s.valueAsString}</span>
 
   <div
-    {...s.Content({ base: `panel ${ui({ maxHeight: tokens.spacing[60], overflowY: "auto" })}` })}
+    {...s.Content({ base: `${panel().root} ${ui({ maxHeight: tokens.spacing[60], overflowY: "auto" })}` })}
   >
     <template for={s.getBlocks()} as={block} key={block.id}>
       <div {...s.ItemGroup(block, { base: ui({ paddingBlock: tokens.spacing[1] }) })}>

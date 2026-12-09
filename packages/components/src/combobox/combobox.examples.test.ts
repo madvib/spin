@@ -61,7 +61,7 @@ test("every example renders its rows through the live highlight", () => {
       `${stem} must carry the item disabled and list empty variants`,
     );
     assert.ok(
-      html.includes("selected: ui({ scale: 1, opacity: 1 })"),
+      html.includes("selected: ui({ display: \"inline-block\", scale: 1 })"),
       `${stem} must reveal the item indicator for selected rows`,
     );
   }

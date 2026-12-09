@@ -17,7 +17,7 @@ const s = carousel({
 <div {...s.Root({ base: ui({ position: "relative", marginInline: "auto", width: "full", maxWidth: rem(32), borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] }) })}>
   <div {...s.ItemGroup({
     base: ui({ display: "flex", gap: tokens.spacing[2], paddingBlock: tokens.spacing[1], scrollSnapType: "x mandatory", overflowX: "auto", scrollBehavior: "smooth", cursor: "grab", userSelect: "none" }),
-    dragging: ui({ cursor: "grabbing", scrollSnapType: "none", scrollBehavior: "auto" }),
+    dragging: ui({ cursor: "grabbing", scrollSnapType: "none" }),
   })}>
     <template for={s.getItemIndexes()} as={row} key={row.value}>
       <div {...s.Item(row, {
@@ -36,6 +36,7 @@ const s = carousel({
   <div {...s.Control({ base: ui({ display: "flex", alignItems: "center", justifyContent: "between", gap: tokens.spacing[2], paddingTop: tokens.spacing[3] }) })}>
     <button {...s.PrevTrigger({
       base: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })),
+      disabled: ui({ cursor: "not-allowed" }),
       focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
     })}>‹</button>
     <template for={s.getProgressRows()} as={row} key={row.value}>
@@ -43,6 +44,7 @@ const s = carousel({
     </template>
     <button {...s.NextTrigger({
       base: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })),
+      disabled: ui({ cursor: "not-allowed" }),
       focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
     })}>›</button>
   </div>

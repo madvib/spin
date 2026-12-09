@@ -1,6 +1,6 @@
 <script lang="ts">
 import { icon } from "spin/icons";
-import { button, hide } from "@spinjs/components/primitives";
+import { button, hide, label } from "@spinjs/components/primitives";
 import { outset, rem, ui } from "@spinjs/components/styles";
 import { tokens } from "spin/tokens";
 import { select } from "../select.presentation.ts";
@@ -35,7 +35,7 @@ const s = select({
   </div>
 
   <label {...s.Label({
-    base: ui({ position: "absolute", left: tokens.spacing[2], top: 0, textStyle: "body", color: tokens.color.text_muted, pointerEvents: "none", paddingInline: tokens.spacing[1], backgroundColor: tokens.color.surface_raised }),
+    base: `${label()} ${ui({ position: "absolute", left: tokens.spacing[2], top: 0, textStyle: "body", color: tokens.color.text_muted, pointerEvents: "none", paddingInline: tokens.spacing[1], backgroundColor: tokens.color.surface_raised })}`,
   })}>Select with overlapping label</label>
 
   <div {...s.Positioner({

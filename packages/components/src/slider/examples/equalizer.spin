@@ -25,7 +25,7 @@ const air = slider({ value: [80], orientation: "vertical" });
         </div>
         <template for={sub.getThumbIndexes()} as={row} key={row}>
           <span {...sub.Thumb(row, {
-            base: ui({ position: "absolute", left: "1/2", marginBottom: neg(tokens.spacing[2]), marginLeft: neg(tokens.spacing[2]), height: tokens.spacing[4], width: tokens.spacing[4], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", borderColor: tokens.color.primary, backgroundColor: tokens.color.surface }),
+            base: ui({ position: "absolute", left: "1/2", marginBottom: neg(tokens.spacing[2]), marginLeft: neg(tokens.spacing[2]), height: tokens.spacing[4], width: tokens.spacing[4], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface }),
             focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
             dragging: ui({ scale: 1.1 }),
             disabled: ui({ opacity: 0.5 }),
@@ -43,7 +43,7 @@ const air = slider({ value: [80], orientation: "vertical" });
         </div>
         <template for={low.getThumbIndexes()} as={row} key={row}>
           <span {...low.Thumb(row, {
-            base: ui({ position: "absolute", left: "1/2", marginBottom: neg(tokens.spacing[2]), marginLeft: neg(tokens.spacing[2]), height: tokens.spacing[4], width: tokens.spacing[4], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", borderColor: tokens.color.primary, backgroundColor: tokens.color.surface }),
+            base: ui({ position: "absolute", left: "1/2", marginBottom: neg(tokens.spacing[2]), marginLeft: neg(tokens.spacing[2]), height: tokens.spacing[4], width: tokens.spacing[4], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface }),
             focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
             dragging: ui({ scale: 1.1 }),
             disabled: ui({ opacity: 0.5 }),
@@ -61,7 +61,7 @@ const air = slider({ value: [80], orientation: "vertical" });
         </div>
         <template for={mid.getThumbIndexes()} as={row} key={row}>
           <span {...mid.Thumb(row, {
-            base: ui({ position: "absolute", left: "1/2", marginBottom: neg(tokens.spacing[2]), marginLeft: neg(tokens.spacing[2]), height: tokens.spacing[4], width: tokens.spacing[4], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", borderColor: tokens.color.primary, backgroundColor: tokens.color.surface }),
+            base: ui({ position: "absolute", left: "1/2", marginBottom: neg(tokens.spacing[2]), marginLeft: neg(tokens.spacing[2]), height: tokens.spacing[4], width: tokens.spacing[4], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface }),
             focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
             dragging: ui({ scale: 1.1 }),
             disabled: ui({ opacity: 0.5 }),
@@ -79,7 +79,7 @@ const air = slider({ value: [80], orientation: "vertical" });
         </div>
         <template for={high.getThumbIndexes()} as={row} key={row}>
           <span {...high.Thumb(row, {
-            base: ui({ position: "absolute", left: "1/2", marginBottom: neg(tokens.spacing[2]), marginLeft: neg(tokens.spacing[2]), height: tokens.spacing[4], width: tokens.spacing[4], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", borderColor: tokens.color.primary, backgroundColor: tokens.color.surface }),
+            base: ui({ position: "absolute", left: "1/2", marginBottom: neg(tokens.spacing[2]), marginLeft: neg(tokens.spacing[2]), height: tokens.spacing[4], width: tokens.spacing[4], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface }),
             focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
             dragging: ui({ scale: 1.1 }),
             disabled: ui({ opacity: 0.5 }),
@@ -97,7 +97,7 @@ const air = slider({ value: [80], orientation: "vertical" });
         </div>
         <template for={air.getThumbIndexes()} as={row} key={row}>
           <span {...air.Thumb(row, {
-            base: ui({ position: "absolute", left: "1/2", marginBottom: neg(tokens.spacing[2]), marginLeft: neg(tokens.spacing[2]), height: tokens.spacing[4], width: tokens.spacing[4], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", borderColor: tokens.color.primary, backgroundColor: tokens.color.surface }),
+            base: ui({ position: "absolute", left: "1/2", marginBottom: neg(tokens.spacing[2]), marginLeft: neg(tokens.spacing[2]), height: tokens.spacing[4], width: tokens.spacing[4], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface }),
             focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
             dragging: ui({ scale: 1.1 }),
             disabled: ui({ opacity: 0.5 }),

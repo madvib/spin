@@ -20,7 +20,7 @@ const s = tabs({
   <template for={s.items} as={row} key={row.value}>
    <button
     {...s.Trigger(row, {
-     base: `${button({ tone: "bare" })} ${ui({ borderRadius: tokens.radius.md, paddingInline: tokens.spacing[4], paddingBlock: tokens.spacing[2], textStyle: "body-emphasized", transitionProperty: "colors" })}`,
+     base: `${ui({ borderRadius: tokens.radius.md, paddingInline: tokens.spacing[4], paddingBlock: tokens.spacing[2], textStyle: "body-emphasized", transitionProperty: "colors" })}`,
      selected: ui({ backgroundColor: tokens.color.surface, boxShadow: tokens.shadow.sm }),
      notSelected: ui({ color: tokens.color.text_muted }),
     })}
@@ -101,7 +101,7 @@ const s = tabs({
      <span class={ui({ textStyle: "body-emphasized" })}>Members</span>
      <ul class={ui({ display: "grid", gap: tokens.spacing[3] })}>
       <li class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[3] })}>
-       <span class={ui({ display: "grid", height: tokens.spacing[8], width: tokens.spacing[8], placeItems: "center", borderRadius: tokens.radius.full, backgroundColor: tokens.color.selected, textStyle: "label", color: tokens.color.on_selected })}>AL</span>
+       <span class={ui({ display: "grid", height: tokens.spacing[8], width: tokens.spacing[8], placeItems: "center", borderRadius: tokens.radius.full, backgroundColor: tokens.color.text, textStyle: "label", color: tokens.color.surface })}>AL</span>
        <div class={ui({ display: "grid", gap: 0 })}>
         <span class={ui({ textStyle: "label" })}>Ada Lovelace</span>
         <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>Owner</span>

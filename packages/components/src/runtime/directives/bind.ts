@@ -33,6 +33,12 @@ export function classOf(classes: unknown): string {
   const keys: (string | null)[] = [];
   const groupOf = (core: string): string | null => {
     let match: RegExpMatchArray | null;
+    // Recipes utilities: u-<prop>_<value> (one class per property), so a
+    // later variant bag evicts the base bag's same-property class.
+    if (core.startsWith("u-")) {
+      const cut = core.indexOf("_", 2);
+      if (cut > 2) return `u:${core.slice(2, cut)}`;
+    }
     if (/^bg-(.+)$/.exec(core) !== null) return "bg";
     if (/^text-(left|center|right|justify|start|end)$/.exec(core) !== null) return "text-align";
     if (/^text-(.+)$/.exec(core) !== null) return "text-color";

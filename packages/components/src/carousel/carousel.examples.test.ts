@@ -41,7 +41,7 @@ test("the cards specimen pages two slides at a time", () => {
 });
 
 const DOT_BASE =
-  '${button({ tone: "bare" })} ${ui({ height: tokens.spacing[2], width: tokens.spacing[2], borderRadius: tokens.radius.full, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, transitionProperty: "all", transitionDuration: tokens.motion.duration.base, transitionTimingFunction: tokens.motion.easing.standard })}';
+  'cx(button({ tone: "bare" }), ui({ aspectRatio: 1, textStyle: "label", height: tokens.spacing[2], borderRadius: tokens.radius.full, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, transitionProperty: "all", transitionDuration: tokens.motion.duration.base, transitionTimingFunction: tokens.motion.easing.standard }))';
 
 test("every dot keys its width on its current variant", () => {
   const withDots = STEMS.filter((stem) => read(stem).includes("s.Indicator(row"));
@@ -55,7 +55,7 @@ test("every dot keys its width on its current variant", () => {
     if (stem === "thumbnails") {
       assert.ok(
         html.includes(
-          '${button({ tone: "bare" })} ${ui({ flexShrink: 0, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderColor: "transparent", paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], color: tokens.color.text_muted',
+          '${button({ tone: "bare" })} ${ui({ flexShrink: 0, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], color: tokens.color.text_muted',
         ) && html.includes("current: ui({ borderColor: tokens.color.primary })"),
         "thumbnails must paint its current tab through the current variant",
       );
@@ -64,16 +64,23 @@ test("every dot keys its width on its current variant", () => {
     if (stem === "hero") {
       assert.ok(
         html.includes(
-          '${button({ tone: "bare" })} ${ui({ height: tokens.spacing[2], width: tokens.spacing[2], borderRadius: tokens.radius.full, padding: 0, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface',
+          'cx(button({ tone: "bare" }), ui({ aspectRatio: 1, textStyle: "label", height: tokens.spacing[2], borderRadius: tokens.radius.full, padding: 0, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface',
         ),
         "hero must keep its zero-padding dot base",
+      );
+    } else if (stem === "vertical") {
+      assert.ok(
+        html.includes(
+          'cx(button({ tone: "bare" }), ui({ aspectRatio: 1, textStyle: "label", width: tokens.spacing[2], borderRadius: tokens.radius.full, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised,',
+        ),
+        "vertical must keep the dot's bare 8px base",
       );
     } else {
       assert.ok(html.includes(DOT_BASE), `${stem} must keep the dot's bare 8px base`);
     }
     const current =
       stem === "vertical"
-        ? 'current: ui({ height: tokens.spacing[4], width: tokens.spacing[2], backgroundColor: tokens.color.primary, borderColor: "transparent" })'
+        ? 'current: ui({ height: tokens.spacing[4], backgroundColor: tokens.color.primary, borderColor: "transparent" })'
         : 'current: ui({ width: tokens.spacing[4], backgroundColor: tokens.color.primary, borderColor: "transparent" })';
     assert.ok(
       html.includes(current),
@@ -88,7 +95,7 @@ test("horizontal tracks carry snap, drag and in-view utilities in bags", () => {
     assert.ok(
       html.includes('cursor: "grab", userSelect: "none"') &&
         html.includes(
-          'dragging: ui({ cursor: "grabbing", scrollSnapType: "none", scrollBehavior: "auto" })',
+          'dragging: ui({ cursor: "grabbing", scrollSnapType: "none" })',
         ),
       `${stem} must keep its track and drag utilities on ItemGroup`,
     );
@@ -115,7 +122,7 @@ test("the vertical track keeps its vertical utilities in the vertical variant", 
       html.includes(
         'vertical: ui({ flexDirection: "column", height: tokens.spacing[40], scrollSnapType: "y mandatory", overflowY: "auto", scrollBehavior: "smooth" })',
       ) &&
-      html.includes('dragging: ui({ scrollSnapType: "none", scrollBehavior: "auto" })'),
+      html.includes('dragging: ui({ scrollSnapType: "none" })'),
     "the vertical track must keep column snap in its vertical variant",
   );
   assert.ok(
@@ -168,7 +175,7 @@ test("autoplay examples keep progress and play state in their bags", () => {
   const progress =
     'base: ui({ marginTop: tokens.spacing[2], height: tokens.spacing[1], overflow: "hidden", borderRadius: tokens.radius.full, backgroundColor: tokens.color.surface_raised, opacity: 0, transitionProperty: ["opacity"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.standard, pointerEvents: "none" })';
   const fill =
-    'base: ui({ height: "full", width: "full", borderRadius: tokens.radius.full, backgroundColor: tokens.color.primary, transformOrigin: "left", scale: scale(0, 1), transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.standard })';
+    'base: ui({ height: "full", width: "full", borderRadius: tokens.radius.full, backgroundColor: tokens.color.primary, transformOrigin: "left", scale: scale(0, 1), transitionProperty: ["transform", "translate", "scale", "rotate"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.standard })';
   for (const stem of AUTOPLAY) {
     const html = read(stem);
     assert.ok(
