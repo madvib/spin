@@ -6,10 +6,12 @@
  * fixture notes: the descriptive half of the catalog. Variants, slots,
  * and reads derive live from the definitions beside this file.
  */
+import type { PrimitiveCategory } from "./taxonomy.ts";
+
 export interface CatalogEntry {
   readonly name: string;
   readonly tags: readonly string[];
-  readonly category?: string;
+  readonly category?: PrimitiveCategory;
   readonly icon?: string;
   readonly component: readonly { path: string; type: string; value: string }[];
   readonly note?: string;

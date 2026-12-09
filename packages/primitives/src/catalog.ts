@@ -10,6 +10,7 @@ import { variantSelections } from "@spinjs/spinnaret";
 import type { Primitive, SlotPrimitiveDef } from "@spinjs/spinnaret";
 import { CATALOG_ENTRIES } from "./catalog-data.ts";
 import { primitiveDefinitions } from "./definitions.ts";
+import type { PrimitiveCategory } from "./taxonomy.ts";
 
 /** One primitive, as documentation reads it. */
 export interface CatalogPrimitive {
@@ -17,7 +18,7 @@ export interface CatalogPrimitive {
   readonly tags: readonly string[];
   readonly variants: readonly string[];
   readonly slots?: readonly string[];
-  readonly category?: string;
+  readonly category?: PrimitiveCategory;
   /** Semantic icon name; rails resolve it through their brand. */
   readonly icon?: string;
   readonly component: readonly { path: string; type: string; value: string }[];
@@ -55,14 +56,14 @@ export function primitivesCatalog(): readonly CatalogPrimitive[] {
 /** The element taxonomy for rails: name, group, and glyph, in reading order. */
 export function primitiveElements(): readonly {
   name: string;
-  category: string;
+  category: PrimitiveCategory;
   icon: string;
 }[] {
   return CATALOG_ENTRIES.filter((entry) =>
     entry.category !== undefined && entry.icon !== undefined
   ).map((entry) => ({
     name: entry.name,
-    category: entry.category as string,
+    category: entry.category as PrimitiveCategory,
     icon: entry.icon as string,
   }));
 }
