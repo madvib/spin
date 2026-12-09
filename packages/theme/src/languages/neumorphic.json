@@ -404,7 +404,7 @@
       "brand": {
         "$type": "fontFamily",
         "$value": "Bricolage Grotesque, Space Grotesk, ui-sans-serif, system-ui, sans-serif",
-        "$description": "The logotype face — one brand, every language."
+        "$description": "The logotype face \u2014 one brand, every language."
       }
     },
     "style": {
@@ -602,18 +602,6 @@
     },
     "surface": {
       "$value": "{shadow.sm}"
-    }
-  },
-  "checkbox": {
-    "depth": {
-      "$type": "number",
-      "$value": 2
-    }
-  },
-  "switch": {
-    "depth": {
-      "$type": "number",
-      "$value": 2
     }
   }
 }

@@ -403,7 +403,7 @@
       "brand": {
         "$type": "fontFamily",
         "$value": "Bricolage Grotesque, Space Grotesk, ui-sans-serif, system-ui, sans-serif",
-        "$description": "The logotype face — one brand, every language."
+        "$description": "The logotype face \u2014 one brand, every language."
       }
     },
     "style": {
@@ -594,12 +594,5 @@
       "$value": "0 2px 10px -2px rgb(49 46 129 / 0.07)"
     }
   },
-  "$description": "Tonal & pill: indigo-tinted surface containers that separate hierarchy by tone rather than heavy borders, paired with 9999px pill controls and 20px cards.",
-  "card": {
-    "padding": {
-      "$type": "dimension",
-      "$value": "{spacing.5}",
-      "$description": "The air inside the card, between its parts and around its edge."
-    }
-  }
+  "$description": "Tonal & pill: indigo-tinted surface containers that separate hierarchy by tone rather than heavy borders, paired with 9999px pill controls and 20px cards."
 }

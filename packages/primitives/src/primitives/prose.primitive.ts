@@ -1,5 +1,5 @@
 import { tokens } from "@spinjs/theme/tokens";
-import { definePrimitive, div, max, mul, side } from "@spinjs/spinnaret/runtime";
+import { ch, definePrimitive, div, max, mul, side } from "@spinjs/spinnaret/runtime";
 
 // Prose island: longform styling behind one root class. Nothing bare ships:
 // call prose() on the article and descendants follow. Type follows the
@@ -7,7 +7,7 @@ import { definePrimitive, div, max, mul, side } from "@spinjs/spinnaret/runtime"
 export const prose = definePrimitive("prose", {
   base: {
     display: "block",
-    maxWidth: tokens.prose.measure,
+    maxWidth: ch(65),
     textStyle: "body",
     color: tokens.color.text,
     nest: {

@@ -501,12 +501,12 @@ test("outline widths take unitless zero like border widths", () => {
 
 test("translate() emits token axes and none stays a keyword", () => {
   const v = {
-    base: { transform: translate(tokens.button.hover_lift_x, tokens.button.hover_lift_y) },
+    base: { transform: translate(tokens.spacing[4], tokens.spacing[2]) },
   };
-  const out = compilePrimitive("x", v, [{}], (p) => p.startsWith("button."));
+  const out = compilePrimitive("x", v, [{}], (p) => p.startsWith("spacing."));
   deepStrictEqual(out.diagnostics, []);
   assert.ok(
-    out.css.includes("transform:translate(var(--button-hover-lift-x),var(--button-hover-lift-y))"),
+    out.css.includes("transform:translate(var(--spacing-4),var(--spacing-2))"),
     "axes emit",
   );
   const none = compilePrimitive("x", { base: { transform: "none" } }, [{}], () => false);
@@ -710,7 +710,7 @@ test("calc arithmetic composes tokens and numbers", () => {
     {
       base: {
         width: mul(tokens.spacing[4], -1),
-        minWidth: min(tokens.card.width, add(tokens.spacing[4], 2)),
+        minWidth: min(tokens.spacing[8], add(tokens.spacing[4], 2)),
       },
     },
     [{}],
@@ -719,7 +719,7 @@ test("calc arithmetic composes tokens and numbers", () => {
   deepStrictEqual(out.diagnostics, []);
   assert.ok(out.css.includes("width:calc(var(--spacing-4) * -1)"), "mul emits");
   assert.ok(
-    out.css.includes("min-width:min(var(--card-width),calc(var(--spacing-4) + 2px))"),
+    out.css.includes("min-width:min(var(--spacing-8),calc(var(--spacing-4) + 2px))"),
     "nested emits",
   );
 });
@@ -869,9 +869,9 @@ test("nested bodies emit descendant rules with ampersand substitution", () => {
       variants: {
         striped: {
           true: {
-            nest: { "tbody > tr:nth-of-type(odd) > *": { backgroundColor: tokens.table.zebra } },
+            nest: { "tbody > tr:nth-of-type(odd) > *": { backgroundColor: tokens.color.surface_sunken } },
           },
-          boxed: { nest: { "table& tbody": { backgroundColor: tokens.table.zebra } } },
+          boxed: { nest: { "table& tbody": { backgroundColor: tokens.color.surface_sunken } } },
         },
       },
     },
@@ -881,12 +881,12 @@ test("nested bodies emit descendant rules with ampersand substitution", () => {
   deepStrictEqual(out.diagnostics, []);
   assert.ok(
     out.css.includes(
-      ".x--striped-true tbody > tr:nth-of-type(odd) > *{background-color:var(--table-zebra)}",
+      ".x--striped-true tbody > tr:nth-of-type(odd) > *{background-color:var(--color-surface-sunken)}",
     ),
     "descendant emits",
   );
   assert.ok(
-    out.css.includes("table.x--striped-boxed tbody{background-color:var(--table-zebra)}"),
+    out.css.includes("table.x--striped-boxed tbody{background-color:var(--color-surface-sunken)}"),
     "ampersand substitutes",
   );
 });
@@ -1073,13 +1073,13 @@ test("dynamic viewport height spells dvh lengths", () => {
 test("calc accepts viewport units", () => {
   const out = compilePrimitive(
     "x",
-    { base: { width: min(tokens.card.width, sub(vw(100), tokens.spacing[8])) } },
+    { base: { width: min(tokens.spacing[10], sub(vw(100), tokens.spacing[8])) } },
     [{}],
     () => true,
   );
   deepStrictEqual(out.diagnostics, []);
   assert.ok(
-    out.css.includes("width:min(var(--card-width),calc(100vw - var(--spacing-8)))"),
+    out.css.includes("width:min(var(--spacing-10),calc(100vw - var(--spacing-8)))"),
     "viewport calc emits",
   );
 });

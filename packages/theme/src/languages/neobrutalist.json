@@ -338,7 +338,7 @@
       "brand": {
         "$type": "fontFamily",
         "$value": "Bricolage Grotesque, Space Grotesk, ui-sans-serif, system-ui, sans-serif",
-        "$description": "The logotype face — one brand, every language."
+        "$description": "The logotype face \u2014 one brand, every language."
       }
     },
     "style": {
@@ -538,64 +538,10 @@
       "$value": "none"
     }
   },
-  "button": {
-    "hover-lift-x": {
-      "$type": "dimension",
-      "$value": "4px"
-    },
-    "hover-lift-y": {
-      "$type": "dimension",
-      "$value": "4px"
-    },
-    "active-x": {
-      "$type": "dimension",
-      "$value": "4px"
-    },
-    "active-y": {
-      "$type": "dimension",
-      "$value": "4px"
-    }
-  },
   "border": {
     "width": {
       "$value": "2px",
       "$description": "The hairline every control and surface draws with."
-    }
-  },
-  "checkbox": {
-    "depth": {
-      "$type": "number",
-      "$value": 0
-    },
-    "checked-border": {
-      "$type": "color",
-      "$value": "{color.border-strong}"
-    },
-    "shadow": {
-      "$type": "shadow",
-      "$value": "{shadow.sm}"
-    }
-  },
-  "switch": {
-    "depth": {
-      "$type": "number",
-      "$value": 0
-    },
-    "radius": {
-      "$type": "dimension",
-      "$value": "{radius.control}"
-    },
-    "thumb-radius": {
-      "$type": "dimension",
-      "$value": "{radius.control}"
-    },
-    "checked-border": {
-      "$type": "color",
-      "$value": "{color.border-strong}"
-    },
-    "shadow": {
-      "$type": "shadow",
-      "$value": "{shadow.sm}"
     }
   },
   "$description": "Swiss & architectural brutalist: 2px structural borders, Archivo Black + DM Sans, tactile 3px offset press on cards and buttons, and clean floating overlays in both light and dark."

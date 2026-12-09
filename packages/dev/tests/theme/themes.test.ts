@@ -251,16 +251,6 @@ test("the example theme's light document parses into a token tree", async () => 
       `the example theme must state the \`${group}\` group`,
     );
   }
-  // Components own their own tokens; each is a group named after the
-  // component.
-  for (
-    const component of ["card", "alert", "badge", "table", "icon", "checkbox", "switch", "tooltip"]
-  ) {
-    assert(
-      present.has(component),
-      `the example theme must state \`${component}\` component tokens`,
-    );
-  }
 });
 
 /**

@@ -84,14 +84,6 @@ test("primitives carry sorted reads and namespaced component tokens", () => {
   }
 });
 
-test("component tokens resolve from the default theme", () => {
-  const alert = catalog.primitives.find((p) => p.name === "alert");
-  assert.ok(alert !== undefined);
-  deepStrictEqual(alert.component, [
-    { path: "alert.padding", type: "dimension", value: "0.5rem" },
-    { path: "alert.padding-inline", type: "dimension", value: "1rem" },
-  ]);
-});
 
 test("every definition token resolves in the default theme", () => {
   const theme = loadTheme(minimalLanguage as never);

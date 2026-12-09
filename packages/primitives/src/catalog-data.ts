@@ -31,18 +31,7 @@ export const CATALOG_ENTRIES: readonly CatalogEntry[] = [
     ],
     "category": "feedback",
     "icon": "triangle-alert",
-    "component": [
-      {
-        "path": "alert.padding",
-        "type": "dimension",
-        "value": "0.5rem"
-      },
-      {
-        "path": "alert.padding-inline",
-        "type": "dimension",
-        "value": "1rem"
-      }
-    ],
+    "component": [],
     "note": "A surface with a strong edge in its tone — the tone marks the alert, the surface stays the surface. `role=alert` takes a heavier edge than `role=status`."
   },
   {
@@ -52,13 +41,7 @@ export const CATALOG_ENTRIES: readonly CatalogEntry[] = [
     ],
     "category": "feedback",
     "icon": "badge-check",
-    "component": [
-      {
-        "path": "badge.edge",
-        "type": "dimension",
-        "value": "{border.width}"
-      }
-    ],
+    "component": [],
     "note": "The smallest component: a tag that carries the base and spends a tone. Tones are variants or classes, `-muted` suffixes are quieter, sm and lg change the size."
   },
   {
@@ -98,28 +81,7 @@ export const CATALOG_ENTRIES: readonly CatalogEntry[] = [
     ],
     "category": "containers",
     "icon": "square",
-    "component": [
-      {
-        "path": "card.padding",
-        "type": "dimension",
-        "value": "1rem"
-      },
-      {
-        "path": "card.width",
-        "type": "dimension",
-        "value": "32rem"
-      },
-      {
-        "path": "card.width-narrow",
-        "type": "dimension",
-        "value": "24rem"
-      },
-      {
-        "path": "card.width-wide",
-        "type": "dimension",
-        "value": "48rem"
-      }
-    ],
+    "component": [],
     "note": "A surface with eight parts, each its own tag. Sizes are classes on the tag; `card-ghost` drops the chrome."
   },
   {
@@ -129,13 +91,7 @@ export const CATALOG_ENTRIES: readonly CatalogEntry[] = [
     ],
     "category": "inputs",
     "icon": "square-check",
-    "component": [
-      {
-        "path": "checkbox.depth",
-        "type": "number",
-        "value": "1"
-      }
-    ],
+    "component": [],
     "note": "A working checkbox with no class: the input carries the base and draws its own tick. `checked` and `disabled` are attributes; indeterminate is `data-mixed`.",
     "onLoad": "document.querySelectorAll('[data-mixed]').forEach((el) => { el.indeterminate = true; });"
   },
@@ -204,23 +160,7 @@ export const CATALOG_ENTRIES: readonly CatalogEntry[] = [
     "tags": [],
     "category": "typography",
     "icon": "image",
-    "component": [
-      {
-        "path": "icon.sm",
-        "type": "dimension",
-        "value": "0.875em"
-      },
-      {
-        "path": "icon.md",
-        "type": "dimension",
-        "value": "1em"
-      },
-      {
-        "path": "icon.lg",
-        "type": "dimension",
-        "value": "1.25em"
-      }
-    ],
+    "component": [],
     "note": "Glyph sizes from the theme's icon ladder. The step is set against the root, so it is a jump you can see rather than two pixels of prose."
   },
   {
@@ -383,13 +323,7 @@ export const CATALOG_ENTRIES: readonly CatalogEntry[] = [
     ],
     "category": "inputs",
     "icon": "toggle-right",
-    "component": [
-      {
-        "path": "switch.depth",
-        "type": "number",
-        "value": "1"
-      }
-    ],
+    "component": [],
     "note": "A checkbox wearing `role=\"switch\"`: same input, same states, a track instead of a box. The label says what the switch turns on.",
     "onLoad": "document.querySelectorAll('[data-mixed]').forEach((el) => { el.indeterminate = true; });"
   },
@@ -403,18 +337,7 @@ export const CATALOG_ENTRIES: readonly CatalogEntry[] = [
     ],
     "category": "display",
     "icon": "table-2",
-    "component": [
-      {
-        "path": "table.rule",
-        "type": "color",
-        "value": "#e5e5e5"
-      },
-      {
-        "path": "table.zebra",
-        "type": "color",
-        "value": "#f0f0f0"
-      }
-    ],
+    "component": [],
     "note": "A document, not a spreadsheet: figures align on the digit, cells are separated by a rule. `striped` stripes rows, `wrap` wraps prose cells."
   },
   {

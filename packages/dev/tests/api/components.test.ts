@@ -94,7 +94,7 @@ describe("daemon components over HTTP", () => {
     );
   });
 
-  it("serves spin contracts with tags, component tokens, and empty incidental reads", async () => {
+  it("serves spin contracts with tags, empty component tokens, and empty incidental reads", async () => {
     const result = await client.components.contract({ name: "tree-view" });
     assert(!("error" in result), "tree-view resolves");
     if ("error" in result) return;
@@ -111,7 +111,7 @@ describe("daemon components over HTTP", () => {
     const card = await client.components.contract({ name: "card" });
     assert(!("error" in card) && card.kind === "css", "card contract resolves as css");
     if ("error" in card || card.kind !== "css") return;
-    assert(card.component.some((t) => t.path === "card.padding"), "card exposes card.* theme tokens");
+    deepStrictEqual(card.component, [], "primitives spend no component tokens");
   });
 
   it("copies a variant into the project at its known location", async () => {

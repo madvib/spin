@@ -23,7 +23,6 @@
  * be shown the decisions rather than the gaps.
  */
 
-import primitives from "../base/primitives.json" with { type: "json" };
 import elements from "../base/elements.json" with { type: "json" };
 import reference from "../base/reference.json" with { type: "json" };
 import { aliasTarget } from "../pipeline/resolve.ts";
@@ -193,21 +192,11 @@ function languageValue(
  * The per-element groups, one entry per token.
  *
  * Derived from the DTCG the system ships rather than remembered here: the
- * scalar leaves of the primitive groups, the reference icon ladder, and the
- * link's own rule, in the order the documents state them. A group is here
- * because a primitive spends it — the element's own decision, and only that.
+ * reference icon ladder and the link's own rule, in the order the documents
+ * state them. Primitive-internal values live in the definitions now, not
+ * the theme, so they declare no roles here.
  */
 export const ELEMENT_ROLES: readonly ElementDeclaration[] = [
-  ...scalarLeaves(primitives, [
-    "badge",
-    "button",
-    "checkbox",
-    "switch",
-    "card",
-    "alert",
-    "table",
-    "prose",
-  ]),
   ...scalarLeaves(reference, ["icon"]),
   ...scalarLeaves(elements, ["link"]),
 ].map((leaf) => {

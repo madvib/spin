@@ -155,33 +155,33 @@ export const flex = (
 export type ShadowLayer = {
   readonly shadowLayer: {
     readonly inset: boolean;
-    readonly x: TokenRef | number;
-    readonly y: TokenRef | number;
-    readonly blur: TokenRef | number;
-    readonly spread: TokenRef | number;
+    readonly x: TokenRef | number | Calc;
+    readonly y: TokenRef | number | Calc;
+    readonly blur: TokenRef | number | Calc;
+    readonly spread: TokenRef | number | Calc;
     readonly color: TokenRef;
   };
 };
 const layer = (
   inset: boolean,
-  x: TokenRef | number,
-  y: TokenRef | number,
-  blur: TokenRef | number,
-  spread: TokenRef | number,
+  x: TokenRef | number | Calc,
+  y: TokenRef | number | Calc,
+  blur: TokenRef | number | Calc,
+  spread: TokenRef | number | Calc,
   color: TokenRef,
 ): ShadowLayer => ({ shadowLayer: { inset, x, y, blur, spread, color } });
 export const outset = (
-  x: TokenRef | number,
-  y: TokenRef | number,
-  blur: TokenRef | number,
-  spread: TokenRef | number,
+  x: TokenRef | number | Calc,
+  y: TokenRef | number | Calc,
+  blur: TokenRef | number | Calc,
+  spread: TokenRef | number | Calc,
   color: TokenRef,
 ): ShadowLayer => layer(false, x, y, blur, spread, color);
 export const insetShadow = (
-  x: TokenRef | number,
-  y: TokenRef | number,
-  blur: TokenRef | number,
-  spread: TokenRef | number,
+  x: TokenRef | number | Calc,
+  y: TokenRef | number | Calc,
+  blur: TokenRef | number | Calc,
+  spread: TokenRef | number | Calc,
   color: TokenRef,
 ): ShadowLayer => layer(true, x, y, blur, spread, color);
 

@@ -814,12 +814,12 @@ export function emitValue(
     const parts: string[] = [];
     for (const layer of layers) {
       const { inset, x, y, blur, spread, color } = layer.shadowLayer;
-      const len = (v: TokenRef | number): string | null =>
+      const len = (v: TokenRef | number | Calc): string | null =>
         typeof v === "number"
           ? v === 0
             ? "0"
             : `${v}px`
-          : tokenCss(name, prop, v.token, tokenExists, diagnostics);
+          : emitValue(name, prop, v, tokenExists, diagnostics, options, localVars);
       const parts4 = [len(x), len(y), len(blur), len(spread)];
       if (parts4.some((p) => p === null)) return null;
       const c = tokenCss(name, prop, color.token, tokenExists, diagnostics);

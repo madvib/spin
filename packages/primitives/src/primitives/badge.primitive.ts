@@ -16,7 +16,7 @@ export const badge = definePrimitive("badge", {
     paddingBlock: tokens.spacing[1],
     lineHeight: 1,
     color: tokens.color.text,
-    borderWidth: tokens.badge.edge,
+    borderWidth: tokens.border.width,
     borderStyle: "solid",
     borderColor: tokens.color.border,
   },

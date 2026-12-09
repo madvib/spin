@@ -1,5 +1,5 @@
 import { tokens } from "@spinjs/theme/tokens";
-import { definePrimitive, blur, min, mul, scale, sub, translateY, vh, vw } from "@spinjs/spinnaret/runtime";
+import { definePrimitive, blur, min, mul, rem, scale, sub, translateY, vh, vw } from "@spinjs/spinnaret/runtime";
 
 // Migrated from the dialog elements: dialog as an atomic class API.
 // Selections match by class; tags appear only in nested refinements.
@@ -18,7 +18,7 @@ export const dialog = definePrimitive("dialog", {
       color: tokens.color.text,
       backdropFilter: blur(tokens.surface.blur),
       WebkitBackdropFilter: blur(tokens.surface.blur),
-      width: min(tokens.card.width, sub(vw(100), tokens.spacing[8])),
+      width: min(rem(32), sub(vw(100), tokens.spacing[8])),
       maxHeight: sub(vh(100), tokens.spacing[16]),
       nest: {
       "&:not(:modal)": {

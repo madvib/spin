@@ -1,5 +1,5 @@
 import { tokens } from "@spinjs/theme/tokens";
-import { blur, defineSlotPrimitive, neg, pct } from "@spinjs/spinnaret/runtime";
+import { blur, defineSlotPrimitive, neg, pct, rem } from "@spinjs/spinnaret/runtime";
 
 // Migrated from the card sheet. Eight slots; widths and treatments select
 // on root. Figure first/last-child adjustments live in proseElements.
@@ -16,15 +16,15 @@ export const card = defineSlotPrimitive("card", {
         borderWidth: tokens.border.width,
         borderStyle: "solid",
         borderColor: tokens.color.border,
-        padding: tokens.card.padding,
+        padding: tokens.spacing[4],
         backdropFilter: blur(tokens.surface.blur),
         WebkitBackdropFilter: blur(tokens.surface.blur),
       },
       variants: {
         width: {
-          narrow: { width: pct(100), maxWidth: tokens.card.width_narrow },
-          default: { width: pct(100), maxWidth: tokens.card.width },
-          wide: { width: pct(100), maxWidth: tokens.card.width_wide },
+          narrow: { width: pct(100), maxWidth: rem(24) },
+          default: { width: pct(100), maxWidth: rem(32) },
+          wide: { width: pct(100), maxWidth: rem(48) },
         },
         interactive: {
           true: {
@@ -87,10 +87,10 @@ export const card = defineSlotPrimitive("card", {
         overflow: "hidden",
         borderStartStartRadius: tokens.radius.md,
         borderEndStartRadius: tokens.radius.md,
-        marginInline: neg(tokens.card.padding),
+        marginInline: neg(tokens.spacing[4]),
         nest: {
-          "&:first-child": { marginBlockStart: neg(tokens.card.padding) },
-          "&:last-child": { marginBlockEnd: neg(tokens.card.padding) },
+          "&:first-child": { marginBlockStart: neg(tokens.spacing[4]) },
+          "&:last-child": { marginBlockEnd: neg(tokens.spacing[4]) },
         },
       },
     },

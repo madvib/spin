@@ -1,5 +1,5 @@
 import { tokens } from "@spinjs/theme/tokens";
-import { definePrimitive, div, mul, pct, polygon, side, text, translate } from "@spinjs/spinnaret/runtime";
+import { definePrimitive, div, insetShadow, mul, pct, polygon, side, text, translate } from "@spinjs/spinnaret/runtime";
 
 // Migrated from the checkbox elements: checkbox as an atomic class API.
 // Selections match by class; tags appear only in nested refinements.
@@ -20,7 +20,10 @@ export const checkbox = definePrimitive("checkbox", {
       width: tokens.spacing[4],
       height: tokens.spacing[4],
       color: tokens.color.text,
-      boxShadow: tokens.checkbox.resting,
+      boxShadow: [
+        insetShadow(0, tokens.border.width, tokens.border.width, 0, tokens.color.border),
+        insetShadow(0, mul(tokens.border.width, -1), 0, 0, tokens.color.surface_raised),
+      ],
       transitionProperty: ["background-color", "box-shadow", "border-color"],
       nest: {
       "&::before": {
@@ -62,14 +65,20 @@ export const checkbox = definePrimitive("checkbox", {
       checked: {
         backgroundColor: tokens.color.primary,
               color: tokens.color.on_primary,
-              borderColor: tokens.checkbox.checked_border,
-              boxShadow: tokens.checkbox.checked
+              borderColor: tokens.color.primary,
+              boxShadow: [
+                insetShadow(0, tokens.spacing[2], tokens.spacing[1], 0, tokens.color.surface_raised),
+                insetShadow(0, tokens.border.width, 0, 0, tokens.color.border),
+              ]
       },
       indeterminate: {
         backgroundColor: tokens.color.primary,
               color: tokens.color.on_primary,
-              borderColor: tokens.checkbox.checked_border,
-              boxShadow: tokens.checkbox.checked
+              borderColor: tokens.color.primary,
+              boxShadow: [
+                insetShadow(0, tokens.spacing[2], tokens.spacing[1], 0, tokens.color.surface_raised),
+                insetShadow(0, tokens.border.width, 0, 0, tokens.color.border),
+              ]
       },
       focusVisible: {
         borderColor: tokens.color.focus_ring,

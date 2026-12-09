@@ -497,49 +497,6 @@ export interface Tokens {
     readonly underline: TokenRef;
     readonly offset: TokenRef;
   };
-  readonly card: {
-    readonly padding: TokenRef;
-    readonly width: TokenRef;
-    readonly width_narrow: TokenRef;
-    readonly width_wide: TokenRef;
-  };
-  readonly alert: {
-    readonly padding: TokenRef;
-    readonly padding_inline: TokenRef;
-  };
-  readonly badge: {
-    readonly edge: TokenRef;
-  };
-  readonly button: {
-    readonly hover_lift_x: TokenRef;
-    readonly hover_lift_y: TokenRef;
-    readonly active_x: TokenRef;
-    readonly active_y: TokenRef;
-  };
-  readonly table: {
-    readonly rule: TokenRef;
-    readonly zebra: TokenRef;
-  };
-  readonly checkbox: {
-    readonly depth: TokenRef;
-    readonly checked_border: TokenRef;
-    readonly shadow: TokenRef;
-    readonly resting: TokenRef;
-    readonly checked: TokenRef;
-  };
-  readonly switch: {
-    readonly depth: TokenRef;
-    readonly radius: TokenRef;
-    readonly thumb_radius: TokenRef;
-    readonly checked_border: TokenRef;
-    readonly shadow: TokenRef;
-  };
-  readonly tooltip: {
-    readonly max_width: TokenRef;
-  };
-  readonly prose: {
-    readonly measure: TokenRef;
-  };
 }
 
 /** Every token by its nested DTCG path. */
@@ -1033,48 +990,5 @@ export const tokens: Tokens = {
   link: {
     underline: { token: "link.underline" },
     offset: { token: "link.offset" },
-  },
-  card: {
-    padding: { token: "card.padding" },
-    width: { token: "card.width" },
-    width_narrow: { token: "card.width-narrow" },
-    width_wide: { token: "card.width-wide" },
-  },
-  alert: {
-    padding: { token: "alert.padding" },
-    padding_inline: { token: "alert.padding-inline" },
-  },
-  badge: {
-    edge: { token: "badge.edge" },
-  },
-  button: {
-    hover_lift_x: { token: "button.hover-lift-x" },
-    hover_lift_y: { token: "button.hover-lift-y" },
-    active_x: { token: "button.active-x" },
-    active_y: { token: "button.active-y" },
-  },
-  table: {
-    rule: { token: "table.rule" },
-    zebra: { token: "table.zebra" },
-  },
-  checkbox: {
-    depth: { token: "checkbox.depth" },
-    checked_border: { token: "checkbox.checked-border" },
-    shadow: { token: "checkbox.shadow" },
-    resting: { token: "checkbox.resting" },
-    checked: { token: "checkbox.checked" },
-  },
-  switch: {
-    depth: { token: "switch.depth" },
-    radius: { token: "switch.radius" },
-    thumb_radius: { token: "switch.thumb-radius" },
-    checked_border: { token: "switch.checked-border" },
-    shadow: { token: "switch.shadow" },
-  },
-  tooltip: {
-    max_width: { token: "tooltip.max-width" },
-  },
-  prose: {
-    measure: { token: "prose.measure" },
   },
 };

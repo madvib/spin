@@ -24,15 +24,15 @@ export const switchInput = definePrimitive("switch", {
       width: sub(mul(tokens.spacing[4], 2), mul(tokens.border.width, 2)),
       height: tokens.spacing[4],
       border: side(tokens.border.width, "solid", tokens.color.border_control),
-      borderRadius: tokens.switch.radius,
-      boxShadow: tokens.switch.shadow,
+      borderRadius: tokens.radius.full,
+      boxShadow: "none",
       transitionProperty: ["grid-template-columns", "background-color", "border-color"],
       transitionDuration: tokens.motion.duration.fast,
       transitionTimingFunction: tokens.motion.easing.standard,
       nest: {
       "&::before": {
         backgroundColor: tokens.color.text,
-              borderRadius: tokens.switch.thumb_radius,
+              borderRadius: tokens.radius.full,
               content: text(""),
               gridColumn: 2,
               gridRow: 1,
@@ -57,8 +57,8 @@ export const switchInput = definePrimitive("switch", {
       checked: {
         backgroundColor: tokens.color.primary,
               color: tokens.color.on_primary,
-              borderColor: tokens.switch.checked_border,
-              boxShadow: tokens.switch.shadow,
+              borderColor: tokens.color.primary,
+              boxShadow: "none",
               gridTemplateColumns: [1, 1, 0]
       },
       indeterminate: {

@@ -343,7 +343,7 @@
       "brand": {
         "$type": "fontFamily",
         "$value": "Bricolage Grotesque, Space Grotesk, ui-sans-serif, system-ui, sans-serif",
-        "$description": "The logotype face — one brand, every language."
+        "$description": "The logotype face \u2014 one brand, every language."
       }
     },
     "size": {
@@ -608,26 +608,6 @@
         "$value": "900ms",
         "$description": "The period of an endless animation: the skeleton's pulse and the loop utilities. Slow enough to be watched rather than to be noticed."
       }
-    }
-  },
-  "checkbox": {
-    "$description": "How physical a checkbox is: one scalar driving three inset shadows. Zero is flat and drawn \u2014 spin's controls are drawn, not lit.",
-    "depth": {
-      "$type": "number",
-      "$value": 0
-    }
-  },
-  "switch": {
-    "depth": {
-      "$type": "number",
-      "$value": 0
-    }
-  },
-  "card": {
-    "padding": {
-      "$type": "dimension",
-      "$value": "{spacing.5}",
-      "$description": "The air inside the card, between its parts and around its edge."
     }
   }
 }

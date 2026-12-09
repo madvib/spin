@@ -18,7 +18,7 @@ export const table = definePrimitive("table", {
       "td, th": {
         padding: tokens.spacing[2],
         whiteSpace: "nowrap",
-        borderBottom: side(tokens.border.width, "solid", tokens.table.rule),
+        borderBottom: side(tokens.border.width, "solid", tokens.color.border),
       },
       th: {
         fontFamily: tokens.element.th.type.family,
@@ -47,7 +47,7 @@ export const table = definePrimitive("table", {
       ":is(tbody, thead) > tr:first-child > *": { borderTop: "none" },
       "tfoot > tr > :is(td, th)": {
         fontWeight: tokens.font.style.body_emphasized.weight,
-        borderTop: side(tokens.border.width, "solid", tokens.table.rule),
+        borderTop: side(tokens.border.width, "solid", tokens.color.border),
         borderBottom: "none",
       },
       'th[scope="col"][data-align="end"]': { textAlign: "end" },
@@ -57,7 +57,7 @@ export const table = definePrimitive("table", {
     striped: {
       true: {
         nest: {
-          "table& tbody > tr:nth-of-type(odd) > *": { backgroundColor: tokens.table.zebra },
+          "table& tbody > tr:nth-of-type(odd) > *": { backgroundColor: tokens.color.surface_sunken },
         },
       },
     },

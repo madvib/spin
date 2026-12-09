@@ -13,18 +13,11 @@ Call `alert()` from `@spinjs/primitives/alert`.
 
 Closed variants: `style: muted`, `style: solid`, `tone: accent`, `tone: danger`, `tone: neutral`, `tone: primary`, `tone: secondary`, `tone: success`, `tone: warning`.
 
-Brand tokens a brand states for this primitive:
-- `alert.padding` (dimension).
-- `alert.padding-inline` (dimension).
-
 ### badge
 
 Call `badge()` from `@spinjs/primitives/badge`.
 
 Closed variants: `size: lg`, `size: sm`, `style: muted`, `style: solid`, `tone: accent`, `tone: danger`, `tone: info`, `tone: neutral`, `tone: primary`, `tone: secondary`, `tone: success`, `tone: warning`.
-
-Brand tokens a brand states for this primitive:
-- `badge.edge` (dimension).
 
 ### breadcrumbs
 
@@ -40,12 +33,6 @@ Call `button()` from `@spinjs/primitives/button`.
 
 Closed variants: `size: icon`, `size: lg`, `size: sm`, `size: xs`, `tone: bare`, `tone: contrast`, `tone: danger`, `tone: ghost`, `tone: outline`, `tone: primary`, `tone: secondary`, `tone: subtle`.
 
-Brand tokens a brand states for this primitive:
-- `button.active-x` (dimension).
-- `button.active-y` (dimension).
-- `button.hover-lift-x` (dimension).
-- `button.hover-lift-y` (dimension).
-
 ### card
 
 Call `card()` from `@spinjs/primitives/card`.
@@ -54,22 +41,11 @@ Slots: `root`, `header`, `title`, `description`, `action`, `content`, `footer`, 
 
 Closed variants: `ghost: true`, `interactive: true`, `width: default`, `width: narrow`, `width: wide`.
 
-Brand tokens a brand states for this primitive:
-- `card.padding` (dimension).
-- `card.width` (dimension).
-- `card.width-narrow` (dimension).
-- `card.width-wide` (dimension).
-
 ### checkbox
 
 Call `checkbox()` from `@spinjs/primitives/checkbox`.
 
 No variants.
-
-Brand tokens a brand states for this primitive:
-- `checkbox.checked` (shadow).
-- `checkbox.checked-border` (color).
-- `checkbox.resting` (shadow).
 
 ### details
 
@@ -153,9 +129,6 @@ Call `prose()` from `@spinjs/primitives/prose`.
 
 No variants.
 
-Brand tokens a brand states for this primitive:
-- `prose.measure` (dimension).
-
 ### radio
 
 Call `radio()` from `@spinjs/primitives/radio`.
@@ -194,21 +167,11 @@ Call `switch()` from `@spinjs/primitives/switch`.
 
 No variants.
 
-Brand tokens a brand states for this primitive:
-- `switch.checked-border` (color).
-- `switch.radius` (dimension).
-- `switch.shadow` (shadow).
-- `switch.thumb-radius` (dimension).
-
 ### table
 
 Call `table()` from `@spinjs/primitives/table`.
 
 Closed variants: `striped: true`, `wrap: true`.
-
-Brand tokens a brand states for this primitive:
-- `table.rule` (color).
-- `table.zebra` (color).
 
 ## Semantic role molecules
 
