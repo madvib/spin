@@ -18,6 +18,9 @@ export const vw = (n: number): Vw => ({ vw: n });
 export type Vh = { readonly vh: number };
 export const vh = (n: number): Vh => ({ vh: n });
 
+export type Dvh = { readonly dvh: number };
+export const dvh = (n: number): Dvh => ({ dvh: n });
+
 export type Ch = { readonly ch: number };
 export const ch = (n: number): Ch => ({ ch: n });
 
@@ -44,7 +47,7 @@ export const side = (width: TokenRef | number, style: BorderStyle, color?: Token
 
 // Calc arithmetic over tokens, numbers, and nested expressions.
 export type CalcOp = "add" | "sub" | "mul" | "div" | "min" | "max";
-export type CalcArg = TokenRef | number | Calc | Pct | Rem | Em | Vw | Vh | Ch;
+export type CalcArg = TokenRef | number | Calc | Pct | Rem | Em | Vw | Vh | Dvh | Ch;
 export type Calc = { readonly calc: readonly [CalcOp, ...CalcArg[]] };
 export const add = (...args: CalcArg[]): Calc => ({ calc: ["add", ...args] });
 export const sub = (...args: CalcArg[]): Calc => ({ calc: ["sub", ...args] });
@@ -211,6 +214,7 @@ export const VALUE_MARKERS: ReadonlySet<string> = new Set([
   "em",
   "vw",
   "vh",
+  "dvh",
   "ch",
   "mix",
   "blur",

@@ -32,6 +32,7 @@ import type {
   Translate,
   VarFallback,
   VarRef,
+  Dvh,
   Vh,
   Vw,
 } from "./values.ts";
@@ -1117,6 +1118,9 @@ export function emitValue(
   if (typeof value === "object" && value !== null && "vh" in value) {
     return `${(value as { vh: number }).vh}vh`;
   }
+  if (typeof value === "object" && value !== null && "dvh" in value) {
+    return `${(value as { dvh: number }).dvh}dvh`;
+  }
   if (typeof value === "object" && value !== null && "ch" in value) {
     return `${(value as { ch: number }).ch}ch`;
   }
@@ -1319,6 +1323,7 @@ function calcArg(
   if ("em" in value) return `${(value as Em).em}em`;
   if ("vw" in value) return `${(value as Vw).vw}vw`;
   if ("vh" in value) return `${(value as Vh).vh}vh`;
+  if ("dvh" in value) return `${(value as Dvh).dvh}dvh`;
   if ("ch" in value) return `${(value as Ch).ch}ch`;
   return calcCss(name, prop, value as Calc, tokenExists, diagnostics);
 }

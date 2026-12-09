@@ -6,6 +6,7 @@ import type { JSX } from "solid-js";
 import { A } from "@solidjs/router";
 import { CodeFrame } from "../ui/code-frame.tsx";
 import { ch, cx, ui } from "@spinjs/spinnaret/runtime";
+import { table } from "@spinjs/primitives";
 import { tokens } from "@spinjs/theme/tokens";
 
 type Block =
@@ -314,7 +315,7 @@ export function Markdown(props: { text: string; class?: string }): JSX.Element {
                   borderColor: tokens.color.border,
                 })}
               >
-                <table class="table-wrap">
+                <table class={table({ wrap: "true" })}>
                   <thead>
                     <tr>
                       <For each={block.headers}>{(header) => <th>{inline(header)}</th>}</For>

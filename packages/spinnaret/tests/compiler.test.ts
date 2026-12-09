@@ -15,6 +15,7 @@ import {
   blur,
   ch,
   cx,
+  dvh,
   em,
   flex,
   inset,
@@ -1056,6 +1057,17 @@ test("viewport units spell viewport lengths", () => {
   deepStrictEqual(out.diagnostics, []);
   assert.ok(out.css.includes("width:100vw"), "vw emits");
   assert.ok(out.css.includes("height:100vh"), "vh emits");
+});
+
+test("dynamic viewport height spells dvh lengths", () => {
+  const out = compilePrimitive(
+    "x",
+    { base: { minHeight: dvh(100) } },
+    [{}],
+    () => false,
+  );
+  deepStrictEqual(out.diagnostics, []);
+  assert.ok(out.css.includes("min-height:100dvh"), "dvh emits");
 });
 
 test("calc accepts viewport units", () => {

@@ -30,6 +30,7 @@ export {
   translate,
   translateX,
   translateY,
+  dvh,
   v,
   vh,
   vw,
@@ -64,6 +65,7 @@ export type {
   TranslateAxis,
   VarFallback,
   VarRef,
+  Dvh,
   Vh,
   Vw,
 } from "./values.ts";

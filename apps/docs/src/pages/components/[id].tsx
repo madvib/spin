@@ -584,7 +584,7 @@ function MachineDetail(props: { name: string; prev?: string; next?: string }): J
             <ExampleRow
               name={row.stem}
               overlay
-              html={`<${props.name}-${row.stem} class="flex w-full min-w-0 flex-col items-center"></${props.name}-${row.stem}>`}
+              html={`<${props.name}-${row.stem} class="${ui({ display: "flex", width: "full", minWidth: 0, flexDirection: "column", alignItems: "center" })}"></${props.name}-${row.stem}>`}
               source={row.html}
               onLoad={EXAMPLE_ONLOAD[`${props.name}/${row.stem}`]}
             />

@@ -98,6 +98,7 @@ const HELPER_NAMES: ReadonlySet<string> = new Set([
   "em",
   "vw",
   "vh",
+  "dvh",
   "ch",
   "blur",
   "neg",
@@ -404,6 +405,7 @@ function readCall(
     case "em":
     case "vw":
     case "vh":
+    case "dvh":
     case "ch": {
       const n = literal(0);
       return typeof n === "number" ? ({ [effective]: n } as CallValue) : null;

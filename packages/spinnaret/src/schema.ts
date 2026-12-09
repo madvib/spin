@@ -25,6 +25,7 @@ import type {
   TokenRef,
   Translate,
   VarRef,
+  Dvh,
   Vh,
   Vw,
 } from "./values.ts";
@@ -233,6 +234,7 @@ export type StyleValue =
   | Em
   | Vw
   | Vh
+  | Dvh
   | Ch
   | Translate
   | Side
