@@ -460,7 +460,7 @@ test("reset ships in the floor", () => {
   );
   assert.ok(
     out.css.includes(
-      "@layer reset{*,::before,::after{box-sizing:border-box;border-width:0}body{margin:0}[aria-controls]{cursor:pointer}:is([disabled],[aria-disabled=true],fieldset[disabled] *){cursor:not-allowed}}",
+      "@layer reset{*,::before,::after{box-sizing:border-box;border-width:0}body{margin:0}[aria-controls]{cursor:pointer}:is([disabled],[aria-disabled=true],fieldset[disabled] *){cursor:not-allowed} a{color:inherit;text-decoration:inherit}}",
     ),
     "floor carries the box model, body margin, and interaction cursors",
   );

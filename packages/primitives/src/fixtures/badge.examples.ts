@@ -47,6 +47,12 @@ export interface BadgeExample {
   readonly name: string;
   /** The markup, exactly as a consumer would write it. */
   readonly html: string;
+  /**
+   * The authored snippet shown in the Code tab: the typed calls as a
+   * consumer writes them, before compilation. `html` is the built output
+   * the Preview renders; `source` is what a reader copies.
+   */
+  readonly source?: string;
 }
 
 const row = (inner: string): string =>
@@ -69,6 +75,15 @@ export const BADGE_EXAMPLES: readonly BadgeExample[] = [
           <badge class="${badge({ tone: "secondary" })}">staging</badge>
           <badge class="${badge({ tone: "neutral" })}">paused</badge>`,
     ),
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
+          <badge class={badge({ tone: "accent" })}>beta</badge>
+          <badge class={badge({ tone: "success" })}>passing</badge>
+          <badge class={badge({ tone: "warning" })}>degraded</badge>
+          <badge class={badge({ tone: "danger" })}>failing</badge>
+          <badge class={badge({ tone: "primary" })}>production</badge>
+          <badge class={badge({ tone: "secondary" })}>staging</badge>
+          <badge class={badge({ tone: "neutral" })}>paused</badge>
+        </div>`,
   },
   {
     name: "Muted tones",
@@ -81,6 +96,15 @@ export const BADGE_EXAMPLES: readonly BadgeExample[] = [
           <badge class="${badge({ tone: "secondary", style: "muted" })}">staging</badge>
           <badge class="${badge({ tone: "neutral", style: "muted" })}">paused</badge>`,
     ),
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
+          <badge class={badge({ tone: "accent", style: "muted" })}>beta</badge>
+          <badge class={badge({ tone: "success", style: "muted" })}>passing</badge>
+          <badge class={badge({ tone: "warning", style: "muted" })}>degraded</badge>
+          <badge class={badge({ tone: "danger", style: "muted" })}>failing</badge>
+          <badge class={badge({ tone: "primary", style: "muted" })}>production</badge>
+          <badge class={badge({ tone: "secondary", style: "muted" })}>staging</badge>
+          <badge class={badge({ tone: "neutral", style: "muted" })}>paused</badge>
+        </div>`,
   },
   {
     name: "Sizes",
@@ -89,6 +113,11 @@ export const BADGE_EXAMPLES: readonly BadgeExample[] = [
           <badge class="${badge({})}">canary</badge>
           <badge class="${badge({ size: "lg" })}">canary</badge>`,
     ),
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
+          <badge class={badge({ size: "sm" })}>canary</badge>
+          <badge class={badge({})}>canary</badge>
+          <badge class={badge({ size: "lg" })}>canary</badge>
+        </div>`,
   },
   {
     name: "Dismissible",
@@ -97,6 +126,11 @@ export const BADGE_EXAMPLES: readonly BadgeExample[] = [
           <badge class="${badge({ tone: "accent", style: "muted" })}">preview <button class="${cx(button({}), ui({ display: "inline-flex", alignItems: "center", justifyContent: "center", borderWidth: 0, padding: 0, minHeight: 0, boxShadow: "none", cursor: "pointer", overflow: "hidden", backgroundColor: "transparent", color: "inherit", fontSize: tokens.font.style.label.size, width: tokens.icon.md, height: tokens.icon.md, lineHeight: 0 }))}" aria-label="remove">×</button></badge>
           <badge class="${badge({ tone: "danger", style: "muted" })}">failed <button class="${cx(button({}), ui({ display: "inline-flex", alignItems: "center", justifyContent: "center", borderWidth: 0, padding: 0, minHeight: 0, boxShadow: "none", cursor: "pointer", overflow: "hidden", backgroundColor: "transparent", color: "inherit", fontSize: tokens.font.style.label.size, width: tokens.icon.md, height: tokens.icon.md, lineHeight: 0 }))}" aria-label="remove">×</button></badge>`,
     ),
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
+          <badge class={badge({})}>canary <button class={cx(button({}), ui({ display: "inline-flex", alignItems: "center", justifyContent: "center", borderWidth: 0, padding: 0, minHeight: 0, boxShadow: "none", cursor: "pointer", overflow: "hidden", backgroundColor: "transparent", color: "inherit", fontSize: tokens.font.style.label.size, width: tokens.icon.md, height: tokens.icon.md, lineHeight: 0 }))} aria-label="remove">×</button></badge>
+          <badge class={badge({ tone: "accent", style: "muted" })}>preview <button class={cx(button({}), ui({ display: "inline-flex", alignItems: "center", justifyContent: "center", borderWidth: 0, padding: 0, minHeight: 0, boxShadow: "none", cursor: "pointer", overflow: "hidden", backgroundColor: "transparent", color: "inherit", fontSize: tokens.font.style.label.size, width: tokens.icon.md, height: tokens.icon.md, lineHeight: 0 }))} aria-label="remove">×</button></badge>
+          <badge class={badge({ tone: "danger", style: "muted" })}>failed <button class={cx(button({}), ui({ display: "inline-flex", alignItems: "center", justifyContent: "center", borderWidth: 0, padding: 0, minHeight: 0, boxShadow: "none", cursor: "pointer", overflow: "hidden", backgroundColor: "transparent", color: "inherit", fontSize: tokens.font.style.label.size, width: tokens.icon.md, height: tokens.icon.md, lineHeight: 0 }))} aria-label="remove">×</button></badge>
+        </div>`,
   },
   {
     name: "With an icon",
@@ -104,14 +138,20 @@ export const BADGE_EXAMPLES: readonly BadgeExample[] = [
       `          <badge class="${badge({})}"><i class="${icon("bell")}"></i>3 alerts</badge>
           <badge class="${badge({ tone: "accent" })}"><i class="${icon("check")}"></i>Passed</badge>`,
     ),
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
+          <badge class={badge({})}><i class={icon("bell")}></i>3 alerts</badge>
+          <badge class={badge({ tone: "accent" })}><i class={icon("check")}></i>Passed</badge>
+        </div>`,
   },
   {
     name: "In text",
     html:
       `<p class="${ui({ textStyle: "body" })}">Every <badge class="${badge({ tone: "primary" })}">required</badge> check must pass before the release continues.</p>`,
+    source: `<p class={ui({ textStyle: "body" })}>Every <badge class={badge({ tone: "primary" })}>required</badge> check must pass before the release continues.</p>`,
   },
   {
     name: "In a button",
     html: `<button class="${button({})}">Alerts <badge class="${badge({ tone: "accent" })}">3</badge></button>`,
+    source: `<button class={button({})}>Alerts <badge class={badge({ tone: "accent" })}>3</badge></button>`,
   },
 ];

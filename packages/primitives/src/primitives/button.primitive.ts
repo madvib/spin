@@ -129,11 +129,11 @@ export const button = definePrimitive("button", {
   states: {
     hover: {
       boxShadow: tokens.shadow.control_hover,
-      transform: translate(0, 0),
+      transform: translate(tokens.button.hover_lift_x, tokens.button.hover_lift_y),
     },
     active: {
       boxShadow: tokens.shadow.control_active,
-      transform: translate(0, 0),
+      transform: translate(tokens.button.active_x, tokens.button.active_y),
     },
     focusVisible: {
       outlineWidth: tokens.focus.width,

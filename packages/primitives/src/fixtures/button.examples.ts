@@ -19,7 +19,14 @@ export interface ButtonExample {
   readonly name: string;
   /** The markup, exactly as a consumer would write it. */
   readonly html: string;
+  /**
+   * The authored snippet shown in the Code tab: the typed calls as a
+   * consumer writes them, before compilation. `html` is the built output
+   * the Preview renders; `source` is what a reader copies.
+   */
+  readonly source?: string;
 }
+
 
 const row = (inner: string): string =>
   `<div class="${ui({ display: "grid", gridTemplateColumns: 3, alignItems: "center", justifyItems: "center", gap: tokens.spacing[2] })}">
@@ -102,6 +109,7 @@ export const BUTTON_EXAMPLES: readonly ButtonExample[] = [
   {
     name: "Button",
     html: `<button class="${button({})}">Deploy</button>`,
+    source: `<button class={button({})}>Deploy</button>`,
   },
   {
     name: "Button colors",
@@ -112,6 +120,13 @@ export const BUTTON_EXAMPLES: readonly ButtonExample[] = [
   <button class="${button({ tone: "contrast" })}">Contrast</button>
   <button class="${button({ tone: "danger" })}">Danger</button>`,
     ),
+    source: `<div class={ui({ display: "grid", gridTemplateColumns: 3, alignItems: "center", justifyItems: "center", gap: tokens.spacing[2] })}>
+  <button class={button({})}>Default</button>
+  <button class={button({ tone: "primary" })}>Primary</button>
+  <button class={button({ tone: "secondary" })}>Secondary</button>
+  <button class={button({ tone: "contrast" })}>Contrast</button>
+  <button class={button({ tone: "danger" })}>Danger</button>
+</div>`,
   },
   {
     name: "Outline and ghost buttons",
@@ -121,6 +136,12 @@ export const BUTTON_EXAMPLES: readonly ButtonExample[] = [
   <button class="${button({ tone: "subtle" })}">Subtle</button>
   <button class="${button({ tone: "bare" })}">Bare reset</button>`,
     ),
+    source: `<div class={ui({ display: "grid", gridTemplateColumns: 3, alignItems: "center", justifyItems: "center", gap: tokens.spacing[2] })}>
+  <button class={button({ tone: "outline" })}>Outline</button>
+  <button class={button({ tone: "ghost" })}>Ghost</button>
+  <button class={button({ tone: "subtle" })}>Subtle</button>
+  <button class={button({ tone: "bare" })}>Bare reset</button>
+</div>`,
   },
   {
     name: "Button sizes",
@@ -130,6 +151,12 @@ export const BUTTON_EXAMPLES: readonly ButtonExample[] = [
   <button class="${button({})}">Default</button>
   <button class="${button({ size: "lg" })}">Large</button>`,
     ),
+    source: `<div class={ui({ display: "grid", gridTemplateColumns: 3, alignItems: "center", justifyItems: "center", gap: tokens.spacing[2] })}>
+  <button class={button({ size: "xs" })}>Extra small</button>
+  <button class={button({ size: "sm" })}>Small</button>
+  <button class={button({})}>Default</button>
+  <button class={button({ size: "lg" })}>Large</button>
+</div>`,
   },
   {
     name: "Button with icon",
@@ -138,6 +165,11 @@ export const BUTTON_EXAMPLES: readonly ButtonExample[] = [
   <button class="${button({})}">Continue<i class="${icon("arrow-right")}" aria-hidden="true"></i></button>
   <button class="${button({ tone: "outline", size: "sm" })}"><i class="${icon("download")}" aria-hidden="true"></i>Export</button>`,
     ),
+    source: `<div class={ui({ display: "grid", gridTemplateColumns: 3, alignItems: "center", justifyItems: "center", gap: tokens.spacing[2] })}>
+  <button class={button({ tone: "primary" })}><i class={icon("plus")} aria-hidden="true"></i>New service</button>
+  <button class={button({})}>Continue<i class={icon("arrow-right")} aria-hidden="true"></i></button>
+  <button class={button({ tone: "outline", size: "sm" })}><i class={icon("download")} aria-hidden="true"></i>Export</button>
+</div>`,
   },
   {
     name: "Icon-only button",
@@ -147,6 +179,12 @@ export const BUTTON_EXAMPLES: readonly ButtonExample[] = [
   <button class="${cx(button({ tone: "secondary" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 }))}" aria-label="Settings"><i class="${icon("settings")}" aria-hidden="true"></i></button>
   <button class="${cx(button({ tone: "ghost" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 }))}" aria-label="Close"><i class="${icon("close")}" aria-hidden="true"></i></button>`,
     ),
+    source: `<div class={ui({ display: "grid", gridTemplateColumns: 3, alignItems: "center", justifyItems: "center", gap: tokens.spacing[2] })}>
+  <button class={cx(button({ size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 }))} aria-label="Edit"><i class={icon("edit")} aria-hidden="true"></i></button>
+  <button class={cx(button({}), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 }))} aria-label="Add"><i class={icon("plus")} aria-hidden="true"></i></button>
+  <button class={cx(button({ tone: "secondary" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 }))} aria-label="Settings"><i class={icon("settings")} aria-hidden="true"></i></button>
+  <button class={cx(button({ tone: "ghost" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 }))} aria-label="Close"><i class={icon("close")} aria-hidden="true"></i></button>
+</div>`,
   },
   {
     name: "Disabled and busy states",
@@ -156,6 +194,12 @@ export const BUTTON_EXAMPLES: readonly ButtonExample[] = [
   <button class="${button({ tone: "secondary" })}" disabled>Secondary disabled</button>
   <button class="${button({ tone: "outline" })}" aria-disabled="true">Outline disabled</button>`,
     ),
+    source: `<div class={ui({ display: "grid", gridTemplateColumns: 3, alignItems: "center", justifyItems: "center", gap: tokens.spacing[2] })}>
+  <button aria-busy="true" class={button({})}><i class={icon("loader-circle")} aria-hidden="true"></i>Deploying…</button>
+  <button disabled>Disabled</button>
+  <button class={button({ tone: "secondary" })} disabled>Secondary disabled</button>
+  <button class={button({ tone: "outline" })} aria-disabled="true">Outline disabled</button>
+</div>`,
   },
   {
     name: "Joined button group",
@@ -163,6 +207,11 @@ export const BUTTON_EXAMPLES: readonly ButtonExample[] = [
   <button aria-pressed="true" class="${button({})}">All</button>
   <button class="${button({})}">Running</button>
   <button class="${button({})}">Failed</button>
+</span>`,
+    source: `<span role="group" data-toggle-group>
+  <button aria-pressed="true" class={button({})}>All</button>
+  <button class={button({})}>Running</button>
+  <button class={button({})}>Failed</button>
 </span>`,
   },
 ];

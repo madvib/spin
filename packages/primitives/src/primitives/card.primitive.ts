@@ -16,12 +16,15 @@ export const card = defineSlotPrimitive("card", {
         borderWidth: tokens.border.width,
         borderStyle: "solid",
         borderColor: tokens.color.border,
-        padding: tokens.spacing[4],
+        padding: tokens.card.padding,
         backdropFilter: blur(tokens.surface.blur),
         WebkitBackdropFilter: blur(tokens.surface.blur),
       },
       variants: {
         width: {
+          // NOTE(tokens): no card.width* tokens in the theme yet; values are
+          // main's base card.width-narrow/width/width-wide (24/32/48rem),
+          // which no language overrides.
           narrow: { width: pct(100), maxWidth: rem(24) },
           default: { width: pct(100), maxWidth: rem(32) },
           wide: { width: pct(100), maxWidth: rem(48) },
@@ -34,7 +37,13 @@ export const card = defineSlotPrimitive("card", {
           },
         },
         ghost: {
-          true: { boxShadow: "none", backgroundColor: "transparent", borderStyle: "none" },
+          true: {
+            boxShadow: "none",
+            backgroundColor: "transparent",
+            borderStyle: "none",
+            backdropFilter: "none",
+            WebkitBackdropFilter: "none",
+          },
         },
       },
       compoundVariants: [
@@ -87,13 +96,12 @@ export const card = defineSlotPrimitive("card", {
         overflow: "hidden",
         borderStartStartRadius: tokens.radius.md,
         borderEndStartRadius: tokens.radius.md,
-        marginInline: neg(tokens.spacing[4]),
+        marginInline: neg(tokens.card.padding),
         nest: {
-          "&:first-child": { marginBlockStart: neg(tokens.spacing[4]) },
-          "&:last-child": { marginBlockEnd: neg(tokens.spacing[4]) },
+          "&:first-child": { marginBlockStart: neg(tokens.card.padding) },
+          "&:last-child": { marginBlockEnd: neg(tokens.card.padding) },
         },
       },
     },
   },
-  defaultVariants: { width: "default" },
 });

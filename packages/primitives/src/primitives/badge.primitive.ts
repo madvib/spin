@@ -3,7 +3,8 @@ import { definePrimitive, mix } from "@spinjs/spinnaret/runtime";
 
 // Migrated from the badge sheet. Tones cross styles via compounds;
 // muted fills mix surface under the tone (the sheet's color-mix,
-// made explicit).
+// made explicit). The base border spends badge.edge (glass: 0px);
+// neutral re-asserts border.width, the sheet's `@apply border`.
 export const badge = definePrimitive("badge", {
   base: {
     display: "inline-flex",
@@ -16,7 +17,7 @@ export const badge = definePrimitive("badge", {
     paddingBlock: tokens.spacing[1],
     lineHeight: 1,
     color: tokens.color.text,
-    borderWidth: tokens.border.width,
+    borderWidth: tokens.badge.edge,
     borderStyle: "solid",
     borderColor: tokens.color.border,
   },
@@ -86,6 +87,7 @@ export const badge = definePrimitive("badge", {
     {
       when: { tone: "neutral", style: "muted" },
       apply: {
+        borderWidth: tokens.border.width,
         color: tokens.color.text,
         borderColor: tokens.color.border,
         backgroundColor: mix(tokens.color.surface_raised, tokens.color.border, 92),

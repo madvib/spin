@@ -19,6 +19,12 @@ export interface ControlExample {
   readonly name: string;
   /** The markup, exactly as a consumer would write it. */
   readonly html: string;
+  /**
+   * The authored snippet shown in the Code tab: the typed calls as a
+   * consumer writes them, before compilation. `html` is the built output
+   * the Preview renders; `source` is what a reader copies.
+   */
+  readonly source?: string;
 }
 
 export const CHECKBOX_CLASSES: readonly ClassDoc[] = [
@@ -127,6 +133,13 @@ export const SWITCH_EXAMPLES: readonly ControlExample[] = [
           ${inputSwitch("disabled", "Deploy on merge")}
           ${inputSwitch("checked disabled", "Auto-deploy")}`,
     ),
+    source: `<div class={ui({ display: "grid", gridTemplateColumns: 3, alignItems: "center", justifyItems: "center", gap: tokens.spacing[2] })}>
+          <label class={label({})}><input type="checkbox" role="switch" class={switchInput({})}> Auto-deploy</label>
+          <label class={label({})}><input type="checkbox" role="switch" class={switchInput({})} checked> Canary first</label>
+          <label class={label({})}><input type="checkbox" role="switch" class={switchInput({})} data-mixed> Notify the on-call engineer</label>
+          <label class={label({})}><input type="checkbox" role="switch" class={switchInput({})} disabled> Deploy on merge</label>
+          <label class={label({})}><input type="checkbox" role="switch" class={switchInput({})} checked disabled> Auto-deploy</label>
+        </div>`,
   },
   {
     name: "Switch · with description",
@@ -134,6 +147,10 @@ export const SWITCH_EXAMPLES: readonly ControlExample[] = [
       `          <label class="${label({})}"><input type="checkbox" role="switch" checked class="${switchInput({})}"> <span>Auto-deploy <span>every merge to main</span></span></label>
           <label class="${label({})}"><input type="checkbox" role="switch" class="${switchInput({})}"> <span>Nightly window <span>02:00 to 06:00 UTC</span></span></label>`,
     ),
+    source: `<div class={ui({ display: "grid", gridTemplateColumns: 3, alignItems: "center", justifyItems: "center", gap: tokens.spacing[2] })}>
+          <label class={label({})}><input type="checkbox" role="switch" checked class={switchInput({})}> <span>Auto-deploy <span>every merge to main</span></span></label>
+          <label class={label({})}><input type="checkbox" role="switch" class={switchInput({})}> <span>Nightly window <span>02:00 to 06:00 UTC</span></span></label>
+        </div>`,
   },
 ];
 

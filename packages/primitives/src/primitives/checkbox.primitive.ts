@@ -3,6 +3,12 @@ import { definePrimitive, div, insetShadow, mul, pct, polygon, side, text, trans
 
 // Migrated from the checkbox elements: checkbox as an atomic class API.
 // Selections match by class; tags appear only in nested refinements.
+// Main drives inset depth by alpha (rgba(0,0,0,depth*0.1) /
+// rgba(255,255,255,depth*0.1)); typed shadow layers carry token colors
+// only, so depth scales geometry instead: at reference depth 1.5 the
+// stack is main's exact geometry, at depth 0 it collapses to nothing —
+// the same computed result as main's transparent layers.
+const depthScale = div(tokens.checkbox.depth, 1.5);
 export const checkbox = definePrimitive("checkbox", {
   base: {
       display: "inline-block",
@@ -21,10 +27,12 @@ export const checkbox = definePrimitive("checkbox", {
       verticalAlign: div(mul(tokens.icon.md, -1), 8),
       width: tokens.spacing[4],
       height: tokens.spacing[4],
+      backgroundColor: tokens.color.field,
       color: tokens.color.text,
       boxShadow: [
-        insetShadow(0, tokens.border.width, tokens.border.width, 0, tokens.color.border),
-        insetShadow(0, mul(tokens.border.width, -1), 0, 0, tokens.color.surface_raised),
+        tokens.checkbox.shadow,
+        insetShadow(0, mul(tokens.border.width, depthScale), mul(tokens.border.width, 2, depthScale), 0, tokens.color.border),
+        insetShadow(0, mul(tokens.border.width, -1, depthScale), 0, 0, tokens.color.surface_raised),
       ],
       transitionProperty: ["background-color", "box-shadow", "border-color"],
       nest: {
@@ -67,17 +75,19 @@ export const checkbox = definePrimitive("checkbox", {
       checked: {
         backgroundColor: tokens.color.primary,
               color: tokens.color.on_primary,
-              borderColor: tokens.color.primary,
+              borderColor: tokens.checkbox.checked_border,
               boxShadow: [
-                insetShadow(0, tokens.border.width, 0, 0, tokens.color.border),
+                tokens.checkbox.shadow,
+                insetShadow(0, mul(tokens.border.width, depthScale), 0, 0, tokens.color.border),
               ]
       },
       indeterminate: {
         backgroundColor: tokens.color.primary,
               color: tokens.color.on_primary,
-              borderColor: tokens.color.primary,
+              borderColor: tokens.checkbox.checked_border,
               boxShadow: [
-                insetShadow(0, tokens.border.width, 0, 0, tokens.color.border),
+                tokens.checkbox.shadow,
+                insetShadow(0, mul(tokens.border.width, depthScale), 0, 0, tokens.color.border),
               ]
       },
       focusVisible: {

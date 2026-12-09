@@ -1,13 +1,12 @@
 import { breadcrumbs } from "@spinjs/primitives";
-import { cx, mul, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { cx, ui } from "@spinjs/spinnaret/runtime";
 /**
  * Breadcrumbs examples — the markup a consumer writes, beside the rule that
  * styles it.
  *
  * A trail is a class-entry composite: `breadcrumbs` on the `<nav>`,
- * `breadcrumbs-list` on its `<ol class="${ui({ textStyle: "body", marginBlockStart: 0, marginBlockEnd: tokens.spacing[4], listStyleType: "decimal", paddingInlineStart: mul(tokens.spacing[4], 1.5) })}">`. The claim is a class because a bare
- * `<nav>` or `<ol class="${ui({ textStyle: "body", marginBlockStart: 0, marginBlockEnd: tokens.spacing[4], listStyleType: "decimal", paddingInlineStart: mul(tokens.spacing[4], 1.5) })}">` is generic — no tag genuinely means "breadcrumb trail",
+ * `breadcrumbs-list` on its `<ol>`. The claim is a class because a bare
+ * `<nav>` or `<ol>` is generic — no tag genuinely means "breadcrumb trail",
  * so the class is the opt-in. Every earlier step is a link; the last step is
  * the page the reader is on, so it carries `aria-current="page"` and is not
  * a link. The separator is typed content, not a palette choice. Every class
@@ -23,6 +22,8 @@ export interface BreadcrumbsExample {
   readonly name: string;
   /** The markup, exactly as a consumer would write it. */
   readonly html: string;
+  /** The authored typed markup, exactly as written before evaluation. */
+  readonly source?: string;
 }
 
 export const breadcrumbsFixtureNote =
@@ -62,7 +63,7 @@ ${indent}  </ol>
 ${indent}</nav>`;
 
 const link = (href: string, label: string): string =>
-  `<a href="${href}" class="${ui({ color: tokens.color.link, textDecorationLine: "underline", textDecorationThickness: tokens.link.underline, textUnderlineOffset: tokens.link.offset })}">${label}</a>`;
+  `<a href="${href}">${label}</a>`;
 
 const current = (label: string): string =>
   `<span aria-current="page">${label}</span>`;
@@ -72,9 +73,16 @@ export const BREADCRUMBS_EXAMPLES: readonly BreadcrumbsExample[] = [
     name: "Boxed",
     html: `<nav class="${cx(breadcrumbs().root, breadcrumbs({ box: "true" }).root)}" aria-label="Breadcrumb">
   <ol class="${breadcrumbs().list}">
-    <li><a href="#" class="${ui({ color: tokens.color.link, textDecorationLine: "underline", textDecorationThickness: tokens.link.underline, textUnderlineOffset: tokens.link.offset })}">Lodestar</a></li>
-    <li><a href="#" class="${ui({ color: tokens.color.link, textDecorationLine: "underline", textDecorationThickness: tokens.link.underline, textUnderlineOffset: tokens.link.offset })}">checkout-api</a></li>
-    <li><a href="#" aria-current="page" class="${ui({ color: tokens.color.link, textDecorationLine: "underline", textDecorationThickness: tokens.link.underline, textUnderlineOffset: tokens.link.offset })}">Deploy #4821</a></li>
+    <li><a href="#">Lodestar</a></li>
+    <li><a href="#">checkout-api</a></li>
+    <li><a href="#" aria-current="page">Deploy #4821</a></li>
+  </ol>
+</nav>`,
+    source: `<nav class={cx(breadcrumbs().root, breadcrumbs({ box: "true" }).root)} aria-label="Breadcrumb">
+  <ol class={breadcrumbs().list}>
+    <li><a href="#">Lodestar</a></li>
+    <li><a href="#">checkout-api</a></li>
+    <li><a href="#" aria-current="page">Deploy #4821</a></li>
   </ol>
 </nav>`,
   },
@@ -82,9 +90,16 @@ export const BREADCRUMBS_EXAMPLES: readonly BreadcrumbsExample[] = [
     name: "Arrows",
     html: `<nav class="${cx(breadcrumbs().root, breadcrumbs({ arrow: "true" }).root)}" aria-label="Breadcrumb">
   <ol class="${breadcrumbs().list}">
-    <li><a href="#" class="${ui({ color: tokens.color.link, textDecorationLine: "underline", textDecorationThickness: tokens.link.underline, textUnderlineOffset: tokens.link.offset })}">Lodestar</a></li>
-    <li><a href="#" class="${ui({ color: tokens.color.link, textDecorationLine: "underline", textDecorationThickness: tokens.link.underline, textUnderlineOffset: tokens.link.offset })}">checkout-api</a></li>
-    <li><a href="#" aria-current="page" class="${ui({ color: tokens.color.link, textDecorationLine: "underline", textDecorationThickness: tokens.link.underline, textUnderlineOffset: tokens.link.offset })}">Deploy #4821</a></li>
+    <li><a href="#">Lodestar</a></li>
+    <li><a href="#">checkout-api</a></li>
+    <li><a href="#" aria-current="page">Deploy #4821</a></li>
+  </ol>
+</nav>`,
+    source: `<nav class={cx(breadcrumbs().root, breadcrumbs({ arrow: "true" }).root)} aria-label="Breadcrumb">
+  <ol class={breadcrumbs().list}>
+    <li><a href="#">Lodestar</a></li>
+    <li><a href="#">checkout-api</a></li>
+    <li><a href="#" aria-current="page">Deploy #4821</a></li>
   </ol>
 </nav>`,
   },
@@ -96,6 +111,13 @@ export const BREADCRUMBS_EXAMPLES: readonly BreadcrumbsExample[] = [
       link("/services/checkout-api", "checkout-api"),
       current("Deploy #4821"),
     ),
+    source: `<nav class={breadcrumbs().root} aria-label="Breadcrumb">
+  <ol class={breadcrumbs().list}>
+    <li><a href="/">Lodestar</a></li>
+    <li><a href="/services/checkout-api">checkout-api</a></li>
+    <li><span aria-current="page">Deploy #4821</span></li>
+  </ol>
+</nav>`,
   },
   {
     name: "Breadcrumbs · a trail that wraps",
@@ -109,6 +131,17 @@ export const BREADCRUMBS_EXAMPLES: readonly BreadcrumbsExample[] = [
       link("/services/checkout-api/deploys/4821/logs", "Runtime logs"),
       current("Build output"),
     ),
+    source: `<nav class={breadcrumbs().root} aria-label="Breadcrumb">
+  <ol class={breadcrumbs().list}>
+    <li><a href="/">Lodestar</a></li>
+    <li><a href="/services">Services</a></li>
+    <li><a href="/services/checkout-api">checkout-api</a></li>
+    <li><a href="/services/checkout-api/deploys">Deployments</a></li>
+    <li><a href="/services/checkout-api/deploys/4821">4821</a></li>
+    <li><a href="/services/checkout-api/deploys/4821/logs">Runtime logs</a></li>
+    <li><span aria-current="page">Build output</span></li>
+  </ol>
+</nav>`,
   },
   {
     name: "Breadcrumbs · in a page header",
@@ -120,6 +153,16 @@ ${trail(
   current("Rollout settings"),
 )}
   <h2 class="${ui({ textStyle: "title" })}">Rollout settings</h2>
+</header>`,
+    source: `<header>
+  <nav class={breadcrumbs().root} aria-label="Breadcrumb">
+    <ol class={breadcrumbs().list}>
+      <li><a href="/">Lodestar</a></li>
+      <li><a href="/services/checkout-api">checkout-api</a></li>
+      <li><span aria-current="page">Rollout settings</span></li>
+    </ol>
+  </nav>
+  <h2 class={ui({ textStyle: "title" })}>Rollout settings</h2>
 </header>`,
   },
 ];

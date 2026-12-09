@@ -808,11 +808,22 @@ export function emitValue(
   if (prop === "flex" && Number.isInteger(value)) return `${value} 1 0%`;
   if (
     prop === "boxShadow" &&
-    (isShadowLayer(value) || (Array.isArray(value) && value.every(isShadowLayer)))
+    (isShadowLayer(value) ||
+      (Array.isArray(value) &&
+        value.every((v) => isShadowLayer(v) || isTokenRef(v))))
   ) {
-    const layers = (Array.isArray(value) ? value : [value]) as ShadowLayer[];
+    const layers = (Array.isArray(value) ? value : [value]) as readonly (
+      | ShadowLayer
+      | TokenRef
+    )[];
     const parts: string[] = [];
     for (const layer of layers) {
+      if (isTokenRef(layer)) {
+        const c = tokenCss(name, prop, layer.token, tokenExists, diagnostics);
+        if (c === null) return null;
+        parts.push(c);
+        continue;
+      }
       const { inset, x, y, blur, spread, color } = layer.shadowLayer;
       const len = (v: TokenRef | number | Calc): string | null =>
         typeof v === "number"
