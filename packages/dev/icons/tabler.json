@@ -1,9 +1,0 @@
-{
-  "$schema": "spin-icons-mapping",
-  "set": "tabler",
-  "styles": ["outline", "filled"],
-  "suffixes": {
-    "outline": "",
-    "filled": "-filled"
-  }
-}
