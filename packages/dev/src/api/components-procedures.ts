@@ -17,6 +17,7 @@ import {
 } from "@spinjs/preset";
 import { componentExamples } from "@spinjs/preset";
 import { describeRecipeCatalog } from "@spinjs/spinnaret";
+import { ui } from "@spinjs/spinnaret/runtime";
 import { ELEMENT_ROLES } from "@spinjs/theme";
 import { EXAMPLE_ONLOAD } from "../examples/index.ts";
 import { componentsContract } from "./components-contract.ts";
@@ -196,7 +197,7 @@ const spinRow = async (
     name: row.title,
     title: row.title,
     html: row.html,
-    mountHtml: `<${name}-${stem} class="flex w-full min-w-0 flex-col items-center"></${name}-${stem}>`,
+    mountHtml: `<${name}-${stem} class="${ui({ display: "flex", width: "full", minWidth: 0, flexDirection: "column", alignItems: "center" })}"></${name}-${stem}>`,
     stem,
     copyable: true,
     ...(onLoad === undefined ? {} : { onLoad }),
@@ -331,7 +332,7 @@ const projectRow = (entry: ProjectEntry): SpinExampleRow => {
     name: titleOf(stem),
     title: titleOf(stem),
     html: entry.html,
-    mountHtml: `<${entry.tag} class="flex w-full min-w-0 flex-col items-center"></${entry.tag}>`,
+    mountHtml: `<${entry.tag} class="${ui({ display: "flex", width: "full", minWidth: 0, flexDirection: "column", alignItems: "center" })}"></${entry.tag}>`,
     stem,
     copyable: false,
   };
