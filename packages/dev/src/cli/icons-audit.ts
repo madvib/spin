@@ -9,6 +9,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { loadBrandMap, type BrandIconMap } from "@spinjs/server/project";
+import starterDoc from "../../icons/minimal.json" with { type: "json" };
 
 /** One brand's audit: names served, spent, and silent. */
 export interface BrandIconAudit {
@@ -27,11 +28,9 @@ export interface IconsAuditReport {
   readonly styles: Readonly<Record<string, readonly string[]>>;
 }
 
-const STARTER_URL = new URL("../../icons/minimal.json", import.meta.url);
-
 function starterMap(): BrandIconMap {
   try {
-    const doc = JSON.parse(readFileSync(STARTER_URL, "utf8")) as {
+    const doc = starterDoc as {
       library?: unknown;
       style?: unknown;
       icons?: unknown;

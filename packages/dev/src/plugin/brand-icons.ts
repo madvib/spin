@@ -34,15 +34,21 @@ export interface BrandIcons {
 /** Read a shipped mapping file (`outline`/`filled` tables) into shape. */
 export async function loadLibraryMapping(path: string): Promise<LibraryMapping> {
   const doc = JSON.parse(await readFile(path, "utf8")) as Record<string, unknown>;
-  const styles = Array.isArray(doc["styles"]) ? (doc["styles"] as string[]) : [];
-  const raw = doc["suffixes"];
+  return parseLibraryMapping(doc);
+}
+
+/** A mapping document in shape. Documents arrive imported; only tests read them off disk. */
+export function parseLibraryMapping(doc: unknown): LibraryMapping {
+  const record = doc as Record<string, unknown>;
+  const styles = Array.isArray(record["styles"]) ? (record["styles"] as string[]) : [];
+  const raw = record["suffixes"];
   const suffixes: Record<string, string> = {};
   if (raw !== undefined && typeof raw === "object" && raw !== null) {
     for (const [style, suffix] of Object.entries(raw as Record<string, unknown>)) {
       if (typeof suffix === "string") suffixes[style] = suffix;
     }
   }
-  return { set: typeof doc["set"] === "string" ? (doc["set"] as string) : "", styles, suffixes };
+  return { set: typeof record["set"] === "string" ? (record["set"] as string) : "", styles, suffixes };
 }
 
 type ParsedRef = { set: string; glyph: string } | { file: string };

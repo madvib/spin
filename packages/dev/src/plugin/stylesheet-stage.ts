@@ -3,8 +3,6 @@ import { compileRecipesSheet, throwOrReportRecipes } from "./recipes-sheet.ts";
 import { createProjectCache } from "@spinjs/spinnaret";
 import { spinAliases, spinWorkspaceRoot } from "./workspace-aliases.ts";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-import { readFile, readdir } from "node:fs/promises";
 import { type ContentMap, checkStrictClasses, scanContent } from "@spinjs/build";
 import { extractStyle } from "@spinjs/components/runtime";
 import {
@@ -179,7 +177,9 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
   async function refreshBrandTokens(): Promise<void> {
     const { generateTokens } = await import("../theme.ts");
     const { writeBrandFile } = await import("@spinjs/server/project");
-    const { resolveBrandIcons, loadLibraryMapping } = await import("./brand-icons.ts");
+    const { resolveBrandIcons, parseLibraryMapping } = await import("./brand-icons.ts");
+    const { default: starterDoc } = await import("../../icons/minimal.json", { with: { type: "json" } }) as { default: unknown };
+    const { default: tablerDoc } = await import("../../icons/tabler.json", { with: { type: "json" } }) as { default: unknown };
     const { themes } = await loadThemes();
     const tree = await mergedProjectTree();
     if (tree === undefined) {
@@ -192,17 +192,10 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     const dts = `declare module "spin/tokens" {\n${head}export const tokens: Tokens;\n}\n`;
     cachedBrandTokens = { js, dts };
     await writeBrandFile(root, "tokens.d.ts", dts);
-    const starter = JSON.parse(
-      await readFile(new URL("../../icons/minimal.json", import.meta.url), "utf8"),
-    ) as BrandIconMap;
+    const starter = starterDoc as BrandIconMap;
     const mappings: Record<string, LibraryMapping> = {};
-    for (const file of await readdir(new URL("../../icons/", import.meta.url))) {
-      if (!file.endsWith(".json") || file === "minimal.json") continue;
-      const mapping = await loadLibraryMapping(
-        fileURLToPath(new URL(`../../icons/${file}`, import.meta.url)),
-      );
-      mappings[mapping.set] = mapping;
-    }
+    const tabler = parseLibraryMapping(tablerDoc);
+    mappings[tabler.set] = tabler;
     const sizes = iconSizesOf(tree);
     const icons = await resolveBrandIcons({
       root,

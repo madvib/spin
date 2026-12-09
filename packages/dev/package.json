@@ -14,8 +14,7 @@
     "dist",
     "README.md",
     "LICENSE",
-    "skill",
-    "icons"
+    "skill"
   ],
   "type": "module",
   "sideEffects": false,
