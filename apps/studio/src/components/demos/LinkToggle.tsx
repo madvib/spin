@@ -27,18 +27,15 @@ export default function LinkToggle(props: { group: string; ratio?: string }) {
             flexShrink: 0,
             textStyle: "caption",
           }),
+          !linked() && ui({ backgroundColor: "transparent", color: tokens.color.text_muted }),
+          linked() && ui({ borderColor: tokens.color.primary }),
         )}
-        classList={{
-          "bg-transparent text-muted": !linked(),
-          "border-primary": linked(),
-        }}
-        aria-pressed={linked()}
-        onClick={() => setLinked(props.group, !linked())}
       >
         <span
-          class={`inline-block icon-sm shrink-0 ${
-            linked() ? icon("link-2") : icon("unlink")
-          }`}
+          class={cx(
+            linked() ? icon("link-2", { size: "sm" }) : icon("unlink", { size: "sm" }),
+            ui({ display: "inline-block", flexShrink: 0 }),
+          )}
           aria-hidden="true"
         />
         <span>{linked() ? "Linked" : "Unlinked"}</span>

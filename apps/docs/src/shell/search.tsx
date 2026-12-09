@@ -25,8 +25,9 @@ import mcpMd from "../content/mcp.md?raw";
 import spinSyntaxMd from "../content/spin-syntax.md?raw";
 import spinTutorialMd from "../content/spin-tutorial.md?raw";
 import startMd from "../content/start.md?raw";
-import { ui } from "@spinjs/spinnaret/runtime";
+import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
+import { dialog, field } from "@spinjs/primitives";
 
 export interface SearchEntry {
   readonly title: string;
@@ -215,7 +216,7 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
   return (
     <dialog
       ref={(el: HTMLDialogElement) => (dialogEl = el)}
-      class={ui({ width: "full", maxWidth: tokens.breakpoint.md })}
+      class={cx(dialog({}), ui({ width: "full", maxWidth: tokens.breakpoint.md }))}
       aria-label="Search documentation"
       onClose={() => props.onClose()}
       onCancel={(e: Event) => {
@@ -238,7 +239,7 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
         aria-autocomplete="list"
         aria-label="Search documentation"
         placeholder="Search pages, components, utilities, tokens..."
-        class={ui({ width: "full" })}
+        class={cx(field({}), ui({ width: "full" }))}
         value={query()}
         onInput={(e) => {
           setQuery(e.currentTarget.value);
@@ -315,9 +316,21 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
                     onMouseMove={() => setActive(item.idx)}
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => props.onNavigate(item.entry.href)}
-                    class={`flex cursor-pointer items-baseline justify-between gap-3 rounded-sm px-3 py-2 ${
-                      item.idx === clampedActive() ? "bg-surface-raised" : "text-muted"
-                    }`}
+                    class={cx(
+                      ui({
+                        display: "flex",
+                        cursor: "pointer",
+                        alignItems: "baseline",
+                        justifyContent: "between",
+                        gap: tokens.spacing[3],
+                        borderRadius: tokens.radius.sm,
+                        paddingInline: tokens.spacing[3],
+                        paddingBlock: tokens.spacing[2],
+                      }),
+                      item.idx === clampedActive()
+                        ? ui({ backgroundColor: tokens.color.surface_raised })
+                        : ui({ color: tokens.color.text_muted }),
+                    )}
                   >
                     <span class={ui({ minWidth: 0 })}>
                       <span

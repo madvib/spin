@@ -1,7 +1,7 @@
 <script lang="ts">
-import { button } from "@spinjs/primitives";
-import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { button, field } from "@spinjs/components/primitives";
+import { ui } from "@spinjs/components/styles";
+import { tokens } from "spin/tokens";
 import { pagination } from "../pagination.presentation.ts";
 
 const s = pagination({ count: 100, pageSize: 10, siblingCount: 1 });
@@ -35,7 +35,7 @@ const s = pagination({ count: 100, pageSize: 10, siblingCount: 1 });
     {...s.LastTrigger({ base: `${button({ tone: "secondary", size: "sm" })} ${ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1, states: { disabled: { opacity: 0.4 } } })}` })}
   ><span aria-hidden="true">»</span></button>
   <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[1] })} data-jump="">
-    <input type="number" class={ui({ width: tokens.spacing[16], fontVariantNumeric: "tabular-nums" })} min="1" value="1" aria-label="Go to page" />
+    <input type="number" class={`${field({})} ${ui({ width: tokens.spacing[16], fontVariantNumeric: "tabular-nums" })}`} min="1" value="1" aria-label="Go to page" />
     <button type="button" class={button({ tone: "secondary", size: "sm" })} data-go="">Go</button>
   </div>
 </nav>

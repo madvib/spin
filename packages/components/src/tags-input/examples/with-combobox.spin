@@ -1,10 +1,10 @@
 <script lang="ts">
 import { icon } from "spin/icons";
-import { button } from "@spinjs/primitives";
+import { button, field } from "@spinjs/components/primitives";
 import { tags } from "../tags.presentation.ts";
 import { combobox } from "../../combobox/combobox.presentation.ts";
-import { outset, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { outset, ui } from "@spinjs/components/styles";
+import { tokens } from "spin/tokens";
 
 const t = tags({});
 const c = combobox({items: [{"value":"react","label":"React"},{"value":"solid","label":"Solid"},{"value":"svelte","label":"Svelte"},{"value":"vue","label":"Vue"}]});
@@ -28,11 +28,11 @@ const c = combobox({items: [{"value":"react","label":"React"},{"value":"solid","
       highlighted: ui({ color: tokens.color.primary }),
      })}><span class={`${icon("close", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
     </span>
-    <input {...t.ItemInput(row, { base: `field-bare ${ui({ width: tokens.spacing[20], borderRadius: tokens.radius.sm, paddingInline: tokens.spacing[1], paddingBlock: tokens.spacing[1] })}` })}>
+    <input {...t.ItemInput(row, { base: `${field({ bare: true })} ${ui({ width: tokens.spacing[20], borderRadius: tokens.radius.sm, paddingInline: tokens.spacing[1], paddingBlock: tokens.spacing[1] })}` })}>
    </span>
   </template>
   <div {...c.Root({ base: ui({ position: "relative", display: "flex", minWidth: tokens.spacing[16], flex: 1 }) })}>
-   <input {...c.Input({ base: `${button({ tone: "bare" })} ${ui({ minWidth: tokens.spacing[16], flex: 1 })}` })}>
+   <input {...c.Input({ base: `${field({})} ${ui({ minWidth: tokens.spacing[16], flex: 1 })}` })}>
    <button aria-hidden="true" tabindex="-1" {...c.ClearTrigger({ base: ui({ display: "none" }) })}></button>
    <div {...c.Positioner({
     base: ui({ position: "absolute", left: 0, top: "100%", zIndex: tokens.z_index.dropdown, marginTop: tokens.spacing[1], width: "full", transformOrigin: "top" }),

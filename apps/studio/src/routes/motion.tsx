@@ -496,25 +496,29 @@ function EasingChart(props: {
                   onClick={() => setSelected(lane.path)}
                 >
                   <span
-                    class={ui({
-                      display: "flex",
-                      width: "full",
-                      minWidth: 0,
-                      flexWrap: "wrap",
-                      alignItems: "center",
-                      justifyContent: "between",
-                      gap: tokens.spacing[2],
-                      borderRadius: tokens.radius.md,
-                      borderWidth: tokens.border.width,
-                      borderStyle: "solid",
-                      borderColor: tokens.color.border,
-                      paddingInline: tokens.spacing[2],
-                      paddingBlock: tokens.spacing[2],
-                    })}
-                    classList={{
-                      "border-accent bg-surface": active()?.path === lane.path,
-                      "border-transparent": active()?.path !== lane.path,
-                    }}
+                    class={cx(
+                      ui({
+                        display: "flex",
+                        width: "full",
+                        minWidth: 0,
+                        flexWrap: "wrap",
+                        alignItems: "center",
+                        justifyContent: "between",
+                        gap: tokens.spacing[2],
+                        borderRadius: tokens.radius.md,
+                        borderWidth: tokens.border.width,
+                        borderStyle: "solid",
+                        borderColor: tokens.color.border,
+                        paddingInline: tokens.spacing[2],
+                        paddingBlock: tokens.spacing[2],
+                      }),
+                      active()?.path === lane.path
+                        ? ui({
+                            borderColor: tokens.color.accent,
+                            backgroundColor: tokens.color.surface,
+                          })
+                        : ui({ borderColor: "transparent" }),
+                    )}
                   >
                     <span
                       class={ui({

@@ -1,6 +1,6 @@
 <script lang="ts">
-import { ch, rem, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { ch, rem, ui } from "@spinjs/components/styles";
+import { tokens } from "spin/tokens";
 import { timer } from "../timer.presentation.ts";
 
 const machine = timer({

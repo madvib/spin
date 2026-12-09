@@ -495,11 +495,11 @@ export default function OverviewPage() {
                   Brand
                 </span>
                 <Show when={currentExtends()}>
-                  {(lang) => <Badge tone="primary">extends {lang()}</Badge>}
+                  {(lang) => <badge class={badge({ tone: "primary" })}>extends {lang()}</badge>}
                 </Show>
-                <Badge tone="info">
+                <badge class={badge({ tone: "info" })}>
                   {facets()?.length ?? 0} {(facets()?.length ?? 0) === 1 ? "facet" : "facets"}
-                </Badge>
+                </badge>
               </div>
               <div
                 class={ui({
@@ -513,6 +513,7 @@ export default function OverviewPage() {
                   <A
                     href="/brand"
                     class={ui({
+                      color: tokens.color.text,
                       textDecorationLine: "none",
                       states: { hover: { textDecorationLine: "underline" } },
                     })}
@@ -628,6 +629,7 @@ export default function OverviewPage() {
                       borderColor: tokens.color.border,
                       backgroundColor: tokens.color.surface,
                       padding: tokens.spacing[3],
+                      color: tokens.color.text,
                       textDecorationLine: "none",
                       transitionProperty: "colors",
                       states: { hover: { borderColor: tokens.color.border_strong } },
@@ -641,12 +643,20 @@ export default function OverviewPage() {
                         gap: tokens.spacing[4],
                       })}
                     >
-                      <code class={ui({ textStyle: "code" })}>{slot.file}</code>
-                      <Badge tone={matching().length > 0 ? "primary" : "info"}>
+                      <code class={ui({ textStyle: "code", color: tokens.color.text })}>
+                        {slot.file}
+                      </code>
+                      <badge
+                        class={
+                          matching().length > 0
+                            ? badge({ tone: "primary" })
+                            : badge({ tone: "info" })
+                        }
+                      >
                         {matching().length > 0
                           ? `${authoredCount()} authored`
                           : `via ${currentExtends() ?? "base"}`}
-                      </Badge>
+                      </badge>
                     </div>
                     <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
                       {slot.label}
@@ -994,6 +1004,7 @@ function ConcernCard(props: {
               display: "flex",
               alignItems: "center",
               gap: tokens.spacing[2],
+              color: tokens.color.text,
               textDecorationLine: "none",
               states: { hover: { textDecorationLine: "underline" } },
             })}
@@ -1576,8 +1587,26 @@ function ComponentsCard(props: {
             color: tokens.color.text_muted,
           })}
         >
-          <A href="/components?kind=css">Browse {props.primitives} CSS primitives →</A>
-          <A href="/components?kind=spin">Browse {props.machines} .spin components →</A>
+          <A
+            href="/components?kind=css"
+            class={ui({
+              color: tokens.color.text_muted,
+              textDecorationLine: "none",
+              states: { hover: { textDecorationLine: "underline" } },
+            })}
+          >
+            Browse {props.primitives} CSS primitives →
+          </A>
+          <A
+            href="/components?kind=spin"
+            class={ui({
+              color: tokens.color.text_muted,
+              textDecorationLine: "none",
+              states: { hover: { textDecorationLine: "underline" } },
+            })}
+          >
+            Browse {props.machines} .spin components →
+          </A>
         </div>
       </div>
     </ConcernCard>
@@ -1627,7 +1656,16 @@ function DiagnosticsCard(props: { issueCount: number }) {
           })}
         >
           <span>Static source rules (oxlint / ESLint)</span>
-          <A href="/diagnostics">Inspect diagnostics →</A>
+          <A
+            href="/diagnostics"
+            class={ui({
+              color: tokens.color.text_muted,
+              textDecorationLine: "none",
+              states: { hover: { textDecorationLine: "underline" } },
+            })}
+          >
+            Inspect diagnostics →
+          </A>
         </div>
       </div>
     </ConcernCard>

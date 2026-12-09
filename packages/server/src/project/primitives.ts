@@ -145,7 +145,16 @@ export async function seedPrimitiveReexports(
   const dir = join(root, themesDir, PRIMITIVES_DIR);
   await mkdir(dir, { recursive: true });
   const chosen = [...new Set(names)].sort();
-  const body = `// Spin's shipped primitives, adopted by this design system.\n// Vendor one with \`spin primitive copy <name>\` to customize it.\nexport { ${chosen.join(", ")} } from "@spinjs/components/primitives";\n`;
+  // File stems name the primitives; export names are what the modules
+  // actually declare (switchInput, not switch).
+  const exportName = (name: string): string => {
+    const source = PRIMITIVE_SOURCES[name] ?? "";
+    const defined = /export const ([A-Za-z_$][\w$]*) = define(?:Slot)?Primitive\(/.exec(source);
+    if (defined !== null) return defined[1]!;
+    const anyExport = /export (?:const|function) ([A-Za-z_$][\w$]*)/.exec(source);
+    return anyExport?.[1] ?? name;
+  };
+  const body = `// Spin's shipped primitives, adopted by this design system.\n// Vendor one with \`spin primitive copy <name>\` to customize it.\nexport { ${chosen.map(exportName).join(", ")} } from "@spinjs/components/primitives";\n`;
   await writeFile(join(dir, "index.ts"), body, "utf8");
   return { error: null };
 }

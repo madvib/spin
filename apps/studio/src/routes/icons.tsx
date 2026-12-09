@@ -118,13 +118,15 @@ function GridSwitch(props: {
                       color: tokens.color.text_muted,
                       states: { hover: { borderColor: tokens.color.primary } },
                     }),
+                    props.copied === iconUtility(entry) ||
+                    (props.chosen?.collection === entry.collection &&
+                      props.chosen?.name === entry.name)
+                      ? ui({
+                          borderColor: tokens.color.primary,
+                          borderWidth: tokens.border.width_2,
+                        })
+                      : null,
                   )}
-                  classList={{
-                    "border-primary border-2":
-                      props.copied === iconUtility(entry) ||
-                      (props.chosen?.collection === entry.collection &&
-                        props.chosen?.name === entry.name),
-                  }}
                   aria-label={`Copy ${iconUtility(entry)}`}
                   onClick={() => props.onChoose(entry)}
                 >
@@ -943,11 +945,13 @@ export default function IconsPage() {
                     textStyle: "caption-emphasized",
                     transitionProperty: "colors",
                   }),
+                  tab() === "available"
+                    ? ui({
+                        backgroundColor: tokens.color.surface,
+                        boxShadow: tokens.shadow.sm,
+                      })
+                    : ui({ color: tokens.color.text_muted }),
                 )}
-                classList={{
-                  "bg-surface shadow-sm": tab() === "available",
-                  "text-muted": tab() !== "available",
-                }}
                 onClick={() => setTab("available")}
               >
                 Available ({results().length})
@@ -965,11 +969,13 @@ export default function IconsPage() {
                     textStyle: "caption-emphasized",
                     transitionProperty: "colors",
                   }),
+                  tab() === "library"
+                    ? ui({
+                        backgroundColor: tokens.color.surface,
+                        boxShadow: tokens.shadow.sm,
+                      })
+                    : ui({ color: tokens.color.text_muted }),
                 )}
-                classList={{
-                  "bg-surface shadow-sm": tab() === "library",
-                  "text-muted": tab() !== "library",
-                }}
                 onClick={() => setTab("library")}
               >
                 Library ({(currentSaved() ?? []).length})
@@ -1012,12 +1018,16 @@ export default function IconsPage() {
                 {(step) => (
                   <button
                     type="button"
-                    class={button({ tone: "secondary", size: "sm" })}
-                    aria-pressed={size() === step.step}
-                    classList={{
-                      "border-primary": size() === step.step,
-                      border: size() !== step.step,
-                    }}
+                    class={cx(
+                      button({ tone: "secondary", size: "sm" }),
+                      size() === step.step
+                        ? ui({ borderColor: tokens.color.primary })
+                        : ui({
+                            borderWidth: tokens.border.width,
+                            borderStyle: "solid",
+                            borderColor: tokens.color.border,
+                          }),
+                    )}
                     onClick={() => setSize(step.step)}
                   >
                     {step.step}
@@ -1049,12 +1059,17 @@ export default function IconsPage() {
                   paddingBlock: tokens.spacing[1],
                   textStyle: "caption",
                 }),
+                picked() === ""
+                  ? ui({
+                      borderColor: tokens.color.primary,
+                      backgroundColor: tokens.color.primary,
+                      color: tokens.color.on_primary,
+                    })
+                  : ui({
+                      backgroundColor: tokens.color.surface,
+                      color: tokens.color.text_muted,
+                    }),
               )}
-              aria-pressed={picked() === ""}
-              classList={{
-                "border-primary bg-primary text-on-primary": picked() === "",
-                "bg-surface text-muted": picked() !== "",
-              }}
               onClick={() => setPicked("")}
             >
               All
@@ -1074,12 +1089,17 @@ export default function IconsPage() {
                       paddingBlock: tokens.spacing[1],
                       textStyle: "caption",
                     }),
+                    picked() === collection
+                      ? ui({
+                          borderColor: tokens.color.primary,
+                          backgroundColor: tokens.color.primary,
+                          color: tokens.color.on_primary,
+                        })
+                      : ui({
+                          backgroundColor: tokens.color.surface,
+                          color: tokens.color.text_muted,
+                        }),
                   )}
-                  aria-pressed={picked() === collection}
-                  classList={{
-                    "border-primary bg-primary text-on-primary": picked() === collection,
-                    "bg-surface text-muted": picked() !== collection,
-                  }}
                   onClick={() => setPicked(collection)}
                 >
                   {collection}

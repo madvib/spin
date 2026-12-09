@@ -1,9 +1,9 @@
 <script lang="ts">
 import { icon } from "spin/icons";
-import { button, hide } from "@spinjs/primitives";
+import { button, field, hide } from "@spinjs/components/primitives";
 import { tags } from "../tags.presentation.ts";
-import { cx, outset, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { cx, outset, ui } from "@spinjs/components/styles";
+import { tokens } from "spin/tokens";
 
 const t = tags({
  defaultValue: '["TypeScript","React","CSS"]',
@@ -32,11 +32,11 @@ const t = tags({
       highlighted: ui({ color: tokens.color.primary }),
      })}><span class={`${icon("close", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
     </span>
-    <input {...t.ItemInput(row, { base: `field-bare ${ui({ width: tokens.spacing[20], borderRadius: tokens.radius.sm, paddingInline: tokens.spacing[1], paddingBlock: tokens.spacing[1] })}` })}>
+    <input {...t.ItemInput(row, { base: `${field({ bare: true })} ${ui({ width: tokens.spacing[20], borderRadius: tokens.radius.sm, paddingInline: tokens.spacing[1], paddingBlock: tokens.spacing[1] })}` })}>
    </span>
   </template>
   <input {...t.Input({
-   base: `${button({ tone: "bare" })} ${ui({ minWidth: tokens.spacing[16], flex: 1, backgroundColor: "transparent", paddingBlock: tokens.spacing[1], outlineWidth: tokens.focus.width, outlineStyle: "solid", outlineColor: "transparent" })}`,
+   base: `${field({})} ${ui({ minWidth: tokens.spacing[16], flex: 1, backgroundColor: "transparent", paddingBlock: tokens.spacing[1], outlineWidth: tokens.focus.width, outlineStyle: "solid", outlineColor: "transparent" })}`,
   })}>
   <button aria-label="Clear tags" {...t.ClearTrigger({ base: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })) })}><span class={`${icon("close", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
  </div>

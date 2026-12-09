@@ -1,4 +1,4 @@
-import { label, switchInput } from "@spinjs/primitives";
+import { checkbox, label, switchInput } from "@spinjs/primitives";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 /**
@@ -68,20 +68,20 @@ export const SWITCH_CLASSES: readonly ClassDoc[] = [
 ];
 
 const row = (inner: string): string =>
-  `<div class="${ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}">
+  `<div class="${ui({ display: "grid", gridTemplateColumns: 3, alignItems: "center", justifyItems: "center", gap: tokens.spacing[2] })}">
 ${inner}
         </div>`;
 
 const inputCheckbox = (attrs: string, text: string): string =>
-  `<label class="${label({})}"><input type="checkbox"${attrs ? ` ${attrs}` : ""}> ${text}</label>`;
+  `<label class="${label({})}"><input type="checkbox" class="${checkbox({})}"${attrs ? ` ${attrs}` : ""}> ${text}</label>`;
 
 const inputSwitch = (attrs: string, text: string): string =>
-  `<label class="${label({})}"><input type="checkbox" role="switch"${
+  `<label class="${label({})}"><input type="checkbox" role="switch" class="${switchInput({})}"${
     attrs ? ` ${attrs}` : ""
   }> ${text}</label>`;
 
 export const controlFixtureNote =
-  "A working checkbox with no class: the input carries the base and draws its own tick. `checked` and `disabled` are attributes; indeterminate is `data-mixed`.";
+  "A working checkbox: `checkbox({})` on the input carries the base and draws its own tick. `checked` and `disabled` are attributes; indeterminate is `data-mixed`.";
 
 /**
  * `data-mixed` is the markup; `indeterminate` is the property. No markup

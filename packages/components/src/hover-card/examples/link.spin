@@ -1,6 +1,6 @@
 <script lang="ts">
-import { rem, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { rem, ui } from "@spinjs/components/styles";
+import { tokens } from "spin/tokens";
 import { hoverCard } from "../hover-card.controller-def.ts";
 
 const ctl = hoverCard();

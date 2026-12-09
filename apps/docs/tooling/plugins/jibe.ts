@@ -10,7 +10,7 @@ export function jibeIsolation(): Plugin {
     next: () => void,
   ): void => {
     res.setHeader("cross-origin-opener-policy", "same-origin");
-    res.setHeader("cross-origin-embedder-policy", "require-corp");
+    res.setHeader("cross-origin-embedder-policy", "credentialless");
     res.setHeader("cross-origin-resource-policy", "cross-origin");
     res.setHeader("access-control-allow-origin", "*");
     next();

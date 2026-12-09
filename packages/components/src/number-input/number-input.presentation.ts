@@ -4,6 +4,7 @@ import {
   defineComponent,
   type ViewFor,
 } from "@spinjs/components/runtime";
+import { field } from "@spinjs/components/primitives";
 import { numberInput as numberInputMachine } from "./number-input.machine.ts";
 import type {
   NumberInputArgs,
@@ -353,6 +354,7 @@ export const def = {
         return {
           dir: context.dir,
           type: "text",
+          class: field({}),
           role: "spinbutton",
           name: context.name,
           form: context.form,

@@ -1,7 +1,7 @@
 <script lang="ts">
 import { icon } from "spin/icons";
-import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { ui } from "@spinjs/components/styles";
+import { tokens } from "spin/tokens";
 import { listbox } from "../listbox.presentation.ts";
 
 const s = listbox({

@@ -1,7 +1,7 @@
 <script lang="ts">
-import { hide } from "@spinjs/primitives";
-import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { hide } from "@spinjs/components/primitives";
+import { ui } from "@spinjs/components/styles";
+import { tokens } from "spin/tokens";
   import { editable } from "../editable.presentation.ts";
 
   const s = editable({ value: "Q4 Architecture Roadmap" });

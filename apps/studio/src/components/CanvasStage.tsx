@@ -9,8 +9,9 @@
 import { createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { activeMode, activeName } from "../lib/store.ts";
-import { ui } from "@spinjs/spinnaret/runtime";
+import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
+import { button } from "@spinjs/primitives";
 
 export type CanvasViewport = "full" | "tablet" | "mobile";
 
@@ -20,14 +21,44 @@ const VIEWPORTS: readonly { readonly value: CanvasViewport; readonly label: stri
   { value: "mobile", label: "Mobile" },
 ];
 
+const framed = ui({
+  borderRadius: tokens.radius.lg,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  boxShadow: tokens.shadow.sm,
+});
+
 const SURFACE: Record<CanvasViewport, string> = {
-  full: "w-full",
-  tablet: "w-full max-w-screen-md mx-auto rounded-lg border shadow-sm",
-  mobile: "w-full max-w-sm mx-auto rounded-lg border shadow-sm",
+  full: ui({ width: "full" }),
+  tablet: cx(
+    ui({ width: "full", maxWidth: rem(48), marginInline: "auto" }),
+    framed,
+  ),
+  mobile: cx(
+    ui({ width: "full", maxWidth: rem(24), marginInline: "auto" }),
+    framed,
+  ),
 };
 
-const PILL_BUTTON =
-  "bare inline-flex h-7 items-center rounded-full px-3 type-caption text-muted transition-colors hover:bg-surface aria-pressed:bg-surface-sunken aria-pressed:text-primary";
+const PILL_BUTTON = cx(
+  button({ tone: "bare" }),
+  ui({
+    display: "inline-flex",
+    height: tokens.spacing[7],
+    alignItems: "center",
+    borderRadius: tokens.radius.full,
+    paddingInline: tokens.spacing[3],
+    textStyle: "caption",
+    color: tokens.color.text_muted,
+    transitionProperty: "colors",
+    states: { hover: { backgroundColor: tokens.color.surface } },
+  }),
+);
+const PILL_PRESSED = ui({
+  backgroundColor: tokens.color.surface_sunken,
+  color: tokens.color.primary,
+});
 
 export function CanvasStage(props: {
   children: JSX.Element;
@@ -46,9 +77,19 @@ export function CanvasStage(props: {
 
   return (
     <div
-      class={`relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface-sunken ${
-        props.class ?? ""
-      }`}
+      class={cx(
+        ui({
+          position: "relative",
+          display: "flex",
+          minHeight: 0,
+          minWidth: 0,
+          flex: 1,
+          flexDirection: "column",
+          overflow: "hidden",
+          backgroundColor: tokens.color.surface_sunken,
+        }),
+        props.class,
+      )}
     >
       <div
         class={ui({
@@ -65,9 +106,14 @@ export function CanvasStage(props: {
           data-theme={activeName()}
           data-mode={activeMode()}
           data-spin-preview=""
-          class={`min-h-full bg-surface ${SURFACE[viewport()]} ${
-            props.padded === false ? "" : "p-4"
-          }`}
+          class={cx(
+            ui({
+              minHeight: "100%",
+              backgroundColor: tokens.color.surface,
+            }),
+            SURFACE[viewport()],
+            props.padded === false ? null : ui({ padding: tokens.spacing[4] }),
+          )}
         >
           {props.children}
         </div>
@@ -106,7 +152,10 @@ export function CanvasStage(props: {
               {(entry) => (
                 <button
                   type="button"
-                  class={PILL_BUTTON}
+                  class={cx(
+                    PILL_BUTTON,
+                    viewport() === entry.value ? PILL_PRESSED : null,
+                  )}
                   aria-label={`${entry.label} viewport`}
                   aria-pressed={viewport() === entry.value}
                   onClick={() => choose(entry.value)}

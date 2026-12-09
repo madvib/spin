@@ -9,7 +9,7 @@ import type { JSX } from "solid-js";
 import { docsPageContext } from "../shell/nav.ts";
 import { mode, Section as SharedSection, theme } from "@spinjs/kit";
 import { designLanguages, isDesignLanguage } from "@spinjs/theme";
-import { ch, cx, em, ui } from "@spinjs/spinnaret/runtime";
+import { ch, cx, definePrimitive, em, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { button } from "@spinjs/primitives";
 
@@ -220,6 +220,14 @@ export function PageHeader(props: {
   );
 }
 
+const sectionInk = definePrimitive("page-section", {
+  base: {
+    nest: {
+      "h2 a": { color: tokens.color.text },
+    },
+  },
+});
+
 export function Section(props: {
   title: string;
   id?: string;
@@ -233,11 +241,14 @@ export function Section(props: {
       id={props.id}
       fact={props.fact}
       note={props.note}
-      class={ui({
-        marginBottom: tokens.spacing[10],
-        width: "full",
-        scrollMarginTop: tokens.spacing[20],
-      })}
+      class={cx(
+        sectionInk(),
+        ui({
+          marginBottom: tokens.spacing[10],
+          width: "full",
+          scrollMarginTop: tokens.spacing[20],
+        }),
+      )}
       muted
     >
       {props.children}

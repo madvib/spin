@@ -123,6 +123,8 @@
       "name": "@spinjs/components",
       "version": "0.4.0-dev.0",
       "dependencies": {
+        "@spinjs/primitives": "workspace:*",
+        "@spinjs/spinnaret": "workspace:*",
         "alien-signals": "^3.2.1",
         "perfect-freehand": "^1.2.3",
       },

@@ -1,6 +1,6 @@
 <script lang="ts">
-import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { ui } from "@spinjs/components/styles";
+import { tokens } from "spin/tokens";
   import { avatar } from "../avatar.presentation.ts";
 
   const face1 = avatar({ label: "Jordan Doe", fallback: "JD", src: "https://i.pravatar.cc/80?img=1" });

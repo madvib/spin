@@ -15,7 +15,8 @@
 import { createMemo, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { RECIPE_SECTIONS } from "@spinjs/spinnaret/organization";
-import { animate, neg, pct, rem, translateX, ui, vh } from "@spinjs/spinnaret/runtime";
+import { animate, cx, neg, pct, rem, translateX, ui, vh } from "@spinjs/spinnaret/runtime";
+import { button } from "@spinjs/primitives";
 import { tokens } from "@spinjs/theme/tokens";
 import {
   indexTree,
@@ -1424,7 +1425,7 @@ function SectionCard(props: { id: string; title: string; blurb: string; count: n
     <button
       type="button"
       onClick={() => (location.hash = `#/utilities/${props.id}`)}
-      class={`button-secondary button-lg ${card}`}
+      class={cx(button({ tone: "secondary", size: "lg" }), card)}
     >
       <span class={row}>
         <span class={ui({ textStyle: "body-emphasized" })}>{props.title}</span>

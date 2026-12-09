@@ -20,6 +20,9 @@ interface SpinProjectComponentAttributes {
 
 declare global {
   interface HTMLElementTagNameMap {
+    "alert": HTMLElement & SpinProjectComponentAttributes;
+    "badge": HTMLElement & SpinProjectComponentAttributes;
+    "card": HTMLElement & SpinProjectComponentAttributes;
     "card-action": HTMLElement & SpinProjectComponentAttributes;
     "card-content": HTMLElement & SpinProjectComponentAttributes;
     "card-description": HTMLElement & SpinProjectComponentAttributes;
@@ -27,13 +30,19 @@ declare global {
     "card-footer": HTMLElement & SpinProjectComponentAttributes;
     "card-header": HTMLElement & SpinProjectComponentAttributes;
     "card-title": HTMLElement & SpinProjectComponentAttributes;
+    "prose": HTMLElement & SpinProjectComponentAttributes;
     "reference-angle-slider-basic": HTMLElement & SpinElementProps<typeof import("@spinjs/components").angleSlider> & SpinElementCommands<typeof import("@spinjs/components").angleSlider>;
+    "swatch": HTMLElement & SpinProjectComponentAttributes;
+    "tooltip": HTMLElement & SpinProjectComponentAttributes;
   }
 }
 
 declare module "solid-js" {
   namespace JSX {
     interface IntrinsicElements {
+      "alert": SpinProjectComponentAttributes;
+      "badge": SpinProjectComponentAttributes;
+      "card": SpinProjectComponentAttributes;
       "card-action": SpinProjectComponentAttributes;
       "card-content": SpinProjectComponentAttributes;
       "card-description": SpinProjectComponentAttributes;
@@ -41,7 +50,10 @@ declare module "solid-js" {
       "card-footer": SpinProjectComponentAttributes;
       "card-header": SpinProjectComponentAttributes;
       "card-title": SpinProjectComponentAttributes;
+      "prose": SpinProjectComponentAttributes;
       "reference-angle-slider-basic": Omit<JSX.HTMLAttributes<HTMLElementTagNameMap["reference-angle-slider-basic"]>, `on:${keyof (SpinElementEvents<typeof import("@spinjs/components").angleSlider>) & string}`> & SpinElementProps<typeof import("@spinjs/components").angleSlider> & { [K in keyof (SpinElementProps<typeof import("@spinjs/components").angleSlider>) as `prop:${K & string}`]?: (SpinElementProps<typeof import("@spinjs/components").angleSlider>)[K] } & { [K in keyof (SpinElementEvents<typeof import("@spinjs/components").angleSlider>) as `on:${K & string}`]?: (event: (SpinElementEvents<typeof import("@spinjs/components").angleSlider>)[K] & { currentTarget: HTMLElementTagNameMap["reference-angle-slider-basic"]; target: Element }) => void };
+      "swatch": SpinProjectComponentAttributes;
+      "tooltip": SpinProjectComponentAttributes;
     }
   }
 }

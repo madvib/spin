@@ -503,10 +503,8 @@ export default function BrandPage() {
                       transitionProperty: "colors",
                       states: { hover: { borderColor: tokens.color.border_strong } },
                     }),
+                    selected() && ui({ borderColor: tokens.color.primary, borderWidth: 2 }),
                   )}
-                  classList={{
-                    "border-primary border-2": selected(),
-                  }}
                 >
                   <div
                     class={ui({
@@ -573,7 +571,15 @@ export default function BrandPage() {
                     </div>
                     <p class={ui({ color: tokens.color.text_muted })}>{item.description}</p>
                     <div class={ui({ marginTop: "auto", paddingTop: tokens.spacing[1] })}>
-                      <A href={item.href} class={ui({ textStyle: "caption" })}>
+                      <A
+                        href={item.href}
+                        class={ui({
+                          textStyle: "caption",
+                          color: tokens.color.text,
+                          textDecorationLine: "none",
+                          states: { hover: { textDecorationLine: "underline" } },
+                        })}
+                      >
                         {item.linkLabel}
                       </A>
                     </div>
@@ -709,21 +715,22 @@ export default function BrandPage() {
                 return (
                   <article
                     data-testid="theme-card"
-                    class={ui({
-                      display: "flex",
-                      minHeight: tokens.spacing[40],
-                      flexDirection: "column",
-                      gap: tokens.spacing[2],
-                      borderRadius: tokens.radius.lg,
-                      borderWidth: tokens.border.width,
-                      borderStyle: "solid",
-                      borderColor: tokens.color.border,
-                      backgroundColor: tokens.color.surface_raised,
-                      padding: tokens.spacing[3],
-                    })}
-                    classList={{
-                      "border-primary border-2": summary.name === activeName(),
-                    }}
+                    class={cx(
+                      ui({
+                        display: "flex",
+                        minHeight: tokens.spacing[40],
+                        flexDirection: "column",
+                        gap: tokens.spacing[2],
+                        borderRadius: tokens.radius.lg,
+                        borderWidth: tokens.border.width,
+                        borderStyle: "solid",
+                        borderColor: tokens.color.border,
+                        backgroundColor: tokens.color.surface_raised,
+                        padding: tokens.spacing[3],
+                      }),
+                      summary.name === activeName() &&
+                        ui({ borderColor: tokens.color.primary, borderWidth: 2 }),
+                    )}
                     style={{
                       background:
                         declaredModes(seed(summary.name) ?? "").length === 1

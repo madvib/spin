@@ -15,6 +15,7 @@ import {
   type ViewFor,
   sliderThumb,
 } from "@spinjs/components/runtime";
+import { field } from "@spinjs/components/primitives";
 import type { DragDelta, DragPress } from "@spinjs/components/actions";
 import { colorPicker as colorPickerMachine } from "./color-picker.machine.ts";
 import {
@@ -827,6 +828,7 @@ export const def = {
         const current = channelValueOf(scope.context, slots.channel);
         return {
           type: isText ? "text" : "number",
+          class: field({}),
           dir: scope.context.dir,
           "data-channel": slots.channel,
           "aria-label": slots.channel,
@@ -916,6 +918,7 @@ export const def = {
       id: "format-select",
       attrs: (scope) => ({
         dir: scope.context.dir,
+        class: field({}),
         value: scope.context.format,
         onChange: (event: Event): void => {
           const next = textOf(event.currentTarget);

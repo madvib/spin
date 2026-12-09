@@ -1,7 +1,7 @@
 <script lang="ts">
-import { button } from "@spinjs/primitives";
-import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { button, field } from "@spinjs/components/primitives";
+import { ui } from "@spinjs/components/styles";
+import { tokens } from "spin/tokens";
 import { pagination } from "../pagination.presentation.ts";
 
 const s = pagination({ count: 100, pageSize: 10, siblingCount: 1 });
@@ -17,7 +17,7 @@ const s = pagination({ count: 100, pageSize: 10, siblingCount: 1 });
       {...s.PrevTrigger({ base: `${button({ tone: "secondary", size: "sm" })} ${ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1, states: { disabled: { opacity: 0.4 } } })}` })}
     ><span aria-hidden="true">‹</span></button>
     <select
-      class={ui({ height: tokens.spacing[7], minWidth: tokens.spacing[20] })}
+      class={`${field({})} ${ui({ height: tokens.spacing[7], minWidth: tokens.spacing[20] })}`}
       aria-label="Go to page"
       on:change={(event) => s.setPage(Number(event.target.value))}
     >

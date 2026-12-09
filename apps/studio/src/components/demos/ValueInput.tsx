@@ -24,7 +24,7 @@ import BezierEditor from "./BezierEditor.tsx";
 import CompositeEditor from "./CompositeEditor.tsx";
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/primitives";
+import { button, field, range as rangePrimitive } from "@spinjs/primitives";
 
 function isBezierValue(value: string): boolean {
   return /^cubic-bezier\s*\(/.test(value.trim());
@@ -222,6 +222,8 @@ export default function ValueInput(props: {
         alignItems: "center",
         gap: tokens.spacing[2],
         flexWrap: "wrap",
+        minWidth: 0,
+        maxWidth: "full",
       })}
     >
       <Switch fallback={<TextControl {...props} id={controlId()} />}>
@@ -595,7 +597,16 @@ function RangeControl(props: {
       when={current()}
       fallback={<TextControl value={props.value} onCommit={props.onCommit} id={props.id} />}
     >
-      <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+      <div
+        class={ui({
+          display: "flex",
+          alignItems: "center",
+          gap: tokens.spacing[2],
+          flexWrap: "wrap",
+          minWidth: 0,
+          maxWidth: "full",
+        })}
+      >
         <Show when={!isStepperOnly()}>
           <input
             id={props.id}
@@ -606,7 +617,10 @@ function RangeControl(props: {
             step={range().step}
             value={shownNumber() ?? range().min}
             style={{ "--range-progress": progress() }}
-            class={ui({ minWidth: tokens.spacing[20], maxWidth: tokens.spacing[36], flex: 1 })}
+            class={cx(
+              rangePrimitive({}),
+              ui({ minWidth: 0, maxWidth: tokens.spacing[36], flex: 1, flexShrink: 1 }),
+            )}
             onInput={(event) => {
               const next = formatStepped(
                 props.value,
@@ -649,6 +663,7 @@ function RangeControl(props: {
             alignItems: "center",
             gap: tokens.spacing[2],
             flexShrink: 0,
+            minWidth: 0,
           })}
         >
           <button
@@ -668,12 +683,16 @@ function RangeControl(props: {
             }
             type="text"
             aria-label={props.label === undefined ? "Token value" : `${props.label} value`}
-            class={ui({
-              width: tokens.spacing[24],
-              flexShrink: 0,
-              textAlign: "center",
-              fontVariantNumeric: "tabular-nums",
-            })}
+            class={cx(
+              field({ size: "sm" }),
+              ui({
+                width: tokens.spacing[24],
+                maxWidth: tokens.spacing[24],
+                flexShrink: 0,
+                textAlign: "center",
+                fontVariantNumeric: "tabular-nums",
+              }),
+            )}
             value={shown()}
             onKeyDown={(event) => {
               if (event.key !== "Enter") return;

@@ -43,8 +43,17 @@ import { cx, em, mix, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { badge, button, swatch, table } from "@spinjs/primitives";
 
-const JUMP_LINK =
-  "bare flex min-w-0 rounded-sm px-2 py-1 type-caption text-muted no-underline hover:bg-surface-sunken";
+const JUMP_LINK = ui({
+  display: "flex",
+  minWidth: 0,
+  borderRadius: tokens.radius.sm,
+  paddingInline: tokens.spacing[2],
+  paddingBlock: tokens.spacing[1],
+  textStyle: "caption",
+  color: tokens.color.text_muted,
+  textDecorationLine: "none",
+  states: { hover: { backgroundColor: tokens.color.surface_sunken } },
+});
 
 /** The shell owns its tab signal; use its own tab control to reach the inspector. */
 function showInspector(): void {
@@ -369,11 +378,12 @@ function ContrastTable(props: {
                       </td>
                       <td class={ui({ whiteSpace: "nowrap" })}>{level(floor.min)}</td>
                       <td
-                        class={ui({ whiteSpace: "nowrap", textStyle: "caption-emphasized" })}
-                        classList={{
-                          "text-semantic-error": !holds(),
-                          "text-muted": holds(),
-                        }}
+                        class={cx(
+                          ui({ whiteSpace: "nowrap", textStyle: "caption-emphasized" }),
+                          holds()
+                            ? ui({ color: tokens.color.text_muted })
+                            : ui({ color: tokens.color.semantic.error }),
+                        )}
                       >
                         {holds() ? "Pass" : "Fail"}
                       </td>
@@ -542,11 +552,13 @@ function RolePicker(props: {
                           textAlign: "left",
                           textStyle: "caption-emphasized",
                         }),
+                        onFill()
+                          ? ui({
+                              backgroundColor: tokens.color.surface_raised,
+                              boxShadow: tokens.shadow.sm,
+                            })
+                          : ui({ color: tokens.color.text_muted }),
                       )}
-                      classList={{
-                        "bg-surface-raised shadow-sm": onFill(),
-                        "text-muted": !onFill(),
-                      }}
                       onClick={() => props.onSelectRole(pair().fill.path)}
                     >
                       <swatch
@@ -579,11 +591,13 @@ function RolePicker(props: {
                           textAlign: "left",
                           textStyle: "caption-emphasized",
                         }),
+                        !onFill()
+                          ? ui({
+                              backgroundColor: tokens.color.surface_raised,
+                              boxShadow: tokens.shadow.sm,
+                            })
+                          : ui({ color: tokens.color.text_muted }),
                       )}
-                      classList={{
-                        "bg-surface-raised shadow-sm": !onFill(),
-                        "text-muted": onFill(),
-                      }}
                       onClick={() => props.onSelectRole(pair().ink.path)}
                     >
                       <swatch
@@ -1090,22 +1104,28 @@ function RoleCardView(props: {
 
   return (
     <div
-      class={ui({
-        position: "relative",
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "between",
-        gap: tokens.spacing[3],
-        borderRadius: tokens.radius.md,
-        borderWidth: tokens.border.width,
-        borderStyle: "solid",
-        borderColor: tokens.color.border,
-        padding: tokens.spacing[3],
-        transitionProperty: "colors",
-      })}
-      classList={{
-        "border-primary border-2 shadow-lg": selectedAny(),
-      }}
+      class={cx(
+        ui({
+          position: "relative",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "between",
+          gap: tokens.spacing[3],
+          borderRadius: tokens.radius.md,
+          borderWidth: tokens.border.width,
+          borderStyle: "solid",
+          borderColor: tokens.color.border,
+          padding: tokens.spacing[3],
+          transitionProperty: "colors",
+        }),
+        selectedAny()
+          ? ui({
+              borderColor: tokens.color.primary,
+              borderWidth: tokens.border.width_2,
+              boxShadow: tokens.shadow.lg,
+            })
+          : null,
+      )}
       style={{
         background: cardBg(),
         color: cardInk(),
@@ -1255,19 +1275,23 @@ function RoleCardView(props: {
             style={{ color: safeInk(current()?.hex, cardBg()) }}
           >
             <span
-              class={ui({ textStyle: "heading" })}
-              classList={{ underline: role().path === "color.link" }}
+              class={cx(
+                ui({ textStyle: "heading" }),
+                role().path === "color.link" ? ui({ textDecorationLine: "underline" }) : null,
+              )}
             >
               Aa
             </span>
             <span
-              class={ui({
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-                textStyle: "label",
-              })}
-              classList={{ underline: role().path === "color.link" }}
+              class={cx(
+                ui({
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                  textStyle: "label",
+                }),
+                role().path === "color.link" ? ui({ textDecorationLine: "underline" }) : null,
+              )}
             >
               {name()} on Surface
             </span>
@@ -1340,11 +1364,14 @@ function RoleCardView(props: {
                     paddingBlock: tokens.spacing[1],
                     textStyle: "code",
                   }),
+                  holds()
+                    ? ui({ borderColor: "currentColor" })
+                    : ui({
+                        borderColor: tokens.color.semantic.error,
+                        backgroundColor: tokens.color.semantic.error,
+                        color: tokens.color.on_semantic_error,
+                      }),
                 )}
-                classList={{
-                  "border-current": holds(),
-                  "border-semantic-error bg-semantic-error text-on-semantic-error": !holds(),
-                }}
                 title={`${humanName(floor().fg)} on ${humanName(floor().bg)} · ${floor().ratio.toFixed(2)}:1 (floor ${floor().min}:1)`}
                 aria-label={
                   holds()
@@ -1441,11 +1468,13 @@ function RoleCardView(props: {
                   paddingBlock: tokens.spacing[1],
                   textStyle: "caption-emphasized",
                 }),
+                selectedInk()
+                  ? ui({ borderColor: "currentColor" })
+                  : ui({
+                      borderColor: "transparent",
+                      states: { hover: { borderColor: "currentColor" } },
+                    }),
               )}
-              classList={{
-                "border-current": selectedInk(),
-                "border-transparent hover:border-current": !selectedInk(),
-              }}
               title={`Edit ${humanName(ink().path)} (${inkCurrent()?.hex ?? ""})`}
               aria-label={`Edit ${humanName(ink().path)}`}
               aria-current={selectedInk() ? "true" : undefined}
@@ -1542,8 +1571,10 @@ function PairChip(props: {
           borderColor: tokens.color.border,
           padding: 0,
         }),
+        !holds()
+          ? ui({ borderColor: tokens.color.semantic.error, borderWidth: tokens.border.width_2 })
+          : null,
       )}
-      classList={{ "border-semantic-error border-2": !holds() }}
       style={{ background: bg() }}
       title={label()}
       aria-label={holds() ? label() : `${label()}. Show the fix.`}
@@ -1754,15 +1785,17 @@ function Ramp() {
                   title={`${step.step} · ${valueInMode(step) ?? ""} — ${usedBy(step.path)}`}
                 >
                   <div
-                    class={ui({
-                      height: tokens.spacing[8],
-                      width: "full",
-                      borderRadius: tokens.radius.sm,
-                      borderWidth: tokens.border.width,
-                      borderStyle: "solid",
-                      borderColor: tokens.color.border,
-                    })}
-                    classList={{ "opacity-60": rolesUsing().length === 0 }}
+                    class={cx(
+                      ui({
+                        height: tokens.spacing[8],
+                        width: "full",
+                        borderRadius: tokens.radius.sm,
+                        borderWidth: tokens.border.width,
+                        borderStyle: "solid",
+                        borderColor: tokens.color.border,
+                      }),
+                      rolesUsing().length === 0 ? ui({ opacity: 0.6 }) : null,
+                    )}
                     style={{ background: valueInMode(step) ?? "" }}
                   />
                   <div

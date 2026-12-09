@@ -269,7 +269,7 @@ function TopNav(props: {
           <A
             href="/"
             end
-            class={ui({ flexShrink: 0, textDecorationLine: "none" })}
+            class={ui({ flexShrink: 0, color: tokens.color.text, textDecorationLine: "none" })}
             aria-label="spin home"
           >
             <Logo size="md" />
@@ -288,9 +288,24 @@ function TopNav(props: {
             {(section) => (
               <A
                 href={section.href}
-                class={`block rounded-sm px-3 py-1 type-label no-underline transition-colors duration-fast ${
-                  current(section.active) ? "bg-surface-raised text-primary" : "text-muted"
-                }`}
+                class={cx(
+                  ui({
+                    display: "block",
+                    borderRadius: tokens.radius.sm,
+                    paddingInline: tokens.spacing[3],
+                    paddingBlock: tokens.spacing[1],
+                    textStyle: "label",
+                    textDecorationLine: "none",
+                    transitionProperty: "colors",
+                    transitionDuration: tokens.motion.duration.fast,
+                  }),
+                  current(section.active)
+                    ? ui({
+                        backgroundColor: tokens.color.surface_raised,
+                        color: tokens.color.primary,
+                      })
+                    : ui({ color: tokens.color.text_muted }),
+                )}
               >
                 {section.title}
               </A>
@@ -606,15 +621,28 @@ function Layout(props: RouteSectionProps): JSX.Element {
                   <A
                     href={section.href}
                     onClick={() => setMobileNavOpen(false)}
-                    class={`block rounded-sm px-3 py-1 type-label no-underline transition-colors duration-fast ${
+                    class={cx(
+                      ui({
+                        display: "block",
+                        borderRadius: tokens.radius.sm,
+                        paddingInline: tokens.spacing[3],
+                        paddingBlock: tokens.spacing[1],
+                        textStyle: "label",
+                        textDecorationLine: "none",
+                        transitionProperty: "colors",
+                        transitionDuration: tokens.motion.duration.fast,
+                      }),
                       section.active.some(
                         (prefix) =>
                           location.pathname === prefix ||
                           location.pathname.startsWith(`${prefix}/`),
                       )
-                        ? "bg-surface-raised text-primary"
-                        : "text-muted"
-                    }`}
+                        ? ui({
+                            backgroundColor: tokens.color.surface_raised,
+                            color: tokens.color.primary,
+                          })
+                        : ui({ color: tokens.color.text_muted }),
+                    )}
                   >
                     {section.title}
                   </A>

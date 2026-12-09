@@ -1,9 +1,9 @@
 <script lang="ts">
 import { icon } from "spin/icons";
-import { button } from "@spinjs/primitives";
+import { button } from "@spinjs/components/primitives";
 import { tour } from "../tour.presentation.ts";
-import { cx, min, outset, rem, ui, vw } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { cx, min, outset, rem, ui, vw } from "@spinjs/components/styles";
+import { tokens } from "spin/tokens";
 
 const s = tour({
   label: "Tour",

@@ -1,8 +1,8 @@
 <script lang="ts">
 import { icon } from "spin/icons";
-import { button } from "@spinjs/primitives";
-import { outset, rem, sub, ui, vw } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { button } from "@spinjs/components/primitives";
+import { outset, rem, sub, ui, vw } from "@spinjs/components/styles";
+import { tokens } from "spin/tokens";
 import { cascade } from "../cascade.presentation.ts";
 
 const s = cascade({

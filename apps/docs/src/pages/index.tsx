@@ -857,7 +857,7 @@ export default function Home(): JSX.Element {
                 <A
                   href="/docs/getting-started/quickstart"
                   role="button"
-                  class={ui({ textDecorationLine: "none" })}
+                  class={cx(button({}), ui({ textDecorationLine: "none" }))}
                 >
                   Quickstart →
                 </A>
@@ -946,8 +946,22 @@ export default function Home(): JSX.Element {
                   <span
                     class={
                       copiedCmd()
-                        ? cx(icon("check", { size: "sm" }), "inline-block shrink-0 text-semantic-success")
-                        : cx(icon("copy", { size: "sm" }), "inline-block shrink-0 text-muted")
+                        ? cx(
+                            icon("check", { size: "sm" }),
+                            ui({
+                              display: "inline-block",
+                              flexShrink: 0,
+                              color: tokens.color.semantic.success,
+                            }),
+                          )
+                        : cx(
+                            icon("copy", { size: "sm" }),
+                            ui({
+                              display: "inline-block",
+                              flexShrink: 0,
+                              color: tokens.color.text_muted,
+                            }),
+                          )
                     }
                     aria-hidden="true"
                   />
@@ -2013,7 +2027,7 @@ export default function Home(): JSX.Element {
                     paddingBottom: tokens.spacing[2],
                   })}
                 >
-                  <badge class={remainingFindings() === 0 ? "badge-success" : "badge-warning"}>
+                  <badge class={badge({ tone: remainingFindings() === 0 ? "success" : "warning" })}>
                     {remainingFindings() === 0
                       ? "0 errors · PASS"
                       : `${remainingFindings()} errors`}

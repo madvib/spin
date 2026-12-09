@@ -17,11 +17,83 @@ import { primitiveContracts } from "@spinjs/primitives/contracts";
 import { primitiveElements } from "@spinjs/primitives/catalog";
 import { examplesFor } from "@spinjs/primitives/fixtures";
 import { ch, cx, em, ui } from "@spinjs/spinnaret/runtime";
-import { badge, breadcrumbs, button, table } from "@spinjs/primitives";
+import { badge, breadcrumbs, button, join, kbd, table } from "@spinjs/primitives";
 import { tokens } from "@spinjs/theme/tokens";
 
 const MACHINE_SOURCES = exampleSources();
 const ELEMENT_ICONS = new Map(primitiveElements().map((element) => [element.name, element.icon]));
+
+
+/**
+ * Card-footer glyphs, resolved through static icon() calls: the catalogs
+ * carry semantic names (primitives) and preset-era `i-lucide-*` strings
+ * (machines), neither of which is a class the compiler emits, and many of
+ * those names are not in this project's brand map at all. The literal calls
+ * below are what let the compiler prove each glyph, so catalog names the
+ * brand does not serve map to the closest glyph it does; unknown names fall
+ * back to the box glyph the catalogs themselves default to.
+ */
+const GLYPHS: Readonly<Record<string, string>> = {
+  "badge-check": icon("check-circle", { size: "sm" }),
+  bell: icon("bell", { size: "sm" }),
+  box: icon("box", { size: "sm" }),
+  boxes: icon("package", { size: "sm" }),
+  calendar: icon("calendar", { size: "sm" }),
+  "calendar-days": icon("calendar", { size: "sm" }),
+  "chevron-down": icon("chevron-down", { size: "sm" }),
+  "chevron-right": icon("chevron-right", { size: "sm" }),
+  "chevrons-left-right": icon("move-horizontal", { size: "sm" }),
+  "chevrons-up-down": icon("chevron-down", { size: "sm" }),
+  "circle-dot": icon("circle", { size: "sm" }),
+  "circle-user": icon("circle-user-round", { size: "sm" }),
+  "columns-2": icon("frame", { size: "sm" }),
+  compass: icon("compass", { size: "sm" }),
+  crop: icon("frame", { size: "sm" }),
+  "folder-tree": icon("folder", { size: "sm" }),
+  form: icon("file-text", { size: "sm" }),
+  "gallery-horizontal": icon("image", { size: "sm" }),
+  gauge: icon("activity", { size: "sm" }),
+  hash: icon("plus", { size: "sm" }),
+  image: icon("image", { size: "sm" }),
+  "key-round": icon("key-round", { size: "sm" }),
+  keyboard: icon("layout-grid", { size: "sm" }),
+  "layout-list": icon("list", { size: "sm" }),
+  list: icon("list", { size: "sm" }),
+  "list-filter": icon("filter", { size: "sm" }),
+  "list-ordered": icon("list", { size: "sm" }),
+  "list-tree": icon("folder", { size: "sm" }),
+  loader: icon("loader-circle", { size: "sm" }),
+  menu: icon("menu", { size: "sm" }),
+  "message-circle": icon("message-square", { size: "sm" }),
+  "message-circle-off": icon("message-square", { size: "sm" }),
+  "message-square": icon("message-square", { size: "sm" }),
+  minus: icon("minus", { size: "sm" }),
+  "mouse-pointer-click": icon("mouse-pointer", { size: "sm" }),
+  navigation: icon("compass", { size: "sm" }),
+  palette: icon("palette", { size: "sm" }),
+  "panel-top": icon("monitor", { size: "sm" }),
+  "pen-line": icon("pen-tool", { size: "sm" }),
+  pencil: icon("edit", { size: "sm" }),
+  route: icon("map-pin", { size: "sm" }),
+  "rows-3": icon("list", { size: "sm" }),
+  sigma: icon("bar-chart-3", { size: "sm" }),
+  "sliders-horizontal": icon("settings", { size: "sm" }),
+  square: icon("square", { size: "sm" }),
+  "square-check": icon("check-circle", { size: "sm" }),
+  "square-dashed": icon("square-dashed", { size: "sm" }),
+  "square-mouse-pointer": icon("mouse-pointer-2", { size: "sm" }),
+  star: icon("star", { size: "sm" }),
+  "sun-moon": icon("sun", { size: "sm" }),
+  "table-2": icon("layout-grid", { size: "sm" }),
+  tag: icon("layers", { size: "sm" }),
+  tags: icon("layers", { size: "sm" }),
+  timer: icon("clock", { size: "sm" }),
+  "toggle-left": icon("circle", { size: "sm" }),
+  "toggle-right": icon("check-circle", { size: "sm" }),
+  "triangle-alert": icon("warning", { size: "sm" }),
+  upload: icon("upload", { size: "sm" }),
+  "whole-word": icon("align-left", { size: "sm" }),
+};
 
 type Kind = "primitive" | "machine";
 
@@ -47,11 +119,13 @@ const GALLERY_VIGNETTES: Readonly<Record<string, string>> = {
   "hover-card": `<div class="${ui({ width: tokens.spacing[56], borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[3], boxShadow: tokens.shadow.md })}"><div class="${ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}"><span class="${ui({ display: "grid", height: tokens.spacing[7], width: tokens.spacing[7], placeItems: "center", borderRadius: tokens.radius.full, backgroundColor: tokens.color.primary, textStyle: "caption-emphasized", color: tokens.color.on_primary })}">AC</span><div><div class="${ui({ textStyle: "label" })}">@ada</div><div class="${ui({ textStyle: "caption", color: tokens.color.text_muted })}">Maintainer · 42 commits</div></div></div></div>`,
   menu: `<div class="${ui({ width: tokens.spacing[40], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[1], boxShadow: tokens.shadow.md })}"><div class="${ui({ display: "flex", alignItems: "center", justifyContent: "between", borderRadius: tokens.radius.sm, backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "caption" })}"><span>Duplicate</span><span class="${ui({ color: tokens.color.text_muted })}">⌘D</span></div><div class="${ui({ display: "flex", alignItems: "center", justifyContent: "between", paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "caption" })}"><span>Rename</span><span class="${ui({ color: tokens.color.text_muted })}">⏎</span></div><div class="${ui({ marginTop: tokens.spacing[1], borderTopWidth: tokens.border.width, borderTopStyle: "solid", borderColor: tokens.color.border, paddingTop: tokens.spacing[1], paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "caption", color: tokens.color.semantic.error })}">Archive</div></div>`,
   "context-menu": `<div class="${ui({ width: tokens.spacing[40], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[1], boxShadow: tokens.shadow.md })}"><div class="${ui({ display: "flex", alignItems: "center", justifyContent: "between", borderRadius: tokens.radius.sm, backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "caption" })}"><span>Inspect token</span><span class="${ui({ color: tokens.color.text_muted })}">⌥I</span></div><div class="${ui({ display: "flex", alignItems: "center", justifyContent: "between", paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "caption" })}"><span>Copy class</span><span class="${ui({ color: tokens.color.text_muted })}">⌘C</span></div></div>`,
-  toast: `<div class="${ui({ display: "flex", width: tokens.spacing[60], alignItems: "center", justifyContent: "between", gap: tokens.spacing[2], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2], boxShadow: tokens.shadow.md })}"><div class="${ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}"><span class="${icon("check", { size: "sm" })} text-semantic-success"></span><span class="${ui({ textStyle: "caption-emphasized" })}">Theme published</span></div><span class="${ui({ textStyle: "caption", color: tokens.color.text_muted })}">Undo</span></div>`,
-  "floating-panel": `<div class="${ui({ width: tokens.spacing[56], overflow: "hidden", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, boxShadow: tokens.shadow.md })}"><div class="${ui({ display: "flex", alignItems: "center", justifyContent: "between", borderBottomWidth: tokens.border.width, borderBottomStyle: "solid", borderColor: tokens.color.border, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2] })}"><span class="${ui({ textStyle: "caption-emphasized" })}">Inspector</span><span class="${icon("close", { size: "sm" })} text-muted"></span></div><div class="${ui({ padding: tokens.spacing[3], textStyle: "caption", color: tokens.color.text_muted })}">Draggable, resizable workspace tool window.</div></div>`,
+  toast: `<div class="${ui({ display: "flex", width: tokens.spacing[60], alignItems: "center", justifyContent: "between", gap: tokens.spacing[2], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2], boxShadow: tokens.shadow.md })}"><div class="${ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}"><span class="${cx(icon("check", { size: "sm" }), ui({ color: tokens.color.semantic.success }))}"></span><span class="${ui({ textStyle: "caption-emphasized" })}">Theme published</span></div><span class="${ui({ textStyle: "caption", color: tokens.color.text_muted })}">Undo</span></div>`,
+  "floating-panel": `<div class="${ui({ width: tokens.spacing[56], overflow: "hidden", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, boxShadow: tokens.shadow.md })}"><div class="${ui({ display: "flex", alignItems: "center", justifyContent: "between", borderBottomWidth: tokens.border.width, borderBottomStyle: "solid", borderColor: tokens.color.border, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2] })}"><span class="${ui({ textStyle: "caption-emphasized" })}">Inspector</span><span class="${cx(icon("close", { size: "sm" }), ui({ color: tokens.color.text_muted }))}"></span></div><div class="${ui({ padding: tokens.spacing[3], textStyle: "caption", color: tokens.color.text_muted })}">Draggable, resizable workspace tool window.</div></div>`,
   breadcrumbs: `<nav aria-label="Breadcrumb"><ol class="${breadcrumbs().root}"><li><a href="#actions" class={ui({ color: tokens.color.link, textDecorationLine: "underline", textDecorationThickness: tokens.link.underline, textUnderlineOffset: tokens.link.offset })}>Workspace</a></li><li><a href="#actions" class={ui({ color: tokens.color.link, textDecorationLine: "underline", textDecorationThickness: tokens.link.underline, textUnderlineOffset: tokens.link.offset })}>Billing</a></li><li aria-current="page">Invoices</li></ol></nav>`,
   table: `<table class="${cx(table({}), ui({ width: "full", textStyle: "caption" }))}"><thead><tr><th>Service</th><th>Status</th></tr></thead><tbody><tr><td>api-edge</td><td><badge class="${badge({ tone: "primary" })}">Healthy</badge></td></tr><tr><td>worker</td><td>24ms</td></tr></tbody></table>`,
   pagination: `<div class="${ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[1] })}"><button type="button" class="${button({})}"><span class="${icon("chevron-left", { size: "sm" })}"></span></button><button type="button" class="${button({})}">1</button><button type="button" class="${button({})}">2</button><button type="button" class="${button({})}">3</button><button type="button" class="${button({})}"><span class="${icon("chevron-right", { size: "sm" })}"></span></button></div>`,
+  join: `<div class="${ui({ display: "flex", alignItems: "center", justifyContent: "center" })}"><div class="${cx(join().root, ui({ flexWrap: "nowrap" }))}"><button type="button" class="${cx(button({}), join().item)}">Deploy</button><button type="button" class="${cx(button({ tone: "secondary" }), join().item)}">Schedule</button><button type="button" class="${cx(button({ tone: "secondary" }), join().item)}">Rollback</button></div></div>`,
+  kbd: `<div class="${ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}"><kbd class="${kbd({})}">⌘</kbd><kbd class="${kbd({})}">⇧</kbd><kbd class="${kbd({})}">⌥</kbd><kbd class="${kbd({})}">⌃</kbd><kbd class="${kbd({})}">Enter</kbd><kbd class="${kbd({})}">Esc</kbd></div>`,
 };
 
 const GROUPS: readonly Group[] = UNIFIED_COMPONENT_GROUPS.map((group) => ({
@@ -270,6 +344,7 @@ export default function ComponentsIndex(): JSX.Element {
                         borderColor: tokens.color.border,
                         backgroundColor: tokens.color.surface_raised,
                         textDecoration: "none",
+                        color: tokens.color.text,
                         boxShadow: tokens.shadow.sm,
                         transitionProperty: "colors",
                         transitionDuration: tokens.motion.duration.fast,
@@ -341,7 +416,7 @@ export default function ComponentsIndex(): JSX.Element {
                         })}
                       >
                         <i
-                          class={`${row.icon} ${ui({ display: "inline-block", verticalAlign: em(-0.125), fontSize: tokens.icon.sm, flexShrink: 0, color: tokens.color.text_muted, states: { groupHover: { color: tokens.color.primary } } })}`}
+                          class={`${GLYPHS[row.icon.replace(/^i-lucide-/, "")] ?? GLYPHS["box"]!} ${ui({ display: "inline-block", verticalAlign: em(-0.125), fontSize: tokens.icon.sm, flexShrink: 0, color: tokens.color.text_muted, states: { groupHover: { color: tokens.color.primary } } })}`}
                           aria-hidden="true"
                         />
                         <span

@@ -1,7 +1,7 @@
 <script lang="ts">
-import { button } from "@spinjs/primitives";
-import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { button, checkbox } from "@spinjs/components/primitives";
+import { ui } from "@spinjs/components/styles";
+import { tokens } from "spin/tokens";
 import { tabs } from "../tabs.presentation.ts";
 
 const s = tabs({
@@ -52,15 +52,15 @@ const s = tabs({
    </div>
    <div class={ui({ display: "grid", gap: tokens.spacing[2] })} show={row.value === "list"}>
     <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[3], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[3] })}>
-     <input type="checkbox" />
+     <input type="checkbox" class={checkbox({})} />
      <span class={ui({ textStyle: "body" })}>Draft release notes</span>
     </div>
     <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[3], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[3] })}>
-     <input type="checkbox" checked />
+     <input type="checkbox" checked class={checkbox({})} />
      <span class={ui({ textStyle: "body", textDecorationLine: "line-through" })}>Ship v0.9</span>
     </div>
     <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[3], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[3] })}>
-     <input type="checkbox" />
+     <input type="checkbox" class={checkbox({})} />
      <span class={ui({ textStyle: "body" })}>Migrate auth module</span>
     </div>
    </div>

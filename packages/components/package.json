@@ -474,7 +474,9 @@
   },
   "dependencies": {
     "alien-signals": "^3.2.1",
-    "perfect-freehand": "^1.2.3"
+    "perfect-freehand": "^1.2.3",
+    "@spinjs/primitives": "workspace:*",
+    "@spinjs/spinnaret": "workspace:*"
   },
   "devDependencies": {
     "@spinjs/dev": "workspace:*",

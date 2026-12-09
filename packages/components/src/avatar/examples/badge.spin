@@ -1,7 +1,7 @@
 <script lang="ts">
-import { badge } from "@spinjs/primitives";
-import { neg, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { badge } from "@spinjs/components/primitives";
+import { neg, ui } from "@spinjs/components/styles";
+import { tokens } from "spin/tokens";
   import { avatar } from "../avatar.presentation.ts";
 
   const face1 = avatar({ label: "Jordan Doe", fallback: "JD", src: "https://i.pravatar.cc/80?img=1" });

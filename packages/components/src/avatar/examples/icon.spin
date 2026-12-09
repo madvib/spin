@@ -1,7 +1,7 @@
 <script lang="ts">
 import { icon } from "spin/icons";
-import { rem, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { rem, ui } from "@spinjs/components/styles";
+import { tokens } from "spin/tokens";
   import { avatar } from "../avatar.presentation.ts";
 
   const machine = avatar({ label: "Avatar", fallback: " " });

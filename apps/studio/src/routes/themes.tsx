@@ -3,11 +3,21 @@ import { For, Show, type JSX } from "solid-js";
 import { A, useLocation } from "@solidjs/router";
 import { hostPath } from "../lib/client.ts";
 import { studioBase } from "../lib/mount.ts";
-import { ui } from "@spinjs/spinnaret/runtime";
+import { cx, em, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 
-const NAV_ROW =
-  "bare flex min-w-0 items-center gap-2 rounded-md px-2 py-1 type-caption no-underline transition-colors";
+const NAV_ROW = ui({
+  display: "flex",
+  minWidth: 0,
+  alignItems: "center",
+  gap: tokens.spacing[2],
+  borderRadius: tokens.radius.md,
+  paddingInline: tokens.spacing[2],
+  paddingBlock: tokens.spacing[1],
+  textStyle: "caption",
+  textDecorationLine: "none",
+  transitionProperty: "colors",
+});
 
 /** The six groups as navigation rows, with room for in-page jump links. */
 export function TokenGroupNav(props: { extra?: JSX.Element }) {
@@ -36,14 +46,29 @@ export function TokenGroupNav(props: { extra?: JSX.Element }) {
         {([path, label, icon]) => (
           <A
             href={hostPath(path)}
-            class={NAV_ROW}
-            classList={{
-              "bg-surface-sunken text-primary": active(path),
-              "text-muted hover:bg-surface-sunken": !active(path),
-            }}
+            class={cx(
+              NAV_ROW,
+              active(path)
+                ? ui({ backgroundColor: tokens.color.surface_sunken, color: tokens.color.primary })
+                : ui({
+                    color: tokens.color.text_muted,
+                    states: { hover: { backgroundColor: tokens.color.surface_sunken } },
+                  }),
+            )}
             aria-current={active(path) ? "page" : undefined}
           >
-            <span class={`icon-sm shrink-0 ${icon}`} aria-hidden="true" />
+            <span
+              class={cx(
+                icon,
+                ui({
+                  display: "inline-block",
+                  verticalAlign: em(-0.125),
+                  fontSize: tokens.icon.sm,
+                  flexShrink: 0,
+                }),
+              )}
+              aria-hidden="true"
+            />
             <span
               class={ui({
                 overflow: "hidden",

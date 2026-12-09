@@ -16,8 +16,17 @@ import { cx, ui, mul } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { badge, button } from "@spinjs/primitives";
 
-const JUMP_LINK =
-  "bare flex min-w-0 rounded-sm px-2 py-1 type-caption text-muted no-underline hover:bg-surface-sunken";
+const JUMP_LINK = ui({
+  display: "flex",
+  minWidth: 0,
+  borderRadius: tokens.radius.sm,
+  paddingInline: tokens.spacing[2],
+  paddingBlock: tokens.spacing[1],
+  textStyle: "caption",
+  color: tokens.color.text_muted,
+  textDecorationLine: "none",
+  states: { hover: { backgroundColor: tokens.color.surface_sunken } },
+});
 const FAMILY_LINKS: readonly (readonly [id: string, label: string])[] = [
   ["style-radius", "Radius"],
   ["style-elevation", "Elevation"],
@@ -841,10 +850,24 @@ function StackFigure(props: { rows: readonly TokenRow[] }) {
             props.rows.length > 1 ? (index() / (props.rows.length - 1)) * 40 : 0;
           return (
             <div
-              class={`
-                absolute rounded-md border px-3 py-2 shadow-sm
-                ${isWinner() ? "bg-primary text-on-primary" : "bg-surface-raised"}
-              `}
+              class={cx(
+                ui({
+                  position: "absolute",
+                  borderRadius: tokens.radius.md,
+                  borderWidth: tokens.border.width,
+                  borderStyle: "solid",
+                  borderColor: tokens.color.border,
+                  paddingInline: tokens.spacing[3],
+                  paddingBlock: tokens.spacing[2],
+                  boxShadow: tokens.shadow.sm,
+                }),
+                isWinner()
+                  ? ui({
+                      backgroundColor: tokens.color.primary,
+                      color: tokens.color.on_primary,
+                    })
+                  : ui({ backgroundColor: tokens.color.surface_raised }),
+              )}
               style={{
                 top: `${index() * 28}px`,
                 left: `${leftPct()}%`,
@@ -862,10 +885,15 @@ function StackFigure(props: { rows: readonly TokenRow[] }) {
                 })}
               >
                 <span
-                  class={`
-                    type-code truncate
-                    ${isWinner() ? "text-on-primary" : ""}
-                  `}
+                  class={cx(
+                    ui({
+                      textStyle: "code",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                    }),
+                    isWinner() ? ui({ color: tokens.color.on_primary }) : null,
+                  )}
                 >
                   {stepOf(row.path)}
                 </span>

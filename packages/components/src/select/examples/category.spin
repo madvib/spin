@@ -1,8 +1,8 @@
 <script lang="ts">
 import { icon } from "spin/icons";
-import { button, hide } from "@spinjs/primitives";
-import { outset, rem, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { button, hide } from "@spinjs/components/primitives";
+import { outset, rem, ui } from "@spinjs/components/styles";
+import { tokens } from "spin/tokens";
 import { select } from "../select.presentation.ts";
 
 const s = select({

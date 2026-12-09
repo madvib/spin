@@ -1,6 +1,6 @@
 <script lang="ts">
-import { outset, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { outset, ui } from "@spinjs/components/styles";
+import { tokens } from "spin/tokens";
 import { dateInput } from "../date-input.presentation.ts";
 
 const s = dateInput({});

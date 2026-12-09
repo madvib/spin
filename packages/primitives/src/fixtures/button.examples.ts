@@ -22,7 +22,7 @@ export interface ButtonExample {
 }
 
 const row = (inner: string): string =>
-  `<div class="${ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}">
+  `<div class="${ui({ display: "grid", gridTemplateColumns: 3, alignItems: "center", justifyItems: "center", gap: tokens.spacing[2] })}">
 ${inner}
 </div>`;
 

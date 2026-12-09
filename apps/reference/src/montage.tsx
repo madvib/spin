@@ -49,27 +49,27 @@ import { renderingsFor, themeIsServed, THEMES } from "./themes.ts";
  * ────────────────────────────────────────────────────────────────────────── */
 
 const SCREEN_MARKUP = `<div class="${ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4] })}">
-<card class={card().root}>
-  <card-header class={card().header}>
-    <card-title class={card().title}>checkout-api</card-title>
-    <card-description class={card().description}>12 instances across 3 regions</card-description>
-    <card-action class={card().action}><badge class="${badge({ tone: "success" })}">healthy</badge></card-action>
+<card class="${card().root}">
+  <card-header class="${card().header}">
+    <card-title class="${card().title}">checkout-api</card-title>
+    <card-description class="${card().description}">12 instances across 3 regions</card-description>
+    <card-action class="${card().action}"><badge class="${badge({ tone: "success" })}">healthy</badge></card-action>
   </card-header>
-  <card-content class={card().content}>
-    <p class={ui({ textStyle: "body" })}>Running v4.12.0 since 09:14 UTC.</p>
+  <card-content class="${card().content}">
+    <p class="${ui({ textStyle: "body" })}">Running v4.12.0 since 09:14 UTC.</p>
   </card-content>
-  <card-footer class={card().footer}>
-    <button class={button({})}>Deploy</button>
+  <card-footer class="${card().footer}">
+    <button class="${button({})}">Deploy</button>
     <button class="${button({ tone: "ghost" })}">Roll back</button>
   </card-footer>
 </card>
 <form class="${ui({ display: "flex", flexDirection: "column", alignItems: "start", gap: tokens.spacing[2] })}">
-  <label class={ui({ textStyle: "label" })}><input type="text" value="checkout-api" class={field({})} /><span>Service name</span></label>
-  <label class={ui({ textStyle: "label" })}><input type="checkbox" checked class={checkbox({})}><span>Auto-drain traffic</span></label>
-  <label class={ui({ textStyle: "label" })}><input type="checkbox" role="switch" checked class={switchInput({})}><span>Canary gate</span></label>
-  <button class={button({})}>Deploy</button>
+  <label class="${ui({ textStyle: "label" })}"><input type="text" value="checkout-api" class="${field({})}" /><span>Service name</span></label>
+  <label class="${ui({ textStyle: "label" })}"><input type="checkbox" checked class="${checkbox({})}"><span>Auto-drain traffic</span></label>
+  <label class="${ui({ textStyle: "label" })}"><input type="checkbox" role="switch" checked class="${switchInput({})}"><span>Canary gate</span></label>
+  <button class="${button({})}">Deploy</button>
 </form>
-<progress value="68" max="100" class={progress({})}>68%</progress>
+<progress value="68" max="100" class="${progress({})}">68%</progress>
 <div class="${stat().row}">
   <div class="${stat().root}">
     <div class="${stat().title}">Errors</div>
@@ -106,7 +106,7 @@ const SCREEN_MARKUP = `<div class="${ui({ display: "flex", flexDirection: "colum
 </div>
 <alert role="status" class="${alert({ tone: "accent" })}">
   <strong>Deploy #4821 is running</strong>
-  <p class={ui({ textStyle: "body" })}>Ten per cent of traffic is on v4.12.0 in eu-west-1.</p>
+  <p class="${ui({ textStyle: "body" })}">Ten per cent of traffic is on v4.12.0 in eu-west-1.</p>
 </alert>
 <div class="${ui({ display: "flex", flexWrap: "wrap", alignItems: "center", gap: tokens.spacing[2] })}">
   <badge class="${badge({ tone: "primary" })}">production</badge>
@@ -114,7 +114,7 @@ const SCREEN_MARKUP = `<div class="${ui({ display: "flex", flexDirection: "colum
   <badge class="${badge({ tone: "success" })}">passing</badge>
   <badge class="${badge({ tone: "warning" })}">degraded</badge>
 </div>
-<p class={ui({ textStyle: "body" })}>A rollback sends every instance back to the previous release. It takes under two minutes, and it keeps the failed release in the history.</p>
+<p class="${ui({ textStyle: "body" })}>A rollback sends every instance back to the previous release. It takes under two minutes, and it keeps the failed release in the history.</p>
 </div>`;
 
 /* ──────────────────────────────────────────────────────────────────────────

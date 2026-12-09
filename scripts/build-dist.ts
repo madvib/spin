@@ -987,10 +987,14 @@ export function packManifestOf(
 ): Record<string, unknown> | undefined {
   const publishExports = (raw["publishConfig"] as { exports?: unknown } | undefined)?.exports;
   if (publishExports === undefined) return undefined;
+  const internalNames = new Set(INTERNAL_PACKAGES.map((dir) => `@spinjs/${dir}`));
   const pin = (deps: Record<string, string> | undefined): Record<string, string> | undefined => {
     if (deps === undefined) return undefined;
     const out: Record<string, string> = {};
     for (const [dep, range] of Object.entries(deps)) {
+      // Internal layers bundle into the dist; a packed manifest must not
+      // depend on packages that are never published.
+      if (internalNames.has(dep)) continue;
       out[dep] = range === "workspace:*" && versions.has(dep) ? versions.get(dep)! : range;
     }
     return out;

@@ -1,7 +1,7 @@
 <script lang="ts">
-import { button } from "@spinjs/primitives";
-import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { button } from "@spinjs/components/primitives";
+import { ui } from "@spinjs/components/styles";
+import { tokens } from "spin/tokens";
 import { pagination } from "../pagination.presentation.ts";
 
 const s = pagination({

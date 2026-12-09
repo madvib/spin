@@ -114,6 +114,9 @@ test("a customized 0.2 select remains interactive after migrating to 0.3", async
       component(newTarballs, manifest.version, "dev"),
     ]);
     await run(root, [spin, "component", "copy", "select", "basic"]);
+    // Migration completes by removing the 0.2 component: lib/components is
+    // governed scan scope now, and its preset classes do not exist typed.
+    await rm(join(root, "src/lib/components"), { recursive: true, force: true });
     const nextComponent = join(root, "spin/components/select/basic.spin");
     await writeFile(
       nextComponent,

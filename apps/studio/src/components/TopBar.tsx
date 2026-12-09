@@ -83,7 +83,18 @@ import CommandPalette from "./CommandPalette.tsx";
 import { cx, em, mix, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { button, panel } from "@spinjs/primitives";
-const BAR = "flex h-10 shrink-0 items-center gap-2 border-b bg-surface-raised px-3";
+const BAR = ui({
+  display: "flex",
+  height: tokens.spacing[10],
+  flexShrink: 0,
+  alignItems: "center",
+  gap: tokens.spacing[2],
+  borderBottomWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_raised,
+  paddingInline: tokens.spacing[3],
+});
 
 /**
  * A glyph button in the bar.
@@ -95,12 +106,40 @@ const BAR = "flex h-10 shrink-0 items-center gap-2 border-b bg-surface-raised px
  * than the box, so three quiet glyphs read as three controls and not as
  * one smudge.
  */
-const ICON_BUTTON =
-  "bare flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-0 text-muted hover:bg-surface-raised disabled:bg-transparent disabled:opacity-50";
+const ICON_BUTTON = cx(
+  button({ tone: "bare" }),
+  ui({
+    display: "flex",
+    height: tokens.spacing[8],
+    width: tokens.spacing[8],
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: tokens.radius.full,
+    borderWidth: 0,
+    color: tokens.color.text_muted,
+    states: {
+      hover: { backgroundColor: tokens.color.surface_raised },
+      disabled: { backgroundColor: "transparent", opacity: 0.5 },
+    },
+  }),
+);
 
-const VERBS = "flex items-center gap-2";
+const VERBS = ui({
+  display: "flex",
+  alignItems: "center",
+  gap: tokens.spacing[2],
+});
 
-const EDIT_PILL = "inline-flex items-center rounded-full border bg-surface";
+const EDIT_PILL = ui({
+  display: "inline-flex",
+  alignItems: "center",
+  borderRadius: tokens.radius.full,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface,
+});
 
 export default function TopBar() {
   /** The theme being edited. */

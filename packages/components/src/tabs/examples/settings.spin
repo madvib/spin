@@ -1,7 +1,7 @@
 <script lang="ts">
-import { button } from "@spinjs/primitives";
-import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { button, checkbox, field } from "@spinjs/components/primitives";
+import { ui } from "@spinjs/components/styles";
+import { tokens } from "spin/tokens";
 import { tabs } from "../tabs.presentation.ts";
 
 const s = tabs({
@@ -32,18 +32,18 @@ const s = tabs({
    <div class={ui({ display: "grid", gap: tokens.spacing[4] })} show={row.value === "account"}>
     <div class={ui({ display: "grid", gap: tokens.spacing[2] })}>
      <label>Display name</label>
-     <input type="text" value="Ada Lovelace" />
+     <input type="text" value="Ada Lovelace" class={field({})} />
     </div>
     <div class={ui({ display: "grid", gap: tokens.spacing[2] })}>
      <label>Email</label>
-     <input type="email" value="ada@spinjs.dev" />
+     <input type="email" value="ada@spinjs.dev" class={field({})} />
     </div>
     <div class={ui({ display: "flex", alignItems: "center", justifyContent: "between", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] })}>
      <div class={ui({ display: "grid", gap: tokens.spacing[1] })}>
       <span class={ui({ textStyle: "body-emphasized" })}>Public profile</span>
       <span class={ui({ textStyle: "body", color: tokens.color.text_muted })}>Show your profile to everyone.</span>
      </div>
-     <input type="checkbox" checked />
+     <input type="checkbox" checked class={checkbox({})} />
     </div>
     <button class={`${button({ tone: "primary" })} ${ui({ width: "fit" })}`}>Save changes</button>
    </div>
@@ -53,31 +53,31 @@ const s = tabs({
       <span class={ui({ textStyle: "body-emphasized" })}>Email digest</span>
       <span class={ui({ textStyle: "body", color: tokens.color.text_muted })}>Weekly summary of activity.</span>
      </div>
-     <input type="checkbox" checked />
+     <input type="checkbox" checked class={checkbox({})} />
     </div>
     <div class={ui({ display: "flex", alignItems: "center", justifyContent: "between", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] })}>
      <div class={ui({ display: "grid", gap: tokens.spacing[1] })}>
       <span class={ui({ textStyle: "body-emphasized" })}>Push notifications</span>
       <span class={ui({ textStyle: "body", color: tokens.color.text_muted })}>Real-time alerts on your devices.</span>
      </div>
-     <input type="checkbox" />
+     <input type="checkbox" class={checkbox({})} />
     </div>
     <div class={ui({ display: "flex", alignItems: "center", justifyContent: "between", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] })}>
      <div class={ui({ display: "grid", gap: tokens.spacing[1] })}>
       <span class={ui({ textStyle: "body-emphasized" })}>Mention alerts</span>
       <span class={ui({ textStyle: "body", color: tokens.color.text_muted })}>When someone mentions you.</span>
      </div>
-     <input type="checkbox" checked />
+     <input type="checkbox" checked class={checkbox({})} />
     </div>
    </div>
    <div class={ui({ display: "grid", gap: tokens.spacing[4] })} show={row.value === "security"}>
     <div class={ui({ display: "grid", gap: tokens.spacing[2] })}>
      <label>Current password</label>
-     <input type="password" />
+     <input type="password" class={field({})} />
     </div>
     <div class={ui({ display: "grid", gap: tokens.spacing[2] })}>
      <label>New password</label>
-     <input type="password" />
+     <input type="password" class={field({})} />
     </div>
     <button class={`${button({ tone: "primary" })} ${ui({ width: "fit" })}`}>Update password</button>
     <div class={ui({ borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] })}>

@@ -1,7 +1,7 @@
 <script lang="ts">
 import { icon } from "spin/icons";
-import { neg, rem, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { neg, rem, ui } from "@spinjs/components/styles";
+import { tokens } from "spin/tokens";
 import { hoverCard } from "../hover-card.controller-def.ts";
 
 const ctl = hoverCard();

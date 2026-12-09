@@ -282,7 +282,11 @@ export function foreignFiles(themesPath: string): readonly string[] {
       if (DESIGN_SYSTEM_ENTRY_FILES.includes(rel)) continue;
       if (rel === "tokens.d.ts" || rel === "icons.d.ts") continue;
       if (rel.startsWith("components/") && /\.(?:spin|ts)$/.test(entry.name)) continue;
-      if (rel.startsWith("primitives/") && entry.name.endsWith(".css")) continue;
+      if (
+        rel.startsWith("primitives/") &&
+        (entry.name.endsWith(".primitive.ts") || rel === "primitives/index.ts")
+      )
+        continue;
       if (/\.(?:tsx?|mjs|js)$/.test(entry.name)) {
         out.push(rel);
       }

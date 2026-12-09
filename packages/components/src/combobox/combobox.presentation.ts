@@ -14,6 +14,7 @@ import {
   type ViewFor,
   type SlotViewFor,
 } from "@spinjs/components/runtime";
+import { field } from "@spinjs/components/primitives";
 import {
   combobox as comboboxMachine,
   isOpenPhase,
@@ -579,6 +580,7 @@ export const def = {
           dir: scope.context.dir,
           type: "text",
           role: "combobox",
+          class: field({}),
           name: scope.context.name,
           form: scope.context.form,
           disabled: scope.context.disabled,

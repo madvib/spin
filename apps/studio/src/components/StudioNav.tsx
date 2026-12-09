@@ -29,13 +29,70 @@ import { button } from "@spinjs/primitives";
 const HOVER_OPEN_MS = 150;
 const HOVER_CLOSE_MS = 100;
 
-const CARD_GRID = "grid grid-cols-1 gap-2 sm:grid-cols-2";
-const CARD_TILE =
-  "flex h-8 w-8 shrink-0 items-center justify-center rounded-md border bg-surface text-primary";
-const CARD_LINK =
-  "bare flex min-w-0 items-start gap-2 rounded-lg border border-transparent bg-surface-raised p-2 text-left no-underline transition-colors hover:border-primary hover:bg-surface-sunken";
-const CARD_ROW =
-  "flex items-center gap-2 rounded-md px-2 py-1 text-muted no-underline transition-colors hover:bg-surface-sunken";
+const CARD_GRID = ui({
+  display: "grid",
+  gridTemplateColumns: { base: 1, sm: 2 },
+  gap: tokens.spacing[2],
+});
+const CARD_TILE = ui({
+  display: "flex",
+  height: tokens.spacing[8],
+  width: tokens.spacing[8],
+  flexShrink: 0,
+  alignItems: "center",
+  justifyContent: "center",
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface,
+  color: tokens.color.primary,
+});
+const CARD_LINK = ui({
+  display: "flex",
+  minWidth: 0,
+  alignItems: "start",
+  gap: tokens.spacing[2],
+  borderRadius: tokens.radius.lg,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: "transparent",
+  backgroundColor: tokens.color.surface_raised,
+  padding: tokens.spacing[2],
+  textAlign: "left",
+  textDecorationLine: "none",
+  transitionProperty: "colors",
+  states: {
+    hover: {
+      borderColor: tokens.color.primary,
+      backgroundColor: tokens.color.surface_sunken,
+    },
+  },
+});
+const CARD_ROW = ui({
+  display: "flex",
+  alignItems: "center",
+  gap: tokens.spacing[2],
+  borderRadius: tokens.radius.md,
+  paddingInline: tokens.spacing[2],
+  paddingBlock: tokens.spacing[1],
+  color: tokens.color.text_muted,
+  textDecorationLine: "none",
+  transitionProperty: "colors",
+  states: { hover: { backgroundColor: tokens.color.surface_sunken } },
+});
+const CARD_PANEL = cx(
+  CARD_GRID,
+  ui({
+    borderRadius: tokens.radius.lg,
+    borderWidth: tokens.border.width,
+    borderStyle: "solid",
+    borderColor: tokens.color.border,
+    backgroundColor: tokens.color.surface_raised,
+    padding: tokens.spacing[3],
+    boxShadow: tokens.shadow.lg,
+  }),
+);
 
 /** A card the route table does not own: a section anchor, a kind filter. */
 interface OwnedCard {
@@ -68,7 +125,16 @@ function NavCard(props: {
       onClick={() => props.onFollow()}
     >
       <span class={CARD_TILE} aria-hidden="true">
-        <span class={`icon-sm ${props.icon}`} />
+        <span
+          class={cx(
+            props.icon,
+            ui({
+              display: "inline-block",
+              verticalAlign: em(-0.125),
+              fontSize: tokens.icon.sm,
+            }),
+          )}
+        />
       </span>
       <span
         class={ui({
@@ -539,7 +605,7 @@ export default function StudioNav() {
                   })}
                 >
                   <div
-                    class={`${CARD_GRID} rounded-lg border bg-surface-raised p-3 shadow-lg`}
+                    class={CARD_PANEL}
                     role="menu"
                     aria-label="Tokens"
                   >
@@ -745,7 +811,7 @@ export default function StudioNav() {
                   })}
                 >
                   <div
-                    class={`${CARD_GRID} rounded-lg border bg-surface-raised p-3 shadow-lg`}
+                    class={CARD_PANEL}
                     role="menu"
                     aria-label="Components"
                   >

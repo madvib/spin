@@ -56,18 +56,24 @@ export function DocsRail(props: { onSelect?: () => void }): JSX.Element {
                     href={item.href}
                     end
                     onClick={() => props.onSelect?.()}
-                    class={ui({
-                      display: "block",
-                      borderRadius: tokens.radius.sm,
-                      paddingInline: tokens.spacing[2],
-                      paddingBlock: tokens.spacing[1],
-                      textStyle: "label",
-                      textDecorationLine: "none",
-                      transitionProperty: "colors",
-                      transitionDuration: tokens.motion.duration.fast,
-                    })}
-                    activeClass="bg-surface-raised text-primary"
-                    inactiveClass="text-muted"
+                    class={cx(
+                      ui({
+                        display: "block",
+                        borderRadius: tokens.radius.sm,
+                        paddingInline: tokens.spacing[2],
+                        paddingBlock: tokens.spacing[1],
+                        textStyle: "label",
+                        textDecorationLine: "none",
+                        transitionProperty: "colors",
+                        transitionDuration: tokens.motion.duration.fast,
+                      }),
+                      location.pathname === item.href
+                        ? ui({
+                            backgroundColor: tokens.color.surface_raised,
+                            color: tokens.color.primary,
+                          })
+                        : ui({ color: tokens.color.text_muted }),
+                    )}
                   >
                     {item.title}
                   </A>

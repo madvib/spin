@@ -203,7 +203,7 @@ test("disabled color-picker parts resolve their class variants", () => {
       { channel: "hex" },
       { base: "input", disabled: "opacity-50" },
     )["class"],
-    "input opacity-50",
+    "field input opacity-50",
   );
 });
 

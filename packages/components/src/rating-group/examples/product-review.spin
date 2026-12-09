@@ -1,7 +1,7 @@
 <script lang="ts">
-import { button } from "@spinjs/primitives";
-import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { button, field } from "@spinjs/components/primitives";
+import { ui } from "@spinjs/components/styles";
+import { tokens } from "spin/tokens";
 import { ratingGroup } from "../rating-group.presentation.ts";
 
 const s = ratingGroup({ value: "0", allowHalf: true });
@@ -41,7 +41,7 @@ const s = ratingGroup({ value: "0", allowHalf: true });
       <label class={ui({ marginBottom: tokens.spacing[2], display: "block" })}
         for="rv-text">Your Review</label>
       <textarea
-        class={ui({ width: "full" })}
+        class={`${field({})} ${ui({ width: "full" })}`}
         id="rv-text" rows="3"
         placeholder="Share your thoughts about this product..."></textarea>
     </div>

@@ -7,7 +7,8 @@ import type { RouteSectionProps } from "@solidjs/router";
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { COMPONENT_GROUPS } from "../shell/nav.ts";
-import { cx, ui } from "@spinjs/spinnaret/runtime";
+import { icon } from "spin/icons";
+import { cx, em, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { button, field } from "@spinjs/primitives";
 
@@ -23,6 +24,7 @@ export function ComponentsRail(props: {
   onKind: (kind: ComponentKindFilter) => void;
   onSelect?: () => void;
 }): JSX.Element {
+  const location = useLocation();
   const groups = createMemo(() => {
     const query = props.filter.trim().toLowerCase();
     return COMPONENT_GROUPS.map((group) => ({
@@ -126,18 +128,24 @@ export function ComponentsRail(props: {
         href="/components"
         end
         onClick={() => props.onSelect?.()}
-        class={ui({
-          display: "block",
-          borderRadius: tokens.radius.sm,
-          paddingInline: tokens.spacing[2],
-          paddingBlock: tokens.spacing[1],
-          textStyle: "label",
-          textDecorationLine: "none",
-          transitionProperty: "colors",
-          transitionDuration: tokens.motion.duration.fast,
-        })}
-        activeClass="bg-surface-raised text-primary"
-        inactiveClass="text-muted"
+        class={cx(
+          ui({
+            display: "block",
+            borderRadius: tokens.radius.sm,
+            paddingInline: tokens.spacing[2],
+            paddingBlock: tokens.spacing[1],
+            textStyle: "label",
+            textDecorationLine: "none",
+            transitionProperty: "colors",
+            transitionDuration: tokens.motion.duration.fast,
+          }),
+          location.pathname === "/components"
+            ? ui({
+                backgroundColor: tokens.color.surface_raised,
+                color: tokens.color.primary,
+              })
+            : ui({ color: tokens.color.text_muted }),
+        )}
       >
         Overview
       </A>
@@ -161,21 +169,27 @@ export function ComponentsRail(props: {
                   <A
                     href={item.href}
                     onClick={() => props.onSelect?.()}
-                    class={ui({
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "between",
-                      gap: tokens.spacing[2],
-                      borderRadius: tokens.radius.sm,
-                      paddingInline: tokens.spacing[2],
-                      paddingBlock: tokens.spacing[1],
-                      textStyle: "label",
-                      textDecorationLine: "none",
-                      transitionProperty: "colors",
-                      transitionDuration: tokens.motion.duration.fast,
-                    })}
-                    activeClass="bg-surface-raised text-primary"
-                    inactiveClass="text-muted"
+                    class={cx(
+                      ui({
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "between",
+                        gap: tokens.spacing[2],
+                        borderRadius: tokens.radius.sm,
+                        paddingInline: tokens.spacing[2],
+                        paddingBlock: tokens.spacing[1],
+                        textStyle: "label",
+                        textDecorationLine: "none",
+                        transitionProperty: "colors",
+                        transitionDuration: tokens.motion.duration.fast,
+                      }),
+                      location.pathname === item.href
+                        ? ui({
+                            backgroundColor: tokens.color.surface_raised,
+                            color: tokens.color.primary,
+                          })
+                        : ui({ color: tokens.color.text_muted }),
+                    )}
                   >
                     <span
                       class={ui({
@@ -185,7 +199,18 @@ export function ComponentsRail(props: {
                         gap: tokens.spacing[2],
                       })}
                     >
-                      <span class={`${item.icon} icon-sm shrink-0`} aria-hidden="true" />
+                      <span
+                        class={cx(
+                          GLYPHS[item.icon.replace(/^i-lucide-/, "")] ?? GLYPHS["box"]!,
+                          ui({
+                            display: "inline-block",
+                            verticalAlign: em(-0.125),
+                            fontSize: tokens.icon.sm,
+                            flexShrink: 0,
+                          }),
+                        )}
+                        aria-hidden="true"
+                      />
                       <span
                         class={ui({
                           minWidth: 0,

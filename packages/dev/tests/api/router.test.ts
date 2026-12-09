@@ -302,6 +302,7 @@ const INTERNAL: ReadonlySet<string> = new Set([
   "project.themes.facets",
   "project.skills.status",
   "project.skills.install",
+  "project.seedPrimitives",
   "components.tokens",
   "preview.css",
   "overlay.set",

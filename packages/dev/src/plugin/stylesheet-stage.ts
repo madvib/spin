@@ -240,12 +240,19 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     const localPrimitivesDir =
       moduleIntegration?.primitivesDir ?? join(PROJECT_DIR, PRIMITIVES_DIR);
     const content = options.content ?? {};
+    // Primitive fixture templates ride along unconditionally: the studio
+    // preview renders their specimens outside gallery apps, and their typed
+    // calls are toolchain-owned strings. The shipped definition files ride
+    // along too — compileProject seeds their definitions, and call matching
+    // keys off the bindings those files declare, so a fixture call only
+    // proves a selection when its definition file is in the compile set.
     // Machine example templates and the component catalog name glyphs and
     // utilities no app markup spends, so they are content only for gallery
     // apps (`examples: true`). Project copies and app sources carry the
     // vocabulary everywhere else.
     let machines: string | undefined;
     let primitives: string | undefined;
+    let primitiveFixturesDir: string | undefined;
     if (import.meta.url.startsWith("file:")) {
       const { createRequire } = await import("node:module");
       const { dirname } = await import("node:path");
@@ -258,11 +265,29 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
         }
       };
       machines = tryResolveDir("@spinjs/components");
+      // The "." entry resolves to src/primitives/index.ts, so its dirname
+      // is the definitions dir; fixtures sit beside it under src/fixtures
+      // and resolve through their own subpath entry.
       primitives = tryResolveDir("@spinjs/primitives");
+      primitiveFixturesDir = tryResolveDir("@spinjs/primitives/fixtures");
     }
     const gallery = options.examples === true;
+    // Fixtures/definitions are gallery content: admitting them in every app
+    // bloats the sheet and pollutes governed scope (strict budget tests).
+    // Gallery apps (reference, docs, studio preview) opt in with examples.
+    const primitiveRoots = gallery
+      ? [
+          ...(primitiveFixturesDir !== undefined
+            ? [`${primitiveFixturesDir.replace(/\/+$/, "")}`]
+            : []),
+          ...(primitives !== undefined ? [`${primitives.replace(/\/+$/, "")}`] : []),
+        ]
+      : [];
     const internal = [
-      ...(primitives !== undefined && gallery ? [`${primitives}/fixtures/*.examples.{ts,js}`] : []),
+      ...(gallery && primitiveFixturesDir !== undefined
+        ? [`${primitiveFixturesDir}/*.examples.{ts,js}`]
+        : []),
+      ...(gallery && primitives !== undefined ? [`${primitives}/*.primitive.ts`] : []),
       ...(machines !== undefined && gallery
         ? [`${machines}/*/examples/*.spin`, `${machines}/index.{ts,js}`]
         : []),
@@ -367,7 +392,12 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     const recipesFiles: Record<string, string> = {};
     for (const [path, text] of files) {
       const rel = relative(root, path).replace(/\\/g, "/");
-      if (!governed(rel)) continue;
+      const posix = path.replace(/\\/g, "/");
+      if (
+        !governed(rel) &&
+        !primitiveRoots.some((dir) => posix.startsWith(`${dir}/`))
+      )
+        continue;
       recipesFiles[rel] = text;
     }
     if (cachedBrandIcons === undefined) await refreshBrandTokens();

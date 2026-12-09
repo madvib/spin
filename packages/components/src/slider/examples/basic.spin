@@ -1,7 +1,7 @@
 <script lang="ts">
-import { button } from "@spinjs/primitives";
-import { neg, outset, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { button } from "@spinjs/components/primitives";
+import { neg, outset, ui } from "@spinjs/components/styles";
+import { tokens } from "spin/tokens";
 import { slider } from "../slider.presentation.ts";
 
 const s = slider({ value: [50] });

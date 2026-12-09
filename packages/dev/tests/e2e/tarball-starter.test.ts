@@ -22,17 +22,19 @@ async function run(cwd: string, command: string[], expectedExit = 0): Promise<st
   return output;
 }
 
-function starter(paddingClass: string): string {
+function starter(paddingExpr: string): string {
   return `import React from "react";
 import { createRoot } from "react-dom/client";
 import "spin/styles.css";
 import "spin/components";
+import { ui } from "@spinjs/components/styles";
+import { button } from "../spin/primitives/index.js";
 
 createRoot(document.getElementById("root")!).render(
-  <main className="flex flex-col gap-4 ${paddingClass}">
+  <main className={ui({ display: "flex", flexDirection: "column", gap: 16, padding: ${paddingExpr} })}>
     <h1>Create a release</h1>
     <release-check-select-basic />
-    <button type="button" className="primary">Create release</button>
+    <button type="button" className={button({ tone: "primary" })}>Create release</button>
   </main>,
 );
 `;
@@ -72,7 +74,7 @@ test("installed tarballs build a styled and interactive starter and reject inval
       '<!doctype html><html lang="en"><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>',
     );
     const entry = join(root, "src/main.tsx");
-    await writeFile(entry, starter("p-4"));
+    await writeFile(entry, starter("16"));
     await run(root, [
       "npm",
       "install",
@@ -129,9 +131,9 @@ test("installed tarballs build a styled and interactive starter and reject inval
       await server.stop(true);
     }
 
-    await writeFile(entry, starter("p-99999"));
+    await writeFile(entry, starter('"huge"'));
     const output = await run(root, ["npm", "run", "build"], 1);
-    assert.match(output, /`p-99999` in src\/main\.tsx generates no CSS/);
+    assert.match(output, /"huge"/);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -152,9 +154,12 @@ test("the installed toolchain builds a preset-only project", async () => {
     await mkdir(join(root, "src"));
     await writeFile(
       join(root, "index.html"),
-      '<!doctype html><html lang="en"><body><main class="p-4">Preset only</main><script type="module" src="/src/main.ts"></script></body></html>',
+      '<!doctype html><html lang="en"><body><main>Preset only</main><script type="module" src="/src/main.ts"></script></body></html>',
     );
-    await writeFile(join(root, "src/main.ts"), 'import "spin/styles.css";\n');
+    await writeFile(
+      join(root, "src/main.ts"),
+      'import "spin/styles.css";\nimport { ui } from "@spinjs/components/styles";\ndocument.querySelector("main")!.className = ui({ padding: 16 });\n',
+    );
     await run(root, [
       "npm",
       "install",
@@ -163,6 +168,7 @@ test("the installed toolchain builds a preset-only project", async () => {
       "--no-fund",
       "vite@8",
       join(tarballs, `spinjs-dev-${manifest.version}.tgz`),
+      join(tarballs, `spinjs-components-${manifest.version}.tgz`),
     ]);
     await run(root, [
       join(root, "node_modules", ".bin", "spin"),
@@ -244,7 +250,7 @@ test("installed tarballs compile a component through webpack", async () => {
     );
     await writeFile(
       join(root, "src/main.ts"),
-      'import "spin/styles.css";\nimport "spin/components";\n',
+      'import "spin/styles.css";\nimport "spin/components";\nimport { ui } from "@spinjs/components/styles";\ndocument.querySelector("main")!.className = ui({ padding: 16 });\n',
     );
     await writeFile(
       join(root, "src/index.html"),
@@ -269,7 +275,7 @@ await new Promise((resolve, reject) => compiler.close((err) => err ? reject(err)
             headers: { "content-type": "text/javascript" },
           });
         return new Response(
-          '<main class="p-4"><release-check-notice></release-check-notice></main><script src="/main.js"></script>',
+          '<main><release-check-notice></release-check-notice></main><script src="/main.js"></script>',
           { headers: { "content-type": "text/html" } },
         );
       },

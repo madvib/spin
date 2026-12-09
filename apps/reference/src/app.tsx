@@ -1,8 +1,9 @@
 import { icon } from "spin/icons";
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import { cx, neg, rem, ui, vh } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
 import { primitiveElements } from "@spinjs/primitives/catalog";
+import { tokens } from "@spinjs/theme/tokens";
+import { button } from "@spinjs/primitives";
 import { RECIPE_SECTIONS } from "@spinjs/spinnaret/organization";
 import { createThemeState, Logo, Specimen, ThemePicker, type ThemeState, Web } from "@spinjs/kit";
 import { MontagePage } from "./montage.tsx";
@@ -26,6 +27,147 @@ const ICONS: Readonly<Record<string, string>> = {
   ...Object.fromEntries(primitiveElements().map((element) => [element.name, element.icon])),
   ...COMPONENT_ICONS,
 };
+
+/**
+ * Rail/title glyphs, resolved through static icon() calls: the catalogs
+ * carry semantic names (primitives) and preset-era `i-lucide-*` strings
+ * (machines via COMPONENT_ICONS), neither of which is a class the
+ * compiler emits, and many of those names are not in this project's
+ * brand map at all. The literal calls below are what let the compiler
+ * prove each glyph, so catalog names the brand does not serve map to
+ * the closest glyph it does; unknown names fall back to the box glyph.
+ */
+const GLYPHS_SM: Readonly<Record<string, string>> = {
+  "badge-check": icon("check-circle", { size: "sm" }),
+  "bell": icon("bell", { size: "sm" }),
+  "box": icon("box", { size: "sm" }),
+  "boxes": icon("package", { size: "sm" }),
+  "calendar": icon("calendar", { size: "sm" }),
+  "calendar-days": icon("calendar", { size: "sm" }),
+  "chevron-down": icon("chevron-down", { size: "sm" }),
+  "chevron-right": icon("chevron-right", { size: "sm" }),
+  "chevrons-left-right": icon("move-horizontal", { size: "sm" }),
+  "chevrons-up-down": icon("chevron-down", { size: "sm" }),
+  "circle-dot": icon("circle", { size: "sm" }),
+  "circle-user": icon("circle-user-round", { size: "sm" }),
+  "columns-2": icon("frame", { size: "sm" }),
+  "cog": icon("cog", { size: "sm" }),
+  "compass": icon("compass", { size: "sm" }),
+  "crop": icon("frame", { size: "sm" }),
+  "folder-tree": icon("folder", { size: "sm" }),
+  "form": icon("file-text", { size: "sm" }),
+  "gallery-horizontal": icon("image", { size: "sm" }),
+  "gauge": icon("activity", { size: "sm" }),
+  "hash": icon("plus", { size: "sm" }),
+  "image": icon("image", { size: "sm" }),
+  "key-round": icon("key-round", { size: "sm" }),
+  "keyboard": icon("layout-grid", { size: "sm" }),
+  "layout-list": icon("list", { size: "sm" }),
+  "list": icon("list", { size: "sm" }),
+  "list-filter": icon("filter", { size: "sm" }),
+  "list-ordered": icon("list", { size: "sm" }),
+  "list-tree": icon("folder", { size: "sm" }),
+  "loader": icon("loader-circle", { size: "sm" }),
+  "menu": icon("menu", { size: "sm" }),
+  "message-circle": icon("message-square", { size: "sm" }),
+  "message-circle-off": icon("message-square", { size: "sm" }),
+  "message-square": icon("message-square", { size: "sm" }),
+  "minus": icon("minus", { size: "sm" }),
+  "mouse-pointer-click": icon("mouse-pointer", { size: "sm" }),
+  "navigation": icon("compass", { size: "sm" }),
+  "palette": icon("palette", { size: "sm" }),
+  "panel-top": icon("monitor", { size: "sm" }),
+  "pen-line": icon("pen-tool", { size: "sm" }),
+  "pencil": icon("edit", { size: "sm" }),
+  "route": icon("map-pin", { size: "sm" }),
+  "rows-3": icon("list", { size: "sm" }),
+  "sigma": icon("bar-chart-3", { size: "sm" }),
+  "sliders-horizontal": icon("settings", { size: "sm" }),
+  "square": icon("square", { size: "sm" }),
+  "square-check": icon("check-circle", { size: "sm" }),
+  "square-dashed": icon("square-dashed", { size: "sm" }),
+  "square-mouse-pointer": icon("mouse-pointer-2", { size: "sm" }),
+  "star": icon("star", { size: "sm" }),
+  "sun-moon": icon("sun", { size: "sm" }),
+  "table-2": icon("layout-grid", { size: "sm" }),
+  "tag": icon("layers", { size: "sm" }),
+  "tags": icon("layers", { size: "sm" }),
+  "timer": icon("clock", { size: "sm" }),
+  "toggle-left": icon("circle", { size: "sm" }),
+  "toggle-right": icon("check-circle", { size: "sm" }),
+  "triangle-alert": icon("warning", { size: "sm" }),
+  "upload": icon("upload", { size: "sm" }),
+  "whole-word": icon("align-left", { size: "sm" }),
+};
+const GLYPHS_MD: Readonly<Record<string, string>> = {
+  "badge-check": icon("check-circle", { size: "md" }),
+  "bell": icon("bell", { size: "md" }),
+  "box": icon("box", { size: "md" }),
+  "boxes": icon("package", { size: "md" }),
+  "calendar": icon("calendar", { size: "md" }),
+  "calendar-days": icon("calendar", { size: "md" }),
+  "chevron-down": icon("chevron-down", { size: "md" }),
+  "chevron-right": icon("chevron-right", { size: "md" }),
+  "chevrons-left-right": icon("move-horizontal", { size: "md" }),
+  "chevrons-up-down": icon("chevron-down", { size: "md" }),
+  "circle-dot": icon("circle", { size: "md" }),
+  "circle-user": icon("circle-user-round", { size: "md" }),
+  "columns-2": icon("frame", { size: "md" }),
+  "cog": icon("cog", { size: "md" }),
+  "compass": icon("compass", { size: "md" }),
+  "crop": icon("frame", { size: "md" }),
+  "folder-tree": icon("folder", { size: "md" }),
+  "form": icon("file-text", { size: "md" }),
+  "gallery-horizontal": icon("image", { size: "md" }),
+  "gauge": icon("activity", { size: "md" }),
+  "hash": icon("plus", { size: "md" }),
+  "image": icon("image", { size: "md" }),
+  "key-round": icon("key-round", { size: "md" }),
+  "keyboard": icon("layout-grid", { size: "md" }),
+  "layout-list": icon("list", { size: "md" }),
+  "list": icon("list", { size: "md" }),
+  "list-filter": icon("filter", { size: "md" }),
+  "list-ordered": icon("list", { size: "md" }),
+  "list-tree": icon("folder", { size: "md" }),
+  "loader": icon("loader-circle", { size: "md" }),
+  "menu": icon("menu", { size: "md" }),
+  "message-circle": icon("message-square", { size: "md" }),
+  "message-circle-off": icon("message-square", { size: "md" }),
+  "message-square": icon("message-square", { size: "md" }),
+  "minus": icon("minus", { size: "md" }),
+  "mouse-pointer-click": icon("mouse-pointer", { size: "md" }),
+  "navigation": icon("compass", { size: "md" }),
+  "palette": icon("palette", { size: "md" }),
+  "panel-top": icon("monitor", { size: "md" }),
+  "pen-line": icon("pen-tool", { size: "md" }),
+  "pencil": icon("edit", { size: "md" }),
+  "route": icon("map-pin", { size: "md" }),
+  "rows-3": icon("list", { size: "md" }),
+  "sigma": icon("bar-chart-3", { size: "md" }),
+  "sliders-horizontal": icon("settings", { size: "md" }),
+  "square": icon("square", { size: "md" }),
+  "square-check": icon("check-circle", { size: "md" }),
+  "square-dashed": icon("square-dashed", { size: "md" }),
+  "square-mouse-pointer": icon("mouse-pointer-2", { size: "md" }),
+  "star": icon("star", { size: "md" }),
+  "sun-moon": icon("sun", { size: "md" }),
+  "table-2": icon("layout-grid", { size: "md" }),
+  "tag": icon("layers", { size: "md" }),
+  "tags": icon("layers", { size: "md" }),
+  "timer": icon("clock", { size: "md" }),
+  "toggle-left": icon("circle", { size: "md" }),
+  "toggle-right": icon("check-circle", { size: "md" }),
+  "triangle-alert": icon("warning", { size: "md" }),
+  "upload": icon("upload", { size: "md" }),
+  "whole-word": icon("align-left", { size: "md" }),
+};
+
+/** One catalog glyph, normalized (`i-lucide-*` -> semantic) and sized. */
+function glyphFor(raw: string | undefined, size: "sm" | "md"): string {
+  const name = raw?.replace(/^i-lucide-/, "") ?? "";
+  const glyphs = size === "sm" ? GLYPHS_SM : GLYPHS_MD;
+  return glyphs[name] ?? glyphs["box"]!;
+}
 
 /**
  * The app's theme state.
@@ -202,11 +344,11 @@ const RAIL_EMPTY = ui({
  * heading rather than competing with it. Sized in `em` by the theme, like
  * every other glyph.
  */
-const TITLE_ICON = `icon-sm ${ui({
+const TITLE_ICON = ui({
   marginTop: tokens.spacing[1],
   flexShrink: 0,
   color: tokens.color.text_muted,
-})}`;
+});
 
 /**
  * The sub-heading every section of a page carries. Same rule as the rail's:
@@ -297,7 +439,7 @@ const SPECIMEN_PANEL = ui({
 });
 
 /** The measure a specimen's content is set at. */
-const SPECIMEN_MEASURE = `${ui({ maxWidth: tokens.breakpoint.md })} [--spacing-16:12rem]`;
+const SPECIMEN_MEASURE = ui({ maxWidth: tokens.breakpoint.md });
 
 /** The measure and ink of page prose. */
 const PROSE = ui({ maxWidth: tokens.breakpoint.md, color: tokens.color.text_muted });
@@ -382,7 +524,7 @@ function PrimitivePage(props: { id: string; onLoad?: string }) {
             })}
           >
             <div class={ui({ display: "flex", alignItems: "start", gap: tokens.spacing[2] })}>
-              <i class={cx(ICONS[f().id] ?? icon("cog"), TITLE_ICON)} />
+              <i class={cx(glyphFor(ICONS[f().id] ?? "cog", "sm"), TITLE_ICON)} />
               <div>
                 <h2 class={ui({ textStyle: "title" })}>{f().title}</h2>
                 <div class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
@@ -454,7 +596,7 @@ function FeaturedSpecimen(props: { id: string }) {
         })}
       >
         <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
-          <i class={cx(ICONS[props.id], "icon-md", ui({ color: tokens.color.text_muted }))} />
+          <i class={cx(glyphFor(ICONS[props.id], "md"), ui({ color: tokens.color.text_muted }))} />
           <h4 class={ui({ textStyle: "label" })}>{page.title}</h4>
         </div>
         <div class={SPECIMEN_PANEL}>
@@ -487,8 +629,7 @@ function IndexRow(props: { id: string }) {
       type="button"
       onClick={() => (location.hash = `#/components/${props.id}`)}
       class={cx(
-        "button-secondary",
-        "button-sm",
+        button({ tone: "secondary", size: "sm" }),
         ui({
           display: "flex",
           width: "full",
@@ -500,11 +641,7 @@ function IndexRow(props: { id: string }) {
       )}
     >
       <i
-        class={cx(
-          ICONS[props.id],
-          "icon-md",
-          ui({ flexShrink: 0, color: tokens.color.text_muted }),
-        )}
+        class={cx(glyphFor(ICONS[props.id], "md"), ui({ flexShrink: 0, color: tokens.color.text_muted }))}
       />
       <span
         class={ui({
@@ -730,7 +867,7 @@ function Rail(props: {
               return {
                 id: page.id,
                 title: page.title,
-                icon: ICONS[page.id],
+                icon: ICONS[page.id] ?? ICONS[page.id.replace(/^component-/, "")],
               };
             }),
         })).filter((group) => group.rows.length > 0),
@@ -776,11 +913,7 @@ function Rail(props: {
         <Show when={!montage()}>
           <label class={SEARCH_FIELD}>
             <i
-              class={cx(
-                icon("search"),
-                "icon-sm",
-                ui({ flexShrink: 0, color: tokens.color.text_muted }),
-              )}
+              class={cx(icon("search", { size: "sm" }), ui({ flexShrink: 0, color: tokens.color.text_muted }))}
             />
             <input
               type="search"
@@ -910,10 +1043,10 @@ function Rail(props: {
                           }/${row.id}`)
                         }
                         aria-current={current() || undefined}
-                        class={cx("button-ghost", RAIL_LINK, current() && CURRENT_TILE)}
+                        class={cx(RAIL_LINK, current() && CURRENT_TILE)}
                       >
                         <Show when={row.icon !== undefined}>
-                          <i class={`${row.icon} icon-md`} />
+                          <i class={glyphFor(row.icon, "md")} />
                         </Show>
                         <span
                           class={ui({

@@ -1,6 +1,6 @@
 <script lang="ts">
-import { button } from "@spinjs/primitives";
-import { rem, ui } from "@spinjs/spinnaret/runtime";
+import { button } from "@spinjs/components/primitives";
+import { rem, ui } from "@spinjs/components/styles";
 import { tooltip } from "../tooltip.controller-def.ts";
 
 const ctl = tooltip();

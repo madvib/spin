@@ -7,6 +7,7 @@ import {
   type ViewFor,
   type SlotViewFor,
 } from "@spinjs/components/runtime";
+import { field } from "@spinjs/components/primitives";
 import { pinInput as pinInputMachine } from "./pin-input.machine.ts";
 import {
   type PinInputArgs,
@@ -411,6 +412,7 @@ export const def = {
         const type = scope.context.type;
         return {
           id: scope.id("input", index),
+          class: field({}),
           dir: scope.context.dir,
           disabled: scope.context.disabled,
           tabIndex: index === tabbable ? 0 : -1,

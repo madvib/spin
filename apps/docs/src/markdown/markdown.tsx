@@ -6,7 +6,7 @@ import type { JSX } from "solid-js";
 import { A } from "@solidjs/router";
 import { CodeFrame } from "../ui/code-frame.tsx";
 import { ch, cx, ui } from "@spinjs/spinnaret/runtime";
-import { table } from "@spinjs/primitives";
+import { alert, table } from "@spinjs/primitives";
 import { tokens } from "@spinjs/theme/tokens";
 
 type Block =
@@ -216,6 +216,13 @@ function blocks(text: string): Block[] {
 
 const INLINE = /`([^`]+)`|\*\*(.+?)\*\*|\[([^\]]+)\]\(([^)]+)\)/g;
 
+const LINK_CLASS = ui({
+  color: tokens.color.link,
+  textDecorationLine: "underline",
+  textDecorationThickness: tokens.link.underline,
+  textUnderlineOffset: tokens.link.offset,
+});
+
 function inline(text: string): JSX.Element[] {
   const out: JSX.Element[] = [];
   let at = 0;
@@ -229,11 +236,11 @@ function inline(text: string): JSX.Element[] {
       out.push(<strong>{inline(strong)}</strong>);
     } else if (label !== undefined && href !== undefined) {
       if (href.startsWith("/") && !href.startsWith("/skill/")) {
-        out.push(<A href={href}>{label}</A>);
+        out.push(<A href={href} class={LINK_CLASS}>{label}</A>);
       } else {
         out.push(
           <a
-            href={href}
+            class={LINK_CLASS}
             target={href.startsWith("http") ? "_blank" : undefined}
             rel={href.startsWith("http") ? "noreferrer" : undefined}
           >
@@ -254,18 +261,18 @@ function renderHeading(level: number, id: string, text: string): JSX.Element {
   const children = inline(text);
   if (level <= 2)
     return (
-      <h2 id={id} class={ui({ scrollMarginTop: tokens.spacing[20] })}>
+      <h2 id={id} class={ui({ scrollMarginTop: tokens.spacing[20], color: tokens.color.text })}>
         {children}
       </h2>
     );
   if (level === 3)
     return (
-      <h3 id={id} class={ui({ scrollMarginTop: tokens.spacing[20] })}>
+      <h3 id={id} class={ui({ scrollMarginTop: tokens.spacing[20], color: tokens.color.text })}>
         {children}
       </h3>
     );
   return (
-    <h4 id={id} class={ui({ scrollMarginTop: tokens.spacing[20] })}>
+    <h4 id={id} class={ui({ scrollMarginTop: tokens.spacing[20], color: tokens.color.text })}>
       {children}
     </h4>
   );
@@ -292,7 +299,7 @@ export function Markdown(props: { text: string; class?: string }): JSX.Element {
           if (block.kind === "callout") {
             if (block.variant === "warning" || block.variant === "info") {
               return (
-                <alert class={block.variant === "warning" ? "alert-warning" : "alert-accent"}>
+                <alert class={alert({ tone: block.variant === "warning" ? "warning" : "accent" })}>
                   <p class={ui({ textStyle: "body" })}>{inline(block.text)}</p>
                 </alert>
               );

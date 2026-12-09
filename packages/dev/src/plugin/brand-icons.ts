@@ -171,7 +171,7 @@ export async function resolveBrandIcons(options: {
     .map((style) => `"${style}"`)
     .join(" | ");
   const js = [
-    `import { icon as baseIcon } from "@spinjs/spinnaret/runtime";`,
+    `import { icon as baseIcon } from "@spinjs/components/styles";`,
     ``,
     `/** Brand icons by semantic name. */`,
     `export function icon(name, opts = {}) {`,
