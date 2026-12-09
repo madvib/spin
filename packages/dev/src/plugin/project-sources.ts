@@ -1,13 +1,10 @@
-import type { Preset, UserShortcuts } from "@unocss/core";
 import type { ContentOptions } from "@spinjs/build";
-import { describeCatalog } from "@spinjs/preset";
+import type { ThemeDocument } from "@spinjs/theme";
 import {
   foreignFiles,
   PROJECT_DIR,
-  readProjectShortcutsFile,
   resolveProjectDir,
 } from "@spinjs/server/project";
-import { parseTokens, type ThemeDocument } from "@spinjs/theme";
 
 import type { SpinIntegration } from "@spinjs/server/project";
 
@@ -22,38 +19,10 @@ export interface SpinPluginOptions {
    * The project's integration: an explicit value, a module path, or omitted
    * to auto-discover `spin.{ts,mts,js,mjs}` at the project root (falling
    * back to the embedded `spin/` directory). The integration supplies the
-   * design system's themes, shortcuts, component directories, governance
-   * scope, and strictness. Explicit `themes` and `shortcuts` options still
-   * win when provided.
+   * design system's themes, component directories, governance scope, and
+   * strictness. Explicit `themes` still win when provided.
    */
   readonly config?: string | SpinIntegration;
-  /** Presets to compose alongside ours — icons are the usual reason. */
-  readonly presets?: readonly Preset[];
-  /**
-   * Register @unocss/preset-icons with the shipped iconify collections. Default true.
-   *
-   * The five `@iconify-json/*` collections travel in `dependencies`, so the
-   * loader reads them from the consumer's own install rather than fetching
-   * over the network — a class the app writes (`i-lucide-folder`) resolves
-   * to a glyph in an offline build. Each collection loads lazily, so only
-   * referenced collections are parsed. Set false to opt out; an explicit
-   * `@unocss/preset-icons` entry in `presets` wins over this one.
-   */
-  readonly icons?: boolean;
-  /**
-   * The project's own shortcuts — Uno's `shortcuts` option, unchanged.
-   *
-   * A shortcut is a named composition: one class that stands for a set of
-   * utilities. Static compositions live in `spin/shortcuts.json` beside
-   * the brands — the build compiles them and the lint judges them from
-   * the one table. This option overlays that table for what JSON cannot
-   * spell (shortcuts as functions), and wins on collision.
-   *
-   * What shortcuts spend is still the theme's: a shortcut that says
-   * `gap-4` spends the theme's spacing step, so a theme that prefers
-   * roomier sections sets it once.
-   */
-  readonly shortcuts?: UserShortcuts;
   /** What to scan. See `ContentOptions`. */
   readonly content?: ContentOptions;
   /**
@@ -66,12 +35,6 @@ export interface SpinPluginOptions {
    * checked.
    */
   readonly strictClasses?: boolean;
-  /**
-   * Safelist the catalog so a utility named only as data still resolves.
-   * Default: emission is scoped to scanned content. Pass `true` for
-   * catalog-driven specimens whose classes the scanner never sees.
-   */
-  readonly safelist?: boolean;
   /**
    * Scan the toolchain's example and taxonomy modules as content. Default
    * false: apps spend only their own sources. Pass `true` for apps that
@@ -121,39 +84,6 @@ export interface SpinPluginOptions {
    * else `"app"`.
    */
   readonly prefix?: string;
-  /**
-   * Which stylesheet tracks to emit. Default `"both"`: preset classes and
-   * typed calls concatenate. `"recipes"` emits the typed-call sheet alone
-   * (the step-18 cutover preview — whatever unstyles is still preset-fed);
-   * `"preset"` emits the class sheet alone. Gates judge sources either
-   * way; this switches output only.
-   */
-  readonly track?: StyleTrack;
-}
-
-/** The stylesheet tracks one build can emit. */
-export type StyleTrack = "both" | "recipes" | "preset";
-
-/**
- * Every utility the catalog names across the given documents.
- *
- * The reference app's rail and swatch pages choose their class from the
- * catalog at runtime, so the scanner never sees them; without this the
- * specimen renders unstyled.
- */
-export function catalogUtilities(documents: Record<string, ThemeDocument>): string[] {
-  const names = new Set<string>();
-  for (const document of Object.values(documents)) {
-    const parsed = parseTokens(
-      document as Parameters<typeof parseTokens>[0],
-    );
-    if (parsed.ok) {
-      for (const section of describeCatalog(parsed.tree)) {
-        for (const utility of section.utilities) names.add(utility);
-      }
-    }
-  }
-  return [...names];
 }
 
 /**
@@ -170,44 +100,6 @@ export function projectThemes(
   local: Record<string, ThemeDocument>,
 ): Record<string, ThemeDocument> {
   return { ...brand, ...local };
-}
-
-/**
- * The shortcuts a project serves: the file's table, overlaid by the option.
- *
- * `shortcuts.json` beside the brands is the home for static compositions —
- * the build compiles them and the lint judges them from the one table. The
- * `shortcuts` option overlays it for what JSON cannot spell (shortcuts as
- * functions), and wins on collision: explicit code beats the file, so a
- * project that keeps both changes nothing by adding the file.
- *
- * A file that does not parse is an author error, said aloud: the build
- * refuses rather than compiling half a table.
- */
-export async function projectShortcuts(
-  root: string,
-  option: UserShortcuts | undefined,
-  base?: Record<string, string>,
-): Promise<UserShortcuts | undefined> {
-  const resolved = await resolveProjectDir(root, PROJECT_DIR, "themes").catch(() => null);
-  const declared = resolved === null || resolved.file
-    ? { shortcuts: {}, unreadable: false }
-    : readProjectShortcutsFile(resolved.path);
-  if (declared.unreadable) {
-    throw new Error(
-      declared.error ??
-        `[spin] ${resolved === null ? PROJECT_DIR : resolved.path}/shortcuts.json is invalid: expected {"name": "classes"} — fix it or remove it.`,
-    );
-  }
-  const names = Object.keys(declared.shortcuts);
-  const fileTable: Record<string, string> = {};
-  for (const name of names) {
-    fileTable[name] = declared.shortcuts[name]?.join(" ") ?? "";
-  }
-  const table = { ...base, ...fileTable };
-  if (Object.keys(table).length === 0) return option;
-  if (option === undefined) return table;
-  return { ...table, ...option } as UserShortcuts;
 }
 
 /**

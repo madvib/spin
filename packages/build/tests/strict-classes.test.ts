@@ -15,7 +15,6 @@ test("the build gate reads dead classes in attributes and bags alike", async () 
 
   const analysis = await analyzeStrictClasses({
     files: new Map([["/project/src/example.spin", SOURCE]]),
-    matched: new Set(),
     themes: { minimal: designLanguages["minimal"]! },
     root: "/project",
   });
@@ -30,7 +29,6 @@ test("the build gate ignores variant props on member-expression components", asy
       "/project/src/form.tsx",
       `<form.Root variant="default">x</form.Root>\n<badge variant="bogus">y</badge>`,
     ]]),
-    matched: new Set(),
     themes: { minimal: designLanguages["minimal"]! },
     root: "/project",
   });
@@ -49,7 +47,6 @@ test("the build gate reads past typed calls to the classes beside them", async (
         `<span class={cx("cx-silent", a)}>x</span>`,
       ].join("\n"),
     ]]),
-    matched: new Set(),
     themes: { minimal: designLanguages["minimal"]! },
     root: "/project",
   });
@@ -73,7 +70,6 @@ test("the build gate reads past typed calls in spin attrs and bags", async () =>
         `</div>`,
       ].join("\n"),
     ]]),
-    matched: new Set(),
     themes: { minimal: designLanguages["minimal"]! },
     root: "/project",
   });
@@ -96,7 +92,6 @@ test("the build gate reads past primitive and pattern calls", async () => {
         `<span class="static-dead">x</span>`,
       ].join("\n"),
     ]]),
-    matched: new Set(),
     themes: { minimal: designLanguages["minimal"]! },
     root: "/project",
   });

@@ -1127,59 +1127,6 @@ async function runMcp(
   return 0;
 }
 
-/** The cross-theme report: every worn class, under every shipped theme. */
-async function runCrossTheme(
-  command: BrandCommand,
-  entries: Array<{ name: string; text?: string | null }>,
-  write: (line: string) => void,
-  warn: (line: string) => void,
-): Promise<number> {
-  const { analyzeCrossTheme, crossThemeJson, formatCrossThemeText } =
-    await import("../plugin/index.ts");
-  const { readConfiguration } = await import("@spinjs/server/project");
-  const root = command.root ?? process.cwd();
-  const themes: Record<string, unknown> = {};
-  for (const entry of entries) {
-    const text = entry.text !== undefined && entry.text !== null ? entry.text : null;
-    if (text === null) {
-      warn(`no brand named "${entry.name}" in this project.`);
-      return 2;
-    }
-    try {
-      themes[entry.name] = JSON.parse(text);
-    } catch {
-      warn(`${entry.name}: not a JSON document this run can compare.`);
-      return 2;
-    }
-  }
-  let shortcuts: Record<string, readonly string[]> = {};
-  try {
-    const { readConfiguration, readProjectShortcutsFile } = await import("@spinjs/server/project");
-    const { join } = await import("node:path");
-    const config = await readConfiguration(root);
-    shortcuts = readProjectShortcutsFile(join(root, config.themesDir)).shortcuts;
-  } catch {
-    // No configuration: no project compositions to judge.
-  }
-  let report;
-  try {
-    report = await analyzeCrossTheme({ root, themes, shortcuts });
-  } catch (error) {
-    warn(error instanceof Error ? error.message : String(error));
-    return 2;
-  }
-  if (command.format === "json") {
-    write(JSON.stringify(crossThemeJson(report), null, 2));
-  } else {
-    for (const line of formatCrossThemeText(report)) write(line);
-    if (!report.clean)
-      write(
-        `${report.gaps.length} cross-theme gap${report.gaps.length === 1 ? "" : "s"} — switching themes unstyles these classes.`,
-      );
-  }
-  return report.clean ? 0 : 1;
-}
-
 /** The shared-scale key contract: the keys the shipped set owes each other. */
 async function runContract(
   command: BrandCommand,
@@ -1280,10 +1227,8 @@ async function runBrandRead(
       }
       return await runContract(command, listed, names, write, warn);
     }
-    // A name answers the single-theme question: whether that document
-    // validates. No name answers the cross-theme one: whether the corpus
-    // the project wears survives every shipped theme. The listing carries
-    // the text, so no second read is needed.
+    // A name answers one document; no name answers every shipped brand.
+    // The listing carries the text, so no second read is needed.
     const entries =
       command.name === undefined
         ? await client.project.themes.list({
@@ -1301,9 +1246,6 @@ async function runBrandRead(
     if (command.name !== undefined && entries.length === 0) {
       warn(`no brand named "${command.name}" in this project.`);
       return 2;
-    }
-    if (command.name === undefined) {
-      return await runCrossTheme(command, entries, write, warn);
     }
     const results: Array<{
       name: string;
@@ -1330,18 +1272,35 @@ async function runBrandRead(
       });
     }
     if (command.format === "json") {
-      write(
-        JSON.stringify(
-          {
-            name: results[0]?.name,
-            valid: (results[0]?.error ?? null) === null && (results[0]?.issues.length ?? 1) === 0,
-            error: results[0]?.error ?? null,
-            issues: results[0]?.issues ?? [],
-          },
-          null,
-          2,
-        ),
-      );
+      if (command.name === undefined) {
+        write(
+          JSON.stringify(
+            {
+              brands: results.map((result) => ({
+                name: result.name,
+                valid: result.error === null && result.issues.length === 0,
+                error: result.error,
+                issues: result.issues,
+              })),
+            },
+            null,
+            2,
+          ),
+        );
+      } else {
+        write(
+          JSON.stringify(
+            {
+              name: results[0]?.name,
+              valid: (results[0]?.error ?? null) === null && (results[0]?.issues.length ?? 1) === 0,
+              error: results[0]?.error ?? null,
+              issues: results[0]?.issues ?? [],
+            },
+            null,
+            2,
+          ),
+        );
+      }
     } else {
       for (const result of results) {
         if (result.error !== null) {

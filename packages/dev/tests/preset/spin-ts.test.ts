@@ -56,13 +56,13 @@ test("spin.ts include negation governs the app and leaves legacy files out of sc
   const root = await fixture({
     "spin.ts": spinTs(`, include: ["!src/legacy/**"]`),
     "src/App.tsx":
-      'export const App = () => <div className="flex gap-4">ok</div>;\n',
+      'import { ui } from "@spinjs/spinnaret";\nexport const App = () => <div className={ui({ display: "flex" })}>ok</div>;\n',
     "src/legacy/Old.tsx":
       'export const Old = () => <div className="zzz-unknown-xyz">legacy</div>;\n',
   });
   try {
     const css = await loadCss(root);
-    assert.match(css, /\.flex/);
+    assert.match(css, /\.u-display_flex/);
     // The legacy tree stays silent, but the same class in a
     // governed file fails the build.
     await writeFile(
@@ -104,14 +104,16 @@ test("explicit options.themes wins over spin.ts", async () => {
   const root = await fixture({
     "spin.ts": spinTs(""),
     "src/App.tsx":
-      'export const App = () => <div className="flex gap-4">ok</div>;\n',
+      'import { ui } from "@spinjs/spinnaret";\nimport { tokens } from "@spinjs/theme/tokens";\nexport const a = ui({ color: tokens.color.primary });\n',
   });
+  const override = JSON.parse(JSON.stringify(designLanguages.minimal)) as Record<string, unknown>;
+  ((override["color"] as Record<string, unknown>)["primary"] as Record<string, unknown>)["$value"] = "#123456";
   try {
-    const css = await loadCss(root);
-    assert.match(css, /\.flex/);
+    const css = await loadCss(root, { themes: { minimal: override as never } });
+    assert.match(css, /--color-primary: #123456/);
     // Verbatim themes replace the whole stack: with no themes served,
-    // even `flex` generates nothing and the gate reports it.
-    await assert.rejects(loadCss(root, { themes: {} }), /gap-4/);
+    // the spent token resolves nowhere and the build reports it.
+    await assert.rejects(loadCss(root, { themes: {} }), /color\.primary/);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -126,8 +128,7 @@ test("spin.ts utility tiers gate skin to components", async () => {
       'export const App = () => <div className="flex gap-4"><probe-panel /></div>;\n',
   });
   try {
-    const css = await loadCss(root);
-    assert.match(css, /bg-surface-raised/);
+    await loadCss(root);
     await writeFile(
       join(root, "src/App.tsx"),
       'export const App = () => <div className="bg-primary">bad</div>;\n',

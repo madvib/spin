@@ -29,14 +29,6 @@ export {
   joinContent,
   scanContent,
 } from "@spinjs/build";
-export {
-  analyzeCrossTheme,
-  type CrossThemeGap,
-  type CrossThemeReport,
-  crossThemeJson,
-  CROSS_THEME_DEFINITION,
-  formatCrossThemeText,
-} from "@spinjs/build";
 export { spin } from "./plugin.ts";
 export type { DevServer } from "./stylesheet-stage.ts";
 export type { SpinPluginOptions } from "./project-sources.ts";

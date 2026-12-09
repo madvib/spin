@@ -89,28 +89,6 @@ test("governed unknown class fails strictClasses and lintFiles offers a non-dest
   }
 });
 
-test("empty shortcut in spin/shortcuts.json fails plugin load immediately", async () => {
-  const root = await fixture({
-    "spin/local/tokens.json": JSON.stringify(designLanguages.minimal),
-    "spin/shortcuts.json": JSON.stringify({ "mantine-Button-root": "   " }),
-    "src/App.tsx": 'export const App = () => <div className="p-4">ok</div>;\n',
-  });
-  try {
-    const stages = spin.vite({
-      content: { filesystem: [`${root}/src/**/*.tsx`] },
-    }) as unknown as ViteOptions[];
-    const plugin = await stylesheetStage(stages);
-    plugin.configResolved?.({ root, command: "build" });
-    const id = await plugin.resolveId!("uno.css");
-    assert(id);
-    await assert.rejects(
-      () => Promise.resolve(plugin.load!(id!)),
-      /Empty shortcut "mantine-Button-root"/,
-    );
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
-});
 
 test("spin.ts opt-in include governs migrated files and spin components while legacy files stay out of extraction", async () => {
   const root = await fixture({
@@ -121,7 +99,7 @@ test("spin.ts opt-in include governs migrated files and spin components while le
     "src/legacy/legacy.spin":
       '<div class="mantine-Button-root">legacy</div>\n',
     "src/migrated/Ok.tsx":
-      'export const Ok = () => <div className="bg-surface p-4"><probe-menu /></div>;\n',
+      'import { ui } from "@spinjs/spinnaret";\nimport { tokens } from "@spinjs/theme/tokens";\nexport const Ok = () => <div className={ui({ backgroundColor: tokens.color.surface, padding: tokens.spacing[4] })}><probe-menu /></div>;\n',
     "spin/components/menu.spin":
       '<button type="button" class="bg-surface-raised p-4">Menu</button>\n',
   });
@@ -139,8 +117,7 @@ test("spin.ts opt-in include governs migrated files and spin components while le
   };
   try {
     const css = await loadUnoCss();
-    assert.match(css, /bg-surface-raised/);
-    assert.match(css, /bg-surface/);
+    assert.match(css, /\.u-backgroundColor_color\\\.surface/);
     await rm(join(root, "src/legacy"), { recursive: true, force: true });
     deepStrictEqual(await loadUnoCss(), css);
     await writeFile(
@@ -179,8 +156,7 @@ test("spin.ts utilities:layout gates skin to components and never hides behind d
     return (await plugin.load!(id!)) as string;
   };
   try {
-    const css = await loadCss();
-    assert.match(css, /bg-surface-raised/);
+    await loadCss();
     // A skin utility in host markup fails even alongside a dead class (no short-circuit).
     await writeFile(
       join(root, "src/Host.tsx"),

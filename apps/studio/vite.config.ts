@@ -1,10 +1,8 @@
 import { resolve } from "node:path";
 import { defineConfig } from "vite";
 import solid from "vite-plugin-solid";
-import presetIcons from "@unocss/preset-icons";
 import { mountSpinApp } from "@spinjs/dev/api";
 import { spin } from "@spinjs/dev/vite";
-import lucide from "@iconify-json/lucide/icons.json" with { type: "json" };
 
 
 /**
@@ -52,20 +50,9 @@ export default defineConfig(({ command }) => ({
       // The studio mounts its own API for dev, and must not then inject a
       // launcher into itself: that is a FAB opening the studio over the studio.
       launcher: false,
-      // The lucide collection the chrome spends glyphs from: `i-lucide-*`
-      // is the only icon utility the scanned chrome uses. The other four
-      // collections the daemon serves reach the icons page over RPC as
-      // glyph bodies, not as CSS — no rule is safelisted for the 44k, and
-      // the page renders the returned markup as inline SVG. A rule per
-      // glyph is generated only for a name somebody wrote down.
-      presets: [
-        presetIcons({
-          extraProperties: { display: "inline-block", "vertical-align": "middle" },
-          collections: {
-            lucide,
-          } as never,
-        }),
-      ],
+      // Icon glyphs reach the icons page over RPC as bodies, not as CSS:
+      // the page renders the returned markup as inline SVG, and a rule per
+      // glyph is generated only for an icon() call somebody wrote down.
       // The project under edit. In development that is the reference
       // app: a real spin app with `spin/*.json` on disk, which is the
       // same themes it renders — so what the studio edits is what the

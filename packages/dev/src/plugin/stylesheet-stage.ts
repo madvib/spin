@@ -1,20 +1,11 @@
-import { createGenerator, type Preset } from "@unocss/core";
 import { type UnpluginOptions } from "unplugin";
-import { defaultIconsPreset } from "./icons-preset.ts";
 import { compileRecipesSheet, throwOrReportRecipes } from "./recipes-sheet.ts";
 import { createProjectCache } from "@spinjs/spinnaret";
 import { spinAliases, spinWorkspaceRoot } from "./workspace-aliases.ts";
-import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { readdir, readFile } from "node:fs/promises";
-import { type ContentMap, checkStrictClasses, joinContent, scanContent } from "@spinjs/build";
-import {
-  PRIMITIVE_SHEETS,
-  spinPreset,
-  transformSheetToClassMode,
-  validatePrimitiveOwnership,
-  type PrimitiveStyleSource,
-} from "@spinjs/preset";
+import { readFile, readdir } from "node:fs/promises";
+import { type ContentMap, checkStrictClasses, scanContent } from "@spinjs/build";
 import { extractStyle } from "@spinjs/components/runtime";
 import {
   cachedIntegration,
@@ -28,10 +19,6 @@ import {
   loadProjectBrand,
   noteDiskDocuments,
   onOverlayChange,
-  parseStylesEntry,
-  readPrimitiveSheet,
-  readStylesEntry,
-  resolveThemes,
   splitIncludeGlobs,
   type SpinIntegration,
 } from "@spinjs/server/project";
@@ -39,9 +26,7 @@ import type { ThemeDocument, TokenTree } from "@spinjs/theme";
 import type { BrandIconMap } from "@spinjs/server/project";
 import type { LibraryMapping } from "./brand-icons.ts";
 import {
-  catalogUtilities,
   type SpinPluginOptions,
-  projectShortcuts,
   projectThemes,
   warnForeignFiles,
 } from "./project-sources.ts";
@@ -112,14 +97,9 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
   // regenerates from the same scan — the content is unchanged, the theme
   // documents behind the rules are not. Watched disk edits clear it first.
   let cachedFiles: ContentMap | null = null;
-  let cachedSources: string | null = null;
   // The recipes compile memory, held across generates: an HMR recompile
   // rescans what changed and reuses the rest.
   const recipesCache = createProjectCache();
-  // The default icons preset, built once and shared across generates: the
-  // collections are parsed lazily per glyph, so holding one instance costs
-  // a handful of file lookups rather than five parsed datasets.
-  let cachedIcons: Preset | null | undefined;
   let watchedDsRoot: string | undefined;
 
   // The dev server exists only while vite serves; both overlay writes and
@@ -138,9 +118,6 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
    */
   async function loadThemes(): Promise<{
     themes: Record<string, ThemeDocument>;
-    palettes: Record<string, ThemeDocument>;
-    spacings: Record<string, ThemeDocument>;
-    shortcuts: Awaited<ReturnType<typeof projectShortcuts>>;
     moduleIntegration: SpinIntegration | undefined;
   }> {
     const { loadSpinIntegration, cachedIntegration } = await import("@spinjs/server/project");
@@ -158,9 +135,6 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     await warnForeignFiles(root);
     return {
       themes: options.themes ?? projectThemes({ ...moduleIntegration?.themes }, disk.themes),
-      palettes: options.themes === undefined ? { ...moduleIntegration?.palettes, ...disk.palettes } : {},
-      spacings: options.themes === undefined ? { ...moduleIntegration?.spacings, ...disk.spacings } : {},
-      shortcuts: await projectShortcuts(root, options.shortcuts, moduleIntegration?.shortcuts),
       moduleIntegration,
     };
   }
@@ -256,12 +230,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
   }
 
   async function generate(): Promise<string> {
-    if ("classless" in options) {
-      throw new Error(
-        "spin.vite: `classless` was removed — use `spin/styles.css` and import `@spinjs/dev/primitives/class.css` for class-based opt-in.",
-      );
-    }
-    const { themes, palettes, spacings, shortcuts, moduleIntegration } = await loadThemes();
+    const { themes, moduleIntegration } = await loadThemes();
     noteDiskDocuments(themes);
     // The walk is expensive and content changes rarely, so the scan is
     // cached and the stylesheet regenerates from it. An overlay change
@@ -283,12 +252,10 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     // apps (`examples: true`). Project copies and app sources carry the
     // vocabulary everywhere else.
     let machines: string | undefined;
-    let preset: string | undefined;
     let primitives: string | undefined;
     if (import.meta.url.startsWith("file:")) {
       const { createRequire } = await import("node:module");
       const { dirname } = await import("node:path");
-      const { fileURLToPath } = await import("node:url");
       const req = createRequire(import.meta.url);
       const tryResolveDir = (spec: string): string | undefined => {
         try {
@@ -299,9 +266,6 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       };
       machines = tryResolveDir("@spinjs/components");
       primitives = tryResolveDir("@spinjs/primitives");
-      preset =
-        tryResolveDir("@spinjs/preset") ??
-        fileURLToPath(new URL("../_internal/preset", import.meta.url));
     }
     const gallery = options.examples === true;
     const internal = [
@@ -373,34 +337,6 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       return governedDirs.some((dir) => rel === dir || rel.startsWith(`${dir}/`));
     };
     const governedFiles: ContentMap = new Map();
-    const primitiveSources = new Map<string, PrimitiveStyleSource>();
-    const primitiveStyles: PrimitiveStyleSource[] = [];
-    const localPrimitiveRoots = new Set<string>();
-    const addPrimitive = (name: string, css: string): void => {
-      primitiveSources.set(name, { root: name, css });
-    };
-    const loadedSheets = new Map<string, string>();
-    async function addLocalSheet(dir: string, file: string): Promise<void> {
-      const path = join(dir, file);
-      const name = basename(file, ".css");
-      let css = loadedSheets.get(path);
-      if (css === undefined) {
-        const label = relative(root, path).replace(/\\/g, "/");
-        try {
-          css = await readPrimitiveSheet(dir, file);
-        } catch (error) {
-          throw new Error(`${label}: ${error instanceof Error ? error.message : String(error)}`, {
-            cause: error,
-          });
-        }
-        const [issue] = validatePrimitiveOwnership(name, css, PRIMITIVE_SHEETS);
-        if (issue !== undefined) throw new Error(`${label}: ${issue.message}`);
-        loadedSheets.set(path, css);
-      }
-      if (css.trim().length === 0) return;
-      addPrimitive(name, css);
-      localPrimitiveRoots.add(name);
-    }
     // Snapshot: awaits below yield to watch events that null the cache;
     // every iteration in this generate reads this binding, never the live one.
     const files = cachedFiles;
@@ -417,135 +353,6 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       }
       governedFiles.set(path, text);
     }
-    let presetPrimitives: string[] | boolean | undefined;
-    let presetPrimitiveMode: "tag" | "class" | undefined;
-    let omitLayers: readonly ("reset" | "theme")[] | undefined;
-    let emitUtilities = true;
-    const entryDir = PROJECT_DIR;
-    const localStylesEntry = await readStylesEntry(root, undefined, entryDir);
-    const stylesEntry =
-      localStylesEntry ?? (await readStylesEntry(root, moduleIntegration?.stylesFile, entryDir));
-    const stylesLabel =
-      stylesEntry === null
-        ? `${entryDir}/styles.css`
-        : relative(root, stylesEntry.path).replace(/\\/g, "/");
-    const primitiveDirs = [
-      ...(moduleIntegration?.primitivesDirs ?? []),
-      ...(moduleIntegration?.primitivesDir === undefined ? [] : [moduleIntegration.primitivesDir]),
-      localPrimitivesDir,
-    ];
-    const seenPrimitiveDirs = new Set<string>();
-    for (const raw of primitiveDirs) {
-      const dir = isAbsolute(raw) ? raw : join(root, raw);
-      const key = resolve(dir);
-      if (seenPrimitiveDirs.has(key)) continue;
-      seenPrimitiveDirs.add(key);
-      const primitiveFiles = (await readdir(dir).catch(() => [] as string[]))
-        .filter((file) => file.endsWith(".css"))
-        .sort();
-      for (const file of primitiveFiles) {
-        await addLocalSheet(key, file);
-      }
-    }
-
-    if (stylesEntry !== null) {
-      const parsedEntry = parseStylesEntry(stylesEntry.css);
-      const omitted: ("reset" | "theme")[] = [];
-      if (!parsedEntry.reset) omitted.push("reset");
-      if (!parsedEntry.theme) omitted.push("theme");
-      omitLayers = omitted;
-      emitUtilities = parsedEntry.utilities;
-      if (parsedEntry.unknownImports.length > 0) {
-        throw new Error(
-          `${stylesLabel}: unsupported @import "${parsedEntry.unknownImports[0]}" — only @spinjs/dev/* stylesheets and local ./primitives/*.css sheets are allowed`,
-        );
-      }
-      if (parsedEntry.extraCss.length > 0) {
-        throw new Error(
-          `${stylesLabel} is the import manifest — move CSS rules into ${entryDir}/primitives/<name>.css and @import it`,
-        );
-      }
-
-      const primitivesDir = join(dirname(stylesEntry.path), PRIMITIVES_DIR);
-      for (const spec of parsedEntry.localImports) {
-        await addLocalSheet(primitivesDir, basename(spec));
-      }
-
-      if (
-        parsedEntry.primitivesBarrel !== null &&
-        (parsedEntry.shippedTag.length > 0 || parsedEntry.shippedClass.length > 0)
-      ) {
-        throw new Error(
-          `${stylesLabel}: a barrel primitives import cannot be combined with per-primitive imports — use either the barrel or named primitive sheets`,
-        );
-      }
-      if (parsedEntry.primitivesBarrel !== null) {
-        presetPrimitiveMode = parsedEntry.primitivesBarrel;
-      } else if (parsedEntry.shippedTag.length === 0 && parsedEntry.shippedClass.length === 0) {
-        presetPrimitives = false;
-      } else if (parsedEntry.shippedClass.length === 0) {
-        presetPrimitives = [...new Set(parsedEntry.shippedTag)];
-      } else if (parsedEntry.shippedTag.length === 0) {
-        presetPrimitives = [...new Set(parsedEntry.shippedClass)];
-        presetPrimitiveMode = "class";
-      } else {
-        presetPrimitives = [...new Set(parsedEntry.shippedTag)];
-        for (const name of parsedEntry.shippedClass) {
-          const shipped = PRIMITIVE_SHEETS[name];
-          if (shipped === undefined) {
-            throw new Error(`${stylesLabel}: unknown primitive "${name}"`);
-          }
-          addPrimitive(name, transformSheetToClassMode(shipped.css, name));
-        }
-      }
-    }
-    primitiveStyles.push(...primitiveSources.values());
-    cachedSources ??= joinContent(governedFiles);
-    const safelist = [
-      ...(options.safelist === true && emitUtilities
-        ? catalogUtilities(resolveThemes(themes))
-        : []),
-      ...localPrimitiveRoots,
-    ];
-    // the browser graph stays clean because index.ts carries no `node:`.
-    const iconsPreset = defaultIconsPreset(options, cachedIcons);
-    cachedIcons = iconsPreset;
-    const generator = await createGenerator({
-      envMode,
-      outputToCssLayers: {
-        cssLayerName: (layer) => (layer === "default" ? "utilities" : layer),
-      },
-      presets: [
-        ...(iconsPreset !== null ? [iconsPreset] : []),
-        ...(options.presets ?? []),
-        spinPreset({
-          themes,
-          palettes,
-          spacings,
-          shortcuts,
-          primitives: presetPrimitives,
-          omitLayers,
-          emitUtilities,
-          ...(presetPrimitiveMode !== undefined ? { primitiveMode: presetPrimitiveMode } : {}),
-          ...(primitiveStyles.length > 0 ? { primitiveStyles } : {}),
-          resolveDocuments: resolveThemes,
-        }),
-      ],
-      safelist: safelist.length > 0 ? safelist : undefined,
-    });
-    const scanned = await generator.generate(cachedSources);
-    const shortcutIcons = new Set<string>();
-    for (const value of Object.values(shortcuts ?? {})) {
-      const parts = typeof value === "string" ? value.split(/\s+/) : Array.isArray(value) ? value : [];
-      for (const part of parts) {
-        if (typeof part === "string" && part.split(":").at(-1)?.startsWith("i-")) {
-          shortcutIcons.add(part);
-        }
-      }
-    }
-    const shortcutMatches = shortcutIcons.size === 0
-      ? new Set<string>()
-      : (await generator.generate(shortcutIcons)).matched;
     const strictFiles: ContentMap = new Map();
     for (const [path, text] of files) {
       const rel = relative(root, path).replace(/\\/g, "/");
@@ -554,9 +361,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     }
     await checkStrictClasses({
       files: strictFiles,
-      matched: new Set([...scanned.matched, ...shortcutMatches]),
       themes,
-      shortcuts,
       strict: options.strictClasses,
       envMode,
       root,
@@ -572,7 +377,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     const recipes = compileRecipesSheet({
       files: recipesFiles,
       themes,
-      emitReset: !(omitLayers ?? []).includes("reset"),
+      emitReset: true,
       cache: recipesCache,
       ...(cachedBrandIcons === null || cachedBrandIcons === undefined
         ? {}
@@ -583,9 +388,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       envMode,
       report: (message) => console.warn(message),
     });
-    if (options.track === "recipes") return recipes.css;
-    if (options.track === "preset") return scanned.css;
-    return scanned.css + recipes.css;
+    return recipes.css;
   }
 
   /** The JSON the generator reads: the configured themes tree. */
@@ -629,7 +432,6 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     enforce: "pre",
     async buildStart() {
       cachedFiles = null;
-      cachedSources = null;
       cachedBrandTokens = undefined;
       cachedBrandIcons = undefined;
       await refreshBrandTokens();
@@ -658,7 +460,6 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
         themeChange
       ) {
         cachedFiles = null;
-        cachedSources = null;
         if (integrationChange) clearIntegrationCache(root);
         if (themeChange || integrationChange) {
           cachedBrandTokens = undefined;
@@ -706,12 +507,11 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
         options.strictClasses !== false
       ) {
         const rel = relative(root, cleanId).replace(/\\/g, "/");
-        const entryDir = PROJECT_DIR.replace(/\\/g, "/").replace(/\/+$/, "");
-        if (!rel.startsWith("..") && rel !== `${entryDir}/styles.css`) {
+        if (!rel.startsWith("..")) {
           const scope = { include: cachedIntegration(root)?.integration.include };
           if (isSpinScopedPath(rel, scope)) {
             throw new Error(
-              `[spin] raw CSS file "${rel}" cannot be imported directly — compose primitives through ${entryDir}/styles.css or narrow "include" in spin.ts`,
+              `[spin] raw CSS file "${rel}" cannot be imported directly — style through typed calls, or narrow "include" in spin.ts`,
             );
           }
         }

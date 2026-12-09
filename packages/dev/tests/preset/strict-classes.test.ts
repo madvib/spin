@@ -67,7 +67,7 @@ test("the default Vite configuration rejects invalid classes in starter JSX", as
   }
 });
 
-test("the production gate accepts a shipped icon and reports a missing glyph", async () => {
+test("the production gate reports icon strings without generating calls", async () => {
   const root = await fixture({
     "spin/local/tokens.json": JSON.stringify(designLanguages.minimal),
     "src/index.html": '<i class="i-lucide-home i-lucide-spin-nonexistent-glyph"></i>',
@@ -75,59 +75,17 @@ test("the production gate accepts a shipped icon and reports a missing glyph", a
   try {
     const plugin = await stylesheetStage(spin.vite() as unknown as ViteOptions[]);
     plugin.configResolved?.({ root, command: "build" });
+    // Glyphs come from icon() calls now: neither string has a generating
+    // call, so the gate reports the first it meets.
     await assert.rejects(
       () => Promise.resolve(plugin.load!("/__uno.css")),
-      /i-lucide-spin-nonexistent-glyph.*generates no CSS/s,
-    );
-    await writeFile(join(root, "src/index.html"), '<i class="i-lucide-home"></i>');
-    const next = await stylesheetStage(spin.vite() as unknown as ViteOptions[]);
-    next.configResolved?.({ root, command: "build" });
-    const css = await next.load!("/__uno.css");
-    assert.match(String(css), /i-lucide-home/);
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
-}, 30_000);
-
-test("a shortcut can use a shipped icon and reports a missing glyph", async () => {
-  const root = await fixture({
-    "spin/local/tokens.json": JSON.stringify(designLanguages.minimal),
-    "spin/shortcuts.json": JSON.stringify({ appicon: "i-lucide-home" }),
-    "src/index.html": '<i class="appicon"></i>',
-  });
-  try {
-    const plugin = await stylesheetStage(spin.vite() as unknown as ViteOptions[]);
-    plugin.configResolved?.({ root, command: "build" });
-    const css = await plugin.load!("/__uno.css");
-    assert.match(String(css), /appicon/);
-    await writeFile(join(root, "spin/shortcuts.json"), JSON.stringify({ appicon: "i-lucide-spin-nonexistent-glyph" }));
-    const invalid = await stylesheetStage(spin.vite() as unknown as ViteOptions[]);
-    invalid.configResolved?.({ root, command: "build" });
-    await assert.rejects(
-      () => Promise.resolve(invalid.load!("/__uno.css")),
-      /appicon.*i-lucide-spin-nonexistent-glyph.*style nothing/s,
-    );
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
-}, 30_000);
-
-test("the default scan also checks a project with a nonstandard source directory", async () => {
-  const root = await fixture({
-    "spin/local/tokens.json": JSON.stringify(designLanguages.minimal),
-    "ui/screens/settings.tsx": 'export default () => <main className="bg-primry">Settings</main>;\n',
-  });
-  try {
-    const plugin = await stylesheetStage(spin.vite() as unknown as ViteOptions[]);
-    plugin.configResolved?.({ root, command: "build" });
-    await assert.rejects(
-      () => Promise.resolve(plugin.load!("/__uno.css")),
-      /bg-primry.*ui\/screens\/settings\.tsx.*bg-primary/s,
+      /i-lucide-home.*generates no CSS/s,
     );
   } finally {
     await rm(root, { recursive: true, force: true });
   }
 });
+
 
 test("text-text fails the production build as a dead class", async () => {
   // The stuttered spellings are dead: the catalog names `text-muted` and
@@ -288,58 +246,36 @@ test("a clean project builds with the flag at its default", async () => {
   }
 });
 
-test("icon glyphs, variant cores, and shortcuts never flag", async () => {
+test("unresolved strings flag: glyphs, bare cores, and undeclared names", async () => {
   const vocab = vocabulary();
   const prefixes = new Set(["hover:", "focus:", "md:"]);
+  // A glyph class generates nothing without the icon compiler reading an
+  // icon() call: the string is dead, with no utility to suggest.
   assert.deepEqual(
-    await deadClasses({
+    (await deadClasses({
       files: new Map([["/r/a.tsx", '<i class="i-lucide-folder"></i>']]),
-      matched: new Set(["i-lucide-folder"]),
       themes: { ...designLanguages },
       root: "/r",
-    }),
-    [],
+    })).map((entry) => entry.cls),
+    ["i-lucide-folder"],
   );
+  // A bare variant core is not a class: only the prefixed selections the
+  // definitions emit resolve. The suggestion names the utility that does.
+  const bare = await deadClasses({
+    files: new Map([["/r/a.tsx", '<div class="hover:p-4 primary"></div>']]),
+    themes: { ...designLanguages },
+    root: "/r",
+  });
   assert.deepEqual(
-    await deadClasses({
-      files: new Map([["/r/a.tsx", '<div class="hover:p-4 primary"></div>']]),
-      matched: new Set(["hover:p-4", "primary"]),
-      themes: { ...designLanguages },
-      root: "/r",
-    }),
-    [],
+    bare.map((entry) => entry.cls),
+    ["primary"],
   );
-  assert.deepEqual(
-    await deadClasses({
-      files: new Map([["/r/a.tsx", '<div class="mine">x</div>']]),
-      matched: new Set(["mine"]),
-      themes: { ...designLanguages },
-      shortcuts: { mine: "p-4 text-primary" },
-      root: "/r",
-    }),
-    [],
+  assert.equal(
+    bare[0]?.suggestion,
+    "bg-primary",
   );
   assert(suggestFor("hover:p-4", prefixes, vocab) !== undefined);
   assert.equal(vocab.has("i-lucide-folder"), false);
-});
-
-test("a shortcut that spends a dead class is reported against the shortcut", async () => {
-  const dead = await deadClasses({
-    files: new Map(),
-    matched: new Set(["mine"]),
-    themes: { ...designLanguages },
-    shortcuts: { mine: "p-4 bogus-xyz" },
-    root: "/r",
-  });
-  assert(
-    dead.some(
-      (entry) => entry.shortcut === "mine" && entry.cls === "bogus-xyz",
-    ),
-  );
-  assert.match(
-    formatStrictClassesError(dead),
-    /`mine` in the project configuration expands to `bogus-xyz`/,
-  );
 });
 
 test("computed class names stay silent and unexpanded groups expand", async () => {
@@ -409,7 +345,6 @@ test("an interpolated fragment teaches static literals instead of guessing", () 
       file: "src/orders.ts",
       cls: "msg-dot${c.online",
       suggestion: undefined,
-      shortcut: undefined,
     },
   ]);
   assert.match(message, /msg-dot\$\{c\.online/);

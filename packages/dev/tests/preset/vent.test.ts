@@ -29,15 +29,16 @@ const ENTRY = `import "spin/styles.css";\nconsole.log("app");\n`;
 
 function files(extra: Record<string, string> = {}): Record<string, string> {
   return {
-    "index.html": `<main class="gap-4 bg-primary">hi</main>`,
+    "index.html": `<main>hi</main>`,
     "src/main.js": ENTRY,
+    "src/app.ts": 'import { ui } from "@spinjs/spinnaret";\nimport { tokens } from "@spinjs/theme/tokens";\nexport const a = ui({ color: tokens.color.primary });\n',
     ...extra,
   };
 }
 
 const CONTENT = {
-  filesystem: ["index.html", "src/**/*.{js,html}"],
-  pipeline: { include: [/\.(js|html)($|\?)/] },
+  filesystem: ["index.html", "src/**/*.{js,ts,html}"],
+  pipeline: { include: [/\.(js|ts|html)($|\?)/] },
 };
 
 test("the stylesheet ids resolve to the virtual sheet", () => {
@@ -50,7 +51,7 @@ test("the stylesheet ids resolve to the virtual sheet", () => {
   assert.equal(plugin.resolveId("spin/styles.css", "\0virtual-entry"), "/__uno.css");
 });
 
-test("a rolldown build emits theme utilities and primitives", async () => {
+test("a rolldown build emits the theme's variables", async () => {
   const dir = await mkdtemp(join(tmpdir(), "spin-vent-"));
   try {
     await writeFile(join(dir, "main.js"), ENTRY);
@@ -74,71 +75,17 @@ test("a rolldown build emits theme utilities and primitives", async () => {
     await bundle.generate({ format: "esm" });
     await bundle.close();
     assert.ok(sheet !== undefined);
-    assert.ok(sheet.includes(".gap-4"));
-    assert.ok(sheet.includes(".bg-primary"));
     assert.ok(sheet.includes("[data-theme"));
-    assert.ok(sheet.includes("button"));
+    assert.ok(sheet.includes("--color-primary:"));
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
 });
 
-test("shortcuts declared in spin/shortcuts.json expand", async () => {
-  const plugin = spinVent({
-    files: files({
-      "index.html": `<div class="action-row">hi</div>`,
-      "spin/shortcuts.json": JSON.stringify({ "action-row": "flex gap-4" }),
-    }),
-    themes: THEMES,
-    content: CONTENT,
-  });
-  const css = await plugin.load("/__uno.css");
-  assert.ok(typeof css === "string");
-  assert.ok(css.includes(".action-row"));
-});
 
-test("an invalid shortcuts table refuses the build", async () => {
-  const plugin = spinVent({
-    files: files({ "spin/shortcuts.json": "{oops" }),
-    themes: THEMES,
-    content: CONTENT,
-  });
-  await assert.rejects(
-    async () => plugin.load("/__uno.css"),
-    /is invalid: expected \{"name": "classes"\}/,
-  );
-});
 
-test("a styles entry manifest still emits its utilities", async () => {
-  const plugin = spinVent({
-    files: files({ "spin/styles.css": `@import "@spinjs/dev/utilities.css";\n` }),
-    themes: THEMES,
-    content: CONTENT,
-  });
-  const css = await plugin.load("/__uno.css");
-  assert.ok(typeof css === "string");
-  assert.ok(css.includes(".gap-4"));
-});
 
-test("an unknown manifest import refuses the build", async () => {
-  const plugin = spinVent({
-    files: files({ "spin/styles.css": `@import "./other.css";\n` }),
-    themes: THEMES,
-    content: CONTENT,
-  });
-  await assert.rejects(async () => plugin.load("/__uno.css"), /unsupported @import/);
-});
 
-test("rules outside the manifest refuse the build", async () => {
-  const plugin = spinVent({
-    files: files({
-      "spin/styles.css": `@import "@spinjs/dev/utilities.css";\n.x { color: red; }\n`,
-    }),
-    themes: THEMES,
-    content: CONTENT,
-  });
-  await assert.rejects(async () => plugin.load("/__uno.css"), /is the import manifest/);
-});
 
 test("strict violations fail the build naming the class", async () => {
   const plugin = spinVent({
@@ -162,28 +109,7 @@ test("strict disabled stays silent on the same class", async () => {
   assert.ok(css.includes("[data-theme"));
 });
 
-test("default emission is scoped to the snapshot", async () => {
-  const plugin = spinVent({ files: files(), themes: THEMES, content: CONTENT });
-  const css = (await plugin.load("/__uno.css")) as string;
-  assert.ok(css.includes(".gap-4"));
-  const wide = spinVent({ files: files(), themes: THEMES, content: CONTENT, safelist: true });
-  const wideCss = (await wide.load("/__uno.css")) as string;
-  assert.ok(
-    css.length < wideCss.length,
-    `scoped (${css.length}) should be smaller than safelisted (${wideCss.length})`,
-  );
-});
 
-test("safelist: true emits catalog utilities absent from the snapshot", async () => {
-  const plugin = spinVent({
-    files: files(),
-    themes: THEMES,
-    content: CONTENT,
-    safelist: true,
-  });
-  const css = (await plugin.load("/__uno.css")) as string;
-  assert.ok(css.includes(".p-4"));
-});
 
 test("the default sheet stays within budget for minimal content", async () => {
   const plugin = spinVent({ files: files(), themes: THEMES, content: CONTENT });

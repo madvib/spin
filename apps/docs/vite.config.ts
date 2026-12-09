@@ -1,10 +1,8 @@
 import { resolve } from "node:path";
 import { defineConfig } from "vite";
 import solid from "vite-plugin-solid";
-import presetIcons from "@unocss/preset-icons";
 import { spin } from "@spinjs/dev/vite";
 
-import lucide from "@iconify-json/lucide/icons.json" with { type: "json" };
 import { jibeIsolation, jibeStudio } from "./tooling/plugins/jibe.ts";
 import { markdownForAgents } from "./tooling/plugins/markdown-for-agents.ts";
 
@@ -32,12 +30,6 @@ export default defineConfig({
       // The docs' own compositions live in `spin/shortcuts.json` beside
       // the brands: the build compiles them and the lint judges them from
       // the one table.
-      presets: [
-        presetIcons({
-          extraProperties: { display: "inline-block", "vertical-align": "middle" },
-          collections: { lucide } as never,
-        }),
-      ],
       content: {
         filesystem: [
           resolve(here, "src/**/*.{tsx,ts}"),

@@ -57,7 +57,6 @@ export interface StrictTokenInput {
   readonly cls: string;
   readonly prefixes: ReadonlySet<string>;
   readonly vocabulary: ReadonlySet<string>;
-  readonly matched: ReadonlySet<string>;
   readonly hostZoned: boolean;
   readonly zoneVocab: ZoneVocabulary;
   readonly utilitiesPolicy?: UtilitiesPolicy;
@@ -74,16 +73,16 @@ export interface StrictTokenClassification {
 /**
  * Classify one build token.
  *
- * `known` mirrors the generator's own resolution plus the catalogued
- * vocabulary. The `group`/`peer` markers have no token to resolve but are
+ * `known` mirrors the catalogued vocabulary. The `group`/`peer` markers
+ * have no token to resolve but are
  * not dead: they are the system's own classes. The zone verdict is
  * only meaningful in a host template the project zoned as layout-only;
  * shortcut parts pass `hostZoned: false` and ignore it.
  */
 export function classifyStrictToken(input: StrictTokenInput): StrictTokenClassification {
-  const { cls, prefixes, vocabulary, matched, hostZoned, zoneVocab, utilitiesPolicy } = input;
+  const { cls, prefixes, vocabulary, hostZoned, zoneVocab, utilitiesPolicy } = input;
   const core = coreName(cls, prefixes);
-  const known = matched.has(cls) || vocabulary.has(cls) || matched.has(core) || vocabulary.has(core);
+  const known = vocabulary.has(cls) || vocabulary.has(core);
   const exempt = isStateMarker(cls);
   return {
     core,

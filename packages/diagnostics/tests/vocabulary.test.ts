@@ -280,7 +280,6 @@ test("the oracle derives what both surfaces used to derive by hand", async () =>
     files: new Map([
       ["src/a.tsx", '<div className="bg-primary zzz-nope-123"></div>'],
     ]),
-    matched: new Set(),
     themes: Object.fromEntries(documents.map((document, index) => [`t${index}`, document])),
     root: "/",
   });

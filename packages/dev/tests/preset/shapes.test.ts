@@ -32,7 +32,6 @@ const brand = {
 const OPTIONS: SpinPluginOptions = {
   themes: brand,
   prefix: "acme",
-  safelist: false,
   // These builds assert sheet content, not class discipline: they run
   // with a fixture theme over the whole monorepo, so the class gate
   // would judge every surface by one fixture's vocabulary.
@@ -132,8 +131,8 @@ describe("every bundler shape", () => {
         "the stylesheet stage generates a sheet",
       );
       assert.ok(
-        (css as string).includes("halide-probe"),
-        "the brand theme's token lands in the sheet",
+        (css as string).includes("--color-primary:"),
+        "a spent token's variable lands in the sheet, valued by the served theme",
       );
     });
   }
@@ -141,8 +140,7 @@ describe("every bundler shape", () => {
   it("generates no brand token without a brand theme", async () => {
     const stages = stagesOf(spin.vite({
       themes: {},
-      safelist: false,
-      strictClasses: false,
+          strictClasses: false,
     }));
     const sheet = stages.find((stage) =>
       stage.name === "spin"

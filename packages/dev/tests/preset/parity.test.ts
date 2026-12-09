@@ -5,10 +5,8 @@ import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
 import { spin } from "../../src/plugin/plugin.ts";
 import { designLanguages } from "@spinjs/theme";
-import presetIcons from "@unocss/preset-icons";
-import lucide from "@iconify-json/lucide/icons.json" with { type: "json" };
 
-const repo = new URL("../../../", import.meta.url).pathname;
+const repo = new URL("../../../../", import.meta.url).pathname;
 const referenceRoot = `${repo}apps/reference/`;
 
 /**
@@ -49,10 +47,9 @@ async function referencePlugin(): Promise<ViteOptions> {
   // The test drives the stage that owns the sheet.
   const stages = spin.vite({
     themes: designLanguages,
-    presets: [presetIcons({ collections: { lucide } } as never)],
     content: {
       filesystem: [
-        `${repo}packages/preset/src/rules/primitives/*.examples.ts`,
+        `${repo}packages/primitives/src/fixtures/*.examples.ts`,
         "src/**/*.{tsx,ts}",
       ],
       pipeline: { include: PLUGIN_INCLUDE },
@@ -89,7 +86,12 @@ test("a project without themes in config reads brand directories from disk", asy
     `${root}/spin/brand/tokens.json`,
     JSON.stringify(doc),
   );
-  const stages = spin.vite({ content: { filesystem: [] } }) as unknown as ViteOptions[];
+  await mkdir(`${root}/src`, { recursive: true });
+  await writeFile(
+    `${root}/src/app.ts`,
+    'import { ui } from "@spinjs/spinnaret";\nimport { tokens } from "@spinjs/theme/tokens";\nexport const a = ui({ color: tokens.color.primary });\n',
+  );
+  const stages = spin.vite() as unknown as ViteOptions[];
   const plugin = await stylesheetStage(stages);
   plugin.configResolved?.({ root, command: "serve" });
   const css = (await plugin.load!((await plugin.resolveId!("uno.css"))!)) as string;

@@ -347,17 +347,13 @@ test("brand analyze names code files inside the themes directory", async () => {
   }
 });
 
-test("the theme analyze without a name compares the corpus across themes", async () => {
-  // No name means the cross-theme report: every shipped theme must resolve
-  // every class the project wears. One theme with a missing step fails the
-  // run with the class, the wearing file, and the theme that drops it; a
-  // project whose themes agree passes with the clean line.
+test("the theme analyze without a name validates every shipped brand", async () => {
+  // No name means every brand is read and judged on its own document: each
+  // line names its brand, and one invalid brand fails the run.
   const { designLanguages } = await import("@spinjs/theme");
   const split = await mkdtemp(join(tmpdir(), "spin-cli-theme-"));
   try {
     const full = structuredClone(designLanguages.minimal) as unknown as Record<string, unknown>;
-    const narrow = structuredClone(full) as Record<string, Record<string, unknown>>;
-    (full["spacing"] as Record<string, unknown>)["32"] = { $value: "8rem", $type: "dimension" };
     await import("node:fs/promises").then((fs) =>
       fs.mkdir(join(split, "spin", "full"), { recursive: true }),
     );
@@ -365,28 +361,20 @@ test("the theme analyze without a name compares the corpus across themes", async
       fs.mkdir(join(split, "spin", "narrow"), { recursive: true }),
     );
     await writeFile(join(split, "spin", "full", "tokens.json"), JSON.stringify(full, null, 2));
-    await writeFile(join(split, "spin", "narrow", "tokens.json"), JSON.stringify(narrow, null, 2));
-    await writeFile(
-      join(split, "app.tsx"),
-      `export function App() {\n  return <div className="p-32">hi</div>;\n}\n`,
-    );
+    await writeFile(join(split, "spin", "narrow", "tokens.json"), JSON.stringify(full, null, 2));
     const lines: string[] = [];
     const code = await run(
       ["brand", "analyze", "--root", split],
       (line) => lines.push(line),
       () => {},
     );
-    deepStrictEqual(code, 1);
+    deepStrictEqual(code, 0);
     deepStrictEqual(
-      lines[0],
-      "Cross-theme: every class your project wears must resolve under every shipped theme — switching themes never unstyles markup.",
-    );
-    deepStrictEqual(
-      lines.some((line) => line.includes("p-32") && line.includes("narrow")),
+      lines.some((line) => line.includes("full") && line.includes("valid")),
       true,
     );
     deepStrictEqual(
-      lines.some((line) => line.includes("full")),
+      lines.some((line) => line.includes("narrow") && line.includes("valid")),
       true,
     );
     const json: string[] = [];
@@ -395,49 +383,16 @@ test("the theme analyze without a name compares the corpus across themes", async
       (line) => json.push(line),
       () => {},
     );
-    deepStrictEqual(jsonCode, 1);
+    deepStrictEqual(jsonCode, 0);
     const report = JSON.parse(json.join("\n")) as {
-      clean: boolean;
-      themes: string[];
-      gaps: Array<{ file: string; class: string; resolves: string[]; missing: string[] }>;
+      brands: Array<{ name: string; valid: boolean }>;
     };
-    deepStrictEqual(report.clean, false);
-    deepStrictEqual(report.themes, ["full", "narrow"]);
-    deepStrictEqual(report.gaps.length, 1);
-    deepStrictEqual(report.gaps[0]?.class, "p-32");
-    deepStrictEqual(report.gaps[0]?.missing, ["narrow"]);
-    deepStrictEqual(report.gaps[0]?.resolves, ["full"]);
-    deepStrictEqual(report.gaps[0]?.file.endsWith("app.tsx"), true);
+    deepStrictEqual(
+      report.brands.map((brand) => brand.name).sort(),
+      ["full", "narrow"],
+    );
+    deepStrictEqual(report.brands.every((brand) => brand.valid), true);
   } finally {
     await rm(split, { recursive: true, force: true });
-  }
-  const good = await mkdtemp(join(tmpdir(), "spin-cli-theme-"));
-  try {
-    const { designLanguages: shipped } = await import("@spinjs/theme");
-    await import("node:fs/promises").then((fs) =>
-      fs.mkdir(join(good, "spin", "fine"), { recursive: true }),
-    );
-    await writeFile(
-      join(good, "spin", "fine", "tokens.json"),
-      JSON.stringify(shipped.minimal, null, 2),
-    );
-    await writeFile(
-      join(good, "app.tsx"),
-      `export function App() {\n  return <div className="flex gap-2">hi</div>;\n}\n`,
-    );
-    const lines: string[] = [];
-    const code = await run(
-      ["brand", "analyze", "--root", good],
-      (line) => lines.push(line),
-      () => {},
-    );
-    deepStrictEqual(code, 0);
-    deepStrictEqual(lines.length, 2);
-    deepStrictEqual(
-      lines[0],
-      "Cross-theme: every class your project wears must resolve under every shipped theme — switching themes never unstyles markup.",
-    );
-  } finally {
-    await rm(good, { recursive: true, force: true });
   }
 });

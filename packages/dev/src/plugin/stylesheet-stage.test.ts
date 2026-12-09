@@ -46,72 +46,7 @@ test("apiBase configures both the launcher and the mounted Studio app", async ()
   }
 });
 
-test("selected custom primitives emit even when their root is runtime-authored", async () => {
-  const root = await mkdtemp(join(tmpdir(), "spin-primitive-runtime-root-"));
-  await mkdir(join(root, "spin", "primitives"), { recursive: true });
-  await mkdir(join(root, "src"), { recursive: true });
-  await writeFile(
-    join(root, "index.html"),
-    '<!doctype html><html><head><script type="module" src="/src/main.ts"></script></head><body></body></html>',
-  );
-  await writeFile(join(root, "src", "main.ts"), 'import "spin/styles.css";\n');
-  await writeFile(join(root, "spin", "styles.css"), '@import "./primitives/tiptap.css";\n');
-  await writeFile(
-    join(root, "spin", "primitives", "tiptap.css"),
-    ".tiptap { color: var(--color-text); }\n",
-  );
-  const server = await createServer({
-    root,
-    configFile: false,
-    logLevel: "silent",
-    plugins: [spin.vite({ themes: { minimal: designLanguages.minimal } })],
-    server: { host: "127.0.0.1", port: 0 },
-  });
-  try {
-    await server.listen();
-    const address = server.httpServer?.address();
-    if (address === null || address === undefined || typeof address === "string") {
-      throw new Error("Vite did not bind a TCP port");
-    }
-    const css = await (await fetch(`http://127.0.0.1:${address.port}/__uno.css?direct`)).text();
-    assert(css.includes(".tiptap"), `the selected primitive is missing:\n${css}`);
-  } finally {
-    await server.close();
-    await rm(root, { recursive: true, force: true });
-  }
-});
 
-test("local primitive sheets must own a primitive root", async () => {
-  const root = await mkdtemp(join(tmpdir(), "spin-primitive-root-"));
-  await mkdir(join(root, "spin", "primitives"), { recursive: true });
-  await mkdir(join(root, "src"), { recursive: true });
-  await writeFile(
-    join(root, "index.html"),
-    '<!doctype html><html><head><script type="module" src="/src/main.ts"></script></head><body></body></html>',
-  );
-  await writeFile(join(root, "src", "main.ts"), 'import "spin/styles.css";\n');
-  await writeFile(join(root, "spin", "styles.css"), '@import "./primitives/app.css";\n');
-  await writeFile(
-    join(root, "spin", "primitives", "app.css"),
-    "::selection { color: var(--color-on-primary); }\n",
-  );
-  const server = await createServer({
-    root,
-    configFile: false,
-    logLevel: "silent",
-    plugins: [spin.vite({ themes: { minimal: designLanguages.minimal } })],
-    server: { host: "127.0.0.1", port: 0 },
-  });
-  try {
-    await assert.rejects(
-      () => server.ssrLoadModule("/src/main.ts"),
-      /does not claim primitive root "app"/,
-    );
-  } finally {
-    await server.close();
-    await rm(root, { recursive: true, force: true });
-  }
-});
 
 test("the default Vite scan refreshes utilities after a source edit", async () => {
   const root = await mkdtemp(join(tmpdir(), "spin-source-edit-"));
@@ -121,12 +56,12 @@ test("the default Vite scan refreshes utilities after a source edit", async () =
     join(root, "index.html"),
     '<!doctype html><script type="module" src="/src/main.ts"></script>',
   );
-  await writeFile(entry, 'import "spin/styles.css";\ndocument.body.innerHTML = \'<main class="w-[137px]">Hello</main>\';');
+  await writeFile(entry, 'import "spin/styles.css";\nimport { rem, ui } from "@spinjs/spinnaret/runtime";\nexport const w = ui({ width: rem(8.5625) });');
   const server = await createServer({
     root,
     configFile: false,
     logLevel: "silent",
-    plugins: [spin.vite({ studio: false, safelist: false })],
+    plugins: [spin.vite({ studio: false })],
     server: { host: "127.0.0.1", port: 0 },
   });
   try {
@@ -136,15 +71,15 @@ test("the default Vite scan refreshes utilities after a source edit", async () =
     const origin = `http://127.0.0.1:${address.port}`;
     await fetch(`${origin}/src/main.ts`);
     const readCss = async () => (await fetch(`${origin}/__uno.css?direct`)).text();
-    assert.match(await readCss(), /width:\s*137px/);
-    await writeFile(entry, 'import "spin/styles.css";\ndocument.body.innerHTML = \'<main class="w-[173px]">Hello</main>\';');
+    assert.match(await readCss(), /width:\s*8.5625rem/);
+    await writeFile(entry, 'import "spin/styles.css";\nimport { rem, ui } from "@spinjs/spinnaret/runtime";\nexport const w = ui({ width: rem(10.8125) });');
     let css = "";
     for (let attempt = 0; attempt < 25; attempt++) {
       css = await readCss();
-      if (/width:\s*173px/.test(css)) break;
+      if (/width:\s*10.8125rem/.test(css)) break;
       await Bun.sleep(100);
     }
-    assert(/width:\s*173px/.test(css), "the stylesheet still lacks the edited 173px width");
+    assert(/width:\s*10.8125rem/.test(css), "the stylesheet still lacks the edited width");
   } finally {
     await server.close();
     await rm(root, { recursive: true, force: true });
@@ -195,45 +130,18 @@ async function sheetFor(
   return css as string;
 }
 
-test("default emission is scoped to scanned content", async () => {
-  const root = await mkdtemp(join(tmpdir(), "spin-emission-scoped-"));
-  try {
-    const html = '<main class="w-[137px]">Hello</main>';
-    const scoped = await sheetFor(root, html, { themes: probeThemes() });
-    assert.match(scoped, /width:\s*137px/);
-    const catalog = await sheetFor(root, html, { themes: probeThemes(), safelist: true });
-    assert.ok(
-      scoped.length < catalog.length,
-      `scoped (${scoped.length}) should be smaller than safelisted (${catalog.length})`,
-    );
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
-});
 
-test("safelist: true emits catalog utilities absent from content", async () => {
-  const root = await mkdtemp(join(tmpdir(), "spin-emission-safelist-"));
-  try {
-    const css = await sheetFor(root, '<main class="w-[137px]">Hello</main>', {
-      themes: probeThemes(),
-      safelist: true,
-    });
-    assert.match(css, /\.text-halide-probe\b/);
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
-});
 
 test("gallery mode emits toolchain examples and catalog glyphs", async () => {
   const root = await mkdtemp(join(tmpdir(), "spin-emission-examples-"));
   try {
-    const html = '<main class="w-[137px]">Hello</main>';
+    const html = '<main>Hello</main>';
     const gallery = await sheetFor(root, html, { themes: probeThemes(), examples: true });
-    assert.ok(
-      gallery.includes("i-lucide-keyboard"),
-      "the taxonomy glyph rule emits with examples: true",
+    assert.match(
+      gallery,
+      /\.ic-[a-z0-9-]+-outline-(sm|md|lg)\b/,
+      "a fixture icon() call emits with examples: true",
     );
-    assert.match(gallery, /\.i-lucide-compass\b/);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -246,8 +154,6 @@ test("the default sheet stays within budget for minimal content", async () => {
       themes: probeThemes(),
     });
     assert.ok(css.length < 65_000, `sheet grew past budget: ${css.length} bytes`);
-    const icons = new Set(css.match(/\.i-[a-z0-9-]+/g) ?? []).size;
-    assert.ok(icons < 10, `icon rules grew past budget: ${icons}`);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -265,49 +171,7 @@ async function twoTrackStage(root: string, command: string, options: SpinPluginO
   return stage;
 }
 
-test("two-track sheet carries preset classes and typed calls", async () => {
-  const root = await mkdtemp(join(tmpdir(), "spin-two-track-"));
-  try {
-    await mkdir(join(root, "src"), { recursive: true });
-    await writeFile(join(root, "index.html"), '<!doctype html><main class="flex">x</main>');
-    await writeFile(
-      join(root, "src/calls.ts"),
-      'import { ui } from "@spinjs/spinnaret";\nexport const a = ui({ display: "block" });\n',
-    );
-    const stage = await twoTrackStage(root, "build", {
-      themes: { minimal: designLanguages.minimal },
-      strictClasses: true,
-    });
-    const css = (await stage.load("/__uno.css")) as string;
-    assert.match(css, /\.flex\{display:flex;?\}/, "preset track emits");
-    assert.match(css, /\.u-display_block\{display:block\}/, "recipes track emits");
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
-});
 
-test("track selects one sheet half", async () => {
-  const root = await mkdtemp(join(tmpdir(), "spin-track-"));
-  try {
-    await mkdir(join(root, "src"), { recursive: true });
-    await writeFile(join(root, "index.html"), '<!doctype html><main class="flex">x</main>');
-    await writeFile(
-      join(root, "src/calls.ts"),
-      'import { ui } from "@spinjs/spinnaret";\nexport const a = ui({ display: "block" });\n',
-    );
-    const themes = { minimal: designLanguages.minimal };
-    const onlyRecipes = await twoTrackStage(root, "build", { themes, track: "recipes" });
-    const recipesCss = (await onlyRecipes.load("/__uno.css")) as string;
-    assert.match(recipesCss, /\.u-display_block\{display:block\}/, "recipes emits");
-    assert.doesNotMatch(recipesCss, /\.flex\{display:flex;?\}/, "preset dropped");
-    const onlyPreset = await twoTrackStage(root, "build", { themes, track: "preset" });
-    const presetCss = (await onlyPreset.load("/__uno.css")) as string;
-    assert.match(presetCss, /\.flex\{display:flex;?\}/, "preset emits");
-    assert.doesNotMatch(presetCss, /\.u-display_block\{display:block\}/, "recipes dropped");
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
-});
 
 test("recipes diagnostics throw in builds", async () => {
   const root = await mkdtemp(join(tmpdir(), "spin-two-track-diag-"));

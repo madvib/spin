@@ -44,12 +44,10 @@ async function app(
   return { root, source };
 }
 
-async function buildZone(root: string, source: string, name: string, expansion: string): Promise<StrictAnalysis> {
+async function buildZone(root: string, source: string): Promise<StrictAnalysis> {
   return analyzeStrictClasses({
     files: new Map([[join(root, "src/Page.tsx"), source]]),
-    matched: new Set(),
     themes: { minimal: designLanguages["minimal"]! },
-    shortcuts: { [name]: expansion.split(/\s+/) },
     root,
   });
 }
@@ -71,7 +69,7 @@ test("checkAppShortcutTiers expands variant groups and skips unrestricted polici
 test("a layout-only app shortcut passes both gates when it only spends allowed tiers", async () => {
   const { root, source } = await app("appShortcuts", "page-stack", "flex flex-col gap-4");
   try {
-    const analysis = await buildZone(root, source, "page-stack", "flex flex-col gap-4");
+    const analysis = await buildZone(root, source);
     deepStrictEqual(analysis.zoned, []);
 
     const report = await lintFiles([join(root, "spin.ts"), join(root, "src/Page.tsx")]);
@@ -85,7 +83,7 @@ test("a layout-only app shortcut passes both gates when it only spends allowed t
 test("an app shortcut painting outside its tiers fails both gates and names the token", async () => {
   const { root, source } = await app("appShortcuts", "sneaky-card", "bg-primary p-4");
   try {
-    const analysis = await buildZone(root, source, "sneaky-card", "bg-primary p-4");
+    const analysis = await buildZone(root, source);
     ok(
       analysis.zoned.some((entry) =>
         entry.cls === "sneaky-card (bg-primary)" && entry.file.endsWith("spin.ts")
@@ -112,7 +110,7 @@ test("an app shortcut painting outside its tiers fails both gates and names the 
 test("a design-system shortcut stays unrestricted in a layout-only app", async () => {
   const { root, source } = await app("shortcuts", "ds-card", "bg-surface p-4");
   try {
-    const analysis = await buildZone(root, source, "ds-card", "bg-surface p-4");
+    const analysis = await buildZone(root, source);
     deepStrictEqual(analysis.zoned, []);
 
     const report = await lintFiles([join(root, "spin.ts"), join(root, "src/Page.tsx")]);

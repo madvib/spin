@@ -180,7 +180,7 @@ export function compileRecipesSheet(input: RecipesSheetInput): RecipesSheetOut {
   );
   const out = compileProject(files, themes, "migration", {
     ...(input.icons === undefined ? {} : { icons: input.icons }),
-    emitTheme: false,
+    emitTheme: true,
     emitReset: input.emitReset,
     animationExists: (name) => KEYFRAME_NAMES.has(name),
   }, input.cache);

@@ -22,7 +22,6 @@ function splitTokens(
 }
 import type { AttrValue, Node } from "@spinjs/components/runtime";
 import { relative } from "node:path";
-import type { UserShortcuts } from "@unocss/core";
 
 import {
   fallbackAnswers,
@@ -44,32 +43,15 @@ import { parseTokens, type ThemeDocument } from "@spinjs/theme";
 /**
  * The build's unknown-class error (`strictClasses`).
  *
- * The generator reports which tokens resolved (`matched`); the sources say
- * which classes the author wrote. One pass classifies every worn token against
- * both the closed vocabulary and the project's zone policy.
+ * The sources say which classes the author wrote. One pass classifies every
+ * worn token against both the closed vocabulary and the project's zone policy.
  */
 
 export interface StrictClassesInput {
   /** Every scanned source, keyed by absolute path. */
   readonly files: ContentMap;
-  /**
-   * The scanned sources that belong to the project under the root.
-   *
-   * The toolchain's own sources (kit, primitive examples, machine
-   * recipes) are content in every app so their utilities resolve,
-   * but they are not the project's to answer for: the preset ships
-   * no compositions and each app declares its own, so judging
-   * internal files by the app's shortcuts would flag the
-   * toolchain's vocabulary as the project's typo. Only files at
-   * or under the root are checked; the toolchain's own tree is
-   * covered by `scripts/uno-class-check.ts` instead.
-   */
-  /** The tokens the generator resolved. */
-  readonly matched: ReadonlySet<string>;
   /** The themes the sheet was generated from. */
   readonly themes: Record<string, ThemeDocument>;
-  /** The project's own shortcuts, as passed to the preset. */
-  readonly shortcuts?: UserShortcuts;
   /** The flag's spelling: error always, error in builds, or silence. */
   readonly strict?: boolean;
   /** Whether the sheet is served or built. */
@@ -85,8 +67,6 @@ export interface DeadClass {
   readonly file: string;
   readonly cls: string;
   readonly suggestion: string | undefined;
-  /** The shortcut that spends the dead class, when that is the problem. */
-  readonly shortcut: string | undefined;
 }
 
 /**
@@ -145,43 +125,23 @@ export async function analyzeStrictClasses(
     trees,
     answers,
     generated: new Set(),
-    shortcuts: {
-      shortcuts: Object.fromEntries(
-        Object.keys(input.shortcuts ?? {}).map((name) => [name, []]),
-      ),
-      unreadable: false,
-    },
+    shortcuts: { shortcuts: {}, unreadable: false },
   });
   const prefixes = oracle.prefixes;
   const values = oracle.values;
   const vocabulary = new Set<string>([...oracle.utilities, ...oracle.variants]);
-  const shortcutNames = new Set(Object.keys(input.shortcuts ?? {}));
   const utilitiesPolicy = projectUtilitiesPolicy(input.root);
   const loaded = cachedIntegration(input.root);
   const appShortcuts = loaded?.integration.appShortcuts;
   const zoneVocab: ZoneVocabulary = {
     variants: oracle.variants,
-    hasShortcut: (name) => shortcutNames.has(name),
+    hasShortcut: () => false,
     tiers: tiersForFamilies(answers.families),
     coreOf: (cls) => coreName(cls, prefixes),
   };
   const seenDead = new Map<string, Set<string>>();
   const seenZone = new Set<string>();
   const zoned: ZoneViolation[] = [];
-  const variantCompounds = new Map<string, Set<string>>();
-  for (const [, text] of input.files) {
-    for (const match of text.matchAll(
-      /<([a-z][a-z0-9-]*)[^>]*\svariant\s*=\s*"([^"]*)"/g,
-    )) {
-      const element = match[1] as string;
-      for (const token of (match[2] ?? "").split(/\s+/)) {
-        if (token.length === 0) continue;
-        const set = variantCompounds.get(token) ?? new Set<string>();
-        set.add(`${element}-${token}`);
-        variantCompounds.set(token, set);
-      }
-    }
-  }
   const runtime = await syntax();
   for (const [path, text] of input.files) {
     const file = relative(input.root, path).replace(/\\/g, "/");
@@ -193,22 +153,14 @@ export async function analyzeStrictClasses(
         cls,
         prefixes,
         vocabulary,
-        matched: input.matched,
         hostZoned,
         zoneVocab,
         utilitiesPolicy,
       });
       if (dead) {
-        const compounds = variantCompounds.get(cls);
-        const resolvedViaVariant =
-          compounds !== undefined &&
-          ([...compounds].some((c) => input.matched.has(c)) ||
-            input.matched.has(cls));
-        if (!resolvedViaVariant) {
-          const files = seenDead.get(cls) ?? new Set<string>();
-          files.add(file);
-          seenDead.set(cls, files);
-        }
+        const files = seenDead.get(cls) ?? new Set<string>();
+        files.add(file);
+        seenDead.set(cls, files);
       }
       if (zoneDenied) {
         const key = `${file}\u0000${cls}`;
@@ -248,47 +200,7 @@ export async function analyzeStrictClasses(
   )) {
     const suggestion = suggest(cls);
     for (const file of [...files].sort()) {
-      dead.push({
-        file,
-        cls,
-        suggestion,
-        shortcut: undefined,
-      });
-    }
-  }
-  for (const [name, value] of Object.entries(input.shortcuts ?? {})) {
-    const parts =
-      typeof value === "string"
-        ? value.split(/\s+/).filter(Boolean)
-        : Array.isArray(value)
-          ? (value as readonly unknown[]).filter(
-              (part): part is string =>
-                typeof part === "string" && part.trim() !== "",
-            )
-          : [];
-    if (parts.length === 0) {
-      throw new Error(
-        `[spin] Empty shortcut "${name}" is forbidden — shortcuts must expand to real Spin utilities. Scope legacy non-Spin files via "include" negations in spin.ts instead.`,
-      );
-    }
-    for (const part of parts) {
-      const { dead: isDead } = classifyStrictToken({
-        cls: part,
-        prefixes,
-        vocabulary,
-        matched: input.matched,
-        hostZoned: false,
-        zoneVocab,
-      });
-      if (isDead) {
-        const suggestion = suggest(part);
-        dead.push({
-          file: "the project configuration",
-          cls: part,
-          suggestion,
-          shortcut: name,
-        });
-      }
+      dead.push({ file, cls, suggestion });
     }
   }
   zoned.sort((a, b) =>
@@ -382,13 +294,11 @@ function editDistance(a: string, b: string): number {
 export function formatStrictClassesError(dead: readonly DeadClass[]): string {
   const shown = dead.slice(0, 20);
   const lines = shown.map((entry) =>
-    entry.shortcut === undefined
-      ? looksComposed(entry.cls)
-        ? `[spin] \`${entry.cls}\` in ${entry.file} looks composed — the scanner only sees static literals. Branch state into whole static class strings instead of interpolating inside class="…".`
-        : entry.suggestion === undefined
-          ? `[spin] \`${entry.cls}\` in ${entry.file} generates no CSS — it is not in the spin vocabulary. Drop it.`
-          : `[spin] \`${entry.cls}\` in ${entry.file} generates no CSS — it is not in the spin vocabulary. Did you mean \`${entry.suggestion}\`?`
-      : `[spin] \`${entry.shortcut}\` in ${entry.file} expands to \`${entry.cls}\`, which the theme cannot produce. The shortcut would style nothing.`,
+    looksComposed(entry.cls)
+      ? `[spin] \`${entry.cls}\` in ${entry.file} looks composed — the scanner only sees static literals. Branch state into whole static class strings instead of interpolating inside class="…".`
+      : entry.suggestion === undefined
+        ? `[spin] \`${entry.cls}\` in ${entry.file} generates no CSS — it is not in the spin vocabulary. Drop it.`
+        : `[spin] \`${entry.cls}\` in ${entry.file} generates no CSS — it is not in the spin vocabulary. Did you mean \`${entry.suggestion}\`?`,
   );
   if (dead.length > shown.length) {
     lines.push(`…and ${dead.length - shown.length} more.`);

@@ -71,9 +71,8 @@ describe("the themes a directory holds", () => {
   });
 });
 
-describe("the icons every app gets by default", () => {
-  /** A root whose content names one icon glyph. */
-  async function iconFixture(): Promise<string> {
+describe("icon strings generate no CSS", () => {
+  it("reports an icon class with no generating call", async () => {
     const root = await mkdtemp(join(tmpdir(), "spin-icons-"));
     await mkdir(join(root, "spin"), { recursive: true });
     await writeFile(
@@ -86,21 +85,12 @@ describe("the icons every app gets by default", () => {
       join(root, "index.html"),
       '<span class="i-lucide-folder"></span>',
     );
-    return root;
-  }
-
-  /** The stylesheet stage: the one whose `resolveId` claims `uno.css`. */
-  type StylesheetHooks = {
-    configResolved?: (config: { root: string; command: string }) => void;
-    resolveId?: (id: string) => string | null | Promise<string | null>;
-    load?: (id: string) => string | null | Promise<string | null>;
-  };
-
-  async function stylesheetOf(root: string, icons?: boolean): Promise<string> {
-    const stages = spin.vite(
-      icons === undefined ? {} : { icons },
-    ) as unknown as StylesheetHooks[];
-    let stage: StylesheetHooks | undefined;
+    const stages = spin.vite() as unknown as Array<{
+      configResolved?: (config: { root: string; command: string }) => void;
+      resolveId?: (id: string) => string | null | Promise<string | null>;
+      load?: (id: string) => string | null | Promise<string | null>;
+    }>;
+    let stage = undefined as undefined | (typeof stages)[number];
     for (const candidate of stages) {
       if ((await candidate.resolveId?.("uno.css")) != null) {
         stage = candidate;
@@ -111,19 +101,10 @@ describe("the icons every app gets by default", () => {
     stage.configResolved?.({ root, command: "build" });
     const id = await stage.resolveId?.("uno.css");
     if (id === null || id === undefined) throw new Error("stylesheet stage claims no id");
-    const css = await stage.load?.(id);
-    if (typeof css !== "string") throw new Error("stylesheet stage loaded no sheet");
-    return css;
-  }
-
-  it("resolves the shipped lucide collection with no presets option", async () => {
-    const css = await stylesheetOf(await iconFixture());
-    assert.match(css, /\.i-lucide-folder\s*\{[^}]*--un-icon/);
-  });
-
-  it("reports an icon that cannot generate CSS when icons are disabled", async () => {
+    // Glyphs come from icon() calls now: the string has no generating
+    // call, so the gate reports it instead of emitting it.
     await assert.rejects(
-      async () => stylesheetOf(await iconFixture(), false),
+      async () => await stage.load?.(id),
       /i-lucide-folder.*generates no CSS/,
     );
   });
