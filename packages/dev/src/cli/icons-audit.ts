@@ -9,7 +9,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { loadBrandMap, type BrandIconMap } from "@spinjs/server/project";
-import starterDoc from "../../icons/minimal.json" with { type: "json" };
+import { MINIMAL_ICONS as starterDoc } from "../plugin/icon-maps.ts";
 
 /** One brand's audit: names served, spent, and silent. */
 export interface BrandIconAudit {

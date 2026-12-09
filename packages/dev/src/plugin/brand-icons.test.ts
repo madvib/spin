@@ -3,7 +3,8 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "bun:test";
-import { loadLibraryMapping, resolveBrandIcons } from "./brand-icons.ts";
+import { parseLibraryMapping, resolveBrandIcons } from "./brand-icons.ts";
+import { TABLER_ICONS } from "./icon-maps.ts";
 import type { BrandIconMap } from "@spinjs/server/project";
 
 const STARTER: BrandIconMap = {
@@ -46,10 +47,8 @@ test("brand icons resolve names through mappings to installed glyphs", async () 
   }
 });
 
-test("library mappings load from shipped files", async () => {
-  const mapping = await loadLibraryMapping(
-    new URL("../../icons/tabler.json", import.meta.url).pathname,
-  );
+test("library mappings parse the shipped table", () => {
+  const mapping = parseLibraryMapping(TABLER_ICONS);
   deepStrictEqual(mapping.set, "tabler");
   assert.ok(mapping.suffixes["filled"] === "-filled");
 });

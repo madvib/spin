@@ -178,8 +178,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     const { generateTokens } = await import("../theme.ts");
     const { writeBrandFile } = await import("@spinjs/server/project");
     const { resolveBrandIcons, parseLibraryMapping } = await import("./brand-icons.ts");
-    const { default: starterDoc } = await import("../../icons/minimal.json", { with: { type: "json" } }) as { default: unknown };
-    const { default: tablerDoc } = await import("../../icons/tabler.json", { with: { type: "json" } }) as { default: unknown };
+    const { MINIMAL_ICONS: starterDoc, TABLER_ICONS: tablerDoc } = await import("./icon-maps.ts");
     const { themes } = await loadThemes();
     const tree = await mergedProjectTree();
     if (tree === undefined) {
