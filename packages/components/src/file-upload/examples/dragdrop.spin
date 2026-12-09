@@ -10,12 +10,12 @@ import { tokens } from "spin/tokens";
 
 <div {...s.Root({ base: ui({ width: "full" }) })}>
   <div {...s.Dropzone({
-    base: ui({ display: "flex", cursor: "pointer", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.lg, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "dashed", backgroundColor: tokens.color.surface_raised, paddingInline: tokens.spacing[6], paddingBlock: tokens.spacing[8], textAlign: "center", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+    base: cx(button({}), ui({ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.lg, borderWidth: tokens.border.width_2, paddingInline: tokens.spacing[6], paddingBlock: tokens.spacing[8], textAlign: "center", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate })),
     dragging: ui({ borderColor: tokens.color.primary, backgroundColor: tokens.color.surface }),
     focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
     disabled: ui({ cursor: "not-allowed", opacity: 0.5 }),
   })}>
-    <span class={`${cx(icon("folder-up", { size: "sm" }), "icon-lg")} ${ui({ color: tokens.color.primary })}`} aria-hidden="true"></span>
+    <span class={`${icon("folder-up", { size: "lg" })} ${ui({ color: tokens.color.primary })}`} aria-hidden="true"></span>
     <span {...s.Label({ base: ui({ textStyle: "label" }) })}>Drag and drop project archives</span>
     <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>ZIP, TAR, or source bundles up to 10 files</span>
   </div>

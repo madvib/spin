@@ -17,10 +17,10 @@ import { tokens } from "spin/tokens";
 
 <div {...s.Root({ base: ui({ width: "full" }) })}>
   <div {...s.Dropzone({
-    base: ui({ display: "flex", cursor: "pointer", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: tokens.spacing[1], borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "dashed", backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[4], paddingBlock: tokens.spacing[5], textAlign: "center", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+    base: cx(button({}), ui({ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: tokens.spacing[1], borderRadius: tokens.radius.lg, backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[4], paddingBlock: tokens.spacing[5], textAlign: "center", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate })),
     dragging: ui({ borderColor: tokens.color.primary, backgroundColor: tokens.color.surface_raised }),
   })}>
-    <span class={`${cx(icon("image-plus", { size: "sm" }), "icon-lg")} ${ui({ color: tokens.color.primary })}`} aria-hidden="true"></span>
+    <span class={`${icon("image-plus", { size: "lg" })} ${ui({ color: tokens.color.primary })}`} aria-hidden="true"></span>
     <span {...s.Label({ base: ui({ textStyle: "label" }) })}>Upload gallery images</span>
     <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>PNG, JPG, WEBP, or SVG</span>
   </div>

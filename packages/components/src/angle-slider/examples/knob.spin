@@ -18,7 +18,7 @@ const s = angleSlider({ value: "121", ariaLabel: "Angle" });
         stroke-dashoffset={502.65 * (1 - s.value / 360)} />
     </svg>
     <span {...s.Thumb({
-      base: ui({ position: "absolute", height: rem(1.75), width: rem(1.75), translate: translate(pct(-50), pct(-50)), borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", borderColor: tokens.color.primary, backgroundColor: tokens.color.surface }),
+      base: ui({ position: "absolute", height: rem(1.75), width: rem(1.75), translate: translate(pct(-50), pct(-50)), borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface }),
       disabled: ui({ opacity: 0.5 }),
     })}></span>
     <span {...s.ValueText({ base: ui({ display: "flex", flexDirection: "column", alignItems: "center" }) })}>

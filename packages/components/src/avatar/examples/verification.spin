@@ -14,7 +14,7 @@ import { tokens } from "spin/tokens";
       <img show={machine.src !== "" && machine.status !== "error"} draggable="false" {...machine.Image({ base: ui({ height: "full", width: "full", objectFit: "cover" }), visible: ui({ visibility: "visible" }), hidden: ui({ visibility: "invisible" }) })} />
       <span show={!machine.loaded} aria-hidden="true" {...machine.Fallback({ base: ui({ display: "grid", height: "full", width: "full", placeItems: "center" }), visible: ui({ visibility: "visible" }), hidden: ui({ visibility: "invisible" }) })}>VU</span>
     </span>
-    <span class={ui({ position: "absolute", bottom: 0, right: 0, display: "grid", height: tokens.spacing[6], width: tokens.spacing[6], placeItems: "center", borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", borderColor: tokens.color.surface, backgroundColor: tokens.color.primary, textStyle: "caption", color: tokens.color.on_primary })}>
+    <span class={ui({ position: "absolute", bottom: 0, right: 0, display: "grid", height: tokens.spacing[6], width: tokens.spacing[6], placeItems: "center", borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.primary, textStyle: "caption", color: tokens.color.on_primary })}>
       <span class={`${icon("check", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span>
     </span>
   </div>

@@ -21,18 +21,18 @@ const s = colorPicker({
         <div class={ui({ position: "absolute", inset: 0, borderRadius: tokens.radius.lg })}
           style="background-image: linear-gradient(to top, #000, rgba(0, 0, 0, 0))"></div>
       </div>
-      <div {...s.AreaThumb({ base: ui({ position: "absolute", height: tokens.spacing[4], width: tokens.spacing[4], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", borderColor: tokens.color.on_primary, boxShadow: tokens.shadow.lg }) })}></div>
+      <div {...s.AreaThumb({ base: ui({ position: "absolute", height: tokens.spacing[4], width: tokens.spacing[4], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, boxShadow: tokens.shadow.lg }) })}></div>
     </div>
     <div {...s.ChannelSlider({ channel: "hue" }, { base: ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] }) })}>
       <span {...s.ChannelSliderLabel({ channel: "hue" }, { base: ui({ width: tokens.spacing[10], textStyle: "caption", color: tokens.color.text_muted }) })}>Hue</span>
       <div {...s.ChannelSliderTrack({ channel: "hue" }, { base: ui({ position: "relative", height: tokens.spacing[3], flex: 1, borderRadius: tokens.radius.full, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border }) })}>
-        <div {...s.ChannelSliderThumb({ channel: "hue" }, { base: ui({ position: "absolute", height: tokens.spacing[4], width: tokens.spacing[4], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", borderColor: tokens.color.on_primary, boxShadow: tokens.shadow.lg }) })}></div>
+        <div {...s.ChannelSliderThumb({ channel: "hue" }, { base: ui({ position: "absolute", height: tokens.spacing[4], width: tokens.spacing[4], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, boxShadow: tokens.shadow.lg }) })}></div>
       </div>
       <span {...s.ChannelSliderValueText({ channel: "hue" }, { base: ui({ width: tokens.spacing[14], flexShrink: 0, textAlign: "right", textStyle: "code", color: tokens.color.text_muted }) })}>{s.getChannelValue("hue")}</span>
     </div>
     <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
       <span {...s.Swatch({ value: s.valueAsString }, { base: ui({ height: tokens.spacing[7], width: tokens.spacing[7], flexShrink: 0, borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border }) })} aria-hidden="true"></span>
-      <input {...s.ChannelInput({ channel: "hex" }, { base: ui({ minWidth: 0, flex: 1 }) })} />
+      <input {...s.ChannelInput({ channel: "hex" }, { base: ui({ minWidth: 0, flex: 1, width: "auto" }) })} />
     </div>
     <input type="hidden" {...s.HiddenInput()} />
   </div>

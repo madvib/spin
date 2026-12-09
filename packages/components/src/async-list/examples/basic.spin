@@ -45,18 +45,18 @@ const s = asyncList({
         {...s.SortTrigger({ column: "name", direction: "ascending" }, {
           base: button({ tone: "secondary", size: "sm" }),
         })}
-      ><span aria-hidden="true">A</span><span class={`${icon("arrow-right", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span><span aria-hidden="true">Z</span></button>
+      ><span aria-hidden="true">A</span><span class={`${icon("arrow-right", { size: "sm" })} ${ui({ textStyle: "caption", width: tokens.spacing[3], height: tokens.spacing[3] })}`} aria-hidden="true"></span><span aria-hidden="true">Z</span></button>
       <button
         aria-label="Sort descending"
         {...s.SortTrigger({ column: "name", direction: "descending" }, {
           base: button({ tone: "secondary", size: "sm" }),
         })}
-      ><span aria-hidden="true">Z</span><span class={`${icon("arrow-right", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span><span aria-hidden="true">A</span></button>
+      ><span aria-hidden="true">Z</span><span class={`${icon("arrow-right", { size: "sm" })} ${ui({ textStyle: "caption", width: tokens.spacing[3], height: tokens.spacing[3] })}`} aria-hidden="true"></span><span aria-hidden="true">A</span></button>
     </div>
     <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
       <input
         aria-label="Filter"
-        {...s.FilterInput({ base: `${field({})} ${ui({ width: tokens.spacing[36], transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate })}` })}
+        {...s.FilterInput({ base: `${field({ size: "sm" })} ${ui({ width: tokens.spacing[36], transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate })}` })}
       />
       <button
         {...s.ClearFilter({
@@ -81,7 +81,7 @@ const s = asyncList({
     <div class={ui({ position: "relative", padding: tokens.spacing[1] })}>
       <div
         {...s.Progress({
-          base: ui({ pointerEvents: "none", position: "absolute", insetInline: 0, top: 0, height: tokens.spacing[1], transformOrigin: "left", scale: scale(0, 1), borderRadius: tokens.radius.full, backgroundColor: tokens.color.primary, transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+          base: ui({ pointerEvents: "none", position: "absolute", insetInline: 0, top: 0, height: tokens.spacing[1], transformOrigin: "left", scale: scale(0, 1), borderRadius: tokens.radius.full, backgroundColor: tokens.color.primary, transitionProperty: ["transform", "translate", "scale", "rotate"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
           loading: ui({ scale: scale(1, 1) }),
           sorting: ui({ scale: scale(1, 1) }),
         })}

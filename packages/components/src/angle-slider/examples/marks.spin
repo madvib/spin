@@ -18,8 +18,8 @@ const s = angleSlider({ value: "45", step: "10", ariaLabel: "Angle" });
         <span {...s.Marker({ value: row, diameter: true }, { base: ui({ position: "absolute", insetBlock: 0, left: "1/2", width: 2, translate: translateX(pct(-50)) }) })}>
           <span {...s.MarkerTick(row, {
             base: ui({ position: "absolute", insetInline: 0, top: pct(6), display: "block", height: pct(11), borderRadius: tokens.radius.full }),
-            overValue: "bg-border-strong",
-            underValue: "bg-semantic-success",
+            overValue: ui({ backgroundColor: tokens.color.border_strong }),
+            underValue: ui({ backgroundColor: tokens.color.semantic.success }),
             atValue: ui({ backgroundColor: tokens.color.primary }),
           })}></span>
         </span>

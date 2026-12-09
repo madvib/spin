@@ -16,7 +16,7 @@ import { tokens } from "spin/tokens";
 
 <div {...s.Root({ base: ui({ width: "full" }) })}>
   <div {...s.Dropzone({
-    base: ui({ display: "flex", cursor: "pointer", alignItems: "center", justifyContent: "between", gap: tokens.spacing[3], borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "dashed", backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[4], paddingBlock: tokens.spacing[3], transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+    base: cx(button({}), ui({ display: "flex", alignItems: "center", justifyContent: "between", gap: tokens.spacing[3], borderRadius: tokens.radius.lg, backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[4], paddingBlock: tokens.spacing[3], transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate })),
     dragging: ui({ borderColor: tokens.color.primary, backgroundColor: tokens.color.surface_raised }),
   })}>
     <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>

@@ -22,7 +22,7 @@ const s = colorPicker({
         <div class={ui({ position: "absolute", inset: 0, borderRadius: tokens.radius.md })}
           style="background-image: linear-gradient(to top, #000, rgba(0, 0, 0, 0))"></div>
       </div>
-      <div {...s.AreaThumb({ base: ui({ position: "absolute", height: tokens.spacing[4], width: tokens.spacing[4], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", borderColor: tokens.color.on_primary, boxShadow: tokens.shadow.lg }) })}></div>
+      <div {...s.AreaThumb({ base: ui({ position: "absolute", height: tokens.spacing[4], width: tokens.spacing[4], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, boxShadow: tokens.shadow.lg }) })}></div>
     </div>
     <div {...s.SwatchGroup({ base: ui({ display: "grid", gridTemplateColumns: 6, gap: tokens.spacing[2] }) })}>
       <button {...s.SwatchTrigger({ value: "#ef4444" }, { base: `${button({ tone: "bare" })} ${ui({ height: tokens.spacing[6], width: tokens.spacing[6], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border })}` })}></button>

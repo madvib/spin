@@ -1,7 +1,7 @@
 <script lang="ts">
 import { icon } from "spin/icons";
 import { button } from "@spinjs/components/primitives";
-import { outset, ui } from "@spinjs/components/styles";
+import { cx, outset, ui } from "@spinjs/components/styles";
 import { tokens } from "spin/tokens";
   import { fileUpload } from "../file-upload.presentation.ts";
 
@@ -10,7 +10,7 @@ import { tokens } from "spin/tokens";
 
 <div {...s.Root({ base: ui({ width: "full" }) })}>
   <div {...s.Dropzone({
-    base: ui({ display: "flex", cursor: "pointer", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: tokens.spacing[1], borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "dashed", backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[4], paddingBlock: tokens.spacing[6], textAlign: "center", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+    base: cx(button({}), ui({ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: tokens.spacing[1], borderRadius: tokens.radius.lg, backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[4], paddingBlock: tokens.spacing[6], textAlign: "center", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate })),
     dragging: ui({ borderColor: tokens.color.primary, backgroundColor: tokens.color.surface_raised }),
     focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
     disabled: ui({ cursor: "not-allowed", opacity: 0.5 }),

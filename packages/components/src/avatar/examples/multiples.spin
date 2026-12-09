@@ -17,7 +17,7 @@ import { tokens } from "spin/tokens";
         <img show={face1.src !== "" && face1.status !== "error"} draggable="false" {...face1.Image({ base: ui({ height: "full", width: "full", objectFit: "cover" }), visible: ui({ visibility: "visible" }), hidden: ui({ visibility: "invisible" }) })} />
         <span show={!face1.loaded} aria-hidden="true" {...face1.Fallback({ base: ui({ display: "grid", height: "full", width: "full", placeItems: "center" }), visible: ui({ visibility: "visible" }), hidden: ui({ visibility: "invisible" }) })}>U1</span>
       </span>
-      <span class={ui({ position: "absolute", bottom: 0, right: 0, height: tokens.spacing[5], width: tokens.spacing[5], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", borderColor: tokens.color.surface, backgroundColor: tokens.color.semantic.success })}></span>
+      <span class={ui({ position: "absolute", bottom: 0, right: 0, height: tokens.spacing[5], width: tokens.spacing[5], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.semantic.success })}></span>
     </div>
   </div>
   <div class={ui({ display: "flex", flexDirection: "column", alignItems: "center", gap: tokens.spacing[2] })}>
@@ -26,7 +26,7 @@ import { tokens } from "spin/tokens";
         <img show={face2.src !== "" && face2.status !== "error"} draggable="false" {...face2.Image({ base: ui({ height: "full", width: "full", objectFit: "cover" }), visible: ui({ visibility: "visible" }), hidden: ui({ visibility: "invisible" }) })} />
         <span show={!face2.loaded} aria-hidden="true" {...face2.Fallback({ base: ui({ display: "grid", height: "full", width: "full", placeItems: "center" }), visible: ui({ visibility: "visible" }), hidden: ui({ visibility: "invisible" }) })}>U2</span>
       </span>
-      <span class={ui({ position: "absolute", bottom: 0, right: 0, height: tokens.spacing[5], width: tokens.spacing[5], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", borderColor: tokens.color.surface, backgroundColor: tokens.color.semantic.warning })}></span>
+      <span class={ui({ position: "absolute", bottom: 0, right: 0, height: tokens.spacing[5], width: tokens.spacing[5], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.semantic.warning })}></span>
     </div>
   </div>
   <div class={ui({ display: "flex", flexDirection: "column", alignItems: "center", gap: tokens.spacing[2] })}>
@@ -35,7 +35,7 @@ import { tokens } from "spin/tokens";
         <img show={face3.src !== "" && face3.status !== "error"} draggable="false" {...face3.Image({ base: ui({ height: "full", width: "full", objectFit: "cover" }), visible: ui({ visibility: "visible" }), hidden: ui({ visibility: "invisible" }) })} />
         <span show={!face3.loaded} aria-hidden="true" {...face3.Fallback({ base: ui({ display: "grid", height: "full", width: "full", placeItems: "center" }), visible: ui({ visibility: "visible" }), hidden: ui({ visibility: "invisible" }) })}>U3</span>
       </span>
-      <span class={ui({ position: "absolute", bottom: 0, right: 0, height: tokens.spacing[5], width: tokens.spacing[5], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", borderColor: tokens.color.surface, backgroundColor: tokens.color.semantic.error })}></span>
+      <span class={ui({ position: "absolute", bottom: 0, right: 0, height: tokens.spacing[5], width: tokens.spacing[5], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.semantic.error })}></span>
     </div>
   </div>
   <div class={ui({ display: "flex", flexDirection: "column", alignItems: "center", gap: tokens.spacing[2] })}>
@@ -44,7 +44,7 @@ import { tokens } from "spin/tokens";
         <img show={face4.src !== "" && face4.status !== "error"} draggable="false" {...face4.Image({ base: ui({ height: "full", width: "full", objectFit: "cover" }), visible: ui({ visibility: "visible" }), hidden: ui({ visibility: "invisible" }) })} />
         <span show={!face4.loaded} aria-hidden="true" {...face4.Fallback({ base: ui({ display: "grid", height: "full", width: "full", placeItems: "center" }), visible: ui({ visibility: "visible" }), hidden: ui({ visibility: "invisible" }) })}>U4</span>
       </span>
-      <span class={ui({ position: "absolute", bottom: 0, right: 0, height: tokens.spacing[5], width: tokens.spacing[5], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", borderColor: tokens.color.surface, backgroundColor: tokens.color.surface_sunken })}></span>
+      <span class={ui({ position: "absolute", bottom: 0, right: 0, height: tokens.spacing[5], width: tokens.spacing[5], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_sunken })}></span>
     </div>
   </div>
 </div>

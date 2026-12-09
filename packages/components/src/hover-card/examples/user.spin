@@ -22,7 +22,7 @@ const ctl = hoverCard();
           class={ui({ display: "grid", height: tokens.spacing[12], width: tokens.spacing[12], flexShrink: 0, placeItems: "center", borderRadius: tokens.radius.full, backgroundColor: tokens.color.primary, textStyle: "lead", color: tokens.color.on_primary })}
           aria-hidden="true">JD</span>
         <div class={ui({ minWidth: 0, flex: 1 })}>
-          <h3>John Doe</h3>
+          <h3 class={ui({ fontFamily: tokens.element.h3.type.family, fontSize: tokens.element.h3.type.size, fontWeight: tokens.element.h3.type.weight, letterSpacing: tokens.element.h3.type.tracking, lineHeight: tokens.element.h3.type.leading })}>John Doe</h3>
           <p class={ui({ color: tokens.color.text_muted })}>@johndoe</p>
         </div>
         <button class={button({ size: "sm" })}>Follow</button>
