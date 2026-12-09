@@ -194,7 +194,7 @@ Options for init:
   --root <dir>           the project root (default: the current directory)
   --name <name>          the first theme's file stem (default: default)
   --language <language>  minimal | editorial | material | neobrutalist | neumorphic | glassmorphic (default: editorial)
-  --bundler <bundler>    vite | rspack | webpack | rollup | rolldown | esbuild | bun | unocss (default: detected)
+  --bundler <bundler>    vite | rspack | webpack | rollup | rolldown | esbuild | bun (default: detected)
   --prefix <prefix>      custom-element prefix for project components
   --vendor               vendor the full design language text instead of a sparse document
   --linter <linter>      oxlint | eslint | none (default: detected, else oxlint)
@@ -1375,7 +1375,7 @@ async function runPrimitive(
 ): Promise<number> {
   // Subcommand handlers load heavy preset/server/api modules lazily so `spin --help` stays instant.
   const { resolveSpinClient } = await import("../api/index.ts");
-  const { PRIMITIVE_SHEETS } = await import("@spinjs/preset");
+  const { PRIMITIVE_SHEETS } = await import("@spinjs/primitives/sheets");
   const { expandPrimitivesEntry, listProjectPrimitives, readConfiguration } =
     await import("@spinjs/server/project");
   const root = command.root ?? process.cwd();

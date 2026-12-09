@@ -14,8 +14,8 @@ import {
   primitiveCustomTags,
   PRIMITIVE_SHEETS,
   transformSheetToClassMode,
-} from "@spinjs/preset";
-import { componentExamples } from "@spinjs/preset";
+} from "@spinjs/primitives/sheets";
+import { componentExamples } from "@spinjs/primitives/fixtures";
 import { describeRecipeCatalog } from "@spinjs/spinnaret";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { ELEMENT_ROLES } from "@spinjs/theme";

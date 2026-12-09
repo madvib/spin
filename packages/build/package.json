@@ -2,11 +2,10 @@
   "dependencies": {
     "@spinjs/components": "workspace:*",
     "@spinjs/diagnostics": "workspace:*",
-    "@spinjs/preset": "workspace:*",
     "@spinjs/server": "workspace:*",
     "@spinjs/theme": "workspace:*",
-    "@unocss/core": "66.10.5",
-    "unplugin": "^3.4.0"
+    "unplugin": "^3.4.0",
+    "@spinjs/primitives": "workspace:*"
   },
   "description": "The build stages: components stage, strict gate, content scan, and the cross-theme report.",
   "exports": {

@@ -10,7 +10,9 @@
  */
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
-import { examplesFor, primitiveContracts, SECTIONS } from "@spinjs/preset";
+import { primitiveContracts } from "@spinjs/primitives/sheets";
+import { examplesFor } from "@spinjs/primitives/fixtures";
+import { RECIPE_SECTIONS } from "@spinjs/spinnaret/organization";
 import { BASE_ROLES } from "@spinjs/theme";
 import { COMPONENT_GROUPS, DOCS_GROUPS } from "./nav.ts";
 import actionsMd from "../content/actions.md?raw";
@@ -100,7 +102,7 @@ function buildIndex(): readonly SearchEntry[] {
       });
     }
   }
-  for (const section of SECTIONS) {
+  for (const section of RECIPE_SECTIONS) {
     out.push({
       title: section.title,
       subtitle: section.blurb,

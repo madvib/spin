@@ -463,7 +463,6 @@
   "devDependencies": {
     "@spinjs/dev": "workspace:*",
     "@types/react": "^19.0.0",
-    "@unocss/core": "66.10.5",
     "linkedom": "^0.18.0"
   },
   "peerDependencies": {
@@ -472,8 +471,14 @@
     "linkedom": "^0.18.0"
   },
   "peerDependenciesMeta": {
-    "react": { "optional": true },
-    "solid-js": { "optional": true },
-    "linkedom": { "optional": true }
+    "react": {
+      "optional": true
+    },
+    "solid-js": {
+      "optional": true
+    },
+    "linkedom": {
+      "optional": true
+    }
   }
 }

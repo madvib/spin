@@ -38,14 +38,32 @@
       "@spinjs/primitives/definitions": [
         "./packages/primitives/src/definitions.ts"
       ],
+      "@spinjs/primitives/fixtures": [
+        "./packages/primitives/src/fixtures/index.ts"
+      ],
+      "@spinjs/primitives/sheets": [
+        "./packages/primitives/src/sheets/index.ts"
+      ],
+      "@spinjs/primitives/elements": [
+        "./packages/primitives/src/elements.d.ts"
+      ],
+      "@spinjs/primitives/elements/react": [
+        "./packages/primitives/src/elements-react.d.ts"
+      ],
+      "@spinjs/primitives/elements/solid": [
+        "./packages/primitives/src/elements-solid.d.ts"
+      ],
+      "@spinjs/primitives/elements/solid2": [
+        "./packages/primitives/src/elements-solid2.d.ts"
+      ],
+      "@spinjs/primitives/elements/svelte": [
+        "./packages/primitives/src/elements-svelte.d.ts"
+      ],
+      "@spinjs/primitives/elements/vue": [
+        "./packages/primitives/src/elements-vue.d.ts"
+      ],
       "@spinjs/primitives/*": [
         "./packages/primitives/src/primitives/*"
-      ],
-      "@spinjs/preset": [
-        "./packages/preset/src/index.ts"
-      ],
-      "@spinjs/preset/*": [
-        "./packages/preset/src/*"
       ],
       "@spinjs/server": [
         "./packages/server/src/index.ts"
@@ -61,15 +79,6 @@
       ],
       "@spinjs/dev": [
         "./packages/dev/src/plugin/plugin.ts"
-      ],
-      "@spinjs/dev/preset": [
-        "./packages/dev/src/preset.ts"
-      ],
-      "@spinjs/dev/preset/css": [
-        "./packages/dev/src/preset-css.ts"
-      ],
-      "@spinjs/dev/preset/elements": [
-        "./packages/dev/src/elements.d.ts"
       ],
       "@spinjs/dev/elements": [
         "./packages/dev/src/elements.d.ts"

@@ -14,13 +14,9 @@
 import type { Dirent, Stats } from "node:fs";
 import { readdir, readFile, stat } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
-import { validateThemedCss } from "@spinjs/preset";
+import { validateThemedCss } from "@spinjs/primitives/sheets";
 import { cachedIntegration } from "@spinjs/server/project";
 import { DEFAULT_SEMANTIC_OPTIONS, type SemanticOptions } from "./core.ts";
-import {
-  candidatesIn,
-  warmVocabulary,
-} from "./generated.ts";
 import { factsForFile, forgetFacts, isFileInScope, judgedRoot, rootOf, themesRootOf } from "./provider.ts";
 import {
   type Diagnostic,
@@ -264,7 +260,7 @@ async function serviceAnswers(files: readonly string[]): Promise<EngineAnswers> 
  * The vocabulary of the files' own projects, before they are judged.
  */
 async function warmFiles(files: readonly string[], view: LintView): Promise<void> {
-  const { cachedIntegration, loadSpinIntegration } = await import("@spinjs/server/project");
+  const { loadSpinIntegration } = await import("@spinjs/server/project");
   const byRoot = new Map<string, string[]>();
   for (const file of files) {
     const root = judgedRoot(file);
@@ -272,16 +268,9 @@ async function warmFiles(files: readonly string[], view: LintView): Promise<void
     list.push(file);
     byRoot.set(root, list);
   }
-  for (const [root, group] of byRoot) {
-    if (root !== "") {
-      await loadSpinIntegration(root);
-      forgetFacts(root);
-    }
-    const classes = await candidatesIn(group, (file) => stagedText(view, file));
-    const loaded = root === "" ? undefined : cachedIntegration(root);
-    const usesModule = loaded !== undefined && (loaded.source === "module" || loaded.source === "explicit");
-    if (classes.size === 0) continue;
-    await warmVocabulary(root, classes);
+  for (const root of byRoot.keys()) {
+    if (root === "") continue;
+    await loadSpinIntegration(root);
     forgetFacts(root);
   }
 }

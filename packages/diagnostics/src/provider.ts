@@ -22,7 +22,6 @@ import {
 } from "@spinjs/server/project";
 import type { Facts } from "./core.ts";
 import { projectFacts } from "./project-vocabulary.ts";
-import { vocabularyOf } from "./generated.ts";
 import {
   findProjectRootIn,
   projectPrimitiveClasses,
@@ -122,15 +121,13 @@ export function factsForFile(filename: string, answers?: EngineAnswers): Facts {
   const loaded = root === "" ? undefined : cachedIntegration(root);
   const usesModule = loaded !== undefined && (loaded.source === "module" || loaded.source === "explicit");
   const themesRoot = themesRootOf(filename);
-  const vocabState = vocabularyOf(root) !== undefined ? "v" : "0";
   const integrationTag = usesModule ? `i:${loaded.file ?? "explicit"}` : "d";
-  const key = `${root}\u0000${themesRoot}\u0000${vocabState}\u0000${integrationTag}`;
+  const key = `${root}\u0000${themesRoot}\u0000${integrationTag}`;
   const cached = factsByRoot.get(key);
   if (cached !== undefined) return cached;
   // The project's own primitive sheets are vocabulary too: a class
   // `spin/primitives/*.css` claims is a class the build generates.
   const generated = new Set<string>([
-    ...vocabularyOf(root) ?? [],
     ...projectPrimitiveClasses(root),
   ]);
 

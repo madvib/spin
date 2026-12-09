@@ -1,7 +1,7 @@
 {
   "name": "@spinjs/dev",
   "version": "0.3.1",
-  "description": "The Spin toolchain: bundler plugins, UnoCSS preset, theme engine, Studio, CLI, LSP, lints, and MCP server.",
+  "description": "The Spin toolchain: bundler plugins, theme engine, Studio, CLI, LSP, lints, and MCP server.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -27,14 +27,6 @@
     "./vite": {
       "types": "./src/plugin/plugin.ts",
       "default": "./src/plugin/plugin.ts"
-    },
-    "./preset": {
-      "types": "./src/preset.ts",
-      "default": "./src/preset.ts"
-    },
-    "./preset/css": {
-      "types": "./src/preset-css.ts",
-      "default": "./src/preset-css.ts"
     },
     "./preset/elements": {
       "types": "./src/elements.d.ts"
@@ -141,14 +133,6 @@
       "./vite": {
         "types": "./dist/plugin/plugin.d.ts",
         "default": "./dist/plugin/plugin.js"
-      },
-      "./preset": {
-        "types": "./dist/preset.d.ts",
-        "default": "./dist/preset.js"
-      },
-      "./preset/css": {
-        "types": "./dist/preset-css.d.ts",
-        "default": "./dist/preset-css.js"
       },
       "./preset/elements": {
         "types": "./dist/elements.d.ts"
@@ -263,11 +247,6 @@
     "@orpc/client": "catalog:",
     "@orpc/contract": "catalog:",
     "@orpc/server": "catalog:",
-    "@unocss/core": "66.10.5",
-    "@unocss/preset-icons": "66.10.5",
-    "@unocss/preset-wind4": "66.10.5",
-    "@unocss/transformer-directives": "66.10.5",
-    "@unocss/transformer-variant-group": "66.10.5",
     "hono": "^4.13.13",
     "oxc-parser": "^0.126.0",
     "postcss": "^8.5.32",
@@ -282,15 +261,11 @@
     "@modelcontextprotocol/client": "2.4.0",
     "@spinjs/build": "workspace:*",
     "@spinjs/diagnostics": "workspace:*",
-    "@spinjs/preset": "workspace:*",
     "@spinjs/primitives": "workspace:*",
     "@spinjs/server": "workspace:*",
     "@spinjs/spinnaret": "workspace:*",
     "@spinjs/theme": "workspace:*",
     "@types/react": "^19.0.0",
-    "@unocss/core": "66.10.5",
-    "@unocss/preset-attributify": "66.10.5",
-    "@unocss/preset-tagify": "66.10.5",
     "eslint": "^9.39.4",
     "magic-string": "^1.4.1",
     "solid-js": "^1.9.3"

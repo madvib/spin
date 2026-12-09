@@ -5,7 +5,7 @@ import { createEffect, createSignal, onCleanup } from "solid-js";
 import type { JSX } from "solid-js";
 import { mode, theme } from "@spinjs/kit";
 import { designLanguages, generateCss, isDesignLanguage, parseTokens } from "@spinjs/theme";
-import { ui } from "@spinjs/spinnaret/runtime";
+import { rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 
 export interface ExamplePreviewProps {
@@ -74,7 +74,7 @@ export function ExamplePreview(props: ExamplePreviewProps): JSX.Element {
   return (
     <div
       class={`relative w-full overflow-hidden rounded-lg border bg-surface shadow-sm ${
-        props.height ?? "h-[24rem]"
+        props.height ?? ui({ height: rem(24) })
       }`}
     >
       <iframe

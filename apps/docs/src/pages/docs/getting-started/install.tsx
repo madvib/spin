@@ -85,18 +85,6 @@ const bundlerList = (): readonly BundlerTab[] => [
     code: GETTING_STARTED_SNIPPETS.bun,
     note: <>Compiles theme styles and project components for Bun bundler builds.</>,
   },
-  {
-    id: "unocss",
-    name: "UnoCSS",
-    file: "uno.config.ts",
-    code: GETTING_STARTED_SNIPPETS.unocss,
-    note: (
-      <>
-        Stylesheet-only preset for an existing UnoCSS setup. Pass the brand theme document directly
-        to <code class={ui({ textStyle: "code" })}>spinPreset</code>.
-      </>
-    ),
-  },
 ];
 
 function BundlerPicker(): JSX.Element {
@@ -240,8 +228,7 @@ export default function Install(): JSX.Element {
       <Section id="wire" title="2. Let init write the plugin for your bundler">
         <p class={ui({ maxWidth: ch(65) })}>
           <code class={ui({ textStyle: "code" })}>npx spin init</code> detects your bundler and writes the plugin wiring for you. Use
-          the picker below when you are configuring a bundler by hand or adding Spin to an existing
-          UnoCSS setup.
+          the picker below when you are configuring a bundler by hand.
         </p>
         <p class={ui({ maxWidth: ch(65) })}>
           For Bun or esbuild, init writes <code class={ui({ textStyle: "code" })}>spin.config.ts</code> exporting a{" "}

@@ -13,9 +13,7 @@
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
-import type { ThemeDocument } from "@spinjs/theme";
 import { applyFixes, type Diagnostic } from "./engine.ts";
-import { readProjectThemes } from "./project.ts";
 import { RULE_NAMES, type RuleName, RULES } from "./rules.ts";
 import { DISK, lintFiles, type LintOptions } from "./service.ts";
 

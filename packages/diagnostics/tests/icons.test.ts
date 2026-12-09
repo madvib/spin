@@ -7,8 +7,7 @@ import { Linter } from "eslint";
 import eslintPlugin from "../src/eslint.ts";
 import { checkClosedVocabulary, type ClassFacts, type Facts } from "../src/core.ts";
 import { fallbackAnswers } from "../src/engine-types.ts";
-import { factsForFile, forgetFacts, judgedRoot } from "../src/provider.ts";
-import { candidatesIn, warmVocabulary } from "../src/generated.ts";
+import { factsForFile } from "../src/provider.ts";
 
 /**
  * A brand that declares its icon set holds icon classes to it.
@@ -51,11 +50,9 @@ function reported(facts: Facts, classes: string): string[] {
   );
 }
 
-/** The facts for a project's page, warmed the way the service warms. */
+/** The facts for a project's page. */
 async function factsOf(root: string): Promise<Facts> {
   const file = join(root, "src", "page.tsx");
-  await warmVocabulary(judgedRoot(file), await candidatesIn([file]));
-  forgetFacts(judgedRoot(file));
   return factsForFile(file, fallbackAnswers());
 }
 

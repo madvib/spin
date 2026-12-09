@@ -1,1 +1,1 @@
-import "@spinjs/preset/elements/vue";
+import "@spinjs/primitives/elements/vue";

@@ -3,7 +3,7 @@
  */
 import type { JSX } from "solid-js";
 import { A } from "@solidjs/router";
-import { PRIMITIVE_SHEETS } from "@spinjs/preset";
+import { PRIMITIVE_SHEETS } from "@spinjs/primitives/sheets";
 import { Code, PageHeader, Section, Specimen } from "../../../ui/index.ts";
 import { PRIMITIVES_SNIPPETS as SNIPS } from "./primitives.snippets.ts";
 import { ch, ui } from "@spinjs/spinnaret/runtime";

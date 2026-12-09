@@ -14,7 +14,7 @@ import "@spinjs/components/pagination/examples/basic.spin";
 import "@spinjs/components/steps/examples/basic.spin";
 import "@spinjs/components/angle-slider/examples/basic.spin";
 import "@spinjs/components/date-input/examples/basic.spin";
-import { primitiveContracts, primitiveElements } from "@spinjs/preset";
+import { primitiveContracts, primitiveElements } from "@spinjs/primitives/sheets";
 import {
   Mark,
   type MarkPluckEvent,

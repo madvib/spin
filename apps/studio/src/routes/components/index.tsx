@@ -3,7 +3,7 @@
 import { createEffect, createMemo, createSignal, For, Match, Switch } from "solid-js";
 import { A, useLocation } from "@solidjs/router";
 import { COMPONENT_ICONS } from "@spinjs/components";
-import { primitiveElements } from "@spinjs/preset";
+import { primitiveElements } from "@spinjs/primitives/sheets";
 import { displayComponentName, unifiedComponentGroups } from "../../lib/primitives.ts";
 import { library } from "../../lib/store.ts";
 import { Marker } from "../../components/Concern.tsx";

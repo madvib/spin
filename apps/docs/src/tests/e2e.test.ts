@@ -10,7 +10,7 @@ import { build } from "vite";
 import { run as runSpin } from "../../../../packages/dev/src/cli/main.ts";
 import { GETTING_STARTED_SNIPPETS } from "../pages/docs/getting-started/getting-started.snippets.ts";
 import { firefox, type Browser, type Page } from "playwright-core";
-import { PRIMITIVE_SHEETS } from "@spinjs/preset";
+import { PRIMITIVE_SHEETS } from "@spinjs/primitives/sheets";
 import { DOCS_GROUPS, TOP_SECTIONS } from "../shell/nav.ts";
 
 const PORT = Number(process.env.DOCS_PORT ?? "5221");
@@ -304,10 +304,10 @@ describe("bundler picker", () => {
       expect(await rspack.evaluate((element) => element === document.activeElement)).toBe(true);
       expect(await page.locator("main pre").nth(1).innerText()).toContain("spin.rspack()");
       await page.keyboard.press("End");
-      expect(await tabs.getByRole("tab", { name: "UnoCSS" }).getAttribute("aria-selected")).toBe(
+      expect(await tabs.getByRole("tab", { name: "Bun" }).getAttribute("aria-selected")).toBe(
         "true",
       );
-      expect(await page.locator("main pre").nth(1).innerText()).toContain("spinPreset");
+      expect(await page.locator("main pre").nth(1).innerText()).toContain("spin.bun()");
     } finally {
       await page.close();
     }
@@ -406,7 +406,6 @@ describe("bundler picker", () => {
     "Rolldown",
     "esbuild",
     "Bun",
-    "UnoCSS",
   ] as const;
   for (const href of ["/docs/getting-started/install"] as const) {
     test(`${href} switches between all 8 bundlers`, async () => {
@@ -419,9 +418,6 @@ describe("bundler picker", () => {
         await tablist.getByRole("tab", { name }).click();
         const code = await page.locator("main pre").nth(1).innerText();
         expect(code.length).toBeGreaterThan(0);
-        if (name === "UnoCSS") {
-          expect(code).toContain("spinPreset");
-        }
         seen.add(name);
       }
       expect([...seen].sort()).toEqual([...TABS].sort());

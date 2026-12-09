@@ -6,18 +6,19 @@
  * selection changes; no compiler, workspace, or embed runs in a preview.
  *
  * Memory is the design constraint. Every step runs in its own process under an
- * address-space cap, no step imports a module it does not use, and the
- * stylesheet is generated from the handful of class names the subjects carry
- * rather than from a scanned source tree: feeding a whole examples corpus to
- * the generator is what took this box down.
+ * address-space cap, and no step imports a module it does not use.
+ *
+ * `public/examples/examples.css` is FROZEN: the subjects still wear string
+ * classes, and no generator compiles strings anymore. If the subjects
+ * change, convert them to typed calls and rebuild their stylesheet from
+ * the recipe pipeline — or regenerate this file's CSS by hand.
  *
  * Usage: `bun run tooling/build-examples.ts [--only=<step>]`.
  */
 import { spawnSync } from "node:child_process";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { build } from "vite";
-import { SUBJECT_HTML } from "../examples/shared.ts";
 
 const docs = resolve(import.meta.dirname, "..");
 const repo = resolve(docs, "../..");
@@ -110,31 +111,7 @@ async function buildFramework(name: Framework): Promise<void> {
   }
 }
 
-/** Raw markup across all subjects so element, attribute, and class extractors all run. */
-function candidates(): string {
-  return Object.values(SUBJECT_HTML).join("\n");
-}
-
-async function writeCss(): Promise<void> {
-  const [{ createGenerator }, { spinPreset, SPIN_CSS_LAYERS }, { designLanguages }, list] =
-    await Promise.all([
-      import("@unocss/core"),
-      import("@spinjs/preset"),
-      import("@spinjs/theme"),
-      candidates(),
-    ]);
-  const generator = await createGenerator({
-    presets: [spinPreset({ themes: designLanguages })],
-    outputToCssLayers: SPIN_CSS_LAYERS,
-  });
-  const generated = await generator.generate(list, {
-    preflights: true,
-  });
-  await writeFile(resolve(out, "examples.css"), generated.css);
-}
-
 const steps: Record<string, () => Promise<void>> = {
-  css: writeCss,
   ...Object.fromEntries(
     (Object.keys(frameworks) as Framework[]).map((name) => [
       name,

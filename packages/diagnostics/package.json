@@ -3,10 +3,9 @@
   "dependencies": {
     "oxc-parser": "^0.126.0",
     "@spinjs/components": "workspace:*",
-    "@spinjs/preset": "workspace:*",
     "@spinjs/server": "workspace:*",
     "@spinjs/theme": "workspace:*",
-    "@unocss/core": "66.10.5"
+    "@spinjs/primitives": "workspace:*"
   },
   "exports": {
     ".": {

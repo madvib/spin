@@ -1,12 +1,8 @@
 /**
- * The components over RPC — never by importing the preset.
+ * The components over RPC — never by importing the library.
  *
- * The studio used to import `@spinjs/preset/rules/primitives/manifest.ts`
- * directly, which shipped the whole domain into the browser bundle and meant
- * the studio's component pages described the library rather than read it:
- * four pages of hand-written markup, none of it the ledger. Every consumer
- * reads the same `components.list`, so there is one answer to "what are the
- * button examples" and it lives with the rules.
+ * Every consumer reads the same `components.list`, so there is one answer
+ * to "what are the button examples" and it lives with the rules.
  */
 
 import { icon } from "spin/icons";

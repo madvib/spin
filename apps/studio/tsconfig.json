@@ -49,17 +49,8 @@
       "@spinjs/diagnostics": [
         "../../packages/diagnostics/src/index.ts"
       ],
-      "@spinjs/preset": [
-        "../../packages/preset/src/index.ts"
-      ],
       "@spinjs/theme/base": [
         "../../packages/theme/src/base/index.ts"
-      ],
-      "@spinjs/preset/elements": [
-        "../../packages/preset/src/elements.d.ts"
-      ],
-      "@spinjs/preset/elements/solid": [
-        "../../packages/preset/src/elements-solid.d.ts"
       ],
       "@spinjs/build": [
         "../../packages/build/src/index.ts"

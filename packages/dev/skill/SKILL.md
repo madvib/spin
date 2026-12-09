@@ -19,7 +19,6 @@ primitives, and components spend it. Markup never repaints the design system.
   do not begin by inventing DTCG JSON.
 - Use `@spinjs/dev/design-system` for the built-in system or
   `createDesignSystem(manifest)` for a custom package.
-- Static shortcuts live in `spin/shortcuts.json`.
 - `spin/styles.css` is the import manifest. It selects reset, theme, primitives,
   utilities, and local primitive sheets; authored rules belong in
   `spin/primitives/*.css`.

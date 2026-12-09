@@ -33,7 +33,7 @@ import {
 
 /**
  * The slice of a dev server the overlay lifecycle touches. Structural, so
- * `@spinjs/preset` keeps no bundler dependency and the hook stays portable
+ * the stage keeps no bundler dependency and the hook stays portable
  * across unplugin's targets.
  */
 export interface DevServer {

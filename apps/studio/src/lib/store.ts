@@ -669,7 +669,7 @@ export function setThemeTextFor(
 ): boolean {
   const refused = editRefusal(docs()[name] ?? seed(name) ?? "", next, touched);
   // The rule is the theme's, not the studio's: the same judgement
-  // `spinPreset` applies when it generates, so the two cannot disagree.
+  // The build applies the same judgement when it generates, so the two cannot disagree.
   // What is refused is the edit that BREAKS the theme — a problem the
   // document already had is the author's to repair, and the studio is where
   // they repair it.

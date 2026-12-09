@@ -171,7 +171,7 @@ test("unsaved classes are resolved before the editor reports unknown classes", a
           uri,
           languageId: "typescriptreact",
           version: 1,
-          text: 'export const App = () => <span className="w-[137px] zzz-unsaved-typo" />;',
+          text: 'export const App = () => <span className="flex zzz-unsaved-typo" />;',
         },
       },
     ]]);

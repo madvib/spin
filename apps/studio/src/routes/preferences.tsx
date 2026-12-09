@@ -42,7 +42,7 @@ export default function PreferencesPage() {
               <code
                 class={ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}
               >
-                {project()?.wired ? "spinPreset wired" : "not wired"}
+                {project()?.wired ? "spin wired" : "not wired"}
               </code>
             </div>
             <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>

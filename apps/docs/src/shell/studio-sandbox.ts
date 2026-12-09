@@ -6,7 +6,8 @@
  * `/studio` boots and edits live on static hosts (Cloudflare Pages) with no
  * Node daemon.
  */
-import { componentExamples, primitiveComponents } from "@spinjs/preset";
+import { primitiveComponents } from "@spinjs/primitives/sheets";
+import { componentExamples } from "@spinjs/primitives/fixtures";
 import {
   demoPalettes,
   demoSpacings,

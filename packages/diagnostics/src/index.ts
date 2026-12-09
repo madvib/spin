@@ -17,9 +17,9 @@
  * `./service.ts`, and it is the same core underneath.
  *
  * What each rule needs to know about the vocabulary comes from
- * `@spinjs/theme` and `@spinjs/preset` rather than being duplicated here, so a
- * rename cannot leave the gate enforcing a vocabulary that no longer
- * exists.
+ * `@spinjs/theme` and the frozen vocabulary rather than being duplicated
+ * here, so a rename cannot leave the gate enforcing a vocabulary that no
+ * longer exists.
  */
 
 import { RULES } from "./rules.ts";
@@ -48,8 +48,8 @@ export {
   type OracleVocabulary,
   THEME_STYLE_PROPERTIES,
 } from "./vocabulary.ts";
-export { findProjectRoot, readProjectThemes } from "./project.ts";
-export { factsForFile, isComponentFile, isFileInScope, rootOf } from "./provider.ts";
+export { findProjectRoot, readProjectThemes, readProjectThemesAt } from "./project.ts";
+export { factsForFile, isComponentFile, isFileInScope, rootOf, themesRootOf } from "./provider.ts";
 export { decisionOf, type Tier, TIER_BY_GROUP, tierInPlace, tiersForFamilies } from "./tiers.ts";
 export {
   checkUtilitiesZone,

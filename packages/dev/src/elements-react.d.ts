@@ -1,1 +1,1 @@
-import "@spinjs/preset/elements/react";
+import "@spinjs/primitives/elements/react";

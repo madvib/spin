@@ -1154,7 +1154,7 @@ const closedVocabulary: GateRule = {
           data: { cls: interpolated },
           position: base.position,
           remedy:
-            "Spell full class names in static branches (`cond ? \"bg-primary\" : \"bg-surface\"`) so UnoCSS can extract them.",
+            "Spell full class names in static branches (`cond ? \"bg-primary\" : \"bg-surface\"`) so the build can see them.",
         });
       }
       report(context, node, findings);

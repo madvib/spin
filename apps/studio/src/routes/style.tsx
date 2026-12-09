@@ -870,10 +870,11 @@ function StackFigure(props: { rows: readonly TokenRow[] }) {
                   {stepOf(row.path)}
                 </span>
                 <span
-                  class={`
-                    type-code tabular-nums
-                    ${isWinner() ? "text-on-primary" : "text-muted"}
-                  `}
+                  class={ui({
+                    textStyle: "code",
+                    fontVariantNumeric: "tabular-nums",
+                    color: isWinner() ? tokens.color.on_primary : tokens.color.text_muted,
+                  })}
                 >
                   {row.value}
                 </span>

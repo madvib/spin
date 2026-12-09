@@ -29,15 +29,44 @@
     "./*": {
       "default": "./src/primitives/*.ts",
       "types": "./src/primitives/*.ts"
+    },
+    "./sheets": {
+      "default": "./src/sheets/index.ts",
+      "types": "./src/sheets/index.ts"
+    },
+    "./elements": {
+      "types": "./src/elements.d.ts"
+    },
+    "./elements/react": {
+      "types": "./src/elements-react.d.ts"
+    },
+    "./elements/solid": {
+      "types": "./src/elements-solid.d.ts"
+    },
+    "./elements/solid2": {
+      "types": "./src/elements-solid2.d.ts"
+    },
+    "./elements/svelte": {
+      "types": "./src/elements-svelte.d.ts"
+    },
+    "./elements/vue": {
+      "types": "./src/elements-vue.d.ts"
     }
   },
   "scripts": {
     "test": "bun test src/",
     "lint": "bunx oxlint@1.85.0 --config ../../.oxlintrc.json src/",
-    "fmt": "bunx oxfmt@0.78.0 --write ."
+    "fmt": "bunx oxfmt@0.78.0 --write .",
+    "codegen": "bun run src/sheets/codegen.ts"
   },
   "dependencies": {
     "@spinjs/spinnaret": "workspace:*",
-    "@spinjs/theme": "workspace:*"
+    "@spinjs/theme": "workspace:*",
+    "postcss": "^8.5.32",
+    "postcss-selector-parser": "^7.2.1",
+    "postcss-value-parser": "^4.2.0"
+  },
+  "devDependencies": {
+    "solid-js": "1.9.19"
   }
 }

@@ -6,19 +6,14 @@ import { tokens } from "@spinjs/theme/tokens";
  * styles it.
  *
  * An icon's size is a token a theme decides, not a number someone wrote
- * down: `icon-sm`, `icon-md` and `icon-lg` spend `icon.sm`, `icon.md` and
- * `icon.lg` from the theme's `icon` group — dimensions a theme states in `em`,
- * so a size step scales with the control it sits in rather than pinning the
- * glyph to one absolute length. The size is a font-size, and that is forced
- * by the layers: the glyph these classes size is an icon class from
- * `@unocss/preset-icons`, which sizes itself `1em` in the `icons` layer — a
- * layer the `primitives` layer cannot beat at equal specificity, so a width
- * or height stated here would be dead the moment an icon class is present.
- * `font-size` is the one lever that reaches it. `icon-md` is the default
- * restated as a class: the button's slot already spends `icon.md`, so
- * writing it changes nothing until a theme says otherwise. Every class used
- * here resolves against the preset's own catalog; the self-resolution test
- * fails the suite if an example demonstrates what the package cannot do.
+ * down: the `sm`/`md`/`lg` steps spend `icon.sm`, `icon.md` and `icon.lg`
+ * from the theme's `icon` group — dimensions a theme states in `em`, so a
+ * size step scales with the control it sits in rather than pinning the
+ * glyph to one absolute length. `md` is the default restated: the button's
+ * slot already spends `icon.md`, so writing it changes nothing until a
+ * theme says otherwise. Every call used here compiles against the recipes
+ * engine; the emit test fails the suite if an example demonstrates what
+ * the package cannot do.
  */
 import type { ClassDoc } from "./example.ts";
 

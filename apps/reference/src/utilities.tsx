@@ -14,7 +14,7 @@
 
 import { createMemo, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
-import { SECTIONS } from "@spinjs/preset";
+import { RECIPE_SECTIONS } from "@spinjs/spinnaret/organization";
 import { animate, neg, pct, rem, translateX, ui, vh } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import {
@@ -1344,7 +1344,7 @@ export const SECTION_COUNTS: Readonly<Record<string, number>> = {
   typography: STYLES.length + 9,
   borders: 3 + RADII.length + SHADOWS.length + 1,
   effects: OPACITIES.length + CURSORS.length + 3,
-  transitions: 3 + DURATIONS.length + EASINGS.length + 1,
+  motion: 3 + DURATIONS.length + EASINGS.length + 1,
 };
 
 /* ──────────────────────────────────────────────────────────────────────────
@@ -1359,7 +1359,7 @@ const SECTION_BODY: Readonly<Record<string, () => JSX.Element>> = {
   typography: TypographySection,
   borders: BordersSection,
   effects: EffectsSection,
-  transitions: TransitionsSection,
+  motion: TransitionsSection,
 };
 
 /** Blurbs where this side's content diverges from the preset's organization. */
@@ -1368,7 +1368,7 @@ const BLURB_OVERRIDES: Readonly<Record<string, string>> = {
 };
 
 export function UtilitiesPage(props: { group: string }) {
-  const section = createMemo(() => SECTIONS.find((x) => x.id === props.group));
+  const section = createMemo(() => RECIPE_SECTIONS.find((x) => x.id === props.group));
   const Body = createMemo(() => {
     const found = section();
     return found === undefined ? undefined : SECTION_BODY[found.id];
@@ -1443,12 +1443,12 @@ function SectionCard(props: { id: string; title: string; blurb: string; count: n
  * to the same pages the check measures.
  */
 export function UtilitiesLanding() {
-  const total = SECTIONS.reduce((sum, s) => sum + (SECTION_COUNTS[s.id] ?? 0), 0);
+  const total = RECIPE_SECTIONS.reduce((sum, s) => sum + (SECTION_COUNTS[s.id] ?? 0), 0);
   return (
     <>
       <PageHead
         title="Utilities"
-        sub={`spin reference · ${SECTIONS.length} sections · ${total} specimens`}
+        sub={`spin reference · ${RECIPE_SECTIONS.length} sections · ${total} specimens`}
         badge={`${total} specimens`}
       />
       <p class={LEAD}>
@@ -1463,7 +1463,7 @@ export function UtilitiesLanding() {
           rule lives in.
         </p>
         <div class={ui({ display: "grid", gridTemplateColumns: { base: 1, md: 2 }, gap: tokens.spacing[2] })}>
-          <For each={SECTIONS}>
+          <For each={RECIPE_SECTIONS}>
             {(section) => (
               <SectionCard
                 id={section.id}

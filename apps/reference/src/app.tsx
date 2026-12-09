@@ -2,7 +2,8 @@ import { icon } from "spin/icons";
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import { cx, neg, rem, ui, vh } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { primitiveElements, SECTIONS } from "@spinjs/preset";
+import { primitiveElements } from "@spinjs/primitives/sheets";
+import { RECIPE_SECTIONS } from "@spinjs/spinnaret/organization";
 import { createThemeState, Logo, Specimen, ThemePicker, type ThemeState, Web } from "@spinjs/kit";
 import { MontagePage } from "./montage.tsx";
 import { COMPONENT_ICONS, UNIFIED_COMPONENT_GROUPS } from "@spinjs/components";
@@ -684,11 +685,11 @@ function Rail(props: {
   );
 
   const sections = createMemo(() =>
-    SECTIONS.filter((s) => s.title.toLowerCase().includes(needle())),
+    RECIPE_SECTIONS.filter((s) => s.title.toLowerCase().includes(needle())),
   );
 
   const shown = () => (utilities() ? sections().length : components().length);
-  const total = () => (utilities() ? SECTIONS.length : PRIMITIVES.length + COMPONENTS.length);
+  const total = () => (utilities() ? RECIPE_SECTIONS.length : PRIMITIVES.length + COMPONENTS.length);
 
   const byId = createMemo(() => new Map(components().map((page) => [page.id, page])));
 

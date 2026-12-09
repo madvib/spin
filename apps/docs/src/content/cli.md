@@ -63,9 +63,6 @@ Every bundler plugin accepts the same options object from `@spinjs/dev`. The exi
 
 - `config` — explicit integration value or module path; omitted, discover `spin.ts`.
 - `themes` — explicit theme documents served instead of the integration's brand layer.
-- `presets` — additional UnoCSS presets.
-- `icons` — register the shipped Iconify preset and offline collections. Default `true`.
-- `shortcuts` — legacy overlay for function-based shortcuts. Prefer pattern calls (`Stack`/`Row`/`Box`/`Grid`); static JSON compositions were removed.
 - `content` — filesystem globs and pipeline include/exclude filters.
 - `strictClasses` — fail production builds on classes the project cannot produce. Default `true`.
 - `safelist` — emit the full utility catalog for classes named only as data. Default `false`.

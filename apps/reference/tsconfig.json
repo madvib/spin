@@ -34,17 +34,8 @@
       "@spinjs/dev/examples": [
         "../../packages/dev/src/examples/index.ts"
       ],
-      "@spinjs/preset": [
-        "../../packages/preset/src/index.ts"
-      ],
-      "@spinjs/animation": [
-        "../../packages/preset/src/animation/index.ts"
-      ],
       "@spinjs/dev/vite": [
         "../../packages/dev/src/plugin/plugin.ts"
-      ],
-      "@spinjs/dev/preset": [
-        "../../packages/dev/src/preset.ts"
       ],
       "@spinjs/theme": [
         "../../packages/theme/src/index.ts"
@@ -57,12 +48,6 @@
       ],
       "@spin/check": [
         "../../internal/check/harness.ts"
-      ],
-      "@spinjs/preset/elements": [
-        "../../packages/preset/src/elements.d.ts"
-      ],
-      "@spinjs/preset/elements/solid": [
-        "../../packages/preset/src/elements-solid.d.ts"
       ],
       "@spinjs/build": [
         "../../packages/build/src/index.ts"

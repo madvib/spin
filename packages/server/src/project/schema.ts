@@ -220,7 +220,6 @@ export const BundlerKindSchema = v.picklist([
   "rolldown",
   "esbuild",
   "bun",
-  "unocss",
 ]);
 
 export type BundlerKind = v.InferOutput<typeof BundlerKindSchema>;

@@ -14,7 +14,7 @@
 
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
-import { extractRootClaims, parsePrimitiveSheet } from "@spinjs/preset";
+import { extractRootClaims, parsePrimitiveSheet } from "@spinjs/primitives/sheets";
 import {
   cachedIntegration,
   findProjectRoot,

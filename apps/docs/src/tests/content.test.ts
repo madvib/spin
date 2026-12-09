@@ -1,7 +1,7 @@
 import { describe, test } from "bun:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
-import { PRIMITIVE_SHEETS } from "@spinjs/preset";
+import { PRIMITIVE_SHEETS } from "@spinjs/primitives/sheets";
 
 const ROOT = resolve(import.meta.dir, "../../../..");
 

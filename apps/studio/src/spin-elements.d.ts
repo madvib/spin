@@ -3,8 +3,8 @@
  * in the one shared augmentation rather than a second copy that would drift
  * from it.
  */
-/// <reference types="@spinjs/preset/elements" />
-/// <reference types="@spinjs/preset/elements/solid" />
+/// <reference types="@spinjs/primitives/elements" />
+/// <reference types="@spinjs/primitives/elements/solid" />
 
 declare module "spin/components/*.spin" {
   const tag: string;

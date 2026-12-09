@@ -1,1 +1,1 @@
-import "@spinjs/preset/elements";
+import "@spinjs/primitives/elements";

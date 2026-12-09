@@ -138,7 +138,7 @@ export function wireConfigText(
 }
 
 function spinBinding(source: string): string | undefined {
-  const imports = /\bimport\s*\{([^}]*)\}\s*from\s*["']@spinjs\/dev(?:\/(?:vite|plugin|preset\/plugin))?["']/g;
+  const imports = /\bimport\s*\{([^}]*)\}\s*from\s*["']@spinjs\/dev(?:\/(?:vite|plugin))?["']/g;
   for (const match of source.matchAll(imports)) {
     for (const member of (match[1] ?? "").split(",")) {
       const binding = /^\s*spin(?:\s+as\s+([\w$]+))?\s*$/.exec(member);
@@ -149,7 +149,7 @@ function spinBinding(source: string): string | undefined {
 }
 
 export function isWired(source: string): boolean {
-  if (/@spinjs\/config|@spinjs\/preset|["']@spinjs\/dev\/preset["']|\bspin\s*\(|\bspinPreset\s*\(|\bspin\.(?:vite|rspack|webpack|rollup|rolldown|esbuild|bun)\s*\(/.test(source)) {
+  if (/@spinjs\/config|\bspin\s*\(|\bspin\.(?:vite|rspack|webpack|rollup|rolldown|esbuild|bun)\s*\(/.test(source)) {
     return true;
   }
   const binding = spinBinding(source);

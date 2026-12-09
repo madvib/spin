@@ -140,18 +140,6 @@ test("initialization uses an existing aliased plugin import when it is not yet w
   deepStrictEqual((await detectProject(dir)).wired, true);
 });
 
-test("project detection recognizes an existing standalone Spin preset", async () => {
-  const dir = await root();
-  await writeFile(
-    join(dir, "uno.config.ts"),
-    'import { spinPreset } from "@spinjs/dev/preset";\nimport { designLanguages } from "@spinjs/dev/theme";\nexport default { presets: [spinPreset({ theme: designLanguages.minimal })] };\n',
-  );
-  const module = await load(join(dir, "uno.config.ts"));
-  const config = module.default as { presets: { name: string }[] };
-  deepStrictEqual(config.presets[0]?.name, "spin");
-  deepStrictEqual((await detectProject(dir)).wired, true);
-});
-
 test("the generated esbuild config imports a plugin with a setup hook", async () => {
   const dir = await root();
   const made = await initProject({
@@ -299,22 +287,6 @@ test("the generated bun config imports a plugin with a setup hook", async () => 
     ),
     "the config exports a bun plugin",
   );
-});
-
-test("init refuses to pass a preset-only config off as a spin project", async () => {
-  const dir = await root();
-  const made = await initProject({
-    root: dir,
-    name: "acme",
-    language: "minimal",
-    bundler: "unocss",
-  });
-  deepStrictEqual(
-    made.error,
-    "spin init wires the Spin plugin; it does not write a preset-only UnoCSS config. Add spinPreset to uno.config.ts yourself, or scaffold in a project without uno.config.",
-  );
-  await assert.rejects(readFile(join(dir, "spin", "acme.json"), "utf8"));
-  await assert.rejects(readFile(join(dir, "uno.config.ts"), "utf8"));
 });
 
 test("init refuses a CommonJS webpack config before writing anything", async () => {

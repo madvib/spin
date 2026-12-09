@@ -192,23 +192,9 @@ export const plugins = [spin.esbuild()];`,
   bun: `import { spin } from "@spinjs/dev";
 
 export const plugins = [spin.bun()];`,
-  unocss: `import { readFileSync } from "node:fs";
-import { defineConfig } from "unocss";
-import { spinPreset } from "@spinjs/dev/preset";
-
-const brandTheme = JSON.parse(
-  readFileSync(new URL("./spin/acme/tokens.json", import.meta.url), "utf8"),
-);
-
-export default defineConfig({
-  presets: [spinPreset({ themes: { acme: brandTheme } })],
-});`,
   viteOptions: `spin.vite({
   config: "./spin.ts",
-  // presets: [presetIcons()], // compose extra UnoCSS presets
-  icons: true,
   content: { filesystem: ["src/**/*.{ts,tsx,html}"] },
-  // safelist: true, // only for catalog-driven specimens that name classes as data
   studio: true,
 });`,
   firstMarkup: `<card class="max-w-md">

@@ -15,6 +15,6 @@
  * file, so the finding is declared and dismissed where it is correct.
  */
 // oxlint-disable-next-line typescript/triple-slash-reference
-/// <reference types="@spinjs/preset/elements" />
+/// <reference types="@spinjs/primitives/elements" />
 // oxlint-disable-next-line typescript/triple-slash-reference
-/// <reference types="@spinjs/preset/elements/solid" />
+/// <reference types="@spinjs/primitives/elements/solid" />

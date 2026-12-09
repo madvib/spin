@@ -1,1 +1,1 @@
-import "@spinjs/preset/elements/svelte";
+import "@spinjs/primitives/elements/svelte";

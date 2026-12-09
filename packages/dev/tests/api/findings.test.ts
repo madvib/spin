@@ -54,13 +54,11 @@ async function project(): Promise<string> {
   );
   await writeFile(
     `${root}/vite.config.ts`,
-    `import { spin } from "@spinjs/preset";
+    `import { spin } from "@spinjs/dev/vite";
 
 export default {
   plugins: [
-    spin.vite({
-      shortcuts: {},
-    }),
+    spin.vite(),
   ],
 };
 `,

@@ -31,9 +31,6 @@
       "@spinjs/kit": [
         "../../internal/kit/src/index.ts"
       ],
-      "@spinjs/preset": [
-        "../../packages/preset/src/index.ts"
-      ],
       "@spinjs/dev/vite": [
         "../../packages/dev/src/plugin/plugin.ts"
       ],
@@ -66,9 +63,6 @@
       ],
       "@spinjs/server/daemon": [
         "../../packages/server/src/daemon.ts"
-      ],
-      "@spinjs/preset/elements": [
-        "../../packages/preset/src/elements.d.ts"
       ],
       "@spinjs/build": [
         "../../packages/build/src/index.ts"

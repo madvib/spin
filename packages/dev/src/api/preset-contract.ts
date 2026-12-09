@@ -1,0 +1,83 @@
+/**
+ * The organization procedure — the read-model for the recipe layer.
+ *
+ * Catalog description is pure and derivable from a theme, which is exactly
+ * what a procedure is for: text in, JSON out, no build context. Every caller
+ * that wants to know what a theme can produce asks the same question and
+ * gets the same answer — the studio's utility reference and an MCP client
+ * listing what is available.
+ */
+
+import { oc } from "@orpc/contract";
+import * as v from "valibot";
+import { implement } from "@orpc/server";
+import { describeRecipeCatalog } from "@spinjs/spinnaret/catalog";
+import { propsFor, RECIPE_SECTIONS } from "@spinjs/spinnaret/organization";
+import { parseTokens } from "@spinjs/theme";
+import type { ParseResult } from "@spinjs/theme";
+
+const ThemeText = v.pipe(
+  v.string(),
+  v.description("A DTCG theme document as JSON text."),
+);
+
+/**
+ * The recipe props grouped by reader intent: the sections an MCP client
+ * explains the surface through. The membership is joined here, so a caller
+ * never re-derives which props a section holds. Same JSON as the utility
+ * organization this replaces — members are prop names now, not classes.
+ */
+export const organization = oc
+  .input(v.object({ text: ThemeText }))
+  .output(
+    v.object({
+      error: v.nullable(v.string()),
+      sections: v.array(
+        v.object({
+          id: v.string(),
+          title: v.string(),
+          blurb: v.string(),
+          sample: v.nullable(v.picklist(["box", "swatch", "text", "stack"])),
+          utilities: v.array(v.string()),
+        }),
+      ),
+    }),
+  )
+  .route({
+    method: "POST",
+    path: "/preset/organization",
+    summary: "List utilities grouped by reader intent",
+  });
+
+export const presetContract = {
+  preset: {
+    organization,
+  },
+};
+
+const os = implement(presetContract);
+
+const organizationHandler = os.preset.organization.handler(({ input }) => {
+  const parsed: ParseResult = parseTokens(input.text);
+  if (!parsed.ok) return { error: parsed.error, sections: [] };
+  // Valid JSON: parseTokens just parsed this same text.
+  const catalog = describeRecipeCatalog({ theme: JSON.parse(input.text) });
+  return {
+    error: null,
+    sections: RECIPE_SECTIONS.map((section) => ({
+      id: section.id,
+      title: section.title,
+      blurb: section.blurb,
+      // The catalog names demo kinds freely; the contract holds the closed
+      // set, so a kind that stops existing renders nothing, not garbage.
+      sample: (["box", "swatch", "text", "stack"] as const).find((kind) => kind === section.sample) ?? null,
+      utilities: propsFor(section, catalog.families),
+    })),
+  };
+});
+
+export const presetRouter = os.router({
+  preset: {
+    organization: organizationHandler,
+  },
+});

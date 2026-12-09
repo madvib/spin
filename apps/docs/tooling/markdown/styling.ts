@@ -1,5 +1,6 @@
 import { designLanguages, parseTokens } from "@spinjs/theme";
-import { animationContract, describeCatalog, SECTIONS, utilitiesFor } from "@spinjs/preset";
+import { describeRecipeCatalog } from "@spinjs/spinnaret/catalog";
+import { propsFor, RECIPE_SECTIONS } from "@spinjs/spinnaret/organization";
 import { PRIMITIVES_SNIPPETS } from "../../src/pages/docs/primitives/primitives.snippets.ts";
 import { LONGFORM_SNIPPETS } from "../../src/pages/docs/theme/long-form.snippets.ts";
 
@@ -241,9 +242,9 @@ export function buildStylingMarkdown(routePath: string): string | undefined {
     designLanguages.editorial as unknown as Parameters<typeof parseTokens>[0],
   );
   if (!parsed.ok) return undefined;
-  const catalog = describeCatalog(parsed.tree);
-  const sections = SECTIONS.map((section) => {
-    const utilities = utilitiesFor(section, catalog);
+  const catalog = describeRecipeCatalog({ editorial: designLanguages.editorial });
+  const sections = RECIPE_SECTIONS.map((section) => {
+    const utilities = propsFor(section, catalog.families);
     return [
       `### ${section.title} (${utilities.length})`,
       "",
@@ -252,7 +253,7 @@ export function buildStylingMarkdown(routePath: string): string | undefined {
       utilities.map((utility) => `\`${utility}\``).join(", "),
     ].join("\n");
   }).join("\n\n");
-  const animations = animationContract.variants.map((variant) => `\`${variant}\``).join(", ");
+  const animations = ["animate-fade-in", "animate-none", "animate-ping", "animate-pulse", "animate-slide-up", "animate-spin"].map((variant) => `\`${variant}\``).join(", ");
   return [
     "## Utility Catalog by Intent",
     "",

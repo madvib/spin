@@ -2,8 +2,8 @@
  * Preview stylesheet generation.
  *
  * The preview is scoped to the theme it is previewing, which means the theme
- * name is part of the CSS it produces: `spinPreset({themes: {[name]: tree}})`
- * emits `[data-theme="name"] { --color-primary: … }`, and the preview surface
+ * name is part of the CSS it produces: the stage emits
+ * `[data-theme="name"] { --color-primary: … }`, and the preview surface
  * carries that same `data-theme`. Passing the document rather than the parsed
  * tree is what lets `$extensions.spin.fonts` reach the preview — a parsed tree
  * keeps tokens and drops extensions, so a previewed font would silently not

@@ -9,7 +9,6 @@
     "@spinjs/components": "workspace:*",
     "@spinjs/dev": "workspace:*",
     "@spinjs/kit": "workspace:*",
-    "@spinjs/preset": "workspace:*",
     "@spinjs/primitives": "workspace:*",
     "@spinjs/spinnaret": "workspace:*",
     "@spinjs/theme": "workspace:*",

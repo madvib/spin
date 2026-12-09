@@ -3,9 +3,9 @@
  * editing, and reading back what the app is currently showing.
  *
  * These exist so the studio and the built app agree on one source. The
- * procedure writes the same process-global cell `spinPreset` reads, so an
- * edit over HTTP re-themes the running app in the same process. Nothing
- * here touches disk — saving is a separate, explicit act.
+ * procedure writes the same process-global cell the stylesheet stage reads,
+ * so an edit over HTTP re-themes the running app in the same process.
+ * Nothing here touches disk — saving is a separate, explicit act.
  */
 
 import { oc } from "@orpc/contract";

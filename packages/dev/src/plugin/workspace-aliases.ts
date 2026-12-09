@@ -152,7 +152,6 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
   const missing = "/__spin_workspace_absent__";
   const componentsSrc = tryDir("@spinjs/components") ?? missing;
   const themeSrc = tryDir("@spinjs/theme") ?? missing;
-  const presetSrc = tryDir("@spinjs/preset") ?? missing;
   const serverSrc = tryDir("@spinjs/server") ?? missing;
   const diagnosticsSrc = tryDir("@spinjs/diagnostics") ?? missing;
   const buildSrc = tryDir("@spinjs/build") ?? missing;
@@ -163,9 +162,6 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
     themeSrc: `${themeSrc}/`,
     themeIndex: join(themeSrc, "index.ts"),
     themeBaseIndex: join(themeSrc, "base/index.ts"),
-    animationIndex: join(presetSrc, "animation/index.ts"),
-    presetSrc: `${presetSrc}/`,
-    presetIndex: join(presetSrc, "index.ts"),
     apiIndex: pkg("../api/index.ts"),
     projectIndex: join(serverSrc, "project/index.ts"),
     componentsSrc,
@@ -176,10 +172,6 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
     spinnaretIndex: join(spinnaretSrc, "index.ts"),
     primitivesIndex: join(primitivesSrc, "index.ts"),
   };
-  const unoCore = join(
-    await spinWorkspaceRoot(),
-    "node_modules/@unocss/core/dist/index.mjs",
-  );
   // Subpaths must precede their parent prefix; Vite applies aliases in order.
   const generatedEntries = [
     ...(await exportsSubpathEntries(source.componentsIndex, "@spinjs/components")),
@@ -237,16 +229,6 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
       targets: [source.apiIndex],
     },
     {
-      find: /^@spinjs\/dev\/preset\/(.+)$/,
-      replacement: `${source.presetSrc}$1`,
-      targets: [source.presetIndex],
-    },
-    {
-      find: "@spinjs/dev/preset",
-      replacement: source.presetIndex,
-      targets: [source.presetIndex],
-    },
-    {
       find: "@spinjs/dev/skill/authoring",
       replacement: pkg("../skill/authoring.ts"),
       targets: [pkg("../skill/authoring.ts")],
@@ -268,8 +250,8 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
     },
     {
       find: "@spinjs/dev",
-      replacement: source.presetIndex,
-      targets: [source.presetIndex],
+      replacement: pkg("./plugin.ts"),
+      targets: [pkg("./plugin.ts")],
     },
     // Legacy: the pre-merge package names. Entries die with their last
     // importer — `@spinjs/api/client` and `@spinjs/project/sync` died in
@@ -303,21 +285,6 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
       find: "@spinjs/primitives",
       replacement: source.primitivesIndex,
       targets: [source.primitivesIndex],
-    },
-    {
-      find: "@spinjs/animation",
-      replacement: source.animationIndex,
-      targets: [source.animationIndex],
-    },
-    {
-      find: /^@spinjs\/preset\/(.+)$/,
-      replacement: `${source.presetSrc}$1`,
-      targets: [source.presetIndex],
-    },
-    {
-      find: "@spinjs/preset",
-      replacement: source.presetIndex,
-      targets: [source.presetIndex],
     },
     {
       find: "@spinjs/api",
@@ -386,13 +353,6 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
       find: "@spinjs/build",
       replacement: source.buildIndex,
       targets: [source.buildIndex],
-    },
-    {
-      // The ONE copy: two uno cores in one sheet resolves tokens from
-      // different instances. Pinned only while the module is hoisted there.
-      find: /^@unocss\/core$/,
-      replacement: unoCore,
-      targets: [unoCore],
     },
   ];
   const alive = await Promise.all(

@@ -2,10 +2,10 @@ import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
 import { UNIFIED_COMPONENT_GROUPS } from "@spinjs/components";
 import {
-  componentExamples,
   primitiveElements,
   PRIMITIVE_SHEETS,
-} from "@spinjs/preset";
+} from "@spinjs/primitives/sheets";
+import { componentExamples } from "@spinjs/primitives/fixtures";
 import { describeRecipeCatalog } from "@spinjs/spinnaret";
 import { listedPrimitives as listedComponents } from "../../src/api/components-procedures.ts";
 

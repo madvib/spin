@@ -4,10 +4,9 @@ import { expandBraces, projectSourceFiles } from "@spinjs/server/project";
 
 export { expandBraces };
 /**
- * The reference app's Uno config, expressed as data.
+ * What to scan for style calls, expressed as data.
  *
- * `@unocss/vite` owns this shape today; `spin()` reads it, so the content
- * pipeline moves with the plugin and the app's utilities keep matching.
+ * `spin()` reads it, so the content pipeline moves with the plugin.
  */
 export interface ContentOptions {
   /**

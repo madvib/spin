@@ -19,7 +19,7 @@ import {
   type Route,
   runCheck,
 } from "@spin/check";
-import { SECTIONS } from "@spinjs/preset";
+import { RECIPE_SECTIONS } from "@spinjs/spinnaret/organization";
 import {
   designLanguages,
   themeModes,
@@ -88,7 +88,7 @@ function routes(): readonly Route[] {
       hash: `/components/${component.id}`,
       expectHeading: component.title,
     })),
-    ...SECTIONS.map((section) => ({
+    ...RECIPE_SECTIONS.map((section) => ({
       hash: `/utilities/${section.id}`,
       expectHeading: section.title,
     })),

@@ -19,7 +19,6 @@ import {
   type Diagnostic,
   type EngineAnswers,
   factsForFile,
-  fallbackAnswers,
   isFileInScope,
   lintFiles,
   lintTree,
@@ -50,8 +49,24 @@ import {
   toStyleValue,
 } from "@spinjs/spinnaret";
 import type { CallValue, LoadedTheme, Oxc, RecipeCatalog, StyleDecls } from "@spinjs/spinnaret";
-import { readProjectThemes } from "@spinjs/diagnostics";
+import { readProjectThemes, readProjectThemesAt, recipeAnswers, themesRootOf } from "@spinjs/diagnostics";
 import { readFileSync } from "node:fs";
+
+/**
+ * The answers for a file the editor holds: frozen families plus the
+ * languages and the file's own project themes.
+ *
+ * The editor judges what the author wrote against what the themes can
+ * produce — the same answers the service builds, so a diagnostic and a
+ * completion cannot disagree about the vocabulary.
+ */
+function defaultAnswers(uri: string): EngineAnswers {
+  const path = filePathOf(uri);
+  return recipeAnswers([
+    ...Object.values(designLanguages),
+    ...Object.values(readProjectThemesAt(themesRootOf(path))),
+  ]);
+}
 import { iconFindingsFor, iconNamesFor, iconStringAt } from "./features-icons.ts";
 /* ------------------------------------------------------------ the document -- */
 
@@ -102,7 +117,7 @@ export interface LspDiagnostic {
 export async function diagnosticsFor(
   uri: string,
   document: OpenDocument,
-  answers: EngineAnswers = fallbackAnswers(),
+  answers: EngineAnswers = defaultAnswers(uri),
 ): Promise<LspDiagnostic[]> {
   const path = filePathOf(uri);
   if (!isFileInScope(path)) return [];
@@ -243,7 +258,7 @@ export function hoverAt(
   text: string,
   line: number,
   character: number,
-  answers: EngineAnswers = fallbackAnswers(),
+  answers: EngineAnswers = defaultAnswers(uri),
 ): { readonly contents: { readonly kind: string; readonly value: string } } | undefined {
   const path = filePathOf(uri);
   if (!isFileInScope(path)) return undefined;
@@ -361,7 +376,7 @@ export function completionsAt(
   text: string,
   line: number,
   character: number,
-  answers: EngineAnswers = fallbackAnswers(),
+  answers: EngineAnswers = defaultAnswers(uri),
 ): LspCompletion[] {
   const path = filePathOf(uri);
   if (!isFileInScope(path)) return [];
@@ -513,7 +528,7 @@ export async function actionsFor(
     readonly start: { readonly line: number; readonly character: number };
     readonly end: { readonly line: number; readonly character: number };
   },
-  answers: EngineAnswers = fallbackAnswers(),
+  answers: EngineAnswers = defaultAnswers(uri),
 ): Promise<LspAction[]> {
   const path = filePathOf(uri);
   const report = await lintFiles(
@@ -613,7 +628,7 @@ export function filePathOf(uri: string): string {
 }
 
 /** The project vocabulary one name away, for tests. */
-export function suggestionFor(uri: string, cls: string, answers: EngineAnswers = fallbackAnswers()): string | undefined {
+export function suggestionFor(uri: string, cls: string, answers: EngineAnswers = defaultAnswers(uri)): string | undefined {
   const facts = factsForFile(filePathOf(uri), answers);
   return nearestSuggestion(cls, new Set([...facts.utilities, ...facts.variants]));
 }

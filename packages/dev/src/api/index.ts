@@ -18,7 +18,7 @@ import { createSpinClient, type SpinClient } from "./client.ts";
 import { setProjectRoot } from "@spinjs/server/procedures";
 import { OVERLAY_SCRIPT } from "@spinjs/server";
 import { themeRouter } from "@spinjs/theme";
-import { presetRouter } from "@spinjs/preset";
+import { presetRouter } from "./preset-contract.ts";
 import { overlayRouter } from "@spinjs/server/procedures";
 import { projectRouter } from "@spinjs/server/procedures";
 import { previewRouter } from "./preview-procedures.ts";
@@ -35,7 +35,7 @@ export { previewContract } from "./preview-procedures.ts";
 export { projectContract } from "@spinjs/server/procedures";
 export { themeContract } from "@spinjs/theme";
 
-export { presetContract, presetRouter } from "@spinjs/preset";
+export { presetContract, presetRouter } from "./preset-contract.ts";
 export { overlayContract, overlayRouter } from "@spinjs/server/procedures";
 export { componentsRouter } from "./components-procedures.ts";
 export { componentsContract } from "./components-contract.ts";

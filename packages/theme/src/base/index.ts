@@ -18,11 +18,10 @@ export type { FontDeclaration, FontResult } from "./fonts.ts";
 /**
  * One CSS layer a module contributes to the assembled document.
  *
- * `order` is a number, not a position in an array: UnoCSS re-sorts preflights
- * it does not recognise, so declared order is not a reliable statement of
- * intent. Utilities resolve at 0 and everything below loses to them, which is
- * the property the system leans on — a component is a default, a utility is a
- * decision.
+ * `order` is a number, not a position in an array, so declared order is
+ * an explicit statement of intent. Utilities resolve at 0 and everything
+ * below loses to them, which is the property the system leans on — a
+ * component is a default, a utility is a decision.
  *
  * There is no `requires`. Modules do not declare what they need from each
  * other; they occupy an order and the cascade arbitrates. The one overlap the

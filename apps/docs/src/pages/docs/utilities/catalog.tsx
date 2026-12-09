@@ -4,7 +4,6 @@
 import { createMemo, createSignal, For } from "solid-js";
 import type { JSX } from "solid-js";
 import { A } from "@solidjs/router";
-import { animationContract } from "@spinjs/preset";
 import { PageHeader, PropList, Section, languageDoc, type PropEntry } from "../../../ui/index.ts";
 import { ch, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
@@ -230,7 +229,7 @@ function useReferenceGroups(): readonly UtilityGroupSpec[] {
           description: "Smooth property transitions timed by your theme's motion scale.",
         },
         {
-          name: animationContract.variants.join(" / "),
+          name: "animate-fade-in / animate-none / animate-ping / animate-pulse / animate-slide-up / animate-spin",
           badge: "keyframes",
           description:
             "Ready-to-use entrance and feedback animations that respect prefers-reduced-motion.",

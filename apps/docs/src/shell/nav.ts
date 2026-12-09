@@ -5,7 +5,7 @@
  */
 import { icon } from "@spinjs/spinnaret/runtime";
 import { COMPONENT_ICONS, UNIFIED_COMPONENT_GROUPS } from "@spinjs/components";
-import { primitiveContracts, primitiveElements, PRIMITIVE_SHEETS } from "@spinjs/preset";
+import { primitiveContracts, primitiveElements, PRIMITIVE_SHEETS } from "@spinjs/primitives/sheets";
 
 export interface NavLink {
   readonly title: string;

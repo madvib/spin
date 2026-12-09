@@ -9,11 +9,13 @@ import { icon } from "spin/icons";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import {
-  examplesFor,
   type PrimitiveContract,
   primitiveContracts,
+} from "@spinjs/primitives/sheets";
+import {
+  examplesFor,
   type ClassDoc,
-} from "@spinjs/preset";
+} from "@spinjs/primitives/fixtures";
 import { ELEMENT_ROLES } from "@spinjs/theme";
 import { exampleSources } from "@spinjs/components/examples";
 import "@spinjs/components/examples";

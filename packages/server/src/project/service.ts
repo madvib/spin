@@ -470,9 +470,7 @@ export async function findExistingConfigFile(
               ? "rolldown.config"
               : bundler === "esbuild" || bundler === "bun"
                 ? "spin.config"
-                : bundler === "unocss"
-                  ? "uno.config"
-                  : `${bundler}.config`;
+                : `${bundler}.config`;
   const exts = [".ts", ".mts", ".js", ".mjs", ".cjs"];
   for (const ext of exts) {
     const path = join(root, `${base}${ext}`);
@@ -510,12 +508,6 @@ export async function initProject(options: InitProjectOptions): Promise<WriteRes
       } catch {
         // No manifest or unreadable: leave prefix unset.
       }
-    }
-    if (bundler === "unocss") {
-      return {
-        error:
-          "spin init wires the Spin plugin; it does not write a preset-only UnoCSS config. Add spinPreset to uno.config.ts yourself, or scaffold in a project without uno.config.",
-      };
     }
     const existing = await findExistingConfigFile(options.root, bundler);
     const existingText = existing === null ? null : await readFile(existing, "utf8");
@@ -670,7 +662,6 @@ export async function detectBundler(root: string): Promise<string> {
       ["webpack.config.", "webpack"],
       ["rolldown.config.", "rolldown"],
       ["rollup.config.", "rollup"],
-      ["uno.config.", "unocss"],
     ] as const) {
       if (names.some((name) => name.startsWith(file))) return bundler;
     }
@@ -690,7 +681,6 @@ export async function detectBundler(root: string): Promise<string> {
     if ("rolldown" in deps) return "rolldown";
     if ("rollup" in deps) return "rollup";
     if ("esbuild" in deps) return "esbuild";
-    if ("unocss" in deps) return "unocss";
   } catch {
     // Unreadable root: the default below.
   }

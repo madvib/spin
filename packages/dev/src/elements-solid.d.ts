@@ -1,1 +1,1 @@
-import "@spinjs/preset/elements/solid";
+import "@spinjs/primitives/elements/solid";

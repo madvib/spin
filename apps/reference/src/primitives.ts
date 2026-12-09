@@ -1,4 +1,4 @@
-import { componentExamples } from "@spinjs/preset";
+import { componentExamples } from "@spinjs/primitives/fixtures";
 
 export interface PrimitiveExample {
   readonly name: string;
@@ -46,7 +46,7 @@ const TITLES: Readonly<Record<string, string>> = {
 };
 
 /**
- * Every primitive page, sourced from `@spinjs/preset`'s `componentExamples`.
+ * Every primitive page, sourced from the fixtures' `componentExamples`.
  */
 export const PRIMITIVES: readonly PrimitivePage[] = Object.values(
   componentExamples,

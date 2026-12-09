@@ -599,7 +599,7 @@ test("the service carries the edits the core decided", async () => {
 });
 
 
-test("oxlint warms dynamic preset utilities from the project before judging", async () => {
+test("oxlint and the service judge residual strings alike", async () => {
   const dir = await mkdtemp(join(tmpdir(), "spin-ox-"));
   try {
     await mkdir(join(dir, "spin"));
@@ -633,7 +633,7 @@ test("oxlint warms dynamic preset utilities from the project before judging", as
       report.diagnostics.map((d) => d.message),
       service.map((d) => d.message),
     );
-    deepStrictEqual(report.diagnostics.length, 1);
+    deepStrictEqual(report.diagnostics.length, 3);
   } finally {
     await rm(dir, { recursive: true });
   }

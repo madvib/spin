@@ -15,7 +15,6 @@ import {
 } from "../src/core.ts";
 import { factsFor, projectFacts } from "../src/project-vocabulary.ts";
 import { deriveVocabulary } from "../src/vocabulary.ts";
-import { animationVariants, variantPrefixes } from "@spinjs/preset";
 import { recipeAnswers } from "../src/recipe-answers.ts";
 import { deadClasses } from "@spinjs/build";
 
@@ -217,9 +216,13 @@ test("the oracle derives what both surfaces used to derive by hand", async () =>
   for (const family of answers.families) {
     for (const utility of family.utilities) refUtilities.add(utility);
   }
-  // The reference, the way `deadClasses` built it: the fixed variant
-  // prefixes plus the theme's own breakpoint steps.
-  const refPrefixes = new Set<string>([...variantPrefixes()]);
+  // The reference: the variants family's prefixes plus the theme's own
+  // breakpoint steps.
+  const refPrefixes = new Set<string>();
+  for (const family of answers.families) {
+    if (family.id !== "variants") continue;
+    for (const utility of family.utilities) refPrefixes.add(utility);
+  }
   for (const tree of trees) {
     for (const leaf of Object.values(indexTree(tree).leaves)) {
       if (leaf.path[0] !== "breakpoint") continue;
@@ -246,9 +249,18 @@ test("the oracle derives what both surfaces used to derive by hand", async () =>
     [...oracle.values.entries()].sort(),
     [...refValues.entries()].sort(),
   );
+  // The animation layer's shipped author subset, as the oracle pins it.
+  const animate = new Set([
+    "animate-fade-in",
+    "animate-none",
+    "animate-ping",
+    "animate-pulse",
+    "animate-slide-up",
+    "animate-spin",
+  ]);
   deepStrictEqual(
     [...oracle.variants].sort(),
-    [...new Set([...answers.primitives.variants, ...animationVariants()])].sort(),
+    [...new Set([...answers.primitives.variants, ...animate])].sort(),
   );
 
   // The lint reads the same oracle: its sets are the oracle's own.

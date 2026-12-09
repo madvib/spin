@@ -80,24 +80,6 @@ const PLUGIN_OPTIONS: readonly PropEntry[] = [
       "Explicit theme documents to serve verbatim instead of the integration's brand layer and local spin/<brand>/ files.",
   },
   {
-    name: "presets",
-    badge: "readonly Preset[]",
-    description: "Additional UnoCSS presets composed alongside Spin's preset.",
-  },
-  {
-    name: "icons",
-    badge: "boolean",
-    defaultValue: "true",
-    description:
-      "Registers the shipped Iconify preset and its five offline collections. An explicit icons preset in presets wins.",
-  },
-  {
-    name: "shortcuts",
-    badge: "UserShortcuts",
-    description:
-      "Legacy overlay for function-based shortcuts. Prefer pattern calls (Stack/Row/Box/Grid).",
-  },
-  {
     name: "content",
     badge: "ContentOptions",
     description: "Filesystem globs and pipeline include/exclude filters for class extraction.",
@@ -165,21 +147,6 @@ const DEV_SUBPATHS: readonly PropEntry[] = [
     badge: "plugin",
     description:
       "Plugin entry for Vite, Rspack, webpack, Rollup, Rolldown, esbuild, and Bun. The /vite entry remains an alias.",
-  },
-  {
-    name: "@spinjs/dev/preset",
-    badge: "preset",
-    description: "Standalone UnoCSS preset and CSS variable helpers.",
-  },
-  {
-    name: "@spinjs/dev/preset/css",
-    badge: "css",
-    description: "CSS variable and stylesheet helpers.",
-  },
-  {
-    name: "@spinjs/dev/preset/elements",
-    badge: "types",
-    description: "Custom-element type declarations.",
   },
   {
     name: "@spinjs/dev/elements",

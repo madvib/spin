@@ -26,7 +26,7 @@ import {
   TOKEN_TYPES,
 } from "@spinjs/theme";
 import type { TokenIndex, TokenTree } from "@spinjs/theme";
-import { primitiveContracts } from "@spinjs/preset";
+import { primitiveContracts } from "@spinjs/primitives/sheets";
 
 /** A theme's color role, read from the document. */
 export interface Swatch {

@@ -2,8 +2,8 @@
  * The docs' live playground: a Jibe embed running Spin + SolidJS/React/Vue/Svelte/Vanilla.
  *
  * Mounted through `createJibeEmbed` from `@jibe/embed/sdk`. `vent.config.ts`
- * runs the framework plugin and `spin:stylesheet` using `@spinjs/preset`
- * inside the Jibe workspace; COOP/COEP headers on the docs server enable
+ * runs the framework plugin and `spin:stylesheet` inside the Jibe
+ * workspace; COOP/COEP headers on the docs server enable
  * `SharedArrayBuffer` for Rolldown inside the Jibe iframe.
  */
 import { createEffect, createSignal, onCleanup, Show } from "solid-js";
@@ -21,7 +21,7 @@ import {
 } from "@spinjs/theme";
 import { SUBJECT_HTML, type Subject } from "../../examples/shared.ts";
 import { spinEmbedPluginModule } from "./spin-embed-plugin.ts";
-import { ch, ui } from "@spinjs/spinnaret/runtime";
+import { ch, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { button } from "@spinjs/primitives";
 export type PlaygroundFramework = "vanilla" | "solid" | "react" | "vue" | "svelte";
@@ -514,7 +514,7 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
         container = node;
       }}
       class={`relative w-full overflow-hidden rounded-lg border bg-surface shadow-sm ${
-        props.height ?? "h-[28rem]"
+        props.height ?? ui({ height: rem(28) })
       }`}
     >
       <Show when={failure()}>

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { spin } from "../../../../packages/dev/src/plugin/plugin.ts";
-import { describeCatalog, PRIMITIVE_SHEETS, spinPreset } from "@spinjs/preset";
+import { PRIMITIVE_SHEETS } from "@spinjs/primitives/sheets";
 import {
   indexTree,
   ownedStyleNames,
@@ -23,7 +23,8 @@ import {
   lintMarkup,
   RULE_NAMES,
 } from "../../../../packages/diagnostics/src/index.ts";
-import { engineAnswers } from "../../../../packages/preset/src/index.ts";
+import { recipeAnswers } from "../../../../packages/diagnostics/src/recipe-answers.ts";
+import { FROZEN_FAMILIES } from "../../../../packages/diagnostics/src/frozen-vocabulary.ts";
 
 const ALL_SNIPPETS = {
   ...GETTING_STARTED_SNIPPETS,
@@ -123,7 +124,6 @@ describe("Per-subgroup docs snippets", () => {
       expect(typeof spin[shape]).toBe("function");
     }
     expect(typeof mountSpinApp).toBe("function");
-    expect(typeof spinPreset).toBe("function");
     expect(typeof themeGates).toBe("function");
   });
 
@@ -234,7 +234,7 @@ describe("docs-to-catalog currency", () => {
     );
     if (!parsed.ok) throw new Error(parsed.error);
     const catalog = new Set(
-      describeCatalog(parsed.tree).flatMap((section) => section.utilities),
+      FROZEN_FAMILIES.flatMap((family) => family.utilities),
     );
     for (const cls of worn) {
       const name = cls.slice("type-".length);
@@ -282,7 +282,7 @@ describe("lints page specimens", () => {
       designLanguages.editorial as unknown as Parameters<typeof parseTokens>[0],
     );
     if (!parsed.ok) throw new Error(parsed.error);
-    const answers = engineAnswers([designLanguages.editorial]);
+    const answers = recipeAnswers([designLanguages.editorial]);
     const run = {
       rules: RULE_NAMES,
       semantic: DEFAULT_SEMANTIC_OPTIONS,
