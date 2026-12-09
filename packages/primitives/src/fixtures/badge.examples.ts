@@ -1,0 +1,121 @@
+import { badge, button } from "@spinjs/primitives";
+import { cx, icon, ui } from "@spinjs/spinnaret/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+/**
+ * Badge examples — the markup a consumer writes, beside the rule that
+ * styles it.
+ *
+ * A bare `<badge>>` carries the base; tones are classes on the tag.
+ * tag is the opt-in. Every class used here resolves against the preset's
+ * own catalog; the self-resolution test fails the suite if an example
+ * demonstrates what the package cannot do.
+ */
+
+import type { ClassDoc } from "./example.ts";
+
+export const BADGE_CLASSES: readonly ClassDoc[] = [
+  {
+    name: "<badge>",
+    kind: "Component",
+    description: "Smallest surface; spends a tone for counts and states",
+  },
+  {
+    name: ".badge-*",
+    kind: "Color",
+    description: "Tone fills the badge",
+  },
+  {
+    name: ".badge-*-muted",
+    kind: "Color",
+    description: "Quieter tone for states that wait",
+  },
+  {
+    name: ".badge-sm",
+    kind: "Size",
+    description: "Compact badge for dense rows",
+  },
+  {
+    name: ".badge-lg",
+    kind: "Size",
+    description: "Roomy badge for standalone counts",
+  },
+  {
+    name: ".badge-close",
+    kind: "Part",
+    description: "Dismiss control inside a badge",
+  },
+];
+
+export interface BadgeExample {
+  /** What this example is showing. Rendered as the row's label. */
+  readonly name: string;
+  /** The markup, exactly as a consumer would write it. */
+  readonly html: string;
+}
+
+const row = (inner: string): string =>
+  `<div class="${ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}">
+${inner}
+        </div>`;
+
+export const badgeFixtureNote =
+  "The smallest component: a tag that carries the base and spends a tone. Tones are variants or classes, `-muted` suffixes are quieter, sm and lg change the size.";
+
+export const BADGE_EXAMPLES: readonly BadgeExample[] = [
+  {
+    name: "Tones",
+    html: row(
+      `          <badge class="${badge({ tone: "accent" })}">beta</badge>
+          <badge class="${badge({ tone: "success" })}">passing</badge>
+          <badge class="${badge({ tone: "warning" })}">degraded</badge>
+          <badge class="${badge({ tone: "danger" })}">failing</badge>
+          <badge class="${badge({ tone: "primary" })}">production</badge>
+          <badge class="${badge({ tone: "secondary" })}">staging</badge>
+          <badge class="${badge({ tone: "neutral" })}">paused</badge>`,
+    ),
+  },
+  {
+    name: "Muted tones",
+    html: row(
+      `          <badge class="${badge({ tone: "accent", style: "muted" })}">beta</badge>
+          <badge class="${badge({ tone: "success", style: "muted" })}">passing</badge>
+          <badge class="${badge({ tone: "warning", style: "muted" })}">degraded</badge>
+          <badge class="${badge({ tone: "danger", style: "muted" })}">failing</badge>
+          <badge class="${badge({ tone: "primary", style: "muted" })}">production</badge>
+          <badge class="${badge({ tone: "secondary", style: "muted" })}">staging</badge>
+          <badge class="${badge({ tone: "neutral", style: "muted" })}">paused</badge>`,
+    ),
+  },
+  {
+    name: "Sizes",
+    html: row(
+      `          <badge class="${badge({ size: "sm" })}">canary</badge>
+          <badge class="${badge({})}">canary</badge>
+          <badge class="${badge({ size: "lg" })}">canary</badge>`,
+    ),
+  },
+  {
+    name: "Dismissible",
+    html: row(
+      `          <badge class="${badge({})}">canary <button class="${cx(button({}), ui({ display: "inline-flex", alignItems: "center", justifyContent: "center", borderWidth: 0, padding: 0, minHeight: 0, boxShadow: "none", cursor: "pointer", overflow: "hidden", backgroundColor: "transparent", color: "inherit", fontSize: tokens.font.style.label.size, width: tokens.icon.md, height: tokens.icon.md, lineHeight: 0 }))}" aria-label="remove">×</button></badge>
+          <badge class="${badge({ tone: "accent", style: "muted" })}">preview <button class="${cx(button({}), ui({ display: "inline-flex", alignItems: "center", justifyContent: "center", borderWidth: 0, padding: 0, minHeight: 0, boxShadow: "none", cursor: "pointer", overflow: "hidden", backgroundColor: "transparent", color: "inherit", fontSize: tokens.font.style.label.size, width: tokens.icon.md, height: tokens.icon.md, lineHeight: 0 }))}" aria-label="remove">×</button></badge>
+          <badge class="${badge({ tone: "danger", style: "muted" })}">failed <button class="${cx(button({}), ui({ display: "inline-flex", alignItems: "center", justifyContent: "center", borderWidth: 0, padding: 0, minHeight: 0, boxShadow: "none", cursor: "pointer", overflow: "hidden", backgroundColor: "transparent", color: "inherit", fontSize: tokens.font.style.label.size, width: tokens.icon.md, height: tokens.icon.md, lineHeight: 0 }))}" aria-label="remove">×</button></badge>`,
+    ),
+  },
+  {
+    name: "With an icon",
+    html: row(
+      `          <badge class="${badge({})}"><i class="${icon("bell")}"></i>3 alerts</badge>
+          <badge class="${badge({ tone: "accent" })}"><i class="${icon("check")}"></i>Passed</badge>`,
+    ),
+  },
+  {
+    name: "In text",
+    html:
+      `<p class="${ui({ textStyle: "body" })}">Every <badge class="${badge({ tone: "primary" })}">required</badge> check must pass before the release continues.</p>`,
+  },
+  {
+    name: "In a button",
+    html: `<button class="${button({})}">Alerts <badge class="${badge({ tone: "accent" })}">3</badge></button>`,
+  },
+];

@@ -284,6 +284,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     // vocabulary everywhere else.
     let machines: string | undefined;
     let preset: string | undefined;
+    let primitives: string | undefined;
     if (import.meta.url.startsWith("file:")) {
       const { createRequire } = await import("node:module");
       const { dirname } = await import("node:path");
@@ -297,18 +298,14 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
         }
       };
       machines = tryResolveDir("@spinjs/components");
+      primitives = tryResolveDir("@spinjs/primitives");
       preset =
         tryResolveDir("@spinjs/preset") ??
         fileURLToPath(new URL("../_internal/preset", import.meta.url));
     }
     const gallery = options.examples === true;
     const internal = [
-      ...(preset !== undefined && gallery
-        ? [
-            `${preset}/rules/primitives/*.examples.{ts,js}`,
-            `${preset}/rules/primitives/categories.{ts,js}`,
-          ]
-        : []),
+      ...(primitives !== undefined && gallery ? [`${primitives}/fixtures/*.examples.{ts,js}`] : []),
       ...(machines !== undefined && gallery
         ? [`${machines}/*/examples/*.spin`, `${machines}/index.{ts,js}`]
         : []),

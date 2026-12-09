@@ -79,8 +79,8 @@ export {
   type ComponentExamples,
   componentExamples,
   examplesFor,
-} from "./rules/primitives/examples-index.ts";
-export type { ClassDoc, ClassDocKind, FixtureExample } from "./rules/primitives/example.ts";
+} from "@spinjs/primitives/fixtures";
+export type { ClassDoc, ClassDocKind, FixtureExample } from "@spinjs/primitives/fixtures";
 export {
   compileApplyPrimitives,
   type CompiledPrimitiveRule,

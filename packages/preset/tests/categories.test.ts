@@ -11,7 +11,7 @@ import {
   primitiveContracts,
   primitiveElements,
 } from "../src/rules/primitives/manifest.ts";
-import { componentExamples } from "../src/rules/primitives/examples-index.ts";
+import { componentExamples } from "@spinjs/primitives/fixtures";
 
 /**
  * The taxonomy is a fact about the elements, so it is checked against the
