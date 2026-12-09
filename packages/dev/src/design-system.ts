@@ -20,6 +20,10 @@ export type {
   SpinIntegration as SpinConfig,
 } from "@spinjs/server/project";
 
+// The built-in design system: Spin's design languages double as its
+// starter brand documents — the token sets a new project selects from
+// before authoring its own brand. A language is a taxonomy with reference
+// values, not a brand; users replace these with their own brand documents.
 const spin = createDesignSystem({
   root: "",
   brands: designLanguages,

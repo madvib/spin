@@ -2,6 +2,7 @@ import { type UnpluginOptions } from "unplugin";
 import { compileRecipesSheet, throwOrReportRecipes } from "./recipes-sheet.ts";
 import { createProjectCache } from "@spinjs/spinnaret";
 import { spinAliases, spinWorkspaceRoot } from "./workspace-aliases.ts";
+import { existsSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { type ContentMap, checkStrictClasses, scanContent } from "@spinjs/build";
 import { extractStyle } from "@spinjs/components/runtime";
@@ -272,6 +273,10 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
           ...(moduleIntegration?.componentsDirs ?? [componentsDir]),
           ...(moduleIntegration?.primitivesDirs ?? []),
           localPrimitivesDir,
+          // Convention: app-unique primitives/components in lib/ (no spin/
+          // namespace in a consuming app), scanned after the DS dirs.
+          ...(existsSync(join(root, "lib", "primitives")) ? ["lib/primitives"] : []),
+          ...(existsSync(join(root, "lib", "components")) ? ["lib/components"] : []),
         ]
           .map((raw) => {
             const value = raw.replace(/\\/g, "/").replace(/\/+$/, "");

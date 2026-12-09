@@ -8,7 +8,8 @@
  */
 
 import type { UnpluginOptions } from "unplugin";
-import { isAbsolute, relative } from "node:path";
+import { existsSync } from "node:fs";
+import { isAbsolute, join, relative } from "node:path";
 import {
   renderComponentsModule,
   resolveIncludes,
@@ -105,6 +106,15 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
         : cfg?.componentsDirs?.length
           ? [...cfg.componentsDirs]
           : [cfg?.componentsDir ?? componentsDir];
+    // Convention: app-unique components live in lib/components (no spin/
+    // namespace in a consuming app). Scanned after the DS dirs, so an
+    // app file shadows a DS component of the same tag.
+    if (
+      options.componentsDir === undefined &&
+      existsSync(join(projectRoot, "lib", "components"))
+    ) {
+      dirs.push("lib/components");
+    }
     return dirs.map((dir) =>
       isAbsolute(dir) ? relative(projectRoot, dir).split("\\").join("/") : dir,
     );

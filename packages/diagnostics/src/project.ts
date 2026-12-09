@@ -12,7 +12,7 @@
  * not an error.
  */
 
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { parseDefinitions } from "@spinjs/spinnaret";
 import {
@@ -103,6 +103,8 @@ export function projectPrimitiveClasses(root: string): Set<string> {
   const rawDirs = [
     ...(loaded?.primitivesDirs ?? []),
     loaded?.primitivesDir ?? "spin/primitives",
+    // Convention: app-unique primitives in lib/primitives.
+    ...(existsSync(join(root, "lib", "primitives")) ? ["lib/primitives"] : []),
   ];
   for (const dir of rawDirs) {
     const abs = isAbsolute(dir) ? dir : resolve(root, dir);
