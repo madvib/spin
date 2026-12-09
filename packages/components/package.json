@@ -235,6 +235,10 @@
     "./styles": {
       "types": "./src/styles.ts",
       "default": "./src/styles.ts"
+    },
+    "./primitives": {
+      "types": "./src/primitives.ts",
+      "default": "./src/primitives.ts"
     }
   },
   "publishConfig": {
@@ -454,6 +458,10 @@
       "./styles": {
         "types": "./dist/styles.d.ts",
         "default": "./dist/styles.js"
+      },
+      "./primitives": {
+        "types": "./dist/primitives.d.ts",
+        "default": "./dist/primitives.js"
       }
     },
     "access": "public"

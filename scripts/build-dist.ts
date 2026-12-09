@@ -483,7 +483,7 @@ async function prepare(
   }
 
   const internalsFor: readonly string[] =
-    name === "dev" ? INTERNAL_PACKAGES : name === "components" ? ["spinnaret", "theme"] : [];
+    name === "dev" ? INTERNAL_PACKAGES : name === "components" ? ["spinnaret", "theme", "primitives"] : [];
   if (internalsFor.length > 0) {
     for (const internalName of internalsFor) {
       const internalDir = join(PACKAGES_DIR, internalName);

@@ -467,6 +467,29 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       }
     },
     resolveId(id: string, importer?: string) {
+      // Boundary: Spin's shipped primitives are design-system-facing. App
+      // code imports primitives from its design system, never from Spin —
+      // a direct import here is a design-ownership error, caught at build
+      // with the remedy in the message, never silently bundled.
+      if (
+        (id === "@spinjs/components/primitives" ||
+          id.startsWith("@spinjs/components/primitives?")) &&
+        importer !== undefined &&
+        !importer.startsWith("\0")
+      ) {
+        const importerPath = importer.split("?")[0]!;
+        const rootAbs = resolve(root).replace(/\\/g, "/");
+        const inApp =
+          importerPath.startsWith(`${rootAbs}/`) && !importerPath.includes("/node_modules/");
+        const inDs =
+          importerPath.startsWith(`${rootAbs}/${PROJECT_DIR}/`) ||
+          importerPath.startsWith(`${rootAbs}/lib/primitives/`);
+        if (inApp && !inDs) {
+          throw new Error(
+            `[spin] ${importerPath} imports Spin's primitives directly. Primitives are owned by your design system: import them from your design system package, or declare them in spin/primitives/ (co-located) or lib/primitives/ (app) instead.`,
+          );
+        }
+      }
       if (id === "spin/tokens") return VIRTUAL_TOKENS;
       if (id === "spin/icons") return VIRTUAL_ICONS;
       if (id === "uno.css" || id === "spin/styles.css" || id === "spin.css") {
