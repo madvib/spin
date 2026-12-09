@@ -25,7 +25,7 @@ const s = themePicker({
         selected: ui({ borderColor: tokens.color.primary, boxShadow: outset(0, 0, 0, 1, tokens.color.primary) }),
       })}
     >
-      <span data-theme={row.value} {...s.ItemSwatch(row, { base: ui({ display: "inline-flex", height: tokens.spacing[3], alignItems: "center", gap: tokens.spacing[1] }) })}>
+      <span {...s.ItemSwatch(row, { base: ui({ display: "inline-flex", height: tokens.spacing[3], alignItems: "center", gap: tokens.spacing[1] }) })}>
         <span class={ui({ height: tokens.spacing[2], width: tokens.spacing[2], flexShrink: 0, borderRadius: tokens.radius.full, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface })}></span>
         <span class={ui({ height: tokens.spacing[2], width: tokens.spacing[2], flexShrink: 0, borderRadius: tokens.radius.full, backgroundColor: tokens.color.primary })}></span>
         <span class={ui({ height: tokens.spacing[2], width: tokens.spacing[2], flexShrink: 0, borderRadius: tokens.radius.full, backgroundColor: tokens.color.text })}></span>

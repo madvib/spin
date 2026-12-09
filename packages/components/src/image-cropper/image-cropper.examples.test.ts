@@ -18,7 +18,7 @@ test("each specimen draws the shape it seeds", () => {
     "basic must seed the default rect shape through an empty config",
   );
   assert.ok(
-    rect.includes('rect: "rounded-sm"'),
+    rect.includes("rect: ui({ borderRadius: tokens.radius.sm })"),
     "basic must key its square selection and grips on the rect variant",
   );
   const circle = read("circle");
@@ -27,7 +27,7 @@ test("each specimen draws the shape it seeds", () => {
     "circle must seed the circle shape",
   );
   assert.ok(
-    circle.includes('circle: "rounded-full"'),
+    circle.includes("circle: ui({ borderRadius: tokens.radius.full })"),
     "circle must draw a round selection for its round seed",
   );
 });

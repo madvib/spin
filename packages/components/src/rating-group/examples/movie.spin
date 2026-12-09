@@ -13,7 +13,7 @@ const s = ratingGroup({ value: "0", allowHalf: true });
       class={ui({ display: "grid", height: tokens.spacing[14], width: tokens.spacing[10], placeItems: "center", borderRadius: tokens.radius.md, backgroundColor: tokens.color.primary, color: tokens.color.on_primary })}
       aria-hidden="true">▶</div>
     <div>
-      <strong>The Great Adventure</strong>
+      <strong class={ui({ fontWeight: 600 })}>The Great Adventure</strong>
       <p class={ui({ color: tokens.color.text_muted })}>Action • Adventure • 2024</p>
     </div>
   </div>
@@ -23,7 +23,7 @@ const s = ratingGroup({ value: "0", allowHalf: true });
       <div {...s.Control({ base: ui({ display: "inline-flex" }) })}>
         <template for={s.getItems()} as={row} key={row}>
           <span {...s.Item(row, {
-            base: `${button({ tone: "bare" })} ${ui({ display: "grid", height: tokens.spacing[8], width: tokens.spacing[8], cursor: "pointer", placeItems: "center", borderRadius: tokens.radius.md, color: tokens.color.border_strong, transitionProperty: "all" })}`,
+            base: `${button({ tone: "bare" })} ${ui({ display: "grid", height: tokens.spacing[8], width: tokens.spacing[8], cursor: "pointer", placeItems: "center", borderRadius: tokens.radius.md, color: tokens.color.border_strong, transitionProperty: "all", textStyle: "body" })}`,
             highlighted: ui({ scale: 1.1, color: tokens.color.primary }),
             disabled: ui({ cursor: "not-allowed", opacity: 0.5 }),
           })}>
@@ -39,7 +39,7 @@ const s = ratingGroup({ value: "0", allowHalf: true });
     <div class={ui({ display: "flex", gap: tokens.spacing[2] })}>
       <button type="button" class={button({ tone: "primary" })}
         id="rt-trailer">Watch Trailer</button>
-      <button type="button" id="rt-list">Add to List</button>
+      <button type="button" class={button({})} id="rt-list">Add to List</button>
     </div>
     <p class={ui({ color: tokens.color.text_muted })} id="rt-note"></p>
   </div>

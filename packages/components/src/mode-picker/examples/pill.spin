@@ -1,6 +1,6 @@
 <script lang="ts">
 import { icon } from "spin/icons";
-import { button } from "@spinjs/components/primitives";
+import { button, label } from "@spinjs/components/primitives";
 import { ui } from "@spinjs/components/styles";
 import { tokens } from "spin/tokens";
 import { modePicker } from "../mode-picker.presentation.ts";
@@ -19,5 +19,5 @@ const s = modePicker({ defaultValue: "system" });
     <span class={`${icon("moon", { size: "sm" })} ${ui({ display: "inline-block", height: tokens.spacing[4], width: tokens.spacing[4] })}`} show={s.singleMode ? s.resolvedMode === "dark" : s.value === "dark"}></span>
     <span class={`${icon("monitor", { size: "sm" })} ${ui({ display: "inline-block", height: tokens.spacing[4], width: tokens.spacing[4] })}`} show={!s.singleMode && s.value === "system"}></span>
   </span>
-  <span {...s.Label()}>{s.singleMode ? s.resolvedMode : s.value}</span>
+  <span {...s.Label({ base: `${label()} ${ui({ display: "block" })}` })}>{s.singleMode ? s.resolvedMode : s.value}</span>
 </button>

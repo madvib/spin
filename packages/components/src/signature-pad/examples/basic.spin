@@ -1,5 +1,5 @@
 <script lang="ts">
-import { button } from "@spinjs/components/primitives";
+import { button, label } from "@spinjs/components/primitives";
 import { ui } from "@spinjs/components/styles";
 import { tokens } from "spin/tokens";
 import { signaturePad } from "../signature-pad.presentation.ts";
@@ -7,7 +7,7 @@ import { signaturePad } from "../signature-pad.presentation.ts";
 const s = signaturePad({});
 </script>
 <div {...s.Root({ base: ui({ width: "full" }) })}>
-  <label {...s.Label({ base: ui({ display: "block" }) })}>Sign below</label>
+  <label {...s.Label({ base: `${label()} ${ui({ display: "block" })}` })}>Sign below</label>
   <div {...s.Control({
     base: ui({ position: "relative", height: tokens.spacing[60], width: "full", touchAction: "none", overflow: "hidden", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, userSelect: "none", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
     disabled: ui({ opacity: 0.5 }),

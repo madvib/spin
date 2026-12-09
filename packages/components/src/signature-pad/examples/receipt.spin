@@ -1,5 +1,5 @@
 <script lang="ts">
-import { button } from "@spinjs/components/primitives";
+import { button, label } from "@spinjs/components/primitives";
 import { ui } from "@spinjs/components/styles";
 import { tokens } from "spin/tokens";
 import { signaturePad } from "../signature-pad.presentation.ts";
@@ -16,7 +16,7 @@ const s = signaturePad({});
     </div>
     <span class={ui({ textStyle: "code" })}>$1,240.00</span>
   </div>
-  <label {...s.Label({ base: ui({ marginBottom: tokens.spacing[1], display: "block" }) })}>Cardholder Signature</label>
+  <label {...s.Label({ base: `${label()} ${ui({ marginBottom: tokens.spacing[1], display: "block" })}` })}>Cardholder Signature</label>
   <div {...s.Control({
     base: ui({ position: "relative", height: tokens.spacing[36], width: "full", touchAction: "none", overflow: "hidden", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, userSelect: "none", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
     disabled: ui({ opacity: 0.5 }),

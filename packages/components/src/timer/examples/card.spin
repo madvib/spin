@@ -13,7 +13,7 @@ const machine = timer({
  <div
   {...machine.Area({ base: ui({ borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] }) })}>
   <div
-   class={ui({ marginBottom: tokens.spacing[3], display: "flex", alignItems: "center", gap: tokens.spacing[2] })}><span class={`${icon("clock", { size: "sm" })} ${ui({ color: tokens.color.primary })}`}></span><span class={ui({ textStyle: "label" })}>Meeting Timer</span></div>
+   class={ui({ marginBottom: tokens.spacing[3], display: "flex", alignItems: "center", gap: tokens.spacing[2] })}><span class={`${icon("clock", { size: "sm" })} ${ui({ color: tokens.color.primary, width: tokens.spacing[4], height: tokens.spacing[4] })}`}></span><span class={ui({ textStyle: "label" })}>Meeting Timer</span></div>
   <div class={ui({ display: "flex", alignItems: "center", justifyContent: "center", gap: tokens.spacing[1] })}>
    <template for={machine.getUnits()} as={unit} key={unit.type}>
     <div {...machine.Item({ type: unit.type }, {

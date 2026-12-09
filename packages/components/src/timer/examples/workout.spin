@@ -12,9 +12,9 @@ const machine = timer({
 </script>
 <div {...machine.Root({ base: ui({ marginInline: "auto", width: "full", maxWidth: rem(20) }) })}>
  <div
-  {...machine.Area({ base: ui({ borderRadius: tokens.radius.lg, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", borderColor: tokens.color.semantic.success, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] }) })}>
+  {...machine.Area({ base: ui({ borderRadius: tokens.radius.lg, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.semantic.success, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] }) })}>
   <div
-   class={ui({ marginBottom: tokens.spacing[3], display: "flex", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}><span class={ui({ display: "grid", height: tokens.spacing[8], width: tokens.spacing[8], placeItems: "center", borderRadius: tokens.radius.full, backgroundColor: tokens.color.semantic.success, color: tokens.color.on_semantic_success })}><span class={icon("dumbbell", { size: "sm" })}></span></span><span class={ui({ textStyle: "body-emphasized" })}>Workout — Round 1 / 4</span></div>
+   class={ui({ marginBottom: tokens.spacing[3], display: "flex", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}><span class={ui({ display: "grid", height: tokens.spacing[8], width: tokens.spacing[8], placeItems: "center", borderRadius: tokens.radius.full, backgroundColor: tokens.color.semantic.success, color: tokens.color.on_semantic_success })}><span class={`${icon("dumbbell", { size: "sm" })} ${ui({ width: tokens.spacing[4], height: tokens.spacing[4] })}`}></span></span><span class={ui({ textStyle: "body-emphasized" })}>Workout — Round 1 / 4</span></div>
   <div
    class={`stat-value ${ui({ display: "flex", alignItems: "center", justifyContent: "center", fontVariantNumeric: "tabular-nums" })}`}>
    <template for={machine.getUnits()} as={unit} key={unit.type}>

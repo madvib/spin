@@ -9,7 +9,7 @@ const s = ratingGroup({ value: "0", allowHalf: true });
 
 <div {...s.Root({ base: ui({ marginInline: "auto", width: "full", maxWidth: tokens.breakpoint.sm, borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface }) })}>
   <div class={ui({ borderBottomWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, padding: tokens.spacing[4] })}>
-    <strong>Product Review</strong>
+    <strong class={ui({ fontWeight: 600 })}>Product Review</strong>
     <p
       class={ui({ color: tokens.color.text_muted })}>Share your experience with this product</p>
   </div>
@@ -19,7 +19,7 @@ const s = ratingGroup({ value: "0", allowHalf: true });
       <div {...s.Control({ base: ui({ display: "inline-flex" }) })}>
         <template for={s.getItems()} as={row} key={row}>
           <span {...s.Item(row, {
-            base: `${button({ tone: "bare" })} ${ui({ display: "grid", height: tokens.spacing[8], width: tokens.spacing[8], cursor: "pointer", placeItems: "center", borderRadius: tokens.radius.md, color: tokens.color.border_strong, transitionProperty: "all" })}`,
+            base: `${button({ tone: "bare" })} ${ui({ display: "grid", height: tokens.spacing[8], width: tokens.spacing[8], cursor: "pointer", placeItems: "center", borderRadius: tokens.radius.md, color: tokens.color.border_strong, transitionProperty: "all", textStyle: "body" })}`,
             highlighted: ui({ scale: 1.1, color: tokens.color.semantic.info }),
             disabled: ui({ cursor: "not-allowed", opacity: 0.5 }),
           })}>
@@ -38,7 +38,7 @@ const s = ratingGroup({ value: "0", allowHalf: true });
       </div>
     </div>
     <div>
-      <label class={ui({ marginBottom: tokens.spacing[2], display: "block" })}
+      <label class={ui({ marginBottom: tokens.spacing[2], display: "block", textStyle: "label" })}
         for="rv-text">Your Review</label>
       <textarea
         class={`${field({})} ${ui({ width: "full" })}`}

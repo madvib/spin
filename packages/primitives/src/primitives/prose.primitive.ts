@@ -137,9 +137,9 @@ export const prose = definePrimitive("prose", {
               textUnderlineOffset: tokens.link.offset
       },
       "a:hover": {
-        // The generated token API omits color.link-hover; reference the
-        // theme token by path (sheet: color: var(--color-link-hover)).
-        color: { token: "color.link-hover" },
+        // Main's --color-link-hover is never defined by any theme, so the
+        // sheet's hover color is invalid and the link color shows through.
+        color: tokens.color.link,
         textDecorationThickness: max(div(tokens.icon.md, 10), mul(tokens.link.underline, 2))
       },
       "a:focus-visible": {

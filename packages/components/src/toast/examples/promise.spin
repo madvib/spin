@@ -24,7 +24,7 @@ const machine = toast({
      aria-hidden="true"
      data-type={row.type}
      class={ui({ marginTop: tokens.spacing[1], flexShrink: 0, color: tokens.color.text_muted, transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate })}
-    ><span class={`${icon("circle", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></span>
+    ><span class={`${icon("circle", { size: "sm" })} ${ui({ textStyle: "caption", width: tokens.spacing[3], height: tokens.spacing[3] })}`} aria-hidden="true"></span></span>
     <div class={ui({ minWidth: 0, flex: 1 })}>
      <div {...machine.Title(row, { base: ui({ textStyle: "label" }) })}>{row.title}</div>
      <div {...machine.Description(row, { base: ui({ textStyle: "body", color: tokens.color.text_muted }) })}>{row.description}</div>
@@ -34,7 +34,7 @@ const machine = toast({
     </div>
     <button
      {...machine.CloseTrigger(row, { base: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })) })}
-    ><span class={`${icon("close", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
+    ><span class={`${icon("close", { size: "sm" })} ${ui({ textStyle: "caption", width: tokens.spacing[3], height: tokens.spacing[3] })}`} aria-hidden="true"></span></button>
    </div>
   </div>
  </template>

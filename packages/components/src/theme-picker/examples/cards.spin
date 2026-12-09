@@ -20,7 +20,6 @@ const s = themePicker({
 <div {...s.Root({ base: ui({ display: "grid", width: "full", gridTemplateColumns: 2, gap: tokens.spacing[3] }) })}>
   <template for={s.getItems()} as={row} key={row.value}>
     <button
-      data-theme={row.value}
       {...s.Item(row, {
         base: `${button({ tone: "bare" })} ${ui({ display: "flex", flexDirection: "column", alignItems: "stretch", justifyContent: "between", gap: 0, padding: 0, overflow: "hidden", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, textAlign: "left", transitionProperty: "all" })}`,
         selected: ui({ borderColor: tokens.color.primary, boxShadow: outset(0, 0, 0, 1, tokens.color.primary) }),

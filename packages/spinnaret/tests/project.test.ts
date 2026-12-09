@@ -342,7 +342,7 @@ test("theme emission ships fonts and document defaults", () => {
     { emitTheme: true },
   );
   assert.ok(out.css.includes("@font-face"), "faces emit");
-  assert.ok(out.css.includes("body, [data-theme]"), "document defaults emit");
+  assert.ok(out.css.includes("body {") && out.css.includes("[data-theme] {"), "document defaults emit");
 });
 
 test("malformed font declarations diagnose", () => {

@@ -22,7 +22,7 @@ test("primitives list every shipped definition", () => {
     .map((f) => f.slice(0, -".primitive.ts".length))
     .sort();
   deepStrictEqual(catalog.primitives.map((p) => p.name).sort(), files);
-  deepStrictEqual(catalog.primitives.length, 26);
+  deepStrictEqual(catalog.primitives.length, 27);
   for (const p of catalog.primitives) {
     assert.ok(Array.isArray(p.variants), `${p.name} variants array`);
   }

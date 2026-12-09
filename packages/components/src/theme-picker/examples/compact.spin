@@ -7,12 +7,12 @@ import { themePicker } from "../theme-picker.presentation.ts";
 
 const s = themePicker({
   syncDocument: false,
-  defaultValue: "silk",
+  defaultValue: "minimal",
   themes: [
-    { value: "silk", label: "Silk" },
-    { value: "neobrut", label: "Neobrut", modes: ["light"] },
-    { value: "nord", label: "Nord" },
-    { value: "synthwave", label: "Synthwave", modes: ["dark"] },
+    { value: "minimal", label: "Minimal" },
+    { value: "material", label: "Material" },
+    { value: "neobrutalist", label: "Neobrutalist" },
+    { value: "editorial", label: "Editorial" },
   ],
 });
 </script>

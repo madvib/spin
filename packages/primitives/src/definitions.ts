@@ -28,6 +28,7 @@ import {
   swatch,
   switchInput,
   table,
+  tooltip,
 } from "./primitives/index.ts";
 import type { Primitive, SlotPrimitiveDef } from "@spinjs/spinnaret";
 
@@ -69,6 +70,7 @@ export function primitiveDefinitions(): readonly PrimitiveDefinition[] {
   ["swatch", swatch.definition],
   ["switch", switchInput.definition],
   ["table", table.definition],
+  ["tooltip", tooltip.definition],
 ];
 
   cached = DEFS.map(([name, def]) => ({

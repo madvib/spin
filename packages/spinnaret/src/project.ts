@@ -902,8 +902,8 @@ export function compileProject(
       floor +
       primitiveCss +
       patternCss +
-      utilityCss +
       iconCss +
+      utilityCss +
       motionCss +
       hidden,
     diagnostics,
