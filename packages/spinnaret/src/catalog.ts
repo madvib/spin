@@ -334,7 +334,7 @@ function defaultLeaves(): Map<string, { type: string; value: string }> {
 }
 
 /** Every declared `axis: value` selection, unioned across slots. */
-function variantSelections(def: Primitive | SlotPrimitiveDef): string[] {
+export function variantSelections(def: Primitive | SlotPrimitiveDef): string[] {
   const defs: Primitive[] = "slots" in def
     ? Object.values(def.slots as Record<string, Primitive>)
     : [def];

@@ -15,7 +15,7 @@ export { loadTheme } from "./theme.ts";
 export type { LoadedTheme } from "./theme.ts";
 export type { CachedScan, ProjectCache, ProjectOptions, ProjectOut } from "./project.ts";
 export { KEYFRAMES_CSS, KEYFRAME_NAMES } from "./keyframes.ts";
-export { describeRecipeCatalog } from "./catalog.ts";
+export { describeRecipeCatalog, variantSelections } from "./catalog.ts";
 export type {
   RecipeCatalog,
   RecipeComponentToken,

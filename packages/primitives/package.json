@@ -21,6 +21,14 @@
     "./definitions": {
       "default": "./src/definitions.ts",
       "types": "./src/definitions.ts"
+    },
+    "./fixtures": {
+      "default": "./src/fixtures/index.ts",
+      "types": "./src/fixtures/index.ts"
+    },
+    "./catalog": {
+      "default": "./src/catalog.ts",
+      "types": "./src/catalog.ts"
     }
   },
   "scripts": {
