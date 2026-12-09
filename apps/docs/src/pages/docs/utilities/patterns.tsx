@@ -16,7 +16,7 @@ const BEFORE = `<div class={ui({ display: "flex", flexDirection: "column", gap: 
   </div>
   <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[4] })}>
     <button type="button" class={button({ tone: "primary" })}>Promote build</button>
-    <button type="button">Compare diff</button>
+    <button type="button" class={button({})}>Compare diff</button>
   </div>
 </div>`;
 
@@ -27,7 +27,7 @@ const AFTER = `<div class={cx(Stack({ gap: tokens.spacing[4] }), ui({ borderRadi
   </div>
   <div class={Row({ align: "center", gap: tokens.spacing[4] })}>
     <button type="button" class={button({ tone: "primary" })}>Promote build</button>
-    <button type="button">Compare diff</button>
+    <button type="button" class={button({})}>Compare diff</button>
   </div>
 </div>`;
 
@@ -96,7 +96,7 @@ export default function StylingPatterns(): JSX.Element {
                   <button type="button" class={button({ tone: "primary" })}>
                     Promote build
                   </button>
-                  <button type="button">Compare diff</button>
+                  <button type="button" class={button({})}>Compare diff</button>
                 </div>
               </div>
             }
@@ -126,7 +126,7 @@ export default function StylingPatterns(): JSX.Element {
                   <button type="button" class={button({ tone: "primary" })}>
                     Promote build
                   </button>
-                  <button type="button">Compare diff</button>
+                  <button type="button" class={button({})}>Compare diff</button>
                 </div>
               </div>
             }
@@ -136,24 +136,24 @@ export default function StylingPatterns(): JSX.Element {
 
       <Section id="authoring" title="Four patterns, closed at four">
         <p class={ui({ maxWidth: ch(65) })}>
-          Import the patterns from <code>@spinjs/spinnaret</code>. New layout needs compose{" "}
-          <code>ui()</code> calls — never a fifth pattern.
+          Import the patterns from <code class={ui({ textStyle: "code" })}>@spinjs/spinnaret</code>. New layout needs compose{" "}
+          <code class={ui({ textStyle: "code" })}>ui()</code> calls — never a fifth pattern.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <Code code={PATTERNS_TABLE} lang="text" title="patterns" />
         </div>
         <p class={ui({ maxWidth: ch(65) })}>
           Props take theme tokens, responsive maps, and the same keywords the utilities spell. A{" "}
-          <code>gap</code> of <code>tokens.spacing[4]</code> is the theme's fourth spacing step, not
+          <code class={ui({ textStyle: "code" })}>gap</code> of <code class={ui({ textStyle: "code" })}>tokens.spacing[4]</code> is the theme's fourth spacing step, not
           four pixels.
         </p>
       </Section>
 
       <Section id="rules" title="Keep the vocabulary honest">
         <p class={ui({ maxWidth: ch(65) })}>
-          Every value inside a pattern still spends the theme. If a <code>Stack</code> carries{" "}
-          <code>tokens.spacing[4]</code>, a density or theme change that updates{" "}
-          <code>spacing.4</code> updates every use of the pattern.
+          Every value inside a pattern still spends the theme. If a <code class={ui({ textStyle: "code" })}>Stack</code> carries{" "}
+          <code class={ui({ textStyle: "code" })}>tokens.spacing[4]</code>, a density or theme change that updates{" "}
+          <code class={ui({ textStyle: "code" })}>spacing.4</code> updates every use of the pattern.
         </p>
       </Section>
 

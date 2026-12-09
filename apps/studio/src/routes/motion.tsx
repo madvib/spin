@@ -45,7 +45,7 @@ import { paintPreview } from "../lib/preview.ts";
  */
 
 /** The side a curve is drawn on, and the dash that identifies it in the overlay. */
-import { cx, ui } from "@spinjs/spinnaret/runtime";
+import { cx, ui, mul } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { button } from "@spinjs/primitives";
 const CHART = 128;
@@ -792,7 +792,7 @@ export default function MotionPage() {
           }
         >
           <Frame class={ui({ padding: tokens.spacing[3] })}>
-            <ul>
+            <ul class={ui({ textStyle: "body", marginBlockStart: 0, marginBlockEnd: tokens.spacing[4], listStyleType: "disc", paddingInlineStart: mul(tokens.spacing[4], 1.5) })}>
               <For each={transitions()}>
                 {(row) => (
                   <TokenLine

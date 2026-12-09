@@ -21,7 +21,7 @@ function Pair(props: { rule: string; bad: string; good: string; note: string }):
         padding: tokens.spacing[4],
       })}
     >
-      <code>{props.rule}</code>
+      <code class={ui({ textStyle: "code" })}>{props.rule}</code>
       <p class={ui({ color: tokens.color.text_muted })}>{props.note}</p>
       <div class={ui({ display: "grid", gap: tokens.spacing[3], gridTemplateColumns: { md: 2 } })}>
         <Code code={props.bad} lang="html" title="Flagged" />

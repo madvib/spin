@@ -22,7 +22,7 @@ export default function TypeFacesPage() {
         fact={`${declaredFaces().length} faces`}
         info="The faces the theme loads, and the stack each family reads. Pick a webfont into the library or use system fonts."
       >
-        <Show when={declaredFaces().length > 0} fallback={<p>This theme declares no faces yet.</p>}>
+        <Show when={declaredFaces().length > 0} fallback={<p class={ui({ textStyle: "body" })}>This theme declares no faces yet.</p>}>
           <ul class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
             <For each={declaredFaces()}>{(slot) => <FacePickerRow slot={slot} />}</For>
           </ul>

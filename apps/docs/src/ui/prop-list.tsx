@@ -82,7 +82,7 @@ export function PropList(props: {
                   gap: tokens.spacing[2],
                 })}
               >
-                <code>{item.name}</code>
+                <code class={ui({ textStyle: "code" })}>{item.name}</code>
                 <Show when={item.badge}>
                   {(badge) => (
                     <span
@@ -116,7 +116,7 @@ export function PropList(props: {
               <Show when={item.defaultValue}>
                 {(def) => (
                   <span class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
-                    default: <code>{def()}</code>
+                    default: <code class={ui({ textStyle: "code" })}>{def()}</code>
                   </span>
                 )}
               </Show>

@@ -8,7 +8,7 @@ import type { JSX } from "solid-js";
 import { PageHeader, Section, Specimen, languageDoc } from "../../../ui/index.ts";
 import { ch, cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { badge, button } from "@spinjs/primitives";
+import { badge, button, card } from "@spinjs/primitives";
 
 interface IconStep {
   readonly sizeClass: string;
@@ -28,7 +28,7 @@ const DENSITY_SNIPPET = `<div data-spacing="compact" class="flex flex-col gap-4 
   <strong>Release pipeline</strong>
   <div class="flex flex-wrap items-center gap-4">
     <button type="button" class={button({ tone: "primary" })}>Promote build</button>
-    <button type="button">Compare diff</button>
+    <button type="button" class={button({})}>Compare diff</button>
   </div>
 </div>`;
 
@@ -38,9 +38,9 @@ const RESPONSIVE_SNIPPET = `<div class="mx-auto w-full max-w-screen-lg rounded-l
     <badge class={cx(badge({ tone: "info" }), ui({ display: { base: "inline-flex", md: "none" } }))}>Compact view</badge>
   </div>
   <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-    <card><card-header><card-title>us-east</card-title></card-header></card>
-    <card><card-header><card-title>eu-central</card-title></card-header></card>
-    <card><card-header><card-title>ap-northeast</card-title></card-header></card>
+    <card class={card().root}><card-header><card-title>us-east</card-title></card-header></card>
+    <card class={card().root}><card-header><card-title>eu-central</card-title></card-header></card>
+    <card class={card().root}><card-header><card-title>ap-northeast</card-title></card-header></card>
   </div>
 </div>`;
 
@@ -51,7 +51,7 @@ const ANCHORED_PANEL_SNIPPET = `<div class={ui({ isolation: "isolate", position:
   </button>
   <div class={ui({ zIndex: tokens.z_index.dropdown, positionAnchor: "--release-menu", positionArea: "bottom span-right", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[3], boxShadow: tokens.shadow.lg })}>
     <strong>Pinned to trigger</strong>
-    <small>Opens in the top layer under --release-menu</small>
+    <small class={ui({ textStyle: "caption" })}>Opens in the top layer under --release-menu</small>
   </div>
 </div>`;
 
@@ -107,8 +107,8 @@ export default function StylingLayout(): JSX.Element {
 
       <Section id="scale" title="Space comes from the scale">
         <p class={ui({ maxWidth: ch(65) })}>
-          <code>p-4</code>, <code>gap-2</code>, <code>m-0</code>, and step-sized widths and heights
-          all read the same <code>spacing.*</code> tokens. Change the scale in the theme and the
+          <code class={ui({ textStyle: "code" })}>p-4</code>, <code class={ui({ textStyle: "code" })}>gap-2</code>, <code class={ui({ textStyle: "code" })}>m-0</code>, and step-sized widths and heights
+          all read the same <code class={ui({ textStyle: "code" })}>spacing.*</code> tokens. Change the scale in the theme and the
           whole layout follows.
         </p>
         <p class={ui({ maxWidth: ch(65) })}>
@@ -152,9 +152,9 @@ export default function StylingLayout(): JSX.Element {
               </small>
             </div>
             <div class={ui({ display: "flex", flexWrap: "wrap", gap: tokens.spacing[2] })}>
-              <code>p-4 → {readGroupStep("spacing", "4", "1rem")}</code>
-              <code>gap-2 → {readGroupStep("spacing", "2", "0.5rem")}</code>
-              <code>m-0 → {readGroupStep("spacing", "0", "0")}</code>
+              <code class={ui({ textStyle: "code" })}>p-4 → {readGroupStep("spacing", "4", "1rem")}</code>
+              <code class={ui({ textStyle: "code" })}>gap-2 → {readGroupStep("spacing", "2", "0.5rem")}</code>
+              <code class={ui({ textStyle: "code" })}>m-0 → {readGroupStep("spacing", "0", "0")}</code>
             </div>
           </div>
           <div
@@ -180,7 +180,7 @@ export default function StylingLayout(): JSX.Element {
                   backgroundColor: tokens.color.primary,
                 })}
               />
-              <code>w-4</code>
+              <code class={ui({ textStyle: "code" })}>w-4</code>
             </div>
             <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
               <span
@@ -191,7 +191,7 @@ export default function StylingLayout(): JSX.Element {
                   backgroundColor: tokens.color.primary,
                 })}
               />
-              <code>h-4</code>
+              <code class={ui({ textStyle: "code" })}>h-4</code>
             </div>
             <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
               <span
@@ -202,7 +202,7 @@ export default function StylingLayout(): JSX.Element {
                   backgroundColor: tokens.color.primary,
                 })}
               />
-              <code>w-8</code>
+              <code class={ui({ textStyle: "code" })}>w-8</code>
             </div>
           </div>
         </div>
@@ -215,7 +215,7 @@ export default function StylingLayout(): JSX.Element {
       <Section id="density" title="Density is a subtree decision">
         <p class={ui({ maxWidth: ch(65) })}>
           A compact spacing facet changes rhythm without changing color, type, or shape. Put{" "}
-          <code>data-spacing="compact"</code> on a dense tool, table, or sidebar while the rest of
+          <code class={ui({ textStyle: "code" })}>data-spacing="compact"</code> on a dense tool, table, or sidebar while the rest of
           the page keeps the base scale.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>
@@ -256,7 +256,7 @@ export default function StylingLayout(): JSX.Element {
                     <button type="button" class={button({ tone: "primary" })}>
                       Promote build
                     </button>
-                    <button type="button">Compare diff</button>
+                    <button type="button" class={button({})}>Compare diff</button>
                   </div>
                 </div>
                 <div
@@ -285,7 +285,7 @@ export default function StylingLayout(): JSX.Element {
                     <button type="button" class={button({ tone: "primary" })}>
                       Promote build
                     </button>
-                    <button type="button">Compare diff</button>
+                    <button type="button" class={button({})}>Compare diff</button>
                   </div>
                 </div>
               </div>
@@ -299,13 +299,13 @@ export default function StylingLayout(): JSX.Element {
 
       <Section id="responsive" title="Responsive behavior reads the theme's breakpoints">
         <p class={ui({ maxWidth: ch(65) })}>
-          Prefix a utility with <code>sm:</code>, <code>md:</code>, <code>lg:</code>, or{" "}
-          <code>xl:</code> to apply it at that width. Use <code>max-md:</code> for the range below
-          it. The widths come from the theme's <code>breakpoint.*</code> tokens.
+          Prefix a utility with <code class={ui({ textStyle: "code" })}>sm:</code>, <code class={ui({ textStyle: "code" })}>md:</code>, <code class={ui({ textStyle: "code" })}>lg:</code>, or{" "}
+          <code class={ui({ textStyle: "code" })}>xl:</code> to apply it at that width. Use <code class={ui({ textStyle: "code" })}>max-md:</code> for the range below
+          it. The widths come from the theme's <code class={ui({ textStyle: "code" })}>breakpoint.*</code> tokens.
         </p>
         <p class={ui({ maxWidth: ch(65) })}>
-          Cap a column explicitly with <code>mx-auto w-full max-w-screen-lg</code>. The stopping
-          edge stays visible in markup instead of hiding inside an automatic <code>container</code>{" "}
+          Cap a column explicitly with <code class={ui({ textStyle: "code" })}>mx-auto w-full max-w-screen-lg</code>. The stopping
+          edge stays visible in markup instead of hiding inside an automatic <code class={ui({ textStyle: "code" })}>container</code>{" "}
           rule.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>
@@ -357,7 +357,7 @@ export default function StylingLayout(): JSX.Element {
                   </div>
                   <div class={gridClass()}>
                     {["us-east", "eu-central", "ap-northeast"].map((region) => (
-                      <card>
+                      <card class={card().root}>
                         <card-header>
                           <card-title>{region}</card-title>
                           <card-description>Active edge region</card-description>
@@ -374,14 +374,14 @@ export default function StylingLayout(): JSX.Element {
 
       <Section id="positioning" title="Positioning and anchors">
         <p class={ui({ maxWidth: ch(65) })}>
-          Use <code>relative</code>, <code>absolute</code>, and <code>fixed</code> for local
-          placement, with spacing-scale offsets and named <code>z-*</code> layers instead of magic
+          Use <code class={ui({ textStyle: "code" })}>relative</code>, <code class={ui({ textStyle: "code" })}>absolute</code>, and <code class={ui({ textStyle: "code" })}>fixed</code> for local
+          placement, with spacing-scale offsets and named <code class={ui({ textStyle: "code" })}>z-*</code> layers instead of magic
           numbers.
         </p>
         <p class={ui({ maxWidth: ch(65) })}>
           A native popover or top-layer panel has no ordinary offset parent. Name its trigger with{" "}
-          <code>anchor-&lt;name&gt;</code>, then pin the panel with{" "}
-          <code>position-anchor-&lt;name&gt;</code> and a <code>position-area-*</code> placement.
+          <code class={ui({ textStyle: "code" })}>anchor-&lt;name&gt;</code>, then pin the panel with{" "}
+          <code class={ui({ textStyle: "code" })}>position-anchor-&lt;name&gt;</code> and a <code class={ui({ textStyle: "code" })}>position-area-*</code> placement.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <Specimen
@@ -459,7 +459,7 @@ export default function StylingLayout(): JSX.Element {
                     })}
                   >
                     <strong>Pinned above trigger</strong>
-                    <code>position-area-top</code>
+                    <code class={ui({ textStyle: "code" })}>position-area-top</code>
                   </div>
                 </Show>
                 <div
@@ -490,7 +490,7 @@ export default function StylingLayout(): JSX.Element {
                       aria-hidden="true"
                     />
                   </button>
-                  <small>The trigger owns the anchor name.</small>
+                  <small class={ui({ textStyle: "caption" })}>The trigger owns the anchor name.</small>
                 </div>
                 <Show when={panelOpen() && anchorArea() === "bottom"}>
                   <div
@@ -511,7 +511,7 @@ export default function StylingLayout(): JSX.Element {
                     })}
                   >
                     <strong>Pinned below trigger</strong>
-                    <code>position-area-bottom-span-right</code>
+                    <code class={ui({ textStyle: "code" })}>position-area-bottom-span-right</code>
                   </div>
                 </Show>
               </div>
@@ -522,8 +522,8 @@ export default function StylingLayout(): JSX.Element {
 
       <Section id="icons" title="Icons share the type scale">
         <p class={ui({ maxWidth: ch(65) })}>
-          Size any <code>i-*</code> glyph with <code>icon-sm</code>, <code>icon-md</code>, or{" "}
-          <code>icon-lg</code>. The box comes from the theme and aligns with the surrounding text.
+          Size any <code class={ui({ textStyle: "code" })}>i-*</code> glyph with <code class={ui({ textStyle: "code" })}>icon-sm</code>, <code class={ui({ textStyle: "code" })}>icon-md</code>, or{" "}
+          <code class={ui({ textStyle: "code" })}>icon-lg</code>. The box comes from the theme and aligns with the surrounding text.
         </p>
         <div
           class={ui({
@@ -567,7 +567,7 @@ export default function StylingLayout(): JSX.Element {
                   />
                   <strong>{item.label}</strong>
                 </div>
-                <code>{item.sizeClass}</code>
+                <code class={ui({ textStyle: "code" })}>{item.sizeClass}</code>
               </div>
             )}
           </For>
@@ -576,12 +576,12 @@ export default function StylingLayout(): JSX.Element {
 
       <Section id="bare" title="Use bare when the primitive owns too much">
         <p class={ui({ maxWidth: ch(65) })}>
-          <code>ghost</code> keeps the control's shape and behavior with less paint.{" "}
-          <code>bare</code> removes the primitive's visual chrome entirely while preserving native
+          <code class={ui({ textStyle: "code" })}>ghost</code> keeps the control's shape and behavior with less paint.{" "}
+          <code class={ui({ textStyle: "code" })}>bare</code> removes the primitive's visual chrome entirely while preserving native
           semantics, keyboard behavior, and focus.
         </p>
         <p class={ui({ maxWidth: ch(65) })}>
-          Reach for <code>bare</code> only when a custom trigger needs full control. If it adds a
+          Reach for <code class={ui({ textStyle: "code" })}>bare</code> only when a custom trigger needs full control. If it adds a
           fill, it must also name the paired foreground role.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>

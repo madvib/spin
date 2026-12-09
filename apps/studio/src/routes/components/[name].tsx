@@ -109,7 +109,7 @@ function ExampleSection(props: {
             })}
           >
             <div>
-              Project component host <code>&lt;{hostTag()}&gt;</code>
+              Project component host <code class={ui({ textStyle: "code" })}>&lt;{hostTag()}&gt;</code>
             </div>
             <div>Mounted in the project app; inspect source in Code view.</div>
           </div>
@@ -428,7 +428,7 @@ export default function ComponentPage() {
                         <div
                           class={ui({ display: "flex", flexWrap: "wrap", gap: tokens.spacing[1] })}
                         >
-                          <For each={names}>{(name) => <code>{name}</code>}</For>
+                          <For each={names}>{(name) => <code class={ui({ textStyle: "code" })}>{name}</code>}</For>
                         </div>
                       </div>
                     </Show>
@@ -504,7 +504,7 @@ export default function ComponentPage() {
                               color: tokens.color.primary,
                             })}
                           >
-                            <code>{item.name}</code>
+                            <code class={ui({ textStyle: "code" })}>{item.name}</code>
                           </td>
                           <td
                             class={ui({
@@ -568,7 +568,7 @@ export default function ComponentPage() {
                   Custom element tags
                 </span>
                 <div class={ui({ display: "flex", flexWrap: "wrap", gap: tokens.spacing[1] })}>
-                  <For each={component.tags}>{(tag) => <code>{tag}</code>}</For>
+                  <For each={component.tags}>{(tag) => <code class={ui({ textStyle: "code" })}>{tag}</code>}</For>
                 </div>
               </div>
             </Show>

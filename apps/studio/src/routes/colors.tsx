@@ -214,7 +214,7 @@ export default function ColorsPage() {
               gap: tokens.spacing[4],
             })}
           >
-            <h1>Colors</h1>
+            <h1 class={ui({ textStyle: "display" })}>Colors</h1>
             <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
               <badge class={cx(badge({ tone: "primary" }), ui({ flexShrink: 0 }))}>{mode()}</badge>
               <Show when={!activeThemeWritable()}>
@@ -283,7 +283,7 @@ function ContrastTable(props: {
   return (
     <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4] })}>
       <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
-        <h2>Contrast floors</h2>
+        <h2 class={ui({ textStyle: "title" })}>Contrast floors</h2>
         <p class={ui({ color: tokens.color.text_muted })}>
           Select a pair to edit the role it reads in the Inspector.
         </p>
@@ -1860,13 +1860,13 @@ function InUse() {
           padding: tokens.spacing[4],
         })}
       >
-        <button type="button">Primary</button>
+        <button type="button" class={button({})}>Primary</button>
         <button type="button" class={button({ tone: "danger" })}>
           Danger
         </button>
         <badge class={badge({ tone: "success" })}>Success</badge>
         <badge class={badge({ tone: "warning" })}>Warning</badge>
-        <a href="#link">Link</a>
+        <a href="#link" class={ui({ color: tokens.color.link, textDecorationLine: "underline", textDecorationThickness: tokens.link.underline, textUnderlineOffset: tokens.link.offset })}>Link</a>
       </div>
     </Section>
   );

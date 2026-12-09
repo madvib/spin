@@ -151,8 +151,8 @@ export default function StylingUtilities(): JSX.Element {
 
       <Section id="contract" title="Every class has to earn its CSS">
         <p class={ui({ maxWidth: ch(65) })}>
-          <code>p-4</code> spends <code>spacing.4</code>. <code>bg-surface-raised</code> spends{" "}
-          <code>color.surface-raised</code>. <code>rounded-md</code> spends <code>radius.md</code>.
+          <code class={ui({ textStyle: "code" })}>p-4</code> spends <code class={ui({ textStyle: "code" })}>spacing.4</code>. <code class={ui({ textStyle: "code" })}>bg-surface-raised</code> spends{" "}
+          <code class={ui({ textStyle: "code" })}>color.surface-raised</code>. <code class={ui({ textStyle: "code" })}>rounded-md</code> spends <code class={ui({ textStyle: "code" })}>radius.md</code>.
           The token is the design decision; the class is how markup spends it.
         </p>
         <p class={ui({ maxWidth: ch(65) })}>
@@ -197,9 +197,9 @@ export default function StylingUtilities(): JSX.Element {
                       gap: tokens.spacing[2],
                     })}
                   >
-                    <code>p-4</code>
-                    <code>bg-surface-raised</code>
-                    <code>rounded-md</code>
+                    <code class={ui({ textStyle: "code" })}>p-4</code>
+                    <code class={ui({ textStyle: "code" })}>bg-surface-raised</code>
+                    <code class={ui({ textStyle: "code" })}>rounded-md</code>
                   </div>
                 </div>
                 <div
@@ -233,11 +233,11 @@ export default function StylingUtilities(): JSX.Element {
                       gap: tokens.spacing[2],
                     })}
                   >
-                    <code>p-13</code>
-                    <small>→ suggests</small>
-                    <code>p-12</code>
-                    <code>bg-blue-500</code>
-                    <small>→ use a semantic role</small>
+                    <code class={ui({ textStyle: "code" })}>p-13</code>
+                    <small class={ui({ textStyle: "caption" })}>→ suggests</small>
+                    <code class={ui({ textStyle: "code" })}>p-12</code>
+                    <code class={ui({ textStyle: "code" })}>bg-blue-500</code>
+                    <small class={ui({ textStyle: "caption" })}>→ use a semantic role</small>
                   </div>
                 </div>
               </div>
@@ -248,9 +248,9 @@ export default function StylingUtilities(): JSX.Element {
 
       <Section id="measurements" title="Decisions come from tokens. Measurements can be local.">
         <p class={ui({ maxWidth: ch(65) })}>
-          Use the scale first: <code>p-4</code>, <code>gap-6</code>, <code>rounded-lg</code>,{" "}
-          <code>bg-surface</code>, and <code>type-body</code>. Bracketed numbers such as{" "}
-          <code>w-[13rem]</code> and <code>top-[3px]</code> exist for one-off geometry that the
+          Use the scale first: <code class={ui({ textStyle: "code" })}>p-4</code>, <code class={ui({ textStyle: "code" })}>gap-6</code>, <code class={ui({ textStyle: "code" })}>rounded-lg</code>,{" "}
+          <code class={ui({ textStyle: "code" })}>bg-surface</code>, and <code class={ui({ textStyle: "code" })}>type-body</code>. Bracketed numbers such as{" "}
+          <code class={ui({ textStyle: "code" })}>w-[13rem]</code> and <code class={ui({ textStyle: "code" })}>top-[3px]</code> exist for one-off geometry that the
           theme has no reason to name.
         </p>
         <p class={ui({ maxWidth: ch(65) })}>
@@ -290,7 +290,7 @@ export default function StylingUtilities(): JSX.Element {
                 />
                 <strong>Pinned rail</strong>
                 <small class={ui({ display: "block" })}>
-                  Measured with <code>w-[13rem]</code> and <code>top-[3px]</code>
+                  Measured with <code class={ui({ textStyle: "code" })}>w-[13rem]</code> and <code class={ui({ textStyle: "code" })}>top-[3px]</code>
                 </small>
               </div>
             }

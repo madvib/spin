@@ -35,8 +35,8 @@ function SignalDemo(): JSX.Element {
       })}
     >
       <div>
-        <p>
-          Count: <code>{shown()}</code> · Doubled: <code>{shown() * 2}</code>
+        <p class={ui({ textStyle: "body" })}>
+          Count: <code class={ui({ textStyle: "code" })}>{shown()}</code> · Doubled: <code class={ui({ textStyle: "code" })}>{shown() * 2}</code>
         </p>
         <div
           class={ui({
@@ -69,7 +69,7 @@ function SignalDemo(): JSX.Element {
         <ul class={ui({ listStyleType: "none", margin: 0, padding: 0 })}>
           {log().map((entry) => (
             <li>
-              <code>{entry}</code>
+              <code class={ui({ textStyle: "code" })}>{entry}</code>
             </li>
           ))}
         </ul>
@@ -88,8 +88,8 @@ export default function AuthoringMachines(): JSX.Element {
       <Markdown text={machinesMd} />
       <Section id="demo" title="Signals, live">
         <p class={ui({ maxWidth: ch(65) })}>
-          The counter runs on the runtime's own <code>signal</code>, <code>computed</code>, and{" "}
-          <code>effect</code> primitives.
+          The counter runs on the runtime's own <code class={ui({ textStyle: "code" })}>signal</code>, <code class={ui({ textStyle: "code" })}>computed</code>, and{" "}
+          <code class={ui({ textStyle: "code" })}>effect</code> primitives.
         </p>
         <div class={ui({ marginTop: tokens.spacing[3] })}>
           <SignalDemo />

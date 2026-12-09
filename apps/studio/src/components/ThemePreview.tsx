@@ -129,7 +129,7 @@ export function ThemePreview(props: { text: string; name: string; static?: boole
           </Show>
         </div>
         <Show when={props.static !== true}>
-          <p style={{ "font-family": bodyStack() ?? "inherit", color: muted() ?? "inherit" }}>
+          <p class={ui({ textStyle: "body" })} style={{ "font-family": bodyStack() ?? "inherit", color: muted() ?? "inherit" }}>
             {PANGRAM}
           </p>
         </Show>

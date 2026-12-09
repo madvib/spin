@@ -29,7 +29,7 @@ function RampSection(props: { group: string; title: string; info: string }) {
     <Section title={props.title} fact={`${rows().length} steps`} info={props.info}>
       <Show
         when={rows().length > 0}
-        fallback={<p>This theme declares no {props.title.toLowerCase()} steps yet.</p>}
+        fallback={<p class={ui({ textStyle: "body" })}>This theme declares no {props.title.toLowerCase()} steps yet.</p>}
       >
         <Frame>
           <ul class={ui({ display: "flex", flexDirection: "column" })}>

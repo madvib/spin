@@ -8,7 +8,7 @@ import { Code, PageHeader, Section, Specimen } from "../../../ui/index.ts";
 import { PRIMITIVES_SNIPPETS as SNIPS } from "./primitives.snippets.ts";
 import { ch, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/primitives";
+import { button, field } from "@spinjs/primitives";
 
 const SHEET_COUNT = Object.keys(PRIMITIVE_SHEETS).length;
 
@@ -19,24 +19,24 @@ export default function PrimitivesOverview(): JSX.Element {
 
       <Section id="model" title="Spin styles the element for you">
         <p class={ui({ maxWidth: ch(65) })}>
-          A primitive is Spin&apos;s CSS for one HTML element. The <code>button</code> primitive
-          styles <code>&lt;button&gt;</code> with the theme&apos;s height, padding, rounded corners,
-          focus ring, and colors; the <code>field</code> primitive gives <code>&lt;input&gt;</code>,{" "}
-          <code>&lt;select&gt;</code>, and <code>&lt;textarea&gt;</code> their box, typography, and
+          A primitive is Spin&apos;s CSS for one HTML element. The <code class={ui({ textStyle: "code" })}>button</code> primitive
+          styles <code class={ui({ textStyle: "code" })}>&lt;button&gt;</code> with the theme&apos;s height, padding, rounded corners,
+          focus ring, and colors; the <code class={ui({ textStyle: "code" })}>field</code> primitive gives <code class={ui({ textStyle: "code" })}>&lt;input&gt;</code>,{" "}
+          <code class={ui({ textStyle: "code" })}>&lt;select&gt;</code>, and <code class={ui({ textStyle: "code" })}>&lt;textarea&gt;</code> their box, typography, and
           validity states. The browser keeps its native behavior and accessibility; Spin only
           decides how the element looks.
         </p>
         <p class={ui({ maxWidth: ch(65) })}>
           There is no client runtime and no component API to learn. Write the tag, and the styles
-          apply because <code>spin/styles.css</code> imports the primitive stylesheets. Utilities
-          such as <code>flex</code> and <code>gap</code> handle layout around the element; tokens in
+          apply because <code class={ui({ textStyle: "code" })}>spin/styles.css</code> imports the primitive stylesheets. Utilities
+          such as <code class={ui({ textStyle: "code" })}>flex</code> and <code class={ui({ textStyle: "code" })}>gap</code> handle layout around the element; tokens in
           the brand handle colors, type, and spacing.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[4] })}>
           <Specimen
             title="A default button and a primary button"
             code={`<button type="button" class={button({ tone: "primary" })}>Save change</button>
-<button type="button">Cancel</button>`}
+<button type="button" class={button({})}>Cancel</button>`}
             preview={
               <div
                 class={ui({
@@ -49,7 +49,7 @@ export default function PrimitivesOverview(): JSX.Element {
                 <button type="button" class={button({ tone: "primary" })}>
                   Save change
                 </button>
-                <button type="button">Cancel</button>
+                <button type="button" class={button({})}>Cancel</button>
               </div>
             }
           />
@@ -59,9 +59,9 @@ export default function PrimitivesOverview(): JSX.Element {
       <Section id="form" title="A form built from plain tags">
         <p class={ui({ maxWidth: ch(65) })}>
           Each label wraps its control, so clicking the text focuses the field. Fields render their
-          own box and show validity through <code>aria-invalid</code>; buttons submit the form. The
-          form stacks its rows with <code>flex flex-col gap-4</code>, and the inner <code>div</code>{" "}
-          lines the buttons up with <code>flex flex-wrap gap-2</code>.
+          own box and show validity through <code class={ui({ textStyle: "code" })}>aria-invalid</code>; buttons submit the form. The
+          form stacks its rows with <code class={ui({ textStyle: "code" })}>flex flex-col gap-4</code>, and the inner <code class={ui({ textStyle: "code" })}>div</code>{" "}
+          lines the buttons up with <code class={ui({ textStyle: "code" })}>flex flex-wrap gap-2</code>.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[4] })}>
           <Specimen
@@ -76,18 +76,18 @@ export default function PrimitivesOverview(): JSX.Element {
                   gap: tokens.spacing[4],
                 })}
               >
-                <label>
+                <label class={ui({ textStyle: "label" })}>
                   <span>Service name</span>
-                  <input type="text" value="checkout-api" />
+                  <input type="text" value="checkout-api" class={field({})} />
                 </label>
-                <label>
+                <label class={ui({ textStyle: "label" })}>
                   <span>Target</span>
-                  <select aria-label="Target">
+                  <select aria-label="Target" class={field({})}>
                     <option>production</option>
                     <option>staging</option>
                   </select>
                 </label>
-                <label>
+                <label class={ui({ textStyle: "label" })}>
                   <span>Reason</span>
                   <textarea rows={2} placeholder="Why are you rolling back?" />
                 </label>
@@ -112,8 +112,8 @@ export default function PrimitivesOverview(): JSX.Element {
       <Section id="ship" title={`${SHEET_COUNT} stylesheets, one import manifest`}>
         <p class={ui({ maxWidth: ch(65) })}>
           Spin ships {SHEET_COUNT} primitive stylesheets for controls, surfaces, tables, dialogs,
-          badges, alerts, and document typography. <code>spin/styles.css</code> is the manifest:
-          each <code>@import</code> line decides which layer the build includes, so what your app
+          badges, alerts, and document typography. <code class={ui({ textStyle: "code" })}>spin/styles.css</code> is the manifest:
+          each <code class={ui({ textStyle: "code" })}>@import</code> line decides which layer the build includes, so what your app
           builds is exactly what that file imports.
         </p>
         <div
@@ -158,8 +158,8 @@ export default function PrimitivesOverview(): JSX.Element {
           pages still share colors, type, and spacing.
         </p>
         <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
-          Scope build checks and lints to migrated folders with <code>include</code> in{" "}
-          <code>spin.ts</code>. The <A href="/docs/getting-started/paths">Adopting Spin</A> guide
+          Scope build checks and lints to migrated folders with <code class={ui({ textStyle: "code" })}>include</code> in{" "}
+          <code class={ui({ textStyle: "code" })}>spin.ts</code>. The <A href="/docs/getting-started/paths">Adopting Spin</A> guide
           walks through the sequence.
         </p>
       </Section>

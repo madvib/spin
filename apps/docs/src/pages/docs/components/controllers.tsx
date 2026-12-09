@@ -94,18 +94,18 @@ function ControllerDemo(): JSX.Element {
           textStyle: "body",
         })}
       >
-        <p>
-          <code>state.value</code>: <code>{JSON.stringify(value())}</code>
+        <p class={ui({ textStyle: "body" })}>
+          <code class={ui({ textStyle: "code" })}>state.value</code>: <code class={ui({ textStyle: "code" })}>{JSON.stringify(value())}</code>
         </p>
-        <p>
-          Open: <code>{String(selection.state.open())}</code> · Focused:{" "}
-          <code>{String(selection.state.focused())}</code> · Disabled:{" "}
-          <code>{String(selection.state.disabled())}</code>
+        <p class={ui({ textStyle: "body" })}>
+          Open: <code class={ui({ textStyle: "code" })}>{String(selection.state.open())}</code> · Focused:{" "}
+          <code class={ui({ textStyle: "code" })}>{String(selection.state.focused())}</code> · Disabled:{" "}
+          <code class={ui({ textStyle: "code" })}>{String(selection.state.disabled())}</code>
         </p>
         <ul class={ui({ listStyleType: "none", margin: 0, padding: 0 })}>
           {events().map((entry) => (
             <li>
-              <code>{entry}</code>
+              <code class={ui({ textStyle: "code" })}>{entry}</code>
             </li>
           ))}
         </ul>

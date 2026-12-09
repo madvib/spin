@@ -95,7 +95,7 @@ export function ConcernPage(props: {
               gap: tokens.spacing[4],
             })}
           >
-            <h1>{props.title}</h1>
+            <h1 class={ui({ textStyle: "display" })}>{props.title}</h1>
             {props.action}
           </div>
           {props.note ? (

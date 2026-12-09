@@ -34,7 +34,7 @@ export default function Studio(): JSX.Element {
           paddingTop: tokens.spacing[10],
         })}
       >
-        <h1>Studio</h1>
+        <h1 class={ui({ textStyle: "display" })}>Studio</h1>
         <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
           The visual workbench for your design system. Choose a starting design language, shape it
           against real interfaces, validate every decision, and save a contract that developers and
@@ -86,7 +86,7 @@ export default function Studio(): JSX.Element {
         })}
       >
         <Section id="workflow" title="Shape the design against real UI">
-          <p>
+          <p class={ui({ textStyle: "body" })}>
             Start with a complete design language, then make it yours. Studio renders the actual
             primitives and components that spend the theme, so a color, type, spacing, or motion
             change is visible in context.
@@ -114,7 +114,7 @@ export default function Studio(): JSX.Element {
         </Section>
 
         <Section id="launch" title="Open Studio where you work">
-          <p>
+          <p class={ui({ textStyle: "body" })}>
             During Vite development, Spin mounts Studio beside your app and injects the launcher
             automatically. Other bundlers—or no bundler at all—can run it standalone:
           </p>
@@ -123,14 +123,14 @@ export default function Studio(): JSX.Element {
             code={GETTING_STARTED_SNIPPETS.studioServe}
             lang="bash"
           />
-          <p>
-            Set <code>studio: false</code> in <code>spin.vite(&#123; studio: false &#125;)</code>{" "}
+          <p class={ui({ textStyle: "body" })}>
+            Set <code class={ui({ textStyle: "code" })}>studio: false</code> in <code class={ui({ textStyle: "code" })}>spin.vite(&#123; studio: false &#125;)</code>{" "}
             when you want to disable both the mount and the launcher.
           </p>
         </Section>
 
         <Section id="map" title="The workbench at a glance">
-          <p>The rail is organized around the project's concerns, not around file formats:</p>
+          <p class={ui({ textStyle: "body" })}>The rail is organized around the project's concerns, not around file formats:</p>
           <ul class={ui({ maxWidth: ch(65) })}>
             <li>
               <strong>Overview</strong> — the active brand, token groups, component library, and
@@ -158,32 +158,32 @@ export default function Studio(): JSX.Element {
               <strong>Preferences</strong> — project wiring and Studio behavior.
             </li>
           </ul>
-          <p>
-            <strong>Create your brand</strong> lives at <code>/init</code>. The command palette
+          <p class={ui({ textStyle: "body" })}>
+            <strong>Create your brand</strong> lives at <code class={ui({ textStyle: "code" })}>/init</code>. The command palette
             searches routes, themes, modes, components, and tokens behind <kbd>⌘K</kbd>.
           </p>
         </Section>
 
         <Section id="editing" title="Preview first. Save explicitly.">
-          <p>
+          <p class={ui({ textStyle: "body" })}>
             Studio edits an in-memory overlay. The preview repaints immediately; the file on disk
             does not move until you save.
           </p>
-          <p>
+          <p class={ui({ textStyle: "body" })}>
             The top bar carries undo, redo, discard, reload, and save. Reload matters when another
             person or process changes the file: Studio refuses to overwrite a document it has not
             re-read.
           </p>
-          <p>
+          <p class={ui({ textStyle: "body" })}>
             The underlying files remain ordinary, reviewable project data. For an embedded brand,
-            saves land in <code>spin/&lt;brand&gt;/tokens.json</code> and focused facet files. The{" "}
+            saves land in <code class={ui({ textStyle: "code" })}>spin/&lt;brand&gt;/tokens.json</code> and focused facet files. The{" "}
             <A href="/docs/getting-started/design-systems">Design systems</A> guide explains the
             contract those files form.
           </p>
         </Section>
 
         <Section id="tokens" title="The token workbenches">
-          <p>Each workbench owns one design concern and shows the result in real components:</p>
+          <p class={ui({ textStyle: "body" })}>Each workbench owns one design concern and shows the result in real components:</p>
           <ul class={ui({ maxWidth: ch(65) })}>
             <li>
               <strong>Color</strong> — semantic surfaces, action fills, status colors, paired inks,
@@ -207,7 +207,7 @@ export default function Studio(): JSX.Element {
               <strong>Icons</strong> — the installed collections and the glyphs your project keeps.
             </li>
           </ul>
-          <p>
+          <p class={ui({ textStyle: "body" })}>
             The underlying token model is documented in{" "}
             <A href="/docs/theme/overview">Themes &amp; Tokens</A>. Studio is the visual path
             through that same model.
@@ -215,25 +215,25 @@ export default function Studio(): JSX.Element {
         </Section>
 
         <Section id="components" title="Components are part of the preview">
-          <p>
+          <p class={ui({ textStyle: "body" })}>
             The Components area shows primitives and machine components against the active brand. A
             primitive exposes its editable tokens; a machine exposes its recipes and a{" "}
             <strong>Copy to project</strong> action.
           </p>
-          <p>
-            The copy is the same <code>.spin</code> file written by{" "}
-            <code>npx spin component copy</code>. Per-component contracts and examples live in the{" "}
+          <p class={ui({ textStyle: "body" })}>
+            The copy is the same <code class={ui({ textStyle: "code" })}>.spin</code> file written by{" "}
+            <code class={ui({ textStyle: "code" })}>npx spin component copy</code>. Per-component contracts and examples live in the{" "}
             <A href="/components">component catalog</A>.
           </p>
         </Section>
 
         <Section id="diagnostics" title="Diagnostics explain the next edit">
-          <p>
+          <p class={ui({ textStyle: "body" })}>
             Diagnostics brings theme validation and source lints into one place. Findings are
             grouped by the rule that produced them, so one problem across five files is one problem
             with five instances.
           </p>
-          <p>
+          <p class={ui({ textStyle: "body" })}>
             Fixes are applied on demand. The daemon re-reads before it writes, and the page reads
             the project again afterwards. The same page also shows repeated class compositions and
             class lists that can be put in order.
@@ -241,23 +241,23 @@ export default function Studio(): JSX.Element {
         </Section>
 
         <Section id="agents" title="A growing surface for coding agents">
-          <p>
+          <p class={ui({ textStyle: "body" })}>
             Studio already reviews agent-authored brand drafts. When an agent stages a change, the
             top bar shows the affected token paths and the before-and-after values. You can reject
             the draft or approve and save it.
           </p>
-          <p>
+          <p class={ui({ textStyle: "body" })}>
             The Inbox carries annotated UI issues into the same workbench. Agent workflows will grow
             here, with the same preview, validation, and explicit-save model as human edits.
           </p>
         </Section>
 
         <Section id="shared" title="Shared design systems and local forks">
-          <p>
+          <p class={ui({ textStyle: "body" })}>
             When an app consumes a design-system package, Studio shows the upstream relationship in
             the top bar. Upstream themes are read-only in the consuming app.
           </p>
-          <p>
+          <p class={ui({ textStyle: "body" })}>
             <strong>Save as project theme</strong> creates an explicit local fork. That fork belongs
             to the app and can be edited without changing the shared package. The single{" "}
             <A href="/docs/getting-started/design-systems">Design systems</A> guide covers

@@ -368,7 +368,7 @@ function PrimitivePage(props: { id: string; onLoad?: string }) {
     () => PRIMITIVES.find((r) => r.id === props.id) ?? COMPONENTS.find((r) => r.id === props.id),
   );
   return (
-    <Show when={fixture()} fallback={<p>Not found</p>}>
+    <Show when={fixture()} fallback={<p class={ui({ textStyle: "body" })}>Not found</p>}>
       {(f) => (
         <>
           <header
@@ -383,7 +383,7 @@ function PrimitivePage(props: { id: string; onLoad?: string }) {
             <div class={ui({ display: "flex", alignItems: "start", gap: tokens.spacing[2] })}>
               <i class={cx(ICONS[f().id] ?? icon("cog"), TITLE_ICON)} />
               <div>
-                <h2>{f().title}</h2>
+                <h2 class={ui({ textStyle: "title" })}>{f().title}</h2>
                 <div class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
                   {f().kind}
                 </div>
@@ -454,7 +454,7 @@ function FeaturedSpecimen(props: { id: string }) {
       >
         <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
           <i class={cx(ICONS[props.id], "icon-md", ui({ color: tokens.color.text_muted }))} />
-          <h4>{page.title}</h4>
+          <h4 class={ui({ textStyle: "label" })}>{page.title}</h4>
         </div>
         <div class={SPECIMEN_PANEL}>
           <div class={SPECIMEN_MEASURE} innerHTML={page.examples[0].html} />
@@ -548,7 +548,7 @@ function LandingPage() {
               color: tokens.color.primary,
             })}
           />
-          <h2>Primitives</h2>
+          <h2 class={ui({ textStyle: "title" })}>Primitives</h2>
         </div>
         <div class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
           spin reference · {PRIMITIVES.length + COMPONENTS.length} components

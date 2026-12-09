@@ -129,7 +129,7 @@ export default function TypeStylesPage() {
                             })}
                           >
                             <span class={ui({ textStyle: "label" })}>{group.name}</span>
-                            <code>type-{group.name}</code>
+                            <code class={ui({ textStyle: "code" })}>type-{group.name}</code>
                           </span>
                           <Show when={group.owned}>
                             <Badge tone="info">owned</Badge>
@@ -264,8 +264,8 @@ function StyleCard(props: { group: StyleGroup }) {
               <Badge tone="info">owned</Badge>
             </span>
           </Show>
-          <code>type-{name()}</code>
-          <code>font.style.{name()}</code>
+          <code class={ui({ textStyle: "code" })}>type-{name()}</code>
+          <code class={ui({ textStyle: "code" })}>font.style.{name()}</code>
         </div>
         <Show when={!props.group.owned}>
           <button
@@ -336,7 +336,7 @@ function StyleCard(props: { group: StyleGroup }) {
                 >
                   {row.path.split(".").pop()}
                 </span>
-                <code>{row.path}</code>
+                <code class={ui({ textStyle: "code" })}>{row.path}</code>
               </span>
               <ValueInput
                 value={row.value}
@@ -442,7 +442,7 @@ function AttachmentRow(props: { element: string }) {
   return (
     <tr>
       <td>
-        <code>{`<${props.element}>`}</code>
+        <code class={ui({ textStyle: "code" })}>{`<${props.element}>`}</code>
       </td>
       <td>
         <p
@@ -468,7 +468,7 @@ function AttachmentRow(props: { element: string }) {
             items={names().map((style) => ({ value: style, label: style }))}
             onPick={(value) => repoint(value)}
           />
-          <code>type-{attached() ?? "—"}</code>
+          <code class={ui({ textStyle: "code" })}>type-{attached() ?? "—"}</code>
         </div>
       </td>
     </tr>

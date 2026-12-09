@@ -19,7 +19,7 @@ export default function Quickstart(): JSX.Element {
       <Section id="install" title="1. Install and initialize">
         <p class={ui({ maxWidth: ch(65) })}>
           You will need an existing Vite + React project on React 19 with TypeScript: the screens
-          below are TSX, and the element props and <code>onvalue-change</code> listener rely on
+          below are TSX, and the element props and <code class={ui({ textStyle: "code" })}>onvalue-change</code> listener rely on
           React 19 custom-element support. Starting from nothing? Scaffold that baseline first — see{" "}
           <A href="https://vite.dev/guide/">Vite's getting-started guide</A>:
         </p>
@@ -52,10 +52,10 @@ export default function Quickstart(): JSX.Element {
         </div>
         <p class={ui({ maxWidth: ch(65) })}>
           Choose a brand name and starting design language. Choose your linter, then decide whether
-          the initializer should write the optional agent skill. <code>--prefix acme</code> pins the
+          the initializer should write the optional agent skill. <code class={ui({ textStyle: "code" })}>--prefix acme</code> pins the
           custom-element prefix so the select example below renders as{" "}
-          <code>&lt;acme-select-basic&gt;</code> in any project, regardless of package name (the
-          default prefix is derived from the package name, fallback <code>app</code>).
+          <code class={ui({ textStyle: "code" })}>&lt;acme-select-basic&gt;</code> in any project, regardless of package name (the
+          default prefix is derived from the package name, fallback <code class={ui({ textStyle: "code" })}>app</code>).
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <Code
@@ -65,18 +65,18 @@ export default function Quickstart(): JSX.Element {
           />
         </div>
         <p class={ui({ maxWidth: ch(65) })}>
-          <code>spin.ts</code> selects your brand and the files Spin checks. Your theme values live
-          in <code>spin/&lt;brand&gt;/tokens.json</code>, and <code>spin/styles.css</code> selects
-          the styles to include. Spin generates <code>spin/manifest.gen.ts</code> and{" "}
-          <code>src/spin-components.d.ts</code>; do not edit those files.
+          <code class={ui({ textStyle: "code" })}>spin.ts</code> selects your brand and the files Spin checks. Your theme values live
+          in <code class={ui({ textStyle: "code" })}>spin/&lt;brand&gt;/tokens.json</code>, and <code class={ui({ textStyle: "code" })}>spin/styles.css</code> selects
+          the styles to include. Spin generates <code class={ui({ textStyle: "code" })}>spin/manifest.gen.ts</code> and{" "}
+          <code class={ui({ textStyle: "code" })}>src/spin-components.d.ts</code>; do not edit those files.
         </p>
       </Section>
 
       <Section id="screen" title="2. Build a native screen">
         <p class={ui({ maxWidth: ch(65) })}>
-          Import Spin's stylesheet in <code>src/main.tsx</code>, then add the form in{" "}
-          <code>src/App.tsx</code>. Spin styles the input and buttons; the <code>flex</code> and{" "}
-          <code>gap</code> classes arrange the layout.
+          Import Spin's stylesheet in <code class={ui({ textStyle: "code" })}>src/main.tsx</code>, then add the form in{" "}
+          <code class={ui({ textStyle: "code" })}>src/App.tsx</code>. Spin styles the input and buttons; the <code class={ui({ textStyle: "code" })}>flex</code> and{" "}
+          <code class={ui({ textStyle: "code" })}>gap</code> classes arrange the layout.
         </p>
         <div
           class={ui({
@@ -97,7 +97,7 @@ export default function Quickstart(): JSX.Element {
 
       <Section id="copy" title="3. Copy the select example">
         <p class={ui({ maxWidth: ch(65) })}>
-          A native <code>&lt;select&gt;</code> is often enough. For this form, use Spin's select to
+          A native <code class={ui({ textStyle: "code" })}>&lt;select&gt;</code> is often enough. For this form, use Spin's select to
           customize the options and their appearance while keeping keyboard and focus handling. Copy
           the example:
         </p>
@@ -105,19 +105,19 @@ export default function Quickstart(): JSX.Element {
           <Code code={GETTING_STARTED_SNIPPETS.selectCopy} lang="bash" title="Terminal" />
         </div>
         <p class={ui({ maxWidth: ch(65) })}>
-          The file lands at <code>spin/components/select/basic.spin</code>. With the{" "}
-          <code>acme</code> prefix, the next dev start or build compiles it to{" "}
-          <code>&lt;acme-select-basic&gt;</code> and refreshes <code>src/spin-components.d.ts</code>{" "}
+          The file lands at <code class={ui({ textStyle: "code" })}>spin/components/select/basic.spin</code>. With the{" "}
+          <code class={ui({ textStyle: "code" })}>acme</code> prefix, the next dev start or build compiles it to{" "}
+          <code class={ui({ textStyle: "code" })}>&lt;acme-select-basic&gt;</code> and refreshes <code class={ui({ textStyle: "code" })}>src/spin-components.d.ts</code>{" "}
           with its tag, props, and events.
         </p>
       </Section>
 
       <Section id="interact" title="4. Render it with real options and events">
         <p class={ui({ maxWidth: ch(65) })}>
-          Add the import to <code>src/main.tsx</code> before React renders, then replace{" "}
-          <code>src/App.tsx</code> with the updated form. Pass the options and selected value to the
-          select; it sends a <code>value-change</code> event when the selection changes. The event's{" "}
-          <code>detail.value</code> is a <code>string[]</code>:
+          Add the import to <code class={ui({ textStyle: "code" })}>src/main.tsx</code> before React renders, then replace{" "}
+          <code class={ui({ textStyle: "code" })}>src/App.tsx</code> with the updated form. Pass the options and selected value to the
+          select; it sends a <code class={ui({ textStyle: "code" })}>value-change</code> event when the selection changes. The event's{" "}
+          <code class={ui({ textStyle: "code" })}>detail.value</code> is a <code class={ui({ textStyle: "code" })}>string[]</code>:
         </p>
         <div
           class={ui({
@@ -137,7 +137,7 @@ export default function Quickstart(): JSX.Element {
         <p class={ui({ maxWidth: ch(65) })}>
           Expect the same delivery form, now with a working fruit picker between the input and the
           buttons: opening the trigger shows Apple, Banana, and Cherry; picking one updates the{" "}
-          <code>Current pick</code> line through React state. Try Banana after Apple and watch the
+          <code class={ui({ textStyle: "code" })}>Current pick</code> line through React state. Try Banana after Apple and watch the
           line follow. Keyboard interaction and ARIA relationships travel with the component. Most
           screens need no controller — reach for one only when surrounding code must call a command
           or read state outside the element (see{" "}
@@ -150,7 +150,7 @@ export default function Quickstart(): JSX.Element {
           Run the dev server, then open your app in the browser and click the floating Studio
           launcher. Pick a starting design language, adjust color and type against your real form
           and select, and save when the brand feels right — Studio writes the same{" "}
-          <code>spin/&lt;brand&gt;/tokens.json</code> the build compiles.
+          <code class={ui({ textStyle: "code" })}>spin/&lt;brand&gt;/tokens.json</code> the build compiles.
         </p>
         <div
           class={ui({
@@ -169,14 +169,14 @@ export default function Quickstart(): JSX.Element {
         </div>
         <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
           Expect the whole screen — primitives and select alike — to restyle without touching
-          component code. Prefer the standalone workbench with <code>npx spin studio</code> when no
+          component code. Prefer the standalone workbench with <code class={ui({ textStyle: "code" })}>npx spin studio</code> when no
           dev server is running. The visual language behind these tokens is documented in{" "}
           <A href="/docs/theme/customization">Theme Files</A>.
         </p>
       </Section>
       <Section id="build" title="6. Verify the production build">
         <p class={ui({ maxWidth: ch(65) })}>
-          Keep <code>npm run dev</code> running while you work: development reports classes the
+          Keep <code class={ui({ textStyle: "code" })}>npm run dev</code> running while you work: development reports classes the
           theme cannot produce and keeps serving. To verify, open a second terminal and run the
           production build — it fails on those classes instead of shipping dead ones.
         </p>

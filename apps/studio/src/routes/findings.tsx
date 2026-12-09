@@ -170,7 +170,7 @@ export default function FindingsPage() {
               {themeChecks().length === 0 ? "ok" : `${themeChecks().length} issues`}
             </Badge>
           </div>
-          <p>{activeName()}</p>
+          <p class={ui({ textStyle: "body" })}>{activeName()}</p>
         </Frame>
         <Frame
           class={ui({
@@ -197,7 +197,7 @@ export default function FindingsPage() {
                 : `${findings().length} ${findings().length === 1 ? "rule" : "rules"}`}
             </Badge>
           </div>
-          <p>{report()?.files ?? 0} files scanned</p>
+          <p class={ui({ textStyle: "body" })}>{report()?.files ?? 0} files scanned</p>
         </Frame>
         <Frame
           class={ui({
@@ -220,7 +220,7 @@ export default function FindingsPage() {
             </span>
             <Badge tone="info">{repetition().length}</Badge>
           </div>
-          <p>repeated class lists</p>
+          <p class={ui({ textStyle: "body" })}>repeated class lists</p>
         </Frame>
         <Frame
           class={ui({
@@ -243,7 +243,7 @@ export default function FindingsPage() {
             </span>
             <Badge tone="info">{order().length}</Badge>
           </div>
-          <p>files out of order</p>
+          <p class={ui({ textStyle: "body" })}>files out of order</p>
         </Frame>
       </div>
 

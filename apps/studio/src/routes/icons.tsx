@@ -300,7 +300,7 @@ function LibraryBrowser(props: {
             padding: tokens.spacing[5],
           })}
         >
-          <p>No saved icons in this project yet</p>
+          <p class={ui({ textStyle: "body" })}>No saved icons in this project yet</p>
           <p class={ui({ color: tokens.color.text_muted })}>
             Select any glyph in the Available tab and press “Keep in library” to vendor its SVG into
             spin/icons/.
@@ -513,7 +513,7 @@ function InspectorAside(props: {
                 })}
                 role="status"
               >
-                copied <code>{props.copied}</code>
+                copied <code class={ui({ textStyle: "code" })}>{props.copied}</code>
               </p>
             </Show>
           </section>
@@ -530,7 +530,7 @@ function InspectorAside(props: {
         >
           <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
             <Marker />
-            <h2>Glyph sizes</h2>
+            <h2 class={ui({ textStyle: "title" })}>Glyph sizes</h2>
           </div>
           <LinkToggle group="icon" ratio={props.sizes.activeRatio()} />
         </div>
@@ -618,7 +618,7 @@ function InspectorAside(props: {
         >
           <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
             <Marker />
-            <h2>Saved icons</h2>
+            <h2 class={ui({ textStyle: "title" })}>Saved icons</h2>
           </div>
           <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
             <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
@@ -913,7 +913,7 @@ export default function IconsPage() {
               flexWrap: "wrap",
             })}
           >
-            <h1>Icons</h1>
+            <h1 class={ui({ textStyle: "display" })}>Icons</h1>
             <div
               role="tablist"
               aria-label="Icon view"

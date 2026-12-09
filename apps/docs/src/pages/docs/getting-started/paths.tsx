@@ -56,7 +56,7 @@ export default function Paths(): JSX.Element {
       <Section id="utilities" title="1. Start with tokens and atomic utilities">
         <p class={ui({ maxWidth: ch(65) })}>
           New screens are the easiest place to start. Keep your existing element CSS and remove only
-          the primitives import from <code>spin/styles.css</code>:
+          the primitives import from <code class={ui({ textStyle: "code" })}>spin/styles.css</code>:
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <Code
@@ -80,8 +80,8 @@ export default function Paths(): JSX.Element {
           <Code code={GETTING_STARTED_SNIPPETS.sharedPatterns} lang="ts" title="layouts.ts" />
         </div>
         <p class={ui({ maxWidth: ch(65) })}>
-          Four patterns cover the space: <code>Stack</code>, <code>Row</code>, <code>Box</code>, and{" "}
-          <code>Grid</code>. Anything else composes <code>ui()</code> calls.
+          Four patterns cover the space: <code class={ui({ textStyle: "code" })}>Stack</code>, <code class={ui({ textStyle: "code" })}>Row</code>, <code class={ui({ textStyle: "code" })}>Box</code>, and{" "}
+          <code class={ui({ textStyle: "code" })}>Grid</code>. Anything else composes <code class={ui({ textStyle: "code" })}>ui()</code> calls.
         </p>
       </Section>
 
@@ -107,7 +107,7 @@ export default function Paths(): JSX.Element {
 
       <Section id="components" title="3. Copy one interactive component">
         <p class={ui({ maxWidth: ch(65) })}>
-          Add behavior where you need it. Copy a single component into <code>spin/components/</code>
+          Add behavior where you need it. Copy a single component into <code class={ui({ textStyle: "code" })}>spin/components/</code>
           :
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>
@@ -123,15 +123,15 @@ export default function Paths(): JSX.Element {
 
       <Section id="scope" title="4. Check only the folders you have migrated">
         <p class={ui({ maxWidth: ch(65) })}>
-          Set <code>include</code> in <code>spin.ts</code> when the build should check only part of
-          the application. Positive globs opt folders in; <code>!</code> patterns exclude legacy
+          Set <code class={ui({ textStyle: "code" })}>include</code> in <code class={ui({ textStyle: "code" })}>spin.ts</code> when the build should check only part of
+          the application. Positive globs opt folders in; <code class={ui({ textStyle: "code" })}>!</code> patterns exclude legacy
           paths inside them:
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <Code code={GETTING_STARTED_SNIPPETS.migrationScope} lang="ts" title="spin.ts" />
         </div>
         <p class={ui({ maxWidth: ch(65) })}>
-          Omit <code>include</code> and the build checks every app file. The point is a check that
+          Omit <code class={ui({ textStyle: "code" })}>include</code> and the build checks every app file. The point is a check that
           is strict where the migration is done and silent where legacy code still rules, widening
           as you migrate.
         </p>
@@ -139,38 +139,38 @@ export default function Paths(): JSX.Element {
 
       <Section id="upgrade-0-2" title="Upgrading from 0.2 alpha">
         <p class={ui({ maxWidth: ch(65) })}>
-          Keep a copy of your existing project and update <code>@spinjs/dev</code> and{" "}
-          <code>@spinjs/components</code> together. Review your bundler wiring and brand files
+          Keep a copy of your existing project and update <code class={ui({ textStyle: "code" })}>@spinjs/dev</code> and{" "}
+          <code class={ui({ textStyle: "code" })}>@spinjs/components</code> together. Review your bundler wiring and brand files
           against a newly initialized 0.3 project before changing an existing configuration. Run
           your application build and interaction tests after each component is migrated.
         </p>
         <p class={ui({ maxWidth: ch(65) })}>
-          In 0.2 alpha, copied component templates used <code>.html</code> files under{" "}
-          <code>src/lib/components</code>. The 0.3 compiler defaults to <code>.spin</code> files
-          under <code>spin/components</code>. Copy the current example with{" "}
-          <code>spin component copy</code> and reapply your project changes; changing the extension
+          In 0.2 alpha, copied component templates used <code class={ui({ textStyle: "code" })}>.html</code> files under{" "}
+          <code class={ui({ textStyle: "code" })}>src/lib/components</code>. The 0.3 compiler defaults to <code class={ui({ textStyle: "code" })}>.spin</code> files
+          under <code class={ui({ textStyle: "code" })}>spin/components</code>. Copy the current example with{" "}
+          <code class={ui({ textStyle: "code" })}>spin component copy</code> and reapply your project changes; changing the extension
           alone is not sufficient.
         </p>
         <p class={ui({ maxWidth: ch(65) })}>
           The old template is not discovered by the new default. A production build can succeed
           while the old custom element is no longer registered, so check the rendered component and
           its interactions in a browser as well as running the build. Keep the configured element
-          prefix when copying the replacement, and register <code>spin/components</code> before your
+          prefix when copying the replacement, and register <code class={ui({ textStyle: "code" })}>spin/components</code> before your
           framework renders.
         </p>
         <p class={ui({ maxWidth: ch(65) })}>
           Component part calls changed too: for example, a 0.2 select used{" "}
-          <code>getTriggerProps()</code>, while a 0.3 template uses <code>Trigger()</code> with its
+          <code class={ui({ textStyle: "code" })}>getTriggerProps()</code>, while a 0.3 template uses <code class={ui({ textStyle: "code" })}>Trigger()</code> with its
           optional style configuration. Compare each customized template with its current example
           and documented props and events. Check object props, events, keyboard behavior, and form
           submission in your application before removing the old component.
         </p>
         <p class={ui({ maxWidth: ch(65) })}>
           If your application uses framework bindings, review those imports as well. The 0.2{" "}
-          <code>useSpinComponent</code>, <code>createSpinComponent</code>, and{" "}
-          <code>spinComponentCtl</code> APIs have been replaced by controller bindings such as{" "}
-          <code>useSpinController</code> and <code>spinController</code>. The{" "}
-          <code>@spinjs/components/spin-element</code> entry is also removed; bind props and events
+          <code class={ui({ textStyle: "code" })}>useSpinComponent</code>, <code class={ui({ textStyle: "code" })}>createSpinComponent</code>, and{" "}
+          <code class={ui({ textStyle: "code" })}>spinComponentCtl</code> APIs have been replaced by controller bindings such as{" "}
+          <code class={ui({ textStyle: "code" })}>useSpinController</code> and <code class={ui({ textStyle: "code" })}>spinController</code>. The{" "}
+          <code class={ui({ textStyle: "code" })}>@spinjs/components/spin-element</code> entry is also removed; bind props and events
           on the custom element and use a controller when you need commands or state. Review the{" "}
           <A href="/docs/components/controllers">controller guide</A> and update each call for its
           new props and events, rather than renaming imports alone.

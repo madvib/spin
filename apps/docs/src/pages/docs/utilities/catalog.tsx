@@ -154,7 +154,7 @@ function useReferenceGroups(): readonly UtilityGroupSpec[] {
                 letter spacing) in a single class:
               </span>
               <span class={ui({ display: "flex", flexWrap: "wrap", gap: tokens.spacing[1] })}>
-                <For each={typeStyleNames()}>{(name) => <code>type-{name}</code>}</For>
+                <For each={typeStyleNames()}>{(name) => <code class={ui({ textStyle: "code" })}>type-{name}</code>}</For>
               </span>
             </div>
           ),

@@ -520,7 +520,7 @@ function LanguageScreen(props: {
         <button type="button" class={button({ tone: "secondary" })} onClick={props.onBack}>
           Back
         </button>
-        <button type="button" disabled={props.busy} onClick={props.onContinue}>
+        <button type="button" class={button({})} disabled={props.busy} onClick={props.onContinue}>
           Continue
         </button>
       </div>
@@ -628,7 +628,7 @@ function ColorScreen(props: {
         <button type="button" class={button({ tone: "secondary" })} onClick={props.onBack}>
           Back
         </button>
-        <button type="button" disabled={props.busy} onClick={props.onContinue}>
+        <button type="button" class={button({})} disabled={props.busy} onClick={props.onContinue}>
           Continue
         </button>
       </div>
@@ -929,7 +929,7 @@ function TypeScreen(props: {
         <button type="button" class={button({ tone: "secondary" })} onClick={props.onBack}>
           Back
         </button>
-        <button type="button" disabled={props.busy} onClick={props.onFinish}>
+        <button type="button" class={button({})} disabled={props.busy} onClick={props.onFinish}>
           Create brand
         </button>
       </div>

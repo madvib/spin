@@ -75,8 +75,8 @@ export default function StylingSurfaces(): JSX.Element {
           the geometry of the hierarchy.
         </p>
         <p class={ui({ maxWidth: ch(65) })}>
-          Body text inherits the default foreground. Add <code>text-muted</code> for secondary
-          labels, or pair a colored fill with its declared <code>text-on-*</code> role.
+          Body text inherits the default foreground. Add <code class={ui({ textStyle: "code" })}>text-muted</code> for secondary
+          labels, or pair a colored fill with its declared <code class={ui({ textStyle: "code" })}>text-on-*</code> role.
         </p>
         <div
           class={ui({
@@ -119,7 +119,7 @@ export default function StylingSurfaces(): JSX.Element {
                     paddingBottom: tokens.spacing[1],
                   })}
                 >
-                  <For each={item.classes}>{(className) => <code>{className}</code>}</For>
+                  <For each={item.classes}>{(className) => <code class={ui({ textStyle: "code" })}>{className}</code>}</For>
                 </div>
               </div>
             )}
@@ -129,8 +129,8 @@ export default function StylingSurfaces(): JSX.Element {
 
       <Section id="alpha" title="Opacity modifies a role; it does not invent one">
         <p class={ui({ maxWidth: ch(65) })}>
-          Add a percentage from <code>/0</code> to <code>/100</code> to a color utility. Use{" "}
-          <code>bg-surface/80</code> for a translucent header or <code>bg-primary/10</code> for a
+          Add a percentage from <code class={ui({ textStyle: "code" })}>/0</code> to <code class={ui({ textStyle: "code" })}>/100</code> to a color utility. Use{" "}
+          <code class={ui({ textStyle: "code" })}>bg-surface/80</code> for a translucent header or <code class={ui({ textStyle: "code" })}>bg-primary/10</code> for a
           quiet highlight. The underlying role still comes from the theme.
         </p>
         <div
@@ -171,8 +171,8 @@ export default function StylingSurfaces(): JSX.Element {
                     gap: tokens.spacing[1],
                   })}
                 >
-                  <code>{step.utility}</code>
-                  <small>{step.pct}</small>
+                  <code class={ui({ textStyle: "code" })}>{step.utility}</code>
+                  <small class={ui({ textStyle: "caption" })}>{step.pct}</small>
                 </div>
               </div>
             )}
@@ -183,11 +183,11 @@ export default function StylingSurfaces(): JSX.Element {
       <Section id="modes" title="Modes change the values, not the markup">
         <p class={ui({ maxWidth: ch(65) })}>
           Write each color role once. Light and dark mode resolve it differently through{" "}
-          <code>data-mode</code>, so there is no second set of <code>dark:</code> classes to
+          <code class={ui({ textStyle: "code" })}>data-mode</code>, so there is no second set of <code class={ui({ textStyle: "code" })}>dark:</code> classes to
           maintain.
         </p>
         <p class={ui({ maxWidth: ch(65) })}>
-          Set <code>data-mode</code> on a container when one part of the page needs the opposite
+          Set <code class={ui({ textStyle: "code" })}>data-mode</code> on a container when one part of the page needs the opposite
           appearance. The same utilities repaint inside that subtree.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>

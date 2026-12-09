@@ -207,7 +207,7 @@ export default function Checks() {
           }}
           onClose={() => setChecksOpen(false)}
         >
-          <h2>Checks</h2>
+          <h2 class={ui({ textStyle: "title" })}>Checks</h2>
           <Show
             when={findings().length > 0}
             fallback={
@@ -227,7 +227,7 @@ export default function Checks() {
                       href={hostPath(editorRouteFor(finding.path))}
                       class={ui({ states: { hover: { textDecorationLine: "underline" } } })}
                     >
-                      <code>{finding.path === "" ? "(document)" : finding.path}</code>
+                      <code class={ui({ textStyle: "code" })}>{finding.path === "" ? "(document)" : finding.path}</code>
                     </A>
                     <p class={ui({ color: tokens.color.text_muted })}>{finding.message}</p>
                     {/*
@@ -291,7 +291,7 @@ export default function Checks() {
               justifyContent: "end",
             })}
           >
-            <button type="button" onClick={() => setChecksOpen(false)}>
+            <button type="button" class={button({})} onClick={() => setChecksOpen(false)}>
               Close
             </button>
           </footer>

@@ -833,7 +833,7 @@ export default function Home(): JSX.Element {
                   backdropFilter: blur(2),
                 })}
               >
-                <h1>Design, code, and agents. One system.</h1>
+                <h1 class={ui({ textStyle: "display" })}>Design, code, and agents. One system.</h1>
 
                 <p class={ui({ color: tokens.color.text_muted })}>
                   Spin turns your design into a closed, executable contract: universal tokens,
@@ -1184,7 +1184,7 @@ export default function Home(): JSX.Element {
                   backdropFilter: blur(2),
                 })}
               >
-                <h2>Change colors and fonts in one place.</h2>
+                <h2 class={ui({ textStyle: "title" })}>Change colors and fonts in one place.</h2>
                 <p class={ui({ color: tokens.color.text_muted })}>
                   Set colors, typefaces, radii, and shadows in your theme. Elements, utilities, and
                   components use those values wherever they reference them.
@@ -1387,10 +1387,10 @@ export default function Home(): JSX.Element {
                   backdropFilter: blur(2),
                 })}
               >
-                <h2>Arrange a page with typed calls.</h2>
+                <h2 class={ui({ textStyle: "title" })}>Arrange a page with typed calls.</h2>
                 <p class={ui({ color: tokens.color.text_muted })}>
                   Use calls such as{" "}
-                  <code>
+                  <code class={ui({ textStyle: "code" })}>
                     ui({"{"} padding: tokens.spacing[4] {"}"})
                   </code>
                   . Their values come from your theme. The production build reports values it cannot
@@ -1645,10 +1645,10 @@ export default function Home(): JSX.Element {
                   backdropFilter: blur(2),
                 })}
               >
-                <h2>Use HTML elements with built-in styles.</h2>
+                <h2 class={ui({ textStyle: "title" })}>Use HTML elements with built-in styles.</h2>
                 <p class={ui({ color: tokens.color.text_muted })}>
-                  Write <code>&lt;button&gt;</code>, <code>&lt;input&gt;</code>,{" "}
-                  <code>&lt;dialog&gt;</code>, or <code>&lt;table&gt;</code> without an extra
+                  Write <code class={ui({ textStyle: "code" })}>&lt;button&gt;</code>, <code class={ui({ textStyle: "code" })}>&lt;input&gt;</code>,{" "}
+                  <code class={ui({ textStyle: "code" })}>&lt;dialog&gt;</code>, or <code class={ui({ textStyle: "code" })}>&lt;table&gt;</code> without an extra
                   wrapper. Their default styles come from your theme.
                 </p>
               </div>
@@ -1859,7 +1859,7 @@ export default function Home(): JSX.Element {
                   backdropFilter: blur(2),
                 })}
               >
-                <h2>Add a select, menu, or dialog.</h2>
+                <h2 class={ui({ textStyle: "title" })}>Add a select, menu, or dialog.</h2>
                 <p class={ui({ color: tokens.color.text_muted })}>
                   Copy a component into your project and edit its markup. The component handles
                   interaction and uses your theme; you can render it in React, Solid, Vue, Svelte,
@@ -1979,7 +1979,7 @@ export default function Home(): JSX.Element {
                   backdropFilter: blur(2),
                 })}
               >
-                <h2>Find styling mistakes before shipping.</h2>
+                <h2 class={ui({ textStyle: "title" })}>Find styling mistakes before shipping.</h2>
                 <p class={ui({ color: tokens.color.text_muted })}>
                   The build reports unknown classes. Lints can also flag hardcoded colors and other
                   issues while you work.
@@ -2184,7 +2184,7 @@ export default function Home(): JSX.Element {
                   backdropFilter: blur(2),
                 })}
               >
-                <h2>Edit your theme in Studio.</h2>
+                <h2 class={ui({ textStyle: "title" })}>Edit your theme in Studio.</h2>
                 <p class={ui({ color: tokens.color.text_muted })}>
                   Open Studio from your development server to change colors, fonts, and spacing.
                   Preview your changes and save them to your project's theme files.

@@ -103,7 +103,7 @@ export default function ThemesPalettes(): JSX.Element {
           fill with a foreground role and validates the pair in every mode the theme declares.
         </p>
         <p class={ui({ maxWidth: ch(65) })}>
-          Markup spends the pair directly: <code>bg-primary text-on-primary</code>. Change the
+          Markup spends the pair directly: <code class={ui({ textStyle: "code" })}>bg-primary text-on-primary</code>. Change the
           palette or flip to dark mode and both sides resolve from the same contract.
         </p>
         <div
@@ -132,7 +132,7 @@ export default function ThemesPalettes(): JSX.Element {
           while you edit, and an unsafe value is refused before it reaches the document.
         </p>
         <p class={ui({ maxWidth: ch(65) })}>
-          In code, change the role in <code>spin/&lt;brand&gt;/tokens.json</code>. The same
+          In code, change the role in <code class={ui({ textStyle: "code" })}>spin/&lt;brand&gt;/tokens.json</code>. The same
           validation runs in the linter, CLI, and production build path.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>

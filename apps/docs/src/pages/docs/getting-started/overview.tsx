@@ -102,7 +102,7 @@ export default function GettingStartedOverview(): JSX.Element {
                 })}
               >
                 <div class={ui({ textStyle: "body-emphasized" })}>{item.title}</div>
-                <small>{item.blurb}</small>
+                <small class={ui({ textStyle: "caption" })}>{item.blurb}</small>
               </A>
             )}
           </For>

@@ -117,7 +117,7 @@ export function CodeFrame(props: {
           textStyle: "code",
         })}
       >
-        <code>
+        <code class={ui({ textStyle: "code" })}>
           <For each={codeTokens()}>
             {(token) => <span class={CODE_INK[token.type]}>{token.value}</span>}
           </For>

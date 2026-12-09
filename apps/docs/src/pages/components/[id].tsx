@@ -28,7 +28,7 @@ import { ExampleRow } from "../../playground/example-row.tsx";
 /** A machine or controller export, read off the library namespace. */
 import { ch, cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button, table } from "@spinjs/primitives";
+import { button, table, meter, progress } from "@spinjs/primitives";
 interface ComponentHandle {
   readonly fields?: readonly string[];
   readonly events?: Readonly<Record<string, { readonly on: string }>>;
@@ -185,7 +185,7 @@ export default function ComponentPage(): JSX.Element {
               gap: tokens.spacing[3],
             })}
           >
-            <h1>{params.id}</h1>
+            <h1 class={ui({ textStyle: "display" })}>{params.id}</h1>
             <div
               class={ui({
                 display: "flex",
@@ -195,7 +195,7 @@ export default function ComponentPage(): JSX.Element {
               })}
             >
               <Show when={contract()!.tags.length > 0}>
-                <For each={contract()!.tags}>{(tag) => <code>&lt;{tag}&gt;</code>}</For>
+                <For each={contract()!.tags}>{(tag) => <code class={ui({ textStyle: "code" })}>&lt;{tag}&gt;</code>}</For>
               </Show>
               <Show when={params.id !== "icon"}>
                 <button
@@ -323,7 +323,7 @@ export default function ComponentPage(): JSX.Element {
                           })}
                         >
                           <td class={ui({ textStyle: "code", color: tokens.color.primary })}>
-                            <code>{token.path}</code>
+                            <code class={ui({ textStyle: "code" })}>{token.path}</code>
                           </td>
                           <td class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
                             {token.type}
@@ -447,7 +447,7 @@ function ClassTable(props: { classes: readonly ClassDoc[] }): JSX.Element {
                   color: tokens.color.primary,
                 })}
               >
-                <code>{item.name}</code>
+                <code class={ui({ textStyle: "code" })}>{item.name}</code>
               </td>
               <td
                 class={ui({
@@ -538,7 +538,7 @@ function MachineDetail(props: { name: string; prev?: string; next?: string }): J
           gap: tokens.spacing[3],
         })}
       >
-        <h1>{props.name}</h1>
+        <h1 class={ui({ textStyle: "display" })}>{props.name}</h1>
         <div
           class={ui({
             display: "flex",
@@ -595,13 +595,13 @@ function MachineDetail(props: { name: string; prev?: string; next?: string }): J
       <Show when={handle() !== undefined}>
         <Section title="Props & events">
           <Show when={(handle()?.fields ?? []).length > 0}>
-            <h3>Props</h3>
+            <h3 class={ui({ textStyle: "heading" })}>Props</h3>
             <div class={ui({ display: "flex", flexWrap: "wrap", gap: tokens.spacing[2] })}>
               <For each={handle()?.fields ?? []}>{(field) => <Chip>{field}</Chip>}</For>
             </div>
           </Show>
           <Show when={events().length > 0}>
-            <h3>Events</h3>
+            <h3 class={ui({ textStyle: "heading" })}>Events</h3>
             <div
               class={ui({
                 overflowX: "auto",
@@ -650,10 +650,10 @@ function MachineDetail(props: { name: string; prev?: string; next?: string }): J
                         })}
                       >
                         <td class={ui({ textStyle: "code", color: tokens.color.primary })}>
-                          <code>{dom}</code>
+                          <code class={ui({ textStyle: "code" })}>{dom}</code>
                         </td>
                         <td class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
-                          <code>{prop}</code>
+                          <code class={ui({ textStyle: "code" })}>{prop}</code>
                         </td>
                       </tr>
                     )}
@@ -663,7 +663,7 @@ function MachineDetail(props: { name: string; prev?: string; next?: string }): J
             </div>
           </Show>
           <Show when={(manifest()?.parts ?? []).length > 0 || (manifest()?.slots ?? []).length > 0}>
-            <h3>Template anatomy</h3>
+            <h3 class={ui({ textStyle: "heading" })}>Template anatomy</h3>
             <div
               class={ui({
                 overflowX: "auto",
@@ -782,7 +782,7 @@ function MachineDetail(props: { name: string; prev?: string; next?: string }): J
                       })}
                     >
                       <td class={ui({ textStyle: "code", color: tokens.color.primary })}>
-                        <code>{token.path}</code>
+                        <code class={ui({ textStyle: "code" })}>{token.path}</code>
                       </td>
                       <td class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
                         {token.type}
@@ -816,7 +816,7 @@ function NotFound(props: { id: string }): JSX.Element {
       })}
     >
       <p class={ui({ color: tokens.color.text_muted })}>
-        No primitive is named <code>{props.id}</code>.{" "}
+        No primitive is named <code class={ui({ textStyle: "code" })}>{props.id}</code>.{" "}
         <A
           href="/components"
           class={ui({ color: tokens.color.primary, textDecorationLine: "underline" })}

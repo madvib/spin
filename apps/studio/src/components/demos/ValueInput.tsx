@@ -397,7 +397,7 @@ function ColorControl(props: { value: string; onCommit: (value: string) => boole
       {(current) => (
         <>
           <ColorSwatch id={props.id} value={String(current())} onCommit={props.onCommit} />
-          <code>{props.value}</code>
+          <code class={ui({ textStyle: "code" })}>{props.value}</code>
         </>
       )}
     </Show>
@@ -435,7 +435,7 @@ function CheckControl(props: {
           }
         }}
       />
-      <code>{props.value}</code>
+      <code class={ui({ textStyle: "code" })}>{props.value}</code>
     </div>
   );
 }
@@ -707,7 +707,7 @@ function RangeControl(props: {
             +
           </button>
         </div>
-        <code hidden title={shown()}>
+        <code hidden title={shown()} class={ui({ textStyle: "code" })}>
           {shown()}
         </code>
       </div>

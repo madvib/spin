@@ -207,12 +207,12 @@ export function PageHeader(props: {
             />
             <span>{copiedMd() ? "Copied .md" : "Copy Markdown"}</span>
           </button>
-          <a href={mdHref()} target="_blank" rel="noreferrer">
+          <a href={mdHref()} target="_blank" rel="noreferrer" class={ui({ color: tokens.color.link, textDecorationLine: "underline", textDecorationThickness: tokens.link.underline, textUnderlineOffset: tokens.link.offset })}>
             View .md
           </a>
         </div>
       </div>
-      <h1>{props.title}</h1>
+      <h1 class={ui({ textStyle: "display" })}>{props.title}</h1>
       <Show when={props.lede}>
         <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>{props.lede}</p>
       </Show>

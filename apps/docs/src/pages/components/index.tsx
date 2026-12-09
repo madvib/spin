@@ -47,7 +47,7 @@ const GALLERY_VIGNETTES: Readonly<Record<string, string>> = {
   "context-menu": `<div class="${ui({ width: tokens.spacing[40], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[1], boxShadow: tokens.shadow.md })}"><div class="${ui({ display: "flex", alignItems: "center", justifyContent: "between", borderRadius: tokens.radius.sm, backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "caption" })}"><span>Inspect token</span><span class="${ui({ color: tokens.color.text_muted })}">⌥I</span></div><div class="${ui({ display: "flex", alignItems: "center", justifyContent: "between", paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "caption" })}"><span>Copy class</span><span class="${ui({ color: tokens.color.text_muted })}">⌘C</span></div></div>`,
   toast: `<div class="${ui({ display: "flex", width: tokens.spacing[60], alignItems: "center", justifyContent: "between", gap: tokens.spacing[2], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2], boxShadow: tokens.shadow.md })}"><div class="${ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}"><span class="${icon("check", { size: "sm" })} text-semantic-success"></span><span class="${ui({ textStyle: "caption-emphasized" })}">Theme published</span></div><span class="${ui({ textStyle: "caption", color: tokens.color.text_muted })}">Undo</span></div>`,
   "floating-panel": `<div class="${ui({ width: tokens.spacing[56], overflow: "hidden", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, boxShadow: tokens.shadow.md })}"><div class="${ui({ display: "flex", alignItems: "center", justifyContent: "between", borderBottomWidth: tokens.border.width, borderBottomStyle: "solid", borderColor: tokens.color.border, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2] })}"><span class="${ui({ textStyle: "caption-emphasized" })}">Inspector</span><span class="${icon("close", { size: "sm" })} text-muted"></span></div><div class="${ui({ padding: tokens.spacing[3], textStyle: "caption", color: tokens.color.text_muted })}">Draggable, resizable workspace tool window.</div></div>`,
-  breadcrumbs: `<nav aria-label="Breadcrumb"><ol class="${breadcrumbs().root}"><li><a href="#actions">Workspace</a></li><li><a href="#actions">Billing</a></li><li aria-current="page">Invoices</li></ol></nav>`,
+  breadcrumbs: `<nav aria-label="Breadcrumb"><ol class="${breadcrumbs().root}"><li><a href="#actions" class={ui({ color: tokens.color.link, textDecorationLine: "underline", textDecorationThickness: tokens.link.underline, textUnderlineOffset: tokens.link.offset })}>Workspace</a></li><li><a href="#actions" class={ui({ color: tokens.color.link, textDecorationLine: "underline", textDecorationThickness: tokens.link.underline, textUnderlineOffset: tokens.link.offset })}>Billing</a></li><li aria-current="page">Invoices</li></ol></nav>`,
   table: `<table class="${cx(table({}), ui({ width: "full", textStyle: "caption" }))}"><thead><tr><th>Service</th><th>Status</th></tr></thead><tbody><tr><td>api-edge</td><td><badge class="${badge({ tone: "primary" })}">Healthy</badge></td></tr><tr><td>worker</td><td>24ms</td></tr></tbody></table>`,
   pagination: `<div class="${ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[1] })}"><button type="button" class="${button({})}"><span class="${icon("chevron-left", { size: "sm" })}"></span></button><button type="button" class="${button({})}">1</button><button type="button" class="${button({})}">2</button><button type="button" class="${button({})}">3</button><button type="button" class="${button({})}"><span class="${icon("chevron-right", { size: "sm" })}"></span></button></div>`,
 };
@@ -137,7 +137,7 @@ function GroupNav(props: { groups: readonly Group[] }): JSX.Element {
       })}
       aria-label="component groups"
     >
-      <For each={props.groups}>{(group) => <a href={`#${group.id}`}>{group.label}</a>}</For>
+      <For each={props.groups}>{(group) => <a href={`#${group.id}`} class={ui({ color: tokens.color.link, textDecorationLine: "underline", textDecorationThickness: tokens.link.underline, textUnderlineOffset: tokens.link.offset })}>{group.label}</a>}</For>
     </nav>
   );
 }
@@ -165,7 +165,7 @@ export default function ComponentsIndex(): JSX.Element {
         paddingBlock: tokens.spacing[10],
       })}
     >
-      <h1>Components</h1>
+      <h1 class={ui({ textStyle: "display" })}>Components</h1>
       <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
         Native HTML elements and interactive UI components, rendered live in the active design
         language. Select any card for live variations, copyable markup, and styling tokens.
@@ -242,7 +242,7 @@ export default function ComponentsIndex(): JSX.Element {
             class={ui({ marginTop: tokens.spacing[10], scrollMarginTop: tokens.spacing[20] })}
             id={group.id}
           >
-            <h2>{group.label}</h2>
+            <h2 class={ui({ textStyle: "title" })}>{group.label}</h2>
             <div
               class={ui({
                 marginTop: tokens.spacing[4],

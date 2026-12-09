@@ -72,7 +72,7 @@ export default function ComponentsIndex() {
         })}
       >
         <header class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
-          <h1>Components</h1>
+          <h1 class={ui({ textStyle: "display" })}>Components</h1>
           <p class={ui({ maxWidth: tokens.breakpoint.md, color: tokens.color.text_muted })}>
             Every CSS primitive and .spin component in the library. Pick one to inspect its
             variants, specimens, and tokens.

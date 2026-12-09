@@ -156,7 +156,7 @@ function PageHead(props: { title: string; sub: string; badge: string }) {
   return (
     <header class={PAGE_HEAD}>
       <div>
-        <h2>{props.title}</h2>
+        <h2 class={ui({ textStyle: "title" })}>{props.title}</h2>
         <div class={KIND}>{props.sub}</div>
       </div>
       <span class={BADGE}>{props.badge}</span>
@@ -1388,7 +1388,7 @@ export function UtilitiesPage(props: { group: string }) {
       when={section() !== undefined && Body() !== undefined}
       fallback={
         <header class={PAGE_HEAD}>
-          <h2>No such section</h2>
+          <h2 class={ui({ textStyle: "title" })}>No such section</h2>
         </header>
       }
     >

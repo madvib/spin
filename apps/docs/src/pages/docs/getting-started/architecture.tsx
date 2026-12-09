@@ -18,10 +18,10 @@ export default function Architecture(): JSX.Element {
 
       <Section id="contract" title="From theme to screen">
         <p class={ui({ maxWidth: ch(65) })}>
-          Your theme stores values such as <code>color.primary</code>. Spin turns them into CSS
+          Your theme stores values such as <code class={ui({ textStyle: "code" })}>color.primary</code>. Spin turns them into CSS
           variables and utility classes. Its styles for HTML elements and interactive components use
-          those values too. For example, changing <code>color.primary</code> changes primary buttons
-          and elements using <code>bg-primary</code>.
+          those values too. For example, changing <code class={ui({ textStyle: "code" })}>color.primary</code> changes primary buttons
+          and elements using <code class={ui({ textStyle: "code" })}>bg-primary</code>.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[4] })}>
           <Code
@@ -46,7 +46,7 @@ export default function Architecture(): JSX.Element {
 
       <Section id="utilities" title="2. Arrange and style elements with utilities">
         <p class={ui({ maxWidth: ch(65) })}>
-          Use classes such as <code>flex</code>, <code>gap-4</code>, and <code>bg-surface</code> in
+          Use classes such as <code class={ui({ textStyle: "code" })}>flex</code>, <code class={ui({ textStyle: "code" })}>gap-4</code>, and <code class={ui({ textStyle: "code" })}>bg-surface</code> in
           your markup. Spacing and color values come from the active theme. The production build
           reports classes it cannot generate and may suggest a replacement.
         </p>

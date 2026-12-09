@@ -12,7 +12,7 @@ import { activeMode, activeTree, projectTopology, activeThemeWritable } from "..
 import { editToken } from "../lib/editing.ts";
 import { createLockstep, type Lockstep } from "../lib/lockstep.ts";
 import { TokenGroupNav } from "./themes.tsx";
-import { cx, ui } from "@spinjs/spinnaret/runtime";
+import { cx, ui, mul } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { badge, button } from "@spinjs/primitives";
 
@@ -218,7 +218,7 @@ export default function StylePage() {
         <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4] })}>
           {readOnly()}
           <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
-            <h2>Active shape</h2>
+            <h2 class={ui({ textStyle: "title" })}>Active shape</h2>
             <p class={ui({ color: tokens.color.text_muted })}>
               Radius and elevation lead the stage. The rest unfold below when you need them.
             </p>
@@ -236,7 +236,7 @@ export default function StylePage() {
         <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4] })}>
           {readOnly()}
           <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
-            <h2>Shape inspector</h2>
+            <h2 class={ui({ textStyle: "title" })}>Shape inspector</h2>
             <p class={ui({ color: tokens.color.text_muted })}>
               Each family on the stage shows every step at once. Edit a value in its row; the
               specimen repaints as you type.
@@ -303,7 +303,7 @@ export default function StylePage() {
               gap: tokens.spacing[4],
             })}
           >
-            <h1>Style</h1>
+            <h1 class={ui({ textStyle: "display" })}>Style</h1>
             <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
               <badge class={cx(badge({ tone: "primary" }), ui({ flexShrink: 0 }))}>
                 {activeMode()}
@@ -400,7 +400,7 @@ export default function StylePage() {
             <Show when={borderComposites().length > 0}>
               <Section title="Composite borders" fact={`${borderComposites().length} edges`}>
                 <Frame class={ui({ padding: tokens.spacing[3] })}>
-                  <ul>
+                  <ul class={ui({ textStyle: "body", marginBlockStart: 0, marginBlockEnd: tokens.spacing[4], listStyleType: "disc", paddingInlineStart: mul(tokens.spacing[4], 1.5) })}>
                     <For each={borderComposites()}>
                       {(row) => (
                         <TokenLine
@@ -555,7 +555,7 @@ export default function StylePage() {
             <div class={ui({ paddingTop: tokens.spacing[4] })}>
               <Section title="Gradient" fact={`${gradients().length} fills`}>
                 <Frame class={ui({ padding: tokens.spacing[3] })}>
-                  <ul>
+                  <ul class={ui({ textStyle: "body", marginBlockStart: 0, marginBlockEnd: tokens.spacing[4], listStyleType: "disc", paddingInlineStart: mul(tokens.spacing[4], 1.5) })}>
                     <For each={gradients()}>
                       {(row) => (
                         <TokenLine
@@ -650,7 +650,7 @@ function Family(props: {
           >
             {props.figure}
           </div>
-          <ul>
+          <ul class={ui({ textStyle: "body", marginBlockStart: 0, marginBlockEnd: tokens.spacing[4], listStyleType: "disc", paddingInlineStart: mul(tokens.spacing[4], 1.5) })}>
             <For each={props.rows}>
               {(row) => (
                 <TokenLine

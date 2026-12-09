@@ -10,7 +10,7 @@ import { ch, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { button } from "@spinjs/primitives";
 
-const PALETTE_SUBTREE_MARKUP = `<card data-palette="terracotta">
+const PALETTE_SUBTREE_MARKUP = `<card data-palette="terracotta" class={card().root}>
   <card-header>
     <card-title>Featured callout</card-title>
     <card-description>
@@ -40,7 +40,7 @@ export default function ThemesFacets(): JSX.Element {
           separate themes to maintain.
         </p>
         <p class={ui({ maxWidth: ch(65) })}>
-          Set <code>data-palette="&lt;name&gt;"</code> on the document to switch the whole product,
+          Set <code class={ui({ textStyle: "code" })}>data-palette="&lt;name&gt;"</code> on the document to switch the whole product,
           or on a container to recolor one part of the page. Mode still composes with it.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[4] })}>
@@ -92,7 +92,7 @@ export default function ThemesFacets(): JSX.Element {
 
       <Section id="authoring" title="Author the colorway as a focused file">
         <p class={ui({ maxWidth: ch(65) })}>
-          Add <code>&lt;name&gt;.palette.json</code> inside <code>spin/&lt;brand&gt;/themes/</code>.
+          Add <code class={ui({ textStyle: "code" })}>&lt;name&gt;.palette.json</code> inside <code class={ui({ textStyle: "code" })}>spin/&lt;brand&gt;/themes/</code>.
           Declare only the color roles that change. Spin validates every fill-and-ink pair in light
           and dark mode before the palette is served.
         </p>

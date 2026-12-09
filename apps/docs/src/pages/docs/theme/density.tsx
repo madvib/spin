@@ -6,10 +6,10 @@ import { Code, PageHeader, Section, Specimen } from "../../../ui/index.ts";
 import { THEMES_SNIPPETS } from "./themes.snippets.ts";
 import { ch, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/primitives";
+import { button, card } from "@spinjs/primitives";
 
 const DENSITY_MARKUP = `<div class="grid gap-4 sm:grid-cols-2">
-  <card>
+  <card class={card().root}>
     <card-header>
       <card-title>Default density</card-title>
       <card-description>Uses your brand's standard spacing scale.</card-description>
@@ -19,7 +19,7 @@ const DENSITY_MARKUP = `<div class="grid gap-4 sm:grid-cols-2">
     </card-footer>
   </card>
 
-  <card data-spacing="compact">
+  <card data-spacing="compact" class={card().root}>
     <card-header>
       <card-title>Compact density</card-title>
       <card-description>Tighter padding and gaps for dense toolbars and tables.</card-description>
@@ -42,7 +42,7 @@ export default function ThemesDensity(): JSX.Element {
           brand's color, type, shape, and motion intact.
         </p>
         <p class={ui({ maxWidth: ch(65) })}>
-          Set <code>data-spacing="compact"</code> or <code>data-spacing="spacious"</code> on the
+          Set <code class={ui({ textStyle: "code" })}>data-spacing="compact"</code> or <code class={ui({ textStyle: "code" })}>data-spacing="spacious"</code> on the
           document for a user preference, or on a single container for a dense tool.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[4] })}>
@@ -58,7 +58,7 @@ export default function ThemesDensity(): JSX.Element {
                   gridTemplateColumns: { sm: 2 },
                 })}
               >
-                <card>
+                <card class={card().root}>
                   <card-header>
                     <card-title>Default density</card-title>
                     <card-description>Uses your brand's standard spacing scale.</card-description>
@@ -69,7 +69,7 @@ export default function ThemesDensity(): JSX.Element {
                     </button>
                   </card-footer>
                 </card>
-                <card data-spacing="compact">
+                <card data-spacing="compact" class={card().root}>
                   <card-header>
                     <card-title>Compact density</card-title>
                     <card-description>Tighter padding and gaps for dense tools.</card-description>
@@ -88,8 +88,8 @@ export default function ThemesDensity(): JSX.Element {
 
       <Section id="authoring" title="Define the scale as a focused file">
         <p class={ui({ maxWidth: ch(65) })}>
-          Create <code>*.spacing.json</code> inside <code>spin/&lt;brand&gt;/themes/</code>.
-          Override only the steps that change; every <code>p-*</code>, <code>gap-*</code>, and
+          Create <code class={ui({ textStyle: "code" })}>*.spacing.json</code> inside <code class={ui({ textStyle: "code" })}>spin/&lt;brand&gt;/themes/</code>.
+          Override only the steps that change; every <code class={ui({ textStyle: "code" })}>p-*</code>, <code class={ui({ textStyle: "code" })}>gap-*</code>, and
           component padding token that reads those steps follows.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>

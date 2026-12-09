@@ -224,7 +224,7 @@ function inline(text: string): JSX.Element[] {
     if (start > at) out.push(text.slice(at, start));
     const [whole, code, strong, label, href] = match;
     if (code !== undefined) {
-      out.push(<code>{code}</code>);
+      out.push(<code class={ui({ textStyle: "code" })}>{code}</code>);
     } else if (strong !== undefined) {
       out.push(<strong>{inline(strong)}</strong>);
     } else if (label !== undefined && href !== undefined) {
@@ -293,13 +293,13 @@ export function Markdown(props: { text: string; class?: string }): JSX.Element {
             if (block.variant === "warning" || block.variant === "info") {
               return (
                 <alert class={block.variant === "warning" ? "alert-warning" : "alert-accent"}>
-                  <p>{inline(block.text)}</p>
+                  <p class={ui({ textStyle: "body" })}>{inline(block.text)}</p>
                 </alert>
               );
             }
             return (
               <blockquote class={ui({ maxWidth: ch(65) })}>
-                <p>{inline(block.text)}</p>
+                <p class={ui({ textStyle: "body" })}>{inline(block.text)}</p>
               </blockquote>
             );
           }

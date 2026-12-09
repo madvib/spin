@@ -6,7 +6,7 @@ import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import { spinClient } from "../lib/client.ts";
 import { cx, em, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button, join } from "@spinjs/primitives";
+import { button, join, card } from "@spinjs/primitives";
 
 interface IssueAnnotation {
   readonly selector: string;
@@ -98,10 +98,10 @@ export default function InboxPage() {
         })}
       >
         <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
-          <h1>Agent Inbox</h1>
+          <h1 class={ui({ textStyle: "display" })}>Agent Inbox</h1>
           <p class={ui({ color: tokens.color.text_muted })}>
-            UI annotations captured from the page FAB, stored in <code>.spin/issues.json</code> and
-            readable via <code>spin mcp</code>.
+            UI annotations captured from the page FAB, stored in <code class={ui({ textStyle: "code" })}>.spin/issues.json</code> and
+            readable via <code class={ui({ textStyle: "code" })}>spin mcp</code>.
           </p>
         </div>
         <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
@@ -160,7 +160,7 @@ export default function InboxPage() {
         <Show
           when={filtered().length > 0}
           fallback={
-            <card>
+            <card class={card().root}>
               <div
                 class={ui({
                   display: "flex",
@@ -197,7 +197,7 @@ export default function InboxPage() {
           <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[3] })}>
             <For each={filtered()}>
               {(item) => (
-                <card>
+                <card class={card().root}>
                   <card-header>
                     <card-title
                       class={ui({
@@ -220,7 +220,7 @@ export default function InboxPage() {
                         gap: tokens.spacing[2],
                       })}
                     >
-                      <code>{item.route}</code>
+                      <code class={ui({ textStyle: "code" })}>{item.route}</code>
                       <span>·</span>
                       <span>{item.id}</span>
                     </card-description>
@@ -268,7 +268,7 @@ export default function InboxPage() {
                               gap: tokens.spacing[2],
                             })}
                           >
-                            <code>{ann.selector}</code>
+                            <code class={ui({ textStyle: "code" })}>{ann.selector}</code>
                             <span
                               class={ui({ textStyle: "caption", color: tokens.color.text_muted })}
                             >
@@ -276,7 +276,7 @@ export default function InboxPage() {
                               {ann.boundingBox.x}, {ann.boundingBox.y})
                             </span>
                           </div>
-                          <p>{ann.comment}</p>
+                          <p class={ui({ textStyle: "body" })}>{ann.comment}</p>
                         </div>
                       )}
                     </For>

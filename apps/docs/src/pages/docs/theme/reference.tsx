@@ -176,7 +176,7 @@ function fontStyleEntries(): readonly PropEntry[] {
         badge: "style",
         description: (
           <>
-            {note} Spend it with <code>type-{name}</code>.
+            {note} Spend it with <code class={ui({ textStyle: "code" })}>type-{name}</code>.
           </>
         ),
       };
@@ -242,14 +242,14 @@ export default function ThemesReference(): JSX.Element {
 
       <Section id="grammar" title="Document keys and token types">
         <p class={ui({ maxWidth: ch(65) })}>
-          A Spin theme is a W3C DTCG JSON document. Any object with a <code>$value</code> property
-          is a token leaf; any other object is a group whose path segments join with <code>-</code>{" "}
-          to form the CSS custom property name (<code>color.surface-raised</code> →{" "}
-          <code>--color-surface-raised</code>).
+          A Spin theme is a W3C DTCG JSON document. Any object with a <code class={ui({ textStyle: "code" })}>$value</code> property
+          is a token leaf; any other object is a group whose path segments join with <code class={ui({ textStyle: "code" })}>-</code>{" "}
+          to form the CSS custom property name (<code class={ui({ textStyle: "code" })}>color.surface-raised</code> →{" "}
+          <code class={ui({ textStyle: "code" })}>--color-surface-raised</code>).
         </p>
         <PropList items={RESERVED_KEYS} />
 
-        <h3 id="token-types">Supported $type values ({TYPES.length})</h3>
+        <h3 id="token-types" class={ui({ textStyle: "heading" })}>Supported $type values ({TYPES.length})</h3>
         <div
           class={ui({
             marginTop: tokens.spacing[3],
@@ -327,10 +327,10 @@ export default function ThemesReference(): JSX.Element {
 
       <Section id="styles" title="Named type styles">
         <p class={ui({ maxWidth: ch(65) })}>
-          Write <code>type-&lt;name&gt;</code> to spend one of these {fontStyleEntries().length}{" "}
+          Write <code class={ui({ textStyle: "code" })}>type-&lt;name&gt;</code> to spend one of these {fontStyleEntries().length}{" "}
           styles — the face, the size, the weight, the tracking, the leading, all at once, each
-          declared as a composite <code>$type: "typography"</code> tuple in{" "}
-          <code>font.style.&lt;name&gt;</code>. The table reads the active language, so switching
+          declared as a composite <code class={ui({ textStyle: "code" })}>$type: "typography"</code> tuple in{" "}
+          <code class={ui({ textStyle: "code" })}>font.style.&lt;name&gt;</code>. The table reads the active language, so switching
           languages rewrites it; every style, its element default, and a live specimen lives in the{" "}
           <A href="/docs/theme/long-form">long-form content guide</A>.
         </p>

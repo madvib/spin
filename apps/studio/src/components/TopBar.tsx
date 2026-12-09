@@ -678,7 +678,7 @@ export default function TopBar() {
                 gap: tokens.spacing[4],
               })}
             >
-              <h2>Save as project theme</h2>
+              <h2 class={ui({ textStyle: "title" })}>Save as project theme</h2>
               <button
                 type="button"
                 class={button({ tone: "secondary", size: "sm" })}
@@ -688,11 +688,11 @@ export default function TopBar() {
               </button>
             </div>
             <p class={ui({ color: tokens.color.text_muted })}>
-              This theme is read-only here. Save your edits as a project theme in <code>spin/</code>
+              This theme is read-only here. Save your edits as a project theme in <code class={ui({ textStyle: "code" })}>spin/</code>
               .
             </p>
             <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
-              <label for="save-copy-name">Theme name</label>
+              <label for="save-copy-name" class={ui({ textStyle: "label" })}>Theme name</label>
               <input
                 id="save-copy-name"
                 type="text"

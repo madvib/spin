@@ -190,7 +190,7 @@ export default function SeatPill() {
             textStyle: "body",
           })}
         >
-          <p>
+          <p class={ui({ textStyle: "body" })}>
             Theme: {theme()}
             <Show when={activeBrand()} keyed>
               {(brand) => (
@@ -198,7 +198,7 @@ export default function SeatPill() {
               )}
             </Show>
           </p>
-          <p>
+          <p class={ui({ textStyle: "body" })}>
             {counts().authored} authored · {counts().composed} composed
           </p>
           <p class={ui({ color: tokens.color.text_muted })}>{fileStateText(dirty(), diverged())}</p>

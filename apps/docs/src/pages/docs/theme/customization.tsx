@@ -44,7 +44,7 @@ export default function ThemesCustomization(): JSX.Element {
 
       <Section id="layout" title="One brand directory, focused layers">
         <p class={ui({ maxWidth: ch(65) })}>
-          A brand starts with <code>tokens.json</code>. Add palette, density, and element files only
+          A brand starts with <code class={ui({ textStyle: "code" })}>tokens.json</code>. Add palette, density, and element files only
           when those concerns need their own source. The generated manifest keeps the layers
           aligned.
         </p>
@@ -52,7 +52,7 @@ export default function ThemesCustomization(): JSX.Element {
           <Code code={THEMES_SNIPPETS.brandLayers} lang="bash" title="Brand directory layout" />
         </div>
         <p class={ui({ maxWidth: ch(65) })}>
-          The root <code>spin.ts</code> selects the design system and brand. The bundler config
+          The root <code class={ui({ textStyle: "code" })}>spin.ts</code> selects the design system and brand. The bundler config
           remains tool wiring; it does not hold design decisions.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>
@@ -62,14 +62,14 @@ export default function ThemesCustomization(): JSX.Element {
 
       <Section id="overrides" title="Override only what changes">
         <p class={ui({ maxWidth: ch(65) })}>
-          Name the design language with <code>$extends</code>, then state the decisions that make
+          Name the design language with <code class={ui({ textStyle: "code" })}>$extends</code>, then state the decisions that make
           the brand distinct. Everything else continues to resolve from the language.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <Code code={THEMES_SNIPPETS.sparseExtends} lang="json" title="spin/acme/tokens.json" />
         </div>
         <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
-          A full vendored snapshot is available through <code>--vendor</code>, but it gives up the
+          A full vendored snapshot is available through <code class={ui({ textStyle: "code" })}>--vendor</code>, but it gives up the
           automatic benefit of language improvements.
         </p>
       </Section>
@@ -95,7 +95,7 @@ export default function ThemesCustomization(): JSX.Element {
           <Code code={THEMES_SNIPPETS.elementOverride} lang="json" title="Per-element overrides" />
         </div>
         <p class={ui({ maxWidth: ch(65) })}>
-          Typography follows the same rule. Re-point an element's <code>.type</code> alias when you
+          Typography follows the same rule. Re-point an element's <code class={ui({ textStyle: "code" })}>.type</code> alias when you
           want it to use another named style instead of forking the global type scale.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>
@@ -105,8 +105,8 @@ export default function ThemesCustomization(): JSX.Element {
 
       <Section id="facets" title="Keep variations in their own files">
         <p class={ui({ maxWidth: ch(65) })}>
-          Palette facets live in <code>spin/&lt;brand&gt;/themes/*.palette.json</code>. Density
-          facets live in <code>spin/&lt;brand&gt;/themes/*.spacing.json</code>. They change one axis
+          Palette facets live in <code class={ui({ textStyle: "code" })}>spin/&lt;brand&gt;/themes/*.palette.json</code>. Density
+          facets live in <code class={ui({ textStyle: "code" })}>spin/&lt;brand&gt;/themes/*.spacing.json</code>. They change one axis
           and inherit everything else, so a new colorway never becomes a second brand to maintain.
         </p>
         <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>

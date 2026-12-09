@@ -349,7 +349,7 @@ export function GenerateTheme(props: { onDone: () => void; onCancel: () => void 
               </button>
             </Show>
             <Show when={step() === 2}>
-              <button type="button" onClick={create}>
+              <button type="button" class={button({})} onClick={create}>
                 Create
               </button>
             </Show>

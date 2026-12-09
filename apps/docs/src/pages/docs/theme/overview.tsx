@@ -325,8 +325,8 @@ export default function ThemesOverview(): JSX.Element {
           <Code code={THEMES_SNIPPETS.sparseExtends} lang="json" title="spin/acme/tokens.json" />
         </div>
         <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
-          Use <code>--vendor</code> only when you need a standalone snapshot of the full language.
-          Most brands should keep the sparse <code>$extends</code> relationship.
+          Use <code class={ui({ textStyle: "code" })}>--vendor</code> only when you need a standalone snapshot of the full language.
+          Most brands should keep the sparse <code class={ui({ textStyle: "code" })}>$extends</code> relationship.
         </p>
       </Section>
 

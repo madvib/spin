@@ -59,7 +59,7 @@ export function Specimen(props: {
         <div class={ui({ display: "flex", minWidth: 0, flexDirection: "column" })}>
           <span class={ui({ textStyle: "code" })}>{props.title}</span>
           <Show when={props.description}>
-            <small>{props.description}</small>
+            <small class={ui({ textStyle: "caption" })}>{props.description}</small>
           </Show>
         </div>
         <div

@@ -55,7 +55,7 @@ import { DISPLAY, PANGRAM } from "../lib/specimen-copy.ts";
 import type { RoutePath } from "../lib/routes.ts";
 import { cx, em, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { badge, button, panel } from "@spinjs/primitives";
+import { badge, button, field, panel } from "@spinjs/primitives";
 
 const BRAND_LAYER_SLOTS: readonly {
   readonly file: string;
@@ -182,7 +182,7 @@ export default function OverviewPage() {
           })}
         >
           <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
-            <h1>Overview</h1>
+            <h1 class={ui({ textStyle: "display" })}>Overview</h1>
             <p class={ui({ color: tokens.color.text_muted })}>
               Brand architecture, token groups, component library, and static verification.
             </p>
@@ -208,7 +208,7 @@ export default function OverviewPage() {
               )}
               aria-label="No project"
             >
-              <h2>There is no project here</h2>
+              <h2 class={ui({ textStyle: "title" })}>There is no project here</h2>
               <p class={ui({ color: tokens.color.text_muted })}>
                 The studio edits a project on disk, and the daemon it is talking to is not serving
                 one: {problemText(failure())}
@@ -226,9 +226,9 @@ export default function OverviewPage() {
               )}
               aria-label="First run"
             >
-              <h2>This folder is not a spin project yet</h2>
+              <h2 class={ui({ textStyle: "title" })}>This folder is not a spin project yet</h2>
               <p class={ui({ color: tokens.color.text_muted })}>
-                A project is a folder with a <code>spin/&lt;brand&gt;/</code> directory in it. The
+                A project is a folder with a <code class={ui({ textStyle: "code" })}>spin/&lt;brand&gt;/</code> directory in it. The
                 daemon is serving{" "}
                 <code class={ui({ wordBreak: "break-all" })}>{report().root}</code>.
               </p>
@@ -277,7 +277,7 @@ export default function OverviewPage() {
                 gap: tokens.spacing[4],
               })}
             >
-              <h2>Live Brand Preview</h2>
+              <h2 class={ui({ textStyle: "title" })}>Live Brand Preview</h2>
               <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
                 {brand()?.name ?? activeName()} · {activeMode()}
               </span>
@@ -323,7 +323,7 @@ export default function OverviewPage() {
                 gap: tokens.spacing[4],
               })}
             >
-              <h2>Where to work</h2>
+              <h2 class={ui({ textStyle: "title" })}>Where to work</h2>
               <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
                 Upstream tokens are read-only; diagnostics are local.
               </span>
@@ -508,7 +508,7 @@ export default function OverviewPage() {
                   gap: tokens.spacing[4],
                 })}
               >
-                <h2>
+                <h2 class={ui({ textStyle: "title" })}>
                   <A
                     href="/brand"
                     class={ui({
@@ -519,7 +519,7 @@ export default function OverviewPage() {
                     {brand()?.name ?? activeName()}
                   </A>
                 </h2>
-                <code>
+                <code class={ui({ textStyle: "code" })}>
                   {brand() !== undefined
                     ? `spin/${brand()!.name}/`
                     : (active()?.file ?? "design language")}
@@ -640,7 +640,7 @@ export default function OverviewPage() {
                         gap: tokens.spacing[4],
                       })}
                     >
-                      <code>{slot.file}</code>
+                      <code class={ui({ textStyle: "code" })}>{slot.file}</code>
                       <Badge tone={matching().length > 0 ? "primary" : "info"}>
                         {matching().length > 0
                           ? `${authoredCount()} authored`
@@ -669,9 +669,9 @@ export default function OverviewPage() {
               gap: tokens.spacing[4],
             })}
           >
-            <h2>Tokens</h2>
+            <h2 class={ui({ textStyle: "title" })}>Tokens</h2>
             <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
-              6 groups · resolved from <code>spin/{brand()?.name ?? activeName()}/</code>
+              6 groups · resolved from <code class={ui({ textStyle: "code" })}>spin/{brand()?.name ?? activeName()}/</code>
             </span>
           </div>
           <div
@@ -737,9 +737,9 @@ function BrandStage(props: {
           gap: tokens.spacing[4],
         })}
       >
-        <h2>Live Brand Stage</h2>
+        <h2 class={ui({ textStyle: "title" })}>Live Brand Stage</h2>
         <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
-          Composed in <code>{props.name}</code> · {props.mode}
+          Composed in <code class={ui({ textStyle: "code" })}>{props.name}</code> · {props.mode}
         </span>
       </div>
       <div
@@ -842,8 +842,8 @@ function BrandStage(props: {
                 </button>
               </div>
               <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
-                <label for="brand-stage-field">Project name</label>
-                <input id="brand-stage-field" type="text" placeholder="Aurora design system" />
+                <label for="brand-stage-field" class={ui({ textStyle: "label" })}>Project name</label>
+                <input id="brand-stage-field" type="text" placeholder="Aurora design system" class={field({})} />
                 <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
                   Fields read the brand's own ink and edge.
                 </span>
@@ -966,7 +966,7 @@ function ConcernCard(props: {
           gap: tokens.spacing[4],
         })}
       >
-        <h3>
+        <h3 class={ui({ textStyle: "heading" })}>
           <A
             href={props.path}
             class={ui({
@@ -1232,7 +1232,7 @@ function ShapeCard(props: { radius: readonly TokenRow[]; shadow: readonly TokenR
                   flexWrap: "wrap",
                 })}
               >
-                <For each={props.shadow}>{(row) => <code>{row.path.split(".").pop()}</code>}</For>
+                <For each={props.shadow}>{(row) => <code class={ui({ textStyle: "code" })}>{row.path.split(".").pop()}</code>}</For>
               </div>
             </div>
           </Show>
@@ -1286,7 +1286,7 @@ function SpaceCard(props: { steps: readonly TokenRow[]; fill: string | undefined
               gap: tokens.spacing[1],
             })}
           >
-            <For each={props.steps}>{(row) => <code>{row.path.split(".").pop()}</code>}</For>
+            <For each={props.steps}>{(row) => <code class={ui({ textStyle: "code" })}>{row.path.split(".").pop()}</code>}</For>
           </div>
         </div>
       </Show>
@@ -1482,7 +1482,7 @@ function IconsGroupCard(props: { steps: readonly TokenRow[] }) {
             <For each={props.steps.slice(0, 3)}>
               {(row) => (
                 <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
-                  <code>{row.path.split(".").pop()}</code> {row.value}
+                  <code class={ui({ textStyle: "code" })}>{row.path.split(".").pop()}</code> {row.value}
                 </span>
               )}
             </For>

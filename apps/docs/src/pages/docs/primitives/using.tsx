@@ -19,8 +19,8 @@ export default function PrimitivesUsing(): JSX.Element {
 
       <Section id="tags" title="Pick the tag that matches the meaning">
         <p class={ui({ maxWidth: ch(65) })}>
-          Use <code>&lt;button&gt;</code> for an action, <code>&lt;input&gt;</code> for a field, and{" "}
-          <code>&lt;table&gt;</code> for tabular data. The browser supplies behavior and
+          Use <code class={ui({ textStyle: "code" })}>&lt;button&gt;</code> for an action, <code class={ui({ textStyle: "code" })}>&lt;input&gt;</code> for a field, and{" "}
+          <code class={ui({ textStyle: "code" })}>&lt;table&gt;</code> for tabular data. The browser supplies behavior and
           accessibility semantics; the primitive supplies the visual baseline. A bare tag with no
           class is already the default treatment — variants only change how it looks.
         </p>
@@ -57,21 +57,21 @@ export default function PrimitivesUsing(): JSX.Element {
           />
         </div>
         <p class={ui({ maxWidth: ch(65) })}>
-          Fields follow the same rule: <code>&lt;input&gt;</code>, <code>&lt;select&gt;</code>, and{" "}
-          <code>&lt;textarea&gt;</code> carry the box, with{" "}
-          <code>
+          Fields follow the same rule: <code class={ui({ textStyle: "code" })}>&lt;input&gt;</code>, <code class={ui({ textStyle: "code" })}>&lt;select&gt;</code>, and{" "}
+          <code class={ui({ textStyle: "code" })}>&lt;textarea&gt;</code> carry the box, with{" "}
+          <code class={ui({ textStyle: "code" })}>
             field({"{"} size: "sm" {"}"})
           </code>{" "}
           and{" "}
-          <code>
+          <code class={ui({ textStyle: "code" })}>
             field({"{"} size: "lg" {"}"})
           </code>{" "}
           for size and{" "}
-          <code>
+          <code class={ui({ textStyle: "code" })}>
             field({"{"} bare: "true" {"}"})
           </code>{" "}
           to strip the chrome. Validity is an attribute, not a class —{" "}
-          <code>aria-invalid="true"</code> marks a failed field.
+          <code class={ui({ textStyle: "code" })}>aria-invalid="true"</code> marks a failed field.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <Code code={SNIPS.validity} lang="html" title="Validity is a state, not a variant" />
@@ -81,10 +81,10 @@ export default function PrimitivesUsing(): JSX.Element {
       <Section id="variants" title="Variants are a fixed set of selections">
         <p class={ui({ maxWidth: ch(65) })}>
           Each primitive declares the treatments it supports. Buttons accept tones such as{" "}
-          <code>primary</code>, <code>secondary</code>, <code>contrast</code>, <code>danger</code>,{" "}
-          <code>outline</code>, <code>ghost</code>, and <code>subtle</code>; sizes <code>sm</code>,{" "}
-          <code>lg</code>, and <code>icon</code> for square icon-only buttons; and the{" "}
-          <code>bare</code> tone for a full reset. Select one when you need a different look; leave
+          <code class={ui({ textStyle: "code" })}>primary</code>, <code class={ui({ textStyle: "code" })}>secondary</code>, <code class={ui({ textStyle: "code" })}>contrast</code>, <code class={ui({ textStyle: "code" })}>danger</code>,{" "}
+          <code class={ui({ textStyle: "code" })}>outline</code>, <code class={ui({ textStyle: "code" })}>ghost</code>, and <code class={ui({ textStyle: "code" })}>subtle</code>; sizes <code class={ui({ textStyle: "code" })}>sm</code>,{" "}
+          <code class={ui({ textStyle: "code" })}>lg</code>, and <code class={ui({ textStyle: "code" })}>icon</code> for square icon-only buttons; and the{" "}
+          <code class={ui({ textStyle: "code" })}>bare</code> tone for a full reset. Select one when you need a different look; leave
           it off for the default.
         </p>
         <p class={ui({ maxWidth: ch(65) })}>
@@ -114,9 +114,9 @@ export default function PrimitivesUsing(): JSX.Element {
 
       <Section id="theme" title="Change the design once, not on every tag">
         <p class={ui({ maxWidth: ch(65) })}>
-          If every primary button should change color, change <code>color.primary</code> in the
-          brand. If controls should be rounder, change <code>radius.control</code>. If labels need a
-          different voice, change <code>font.style.label</code>.
+          If every primary button should change color, change <code class={ui({ textStyle: "code" })}>color.primary</code> in the
+          brand. If controls should be rounder, change <code class={ui({ textStyle: "code" })}>radius.control</code>. If labels need a
+          different voice, change <code class={ui({ textStyle: "code" })}>font.style.label</code>.
         </p>
         <p class={ui({ maxWidth: ch(65) })}>
           The primitive keeps reading the same token, so every instance follows. Studio is the

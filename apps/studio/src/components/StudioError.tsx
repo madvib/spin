@@ -27,7 +27,7 @@ import type { JSX } from "solid-js";
  */
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { panel } from "@spinjs/primitives";
+import { button, panel } from "@spinjs/primitives";
 function Failure(props: { error: unknown; reset: () => void }) {
   const message = () => (props.error instanceof Error ? props.error.message : String(props.error));
   return (
@@ -44,7 +44,7 @@ function Failure(props: { error: unknown; reset: () => void }) {
         }),
       )}
     >
-      <h1>The studio hit an error</h1>
+      <h1 class={ui({ textStyle: "display" })}>The studio hit an error</h1>
       <p class={ui({ color: tokens.color.text_muted })}>
         The page could not be drawn. The theme being edited is untouched — nothing it holds was
         lost, and the file on disk is as it was.
@@ -61,10 +61,10 @@ function Failure(props: { error: unknown; reset: () => void }) {
         {message()}
       </pre>
       <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
-        <button type="button" onClick={() => props.reset()}>
+        <button type="button" class={button({})} onClick={() => props.reset()}>
           Try again
         </button>
-        <button type="button" onClick={() => location.reload()}>
+        <button type="button" class={button({})} onClick={() => location.reload()}>
           Reload the studio
         </button>
       </div>

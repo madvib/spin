@@ -325,23 +325,23 @@ export default function ToolingCli(): JSX.Element {
       />
       <Section id="commands" title="Commands and flags">
         <p class={ui({ maxWidth: ch(65) })}>
-          Exit codes: <code>0</code> when clean or warnings only, <code>1</code> on validation or
-          lint errors, and <code>2</code> on invalid arguments or unreadable files.
+          Exit codes: <code class={ui({ textStyle: "code" })}>0</code> when clean or warnings only, <code class={ui({ textStyle: "code" })}>1</code> on validation or
+          lint errors, and <code class={ui({ textStyle: "code" })}>2</code> on invalid arguments or unreadable files.
         </p>
         <PropList items={COMMANDS} />
       </Section>
       <Section id="plugin" title="SpinPluginOptions">
         <p class={ui({ maxWidth: ch(65) })}>
-          Every bundler plugin accepts the same options object from <code>@spinjs/dev</code>. The
-          existing <code>@spinjs/dev/vite</code> entry remains an alias.
+          Every bundler plugin accepts the same options object from <code class={ui({ textStyle: "code" })}>@spinjs/dev</code>. The
+          existing <code class={ui({ textStyle: "code" })}>@spinjs/dev/vite</code> entry remains an alias.
         </p>
         <PropList items={PLUGIN_OPTIONS} />
         <Code code={GETTING_STARTED_SNIPPETS.viteOptions} lang="ts" title="Plugin options" />
       </Section>
       <Section id="subpaths" title="Published package subpaths">
-        <h3>@spinjs/dev</h3>
+        <h3 class={ui({ textStyle: "heading" })}>@spinjs/dev</h3>
         <PropList items={DEV_SUBPATHS} />
-        <h3>@spinjs/components</h3>
+        <h3 class={ui({ textStyle: "heading" })}>@spinjs/components</h3>
         <PropList items={COMPONENT_SUBPATHS} />
       </Section>
     </main>

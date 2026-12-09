@@ -186,8 +186,8 @@ export default function SpacingPage() {
                     flexWrap: "wrap",
                   })}
                 >
-                  <code>.p-{stepOf(entry().row.path)}</code>
-                  <code>.gap-{stepOf(entry().row.path)}</code>
+                  <code class={ui({ textStyle: "code" })}>.p-{stepOf(entry().row.path)}</code>
+                  <code class={ui({ textStyle: "code" })}>.gap-{stepOf(entry().row.path)}</code>
                 </div>
               </div>
             </div>
@@ -241,7 +241,7 @@ export default function SpacingPage() {
               gap: tokens.spacing[4],
             })}
           >
-            <h1>Spacing</h1>
+            <h1 class={ui({ textStyle: "display" })}>Spacing</h1>
             <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
               <badge class={cx(badge({ tone: "primary" }), ui({ flexShrink: 0 }))}>
                 {activeMode()}

@@ -88,9 +88,9 @@ export default function StylingMotion(): JSX.Element {
           every other component.
         </p>
         <p class={ui({ maxWidth: ch(65) })}>
-          Pair <code>transitionProperty</code>, <code>transitionDuration</code>, and{" "}
-          <code>transitionTimingFunction</code> for interactive state changes. Add an{" "}
-          <code>animationName</code> when something enters the page.
+          Pair <code class={ui({ textStyle: "code" })}>transitionProperty</code>, <code class={ui({ textStyle: "code" })}>transitionDuration</code>, and{" "}
+          <code class={ui({ textStyle: "code" })}>transitionTimingFunction</code> for interactive state changes. Add an{" "}
+          <code class={ui({ textStyle: "code" })}>animationName</code> when something enters the page.
         </p>
         <div
           class={ui({
@@ -257,7 +257,7 @@ export default function StylingMotion(): JSX.Element {
                     ANIMATIONS[activeAnimation()] ?? "",
                   )}
                 >
-                  <code>{activeAnimation()}</code>
+                  <code class={ui({ textStyle: "code" })}>{activeAnimation()}</code>
                 </div>
               )}
             </For>
@@ -273,7 +273,7 @@ export default function StylingMotion(): JSX.Element {
         </p>
         <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
           Tune durations and easing in <A href="/studio">Studio</A> or in{" "}
-          <code>spin/&lt;brand&gt;/tokens.json</code>. The complete utility list lives in the{" "}
+          <code class={ui({ textStyle: "code" })}>spin/&lt;brand&gt;/tokens.json</code>. The complete utility list lives in the{" "}
           <A href="/docs/utilities/catalog">Utility Catalog</A>.
         </p>
       </Section>

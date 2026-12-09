@@ -82,7 +82,7 @@ export default function ThemesValidation(): JSX.Element {
 
       <Section id="programmatic" title="Validate agent-authored or user-supplied themes">
         <p class={ui({ maxWidth: ch(65) })}>
-          Import <code>validateTheme</code> from <code>@spinjs/dev/theme</code> when your own tests,
+          Import <code class={ui({ textStyle: "code" })}>validateTheme</code> from <code class={ui({ textStyle: "code" })}>@spinjs/dev/theme</code> when your own tests,
           build scripts, or agent workflows need to validate a theme document before saving it.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>
@@ -92,7 +92,7 @@ export default function ThemesValidation(): JSX.Element {
 
       <Section id="runtime" title="Read resolved values when CSS is not enough">
         <p class={ui({ maxWidth: ch(65) })}>
-          Markup, CSS, and components consume custom properties. Use <code>resolveTheme</code> when
+          Markup, CSS, and components consume custom properties. Use <code class={ui({ textStyle: "code" })}>resolveTheme</code> when
           JavaScript needs the concrete value for a canvas, chart, document metadata, or another
           runtime API.
         </p>

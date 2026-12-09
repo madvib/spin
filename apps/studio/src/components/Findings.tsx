@@ -67,7 +67,7 @@ export function FindingGroups(props: {
                   color: tokens.color.text_muted,
                 })}
               >
-                <code>{group.ruleId}</code>
+                <code class={ui({ textStyle: "code" })}>{group.ruleId}</code>
                 <span>·</span>
                 <span>{group.findings.length}</span>
               </span>
@@ -145,7 +145,7 @@ export function FindingRow(props: { finding: Finding; busy: boolean; onFix: () =
           {props.finding.severity}
         </span>
       </div>
-      <p>{props.finding.message}</p>
+      <p class={ui({ textStyle: "body" })}>{props.finding.message}</p>
       <Show
         when={props.finding.remedy}
         fallback={

@@ -88,7 +88,7 @@ export function PolicyCard(props: { compact?: boolean }) {
                   <p class={ui({ color: tokens.color.text_muted })}>
                     {consumer() ? "Upstream design system" : "Design system"}{" "}
                     <span class={ui({ textStyle: "body-emphasized" })}>{upstream()}</span> ·{" "}
-                    <code>{source()}</code>
+                    <code class={ui({ textStyle: "code" })}>{source()}</code>
                   </p>
                 </div>
                 <Show when={consumer()}>
@@ -156,7 +156,7 @@ export function PolicyCard(props: { compact?: boolean }) {
               <span class={ui({ textStyle: "body-emphasized" })}>{upstream()}</span>
             </span>
             <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
-              <code>{source()}</code>
+              <code class={ui({ textStyle: "code" })}>{source()}</code>
             </span>
             <For each={rows()}>
               {(row) => (

@@ -23,12 +23,12 @@ export default function ThemesModes(): JSX.Element {
 
       <Section id="model" title="Markup names roles; the mode supplies values">
         <p class={ui({ maxWidth: ch(65) })}>
-          A dark theme is not a pile of <code>dark:</code> overrides. It is the same semantic design
+          A dark theme is not a pile of <code class={ui({ textStyle: "code" })}>dark:</code> overrides. It is the same semantic design
           resolved with different color, shadow, and focus values.
         </p>
         <p class={ui({ maxWidth: ch(65) })}>
-          Markup keeps using <code>bg-surface</code>, <code>text-muted</code>, and{" "}
-          <code>border</code>. Set <code>data-mode="dark"</code> on the document or a container and
+          Markup keeps using <code class={ui({ textStyle: "code" })}>bg-surface</code>, <code class={ui({ textStyle: "code" })}>text-muted</code>, and{" "}
+          <code class={ui({ textStyle: "code" })}>border</code>. Set <code class={ui({ textStyle: "code" })}>data-mode="dark"</code> on the document or a container and
           the CSS custom properties update in place. Everything inside that subtree repaints without
           changing the markup.
         </p>
@@ -124,7 +124,7 @@ export default function ThemesModes(): JSX.Element {
 
       <Section id="overrides" title="Override only the tokens that change">
         <p class={ui({ maxWidth: ch(65) })}>
-          A token's <code>$value</code> is its base. Add <code>$modes.dark</code> when that token
+          A token's <code class={ui({ textStyle: "code" })}>$value</code> is its base. Add <code class={ui({ textStyle: "code" })}>$modes.dark</code> when that token
           needs a different value in dark mode. Tokens that do not change inherit the base value,
           and aliases resolve inside the active mode.
         </p>
@@ -145,7 +145,7 @@ export default function ThemesModes(): JSX.Element {
         </p>
         <ul class={ui({ maxWidth: ch(65) })}>
           <li>
-            <strong>May vary:</strong> <code>color.*</code>, <code>shadow.*</code>, per-element
+            <strong>May vary:</strong> <code class={ui({ textStyle: "code" })}>color.*</code>, <code class={ui({ textStyle: "code" })}>shadow.*</code>, per-element
             color and shadow tokens, and focus ring geometry.
           </li>
           <li>
@@ -154,7 +154,7 @@ export default function ThemesModes(): JSX.Element {
           </li>
         </ul>
         <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
-          The invariance check rejects a <code>$modes</code> override on a token that would move the
+          The invariance check rejects a <code class={ui({ textStyle: "code" })}>$modes</code> override on a token that would move the
           layout.
         </p>
       </Section>
@@ -162,7 +162,7 @@ export default function ThemesModes(): JSX.Element {
       <Section id="switching" title="Switch modes from your UI">
         <p class={ui({ maxWidth: ch(65) })}>
           Copy the mode picker when you want a ready-made control, or set the dataset directly. Spin
-          reads <code>data-mode</code> from the document, so one assignment changes the whole page.
+          reads <code class={ui({ textStyle: "code" })}>data-mode</code> from the document, so one assignment changes the whole page.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <Code code={THEMES_SNIPPETS.pickers} lang="ts" title="Switching modes" />

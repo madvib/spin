@@ -541,7 +541,7 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
             </button>
             <div class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
               Or run the same example locally — see the{" "}
-              <a href="/docs/getting-started/quickstart">Quickstart</a>.
+              <a href="/docs/getting-started/quickstart" class={ui({ color: tokens.color.link, textDecorationLine: "underline", textDecorationThickness: tokens.link.underline, textUnderlineOffset: tokens.link.offset })}>Quickstart</a>.
             </div>
           </div>
         )}
