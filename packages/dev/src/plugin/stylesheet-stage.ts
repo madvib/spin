@@ -73,7 +73,7 @@ const VIRTUAL_ICONS = "\0/__spin_icons.ts";
  * within the layer. Matches main, where the floor computed to 0.
  */
 const DOCUMENT_MARGIN_RESET =
-  "@layer utilities{body,h1,h2,h3,h4,h5,h6,p,figure,blockquote{margin:0}}";
+  "@layer utilities{body,h1,h2,h3,h4,h5,h6,p,figure,blockquote{margin:0}:focus-visible{outline:var(--focus-width) solid var(--color-focus-ring);outline-offset:var(--focus-offset)}}";
 
 
 function studioPaths(apiBase: string | undefined): {
