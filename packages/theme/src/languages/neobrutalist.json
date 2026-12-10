@@ -206,11 +206,11 @@
     },
     "selected": {
       "$type": "color",
-      "$value": "{color.primary}"
+      "$value": "{color.text}"
     },
     "on-selected": {
       "$type": "color",
-      "$value": "{color.on-primary}"
+      "$value": "{color.surface}"
     },
     "on-semantic-success": {
       "$type": "color",

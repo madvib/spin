@@ -226,11 +226,11 @@
     },
     "selected": {
       "$type": "color",
-      "$value": "{color.primary}"
+      "$value": "{color.text}"
     },
     "on-selected": {
       "$type": "color",
-      "$value": "{color.on-primary}"
+      "$value": "{color.surface}"
     },
     "on-semantic-success": {
       "$type": "color",
@@ -326,7 +326,7 @@
       "brand": {
         "$type": "fontFamily",
         "$value": "Bricolage Grotesque, Space Grotesk, ui-sans-serif, system-ui, sans-serif",
-        "$description": "The logotype face — one brand, every language."
+        "$description": "The logotype face \u2014 one brand, every language."
       }
     },
     "style": {
