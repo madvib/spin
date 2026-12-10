@@ -196,6 +196,12 @@ Call `table()` from `@spinjs/primitives/table`.
 
 Closed variants: `striped: true`, `wrap: true`.
 
+### tooltip
+
+Call `tooltip()` from `@spinjs/primitives/tooltip`.
+
+No variants.
+
 ## Semantic role molecules
 
 Spend the role, not the value: the theme states each molecule per language.
