@@ -1,5 +1,5 @@
 <script lang="ts">
-import { button } from "@spinjs/components/primitives";
+import {button, label} from "@spinjs/components/primitives";
 import { ui } from "@spinjs/components/styles";
 import { tokens } from "spin/tokens";
   import { editable } from "../editable.presentation.ts";
@@ -8,7 +8,7 @@ import { tokens } from "spin/tokens";
 </script>
 
 <div {...s.Root({ base: ui({ width: "full", maxWidth: tokens.breakpoint.md }) })}>
-  <label {...s.Label({ base: ui({ display: "block" }) })}>Release Tag</label>
+  <label {...s.Label({ base: `${label()} ${ui({ display: "block" })}` })}>Release Tag</label>
   <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
     <div {...s.Area({ base: ui({ minWidth: 0, flex: 1, borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised }) })}>
       <span show={!s.editing} {...s.Preview({ base: ui({ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", cursor: "text", paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[1], textStyle: "body" }) })}>{s.valueText}</span>

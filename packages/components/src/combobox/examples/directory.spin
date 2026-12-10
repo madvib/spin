@@ -1,6 +1,6 @@
 <script lang="ts">
 import { icon } from "spin/icons";
-import { button } from "@spinjs/components/primitives";
+import {button, label} from "@spinjs/components/primitives";
 import { cx, rem, ui } from "@spinjs/components/styles";
 import { tokens } from "spin/tokens";
   import { combobox } from "../combobox.presentation.ts";
@@ -19,7 +19,7 @@ import { tokens } from "spin/tokens";
 
 <div {...s.Root({ base: ui({ position: "relative", width: tokens.spacing[64], maxWidth: "full" }) })}>
   <label {...s.Label({
-    base: ui({ display: "block", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+    base: `${label()} ${ui({ display: "block", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate })}`,
     disabled: ui({ opacity: 0.5, cursor: "not-allowed" }),
     focused: ui({ color: tokens.color.primary }),
   })}>Assignee</label>

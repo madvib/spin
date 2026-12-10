@@ -1,6 +1,6 @@
 <script lang="ts">
 import { icon } from "spin/icons";
-import { button, field } from "@spinjs/components/primitives";
+import {button, field, label} from "@spinjs/components/primitives";
 import { cx, outset, rem, ui } from "@spinjs/components/styles";
 import { tokens } from "spin/tokens";
 import { numberInput } from "../number-input.presentation.ts";
@@ -16,7 +16,7 @@ const s = numberInput({
 <div {...s.Root({ base: ui({ width: tokens.spacing[64], maxWidth: "full" }) })}>
   <div class={ui({ marginBottom: tokens.spacing[1], display: "flex", alignItems: "center", justifyContent: "between", gap: tokens.spacing[2] })}>
     <label {...s.Label({
-      base: ui({ transitionProperty: ["opacity"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+      base: `${label()} ${ui({ display: "block", transitionProperty: ["opacity"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate })}`,
       disabled: ui({ opacity: 0.5 }),
     })}>Quantity</label>
     <span {...s.ValueText({ base: ui({ textStyle: "caption", color: tokens.color.text_muted, fontVariantNumeric: "tabular-nums", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast }) })}>{s.value}</span>

@@ -1,4 +1,5 @@
 <script lang="ts">
+import { label } from "@spinjs/components/primitives";
 import { ui } from "@spinjs/components/styles";
 import { tokens } from "spin/tokens";
 import { pinInput } from "../pin-input.presentation.ts";
@@ -10,7 +11,7 @@ const s = pinInput({
 </script>
 <div {...s.Root({ base: ui({ width: "full" }) })}>
   <label {...s.Label({
-    base: ui({ display: "block", transitionProperty: ["opacity"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+    base: `${label()} ${ui({ display: "block", transitionProperty: ["opacity"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate })}`,
     disabled: ui({ opacity: 0.5 }),
   })}>Two-factor authentication code</label>
   <div {...s.Control({ base: ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] }) })}>

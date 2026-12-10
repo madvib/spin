@@ -1,7 +1,7 @@
 <!-- reconstructed from the canonical element -->
 <script lang="ts">
 import { icon } from "spin/icons";
-import { button, field } from "@spinjs/components/primitives";
+import {button, field, label} from "@spinjs/components/primitives";
 import { rem, ui } from "@spinjs/components/styles";
 import { tokens } from "spin/tokens";
 import { colorPicker } from "../color-picker.presentation.ts";
@@ -14,7 +14,7 @@ const s = colorPicker({
 </script>
 <div {...s.Root({ base: ui({ width: "full" }) })}>
   <label {...s.Label({
-    base: ui({ display: "block", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+    base: `${label()} ${ui({ display: "block", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate })}`,
     disabled: ui({ opacity: 0.5, cursor: "not-allowed" }),
   })}>Color</label>
 

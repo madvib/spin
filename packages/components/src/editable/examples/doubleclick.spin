@@ -1,4 +1,5 @@
 <script lang="ts">
+import { label } from "@spinjs/components/primitives";
 import { icon } from "spin/icons";
 import { ui } from "@spinjs/components/styles";
 import { tokens } from "spin/tokens";
@@ -10,7 +11,7 @@ import { tokens } from "spin/tokens";
 <div {...s.Root({ base: ui({ width: "full" }) })}>
   <div class={ui({ marginBottom: tokens.spacing[1], display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
     <span class={`${icon("mouse-pointer-2", { size: "sm" })} ${ui({ color: tokens.color.text_muted })}`} aria-hidden="true"></span>
-    <label {...s.Label({ base: ui({ transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }) })}>Double-click me to edit</label>
+    <label {...s.Label({ base: `${label()} ${ui({ transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate })}` })}>Double-click me to edit</label>
   </div>
 
   <div {...s.Area({ base: ui({ position: "relative", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, transitionProperty: ["box-shadow"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }) })}>
