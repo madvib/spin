@@ -593,10 +593,26 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
         const rootAbs = resolve(root).replace(/\\/g, "/");
         const inApp =
           importerPath.startsWith(`${rootAbs}/`) && !importerPath.includes("/node_modules/");
+        const declaredDs = watchedDsRoot ?? cachedIntegration(root)?.integration.dsRoot;
+        const inDeclaredDs =
+          declaredDs !== undefined &&
+          (importerPath.startsWith(
+            `${(isAbsolute(declaredDs) ? declaredDs : resolve(rootAbs, declaredDs)).replace(/\\/g, "/")}/`,
+          ) ||
+            !importerPath.includes("/node_modules/"));
         const inDs =
           importerPath.startsWith(`${rootAbs}/${PROJECT_DIR}/`) ||
           importerPath.startsWith(`${rootAbs}/lib/primitives/`);
-        if (inApp && !inDs) {
+        const declaredPrimitiveDirs = [
+          cachedIntegration(root)?.integration.primitivesDir,
+          ...(cachedIntegration(root)?.integration.primitivesDirs ?? []),
+        ].filter((d): d is string => d !== undefined);
+        const inDeclaredPrimitives = declaredPrimitiveDirs.some((d) =>
+          importerPath.startsWith(
+            `${(isAbsolute(d) ? d : resolve(rootAbs, d)).replace(/\\/g, "/")}/`,
+          ),
+        );
+        if (inApp && !inDs && !inDeclaredDs && !inDeclaredPrimitives) {
           throw new Error(
             `[spin] ${importerPath} imports Spin's primitives directly. Primitives are owned by your design system: import them from your design system package, or declare them in spin/primitives/ (co-located) or lib/primitives/ (app) instead.`,
           );
