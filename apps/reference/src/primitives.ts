@@ -25,6 +25,7 @@ const TITLES: Readonly<Record<string, string>> = {
   details: "Details",
   dialog: "Dialog",
   hr: "Divider",
+  hide: "Visually hidden",
   fieldset: "Fieldset & legend",
   icon: "Icon",
   input: "Input",

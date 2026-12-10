@@ -63,6 +63,7 @@ import {
   fieldsetFixtureNote,
 } from "./fieldset.examples.ts";
 import { HR_CLASSES, HR_EXAMPLES, hrFixtureNote } from "./hr.examples.ts";
+import { HIDE_CLASSES, HIDE_EXAMPLES, hideFixtureNote } from "./hide.examples.ts";
 import { ICON_CLASSES, ICON_EXAMPLES, iconFixtureNote } from "./icon.examples.ts";
 import { JOIN_CLASSES, JOIN_EXAMPLES, joinFixtureNote } from "./join.examples.ts";
 import { KBD_CLASSES, KBD_EXAMPLES, kbdFixtureNote } from "./kbd.examples.ts";
@@ -171,6 +172,7 @@ export const componentExamples: Readonly<Record<string, ComponentExamples>> = {
     classes: HR_CLASSES,
     rows: HR_EXAMPLES,
   },
+  hide: { id: "hide", note: hideFixtureNote, classes: HIDE_CLASSES, rows: HIDE_EXAMPLES },
   fieldset: {
     id: "fieldset",
     note: fieldsetFixtureNote,
