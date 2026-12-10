@@ -17,7 +17,7 @@ export interface TreeLoadComplete {
 }
 
 export interface TreeArgs {
-  readonly nodes?: unknown;
+  readonly nodes?: readonly TreeNodeShape[] | string;
   readonly expandedValue?: readonly string[];
   readonly selectedValue?: readonly string[];
   readonly checkedValue?: readonly string[];

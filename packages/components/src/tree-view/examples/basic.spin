@@ -6,8 +6,25 @@ import { tokens } from "spin/tokens";
 import { treeView } from "../tree-view.presentation.ts";
 
 const s = treeView({
-  nodes:
-    '[{"value": "packages", "label": "packages", "children": [{"value": "packages/components", "label": "components", "children": [{"value": "packages/combobox", "label": "combobox"}, {"value": "packages/select", "label": "select"}]}, {"value": "packages/theme", "label": "theme"}]}, {"value": "packages/preset", "label": "preset"}, {"value": "readme", "label": "README.md"}]',
+  nodes: [
+    {
+      value: "packages",
+      label: "packages",
+      children: [
+        {
+          value: "packages/components",
+          label: "components",
+          children: [
+            { value: "packages/combobox", label: "combobox" },
+            { value: "packages/select", label: "select" },
+          ],
+        },
+        { value: "packages/theme", label: "theme" },
+      ],
+    },
+    { value: "packages/preset", label: "preset" },
+    { value: "readme", label: "README.md" },
+  ],
   expandedValue: ["packages", "packages/components"],
 });
 </script>

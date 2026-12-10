@@ -43,8 +43,8 @@ test("selection and branch visuals live in variant bags", () => {
       `${stem} must move the item selection rules into s.Item variants`,
     );
     assert.ok(
-      html.includes('branch: "inline-flex"') &&
-        html.includes('leaf: "hidden"') &&
+      html.includes('branch: ui({ display: "inline-flex" })') &&
+        html.includes('leaf: ui({ display: "none" })') &&
         html.includes("expanded: ui({ rotate: 90 })"),
       `${stem} must move the branchIndicator rules into slot variants`,
     );

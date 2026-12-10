@@ -32,9 +32,9 @@ export interface FloatingPanelContext {
 }
 
 export interface FloatingPanelArgs {
-  size?: string;
-  minSize?: string;
-  maxSize?: string;
+  size?: FloatingPanelSize | string;
+  minSize?: FloatingPanelSize | string;
+  maxSize?: FloatingPanelSize | string;
   stage?: string;
   open?: boolean;
   defaultOpen?: boolean;

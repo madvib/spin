@@ -5,7 +5,7 @@ import { pct, rem, ui } from "@spinjs/components/styles";
 import { tokens } from "spin/tokens";
   import { floatingPanel } from "../floating-panel.presentation.ts";
 
-  const s = floatingPanel({ defaultOpen: true, size: "{\"w\":360,\"h\":340}", minSize: "{\"w\":280,\"h\":260}", maxSize: "{\"w\":540,\"h\":480}" });
+  const s = floatingPanel({ defaultOpen: true, size: { w: 360, h: 340 }, minSize: { w: 280, h: 260 }, maxSize: { w: 540, h: 480 } });
 </script>
 
 <div class={ui({ display: "grid", width: "full", justifyItems: "center", gap: tokens.spacing[2] })}>
