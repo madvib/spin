@@ -54,7 +54,7 @@ const s = tour({
             {...s.SkipTrigger({ base: button({ tone: "ghost", size: "sm" }) })}>Skip</button>
           <button
             {...s.DismissTrigger({ base: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })) })}>
-            <span class={`${icon("close", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span>
+            <span class={`${icon("close", { size: "sm" })} ${ui({ width: tokens.spacing[3], height: tokens.spacing[3], textStyle: "caption" })}`} aria-hidden="true"></span>
           </button>
         </div>
       </div>

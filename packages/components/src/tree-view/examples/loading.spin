@@ -35,10 +35,10 @@ const s = treeView({
         })}>
           <span {...s.BranchIndicator(row, {
             base: ui({ height: tokens.spacing[4], width: tokens.spacing[4], flexShrink: 0, alignItems: "center", justifyContent: "center", color: tokens.color.text_muted, transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.standard }),
-            branch: "inline-flex",
-            leaf: "hidden",
+            branch: ui({ display: "inline-flex" }),
+            leaf: ui({ display: "none" }),
             expanded: ui({ rotate: 90 }),
-          })}><span class={`${icon("chevron-right", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></span>
+          })}><span class={`${icon("chevron-right", { size: "sm" })} ${ui({ width: tokens.font.size.xs, height: tokens.font.size.xs, textStyle: "caption" })}`} aria-hidden="true"></span></span>
           <span {...s.ItemIcon(row, { base: ui({ flexShrink: 0, color: tokens.color.primary }) })}
             show={s.isBranch(row) && !s.getItemState(row).expanded}
             aria-hidden="true"><span class={icon("folder", { size: "sm" })} aria-hidden="true"></span></span>

@@ -189,6 +189,39 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
   }
 
   /**
+   * The browser copy of the generated tokens module: type declarations and
+   * annotations stripped, because plugin `load` results reach the browser
+   * untransformed in dev (the build pipeline transpiles them either way).
+   */
+  function stripTokenTypes(js: string): string {
+    let out = "";
+    let i = 0;
+    while (i < js.length) {
+      const at = js.indexOf("export interface", i);
+      if (at === -1) {
+        out += js.slice(i);
+        break;
+      }
+      out += js.slice(i, at);
+      const open = js.indexOf("{", at);
+      let depth = 0;
+      let j = open;
+      for (; j < js.length; j += 1) {
+        if (js[j] === "{") depth += 1;
+        else if (js[j] === "}") {
+          depth -= 1;
+          if (depth === 0) {
+            j += 1;
+            break;
+          }
+        }
+      }
+      i = j;
+    }
+    return out.replace("export const tokens: Tokens", "export const tokens");
+  }
+
+  /**
    * Rebuild the brand tokens and icons modules and persist their editor
    * copies. The virtual modules serve authors at runtime; `spin/*.d.ts`
    * serves editors at rest. All derive from the project's themes and
@@ -206,10 +239,10 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       cachedBrandIcons = null;
       return;
     }
-    const js = generateTokens(tree);
-    const head = js.split("export const tokens")[0] ?? js;
+    const generated = generateTokens(tree);
+    const head = generated.split("export const tokens")[0] ?? generated;
     const dts = `declare module "spin/tokens" {\n${head}export const tokens: Tokens;\n}\n`;
-    cachedBrandTokens = { js, dts };
+    cachedBrandTokens = { js: stripTokenTypes(generated), dts };
     await writeBrandFile(root, "tokens.d.ts", dts);
     const starter = starterDoc as BrandIconMap;
     const mappings: Record<string, LibraryMapping> = {};
