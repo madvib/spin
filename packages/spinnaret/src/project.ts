@@ -40,7 +40,7 @@ export const LAYER_ORDER = "reset,theme,primitives,patterns,utilities";
 // UA behavior fixes (body margin, interaction cursors), plus [hidden],
 // which no layer may override. Everything else proves its use.
 const RESET_CSS =
-  "@layer reset{*,::before,::after{box-sizing:border-box;border-width:0}body{margin:0}[aria-controls]{cursor:pointer}:is([disabled],[aria-disabled=true],fieldset[disabled] *){cursor:not-allowed} a{color:inherit;text-decoration:inherit}}";
+  "@layer reset{*,::before,::after{box-sizing:border-box;border-width:0}body{margin:0}[aria-controls]{cursor:pointer}:is([disabled],[aria-disabled=true],fieldset[disabled] *){cursor:not-allowed} a{color:inherit;text-decoration:inherit}button,input,select,optgroup,textarea,::file-selector-button{font:inherit;font-feature-settings:inherit;font-variation-settings:inherit;letter-spacing:inherit;color:inherit;border-radius:0;background-color:transparent;opacity:1}}";
 const HIDDEN_CSS = "[hidden]{display:none!important}";
 
 // The motion floor, shipped once when animations exist. Mirrors the preset's
