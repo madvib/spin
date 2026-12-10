@@ -706,6 +706,7 @@ async function buildPackage(
       format: ["esm"],
       sourcemap: true,
       outExtensions: () => ({ js: ".js", dts: ".d.ts" }),
+      unbundle: true,
       deps: {
         neverBundle: bareExternals(manifest),
         ...(manifest.name === "@spinjs/dev"
