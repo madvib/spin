@@ -150,17 +150,42 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
     }
   };
   const missing = "/__spin_workspace_absent__";
-  const componentsSrc = tryDir("@spinjs/components") ?? missing;
-  const themeSrc = tryDir("@spinjs/theme") ?? missing;
+  // Published consumption: the sibling packages are bundled inside
+  // @spinjs/dev and @spinjs/components, so their specifiers resolve to
+  // the published subpaths that carry the same modules.
+  const published = (spec: string, fallback: string): string =>
+    req.resolve(spec, { paths: [dirname(pkg("../"))] });
+  let componentsSrc: string;
+  let themeSrc: string;
+  let spinnaretSrc: string;
+  let primitivesSrc: string;
+  try {
+    componentsSrc = tryDir("@spinjs/components") ?? dirname(published("@spinjs/components/package.json", missing));
+  } catch {
+    componentsSrc = missing;
+  }
+  try {
+    themeSrc = tryDir("@spinjs/theme") ?? published("@spinjs/dev/theme", missing);
+  } catch {
+    themeSrc = missing;
+  }
+  try {
+    spinnaretSrc = tryDir("@spinjs/spinnaret") ?? published("@spinjs/components/styles", missing);
+  } catch {
+    spinnaretSrc = missing;
+  }
+  try {
+    primitivesSrc = tryDir("@spinjs/primitives") ?? published("@spinjs/components/primitives", missing);
+  } catch {
+    primitivesSrc = missing;
+  }
   const serverSrc = tryDir("@spinjs/server") ?? missing;
   const diagnosticsSrc = tryDir("@spinjs/diagnostics") ?? missing;
   const buildSrc = tryDir("@spinjs/build") ?? missing;
-  const spinnaretSrc = tryDir("@spinjs/spinnaret") ?? missing;
-  const primitivesSrc = tryDir("@spinjs/primitives") ?? missing;
   const source = {
     spinSrc: pkg("../"),
     themeSrc: `${themeSrc}/`,
-    themeIndex: join(themeSrc, "index.ts"),
+    themeIndex: themeSrc.endsWith("package.json") ? themeSrc : join(themeSrc, "index.ts"),
     themeBaseIndex: join(themeSrc, "base/index.ts"),
     apiIndex: pkg("../api/index.ts"),
     projectIndex: join(serverSrc, "project/index.ts"),
@@ -169,8 +194,8 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
     diagnosticsIndex: join(diagnosticsSrc, "index.ts"),
     buildIndex: join(buildSrc, "index.ts"),
     spinnaretSrc: `${spinnaretSrc}/`,
-    spinnaretIndex: join(spinnaretSrc, "index.ts"),
-    primitivesIndex: join(primitivesSrc, "index.ts"),
+    spinnaretIndex: spinnaretSrc.endsWith("package.json") ? spinnaretSrc : join(spinnaretSrc, "index.ts"),
+    primitivesIndex: primitivesSrc.endsWith("package.json") ? primitivesSrc : join(primitivesSrc, "index.ts"),
   };
   // Subpaths must precede their parent prefix; Vite applies aliases in order.
   const generatedEntries = [

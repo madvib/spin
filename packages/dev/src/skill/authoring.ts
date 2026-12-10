@@ -100,7 +100,7 @@ export function renderAuthoringSkill(_template: string): string {
 function renderPrimitive(primitive: RecipePrimitiveSummary): string[] {
   const lines: string[] = [`### ${primitive.name}`, ""];
   lines.push(
-    `Call \`${primitive.name}()\` from \`@spinjs/primitives/${primitive.name}\`.`,
+    `Call \`${primitive.name}()\` from \`@spinjs/components/primitives\`.`,
     "",
   );
   if (primitive.slots !== undefined && primitive.slots.length > 0) {

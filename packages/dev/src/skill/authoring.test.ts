@@ -29,7 +29,7 @@ test("the reference walks every primitive the catalog declares", () => {
     );
     deepStrictEqual(
       rendered.includes(
-        `\`${primitive.name}()\` from \`@spinjs/primitives/${primitive.name}\``,
+        `\`${primitive.name}()\` from \`@spinjs/components/primitives\``,
       ),
       true,
       `the reference does not name the ${primitive.name} call`,
