@@ -65,9 +65,9 @@ import { groupTokens } from "../lib/tokens.ts";
 
 /** One size step the theme states, with the value it is worth right now. */
 import { cx, inset, pct, rem, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { tokens } from "spin/tokens";
 import { iconBox } from "../components/icon-box.primitive.ts";
-import { button } from "@spinjs/primitives";
+import { button } from "spin/primitives";
 interface Step {
   readonly step: string;
   readonly value: string;

@@ -593,19 +593,19 @@
     "$description": "Precise, and quick. Motion points; it does not perform \u2014 no overshoot, no bounce, and no loop that could read as a strobe.",
     "duration": {
       "fast": {
-        "$value": "120ms",
+        "$value": "160ms",
         "$description": "A state change the reader has already decided to expect: a hover, a press, a focus."
       },
       "base": {
-        "$value": "180ms",
+        "$value": "240ms",
         "$description": "The default: a colour or a rule moving to its next position."
       },
       "slow": {
-        "$value": "280ms",
+        "$value": "380ms",
         "$description": "The longest a transition may take: a panel arriving, a drawer settling."
       },
       "loop": {
-        "$value": "900ms",
+        "$value": "1.2s",
         "$description": "The period of an endless animation: the skeleton's pulse and the loop utilities. Slow enough to be watched rather than to be noticed."
       }
     }

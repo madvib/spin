@@ -8,8 +8,8 @@ import { Markdown } from "../../../markdown/markdown.tsx";
 import { PageHeader, Section } from "../../../ui/index.ts";
 import machinesMd from "../../../content/machines.md?raw";
 import { ch, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { button } from "spin/primitives";
 
 function SignalDemo(): JSX.Element {
   const count = signal(0);

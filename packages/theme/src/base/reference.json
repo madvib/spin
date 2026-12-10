@@ -432,16 +432,16 @@
     "duration": {
       "$type": "duration",
       "fast": {
-        "$value": "150ms"
+        "$value": "200ms"
       },
       "base": {
-        "$value": "250ms"
+        "$value": "320ms"
       },
       "slow": {
-        "$value": "400ms"
+        "$value": "550ms"
       },
       "loop": {
-        "$value": "1.2s",
+        "$value": "1.6s",
         "$description": "The period of an endless animation: the skeleton's pulse and the loop utilities. A loop is watched rather than reacted to, so it is slower than any transition \u2014 and never faster than the floor below which it reads as a strobe."
       }
     },

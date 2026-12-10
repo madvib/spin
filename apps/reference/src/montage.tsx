@@ -23,8 +23,8 @@
 
 import { For, Show } from "solid-js";
 import { neg, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { alert, badge, button, card, checkbox, field, progress, stat, switchInput, table } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { alert, badge, button, card, checkbox, field, progress, stat, switchInput, table } from "spin/primitives";
 import { renderingsFor, themeIsServed, THEMES } from "./themes.ts";
 
 /* ──────────────────────────────────────────────────────────────────────────

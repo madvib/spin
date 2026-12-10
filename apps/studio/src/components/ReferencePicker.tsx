@@ -2,8 +2,8 @@ import { icon } from "spin/icons";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { humanName } from "../lib/colors.ts";
 import { cx, em, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { button, swatch } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { button, swatch } from "spin/primitives";
 export function ReferencePicker(props: {
   /** Every colour the theme declares, with what each is worth now. */
   targets: readonly { path: string; name: string; hex: string | null; ramp?: boolean }[];

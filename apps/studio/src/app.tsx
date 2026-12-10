@@ -62,7 +62,7 @@ import { installShortcuts } from "./lib/shortcuts.ts";
  * not depend on discovery having succeeded before it can render.
  */
 import { ui, vh } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { tokens } from "spin/tokens";
 const STUDIO_THEME = "studio";
 
 // The nav reads the route table rather than keeping its own copy of the

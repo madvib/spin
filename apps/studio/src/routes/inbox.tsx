@@ -5,8 +5,8 @@ import { icon } from "spin/icons";
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import { spinClient } from "../lib/client.ts";
 import { cx, em, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { badge, button, join, card } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { badge, button, join, card } from "spin/primitives";
 
 interface IssueAnnotation {
   readonly selector: string;

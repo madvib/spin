@@ -15,8 +15,8 @@ import { library } from "../lib/store.ts";
 import { studioBase } from "../lib/mount.ts";
 import StudioSelect from "../components/StudioSelect.tsx";
 import { cx, em, inset, pct, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { field } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { field } from "spin/primitives";
 
 const ICONS: Readonly<Record<string, string>> = Object.fromEntries([
   ...primitiveElements().map((element) => [element.name, element.icon] as const),

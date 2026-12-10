@@ -27,8 +27,8 @@ import {
   TYPES,
 } from "../../../markdown/theme-docs.ts";
 import { ch, cx, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { badge } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { badge } from "spin/primitives";
 
 const RESERVED_KEYS: readonly PropEntry[] = [
   {

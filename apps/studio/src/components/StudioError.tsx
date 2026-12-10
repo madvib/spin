@@ -26,8 +26,8 @@ import type { JSX } from "solid-js";
  * out, and the fact that nothing was lost.
  */
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { button, panel } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { button, panel } from "spin/primitives";
 function Failure(props: { error: unknown; reset: () => void }) {
   const message = () => (props.error instanceof Error ? props.error.message : String(props.error));
   return (

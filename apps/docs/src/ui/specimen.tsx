@@ -10,8 +10,8 @@ import { createSignal, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { CodeFrame } from "./code-frame.tsx";
 import { cx, ui } from "@spinjs/spinnaret/runtime";
-import { button } from "@spinjs/primitives";
-import { tokens } from "@spinjs/theme/tokens";
+import { button } from "spin/primitives";
+import { tokens } from "spin/tokens";
 
 export function Specimen(props: {
   readonly title: string;

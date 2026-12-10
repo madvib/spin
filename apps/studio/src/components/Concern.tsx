@@ -18,8 +18,8 @@ import { layersOf, leafOrigin, originFile, originLabel } from "../lib/origin.ts"
  * them from this module so a concern page reads as one vocabulary.
  */
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
-import { tooltip } from "@spinjs/primitives";
-import { tokens } from "@spinjs/theme/tokens";
+import { tooltip } from "spin/primitives";
+import { tokens } from "spin/tokens";
 export { Marker, Section } from "@spinjs/kit";
 
 /**

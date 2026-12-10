@@ -10,7 +10,7 @@
 import { aliasTarget, contrastRatio, themeModes, valuesInMode } from "@spinjs/theme";
 import type { TokenTree } from "@spinjs/theme";
 import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { tokens } from "spin/tokens";
 import { analyzeTheme, declaredModes } from "./theme.ts";
 import { groupTokens, toPx } from "./tokens.ts";
 import type { TokenRow } from "./tokens.ts";

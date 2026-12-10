@@ -3,7 +3,7 @@ import { useSpinController } from "@spinjs/components/solid";
 import { colorPicker } from "@spinjs/components/color-picker";
 import { toHex } from "@spinjs/theme";
 import { inset, pct, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { tokens } from "spin/tokens";
 export function ColorField(props: {
   value: string;
   onCommit: (value: string) => boolean;

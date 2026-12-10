@@ -1,6 +1,6 @@
 export const PRIMITIVES_SNIPPETS = {
   appImport: `import "spin/styles.css";`,
-  typed: `import { button } from "@spinjs/primitives";
+  typed: `import { button } from "spin/primitives";
 
 export const save = button({ tone: "primary", size: "sm" });
 // → "button button--tone-primary button--size-sm"

@@ -40,8 +40,8 @@ import { Section } from "../components/Concern.tsx";
 import { tokenValue } from "../lib/overview.ts";
 import { TokenGroupNav } from "./themes.tsx";
 import { cx, em, mix, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { badge, button, swatch, table } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { badge, button, swatch, table } from "spin/primitives";
 
 const JUMP_LINK = ui({
   display: "flex",

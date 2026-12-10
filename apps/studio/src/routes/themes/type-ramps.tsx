@@ -9,8 +9,8 @@ import ValueInput from "../../components/demos/ValueInput.tsx";
 import { ConcernPage, Frame, Section, TokenLine } from "../../components/Concern.tsx";
 import { RAMPS, stepName } from "./type-shared.ts";
 import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { button } from "spin/primitives";
 
 export default function TypeRampsPage() {
   return (

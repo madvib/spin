@@ -7,8 +7,8 @@ import { mode, theme } from "@spinjs/kit";
 import { Code, PageHeader, Section, SplitExample } from "../../../ui/index.ts";
 import { THEMES_SNIPPETS } from "./themes.snippets.ts";
 import { ch, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { badge, button } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { badge, button } from "spin/primitives";
 
 export default function ThemesModes(): JSX.Element {
   const oppositeMode = () => (mode() === "dark" ? "light" : "dark");

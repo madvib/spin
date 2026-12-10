@@ -13,8 +13,8 @@ import { editToken } from "../lib/editing.ts";
 import { createLockstep, type Lockstep } from "../lib/lockstep.ts";
 import { TokenGroupNav } from "./themes.tsx";
 import { cx, ui, mul } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { badge, button } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { badge, button } from "spin/primitives";
 
 const JUMP_LINK = ui({
   display: "flex",

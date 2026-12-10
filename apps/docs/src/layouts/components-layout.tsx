@@ -9,8 +9,8 @@ import type { JSX } from "solid-js";
 import { COMPONENT_GROUPS } from "../shell/nav.ts";
 import { icon } from "spin/icons";
 import { cx, em, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { button, field } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { button, field } from "spin/primitives";
 
 export type ComponentKindFilter = "all" | "primitive" | "machine";
 

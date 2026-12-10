@@ -4,7 +4,7 @@
 
 import { matchBrace } from "@spinjs/components/runtime";
 import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { tokens } from "spin/tokens";
 
 export { formatExampleHtml } from "@spinjs/components/runtime";
 

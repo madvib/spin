@@ -16,8 +16,8 @@ import { createLockstep } from "../lib/lockstep.ts";
 
 /** `spacing.4` → `4`, the suffix every spacing utility spends. */
 import { cx, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { badge, button } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { badge, button } from "spin/primitives";
 function stepOf(path: string): string {
   return path.split(".").slice(1).join("-");
 }

@@ -3,7 +3,7 @@
  */
 import type { JSX } from "solid-js";
 import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { tokens } from "spin/tokens";
 
 export function WorkspaceLayout(props: { children: JSX.Element }): JSX.Element {
   return (

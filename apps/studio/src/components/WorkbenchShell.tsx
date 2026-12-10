@@ -12,8 +12,8 @@ import type { JSX } from "solid-js";
 import { activeMode } from "../lib/store.ts";
 import { CanvasStage, type CanvasViewport } from "./CanvasStage.tsx";
 import { cx, em, mix, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { button } from "spin/primitives";
 
 export interface WorkbenchTab {
   readonly id: string;

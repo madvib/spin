@@ -18,8 +18,8 @@ export interface ThemeTokens {
   "color.on-primary": "#ffffff";
   "color.on-secondary": "#0f172a";
   "color.on-accent": "#ffffff";
-  "color.selected": "{color.primary}";
-  "color.on-selected": "{color.on-primary}";
+  "color.selected": "{color.text}";
+  "color.on-selected": "{color.surface}";
   "color.on-semantic-error": "#ffffff";
   "color.on-semantic-success": "#ffffff";
   "color.on-semantic-warning": "#ffffff";
@@ -224,10 +224,10 @@ export interface ThemeTokens {
   "opacity.90": 0.9;
   "opacity.95": 0.95;
   "opacity.100": 1;
-  "motion.duration.fast": "150ms";
-  "motion.duration.base": "250ms";
-  "motion.duration.slow": "400ms";
-  "motion.duration.loop": "1.2s";
+  "motion.duration.fast": "200ms";
+  "motion.duration.base": "320ms";
+  "motion.duration.slow": "550ms";
+  "motion.duration.loop": "1.6s";
   "motion.easing.linear": "linear";
   "motion.easing.standard": "cubic-bezier(0.2, 0, 0, 1)";
   "motion.easing.decelerate": "cubic-bezier(0, 0, 0, 1)";

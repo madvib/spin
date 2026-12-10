@@ -13,7 +13,7 @@ import { Frame } from "./Concern.tsx";
 
 /** The project's role, upstream name, and active `spin.ts` policy. */
 import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { tokens } from "spin/tokens";
 export function PolicyCard(props: { compact?: boolean }) {
   const topology = () => projectTopology();
   const consumer = () => projectRole() === "consumer";

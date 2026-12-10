@@ -12,7 +12,7 @@ import studioTheme from "../../theme.json" with { type: "json" };
  * contains.
  */
 import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { tokens } from "spin/tokens";
 export default function PreferencesPage() {
   const studioChips = createMemo(() => paletteChips(JSON.stringify(studioTheme), "light"));
 

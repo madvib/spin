@@ -25,8 +25,8 @@ import StudioSelect from "../../components/StudioSelect.tsx";
 import { Badge, ConcernPage, Section } from "../../components/Concern.tsx";
 import { ELEMENT_SPECIMENS } from "./type-shared.ts";
 import { cx, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { button, table } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { button, table } from "spin/primitives";
 
 function styleSpecimen(group: StyleGroup): Record<string, string> {
   const out: Record<string, string> = {};

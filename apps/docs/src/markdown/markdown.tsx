@@ -6,8 +6,8 @@ import type { JSX } from "solid-js";
 import { A } from "@solidjs/router";
 import { CodeFrame } from "../ui/code-frame.tsx";
 import { ch, cx, ui } from "@spinjs/spinnaret/runtime";
-import { alert, table } from "@spinjs/primitives";
-import { tokens } from "@spinjs/theme/tokens";
+import { alert, table } from "spin/primitives";
+import { tokens } from "spin/tokens";
 
 type Block =
   | {

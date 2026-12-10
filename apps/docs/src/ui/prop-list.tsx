@@ -5,7 +5,7 @@
 import { For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { cx, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { tokens } from "spin/tokens";
 
 export interface PropEntry {
   readonly name: string;

@@ -29,8 +29,8 @@ import {
   theme,
 } from "@spinjs/kit";
 import { blur, cx, mix, rem, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { badge, button } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { badge, button } from "spin/primitives";
 const STAGE_COUNT = 7;
 const WHEEL_THRESHOLD = 62;
 const STEP_COOLDOWN_MS = 650;

@@ -6,8 +6,8 @@ import { formatHex, parseColor } from "@spinjs/theme";
  * `rgb(...)`, `oklch(...)`, and `#hex` text boxes.
  */
 import { cx, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { button } from "spin/primitives";
 export default function ShadowEditor(props: {
   value: string;
   onCommit: (value: string) => boolean;

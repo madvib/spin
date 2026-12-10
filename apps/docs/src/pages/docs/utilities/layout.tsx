@@ -7,8 +7,8 @@ import { createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { PageHeader, Section, Specimen, languageDoc } from "../../../ui/index.ts";
 import { ch, cx, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { badge, button, card } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { badge, button, card } from "spin/primitives";
 
 interface IconStep {
   readonly sizeClass: string;

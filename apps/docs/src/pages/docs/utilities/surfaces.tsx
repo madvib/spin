@@ -7,8 +7,8 @@ import type { JSX } from "solid-js";
 import { mode, theme } from "@spinjs/kit";
 import { PageHeader, Section, Specimen } from "../../../ui/index.ts";
 import { ch, cx, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { badge, button } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { badge, button } from "spin/primitives";
 
 const SURFACE_CARDS: readonly {
   readonly name: string;

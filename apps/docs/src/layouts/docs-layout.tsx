@@ -11,8 +11,8 @@ import type { JSX } from "solid-js";
 import { type TocRow } from "@spinjs/components/toc";
 import { DOCS_GROUPS, docsPageContext } from "../shell/nav.ts";
 import { cx, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { prose } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { prose } from "spin/primitives";
 
 export function DocsRail(props: { onSelect?: () => void }): JSX.Element {
   const location = useLocation();

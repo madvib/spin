@@ -6,7 +6,7 @@ import type { JSX } from "solid-js";
 import { mode, theme } from "@spinjs/kit";
 import { designLanguages, generateCss, isDesignLanguage, parseTokens } from "@spinjs/theme";
 import { rem, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { tokens } from "spin/tokens";
 
 export interface ExamplePreviewProps {
   readonly kind: "markup" | "module";

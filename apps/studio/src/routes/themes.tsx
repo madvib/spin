@@ -4,7 +4,7 @@ import { A, useLocation } from "@solidjs/router";
 import { hostPath } from "../lib/client.ts";
 import { studioBase } from "../lib/mount.ts";
 import { cx, em, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { tokens } from "spin/tokens";
 
 const NAV_ROW = ui({
   display: "flex",

@@ -20,8 +20,8 @@ import { CODE_INK, tokenizeCode } from "./specimen.tsx";
  * page knows all of them.
  */
 import { cx, ui } from "@spinjs/spinnaret/runtime";
-import { button, tooltip } from "@spinjs/primitives";
-import { tokens } from "@spinjs/theme/tokens";
+import { button, tooltip } from "spin/primitives";
+import { tokens } from "spin/tokens";
 export function Marker(props: { tone?: "primary" | "accent" }) {
   return (
     <span

@@ -16,8 +16,8 @@ import { createMemo, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { RECIPE_SECTIONS } from "@spinjs/spinnaret/organization";
 import { animate, cx, neg, pct, rem, translateX, ui, vh } from "@spinjs/spinnaret/runtime";
-import { button } from "@spinjs/primitives";
-import { tokens } from "@spinjs/theme/tokens";
+import { button } from "spin/primitives";
+import { tokens } from "spin/tokens";
 import {
   indexTree,
   parseTokens,

@@ -10,8 +10,8 @@ import { createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { activeMode, activeName } from "../lib/store.ts";
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { button } from "spin/primitives";
 
 export type CanvasViewport = "full" | "tablet" | "mobile";
 

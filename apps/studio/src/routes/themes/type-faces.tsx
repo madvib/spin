@@ -11,8 +11,8 @@ import StudioSelect from "../../components/StudioSelect.tsx";
 import { Badge, ConcernPage, Frame, Section, TokenLine } from "../../components/Concern.tsx";
 import { declaredFaces, familyRows, loadedFamilies, SYSTEM_STACKS } from "./type-shared.ts";
 import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { button } from "spin/primitives";
 
 export default function TypeFacesPage() {
   return (

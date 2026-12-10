@@ -6,8 +6,8 @@ import type { JSX } from "solid-js";
 import { theme } from "@spinjs/kit";
 import { PageHeader, Section, Specimen } from "../../../ui/index.ts";
 import { ch, mix, rem, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { badge } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { badge } from "spin/primitives";
 
 const TRANSFERS_SNIPPET = `<div class="rounded-lg border bg-surface p-4">
   <div class="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">

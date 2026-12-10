@@ -17,8 +17,8 @@ import { primitiveContracts } from "@spinjs/primitives/contracts";
 import { primitiveElements } from "@spinjs/primitives/catalog";
 import { examplesFor } from "@spinjs/primitives/fixtures";
 import { ch, cx, em, ui } from "@spinjs/spinnaret/runtime";
-import { badge, breadcrumbs, button, join, kbd, table } from "@spinjs/primitives";
-import { tokens } from "@spinjs/theme/tokens";
+import { badge, breadcrumbs, button, join, kbd, table } from "spin/primitives";
+import { tokens } from "spin/tokens";
 
 const MACHINE_SOURCES = exampleSources();
 const ELEMENT_ICONS = new Map(primitiveElements().map((element) => [element.name, element.icon]));

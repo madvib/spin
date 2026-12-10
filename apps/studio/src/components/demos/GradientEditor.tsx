@@ -21,8 +21,8 @@ import { ColourField, TextField } from "./CompositeEditor.tsx";
 
 /** The parts a gradient is made of. */
 import { cx, em, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { button } from "spin/primitives";
 type Gradient = Extract<Composite, { type: "gradient" }>;
 
 export default function GradientEditor(props: {

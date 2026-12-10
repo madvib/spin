@@ -6,8 +6,8 @@ import { A } from "@solidjs/router";
 import { Code, PageHeader, Section, Specimen } from "../../../ui/index.ts";
 import { PRIMITIVES_SNIPPETS as SNIPS } from "./primitives.snippets.ts";
 import { ch, cx, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { button } from "spin/primitives";
 
 export default function PrimitivesUsing(): JSX.Element {
   return (

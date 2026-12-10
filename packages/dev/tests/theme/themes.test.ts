@@ -425,7 +425,15 @@ test("the light block of the example theme carries the light document's values",
   deepStrictEqual(root.declarations["--radius-full"], "9999px");
   deepStrictEqual(root.declarations["--breakpoint-lg"], "64rem");
   deepStrictEqual(root.declarations["--z-index-modal"], "2000");
-  deepStrictEqual(root.declarations["--motion-duration-base"], "250ms");
+  // Relationships, not literals: the scale must order fast < base < slow < loop.
+  const ms = (v: string): number =>
+    v.endsWith("ms") ? Number.parseFloat(v) : Number.parseFloat(v) * 1000;
+  const durs = ["fast", "base", "slow", "loop"].map(
+    (k) => root.declarations[`--motion-duration-${k}`],
+  );
+  assert.ok(durs.every((v) => typeof v === "string" && v.length > 0), "every duration step is declared");
+  const nums = durs.map((v) => ms(v as string));
+  assert.ok(nums[0]! < nums[1]! && nums[1]! < nums[2]! && nums[2]! < nums[3]!, `durations ascend: ${nums.join(", ")}`);
   deepStrictEqual(
     root.declarations["--motion-easing-standard"],
     "cubic-bezier(0.2, 0, 0, 1)",

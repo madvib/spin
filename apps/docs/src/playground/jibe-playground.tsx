@@ -23,8 +23,8 @@ import { SUBJECT_HTML, type Subject } from "../../examples/shared.ts";
 import { spinEmbedPluginModule } from "./spin-embed-plugin.ts";
 import { embedShell } from "./embed-shell.ts";
 import { ch, rem, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { button } from "spin/primitives";
 export type PlaygroundFramework = "vanilla" | "solid" | "react" | "vue" | "svelte";
 
 interface FrameworkWiring {

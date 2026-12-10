@@ -8,7 +8,7 @@ import { Code, PageHeader, Section } from "../../../ui/index.ts";
 import { AUTHORING_SNIPPETS } from "./authoring.snippets.ts";
 import componentsMd from "../../../content/components.md?raw";
 import { ch, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { tokens } from "spin/tokens";
 
 export default function AuthoringComponents(): JSX.Element {
   return (

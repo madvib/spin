@@ -13,8 +13,8 @@ import {
 } from "../playground/jibe-playground.tsx";
 import type { Subject } from "../../examples/shared.ts";
 import { animate, cx, em, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { button } from "spin/primitives";
 
 interface Preset {
   readonly title: string;

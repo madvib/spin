@@ -8,7 +8,7 @@ import { Markdown } from "../../../markdown/markdown.tsx";
 import { PageHeader, PlaygroundEmbed, Section } from "../../../ui/index.ts";
 import startMd from "../../../content/start.md?raw";
 import { ch, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { tokens } from "spin/tokens";
 
 const NEXT: readonly {
   readonly title: string;

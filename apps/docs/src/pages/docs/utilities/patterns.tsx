@@ -5,8 +5,8 @@ import { A } from "@solidjs/router";
 import type { JSX } from "solid-js";
 import { Code, PageHeader, Section, Specimen } from "../../../ui/index.ts";
 import { ch, cx, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { badge, button } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { badge, button } from "spin/primitives";
 import { Row, Stack } from "@spinjs/spinnaret/runtime";
 
 const BEFORE = `<div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4] })}>

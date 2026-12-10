@@ -23,8 +23,8 @@ import type { Finding, RuleGroup } from "../lib/findings.ts";
  * The findings, grouped by the rule that said them.
  */
 import { cx, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { button } from "spin/primitives";
 export function FindingGroups(props: {
   groups: readonly RuleGroup[];
   /** Applies one finding's edit. */

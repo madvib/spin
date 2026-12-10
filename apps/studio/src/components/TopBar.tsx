@@ -81,8 +81,8 @@ import CommandPalette from "./CommandPalette.tsx";
  * it — the same separation the mark has from the concerns in the rail.
  */
 import { cx, em, mix, rem, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { button, panel, tooltip } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { button, panel, tooltip } from "spin/primitives";
 const BAR = ui({
   display: "flex",
   height: tokens.spacing[10],

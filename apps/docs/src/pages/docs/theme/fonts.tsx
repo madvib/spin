@@ -6,7 +6,7 @@ import type { JSX } from "solid-js";
 import { Code, PageHeader, Section } from "../../../ui/index.ts";
 import { THEMES_SNIPPETS } from "./themes.snippets.ts";
 import { ch, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { tokens } from "spin/tokens";
 
 const TEXT_UTILITY_EXAMPLE = `<header class="flex flex-col gap-1">
   <span class="type-overline text-primary">Release 2.4</span>

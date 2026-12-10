@@ -10,8 +10,8 @@ import { linkedFor, setLinked } from "../../lib/lockstep.ts";
  * Unlinked, a step is wrong on its own and moves alone.
  */
 import { cx, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { button, tooltip } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { button, tooltip } from "spin/primitives";
 export default function LinkToggle(props: { group: string; ratio?: string }) {
   const linked = () => linkedFor(props.group);
   return (

@@ -7,8 +7,8 @@ import { mode } from "@spinjs/kit";
 import { Code, PageHeader, Section, Specimen } from "../../../ui/index.ts";
 import { THEMES_SNIPPETS } from "./themes.snippets.ts";
 import { ch, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { button } from "spin/primitives";
 
 const PALETTE_SUBTREE_MARKUP = `<card data-palette="terracotta" class={card().root}>
   <card-header>

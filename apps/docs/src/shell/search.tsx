@@ -26,8 +26,8 @@ import spinSyntaxMd from "../content/spin-syntax.md?raw";
 import spinTutorialMd from "../content/spin-tutorial.md?raw";
 import startMd from "../content/start.md?raw";
 import { cx, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { dialog, field } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { dialog, field } from "spin/primitives";
 
 export interface SearchEntry {
   readonly title: string;

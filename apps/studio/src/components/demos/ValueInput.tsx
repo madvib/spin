@@ -23,8 +23,8 @@ import ShadowEditor from "./ShadowEditor.tsx";
 import BezierEditor from "./BezierEditor.tsx";
 import CompositeEditor from "./CompositeEditor.tsx";
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { button, field, range as rangePrimitive } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { button, field, range as rangePrimitive } from "spin/primitives";
 
 function isBezierValue(value: string): boolean {
   return /^cubic-bezier\s*\(/.test(value.trim());

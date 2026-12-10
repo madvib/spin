@@ -43,8 +43,8 @@ import { ensureDraftFontStyles, facesOf } from "../components/ThemePreview.tsx";
 import { Badge, ConcernPage, Frame, Section } from "../components/Concern.tsx";
 import { GenerateTheme } from "../components/GenerateTheme.tsx";
 import { ch, cx, rem, sub, ui, vw } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { button, panel } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { button, panel } from "spin/primitives";
 
 function ThemeCardMenu(props: {
   summary: ThemeSummary;

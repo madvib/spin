@@ -28,7 +28,7 @@ import {
   loadFindings,
 } from "../lib/findings.ts";
 import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { tokens } from "spin/tokens";
 
 export default function FindingsPage() {
   const [report, { refetch: refetchReport }] = createResource(loadFindings);

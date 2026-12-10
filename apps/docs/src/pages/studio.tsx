@@ -8,7 +8,7 @@ import { attachStudioSandbox } from "../shell/studio-sandbox.ts";
 import { Code, Section } from "../ui/index.ts";
 import { GETTING_STARTED_SNIPPETS } from "./docs/getting-started/getting-started.snippets.ts";
 import { ch, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { tokens } from "spin/tokens";
 
 export default function Studio(): JSX.Element {
   let frame: HTMLIFrameElement | undefined;

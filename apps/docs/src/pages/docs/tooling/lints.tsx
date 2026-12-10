@@ -6,7 +6,7 @@ import { Code, PageHeader, Section } from "../../../ui/index.ts";
 import lintsMd from "../../../content/lints.md?raw";
 import { PAIRS } from "./lints.specimens.ts";
 import { ch, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { tokens } from "spin/tokens";
 
 function Pair(props: { rule: string; bad: string; good: string; note: string }): JSX.Element {
   return (

@@ -7,8 +7,8 @@ import { primitiveContracts } from "@spinjs/primitives/contracts";
 import { Code, PageHeader, Section, Specimen } from "../../../ui/index.ts";
 import { PRIMITIVES_SNIPPETS as SNIPS } from "./primitives.snippets.ts";
 import { ch, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { button, field } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { button, field } from "spin/primitives";
 
 const PRIMITIVE_COUNT = Object.keys(primitiveContracts).length;
 

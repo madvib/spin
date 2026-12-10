@@ -20,8 +20,8 @@ import { StepField, TextField } from "./CompositeEditor.tsx";
 
 /** The parts a transition is made of. */
 import { cx, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { button } from "spin/primitives";
 type Transition = Extract<Composite, { type: "transition" }>;
 
 export default function TransitionEditor(props: {

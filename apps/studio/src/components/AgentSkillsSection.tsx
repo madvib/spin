@@ -4,8 +4,8 @@ import StudioSelect, { type StudioSelectItem } from "./StudioSelect.tsx";
 import { spinClient } from "../lib/client.ts";
 import { project } from "../lib/store.ts";
 import { rem, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { button } from "spin/primitives";
 
 const SKILL_DIR_ITEMS: readonly StudioSelectItem[] = [
   { value: ".agents/skills", label: ".agents/skills" },

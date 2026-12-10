@@ -30,8 +30,8 @@ import { FamilyField } from "../components/FamilyField.tsx";
 import ColorField from "../components/ColorField.tsx";
 import { ConcernPage, Section } from "../components/Concern.tsx";
 import { ch, cx, inset, pct, rem, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { button } from "spin/primitives";
 
 const TITLES = ["Brand", "Design language", "Color", "Type and icons", "Primitives"];
 

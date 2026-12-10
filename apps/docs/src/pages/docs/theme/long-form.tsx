@@ -2,12 +2,12 @@
  * Long-form content: document typography, the <prose> element, and list behavior.
  */
 import { A } from "@solidjs/router";
-import { prose } from "@spinjs/primitives";
+import { prose } from "spin/primitives";
 import type { JSX } from "solid-js";
 import { Code, PageHeader, Section, Specimen } from "../../../ui/index.ts";
 import { LONGFORM_SNIPPETS } from "./long-form.snippets.ts";
 import { ch, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { tokens } from "spin/tokens";
 
 const SAMPLE = "The quick brown fox jumps over the lazy dog";
 const DISPLAY_SNIPPET = `<div class="type-display">The quick brown fox jumps over the lazy dog</div>`;

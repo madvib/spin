@@ -13,7 +13,7 @@ import { previewCssSafely, previewKey } from "../lib/preview.ts";
 import { activeMode, activeName, activeTree, themeText } from "../lib/store.ts";
 import { analyzeTheme } from "../lib/theme.ts";
 import { groupTokens } from "../lib/tokens.ts";
-import { alert } from "@spinjs/primitives";
+import { alert } from "spin/primitives";
 
 const ISOLATED_GROUPS: string[][] = [
   ["spacing"],

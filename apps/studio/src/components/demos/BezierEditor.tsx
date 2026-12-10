@@ -7,7 +7,7 @@ import { createEffect, createSignal, on, Show } from "solid-js";
  * being edited is the thing being seen.
  */
 import { rem, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { tokens } from "spin/tokens";
 export default function BezierEditor(props: {
   value: string;
   onCommit: (value: string) => boolean;

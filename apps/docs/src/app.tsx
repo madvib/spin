@@ -31,8 +31,8 @@ import { SearchDialog } from "./shell/search.tsx";
 import "@spinjs/components/mode-picker/examples/basic.spin";
 import "@spinjs/components/theme-picker/examples/basic.spin";
 import { cx, em, rem, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { badge, button, field } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { badge, button, field } from "spin/primitives";
 
 function segmentToRoute(segment: string): string {
   if (segment.startsWith("[...")) return "*";

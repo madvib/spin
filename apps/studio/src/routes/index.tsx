@@ -54,8 +54,8 @@ import type { Chip, ElementSample, Face } from "../lib/overview.ts";
 import { DISPLAY, PANGRAM } from "../lib/specimen-copy.ts";
 import type { RoutePath } from "../lib/routes.ts";
 import { cx, em, rem, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { badge, button, field, panel } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { badge, button, field, panel } from "spin/primitives";
 
 /**
  * The class for a face slot's paint. The paints are a closed set, so the

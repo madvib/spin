@@ -31,7 +31,7 @@ import ValueInput from "./ValueInput.tsx";
 
 /** `color.neutral.50` → `neutral-50`, the utility suffix a swatch spends. */
 import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { tokens } from "spin/tokens";
 function tokenSuffix(path: string): string {
   return path.split(".").slice(1).join("-").toLowerCase();
 }

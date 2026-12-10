@@ -62,6 +62,7 @@ const VIRTUAL_ID = "/__uno.css";
  */
 const VIRTUAL_TOKENS = "\0/__spin_tokens.ts";
 const VIRTUAL_ICONS = "\0/__spin_icons.ts";
+const VIRTUAL_PRIMITIVES = "\0/__spin_primitives.ts";
 
 /**
  * The document margin floor, restored at the stage: `documentDefaults`
@@ -219,6 +220,27 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       i = j;
     }
     return out.replace("export const tokens: Tokens", "export const tokens");
+  }
+
+  /**
+   * The design-system primitives module (`spin/primitives`): the shipped
+   * definitions, re-exported under the project's own specifier. App code
+   * imports primitives here; direct `@spinjs/primitives` imports from app
+   * code are rejected by the boundary above. Vendored definitions under
+   * `spin/primitives/` shadow shipped ones by name at compile time; this
+   * module follows the same override for the runtime surface.
+   */
+  async function primitivesVirtualModule(): Promise<string> {
+    const names = [
+      "alert", "badge", "breadcrumbs", "button", "card", "checkbox", "details",
+      "dialog", "field", "fieldset", "hide", "hr", "join", "kbd", "label",
+      "meter", "panel", "progress", "prose", "radio", "range", "skeleton",
+      "stat", "swatch", "switchInput", "table", "tooltip",
+    ] as const;
+    const lines = names.map(
+      (n) => `export { ${n} } from "@spinjs/components/primitives";`,
+    );
+    return lines.join("\n") + "\n";
   }
 
   /**
@@ -585,7 +607,9 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       // with the remedy in the message, never silently bundled.
       if (
         (id === "@spinjs/components/primitives" ||
-          id.startsWith("@spinjs/components/primitives?")) &&
+          id.startsWith("@spinjs/components/primitives?") ||
+          id === "@spinjs/primitives" ||
+          id.startsWith("@spinjs/primitives/")) &&
         importer !== undefined &&
         !importer.startsWith("\0")
       ) {
@@ -614,12 +638,13 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
         );
         if (inApp && !inDs && !inDeclaredDs && !inDeclaredPrimitives) {
           throw new Error(
-            `[spin] ${importerPath} imports Spin's primitives directly. Primitives are owned by your design system: import them from your design system package, or declare them in spin/primitives/ (co-located) or lib/primitives/ (app) instead.`,
+            `[spin] ${importerPath} imports Spin's primitives directly. Primitives are owned by your design system: import them from "spin/primitives" (your design system), or declare them in spin/primitives/ (co-located) or lib/primitives/ (app) instead.`,
           );
         }
       }
       if (id === "spin/tokens") return VIRTUAL_TOKENS;
       if (id === "spin/icons") return VIRTUAL_ICONS;
+      if (id === "spin/primitives") return VIRTUAL_PRIMITIVES;
       if (id === "uno.css" || id === "spin/styles.css" || id === "spin.css") {
         return VIRTUAL_ID;
       }
@@ -627,6 +652,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       const cleanId = (id.startsWith("\0") ? id.slice(1) : id).split("?")[0] ?? id;
       if (cleanId === "/__spin_tokens.ts") return VIRTUAL_TOKENS;
       if (cleanId === "/__spin_icons.ts") return VIRTUAL_ICONS;
+      if (cleanId === "/__spin_primitives.ts") return VIRTUAL_PRIMITIVES;
       if (cleanId === VIRTUAL_ID) return VIRTUAL_ID;
       if (cleanId.endsWith("/styles.css") || cleanId === "styles.css") {
         const baseDir =
@@ -643,6 +669,9 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       if (id === VIRTUAL_TOKENS || cleanId === "/__spin_tokens.ts") {
         if (cachedBrandTokens === undefined) await refreshBrandTokens();
         return cachedBrandTokens?.js ?? null;
+      }
+      if (id === VIRTUAL_PRIMITIVES || cleanId === "/__spin_primitives.ts") {
+        return primitivesVirtualModule();
       }
       if (id === VIRTUAL_ICONS || cleanId === "/__spin_icons.ts") {
         if (cachedBrandIcons === undefined) await refreshBrandTokens();

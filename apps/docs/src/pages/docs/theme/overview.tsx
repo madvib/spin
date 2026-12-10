@@ -9,8 +9,8 @@ import { Chip, Code, PageHeader, PropList, Section, type PropEntry } from "../..
 import { themeSummaries, type ThemeSummary } from "../../../markdown/theme-docs.ts";
 import { THEMES_SNIPPETS } from "./themes.snippets.ts";
 import { ch, cx, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
-import { button } from "@spinjs/primitives";
+import { tokens } from "spin/tokens";
+import { button } from "spin/primitives";
 
 const MODEL_ITEMS: readonly PropEntry[] = [
   {
