@@ -11,7 +11,7 @@ const s = pinInput({
   blurOnComplete: true,
 });
 </script>
-<div {...s.Root({ base: ui({ width: "full", textAlign: "center" }) })}>
+<div {...s.Root({ base: ui({ flex: 1, textAlign: "center" }) })}>
   <div class={ui({ marginBottom: tokens.spacing[4] })}>
     <div class={ui({ textStyle: "lead" })}>Verify your phone</div>
     <div
@@ -20,7 +20,7 @@ const s = pinInput({
   <div {...s.Control({ base: ui({ marginBottom: tokens.spacing[6], display: "flex", alignItems: "center", justifyContent: "center", gap: tokens.spacing[3] }) })}>
     <template for={s.getItems()} as={cell} key={cell}>
       <input {...s.Input(cell, {
-        base: ui({ width: tokens.spacing[10], textAlign: "center", fontVariantNumeric: "tabular-nums", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+        base: ui({ flex: 1, textAlign: "center", fontVariantNumeric: "tabular-nums", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
         disabled: ui({ cursor: "not-allowed", opacity: 0.5 }),
       })} />
     </template>
