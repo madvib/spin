@@ -53,6 +53,7 @@ export const breadcrumbs = defineSlotPrimitive("breadcrumbs", {
     list: {
       base: {
         display: "flex",
+        textStyle: "body",
         flexWrap: "wrap",
         alignItems: "baseline",
         margin: tokens.spacing[0],
