@@ -68,12 +68,12 @@ export const KBD_EXAMPLES: readonly KbdExample[] = [
   },
   {
     name: "Kbd · beside a control",
-    html: `<label class="${cx(label({}), ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] }))}">
+    html: `<label class="${cx(label({}), ui({ display: "flex", flexDirection: "row", alignItems: "center", gap: tokens.spacing[2] }))}">
   <input class="${cx(field({}), ui({ width: rem(12) }))}" type="search" placeholder="Search services" aria-label="Search services">
   <kbd class="${kbd({})}">⌘</kbd>
   <kbd class="${kbd({})}">K</kbd>
 </label>`,
-    source: `<label class={cx(label({}), ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] }))}>
+    source: `<label class={cx(label({}), ui({ display: "flex", flexDirection: "row", alignItems: "center", gap: tokens.spacing[2] }))}>
   <input class={cx(field({}), ui({ width: rem(12) }))} type="search" placeholder="Search services" aria-label="Search services">
   <kbd class={kbd({})}>⌘</kbd>
   <kbd class={kbd({})}>K</kbd>

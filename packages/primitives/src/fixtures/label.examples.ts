@@ -81,10 +81,10 @@ export const LABEL_EXAMPLES: readonly LabelExample[] = [
   {
     name: "Search with a shortcut",
     html: row(
-      `          <label class="${cx(label({}), ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] }))}"><input type="search" placeholder="Search services" class="${field({})}"><kbd class="${kbd({})}">K</kbd></label>`,
+      `          <label class="${cx(label({}), ui({ display: "flex", flexDirection: "row", alignItems: "center", gap: tokens.spacing[2] }))}"><input type="search" placeholder="Search services" class="${field({})}"><kbd class="${kbd({})}">K</kbd></label>`,
     ),
     source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
-          <label class={cx(label({}), ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] }))}><input type="search" placeholder="Search services" class={field({})}><kbd class={kbd({})}>K</kbd></label>
+          <label class={cx(label({}), ui({ display: "flex", flexDirection: "row", alignItems: "center", gap: tokens.spacing[2] }))}><input type="search" placeholder="Search services" class={field({})}><kbd class={kbd({})}>K</kbd></label>
         </div>`,
   },
 ];
