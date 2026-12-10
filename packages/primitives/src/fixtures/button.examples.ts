@@ -29,7 +29,7 @@ export interface ButtonExample {
 
 
 const row = (inner: string): string =>
-  `<div class="${ui({ display: "grid", gridTemplateColumns: 3, alignItems: "center", justifyItems: "center", gap: tokens.spacing[2] })}">
+  `<div class="${ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}">
 ${inner}
 </div>`;
 
@@ -120,7 +120,7 @@ export const BUTTON_EXAMPLES: readonly ButtonExample[] = [
   <button class="${button({ tone: "contrast" })}">Contrast</button>
   <button class="${button({ tone: "danger" })}">Danger</button>`,
     ),
-    source: `<div class={ui({ display: "grid", gridTemplateColumns: 3, alignItems: "center", justifyItems: "center", gap: tokens.spacing[2] })}>
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
   <button class={button({})}>Default</button>
   <button class={button({ tone: "primary" })}>Primary</button>
   <button class={button({ tone: "secondary" })}>Secondary</button>
@@ -136,7 +136,7 @@ export const BUTTON_EXAMPLES: readonly ButtonExample[] = [
   <button class="${button({ tone: "subtle" })}">Subtle</button>
   <button class="${button({ tone: "bare" })}">Bare reset</button>`,
     ),
-    source: `<div class={ui({ display: "grid", gridTemplateColumns: 3, alignItems: "center", justifyItems: "center", gap: tokens.spacing[2] })}>
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
   <button class={button({ tone: "outline" })}>Outline</button>
   <button class={button({ tone: "ghost" })}>Ghost</button>
   <button class={button({ tone: "subtle" })}>Subtle</button>
@@ -151,7 +151,7 @@ export const BUTTON_EXAMPLES: readonly ButtonExample[] = [
   <button class="${button({})}">Default</button>
   <button class="${button({ size: "lg" })}">Large</button>`,
     ),
-    source: `<div class={ui({ display: "grid", gridTemplateColumns: 3, alignItems: "center", justifyItems: "center", gap: tokens.spacing[2] })}>
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
   <button class={button({ size: "xs" })}>Extra small</button>
   <button class={button({ size: "sm" })}>Small</button>
   <button class={button({})}>Default</button>
@@ -165,7 +165,7 @@ export const BUTTON_EXAMPLES: readonly ButtonExample[] = [
   <button class="${button({})}">Continue<i class="${icon("arrow-right")}" aria-hidden="true"></i></button>
   <button class="${button({ tone: "outline", size: "sm" })}"><i class="${icon("download")}" aria-hidden="true"></i>Export</button>`,
     ),
-    source: `<div class={ui({ display: "grid", gridTemplateColumns: 3, alignItems: "center", justifyItems: "center", gap: tokens.spacing[2] })}>
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
   <button class={button({ tone: "primary" })}><i class={icon("plus")} aria-hidden="true"></i>New service</button>
   <button class={button({})}>Continue<i class={icon("arrow-right")} aria-hidden="true"></i></button>
   <button class={button({ tone: "outline", size: "sm" })}><i class={icon("download")} aria-hidden="true"></i>Export</button>
@@ -179,7 +179,7 @@ export const BUTTON_EXAMPLES: readonly ButtonExample[] = [
   <button class="${cx(button({ tone: "secondary" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 }))}" aria-label="Settings"><i class="${icon("settings")}" aria-hidden="true"></i></button>
   <button class="${cx(button({ tone: "ghost" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 }))}" aria-label="Close"><i class="${icon("close")}" aria-hidden="true"></i></button>`,
     ),
-    source: `<div class={ui({ display: "grid", gridTemplateColumns: 3, alignItems: "center", justifyItems: "center", gap: tokens.spacing[2] })}>
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
   <button class={cx(button({ size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 }))} aria-label="Edit"><i class={icon("edit")} aria-hidden="true"></i></button>
   <button class={cx(button({}), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 }))} aria-label="Add"><i class={icon("plus")} aria-hidden="true"></i></button>
   <button class={cx(button({ tone: "secondary" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 }))} aria-label="Settings"><i class={icon("settings")} aria-hidden="true"></i></button>
@@ -194,7 +194,7 @@ export const BUTTON_EXAMPLES: readonly ButtonExample[] = [
   <button class="${button({ tone: "secondary" })}" disabled>Secondary disabled</button>
   <button class="${button({ tone: "outline" })}" aria-disabled="true">Outline disabled</button>`,
     ),
-    source: `<div class={ui({ display: "grid", gridTemplateColumns: 3, alignItems: "center", justifyItems: "center", gap: tokens.spacing[2] })}>
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
   <button aria-busy="true" class={button({})}><i class={icon("loader-circle")} aria-hidden="true"></i>Deploying…</button>
   <button disabled>Disabled</button>
   <button class={button({ tone: "secondary" })} disabled>Secondary disabled</button>

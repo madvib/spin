@@ -769,6 +769,7 @@ function AppHeader(props: { state: ThemeState }) {
         <Logo size="sm" />
       </div>
       <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+        <span class={ui({ flexShrink: 0, textStyle: "code", color: tokens.color.text_muted })}>theme</span>
         <ThemePicker state={props.state} class={ui({ minWidth: 0, flex: 1 })} />
       </div>
     </div>

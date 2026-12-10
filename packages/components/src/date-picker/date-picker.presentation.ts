@@ -13,7 +13,7 @@ import {
   type SlotViewFor,
   type ViewFor,
 } from "@spinjs/components/runtime";
-import { rem, ui } from "@spinjs/components/styles";
+import { ui } from "@spinjs/components/styles";
 import { datePicker as datePickerMachine } from "./date-picker.machine.ts";
 import {
   type DatePickerArgs,
@@ -533,12 +533,11 @@ const def = {
           tabIndex: 0,
           ...ariaLabelledBy(scope, { part: "label" }),
           "data-view": ctx.view,
-          // NOTE(scale): gap-1 as rem(0.25); presentations cannot import app tokens.
           class: ctx.view === "day"
-            ? ui({ display: "grid", gridTemplateColumns: 7, gap: rem(0.25) })
+            ? ui({ display: "grid", gridTemplateColumns: 7, gap: { token: "spacing.1" } })
             : ctx.view === "month"
-            ? ui({ display: "grid", gridTemplateColumns: 3, gap: rem(0.25) })
-            : ui({ display: "grid", gridTemplateColumns: 4, gap: rem(0.25) }),
+            ? ui({ display: "grid", gridTemplateColumns: 3, gap: { token: "spacing.1" } })
+            : ui({ display: "grid", gridTemplateColumns: 4, gap: { token: "spacing.1" } }),
           onPointerLeave: (): void =>
             scope.send({ type: "TABLE.POINTER_LEAVE" }),
         };

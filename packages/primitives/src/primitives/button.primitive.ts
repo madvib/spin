@@ -88,6 +88,7 @@ export const button = definePrimitive("button", {
         borderColor: tokens.color.text,
       },
       bare: {
+        width: "auto",
         minHeight: 0,
         backgroundColor: "transparent",
         borderColor: "transparent",

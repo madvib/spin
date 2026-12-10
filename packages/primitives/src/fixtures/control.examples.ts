@@ -74,7 +74,7 @@ export const SWITCH_CLASSES: readonly ClassDoc[] = [
 ];
 
 const row = (inner: string): string =>
-  `<div class="${ui({ display: "grid", gridTemplateColumns: 3, alignItems: "center", justifyItems: "center", gap: tokens.spacing[2] })}">
+  `<div class="${ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}">
 ${inner}
         </div>`;
 
@@ -109,7 +109,7 @@ export const CHECKBOX_EXAMPLES: readonly ControlExample[] = [
         inputCheckbox("checked disabled", "Keep the previous release warm")
       }`,
     ),
-    source: `<div class={ui({ display: "grid", gridTemplateColumns: 3, alignItems: "center", justifyItems: "center", gap: tokens.spacing[2] })}>
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
           <label class={label({})}><input type="checkbox" class={checkbox({})}> Run health checks</label>
           <label class={label({})}><input type="checkbox" class={checkbox({})} checked> Require approval</label>
           <label class={label({})}><input type="checkbox" class={checkbox({})} data-mixed> Notify the on-call engineer</label>
@@ -145,7 +145,7 @@ export const SWITCH_EXAMPLES: readonly ControlExample[] = [
           ${inputSwitch("disabled", "Deploy on merge")}
           ${inputSwitch("checked disabled", "Auto-deploy")}`,
     ),
-    source: `<div class={ui({ display: "grid", gridTemplateColumns: 3, alignItems: "center", justifyItems: "center", gap: tokens.spacing[2] })}>
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
           <label class={label({})}><input type="checkbox" role="switch" class={switchInput({})}> Auto-deploy</label>
           <label class={label({})}><input type="checkbox" role="switch" class={switchInput({})} checked> Canary first</label>
           <label class={label({})}><input type="checkbox" role="switch" class={switchInput({})} data-mixed> Notify the on-call engineer</label>
@@ -159,7 +159,7 @@ export const SWITCH_EXAMPLES: readonly ControlExample[] = [
       `          <label class="${label({})}"><input type="checkbox" role="switch" checked class="${switchInput({})}"> <span>Auto-deploy <span>every merge to main</span></span></label>
           <label class="${label({})}"><input type="checkbox" role="switch" class="${switchInput({})}"> <span>Nightly window <span>02:00 to 06:00 UTC</span></span></label>`,
     ),
-    source: `<div class={ui({ display: "grid", gridTemplateColumns: 3, alignItems: "center", justifyItems: "center", gap: tokens.spacing[2] })}>
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
           <label class={label({})}><input type="checkbox" role="switch" checked class={switchInput({})}> <span>Auto-deploy <span>every merge to main</span></span></label>
           <label class={label({})}><input type="checkbox" role="switch" class={switchInput({})}> <span>Nightly window <span>02:00 to 06:00 UTC</span></span></label>
         </div>`,
