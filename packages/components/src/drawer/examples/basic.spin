@@ -3,7 +3,7 @@ import { icon } from "spin/icons";
 import { button, checkbox, dialog as dialogPrimitive, radio } from "@spinjs/components/primitives";
 import { min, rem, sub, ui, vw } from "@spinjs/components/styles";
 import { tokens } from "spin/tokens";
-import { drawer } from "../drawer.controller-def.ts";
+import { drawer } from "../drawer.presentation.ts";
 
 const ctl = drawer();
 

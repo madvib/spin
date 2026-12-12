@@ -2,7 +2,7 @@
 import { icon } from "spin/icons";
 import { ui } from "@spinjs/components/styles";
 import { tokens } from "spin/tokens";
-import { accordion } from "../accordion.controller-def.ts";
+import { accordion } from "../accordion.presentation.ts";
 
 const ctl = accordion();
 const item = ui({ borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, borderRadius: tokens.radius.surface, backgroundColor: tokens.color.surface_raised, overflow: "hidden" });

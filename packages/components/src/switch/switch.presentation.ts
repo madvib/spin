@@ -1,6 +1,7 @@
 import {
   attachPartClass,
-  defineController,
+  attrParsers,
+  defineComponent,
   resolvePartStyle,
   signal,
   type PartStyleConfig,
@@ -143,18 +144,25 @@ export function attachSwitch(el: Element): SwitchApi {
   };
 }
 
-export const switchControl = defineController({
-  attach: attachSwitch,
-  parts: ["root", "control", "thumb", "on-label", "off-label", "hidden"],
-  readers: ["checked"],
-  methods: ["toggle", "setChecked"],
-  commands: ["toggle", "setChecked"],
+export const switchControl = defineComponent({
+  name: "switch",
+  attach: {
+    attach: attachSwitch,
+    parts: ["root", "control", "thumb", "on-label", "off-label", "hidden"],
+    readers: ["checked"],
+    methods: ["toggle", "setChecked"],
+    commands: ["toggle", "setChecked"],
+  },
+  parts: {},
+  commands: {},
   events: {
     "checked-change": {
-      on: "onCheckedChange",
-      detail: (change: SwitchCheckedChange) => ({ checked: change.checked }),
+      prop: "onCheckedChange",
+      watch: () => [],
+      detail: () => ({ checked: false }),
     },
   },
+  elementProps: {
+    checked: attrParsers.bool,
+  },
 });
-
-export const switchManifest = switchControl.manifest;

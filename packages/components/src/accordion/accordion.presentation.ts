@@ -1,6 +1,8 @@
 import {
   attachPartClass,
-  defineController,
+  attrParsers,
+  coerceAttrValue,
+  defineComponent,
   resolvePartStyle,
   signal,
   type PartStyleConfig,
@@ -191,18 +193,27 @@ export function attachAccordion(el: Element): AccordionApi {
   };
 }
 
-export const accordion = defineController({
-  attach: attachAccordion,
-  parts: ["root", "item", "trigger", "panel", "chevron"],
-  readers: ["value"],
-  methods: ["toggle", "expand", "collapse"],
-  commands: ["toggle", "expand", "collapse"],
+export const accordion = defineComponent({
+  name: "accordion",
+  attach: {
+    attach: attachAccordion,
+    parts: ["root", "item", "trigger", "panel", "chevron"],
+    readers: ["value"],
+    methods: ["toggle", "expand", "collapse"],
+    commands: ["toggle", "expand", "collapse"],
+  },
+  parts: {},
+  commands: {},
   events: {
     "value-change": {
-      on: "onValueChange",
-      detail: (change: AccordionValueChange) => ({ value: [...change.value] }),
+      prop: "onValueChange",
+      watch: () => [],
+      detail: () => ({ value: [] as string[] }),
     },
   },
+  elementProps: {
+    multiple: attrParsers.bool,
+    "data-default-value": coerceAttrValue,
+    "data-disabled-values": coerceAttrValue,
+  },
 });
-
-export const accordionManifest = accordion.manifest;

@@ -275,7 +275,7 @@ test("style-factory script consts wire as values, never as controller bridges", 
   const code = transformMarkup(
     [
       `<script lang="ts">`,
-      `import { accordion } from "../accordion.controller-def.ts";`,
+      `import { accordion } from "../accordion.presentation.ts";`,
       `import { ui } from "@spinjs/components/styles";`,
       `const ctl = accordion();`,
       `const item = ui({ display: "flex" });`,

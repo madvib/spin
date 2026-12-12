@@ -2,7 +2,7 @@
 import { button } from "@spinjs/components/primitives";
 import { min, neg, rem, sub, ui, vw } from "@spinjs/components/styles";
 import { tokens } from "spin/tokens";
-import { tooltip } from "../tooltip.controller-def.ts";
+import { tooltip } from "../tooltip.presentation.ts";
 
 const ctl = tooltip();
 const chip = ui({ textStyle: "caption", backgroundColor: tokens.color.surface_raised, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, borderRadius: tokens.radius.sm, paddingBlock: tokens.spacing[1], paddingInline: tokens.spacing[2], overflow: "hidden", color: tokens.color.text, width: "max-content" });

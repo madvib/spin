@@ -1,7 +1,7 @@
 import { test } from "bun:test";
 import { deepStrictEqual, equal } from "node:assert/strict";
 import { parseHTML } from "@spinjs/components/testing";
-import { attachSwitch } from "./switch.controller-def.ts";
+import { attachSwitch } from "./switch.presentation.ts";
 
 const win = parseHTML("<!doctype html><html><body></body></html>") as unknown as Record<
   string,

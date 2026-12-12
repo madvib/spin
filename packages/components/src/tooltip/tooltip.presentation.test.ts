@@ -2,7 +2,7 @@ import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/components/testing";
 import { bindSpread, scope } from "@spinjs/components/runtime";
-import { attachTooltip, tooltip } from "./tooltip.controller-def.ts";
+import { attachTooltip, tooltip } from "./tooltip.presentation.ts";
 
 const win = parseHTML("<!doctype html><html><body></body></html>") as unknown as Record<
   string,

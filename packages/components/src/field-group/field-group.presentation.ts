@@ -1,6 +1,6 @@
 import {
   attachPartClass,
-  defineController,
+  defineComponent,
   resolvePartStyle,
   type PartStyleConfig,
 } from "@spinjs/components/runtime";
@@ -78,13 +78,16 @@ export function attachFieldGroup(el: Element): FieldGroupApi {
   };
 }
 
-export const fieldGroup = defineController({
-  attach: attachFieldGroup,
-  parts: ["root", "label", "control", "icon", "action", "helper", "error"],
-  readers: ["invalid"],
-  methods: [],
-  commands: [],
+export const fieldGroup = defineComponent({
+  name: "field-group",
+  attach: {
+    attach: attachFieldGroup,
+    parts: ["root", "label", "control", "icon", "action", "helper", "error"],
+    readers: ["invalid"],
+    methods: [],
+    commands: [],
+  },
+  parts: {},
+  commands: {},
   events: {},
 });
-
-export const fieldGroupManifest = fieldGroup.manifest;

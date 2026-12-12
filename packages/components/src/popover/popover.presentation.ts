@@ -1,6 +1,7 @@
 import {
   attachPartClass,
-  defineController,
+  coerceAttrValue,
+  defineComponent,
   resolvePartStyle,
   signal,
   type PartStyleConfig,
@@ -170,18 +171,25 @@ export function attachPopover(el: Element): PopoverApi {
   };
 }
 
-export const popover = defineController({
-  attach: attachPopover,
-  parts: ["trigger", "content", "close"],
-  readers: ["open"],
-  methods: ["show", "hide", "toggle"],
-  commands: ["show", "hide", "toggle"],
+export const popover = defineComponent({
+  name: "popover",
+  attach: {
+    attach: attachPopover,
+    parts: ["trigger", "content", "close"],
+    readers: ["open"],
+    methods: ["show", "hide", "toggle"],
+    commands: ["show", "hide", "toggle"],
+  },
+  parts: {},
+  commands: {},
   events: {
     "open-change": {
-      on: "onOpenChange",
-      detail: (change: PopoverOpenChange) => ({ open: change.open }),
+      prop: "onOpenChange",
+      watch: () => [],
+      detail: () => ({ open: false }),
     },
   },
+  elementProps: {
+    placement: coerceAttrValue,
+  },
 });
-
-export const popoverManifest = popover.manifest;

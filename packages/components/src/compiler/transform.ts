@@ -514,16 +514,11 @@ export function transformMarkup(source: string, input: TransformInput): string {
     for (const binding of scriptBindings) {
       const bridge = `${binding.name}Bridge`;
       const component = `${binding.factory}`;
-      const platformBranch = binding.exported === true
-        ? `(() => { throw new Error("[spin] cannot expose a platform controller as a machine"); })()`
-        : `{ api: ${component}.attach(el), dispose() {} }`;
       scriptCalls.push(
         `  const ${bridge}Events = Object.fromEntries(Object.entries(${component}.events ?? {}).map(([eventName, contract]) => [contract.on, (details) => { el.dispatchEvent(new CustomEvent(eventName, { detail: contract.detail(details), bubbles: true })); }]));\n` +
           `  const ${bridge}Script = ${binding.args || "{}"};\n` +
           `  const ${bridge}Props = () => { const p = { ...${bridge}Script }; for (const k of ${component}.elementProps ?? []) { const v = hostProps[k]; if (v !== undefined) p[k] = v; } Object.assign(p, ${bridge}Events); delete p["@@resolve"]; delete p["@@slots"]; p["@@authored"] = (name) => authored(name) || name in ${bridge}Script; return p; };\n` +
-          `  const ${bridge} = watch(${component}, () => "createBridge" in ${component}\n` +
-          `    ? ${component}.createBridge(${bridge}Props, () => el, bridgeId(el, ${JSON.stringify(input.tag)}, ${JSON.stringify(binding.name)}))\n` +
-          `    : ${platformBranch}, ${JSON.stringify(binding.name)});\n` +
+          `  const ${bridge} = watch(${component}, () => ${component}.createBridge(${bridge}Props, () => el, bridgeId(el, ${JSON.stringify(input.tag)}, ${JSON.stringify(binding.name)})), ${JSON.stringify(binding.name)});\n` +
           `  values[${JSON.stringify(binding.name)}] = ${bridge}.api;\n` +
           `  for (const command of ${component}.commands ?? []) el[command] = (...args) => ${bridge}.api[command](...args);\n`,
       );

@@ -1,7 +1,7 @@
 import { test } from "bun:test";
 import { deepStrictEqual, equal } from "node:assert/strict";
 import { parseHTML } from "@spinjs/components/testing";
-import { attachDrawer } from "./drawer.controller-def.ts";
+import { attachDialog } from "./dialog.presentation.ts";
 
 const win = parseHTML("<!doctype html><html><body></body></html>") as unknown as Record<
   string,
@@ -18,7 +18,7 @@ const document = win.document as Document;
 function mount(): { el: HTMLElement; panel: HTMLDialogElement } {
   const wrap = document.createElement("div");
   wrap.innerHTML =
-    `<div id="drw"><button id="t">open</button><dialog id="p"><h2 id="title">Delete?</h2></dialog></div>`;
+    `<div id="dlg"><button id="t">open</button><dialog id="p"><h2 id="title">Delete?</h2></dialog></div>`;
   const el = wrap.firstElementChild as HTMLElement;
   const panel = el.querySelector("#p") as HTMLDialogElement;
   panel.showModal = (): void => {
@@ -38,7 +38,7 @@ function mount(): { el: HTMLElement; panel: HTMLDialogElement } {
 
 test("show opens the dialog and reports open", () => {
   const { el, panel } = mount();
-  const api = attachDrawer(el);
+  const api = attachDialog(el);
   api.show();
   equal(api.open, true);
   equal(panel.open, true);
@@ -47,7 +47,7 @@ test("show opens the dialog and reports open", () => {
 
 test("hide closes the dialog and reports closed", () => {
   const { el, panel } = mount();
-  const api = attachDrawer(el);
+  const api = attachDialog(el);
   api.show();
   api.hide();
   equal(api.open, false);
@@ -61,7 +61,7 @@ test("the native close (Escape) syncs state and reports once", () => {
   el.addEventListener("open-change", (event) => {
     seen.push((event as CustomEvent).detail.open);
   });
-  const api = attachDrawer(el);
+  const api = attachDialog(el);
   api.show();
   panel.close();
   equal(api.open, false);
@@ -71,7 +71,7 @@ test("the native close (Escape) syncs state and reports once", () => {
 
 test("content is labelled by the title part and modal", () => {
   const { el } = mount();
-  const api = attachDrawer(el);
+  const api = attachDialog(el);
   const content = api.Content();
   const title = api.Title();
   equal(content["aria-labelledby"], title["id"]);
@@ -81,7 +81,7 @@ test("content is labelled by the title part and modal", () => {
 
 test("trigger advertises the dialog and its expanded state", () => {
   const { el } = mount();
-  const api = attachDrawer(el);
+  const api = attachDialog(el);
   const trigger = api.Trigger();
   equal(trigger["aria-haspopup"], "dialog");
   equal(trigger["aria-expanded"], false);
@@ -92,7 +92,7 @@ test("trigger advertises the dialog and its expanded state", () => {
 
 test("a backdrop click closes, an inner click does not", () => {
   const { el, panel } = mount();
-  const api = attachDrawer(el);
+  const api = attachDialog(el);
   api.show();
   panel.dispatchEvent(new CustomEvent("click", { bubbles: true }));
   equal(api.open, false);
@@ -105,7 +105,7 @@ test("a backdrop click closes, an inner click does not", () => {
 
 test("the close bag hides the dialog", () => {
   const { el } = mount();
-  const api = attachDrawer(el);
+  const api = attachDialog(el);
   api.show();
   const bag = api.Close() as { onClick?: () => void };
   bag.onClick?.();
@@ -116,7 +116,7 @@ test("the close bag hides the dialog", () => {
 test("attach before the panel exists still opens it once appended", () => {
   const el = document.createElement("div");
   document.body.appendChild(el);
-  const api = attachDrawer(el);
+  const api = attachDialog(el);
   const panel = document.createElement("dialog") as HTMLDialogElement;
   panel.showModal = (): void => {
     panel.open = true;

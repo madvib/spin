@@ -219,23 +219,31 @@ export type SpinElementEvents<D> =
         : CustomEventsOf<D>
       : CustomEventsOf<D>;
 
-/** The view commands a defined component's element installs; native defs install all theirs. */
+/** Every command a defined component's element installs as a method. */
 export type SpinElementCommands<D> =
-  D extends DefinedComponent<any, any, any, infer VC>
-    ? VC
-    : D extends { attach(el: Element): infer Api extends object }
-      ? {
-          readonly [
-            K in keyof Api as K extends `get${string}Indexes`
-              ? never
-              : K extends Capitalize<K & string>
-                ? never
-                : Api[K] extends (...args: infer _Args) => unknown
-                  ? K
-                  : never
-          ]: Api[K];
-        }
-      : {};
+  D extends DefinedComponent<any, any, any, infer VC> ? VC : {};
+
+/** Bridge for attach-backed (platform) components: the attach api is the template surface, unchanged. */
+function createAttachBridge(
+  attach: (el: Element) => object,
+  root: () => Element,
+): { readonly api: object; dispose(): void } {
+  let apiCache: Record<string, unknown> | undefined;
+  const apiOf = (): Record<string, unknown> =>
+    (apiCache ??= attach(root()) as Record<string, unknown>);
+  return {
+    api: new Proxy({} as Record<string, unknown>, {
+      get: (_target, key) => Reflect.get(apiOf(), key as string),
+      has: (_target, key) => Reflect.has(apiOf(), key as string),
+      ownKeys: () => Reflect.ownKeys(apiOf()),
+      getOwnPropertyDescriptor: (_target, key) => {
+        const descriptor = Reflect.getOwnPropertyDescriptor(apiOf(), key as string);
+        return descriptor === undefined ? undefined : { ...descriptor, configurable: true };
+      },
+    }) as object,
+    dispose: (): void => {},
+  };
+}
 
 export function defineComponent<const D extends ComponentDef<any, any, any, any, any, any, any>>(
   def: D,
@@ -267,6 +275,7 @@ export function defineComponent(
     },
     id: string,
   ): { readonly api: object; dispose(): void } => {
+    if (def.attach !== undefined) return createAttachBridge(def.attach.attach, root);
     if (def.machine === undefined) {
       throw new Error(`[spin] ${def.name} has no machine`);
     }
@@ -728,15 +737,19 @@ export function defineComponent(
     if (parser !== null) attributes[key] = parser;
   }
 
-  const viewCommands = Object.entries(def.commands)
-    .filter(([, command]) => command.view !== undefined)
-    .map(([name]) => name);
+  const viewCommands = def.attach !== undefined
+    ? [...(def.attach.commands ?? def.attach.methods ?? [])]
+    : Object.entries(def.commands)
+      .filter(([, command]) => command.view !== undefined)
+      .map(([name]) => name);
   const manifest = {
-    parts: Object.keys(def.parts),
+    parts: def.attach?.parts ?? Object.keys(def.parts),
     slots: Object.keys(def.slots ?? {}),
-    readers: [...Object.keys(def.readers ?? {}), "state"],
-    methods: Object.keys(def.methods ?? {}),
-    commands: Object.keys(def.commands ?? {}),
+    readers: def.attach !== undefined
+      ? [...(def.attach.readers ?? [])]
+      : [...Object.keys(def.readers ?? {}), "state"],
+    methods: def.attach?.methods ?? Object.keys(def.methods ?? {}),
+    commands: def.attach?.commands ?? Object.keys(def.commands ?? {}),
     viewCommands,
     events: Object.keys(def.events ?? {}),
   };
@@ -753,7 +766,7 @@ export function defineComponent(
     elementProps: Object.keys(def.elementProps ?? {}),
     attributes,
     createBridge,
-    commands: Object.keys(def.commands),
+    commands: def.attach?.commands ? [...def.attach.commands] : Object.keys(def.commands),
     viewCommands,
     events,
     manifest,

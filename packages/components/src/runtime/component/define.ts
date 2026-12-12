@@ -322,6 +322,18 @@ export interface ComponentDef<
   /** Names the commit-kind sends: those report `commit` events, all others report `move`. */
   readonly commitEvents?: readonly (EventUnion<E>["type"] | (string & {}))[];
   readonly machine?: MachineFactory<C, E, A, S>;
+  /**
+   * Platform backing for components whose behavior is native-element wiring
+   * rather than a machine: `attach` owns the element's state and returns the
+   * part-spread api the template spreads. Mutually exclusive with `machine`.
+   */
+  readonly attach?: {
+    readonly attach: (el: Element) => object;
+    readonly parts?: readonly string[];
+    readonly readers?: readonly string[];
+    readonly methods?: readonly string[];
+    readonly commands?: readonly string[];
+  };
   readonly args?: (props: P) => A;
   readonly parts: Record<string, PartDef<unknown, C, P, EventUnion<E>, S>>;
   readonly slots?: Record<string, SlotDef<never, C, P, EventUnion<E>, S>>;
@@ -420,8 +432,9 @@ export type ApiOf<
     readonly parts?: Record<string, unknown>;
     readonly slots?: Record<string, unknown>;
   },
-> =
-  & {
+> = D extends { readonly attach: { readonly attach: (el: Element) => infer A } }
+  ? A
+  : & {
     readonly [
       K in keyof D["readers"] & string as D["readers"] extends
         Record<K, unknown> ? K : never

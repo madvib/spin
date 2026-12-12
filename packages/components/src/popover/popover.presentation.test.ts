@@ -2,7 +2,7 @@ import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/components/testing";
 import { bindSpread, effect, scope } from "@spinjs/components/runtime";
-import { attachPopover, popover } from "./popover.controller-def.ts";
+import { attachPopover, popover } from "./popover.presentation.ts";
 
 const win = parseHTML("<!doctype html><html><body></body></html>") as unknown as Record<
   string,

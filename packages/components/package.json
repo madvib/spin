@@ -29,8 +29,8 @@
       "default": "./src/compiler/transform.ts"
     },
     "./accordion": {
-      "types": "./src/accordion/accordion.controller-def.ts",
-      "default": "./src/accordion/accordion.controller-def.ts"
+      "types": "./src/accordion/accordion.presentation.ts",
+      "default": "./src/accordion/accordion.presentation.ts"
     },
     "./angle-slider": {
       "types": "./src/angle-slider/angle-slider.presentation.ts",
@@ -69,16 +69,16 @@
       "default": "./src/date-picker/date-picker.presentation.ts"
     },
     "./drawer": {
-      "types": "./src/drawer/drawer.controller-def.ts",
-      "default": "./src/drawer/drawer.controller-def.ts"
+      "types": "./src/drawer/drawer.presentation.ts",
+      "default": "./src/drawer/drawer.presentation.ts"
     },
     "./editable": {
       "types": "./src/editable/editable.presentation.ts",
       "default": "./src/editable/editable.presentation.ts"
     },
     "./field-group": {
-      "types": "./src/field-group/field-group.controller-def.ts",
-      "default": "./src/field-group/field-group.controller-def.ts"
+      "types": "./src/field-group/field-group.presentation.ts",
+      "default": "./src/field-group/field-group.presentation.ts"
     },
     "./file-upload": {
       "types": "./src/file-upload/file-upload.presentation.ts",
@@ -89,8 +89,8 @@
       "default": "./src/floating-panel/floating-panel.presentation.ts"
     },
     "./hover-card": {
-      "types": "./src/hover-card/hover-card.controller-def.ts",
-      "default": "./src/hover-card/hover-card.controller-def.ts"
+      "types": "./src/hover-card/hover-card.presentation.ts",
+      "default": "./src/hover-card/hover-card.presentation.ts"
     },
     "./image-cropper": {
       "types": "./src/image-cropper/image-cropper.presentation.ts",
@@ -121,8 +121,8 @@
       "default": "./src/pin-input/pin-input.presentation.ts"
     },
     "./popover": {
-      "types": "./src/popover/popover.controller-def.ts",
-      "default": "./src/popover/popover.controller-def.ts"
+      "types": "./src/popover/popover.presentation.ts",
+      "default": "./src/popover/popover.presentation.ts"
     },
     "./rating-group": {
       "types": "./src/rating-group/rating-group.presentation.ts",
@@ -173,16 +173,16 @@
       "default": "./src/toggle-group/toggle-group.presentation.ts"
     },
     "./dialog": {
-      "types": "./src/dialog/dialog.controller-def.ts",
-      "default": "./src/dialog/dialog.controller-def.ts"
+      "types": "./src/dialog/dialog.presentation.ts",
+      "default": "./src/dialog/dialog.presentation.ts"
     },
     "./switch": {
-      "types": "./src/switch/switch.controller-def.ts",
-      "default": "./src/switch/switch.controller-def.ts"
+      "types": "./src/switch/switch.presentation.ts",
+      "default": "./src/switch/switch.presentation.ts"
     },
     "./tooltip": {
-      "types": "./src/tooltip/tooltip.controller-def.ts",
-      "default": "./src/tooltip/tooltip.controller-def.ts"
+      "types": "./src/tooltip/tooltip.presentation.ts",
+      "default": "./src/tooltip/tooltip.presentation.ts"
     },
     "./tour": {
       "types": "./src/tour/tour.presentation.ts",
@@ -252,8 +252,8 @@
         "default": "./dist/compiler/transform.js"
       },
       "./accordion": {
-        "types": "./dist/accordion/accordion.controller-def.d.ts",
-        "default": "./dist/accordion/accordion.controller-def.js"
+        "types": "./dist/accordion/accordion.presentation.d.ts",
+        "default": "./dist/accordion/accordion.presentation.js"
       },
       "./angle-slider": {
         "types": "./dist/angle-slider/angle-slider.presentation.d.ts",
@@ -292,16 +292,16 @@
         "default": "./dist/date-picker/date-picker.presentation.js"
       },
       "./drawer": {
-        "types": "./dist/drawer/drawer.controller-def.d.ts",
-        "default": "./dist/drawer/drawer.controller-def.js"
+        "types": "./dist/drawer/drawer.presentation.d.ts",
+        "default": "./dist/drawer/drawer.presentation.js"
       },
       "./editable": {
         "types": "./dist/editable/editable.presentation.d.ts",
         "default": "./dist/editable/editable.presentation.js"
       },
       "./field-group": {
-        "types": "./dist/field-group/field-group.controller-def.d.ts",
-        "default": "./dist/field-group/field-group.controller-def.js"
+        "types": "./dist/field-group/field-group.presentation.d.ts",
+        "default": "./dist/field-group/field-group.presentation.js"
       },
       "./file-upload": {
         "types": "./dist/file-upload/file-upload.presentation.d.ts",
@@ -312,8 +312,8 @@
         "default": "./dist/floating-panel/floating-panel.presentation.js"
       },
       "./hover-card": {
-        "types": "./dist/hover-card/hover-card.controller-def.d.ts",
-        "default": "./dist/hover-card/hover-card.controller-def.js"
+        "types": "./dist/hover-card/hover-card.presentation.d.ts",
+        "default": "./dist/hover-card/hover-card.presentation.js"
       },
       "./image-cropper": {
         "types": "./dist/image-cropper/image-cropper.presentation.d.ts",
@@ -344,8 +344,8 @@
         "default": "./dist/pin-input/pin-input.presentation.js"
       },
       "./popover": {
-        "types": "./dist/popover/popover.controller-def.d.ts",
-        "default": "./dist/popover/popover.controller-def.js"
+        "types": "./dist/popover/popover.presentation.d.ts",
+        "default": "./dist/popover/popover.presentation.js"
       },
       "./rating-group": {
         "types": "./dist/rating-group/rating-group.presentation.d.ts",
@@ -396,16 +396,16 @@
         "default": "./dist/toggle-group/toggle-group.presentation.js"
       },
       "./dialog": {
-        "types": "./dist/dialog/dialog.controller-def.d.ts",
-        "default": "./dist/dialog/dialog.controller-def.js"
+        "types": "./dist/dialog/dialog.presentation.d.ts",
+        "default": "./dist/dialog/dialog.presentation.js"
       },
       "./switch": {
-        "types": "./dist/switch/switch.controller-def.d.ts",
-        "default": "./dist/switch/switch.controller-def.js"
+        "types": "./dist/switch/switch.presentation.d.ts",
+        "default": "./dist/switch/switch.presentation.js"
       },
       "./tooltip": {
-        "types": "./dist/tooltip/tooltip.controller-def.d.ts",
-        "default": "./dist/tooltip/tooltip.controller-def.js"
+        "types": "./dist/tooltip/tooltip.presentation.d.ts",
+        "default": "./dist/tooltip/tooltip.presentation.js"
       },
       "./tour": {
         "types": "./dist/tour/tour.presentation.d.ts",

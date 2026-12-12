@@ -1,6 +1,6 @@
 import {
   attachPartClass,
-  defineController,
+  defineComponent,
   resolvePartStyle,
   signal,
   type PartStyleConfig,
@@ -169,18 +169,22 @@ export function attachDialog(el: Element): DialogApi {
   };
 }
 
-export const dialog = defineController({
-  attach: attachDialog,
-  parts: ["trigger", "content", "title", "close"],
-  readers: ["open"],
-  methods: ["show", "hide"],
-  commands: ["show", "hide"],
+export const dialog = defineComponent({
+  name: "dialog",
+  attach: {
+    attach: attachDialog,
+    parts: ["trigger", "content", "title", "close"],
+    readers: ["open"],
+    methods: ["show", "hide"],
+    commands: ["show", "hide"],
+  },
+  parts: {},
+  commands: {},
   events: {
     "open-change": {
-      on: "onOpenChange",
-      detail: (change: DialogOpenChange) => ({ open: change.open }),
+      prop: "onOpenChange",
+      watch: () => [],
+      detail: () => ({ open: false }),
     },
   },
 });
-
-export const dialogManifest = dialog.manifest;

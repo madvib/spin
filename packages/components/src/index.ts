@@ -28,46 +28,38 @@ export { ratingGroup } from "./rating-group/rating-group.presentation.ts";
 export { slider } from "./slider/slider.presentation.ts";
 export { splitter } from "./splitter/splitter.presentation.ts";
 export { steps } from "./steps/steps.presentation.ts";
-export { switchControl } from "./switch/switch.controller-def.ts";
-export { switchManifest } from "./switch/switch.controller-def.ts";
+export { switchControl } from "./switch/switch.presentation.ts";
 export { pagination } from "./pagination/pagination.presentation.ts";
 export { angleSlider } from "./angle-slider/angle-slider.presentation.ts";
 export { toggleGroup } from "./toggle-group/toggle-group.presentation.ts";
-export { accordion } from "./accordion/accordion.controller-def.ts";
-export { accordionManifest } from "./accordion/accordion.controller-def.ts";
+export { accordion } from "./accordion/accordion.presentation.ts";
 export { avatar } from "./avatar/avatar.presentation.ts";
 export { dateInput } from "./date-input/date-input.presentation.ts";
 export { datePicker } from "./date-picker/date-picker.presentation.ts";
-export { dialog } from "./dialog/dialog.controller-def.ts";
-export { dialogManifest } from "./dialog/dialog.controller-def.ts";
-export { drawer } from "./drawer/drawer.controller-def.ts";
-export { drawerManifest } from "./drawer/drawer.controller-def.ts";
+export { dialog } from "./dialog/dialog.presentation.ts";
+export { drawer } from "./drawer/drawer.presentation.ts";
 export { editable } from "./editable/editable.presentation.ts";
 export { tour } from "./tour/tour.presentation.ts";
 export { navigationMenu } from "./navigation-menu/navigation-menu.presentation.ts";
 export { fileUpload } from "./file-upload/file-upload.presentation.ts";
-export { fieldGroup } from "./field-group/field-group.controller-def.ts";
-export { fieldGroupManifest } from "./field-group/field-group.controller-def.ts";
+export { fieldGroup } from "./field-group/field-group.presentation.ts";
 export { floatingPanel } from "./floating-panel/floating-panel.presentation.ts";
-export { hoverCard } from "./hover-card/hover-card.controller-def.ts";
-export { hoverCardManifest } from "./hover-card/hover-card.controller-def.ts";
+export { hoverCard } from "./hover-card/hover-card.presentation.ts";
 export { menu } from "./menu/menu.presentation.ts";
 export { numberInput } from "./number-input/number-input.presentation.ts";
 export { pinInput } from "./pin-input/pin-input.presentation.ts";
-export { popover } from "./popover/popover.controller-def.ts";
-export { popoverManifest } from "./popover/popover.controller-def.ts";
+export { popover } from "./popover/popover.presentation.ts";
 export {
   attachPopover,
   type PopoverApi,
-} from "./popover/popover.controller-def.ts";
+} from "./popover/popover.presentation.ts";
 export { select } from "./select/select.presentation.ts";
 export { tags } from "./tags-input/tags.presentation.ts";
 export { timer } from "./timer/timer.presentation.ts";
 export { tabs } from "./tabs/tabs.presentation.ts";
 export { toast } from "./toast/toast.presentation.ts";
 export { toc } from "./toc/toc.presentation.ts";
-export { tooltip } from "./tooltip/tooltip.controller-def.ts";
-export { tooltipManifest } from "./tooltip/tooltip.controller-def.ts";
+export { tooltip } from "./tooltip/tooltip.presentation.ts";
 export { treeView } from "./tree-view/tree-view.presentation.ts";
 
 /** A purpose group for the machine rail: the shape every gallery reuses. */

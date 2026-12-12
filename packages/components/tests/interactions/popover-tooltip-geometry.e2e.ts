@@ -53,7 +53,7 @@ test("popover and tooltip panels sit off their triggers at content width", async
       await writeFile(
         join(root, dest),
         source.replace(
-          /from "\.\.\/[a-z-]+\.controller-def\.ts"/,
+          /from "\.\.\/[a-z-]+\.presentation\.ts"/,
           'from "@spinjs/components"',
         ),
       );

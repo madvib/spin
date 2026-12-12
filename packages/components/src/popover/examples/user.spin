@@ -3,7 +3,7 @@ import { icon } from "spin/icons";
 import { button } from "@spinjs/components/primitives";
 import { min, neg, rem, sub, ui, vw } from "@spinjs/components/styles";
 import { tokens } from "spin/tokens";
-import { popover } from "../popover.controller-def.ts";
+import { popover } from "../popover.presentation.ts";
 
 const ctl = popover();
 </script>

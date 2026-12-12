@@ -1,6 +1,7 @@
 import {
   attachPartClass,
-  defineController,
+  coerceAttrValue,
+  defineComponent,
   resolvePartStyle,
   signal,
   type PartStyleConfig,
@@ -176,18 +177,25 @@ export function attachTooltip(el: Element): TooltipApi {
   };
 }
 
-export const tooltip = defineController({
-  attach: attachTooltip,
-  parts: ["trigger", "content"],
-  readers: ["open"],
-  methods: ["show", "hide"],
-  commands: ["show", "hide", "setPlacement"],
+export const tooltip = defineComponent({
+  name: "tooltip",
+  attach: {
+    attach: attachTooltip,
+    parts: ["trigger", "content"],
+    readers: ["open"],
+    methods: ["show", "hide"],
+    commands: ["show", "hide", "setPlacement"],
+  },
+  parts: {},
+  commands: {},
   events: {
     "open-change": {
-      on: "onOpenChange",
-      detail: (change: TooltipOpenChange) => ({ open: change.open }),
+      prop: "onOpenChange",
+      watch: () => [],
+      detail: () => ({ open: false }),
     },
   },
+  elementProps: {
+    placement: coerceAttrValue,
+  },
 });
-
-export const tooltipManifest = tooltip.manifest;

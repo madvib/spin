@@ -69,7 +69,6 @@ test("the directory is the machine authority: registered ids have directories, a
       const files = readdirSync(new URL(`./${name}/`, import.meta.url));
       return files.some(
         (f) =>
-          f.endsWith(".controller-def.ts") ||
           f.endsWith(".presentation.ts") ||
           f.endsWith(".machine.ts"),
       );

@@ -1,6 +1,6 @@
 import {
   attachPartClass,
-  defineController,
+  defineComponent,
   resolvePartStyle,
   signal,
   type PartStyleConfig,
@@ -169,18 +169,22 @@ export function attachDrawer(el: Element): DrawerApi {
   };
 }
 
-export const drawer = defineController({
-  attach: attachDrawer,
-  parts: ["trigger", "content", "title", "close"],
-  readers: ["open"],
-  methods: ["show", "hide"],
-  commands: ["show", "hide"],
+export const drawer = defineComponent({
+  name: "drawer",
+  attach: {
+    attach: attachDrawer,
+    parts: ["trigger", "content", "title", "close"],
+    readers: ["open"],
+    methods: ["show", "hide"],
+    commands: ["show", "hide"],
+  },
+  parts: {},
+  commands: {},
   events: {
     "open-change": {
-      on: "onOpenChange",
-      detail: (change: DrawerOpenChange) => ({ open: change.open }),
+      prop: "onOpenChange",
+      watch: () => [],
+      detail: () => ({ open: false }),
     },
   },
 });
-
-export const drawerManifest = drawer.manifest;

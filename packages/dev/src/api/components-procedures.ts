@@ -207,7 +207,7 @@ const spinRow = async (
 
 const rewriteExampleImports = (html: string): string =>
   html.replace(
-    /from\s+(["'])\.\.\/[^"']+\.(?:presentation|controller-def)\.(?:ts|js)\1/g,
+    /from\s+(["'])\.\.\/[^"']+\.presentation\.(?:ts|js)\1/g,
     'from "@spinjs/components"',
   );
 type ComponentManifest = {

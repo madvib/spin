@@ -1,6 +1,7 @@
 import {
   attachPartClass,
-  defineController,
+  coerceAttrValue,
+  defineComponent,
   resolvePartStyle,
   signal,
   type PartStyleConfig,
@@ -202,19 +203,25 @@ export function attachHoverCard(el: Element): HoverCardApi {
   };
 }
 
-export const hoverCard = defineController({
-  attach: attachHoverCard,
-  parts: ["root", "trigger", "content"],
-  readers: ["open"],
-  methods: ["show", "hide"],
-  commands: ["show", "hide", "setPlacement"],
+export const hoverCard = defineComponent({
+  name: "hover-card",
+  attach: {
+    attach: attachHoverCard,
+    parts: ["root", "trigger", "content"],
+    readers: ["open"],
+    methods: ["show", "hide"],
+    commands: ["show", "hide", "setPlacement"],
+  },
+  parts: {},
+  commands: {},
   events: {
     "open-change": {
-      on: "onOpenChange",
-      detail: (change: HoverCardOpenChange) => ({ open: change.open }),
+      prop: "onOpenChange",
+      watch: () => [],
+      detail: () => ({ open: false }),
     },
   },
+  elementProps: {
+    placement: coerceAttrValue,
+  },
 });
-
-/** Authorship surface for recipe-check's reader rule. */
-export const hoverCardManifest = hoverCard.manifest;
