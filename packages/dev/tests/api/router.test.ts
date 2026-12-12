@@ -269,6 +269,17 @@ test("the organization lists the recipe props under reader intent", async () => 
       organization.sections.every((s) => s.blurb.length > 0),
       "every section explains itself",
     );
+    const byPath = new Map(organization.tokens.map((t) => [t.path, t]));
+    deepStrictEqual(byPath.get("color.primary"), {
+      path: "color.primary",
+      light: "#1c62c2",
+      dark: "#8db9fa",
+    });
+    deepStrictEqual(byPath.get("spacing.4")?.light, "1rem");
+    assert(
+      organization.tokens.every((t) => t.light.length > 0),
+      "every digested token carries a resolved light value",
+    );
   } finally {
     await server.stop();
   }

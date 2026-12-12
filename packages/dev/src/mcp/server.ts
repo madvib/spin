@@ -149,7 +149,7 @@ export function buildSpinMcpServer(client: SpinClient): McpServer {
     {
       title: "Style props",
       description:
-        "The style props a theme can produce, grouped by reader intent (colors, spacing, typography, …) with each section's purpose.",
+        "The style props a theme can produce, grouped by reader intent (colors, spacing, typography, …) with each section's purpose, plus the theme's resolved token values per mode (light, and dark where served). One call replaces reading theme files or built output.",
       inputSchema: { theme },
     },
     async ({ theme }) => {
@@ -159,7 +159,7 @@ export function buildSpinMcpServer(client: SpinClient): McpServer {
       }
       const organized = await client.preset.organization({ text: read.text });
       if (organized.error !== null) return failed(organized.error);
-      return json({ sections: organized.sections });
+      return json({ sections: organized.sections, tokens: organized.tokens });
     },
   );
 
