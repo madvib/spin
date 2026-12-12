@@ -54,7 +54,7 @@ export default function InitPage() {
   const [nameTouched, setNameTouched] = createSignal(false);
   const [description, setDescription] = createSignal("");
   const [logo, setLogo] = createSignal<{ name: string; svg: string } | undefined>(undefined);
-  const [language, setLanguage] = createSignal("editorial");
+  const [language, setLanguage] = createSignal("minimal");
   const [primary, setPrimary] = createSignal("#c8102e");
   const [neutral, setNeutral] = createSignal("");
   const [modes, setModes] = createSignal<"light" | "dark" | "both">("both");

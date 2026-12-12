@@ -229,7 +229,7 @@ export function resolveSpinJibeTheme(
 ) {
   let doc = isDesignLanguage(activeTheme)
     ? designLanguages[activeTheme]
-    : designLanguages.editorial;
+    : designLanguages.minimal;
   if (activePalette !== "") {
     const facet = demoPalettes[activePalette];
     if (facet !== undefined) doc = mergeThemeDocuments(doc, facet);
@@ -238,7 +238,7 @@ export function resolveSpinJibeTheme(
     const facet = demoSpacings[activeSpacing];
     if (facet !== undefined) doc = mergeThemeDocuments(doc, facet);
   }
-  const fallback = resolveTheme(designLanguages.editorial, activeMode).values;
+  const fallback = resolveTheme(designLanguages.minimal, activeMode).values;
   const resolved = resolveTheme(doc, activeMode);
   const str = (key: string): string => {
     const val = resolved.values[key];
@@ -288,7 +288,7 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
     spacingName: string,
   ): Record<string, string> => {
     const wiring = FRAMEWORK_WIRING[framework];
-    let doc = isDesignLanguage(themeName) ? designLanguages[themeName] : designLanguages.editorial;
+    let doc = isDesignLanguage(themeName) ? designLanguages[themeName] : designLanguages.minimal;
     const activePalette = demoPalettes[paletteName];
     if (activePalette !== undefined) doc = mergeThemeDocuments(doc, activePalette);
     const activeSpacing = demoSpacings[spacingName];
