@@ -92,7 +92,6 @@ async function compile(tag: string): Promise<string> {
   Object.assign(listStub, {
     fields: ["items"],
     commands: [],
-    viewCommands: [],
     events: {},
     createBridge: (props: () => Record<string, unknown>, _root: () => Element, _id: string) => {
       const items = signal<readonly { label: string }[]>(

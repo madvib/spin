@@ -865,9 +865,9 @@ describe("guide demos", () => {
     await page.close();
   }, 60000);
 
-  test("/docs/components/controllers mounts docs-select with live state", async () => {
+  test("/docs/components/element-api mounts docs-select with live state", async () => {
     const page = await newPage();
-    await page.goto(`${URL}/docs/components/controllers`, {
+    await page.goto(`${URL}/docs/components/element-api`, {
       waitUntil: "networkidle",
     });
     const demo = page.locator("#guide-components-demo");
@@ -909,7 +909,7 @@ describe("search and studio", () => {
     await page.close();
   }, 60000);
 
-  test("svelte search surfaces and navigates to the controllers guide", async () => {
+  test("svelte search surfaces and navigates to the element API guide", async () => {
     const page = await newPage();
     await page.goto(`${URL}/docs/getting-started/overview`, {
       waitUntil: "networkidle",
@@ -918,14 +918,14 @@ describe("search and studio", () => {
     const dialog = page.getByRole("dialog");
     await dialog.waitFor({ state: "visible" });
     await page.getByRole("combobox").fill("svelte");
-    const option = page.getByRole("option", { name: /Controllers/ });
+    const option = page.getByRole("option", { name: /Element API/ });
     await option.first().waitFor({ state: "visible", timeout: 10000 });
     await option.first().click();
-    await page.waitForURL("**/docs/components/controllers", {
+    await page.waitForURL("**/docs/components/element-api", {
       timeout: 10000,
     });
     const h1 = await page.locator("main h1").first().textContent();
-    expect(h1?.trim()).toBe("Controllers");
+    expect(h1?.trim()).toBe("Element API");
     await page.close();
   }, 60000);
 

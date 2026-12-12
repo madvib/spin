@@ -16,7 +16,7 @@ import { CATALOG } from "./catalog.ts";
 import { DOCS_GROUPS } from "./nav.ts";
 import actionsMd from "../content/actions.md?raw";
 import componentsMd from "../content/components.md?raw";
-import controllersMd from "../content/controllers.md?raw";
+import elementApiMd from "../content/element-api.md?raw";
 import designSystemsMd from "../content/design-systems.md?raw";
 import lintsMd from "../content/lints.md?raw";
 import machinesMd from "../content/machines.md?raw";
@@ -49,7 +49,7 @@ const GUIDE_BODY: Readonly<Record<string, string>> = {
   "/docs/components/overview": componentsMd,
   "/docs/components/spin-tutorial": spinTutorialMd,
   "/docs/components/spin-syntax": spinSyntaxMd,
-  "/docs/components/controllers": controllersMd,
+  "/docs/components/element-api": elementApiMd,
   "/docs/components/actions": actionsMd,
   "/docs/components/machines": machinesMd,
   "/docs/tooling/lints": lintsMd,

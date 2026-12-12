@@ -412,15 +412,12 @@ export async function collectComponentDtsEntries(
         for (const call of script.calls) {
           const found = byLocal.get(call.factory);
           if (found === undefined) continue;
-          const binding: ComponentDtsBinding = call.exported === true
-            ? { ...found, controllerName: call.name }
-            : found;
+          const binding: ComponentDtsBinding = found;
           if (
             !bindings.some(
               (seen) =>
                 seen.importSource === binding.importSource &&
-                seen.importedName === binding.importedName &&
-                seen.controllerName === binding.controllerName,
+                seen.importedName === binding.importedName
             )
           ) {
             bindings.push(binding);

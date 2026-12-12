@@ -183,7 +183,7 @@ The next dev start or build also refreshes `src/spin-components.d.ts` with types
 />
 ```
 
-If a framework renders before the custom element upgrades, it can stringify an object prop; register first, or assign object properties after mount. When surrounding code needs more than props and events — calling a command or reading state from outside — add a [controller](/docs/components/controllers). The per-component props, events, commands, and examples live in the [component catalog](/components).
+If a framework renders before the custom element upgrades, it can stringify an object prop; register first, or assign object properties after mount. When surrounding code needs more than props and events — calling a command from outside — use the [element API](/docs/components/element-api). The per-component props, events, commands, and examples live in the [component catalog](/components).
 
 ## What the language does not have
 

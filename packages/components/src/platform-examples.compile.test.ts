@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolveIncludes, transformMarkup } from "./compiler/transform.ts";
 
-const CONTROLLER_DIRS = ["accordion", "dialog", "drawer", "field-group", "hover-card", "popover", "tooltip"] as const;
+const PLATFORM_DIRS = ["accordion", "dialog", "drawer", "field-group", "hover-card", "popover", "tooltip"] as const;
 
-for (const dir of CONTROLLER_DIRS) {
+for (const dir of PLATFORM_DIRS) {
   const files = readdirSync(new URL(`./${dir}/examples/`, import.meta.url))
     .filter((file) => file.endsWith(".spin"))
     .sort();

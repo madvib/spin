@@ -144,7 +144,7 @@ export function attachSwitch(el: Element): SwitchApi {
   };
 }
 
-export const switchControl = defineComponent({
+export const switchComponent = defineComponent({
   name: "switch",
   attach: {
     attach: attachSwitch,

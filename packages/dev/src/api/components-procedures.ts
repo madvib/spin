@@ -242,7 +242,7 @@ const manifestOf = async (name: string): Promise<ComponentManifest> => {
   catalogCache ??= await import("@spinjs/components").catch(() => ({}));
   const rec = catalogCache;
   // The registry is the name truth: its exportName says which factory a
-  // machine ships under (tags-input → tags, switch → switchControl), so
+  // machine ships under (tags-input → tags, switch → switchComponent), so
   // the manifest lookup never guesses a camelCase that may not exist.
   const machines = rec["MACHINES"] as
     | readonly { readonly id: string; readonly exportName: string }[]

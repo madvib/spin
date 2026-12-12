@@ -169,7 +169,6 @@ export type DefinedComponent<
     readonly name: string;
     readonly fields: readonly string[];
     readonly elementProps: readonly string[];
-    readonly viewCommands: readonly string[];
     readonly commands: readonly string[];
     readonly attributes?: Readonly<Record<string, AttributeParser>>;
     readonly __events?: Events;
@@ -185,7 +184,6 @@ export type DefinedComponent<
       readonly readers: readonly string[];
       readonly methods: readonly string[];
       readonly commands: readonly string[];
-      readonly viewCommands: readonly string[];
       readonly events: readonly string[];
     };
   };
@@ -737,11 +735,6 @@ export function defineComponent(
     if (parser !== null) attributes[key] = parser;
   }
 
-  const viewCommands = def.attach !== undefined
-    ? [...(def.attach.commands ?? def.attach.methods ?? [])]
-    : Object.entries(def.commands)
-      .filter(([, command]) => command.view !== undefined)
-      .map(([name]) => name);
   const manifest = {
     parts: def.attach?.parts ?? Object.keys(def.parts),
     slots: Object.keys(def.slots ?? {}),
@@ -750,7 +743,6 @@ export function defineComponent(
       : [...Object.keys(def.readers ?? {}), "state"],
     methods: def.attach?.methods ?? Object.keys(def.methods ?? {}),
     commands: def.attach?.commands ?? Object.keys(def.commands ?? {}),
-    viewCommands,
     events: Object.keys(def.events ?? {}),
   };
 
@@ -767,7 +759,6 @@ export function defineComponent(
     attributes,
     createBridge,
     commands: def.attach?.commands ? [...def.attach.commands] : Object.keys(def.commands),
-    viewCommands,
     events,
     manifest,
     // deno-lint-ignore no-explicit-any

@@ -1,5 +1,5 @@
 /**
- * Controllers: commands as element methods, state from events.
+ * Element API: commands as element methods, state from events.
  */
 import { createSignal } from "solid-js";
 import type { JSX } from "solid-js";
@@ -7,7 +7,7 @@ import { select } from "@spinjs/components";
 import { Markdown } from "../../../markdown/markdown.tsx";
 import { Code } from "@docs/ui/code-frame.tsx";
 import { PageHeader, Section } from "@docs/ui/page-header.tsx";
-import controllersMd from "../../../content/controllers.md?raw";
+import elementApiMd from "../../../content/element-api.md?raw";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button } from "spin/primitives";
@@ -27,7 +27,7 @@ const CORE_API = `let el: HTMLElementTagNameMap["acme-select-basic"] | undefined
 />;
 el?.setOpen(true);`;
 
-function ControllerDemo(): JSX.Element {
+function ElementApiDemo(): JSX.Element {
   let el: HTMLElementTagNameMap["docs-select"] | undefined;
   const [value, setValue] = createSignal<readonly string[]>(["bun"]);
   const [open, setOpen] = createSignal(false);
@@ -124,13 +124,13 @@ function ControllerDemo(): JSX.Element {
   );
 }
 
-export default function ComponentControllers(): JSX.Element {
+export default function ComponentElementApi(): JSX.Element {
   return (
     <main class={ui({ display: "flex", flexDirection: "column" })}>
-      <PageHeader title="Controllers" lede="Commands are methods on the element; state arrives as events." />
-      <Markdown text={controllersMd} />
+      <PageHeader title="Element API" lede="Commands are methods on the element; state arrives as events." />
+      <Markdown text={elementApiMd} />
       <Section id="core" title="Held by ref, called by name">
-        <Code code={CORE_API} lang="ts" title="Core controller API" />
+        <Code code={CORE_API} lang="ts" title="Core element API" />
         <p class={ui({ maxWidth: tokens.prose.measure })}>
           The component creates its machine inside the element and disposes it with itself.
           Holding the element is holding the instance: there is no lookup and no second
@@ -143,7 +143,7 @@ export default function ComponentControllers(): JSX.Element {
           reach this page as events, the same way any other change would.
         </p>
         <div class={ui({ marginTop: tokens.spacing[3] })}>
-          <ControllerDemo />
+          <ElementApiDemo />
         </div>
       </Section>
     </main>

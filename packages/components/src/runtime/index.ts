@@ -109,8 +109,6 @@ export interface MachineDef {
   ) => { readonly api: object; dispose(): void };
   /** Every command name, event-backed and view alike; all install as element methods. */
   readonly commands?: readonly string[];
-  /** View command names (subset of `commands` kept for manifest parity). */
-  readonly viewCommands?: readonly string[];
   /**
    * Authored out-side: each CustomEvent name maps to a callback prop the
    * bridge reports through and the detail mapper. The plugin codegen turns
@@ -121,17 +119,6 @@ export interface MachineDef {
   readonly events?: Readonly<Record<string, MachineEventContract>>;
 }
 
-/**
- * The platform-tier def: a thin layer over what the browser already does.
- *
- * Same slot as a MachineDef — markup `consume`s it the same way, commands
- * install the same way, events map the same way, and the app-controller
- * surface is identical. The difference is only who owns the state: here the
- * platform does, and `attach` wires the native behavior to the declared
- * commands and events. This is the progressive-enhancement tier: no machine,
- * no bridge machinery, just the adapter that makes the platform's controller
- * look like ours.
- */
 export {
   consume,
   createScopeTable,

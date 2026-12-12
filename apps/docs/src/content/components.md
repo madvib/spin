@@ -6,7 +6,7 @@ For a complete first example, follow the [Quickstart](/docs/getting-started/quic
 
 Use a native element or primitive when the browser already handles the behavior — a plain link, a `<details>` disclosure, a native `<select>` in a simple form. Use an interactive component when your code has to track states such as open and closed, selected and highlighted, dragging and settling, or commit and revert: select, combobox, dialog, tabs, slider, and the rest of the catalog.
 
-When the browser handles the behavior but surrounding code still needs to call a command or read state, there is a controller variant instead. Native `<dialog>`, popover, `<details>`, and tooltip behavior all work this way. [Controllers](/docs/components/controllers) lists which components work this way.
+When the browser handles the behavior but surrounding code still needs to call a command, the component carries an attach backing instead of a machine. Native `<dialog>`, popover, `<details>`, and tooltip behavior all work this way. The [Element API](/docs/components/element-api) covers calling their commands.
 
 ## Copy an example and render its tag
 
@@ -144,8 +144,8 @@ Use theme utilities only. The compiler rejects `<style>` blocks inside `.spin`, 
 
 ## When you need more than props and events
 
-Most screens stop here. When surrounding code must call a command or read state outside the component — open a dialog from a toolbar button, move focus after a save, show the selection count in a header — add a controller. Props and events stay on the element.
+Most screens stop here. When surrounding code must call a command outside the component — open a dialog from a toolbar button, move focus after a save — call it as a method on the element. Props and events stay on the element too.
 
-See [Controllers](/docs/components/controllers) for the runtime API and framework adapters, [Actions](/docs/components/actions) for reusable DOM behavior, and [State machines & runtime](/docs/components/machines) when you need custom behavior not in the catalog.
+See the [Element API](/docs/components/element-api) for calling commands and following events, [Actions](/docs/components/actions) for reusable DOM behavior, and [State machines & runtime](/docs/components/machines) when you need custom behavior not in the catalog.
 
 The per-component props, events, commands, and examples live in the [component catalog](/components).

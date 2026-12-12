@@ -119,9 +119,9 @@ export default function Quickstart(): JSX.Element {
           buttons: opening the trigger shows Apple, Banana, and Cherry; picking one updates the{" "}
           <code class={ui({ textStyle: "code" })}>Current pick</code> line. Try Banana after Apple and watch the
           line follow. Keyboard interaction and ARIA relationships travel with the component. Most
-          screens need no controller — reach for one only when surrounding code must call a command
-          or read state outside the element (see{" "}
-          <A href="/docs/components/controllers">Controllers</A>).
+          screens need no element methods — reach for them only when surrounding code must call a
+          command from outside the element (see{" "}
+          <A href="/docs/components/element-api">Element API</A>).
         </p>
       </Section>
 

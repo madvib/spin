@@ -102,6 +102,6 @@ Parts describe behavior bags and typed visual variants. Slots describe repeated 
 
 ## When the browser runs the behavior
 
-When the browser already handles the state—native `<dialog>`, popover, `<details>`, or tooltip behavior—use `defineController` instead of a machine.
+When the browser already handles the state—native `<dialog>`, popover, `<details>`, or tooltip behavior—give the definition an `attach` backing instead of a machine: `attach(el)` wires the native behavior and returns the api the template spreads.
 
-Reusable DOM behavior lives in [Actions](/docs/components/actions). The handle for calling commands and reading state lives in [Controllers](/docs/components/controllers).
+Reusable DOM behavior lives in [Actions](/docs/components/actions). Calling commands and following events is covered in the [Element API](/docs/components/element-api).

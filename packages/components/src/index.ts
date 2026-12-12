@@ -28,7 +28,7 @@ export { ratingGroup } from "./rating-group/rating-group.presentation.ts";
 export { slider } from "./slider/slider.presentation.ts";
 export { splitter } from "./splitter/splitter.presentation.ts";
 export { steps } from "./steps/steps.presentation.ts";
-export { switchControl } from "./switch/switch.presentation.ts";
+export { switchComponent } from "./switch/switch.presentation.ts";
 export { pagination } from "./pagination/pagination.presentation.ts";
 export { angleSlider } from "./angle-slider/angle-slider.presentation.ts";
 export { toggleGroup } from "./toggle-group/toggle-group.presentation.ts";

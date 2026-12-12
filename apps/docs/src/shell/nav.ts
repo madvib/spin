@@ -206,9 +206,9 @@ export const DOCS_GROUPS: readonly NavGroup[] = [
         summary: "Write expressions, events, loops, actions, and slots in .spin files.",
       },
       {
-        title: "Controllers",
-        href: "/docs/components/controllers",
-        summary: "Control a component and read its state from your app.",
+        title: "Element API",
+        href: "/docs/components/element-api",
+        summary: "Call a component's commands and follow its events from your app.",
       },
       {
         title: "Actions",

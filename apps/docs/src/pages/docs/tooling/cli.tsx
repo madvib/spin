@@ -215,12 +215,12 @@ const COMPONENT_SUBPATHS: readonly PropEntry[] = [
   {
     name: "@spinjs/components/<name>",
     badge: "machine",
-    description: "Individual machine definitions and controllers.",
+    description: "Individual component definitions.",
   },
   {
     name: "@spinjs/components/runtime",
     badge: "runtime",
-    description: "Signals, elements, directives, defineComponent, and defineController.",
+    description: "Signals, elements, directives, and defineComponent.",
   },
   {
     name: "@spinjs/components/fsm",

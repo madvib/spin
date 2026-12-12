@@ -35,7 +35,7 @@ export default function ComponentActions(): JSX.Element {
         <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
           For component-level interaction, see{" "}
           <A href="/docs/components/overview">Interactive components</A>. For the host-side command
-          and state API, see <A href="/docs/components/controllers">Controllers</A>.
+          API, see <A href="/docs/components/element-api">Element API</A>.
         </p>
       </Section>
     </main>

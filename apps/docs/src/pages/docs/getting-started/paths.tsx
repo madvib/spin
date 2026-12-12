@@ -173,7 +173,7 @@ export default function Paths(): JSX.Element {
           events it reports. The{" "}
           <code class={ui({ textStyle: "code" })}>@spinjs/components/spin-element</code> entry is also removed; bind props and events
           on the custom element. Review the{" "}
-          <A href="/docs/components/controllers">controller guide</A> and update each call for its
+          <A href="/docs/components/element-api">element API guide</A> and update each call for its
           new props and events, rather than renaming imports alone.
         </p>
         <p class={ui({ maxWidth: tokens.prose.measure })}>

@@ -88,8 +88,6 @@ export type ComponentFramework = "react" | "solid" | "solid2" | "svelte" | "vue"
 export interface ComponentDtsBinding {
   readonly importSource: string;
   readonly importedName: string;
-  /** The SFC binding name when the script exports it (`export const s = ...`). */
-  readonly controllerName?: string;
 }
 
 /** The SFC-local `props()` shape: fields, the imports its types use, and local type declarations. */
@@ -139,8 +137,7 @@ export function renderComponentsDts(
         !list.some(
           (seen) =>
             seen.importSource === binding.importSource &&
-            seen.importedName === binding.importedName &&
-            seen.controllerName === binding.controllerName,
+            seen.importedName === binding.importedName
         )
       ) {
         list.push(binding);

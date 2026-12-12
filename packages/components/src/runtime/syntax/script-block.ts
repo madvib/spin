@@ -23,8 +23,6 @@ export interface ScriptCall {
   readonly name: string;
   readonly factory: string;
   readonly args: string;
-  /** `export const` in the script: the SFC hands this machine's controller to its host. */
-  readonly exported?: boolean;
 }
 
 export interface ScriptConsume {
@@ -382,7 +380,6 @@ export function stripScript(body: string): StrippedScript {
               name,
               factory,
               args: body.slice(openParen + 1, closeParen).trim(),
-              exported: callMatch[1] !== undefined,
             };
             if (isMachine) calls.push(record);
             else plainCalls.push(record);

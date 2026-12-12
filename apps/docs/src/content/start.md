@@ -13,7 +13,7 @@ Follow the [Quickstart](/docs/getting-started/quickstart) to add Spin to your ap
 | Change colors, type, or shape across the app | [Theme files](/docs/theme/customization) or [Studio](/studio) |
 | Add a select, menu, or other managed interaction | [Interactive components](/docs/components/overview) |
 | Change the default styling of one kind of element | [Custom primitives](/docs/primitives/custom-css) |
-| Control a component from outside it | [Controllers](/docs/components/controllers), when props and events are not enough |
+| Call a component's commands from outside it | [Element API](/docs/components/element-api), when props and events are not enough |
 | Understand a build error or lint finding | [Build gate and lints](/docs/tooling/lints) |
 
 ## Checking your work
