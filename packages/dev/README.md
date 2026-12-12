@@ -63,7 +63,6 @@ The shipped skill teaches agents to work from the design system, prefer primitiv
 
 - `@spinjs/dev` — the plugin entry for all seven bundler shapes; `/vite` remains an alias.
 - `@spinjs/dev/preset` and `/preset/css` — the UnoCSS preset and CSS helpers.
-- `@spinjs/dev/elements` and framework variants — custom-element declarations.
 - `@spinjs/dev/theme` and `/theme/base` — token parsing, validation, languages, and facets.
 - `@spinjs/dev/design-system` — the built-in design system and `createDesignSystem`.
 - `@spinjs/dev/diagnostics` — the shared diagnostics engine and rule metadata.

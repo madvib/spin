@@ -28,27 +28,6 @@
       "types": "./src/plugin/plugin.ts",
       "default": "./src/plugin/plugin.ts"
     },
-    "./preset/elements": {
-      "types": "./src/elements.d.ts"
-    },
-    "./elements": {
-      "types": "./src/elements.d.ts"
-    },
-    "./elements/react": {
-      "types": "./src/elements-react.d.ts"
-    },
-    "./elements/solid": {
-      "types": "./src/elements-solid.d.ts"
-    },
-    "./elements/solid2": {
-      "types": "./src/elements-solid2.d.ts"
-    },
-    "./elements/svelte": {
-      "types": "./src/elements-svelte.d.ts"
-    },
-    "./elements/vue": {
-      "types": "./src/elements-vue.d.ts"
-    },
     "./theme": {
       "types": "./src/theme.ts",
       "default": "./src/theme.ts"
@@ -133,27 +112,6 @@
       "./vite": {
         "types": "./dist/plugin/plugin.d.ts",
         "default": "./dist/plugin/plugin.js"
-      },
-      "./preset/elements": {
-        "types": "./dist/elements.d.ts"
-      },
-      "./elements": {
-        "types": "./dist/elements.d.ts"
-      },
-      "./elements/react": {
-        "types": "./dist/elements-react.d.ts"
-      },
-      "./elements/solid": {
-        "types": "./dist/elements-solid.d.ts"
-      },
-      "./elements/solid2": {
-        "types": "./dist/elements-solid2.d.ts"
-      },
-      "./elements/svelte": {
-        "types": "./dist/elements-svelte.d.ts"
-      },
-      "./elements/vue": {
-        "types": "./dist/elements-vue.d.ts"
       },
       "./theme": {
         "types": "./dist/theme.d.ts",

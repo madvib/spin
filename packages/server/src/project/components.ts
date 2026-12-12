@@ -16,6 +16,7 @@ import {
 } from "@spinjs/components/compiler";
 import { extractScript, stripScript } from "@spinjs/components/runtime";
 import { resolveProjectDir } from "./resolve-dir.ts";
+import { projectPrimitiveExports } from "./primitives.ts";
 
 export type { ComponentDtsBinding, ComponentDtsEntry, ComponentFramework };
 
@@ -284,33 +285,14 @@ export async function writeComponentDeclarations(
         'declare module "uno.css";',
         'declare module "spin/components";',
         'declare module "spin/primitives" {',
-        '  export const alert: (args?: Record<string, unknown>) => string & Record<string, string>;',
-        '  export const badge: (args?: Record<string, unknown>) => string & Record<string, string>;',
-        '  export const breadcrumbs: (args?: Record<string, unknown>) => string & Record<string, string>;',
-        '  export const button: (args?: Record<string, unknown>) => string & Record<string, string>;',
-        '  export const card: (args?: Record<string, unknown>) => string & Record<string, string>;',
-        '  export const checkbox: (args?: Record<string, unknown>) => string & Record<string, string>;',
-        '  export const details: (args?: Record<string, unknown>) => string & Record<string, string>;',
-        '  export const dialog: (args?: Record<string, unknown>) => string & Record<string, string>;',
-        '  export const field: (args?: Record<string, unknown>) => string & Record<string, string>;',
-        '  export const fieldset: (args?: Record<string, unknown>) => string & Record<string, string>;',
-        '  export const hide: (args?: Record<string, unknown>) => string & Record<string, string>;',
-        '  export const hr: (args?: Record<string, unknown>) => string & Record<string, string>;',
-        '  export const join: (args?: Record<string, unknown>) => string & Record<string, string>;',
-        '  export const kbd: (args?: Record<string, unknown>) => string & Record<string, string>;',
-        '  export const label: (args?: Record<string, unknown>) => string & Record<string, string>;',
-        '  export const meter: (args?: Record<string, unknown>) => string & Record<string, string>;',
-        '  export const panel: (args?: Record<string, unknown>) => string & Record<string, string>;',
-        '  export const progress: (args?: Record<string, unknown>) => string & Record<string, string>;',
-        '  export const prose: (args?: Record<string, unknown>) => string & Record<string, string>;',
-        '  export const radio: (args?: Record<string, unknown>) => string & Record<string, string>;',
-        '  export const range: (args?: Record<string, unknown>) => string & Record<string, string>;',
-        '  export const skeleton: (args?: Record<string, unknown>) => string & Record<string, string>;',
-        '  export const stat: (args?: Record<string, unknown>) => string & Record<string, string>;',
-        '  export const swatch: (args?: Record<string, unknown>) => string & Record<string, string>;',
-        '  export const switchInput: (args?: Record<string, unknown>) => string & Record<string, string>;',
-        '  export const table: (args?: Record<string, unknown>) => string & Record<string, string>;',
-        '  export const tooltip: (args?: Record<string, unknown>) => string & Record<string, string>;',
+        ...primitiveExports.map(({ binding, exported, file }) => {
+          if (file === undefined) {
+            return `  export const ${binding}: (args?: Record<string, unknown>) => string & Record<string, string>;`;
+          }
+          const rel = path.relative(dir, path.resolve(projectRoot, file)).replace(/\\/g, "/");
+          const specifier = rel.startsWith(".") ? rel : `./${rel}`;
+          return `  export const ${binding}: typeof import(${JSON.stringify(specifier)}).${exported};`;
+        }),
         '}',
         'declare module "spin/tokens" {',
         '  export interface TokenRef { readonly token: string }',

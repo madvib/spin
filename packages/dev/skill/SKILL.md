@@ -149,6 +149,109 @@ easings are motion tokens (`tokens.motion.duration.fast`,
 A misguessed name is corrected by the build gate's did-you-mean suggestion —
 run the build and read it.
 
+## Runtime values
+
+Default static. Typed calls compile at build time; a variable in a value
+position is a build error, not a runtime style. Spend the token or number
+and let the rule bake it.
+
+When a value genuinely moves at runtime — measured geometry, drag
+position, pan/zoom, a machine's live number — read it through a custom
+property with `v()`. The fallback is the static default: what SSR paints
+and what holds until the first write. A fallback is a token, a number,
+`pct()`, or `"transparent"`. `v()` composes in `translate()` /
+`translateX()` / `translateY()` / `scale()` axes, `calc` args
+(`add`/`sub`/`mul`/`div`/`min`/`max`), gradient stops, and direct
+properties:
+
+```ts
+import { tokens } from "spin/tokens";
+import {
+  definePrimitive,
+  pct,
+  radialGradient,
+  scale,
+  translate,
+  ui,
+  v,
+} from "@spinjs/components/styles";
+
+const stage = ui({
+  transform: [translate(v("--pan-x", 0), v("--pan-y", 0)), scale(v("--zoom", 1))],
+});
+```
+
+Direct properties take it too — measured box geometry (a splitter pane
+width, a drag ghost size) reads `width: v("--sidebar-w", tokens.spacing[64])`
+while pointer state writes the custom property; the compiled rule carries
+the static fallback until the first write.
+
+When the value is a measured number rather than a var (tooltip or ring
+geometry from `getBoundingClientRect()`), split the styling: the numbers
+ride the `style` attribute, the static skin (border, radius, shadow) stays
+in the `ui()` class.
+
+On a primitive rule, declare the defaults in `vars` and reference them
+without a fallback. A `v()` with no fallback and no `vars` assignment on
+the same rule is a compile error:
+
+```ts
+const ghost = definePrimitive("drag-ghost", {
+  base: {
+    vars: { "--x": 0, "--y": 0 },
+    transform: [translate(v("--x"), v("--y"))],
+  },
+});
+```
+
+Runtime writes custom properties only — never theme properties:
+
+```ts
+stageEl.style.setProperty("--pan-x", `${pan.x}px`);
+stageEl.style.setProperty("--zoom", String(zoom));
+ghostEl.style.setProperty("--x", `${x}px`);
+ghostEl.style.setProperty("--y", `${y}px`);
+```
+
+`el.style.color`, `.width`, `.transform`, `.backgroundImage` and their kin
+bypass the theme and the lint. Setting `--*` is lint-clean; that is the
+one runtime write.
+
+Tokens are the vars. `tokens.color.primary` compiles to
+`var(--color-primary)`, so setting `--color-primary` on a subtree root
+rebinds every descendant that spends the token — live, scoped, and
+without touching the theme build:
+
+```ts
+subtree.style.setProperty("--color-primary", value);
+```
+
+The dot-grid canvas is a radial stop over a token-sized background:
+
+```ts
+const canvas = ui({
+  backgroundImage: radialGradient([tokens.color.border, pct(12)], ["transparent", pct(13)]),
+  backgroundSize: tokens.spacing[4],
+});
+```
+
+`apps/studio` is the specimen for interactive surfaces — copy its
+surfaces (the canvas stage, the preview paint in `src/lib/preview.ts`)
+rather than inventing an escape.
+
+### Anti-patterns: runtime escapes
+
+- **Injected `<style>` / CSS strings behind `data-*` hooks.** Generating
+  stylesheet text at runtime bypasses compile and lint. Replacement: a
+  compiled `ui()` / primitive rule reading `v()`; hang state on `data-*`
+  only where a compiled rule already reads it.
+- **`el.style.<themeProp>` writes.** Replacement: `el.style.setProperty("--*", …)`
+  against a `v()` (with fallback or `vars`) in the compiled rule.
+- **Hand-rolled DOM/CSS bypassing recipes.** Manual class strings,
+  interpolated fragments, inline `style=` with raw values, or a bespoke
+  stylesheet for one screen. Replacement: `ui()`, a pattern, or a
+  primitive call; a custom primitive sheet only for a reusable baseline.
+
 ## Components carry interaction
 
 Do not hand-roll select, combobox, menu, dialog, tabs, popover, or date-picker

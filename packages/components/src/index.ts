@@ -28,16 +28,26 @@ export { ratingGroup } from "./rating-group/rating-group.presentation.ts";
 export { slider } from "./slider/slider.presentation.ts";
 export { splitter } from "./splitter/splitter.presentation.ts";
 export { steps } from "./steps/steps.presentation.ts";
+export { switchControl } from "./switch/switch.controller-def.ts";
+export { switchManifest } from "./switch/switch.controller-def.ts";
 export { pagination } from "./pagination/pagination.presentation.ts";
 export { angleSlider } from "./angle-slider/angle-slider.presentation.ts";
 export { toggleGroup } from "./toggle-group/toggle-group.presentation.ts";
+export { accordion } from "./accordion/accordion.controller-def.ts";
+export { accordionManifest } from "./accordion/accordion.controller-def.ts";
 export { avatar } from "./avatar/avatar.presentation.ts";
 export { dateInput } from "./date-input/date-input.presentation.ts";
 export { datePicker } from "./date-picker/date-picker.presentation.ts";
+export { dialog } from "./dialog/dialog.controller-def.ts";
+export { dialogManifest } from "./dialog/dialog.controller-def.ts";
+export { drawer } from "./drawer/drawer.controller-def.ts";
+export { drawerManifest } from "./drawer/drawer.controller-def.ts";
 export { editable } from "./editable/editable.presentation.ts";
 export { tour } from "./tour/tour.presentation.ts";
 export { navigationMenu } from "./navigation-menu/navigation-menu.presentation.ts";
 export { fileUpload } from "./file-upload/file-upload.presentation.ts";
+export { fieldGroup } from "./field-group/field-group.controller-def.ts";
+export { fieldGroupManifest } from "./field-group/field-group.controller-def.ts";
 export { floatingPanel } from "./floating-panel/floating-panel.presentation.ts";
 export { hoverCard } from "./hover-card/hover-card.controller-def.ts";
 export { hoverCardManifest } from "./hover-card/hover-card.controller-def.ts";
@@ -67,228 +77,106 @@ export interface ComponentCategory {
   readonly members: readonly string[];
 }
 
-/**
- * The purpose groups for the machines, the same shape as the primitives'
- * CATEGORIES: a reader looks for the thing it does, not its name.
- */
-export const COMPONENT_GROUPS: readonly ComponentCategory[] = [
-  {
-    id: "inputs",
-    label: "Inputs",
-    members: [
-      "angle-slider",
-      "color-picker",
-      "date-input",
-      "date-picker",
-      "editable",
-      "file-upload",
-      "number-input",
-      "pin-input",
-      "rating-group",
-      "slider",
-      "tags-input",
-      "toggle-group",
-    ],
-  },
-  {
-    id: "selectors",
-    label: "Selection",
-    members: [
-      "cascade-select",
-      "combobox",
-      "listbox",
-      "menu",
-      "navigation-menu",
-      "select",
-      "tree-view",
-    ],
-  },
-  {
-    id: "navigation",
-    label: "Navigation",
-    members: ["mode-picker", "theme-picker", "toc"],
-  },
-  {
-    id: "display",
-    label: "Display",
-    members: [
-      "async-list",
-      "avatar",
-      "carousel",
-      "pagination",
-      "steps",
-      "tabs",
-      "timer",
-      "tour",
-    ],
-  },
-  {
-    id: "overlays",
-    label: "Overlays",
-    members: ["floating-panel", "hover-card", "popover", "toast", "tooltip"],
-  },
-  { id: "layout", label: "Layout", members: ["splitter"] },
-  { id: "media", label: "Media", members: ["image-cropper", "signature-pad"] },
-];
-/** A purpose group filing both tiers side by side: primitives beside the
- * machines that serve the same purpose, in the order a reader arrives in.
- * Anything the taxonomy does not name lands in "Other" rather than
- * vanishing: a rail that drops a component it was given is a rail lying
- * about the library. */
-export const UNIFIED_COMPONENT_GROUPS: readonly ComponentCategory[] = [
-  {
-    id: "actions-navigation",
-    label: "Actions & Navigation",
-    members: [
-      "button",
-      "breadcrumbs",
-      "join",
-      "kbd",
-      "component-mode-picker",
-      "component-theme-picker",
-      "component-navigation-menu",
-      "component-menu",
-      "component-pagination",
-      "component-steps",
-      "component-tabs",
-      "component-toc",
-    ],
-  },
-  {
-    id: "inputs",
-    label: "Inputs",
-    members: [
-      "checkbox",
-      "radio",
-      "switch",
-      "meter",
-      "label",
-      "field",
-      "range",
-      "component-angle-slider",
-      "component-color-picker",
-      "component-date-input",
-      "component-date-picker",
-      "component-editable",
-      "component-file-upload",
-      "component-number-input",
-      "component-pin-input",
-      "component-rating-group",
-      "component-slider",
-      "component-tags-input",
-      "component-toggle-group",
-    ],
-  },
-  {
-    id: "selection",
-    label: "Selection",
-    members: [
-      "component-cascade-select",
-      "component-combobox",
-      "component-listbox",
-      "component-select",
-      "component-tree-view",
-    ],
-  },
-  {
-    id: "overlays",
-    label: "Overlays",
-    members: [
-      "dialog",
-      "details",
-      "tooltip",
-      "component-floating-panel",
-      "component-hover-card",
-      "component-popover",
-      "component-toast",
-      "component-tooltip",
-      "component-tour",
-    ],
-  },
-  {
-    id: "containers-layout",
-    label: "Containers & Layout",
-    members: ["card", "fieldset", "hr", "panel", "component-splitter"],
-  },
-  {
-    id: "display-media",
-    label: "Display & Media",
-    members: [
-      "table",
-      "stat",
-      "alert",
-      "badge",
-      "progress",
-      "skeleton",
-      "swatch",
-      "component-async-list",
-      "component-avatar",
-      "component-carousel",
-      "component-timer",
-      "component-image-cropper",
-      "component-signature-pad",
-    ],
-  },
-  {
-    id: "typography-icons",
-    label: "Typography & Icons",
-    members: ["prose", "icon"],
-  },
+const CATEGORY_META: readonly { readonly id: string; readonly label: string }[] = [
+  { id: "inputs", label: "Inputs" }, { id: "selectors", label: "Selection" }, { id: "navigation", label: "Navigation" }, { id: "display", label: "Display" }, { id: "overlays", label: "Overlays" }, { id: "layout", label: "Layout" }, { id: "media", label: "Media" },
 ];
 
- /**
+const UNIFIED_META: readonly {
+  readonly id: string;
+  readonly label: string;
+  readonly primitives: readonly string[];
+}[] = [
+  { id: "actions-navigation", label: "Actions & Navigation", primitives: ["button", "breadcrumbs", "join", "kbd"] },
+  { id: "inputs", label: "Inputs", primitives: ["checkbox", "radio", "switch", "meter", "label", "field", "range"] },
+  { id: "selection", label: "Selection", primitives: [] },
+  { id: "overlays", label: "Overlays", primitives: ["dialog", "details", "tooltip"] },
+  { id: "containers-layout", label: "Containers & Layout", primitives: ["card", "fieldset", "hr", "panel"] },
+  { id: "display-media", label: "Display & Media", primitives: ["table", "stat", "alert", "badge", "progress", "skeleton", "swatch"] },
+  { id: "typography-icons", label: "Typography & Icons", primitives: ["prose", "icon"] },
+];
+
 /**
- * One glyph per machine, beside the groups that list them. Controllers
- * (tooltip, popover, hover-card) share the mapping — the rail looks
- * up by machine id, not by tier.
+ * The machine registry: one row per machine component, from which the
+ * rail categories, unified groups, icons, and controller list below all
+ * derive. Adding a machine is one row here plus its export statement.
  */
-export const COMPONENT_ICONS: Readonly<Record<string, string>> = {
-  "angle-slider": "i-lucide-compass",
-  "async-list": "i-lucide-list-filter",
-  avatar: "i-lucide-circle-user",
-  carousel: "i-lucide-gallery-horizontal",
-  "cascade-select": "i-lucide-list-tree",
-  "color-picker": "i-lucide-palette",
-  combobox: "i-lucide-chevrons-up-down",
-  "date-input": "i-lucide-calendar-days",
-  "date-picker": "i-lucide-calendar",
-  editable: "i-lucide-pencil",
-  "file-upload": "i-lucide-upload",
-  "floating-panel": "i-lucide-panel-top",
-  "hover-card": "i-lucide-square-mouse-pointer",
-  "image-cropper": "i-lucide-crop",
-  listbox: "i-lucide-list",
-  menu: "i-lucide-menu",
-  "navigation-menu": "i-lucide-navigation",
-  "number-input": "i-lucide-hash",
-  "mode-picker": "i-lucide-sun-moon",
-  "theme-picker": "i-lucide-palette",
-  pagination: "i-lucide-chevrons-left-right",
-  "pin-input": "i-lucide-key-round",
-  popover: "i-lucide-message-circle",
-  "rating-group": "i-lucide-star",
-  select: "i-lucide-chevron-down",
-  "signature-pad": "i-lucide-pen-line",
-  slider: "i-lucide-sliders-horizontal",
-  splitter: "i-lucide-columns-2",
-  steps: "i-lucide-list-ordered",
-  tabs: "i-lucide-layout-list",
-  "tags-input": "i-lucide-tags",
-  timer: "i-lucide-timer",
-  toast: "i-lucide-bell",
-  toc: "i-lucide-list-tree",
-  "toggle-group": "i-lucide-toggle-left",
-  tooltip: "i-lucide-message-circle-off",
-  tour: "i-lucide-route",
-  "tree-view": "i-lucide-folder-tree",
-};
+export interface MachineRegistryEntry {
+  readonly id: string;
+  readonly exportName: string;
+  readonly category: string;
+  readonly unified: string;
+  readonly icon: string;
+  readonly controller?: boolean;
+}
+
+export const MACHINES: readonly MachineRegistryEntry[] = [
+  { id: "angle-slider", exportName: "angleSlider", category: "inputs", unified: "inputs", icon: "i-lucide-compass" },
+  { id: "color-picker", exportName: "colorPicker", category: "inputs", unified: "inputs", icon: "i-lucide-palette" },
+  { id: "date-input", exportName: "dateInput", category: "inputs", unified: "inputs", icon: "i-lucide-calendar-days" },
+  { id: "date-picker", exportName: "datePicker", category: "inputs", unified: "inputs", icon: "i-lucide-calendar" },
+  { id: "editable", exportName: "editable", category: "inputs", unified: "inputs", icon: "i-lucide-pencil" },
+  { id: "file-upload", exportName: "fileUpload", category: "inputs", unified: "inputs", icon: "i-lucide-upload" },
+  { id: "field-group", exportName: "fieldGroup", category: "inputs", unified: "inputs", icon: "i-lucide-text-cursor", controller: true },
+  { id: "number-input", exportName: "numberInput", category: "inputs", unified: "inputs", icon: "i-lucide-hash" },
+  { id: "pin-input", exportName: "pinInput", category: "inputs", unified: "inputs", icon: "i-lucide-key-round" },
+  { id: "rating-group", exportName: "ratingGroup", category: "inputs", unified: "inputs", icon: "i-lucide-star" },
+  { id: "slider", exportName: "slider", category: "inputs", unified: "inputs", icon: "i-lucide-sliders-horizontal" },
+  { id: "tags-input", exportName: "tags", category: "inputs", unified: "inputs", icon: "i-lucide-tags" },
+  { id: "toggle-group", exportName: "toggleGroup", category: "inputs", unified: "inputs", icon: "i-lucide-toggle-left" },
+  { id: "cascade-select", exportName: "cascade", category: "selectors", unified: "selection", icon: "i-lucide-list-tree" },
+  { id: "combobox", exportName: "combobox", category: "selectors", unified: "selection", icon: "i-lucide-chevrons-up-down" },
+  { id: "listbox", exportName: "listbox", category: "selectors", unified: "selection", icon: "i-lucide-list" },
+  { id: "menu", exportName: "menu", category: "selectors", unified: "actions-navigation", icon: "i-lucide-menu" },
+  { id: "navigation-menu", exportName: "navigationMenu", category: "selectors", unified: "actions-navigation", icon: "i-lucide-navigation" },
+  { id: "select", exportName: "select", category: "selectors", unified: "selection", icon: "i-lucide-chevron-down" },
+  { id: "tree-view", exportName: "treeView", category: "selectors", unified: "selection", icon: "i-lucide-folder-tree" },
+  { id: "accordion", exportName: "accordion", category: "navigation", unified: "overlays", icon: "i-lucide-chevrons-up-down", controller: true },
+  { id: "mode-picker", exportName: "modePicker", category: "navigation", unified: "actions-navigation", icon: "i-lucide-sun-moon" },
+  { id: "theme-picker", exportName: "themePicker", category: "navigation", unified: "actions-navigation", icon: "i-lucide-palette" },
+  { id: "toc", exportName: "toc", category: "navigation", unified: "actions-navigation", icon: "i-lucide-list-tree" },
+  { id: "async-list", exportName: "asyncList", category: "display", unified: "display-media", icon: "i-lucide-list-filter" },
+  { id: "avatar", exportName: "avatar", category: "display", unified: "display-media", icon: "i-lucide-circle-user" },
+  { id: "carousel", exportName: "carousel", category: "display", unified: "display-media", icon: "i-lucide-gallery-horizontal" },
+  { id: "pagination", exportName: "pagination", category: "display", unified: "actions-navigation", icon: "i-lucide-chevrons-left-right" },
+  { id: "steps", exportName: "steps", category: "display", unified: "actions-navigation", icon: "i-lucide-list-ordered" },
+  { id: "tabs", exportName: "tabs", category: "display", unified: "actions-navigation", icon: "i-lucide-layout-list" },
+  { id: "timer", exportName: "timer", category: "display", unified: "display-media", icon: "i-lucide-timer" },
+  { id: "tour", exportName: "tour", category: "display", unified: "overlays", icon: "i-lucide-route" },
+  { id: "dialog", exportName: "dialog", category: "overlays", unified: "overlays", icon: "i-lucide-app-window", controller: true },
+  { id: "drawer", exportName: "drawer", category: "overlays", unified: "overlays", icon: "i-lucide-panel-right", controller: true },
+  { id: "floating-panel", exportName: "floatingPanel", category: "overlays", unified: "overlays", icon: "i-lucide-panel-top" },
+  { id: "hover-card", exportName: "hoverCard", category: "overlays", unified: "overlays", icon: "i-lucide-square-mouse-pointer", controller: true },
+  { id: "popover", exportName: "popover", category: "overlays", unified: "overlays", icon: "i-lucide-message-circle", controller: true },
+  { id: "toast", exportName: "toast", category: "overlays", unified: "overlays", icon: "i-lucide-bell" },
+  { id: "tooltip", exportName: "tooltip", category: "overlays", unified: "overlays", icon: "i-lucide-message-circle-off", controller: true },
+  { id: "splitter", exportName: "splitter", category: "layout", unified: "containers-layout", icon: "i-lucide-columns-2" },
+  { id: "image-cropper", exportName: "imageCropper", category: "media", unified: "display-media", icon: "i-lucide-crop" },
+  { id: "signature-pad", exportName: "signaturePad", category: "media", unified: "display-media", icon: "i-lucide-pen-line" },
+];
+
+export const COMPONENT_GROUPS: readonly ComponentCategory[] = CATEGORY_META.map((group) => ({
+  id: group.id,
+  label: group.label,
+  members: MACHINES.filter((m) => m.category === group.id).map((m) => m.id),
+}));
+
+export const UNIFIED_COMPONENT_GROUPS: readonly ComponentCategory[] = UNIFIED_META.map((group) => ({
+  id: group.id,
+  label: group.label,
+  members: [
+    ...group.primitives,
+    ...MACHINES.filter((m) => m.unified === group.id).map((m) => `component-${m.id}`),
+  ],
+}));
+
+export const COMPONENT_ICONS: Readonly<Record<string, string>> = Object.fromEntries(
+  MACHINES.map((m) => [m.id, m.icon]),
+);
 
 /**
  * Controllers: platform-backed glue, no machine. Everything else on the
  * rail runs a statechart and needs the runtime.
  */
-export const CONTROLLERS: readonly string[] = [
-  "tooltip",
-  "popover",
-  "hover-card",
-];
+export const CONTROLLERS: readonly string[] = MACHINES.filter((m) => m.controller === true).map(
+  (m) => m.id,
+);

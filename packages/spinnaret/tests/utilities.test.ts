@@ -330,6 +330,21 @@ test("writingMode emits the closed keyword set", () => {
   assert.ok(out.css.includes("writing-mode:horizontal-tb"), "horizontal-tb emits");
 });
 
+test("scrollbarWidth emits auto and thin", () => {
+  const out = compileUtilities(
+    [
+      { prop: "scrollbarWidth", value: "thin" },
+      { prop: "scrollbarWidth", value: "auto" },
+    ],
+    BREAKPOINTS,
+    exists,
+    [],
+  );
+  deepStrictEqual(out.diagnostics, []);
+  assert.ok(out.css.includes("scrollbar-width:thin"), "thin emits");
+  assert.ok(out.css.includes("scrollbar-width:auto"), "auto emits");
+});
+
 test("fontStyle emits normal and italic", () => {
   const out = compileUtilities(
     [

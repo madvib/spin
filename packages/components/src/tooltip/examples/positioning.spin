@@ -1,10 +1,11 @@
 <script lang="ts">
-import { button, tooltip as tooltipPrimitive } from "@spinjs/components/primitives";
+import { button } from "@spinjs/components/primitives";
 import { min, rem, sub, ui, vw } from "@spinjs/components/styles";
 import { tokens } from "spin/tokens";
 import { tooltip } from "../tooltip.controller-def.ts";
 
 const ctl = tooltip();
+const chip = ui({ textStyle: "caption", backgroundColor: tokens.color.surface_raised, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, borderRadius: tokens.radius.sm, paddingBlock: tokens.spacing[1], paddingInline: tokens.spacing[2], overflow: "hidden", color: tokens.color.text, width: "max-content" });
 </script>
 
 <div class={ui({ width: "full", display: "flex", flexDirection: "column", gap: tokens.spacing[8], padding: tokens.spacing[6] })}>
@@ -20,7 +21,7 @@ const ctl = tooltip();
   <div class={ui({ display: "flex", alignItems: "center", justifyContent: "center", paddingBlock: tokens.spacing[12] })}>
     <span {...ctl.Trigger({ base: `${button({ tone: "bare" })} ${ui({ cursor: "pointer", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[1], textStyle: "body", transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface } } })}` })}>Hover for bottom placement</span>
 
-    <tooltip {...ctl.Content({ base: `${tooltipPrimitive({})} ${ui({ position: "fixed", margin: 0, maxWidth: rem(16) })}` })}>
+    <tooltip {...ctl.Content({ base: `${chip} ${ui({ position: "fixed", margin: 0, maxWidth: min(rem(16), sub(vw(100), rem(2))) })}` })}>
       bottom
     </tooltip>
   </div>

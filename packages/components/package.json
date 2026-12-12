@@ -68,9 +68,17 @@
       "types": "./src/date-picker/date-picker.presentation.ts",
       "default": "./src/date-picker/date-picker.presentation.ts"
     },
+    "./drawer": {
+      "types": "./src/drawer/drawer.controller-def.ts",
+      "default": "./src/drawer/drawer.controller-def.ts"
+    },
     "./editable": {
       "types": "./src/editable/editable.presentation.ts",
       "default": "./src/editable/editable.presentation.ts"
+    },
+    "./field-group": {
+      "types": "./src/field-group/field-group.controller-def.ts",
+      "default": "./src/field-group/field-group.controller-def.ts"
     },
     "./file-upload": {
       "types": "./src/file-upload/file-upload.presentation.ts",
@@ -163,6 +171,14 @@
     "./toggle-group": {
       "types": "./src/toggle-group/toggle-group.presentation.ts",
       "default": "./src/toggle-group/toggle-group.presentation.ts"
+    },
+    "./dialog": {
+      "types": "./src/dialog/dialog.controller-def.ts",
+      "default": "./src/dialog/dialog.controller-def.ts"
+    },
+    "./switch": {
+      "types": "./src/switch/switch.controller-def.ts",
+      "default": "./src/switch/switch.controller-def.ts"
     },
     "./tooltip": {
       "types": "./src/tooltip/tooltip.controller-def.ts",
@@ -294,9 +310,17 @@
         "types": "./dist/date-picker/date-picker.presentation.d.ts",
         "default": "./dist/date-picker/date-picker.presentation.js"
       },
+      "./drawer": {
+        "types": "./dist/drawer/drawer.controller-def.d.ts",
+        "default": "./dist/drawer/drawer.controller-def.js"
+      },
       "./editable": {
         "types": "./dist/editable/editable.presentation.d.ts",
         "default": "./dist/editable/editable.presentation.js"
+      },
+      "./field-group": {
+        "types": "./dist/field-group/field-group.controller-def.d.ts",
+        "default": "./dist/field-group/field-group.controller-def.js"
       },
       "./file-upload": {
         "types": "./dist/file-upload/file-upload.presentation.d.ts",
@@ -389,6 +413,14 @@
       "./toggle-group": {
         "types": "./dist/toggle-group/toggle-group.presentation.d.ts",
         "default": "./dist/toggle-group/toggle-group.presentation.js"
+      },
+      "./dialog": {
+        "types": "./dist/dialog/dialog.controller-def.d.ts",
+        "default": "./dist/dialog/dialog.controller-def.js"
+      },
+      "./switch": {
+        "types": "./dist/switch/switch.controller-def.d.ts",
+        "default": "./dist/switch/switch.controller-def.js"
       },
       "./tooltip": {
         "types": "./dist/tooltip/tooltip.controller-def.d.ts",

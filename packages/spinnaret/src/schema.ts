@@ -192,6 +192,8 @@ const SUPPORTED = [
   "textOverflow",
   "order",
   "placeItems",
+  "writingMode",
+  "scrollbarWidth",
   "fontStyle",
   "flexShrink",
   "alignContent",

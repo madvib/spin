@@ -233,6 +233,9 @@ export function lintTree(
   walk(ast, (node) => {
     for (const visitor of visitors.get(node.type) ?? []) visitor(node);
   });
+  // ESLint and oxlint dispatch Program:exit natively; the engine's own walk
+  // owes rules the same end-of-file visit (deferred verdicts live there).
+  for (const visitor of visitors.get("Program:exit") ?? []) visitor(ast as GateNode);
   return findings;
 }
 

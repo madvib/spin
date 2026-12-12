@@ -9,22 +9,24 @@ Generated from the primitives, patterns, and utilities reference
 
 ### alert
 
-Call `alert()` from `@spinjs/components/primitives`.
+Call `alert()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
 
-Closed variants: `style: muted`, `style: solid`, `tone: accent`, `tone: danger`, `tone: neutral`, `tone: primary`, `tone: secondary`, `tone: success`, `tone: warning`.
+Slots: `root`, `icon`, `body`, `title`, `description`, `action`.
+
+Closed variants: `style: filled`, `style: muted`, `style: outline`, `style: solid`, `tone: accent`, `tone: danger`, `tone: neutral`, `tone: primary`, `tone: secondary`, `tone: success`, `tone: warning`.
 
 ### badge
 
-Call `badge()` from `@spinjs/components/primitives`.
+Call `badge()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
 
-Closed variants: `size: lg`, `size: sm`, `style: muted`, `style: solid`, `tone: accent`, `tone: danger`, `tone: info`, `tone: neutral`, `tone: primary`, `tone: secondary`, `tone: success`, `tone: warning`.
+Closed variants: `dot: true`, `pill: true`, `size: lg`, `size: sm`, `style: muted`, `style: solid`, `tone: accent`, `tone: danger`, `tone: info`, `tone: neutral`, `tone: primary`, `tone: secondary`, `tone: success`, `tone: warning`.
 
 Brand tokens a brand states for this primitive:
 - `badge.edge` (dimension).
 
 ### breadcrumbs
 
-Call `breadcrumbs()` from `@spinjs/components/primitives`.
+Call `breadcrumbs()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
 
 Slots: `root`, `list`.
 
@@ -32,9 +34,9 @@ Closed variants: `arrow: true`, `box: true`.
 
 ### button
 
-Call `button()` from `@spinjs/components/primitives`.
+Call `button()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
 
-Closed variants: `size: icon`, `size: lg`, `size: sm`, `size: xs`, `tone: bare`, `tone: contrast`, `tone: danger`, `tone: ghost`, `tone: outline`, `tone: primary`, `tone: secondary`, `tone: subtle`.
+Closed variants: `shape: pill`, `shape: square`, `size: icon`, `size: lg`, `size: md`, `size: sm`, `size: xs`, `tone: bare`, `tone: contrast`, `tone: danger`, `tone: danger-outline`, `tone: danger-subtle`, `tone: ghost`, `tone: outline`, `tone: primary`, `tone: secondary`, `tone: subtle`, `width: full`.
 
 Brand tokens a brand states for this primitive:
 - `button.active-x` (dimension).
@@ -44,20 +46,20 @@ Brand tokens a brand states for this primitive:
 
 ### card
 
-Call `card()` from `@spinjs/components/primitives`.
+Call `card()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
 
 Slots: `root`, `header`, `title`, `description`, `action`, `content`, `footer`, `figure`.
 
-Closed variants: `ghost: true`, `interactive: true`, `width: default`, `width: narrow`, `width: wide`.
+Closed variants: `align: between`, `align: end`, `ghost: true`, `interactive: true`, `padding: compact`, `padding: spacious`, `radius: round`, `radius: sharp`, `width: default`, `width: narrow`, `width: wide`.
 
 Brand tokens a brand states for this primitive:
 - `card.padding` (dimension).
 
 ### checkbox
 
-Call `checkbox()` from `@spinjs/components/primitives`.
+Call `checkbox()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
 
-No variants.
+Closed variants: `size: lg`, `size: md`, `size: sm`.
 
 Brand tokens a brand states for this primitive:
 - `checkbox.checked-border` (color).
@@ -66,69 +68,87 @@ Brand tokens a brand states for this primitive:
 
 ### details
 
-Call `details()` from `@spinjs/components/primitives`.
+Call `details()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
+
+Slots: `root`, `content`, `inner`.
 
 No variants.
 
 ### dialog
 
-Call `dialog()` from `@spinjs/components/primitives`.
+Call `dialog()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
+
+Slots: `root`, `header`, `title`, `description`, `action`, `content`, `footer`.
+
+Closed variants: `size: lg`, `size: md`, `size: sm`.
+
+### field-group
+
+Call `fieldGroup()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
+
+Slots: `root`, `label`, `control`, `icon`, `action`, `helper`, `error`.
 
 No variants.
 
 ### field
 
-Call `field()` from `@spinjs/components/primitives`.
+Call `field()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
 
-Closed variants: `bare: true`, `size: lg`, `size: sm`.
+Closed variants: `bare: true`, `size: lg`, `size: md`, `size: sm`.
 
 ### fieldset
 
-Call `fieldset()` from `@spinjs/components/primitives`.
+Call `fieldset()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
 
 No variants.
 
 ### hide
 
-Call `hide()` from `@spinjs/components/primitives`.
+Call `hide()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
 
 No variants.
 
 ### hr
 
-Call `hr()` from `@spinjs/components/primitives`.
+Call `hr()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
 
 Closed variants: `style: dashed`, `style: vertical`.
 
 ### join
 
-Call `join()` from `@spinjs/components/primitives`.
+Call `join()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
 
 Slots: `root`, `item`.
 
-No variants.
+Closed variants: `orientation: vertical`.
 
 ### kbd
 
-Call `kbd()` from `@spinjs/components/primitives`.
+Call `kbd()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
 
 No variants.
 
 ### label
 
-Call `label()` from `@spinjs/components/primitives`.
+Call `label()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
 
-No variants.
+Closed variants: `required: true`.
+
+### loader
+
+Call `loader()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
+
+Closed variants: `size: lg`, `size: md`, `size: sm`.
 
 ### meter
 
-Call `meter()` from `@spinjs/components/primitives`.
+Call `meter()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
 
-No variants.
+Closed variants: `size: lg`, `size: md`, `size: sm`.
 
 ### panel
 
-Call `panel()` from `@spinjs/components/primitives`.
+Call `panel()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
 
 Slots: `root`, `list`.
 
@@ -136,37 +156,43 @@ No variants.
 
 ### progress
 
-Call `progress()` from `@spinjs/components/primitives`.
+Call `progress()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
 
-Closed variants: `indeterminate: true`.
+Closed variants: `indeterminate: true`, `size: lg`, `size: md`, `size: sm`, `striped: true`.
 
 ### prose
 
-Call `prose()` from `@spinjs/components/primitives`.
+Call `prose()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
 
 No variants.
 
 ### radio
 
-Call `radio()` from `@spinjs/components/primitives`.
+Call `radio()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
 
-No variants.
+Closed variants: `size: lg`, `size: md`, `size: sm`.
 
 ### range
 
-Call `range()` from `@spinjs/components/primitives`.
+Call `range()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
+
+Closed variants: `size: lg`, `size: md`, `size: sm`.
+
+### scroll-area
+
+Call `scrollArea()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
 
 Closed variants: `axis: horizontal`.
 
 ### skeleton
 
-Call `skeleton()` from `@spinjs/components/primitives`.
+Call `skeleton()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
 
 Closed variants: `shape: circle`, `shape: text`.
 
 ### stat
 
-Call `stat()` from `@spinjs/components/primitives`.
+Call `stat()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
 
 Slots: `root`, `row`, `title`, `value`, `delta`, `desc`.
 
@@ -174,15 +200,15 @@ Closed variants: `tone: danger`, `tone: neutral`, `tone: success`, `tone: warnin
 
 ### swatch
 
-Call `swatch()` from `@spinjs/components/primitives`.
+Call `swatch()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
 
 Closed variants: `size: lg`, `size: md`, `size: sm`.
 
 ### switch
 
-Call `switch()` from `@spinjs/components/primitives`.
+Call `switchInput()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
 
-No variants.
+Closed variants: `size: lg`, `size: md`, `size: sm`.
 
 Brand tokens a brand states for this primitive:
 - `switch.checked-border` (color).
@@ -192,15 +218,9 @@ Brand tokens a brand states for this primitive:
 
 ### table
 
-Call `table()` from `@spinjs/components/primitives`.
+Call `table()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
 
-Closed variants: `striped: true`, `wrap: true`.
-
-### tooltip
-
-Call `tooltip()` from `@spinjs/components/primitives`.
-
-No variants.
+Closed variants: `bordered: true`, `density: compact`, `density: spacious`, `striped: true`, `wrap: true`.
 
 ## Semantic role molecules
 
@@ -227,7 +247,7 @@ Tuple: family {font.family.serif}, size {font.size.3xl}, weight {font.weight.sem
 
 ### "title"
 
-Tuple: family {font.family.sans}, size {font.size.2xl}, weight {font.weight.semibold}, tracking {font.tracking.normal}, leading {font.leading.snug}.
+Tuple: family {font.family.sans}, size {font.size.2xl}, weight {font.weight.medium}, tracking {font.tracking.tight}, leading {font.leading.tight}.
 
 ### "heading"
 
@@ -237,6 +257,10 @@ Tuple: family {font.family.sans}, size {font.size.xl}, weight {font.weight.semib
 
 Tuple: family {font.family.sans}, size {font.size.lg}, weight {font.weight.medium}, tracking {font.tracking.normal}, leading {font.leading.snug}.
 
+### "subtitle-emphasized"
+
+Tuple: family {font.style.subtitle.family}, size {font.style.subtitle.size}, weight {font.weight.semibold}, tracking {font.style.subtitle.tracking}, leading {font.style.subtitle.leading}.
+
 ### "lead"
 
 Tuple: family {font.family.body}, size {font.size.lg}, weight {font.weight.regular}, tracking {font.tracking.normal}, leading {font.leading.relaxed}.
@@ -244,6 +268,10 @@ Tuple: family {font.family.body}, size {font.size.lg}, weight {font.weight.regul
 ### "body"
 
 Tuple: family {font.family.body}, size {font.size.md}, weight {font.weight.regular}, tracking {font.tracking.normal}, leading {font.leading.relaxed}.
+
+### "body-sm"
+
+Tuple: family {font.style.body.family}, size {font.size.sm}, weight {font.style.body.weight}, tracking {font.style.body.tracking}, leading {font.style.body.leading}.
 
 ### "quote"
 
@@ -256,6 +284,10 @@ Tuple: family {font.family.mono}, size {font.size.sm}, weight {font.weight.regul
 ### "label"
 
 Tuple: family {font.family.sans}, size {font.size.sm}, weight {font.weight.medium}, tracking {font.tracking.wide}, leading {font.leading.snug}.
+
+### "label-regular"
+
+Tuple: family {font.style.label.family}, size {font.style.label.size}, weight {font.style.body.weight}, tracking {font.style.label.tracking}, leading {font.style.label.leading}.
 
 ### "caption"
 

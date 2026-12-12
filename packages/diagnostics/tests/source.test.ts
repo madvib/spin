@@ -381,7 +381,7 @@ test("markup files report style blocks and inline theme styles, not document she
     await writeFile(`${root}/vite.config.ts`, `export default {};`);
     await writeFile(
       `${root}/src/card.html`,
-      `<card>\n  <span style="color: #2563eb">Pinned</span>\n  <span style="top: 4px">Placed</span>\n</card>\n<style>.a { color: red }</style>\n`,
+      `<div>\n  <span style="color: #2563eb">Pinned</span>\n  <span style="top: 4px">Placed</span>\n</div>\n<style>.a { color: red }</style>\n`,
     );
     await writeFile(
       `${root}/src/shell.html`,

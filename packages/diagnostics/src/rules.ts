@@ -1462,6 +1462,18 @@ const noHandwrittenTokens: GateRule = {
           styleElements.delete(bound);
         }
       }
+      // A dataset marker (`style.dataset.draftFont = …`) marks the sheet as
+      // owned plumbing for the file, same as an id (fonts.ts pattern).
+      if (property !== undefined && receiver?.type === "MemberExpression" && memberName(receiver) === "dataset") {
+        const holder = unwrapped(receiver.object);
+        if (holder?.type === "Identifier") {
+          const bound = nameOf(holder);
+          if (bound !== undefined) {
+            exemptStyleNames.add(bound);
+            styleElements.delete(bound);
+          }
+        }
+      }
       if (receiver !== undefined && isStyleDeclaration(receiver) && property !== undefined) {
         if (property === "cssText") {
           reportScript(node, "inlineStyle", { property }, "Replace inline theme values with Spin utility classes.");

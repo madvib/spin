@@ -276,25 +276,15 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     return out.replace("export const tokens: Tokens", "export const tokens");
   }
 
-  /**
-   * The design-system primitives module (`spin/primitives`): the shipped
-   * definitions, re-exported under the project's own specifier. App code
-   * imports primitives here; direct `@spinjs/primitives` imports from app
-   * code are rejected by the boundary above. Vendored definitions under
-   * `spin/primitives/` shadow shipped ones by name at compile time; this
-   * module follows the same override for the runtime surface.
-   */
   async function primitivesVirtualModule(): Promise<string> {
-    const names = [
-      "alert", "badge", "breadcrumbs", "button", "card", "checkbox", "details",
-      "dialog", "field", "fieldset", "hide", "hr", "join", "kbd", "label",
-      "meter", "panel", "progress", "prose", "radio", "range", "skeleton",
-      "stat", "swatch", "switchInput", "table", "tooltip",
-    ] as const;
-    const lines = names.map(
-      (n) => `export { ${n} } from "@spinjs/components/primitives";`,
-    );
-    return lines.join("\n") + "\n";
+    const entries = await projectPrimitiveExports(root);
+    return entries.map(({ binding, exported, file }) => {
+      const specifier = file === undefined
+        ? "@spinjs/components/primitives"
+        : resolve(root, file).replace(/\\/g, "/");
+      const named = binding === exported ? binding : `${exported} as ${binding}`;
+      return `export { ${named} } from ${JSON.stringify(specifier)};`;
+    }).join("\n") || "export {};";
   }
 
   /**
@@ -367,10 +357,6 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     ).replace(/\\/g, "/");
     const primitiveDirs = await resolveProjectPrimitiveDirs(root);
     const content = options.content ?? {};
-    // calls are toolchain-owned strings. The shipped definition files ride
-    // along too — compileProject seeds their definitions, and call matching
-    // keys off the bindings those files declare, so a fixture call only
-    // proves a selection when its definition file is in the compile set.
     // Gallery fixtures spend selections no project markup needs to carry.
     let machines: string | undefined;
     let primitives: string | undefined;
@@ -570,7 +556,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       );
       if (facetBody.length > 0) facetCss = `@layer theme{${facetBody}}`;
     }
-    return recipes.css + facetCss + DOCUMENT_MARGIN_RESET;
+    return recipes.css + facetCss;
   }
 
   /** The JSON the generator reads: the configured themes tree. */
@@ -718,6 +704,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       if (cleanId === "/__spin_tokens.ts") return VIRTUAL_TOKENS;
       if (cleanId === "/__spin_icons.ts") return VIRTUAL_ICONS;
       if (cleanId === "/__spin_primitives.ts") return VIRTUAL_PRIMITIVES;
+      if (cleanId === "/__spin/preview-entry.ts") return VIRTUAL_PREVIEW;
       if (cleanId === VIRTUAL_ID) return VIRTUAL_ID;
       if (cleanId.endsWith("/styles.css") || cleanId === "styles.css") {
         const baseDir =
