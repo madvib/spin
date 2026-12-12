@@ -1,4 +1,6 @@
 import {
+  attrParsers,
+  coerceAttrValue,
   type ApiOf,
   ariaDisabled,
   ariaOrientation,
@@ -66,6 +68,22 @@ const thumbIndexes = (length: number): readonly number[] => {
 
 export const def = {
   name: "slider",
+  elementProps: {
+    defaultInvalid: attrParsers.bool,
+    disabled: attrParsers.bool,
+    invalid: attrParsers.bool,
+    largeStep: attrParsers.int,
+    markers: coerceAttrValue,
+    max: attrParsers.int,
+    min: attrParsers.int,
+    minStepsBetweenThumbs: attrParsers.int,
+    orientation: coerceAttrValue,
+    origin: coerceAttrValue,
+    readOnly: attrParsers.bool,
+    step: attrParsers.int,
+    thumbCollisionBehavior: coerceAttrValue,
+    value: coerceAttrValue,
+  },
   machine: (args: SliderArgs, authored) => sliderMachine(args, authored),
   start: "idle",
   commitEvents: [
@@ -193,7 +211,11 @@ export const def = {
         return {
           id: scope.id("thumb", scope.slot),
           "data-index": String(scope.slot),
-          draggable: "false",
+          // Boolean, not the string "false": the spread writes reflected
+          // IDL properties directly, and ToBoolean("false") is true — a
+          // draggable thumb starts a native drag (ghost thumb, no-drop
+          // cursor) instead of the pointer drag below.
+          draggable: false,
           ...ariaDisabled(context.disabled ? "true" : undefined),
           ...ariaOrientation(
             orientation === "horizontal" || orientation === "vertical"

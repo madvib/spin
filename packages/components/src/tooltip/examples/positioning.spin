@@ -1,6 +1,6 @@
 <script lang="ts">
 import { button, tooltip as tooltipPrimitive } from "@spinjs/components/primitives";
-import { rem, ui } from "@spinjs/components/styles";
+import { min, rem, sub, ui, vw } from "@spinjs/components/styles";
 import { tokens } from "spin/tokens";
 import { tooltip } from "../tooltip.controller-def.ts";
 

@@ -1,14 +1,15 @@
 <script lang="ts">
-import { label } from "@spinjs/components/primitives";
+import { label, stat } from "spin/primitives";
+import { add, pct, translate, translateX, ui } from "@spinjs/components/styles";
 import { tokens } from "spin/tokens";
-import { angleSlider } from "../angle-slider.presentation.ts";
+import { angleSlider } from "@spinjs/components/angle-slider";
 
 const s = angleSlider({ value: "121" });
 </script>
 
-<div {...s.Root({ base: ui({ marginInline: "auto", display: "flex", width: "full", maxWidth: rem(20), flexDirection: "column", alignItems: "center", justifyContent: "center" }) })}>
+<div {...s.Root({ base: ui({ marginInline: "auto", display: "flex", width: "full", maxWidth: add(tokens.spacing[60], tokens.spacing[8], tokens.spacing[8]), flexDirection: "column", alignItems: "center" }) })}>
   <label {...s.Label({ base: `${label()} ${ui({ marginBottom: tokens.spacing[2] })}` })}>Angle</label>
-  <div class={ui({ position: "relative", padding: tokens.spacing[8] })}>
+  <div class={ui({ position: "relative", width: "full", padding: tokens.spacing[8] })}>
     <div class={ui({ pointerEvents: "none", position: "absolute", inset: 0 })} aria-hidden="true">
       <span
         class={ui({ position: "absolute", translate: translate(pct(-50), pct(-50)), textStyle: "code", color: tokens.color.text_muted, left: pct(50), top: pct(5.3) })}>0°</span>
@@ -27,7 +28,7 @@ const s = angleSlider({ value: "121" });
       <span
         class={ui({ position: "absolute", translate: translate(pct(-50), pct(-50)), textStyle: "code", color: tokens.color.text_muted, left: pct(18.4), top: pct(18.4) })}>315°</span>
     </div>
-    <div {...s.Control({ base: ui({ position: "relative", display: "flex", height: rem(15), width: rem(15), alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.full, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised }) })}>
+    <div {...s.Control({ base: ui({ position: "relative", display: "flex", width: "full", aspectRatio: 1, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.full, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised }) })}>
       <span {...s.Thumb({ needle: true }, { base: ui({ pointerEvents: "none", position: "absolute", insetBlock: 0, left: "1/2", width: 2, translate: translateX(pct(-50)) }), disabled: ui({ opacity: 0.5 }) })}>
         <span
           class={ui({ position: "absolute", insetInline: 0, top: 0, display: "block", height: pct(17), borderRadius: tokens.radius.full, backgroundColor: tokens.color.primary })}
@@ -47,7 +48,7 @@ const s = angleSlider({ value: "121" });
       </div>
       <span {...s.ValueText({ base: ui({ display: "flex", flexDirection: "column", alignItems: "center" }) })}>
         <span
-          class={`stat-value ${ui({ fontVariantNumeric: "tabular-nums" })}`}>{s.value}°</span>
+          class={stat().value}>{s.value}°</span>
         <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>degrees</span>
       </span>
     </div>

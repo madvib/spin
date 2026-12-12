@@ -1,4 +1,6 @@
 import {
+  attrParsers,
+  coerceAttrValue,
   type ApiOf,
   ariaPressed,
   type ComponentDef,
@@ -70,6 +72,17 @@ const neighbor = (
 
 export const def = {
   name: "toggle-group",
+  elementProps: {
+    defaultValue: coerceAttrValue,
+    deselectable: attrParsers.bool,
+    disabled: attrParsers.bool,
+    items: attrParsers["object[]"],
+    loopFocus: attrParsers.bool,
+    multiple: attrParsers.bool,
+    orientation: coerceAttrValue,
+    rovingFocus: attrParsers.bool,
+    value: coerceAttrValue,
+  },
   machine: (args: ToggleGroupArgs, authored) =>
     toggleGroupMachine(args, authored),
   start: "idle",

@@ -1,4 +1,6 @@
 import {
+  attrParsers,
+  coerceAttrValue,
   type ApiOf,
   ariaCurrent,
   ariaHidden,
@@ -429,6 +431,26 @@ const rowFor = (
 
 const def = {
   name: "date-picker",
+  elementProps: {
+    closeOnSelect: attrParsers.bool,
+    defaultCloseOnSelect: attrParsers.bool,
+    dir: coerceAttrValue,
+    disabled: attrParsers.bool,
+    focusedValue: coerceAttrValue,
+    format: null,
+    invalid: attrParsers.bool,
+    label: coerceAttrValue,
+    locale: coerceAttrValue,
+    max: coerceAttrValue,
+    min: coerceAttrValue,
+    numOfMonths: attrParsers.int,
+    placeholder: coerceAttrValue,
+    readOnly: attrParsers.bool,
+    selectionMode: coerceAttrValue,
+    startOfWeek: attrParsers.int,
+    value: coerceAttrValue,
+    view: coerceAttrValue,
+  },
   machine: (args: DatePickerArgs, authored: (name: string) => boolean) =>
     datePickerMachine(args, authored),
   establish: (raw, authored) => {
@@ -618,8 +640,14 @@ const def = {
         const cell = cellsOf(ctx).find((live) => live.key === scope.slot.key) ??
           scope.slot;
         return {
-          selected: cell.selected,
-          inRange: cell.inRange,
+          // Range endpoints are selected days, not range interior: the
+          // variants set competing plain background/color declarations,
+          // so exclusivity is what guarantees an endpoint keeps its
+          // selected contrast pair instead of the sunken fill under
+          // selected ink. A disabled day likewise drops both fills.
+          // The data attributes still report the underlying facts.
+          selected: cell.selected && !cell.disabled,
+          inRange: cell.inRange && !cell.selected && !cell.disabled,
           outside: cell.outside,
           disabled: cell.disabled,
           today: cell.isToday,

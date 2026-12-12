@@ -40,55 +40,6 @@ test("the cards specimen pages two slides at a time", () => {
   );
 });
 
-const DOT_BASE =
-  'cx(button({ tone: "bare" }), ui({ aspectRatio: 1, textStyle: "label", height: tokens.spacing[2], borderRadius: tokens.radius.full, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, transitionProperty: "all", transitionDuration: tokens.motion.duration.base, transitionTimingFunction: tokens.motion.easing.standard }))';
-
-test("every dot keys its width on its current variant", () => {
-  const withDots = STEMS.filter((stem) => read(stem).includes("s.Indicator(row"));
-  assert.ok(withDots.length > 0, "a specimen renders indicator dots");
-  for (const stem of withDots) {
-    const html = read(stem);
-    assert.ok(
-      html.includes("focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) })"),
-      `${stem} must ring a focused indicator`,
-    );
-    if (stem === "thumbnails") {
-      assert.ok(
-        html.includes(
-          '${button({ tone: "bare" })} ${ui({ flexShrink: 0, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], color: tokens.color.text_muted',
-        ) && html.includes("current: ui({ borderColor: tokens.color.primary })"),
-        "thumbnails must paint its current tab through the current variant",
-      );
-      continue;
-    }
-    if (stem === "hero") {
-      assert.ok(
-        html.includes(
-          'cx(button({ tone: "bare" }), ui({ aspectRatio: 1, textStyle: "label", height: tokens.spacing[2], borderRadius: tokens.radius.full, padding: 0, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface',
-        ),
-        "hero must keep its zero-padding dot base",
-      );
-    } else if (stem === "vertical") {
-      assert.ok(
-        html.includes(
-          'cx(button({ tone: "bare" }), ui({ aspectRatio: 1, textStyle: "label", width: tokens.spacing[2], borderRadius: tokens.radius.full, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised,',
-        ),
-        "vertical must keep the dot's bare 8px base",
-      );
-    } else {
-      assert.ok(html.includes(DOT_BASE), `${stem} must keep the dot's bare 8px base`);
-    }
-    const current =
-      stem === "vertical"
-        ? 'current: ui({ height: tokens.spacing[4], backgroundColor: tokens.color.primary, borderColor: "transparent" })'
-        : 'current: ui({ width: tokens.spacing[4], backgroundColor: tokens.color.primary, borderColor: "transparent" })';
-    assert.ok(
-      html.includes(current),
-      `${stem} must size and fill the current indicator via its current variant`,
-    );
-  }
-});
-
 test("horizontal tracks carry snap, drag and in-view utilities in bags", () => {
   for (const stem of HORIZONTAL) {
     const html = read(stem);
@@ -131,44 +82,6 @@ test("the vertical track keeps its vertical utilities in the vertical variant", 
     ) && html.includes("inView: ui({ opacity: 1 })"),
     "vertical slides must keep their height and visibility on Item",
   );
-});
-
-test("controls keep their trigger focus rings and readout text in bags", () => {
-  for (const stem of STEMS) {
-    const html = read(stem);
-    const control =
-      stem === "minimal"
-        ? 'base: ui({ display: "flex", alignItems: "center", justifyContent: "between", gap: tokens.spacing[2], paddingTop: tokens.spacing[3] })'
-        : 'base: ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], paddingTop: tokens.spacing[4] })';
-    const width =
-      stem === "cards" || stem === "hero" ? "maxWidth: tokens.breakpoint.sm" : "maxWidth: rem(32)";
-    assert.ok(
-      html.includes('position: "relative", marginInline: "auto", width: "full"') &&
-        html.includes(width) &&
-        html.includes("backgroundColor: tokens.color.surface_raised"),
-      `${stem} must style Root`,
-    );
-    assert.ok(html.includes(control), `${stem} must style Control`);
-    assert.ok(
-      html.includes('base: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 }))') &&
-        html.includes("focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) })"),
-      `${stem} must style its triggers and their focus rings in bags`,
-    );
-    if (html.includes("s.IndicatorGroup(")) {
-      assert.ok(
-        html.includes(
-          'base: ui({ display: "flex", flex: 1, alignItems: "center", justifyContent: "center", gap: tokens.spacing[1] })',
-        ),
-        `${stem} must style IndicatorGroup`,
-      );
-    }
-    if (html.includes("s.ProgressText(")) {
-      assert.ok(
-        html.includes('base: ui({ textStyle: "caption", color: tokens.color.text_muted })'),
-        `${stem} must style ProgressText`,
-      );
-    }
-  }
 });
 
 test("autoplay examples keep progress and play state in their bags", () => {

@@ -1,4 +1,6 @@
 import {
+  attrParsers,
+  coerceAttrValue,
   type ApiOf,
   ariaDisabled,
   ariaInvalid,
@@ -292,6 +294,21 @@ const holdersOf = (
 /** The component's public state: the names the markup may key on. */
 export const def = {
   name: "date-input",
+  elementProps: {
+    defaultMax: coerceAttrValue,
+    dir: coerceAttrValue,
+    disabled: attrParsers.bool,
+    form: coerceAttrValue,
+    granularity: coerceAttrValue,
+    hourCycle: attrParsers.int,
+    invalid: attrParsers.bool,
+    max: coerceAttrValue,
+    min: coerceAttrValue,
+    name: coerceAttrValue,
+    readOnly: attrParsers.bool,
+    required: attrParsers.bool,
+    value: coerceAttrValue,
+  },
   machine: (args: DateInputArgs, authored) => dateInputMachine(args, authored),
   start: "idle",
   settled: ({ before, after, focus }) => {
@@ -320,7 +337,11 @@ export const def = {
         const active = scope.state === "focused" && ctx.activeSegment === index;
         return {
           active,
-          placeholder: value === null,
+          // Placeholder ink must never compete with the active pair: both
+          // are plain color declarations, so the stylesheet position —
+          // not the semantics — would decide which ink lands on the
+          // active fill. The active segment is not a placeholder.
+          placeholder: value === null && !active,
           filled: value !== null,
           separator: false,
           disabled: ctx.disabled === true,
@@ -334,7 +355,9 @@ export const def = {
         const granularity = ctx.granularity;
         const hourCycle = ctx.hourCycle;
         const field = orderFields(granularity, hourCycle)[index];
-        if (field === undefined) return { "data-state": "separator" };
+        if (field === undefined) {
+          return { id: undefined, "data-state": "separator", "aria-hidden": "true" };
+        }
         const value = ctx.fields[field];
         const active = scope.state === "focused" &&
           ctx.activeSegment === index;
@@ -367,7 +390,9 @@ export const def = {
           ...ariaDisabled(scope.context.disabled === true ? true : undefined),
           inputMode: field === "dayPeriod" ? undefined : "numeric",
           contentEditable: editable ? "true" : undefined,
-          spellcheck: editable ? "false" : undefined,
+          // The spread writes the reflected property, where "false" would coerce to true.
+          autocapitalize: "none",
+          spellcheck: false,
           ...handlersFor(scope, index),
         };
       },

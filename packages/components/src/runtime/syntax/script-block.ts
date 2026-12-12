@@ -23,11 +23,27 @@ export interface ScriptCall {
   readonly name: string;
   readonly factory: string;
   readonly args: string;
+  /** `export const` in the script: the SFC hands this machine's controller to its host. */
+  readonly exported?: boolean;
 }
 
 export interface ScriptConsume {
   readonly name: string;
   readonly handle: string;
+}
+
+/** One declared SFC prop: name, plus its interface type text when known. */
+export interface PropFieldDecl {
+  readonly name: string;
+  readonly type?: string;
+}
+
+/** A `const x = props<Props>({...})` declaration: the SFC's own props. */
+export interface PropsDecl {
+  readonly name: string;
+  readonly typeName?: string;
+  readonly fields: readonly PropFieldDecl[];
+  readonly defaultsSource: string;
 }
 
 export interface StrippedScript {
@@ -37,6 +53,10 @@ export interface StrippedScript {
   readonly bindings: readonly string[];
   /** The parsed machine-factory calls, including multi-line args. */
   readonly calls: readonly ScriptCall[];
+  /** Factory calls from non-controller imports (`ui({...})` bags): plain bindings, never bridged. */
+  readonly plainCalls: readonly ScriptCall[];
+  /** The `const x = props<Props>({...})` declaration, when present. */
+  readonly propsDecl?: PropsDecl;
   /** `consume(handle)` ancestor lookups the template may reference. */
   readonly consumes: readonly ScriptConsume[];
   /** Value import specifiers, wired into template scope. Type imports never are. */
@@ -72,7 +92,7 @@ function importNames(statement: string): readonly string[] {
 const IMPORT_START = /^import(?:\s|\{|\*)/;
 const TYPE_START = /^(?:export\s+)?(?:type|interface)\b/;
 const MACHINE_CALL_START =
-  /^(?:export\s+)?const\s+([A-Za-z_$][\w$]*)\s*=\s*([A-Za-z_$][\w$]*)\s*\(/;
+  /^(export\s+)?const\s+([A-Za-z_$][\w$]*)\s*=\s*([A-Za-z_$][\w$]*)\s*\(/;
 
 /** Find the matching `)` for the `(` at `openParen`, skipping strings and comments. */
 function matchParen(source: string, openParen: number): number {
@@ -144,17 +164,115 @@ function scanStatementEnd(source: string, start: number): number {
   return end;
 }
 
+/** Member types of `interface <typeName> { ... }` in the script body. */
+function interfaceFields(body: string, typeName: string): PropFieldDecl[] {
+  const head = new RegExp(`interface\\s+${typeName}\\b`).exec(body);
+  if (head === null) return [];
+  const open = body.indexOf("{", head.index + head[0].length);
+  if (open < 0) return [];
+  let depth = 0;
+  let close = -1;
+  for (let i = open; i < body.length; i++) {
+    const c = body[i]!;
+    if (c === '"' || c === "'" || c === "`") {
+      i = skipQuoted(body, i, body.length) - 1;
+      continue;
+    }
+    if (c === "{") depth++;
+    else if (c === "}") {
+      depth--;
+      if (depth === 0) {
+        close = i;
+        break;
+      }
+    }
+  }
+  if (close < 0) return [];
+  const inner = body.slice(open + 1, close);
+  const members: string[] = [];
+  let segStart = 0;
+  for (let i = 0; i < inner.length; i++) {
+    const c = inner[i]!;
+    if (c === '"' || c === "'" || c === "`") {
+      i = skipQuoted(inner, i, inner.length) - 1;
+      continue;
+    }
+    if (c === "{" || c === "[" || c === "(") depth++;
+    else if (c === "}" || c === "]" || c === ")") depth--;
+    else if ((c === ";" || c === "\n") && depth === 0) {
+      members.push(inner.slice(segStart, i));
+      segStart = i + 1;
+    }
+  }
+  members.push(inner.slice(segStart));
+  const fields: PropFieldDecl[] = [];
+  for (const line of members) {
+    const m = /^\s*(?:readonly\s+)?([A-Za-z_$][\w$]*)\?*\s*:\s*(.+?)\s*$/.exec(line);
+    if (m !== null) fields.push({ name: m[1]!, type: m[2]!.trim() });
+  }
+  return fields;
+}
+
+/** Top-level keys of a defaults object literal, types inferred from kinds. */
+function defaultsFields(source: string): PropFieldDecl[] {
+  const fields: PropFieldDecl[] = [];
+  let depth = 0;
+  let segStart = -1;
+  const flush = (end: number): void => {
+    const seg = source.slice(segStart, end).trim();
+    if (seg === "") return;
+    const colon = seg.indexOf(":");
+    const key = (colon >= 0 ? seg.slice(0, colon) : seg).trim().replace(/^["']|["']$/g, "");
+    if (!/^[A-Za-z_$][\w$]*$/.test(key)) return;
+    const value = colon >= 0 ? seg.slice(colon + 1).trim() : "";
+    const type = value.startsWith('"') || value.startsWith("'") || value.startsWith("`")
+      ? "string"
+      : /^-?[\d.]/.test(value)
+        ? "number"
+        : value.startsWith("true") || value.startsWith("false")
+          ? "boolean"
+          : value.startsWith("[")
+            ? (value.trimStart().startsWith("[{") ? "object[]" : "string[]")
+            : value.startsWith("{")
+              ? "object"
+              : undefined;
+    fields.push(type === undefined ? { name: key } : { name: key, type });
+  };
+  for (let i = 0; i < source.length; i++) {
+    const c = source[i]!;
+    if (c === '"' || c === "'" || c === "`") {
+      i = skipQuoted(source, i, source.length) - 1;
+      continue;
+    }
+    if (c === "{" || c === "[" || c === "(") {
+      depth++;
+      if (depth === 2 && segStart < 0) segStart = i;
+      if (depth === 1) segStart = i + 1;
+    } else if (c === "}" || c === "]" || c === ")") {
+      if (depth === 1) flush(i);
+      depth--;
+    } else if (c === "," && depth === 1) {
+      flush(i);
+      segStart = i + 1;
+    }
+  }
+  return fields;
+}
+
 /** Strip a script body to what the checker sees. */
 export function stripScript(body: string): StrippedScript {
   const kept: string[] = [];
   const bindings: string[] = [];
   const imports: string[] = [];
   const calls: ScriptCall[] = [];
+  const plainCalls: ScriptCall[] = [];
+  const importSources = new Map<string, string>();
   const consumes: ScriptConsume[] = [];
   const stripped: string[] = [];
   const len = body.length;
   let pos = 0;
 
+  let pendingProps: { name: string; typeName?: string; defaultsSource: string } | undefined;
   while (pos < len) {
     const lineStart = pos;
     while (
@@ -191,14 +309,48 @@ export function stripScript(body: string): StrippedScript {
       const stmtEnd = scanStatementEnd(body, pos);
       const statement = body.slice(lineStart, stmtEnd);
       kept.push(statement);
-      if (IMPORT_START.test(rest)) imports.push(...importNames(statement));
+      if (IMPORT_START.test(rest)) {
+        const specifier = /from\s*["']([^"']+)["']/.exec(statement)?.[1];
+        for (const imported of importNames(statement)) {
+          imports.push(imported);
+          if (specifier !== undefined) importSources.set(imported, specifier);
+        }
+      }
       pos = stmtEnd < len && body[stmtEnd] === "\n" ? stmtEnd + 1 : stmtEnd;
       continue;
     }
+    const propsMatch =
+      /^const\s+([A-Za-z_$][\w$]*)\s*=\s*props\s*(?:<([^>]*)>)?\s*\(/.exec(rest);
+    if (propsMatch !== null) {
+      const openParen = pos + propsMatch[0].length - 1;
+      const closeParen = matchParen(body, openParen);
+      if (closeParen >= 0) {
+        const nl = body.indexOf("\n", closeParen);
+        const lineEnd = nl < 0 ? len : nl;
+        const tail = body.slice(closeParen + 1, lineEnd).trim();
+        if (tail === "" || tail === ";" || tail.startsWith("//")) {
+          kept.push(body.slice(lineStart, lineEnd));
+          bindings.push(propsMatch[1]!);
+          if (pendingProps === undefined) {
+            const typeText = propsMatch[2]?.trim();
+            pendingProps = {
+              name: propsMatch[1]!,
+              typeName:
+                typeText !== undefined && /^[A-Za-z_$][\w$]*$/.test(typeText)
+                  ? typeText
+                  : undefined,
+              defaultsSource: body.slice(openParen + 1, closeParen).trim() || "{}",
+            };
+          }
+          pos = nl < 0 ? len : nl + 1;
+          continue;
+        }
+      }
+    }
     const callMatch = MACHINE_CALL_START.exec(rest);
     if (callMatch !== null) {
-      const name = callMatch[1] ?? "";
-      const factory = callMatch[2] ?? "";
+      const name = callMatch[2] ?? "";
+      const factory = callMatch[3] ?? "";
       const openParen = pos + callMatch[0].length - 1;
       const closeParen = matchParen(body, openParen);
       if (closeParen >= 0) {
@@ -216,11 +368,24 @@ export function stripScript(body: string): StrippedScript {
           } else {
             kept.push(body.slice(lineStart, lineEnd));
             bindings.push(name);
-            calls.push({
+            // A factory is a machine factory unless its import is a style
+            // package (`ui`, primitives, icons): machine presentations are
+            // imported from relative paths and from `@spinjs/components`
+            // package subpaths alike, so bridging must not key on those.
+            // Style factories stay plain bindings — bridging them calls
+            // `.attach` on a style bag.
+            const specifier = importSources.get(factory);
+            const isMachine =
+              specifier === undefined ||
+              !/(?:^|\/)(styles|primitives|icons)$/.test(specifier);
+            const record = {
               name,
               factory,
               args: body.slice(openParen + 1, closeParen).trim(),
-            });
+              exported: callMatch[1] !== undefined,
+            };
+            if (isMachine) calls.push(record);
+            else plainCalls.push(record);
           }
           pos = nl < 0 ? len : nl + 1;
           continue;
@@ -233,7 +398,26 @@ export function stripScript(body: string): StrippedScript {
     pos = nl < 0 ? len : nl + 1;
   }
 
-  return { module: kept.join("\n"), bindings, calls, consumes, imports, stripped };
+  let propsDecl: PropsDecl | undefined;
+  if (pendingProps !== undefined) {
+    const fromDefaults = defaultsFields(pendingProps.defaultsSource);
+    const fromInterface = pendingProps.typeName !== undefined
+      ? interfaceFields(body, pendingProps.typeName)
+      : [];
+    const fields = fromInterface.length > 0
+      ? [
+        ...fromInterface,
+        ...fromDefaults.filter((f) => !fromInterface.some((x) => x.name === f.name)),
+      ]
+      : fromDefaults;
+    propsDecl = {
+      name: pendingProps.name,
+      typeName: pendingProps.typeName,
+      fields,
+      defaultsSource: pendingProps.defaultsSource,
+    };
+  }
+  return { module: kept.join("\n"), bindings, calls, plainCalls, propsDecl, consumes, imports, stripped };
 }
 
 /** Extract the script block from markup source, if it has one. */

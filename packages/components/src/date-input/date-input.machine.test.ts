@@ -280,3 +280,47 @@ test("Given an authored value prop / When it changes / Then the machine alternat
   deepStrictEqual(h.api.valueAsString, "2024-03-10", "the authored seed lands");
   h.dispose();
 });
+
+test("Given the rendered segments / When bagged / Then ids are unique and separators stay decorative", () => {
+  const h = harness();
+  const views = h.api.getSegments();
+  const bags = views.map((view) =>
+    h.api.Segment(view.fieldIndex) as Record<string, unknown>
+  );
+  const ids = bags.flatMap((bag) => typeof bag["id"] === "string" ? [bag["id"]] : []);
+  deepStrictEqual(ids.length, 3, "only the editable date segments have DOM ids");
+  deepStrictEqual(new Set(ids).size, 3, "each editable date segment has a distinct focus target");
+  const separators = bags.filter((_, index) => views[index]?.field === null);
+  deepStrictEqual(
+    separators.map((bag) => bag["data-state"]),
+    ["separator", "separator"],
+    "both literals are separators",
+  );
+  deepStrictEqual(
+    separators.map((bag) => bag["aria-hidden"]),
+    ["true", "true"],
+    "separators are hidden from readers",
+  );
+  const editable = bags.filter((_, index) => views[index]?.field !== null);
+  deepStrictEqual(
+    editable.map((bag) => bag["role"]),
+    ["spinbutton", "spinbutton", "spinbutton"],
+    "month, day, and year stay editable spinbuttons",
+  );
+  deepStrictEqual(
+    editable.map((bag) => bag["contentEditable"]),
+    ["true", "true", "true"],
+    "every date part is an editable surface",
+  );
+  deepStrictEqual(
+    editable.map((bag) => bag["spellcheck"]),
+    [false, false, false],
+    "fixed date parts never spellcheck",
+  );
+  deepStrictEqual(
+    editable.map((bag) => bag["autocapitalize"]),
+    ["none", "none", "none"],
+    "fixed date parts never autocapitalize",
+  );
+  h.dispose();
+});

@@ -44,13 +44,8 @@ const s = carousel({
     })}></div>
   </div>
 
-  <div {...s.Control({ base: ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], paddingTop: tokens.spacing[4] }) })}>
-    <button {...s.PrevTrigger({
-      base: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })),
-      disabled: ui({ cursor: "not-allowed" }),
-      focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
-    })}>‹</button>
-    <div {...s.IndicatorGroup({ base: ui({ display: "flex", flex: 1, alignItems: "center", justifyContent: "center", gap: tokens.spacing[1] }) })}>
+  <div {...s.Control({ base: ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1], paddingTop: tokens.spacing[3] }) })}>
+    <div {...s.IndicatorGroup({ base: ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[1] }) })}>
       <template for={s.getItemIndexes()} as={row} key={row.value}>
         <button {...s.Indicator(row, {
           base: `${button({ tone: "bare" })} ${ui({ flexShrink: 0, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], color: tokens.color.text_muted, transitionProperty: "all", states: { hover: { borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border } } })}`,
@@ -59,19 +54,30 @@ const s = carousel({
         })}>{row.label}</button>
       </template>
     </div>
-    <button {...s.AutoplayTrigger({
-      base: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })),
-      disabled: ui({ cursor: "not-allowed" }),
-      playing: ui({ color: tokens.color.primary }),
-      focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
-    })}>▶</button>
-    <template for={s.getProgressRows()} as={row} key={row.value}>
-      <span {...s.ProgressText({ base: ui({ textStyle: "caption", color: tokens.color.text_muted }) })}>{row.value}</span>
-    </template>
-    <button {...s.NextTrigger({
-      base: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })),
-      disabled: ui({ cursor: "not-allowed" }),
-      focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
-    })}>›</button>
+    <div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "between", gap: tokens.spacing[1] })}>
+      <div class={ui({ display: "flex", alignItems: "center" })}>
+      <button {...s.PrevTrigger({
+        base: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })),
+        disabled: ui({ cursor: "not-allowed" }),
+        focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
+      })}>‹</button>
+      </div>
+      <div class={ui({ display: "flex", alignItems: "center", justifyContent: "end", gap: tokens.spacing[1] })}>
+      <button {...s.AutoplayTrigger({
+        base: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })),
+        disabled: ui({ cursor: "not-allowed" }),
+        playing: ui({ color: tokens.color.primary }),
+        focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
+      })}>▶</button>
+      <template for={s.getProgressRows()} as={row} key={row.value}>
+        <span {...s.ProgressText({ base: ui({ textStyle: "caption", color: tokens.color.text_muted, whiteSpace: "nowrap" }) })}>{row.value}</span>
+      </template>
+      <button {...s.NextTrigger({
+        base: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })),
+        disabled: ui({ cursor: "not-allowed" }),
+        focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
+      })}>›</button>
+      </div>
+    </div>
   </div>
 </div>

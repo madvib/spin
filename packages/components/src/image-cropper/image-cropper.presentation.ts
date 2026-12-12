@@ -1,4 +1,6 @@
 import {
+  attrParsers,
+  coerceAttrValue,
   type ApiOf,
   ariaBusy,
   ariaDescription,
@@ -96,6 +98,19 @@ const HANDLES: readonly CropHandle[] = [
   "sw",
   "w",
 ];
+
+/** The resize cursor each grip promises: edges pull along their axis,
+ * corners along their diagonal. */
+const HANDLE_CURSOR: Record<CropHandle, string> = {
+  nw: "nwse-resize",
+  n: "ns-resize",
+  ne: "nesw-resize",
+  e: "ew-resize",
+  se: "nwse-resize",
+  s: "ns-resize",
+  sw: "nesw-resize",
+  w: "ew-resize",
+};
 
 /** The edge point each grip centers on, as selection-relative offsets. */
 const HANDLE_OFFSET: Record<CropHandle, { left: string; top: string }> = {
@@ -241,6 +256,24 @@ const onSelectionKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
 
 export const def = {
   name: "image-cropper",
+  elementProps: {
+    alt: coerceAttrValue,
+    aspectRatio: coerceAttrValue,
+    cropShape: coerceAttrValue,
+    defaultFlip: coerceAttrValue,
+    dir: coerceAttrValue,
+    disabled: attrParsers.bool,
+    fixedCropArea: attrParsers.bool,
+    flip: coerceAttrValue,
+    maxHeight: coerceAttrValue,
+    maxWidth: coerceAttrValue,
+    minHeight: coerceAttrValue,
+    minWidth: coerceAttrValue,
+    rotation: attrParsers.int,
+    src: coerceAttrValue,
+    zoom: attrParsers.int,
+    zoomStep: attrParsers.int,
+  },
   machine: (args: ImageCropperArgs, authored) =>
     imageCropperMachine(args, authored),
   start: "idle",
@@ -287,6 +320,13 @@ export const def = {
         const disabled = scope.context.disabled;
         return {
           role: "presentation",
+          style: {
+            cursor: disabled
+              ? "default"
+              : scope.state === "panning"
+              ? "grabbing"
+              : "grab",
+          },
           "data-measured": dataAttr(measured),
           // Mount measurement: the guards refuse every gesture without a
           // rect, and nothing presses before the user does. The resize
@@ -404,7 +444,9 @@ export const def = {
           role: "presentation",
           alt: alt.length > 0 ? alt : "",
           ...ariaHidden("true"),
-          draggable: "false",
+          // Boolean false, not the string: the bag applies `draggable` as
+          // the reflected property, where "false" reads as present/true.
+          draggable: false,
           src: src.length > 0 ? src : undefined,
           style: {
             transform:
@@ -464,6 +506,7 @@ export const def = {
             top: `${ctx.crop.y}px`,
             width: `${ctx.crop.width}px`,
             height: `${ctx.crop.height}px`,
+            cursor: ctx.fixedCropArea ? "default" : "move",
           },
           // The crop drag is the selection's own gesture: the press stops
           // there, so the viewport's pan never arms behind it.
@@ -523,6 +566,10 @@ export const def = {
           ...ariaHidden("true"),
           "data-position": slots.position,
           "data-disabled": dataAttr(fixed),
+          // A grip is a pointer resize, never a native drag: `draggable`
+          // stays false (boolean — see the image part) so the platform's
+          // drag ghost cannot steal the press.
+          draggable: false,
           style: {
             // The grip sits on its edge point: the offset centers the
             // 12px box on the selection's border, the way the selection
@@ -530,6 +577,7 @@ export const def = {
             left: at.left,
             top: at.top,
             translate: "-50% -50%",
+            cursor: fixed ? "default" : HANDLE_CURSOR[slots.position],
           },
           // The resize is the handle's own gesture: the press stops there,
           // so the selection's drag never arms behind it — and the moves

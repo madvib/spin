@@ -1,4 +1,5 @@
 import {
+  coerceAttrValue,
   type ApiOf,
   type ComponentDef,
   defineComponent,
@@ -16,6 +17,12 @@ type ScopeLike = ViewFor<AvatarContext, AvatarEvents, AvatarState>;
 
 export const def = {
   name: "avatar",
+  elementProps: {
+    defaultSrc: coerceAttrValue,
+    fallback: coerceAttrValue,
+    label: coerceAttrValue,
+    src: coerceAttrValue,
+  },
   machine: (args: AvatarArgs, authored) => avatarMachine(args, authored),
   start: "loading",
   parts: {

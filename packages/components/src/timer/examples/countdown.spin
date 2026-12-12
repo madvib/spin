@@ -14,7 +14,7 @@ const machine = timer({
   <span
    class={ui({ marginBottom: tokens.spacing[2], textStyle: "label", color: tokens.color.semantic.error })}>Flash Sale Ends In</span>
   <div
-   class={`stat-value ${ui({ display: "flex", alignItems: "start", gap: tokens.spacing[2], fontVariantNumeric: "tabular-nums" })}`}>
+   class={ui({ display: "flex", alignItems: "start", gap: tokens.spacing[2], textStyle: "title", fontVariantNumeric: "tabular-nums" })}>
    <template for={machine.getUnits()} as={unit} key={unit.type}>
     <div class={ui({ display: "flex", alignItems: "start", gap: tokens.spacing[2] })}>
      <div {...machine.Item({ type: unit.type }, {

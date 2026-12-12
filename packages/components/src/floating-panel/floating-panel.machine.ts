@@ -22,6 +22,7 @@ import {
   resizeStart,
   restore,
   restoreResizeGeometry,
+  setBoundary,
   setSize,
 } from "./floating-panel.transitions.ts";
 
@@ -56,6 +57,7 @@ export function floatingPanel(
     },
     on: {
       "SIZE.SET": { assign: setSize },
+      "BOUNDARY.SET": { assign: setBoundary },
       "MINIMIZE": [{ assign: minimize }],
       "MAXIMIZE": [{ assign: maximize }],
       "RESTORE": [{ assign: restore }],

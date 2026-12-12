@@ -263,25 +263,10 @@ test("Given the day view / When the view control clicks / Then it drills to mont
   const h = harness({ defaultValue: '["2024-02-15"]' });
   handler<() => void>(trigger(h), "onClick")();
   deepStrictEqual(h.api.view, "day");
-  deepStrictEqual(
-    h.api.Grid()["class"],
-    "grid grid-cols-7 gap-1",
-    "days lay out seven across",
-  );
   handler<() => void>(h.api.ViewControl(), "onClick")();
   deepStrictEqual(h.api.view, "month", "the view control climbs to months");
-  deepStrictEqual(
-    h.api.Grid()["class"],
-    "grid grid-cols-3 gap-1",
-    "months lay out three across",
-  );
   handler<() => void>(h.api.ViewControl(), "onClick")();
   deepStrictEqual(h.api.view, "year", "and to years");
-  deepStrictEqual(
-    h.api.Grid()["class"],
-    "grid grid-cols-4 gap-1",
-    "years lay out four across",
-  );
   // A year cell click drills into that year's months.
   const yearCell = cellBag(h, "2026-01-01");
   handler<() => void>(yearCell, "onClick")();

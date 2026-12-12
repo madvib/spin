@@ -1,4 +1,6 @@
 import {
+  attrParsers,
+  coerceAttrValue,
   type ApiOf,
   ariaControls,
   ariaLabelledBy,
@@ -48,6 +50,16 @@ const neighbor = (
 
 export const def = {
   name: "tabs",
+  elementProps: {
+    activationMode: coerceAttrValue,
+    composite: attrParsers.bool,
+    defaultValue: coerceAttrValue,
+    deselectable: attrParsers.bool,
+    items: attrParsers["object[]"],
+    loopFocus: attrParsers.bool,
+    orientation: coerceAttrValue,
+    value: coerceAttrValue,
+  },
   machine: (args: TabsArgs, authored) => tabsMachine(args, authored),
   start: "idle",
   parts: {

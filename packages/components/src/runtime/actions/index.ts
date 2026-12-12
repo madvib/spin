@@ -128,30 +128,33 @@ export const dismissable: ElementAction<DismissableParam | undefined> = createAc
 // ---------------------------------------------------------------------------
 
 export interface AutoplayParam {
-  /** Ticks are how the machine advances; the action owns only the clock. */
-  onTick?: () => void;
+  /** The tick number starts at 1 each time the clock starts or changes pace. */
+  onTick?: (tick: number) => void;
   interval?: number;
   enabled?: boolean;
 }
 
 export const autoplay: ElementAction<AutoplayParam | undefined> = createAction((_node, param) => {
+  let current: AutoplayParam | undefined;
+  let interval = 0;
   let timer: ReturnType<typeof setInterval> | undefined;
   const clear = (): void => {
-    if (timer !== undefined) clearInterval(timer as unknown as number);
+    clearInterval(timer);
     timer = undefined;
   };
-  const start = (interval: number): void => {
+  const update = (next: AutoplayParam | undefined): void => {
+    current = next;
+    const pace = next === undefined || next.enabled === false ? 0 : next.interval ?? 3000;
+    if (pace === interval) return;
     clear();
-    if (interval > 0) timer = setInterval(() => param?.onTick?.(), interval);
+    interval = pace;
+    if (interval > 0) {
+      let tick = 0;
+      timer = setInterval(() => current?.onTick?.(++tick), interval);
+    }
   };
-  if (param?.enabled !== false) start(param?.interval ?? 3000);
-  return {
-    update: (next) => {
-      if (next?.enabled === false) clear();
-      else start(next?.interval ?? 3000);
-    },
-    destroy: clear,
-  };
+  update(param);
+  return { update, destroy: clear };
 });
 
 // ---------------------------------------------------------------------------

@@ -1,4 +1,6 @@
 import {
+  attrParsers,
+  coerceAttrValue,
   type ApiOf,
   ariaControls,
   ariaHidden,
@@ -441,6 +443,35 @@ const itemStateOf = (
 /** The component's public state: the names the markup may key on. */
 export const def = {
   name: "combobox",
+  elementProps: {
+    allowCustomValue: attrParsers.bool,
+    alwaysSubmitOnEnter: attrParsers.bool,
+    clearTriggerLabel: coerceAttrValue,
+    closeOnSelect: attrParsers.bool,
+    composite: attrParsers.bool,
+    defaultOpenOnChange: attrParsers.bool,
+    dir: coerceAttrValue,
+    disabled: attrParsers.bool,
+    form: coerceAttrValue,
+    highlightedValue: coerceAttrValue,
+    inputBehavior: coerceAttrValue,
+    inputValue: coerceAttrValue,
+    invalid: attrParsers.bool,
+    items: attrParsers["object[]"],
+    loopFocus: attrParsers.bool,
+    multiple: attrParsers.bool,
+    name: coerceAttrValue,
+    openOnChange: attrParsers.bool,
+    openOnClick: attrParsers.bool,
+    openOnKeyPress: attrParsers.bool,
+    placeholder: coerceAttrValue,
+    placement: coerceAttrValue,
+    readOnly: attrParsers.bool,
+    required: attrParsers.bool,
+    selectionBehavior: coerceAttrValue,
+    triggerLabel: coerceAttrValue,
+    value: coerceAttrValue,
+  },
   machine: (props, authored) =>
     comboboxMachine(props as ComboboxArgs, authored),
   start: (

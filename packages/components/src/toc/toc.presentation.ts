@@ -1,4 +1,6 @@
 import {
+  attrParsers,
+  coerceAttrValue,
   type ApiOf,
   ariaLabelledBy,
   type ComponentDef,
@@ -39,6 +41,15 @@ const neighbor = (
 
 export const def = {
   name: "toc",
+  elementProps: {
+    activeIds: coerceAttrValue,
+    autoScroll: attrParsers.bool,
+    defaultActiveIds: coerceAttrValue,
+    items: attrParsers["object[]"],
+    multiple: attrParsers.bool,
+    rootMargin: coerceAttrValue,
+    scrollBehavior: coerceAttrValue,
+  },
   machine: (args: TocArgs, authored: (name: string) => boolean) =>
     tocMachine(args, authored),
   start: "idle",
@@ -91,6 +102,7 @@ export const def = {
         const row = scope.slot;
         const st = itemState(scope.context, row);
         return {
+          id: scope.id("item", row.value),
           "data-value": row.value,
           "data-depth": String(row.depth),
           "data-active": st.active ? "" : undefined,

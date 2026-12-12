@@ -1,4 +1,6 @@
 import {
+  attrParsers,
+  coerceAttrValue,
   type ApiOf,
   ariaDisabled,
   ariaLabelledBy,
@@ -148,6 +150,17 @@ const deleteHandlerFor = (
 
 export const def = {
   name: "file-upload",
+  elementProps: {
+    accept: coerceAttrValue,
+    defaultDisabled: attrParsers.bool,
+    directory: attrParsers.bool,
+    disabled: attrParsers.bool,
+    maxFiles: attrParsers.int,
+    maxSize: attrParsers.int,
+    minSize: attrParsers.int,
+    multiple: attrParsers.bool,
+    value: coerceAttrValue,
+  },
   machine: (props, authored) =>
     fileUploadMachine(props as FileUploadArgs, authored),
   parts: {

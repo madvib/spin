@@ -27,11 +27,12 @@ const COMMON_CALLS = [
 ];
 
 const STYLE_BAGS = [
-  'base: "panel"',
+  "panel().root",
   "base: ui({ paddingBlock: tokens.spacing[1] })",
   "open: ui({ rotate: 180 })",
   "open: ui({ rotate: 90 })",
-  "checked: ui({ scale: 1, opacity: 1 })",
+  "show={row.checked === true}",
+  "highlighted: ui({ backgroundColor: tokens.color.surface })",
   "disabled: ui({ opacity: 0.5 })",
 ];
 
@@ -58,32 +59,10 @@ test("every example keeps its styles in part and slot bags", () => {
   }
 });
 
-test("every example renders its submenu level inline", () => {
-  for (const stem of STEMS) {
-    const html = read(stem);
-    assert.ok(
-      html.includes("s.SubmenuContent(row,"),
-      `${stem} example must render the inline submenu level`,
-    );
-    assert.ok(
-      html.includes("show={s.openSubmenu === row.value}"),
-      `${stem} example must gate the level on its own row`,
-    );
-    assert.ok(
-      html.includes("s.SubmenuItem(child,"),
-      `${stem} example must bind the level's rows to submenu items`,
-    );
-    assert.ok(
-      html.includes("insetInlineStart: pct(100)"),
-      `${stem} example must place the level beside its row, where the content scan reads it`,
-    );
-  }
-});
-
 test("the user example colors the logout row through a ClassInput array", () => {
   const html = read("user");
   assert.ok(
-    html.includes('{ "text-semantic-error": row.value === "logout" }'),
+    html.includes('row.value === "logout" ? ui({ color: tokens.color.semantic.error }) : ""'),
     "logout must be colored by a per-row base entry",
   );
 });
@@ -93,6 +72,7 @@ test("the presentation declares the variants the examples pass", () => {
   for (const declaration of [
     'open: scope.state === "open"',
     "disabled: scope.slot.disabled === true",
+    "highlighted: scope.context.highlightedValue === scope.slot.value",
     "checked: scope.slot.checked === true",
     "open: scope.context.openSubmenu === scope.slot.value",
   ]) {

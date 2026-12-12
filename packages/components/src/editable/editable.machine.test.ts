@@ -296,6 +296,23 @@ test("Given a previewing field / When the preview is activated / Then each activ
   deepStrictEqual(none.state(), "preview", "a none-mode field never opens from the preview");
 });
 
+test("Given a previewing field / When a mode is live / Then the inactive part is hidden and the live one is not", () => {
+  const h = mount({ defaultValue: "Ada", activationMode: "dblclick" });
+  deepStrictEqual(h.bag("input")["hidden"], true, "the input starts hidden");
+  deepStrictEqual(h.bag("preview")["hidden"], undefined, "the preview starts shown");
+  h.activatePreview("dblclick");
+  deepStrictEqual(h.state(), "edit", "the double click opens the field");
+  deepStrictEqual(h.bag("preview")["hidden"], true, "the preview hides while editing");
+  deepStrictEqual(h.bag("input")["hidden"], undefined, "the input shows while editing");
+  h.press("Enter");
+  deepStrictEqual(h.state(), "preview", "Enter commits back to the preview");
+  deepStrictEqual(h.bag("input")["hidden"], true, "and the input hides again");
+
+  const stacked = mount({ defaultValue: "Ada", autoResize: true, defaultEdit: true });
+  deepStrictEqual(stacked.bag("preview")["hidden"], undefined, "the auto-resize stack keeps its sizing preview present");
+  deepStrictEqual(stacked.bag("input")["hidden"], undefined, "and its input present while editing");
+});
+
 test("Given a previewing field / When the preview takes a key / Then Enter and Space open it", () => {
   const h = mount({ defaultValue: "Ada" });
   handler<(event: KeyboardEvent) => void>(h.bag("preview"), "onKeydown")(keydown("Enter"));

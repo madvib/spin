@@ -38,12 +38,12 @@ export function bindActionProps(
   el: Element,
   read: () => Record<string, unknown>,
 ): void {
-  let last: Record<string, unknown> = {};
+  const last: Record<string, unknown> = Object.create(null);
   effect(() => {
     const props = read();
     for (const name of Object.keys(last)) {
-      if (!(name in props) && !name.startsWith("on")) {
-        if (isAriaIdrefAttribute(name)) continue;
+      if (!(name in props)) {
+        delete last[name];
         el.removeAttribute(name);
       }
     }
@@ -55,6 +55,7 @@ export function bindActionProps(
       // would otherwise skip and leave stale text. Same-value assignment
       // is caret-safe.
       if (!ASSIGNABLE.has(name) && Object.is(value, last[name])) continue;
+      last[name] = value;
       if (ASSIGNABLE.has(name)) {
         (el as unknown as Record<string, unknown>)[name] = value;
       } else if (
@@ -74,7 +75,6 @@ export function bindActionProps(
         el.setAttribute(name, String(value));
       }
     }
-    last = props;
     syncAriaRefs(el, props, hostOfPart(el));
   });
 }
@@ -91,7 +91,8 @@ export function bindSpread(
   el: Element,
   read: () => Record<string, unknown>,
 ): () => void {
-  let last: Record<string, unknown> = {};
+  // Diff against applied values: getters on an old bag can read new state.
+  const last: Record<string, unknown> = Object.create(null);
   const attached = new Map<string, EventListener>();
   // The most recent bag, published for action param thunks to read through
   // a tracked signal — that is what makes `update` fire on machine moves.
@@ -102,11 +103,8 @@ export function bindSpread(
   effect(() => {
     const props = read();
     for (const name of Object.keys(last)) {
-      // `use:name` entries are directives the attach pass below owns, so this
-      // pass neither writes nor removes them as attributes.
-      const directive = name.startsWith("use:");
-      if (!(name in props) && !name.startsWith("on") && !directive) {
-        if (isAriaIdrefAttribute(name)) continue;
+      if (!(name in props) && !name.startsWith("on")) {
+        delete last[name];
         if (name === "class" && ownsClass) {
           ownsClass = false;
           if (hostClass === "") el.removeAttribute("class");
@@ -141,6 +139,7 @@ export function bindSpread(
       if (name.startsWith("use:")) continue;
       if (isAriaIdrefAttribute(name)) continue;
       if (Object.is(value, last[name])) continue;
+      last[name] = value;
       if (name === "class") {
         ownsClass = true;
         const incoming = typeof value === "string" ? value : "";
@@ -180,7 +179,6 @@ export function bindSpread(
         attached.delete(type);
       }
     }
-    last = props;
     syncAriaRefs(el, props, hostOfPart(el));
     // Publish for action param thunks (see the attach pass below).
     latest(props);

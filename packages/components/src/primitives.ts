@@ -33,4 +33,3 @@ export { stat } from "@spinjs/primitives";
 export { swatch } from "@spinjs/primitives";
 export { switchInput } from "@spinjs/primitives";
 export { table } from "@spinjs/primitives";
-export { tooltip } from "@spinjs/primitives";

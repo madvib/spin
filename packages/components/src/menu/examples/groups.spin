@@ -1,7 +1,7 @@
 <script lang="ts">
 import { icon } from "spin/icons";
-import { button } from "@spinjs/components/primitives";
-import { pct, ui } from "@spinjs/components/styles";
+import { button, panel } from "@spinjs/components/primitives";
+import { min, pct, rem, sub, ui, vw } from "@spinjs/components/styles";
 import { tokens } from "spin/tokens";
 import { menu } from "../menu.presentation.ts";
 
@@ -38,8 +38,8 @@ const s = menu({
         })}><span class={`${icon("chevron-down", { size: "sm" })} ${ui({ display: "inline-block", width: tokens.spacing[3], height: tokens.spacing[3], textStyle: "caption" })}`} aria-hidden="true"></span></span>
     </button>
   </div>
-  <div {...s.Positioner()}>
-    <div {...s.Content({ base: "panel" })}>
+  <div {...s.Positioner({ base: ui({ position: "absolute", zIndex: tokens.z_index.dropdown }) })}>
+    <div {...s.Content({ base: `${panel().root} ${ui({ width: min(tokens.spacing[56], sub(vw(100), rem(2))) })}` })}>
       <template for={s.getBlocks()} as={block} key={block.id}>
         <div {...s.ItemGroup(block, { base: ui({ paddingBlock: tokens.spacing[1] }) })}>
           <span show={block.label !== null}
@@ -47,15 +47,15 @@ const s = menu({
           <template for={s.getRows(block)} as={row} key={row.value}>
             <div
               {...s.Item(row, {
-                base: `${button({ tone: "bare" })} ${ui({ position: "relative", display: "flex", width: "full", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, cursor: "default" })}`,
+                base: ui({ position: "relative", display: "flex", width: "full", alignItems: "center", justifyContent: "start", textAlign: "start", gap: tokens.spacing[2], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body", color: tokens.color.text, transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, cursor: "default" }),
+                highlighted: ui({ backgroundColor: tokens.color.surface }),
                 disabled: ui({ opacity: 0.5 }),
               })}>
-              <span {...s.ItemText(row, { base: ui({ minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }) })}>{row.label}</span>
+              <span {...s.ItemText(row, { base: ui({ minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textAlign: "start" }) })}>{row.label}</span>
               <span {...s.ItemShortcut(row, { base: ui({ flexShrink: 0, textStyle: "caption", color: tokens.color.text_muted }) })}>{row.shortcut}</span>
-              <span aria-hidden="true"
+              <span aria-hidden="true" show={row.checked === true}
                 {...s.ItemIndicator(row, {
-                  base: ui({ flexShrink: 0, color: tokens.color.primary, transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate, scale: 0.5, opacity: 0 }),
-                  checked: ui({ scale: 1, opacity: 1 }),
+                  base: ui({ flexShrink: 0, color: tokens.color.primary }),
                 })}><span class={`${icon("check", { size: "sm" })} ${ui({ display: "inline-block", width: tokens.spacing[3], height: tokens.spacing[3], textStyle: "caption" })}`} aria-hidden="true"></span></span>
               <span aria-hidden="true"
                 {...s.ItemSubmenuIndicator(row, {
@@ -63,7 +63,7 @@ const s = menu({
                   open: ui({ rotate: 90 }),
                 })}><span class={`${icon("chevron-right", { size: "sm" })} ${ui({ display: "inline-block", width: tokens.spacing[3], height: tokens.spacing[3], textStyle: "caption" })}`} aria-hidden="true"></span></span>
               <div
-                {...s.SubmenuContent(row, { base: `panel ${ui({ position: "absolute", insetInlineStart: pct(100), top: 0, marginInlineStart: tokens.spacing[2], minWidth: tokens.spacing[40] })}` })}
+                {...s.SubmenuContent(row, { base: `${panel().root} ${ui({ position: "absolute", zIndex: tokens.z_index.dropdown, insetInlineStart: pct(100), top: 0, marginInlineStart: tokens.spacing[2], minWidth: tokens.spacing[40], maxWidth: sub(vw(100), rem(2)) })}` })}
                 show={s.openSubmenu === row.value}>
                 <template for={s.getSubmenuBlocks(row)} as={sub} key={sub.id}>
                   <div {...s.ItemGroup(sub, { base: ui({ paddingBlock: tokens.spacing[1] }) })}>
@@ -72,15 +72,15 @@ const s = menu({
                     <template for={s.getRows(sub)} as={child} key={child.value}>
                       <div
                         {...s.SubmenuItem(child, {
-                          base: `${button({ tone: "bare" })} ${ui({ position: "relative", display: "flex", width: "full", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, cursor: "default" })}`,
+                          base: ui({ position: "relative", display: "flex", width: "full", alignItems: "center", justifyContent: "start", textAlign: "start", gap: tokens.spacing[2], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body", color: tokens.color.text, transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, cursor: "default" }),
+                          highlighted: ui({ backgroundColor: tokens.color.surface }),
                           disabled: ui({ opacity: 0.5 }),
                         })}>
-                        <span {...s.ItemText(child, { base: ui({ minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }) })}>{child.label}</span>
+                        <span {...s.ItemText(child, { base: ui({ minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textAlign: "start" }) })}>{child.label}</span>
                         <span {...s.ItemShortcut(child, { base: ui({ flexShrink: 0, textStyle: "caption", color: tokens.color.text_muted }) })}>{child.shortcut}</span>
-                        <span aria-hidden="true"
+                        <span aria-hidden="true" show={child.checked === true}
                           {...s.ItemIndicator(child, {
-                            base: ui({ flexShrink: 0, color: tokens.color.primary, transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate, scale: 0.5, opacity: 0 }),
-                            checked: ui({ scale: 1, opacity: 1 }),
+                            base: ui({ flexShrink: 0, color: tokens.color.primary }),
                           })}><span class={`${icon("check", { size: "sm" })} ${ui({ display: "inline-block", width: tokens.spacing[3], height: tokens.spacing[3], textStyle: "caption" })}`} aria-hidden="true"></span></span>
                       </div>
                     </template>

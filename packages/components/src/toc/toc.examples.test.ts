@@ -32,7 +32,7 @@ test("every example declares link deep and active variants", () => {
   for (const stem of STEMS) {
     const html = read(stem);
     const start = html.indexOf("machine.Link(row");
-    const link = html.slice(start, start + 600);
+    const link = html.slice(start, start + 1000);
     assert.ok(link.includes("deep:"), `${stem} link style config must carry the deep variant`);
     assert.ok(link.includes("active:"), `${stem} link style config must carry the active variant`);
   }

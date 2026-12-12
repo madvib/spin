@@ -3,13 +3,18 @@ import { computed, effect, scope, untrack } from "../core/signal.ts";
 import {
   type AnyEvent,
   type ApiOf,
+  type CommandFn,
   type ComponentDef,
   type CustomEventsOf,
+  type DeepReadonly,
   dataAttr,
+  type MachineController,
+  type ReaderValue,
+  type StateOf,
 } from "./define.ts";
 import { focuser, ids, measurer } from "./ids.ts";
-import { coerceAttrValue, isRecord, resolveTwins } from "../props.ts";
-import { attrParsers, type AttributeParser } from "../scope/element.ts";
+import { isRecord, resolveTwins } from "../props.ts";
+import type { AttributeParser } from "../scope/element.ts";
 import type { MachineDef } from "../index.ts";
 import { classOf } from "../directives/bind.ts";
 import type { ClassInput, PartStyleConfig } from "./define.ts";
@@ -151,6 +156,34 @@ function applyContract(
   return { moved, events };
 }
 
+/** Props handed to machine-controller readers: no view, so no host bag. */
+const EMPTY_PROPS: Record<string, unknown> = Object.freeze({});
+
+function isPlainRecord(value: object): boolean {
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
+
+/** A detached, frozen copy of plain data; native payloads pass through. */
+function snapshotValue(value: unknown, seen = new Map<object, unknown>()): unknown {
+  if (value === null || typeof value !== "object") return value;
+  const prior = seen.get(value);
+  if (prior !== undefined) return prior;
+  if (Array.isArray(value)) {
+    const copy: unknown[] = [];
+    seen.set(value, copy);
+    for (const item of value) copy.push(snapshotValue(item, seen));
+    return Object.freeze(copy);
+  }
+  if (!isPlainRecord(value)) return value;
+  const copy: Record<string, unknown> = {};
+  seen.set(value, copy);
+  for (const [key, item] of Object.entries(value)) copy[key] = snapshotValue(item, seen);
+  return Object.freeze(copy);
+}
+
+const DISPOSED_MESSAGE = "[spin] machine instance disposed";
+
 const sameWatch = (a: readonly unknown[], b: readonly unknown[]): boolean =>
   a.length === b.length && a.every((value, index) => value === b[index]);
 
@@ -158,30 +191,81 @@ export type DefinedComponent<
   Api extends object,
   A = unknown,
   Events extends Record<string, CustomEvent> = Record<string, CustomEvent>,
+  Controller extends MachineController = MachineController,
+  ViewCommands extends object = Record<string, (...args: never[]) => unknown>,
+  ElementProps extends object = Record<string, never>,
 > = ((args?: A) => Api) &
-  Omit<MachineDef, "createBridge"> & {
+  Omit<MachineDef, "createBridge" | "commands"> & {
     readonly name: string;
     readonly fields: readonly string[];
+    readonly elementProps: readonly string[];
+    readonly viewCommands: readonly string[];
+    readonly commands: readonly string[];
     readonly attributes?: Readonly<Record<string, AttributeParser>>;
     readonly __events?: Events;
     readonly createBridge: (
       props: () => Record<string, unknown>,
       root: () => Element,
       id: string,
-    ) => { readonly api: Api; dispose(): void };
+    ) => { readonly api: Api; readonly controller: Controller; dispose(): void };
     readonly manifest: {
       readonly parts: readonly string[];
       readonly slots: readonly string[];
       readonly readers: readonly string[];
       readonly methods: readonly string[];
       readonly commands: readonly string[];
+      readonly viewCommands: readonly string[];
       readonly events: readonly string[];
     };
   };
 
-/** The props a defined component's element accepts, all optional. */
+type ElementPropsOf<D> = D extends { readonly elementProps?: infer E }
+  ? NonNullable<E>
+  : Record<string, never>;
+
+type ReadersOf<D> = D extends { readonly readers?: infer R } ? NonNullable<R> : Record<string, never>;
+
+type CommandsOf<D> = D extends { readonly commands?: infer C } ? NonNullable<C> : Record<string, never>;
+
+/** The controller a def's bridge hands out: event sends and machine reads only. */
+export type MachineControllerFor<D> = {
+  readonly state: {
+    readonly [
+      K in keyof ReadersOf<D> & string as ReadersOf<D>[K] extends { readonly view?: true }
+        ? never
+        : K
+    ]: () => DeepReadonly<ReaderValue<ReadersOf<D>[K]>>;
+  } & (ReadersOf<D> extends { readonly state: unknown }
+    ? Record<string, never>
+    : { readonly state: () => StateOf<D> });
+  readonly commands: {
+    readonly [
+      K in keyof CommandsOf<D> & string as CommandsOf<D>[K] extends {
+        readonly view: (...args: never[]) => unknown;
+      } ? never
+      : K
+    ]: CommandFn<CommandsOf<D>[K]>;
+  };
+};
+
+/** The view-verb commands a def installs on its element. */
+export type ViewCommandsOf<D> = {
+  readonly [
+    K in keyof CommandsOf<D> & string as CommandsOf<D>[K] extends {
+      readonly view: (...args: never[]) => unknown;
+    } ? K
+    : never
+  ]: CommandFn<CommandsOf<D>[K]>;
+};
+
+/** The machine controller type for a defined component. */
+export type ControllerFor<D> = D extends DefinedComponent<any, any, any, infer C, any, any> ? C : never;
+
+/** The props a defined component's element accepts: its declared inputs, typed by its factory args. */
 export type SpinElementProps<D> =
-  D extends DefinedComponent<infer _Api, infer A, infer _Events> ? Partial<A & {}> : {};
+  D extends DefinedComponent<any, infer A, any, any, any, infer EP>
+    ? { [K in keyof EP]?: K extends keyof A ? A[K] : unknown }
+    : {};
 
 /** The CustomEvents a defined or controller def's element dispatches. */
 export type SpinElementEvents<D> =
@@ -193,20 +277,10 @@ export type SpinElementEvents<D> =
         : CustomEventsOf<D>
       : CustomEventsOf<D>;
 
-/** The callable members of an api, minus index readers and noun-first part builders. */
+/** The view commands a defined component's element installs; native defs install all theirs. */
 export type SpinElementCommands<D> =
-  D extends DefinedComponent<infer Api extends object, infer _A, infer _E>
-    ? {
-        readonly [
-          K in keyof Api as K extends `get${string}Indexes`
-            ? never
-            : K extends Capitalize<K & string>
-              ? never
-              : Api[K] extends (...args: infer _Args) => unknown
-                ? K
-                : never
-        ]: Api[K];
-      }
+  D extends DefinedComponent<any, any, any, any, infer VC>
+    ? VC
     : D extends { attach(el: Element): infer Api extends object }
       ? {
           readonly [
@@ -224,7 +298,7 @@ export type SpinElementCommands<D> =
 export function defineComponent<const D extends ComponentDef<any, any, any, any, any, any, any>>(
   def: D,
 ): D extends ComponentDef<infer _C, infer _E, infer _P, infer A, infer _S, any, any>
-  ? DefinedComponent<ApiOf<D>, A, CustomEventsOf<D>>
+  ? DefinedComponent<ApiOf<D>, A, CustomEventsOf<D>, MachineControllerFor<D>, ViewCommandsOf<D>, ElementPropsOf<D>>
   : never;
 export function defineComponent<
   C extends object,
@@ -250,7 +324,7 @@ export function defineComponent(
       throw new Error("[spin] bridge needs a root element");
     },
     id: string,
-  ): { readonly api: object; dispose(): void } => {
+  ): { readonly api: object; readonly controller: MachineController; dispose(): void } => {
     if (def.machine === undefined) {
       throw new Error(`[spin] ${def.name} has no machine`);
     }
@@ -411,6 +485,43 @@ export function defineComponent(
           type: string;
         } & Record<string, unknown>,
       );
+    };
+
+    let disposed = false;
+    let controllerCache: MachineController | undefined;
+    const buildController = (): MachineController => {
+      const assertLive = (): void => {
+        if (disposed) throw new Error(DISPOSED_MESSAGE);
+      };
+      const state: Record<string, () => unknown> = {};
+      for (const [name, reader] of Object.entries(def.readers ?? {})) {
+        if (reader.view === true) continue;
+        state[name] = () => {
+          assertLive();
+          const svc = ensureService();
+          return snapshotValue(reader.read(svc.state.context, svc.state.value, EMPTY_PROPS, undefined));
+        };
+      }
+      if (def.readers?.["state"] === undefined) {
+        state["state"] = () => {
+          assertLive();
+          return ensureService().state.value;
+        };
+      }
+      const commands: Record<string, (...args: never[]) => unknown> = {};
+      for (const [name, command] of Object.entries(def.commands)) {
+        if (command.event === undefined) continue;
+        const toEvent = command.event;
+        commands[name] = (...args: readonly unknown[]) => {
+          assertLive();
+          dispatch(
+            toEvent(args, ensureService().state.context, resolveId) as {
+              type: string;
+            } & Record<string, unknown>,
+          );
+        };
+      }
+      return Object.freeze({ state: Object.freeze(state), commands: Object.freeze(commands) });
     };
 
     let api: Record<string, unknown> | undefined;
@@ -680,13 +791,20 @@ export function defineComponent(
       },
     });
 
-    return {
+    const bridge = {
       api: proxy as object,
-      dispose: () => {
+      dispose: (): void => {
+        if (disposed) return;
+        disposed = true;
         service?.stop();
         owner.dispose();
       },
     };
+    Object.defineProperty(bridge, "controller", {
+      enumerable: true,
+      get: () => (controllerCache ??= buildController()),
+    });
+    return bridge as { readonly api: object; readonly controller: MachineController; dispose(): void };
   };
 
   const events: Record<string, { on: string; detail: (change: unknown) => unknown }> = {};
@@ -697,53 +815,26 @@ export function defineComponent(
     };
   }
 
-  const fieldSet = new Set<string>(def.scalars ?? []);
+  // Declared inputs only: registration never writes context (scalars and
+  // machine fields own writes). Callback props keep accessors so a host
+  // assignment lands in the same store, without an attribute parser.
+  const fieldSet = new Set<string>(Object.keys(def.elementProps ?? {}));
   for (const event of Object.values(def.events)) fieldSet.add(event.prop);
-  let probedContext: Record<string, unknown> | undefined;
-  if (def.machine !== undefined) {
-    try {
-      const probed = (
-        def.machine as (
-          args: Record<string, unknown>,
-          authored: (name: string) => boolean,
-        ) => {
-          fields: Record<string, unknown>;
-          initialState: { context: Record<string, unknown> };
-        }
-      )(def.args === undefined ? {} : (def.args({}) as Record<string, unknown>), () => false);
-      for (const key of Object.keys(probed.fields)) fieldSet.add(key);
-      for (const key of Object.keys(probed.initialState.context)) {
-        fieldSet.add(key);
-      }
-      probedContext = probed.initialState.context;
-    } catch {
-      // A machine that needs live props to construct cannot be probed.
-    }
-  }
-
-  const parserFor = (key: string): AttributeParser => {
-    if (key === "items" || key === "rows") return attrParsers["object[]"];
-    const sample = probedContext?.[key];
-    if (typeof sample === "boolean") return attrParsers.bool;
-    if (typeof sample === "number") return attrParsers.int;
-    if (Array.isArray(sample)) {
-      const first = sample.find((item): item is Record<string, unknown> => isRecord(item));
-      if (first !== undefined) return attrParsers["object[]"];
-    }
-    return coerceAttrValue;
-  };
   const attributes: Record<string, AttributeParser> = {};
-  for (const key of fieldSet) {
-    if (/^on[A-Z]/.test(key)) continue;
-    attributes[key] = parserFor(key);
+  for (const [key, parser] of Object.entries(def.elementProps ?? {})) {
+    if (parser !== null) attributes[key] = parser;
   }
 
+  const viewCommands = Object.entries(def.commands)
+    .filter(([, command]) => command.view !== undefined)
+    .map(([name]) => name);
   const manifest = {
     parts: Object.keys(def.parts),
     slots: Object.keys(def.slots ?? {}),
     readers: [...Object.keys(def.readers ?? {}), "state"],
     methods: Object.keys(def.methods ?? {}),
     commands: Object.keys(def.commands ?? {}),
+    viewCommands,
     events: Object.keys(def.events ?? {}),
   };
 
@@ -756,9 +847,11 @@ export function defineComponent(
 
   return Object.assign(component, {
     fields: [...fieldSet],
+    elementProps: Object.keys(def.elementProps ?? {}),
     attributes,
     createBridge,
     commands: Object.keys(def.commands),
+    viewCommands,
     events,
     manifest,
     // deno-lint-ignore no-explicit-any

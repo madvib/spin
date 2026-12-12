@@ -1,4 +1,6 @@
 import {
+  attrParsers,
+  coerceAttrValue,
   type ApiOf,
   ariaHidden,
   type ComponentDef,
@@ -89,6 +91,15 @@ function writeDocument(root: Element, mode: ResolvedMode): void {
 
 export const def = {
   name: "mode-picker",
+  elementProps: {
+    defaultValue: coerceAttrValue,
+    hideWhenSingle: attrParsers.bool,
+    modes: coerceAttrValue,
+    storageKey: coerceAttrValue,
+    syncDocument: attrParsers.bool,
+    systemMode: coerceAttrValue,
+    value: coerceAttrValue,
+  },
   machine: (args: ModePickerArgs, authored) =>
     modePickerMachine(args, authored),
   start: "idle",

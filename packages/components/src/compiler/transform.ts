@@ -16,12 +16,10 @@ import {
 } from "@spinjs/components/runtime";
 import { emit } from "./emit.ts";
 export { emit, type EmitOutput } from "./emit.ts";
+export { resolveIncludes, resolveIncludesSync, type ReadFile } from "./includes.ts";
 
 /** The virtual module that registers every project component. */
 export const SPIN_COMPONENTS_ID = "spin/components";
-
-/** Read a file's text, or throw naming it. The stage injects the fs. */
-export type ReadFile = (path: string) => Promise<string>;
 
 /** One action module beside a component: the import line and the registry entry. */
 export interface ActionImports {
@@ -90,12 +88,29 @@ export type ComponentFramework = "react" | "solid" | "solid2" | "svelte" | "vue"
 export interface ComponentDtsBinding {
   readonly importSource: string;
   readonly importedName: string;
+  /** The SFC binding name when the script exports it (`export const s = ...`). */
+  readonly controllerName?: string;
+}
+
+/** The SFC-local `props()` shape: fields, the imports its types use, and local type declarations. */
+export interface ComponentDtsSfcProps {
+  readonly fields: readonly { readonly name: string; readonly type?: string }[];
+  readonly imports: readonly {
+    readonly name: string;
+    readonly importedName: string;
+    readonly importSource: string;
+  }[];
+  readonly declarations: readonly string[];
 }
 
 /** A component tag: untyped when a string, typed when carrying script bindings. */
 export type ComponentDtsEntry =
   | string
-  | { readonly tag: string; readonly bindings?: readonly ComponentDtsBinding[] };
+  | {
+      readonly tag: string;
+      readonly bindings?: readonly ComponentDtsBinding[];
+      readonly sfcProps?: ComponentDtsSfcProps;
+    };
 
 /**
  * The project's component tags as JSX types.
@@ -112,6 +127,7 @@ export function renderComponentsDts(
   frameworks: readonly ComponentFramework[] = ["react", "solid"],
 ): string {
   const byTag = new Map<string, ComponentDtsBinding[]>();
+  const byTagSfcProps = new Map<string, ComponentDtsSfcProps>();
   for (const entry of tags) {
     if (typeof entry === "string") {
       if (!byTag.has(entry)) byTag.set(entry, []);
@@ -123,16 +139,20 @@ export function renderComponentsDts(
         !list.some(
           (seen) =>
             seen.importSource === binding.importSource &&
-            seen.importedName === binding.importedName,
+            seen.importedName === binding.importedName &&
+            seen.controllerName === binding.controllerName,
         )
       ) {
         list.push(binding);
       }
     }
     byTag.set(entry.tag, list);
+    if (entry.sfcProps !== undefined) byTagSfcProps.set(entry.tag, entry.sfcProps);
   }
   const allTags = [...byTag.keys()].sort();
-  const typedTags = allTags.filter((tag) => (byTag.get(tag) ?? []).length > 0);
+  const typedTags = allTags.filter(
+    (tag) => (byTag.get(tag) ?? []).length > 0 || byTagSfcProps.has(tag),
+  );
   if (typedTags.length === 0) {
     const globalEntries = allTags
       .map((tag) => `    "${tag}": HTMLElement & SpinProjectComponentAttributes;`)
@@ -232,54 +252,126 @@ export function renderComponentsDts(
   }
   const typeofOf = (binding: ComponentDtsBinding): string =>
     `typeof import(${JSON.stringify(binding.importSource)}).${binding.importedName}`;
-  const propsOf = (tag: string): string =>
-    (byTag.get(tag) ?? []).map((binding) => `SpinElementProps<${typeofOf(binding)}>`).join(" & ");
-  const eventsOf = (tag: string): string =>
-    (byTag.get(tag) ?? []).map((binding) => `SpinElementEvents<${typeofOf(binding)}>`).join(" & ");
-  const commandsOf = (tag: string): string =>
-    (byTag.get(tag) ?? [])
+  const controllersOf = (tag: string, propPrefixed = false): string => {
+    const named = (byTag.get(tag) ?? []).filter((binding) => binding.controllerName !== undefined);
+    if (named.length === 0) return "";
+    const entries = named
+      .map(
+        (binding) =>
+          `${JSON.stringify(binding.controllerName!)}: ControllerFor<${typeofOf(binding)}>`,
+      )
+      .join(", ");
+    const receiver = `((value: Readonly<{ ${entries} }> | undefined) => void)`;
+    return propPrefixed
+      ? ` & { readonly receiveControllers?: ${receiver}; readonly "prop:receiveControllers"?: ${receiver}; }`
+      : ` & { readonly receiveControllers?: ${receiver}; }`;
+  };
+  const sfcNamespace = (tag: string): string =>
+    `SpinSfcProps_${tag.replace(/[^A-Za-z0-9]/g, "_")}`;
+  const isTyped = (tag: string): boolean =>
+    (byTag.get(tag) ?? []).length > 0 || byTagSfcProps.has(tag);
+  const SFC_BUILTINS = new Set([
+    "string", "number", "boolean", "unknown", "any", "object", "symbol", "bigint",
+    "void", "null", "undefined", "true", "false", "readonly", "keyof", "typeof",
+    "infer", "extends", "Promise", "Record", "Array", "ReadonlyArray", "Partial",
+    "Required", "Pick", "Omit", "Date", "File", "Blob", "Map", "Set",
+  ]);
+  const sfcFieldType = (type: string | undefined, known: ReadonlySet<string>): string => {
+    if (type === undefined) return "unknown";
+    if (type === "object[]") return "unknown[]";
+    if (type === "object") return "Record<string, unknown>";
+    for (const id of type.match(/[A-Za-z_$][\w$]*/g) ?? []) {
+      if (/^[A-Z]/.test(id) && !known.has(id) && !SFC_BUILTINS.has(id)) return "unknown";
+    }
+    return type;
+  };
+  const propsOf = (tag: string): string => {
+    const bindings = (byTag.get(tag) ?? [])
+      .map((binding) => `SpinElementProps<${typeofOf(binding)}>`)
+      .join(" & ");
+    const sfc = byTagSfcProps.get(tag);
+    if (sfc === undefined) return bindings;
+    const keys = sfc.fields.map((f) => JSON.stringify(f.name)).join(" | ");
+    const base = bindings === "" ? "" : `Omit<${bindings}, ${keys}>`;
+    return [base, `${sfcNamespace(tag)}.Props`].filter((part) => part !== "").join(" & ");
+  };
+  const sfcBlocks = typedTags
+    .filter((tag) => byTagSfcProps.has(tag))
+    .map((tag) => {
+      const sfc = byTagSfcProps.get(tag)!;
+      const declared = new Set<string>();
+      for (const block of sfc.declarations) {
+        for (const m of block.matchAll(/(?:interface|type)\s+([A-Za-z_$][\w$]*)/g)) declared.add(m[1]!);
+      }
+      const known = new Set<string>([
+        ...sfc.imports.map((entry) => entry.name),
+        ...declared,
+      ]);
+      const lines = [
+        `declare namespace ${sfcNamespace(tag)} {`,
+        ...sfc.imports.map(
+          (entry) =>
+            `  import type { ${entry.importedName === entry.name ? entry.name : `${entry.importedName} as ${entry.name}`} } from ${JSON.stringify(entry.importSource)};`,
+        ),
+        ...sfc.declarations.map((block) => block.split("\n").map((line) => `  ${line}`).join("\n")),
+        `  interface Props {`,
+        ...sfc.fields.map((f) => `    ${f.name}?: ${sfcFieldType(f.type, known)};`),
+        `  }`,
+        `}`,
+      ];
+      return lines.join("\n");
+    })
+    .join("\n");
+  const eventsOf = (tag: string): string => {
+    const joined = (byTag.get(tag) ?? []).map((binding) => `SpinElementEvents<${typeofOf(binding)}>`).join(" & ");
+    return joined === "" ? "{}" : joined;
+  };
+  const commandsOf = (tag: string): string => {
+    const joined = (byTag.get(tag) ?? [])
       .map((binding) => `SpinElementCommands<${typeofOf(binding)}>`)
       .join(" & ");
+    return joined === "" ? "{}" : joined;
+  };
   const globalEntries = allTags
     .map((tag) =>
-      (byTag.get(tag) ?? []).length === 0
+      !isTyped(tag)
         ? `    "${tag}": HTMLElement & SpinProjectComponentAttributes;`
-        : `    "${tag}": HTMLElement & ${propsOf(tag)} & ${commandsOf(tag)};`,
+        : `    "${tag}": HTMLElement & ${propsOf(tag)} & ${commandsOf(tag)}${controllersOf(tag)};`,
     )
     .join("\n");
   const reactEntries = allTags
     .map((tag) =>
-      (byTag.get(tag) ?? []).length === 0
+      !isTyped(tag)
         ? `      "${tag}": SpinProjectComponentAttributes;`
-        : `      "${tag}": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElementTagNameMap["${tag}"]>, HTMLElementTagNameMap["${tag}"]> & ${propsOf(tag)} & { [K in keyof (${eventsOf(tag)}) as \`on\${K & string}\`]?: (event: (${eventsOf(tag)})[K]) => void };`,
+        : `      "${tag}": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElementTagNameMap["${tag}"]>, HTMLElementTagNameMap["${tag}"]> & ${propsOf(tag)} & { [K in keyof (${eventsOf(tag)}) as \`on\${K & string}\`]?: (event: (${eventsOf(tag)})[K]) => void }${controllersOf(tag)};`,
     )
     .join("\n");
   const solidEntries = allTags
     .map((tag) =>
-      (byTag.get(tag) ?? []).length === 0
+      !isTyped(tag)
         ? `      "${tag}": SpinProjectComponentAttributes;`
-        : `      "${tag}": Omit<JSX.HTMLAttributes<HTMLElementTagNameMap["${tag}"]>, \`on:\${keyof (${eventsOf(tag)}) & string}\`> & ${propsOf(tag)} & { [K in keyof (${propsOf(tag)}) as \`prop:\${K & string}\`]?: (${propsOf(tag)})[K] } & { [K in keyof (${eventsOf(tag)}) as \`on:\${K & string}\`]?: (event: (${eventsOf(tag)})[K] & { currentTarget: HTMLElementTagNameMap["${tag}"]; target: Element }) => void };`,
+        : `      "${tag}": Omit<JSX.HTMLAttributes<HTMLElementTagNameMap["${tag}"]>, \`on:\${keyof (${eventsOf(tag)}) & string}\`> & ${propsOf(tag)} & { [K in keyof (${propsOf(tag)}) as \`prop:\${K & string}\`]?: (${propsOf(tag)})[K] } & { [K in keyof (${eventsOf(tag)}) as \`on:\${K & string}\`]?: (event: (${eventsOf(tag)})[K] & { currentTarget: HTMLElementTagNameMap["${tag}"]; target: Element }) => void }${controllersOf(tag, true)};`,
     )
     .join("\n");
   const solid2Entries = allTags
     .map((tag) =>
-      (byTag.get(tag) ?? []).length === 0
+      !isTyped(tag)
         ? `      "${tag}": SpinProjectComponentAttributes;`
-        : `      "${tag}": Omit<JSX.HTMLAttributes<HTMLElementTagNameMap["${tag}"]>, \`on:\${keyof (${eventsOf(tag)}) & string}\` | \`on\${Capitalize<keyof (${eventsOf(tag)}) & string>}\`> & ${propsOf(tag)} & { [K in keyof (${propsOf(tag)}) as \`prop:\${K & string}\`]?: (${propsOf(tag)})[K] } & { [K in keyof (${eventsOf(tag)}) as \`on\${Capitalize<K & string>}\`]?: (event: (${eventsOf(tag)})[K] & { currentTarget: HTMLElementTagNameMap["${tag}"]; target: Element }) => void } & { [K in keyof (${eventsOf(tag)}) as \`on:\${K & string}\`]?: (event: (${eventsOf(tag)})[K] & { currentTarget: HTMLElementTagNameMap["${tag}"]; target: Element }) => void };`,
+        : `      "${tag}": Omit<JSX.HTMLAttributes<HTMLElementTagNameMap["${tag}"]>, \`on:\${keyof (${eventsOf(tag)}) & string}\` | \`on\${Capitalize<keyof (${eventsOf(tag)}) & string>}\`> & ${propsOf(tag)} & { [K in keyof (${propsOf(tag)}) as \`prop:\${K & string}\`]?: (${propsOf(tag)})[K] } & { [K in keyof (${eventsOf(tag)}) as \`on\${Capitalize<K & string>}\`]?: (event: (${eventsOf(tag)})[K] & { currentTarget: HTMLElementTagNameMap["${tag}"]; target: Element }) => void } & { [K in keyof (${eventsOf(tag)}) as \`on:\${K & string}\`]?: (event: (${eventsOf(tag)})[K] & { currentTarget: HTMLElementTagNameMap["${tag}"]; target: Element }) => void }${controllersOf(tag, true)};`,
     )
     .join("\n");
   const vueEntries = allTags
     .map((tag) =>
-      (byTag.get(tag) ?? []).length === 0
+      !isTyped(tag)
         ? `    "${tag}": SpinProjectComponentAttributes;`
-        : `    "${tag}": import("vue").DefineComponent<${propsOf(tag)} & { [K in keyof (${eventsOf(tag)}) as \`on\${Capitalize<K & string>}\` | \`on\${K & string}\`]?: (event: (${eventsOf(tag)})[K]) => void }>;`,
+        : `    "${tag}": import("vue").DefineComponent<${propsOf(tag)} & { [K in keyof (${eventsOf(tag)}) as \`on\${Capitalize<K & string>}\` | \`on\${K & string}\`]?: (event: (${eventsOf(tag)})[K]) => void }${controllersOf(tag)}>;`,
     )
     .join("\n");
   const svelteEntries = allTags
     .map((tag) =>
-      (byTag.get(tag) ?? []).length === 0
+      !isTyped(tag)
         ? `    "${tag}": SpinProjectComponentAttributes;`
-        : `    "${tag}": Omit<import("svelte/elements").HTMLAttributes<HTMLElementTagNameMap["${tag}"]>, \`on\${keyof (${eventsOf(tag)}) & string}\` | \`on:\${keyof (${eventsOf(tag)}) & string}\`> & ${propsOf(tag)} & { [K in keyof (${eventsOf(tag)}) as \`on\${K & string}\` | \`on:\${K & string}\`]?: (event: (${eventsOf(tag)})[K]) => void };`,
+        : `    "${tag}": Omit<import("svelte/elements").HTMLAttributes<HTMLElementTagNameMap["${tag}"]>, \`on\${keyof (${eventsOf(tag)}) & string}\` | \`on:\${keyof (${eventsOf(tag)}) & string}\`> & ${propsOf(tag)} & { [K in keyof (${eventsOf(tag)}) as \`on\${K & string}\` | \`on:\${K & string}\`]?: (event: (${eventsOf(tag)})[K]) => void }${controllersOf(tag)};`,
     )
     .join("\n");
   const out = [
@@ -288,7 +380,7 @@ export function renderComponentsDts(
     " *",
     " * GENERATED by the spin components stage from spin/components. Do not edit by hand.",
     " */",
-    'import type { SpinElementCommands, SpinElementEvents, SpinElementProps } from "@spinjs/components/runtime";',
+    'import type { ControllerFor, SpinElementCommands, SpinElementEvents, SpinElementProps } from "@spinjs/components/runtime";',
     "export {};",
     "",
     "/** What every untyped project component accepts: a ref, common attributes, and any prop. */",
@@ -301,6 +393,7 @@ export function renderComponentsDts(
     "  children?: unknown;",
     "  [attribute: string]: unknown;",
     "}",
+    sfcBlocks,
     "",
     "declare global {",
     "  interface HTMLElementTagNameMap {",
@@ -368,74 +461,6 @@ export function renderComponentsDts(
   return out.join("\n");
 }
 
-/**
- * The includes in a markup: `<include file="./_markup.spin" />`.
- *
- * A family's markup lives ONCE, and its examples are that markup with
- * their own parameters. The include is resolved textually, before the
- * parse, so the parser never sees it: the included file's body is
- * inlined, and the INCLUDING file's scope decl stands (the included
- * file's own scope decl is dropped — it is the family's, and the
- * example's is narrower). The dropped script's imports are hoisted into
- * the including file instead: the inlined markup names them, and without
- * them it would read undefined at runtime.
- */
-export async function resolveIncludes(
-  source: string,
-  id: string,
-  readFile: ReadFile,
-): Promise<string> {
-  const file = id.split("?")[0]!;
-  const dir = file.split("/").slice(0, -1).join("/");
-  let code = source;
-  // The including file keeps its own declarations; only imports travel.
-  // Relative imports resolve beside the included file, so they hoist only
-  // when both files share a directory — otherwise the specifier would point
-  // somewhere the including file never meant.
-  const hoistIncludedImports = (script: string, resolved: string): void => {
-    const includedDir = resolved.split("/").slice(0, -1).join("/");
-    const imports = script.match(/^import\s+[\s\S]*?from\s*["'][^"']+["'];?\s*$/gm) ?? [];
-    const missing = imports.filter((line) => {
-      const specifier = /from\s*["']([^"']+)["']/.exec(line)?.[1] ?? "";
-      if (specifier.startsWith(".")) {
-        const includingDir = file.split("/").slice(0, -1).join("/");
-        if (includingDir !== includedDir) return false;
-      }
-      return !code.includes(line.trim());
-    });
-    if (missing.length === 0) return;
-    code = code.replace(
-      /<script(\s[^>]*)?>/,
-      (open) => `${open}\n${missing.map((line) => line.trim()).join("\n")}`,
-    );
-  };
-  for (let pass = 0; pass < 8; pass += 1) {
-    const m = /<include\s+file="([^"]+)"\s*\/?>/.exec(code);
-    if (m === null) break;
-    const target = m[1]!;
-    const path = target.startsWith("/") ? target.slice(1) : `${dir}/${target}`;
-    const resolved = path
-      .split("/")
-      .reduce((parts, part) => {
-        if (part === "..") return parts.slice(0, -1);
-        if (part === ".") return parts;
-        return [...parts, part];
-      }, [] as string[])
-      .join("/");
-    let included: string;
-    try {
-      included = await readFile(resolved);
-    } catch {
-      throw new Error(`spin-components: ${id} includes ${target}, which is not there`);
-    }
-    const script = /<script(\s[^>]*)?>([\s\S]*?)<\/script>/.exec(included);
-    const body = included.replace(/<script(\s[^>]*)?>[\s\S]*?<\/script>\s*/, "");
-    code = code.replace(m[0], body);
-    if (script !== null) hoistIncludedImports(script[2]!, resolved);
-  }
-  return code;
-}
-
 /** Everything the transform needs beyond the markup itself. */
 export interface TransformInput {
   /** The bundler id, `?spin-component` suffix included. */
@@ -491,24 +516,50 @@ export function transformMarkup(source: string, input: TransformInput): string {
     for (const c of script.consumes) {
       scriptCalls.push(`  const ${c.name} = consume(${c.handle});`);
     }
+    const exportedBindings = scriptBindings.filter((b) => b.exported === true);
+    if (exportedBindings.length > 0 && script.propsDecl?.fields.some((f) => f.name === "receiveControllers")) {
+      throw new Error(`spin-components: ${input.id} declares a "receiveControllers" prop, which is reserved for exported machine controllers`);
+    }
+    if (script.propsDecl !== undefined) {
+      const decl = script.propsDecl;
+      const resolved = `${decl.name}$resolved`;
+      scriptCalls.push(
+        `  const ${resolved} = resolveSfcProps(${JSON.stringify(decl.fields)}, ${decl.defaultsSource}, () => hostProps);\n` +
+          `  const ${decl.name} = ${resolved};\n` +
+          `  values[${JSON.stringify(decl.name)}] = ${resolved};\n`,
+      );
+    }
     for (const binding of scriptBindings) {
       const bridge = `${binding.name}Bridge`;
       const component = `${binding.factory}`;
+      const platformBranch = binding.exported === true
+        ? `(() => { throw new Error("[spin] cannot expose a platform controller as a machine"); })()`
+        : `{ api: ${component}.attach(el), dispose() {} }`;
       scriptCalls.push(
         `  const ${bridge}Events = Object.fromEntries(Object.entries(${component}.events ?? {}).map(([eventName, contract]) => [contract.on, (details) => { el.dispatchEvent(new CustomEvent(eventName, { detail: contract.detail(details), bubbles: true })); }]));\n` +
           `  const ${bridge}Script = ${binding.args || "{}"};\n` +
-          `  const ${bridge}Props = () => { const p = { ...${bridge}Script, ...props, ...${bridge}Events }; delete p["@@resolve"]; delete p["@@slots"]; p["@@authored"] = (name) => authored(name) || name in ${bridge}Script; return p; };\n` +
+          `  const ${bridge}Props = () => { const p = { ...${bridge}Script }; for (const k of ${component}.elementProps ?? []) { const v = hostProps[k]; if (v !== undefined) p[k] = v; } Object.assign(p, ${bridge}Events); delete p["@@resolve"]; delete p["@@slots"]; p["@@authored"] = (name) => authored(name) || name in ${bridge}Script; return p; };\n` +
           `  const ${bridge} = watch(${component}, () => "createBridge" in ${component}\n` +
           `    ? ${component}.createBridge(${bridge}Props, () => el, bridgeId(el, ${JSON.stringify(input.tag)}, ${JSON.stringify(binding.name)}))\n` +
-          `    : { api: ${component}.attach(el), dispose() {} }, ${component}.commands, ${JSON.stringify(binding.name)});\n` +
+          `    : ${platformBranch}, ${JSON.stringify(binding.name)});\n` +
           `  values[${JSON.stringify(binding.name)}] = ${bridge}.api;\n` +
-          `  for (const command of ${component}.commands ?? []) el[command] = (...args) => ${bridge}.api[command](...args);\n`,
+          `  for (const command of ("createBridge" in ${component} ? ${component}.viewCommands ?? [] : ${component}.commands ?? [])) el[command] = (...args) => ${bridge}.api[command](...args);\n`,
+      );
+    }
+    for (const binding of script.plainCalls) {
+      scriptCalls.push(
+        `  const ${binding.name} = ${binding.factory}(${binding.args});\n` +
+          `  values[${JSON.stringify(binding.name)}] = ${binding.name};\n`,
       );
     }
   }
   const valueWirings: string[] = [];
   if (script !== undefined) {
     const bridged = new Set(scriptBindings.map((b) => b.name));
+    if (script.propsDecl !== undefined) {
+      bridged.add(script.propsDecl.name);
+      bridged.add("props");
+    }
     for (const name of [...script.imports, ...script.consumes.map((c) => c.name)]) {
       if (bridged.has(name)) continue;
       valueWirings.push(`  values[${JSON.stringify(name)}] = ${name};`);
@@ -517,19 +568,41 @@ export function transformMarkup(source: string, input: TransformInput): string {
   const hasConsume = scriptCalls.length > 0;
   const hasBindings = scriptBindings.length > 0;
   const componentRefs = scriptBindings.map((b) => b.factory);
-  const fieldsExpr =
-    hasConsume && componentRefs.length > 0
-      ? `[...new Set([${componentRefs.map((c) => `...(${c}.fields ?? [])`).join(", ")}])]`
-      : "[]";
-  const buildParams = hasConsume ? "el, props, watch, consume, authored" : "el";
-  const runtimeImport = hasConsume
-    ? `import { ACTIONS, define, uniqueId, projectSlots } from "@spinjs/components/runtime";`
-    : `import { ACTIONS, define, projectSlots } from "@spinjs/components/runtime";`;
+  const propsDecl = script?.propsDecl;
+  const declParserKey = (type: string | undefined): string | undefined => {
+    if (type === "boolean") return "bool";
+    if (type === "number" || type === "int") return "int";
+    if (type === "string") return "string";
+    if (type === "string[]") return "string[]";
+    if (type !== undefined && type.endsWith("[]")) return "object[]";
+    return undefined;
+  };
+  const declAttrEntries = (propsDecl?.fields ?? [])
+    .flatMap((f) => {
+      const key = declParserKey(f.type);
+      return key === undefined ? [] : [`${JSON.stringify(f.name)}: attrParsers[${JSON.stringify(key)}]`];
+    })
+    .join(", ");
+  const exportedBindings = scriptBindings.filter((b) => b.exported === true);
+  const fieldParts = componentRefs.map((c) => `...(${c}.fields ?? [])`);
+  if (propsDecl !== undefined && propsDecl.fields.length > 0) {
+    fieldParts.push(`...${JSON.stringify(propsDecl.fields.map((f) => f.name))}`);
+  }
+  if (exportedBindings.length > 0) fieldParts.push(JSON.stringify("receiveControllers"));
+  const fieldsExpr = fieldParts.length > 0
+    ? `[...new Set([${fieldParts.join(", ")}])]`
+    : "[]";
+  const needsBuildCtx = hasConsume || exportedBindings.length > 0;
+  const buildParams = needsBuildCtx ? "el, props: hostProps, watch, consume, authored, scope" : "el";
+  const runtimeImport = `import { ${hasConsume ? "ACTIONS, define, uniqueId, projectSlots" : "ACTIONS, define, projectSlots"}${exportedBindings.length > 0 ? ", effect as __spinEffect, untrack as __spinUntrack" : ""}${propsDecl !== undefined ? ", attrParsers, resolveSfcProps" : ""} } from "@spinjs/components/runtime";`;
   const bridgeIdHelper = hasBindings
     ? 'const bridgeId = (el, tag, name) => el.id !== "" ? `${el.id}:${name}` : uniqueId(`${tag}-${name}`);'
     : "";
-  const attributesExpr = hasBindings
-    ? `, attributes: Object.assign({}, ${componentRefs.map((c) => `${c}.attributes ?? {}`).join(", ")})`
+  const attributesExpr = hasBindings || declAttrEntries !== ""
+    ? `, attributes: Object.assign({}, ${[
+      ...componentRefs.map((c) => `${c}.attributes ?? {}`),
+      ...(declAttrEntries !== "" ? [`{${declAttrEntries}}`] : []),
+    ].join(", ")})`
     : "";
   const defineHead = hasConsume
     ? `define(${JSON.stringify(input.tag)}, { props: ${fieldsExpr}${attributesExpr}, build({ ${buildParams} }) {`
@@ -543,6 +616,12 @@ export function transformMarkup(source: string, input: TransformInput): string {
     ...(bridgeIdHelper === "" ? [] : [bridgeIdHelper]),
     body,
     `/* spin-components v1 ${input.tag} */`,
+    ...(componentRefs.length > 1
+      ? [
+        `const spinAttrParsersSeen = new Map();`,
+        `for (const spinAttrs of [${componentRefs.map((c) => `${c}.attributes ?? {}`).join(", ")}]) for (const [spinKey, spinParser] of Object.entries(spinAttrs)) { if (spinAttrParsersSeen.has(spinKey) && spinAttrParsersSeen.get(spinKey) !== spinParser && ![${(propsDecl?.fields ?? []).map((f) => JSON.stringify(f.name)).join(", ")}].includes(spinKey)) throw new Error(\`[spin] ${input.tag}: conflicting attribute parsers for "\${spinKey}"\`); spinAttrParsersSeen.set(spinKey, spinParser); }`,
+      ]
+      : []),
     defineHead,
     `  const values = {};`,
     ...scriptCalls,
@@ -550,6 +629,18 @@ export function transformMarkup(source: string, input: TransformInput): string {
     `  values["@@slots"] = projectSlots(el);`,
     `  const { nodes } = create(actions, values, el);`,
     `  for (const node of nodes) el.appendChild(node);`,
+    ...(exportedBindings.length > 0
+      ? [
+        `  {`,
+        `    const controllersOf = () => Object.freeze({ ${exportedBindings.map((b) => `${JSON.stringify(b.name)}: ${b.name}Bridge.controller`).join(", ")} });`,
+        `    let deliveredReceiver;`,
+        `    let deliveredControllers;`,
+        `    const releaseControllers = () => { const prev = deliveredReceiver; deliveredReceiver = undefined; deliveredControllers = undefined; if (typeof prev === "function") __spinUntrack(() => prev(undefined)); };`,
+        `    scope.own(() => { ${exportedBindings.map((b) => `${b.name}Bridge.dispose(); `).join("")}releaseControllers(); });`,
+        `    scope.run(() => __spinEffect(() => { const receiver = hostProps.receiveControllers; const next = typeof receiver === "function" ? receiver : undefined; if (next === deliveredReceiver) return; releaseControllers(); deliveredReceiver = next; if (next !== undefined) { deliveredControllers ??= controllersOf(); __spinUntrack(() => next(deliveredControllers)); } }));`,
+        `  }`,
+      ]
+      : []),
     `} });`,
     ...(file.includes("/examples/")
       ? [`if (import.meta.hot) import.meta.hot.accept(() => import.meta.hot.invalidate());`]

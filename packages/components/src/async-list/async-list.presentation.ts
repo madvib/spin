@@ -1,4 +1,5 @@
 import {
+  coerceAttrValue,
   type ApiOf,
   ariaBusy,
   ariaHidden,
@@ -249,6 +250,13 @@ const startSort = (
 
 const def = {
   name: "async-list",
+  elementProps: {
+    initialFilterText: coerceAttrValue,
+    initialItems: coerceAttrValue,
+    initialSortDescriptor: coerceAttrValue,
+    load: null,
+    sortFn: null,
+  },
   machine: (args: AsyncListArgs, authored: (name: string) => boolean) =>
     asyncListMachine(args, authored),
   start: "idle",

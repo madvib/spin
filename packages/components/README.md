@@ -59,18 +59,23 @@ Keep accessibility and interaction in the behavior bag. Keep visual decisions in
 
 ## Controller bindings and actions
 
-Use a controller binding only for imperative commands or reactive state reads:
+Use a controller only for imperative machine commands or machine state reads.
+An SFC that exports its machine binding hands the controller out through the
+element's `receiveControllers` property; framework hooks wire that for you:
 
-```ts
-import { spinController } from "@spinjs/components/controller";
+```tsx
+import { useSpinController } from "@spinjs/components/solid";
 import { select } from "@spinjs/components";
 
-const selection = spinController(element, select);
+const selection = useSpinController(select);
+<acme-select-basic ref={selection.ref} />;
 selection.commands.setOpen(true);
-const open = selection.state.open();
+const open = selection.controller()?.open;
 ```
 
-React, Solid, and Vue expose `useSpinController`; Svelte exposes `spinController` as an action/store whose store value is the same direct binding.
+React, Vue, and Svelte expose the same consumer shape from their subpaths.
+Reads are frozen snapshots; re-render from the element's events (Solid reads
+track Spin signals directly). View verbs such as `focus` stay element methods.
 
 Actions provide reusable DOM behavior with `update` and `destroy` lifecycles:
 
@@ -90,11 +95,11 @@ Actions may mutate the node, observe the document, and write measured runtime ge
 
 One subpath per component (`@spinjs/components/select`, `@spinjs/components/combobox`, `@spinjs/components/date-picker`, and the other thirty-five), plus:
 
-- `@spinjs/components/react` — `useSpinController`.
-- `@spinjs/components/solid` — `useSpinController`.
-- `@spinjs/components/vue` — `useSpinController`.
-- `@spinjs/components/svelte` — `spinController`.
-- `@spinjs/components/controller` — `spinController`.
+- `@spinjs/components/controller` — the `ControllerFor` type for handed-off machine controllers.
+- `@spinjs/components/react` — `useSpinController` for React.
+- `@spinjs/components/solid` — `useSpinController` for Solid.
+- `@spinjs/components/vue` — `useSpinController` for Vue.
+- `@spinjs/components/svelte` — `spinController` action/store for Svelte.
 - `@spinjs/components/runtime` — signals, elements, directives, and machines.
 - `@spinjs/components/fsm` — the statechart core.
 - `@spinjs/components/props` — prop parsing.

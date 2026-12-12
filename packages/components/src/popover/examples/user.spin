@@ -1,7 +1,7 @@
 <script lang="ts">
 import { icon } from "spin/icons";
 import { button } from "@spinjs/components/primitives";
-import { neg, rem, ui } from "@spinjs/components/styles";
+import { min, neg, rem, sub, ui, vw } from "@spinjs/components/styles";
 import { tokens } from "spin/tokens";
 import { popover } from "../popover.controller-def.ts";
 
@@ -20,16 +20,19 @@ const ctl = popover();
     aria-hidden="true"></span>
 </button>
 
-<popover {...ctl.Content({ base: ui({ margin: 0, borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, boxShadow: tokens.shadow.lg, positionArea: "bottom span-right", width: "full", maxWidth: rem(18) }) })}>
+<popover {...ctl.Content({ base: ui({ position: "fixed", margin: 0, borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, boxShadow: tokens.shadow.lg, maxWidth: min(rem(18), sub(vw(100), rem(2))) }) })}>
   <div class={ui({ borderBottomWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, padding: tokens.spacing[3] })}>
     <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[3] })}>
       <span
         class={ui({ position: "relative", display: "grid", height: tokens.spacing[10], width: tokens.spacing[10], flexShrink: 0, placeItems: "center", borderRadius: tokens.radius.full, backgroundColor: tokens.color.primary, textStyle: "caption-emphasized", color: tokens.color.on_primary })}
         aria-hidden="true">SC<span class={ui({ position: "absolute", bottom: neg(tokens.spacing[1]), right: neg(tokens.spacing[1]), height: tokens.spacing[3], width: tokens.spacing[3], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.semantic.success })}></span></span>
       <div class={ui({ minWidth: 0, flex: 1 })}>
-        <strong class={ui({ fontWeight: 600 })}>Sarah Chen</strong>
-        <p class={ui({ color: tokens.color.text_muted })}>Product Designer</p>
+        <strong class={ui({ textStyle: "lead", fontWeight: tokens.font.weight.semibold })}>Sarah Chen</strong>
+        <p class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>Product Designer</p>
       </div>
+      <button
+        aria-label="Close Sarah Chen's profile"
+        {...ctl.Close({ base: `${button({ tone: "ghost", size: "icon" })} ${ui({ flexShrink: 0 })}` })}><span class={icon("close")} aria-hidden="true"></span></button>
     </div>
   </div>
   <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2], padding: tokens.spacing[3], textStyle: "body", color: tokens.color.text_muted })}>

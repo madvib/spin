@@ -1,51 +1,88 @@
-import {
-  type ControllerDefinition,
-  type ControllerFor,
-  type ElementTarget,
-  type SpinControllerHandle,
-  spinController,
-} from "../controller.ts";
-
-export { spinController };
+import { createSignal } from "solid-js";
+import { effect } from "@spinjs/components/runtime";
+import type { ControllerFor, SpinControllerSnapshot } from "../controller.ts";
+import type { DefinedComponent } from "@spinjs/components/runtime";
 
 /**
- * Solid adapter: `useSpinController(el)` is the app controller's
- * instrument.
- *
- * The element is a locator, not a product — the host already owns it. What
- * this adds is the component's controller surface (`{ commands, state }`),
- * reached through the same context markup consumes. Whether a
- * machine or the platform owns the component's state is invisible here: the
- * surface is the same.
- *
- * The binding is never nullish: it resolves the element on every access, so the
- * host holds one binding.
- *
- * State reads are the component's own signals, so reading
- * `binding.state.<field>()` inside a tracking scope subscribes to that
- * component's moves — no polling, no synthetic events.
+ * Solid consumer for a machine's programmatic control. The ref callback
+ * wires the element's controller handoff; an internal effect tracks the
+ * machine's declared readers and republishes a frozen snapshot through a
+ * signal. Commands are stable and throw before the handle is live or
+ * after it is disposed. The hook never creates or owns the machine.
  *
  * ```tsx
  * const selection = useSpinController(select);
- * return <>
- *   <acme-select-basic ref={selection.ref} />
- *   <button type="button" onClick={() => selection.commands.setOpen(true)}>Open</button>
- * </>;
+ * return <acme-select ref={selection.ref} />;
+ * selection.commands.setOpen(true);
+ * const open = selection.controller()?.state.open;
  * ```
  */
-
-export function useSpinController<D extends ControllerDefinition>(def: D): ControllerFor<D>;
-export function useSpinController<D extends ControllerDefinition>(
-  target: ElementTarget,
+export function useSpinController<D extends DefinedComponent<any, any, any, any, any, any>>(
   def: D,
-): ControllerFor<D>;
-export function useSpinController<
-  TCommands extends object = object,
-  TState extends object = Record<string, () => unknown>,
->(el: ElementTarget, handle?: object): SpinControllerHandle<TCommands, TState>;
-export function useSpinController(
-  target: ElementTarget | ControllerDefinition,
-  handleOrDef?: object,
-): unknown {
-  return spinController(target as ElementTarget, handleOrDef as object);
+  binding = "s",
+): {
+  readonly ref: (el: Element) => void;
+  readonly controller: () => SpinControllerSnapshot<D> | undefined;
+  readonly commands: ControllerFor<D>["commands"];
+} {
+  type AnyController = {
+    state: Record<string, () => unknown>;
+    commands: Record<string, (...args: never[]) => unknown>;
+  };
+  const [snapshot, setSnapshot] = createSignal<SpinControllerSnapshot<D> | undefined>();
+  let inner: AnyController | undefined;
+  let phase: "idle" | "live" | "disposed" = "idle";
+  let stop: (() => void) | undefined;
+
+  const stopTracking = (): void => {
+    stop?.();
+    stop = undefined;
+  };
+
+  const view = new Set<string>(def.viewCommands ?? []);
+  const commands: Record<string, (...args: unknown[]) => unknown> = {};
+  for (const name of def.manifest.commands) {
+    if (view.has(name)) continue;
+    commands[name] = (...args: unknown[]) => {
+      if (inner === undefined) {
+        throw new Error(
+          phase === "disposed"
+            ? "[spin] machine instance disposed"
+            : "[spin] controller not connected",
+        );
+      }
+      const fn = inner.commands[name] as unknown as (...a: unknown[]) => unknown;
+      return fn(...args);
+    };
+  }
+
+  const ref = (el: Element): void => {
+    phase = "idle";
+    const target = el as Element & {
+      receiveControllers?: (value: Readonly<Record<string, unknown>> | undefined) => void;
+    };
+    target.receiveControllers = (value) => {
+      inner = value?.[binding] as AnyController | undefined;
+      stopTracking();
+      if (inner === undefined) {
+        phase = "disposed";
+        setSnapshot(undefined);
+        return;
+      }
+      phase = "live";
+      stop = effect(() => {
+        const state: Record<string, unknown> = {};
+        for (const [key, read] of Object.entries(inner!.state)) {
+          state[key] = read();
+        }
+        setSnapshot(() => state as unknown as SpinControllerSnapshot<D>);
+      });
+    };
+  };
+
+  return {
+    ref,
+    controller: snapshot,
+    commands: Object.freeze(commands) as unknown as ControllerFor<D>["commands"],
+  };
 }

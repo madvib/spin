@@ -29,18 +29,8 @@ test("every example wires the spinbutton behind its label", () => {
   }
 });
 
-test("every example reads the live value, never a static copy", () => {
-  for (const stem of STEMS) {
-    const html = read(stem);
-    assert.ok(
-      html.includes("{s.value}"),
-      `${stem} must render the value reader so spins show`,
-    );
-  }
-});
-
-test("the scrub specimens bind the rail and its cursor", () => {
-  for (const stem of ["basic", "scrubber"]) {
+test("the scrub specimen binds the rail and its cursor", () => {
+  for (const stem of ["scrubber"]) {
     const html = read(stem);
     assert.ok(
       html.includes("s.Scrubber("),

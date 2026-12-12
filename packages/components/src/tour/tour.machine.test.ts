@@ -180,6 +180,44 @@ test("Given an authored step / When it changes / Then the machine alternates", (
   h.dispose();
 });
 
+test("Given an active targeted step / When the backdrop bag is read / Then its mask cuts the spotlight box from the scrim", () => {
+  const target = document.createElement("button") as HTMLElement;
+  target.id = "one";
+  document.body.appendChild(target);
+  target.getBoundingClientRect = () =>
+    ({
+      x: 90,
+      y: 90,
+      left: 90,
+      top: 90,
+      width: 100,
+      height: 40,
+      right: 190,
+      bottom: 130,
+      toJSON: () => ({}),
+    }) as DOMRect;
+  target.scrollIntoView = () => {};
+  const h = harness();
+  h.api.start();
+  h.api.notifyTargetResolved();
+  h.api.notifyScrollEnd();
+  const bag = h.api.Backdrop() as Record<string, unknown>;
+  const style = bag["style"] as Record<string, string>;
+  deepStrictEqual(style["maskComposite"], "exclude", "the hole layer excludes");
+  deepStrictEqual(
+    style["maskSize"],
+    "100% 100%, 116px 56px",
+    "the hole is the padded target box",
+  );
+  deepStrictEqual(
+    style["maskPosition"],
+    "0px 0px, 82px 82px",
+    "the hole sits on the padded target box",
+  );
+  h.dispose();
+  target.remove();
+});
+
 test("Given a resolving step / When the view reports the target's box / Then the machine holds the spotlight", () => {
   const machine = tourMachine({ steps: JSON.stringify(STEPS) }, () => true);
   const resolving = machine.transition(machine.initialState, { type: "START" });

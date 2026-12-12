@@ -1,4 +1,6 @@
 import {
+  attrParsers,
+  coerceAttrValue,
   type ApiOf,
   ariaDisabled,
   ariaRoleDescription,
@@ -81,6 +83,14 @@ const drawingFill = (drawing: unknown): string => {
 
 export const def = {
   name: "signature-pad",
+  elementProps: {
+    defaultReadOnly: attrParsers.bool,
+    dir: coerceAttrValue,
+    disabled: attrParsers.bool,
+    drawing: coerceAttrValue,
+    paths: coerceAttrValue,
+    readOnly: attrParsers.bool,
+  },
   machine: (args: SignaturePadArgs, authored) =>
     signaturePadMachine(args, authored),
   start: "idle",

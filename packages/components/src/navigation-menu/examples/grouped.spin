@@ -47,10 +47,10 @@ const s = navigationMenu({
 });
 </script>
 
-<nav {...s.Root({ base: ui({ position: "relative", display: "inline-flex" }) })}>
-  <ul {...s.List({ base: ui({ display: "flex", alignItems: "center", listStyleType: "none", margin: 0, padding: 0, columnGap: tokens.spacing[1], borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface }) })}>
+<nav {...s.Root({ base: ui({ position: "relative", maxWidth: "full" }) })}>
+  <ul {...s.List({ base: ui({ display: "flex", flexWrap: "wrap", alignItems: "center", listStyleType: "none", margin: 0, padding: 0, gap: tokens.spacing[1], borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface }) })}>
     <template for={s.items} as={row} key={row.value}>
-      <li {...s.Item(row, { base: ui({ position: "relative", marginBlockStart: 0 }) })}>
+      <li {...s.Item(row, { base: ui({ marginBlockStart: 0 }) })}>
         <a {...s.Link(row, {
           base: `${button({ tone: "bare" })} ${ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[1], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[1], textDecorationLine: "none", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate, states: { hover: { backgroundColor: tokens.color.surface_raised } } })}`,
           selected: ui({ backgroundColor: tokens.color.surface_raised, color: tokens.color.primary, boxShadow: tokens.shadow.sm }),
@@ -60,26 +60,26 @@ const s = navigationMenu({
         </a>
 
         <div {...s.ItemContent(row, {
-          base: ui({ position: "absolute", left: 0, top: "full", zIndex: tokens.z_index.dropdown, marginTop: tokens.spacing[2], width: tokens.spacing[64], transformOrigin: "top left", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4], boxShadow: tokens.shadow.lg, transitionProperty: "default", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+          base: ui({ position: "absolute", insetInlineStart: 0, top: "full", zIndex: tokens.z_index.dropdown, marginTop: tokens.spacing[2], width: tokens.spacing[60], maxWidth: "full", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[3], boxShadow: tokens.shadow.lg }),
         })}>
           <div class={ui({ display: "flex", alignItems: "center", justifyContent: "between", gap: tokens.spacing[2] })}>
-            <span class={ui({ textTransform: "uppercase", color: tokens.color.text_muted })}>{row.category}</span>
-            <badge class={badge({ tone: "info" })}>{row.badge}</badge>
+            <span class={ui({ minWidth: 0, textStyle: "caption-emphasized", color: tokens.color.text_muted })}>{row.category}</span>
+            <badge class={`${badge({ tone: "info" })} ${ui({ flexShrink: 0 })}`}>{row.badge}</badge>
           </div>
-          <div class={ui({ display: "grid", gap: tokens.spacing[2], borderTopWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, paddingTop: tokens.spacing[2] })}>
+          <div class={ui({ display: "grid", gap: tokens.spacing[1], marginTop: tokens.spacing[2], borderTopWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, paddingTop: tokens.spacing[2] })}>
            <div class={ui({ display: "grid", gap: tokens.spacing[1] })}>
-            <p>{row.label}</p>
-            <p class={ui({ color: tokens.color.text_muted })}>{row.description}</p>
+            <p class={ui({ textStyle: "label", color: tokens.color.text })}>{row.label}</p>
+            <p class={ui({ textStyle: "body-sm", color: tokens.color.text_muted })}>{row.description}</p>
            </div>
             <a
-              class={`${button({ tone: "bare" })} ${ui({ display: "flex", alignItems: "center", justifyContent: "between", borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body", textDecorationLine: "none", transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface } } })}`}
+              class={`${button({ tone: "bare" })} ${ui({ display: "flex", alignItems: "center", justifyContent: "between", borderRadius: tokens.radius.md, paddingBlock: tokens.spacing[1], textStyle: "body-sm", lineHeight: tokens.font.leading.snug, textDecorationLine: "none", transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface } } })}`}
               href={row.primaryHref}
             >
               <span>{row.primaryLabel}</span>
               <span aria-hidden="true" class={`${icon("arrow-up-right", { size: "sm" })} ${ui({ textStyle: "caption", color: tokens.color.text_muted })}`}></span>
             </a>
             <a
-              class={`${button({ tone: "bare" })} ${ui({ display: "flex", alignItems: "center", justifyContent: "between", borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body", textDecorationLine: "none", transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface } } })}`}
+              class={`${button({ tone: "bare" })} ${ui({ display: "flex", alignItems: "center", justifyContent: "between", borderRadius: tokens.radius.md, paddingBlock: tokens.spacing[1], textStyle: "body-sm", lineHeight: tokens.font.leading.snug, textDecorationLine: "none", transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface } } })}`}
               href={row.secondaryHref}
             >
               <span>{row.secondaryLabel}</span>

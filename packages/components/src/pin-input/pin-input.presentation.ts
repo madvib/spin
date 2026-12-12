@@ -1,4 +1,6 @@
 import {
+  attrParsers,
+  coerceAttrValue,
   type ApiOf,
   ariaHidden,
   ariaInvalid,
@@ -271,6 +273,28 @@ const cellHandlers = (scope: ScopeLike, index: number): CellHandlerSet => {
 
 export const def = {
   name: "pin-input",
+  elementProps: {
+    autoFocus: attrParsers.bool,
+    autoSubmit: attrParsers.bool,
+    blurOnComplete: attrParsers.bool,
+    count: attrParsers.int,
+    defaultCount: coerceAttrValue,
+    dir: coerceAttrValue,
+    disabled: attrParsers.bool,
+    form: coerceAttrValue,
+    invalid: attrParsers.bool,
+    mask: attrParsers.bool,
+    name: coerceAttrValue,
+    otp: attrParsers.bool,
+    pattern: coerceAttrValue,
+    placeholder: coerceAttrValue,
+    readOnly: attrParsers.bool,
+    required: attrParsers.bool,
+    sanitizeValue: null,
+    translations: coerceAttrValue,
+    type: coerceAttrValue,
+    value: coerceAttrValue,
+  },
   machine: (args: PinInputArgs, authored: (name: string) => boolean) =>
     pinInputMachine(args, authored),
   start: "idle",

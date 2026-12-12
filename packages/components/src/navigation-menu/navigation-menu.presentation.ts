@@ -1,4 +1,6 @@
 import {
+  attrParsers,
+  coerceAttrValue,
   type ApiOf,
   type ComponentDef,
   defineComponent,
@@ -62,6 +64,15 @@ function onItemKeydown(scope: ItemScope, event: KeyboardEvent): void {
 
 export const def = {
   name: "navigation-menu",
+  elementProps: {
+    closeDelay: attrParsers.int,
+    defaultDisabled: attrParsers.bool,
+    disabled: attrParsers.bool,
+    items: attrParsers["object[]"],
+    openDelay: attrParsers.int,
+    orientation: coerceAttrValue,
+    value: coerceAttrValue,
+  },
   machine: (args: NavigationMenuArgs, authored: (name: string) => boolean) =>
     navigationMenuMachine(args, authored),
   args: (props: Record<string, unknown>) => props as NavigationMenuArgs,

@@ -31,6 +31,12 @@ export function bindFor<T>(opts: BindForOptions<T>): () => void {
   const sync = (list: readonly T[]) => {
     const host = parent();
     if (host === null) return;
+    // Placement moves kept rows with insertBefore; moving the focused
+    // node detaches it for a step and the browser drops focus to body.
+    // Restore it after the pass when the node survives in the host.
+    const doc = host.ownerDocument;
+    const active = doc?.activeElement ?? null;
+    const hadFocus = active !== null && host.contains(active) ? active : null;
     const next: Cell[] = new Array(list.length);
     for (let i = 0; i < list.length; i++) {
       const item = list[i] as T;
@@ -113,6 +119,15 @@ export function bindFor<T>(opts: BindForOptions<T>): () => void {
       }
       cell.rendered.cleanup?.();
       cell.owner.dispose();
+    }
+    if (
+      hadFocus !== null &&
+      doc !== null &&
+      doc.activeElement !== hadFocus &&
+      hadFocus.isConnected &&
+      typeof (hadFocus as HTMLElement).focus === "function"
+    ) {
+      (hadFocus as HTMLElement).focus();
     }
     cells = next;
     const rebuilt = new Map<unknown, { cells: Cell[]; at: number }>();

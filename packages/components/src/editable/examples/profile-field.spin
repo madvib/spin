@@ -18,7 +18,7 @@ import { tokens } from "spin/tokens";
     </div>
   </div>
   <div {...s.Area({ base: ui({ marginTop: tokens.spacing[1], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", borderColor: "transparent" }) })}>
-    <span show={!s.editing} {...s.Preview({ base: ui({ display: "block", cursor: "text", paddingBlock: tokens.spacing[1], textStyle: "body-emphasized" }) })}>{s.valueText}</span>
-    <input show={s.editing} {...s.Input({ base: `field-bare ${ui({ width: "full", paddingBlock: tokens.spacing[1] })}` })} />
+    <span show={!s.editing} {...s.Preview({ base: ui({ display: "block", cursor: "text", paddingBlock: tokens.spacing[1], textStyle: "body-emphasized" }), hidden: ui({ visibility: "invisible" }) })}>{s.valueText}</span>
+    <input show={s.editing} {...s.Input({ base: `field-bare ${ui({ width: "full", paddingBlock: tokens.spacing[1] })}`, hidden: ui({ visibility: "invisible" }) })} />
   </div>
 </div>

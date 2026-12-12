@@ -7,7 +7,6 @@ import { pinInput } from "../pin-input.presentation.ts";
 const s = pinInput({
   count: 6,
   otp: true,
-  autoFocus: true,
   blurOnComplete: true,
 });
 </script>
@@ -20,7 +19,7 @@ const s = pinInput({
   <div {...s.Control({ base: ui({ marginBottom: tokens.spacing[6], display: "flex", alignItems: "center", justifyContent: "center", gap: tokens.spacing[3] }) })}>
     <template for={s.getItems()} as={cell} key={cell}>
       <input {...s.Input(cell, {
-        base: ui({ flex: 1, textAlign: "center", fontVariantNumeric: "tabular-nums", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+        base: ui({ width: tokens.spacing[10], flexShrink: 1, minWidth: 0, paddingInline: tokens.spacing[1], textAlign: "center", fontVariantNumeric: "tabular-nums", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
         disabled: ui({ cursor: "not-allowed", opacity: 0.5 }),
       })} />
     </template>

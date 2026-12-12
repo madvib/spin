@@ -1,5 +1,7 @@
 <script lang="ts">
-import { select } from "../select.presentation.ts";
+import { select } from "@spinjs/components/select";
+
+const view = props({ label: "Language" });
 
 const s = select({
   items: [

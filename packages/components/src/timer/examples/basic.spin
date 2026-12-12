@@ -16,7 +16,7 @@ const machine = timer({
      hidden: ui({ display: "none" }),
      visible: ui({ display: "flex" }),
    })}>
-    <span {...machine.ItemValue({ type: unit.type }, { base: `stat-value ${ui({ fontVariantNumeric: "tabular-nums" })}` })}>{machine.formattedTime[unit.type]}</span>
+    <span {...machine.ItemValue({ type: unit.type }, { base: ui({ textStyle: "title", fontVariantNumeric: "tabular-nums" }) })}>{machine.formattedTime[unit.type]}</span>
    </div>
    <span aria-hidden="true" {...machine.Separator({ after: unit.type, last: unit.last }, {
      base: ui({ textStyle: "lead", color: tokens.color.text_muted }),

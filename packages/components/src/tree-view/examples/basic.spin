@@ -1,7 +1,7 @@
 <script lang="ts">
 import { icon } from "spin/icons";
 import { button } from "@spinjs/components/primitives";
-import { ui } from "@spinjs/components/styles";
+import { insetShadow, ui } from "@spinjs/components/styles";
 import { tokens } from "spin/tokens";
 import { treeView } from "../tree-view.presentation.ts";
 
@@ -28,9 +28,9 @@ const s = treeView({
   expandedValue: ["packages", "packages/components"],
 });
 </script>
-<div {...s.Root({ base: ui({ marginInline: "auto", width: "full", maxWidth: tokens.breakpoint.sm }) })}>
-  <span {...s.Label({ base: ui({ marginBottom: tokens.spacing[4], display: "block", textStyle: "caption-emphasized" }) })}>Project Files</span>
-  <div {...s.Tree({ base: ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1], borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[3] }) })}>
+<div {...s.Root({ base: ui({ marginInline: "auto", width: "full", maxWidth: tokens.spacing[64] }) })}>
+  <span {...s.Label({ base: ui({ marginBottom: tokens.spacing[2], display: "block", textStyle: "caption-emphasized" }) })}>Project Files</span>
+  <div {...s.Tree({ base: ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[0], borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[2] }) })}>
     <template for={s.getVisibleRows()} as={row} key={row.node.value}>
       <div {...s.Item(row, {
         base: ui({ position: "relative" }),
@@ -40,7 +40,8 @@ const s = treeView({
         <span {...s.Rail(row, { base: ui({ pointerEvents: "none", position: "absolute", insetBlock: 0, width: 1, backgroundColor: tokens.color.border }) })}
           aria-hidden="true"></span>
         <button {...s.BranchControl(row, {
-          base: `${button({ tone: "bare" })} ${ui({ position: "relative", display: "flex", minHeight: 0, alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.lg, borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2], textAlign: "left", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.standard, states: { hover: { backgroundColor: tokens.color.surface } } })}`,
+          base: `${button({ tone: "bare" })} ${ui({ position: "relative", display: "flex", minHeight: 0, alignItems: "center", gap: tokens.spacing[1], borderRadius: tokens.radius.md, borderWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textAlign: "left", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.standard, states: { hover: { backgroundColor: tokens.color.surface } } })}`,
+          focused: ui({ boxShadow: insetShadow(2, 0, 0, 0, tokens.color.primary) }),
         })}>
           <span {...s.BranchIndicator(row, {
             base: ui({ height: tokens.spacing[4], width: tokens.spacing[4], flexShrink: 0, alignItems: "center", justifyContent: "center", color: tokens.color.text_muted, transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.standard }),
@@ -57,7 +58,7 @@ const s = treeView({
           <span {...s.ItemIcon(row, { base: ui({ flexShrink: 0, color: tokens.color.text_muted }) })}
             show={!s.isBranch(row)}
             aria-hidden="true"><span class={icon("file", { size: "sm" })} aria-hidden="true"></span></span>
-          <span {...s.BranchText(row, { base: ui({ minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textStyle: "body" }) })}>{row.node.label}</span>
+          <span {...s.BranchText(row, { base: ui({ minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textStyle: "label-regular" }) })}>{row.node.label}</span>
         </button>
       </div>
     </template>

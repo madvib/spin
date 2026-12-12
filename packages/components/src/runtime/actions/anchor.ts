@@ -36,12 +36,23 @@ export interface AnchorGeometry {
 }
 
 export interface AnchorParam {
-  /** Element the panel positions against; the node's previous sibling when absent. */
-  readonly anchor?: Element | null;
+  /**
+   * Element the panel positions against; the node's previous sibling when
+   * absent. A resolver is called on every measure, so a bag created before
+   * the trigger mounts still binds the actual trigger element.
+   */
+  readonly anchor?: Element | null | (() => Element | null);
   /** Preferred side; flips when the preferred side has no room. */
   readonly placement?: AnchorPlacement;
   /** Gap between anchor and panel, in pixels. */
   readonly offset?: number;
+  /**
+   * Stretch the panel to the anchor's width (`min-width`). Defaults to
+   * `true` for the menu-class callers that match their trigger; panels
+   * with intrinsic content width (tooltips, popovers) pass `false` and
+   * keep their own width, capped by their recipe's `max-width`.
+   */
+  readonly matchWidth?: boolean;
   /** Fresh geometry; the bag turns this into custom properties. */
   readonly onGeometry?: (geometry: AnchorGeometry) => void;
 }
@@ -50,8 +61,10 @@ export const anchor: ElementAction<AnchorParam | undefined> = createAction((node
   let current: AnchorParam | undefined = param;
   let last: string | undefined;
 
-  const resolveAnchor = (): Element | null =>
-    current?.anchor instanceof Element ? current.anchor : node.previousElementSibling;
+  const resolveAnchor = (): Element | null => {
+    const bound = typeof current?.anchor === "function" ? current.anchor() : current?.anchor;
+    return bound instanceof Element ? bound : node.previousElementSibling;
+  };
 
   // offsetParent is null for a hidden node and in layout-less DOMs; the
   // parent element is the honest fallback, not a second code path.
@@ -87,9 +100,11 @@ export const anchor: ElementAction<AnchorParam | undefined> = createAction((node
     const roomBelow = Math.max(hostBottom - anchorRect.bottom - gap, viewportBottom - anchorRect.bottom - gap);
     const roomAbove = Math.max(anchorRect.top - hostTop - gap, anchorRect.top - gap);
     const hostRight = hostRect?.right ?? globalThis.innerWidth ?? 0;
-    const roomRight = hostRight - anchorRect.right - gap;
+    const viewportRight = Number.isFinite(globalThis.innerWidth) ? (globalThis.innerWidth as number) : hostRight;
+    const roomRight = Math.max(hostRight, viewportRight) - anchorRect.right - gap;
     const hostLeftEdge = hostRect?.left ?? 0;
-    const roomLeft = anchorRect.left - hostLeftEdge - gap;
+    const viewportLeftRoom = Number.isFinite(globalThis.innerWidth) ? anchorRect.left : 0;
+    const roomLeft = Math.max(anchorRect.left - hostLeftEdge, viewportLeftRoom) - gap;
     const horizontal = want === "left" || want === "right";
     // The flip is sticky-free: each measurement answers from current room,
     // so a resize that restores room flips back without stored state.
@@ -110,12 +125,24 @@ export const anchor: ElementAction<AnchorParam | undefined> = createAction((node
       if (overflowLeft > 0) return x + overflowLeft;
       return x;
     };
+    // Side placements centre on the anchor; a panel taller than the room
+    // the anchor sits in shifts back inside the viewport instead of
+    // spilling past its edge.
+    const shiftY = (y: number): number => {
+      if (!Number.isFinite(viewportBottom) || !Number.isFinite(panelHeight)) return y;
+      const viewY = hostTop + y;
+      const overflowBottom = viewY + panelHeight + gap - (viewportBottom as number);
+      if (overflowBottom > 0) y -= overflowBottom;
+      const overflowTop = gap - (hostTop + y);
+      if (overflowTop > 0) y += overflowTop;
+      return y;
+    };
     const geometry: AnchorGeometry = horizontal
       ? {
         x: placement === "right"
           ? anchorRect.right - hostLeft + gap
           : anchorRect.left - hostLeft - panelWidth - gap,
-        y: anchorRect.top - hostTop + (anchorRect.height - panelHeight) / 2,
+        y: shiftY(anchorRect.top - hostTop + (anchorRect.height - panelHeight) / 2),
         w: anchorRect.width,
         h: anchorRect.height,
         placement,
@@ -129,7 +156,7 @@ export const anchor: ElementAction<AnchorParam | undefined> = createAction((node
         h: anchorRect.height,
         placement,
       };
-    const key = `${geometry.x},${geometry.y},${geometry.w},${geometry.placement}`;
+    const key = `${geometry.x},${geometry.y},${geometry.w},${geometry.h},${panelWidth},${panelHeight},${geometry.placement}`;
     if (key === last) return;
     last = key;
     // Action owns positioning end-to-end: write literals directly, no
@@ -143,7 +170,9 @@ export const anchor: ElementAction<AnchorParam | undefined> = createAction((node
       }
       node.style.left = `${geometry.x}px`;
       node.style.top = `${geometry.y}px`;
-      node.style.minWidth = `${geometry.w}px`;
+      // Width matching is the default for menu-class panels; an intrinsic
+      // panel clears any inline min-width a width-matching measure set.
+      node.style.minWidth = (current?.matchWidth ?? true) ? `${geometry.w}px` : "";
     }
     current?.onGeometry?.(geometry);
   };

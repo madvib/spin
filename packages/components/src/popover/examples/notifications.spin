@@ -1,7 +1,7 @@
 <script lang="ts">
 import { icon } from "spin/icons";
 import { button } from "@spinjs/components/primitives";
-import { rem, ui } from "@spinjs/components/styles";
+import { min, rem, sub, ui, vw } from "@spinjs/components/styles";
 import { tokens } from "spin/tokens";
 import { popover } from "../popover.controller-def.ts";
 
@@ -13,9 +13,9 @@ const ctl = popover();
   Notifications
 </button>
 
-<popover {...ctl.Content({ base: ui({ margin: 0, borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4], boxShadow: tokens.shadow.lg, positionArea: "bottom span-right", maxWidth: rem(20) }) })}>
-  <p>Notifications</p>
-  <ul class={ui({ listStyleType: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: tokens.spacing[1], color: tokens.color.text_muted })}>
+<popover {...ctl.Content({ base: ui({ position: "fixed", margin: 0, borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4], boxShadow: tokens.shadow.lg, maxWidth: min(rem(20), sub(vw(100), rem(2))) }) })}>
+  <p class={ui({ textStyle: "body-emphasized" })}>Notifications</p>
+  <ul class={ui({ listStyleType: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: tokens.spacing[1], textStyle: "body", color: tokens.color.text_muted })}>
     <li>Maya liked your post</li>
     <li>David started following you</li>
     <li>Lisa invited you to a workspace</li>

@@ -1,4 +1,4 @@
-import { ariaControls, ariaDisabled, ariaInvalid, ariaReadOnly, defineComponent, type ApiOf, type ViewFor } from "@spinjs/components/runtime";
+import { ariaControls, ariaDisabled, ariaInvalid, ariaReadOnly, attrParsers, coerceAttrValue, defineComponent, type ApiOf, type ViewFor } from "@spinjs/components/runtime";
 import { editable as editableMachine } from "./editable.machine.ts";
 import type { EditableArgs, EditableContext } from "./editable.state.ts";
 import type { EditableEvents } from "./editable.events.ts";
@@ -48,6 +48,29 @@ const callHandler = (scope: ScopeLike, name: string, event: InteractOutsideEvent
 
 export const def = {
   name: "editable",
+  elementProps: {
+    activationMode: coerceAttrValue,
+    autoResize: attrParsers.bool,
+    defaultEdit: attrParsers.bool,
+    defaultMaxLength: coerceAttrValue,
+    dir: coerceAttrValue,
+    disabled: attrParsers.bool,
+    editing: attrParsers.bool,
+    form: coerceAttrValue,
+    invalid: attrParsers.bool,
+    maxLength: coerceAttrValue,
+    name: coerceAttrValue,
+    onEditChange: null,
+    onFocusOutside: null,
+    onInteractOutside: null,
+    onPointerDownOutside: null,
+    placeholder: coerceAttrValue,
+    readOnly: attrParsers.bool,
+    required: attrParsers.bool,
+    selectOnFocus: attrParsers.bool,
+    submitMode: coerceAttrValue,
+    value: coerceAttrValue,
+  },
   machine: (args: EditableArgs, authored: (name: string) => boolean) => editableMachine(args, authored),
   start: (props: Record<string, unknown>) => (props["editing"] === true || props["defaultEdit"] === true ? "edit" : "preview"),
   reconcile: ({ context, state, parsed, authored, send }: {
@@ -188,6 +211,7 @@ export const def = {
           readOnly: scope.context.readOnly,
           "aria-label": TRANSLATIONS.input,
           ...ariaInvalid(scope.context.invalid === true ? true : undefined),
+          hidden: removed ? true : undefined,
           "data-state": focused ? "edit" : "preview",
           "data-placeholder-shown": scope.attr(placeholderShown),
           "data-hidden": scope.attr(removed),
@@ -288,6 +312,7 @@ export const def = {
           ...ariaDisabled(scope.context.disabled === true ? true : undefined),
           ...ariaInvalid(scope.context.invalid === true ? true : undefined),
           "aria-label": TRANSLATIONS.edit,
+          hidden: removed ? true : undefined,
           ...ariaControls(scope, { part: "control" }),
           tabIndex: live ? 0 : undefined,
           onClick: (): void => {

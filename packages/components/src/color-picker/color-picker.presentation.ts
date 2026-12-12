@@ -1,5 +1,7 @@
 import { type ColorChannel, parseColor } from "./color.ts";
 import {
+  attrParsers,
+  coerceAttrValue,
   type ApiOf,
   ariaDisabled,
   ariaHidden,
@@ -345,6 +347,17 @@ const channelValueOf = (
 
 export const def = {
   name: "color-picker",
+  elementProps: {
+    closeOnSelect: attrParsers.bool,
+    defaultInline: attrParsers.bool,
+    dir: coerceAttrValue,
+    disabled: attrParsers.bool,
+    format: coerceAttrValue,
+    inline: attrParsers.bool,
+    name: coerceAttrValue,
+    readOnly: attrParsers.bool,
+    value: coerceAttrValue,
+  },
   machine: (args: ColorPickerArgs, authored: (name: string) => boolean) =>
     colorPickerMachine(args, authored),
   start: (raw: Record<string, unknown>) => (startOpen(raw) ? "active" : "idle"),

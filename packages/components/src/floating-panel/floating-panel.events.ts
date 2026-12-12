@@ -18,6 +18,7 @@ export interface FloatingPanelEvents {
   "MAXIMIZE": {};
   "RESTORE": {};
   "SIZE.SET": { size: FloatingPanelSize | string };
+  "BOUNDARY.SET": { w: number; h: number };
 }
 
 export type FloatingPanelEvent = EventUnion<FloatingPanelEvents>;

@@ -3,6 +3,14 @@ import { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/components/testing";
 import { signal } from "@spinjs/components/runtime";
 import { def as floatingPanelDef, floatingPanel } from "./floating-panel.presentation.ts";
+import { initial } from "./floating-panel.state.ts";
+import {
+  dragMove,
+  maximize,
+  resizeMove,
+  restore,
+  setBoundary,
+} from "./floating-panel.transitions.ts";
 const createFloatingPanelBridge = floatingPanel.createBridge;
 import type { FloatingPanelApi } from "./floating-panel.presentation.ts";
 import type { FloatingPanelSize } from "./floating-panel.machine.ts";
@@ -241,11 +249,71 @@ test("Given an authored stage / When it changes / Then the machine alternates", 
     "the host's write alternates the stage",
   );
   deepStrictEqual(
-    h.api.size.w,
-    1024,
-    "a maximized panel fills the boundary width",
+    h.api.size,
+    { w: 360, h: 240 },
+    "unmeasured, maximize keeps the restored size: the presentation fills the stage and reports the boundary when it measures",
   );
   h.dispose();
+});
+
+test("Given a measured boundary / When maximized / Then the size is the boundary and restore returns the original geometry", () => {
+  const ctx = {
+    ...initial({}, () => false),
+    boundary: { w: 700, h: 300 },
+    position: { x: 40, y: 20 },
+  };
+  const maxed = { ...ctx, ...maximize(ctx, { type: "MAXIMIZE" }) };
+  deepStrictEqual(maxed.size, { w: 700, h: 300 }, "maximized fills the measured stage");
+  deepStrictEqual(maxed.position, { x: 0, y: 0 }, "at the stage origin");
+  const restored = { ...maxed, ...restore(maxed, { type: "RESTORE" }) };
+  deepStrictEqual(restored.size, { w: 360, h: 240 }, "restore brings the pre-maximize size back");
+  deepStrictEqual(restored.position, { x: 40, y: 20 }, "and its position");
+});
+
+test("Given a corner resize / When the pointer passes the measured boundary / Then both axes clamp to the boundary, not the authored max", () => {
+  const ctx = {
+    ...initial({}, () => false),
+    boundary: { w: 700, h: 300 },
+    resizeFrom: { size: { w: 360, h: 240 }, position: { x: 0, y: 0 } },
+    axis: { x: 1 as const, y: 1 as const },
+  };
+  const moved = resizeMove(ctx, { type: "RESIZE.MOVE", dx: 1000, dy: 1000 });
+  deepStrictEqual(moved.size, { w: 700, h: 300 }, "the se corner stops at the stage edge on both axes");
+});
+
+test("Given a narrow boundary smaller than the authored minimum / When resizing / Then the panel fits the boundary instead of spilling", () => {
+  const ctx = {
+    ...initial({ minSize: { w: 380, h: 240 } }, () => false),
+    boundary: { w: 300, h: 200 },
+    size: { w: 300, h: 200 },
+    resizeFrom: { size: { w: 360, h: 240 }, position: { x: 0, y: 0 } },
+    axis: { x: 1 as const, y: 1 as const },
+  };
+  const moved = resizeMove(ctx, { type: "RESIZE.MOVE", dx: -1000, dy: -1000 });
+  deepStrictEqual(moved.size, { w: 300, h: 200 }, "the effective minimum is the boundary itself on a narrow screen");
+});
+
+test("Given a boundary that shrinks / When it is reported / Then size and position re-fit inside it", () => {
+  const ctx = {
+    ...initial({ maxSize: { w: 540, h: 480 } }, () => false),
+    boundary: { w: 700, h: 500 },
+    size: { w: 540, h: 480 },
+    position: { x: 400, y: 300 },
+  };
+  const refit = setBoundary(ctx, { type: "BOUNDARY.SET", w: 320, h: 240 });
+  deepStrictEqual(refit.boundary, { w: 320, h: 240 }, "the new boundary lands");
+  deepStrictEqual(refit.size, { w: 320, h: 240 }, "the size re-fits to the smaller stage");
+  deepStrictEqual(refit.position, { x: 0, y: 0 }, "the position re-fits to the stage origin");
+});
+
+test("Given a drag past the measured boundary / When the pointer moves / Then the position clamps inside it", () => {
+  const ctx = {
+    ...initial({}, () => false),
+    boundary: { w: 700, h: 300 },
+    dragFrom: { x: 0, y: 0 },
+  };
+  const moved = dragMove(ctx, { type: "DRAG.MOVE", dx: 5000, dy: 5000 });
+  deepStrictEqual(moved.position, { x: 340, y: 60 }, "the panel stays fully inside the stage");
 });
 
 test("Given an authored size / When it changes / Then the machine alternates", () => {
@@ -262,13 +330,32 @@ test("Given an authored size / When it changes / Then the machine alternates", (
   h.dispose();
 });
 
-test("Given a boundary / When a drag pushes past it / Then the position clamps", () => {
+test("Given a maximized panel / When the content bag is read / Then no inline geometry fights the stage fill", () => {
+  const h = harness({ defaultOpen: true });
+  const restored = h.api.Content()["style"] as Record<string, string>;
+  deepStrictEqual(restored["width"], "360px", "restored carries the machine width");
+  deepStrictEqual(restored["height"], "240px", "restored carries the machine height");
+  h.api.maximize();
+  const maxed = h.api.Content()["style"] as Record<string, string>;
+  deepStrictEqual(maxed["width"], undefined, "maximized sets no inline width: the fill owns it");
+  deepStrictEqual(maxed["height"], undefined, "maximized sets no inline height");
+  deepStrictEqual(maxed["left"], undefined, "maximized sets no inline left");
+  deepStrictEqual(maxed["maxWidth"], "100%", "maximized still caps to the stage");
+  h.dispose();
+});
+
+test("Given a press on a header action / When the drag handle would start / Then the gesture is refused", () => {
   const h = harness({ defaultOpen: true });
   const drag = h.api.DragTrigger();
-  press(drag);
-  move(drag, 5000, 5000);
-  deepStrictEqual(h.api.position.x < 1024, true, "x clamps inside the boundary");
-  deepStrictEqual(h.api.position.y < 768, true, "y clamps inside the boundary");
+  const button = document.createElement("button");
+  const header = document.createElement("div");
+  const onStart = handler<
+    (p: { altKey: boolean; shiftKey: boolean; target?: EventTarget | null }) => void
+  >(dragParam(drag), "onStart");
+  onStart({ altKey: false, shiftKey: false, target: button });
+  deepStrictEqual(h.api.state, "open", "a press on a header button never drags");
+  onStart({ altKey: false, shiftKey: false, target: header });
+  deepStrictEqual(h.api.state, "dragging", "a press on the bare header still drags");
   h.dispose();
 });
 

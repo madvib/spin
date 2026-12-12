@@ -90,13 +90,13 @@ export function attachTooltip(el: Element): TooltipApi {
     panel.hidePopover();
   };
 
-  let placement: AnchorPlacement = ((): AnchorPlacement => {
+  const placement = signal(((): AnchorPlacement => {
     const raw = el.getAttribute("placement");
     return raw === "top" || raw === "bottom" || raw === "left" ||
         raw === "right"
       ? raw
       : "bottom";
-  })();
+  })());
   const instance = el.id !== "" ? el.id : `${"tooltip-"}${++instanceCounter}`;
   const triggerId = `${instance}:trigger`;
   const panelId = `${instance}:panel`;
@@ -105,7 +105,7 @@ export function attachTooltip(el: Element): TooltipApi {
     y: 0,
     w: 0,
     h: 0,
-    placement: "bottom",
+    placement: placement(),
   });
   const trigger = (style?: TooltipOpenStyle): Record<string, unknown> => {
     const open = isOpen();
@@ -145,11 +145,16 @@ export function attachTooltip(el: Element): TooltipApi {
         style: {
           left: `${geometry().x}px`,
           top: `${geometry().y}px`,
-          minWidth: `${geometry().w}px`,
         },
-        // positioning owned by use:anchor (direct writes)
+        // Positioning owned by use:anchor (direct writes). The tip binds
+        // the actual trigger element, sits a typed gap off it, and keeps
+        // its intrinsic width: short text stays short, long text wraps
+        // at the recipe's max-width instead of stretching to the trigger.
         "use:anchor": {
-          placement,
+          placement: placement(),
+          offset: 8,
+          matchWidth: false,
+          anchor: () => el.querySelector('[data-part="trigger"]'),
           onGeometry: (next: AnchorGeometry) => geometry(next),
         },
       },
@@ -164,7 +169,7 @@ export function attachTooltip(el: Element): TooltipApi {
     show,
     hide,
     setPlacement(next: AnchorPlacement): void {
-      placement = next;
+      placement(next);
     },
     Trigger: trigger,
     Content: content,

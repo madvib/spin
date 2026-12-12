@@ -10,6 +10,8 @@
  * compiled twin below, so the mount tags upgrade in the importing window.
  */
 
+import { resolveIncludesSync } from "./compiler/includes.ts";
+
 const sources = import.meta.glob<string>(
   "./*/examples/*.spin",
   { eager: true, query: "?raw", import: "default" },
@@ -33,27 +35,13 @@ export function mountTag(machine: string, stem: string): string {
 /** Every example, grouped by machine directory name. */
 export function exampleSources(): Map<string, readonly ExampleSource[]> {
   const grouped = new Map<string, ExampleSource[]>();
-  const byPath = new Map<string, string>(Object.entries(sources));
-  const expand = (machine: string, html: string): string => {
-    let out = html;
-    for (let pass = 0; pass < 8; pass += 1) {
-      const m = /<include\s+file="([^"]+)"\s*\/?>/.exec(out);
-      if (m === null) break;
-      const target = m[1]!.replace(/^\.\//, "");
-      const key = `./${machine}/examples/${target}`;
-      const included = byPath.get(key);
-      if (included === undefined) break;
-      const body = included.replace(/<script(\s[^>]*)?>[\s\S]*?<\/script>\s*/, "");
-      out = out.replace(m[0], body);
-    }
-    return out;
-  };
+  // Glob keys start with `./`; the include resolver returns normalized paths.
   for (const [path, html] of Object.entries(sources)) {
     const machine = path.split("/").at(-3) ?? "";
     const stem = path.split("/").at(-1)?.slice(0, -".spin".length) ?? path;
     if (machine === "" || stem === "") continue;
     const group = grouped.get(machine) ?? [];
-    group.push({ stem, html: expand(machine, html) });
+    group.push({ stem, html: resolveIncludesSync(html, path, (target) => sources[`./${target}`]) });
     grouped.set(machine, group);
   }
   for (const [machine, group] of grouped) {

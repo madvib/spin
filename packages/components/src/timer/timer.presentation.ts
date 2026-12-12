@@ -1,4 +1,6 @@
 import {
+  attrParsers,
+  coerceAttrValue,
   type ApiOf,
   ariaHidden,
   type ComponentDef,
@@ -160,6 +162,12 @@ const VALID_ACTIONS: Readonly<Record<string, true>> = {
 
 export const def = {
   name: "timer",
+  elementProps: {
+    countdown: attrParsers.bool,
+    interval: attrParsers.int,
+    startMs: attrParsers.int,
+    targetMs: coerceAttrValue,
+  },
   machine: (props, authored) => timerMachine(props as TimerArgs, authored),
   start: (raw) => (raw["autoStart"] === true ? "running" : "idle"),
 

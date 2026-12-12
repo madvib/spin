@@ -1,4 +1,6 @@
 import {
+  attrParsers,
+  coerceAttrValue,
   type ApiOf,
   ariaHidden,
   type ComponentDef,
@@ -99,6 +101,14 @@ function onContentKeydown(scope: ScopeLike, event: KeyboardEvent): void {
 
 export const def = {
   name: "theme-picker",
+  elementProps: {
+    defaultValue: coerceAttrValue,
+    open: attrParsers.bool,
+    storageKey: coerceAttrValue,
+    syncDocument: attrParsers.bool,
+    themes: coerceAttrValue,
+    value: coerceAttrValue,
+  },
   machine: (args: ThemePickerArgs, authored) =>
     themePickerMachine(args, authored),
   start: "closed",
@@ -221,14 +231,17 @@ export const def = {
       indexes: (context: Ctx) => context.themes,
       variants: (scope: SlotLike) => ({
         selected: scope.context.value === scope.slot.value,
+        highlighted: scope.context.highlightedValue === scope.slot.value,
       }),
       attrs: (scope: SlotLike) => {
         const row = scope.slot;
         const ctx = scope.context;
         const selected = ctx.value === row.value;
+        const highlighted = ctx.highlightedValue === row.value;
         return {
           id: scope.id("item", row.value),
           role: "option",
+          ...(highlighted ? { "data-highlighted": "" } : {}),
           ...optionRow({
             selected: selected ? "true" : "false",
           }),
@@ -285,6 +298,7 @@ export const def = {
   readers: {
     open: { read: (_context: Ctx, state: ThemePickerState) => state === "open" },
     value: { read: (context: Ctx) => context.value },
+    selectedLabel: { read: (context: Ctx) => selectedItem(context).label },
     highlightedValue: { read: (context: Ctx) => context.highlightedValue },
     items: { read: (context: Ctx) => context.themes },
     selectedItem: { read: (context: Ctx) => selectedItem(context) },

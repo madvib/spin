@@ -1,4 +1,6 @@
 import {
+  attrParsers,
+  coerceAttrValue,
   ariaDescribedBy,
   ariaLabelledBy,
   dataAttr,
@@ -223,6 +225,18 @@ const scaleOf = (entry: ToastEntry, index: number, overlapped: boolean): string 
 
 const def = {
   name: "toast",
+  elementProps: {
+    closable: attrParsers.bool,
+    gap: attrParsers.int,
+    hotkey: coerceAttrValue,
+    label: coerceAttrValue,
+    max: attrParsers.int,
+    offsets: coerceAttrValue,
+    overlap: attrParsers.bool,
+    pauseOnPageIdle: attrParsers.bool,
+    placement: coerceAttrValue,
+    removeDelay: attrParsers.int,
+  },
   machine: (props, authored) => toastMachine(props as ToastArgs, authored),
   establish: (props) =>
     props["overlap"] === true ? [{ type: "REGION.OVERLAP" }] : [],

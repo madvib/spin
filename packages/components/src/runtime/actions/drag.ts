@@ -129,10 +129,10 @@ export const drag: ElementAction<DragParam | undefined> = createAction((node, pa
     // not swallow their clicks: arming preventDefaults the pointerdown,
     // which suppresses the compatibility click.
     const target = event.target;
-    if (
-      target instanceof Element && target !== node &&
-      target.closest("button, a, input, select, textarea") !== null
-    ) return;
+    const control = target instanceof Element
+      ? target.closest("button, a, input, select, textarea")
+      : null;
+    if (control !== null && control !== node && node.contains(control)) return;
     if (param?.preventDefault !== false) event.preventDefault();
     if (param?.stopPropagation === true) event.stopPropagation();
     originX = event.clientX;

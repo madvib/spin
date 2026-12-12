@@ -1,4 +1,6 @@
 import {
+  attrParsers,
+  coerceAttrValue,
   type ApiOf,
   ariaDisabled,
   ariaInvalid,
@@ -463,6 +465,31 @@ const blurBehaviorOf = (
 /** The component's public state: the names the markup may key on. */
 export const def = {
   name: "tags-input",
+  elementProps: {
+    addOnPaste: attrParsers.bool,
+    allowDuplicates: attrParsers.bool,
+    allowOverflow: attrParsers.bool,
+    blurBehavior: coerceAttrValue,
+    defaultInputValue: coerceAttrValue,
+    defaultValue: coerceAttrValue,
+    delimiter: coerceAttrValue,
+    dir: coerceAttrValue,
+    disabled: attrParsers.bool,
+    editable: attrParsers.bool,
+    form: coerceAttrValue,
+    inputValue: coerceAttrValue,
+    invalid: attrParsers.bool,
+    max: attrParsers.int,
+    maxLength: coerceAttrValue,
+    name: coerceAttrValue,
+    placeholder: coerceAttrValue,
+    readOnly: attrParsers.bool,
+    required: attrParsers.bool,
+    sanitizeValue: null,
+    translations: coerceAttrValue,
+    validate: null,
+    value: coerceAttrValue,
+  },
   machine: (args: TagsArgs, authored: (name: string) => boolean) =>
     tagsMachine(args, authored),
   start: (

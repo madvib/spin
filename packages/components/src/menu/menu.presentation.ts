@@ -1,4 +1,5 @@
 import {
+  attrParsers,
   type ApiOf,
   ariaHidden,
   ariaLabelledBy,
@@ -479,6 +480,13 @@ const onTriggerKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
 
 export const def = {
   name: "menu",
+  elementProps: {
+    closeOnSelect: attrParsers.bool,
+    composite: attrParsers.bool,
+    items: attrParsers["object[]"],
+    loopFocus: attrParsers.bool,
+    typeahead: attrParsers.bool,
+  },
   machine: (args: MenuArgs, authored: (name: string) => boolean) =>
     menuMachine(args, authored),
   start: (props, authored) => {
@@ -637,6 +645,7 @@ export const def = {
         blocksOf(context.entries).flatMap((block) => block.rows),
       variants: (scope: SlotLike<MenuRow>) => ({
         disabled: scope.slot.disabled === true,
+        highlighted: scope.context.highlightedValue === scope.slot.value,
       }),
       attrs: (scope: SlotLike<MenuRow>) => {
         const row = scope.slot;
@@ -774,6 +783,7 @@ export const def = {
         ),
       variants: (scope: SlotLike<MenuRow>) => ({
         disabled: scope.slot.disabled === true,
+        highlighted: scope.context.highlightedValue === scope.slot.value,
       }),
       attrs: (scope: SlotLike<MenuRow>) => {
         const row = scope.slot;

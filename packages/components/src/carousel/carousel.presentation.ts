@@ -1,4 +1,6 @@
 import {
+  attrParsers,
+  coerceAttrValue,
   type ApiOf,
   ariaControls,
   ariaCurrent,
@@ -315,6 +317,21 @@ const indexedRows = (
 
 export const def = {
   name: "carousel",
+  elementProps: {
+    allowMouseDrag: attrParsers.bool,
+    autoSize: attrParsers.bool,
+    autoplay: attrParsers.bool,
+    autoplayDelay: attrParsers.int,
+    defaultLoop: attrParsers.bool,
+    dir: coerceAttrValue,
+    inViewThreshold: attrParsers.int,
+    index: attrParsers.int,
+    items: attrParsers["object[]"],
+    loop: attrParsers.bool,
+    orientation: coerceAttrValue,
+    slidesPerMove: coerceAttrValue,
+    slidesPerPage: attrParsers.int,
+  },
   machine: (args: CarouselArgs, authored: (name: string) => boolean) =>
     carouselMachine(args, authored),
   start: (

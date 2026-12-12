@@ -12,8 +12,8 @@ import { tokens } from "spin/tokens";
   <span class={`${icon("check-circle-2", { size: "sm" })} ${ui({ flexShrink: 0, color: tokens.color.primary })}`} aria-hidden="true"></span>
   <span {...s.Label({ base: hide() })}>Task</span>
   <div {...s.Area({ base: ui({ minWidth: 0, flex: 1 }) })}>
-    <span show={!s.editing} {...s.Preview({ base: ui({ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", cursor: "text", textStyle: "body" }) })}>{s.valueText}</span>
-    <input show={s.editing} {...s.Input({ base: `field-bare ${ui({ width: "full" })}` })} />
+    <span show={!s.editing} {...s.Preview({ base: ui({ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", cursor: "text", textStyle: "body" }), hidden: ui({ visibility: "invisible" }) })}>{s.valueText}</span>
+    <input show={s.editing} {...s.Input({ base: `field-bare ${ui({ width: "full" })}`, hidden: ui({ visibility: "invisible" }) })} />
   </div>
   <div {...s.Control({ base: ui({ display: "flex", flexShrink: 0, alignItems: "center", gap: tokens.spacing[1] }) })}>
     <button {...s.EditTrigger({ base: `${button({ tone: "secondary", size: "sm" })} ${ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1, display: "inline-flex" })}`, edit: ui({ display: "none" }) })}><span class={`${icon("edit", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>

@@ -95,7 +95,9 @@ export function initial(
     closeOnEscape: written("closeOnEscape")
       ? args.closeOnEscape !== false
       : true,
-    boundary: { w: 1024, h: 768 },
+    // Unmeasured until the presentation reports the containing rect:
+    // 0x0 means no bound is known yet, never a fabricated stage size.
+    boundary: { w: 0, h: 0 },
     label: written("label") ? args.label ?? "" : "",
     disabled: written("disabled") ? args.disabled === true : false,
   };
@@ -108,13 +110,52 @@ export function startOpen(
   return authored("open") ? raw["open"] === true : raw["defaultOpen"] === true;
 }
 
+/** The size limits that apply right now: the authored min/max, narrowed
+ * to the measured containing rect when one is known. A boundary smaller
+ * than the authored minimum wins — the panel fits the screen it is on
+ * instead of spilling past it. */
+export function effectiveBounds(ctx: FloatingPanelContext): {
+  readonly min: FloatingPanelSize;
+  readonly max: FloatingPanelSize;
+} {
+  const b = ctx.boundary;
+  if (b.w <= 0 || b.h <= 0) return { min: ctx.minSize, max: ctx.maxSize };
+  const min = {
+    w: Math.min(ctx.minSize.w, b.w),
+    h: Math.min(ctx.minSize.h, b.h),
+  };
+  return {
+    min,
+    max: {
+      w: Math.max(min.w, Math.min(ctx.maxSize.w, b.w)),
+      h: Math.max(min.h, Math.min(ctx.maxSize.h, b.h)),
+    },
+  };
+}
+
+export function clampSize(
+  ctx: FloatingPanelContext,
+  size: FloatingPanelSize,
+): FloatingPanelSize {
+  const { min, max } = effectiveBounds(ctx);
+  return {
+    w: Math.min(Math.max(size.w, min.w), max.w),
+    h: Math.min(Math.max(size.h, min.h), max.h),
+  };
+}
+
 export function clampPosition(
   ctx: FloatingPanelContext,
   x: number,
   y: number,
+  size: FloatingPanelSize = ctx.size,
 ): { readonly x: number; readonly y: number } {
-  const maxX = Math.max(0, ctx.boundary.w - ctx.size.w);
-  const maxY = Math.max(0, ctx.boundary.h - ctx.size.h);
+  const b = ctx.boundary;
+  if (b.w <= 0 || b.h <= 0) {
+    return { x: Math.max(x, 0), y: Math.max(y, 0) };
+  }
+  const maxX = Math.max(0, b.w - size.w);
+  const maxY = Math.max(0, b.h - size.h);
   return {
     x: Math.min(Math.max(x, 0), maxX),
     y: Math.min(Math.max(y, 0), maxY),

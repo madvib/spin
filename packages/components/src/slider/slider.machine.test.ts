@@ -197,6 +197,19 @@ function thumb(api: SliderApi, index: number): Record<string, unknown> {
   return api.Thumb(index);
 }
 
+test("the thumb bag forbids native drag with a boolean false", () => {
+  // Regression: the bag carried the string "false", which the spread
+  // writes through the reflected draggable IDL property — ToBoolean
+  // makes any non-empty string true, so a real pointer drag started a
+  // native HTML5 drag (ghost thumb, no-drop cursor) instead of moving
+  // the value. The bag must carry boolean false.
+  const { api } = mount({ value: [50] });
+  const bag = thumb(api, 0);
+  assert.equal(bag["draggable"], false);
+  assert.equal(bag["role"], "slider");
+  assert.equal(bag["tabindex"], "0");
+});
+
 test("a track press jumps the thumb and the release commits", () => {
   const { api, events } = mount();
   deepStrictEqual(api.value, [0]);

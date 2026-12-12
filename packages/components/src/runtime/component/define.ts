@@ -12,6 +12,7 @@
  * hand-written part bags exist for any component. */
 
 import type { EventMap, EventUnion, Machine } from "@spinjs/components/fsm";
+import type { AttributeParser } from "../scope/element.ts";
 
 export interface ParseHost {
   /** The element root: behavioral host props (sanitize, validate,
@@ -137,6 +138,8 @@ export interface ReaderDef<
   R = unknown,
   S extends string = string,
 > {
+  /** View-only: the read needs the root or live host props, so it stays on the SFC api and never enters a machine controller. */
+  readonly view?: true;
   /** A state projection: live context + state + parsed props (the
    * collection lives in props, rows never enter the machine) + the root
    * (a fieldset's disabled state disables the control, and only the root
@@ -147,6 +150,18 @@ export interface ReaderDef<
     props: Record<string, unknown>,
     root?: () => Element,
   ): R;
+}
+
+/** Readonly containers, recursively; functions and primitives pass through. */
+export type DeepReadonly<T> = T extends (...args: never[]) => unknown ? T
+  : T extends readonly (infer U)[] ? readonly DeepReadonly<U>[]
+  : T extends object ? { readonly [K in keyof T]: DeepReadonly<T[K]> }
+  : T;
+
+/** A plain machine controller: immutable reads and declared event sends. */
+export interface MachineController {
+  readonly state: Readonly<Record<string, () => unknown>>;
+  readonly commands: Readonly<Record<string, (...args: never[]) => unknown>>;
 }
 
 /**
@@ -298,6 +313,13 @@ export interface ComponentDef<
   }) => void;
   /** Static scalar field names: host writes to these merge into context without an event. */
   readonly scalars?: readonly string[];
+  /**
+   * The element inputs this component declares, name to attribute parser.
+   * `null` is a JS-property-only input. Declaration registers the prop; it
+   * does not write context — `scalars`/`scalarsOf` and machine `fields`
+   * still own those paths.
+   */
+  readonly elementProps?: Readonly<Record<string, AttributeParser | null>>;
   /** Live scalar values: functions that must stay fresh (async-list load/sortFn) sync through here every effect run. */
   readonly scalarsOf?: (
     parsed: Record<string, unknown>,

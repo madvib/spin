@@ -200,9 +200,24 @@ function mapCode(expr: string, fn: (code: string) => string): string {
   return out;
 }
 
+function collectArrowParams(code: string, out: Set<string>): void {
+  const re = /(?:\(([^()]*)\)|([A-Za-z_$][\w$]*))\s*=>/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(code)) !== null) {
+    const list = m[1] ?? m[2] ?? "";
+    const params = list.split(",").map((p) => p.trim()).filter((p) =>
+      /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(p)
+    );
+    const rawCount = list.trim() === "" ? 0 : list.split(",").length;
+    if (params.length === rawCount) for (const p of params) out.add(p);
+  }
+}
+
 function freeNames(expr: string, bound: Set<string>, script: ReadonlySet<string>): string[] {
-  const found: string[] = [];
+  const found = new Set<string>();
+  const arrowBound = new Set<string>();
   mapCode(expr, (code) => {
+    collectArrowParams(code, arrowBound);
     const re = /[A-Za-z_$][A-Za-z0-9_$]*/g;
     let m: RegExpExecArray | null;
     while ((m = re.exec(code)) !== null) {
@@ -218,11 +233,13 @@ function freeNames(expr: string, bound: Set<string>, script: ReadonlySet<string>
       if (KEYWORDS.has(name)) continue;
       if (bound.has(name)) continue;
       if (GLOBALS.has(name) && !script.has(name)) continue;
-      if (!found.includes(name)) found.push(name);
+      found.add(name);
     }
     return code;
   });
-  return found;
+  // Parameters can be declared before a template literal and read inside an interpolation.
+  for (const param of arrowBound) found.delete(param);
+  return [...found];
 }
 
 function handlerParams(handler: string): string[] {
@@ -498,9 +515,18 @@ export function emit(ir: ComponentIr, scriptBindings: readonly string[] = []): E
       }
       for (const use of node.actions) {
         bindings++;
-        const param = use.param !== undefined
-          ? `() => (${scope(use.param, bound)})`
-          : `undefined`;
+        let param = "undefined";
+        if (use.param !== undefined) {
+          const expr = scope(use.param, bound);
+          if (bound.has("i")) {
+            const fresh = `${el}Action${seq++}`;
+            out.push(`${pad(iDepth + 1)}const ${fresh} = signal(0);`);
+            out.push(`${pad(iDepth + 1)}${iParts}.push(() => ${fresh}(${fresh}() + 1));`);
+            param = `() => (${fresh}(), (${expr}))`;
+          } else {
+            param = `() => (${expr})`;
+          }
+        }
         out.push(
           `${pad(iDepth + 1)}runAction(${el}, actions[${
             JSON.stringify(use.name)

@@ -122,6 +122,25 @@ test("placement reports the anchor's latest measure, not the seed", () => {
   el.remove();
 });
 
+test("the content keeps its intrinsic width off a typed gap from the actual trigger", () => {
+  const { el } = mount("");
+  const api = attachTooltip(el);
+  const triggerEl = el.querySelector("#t") as HTMLElement;
+  triggerEl.setAttribute("data-part", "trigger");
+  const content = api.Content() as Record<string, unknown>;
+  const anchor = content["use:anchor"] as {
+    offset: number;
+    matchWidth: boolean;
+    anchor(): Element | null;
+  };
+  deepStrictEqual(anchor.offset, 8);
+  deepStrictEqual(anchor.matchWidth, false);
+  deepStrictEqual(anchor.anchor(), triggerEl);
+  const style = content["style"] as Record<string, string>;
+  deepStrictEqual("minWidth" in style, false);
+  el.remove();
+});
+
 test("setPlacement feeds the anchor's next measure", () => {
   const { el } = mount("");
   const api = attachTooltip(el);
@@ -167,7 +186,7 @@ test("a canceled beforetoggle restores closed state and allows a later open", as
   panel.addEventListener("beforetoggle", cancel);
   const owner = scope();
   try {
-    owner.run(async () => {
+    await owner.run(async () => {
       bindSpread(trigger, () => api.Trigger());
       const before = new CustomEvent("beforetoggle", {
         bubbles: true,
@@ -175,13 +194,7 @@ test("a canceled beforetoggle restores closed state and allows a later open", as
       });
       (before as unknown as { newState: string }).newState = "open";
       panel.dispatchEvent(before);
-      const deadline = Date.now() + 1000;
-      while (
-        trigger.getAttribute("data-state") !== "closed" &&
-        Date.now() < deadline
-      ) {
-        await new Promise((resolve) => setTimeout(resolve, 10));
-      }
+      await Promise.resolve();
       deepStrictEqual(api.open, false);
       deepStrictEqual(trigger.getAttribute("data-state"), "closed");
       panel.removeEventListener("beforetoggle", cancel);

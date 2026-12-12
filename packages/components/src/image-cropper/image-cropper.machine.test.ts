@@ -329,32 +329,54 @@ test("aria contract on the selection", () => {
   deepStrictEqual(bag["tabindex"], "0");
 });
 
-test("each handle centers on its own edge point", () => {
+test("each handle centers on its own edge point with its own resize cursor", () => {
   const h = mount();
+  const bagOf = (position: CropHandle): Record<string, unknown> =>
+    h.api.Handle({ position }) as Record<string, unknown>;
   const styleOf = (position: CropHandle): Record<string, string> =>
-    (h.api.Handle({ position }) as Record<string, unknown>)[
-      "style"
-    ] as Record<string, string>;
+    bagOf(position)["style"] as Record<string, string>;
   deepStrictEqual(styleOf("nw"), {
     left: "0%",
     top: "0%",
     translate: "-50% -50%",
+    cursor: "nwse-resize",
   });
   deepStrictEqual(styleOf("se"), {
     left: "100%",
     top: "100%",
     translate: "-50% -50%",
+    cursor: "nwse-resize",
   });
   deepStrictEqual(styleOf("n"), {
     left: "50%",
     top: "0%",
     translate: "-50% -50%",
+    cursor: "ns-resize",
   });
   deepStrictEqual(styleOf("w"), {
     left: "0%",
     top: "50%",
     translate: "-50% -50%",
+    cursor: "ew-resize",
   });
+  const cursors: Record<CropHandle, string> = {
+    nw: "nwse-resize",
+    n: "ns-resize",
+    ne: "nesw-resize",
+    e: "ew-resize",
+    se: "nwse-resize",
+    s: "ns-resize",
+    sw: "nesw-resize",
+    w: "ew-resize",
+  };
+  for (const position of Object.keys(cursors) as CropHandle[]) {
+    deepStrictEqual(styleOf(position)["cursor"], cursors[position]);
+    deepStrictEqual(
+      bagOf(position)["draggable"],
+      false,
+      `${position} grip must refuse the native drag so pointer resize owns the press`,
+    );
+  }
 });
 
 test("the two grids stamp distinct ids", () => {

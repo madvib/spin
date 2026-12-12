@@ -22,13 +22,11 @@ import {
   bindFor,
   bindSpread,
   bindText,
-  controllerView,
   define,
   effect,
   on,
   own,
   projectSlots,
-  provideController,
   runAction,
   signal,
   text,
@@ -47,7 +45,6 @@ Object.assign(globalThis, {
 
 const EMPTY_ACTIONS = { imports: "", entries: [] as readonly string[] };
 
-/** The runtime symbols the generated module imports. */
 const RUNTIME = {
   ACTIONS,
   define,
@@ -63,8 +60,6 @@ const RUNTIME = {
   projectSlots,
   signal,
   effect,
-  controllerView,
-  provideController,
   uniqueId,
 };
 
@@ -97,6 +92,7 @@ async function compile(tag: string): Promise<string> {
   Object.assign(listStub, {
     fields: ["items"],
     commands: [],
+    viewCommands: [],
     events: {},
     createBridge: (props: () => Record<string, unknown>, _root: () => Element, _id: string) => {
       const items = signal<readonly { label: string }[]>(
@@ -106,6 +102,7 @@ async function compile(tag: string): Promise<string> {
         api: {
           getItems: () => items(),
         },
+        controller: { state: {}, commands: {} },
         dispose: () => {},
       };
     },
@@ -274,6 +271,48 @@ test("template-used imports are wired into values", () => {
   deepStrictEqual(code.includes(`values["X"]`), false);
 });
 
+test("style-factory script consts wire as values, never as controller bridges", () => {
+  const code = transformMarkup(
+    [
+      `<script lang="ts">`,
+      `import { accordion } from "../accordion.controller-def.ts";`,
+      `import { ui } from "@spinjs/components/styles";`,
+      `const ctl = accordion();`,
+      `const item = ui({ display: "flex" });`,
+      `</script>`,
+      `<div {...ctl.Root({ base: item })}>x</div>`,
+      ``,
+    ].join("\n"),
+    { id: "/virtual/styled.spin?spin-component", tag: "spin-styled", actions: EMPTY_ACTIONS },
+  );
+  deepStrictEqual(code.includes(`const item = ui({ display: "flex" });`), true);
+  deepStrictEqual(code.includes(`values["item"] = item;`), true);
+  deepStrictEqual(code.includes(`itemBridge`), false);
+  deepStrictEqual(code.includes(`ui.attach`), false);
+});
+
+test("a props declaration registers declared fields and wires values", () => {
+  const code = transformMarkup(
+    [
+      `<script lang="ts">`,
+      `import { props } from "@spinjs/components/runtime";`,
+      `import { combobox } from "@spinjs/components/combobox";`,
+      `interface Props { items: Item[]; loading: boolean }`,
+      `const props = props<Props>({ items: [], loading: false });`,
+      `const s = combobox({ items: props.items });`,
+      `</script>`,
+      `<div {...s.Root()}>{props.loading ? "Loading" : "Ready"}</div>`,
+      ``,
+    ].join("\n"),
+    { id: "/virtual/props.spin?spin-component", tag: "spin-props", actions: EMPTY_ACTIONS },
+  );
+  deepStrictEqual(code.includes(`resolveSfcProps([{"name":"items","type":"Item[]"},{"name":"loading","type":"boolean"}], { items: [], loading: false }, () => hostProps)`), true);
+  deepStrictEqual(code.includes(`values["props"] = props$resolved;`), true);
+  deepStrictEqual(code.includes(`"items"`), true);
+  deepStrictEqual(code.includes(`attrParsers["object[]"]`), true);
+  deepStrictEqual(code.includes(`attrParsers["bool"]`), true);
+});
+
 test("a wired import renders through the template", async () => {
   const tag = "spin-wired-render";
   const code = transformMarkup(
@@ -296,6 +335,60 @@ test("a wired import renders through the template", async () => {
   const el = document.createElement(tag);
   document.body.appendChild(el);
   deepStrictEqual(el.querySelector("div")?.className, "u-wired");
+});
+
+test("an action callback can interpolate its own parameter", () => {
+  const tag = "spin-report-action";
+  const code = transformMarkup(
+    '<p use:report={{ label: (count) => `Processed ${count} rows` }}></p>',
+    { id: `/virtual/${tag}.spin?spin-component`, tag, actions: { imports: "", entries: ["report"] } },
+  );
+  const generated = code
+    .replace(/^import .*$/gm, "")
+    .replace(/^export default .*$/m, "")
+    .replace("export function create", "function create");
+  const report = (node: HTMLElement, param: { label: (count: number) => string }): void => {
+    node.textContent = param.label(12);
+  };
+  new Function(...Object.keys(RUNTIME), "report", generated)(...Object.values(RUNTIME), report);
+  const el = document.createElement(tag);
+  document.body.appendChild(el);
+  try {
+    deepStrictEqual(el.textContent, "Processed 12 rows");
+  } finally {
+    el.remove();
+  }
+});
+
+test("a kept keyed row gives its action the replacement row value", () => {
+  const tag = "spin-report-row";
+  const code = transformMarkup(
+    `<script lang="ts">
+import { rows } from "./rows.ts";
+</script>
+<template for={rows()} as={row} key={row.id}><p use:report={row.label}></p></template>`,
+    { id: `/virtual/${tag}.spin?spin-component`, tag, actions: { imports: "", entries: ["report"] } },
+  );
+  const generated = code
+    .replace(/^import .*$/gm, "")
+    .replace(/^export default .*$/m, "")
+    .replace("export function create", "function create");
+  const rows = signal([{ id: "upload", label: "Uploading" }]);
+  const report = (node: HTMLElement, label: string) => {
+    node.textContent = label;
+    return { update: (next: string) => { node.textContent = next; } };
+  };
+  new Function(...Object.keys(RUNTIME), "rows", "report", generated)(...Object.values(RUNTIME), rows, report);
+  const el = document.createElement(tag);
+  document.body.appendChild(el);
+  try {
+    const notice = el.querySelector("p");
+    deepStrictEqual(notice?.textContent, "Uploading");
+    rows([{ id: "upload", label: "Uploaded" }]);
+    deepStrictEqual(notice?.textContent, "Uploaded");
+  } finally {
+    el.remove();
+  }
 });
 
 test("an include hoists the included script's imports", async () => {
@@ -336,4 +429,71 @@ test("an include hoists the included script's imports", async () => {
   );
   deepStrictEqual(resolved.includes(`slider({ value: [7.5] })`), true);
   deepStrictEqual(resolved.includes(`slider({ value: [50] })`), false);
+});
+
+test("a compiled select observes HTML attributes and dispatches CustomEvents with no handle", async () => {
+  const { select } = await import("../select/select.presentation.ts");
+  const win = window as unknown as { Event: typeof Event; CustomEvent: typeof CustomEvent };
+  const prevEvent = globalThis.Event;
+  const prevCustomEvent = globalThis.CustomEvent;
+  globalThis.Event = win.Event;
+  globalThis.CustomEvent = win.CustomEvent;
+  const SOURCE = `<script lang="ts">
+import { select } from "@spinjs/components/select";
+const binding = select({ items: [{ value: "bun", label: "bun" }, { value: "npm", label: "npm" }] });
+</script>
+<div {...binding.Root()}>
+  <button {...binding.Trigger()}>{binding.valueAsString}</button>
+  <template for={binding.getRows()} as={row}>
+    <div {...binding.Item(row)}>{row.label}</div>
+  </template>
+</div>`;
+  const tag = "app-select";
+  const id = `/virtual/${tag}.spin?spin-component`;
+  const code = transformMarkup(SOURCE, { id, tag, actions: { imports: "", entries: [] } });
+  deepStrictEqual(code.includes("attributes: Object.assign"), true);
+  const generated = code
+    .replace(/^import .*$/gm, "")
+    .replace(/^export default .*$/m, "")
+    .replace("export function create", "function create");
+  const names = [...Object.keys(RUNTIME), "select"];
+  const args: unknown[] = [...Object.values(RUNTIME), select];
+  new Function(...names, generated)(...args);
+
+  const el = document.createElement(tag) as HTMLElement & Record<string, unknown>;
+  el.setAttribute("value", "bun");
+  el.setAttribute("disabled", "");
+  el.setAttribute("close-on-select", "false");
+  const details: unknown[] = [];
+  el.addEventListener("value-change", (event) => {
+    const custom = event as CustomEvent;
+    details.push(custom.detail);
+  });
+  document.body.appendChild(el);
+
+  deepStrictEqual(el["closeOnSelect"], false);
+  deepStrictEqual(el["value"], "bun");
+  const trigger = el.querySelector("button") as HTMLElement | null;
+  deepStrictEqual(trigger?.textContent?.includes("bun"), true);
+  deepStrictEqual(el["disabled"], true);
+  deepStrictEqual(trigger?.hasAttribute("disabled"), true);
+  el.removeAttribute("disabled");
+  deepStrictEqual(el["disabled"], false);
+  deepStrictEqual(trigger?.hasAttribute("disabled"), false);
+
+  trigger?.dispatchEvent(new Event("click", { bubbles: true }));
+  const root = el.querySelector("div") as HTMLElement | null;
+  deepStrictEqual(root?.getAttribute("data-state"), "open");
+
+  const items = [...el.querySelectorAll("div")].filter((node) => node.textContent === "npm");
+  deepStrictEqual(items.length, 1);
+  items[0]?.dispatchEvent(new Event("click", { bubbles: true }));
+  deepStrictEqual(details.length, 1);
+  const first = details[0] as { value: readonly string[] };
+  deepStrictEqual(first.value.includes("npm"), true);
+  deepStrictEqual(root?.getAttribute("data-state"), "open");
+
+  el.remove();
+  globalThis.Event = prevEvent;
+  globalThis.CustomEvent = prevCustomEvent;
 });

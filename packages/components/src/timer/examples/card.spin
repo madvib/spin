@@ -22,7 +22,7 @@ const machine = timer({
       visible: ui({ display: "flex" }),
     })}>
      <span
-      {...machine.ItemValue({ type: unit.type }, { base: `stat-value ${ui({ borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2], fontVariantNumeric: "tabular-nums" })}` })}>{machine.formattedTime[unit.type]}</span>
+      {...machine.ItemValue({ type: unit.type }, { base: ui({ textStyle: "title", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2], fontVariantNumeric: "tabular-nums" }) })}>{machine.formattedTime[unit.type]}</span>
     </div>
     <span aria-hidden="true"
      {...machine.Separator({ after: unit.type, last: unit.last }, {

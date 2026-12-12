@@ -10,7 +10,7 @@
  * string. No central registry; the module graph is the registry.
  */
 
-import { scope, type OwnerScope } from "../core/signal.ts";
+import type { OwnerScope } from "../core/signal.ts";
 
 /** A handle identifies a machine definition. It is the imported object reference, never a string. */
 export type Handle = object;
@@ -18,23 +18,13 @@ export type Handle = object;
 /** Creates an instance from a handle. */
 export type Factory<T> = () => T;
 
-/** What an app controller can do with a component. */
-export interface SpinController {
-  /** Imperative calls, keyed by the name the element installs them under. */
-  readonly commands: Readonly<Record<string, (...args: never[]) => unknown>>;
-  /** Reactive reads, one thunk per observable field. */
-  readonly state: Readonly<Record<string, () => unknown>>;
-}
-
 export interface ScopeTable {
   /** Look up a handle, walking up the DOM ancestor chain. Does not instantiate. */
   resolve<T>(handle: Handle): T | undefined;
   /** Instantiate (on first call) and register a handle in this element's scope. */
-  watch<T>(handle: Handle, factory: Factory<T>, commands?: readonly string[], name?: string): T;
+  watch<T>(handle: Handle, factory: Factory<T>, name?: string): T;
   /** Consume a handle by walking up the DOM ancestor ScopeTable chain; throws when absent. */
   consume<T>(handle: Handle): T;
-  /** Return the SpinController view for a handle (or the primary handle if omitted). */
-  controller(handle?: Handle): SpinController | undefined;
   /** Destroy all instances created in this scope. */
   dispose(): void;
 }
@@ -45,8 +35,6 @@ const elementTables = new WeakMap<Element, ScopeTable>();
 interface Entry {
   value: unknown;
   api: unknown;
-  commands: readonly string[] | undefined;
-  primary: boolean;
   dispose?: () => void;
 }
 
@@ -57,29 +45,6 @@ function apiOf(value: unknown): unknown {
   return value;
 }
 
-/** The controller view of a component's api: its non-function members as
- * reactive reads, and the declared commands as calls.
- *
- * The field list is a reflection of the api, not a declaration — a field the
- * api stops carrying stops being observable, with no list to keep in step. */
-export function controllerView(
-  api: object,
-  commands?: readonly string[],
-): SpinController {
-  const record = api as Record<string, unknown>;
-  const state: Record<string, () => unknown> = {};
-  for (const key of Object.keys(record)) {
-    if (typeof record[key] !== "function") state[key] = () => record[key];
-  }
-  const calls: Record<string, (...args: never[]) => unknown> = {};
-  for (const name of commands ?? []) {
-    const method = record[name];
-    if (typeof method === "function") {
-      calls[name] = method as (...args: never[]) => unknown;
-    }
-  }
-  return { commands: calls, state };
-}
 
 /**
  * Creates a scope table for the given owner scope, optionally bound to an
@@ -90,7 +55,6 @@ export function controllerView(
  */
 export function createScopeTable(owner: OwnerScope, el?: Element): ScopeTable {
   const instances = new Map<Handle, Map<string, Entry>>();
-  let primary: { handle: Handle; name: string } | undefined;
 
   function named(handle: Handle): Map<string, Entry> {
     let byName = instances.get(handle);
@@ -111,7 +75,6 @@ export function createScopeTable(owner: OwnerScope, el?: Element): ScopeTable {
       }
     }
     instances.clear();
-    primary = undefined;
   });
 
   function findLocal(handle: Handle): Entry | undefined {
@@ -144,12 +107,7 @@ export function createScopeTable(owner: OwnerScope, el?: Element): ScopeTable {
     }
     return found;
   }
-  function watch<T>(
-    handle: Handle,
-    factory: Factory<T>,
-    commands?: readonly string[],
-    name?: string,
-  ): T {
+  function watch<T>(handle: Handle, factory: Factory<T>, name?: string): T {
     const key = name ?? "";
     const byName = named(handle);
     const existing = byName.get(key);
@@ -158,12 +116,9 @@ export function createScopeTable(owner: OwnerScope, el?: Element): ScopeTable {
     const entry: Entry = {
       value,
       api: apiOf(value),
-      commands,
-      primary: primary === undefined,
       dispose: getDispose(value),
     };
     byName.set(key, entry);
-    primary ??= { handle, name: key };
     return value;
   }
 
@@ -179,16 +134,6 @@ export function createScopeTable(owner: OwnerScope, el?: Element): ScopeTable {
     return [...(instances.get(handle)?.keys() ?? [])];
   }
 
-  function controller(handle?: Handle): SpinController | undefined {
-    const target = handle ?? primary?.handle;
-    const found = target === undefined ? undefined : (findLocal(target) ?? (handle === undefined ? undefined : findAncestor(handle)));
-    if (found === undefined) return undefined;
-    const api = found.api as { commands?: unknown; state?: unknown };
-    if (api !== null && typeof api === "object" && "commands" in api && "state" in api) {
-      return api as unknown as SpinController;
-    }
-    return controllerView((found.api ?? {}) as object, found.commands);
-  }
 
   function dispose(): void {
     if (el !== undefined) elementTables.delete(el);
@@ -198,7 +143,6 @@ export function createScopeTable(owner: OwnerScope, el?: Element): ScopeTable {
       }
     }
     instances.clear();
-    primary = undefined;
   }
 
   function getDispose(value: unknown): (() => void) | undefined {
@@ -213,7 +157,6 @@ export function createScopeTable(owner: OwnerScope, el?: Element): ScopeTable {
     resolve,
     watch,
     consume,
-    controller,
     dispose,
     entry,
     hasNamed,
@@ -239,40 +182,3 @@ export function consume<T>(el: Element, handle: Handle): T {
   );
 }
 
-/** The controller `el` provides, or the nearest ancestor's when `el` is not connected. */
-export function controllerOf(
-  el: Element,
-  handle?: Handle,
-): SpinController | undefined {
-  for (
-    let current: Element | null = el;
-    current !== null;
-    current = current.parentElement
-  ) {
-    const found = elementTables.get(current)?.controller(handle);
-    if (found !== undefined) return found;
-    if (handle === undefined) return undefined;
-  }
-  return undefined;
-}
-
-/** Register a controller on `el`'s ScopeTable, creating a table when `el` is a plain host element. */
-export function provideController(
-  el: Element,
-  build: () => SpinController,
-  handle?: Handle,
-): void {
-  let table = elementTables.get(el);
-  if (table === undefined) {
-    table = createScopeTable(scope(), el);
-  }
-  const key = handle ?? build;
-  const existing = table.resolve<SpinController>(key);
-  if (existing !== undefined) return;
-  const built = build();
-  table.watch(
-    key,
-    () => ({ api: built, dispose: undefined }),
-    Object.keys(built.commands),
-  );
-}

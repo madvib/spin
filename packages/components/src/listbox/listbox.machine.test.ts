@@ -1,5 +1,5 @@
 import { test } from "bun:test";
-import { deepStrictEqual } from "node:assert/strict";
+import assert, { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/components/testing";
 import { signal } from "@spinjs/components/runtime";
 import { listbox } from "./listbox.presentation.ts";
@@ -458,6 +458,24 @@ test("grouped items keep their blocks", () => {
   deepStrictEqual(blocks[1]?.label, "Nut");
 });
 
+test("groups with repeated, spaced names point to their own visible labels", () => {
+  const h = mount([
+    { value: "react", label: "React", group: "Frontend Frameworks" },
+    { value: "vue", label: "Vue", group: "Frontend Frameworks" },
+    { value: "lonely", label: "Lonely" },
+    { value: "react2", label: "React Again", group: "Frontend Frameworks" },
+  ]);
+  const labels = new Set<string>();
+  for (const block of h.blocks().filter((block) => block.label !== null)) {
+    const group = h.api.ItemGroup(block) as Record<string, unknown>;
+    const label = h.api.ItemGroupLabel(block) as Record<string, unknown>;
+    assert(typeof label["id"] === "string");
+    deepStrictEqual(String(group["aria-labelledby"]).split(/\s+/), [label["id"]]);
+    labels.add(label["id"]);
+  }
+  deepStrictEqual(labels.size, 2, "the two visible labels resolve independently");
+});
+
 test("item state reports selection and highlight", () => {
   const h = mount(FRUIT_ITEMS, { value: "apple" });
   h.hoverRow("banana");
@@ -491,6 +509,28 @@ test("aria contract on the content and the rows", () => {
     unknown
   >;
   deepStrictEqual(selected["aria-selected"], "true");
+});
+
+test("the item indicator is hidden until its row is selected", () => {
+  const h = mount(FRUIT_ITEMS);
+  const unselected = h.api.ItemIndicator(h.row("apple")) as Record<
+    string,
+    unknown
+  >;
+  deepStrictEqual(unselected["hidden"], true);
+  h.clickRow("apple");
+  const selected = h.api.ItemIndicator(h.row("apple")) as Record<
+    string,
+    unknown
+  >;
+  deepStrictEqual(selected["hidden"], false);
+  deepStrictEqual(
+    (h.api.ItemIndicator(h.row("banana")) as Record<string, unknown>)[
+      "hidden"
+    ],
+    true,
+    "selecting one row must not show another row's check",
+  );
 });
 
 test("Given listbox items with application fields / When read and updated / Then public rows keep the extras", () => {

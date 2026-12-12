@@ -1,7 +1,7 @@
 <script lang="ts">
 import { icon } from "spin/icons";
 import { button } from "@spinjs/components/primitives";
-import { rem, ui } from "@spinjs/components/styles";
+import { min, rem, sub, ui, vw } from "@spinjs/components/styles";
 import { tokens } from "spin/tokens";
 import { popover } from "../popover.controller-def.ts";
 
@@ -13,8 +13,8 @@ const ctl = popover();
   Share
 </button>
 
-<popover {...ctl.Content({ base: ui({ margin: 0, borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4], boxShadow: tokens.shadow.lg, positionArea: "bottom span-right", maxWidth: rem(20) }) })}>
-  <p>Share this page</p>
+<popover {...ctl.Content({ base: ui({ position: "fixed", margin: 0, borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4], boxShadow: tokens.shadow.lg, maxWidth: min(rem(20), sub(vw(100), rem(2))) }) })}>
+  <p class={ui({ textStyle: "body-emphasized" })}>Share this page</p>
   <p
-    class={ui({ color: tokens.color.text_muted })}>Copy the link below to send it to a friend.</p>
+    class={ui({ textStyle: "body", color: tokens.color.text_muted })}>Copy the link below to send it to a friend.</p>
 </popover>

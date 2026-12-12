@@ -1,4 +1,6 @@
 import {
+  attrParsers,
+  coerceAttrValue,
   type ApiOf,
   type ComponentDef,
   dataAttr,
@@ -23,9 +25,12 @@ import type { FloatingPanelEvents } from "./floating-panel.events.ts";
  * Floating-panel definition: the DOM contract as data. This file maps props
  * to channels, parts to attribute bags, and commands to sends.
  *
- * A drag never reads the boundary per move: the machine clamps against a
- * size measured at open, so the gesture stays honest while the window
- * changes underneath it — the next open re-measures.
+ * The boundary is the positioner's measured rect, capped to the part of
+ * it inside the viewport, reported to the machine at mount (the
+ * resize-observer), at every gesture start, and before a maximize — so
+ * the machine always clamps against the stage the panel is actually in,
+ * at whatever scroll or viewport size it starts from, never a size
+ * measured once at open.
  */
 
 export type { FloatingPanelSize, FloatingPanelStage };
@@ -71,11 +76,43 @@ type ScopeLike = ViewFor<
 
 type IdFn = (part: string, slot?: unknown) => string;
 
+/** The positioner's rect capped to its on-screen part: the largest box
+ * the panel may fill without leaving the viewport. Null before the
+ * positioner exists or measures empty. */
+const boundaryOf = (
+  scope: ScopeLike,
+): { readonly w: number; readonly h: number } | null => {
+  const rect = scope.measure("positioner");
+  if (rect === null || !(rect.width > 0) || !(rect.height > 0)) return null;
+  const view = scope.root().ownerDocument?.defaultView;
+  const availW = view !== undefined && view !== null
+    ? view.innerWidth - Math.max(rect.left, 0)
+    : rect.width;
+  const availH = view !== undefined && view !== null
+    ? view.innerHeight - Math.max(rect.top, 0)
+    : rect.height;
+  return {
+    w: availW > 0 ? Math.min(rect.width, availW) : rect.width,
+    h: availH > 0 ? Math.min(rect.height, availH) : rect.height,
+  };
+};
+
+const sendBoundary = (scope: ScopeLike): void => {
+  const boundary = boundaryOf(scope);
+  if (boundary !== null) {
+    scope.send({ type: "BOUNDARY.SET", w: boundary.w, h: boundary.h });
+  }
+};
+
 /** One drag handler set per edge per bridge; the scope reads live through
  * proxies, so a cached closure never goes stale. */
 interface DragHandlers {
   readonly onStart: (
-    press: { readonly altKey: boolean; readonly shiftKey: boolean },
+    press: {
+      readonly altKey: boolean;
+      readonly shiftKey: boolean;
+      readonly target?: EventTarget | null;
+    },
   ) => void;
   readonly onMove: (delta: DragDelta) => void;
   readonly onEnd: (end: { readonly cancelled: boolean }) => void;
@@ -90,7 +127,17 @@ const dragFor = (scope: ScopeLike, mode: "move" | ResizeEdge): DragHandlers => {
   const hit = byEdge.get(mode);
   if (hit !== undefined) return hit;
   const made: DragHandlers = {
-    onStart: () => {
+    onStart: (press) => {
+      // Header actions are never drag initiators: a press that lands on
+      // a button or control inside the drag handle belongs to it.
+      if (mode === "move") {
+        const target = press.target;
+        if (
+          target instanceof Element &&
+          target.closest("button, a, input, select, textarea") !== null
+        ) return;
+      }
+      sendBoundary(scope);
       if (mode === "move") scope.send({ type: "DRAG.START" });
       else scope.send({ type: "RESIZE.START", ...EDGES[mode] });
     },
@@ -110,6 +157,22 @@ const dragFor = (scope: ScopeLike, mode: "move" | ResizeEdge): DragHandlers => {
 
 export const def = {
   name: "floating-panel",
+  elementProps: {
+    closeOnEscape: attrParsers.bool,
+    defaultCloseOnEscape: attrParsers.bool,
+    defaultDisabled: attrParsers.bool,
+    defaultLabel: coerceAttrValue,
+    defaultOpen: attrParsers.bool,
+    disabled: attrParsers.bool,
+    draggable: attrParsers.bool,
+    label: coerceAttrValue,
+    maxSize: coerceAttrValue,
+    minSize: coerceAttrValue,
+    open: attrParsers.bool,
+    resizable: attrParsers.bool,
+    size: coerceAttrValue,
+    stage: coerceAttrValue,
+  },
   machine: (props, authored) =>
     floatingPanelMachine(props as FloatingPanelArgs, authored),
   start: (raw, authored) => (startOpen(raw, authored) ? "open" : "closed"),
@@ -189,6 +252,13 @@ export const def = {
           "use:dismissable": {
             onEscape: (): void => scope.send({ type: "ESCAPE" }),
           },
+          // The stage box is the boundary: container and viewport
+          // resizes re-report it, and the machine re-fits size and
+          // position (a maximized panel re-fills) instead of keeping
+          // the size it happened to have.
+          "use:resize-observer": {
+            onResize: (): void => sendBoundary(scope),
+          },
         };
       },
     },
@@ -217,28 +287,27 @@ export const def = {
           // recipe's, and the machine's restored size must not fight it
           // with an inline height. So the geometry is the position
           // always, and the size only where the machine owns the box.
+          // Geometry by stage: restored is the machine's box at the
+          // machine's position; minimized keeps the machine's width and
+          // position (the recipe owns the header height); maximized
+          // sets no geometry at all — the recipe's fill (width/height
+          // full) sizes it to the containing stage, so it always fits
+          // the stage and the viewport instead of an inline pixel size.
+          // maxWidth/maxHeight 100% backstop every stage until the
+          // first boundary report lands.
           style: {
-            left: `${ctx.position.x}px`,
-            top: `${ctx.position.y}px`,
-            // The restored box is the machine's. A stage that draws its
-            // own box (the maximized fill) is the recipe's, so the width
-            // and the height are not set there: the recipe's utilities
-            // win without needing an important.
-            // The restored box is the machine's, and the minimized stage
-            // keeps the machine's WIDTH (the header bar is the panel's
-            // height, the recipe's). The maximized stage fills the stage
-            // box — the recipe's — so the machine sets neither
-            // dimension there, and the recipe's utilities win without an
-            // important.
-            // The box is the machine's, at every stage: the machine sizes
-            // the panel (the restored size, the minimized header, the
-            // maximized boundary).
-            //
-            // The HEIGHT at the minimized stage is the header's, and the
-            // recipe's `h-12` says so — so the machine sets the width
-            // there and the recipe owns the height.
-            width: `${ctx.size.w}px`,
-            ...(ctx.stage === "minimized" ? {} : { height: `${ctx.size.h}px` }),
+            ...(ctx.stage === "maximized"
+              ? { maxWidth: "100%", maxHeight: "100%" }
+              : {
+                left: `${ctx.position.x}px`,
+                top: `${ctx.position.y}px`,
+                width: `${ctx.size.w}px`,
+                maxWidth: "100%",
+                maxHeight: "100%",
+                ...(ctx.stage === "minimized"
+                  ? {}
+                  : { height: `${ctx.size.h}px` }),
+              }),
           },
         };
       },
@@ -292,14 +361,18 @@ export const def = {
             : "Restore",
           hidden: self,
           type: "button",
-          onClick: (): void =>
+          onClick: (): void => {
+            // Maximize against the rect as it is now — after any drag
+            // or scroll — not the rect measured at mount.
+            if (want === "maximized") sendBoundary(scope);
             scope.send({
               type: want === "minimized"
                 ? "MINIMIZE"
                 : want === "maximized"
                 ? "MAXIMIZE"
                 : "RESTORE",
-            }),
+            });
+          },
         };
       },
     },

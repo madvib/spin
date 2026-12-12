@@ -1,7 +1,7 @@
 <script lang="ts">
 import { icon } from "spin/icons";
 import { button } from "@spinjs/components/primitives";
-import { ui } from "@spinjs/components/styles";
+import { flex, ui } from "@spinjs/components/styles";
 import { tokens } from "spin/tokens";
 import { steps } from "../steps.presentation.ts";
 
@@ -21,9 +21,9 @@ const s = steps({
 
  <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[4] })}>
   <button {...s.PrevTrigger({ base: `${button({ tone: "secondary", size: "sm" })} ${ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1, states: { disabled: { opacity: 0.5, cursor: "not-allowed" } } })}` })}><span class={icon("chevron-left", { size: "sm" })}></span></button>
-  <ol {...s.List({ base: ui({ display: "flex", alignItems: "center", listStyleType: "none", margin: 0, padding: 0, columnGap: tokens.spacing[1], rowGap: tokens.spacing[1], flex: 1 }) })}>
+  <ol {...s.List({ base: ui({ display: "flex", flexWrap: "wrap", minWidth: 0, alignItems: "center", listStyleType: "none", margin: 0, padding: 0, columnGap: tokens.spacing[1], rowGap: tokens.spacing[1], flex: 1 }) })}>
    <template for={s.getItems()} as={row} key={row}>
-    <li {...s.Item(row, { base: ui({ position: "relative", display: "flex", minWidth: 0, alignItems: "center", marginBlockStart: 0, flex: 1, states: { last: { flexGrow: 0 } } }) })}>
+    <li {...s.Item(row, { base: ui({ position: "relative", display: "flex", alignItems: "center", marginBlockStart: 0, flex: flex(1, 1, "auto"), states: { last: { flex: flex(0, 1, "auto") } } }) })}>
     <button {...s.Trigger(row, { base: `${button({ tone: "bare" })} ${ui({ display: "flex", flexShrink: 0, alignItems: "center", gap: tokens.spacing[3], backgroundColor: "transparent", textAlign: "left", fontSize: tokens.font.style.body.size })}` })}><span {...s.Indicator(row, {
       base: ui({ position: "relative", display: "grid", height: tokens.spacing[8], width: tokens.spacing[8], flexShrink: 0, placeItems: "center", borderRadius: tokens.radius.full, borderStyle: "solid", textStyle: "label" }),
       upcoming: ui({ borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, color: tokens.color.text_muted }),

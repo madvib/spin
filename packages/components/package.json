@@ -1,7 +1,7 @@
 {
   "name": "@spinjs/components",
   "version": "0.4.0-dev.0",
-  "description": "The machine components: headless statecharts with typed bridges, framework adapters, and vendored examples.",
+  "description": "The machine components: headless statecharts with typed bridges and framework adapters.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -9,13 +9,14 @@
   },
   "files": [
     "dist",
+    "!dist/examples.js",
+    "!dist/examples.d.ts",
+    "!dist/**/examples/**",
     "README.md",
     "LICENSE"
   ],
   "type": "module",
   "sideEffects": [
-    "./dist/examples.js",
-    "./dist/**/examples/*.js",
     "*.spin"
   ],
   "exports": {
@@ -26,6 +27,10 @@
     "./compiler": {
       "types": "./src/compiler/transform.ts",
       "default": "./src/compiler/transform.ts"
+    },
+    "./accordion": {
+      "types": "./src/accordion/accordion.controller-def.ts",
+      "default": "./src/accordion/accordion.controller-def.ts"
     },
     "./angle-slider": {
       "types": "./src/angle-slider/angle-slider.presentation.ts",
@@ -172,8 +177,7 @@
       "default": "./src/tree-view/tree-view.presentation.ts"
     },
     "./controller": {
-      "types": "./src/controller.ts",
-      "default": "./src/controller.ts"
+      "types": "./src/controller.ts"
     },
     "./react": {
       "types": "./src/react/react.ts",
@@ -249,6 +253,10 @@
       "./compiler": {
         "types": "./dist/compiler/transform.d.ts",
         "default": "./dist/compiler/transform.js"
+      },
+      "./accordion": {
+        "types": "./dist/accordion/accordion.controller-def.d.ts",
+        "default": "./dist/accordion/accordion.controller-def.js"
       },
       "./angle-slider": {
         "types": "./dist/angle-slider/angle-slider.presentation.d.ts",
@@ -395,8 +403,7 @@
         "default": "./dist/tree-view/tree-view.presentation.js"
       },
       "./controller": {
-        "types": "./dist/controller.d.ts",
-        "default": "./dist/controller.js"
+        "types": "./dist/controller.d.ts"
       },
       "./react": {
         "types": "./dist/react/react.d.ts",
@@ -450,10 +457,6 @@
         "types": "./dist/runtime/actions/index.d.ts",
         "default": "./dist/runtime/actions/index.js"
       },
-      "./examples": {
-        "types": "./dist/examples.d.ts",
-        "default": "./dist/examples.js"
-      },
       "./styles": {
         "types": "./dist/styles.d.ts",
         "default": "./dist/styles.js"
@@ -480,12 +483,17 @@
   "devDependencies": {
     "@spinjs/dev": "workspace:*",
     "@types/react": "^19.0.0",
-    "linkedom": "^0.18.0"
+    "@types/react-dom": "^19.0.0",
+    "linkedom": "^0.18.0",
+    "react-dom": "^19.0.0",
+    "vue": "^3.5.45"
   },
   "peerDependencies": {
     "react": "^19.0.0",
     "solid-js": "^1.9.0",
-    "linkedom": "^0.18.0"
+    "linkedom": "^0.18.0",
+    "vue": "^3.4.0",
+    "svelte": "^5.0.0"
   },
   "peerDependenciesMeta": {
     "react": {
@@ -495,6 +503,12 @@
       "optional": true
     },
     "linkedom": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    },
+    "svelte": {
       "optional": true
     }
   }

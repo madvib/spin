@@ -12,6 +12,14 @@ test("emit spread produces bindSpread with scopeExpr rewrite", () => {
   assert(js.includes(scopeRead));
 });
 
+test("arrow parameters in expressions are not rewritten to scope reads", () => {
+  const ir = parse(`<div>{items.filter((r) => r.ok).length}</div>`);
+  const { js } = emit(ir);
+  assert(js.includes("(r) => r.ok"));
+  deepStrictEqual(js.includes("values.r"), false);
+  assert(js.includes("values.items.filter"));
+});
+
 test("emit for-template produces balanced bindFor without .sync wrapper", () => {
   const ir = parse(
     `<template for={items} as={row}><span>{row.name}</span></template>`,

@@ -27,6 +27,26 @@ const waitForAttr = (
     { selector, attribute, value },
   );
 
+/** Mean luminance of a screenshot, sampled on a canvas in the page. */
+const meanLuminance = async (page: Page, shot: string): Promise<number> =>
+  page.evaluate(async (data) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${data}`;
+    await img.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = img.width;
+    canvas.height = img.height;
+    const ctx = canvas.getContext("2d");
+    if (ctx === null || img.width === 0) return 0;
+    ctx.drawImage(img, 0, 0);
+    const pixels = ctx.getImageData(0, 0, img.width, img.height).data;
+    let total = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      total += (pixels[i] ?? 0) + (pixels[i + 1] ?? 0) + (pixels[i + 2] ?? 0);
+    }
+    return total / (pixels.length / 4 * 3);
+  }, shot);
+
 /** Read a pixel value out of a part's concrete style bag. */
 const stylePx = (style: string | null, property: string): number => {
   const match = new RegExp(`(?:^|;)\\s*${property}:\\s*(-?[\\d.]+)px`).exec(
@@ -321,34 +341,22 @@ test("component interactions batch 4", () =>
       );
     });
 
-    await step("image-cropper: the resize command narrows the selection", async () => {
+    await step("image-cropper: the corner grip resizes both axes", async () => {
       const selection = page.locator("image-cropper-basic [data-part='selection']").first();
-      const sizeWidth = async (): Promise<number> => {
-        const readout = await selection.getAttribute("aria-valuetext") ?? "";
-        const match = /Size (\d+)px by/.exec(readout);
-        assert.ok(match, `the selection reports its size (got "${readout}")`);
-        return Number(match[1]);
-      };
-      const before = await sizeWidth();
-      await page.locator("image-cropper-basic").evaluate((el) => {
-        const host = el as unknown as {
-          resize: (handle: string, delta: number) => void;
-        };
-        host.resize("e", -20);
-      });
-      await page.waitForFunction(
-        ({ selector, previous }) => {
-          const readout = document.querySelector(selector)?.getAttribute("aria-valuetext") ?? "";
-          const match = /Size (\d+)px by/.exec(readout);
-          return match !== null && Number(match[1]) < previous;
-        },
-        {
-          selector: "image-cropper-basic [data-part='selection']",
-          previous: before,
-        },
-        { timeout: 5000 },
-      );
-      assert.ok((await sizeWidth()) < before);
+      const handle = page.locator("image-cropper-basic [data-part='handle'][data-position='se']");
+      await handle.scrollIntoViewIfNeeded();
+      assert.equal(await handle.evaluate((node) => getComputedStyle(node).cursor), "nwse-resize");
+      const handleBox = await handle.boundingBox();
+      const before = await selection.boundingBox();
+      assert.ok(before !== null && handleBox !== null);
+      const x = handleBox.x + handleBox.width / 2;
+      const y = handleBox.y + handleBox.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x - 32, y - 24, { steps: 4 });
+      await page.mouse.up();
+      const after = await selection.boundingBox();
+      assert.ok(after !== null && after.width < before.width && after.height < before.height);
     });
 
     await step("image-cropper: the selection zooms from the keyboard", async () => {
@@ -551,6 +559,8 @@ test("component interactions batch 4", () =>
     });
 
     // -------------------------------------------------------------------- tour
+    let targetClosedShot: Buffer | undefined;
+    let aboveClosedLum = 0;
     await step("tour: the idle tour waits for its start trigger", async () => {
       await openComponent(page, PORT, "tour", "tour-basic");
       const start = page.locator("tour-basic [data-part='start']").first();
@@ -560,6 +570,15 @@ test("component interactions batch 4", () =>
         await page.locator("tour-basic [data-part='root']").first().getAttribute("data-state"),
         "closed",
       );
+      const target = page.locator("#tour-basic-target");
+      targetClosedShot = await target.screenshot();
+      const box = await target.boundingBox();
+      assert.ok(box !== null, "the tour target has a box before the tour");
+      const above = await page.screenshot({
+        type: "png",
+        clip: { x: box.x, y: Math.max(0, box.y - 48), width: box.width, height: 32 },
+      });
+      aboveClosedLum = await meanLuminance(page, above.toString("base64"));
     });
 
     let spotlightTop = 0;
@@ -584,6 +603,61 @@ test("component interactions batch 4", () =>
       assert.equal(await spotlight.getAttribute("data-state"), "open");
       spotlightTop = stylePx(await spotlight.getAttribute("style"), "top");
       assert.ok(spotlightTop >= 0);
+    });
+
+    await step("tour: the scrim cuts out around the target and dims only outside it", async () => {
+      await page.waitForTimeout(400);
+      const target = page.locator("#tour-basic-target");
+      const targetOpenShot = await target.screenshot();
+      assert.ok(targetClosedShot !== undefined, "the closed target was sampled");
+      assert.ok(
+        targetClosedShot.equals(targetOpenShot),
+        "the highlighted target's pixels are unchanged by the open scrim",
+      );
+      const box = await target.boundingBox();
+      assert.ok(box !== null, "the tour target has a box while active");
+      const above = await page.screenshot({
+        type: "png",
+        clip: { x: box.x, y: Math.max(0, box.y - 48), width: box.width, height: 32 },
+      });
+      const aboveOpenLum = await meanLuminance(page, above.toString("base64"));
+      assert.ok(
+        aboveOpenLum < aboveClosedLum - 2,
+        `the page above the target dims under the scrim (${aboveOpenLum} < ${aboveClosedLum})`,
+      );
+      const contains = await page.evaluate(() => {
+        const targetEl = document.querySelector("#tour-basic-target");
+        const ring = document.querySelector("tour-basic [data-part='spotlight']");
+        if (!(targetEl instanceof HTMLElement) || !(ring instanceof HTMLElement)) return false;
+        const t = targetEl.getBoundingClientRect();
+        const s = ring.getBoundingClientRect();
+        return s.left <= t.left && s.top <= t.top && s.right >= t.right && s.bottom >= t.bottom;
+      });
+      assert.ok(contains, "the spotlight ring surrounds the target");
+    });
+
+    await step("tour: the ring and popup follow the target across viewport widths", async () => {
+      const leftOf = async (selector: string): Promise<number> =>
+        page.evaluate((sel) => document.querySelector(sel)?.getBoundingClientRect().left ?? -1, selector);
+      const settledOnTarget = (): Promise<unknown> =>
+        page.waitForFunction(
+          () => {
+            const t = document.querySelector("#tour-basic-target")?.getBoundingClientRect();
+            const s = document.querySelector("tour-basic [data-part='spotlight']")?.getBoundingClientRect();
+            return t !== undefined && s !== undefined && s.left <= t.left + 1 &&
+              s.top <= t.top + 1 && s.right >= t.right - 1 && s.bottom >= t.bottom - 1;
+          },
+          null,
+          { timeout: 5000 },
+        );
+      const beforeTarget = await leftOf("#tour-basic-target");
+      const beforePopup = await leftOf("tour-basic [data-part='positioner']");
+      await page.setViewportSize({ width: 920, height: 900 });
+      await settledOnTarget();
+      assert.ok(Math.abs(await leftOf("#tour-basic-target") - beforeTarget) > 24, "the resize moved the target");
+      assert.ok(Math.abs(await leftOf("tour-basic [data-part='positioner']") - beforePopup) > 24, "the popup followed the target");
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await settledOnTarget();
     });
 
     await step("tour: Next follows the spotlight to the second target", async () => {
@@ -626,6 +700,54 @@ test("component interactions batch 4", () =>
       assert.equal(
         await page.locator("tour-basic [data-part='content']").first().getAttribute("data-state"),
         "closed",
+      );
+    });
+
+    await step("tour: Skip ends a restarted tour", async () => {
+      await page.locator("tour-basic [data-part='start']").first().click();
+      await page.waitForFunction(
+        () =>
+          document.querySelector("tour-basic [data-part='positioner']")
+            ?.getAttribute("data-state") === "active",
+        null,
+        { timeout: 5000 },
+      );
+      await page.locator("tour-basic [data-part='skip']").first().click();
+      await waitForAttr(page, "tour-basic [data-part='root']", "data-state", "closed");
+    });
+
+    // -------------------------------------------------------------------- toast
+    await step("toast: bottom-center panel hugs its content and closes from its button", async () => {
+      await openComponent(page, PORT, "toast", "toast-bottomcenter");
+      await page.locator("toast-bottomcenter button", { hasText: "Show toast" }).first().click();
+      const panel = page.locator("toast-bottomcenter [data-part='toast']").first();
+      await panel.waitFor({ state: "visible", timeout: 5000 });
+      assert.ok(
+        (await panel.textContent())?.includes("Bottom center") ?? false,
+        "the panel shows its title",
+      );
+      const box = await panel.boundingBox();
+      assert.ok(box !== null, "the toast panel has a box");
+      assert.ok(box.width <= 420, `the panel hugs its content (width ${box.width})`);
+      const center = await page.evaluate(() => window.innerWidth / 2);
+      assert.ok(
+        Math.abs(box.x + box.width / 2 - center) <= 4,
+        `the panel is centered in the viewport (panel center ${box.x + box.width / 2}, viewport center ${center})`,
+      );
+      const close = page.locator("toast-bottomcenter button[aria-label='Dismiss notification']").first();
+      const dismiss = await close.boundingBox();
+      assert.ok(dismiss !== null && Math.abs(dismiss.width - dismiss.height) <= 1, "the dismiss target is square");
+      await close.click();
+      await page.waitForFunction(
+        () => document.querySelector("toast-bottomcenter [data-part='toast']") === null ||
+          document.querySelector("toast-bottomcenter [data-part='toast']")?.getAttribute("data-state") === "closed",
+        null,
+        { timeout: 5000 },
+      );
+      await page.waitForFunction(
+        () => document.querySelectorAll("toast-bottomcenter [data-part='toast']").length === 0,
+        null,
+        { timeout: 5000 },
       );
     });
   }));

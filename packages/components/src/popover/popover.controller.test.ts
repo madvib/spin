@@ -1,7 +1,7 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/components/testing";
-import { bindSpread, effect } from "@spinjs/components/runtime";
+import { bindSpread, effect, scope } from "@spinjs/components/runtime";
 import { attachPopover, popover } from "./popover.controller-def.ts";
 
 const win = parseHTML("<!doctype html><html><body></body></html>") as unknown as Record<
@@ -126,23 +126,71 @@ test("Trigger and Content parts update reactively on toggle via bindSpread and r
   const panelEl = el.querySelector("#p")!;
 
   const seenOpen: boolean[] = [];
-  effect(() => {
-    seenOpen.push(api.open);
-  });
-  bindSpread(triggerEl, () =>
-    api.Trigger({ base: "secondary", open: "bg-primary", closed: "bg-surface" }));
-  bindSpread(panelEl, () =>
-    api.Content({ base: "panel", open: "opacity-100", closed: "opacity-0" }));
+  const owner = scope();
+  try {
+    owner.run(() => {
+      effect(() => {
+        seenOpen.push(api.open);
+      });
+      bindSpread(triggerEl, () =>
+        api.Trigger({ base: "secondary", open: "bg-primary", closed: "bg-surface" }));
+      bindSpread(panelEl, () =>
+        api.Content({ base: "panel", open: "opacity-100", closed: "opacity-0" }));
 
-  deepStrictEqual(triggerEl.getAttribute("class"), "secondary bg-surface");
-  deepStrictEqual(panelEl.getAttribute("class"), "panel opacity-0");
-  deepStrictEqual(triggerEl.getAttribute("data-state"), "closed");
+      deepStrictEqual(triggerEl.getAttribute("class"), "secondary bg-surface");
+      deepStrictEqual(panelEl.getAttribute("class"), "panel opacity-0");
+      deepStrictEqual(triggerEl.getAttribute("data-state"), "closed");
 
-  api.show();
-  deepStrictEqual(triggerEl.getAttribute("class"), "secondary bg-primary");
-  deepStrictEqual(panelEl.getAttribute("class"), "panel opacity-100");
-  deepStrictEqual(triggerEl.getAttribute("data-state"), "open");
+      api.show();
+      deepStrictEqual(triggerEl.getAttribute("class"), "secondary bg-primary");
+      deepStrictEqual(panelEl.getAttribute("class"), "panel opacity-100");
+      deepStrictEqual(triggerEl.getAttribute("data-state"), "open");
+    });
+  } finally {
+    owner.dispose();
+  }
   deepStrictEqual(seenOpen, [false, true]);
-  deepStrictEqual(popover.manifest.parts, ["trigger", "content"]);
+  deepStrictEqual(popover.manifest.parts, ["trigger", "content", "close"]);
+  el.remove();
+});
+
+test("the content anchors to the actual trigger with a typed gap and intrinsic width", () => {
+  const { el } = mount();
+  const api = attachPopover(el);
+  const triggerEl = el.querySelector("#t") as HTMLElement;
+  triggerEl.setAttribute("data-part", "trigger");
+  const content = api.Content() as Record<string, unknown>;
+  const anchor = content["use:anchor"] as {
+    placement: string;
+    offset: number;
+    matchWidth: boolean;
+    anchor(): Element | null;
+    onGeometry(next: {
+      x: number;
+      y: number;
+      w: number;
+      h: number;
+      placement: "top" | "bottom" | "left" | "right";
+    }): void;
+  };
+  deepStrictEqual(anchor.placement, "bottom");
+  deepStrictEqual(anchor.offset, 8);
+  deepStrictEqual(anchor.matchWidth, false);
+  deepStrictEqual(anchor.anchor(), triggerEl);
+  const style = content["style"] as Record<string, string>;
+  deepStrictEqual("minWidth" in style, false);
+  anchor.onGeometry({ x: 1, y: 2, w: 30, h: 12, placement: "top" });
+  deepStrictEqual(api.Content()["data-placement"], "top");
+  el.remove();
+});
+
+test("the close control targets the panel it dismisses", () => {
+  const { el } = mount();
+  const api = attachPopover(el);
+  const close = api.Close() as Record<string, unknown>;
+  const content = api.Content() as Record<string, unknown>;
+  deepStrictEqual(close["popovertarget"], content["id"]);
+  deepStrictEqual(close["data-part"], "close");
+  deepStrictEqual(close["type"], "button");
   el.remove();
 });

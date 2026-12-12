@@ -67,12 +67,7 @@ export interface BuildContext {
   /** Resolve a handle to its instance, walking up the scope chain. */
   resolve<T>(handle: Handle): T | undefined;
   /** Instantiate (on first call) and register a handle in this scope. */
-  watch<T>(
-    handle: Handle,
-    factory: Factory<T>,
-    commands?: readonly string[],
-    name?: string,
-  ): T;
+  watch<T>(handle: Handle, factory: Factory<T>, name?: string): T;
   /** Consume a handle from the nearest ancestor that provides it. */
   consume<T>(handle: Handle): T | undefined;
   /**
@@ -332,7 +327,7 @@ export function define(tag: string, spec: ElementSpec): void {
           props: propsFor(this),
           scope: owner,
           resolve: (handle) => table.resolve(handle),
-          watch: (handle, factory, commands, name) => {
+          watch: (handle, factory, name) => {
             const peers = (
               table as unknown as { namesOf(handle: object): readonly string[] }
             ).namesOf(handle);
@@ -345,7 +340,7 @@ export function define(tag: string, spec: ElementSpec): void {
                 `[spin] ${tag}: two bindings share one machine; pass a binding name`,
               );
             }
-            return table.watch(handle, factory, commands, name);
+            return table.watch(handle, factory, name);
           },
           consume: (handle) => table.consume(handle),
           authored: (name) => authoredFor(this).has(name),

@@ -1,4 +1,6 @@
 import {
+  attrParsers,
+  coerceAttrValue,
   type ApiOf,
   ariaHidden,
   type ComponentDef,
@@ -49,6 +51,62 @@ const measure = (
   };
 };
 
+/** Live geometry trackers, keyed by the bridge send — the def-built api may
+ * rebuild, the memory must not. A tracker follows its target through
+ * scroll, resize, and reflow until the next step resolves or the tour ends:
+ * the ring and the popup read the spotlight from context, so keeping the
+ * context fresh keeps both clear of a moving page. */
+const trackers = new WeakMap<
+  (event: { readonly type: string } & Record<string, unknown>) => void,
+  () => void
+>();
+
+const stopTracking = (
+  send: (event: { readonly type: string } & Record<string, unknown>) => void,
+): void => {
+  trackers.get(send)?.();
+  trackers.delete(send);
+};
+
+const trackTarget = (
+  send: (event: { readonly type: string } & Record<string, unknown>) => void,
+  el: HTMLElement,
+  spotlightPadding: number,
+  initialGeo: TourContext["spotlight"],
+): void => {
+  stopTracking(send);
+  if (typeof document === "undefined") return;
+  const keyOf = (geo: TourContext["spotlight"]): string =>
+    `${geo.x}|${geo.y}|${geo.w}|${geo.h}`;
+  let last = keyOf(initialGeo);
+  const report = (): void => {
+    if (el.isConnected === false) {
+      stopTracking(send);
+      return;
+    }
+    const geo = measure(el, spotlightPadding);
+    const key = keyOf(geo);
+    if (key === last) return;
+    last = key;
+    send({ type: "SPOTLIGHT.SET", x: geo.x, y: geo.y, w: geo.w, h: geo.h });
+  };
+  const view = document.defaultView;
+  document.addEventListener("scroll", report, { capture: true, passive: true });
+  view?.addEventListener("resize", report);
+  const observer = typeof ResizeObserver === "function"
+    ? new ResizeObserver(report)
+    : undefined;
+  observer?.observe(el);
+  // A reflow that pushes the target (a sibling growing above it) resizes
+  // the parent even when the target's own box never changes.
+  if (el.parentElement !== null) observer?.observe(el.parentElement);
+  trackers.set(send, () => {
+    document.removeEventListener("scroll", report, true);
+    view?.removeEventListener("resize", report);
+    observer?.disconnect();
+  });
+};
+
 const resolveAndScroll = (
   send: (event: { readonly type: string } & Record<string, unknown>) => void,
   target: string,
@@ -79,6 +137,7 @@ const resolveAndScroll = (
       const geo = measure(el, spotlightPadding);
       send({ type: "SPOTLIGHT.SET", x: geo.x, y: geo.y, w: geo.w, h: geo.h });
       send({ type: "TARGET.RESOLVED" });
+      trackTarget(send, el, spotlightPadding, geo);
       el.scrollIntoView({ behavior: "smooth", block: "center" });
       setTimeout(() => {
         const settled = measure(el, spotlightPadding);
@@ -104,10 +163,18 @@ const resolveAndScroll = (
 
 export const def = {
   name: "tour",
+  elementProps: {
+    disabled: attrParsers.bool,
+    label: coerceAttrValue,
+    spotlightPadding: attrParsers.int,
+    step: attrParsers.int,
+    steps: coerceAttrValue,
+  },
   machine: (args: TourArgs, authored) => tourMachine(args, authored),
   start: "inactive",
   settled: ({ event, after, props, send }) => {
     void props;
+    if (after.state === "inactive") stopTracking(send);
     if (
       event.type !== "START" &&
       event.type !== "STEP.NEXT" &&
@@ -117,6 +184,7 @@ export const def = {
       return;
     }
     if (after.state !== "resolving") return;
+    stopTracking(send);
     const context = after.context;
     const step = context.steps[context.step] ?? null;
     if (step === null) return;
@@ -130,10 +198,37 @@ export const def = {
       }),
     },
     backdrop: {
-      attrs: (scope: ScopeLike) => ({
-        ...ariaHidden(true),
-        "data-state": runningState(scope.state) ? "open" : "closed",
-      }),
+      attrs: (scope: ScopeLike) => {
+        const geo = scope.context.spotlight;
+        const step = scope.context.steps[scope.context.step] ?? null;
+        // A genuine cut-out: the scrim's own mask drops the target's box
+        // (the spotlight geometry, padding included) so the highlighted
+        // element keeps its natural brightness and geometry, while every
+        // pixel outside the box stays dimmed. The target itself is never
+        // lifted above the overlay. A targetless dialog step has no box
+        // to cut, so the scrim stays whole there.
+        const cutout = runningState(scope.state) && step !== null &&
+          step.target !== "" && geo.w > 0 && geo.h > 0;
+        const layers = "linear-gradient(#000, #000), linear-gradient(#000, #000)";
+        return {
+          ...ariaHidden(true),
+          "data-state": runningState(scope.state) ? "open" : "closed",
+          style: cutout
+            ? {
+              WebkitMaskImage: layers,
+              WebkitMaskSize: `100% 100%, ${geo.w}px ${geo.h}px`,
+              WebkitMaskPosition: `0px 0px, ${geo.x}px ${geo.y}px`,
+              WebkitMaskRepeat: "no-repeat",
+              WebkitMaskComposite: "xor",
+              maskImage: layers,
+              maskSize: `100% 100%, ${geo.w}px ${geo.h}px`,
+              maskPosition: `0px 0px, ${geo.x}px ${geo.y}px`,
+              maskRepeat: "no-repeat",
+              maskComposite: "exclude",
+            }
+            : {},
+        };
+      },
     },
     spotlight: {
       attrs: (scope: ScopeLike) => {

@@ -6,11 +6,12 @@ import { tokens } from "spin/tokens";
 import { timer } from "../timer.presentation.ts";
 
 const machine = timer({
- targetMs: "900000",
+ startMs: "900000",
+ countdown: true,
 });
 </script>
 <div {...machine.Root({ base: ui({ marginInline: "auto", width: "full", maxWidth: rem(20) }) })}>
- <div {...machine.Area({ base: ui({ display: "flex", alignItems: "center", gap: tokens.spacing[3] }) })}>
+ <div {...machine.Area({ base: ui({ display: "flex", alignItems: "center", justifyContent: "center", gap: tokens.spacing[3] }) })}>
   <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[1], textStyle: "code", fontVariantNumeric: "tabular-nums" })}>
    <template for={machine.getUnits()} as={unit} key={unit.type}>
     <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[1] })}

@@ -51,9 +51,9 @@ import { tokens } from "spin/tokens";
         </template>
         <template for={s.getCells()} as={cell} key={cell.key}>
           <button {...s.Cell(cell, {
-            base: `${button({ tone: "bare" })} ${ui({ height: tokens.spacing[7], borderRadius: tokens.radius.sm, fontVariantNumeric: "tabular-nums", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate, states: { hover: { backgroundColor: tokens.color.surface }, focusVisible: { outlineWidth: tokens.focus.width, outlineStyle: "solid", outlineColor: "transparent" } } })}`,
-            selected: ui({ backgroundColor: tokens.color.selected, color: tokens.color.on_selected }),
-            inRange: ui({ backgroundColor: tokens.color.surface_sunken }),
+            base: `${button({ tone: "bare" })} ${ui({ height: tokens.spacing[7], borderRadius: tokens.radius.sm, fontVariantNumeric: "tabular-nums", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate, states: { hover: { backgroundColor: tokens.color.surface, color: tokens.color.text }, focusVisible: { outlineWidth: tokens.focus.width, outlineStyle: "solid", outlineColor: tokens.color.focus_ring } } })}`,
+            selected: ui({ backgroundColor: tokens.color.selected, color: tokens.color.on_selected, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.primary, states: { hover: { backgroundColor: tokens.color.selected, color: tokens.color.on_selected } } }),
+            inRange: ui({ backgroundColor: tokens.color.surface_sunken, color: tokens.color.text }),
             disabled: ui({ pointerEvents: "none", opacity: 0.4 }),
             outside: ui({ opacity: 0.6 }),
           })}>{s.Cell(cell).text}</button>

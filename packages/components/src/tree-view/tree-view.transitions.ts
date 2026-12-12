@@ -14,15 +14,68 @@ type TreeGuard<K extends keyof TreeEvents = keyof TreeEvents> = GuardFor<
   K
 >;
 
+const pathTo = (
+  list: readonly TreeNodeShape[],
+  target: string,
+  trail: readonly string[] = [],
+): string[] | null => {
+  for (const node of list) {
+    const path = [...trail, node.value];
+    if (node.value === target) return path;
+    if (node.children !== undefined) {
+      const hit = pathTo(node.children, target, path);
+      if (hit !== null) return hit;
+    }
+  }
+  return null;
+};
+
+/**
+ * The focused row under a new expansion, or `undefined` to keep it. A
+ * collapse that hides the focused row strands DOM focus on a hidden
+ * button: the focus falls back to the nearest still-visible ancestor
+ * (the collapsed branch itself), so tabindex and settled focus follow.
+ */
+const visibleFocusFor = (
+  ctx: TreeContext,
+  expanded: readonly string[],
+): string | null | undefined => {
+  const focused = ctx.focusedValue;
+  if (focused === null) return undefined;
+  const path = pathTo(ctx.nodes, focused);
+  if (path === null) return ctx.nodes[0]?.value ?? null;
+  if (path.slice(0, -1).every((value) => expanded.includes(value))) {
+    return undefined;
+  }
+  for (let at = path.length - 2; at >= 0; at -= 1) {
+    if (path.slice(0, at).every((value) => expanded.includes(value))) {
+      return path[at] ?? null;
+    }
+  }
+  return path[0] ?? null;
+};
+
+const focusRepair = (
+  ctx: TreeContext,
+  expanded: readonly string[],
+): { focusedValue: string | null } | Record<string, never> => {
+  const repaired = visibleFocusFor(ctx, expanded);
+  return repaired === undefined || repaired === ctx.focusedValue
+    ? {}
+    : { focusedValue: repaired };
+};
+
 export const toggleBranch: TreeAssign<"BRANCH.TOGGLE" | "BRANCH_NODE.CLICK"> = (
   ctx,
   e,
 ) => {
   const value = "value" in e && typeof e.value === "string" ? e.value : "";
+  const expandedValue = ctx.expandedValue.includes(value)
+    ? ctx.expandedValue.filter((v) => v !== value)
+    : [...ctx.expandedValue, value];
   return {
-    expandedValue: ctx.expandedValue.includes(value)
-      ? ctx.expandedValue.filter((v) => v !== value)
-      : [...ctx.expandedValue, value],
+    expandedValue,
+    ...focusRepair(ctx, expandedValue),
   };
 };
 
@@ -77,11 +130,14 @@ export const expandedSet: TreeAssign<"EXPANDED.SET"> = (ctx, e) => {
   const raw = e.expandedValue !== undefined ? e.expandedValue : e.value;
   if (raw === undefined) return {};
   const next = keysOf(raw);
-  return sameSet(ctx.expandedValue, next) ? {} : { expandedValue: next };
+  return sameSet(ctx.expandedValue, next)
+    ? {}
+    : { expandedValue: next, ...focusRepair(ctx, next) };
 };
 
-export const expandedClear: TreeAssign<"EXPANDED.CLEAR"> = () => ({
+export const expandedClear: TreeAssign<"EXPANDED.CLEAR"> = (ctx) => ({
   expandedValue: [],
+  ...focusRepair(ctx, []),
 });
 
 export const selectedSet: TreeAssign<"SELECTED.SET"> = (ctx, e) => {
@@ -122,7 +178,8 @@ export const branchExpand: TreeAssign<"BRANCH.EXPAND"> = (ctx, e) => {
 
 export const branchCollapse: TreeAssign<"BRANCH.COLLAPSE"> = (ctx, e) => {
   const drop = new Set(e.value);
-  return { expandedValue: ctx.expandedValue.filter((v) => !drop.has(v)) };
+  const expandedValue = ctx.expandedValue.filter((v) => !drop.has(v));
+  return { expandedValue, ...focusRepair(ctx, expandedValue) };
 };
 
 export const loadStart: TreeAssign<"NODE.LOAD_START"> = (ctx, e) => ({

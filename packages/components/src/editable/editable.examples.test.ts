@@ -1,5 +1,5 @@
 import { test } from "bun:test";
-import assert from "node:assert/strict";
+import assert, { deepStrictEqual } from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const read = (stem: string): string =>
@@ -25,6 +25,11 @@ test("every example gates exactly one part per mode", () => {
     assert.ok(
       html.includes("show={s.editing}") && html.includes("s.Input("),
       `${stem} must show the input only while editing`,
+    );
+    deepStrictEqual(
+      html.split('hidden: ui({ visibility: "invisible" })').length - 1,
+      2,
+      `${stem} must bind the hidden variant on both parts so exactly one surface shows per mode`,
     );
   }
 });

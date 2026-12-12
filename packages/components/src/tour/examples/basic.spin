@@ -2,7 +2,7 @@
 import { icon } from "spin/icons";
 import { button } from "@spinjs/components/primitives";
 import { tour } from "../tour.presentation.ts";
-import { cx, min, outset, rem, ui, vw } from "@spinjs/components/styles";
+import { min, outset, rem, ui, vw } from "@spinjs/components/styles";
 import { tokens } from "spin/tokens";
 
 const s = tour({
@@ -53,8 +53,8 @@ const s = tour({
           <button
             {...s.SkipTrigger({ base: button({ tone: "ghost", size: "sm" }) })}>Skip</button>
           <button
-            {...s.DismissTrigger({ base: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })) })}>
-            <span class={`${icon("close", { size: "sm" })} ${ui({ width: tokens.spacing[3], height: tokens.spacing[3], textStyle: "caption" })}`} aria-hidden="true"></span>
+            {...s.DismissTrigger({ base: button({ tone: "ghost", size: "icon" }) })}>
+            <span class={icon("close")} aria-hidden="true"></span>
           </button>
         </div>
       </div>

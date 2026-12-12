@@ -225,6 +225,89 @@ test("tree-view: ArrowRight expands a closed branch, then moves into its first c
   h.dispose();
 });
 
+test("tree-view: the first row is the tab stop until a row takes focus", () => {
+  const h = setup({ defaultExpandedValue: ["src"] });
+  const tabIndexOf = (value: string): unknown =>
+    h.api.BranchControl(h.rowOf(value))["tabindex"];
+  deepStrictEqual(tabIndexOf("src"), 0);
+  deepStrictEqual(tabIndexOf("README.md"), -1);
+  const onKeydown = handler<(e: KeyboardEvent) => void>(
+    h.api.BranchControl(h.rowOf("src")),
+    "onKeydown",
+  );
+  onKeydown(keydown("ArrowDown"));
+  deepStrictEqual(h.api.focusedValue, "components");
+  deepStrictEqual(tabIndexOf("src"), -1);
+  deepStrictEqual(tabIndexOf("components"), 0);
+  h.dispose();
+});
+
+test("tree-view: collapsing an ancestor moves focus to the collapsed branch", () => {
+  const h = setup({ defaultExpandedValue: ["src", "components"] });
+  const press = (value: string, key: string) => {
+    const fn = handler<(e: KeyboardEvent) => void>(
+      h.api.BranchControl(h.rowOf(value)),
+      "onKeydown",
+    );
+    fn(keydown(key));
+  };
+  press("src", "End");
+  press("README.md", "ArrowUp");
+  press("index.ts", "ArrowUp");
+  press("button.ts", "ArrowLeft");
+  deepStrictEqual(h.api.focusedValue, "components");
+  // Collapse the ancestor while a descendant holds focus: focus must
+  // land on the branch, not stay on the now-hidden button.ts row.
+  press("src", "ArrowLeft");
+  deepStrictEqual(h.api.expandedValue, ["components"]);
+  deepStrictEqual(h.api.focusedValue, "src");
+  h.dispose();
+});
+
+test("tree-view: collapsing the focused row's branch by prop moves focus to it", () => {
+  const h = setup({ defaultExpandedValue: ["src", "components"] });
+  const press = (value: string, key: string) => {
+    const fn = handler<(e: KeyboardEvent) => void>(
+      h.api.BranchControl(h.rowOf(value)),
+      "onKeydown",
+    );
+    fn(keydown(key));
+  };
+  press("src", "End");
+  press("README.md", "ArrowUp");
+  press("index.ts", "ArrowUp");
+  deepStrictEqual(h.api.focusedValue, "button.ts");
+  h.setProps({ expandedValue: ["src"] });
+  deepStrictEqual(h.api.focusedValue, "components");
+  h.setProps({ expandedValue: [] });
+  deepStrictEqual(h.api.focusedValue, "src");
+  h.dispose();
+});
+
+test("tree-view: a press in the row gutter focuses and selects that row", () => {
+  const h = setup({ defaultExpandedValue: ["src"] });
+  const gutterEvent = (insideButton: boolean): MouseEvent =>
+    ({
+      shiftKey: false,
+      ctrlKey: false,
+      defaultPrevented: false,
+      target: {
+        closest: () => (insideButton ? {} : null),
+      },
+    }) as unknown as MouseEvent;
+  const onItemClick = handler<(e: MouseEvent) => void>(
+    h.api.Item(h.rowOf("index.ts")),
+    "onClick",
+  );
+  onItemClick(gutterEvent(true));
+  deepStrictEqual(h.api.focusedValue, null);
+  deepStrictEqual(h.api.selectedValue, []);
+  onItemClick(gutterEvent(false));
+  deepStrictEqual(h.api.focusedValue, "index.ts");
+  deepStrictEqual(h.api.selectedValue, ["index.ts"]);
+  h.dispose();
+});
+
 test("tree-view: Home, End, and star (*) navigation across visible rows", () => {
   const h = setup({ defaultExpandedValue: ["src"] });
   const press = (value: string, key: string) => {

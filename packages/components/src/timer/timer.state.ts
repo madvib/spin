@@ -30,6 +30,9 @@ export interface TimerArgs {
   readonly targetMs?: string;
   readonly countdown?: boolean;
   readonly interval?: number;
+  /** Seed the machine running at mount (the bridge reads it off the raw
+   * prop bag in `start`); a read-only specimen's clock is already on. */
+  readonly autoStart?: boolean;
 }
 
 export function parseMs(raw: unknown): number | undefined {

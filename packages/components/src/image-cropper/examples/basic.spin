@@ -1,6 +1,6 @@
 <script lang="ts">
 import { icon } from "spin/icons";
-import { ui } from "@spinjs/components/styles";
+import { outset, ui } from "@spinjs/components/styles";
 import { tokens } from "spin/tokens";
 import { imageCropper } from "../image-cropper.presentation.ts";
 
@@ -17,28 +17,28 @@ const machine = imageCropper({});
       <span class={ui({ textStyle: "caption" })}>Drag to reposition the 16:9 selection</span>
     </div>
     <div {...machine.Selection({
-      base: ui({ position: "absolute", borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+      base: ui({ position: "absolute", borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border_strong, transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
       rect: ui({ borderRadius: tokens.radius.sm }),
     })}>
       <div {...machine.Grid({ axis: "horizontal" }, {
         base: ui({ pointerEvents: "none", position: "absolute", inset: 0 }),
       })}>
         <div
-          class={ui({ position: "absolute", insetInline: 0, top: "1/3", borderTopWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.on_primary })}></div>
+          class={ui({ position: "absolute", insetInline: 0, top: "1/3", borderTopWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.text, boxShadow: outset(0, 1, 0, 0, tokens.color.on_primary) })}></div>
         <div
-          class={ui({ position: "absolute", insetInline: 0, top: "2/3", borderTopWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.on_primary })}></div>
+          class={ui({ position: "absolute", insetInline: 0, top: "2/3", borderTopWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.text, boxShadow: outset(0, 1, 0, 0, tokens.color.on_primary) })}></div>
       </div>
       <div {...machine.Grid({ axis: "vertical" }, {
         base: ui({ pointerEvents: "none", position: "absolute", inset: 0 }),
       })}>
         <div
-          class={ui({ position: "absolute", insetBlock: 0, left: "1/3", borderLeftWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.on_primary })}></div>
+          class={ui({ position: "absolute", insetBlock: 0, left: "1/3", borderLeftWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.text, boxShadow: outset(1, 0, 0, 0, tokens.color.on_primary) })}></div>
         <div
-          class={ui({ position: "absolute", insetBlock: 0, left: "2/3", borderLeftWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.on_primary })}></div>
+          class={ui({ position: "absolute", insetBlock: 0, left: "2/3", borderLeftWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.text, boxShadow: outset(1, 0, 0, 0, tokens.color.on_primary) })}></div>
       </div>
       <template for={machine.handles} as={row} key={row}>
         <div {...machine.Handle({ position: row }, {
-          base: ui({ position: "absolute", height: tokens.spacing[3], width: tokens.spacing[3], borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.primary }),
+          base: ui({ position: "absolute", height: tokens.spacing[3], width: tokens.spacing[3], borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.on_primary, backgroundColor: tokens.color.primary }),
           rect: ui({ borderRadius: tokens.radius.sm }),
         })}></div>
       </template>

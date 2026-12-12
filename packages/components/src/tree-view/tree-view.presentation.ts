@@ -1,4 +1,6 @@
 import {
+  attrParsers,
+  coerceAttrValue,
   type ApiOf,
   ariaControls,
   ariaHidden,
@@ -346,6 +348,43 @@ const rowKeydown = (
   event.preventDefault();
 };
 
+/** Rows whose rename ended by keyboard return DOM focus to the row:
+ * Enter/Escape set the flag, settled consumes it. A blur submit (Tab or
+ * click away) never sets it, so leaving the tree is not stolen back. */
+const renameReturnByBridge = new WeakMap<IdFn, string>();
+
+/**
+ * A press in the row's indent gutter (the Item wrapper left of the
+ * offset button) reaches no control: focus and select the row here.
+ * Presses that started on the button, the rename input, or a checkbox
+ * keep their own handlers and are left alone.
+ */
+const rowGutterClick = (
+  scope: ScopeLike,
+  row: VisibleRow,
+  event: MouseEvent,
+): void => {
+  const target: unknown = event.target;
+  const closest = (
+    target as { closest?: (selector: string) => unknown } | null
+  )?.closest;
+  if (
+    typeof closest === "function" &&
+    closest.call(target, 'button, input, [data-part="checkbox"]')
+  ) {
+    return;
+  }
+  scope.send({ type: "NODE.FOCUS", value: row.node.value });
+  rowClick(scope, row, event);
+  // Re-focusing the already-focused row sends no focus change for
+  // settled to chase, and the gutter press blurred the button: land
+  // DOM focus back on its control directly.
+  const control = scope
+    .root()
+    .querySelector(`[id="${scope.id("item", row.node.value)}"]`);
+  if (control instanceof HTMLElement) control.focus();
+};
+
 const rowClick = (
   scope: ScopeLike,
   row: VisibleRow,
@@ -377,16 +416,39 @@ const rowClick = (
 
 export const def = {
   name: "tree",
+  elementProps: {
+    checkedValue: coerceAttrValue,
+    expandOnClick: attrParsers.bool,
+    expandedValue: coerceAttrValue,
+    loadChildren: null,
+    nodes: coerceAttrValue,
+    rename: attrParsers.bool,
+    selectedValue: coerceAttrValue,
+    selectionMode: coerceAttrValue,
+    typeahead: attrParsers.bool,
+  },
   machine: (args: TreeArgs, authored) => treeViewMachine(args, authored),
   start: "idle",
   // Focus follows the machine: every focus move lands the DOM focus on
   // the newly focused row's control.
-  settled: ({ before, after, focus }) => {
+  settled: ({ before, after, focus, id }) => {
     if (
       after.context.focusedValue !== before.context.focusedValue &&
       after.context.focusedValue !== null
     ) {
       focus("item", after.context.focusedValue);
+    }
+    // A keyboard-ended rename returns focus to its row (the input is
+    // about to hide under it); a blur-ended one leaves focus where the
+    // user put it.
+    const renameReturn = renameReturnByBridge.get(id);
+    if (
+      renameReturn !== undefined &&
+      before.context.renamingValue === renameReturn &&
+      after.context.renamingValue === null
+    ) {
+      renameReturnByBridge.delete(id);
+      focus("item", renameReturn);
     }
     // The rename input takes focus when it appears; without this the
     // first keystrokes go to the row and Escape cannot cancel.
@@ -435,6 +497,8 @@ export const def = {
             expanded: state.branch ? state.expanded : undefined,
           }),
           ...stateAttrs(state),
+          onClick: (event: MouseEvent): void =>
+            rowGutterClick(scope, row, event),
         };
       },
     },
@@ -442,13 +506,29 @@ export const def = {
       id: "item",
       indexes: (context: TreeContext) =>
         rowsOf(context.nodes, context.expandedValue),
+      variants: (scope: SlotLike<VisibleRow>) => {
+        const state = itemStateOf(scope, scope.slot);
+        return {
+          focused: state.focused,
+          selected: state.selected,
+        };
+      },
       attrs: (scope: SlotLike<VisibleRow>) => {
         const row = scope.slot;
         const state = itemStateOf(scope, row);
+        const ctx = scope.context;
+        const rows = rowsOf(ctx.nodes, ctx.expandedValue);
+        const focusVisible = ctx.focusedValue !== null &&
+          rows.some((candidate) => candidate.node.value === ctx.focusedValue);
+        // Roving tabindex: the focused row is the tab stop; until a row
+        // is focused (or the focused row is hidden), the first visible
+        // row is, so the tree can be tabbed into at all.
+        const tabbable = state.focused ||
+          (!focusVisible && rows[0]?.node.value === row.node.value);
         return {
           id: scope.id("item", row.node.value),
           type: "button",
-          tabindex: state.focused ? 0 : -1,
+          tabindex: tabbable ? 0 : -1,
           ...ariaControls(
             scope,
             state.branch
@@ -518,10 +598,13 @@ export const def = {
           // chevron column. Depth 0 has no parent to draw a rail for.
           ...ariaHidden(true),
           hidden: row.depth === 0,
-          // The rail's own box, one column left of the row's indent. The
-          // recipe names no var — the bag carries the geometry.
+          // The rail's own box, one column left of the row's indent,
+          // nudged 1rem right so it runs under the parent row's chevron
+          // (its inline padding plus half the indicator) instead of
+          // hugging the parent button's edge. The recipe names no var —
+          // the bag carries the geometry.
           style: {
-            left: `${Math.max(0, row.depth - 1) * 0.875}rem`,
+            left: `${Math.max(0, row.depth - 1) * 0.875 + 1}rem`,
           },
         };
       },
@@ -592,9 +675,11 @@ export const def = {
           "aria-label": "Rename tree item",
           onKeydown: (event: KeyboardEvent): void => {
             if (event.key === "Escape") {
+              renameReturnByBridge.set(scope.id, row.node.value);
               scope.send({ type: "RENAME.CANCEL" });
               event.preventDefault();
             } else if (event.key === "Enter") {
+              renameReturnByBridge.set(scope.id, row.node.value);
               scope.send({
                 type: "RENAME.SUBMIT",
                 value: row.node.value,
@@ -605,6 +690,7 @@ export const def = {
             event.stopPropagation();
           },
           onBlur: (event: FocusEvent): void => {
+            renameReturnByBridge.delete(scope.id);
             scope.send({
               type: "RENAME.SUBMIT",
               value: row.node.value,

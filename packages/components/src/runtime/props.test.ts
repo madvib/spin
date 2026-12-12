@@ -1,10 +1,30 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import { defaultTwin, resolveTwins } from "./props.ts";
+import { defaultTwin, resolveSfcProps, resolveTwins } from "./props.ts";
 
 test("the twin of a prop is its default-prefixed name", () => {
   deepStrictEqual(defaultTwin("value"), "defaultValue");
   deepStrictEqual(defaultTwin("count"), "defaultCount");
+});
+
+test("resolveSfcProps merges defaults under live host props with coercion", () => {
+  const bag: Record<string, unknown> = { label: "Hi", count: "3", flag: "true" };
+  const props = resolveSfcProps(
+    [
+      { name: "label", type: "string" },
+      { name: "count", type: "number" },
+      { name: "flag", type: "boolean" },
+      { name: "items", type: "object[]" },
+    ],
+    { label: "", count: 0, flag: false, items: [{ value: "a" }] },
+    () => bag,
+  );
+  deepStrictEqual(props["label"], "Hi");
+  deepStrictEqual(props["count"], 3);
+  deepStrictEqual(props["flag"], true);
+  deepStrictEqual(props["items"], [{ value: "a" }]);
+  bag["count"] = 9;
+  deepStrictEqual(props["count"], 9);
 });
 
 test("a host that wrote the live prop keeps it", () => {

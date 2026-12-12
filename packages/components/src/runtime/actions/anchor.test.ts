@@ -230,3 +230,71 @@ test("Given a panel shown after attach / When hidden lifts / Then x re-shifts in
     globalThis.innerWidth = prior;
   }
 });
+
+test("Given matchWidth false / When attached / Then the panel keeps its own width and the gap holds", () => {
+  const host = document.createElement("div");
+  const trigger = document.createElement("button");
+  const panel = document.createElement("div");
+  host.appendChild(trigger);
+  host.appendChild(panel);
+  document.body.appendChild(host);
+  trigger.getBoundingClientRect = () => rect(40, 100, 180, 120);
+  Object.defineProperty(host, "getBoundingClientRect", { value: () => rect(0, 0, 800, 600) });
+  Object.defineProperty(panel, "offsetHeight", { value: 24 });
+  Object.defineProperty(panel, "offsetWidth", { value: 52 });
+  Object.defineProperty(panel, "offsetParent", { value: host });
+
+  const seen: AnchorGeometry[] = [];
+  const result = anchor(panel, { placement: "right", offset: 8, matchWidth: false, onGeometry: (g) => seen.push(g) });
+  deepStrictEqual(seen[0]?.x, 228, "x is the anchor's right edge plus the gap");
+  deepStrictEqual(seen[0]?.placement, "right", "the preferred side holds with room");
+  deepStrictEqual((panel as HTMLElement).style.minWidth, "", "no min-width stretches the panel to the trigger");
+  result?.destroy?.();
+});
+
+test("Given an anchor resolver / When attached / Then geometry binds the resolved element, not the previous sibling", () => {
+  const host = document.createElement("div");
+  const trigger = document.createElement("button");
+  const decoy = document.createElement("button");
+  const panel = document.createElement("div");
+  host.appendChild(trigger);
+  host.appendChild(decoy);
+  host.appendChild(panel);
+  document.body.appendChild(host);
+  decoy.getBoundingClientRect = () => rect(300, 100, 100, 120);
+  trigger.getBoundingClientRect = () => rect(40, 100, 120, 120);
+  Object.defineProperty(host, "getBoundingClientRect", { value: () => rect(0, 0, 800, 600) });
+  Object.defineProperty(panel, "offsetHeight", { value: 100 });
+  Object.defineProperty(panel, "offsetParent", { value: host });
+
+  const seen: AnchorGeometry[] = [];
+  const result = anchor(panel, { placement: "bottom", offset: 8, anchor: () => trigger, onGeometry: (g) => seen.push(g) });
+  deepStrictEqual(seen[0]?.x, 40, "x follows the resolved trigger's left edge");
+  deepStrictEqual(seen[0]?.y, 128, "y follows the resolved trigger's bottom edge plus the gap");
+  result?.destroy?.();
+});
+
+test("Given a tall panel at the viewport bottom / When placed right / Then y shifts the panel inside the viewport", () => {
+  const host = document.createElement("div");
+  const trigger = document.createElement("button");
+  const panel = document.createElement("div");
+  host.appendChild(trigger);
+  host.appendChild(panel);
+  document.body.appendChild(host);
+  trigger.getBoundingClientRect = () => rect(40, 560, 120, 580);
+  Object.defineProperty(host, "getBoundingClientRect", { value: () => rect(0, 0, 800, 600) });
+  Object.defineProperty(panel, "offsetHeight", { value: 100 });
+  Object.defineProperty(panel, "offsetWidth", { value: 52 });
+  Object.defineProperty(panel, "offsetParent", { value: host });
+  const priorH = globalThis.innerHeight;
+  globalThis.innerHeight = 600;
+  try {
+    const seen: AnchorGeometry[] = [];
+    const result = anchor(panel, { placement: "right", offset: 8, matchWidth: false, onGeometry: (g) => seen.push(g) });
+    deepStrictEqual(seen[0]?.placement, "right", "the preferred side holds with room");
+    deepStrictEqual(seen[0]?.y, 492, "y holds the panel's bottom edge a gap inside the viewport");
+    result?.destroy?.();
+  } finally {
+    globalThis.innerHeight = priorH;
+  }
+});

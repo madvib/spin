@@ -1,7 +1,7 @@
 <script lang="ts">
 import { icon } from "spin/icons";
 import { button, hide, label, switchInput } from "@spinjs/components/primitives";
-import { rem, ui } from "@spinjs/components/styles";
+import { min, rem, sub, ui, vw } from "@spinjs/components/styles";
 import { tokens } from "spin/tokens";
 import { popover } from "../popover.controller-def.ts";
 
@@ -13,9 +13,9 @@ const ctl = popover();
   <span class={hide()}>Settings</span>
 </button>
 
-<popover {...ctl.Content({ base: ui({ margin: 0, borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, boxShadow: tokens.shadow.lg, positionArea: "bottom span-right", width: tokens.spacing[64], maxWidth: rem(16) }) })}>
+<popover {...ctl.Content({ base: ui({ position: "fixed", margin: 0, borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, boxShadow: tokens.shadow.lg, width: min(tokens.spacing[64], sub(vw(100), rem(2))) }) })}>
   <div class={ui({ borderBottomWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, padding: tokens.spacing[3] })}>
-    <p>Settings</p>
+    <p class={ui({ textStyle: "body-emphasized" })}>Settings</p>
   </div>
   <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1], padding: tokens.spacing[2] })}>
     <label

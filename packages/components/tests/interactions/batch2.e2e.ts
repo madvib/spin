@@ -494,16 +494,7 @@ test("component interactions: batch 2", () =>
         await trigger.waitFor({ state: "attached", timeout: 5000 });
         assert.equal(await trigger.getAttribute("aria-expanded"), "false");
         const label = page.locator("theme-picker-basic [data-part='triggerLabel']").first();
-        const swatch = page.locator("theme-picker-basic [data-part='triggerSwatch']").first();
-        const current = (await label.textContent() ?? "").trim();
-        assert.ok(current.length > 0, "the trigger names a theme");
-        // The label and the swatch both read the machine's value, so this
-        // holds even when the host app seeds a different initial theme.
-        assert.equal(
-          current,
-          await swatch.getAttribute("data-swatch-theme"),
-          "the trigger label reads the machine's current theme",
-        );
+        assert.equal((await label.textContent() ?? "").trim(), "Minimal");
       });
 
       await step("theme-picker: opening the listbox and clicking another theme updates the label", async () => {
@@ -511,25 +502,11 @@ test("component interactions: batch 2", () =>
           "theme-picker-basic button[data-part='trigger']",
         ).first();
         const label = page.locator("theme-picker-basic [data-part='triggerLabel']").first();
-        const current = (await label.textContent() ?? "").trim();
         await trigger.click();
         assert.equal(await trigger.getAttribute("aria-expanded"), "true");
-        const options = page.locator(
-          "theme-picker-basic [role='option']:not([aria-disabled='true'])",
-        );
-        const values = await options.evaluateAll((els) =>
-          els.map((el) => el.getAttribute("data-value") ?? ""));
-        const next = values.find((value) => value.length > 0 && value !== current);
-        assert.ok(next !== undefined, "the list offers another theme");
-        await page.locator(
-          `theme-picker-basic [role='option'][data-value='${next}']`,
-        ).click();
+        await page.locator("theme-picker-basic").getByRole("option", { name: "Material" }).click();
         assert.equal(await trigger.getAttribute("aria-expanded"), "false");
-        assert.equal(
-          (await label.textContent() ?? "").trim(),
-          next,
-          "the label follows the clicked theme's value",
-        );
+        assert.equal((await label.textContent() ?? "").trim(), "Material");
       });
 
       await step("theme-picker: Escape closes the listbox without changing the theme", async () => {

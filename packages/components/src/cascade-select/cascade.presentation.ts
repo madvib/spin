@@ -1,4 +1,6 @@
 import {
+  attrParsers,
+  coerceAttrValue,
   type ApiOf,
   ariaDisabled,
   ariaHidden,
@@ -688,6 +690,32 @@ const scrollParam = (
 
 export const def = {
   name: "cascade",
+  elementProps: {
+    allowParentSelection: attrParsers.bool,
+    closeOnSelect: attrParsers.bool,
+    collection: coerceAttrValue,
+    defaultHighlightTrigger: coerceAttrValue,
+    defaultOpen: attrParsers.bool,
+    dir: coerceAttrValue,
+    disabled: attrParsers.bool,
+    form: coerceAttrValue,
+    formatValue: null,
+    highlightTrigger: coerceAttrValue,
+    highlightedValue: coerceAttrValue,
+    invalid: attrParsers.bool,
+    loopFocus: attrParsers.bool,
+    multiple: attrParsers.bool,
+    name: coerceAttrValue,
+    onFocusOutside: null,
+    onInteractOutside: null,
+    onPointerDownOutside: null,
+    open: attrParsers.bool,
+    placement: coerceAttrValue,
+    readOnly: attrParsers.bool,
+    required: attrParsers.bool,
+    scrollToIndexFn: null,
+    value: coerceAttrValue,
+  },
   machine: (args: CascadeArgs, authored: (name: string) => boolean) =>
     cascadeMachine(args, authored),
   settled: ({ event, before, after, focus }: {
@@ -1080,6 +1108,7 @@ export const def = {
     focused: { read: (_context, state) => state === "focused" },
     multiple: { read: (context) => context.multiple },
     disabled: {
+      view: true,
       read: (context, _state, _props, root) =>
         context.disabled || (root !== undefined && fieldsetDisabled(root)),
     },

@@ -11,7 +11,7 @@ export {
   type Signal,
 } from "./core/signal.ts";
 
-import type { CustomEventsOf } from "./component/define.ts";
+import type { CustomEventsOf, MachineController } from "./component/define.ts";
 
 export { attrParsers, define, scopeOf, uniqueId, writeProp, type AttributeParser, type BuildContext, type ElementSpec } from "./scope/element.ts";
 export { focuser, ids, measurer, type IdFn } from "./component/ids.ts";
@@ -24,11 +24,16 @@ export {
   coerceObjectArrayItems,
   coerceString,
   isRecord,
+  props,
+  resolveSfcProps,
+  type SfcPropDecl,
 } from "./props.ts";
 export {
   attachPartClass,
   authoredProps,
+  type ControllerFor,
   defineComponent,
+  type MachineControllerFor,
   pickCallback,
   resolvePartStyle,
   textProp,
@@ -36,6 +41,7 @@ export {
   type SpinElementCommands,
   type SpinElementEvents,
   type SpinElementProps,
+  type ViewCommandsOf,
 } from "./component/synthesize.ts";
 export {
   clampValue,
@@ -55,17 +61,19 @@ export {
   type AnyEvent,
   type ApiOf,
   type ClassInput,
-  type PartPropsFn,
-  type PartStyleConfig,
-  type PartVariantsOf,
-  type SlotCallFn,
   type CommandDef,
   type ComponentDef,
   type CustomEventsOf,
+  type DeepReadonly,
   type EventDef,
+  type MachineController,
   type PartDef,
+  type PartPropsFn,
+  type PartStyleConfig,
+  type PartVariantsOf,
   type PartView,
   type PropParser,
+  type SlotCallFn,
   type SlotDef,
   type SlotView,
   type SlotViewFor,
@@ -94,21 +102,21 @@ export interface MachineDef {
   /**
    * Builds the bridge from scope props, the element root, and the machine
    * id. Props arrive as a live reader (the element's prop store), never a
-   * snapshot. The returned api is what the markup spreads and what commands
-   * and element getters forward to.
+   * snapshot. The returned api is what the markup spreads; `controller` is
+   * the plain JS handle to the same machine instance.
    */
   readonly createBridge: (
     props: () => Record<string, unknown>,
     root: () => Element,
     id: string,
-  ) => { readonly api: object; dispose(): void };
+  ) => { readonly api: object; readonly controller: MachineController; dispose(): void };
   /**
-   * Imperative commands the host (or a controller) may call on the element:
-   * `el[name](...args)` forwards to `api[name]`. Declared, not reflected, so
-   * the element's surface is authored — no machine method can accidentally
-   * shadow a DOM API by being copied over.
+   * Every command name, event-backed and view alike. The element installs
+   * only `viewCommands`; event-backed commands go through the controller.
    */
   readonly commands?: readonly string[];
+  /** View-only command names the element installs as methods. */
+  readonly viewCommands?: readonly string[];
   /**
    * Authored out-side: each CustomEvent name maps to a callback prop the
    * bridge reports through and the detail mapper. The plugin codegen turns
@@ -184,13 +192,9 @@ export function defineController<
 }
 export {
   consume,
-  controllerOf,
-  controllerView,
   createScopeTable,
-  provideController,
   type Handle,
   type ScopeTable,
-  type SpinController,
 } from "./scope/table.ts";
 
 

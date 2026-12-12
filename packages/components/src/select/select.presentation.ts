@@ -1,4 +1,6 @@
 import {
+  attrParsers,
+  coerceAttrValue,
   type ApiOf,
   ariaFlag,
   ariaHidden,
@@ -248,6 +250,24 @@ const onContentKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
 
 export const def = {
   name: "select",
+  elementProps: {
+    clearTriggerLabel: coerceAttrValue,
+    closeOnSelect: attrParsers.bool,
+    defaultCloseOnSelect: attrParsers.bool,
+    dir: coerceAttrValue,
+    disabled: attrParsers.bool,
+    form: coerceAttrValue,
+    highlightedValue: coerceAttrValue,
+    invalid: attrParsers.bool,
+    items: attrParsers["object[]"],
+    loopFocus: attrParsers.bool,
+    multiple: attrParsers.bool,
+    name: coerceAttrValue,
+    placement: coerceAttrValue,
+    readOnly: attrParsers.bool,
+    required: attrParsers.bool,
+    value: coerceAttrValue,
+  },
   machine: (args: SelectArgs, authored: (name: string) => boolean) =>
     selectMachine(args, authored),
   start: (props, authored) => {
@@ -405,19 +425,20 @@ export const def = {
       variants: (scope) => ({
         visible: scope.context.value.length > 0,
         hidden: scope.context.value.length === 0,
-        disabled: scope.context.disabled === true,
+        disabled: scope.context.disabled || scope.context.readOnly,
       }),
       attrs: (scope) => {
         const has = scope.context.value.length > 0;
         return {
           type: "button",
-          tabIndex: -1,
-          "aria-label": scope.context.clearTriggerLabel,
-          disabled: scope.context.disabled,
+          "aria-label": scope.context.clearTriggerLabel ?? "Clear selection",
+          disabled: scope.context.disabled || scope.context.readOnly,
+          hidden: !has,
           "data-state": has ? "visible" : "hidden",
           onClick: (event: MouseEvent): void => {
             event.stopPropagation();
             scope.send({ type: "CLEAR.CLICK" });
+            scope.root().ownerDocument.getElementById(scope.id("trigger"))?.focus({ preventScroll: true });
           },
         };
       },

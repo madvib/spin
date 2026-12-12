@@ -1,4 +1,6 @@
 import {
+  attrParsers,
+  coerceAttrValue,
   type ApiOf,
   ariaCurrent,
   ariaHidden,
@@ -72,6 +74,19 @@ const triggerBag = (
 
 export const def = {
   name: "pagination",
+  elementProps: {
+    boundaryCount: attrParsers.int,
+    count: attrParsers.int,
+    defaultBoundaryCount: coerceAttrValue,
+    firstLabel: coerceAttrValue,
+    label: coerceAttrValue,
+    lastLabel: coerceAttrValue,
+    nextLabel: coerceAttrValue,
+    page: attrParsers.int,
+    pageSize: attrParsers.int,
+    prevLabel: coerceAttrValue,
+    siblingCount: attrParsers.int,
+  },
   machine: (args: PaginationArgs, authored: (name: string) => boolean) =>
     paginationMachine(args, authored),
   start: "idle",

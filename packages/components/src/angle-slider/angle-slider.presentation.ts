@@ -1,4 +1,6 @@
 import {
+  attrParsers,
+  coerceAttrValue,
   type ApiOf,
   ariaLabelledBy,
   type ComponentDef,
@@ -164,6 +166,18 @@ const overThumb = (scope: ScopeLike, target: EventTarget | null): boolean => {
 
 const def = {
   name: "angle-slider",
+  elementProps: {
+    ariaLabel: coerceAttrValue,
+    defaultInvalid: attrParsers.bool,
+    dir: coerceAttrValue,
+    disabled: attrParsers.bool,
+    invalid: attrParsers.bool,
+    largeStep: attrParsers.int,
+    name: coerceAttrValue,
+    readOnly: attrParsers.bool,
+    step: attrParsers.int,
+    value: attrParsers.int,
+  },
   machine: (props, authored) =>
     angleSliderMachine(props as AngleSliderArgs, authored),
   commitEvents: [

@@ -4,12 +4,14 @@ import { tokens } from "spin/tokens";
 import { timer } from "../timer.presentation.ts";
 
 const machine = timer({
- targetMs: "300000",
+ startMs: "300000",
+ countdown: true,
+ autoStart: true,
 });
 </script>
 <div {...machine.Root({ base: ui({ marginInline: "auto", width: "full", maxWidth: rem(20) }) })}>
  <div {...machine.Area({ base: ui({ textAlign: "center" }) })}>
-  <div class={`stat-value ${ui({ display: "inline-flex", alignItems: "center", fontVariantNumeric: "tabular-nums" })}`}>
+  <div class={ui({ display: "inline-flex", alignItems: "center", textStyle: "title", fontVariantNumeric: "tabular-nums" })}>
    <template for={machine.getUnits()} as={unit} key={unit.type}>
     <div class={ui({ display: "flex", alignItems: "center" })}
      show={unit.type === "minutes" || unit.type === "seconds"}>

@@ -5,22 +5,25 @@ import {
   signal,
   type PartStyleConfig,
 } from "@spinjs/components/runtime";
+import type { AnchorGeometry, AnchorPlacement } from "@spinjs/components/actions";
 
 /**
  * Popover on the platform: the browser owns open/closed, the top layer,
  * light-dismiss, and Escape. There is no machine here — the `attach`
  * wires the native popover behavior to the declared commands and events.
  *
- * Positioning is platform-owned too: the panel's `position-area` places it
- * against its invoker (the implicit anchor needs no names), and the
- * recipe's utilities carry the surface. The popover never reports where it
- * landed — a recipe that needs the resolved placement wants the measured
- * controller, not this one.
+ * The panel positions against the actual trigger element through the
+ * `anchor` action: a typed gap off the trigger, the preferred side
+ * (`placement` attribute, default `bottom`) wherever the viewport has
+ * room, and a flip plus viewport shift where it does not. The panel
+ * keeps its intrinsic content width — the recipe's `max-width` caps it
+ * and wraps the text — instead of stretching to the trigger. The
+ * resolved placement rides `data-placement` for recipes that care.
  *
  * The api is what markup spreads and what the app-controller hook reaches:
- * prop bags for the trigger and the panel, imperative commands that call
- * the native methods, and `open` as a reactive read for hosts that render
- * from state.
+ * prop bags for the trigger, the panel, and a close control, imperative
+ * commands that call the native methods, and `open` as a reactive read
+ * for hosts that render from state.
  */
 
 export interface PopoverOpenChange {
@@ -36,6 +39,7 @@ export interface PopoverApi {
   toggle(): void;
   Trigger(style?: PopoverOpenStyle): Record<string, unknown>;
   Content(style?: PopoverOpenStyle): Record<string, unknown>;
+  Close(style?: PopoverOpenStyle): Record<string, unknown>;
 }
 
 function panelOf(el: Element): HTMLElement | null {
@@ -65,6 +69,21 @@ export function attachPopover(el: Element): PopoverApi {
   }, true);
 
   const isOpen = (): boolean => (openState() ? true : readOpen());
+
+  const placement: AnchorPlacement = ((): AnchorPlacement => {
+    const raw = el.getAttribute("placement");
+    return raw === "top" || raw === "bottom" || raw === "left" ||
+        raw === "right"
+      ? raw
+      : "bottom";
+  })();
+  const geometry = signal<AnchorGeometry>({
+    x: 0,
+    y: 0,
+    w: 0,
+    h: 0,
+    placement,
+  });
 
   const instance = el.id !== "" ? el.id : `${"popover-"}${++instanceCounter}`;
   const triggerId = `${instance}:trigger`;
@@ -97,6 +116,42 @@ export function attachPopover(el: Element): PopoverApi {
         popover: "",
         role: "dialog",
         "data-state": open ? "open" : "closed",
+        get ["data-placement"](): AnchorPlacement {
+          return geometry().placement;
+        },
+        // The measured geometry rides the bag's style object: the anchor
+        // action measures, the bag carries the position, and the markup
+        // names no property.
+        style: {
+          left: `${geometry().x}px`,
+          top: `${geometry().y}px`,
+        },
+        // Positioning owned by use:anchor (direct writes). The panel binds
+        // the actual trigger element, sits a typed gap off it, and keeps
+        // its intrinsic width, capped by the recipe's max-width.
+        "use:anchor": {
+          placement,
+          offset: 8,
+          matchWidth: false,
+          anchor: () => el.querySelector('[data-part="trigger"]'),
+          onGeometry: (next: AnchorGeometry) => geometry(next),
+        },
+      },
+      resolvePartStyle(style, { open, closed: !open }),
+    );
+  };
+
+  // The native toggle: a `popovertarget` button pressed while its panel
+  // is open closes it, the same dispatch as the trigger's own toggle.
+  const close = (style?: PopoverOpenStyle): Record<string, unknown> => {
+    const open = isOpen();
+    return attachPartClass(
+      {
+        type: "button",
+        "data-scope": "popover",
+        "data-part": "close",
+        popovertarget: panelId,
+        "data-state": open ? "open" : "closed",
       },
       resolvePartStyle(style, { open, closed: !open }),
     );
@@ -111,12 +166,13 @@ export function attachPopover(el: Element): PopoverApi {
     toggle: () => panelOf(el)?.togglePopover(),
     Trigger: trigger,
     Content: content,
+    Close: close,
   };
 }
 
 export const popover = defineController({
   attach: attachPopover,
-  parts: ["trigger", "content"],
+  parts: ["trigger", "content", "close"],
   readers: ["open"],
   methods: ["show", "hide", "toggle"],
   commands: ["show", "hide", "toggle"],

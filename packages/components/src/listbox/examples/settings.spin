@@ -1,6 +1,6 @@
 <script lang="ts">
 import { icon } from "spin/icons";
-import { ui } from "@spinjs/components/styles";
+import { insetShadow, ui } from "@spinjs/components/styles";
 import { label, panel } from "@spinjs/components/primitives";
 import { tokens } from "spin/tokens";
 import { listbox } from "../listbox.presentation.ts";
@@ -50,13 +50,13 @@ const s = listbox({
       <div {...s.ItemGroup(block, { base: ui({ paddingBlock: tokens.spacing[1] }) })}>
         <span
           {...s.ItemGroupLabel(block, {
-            base: ui({ display: "block", paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "caption-emphasized", color: tokens.color.text_muted }),
+            base: ui({ display: "block", paddingInline: tokens.spacing[2], textStyle: "caption-emphasized", color: tokens.color.text_muted }),
           })}>{block.label}</span>
         <template for={s.getRows(block)} as={row} key={row.value}>
           <div
             {...s.Item(row, {
-              base: ui({ position: "relative", display: "flex", cursor: "default", userSelect: "none", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
-              highlighted: ui({ backgroundColor: tokens.color.surface }),
+              base: ui({ position: "relative", display: "flex", cursor: "default", userSelect: "none", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "label-regular", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+              highlighted: ui({ backgroundColor: tokens.color.surface, boxShadow: insetShadow(2, 0, 0, 0, tokens.color.primary) }),
               selected: ui({ backgroundColor: tokens.color.selected, color: tokens.color.on_selected }),
               disabled: ui({ cursor: "not-allowed", opacity: 0.5 }),
             })}

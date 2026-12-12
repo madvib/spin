@@ -155,3 +155,53 @@ test("multi-root rows keep source order (item then twin)", () => {
     })`,
   );
 });
+
+test("moving rows keeps focus on the moved row", () => {
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const anchor = document.createComment("for");
+  host.appendChild(anchor);
+  // linkedom does not track focus; model the browser rule directly:
+  // moving the focused node (insertBefore) drops focus to body, and
+  // element.focus() is what restore calls.
+  let active: unknown = null;
+  Object.defineProperty(document, "activeElement", {
+    get: () => active,
+    configurable: true,
+  });
+  const origInsert = host.insertBefore.bind(host);
+  host.insertBefore = ((node: Node, ref: Node | null) => {
+    if (active !== null && node.contains(active as Node)) active = null;
+    return origInsert(node, ref);
+  }) as typeof host.insertBefore;
+  const items = signal<readonly string[]>(["a", "b", "c"]);
+  bindFor<string>({
+    anchor,
+    items: () => items(),
+    key: (item) => item,
+    render: (row) => {
+      const frag = document.createDocumentFragment();
+      const btn = document.createElement("button");
+      btn.textContent = row;
+      btn.focus = () => {
+        active = btn;
+      };
+      frag.appendChild(btn);
+      return { nodes: [...frag.childNodes] };
+    },
+  });
+  const btnOf = (label: string) =>
+    [...host.querySelectorAll("button")].find((b) => b.textContent === label) as
+      | HTMLButtonElement
+      | undefined;
+  const b = btnOf("b");
+  deepStrictEqual(b !== undefined, true, "row b renders");
+  b!.focus();
+  deepStrictEqual(document.activeElement === b, true, "row b takes focus");
+  items(["c", "b", "a"]);
+  deepStrictEqual(
+    document.activeElement === btnOf("b"),
+    true,
+    "focus survives the reorder move",
+  );
+});

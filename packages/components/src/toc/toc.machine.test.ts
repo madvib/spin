@@ -166,3 +166,25 @@ test("mounted toc exposes link href, aria-current, depth, and active item state"
   deepStrictEqual(h.changes, [["vite"]]);
   h.dispose();
 });
+
+test("mounted toc gives every item row its own id, keyed like its link", () => {
+  const h = mountToc();
+  const itemIds = SAMPLE_ITEMS.map((item) =>
+    String((h.api.Item(item) as Record<string, unknown>)["id"] ?? "")
+  );
+  const linkIds = SAMPLE_ITEMS.map((item) =>
+    String((h.api.Link(item) as Record<string, unknown>)["id"] ?? "")
+  );
+  deepStrictEqual(
+    itemIds.map((id) => id.split(":item:")[1]),
+    ["overview", "install", "vite"],
+    "each row carries its own item id",
+  );
+  deepStrictEqual(
+    linkIds.map((id) => id.split(":link:")[1]),
+    ["overview", "install", "vite"],
+    "each link carries the matching link id",
+  );
+  deepStrictEqual(new Set(itemIds).size, 3, "no two rows share an id");
+  h.dispose();
+});

@@ -28,10 +28,10 @@ const s = navigationMenu({
 });
 </script>
 
-<nav {...s.Root({ base: ui({ position: "relative", display: "inline-flex" }) })}>
-  <ul {...s.List({ base: ui({ display: "flex", alignItems: "center", listStyleType: "none", margin: 0, padding: 0, columnGap: tokens.spacing[1], borderRadius: tokens.radius.full, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface }) })}>
+<nav {...s.Root({ base: ui({ position: "relative", maxWidth: "full" }) })}>
+  <ul {...s.List({ base: ui({ display: "flex", flexWrap: "wrap", alignItems: "center", listStyleType: "none", margin: 0, padding: 0, gap: tokens.spacing[1], borderRadius: tokens.radius.full, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface }) })}>
     <template for={s.items} as={row} key={row.value}>
-      <li {...s.Item(row, { base: ui({ position: "relative", marginBlockStart: 0 }) })}>
+      <li {...s.Item(row, { base: ui({ marginBlockStart: 0 }) })}>
         <a {...s.Link(row, {
           base: `${button({ tone: "bare" })} ${ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[1], borderRadius: tokens.radius.full, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[1], color: tokens.color.text_muted, textDecorationLine: "none", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate })}`,
           selected: ui({ backgroundColor: tokens.color.surface_raised, boxShadow: tokens.shadow.sm }),
@@ -40,11 +40,11 @@ const s = navigationMenu({
         </a>
 
         <div {...s.ItemContent(row, {
-          base: ui({ position: "absolute", left: 0, top: "full", zIndex: tokens.z_index.dropdown, marginTop: tokens.spacing[2], width: tokens.spacing[64], transformOrigin: "top left", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[3], boxShadow: tokens.shadow.md, transitionProperty: "default", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),
+          base: ui({ position: "absolute", insetInlineStart: 0, top: "full", zIndex: tokens.z_index.dropdown, marginTop: tokens.spacing[2], width: tokens.spacing[60], maxWidth: "full", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[3], boxShadow: tokens.shadow.md }),
         })}>
           <div class={ui({ display: "grid", gap: tokens.spacing[1] })}>
-           <p>{row.label}</p>
-           <p class={ui({ color: tokens.color.text_muted })}>{row.summary}</p>
+           <p class={ui({ textStyle: "label", color: tokens.color.text })}>{row.label}</p>
+           <p class={ui({ textStyle: "body-sm", color: tokens.color.text_muted })}>{row.summary}</p>
           </div>
         </div>
       </li>

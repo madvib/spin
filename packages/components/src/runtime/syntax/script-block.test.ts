@@ -31,6 +31,65 @@ el.addEventListener("x", f);`;
   deepStrictEqual(out.stripped.length, 2);
 });
 
+test("stripScript keeps style-factory consts as plain calls, not machine calls", () => {
+  const body = `import { accordion } from "../accordion.controller-def.ts";
+import { ui } from "@spinjs/components/styles";
+const ctl = accordion();
+const item = ui({ display: "flex" });`;
+  const out = stripScript(body);
+  deepStrictEqual(out.bindings, ["ctl", "item"]);
+  deepStrictEqual(out.calls.map((c) => c.name), ["ctl"]);
+  deepStrictEqual(out.plainCalls.map((c) => c.name), ["item"]);
+  deepStrictEqual(out.plainCalls[0]?.factory, "ui");
+});
+
+test("stripScript treats package-subpath machine imports as machine calls", () => {
+  const body = `import { combobox } from "@spinjs/components/combobox";
+import { ui } from "@spinjs/components/styles";
+const ctl = combobox();
+const item = ui({ display: "flex" });`;
+  const out = stripScript(body);
+  deepStrictEqual(out.calls.map((c) => c.name), ["ctl"]);
+  deepStrictEqual(out.plainCalls.map((c) => c.name), ["item"]);
+});
+
+test("stripScript reads a props declaration with interface types", () => {
+  const body = `import { props } from "@spinjs/components/runtime";
+interface Props { items: Item[]; loading?: boolean; label: string }
+const props = props<Props>({ items: [], loading: false, label: "Pick" });`;
+  const out = stripScript(body);
+  deepStrictEqual(out.propsDecl?.name, "props");
+  deepStrictEqual(out.propsDecl?.typeName, "Props");
+  deepStrictEqual(out.propsDecl?.fields, [
+    { name: "items", type: "Item[]" },
+    { name: "loading", type: "boolean" },
+    { name: "label", type: "string" },
+  ]);
+  deepStrictEqual(out.calls, []);
+  deepStrictEqual(out.plainCalls, []);
+});
+
+test("stripScript infers props fields from defaults without an interface", () => {
+  const body = `const mine = props({ count: 1, label: "x", tags: [] });`;
+  const out = stripScript(body);
+  deepStrictEqual(out.propsDecl?.name, "mine");
+  deepStrictEqual(out.propsDecl?.fields, [
+    { name: "count", type: "number" },
+    { name: "label", type: "string" },
+    { name: "tags", type: "string[]" },
+  ]);
+});
+
+test("stripScript keeps nested object member types intact", () => {
+  const body = `const props = props<Props>({ items: [], label: "Pick" });
+interface Props { items: { value: string; label: string }[]; label: string }`;
+  const out = stripScript(body);
+  deepStrictEqual(out.propsDecl?.fields, [
+    { name: "items", type: "{ value: string; label: string }[]" },
+    { name: "label", type: "string" },
+  ]);
+});
+
 test("stripScript keeps multi-line imports, types, and machine calls with nested parens", () => {
   const body = `import {
   slider,

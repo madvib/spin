@@ -54,7 +54,7 @@ test("every specimen dims, shrinks, and clips the closed and minimized stages", 
       `${stem} must dim and shrink the closed panel through the content variant`,
     );
     assert.ok(
-      html.includes('minimized: ui({ height: tokens.spacing[12], overflow: "hidden" })'),
+      html.includes('minimized: ui({ height: tokens.spacing[14], overflow: "hidden" })'),
       `${stem} must clip the minimized panel to its header`,
     );
     assert.ok(

@@ -1,7 +1,7 @@
 <script lang="ts">
 import { icon } from "spin/icons";
-import { button } from "@spinjs/components/primitives";
-import { ui } from "@spinjs/components/styles";
+import { button, panel } from "@spinjs/components/primitives";
+import { min, rem, sub, ui, vw } from "@spinjs/components/styles";
 import { tokens } from "spin/tokens";
 import { themePicker } from "../theme-picker.presentation.ts";
 
@@ -24,18 +24,19 @@ const s = themePicker({
     })}
   >
     <span class={`${icon("palette", { size: "sm" })} ${ui({ display: "inline-block", height: tokens.spacing[4], width: tokens.spacing[4] })}`}></span>
-    <span {...s.TriggerLabel()}>{s.value}</span>
+    <span {...s.TriggerLabel({ base: ui({ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }) })}>{s.selectedLabel}</span>
   </button>
   <div {...s.Positioner({ base: ui({ position: "absolute", zIndex: tokens.z_index.dropdown }) })}>
-    <div {...s.Content({ base: ui({ borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: tokens.spacing[1], boxShadow: tokens.shadow.lg }) })}>
-      <div {...s.List()}>
+    <div {...s.Content({ base: `${panel().root} ${ui({ width: min(tokens.spacing[64], sub(vw(100), rem(2))) })}` })}>
+      <div {...s.List({ base: panel().list })}>
         <template for={s.getItems()} as={row} key={row.value}>
           <div
             {...s.Item(row, {
-              base: `${button({ tone: "bare" })} ${ui({ display: "flex", width: "full", cursor: "default", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body", transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface_raised } } })}`,
+              base: ui({ display: "flex", width: "full", cursor: "default", alignItems: "center", justifyContent: "start", textAlign: "start", gap: tokens.spacing[2], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body", color: tokens.color.text, transitionProperty: "colors" }),
+              highlighted: ui({ backgroundColor: tokens.color.surface }),
             })}
           >
-            <span {...s.ItemLabel(row, { base: ui({ flex: 1 }) })}>{row.label}</span>
+            <span {...s.ItemLabel(row, { base: ui({ flex: 1, minWidth: 0, textAlign: "start" }) })}>{row.label}</span>
             <span show={s.getItemState(row).selected} {...s.ItemIndicator(row, { base: `${icon("check", { size: "sm" })} ${ui({ display: "inline-block", height: tokens.spacing[3], width: tokens.spacing[3], color: tokens.color.primary })}` })}></span>
           </div>
         </template>

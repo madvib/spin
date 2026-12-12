@@ -1,4 +1,6 @@
 import {
+  attrParsers,
+  coerceAttrValue,
   ariaHidden,
   ariaLabelledBy,
   defineComponent,
@@ -132,11 +134,20 @@ const blocksOf = (rows: readonly ListboxRow[]): readonly ListboxBlock[] => {
   const hit = blocksCache.get(rows);
   if (hit !== undefined) return hit;
   const built: ListboxBlock[] = [];
+  const usedIds = new Set<string>();
   let label: string | null = null;
   let group: ListboxRow[] = [];
   const flush = (): void => {
     if (group.length === 0) return;
-    built.push({ id: label ?? `group-${built.length}`, label, rows: group });
+    // Each group label id must be one aria-labelledby token, even for spaced or repeated labels.
+    const slug = label === null
+      ? ""
+      : label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    const base = slug.length > 0 ? slug : `group-${built.length}`;
+    let id = base;
+    for (let suffix = 2; usedIds.has(id); suffix += 1) id = `${base}-${suffix}`;
+    usedIds.add(id);
+    built.push({ id, label, rows: group });
     label = null;
     group = [];
   };
@@ -353,6 +364,20 @@ const onContentKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
 
 export const def = {
   name: "listbox",
+  elementProps: {
+    defaultHighlightedValue: coerceAttrValue,
+    dir: coerceAttrValue,
+    disabled: attrParsers.bool,
+    highlightedValue: coerceAttrValue,
+    items: attrParsers["object[]"],
+    loopFocus: attrParsers.bool,
+    multiple: attrParsers.bool,
+    orientation: coerceAttrValue,
+    readOnly: attrParsers.bool,
+    selectOnHighlight: attrParsers.bool,
+    selectionBehavior: coerceAttrValue,
+    value: coerceAttrValue,
+  },
   machine: (args: ListboxArgs, authored) => listboxMachine(args, authored),
   start: "idle",
   reconcile: ({ context, parsed, send }) => {
@@ -467,7 +492,9 @@ export const def = {
         const selected = itemStateOf(scope, scope.slot).selected;
         return {
           ...ariaHidden("true"),
-          hidden: selected ? undefined : "",
+          // Boolean, not "": the spread writer assigns IDL accessors, and
+          // `el.hidden = ""` coerces to false — every row showed its check.
+          hidden: !selected,
         };
       },
     },
@@ -481,7 +508,14 @@ export const def = {
           role: "group",
           dir: scope.context.dir,
           "data-orientation": scope.context.orientation,
-          ...ariaLabelledBy(scope, { part: "itemGroupLabel", slot: block.id }),
+          // An unlabeled set has no label element to point at: reference
+          // one only when the block actually carries a label.
+          ...ariaLabelledBy(
+            scope,
+            block.label === null || block.label.length === 0
+              ? undefined
+              : { part: "itemGroupLabel", slot: block.id },
+          ),
         };
       },
     },

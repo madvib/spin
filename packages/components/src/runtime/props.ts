@@ -168,3 +168,60 @@ export function coerceAttrValue(raw: string | null): unknown {
   return raw;
 }
 
+/** One declared SFC prop: name plus its declared type text, when known. */
+export interface SfcPropDecl {
+  readonly name: string;
+  readonly type?: string;
+}
+
+/**
+ * The `props()` script binding's runtime half: hosts write element props,
+ * the element reads them merged over the script's declared defaults.
+ * Reads stay live — each declared key is a getter over the host bag, so
+ * template expressions subscribe to the same signals the bridge reads.
+ * String values written through attributes coerce by declared type;
+ * property writes (already typed) pass through.
+ */
+export function resolveSfcProps(
+  decl: readonly SfcPropDecl[],
+  defaults: Record<string, unknown>,
+  read: () => Record<string, unknown>,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const field of decl) {
+    if (Object.prototype.hasOwnProperty.call(out, field.name)) continue;
+    Object.defineProperty(out, field.name, {
+      enumerable: true,
+      configurable: true,
+      get: () => {
+        const bag = resolveTwins(read());
+        const raw = bag[field.name];
+        const fallback = defaults[field.name];
+        if (raw === undefined) return fallback;
+        if (typeof raw !== "string") return raw;
+        const type = field.type ?? "";
+        if (type === "boolean") return coerceBool(raw, fallback === true);
+        if (type === "number") return coerceInt(raw, fallback as number | undefined);
+        if (type === "string") return raw;
+        if (type.endsWith("[]")) {
+          const arr = coerceJsonArray(raw, []);
+          return arr.length > 0 || raw.trim().startsWith("[") ? arr : coerceList(raw);
+        }
+        return raw;
+      },
+    });
+  }
+  return out;
+}
+
+/**
+ * Script-binding face of `const props = props<Props>({ ...defaults })`.
+ * Never called at runtime: the compiler wires the binding itself.
+ */
+export function props<T extends object>(defaults?: T): T {
+  void defaults;
+  throw new Error(
+    "[spin] props() is a <script> binding compiled by spin-components; the element wires it from host props",
+  );
+}
+

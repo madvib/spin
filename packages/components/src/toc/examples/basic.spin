@@ -1,5 +1,4 @@
 <script lang="ts">
-import { button } from "@spinjs/components/primitives";
 import { rem, ui } from "@spinjs/components/styles";
 import { tokens } from "spin/tokens";
 import { toc } from "../toc.presentation.ts";
@@ -15,18 +14,18 @@ const machine = toc({
 });
 </script>
 
-<div {...machine.Root({ base: ui({ marginInline: "auto", width: "full", maxWidth: rem(16) }) })}>
+<div {...machine.Root({ base: ui({ width: "full", maxWidth: rem(16) }) })}>
   <nav {...machine.Nav({ base: ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] }) })}>
-    <h2 {...machine.Title({ base: ui({ textTransform: "uppercase", color: tokens.color.text_muted, fontSize: tokens.element.h2.type.size, fontWeight: tokens.element.h2.type.weight, lineHeight: tokens.element.h2.type.leading }) })}>
+    <h2 {...machine.Title({ base: ui({ textStyle: "label", color: tokens.color.text_muted }) })}>
       On this page
     </h2>
-    <ul {...machine.List({ base: ui({ listStyleType: "none", paddingInlineStart: tokens.spacing[6], borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border }) })}>
+    <ul {...machine.List({ base: ui({ listStyleType: "none", margin: 0, padding: 0 }) })}>
       <template for={machine.items} as={row} key={row.value}>
-        <li {...machine.Item(row, { base: ui({ marginTop: tokens.spacing[2] }), first: ui({ marginTop: rem(0) }) })}>
+        <li {...machine.Item(row, { base: ui({ margin: 0 }) })}>
           <a {...machine.Link(row, {
-            base: `${button({ tone: "bare" })} ${ui({ display: "block", width: "full", textStyle: "body", textDecorationLine: "underline", borderInlineStartWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, paddingBlock: tokens.spacing[1], paddingInlineStart: tokens.spacing[3], transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast })}`,
-            deep: ui({ paddingInlineStart: tokens.spacing[6] }),
-            active: ui({ borderInlineStartColor: tokens.color.border, color: tokens.color.primary }),
+            base: ui({ display: "block", textAlign: "start", textStyle: "body-sm", lineHeight: tokens.font.leading.snug, color: tokens.color.text_muted, textDecorationLine: "none", borderInlineStartWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, paddingBlock: tokens.spacing[1], paddingInlineStart: tokens.spacing[3], transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, states: { hover: { color: tokens.color.text } } }),
+            deep: ui({ paddingInlineStart: tokens.spacing[5] }),
+            active: ui({ borderInlineStartColor: tokens.color.primary, color: tokens.color.primary, fontWeight: tokens.font.weight.semibold }),
           })}>{row.label}</a>
         </li>
       </template>

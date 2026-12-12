@@ -10,15 +10,15 @@ const STEMS = readdirSync(new URL("./examples/", import.meta.url))
   .map((file) => file.slice(0, -".spin".length))
   .sort();
 
-test("every specimen grounds its panel under the trigger", () => {
+test("every specimen pins its panel to the measured origin under the trigger", () => {
   for (const stem of STEMS) {
     const html = read(stem);
     const at = html.indexOf("{...ctl.Content(");
     assert.ok(at !== -1, `${stem} must spread the content bag`);
     const tag = html.slice(at, html.indexOf(">", at));
     assert.ok(
-      tag.includes('positionArea: "bottom span-right"'),
-      `${stem} must place the panel under the trigger, left-aligned`,
+      tag.includes('position: "fixed"'),
+      `${stem} must pin the panel to the anchor's measured origin`,
     );
     assert.ok(
       tag.includes("margin: 0"),
@@ -52,11 +52,11 @@ test("every trigger names itself accessibly", () => {
     const after = html.slice(at, at + 800);
     const close = after.indexOf(">");
     const tag = open + after.slice(0, close);
-    const body = after.slice(close + 1, close + 120);
+    const body = after.slice(close + 1, close + 240);
     const named =
       tag.includes("aria-label") ||
       tag.includes("aria-labelledby") ||
-      />([^<>]*[A-Za-z][^<>]*)</.test(after.slice(0, close + 120)) ||
+      />([^<>]*[A-Za-z][^<>]*)</.test(after.slice(0, close + 240)) ||
       /sr-only">[^<]+</.test(body);
     assert.ok(named, `${stem} must name its trigger`);
   }

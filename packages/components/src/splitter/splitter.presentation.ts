@@ -1,4 +1,6 @@
 import {
+  attrParsers,
+  coerceAttrValue,
   type ApiOf,
   ariaControls,
   ariaOrientation,
@@ -372,6 +374,13 @@ const indicatorBag = (
 /** The component's public state: the names the markup may key on. */
 const def = {
   name: "splitter",
+  elementProps: {
+    defaultDisabled: attrParsers.bool,
+    disabled: attrParsers.bool,
+    orientation: coerceAttrValue,
+    panels: coerceAttrValue,
+    size: coerceAttrValue,
+  },
   machine: (props, authored) =>
     splitterMachine(props as SplitterArgs, authored),
   // The sizes follow the tree, so the machine never sees a tree it cannot

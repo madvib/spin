@@ -6,20 +6,6 @@ import { delay, openComponent, runComponentSuite, step } from "../harness.ts";
 /** One port per batch; batch5 owns 5265. */
 const PORT = 5265;
 
-/** A helper for host commands a machine example owns. */
-interface ToastHost {
-  create(item: {
-    readonly id: string;
-    readonly title: string;
-    readonly description: string;
-    readonly type: string;
-    readonly duration: number;
-    readonly priority: number;
-    readonly action: string;
-  }): void;
-  dismiss(id: string): void;
-}
-
 async function waitForAttr(
   page: Page,
   selector: string,
@@ -453,7 +439,7 @@ test("component interactions: batch5", () =>
 
     await step("toast: firing creates a visible status toast", async () => {
       const host = page.locator("toast-basic");
-      await host.locator("[data-fire]").click();
+      await host.getByRole("button", { name: "Show toast" }).click();
       await waitForCount(page, "toast-basic [role='status']", 1);
       const row = host.locator("[role='status']").first();
       assert.equal(await row.getAttribute("data-state"), "open");
@@ -463,22 +449,12 @@ test("component interactions: batch5", () =>
 
     await step("toast: a second toast joins the front of the queue", async () => {
       const host = page.locator("toast-basic");
-      await host.evaluate((el) => {
-        (el as unknown as ToastHost).create({
-          id: "batch5-queued",
-          title: "Queued",
-          description: "Second in the queue.",
-          type: "info",
-          duration: 8000,
-          priority: 0,
-          action: "",
-        });
-      });
+      await host.getByRole("button", { name: "Show toast" }).click();
       await waitForCount(page, "toast-basic [role='status']", 2);
       const rows = host.locator("[role='status']");
       assert.equal(await rows.nth(0).getAttribute("data-first"), "");
       assert.equal(await rows.nth(1).getAttribute("data-sibling"), "");
-      assert.equal((await rows.nth(0).textContent())?.includes("Queued"), true);
+      assert.equal((await rows.nth(0).textContent())?.includes("Saved"), true);
       assert.equal((await rows.nth(1).textContent())?.includes("Saved"), true);
     });
 
@@ -486,27 +462,33 @@ test("component interactions: batch5", () =>
       const host = page.locator("toast-basic");
       const rows = host.locator("[role='status']");
       await rows.first().waitFor({ state: "visible" });
-      // The row's id is namespaced (`toast:<bridge>:toast:<entry id>`); the
-      // host command takes the trailing entry id. Dismissing through the
-      // command avoids chasing a close button inside an animated stack row.
-      const frontId = await rows.first().evaluate(
-        (el) => el.id.split(":toast:")[1] ?? "",
-      );
-      assert.ok(frontId.length > 0, "the front toast has an entry id");
-      await host.evaluate((el, id) => {
-        (el as unknown as ToastHost).dismiss(id);
-      }, frontId);
+      await rows.first().getByRole("button", { name: "Dismiss notification" }).click();
       await waitForCount(page, "toast-basic [role='status']", 1);
       const row = rows.first();
       assert.equal(await row.getAttribute("data-first"), "");
       assert.equal((await row.textContent())?.includes("Saved"), true);
 
-      const lastId = await row.evaluate((el) => el.id.split(":toast:")[1] ?? "");
-      assert.ok(lastId.length > 0, "the remaining toast has an entry id");
-      await host.evaluate((el, id) => {
-        (el as unknown as ToastHost).dismiss(id);
-      }, lastId);
-      await waitForAttr(page, "toast-basic [data-part='group']", "data-empty", "");
+      await row.getByRole("button", { name: "Dismiss notification" }).click();
+      await waitForCount(page, "toast-basic [role='status']", 0);
+      await host.getByRole("button", { name: "Show toast" }).click();
+      await host.getByRole("status").getByText("Saved", { exact: true }).waitFor();
+    });
+
+    await step("toast: a loading toast changes to success", async () => {
+      const host = page.locator("toast-promise");
+      await host.getByRole("button", { name: "Run toast" }).click();
+      const row = host.getByRole("status");
+      await row.getByText("Uploading file...").waitFor();
+      await row.getByText("Upload successful!").waitFor();
+    });
+
+    await step("toast: progress updates keep the same displayed notification", async () => {
+      const host = page.locator("toast-updatable");
+      await host.getByRole("button", { name: "Run toast" }).press("Enter");
+      const row = host.getByRole("status");
+      await row.getByText("Part 1 of 3.").waitFor();
+      await row.getByText("Part 2 of 3.").waitFor();
+      await row.getByText("Upload complete!").waitFor();
     });
 
     // ------------------------------------------------------------- tree-view

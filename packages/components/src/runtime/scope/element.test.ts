@@ -6,7 +6,6 @@ import { parseHTML } from "@spinjs/components/testing";
 // package, is what keeps linkedom's `Window` out of the shared program.
 import { attrParsers, define } from "./element.ts";
 import { effect, signal } from "../core/signal.ts";
-import { controllerOf } from "./table.ts";
 import { bindSpread } from "../directives/spread.ts";
 
 /**
@@ -388,27 +387,37 @@ test("projected slots survive a detach past a microtask and a reconnect", async 
   );
 });
 
-test("a watched handle's declared commands reach the element's controller", () => {
+test("a watched handle returns the same named instance within one component", () => {
   const handle = {};
   let fired = false;
+  let first: { fire(): void } | undefined;
+  let again: { fire(): void } | undefined;
   define("test-command-bridge", {
     build({ watch }) {
-      watch(
+      first = watch(
         handle,
         () => ({
           fire() {
             fired = true;
           },
         }),
-        ["fire"],
+        "one",
+      );
+      again = watch(
+        handle,
+        () => ({
+          fire() {
+            fired = false;
+          },
+        }),
+        "one",
       );
     },
   });
   const el = document.createElement("test-command-bridge");
   document.body.appendChild(el);
-  const found = controllerOf(el, handle);
-  deepStrictEqual(typeof found?.commands.fire, "function");
-  (found?.commands.fire as () => void)();
+  deepStrictEqual(again === first, true);
+  first?.fire();
   deepStrictEqual(fired, true);
   document.body.removeChild(el);
 });

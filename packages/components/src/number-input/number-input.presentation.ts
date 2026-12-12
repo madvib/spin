@@ -1,4 +1,6 @@
 import {
+  attrParsers,
+  coerceAttrValue,
   type ApiOf,
   type ComponentDef,
   defineComponent,
@@ -268,6 +270,31 @@ const handlersOf = (scope: ScopeLike): HandlerTable => {
 
 export const def = {
   name: "number-input",
+  elementProps: {
+    allowMouseWheel: attrParsers.bool,
+    allowOverflow: attrParsers.bool,
+    clampValueOnBlur: attrParsers.bool,
+    decrementLabel: coerceAttrValue,
+    defaultValue: coerceAttrValue,
+    dir: coerceAttrValue,
+    disabled: attrParsers.bool,
+    focusInputOnChange: attrParsers.bool,
+    form: coerceAttrValue,
+    incrementLabel: coerceAttrValue,
+    inputMode: coerceAttrValue,
+    invalid: attrParsers.bool,
+    largeStep: attrParsers.int,
+    max: attrParsers.int,
+    min: attrParsers.int,
+    name: coerceAttrValue,
+    pattern: coerceAttrValue,
+    readOnly: attrParsers.bool,
+    required: attrParsers.bool,
+    smallStep: attrParsers.int,
+    spinOnPress: attrParsers.bool,
+    step: attrParsers.int,
+    value: coerceAttrValue,
+  },
   machine: (args: NumberInputArgs, authored: (name: string) => boolean) =>
     numberInputMachine(args, authored),
   start: "idle",

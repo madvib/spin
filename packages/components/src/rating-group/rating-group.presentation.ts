@@ -1,4 +1,6 @@
 import {
+  attrParsers,
+  coerceAttrValue,
   type ApiOf,
   ariaDisabled,
   ariaLabelledBy,
@@ -55,6 +57,18 @@ const itemIndexes = (length: number): readonly number[] => {
 
 export const def = {
   name: "rating-group",
+  elementProps: {
+    allowHalf: attrParsers.bool,
+    count: attrParsers.int,
+    defaultReadOnly: attrParsers.bool,
+    defaultValue: coerceAttrValue,
+    disabled: attrParsers.bool,
+    label: coerceAttrValue,
+    name: coerceAttrValue,
+    readOnly: attrParsers.bool,
+    required: attrParsers.bool,
+    value: attrParsers.int,
+  },
   machine: (args: RatingGroupArgs, authored) =>
     ratingGroupMachine(args, authored),
   start: "idle",

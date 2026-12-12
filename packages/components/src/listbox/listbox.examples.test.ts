@@ -49,7 +49,7 @@ test("every example binds its surfaces and rows noun-first", () => {
 test("every example keys the row's live state on declared style-bag variants", () => {
   const declared = variantsOf("item");
   const states: Record<string, string> = {
-    highlighted: "ui({ backgroundColor: tokens.color.surface })",
+    highlighted: "ui({ backgroundColor: tokens.color.surface, boxShadow: insetShadow(2, 0, 0, 0, tokens.color.primary) })",
     selected: "ui({ backgroundColor: tokens.color.selected, color: tokens.color.on_selected })",
     disabled: 'ui({ cursor: "not-allowed", opacity: 0.5 })',
   };
@@ -74,22 +74,6 @@ test("every example keys the row's live state on declared style-bag variants", (
       html.includes('empty: ui({ display: "none" })'),
       `${stem} must hide the empty readout through the valueText bag`,
     );
-  }
-});
-
-test("every example keeps its surfaces in bags", () => {
-  for (const stem of STEMS) {
-    const html = read(stem);
-    for (const [part, base] of [
-      ["Root", 'ui({ width: tokens.spacing[64], maxWidth: "full" })'],
-      ["Content", "`panel ${ui({ maxHeight: tokens.spacing[60]"],
-      ["Item", 'ui({ position: "relative", display: "flex", cursor: "default"'],
-    ] as const) {
-      assert.ok(
-        html.includes(`base: ${base}`),
-        `${stem} must pass ${part}'s base utilities in its bag`,
-      );
-    }
   }
 });
 

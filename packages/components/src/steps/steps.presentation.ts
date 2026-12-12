@@ -1,4 +1,6 @@
 import {
+  attrParsers,
+  coerceAttrValue,
   type ApiOf,
   ariaControls,
   ariaCurrent,
@@ -96,6 +98,16 @@ const onTriggerKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
 
 export const def = {
   name: "steps",
+  elementProps: {
+    count: attrParsers.int,
+    defaultCount: coerceAttrValue,
+    isStepSkippable: null,
+    isStepValid: null,
+    linear: attrParsers.bool,
+    orientation: coerceAttrValue,
+    step: attrParsers.int,
+    titles: coerceAttrValue,
+  },
   machine: (args: StepsArgs, authored: (name: string) => boolean) =>
     stepsMachine(args, authored),
   start: "idle",
