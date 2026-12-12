@@ -48,7 +48,7 @@ jobs:
           )
           SPIN_02_TARBALL_DIR="$RUNNER_TEMP/spin-0.2-tarballs" bun test packages/dev/tests/e2e/upgrade-02.test.ts
       - name: Bundler and framework integration
-        run: bun test --timeout 120000 packages/dev/tests/e2e/primitives-vite.test.ts packages/dev/tests/e2e/bun-bundler.test.ts packages/dev/tests/e2e/bundler-hosts.test.ts packages/dev/tests/e2e/actions-vite.test.ts packages/dev/tests/e2e/composed-form.test.ts packages/dev/tests/e2e/svelte-controller.test.ts packages/dev/tests/e2e/spin-globals.test.ts
+        run: bun test --timeout 120000 packages/dev/tests/e2e/primitives-vite.test.ts packages/dev/tests/e2e/bun-bundler.test.ts packages/dev/tests/e2e/bundler-hosts.test.ts packages/dev/tests/e2e/actions-vite.test.ts packages/dev/tests/e2e/composed-form.test.ts packages/dev/tests/e2e/machine-controller.test.ts packages/dev/tests/e2e/spin-globals.test.ts
       - name: Docs end-to-end
         run: DOCS_PREVIEW=1 bun run test:docs:e2e
       - name: Visual geometry + ARIA check (representative matrix)

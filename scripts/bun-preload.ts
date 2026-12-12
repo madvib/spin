@@ -17,3 +17,20 @@ plugin({
     });
   },
 });
+
+plugin({
+  name: "spin-solid-browser",
+  setup(build) {
+    build.onResolve({ filter: /^solid-js$/ }, (args) => {
+      if (!args.importer.includes("adapters.test") && !args.importer.endsWith("solid/solid.ts")) {
+        return undefined;
+      }
+      return {
+        path: new URL(
+          "../packages/components/node_modules/solid-js/dist/dev.js",
+          import.meta.url,
+        ).pathname,
+      };
+    });
+  },
+});

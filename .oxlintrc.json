@@ -244,6 +244,16 @@
       "rules": {
         "eslint/no-restricted-imports": "off"
       }
+    },
+    {
+      "files": [
+        "internal/check/**/*.ts",
+        "apps/reference/visual/**/*.ts",
+        "apps/studio/e2e/**/*.ts"
+      ],
+      "rules": {
+        "spin/no-handwritten-tokens": "off"
+      }
     }
   ],
   "ignorePatterns": [
