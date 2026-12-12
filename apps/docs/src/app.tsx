@@ -328,8 +328,9 @@ function TopNav(props: {
           class={cx(
             button({ tone: "subtle", size: "sm" }),
             ui({
-              display: "inline-flex",
-              alignItems: "center",
+              height: tokens.height.control_sm,
+              paddingBlock: 0,
+              whiteSpace: "nowrap",
               gap: tokens.spacing[3],
               color: tokens.color.text_muted,
               transitionProperty: "colors",
@@ -360,12 +361,11 @@ function TopNav(props: {
           aria-label="Spin on GitHub"
           title="View source on GitHub"
           class={cx(
-            button({ tone: "ghost", size: "sm" }),
+            button({ tone: "subtle", size: "sm" }),
             ui({
               height: tokens.height.control_sm,
               width: tokens.height.control_sm,
-              alignItems: "center",
-              justifyContent: "center",
+              padding: 0,
             }),
           )}
         >
@@ -387,26 +387,17 @@ function TopNav(props: {
         aria-expanded={props.mobileNavOpen}
         aria-label="Toggle navigation menu"
         class={cx(
-          button({ tone: "bare" }),
+          button({ tone: "subtle", size: "sm" }),
           ui({
             display: { base: "inline-flex", md: "none" },
-            height: tokens.spacing[8],
-            width: tokens.spacing[8],
-            alignItems: "center",
-            justifyContent: "center",
-            borderRadius: tokens.radius.md,
-            borderWidth: tokens.border.width,
-            borderStyle: "solid",
-            borderColor: tokens.color.border,
-            backgroundColor: tokens.color.surface,
+            height: tokens.height.control_sm,
+            width: tokens.height.control_sm,
             padding: 0,
-            transitionProperty: "colors",
-            states: { hover: { backgroundColor: tokens.color.surface_raised } },
           }),
         )}
       >
         <span
-          class={props.mobileNavOpen ? icon("close", { size: "sm" }) : icon("menu", { size: "sm" })}
+          class={props.mobileNavOpen ? icon("close") : icon("menu")}
           aria-hidden="true"
         />
       </button>
@@ -559,13 +550,12 @@ function Layout(props: RouteSectionProps): JSX.Element {
                   setSearchOpen(true);
                 }}
                 class={cx(
-                  button({ tone: "subtle", size: "xs" }),
+                  button({ tone: "subtle", size: "sm" }),
                   ui({
-                    display: "inline-flex",
+                    height: tokens.height.control_sm,
+                    paddingBlock: 0,
                     flex: 1,
-                    alignItems: "center",
                     gap: tokens.spacing[2],
-                    textStyle: "code",
                     color: tokens.color.text_muted,
                     transitionProperty: "colors",
                   }),
@@ -584,14 +574,17 @@ function Layout(props: RouteSectionProps): JSX.Element {
                 />
                 <span>Search...</span>
               </button>
-              <ThemePicker />
+              <ThemePicker id="docs-mobile-appearance" />
               <a
                 href="https://github.com/madvib/spin"
                 target="_blank"
                 rel="noreferrer"
                 role="button"
                 aria-label="Spin on GitHub"
-                class={button({ tone: "ghost", size: "sm" })}
+                class={cx(
+                  button({ tone: "subtle", size: "sm" }),
+                  ui({ height: tokens.height.control_sm, width: tokens.height.control_sm, padding: 0 }),
+                )}
               >
                 <svg
                   viewBox="0 0 24 24"

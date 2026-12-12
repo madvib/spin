@@ -88,7 +88,18 @@ export function Specimen(props: {
         </div>
       </div>
       <div
-        class={`flex min-h-24 flex-col items-stretch justify-center bg-surface p-4 ${props.previewClass ?? ""}`}
+        class={cx(
+          ui({
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "stretch",
+            justifyContent: "center",
+            minHeight: tokens.spacing[24],
+            padding: tokens.spacing[4],
+            backgroundColor: tokens.color.surface,
+          }),
+          props.previewClass,
+        )}
       >
         {props.preview}
       </div>

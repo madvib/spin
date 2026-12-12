@@ -6,7 +6,7 @@ import { select } from "@spinjs/components";
 
 // A copy of the select example, owned by this app: the package-manager
 // choices are the docs' data, not the library's.
-const s = select({
+export const s = select({
   value: "bun",
   items: [
     { value: "bun", label: "bun" },

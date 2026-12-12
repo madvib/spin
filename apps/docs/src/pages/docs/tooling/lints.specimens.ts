@@ -15,16 +15,16 @@ export const PAIRS: readonly {
 }[] = [
   {
     rule: "spin/closed-vocabulary",
-    bad: `<div class="type-caption p-13">Quarterly revenue</div>`,
-    good: `<div class="type-caption p-4">Quarterly revenue</div>`,
+    bad: `<div class="animate-spin p-13">Quarterly revenue</div>`,
+    good: `<div class="animate-spin">Quarterly revenue</div>`,
     note:
-      "p-13 is not a declared spacing step — it emits no CSS. The fix names a declared step.",
+      "A literal class string generates no CSS — the compiler emits only typed calls, primitives, and `.spin` components. `animate-spin` is part of the shipped animation layer; `p-13` is not vocabulary at all.",
   },
   {
     rule: "spin/no-handwritten-tokens",
     bad: `<span style="color: #2563eb">Pinned blue</span>`,
-    good: `<span class="text-primary">Pinned blue</span>`,
+    good: `<span class={ui({ color: tokens.color.primary })}>Pinned blue</span>`,
     note:
-      "Spend the token through a utility instead of setting theme-owned properties by hand.",
+      "Spend the token through a typed call instead of setting theme-owned properties by hand.",
   },
 ];

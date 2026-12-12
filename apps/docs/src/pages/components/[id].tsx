@@ -8,29 +8,19 @@
 import { icon } from "spin/icons";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
-import {
-  type PrimitiveContract,
-  primitiveContracts,
-} from "@spinjs/primitives/contracts";
-import {
-  examplesFor,
-  type ClassDoc,
-} from "@spinjs/primitives/fixtures";
+import type { ClassDoc } from "@spinjs/primitives/fixtures";
 import { ELEMENT_ROLES } from "@spinjs/theme";
-import { exampleSources } from "@spinjs/components/examples";
-import "@spinjs/components/examples";
 import * as library from "@spinjs/components";
 import { A, Navigate, useParams } from "@solidjs/router";
-import { Specimen } from "@spinjs/kit";
-import { EXAMPLE_ONLOAD } from "@spinjs/dev/examples";
-import { COMPONENT_ALIASES, COMPONENT_GROUPS } from "../../shell/nav.ts";
+import { Specimen, type CatalogEntry } from "@spinjs/kit";
+import { CATALOG } from "../../shell/catalog.ts";
 import { Chip, Section } from "../../ui/index.ts";
 import { ExampleRow } from "../../playground/example-row.tsx";
 
 /** A machine or controller export, read off the library namespace. */
-import { ch, cx, ui } from "@spinjs/spinnaret/runtime";
+import { ch, cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
-import { button, table, meter, progress } from "spin/primitives";
+import { button, table } from "spin/primitives";
 interface ComponentHandle {
   readonly fields?: readonly string[];
   readonly events?: Readonly<Record<string, { readonly on: string }>>;
@@ -44,119 +34,49 @@ interface ComponentHandle {
   };
 }
 
-/** The library's export name for a kebab-case machine id. */
-function exportOf(name: string): string {
-  if (name === "tags-input") return "tags";
-  if (name === "cascade-select") return "cascade";
-  return name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
-}
-
-/** The live contract handle for a machine id, if the library exports it. */
-function handleOf(name: string): ComponentHandle | undefined {
-  const handle = (library as unknown as Record<string, unknown>)[exportOf(name)];
+/**
+ * The live contract handle for a machine entry, read off the library
+ * namespace by the registry's `exportName`, never re-derived from the id.
+ */
+function handleOf(entry: CatalogEntry): ComponentHandle | undefined {
+  if (entry.exportName === undefined) return undefined;
+  const handle = (library as unknown as Record<string, unknown>)[entry.exportName];
   if (handle === undefined || handle === null) return undefined;
   if (typeof handle !== "function" && typeof handle !== "object") return undefined;
   return handle as ComponentHandle;
 }
 
-/** Every component id in rail order, for the prev/next footer. */
-const RAIL_ORDER: readonly string[] = COMPONENT_GROUPS.flatMap((group) =>
-  group.items.map((item) => (item.href.includes("/machine-") ? `machine-${item.name}` : item.name)),
+/** Every docs route param in rail order, for the prev/next footer. */
+const RAIL_ORDER: readonly string[] = CATALOG.groups.flatMap((group) =>
+  group.entries.map((entry) => entry.docsParam),
 );
 
-/**
- * Machines whose examples open floating panels: their specimens leave
- * overflow visible, or the panel is cut at the card's edge.
- */
-const OVERLAY_MACHINES: ReadonlySet<string> = new Set([
-  "cascade-select",
-  "color-picker",
-  "combobox",
-  "date-input",
-  "date-picker",
-  "floating-panel",
-  "hover-card",
-  "menu",
-  "mode-picker",
-  "navigation-menu",
-  "popover",
-  "select",
-  "tags-input",
-  "theme-picker",
-  "tooltip",
-]);
-
-const ELEMENT_SUMMARIES: Readonly<Record<string, string>> = {
-  button:
-    "Actions and form triggers with semantic variants, three sizes, and theme-driven press physics.",
-  badge: "Compact status labels and counts in neutral, brand, and semantic tones.",
-  alert: "Inline callouts for status updates, warnings, and actionable notices.",
-  dialog: "Modal and non-modal native <dialog> overlays with focus trapping and backdrop scrim.",
-  panel:
-    "Elevated floating surfaces and selectable item lists for menus, popovers, and command palettes.",
-  field: "Single-line inputs, textareas, and native selects sharing one height and focus ring.",
-  checkbox:
-    'Binary and indeterminate selection boxes styled directly on native <input type="checkbox">.',
-  radio: 'Mutually exclusive option controls on native <input type="radio">.',
-  switch: 'Immediate on/off toggle state built on <input type="checkbox" role="switch">.',
-  range: 'Continuous and stepped numeric sliders on native <input type="range">.',
-  progress: "Determinate and indeterminate completion bars on native <progress>.",
-  meter: "Capacity and threshold gauges on native <meter>.",
-  table: "Data tables with tabular alignment, sticky headers, and optional zebra rows.",
-  details: "Collapsible native <details> and <summary> sections with animated disclosure markers.",
-  fieldset:
-    "Grouped form controls inside a bordered <fieldset> with a <legend> title and shared disabled state.",
-  hr: "Horizontal, dashed, and vertical section dividers on native <hr>.",
-  breadcrumbs: "Hierarchical trail navigation using semantic ordered lists.",
-  join: " horizontally attached button and input groups with shared borders and outer radii.",
-  kbd: "Keyboard shortcut caps styled for inline hints and command menus.",
-  stat: "Key metric readouts pairing a headline figure with label and trend context.",
-  skeleton: "Loading placeholders that pulse smoothly while content resolves.",
-  label:
-    "Accessible form field captions with automatic inline alignment for checkboxes and radios.",
-  icon: "Sized vector glyphs aligned to text and button heights.",
-  prose:
-    "Long-form article typography for headings, paragraphs, lists, blockquotes, and code blocks.",
-  swatch: "Compact color sample chips driven by the --swatch custom property.",
-  tooltip: "Lightweight floating hint boxes triggered by native popover state.",
-};
 
 export default function ComponentPage(): JSX.Element {
   const params = useParams<{ id: string }>();
   const [copiedPrimitiveCli, setCopiedPrimitiveCli] = createSignal(false);
+  const entry = createMemo(() => CATALOG.docsEntryFor(params.id));
   const copyPrimitiveCli = () => {
     if (typeof navigator !== "undefined" && navigator.clipboard) {
-      void navigator.clipboard.writeText(`npx spin primitive copy ${params.id}`);
+      void navigator.clipboard.writeText(`npx spin primitive copy ${entry()?.id ?? params.id}`);
     }
     setCopiedPrimitiveCli(true);
     window.setTimeout(() => setCopiedPrimitiveCli(false), 1200);
   };
-  const sources = exampleSources();
-  const contract = createMemo<PrimitiveContract | undefined>(() => primitiveContracts[params.id]);
-  const machineId = createMemo(() => {
-    if (params.id.startsWith("machine-")) return params.id.slice("machine-".length);
-    if (primitiveContracts[params.id] === undefined && sources.has(params.id)) return params.id;
-    return null;
-  });
-  const examples = createMemo(() => examplesFor(params.id));
-  const known = createMemo(() => !!contract() || machineId() !== null);
-  const position = createMemo(() => RAIL_ORDER.indexOf(params.id));
+  const position = createMemo(() =>
+    RAIL_ORDER.indexOf(entry()?.docsParam ?? params.id),
+  );
   const prev = createMemo(() => (position() > 0 ? RAIL_ORDER[position() - 1] : undefined));
   const next = createMemo(() =>
     position() >= 0 && position() < RAIL_ORDER.length - 1 ? RAIL_ORDER[position() + 1] : undefined,
   );
-  const category = createMemo(
-    () =>
-      COMPONENT_GROUPS.find((group) => group.items.some((item) => item.name === params.id))?.label,
-  );
-  const alias = createMemo(() => COMPONENT_ALIASES[params.id]);
-  const summary = createMemo(() => ELEMENT_SUMMARIES[params.id]?.trim() ?? examples()?.note ?? "");
+  const alias = createMemo(() => CATALOG.docsAliasFor(params.id));
 
   const page = (
-    <Show when={known()} fallback={<NotFound id={params.id} />}>
+    <Show when={entry()} fallback={<NotFound id={params.id} />}>
       <Show
-        when={machineId() === null}
-        fallback={<MachineDetail name={machineId() ?? ""} prev={prev()} next={next()} />}
+        when={entry()?.kind === "primitive"}
+        fallback={<MachineDetail entry={entry()!} prev={prev()} next={next()} />}
       >
         <main
           class={ui({
@@ -175,7 +95,7 @@ export default function ComponentPage(): JSX.Element {
               color: tokens.color.text_muted,
             })}
           >
-            {category() ? `${category()} · HTML Element` : "HTML Element"}
+            {`${entry()!.groupLabel} · HTML Element`}
           </span>
           <div
             class={ui({
@@ -187,7 +107,7 @@ export default function ComponentPage(): JSX.Element {
               gap: tokens.spacing[3],
             })}
           >
-            <h1 class={ui({ textStyle: "display" })}>{params.id}</h1>
+            <h1 class={ui({ textStyle: "display" })}>{entry()!.title}</h1>
             <div
               class={ui({
                 display: "flex",
@@ -196,10 +116,10 @@ export default function ComponentPage(): JSX.Element {
                 gap: tokens.spacing[2],
               })}
             >
-              <Show when={contract()!.tags.length > 0}>
-                <For each={contract()!.tags}>{(tag) => <code class={ui({ textStyle: "code" })}>&lt;{tag}&gt;</code>}</For>
+              <Show when={(entry()!.tags ?? []).length > 0}>
+                <For each={entry()!.tags ?? []}>{(tag) => <code class={ui({ textStyle: "code" })}>&lt;{tag}&gt;</code>}</For>
               </Show>
-              <Show when={params.id !== "icon"}>
+              <Show when={entry()!.id !== "icon"}>
                 <button
                   type="button"
                   onClick={copyPrimitiveCli}
@@ -218,7 +138,7 @@ export default function ComponentPage(): JSX.Element {
                   )}
                 >
                   <span class={ui({ color: tokens.color.primary })}>$</span>
-                  <span>npx spin primitive copy {params.id}</span>
+                  <span>npx spin primitive copy {entry()!.id}</span>
                   <span
                     class={
                       copiedPrimitiveCli()
@@ -231,8 +151,8 @@ export default function ComponentPage(): JSX.Element {
               </Show>
             </div>
           </div>
-          <Show when={summary() !== ""}>
-            <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>{summary()}</p>
+          <Show when={entry()!.note.trim() !== ""}>
+            <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>{entry()!.note}</p>
           </Show>
 
           <div
@@ -243,38 +163,26 @@ export default function ComponentPage(): JSX.Element {
               gap: tokens.spacing[2],
             })}
           >
-            <For each={examples()?.rows}>
+            <For each={entry()!.examples}>
               {(row) => (
                 <Specimen
                   name={row.name}
                   html={row.html}
-                  source={(row as { readonly source?: string }).source}
-                  onLoad={examples()?.onLoad}
-                  overlay={machineId() !== null && OVERLAY_MACHINES.has(machineId()!)}
+                  source={row.source}
+                  onLoad={row.onLoad ?? entry()!.onLoad}
+                  overlay={entry()!.overlay}
                 />
               )}
             </For>
           </div>
 
-          <Show when={(examples()?.classes ?? []).length > 0}>
-            <Section title="Calls & elements">
-              <div
-                class={ui({
-                  marginTop: tokens.spacing[3],
-                  overflowX: "auto",
-                  borderRadius: tokens.radius.lg,
-                  borderWidth: tokens.border.width,
-                  borderStyle: "solid",
-                  borderColor: tokens.color.border,
-                  backgroundColor: tokens.color.surface,
-                })}
-              >
-                <ClassTable classes={examples()?.classes ?? []} />
-              </div>
+          <Show when={(entry()!.classes ?? []).length > 0}>
+            <Section title="Style reference">
+              <StyleReference entries={entry()!.classes ?? []} />
             </Section>
           </Show>
 
-          <Show when={contract()!.component.length > 0}>
+          <Show when={(entry()!.contractTokens ?? []).length > 0}>
             <Section title="Theme tokens">
               <div
                 class={ui({
@@ -309,7 +217,7 @@ export default function ComponentPage(): JSX.Element {
                     </tr>
                   </thead>
                   <tbody>
-                    <For each={contract()!.component}>
+                    <For each={entry()!.contractTokens ?? []}>
                       {(token) => (
                         <tr
                           class={ui({
@@ -357,8 +265,7 @@ export default function ComponentPage(): JSX.Element {
 }
 
 function PrevNextNav(props: { prev?: string; next?: string }): JSX.Element {
-  const labelOf = (id: string): string =>
-    id.startsWith("machine-") ? id.slice("machine-".length) : id;
+  const labelOf = (slug: string): string => CATALOG.docsEntryFor(slug)?.title ?? slug;
   return (
     <nav
       class={ui({
@@ -405,103 +312,49 @@ function PrevNextNav(props: { prev?: string; next?: string }): JSX.Element {
     </nav>
   );
 }
-function ClassTable(props: { classes: readonly ClassDoc[] }): JSX.Element {
+function StyleReference(props: { entries: readonly ClassDoc[] }): JSX.Element {
   return (
-    <table
-      class={cx(table({ wrap: "true" }), ui({ width: "full", borderCollapse: "collapse", textAlign: "left" }))}
-    >
-      <thead>
-        <tr
-          class={ui({
+    <dl class={ui({ maxWidth: rem(46), margin: 0, marginBlockStart: tokens.spacing[2] })}>
+      <For each={props.entries}>
+        {(entry) => (
+          <div class={ui({
+            display: "grid",
+            gridTemplateColumns: { md: 2 },
+            gap: { base: tokens.spacing[1], md: tokens.spacing[4] },
+            paddingBlock: tokens.spacing[3],
             borderBottomWidth: tokens.border.width,
             borderStyle: "solid",
             borderColor: tokens.color.border,
-            backgroundColor: tokens.color.surface_raised,
-            color: tokens.color.text_muted,
-          })}
-        >
-          <th>Call / Element</th>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        <For each={props.classes}>
-          {(item) => (
-            <tr
-              class={ui({
-                borderBottomWidth: tokens.border.width,
-                borderStyle: "solid",
-                borderColor: tokens.color.border,
-                states: {
-                  last: {
-                    borderBottomWidth: 0,
-                    borderStyle: "solid",
-                    borderColor: tokens.color.border,
-                  },
-                },
-              })}
-            >
-              <td
-                class={ui({
-                  flexShrink: 0,
-                  whiteSpace: "nowrap",
-                  textStyle: "code",
-                  color: tokens.color.primary,
-                })}
-              >
-                <code class={ui({ textStyle: "code" })}>{item.name}</code>
-              </td>
-              <td
-                class={ui({
-                  flexShrink: 0,
-                  whiteSpace: "nowrap",
-                  textStyle: "code",
-                  color: tokens.color.text_muted,
-                })}
-              >
-                <span
-                  class={ui({
-                    display: "inline-flex",
-                    alignItems: "center",
-                    borderRadius: tokens.radius.sm,
-                    borderWidth: tokens.border.width,
-                    borderStyle: "solid",
-                    borderColor: tokens.color.border,
-                    backgroundColor: tokens.color.surface_raised,
-                    paddingInline: tokens.spacing[2],
-                    paddingBlock: 0,
-                    textStyle: "code",
-                  })}
-                >
-                  {item.kind}
-                </span>
-              </td>
-              <td class={ui({ color: tokens.color.text_muted })}>{item.description}</td>
-            </tr>
-          )}
-        </For>
-      </tbody>
-    </table>
+            states: { last: { borderBottomWidth: 0 } },
+          })}>
+            <dt class={ui({ minWidth: 0 })}>
+              <code class={ui({ textStyle: "code", whiteSpace: "normal", overflowWrap: "anywhere" })}>
+                {entry.name}
+              </code>
+            </dt>
+            <dd class={ui({ margin: 0, textStyle: "body-sm", color: tokens.color.text_muted })}>
+              {entry.description}
+            </dd>
+          </div>
+        )}
+      </For>
+    </dl>
   );
 }
 
-function MachineDetail(props: { name: string; prev?: string; next?: string }): JSX.Element {
-  const rows = () => exampleSources().get(props.name) ?? [];
-  const handle = () => handleOf(props.name);
+function MachineDetail(props: { entry: CatalogEntry; prev?: string; next?: string }): JSX.Element {
+  const handle = () => handleOf(props.entry);
   const manifest = () => handle()?.manifest;
-  const category = () =>
-    COMPONENT_GROUPS.find((group) => group.items.some((item) => item.name === props.name))?.label;
   const events = (): readonly (readonly [string, string])[] =>
     Object.entries(handle()?.events ?? {}).map(([dom, contract]) => [dom, contract.on] as const);
   const componentTokens = () =>
-    ELEMENT_ROLES.filter((role) => role.group === props.name).map((role) => ({
+    ELEMENT_ROLES.filter((role) => role.group === props.entry.id).map((role) => ({
       path: role.path,
       type: role.type,
       value: role.value,
     }));
   const [copiedCli, setCopiedCli] = createSignal(false);
-  const cliCommand = () => `npx spin component copy ${props.name} basic`;
+  const cliCommand = () => `npx spin component copy ${props.entry.id} basic`;
   const copyCli = () => {
     if (typeof navigator !== "undefined" && navigator.clipboard) {
       void navigator.clipboard.writeText(cliCommand());
@@ -529,7 +382,7 @@ function MachineDetail(props: { name: string; prev?: string; next?: string }): J
           color: tokens.color.text_muted,
         })}
       >
-        {category() ? `${category()} · Interactive UI` : "Interactive UI"}
+        {`${props.entry.groupLabel} · Interactive UI`}
       </span>
       <div
         class={ui({
@@ -541,7 +394,7 @@ function MachineDetail(props: { name: string; prev?: string; next?: string }): J
           gap: tokens.spacing[3],
         })}
       >
-        <h1 class={ui({ textStyle: "display" })}>{props.name}</h1>
+        <h1 class={ui({ textStyle: "display" })}>{props.entry.title}</h1>
         <div
           class={ui({
             display: "flex",
@@ -582,14 +435,14 @@ function MachineDetail(props: { name: string; prev?: string; next?: string }): J
       </div>
 
       <div class={ui({ marginTop: tokens.spacing[6] })}>
-        <For each={rows()}>
+        <For each={props.entry.examples}>
           {(row) => (
             <ExampleRow
-              name={row.stem}
-              overlay
-              html={`<${props.name}-${row.stem} class="${ui({ display: "flex", width: "full", minWidth: 0, flexDirection: "column", alignItems: "center" })}"></${props.name}-${row.stem}>`}
-              source={row.html}
-              onLoad={EXAMPLE_ONLOAD[`${props.name}/${row.stem}`]}
+              name={row.name}
+              overlay={props.entry.overlay}
+              html={row.html}
+              source={row.source}
+              onLoad={row.onLoad}
             />
           )}
         </For>

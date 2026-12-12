@@ -11,9 +11,9 @@ const STUDIO_ROOT = resolve(here, "../studio/dist");
 
 export default defineConfig({
   resolve: {
-    alias: {
-      "@spinjs/kit": resolve(here, "../../internal/kit/src/index.ts"),
-    },
+    alias: [
+      { find: /^@spinjs\/kit$/, replacement: resolve(here, "../../internal/kit/src/index.ts") },
+    ],
   },
   plugins: [
     jibeIsolation(),

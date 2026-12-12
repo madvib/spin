@@ -10,18 +10,9 @@ import { icon } from "spin/icons";
 import { For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { A, useSearchParams } from "@solidjs/router";
-import { COMPONENT_ICONS, UNIFIED_COMPONENT_GROUPS } from "@spinjs/components";
-import { exampleSources } from "@spinjs/components/examples";
-import "@spinjs/components/examples";
-import { primitiveContracts } from "@spinjs/primitives/contracts";
-import { primitiveElements } from "@spinjs/primitives/catalog";
-import { examplesFor } from "@spinjs/primitives/fixtures";
+import { CATALOG } from "../../shell/catalog.ts";
 import { ch, cx, em, ui } from "@spinjs/spinnaret/runtime";
-import { badge, breadcrumbs, button, join, kbd, table } from "spin/primitives";
 import { tokens } from "spin/tokens";
-
-const MACHINE_SOURCES = exampleSources();
-const ELEMENT_ICONS = new Map(primitiveElements().map((element) => [element.name, element.icon]));
 
 
 /**
@@ -63,6 +54,9 @@ const GLYPHS: Readonly<Record<string, string>> = {
   "list-ordered": icon("list", { size: "sm" }),
   "list-tree": icon("folder", { size: "sm" }),
   loader: icon("loader-circle", { size: "sm" }),
+  "eye-off": icon("eye-off", { size: "sm" }),
+  "scroll": icon("scroll-text", { size: "sm" }),
+  "text-cursor": icon("file-text", { size: "sm" }),
   menu: icon("menu", { size: "sm" }),
   "message-circle": icon("message-square", { size: "sm" }),
   "message-circle-off": icon("message-square", { size: "sm" }),
@@ -112,58 +106,28 @@ interface Group {
   readonly rows: readonly Row[];
 }
 
-const GALLERY_VIGNETTES: Readonly<Record<string, string>> = {
-  dialog: `<div class="${ui({ width: "full", maxWidth: tokens.spacing[60], borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[3], boxShadow: tokens.shadow.md })}"><div class="${ui({ textStyle: "label" })}">Delete environment?</div><p class="${ui({ marginTop: tokens.spacing[1], textStyle: "caption", color: tokens.color.text_muted })}">Production keys will be revoked immediately.</p><div class="${ui({ marginTop: tokens.spacing[3], display: "flex", justifyContent: "end", gap: tokens.spacing[2] })}"><button type="button" class="${button({})}">Cancel</button><button type="button" class="${button({})}">Delete</button></div></div>`,
-  popover: `<div class="${ui({ display: "flex", flexDirection: "column", alignItems: "center", gap: tokens.spacing[2] })}"><button type="button" class="${button({})}">Share</button><div class="${ui({ width: tokens.spacing[56], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[3], boxShadow: tokens.shadow.md })}"><div class="${ui({ textStyle: "caption-emphasized" })}">Invite link</div><div class="${ui({ marginTop: tokens.spacing[1], borderRadius: tokens.radius.sm, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "code", color: tokens.color.text_muted })}">spin.dev/s/9f2a</div></div></div>`,
-  tooltip: `<div class="${ui({ display: "flex", flexDirection: "column", alignItems: "center", gap: tokens.spacing[2] })}"><div class="${ui({ borderRadius: tokens.radius.sm, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "caption", boxShadow: tokens.shadow.sm })}">⌘K · Quick search</div><button type="button" class="${button({})}">Search</button></div>`,
-  "hover-card": `<div class="${ui({ width: tokens.spacing[56], borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[3], boxShadow: tokens.shadow.md })}"><div class="${ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}"><span class="${ui({ display: "grid", height: tokens.spacing[7], width: tokens.spacing[7], placeItems: "center", borderRadius: tokens.radius.full, backgroundColor: tokens.color.primary, textStyle: "caption-emphasized", color: tokens.color.on_primary })}">AC</span><div><div class="${ui({ textStyle: "label" })}">@ada</div><div class="${ui({ textStyle: "caption", color: tokens.color.text_muted })}">Maintainer · 42 commits</div></div></div></div>`,
-  menu: `<div class="${ui({ width: tokens.spacing[40], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[1], boxShadow: tokens.shadow.md })}"><div class="${ui({ display: "flex", alignItems: "center", justifyContent: "between", borderRadius: tokens.radius.sm, backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "caption" })}"><span>Duplicate</span><span class="${ui({ color: tokens.color.text_muted })}">⌘D</span></div><div class="${ui({ display: "flex", alignItems: "center", justifyContent: "between", paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "caption" })}"><span>Rename</span><span class="${ui({ color: tokens.color.text_muted })}">⏎</span></div><div class="${ui({ marginTop: tokens.spacing[1], borderTopWidth: tokens.border.width, borderTopStyle: "solid", borderColor: tokens.color.border, paddingTop: tokens.spacing[1], paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "caption", color: tokens.color.semantic.error })}">Archive</div></div>`,
-  "context-menu": `<div class="${ui({ width: tokens.spacing[40], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[1], boxShadow: tokens.shadow.md })}"><div class="${ui({ display: "flex", alignItems: "center", justifyContent: "between", borderRadius: tokens.radius.sm, backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "caption" })}"><span>Inspect token</span><span class="${ui({ color: tokens.color.text_muted })}">⌥I</span></div><div class="${ui({ display: "flex", alignItems: "center", justifyContent: "between", paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "caption" })}"><span>Copy class</span><span class="${ui({ color: tokens.color.text_muted })}">⌘C</span></div></div>`,
-  toast: `<div class="${ui({ display: "flex", width: tokens.spacing[60], alignItems: "center", justifyContent: "between", gap: tokens.spacing[2], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2], boxShadow: tokens.shadow.md })}"><div class="${ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}"><span class="${cx(icon("check", { size: "sm" }), ui({ color: tokens.color.semantic.success }))}"></span><span class="${ui({ textStyle: "caption-emphasized" })}">Theme published</span></div><span class="${ui({ textStyle: "caption", color: tokens.color.text_muted })}">Undo</span></div>`,
-  "floating-panel": `<div class="${ui({ width: tokens.spacing[56], overflow: "hidden", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, boxShadow: tokens.shadow.md })}"><div class="${ui({ display: "flex", alignItems: "center", justifyContent: "between", borderBottomWidth: tokens.border.width, borderBottomStyle: "solid", borderColor: tokens.color.border, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2] })}"><span class="${ui({ textStyle: "caption-emphasized" })}">Inspector</span><span class="${cx(icon("close", { size: "sm" }), ui({ color: tokens.color.text_muted }))}"></span></div><div class="${ui({ padding: tokens.spacing[3], textStyle: "caption", color: tokens.color.text_muted })}">Draggable, resizable workspace tool window.</div></div>`,
-  breadcrumbs: `<nav aria-label="Breadcrumb"><ol class="${breadcrumbs().root}"><li><a href="#actions" class={ui({ color: tokens.color.link, textDecorationLine: "underline", textDecorationThickness: tokens.link.underline, textUnderlineOffset: tokens.link.offset })}>Workspace</a></li><li><a href="#actions" class={ui({ color: tokens.color.link, textDecorationLine: "underline", textDecorationThickness: tokens.link.underline, textUnderlineOffset: tokens.link.offset })}>Billing</a></li><li aria-current="page">Invoices</li></ol></nav>`,
-  table: `<table class="${cx(table({}), ui({ width: "full", textStyle: "caption" }))}"><thead><tr><th>Service</th><th>Status</th></tr></thead><tbody><tr><td>api-edge</td><td><badge class="${badge({ tone: "primary" })}">Healthy</badge></td></tr><tr><td>worker</td><td>24ms</td></tr></tbody></table>`,
-  pagination: `<div class="${ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[1] })}"><button type="button" class="${button({})}"><span class="${icon("chevron-left", { size: "sm" })}"></span></button><button type="button" class="${button({})}">1</button><button type="button" class="${button({})}">2</button><button type="button" class="${button({})}">3</button><button type="button" class="${button({})}"><span class="${icon("chevron-right", { size: "sm" })}"></span></button></div>`,
-  join: `<div class="${ui({ display: "flex", alignItems: "center", justifyContent: "center" })}"><div class="${cx(join().root, ui({ flexWrap: "nowrap" }))}"><button type="button" class="${cx(button({}), join().item)}">Deploy</button><button type="button" class="${cx(button({ tone: "secondary" }), join().item)}">Schedule</button><button type="button" class="${cx(button({ tone: "secondary" }), join().item)}">Rollback</button></div></div>`,
-  kbd: `<div class="${ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}"><kbd class="${kbd({})}">⌘</kbd><kbd class="${kbd({})}">⇧</kbd><kbd class="${kbd({})}">⌥</kbd><kbd class="${kbd({})}">⌃</kbd><kbd class="${kbd({})}">Enter</kbd><kbd class="${kbd({})}">Esc</kbd></div>`,
-};
-
-const GROUPS: readonly Group[] = UNIFIED_COMPONENT_GROUPS.map((group) => ({
+/**
+ * The gallery rows, read off the shipped catalog: one row per entry the
+ * detail routes serve, with the entry's own first example as the card's
+ * live (inert) preview — mounted, never a hand-drawn lookalike.
+ */
+const GROUPS: readonly Group[] = CATALOG.groups.map((group) => ({
   id: group.id,
   label: group.label,
-  rows: group.members.flatMap((member): Row[] => {
-    if (member.startsWith("component-")) {
-      const name = member.slice("component-".length);
-      const stems = MACHINE_SOURCES.get(name);
-      if (stems === undefined) return [];
-      const first = stems[0]?.stem ?? "basic";
-      return [
-        {
-          name,
-          icon: COMPONENT_ICONS[name] ?? icon("box"),
-          href: `/components/machine-${name}`,
-          mountHtml: GALLERY_VIGNETTES[name] ?? `<${name}-${first}></${name}-${first}>`,
-          meta: "Stateful UI",
-          kind: "machine",
-        },
-      ];
-    }
-    const contract = primitiveContracts[member];
-    if (contract === undefined) return [];
-    const example = examplesFor(member);
-    const firstTag = contract.tags[0];
-    return [
-      {
-        name: member,
-        icon: ELEMENT_ICONS.get(member) ?? COMPONENT_ICONS[member] ?? icon("box"),
-        href: `/components/${member}`,
-        mountHtml: GALLERY_VIGNETTES[member] ?? example?.rows[0]?.html ?? "",
-        meta: firstTag !== undefined ? `<${firstTag}>` : "HTML",
-        kind: "primitive",
-      },
-    ];
-  }),
-})).filter((group) => group.rows.length > 0);
+  rows: group.entries.map((entry): Row => ({
+    name: entry.title,
+    icon: entry.icon ?? "box",
+    href: entry.docsHref,
+    mountHtml: entry.thumbnailHtml,
+    meta:
+      entry.kind === "machine"
+        ? "Stateful UI"
+        : entry.tags?.[0] !== undefined
+          ? `<${entry.tags[0]}>`
+          : "HTML",
+    kind: entry.kind,
+  })),
+}));
 
 const KINDS: readonly {
   readonly id: "all" | Kind;

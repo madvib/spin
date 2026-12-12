@@ -53,9 +53,19 @@ export function CodeFrame(props: {
 
   return (
     <div
-      class={`max-w-full overflow-hidden rounded-lg border bg-surface shadow-sm ${
-        props.class ?? ""
-      }`}
+      class={cx(
+        ui({
+          maxWidth: "full",
+          overflow: "hidden",
+          borderRadius: tokens.radius.lg,
+          borderWidth: tokens.border.width,
+          borderStyle: "solid",
+          borderColor: tokens.color.border,
+          backgroundColor: tokens.color.surface,
+          boxShadow: tokens.shadow.sm,
+        }),
+        props.class,
+      )}
     >
       <div
         class={ui({

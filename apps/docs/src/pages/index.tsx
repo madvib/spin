@@ -80,7 +80,7 @@ const MACHINE_TILES = [
 function machineTile(tile: (typeof MACHINE_TILES)[number]): HoverTileSpec {
   return {
     name: tile.name,
-    href: `/components/machine-${tile.name}`,
+    href: `/components/${tile.name}`,
     icon: COMPONENT_ICONS[tile.name] ?? icon("box"),
     mountHtml: `<${tile.name}-${tile.stem}></${tile.name}-${tile.stem}>`,
     meta: "state machine",
@@ -103,7 +103,7 @@ const DTCG_SAMPLES: readonly DtcgTokenSample[] = [
     type: "color",
     role: "Brand action fill & focus accent",
     sample: "color",
-    sampleClass: "bg-primary",
+    sampleClass: ui({ backgroundColor: tokens.color.primary }),
     pairing: "Paired with color.on-primary (≥ 4.5:1 AA)",
   },
   {
@@ -111,7 +111,7 @@ const DTCG_SAMPLES: readonly DtcgTokenSample[] = [
     type: "dimension",
     role: "Subheading & lead type scale",
     sample: "font",
-    sampleClass: "type-lead",
+    sampleClass: ui({ textStyle: "lead" }),
     pairing: "Scales from font.size.xs to font.size.3xl",
   },
   {
@@ -119,7 +119,7 @@ const DTCG_SAMPLES: readonly DtcgTokenSample[] = [
     type: "dimension",
     role: "Container & panel corner geometry",
     sample: "radius",
-    sampleClass: "rounded-lg",
+    sampleClass: ui({ borderRadius: tokens.radius.lg }),
     pairing: "Scales across button, card, dialog & panel",
   },
 ] as const;
@@ -139,13 +139,13 @@ const ORACLE_FINDINGS: readonly OracleFinding[] = [
     id: "hex",
     rule: "spin/no-handwritten-tokens",
     badCode: '<span style="color: #c8102e">Pinned</span>',
-    fixedCode: '<span class="text-primary">Pinned</span>',
+    fixedCode: '<span class={ui({ color: tokens.color.primary })}>Pinned</span>',
   },
   {
     id: "scale",
     rule: "spin/closed-vocabulary",
     badCode: BAD_SCALE_SPECIMEN,
-    fixedCode: '<div class="p-6 rounded-md">Card</div>',
+    fixedCode: '<div class={ui({ padding: tokens.spacing[6], borderRadius: tokens.radius.md })}>Card</div>',
   },
 ] as const;
 
@@ -470,7 +470,16 @@ export default function Home(): JSX.Element {
                   })}
                 >
                   <span
-                    class={`inline-block h-4 w-4 ${tile().icon} shrink-0 text-muted`}
+                    class={cx(
+                      tile().icon,
+                      ui({
+                        display: "inline-block",
+                        width: tokens.spacing[4],
+                        height: tokens.spacing[4],
+                        flexShrink: 0,
+                        color: tokens.color.text_muted,
+                      }),
+                    )}
                     aria-hidden="true"
                   />
                   <span
@@ -1287,14 +1296,39 @@ export default function Home(): JSX.Element {
                     when={currentDtcg().sample === "color"}
                     fallback={
                       <span
-                        class={`flex h-8 w-8 shrink-0 items-center justify-center border border-primary bg-surface ${currentDtcg().sampleClass}`}
+                        class={cx(
+                          ui({
+                            display: "flex",
+                            width: tokens.spacing[8],
+                            height: tokens.spacing[8],
+                            flexShrink: 0,
+                            alignItems: "center",
+                            justifyContent: "center",
+                            borderWidth: tokens.border.width,
+                            borderStyle: "solid",
+                            borderColor: tokens.color.primary,
+                            backgroundColor: tokens.color.surface,
+                          }),
+                          currentDtcg().sampleClass,
+                        )}
                       >
                         {currentDtcg().sample === "font" ? "Aa" : ""}
                       </span>
                     }
                   >
                     <span
-                      class={`h-8 w-8 shrink-0 rounded-md border ${currentDtcg().sampleClass}`}
+                      class={cx(
+                        ui({
+                          width: tokens.spacing[8],
+                          height: tokens.spacing[8],
+                          flexShrink: 0,
+                          borderRadius: tokens.radius.md,
+                          borderWidth: tokens.border.width,
+                          borderStyle: "solid",
+                          borderColor: tokens.color.border,
+                        }),
+                        currentDtcg().sampleClass,
+                      )}
                       aria-hidden="true"
                     />
                   </Show>
@@ -1919,7 +1953,15 @@ export default function Home(): JSX.Element {
                       })}
                     >
                       <span
-                        class={`inline-block h-4 w-4 ${tile.icon} text-primary`}
+                        class={cx(
+                          tile.icon,
+                          ui({
+                            display: "inline-block",
+                            width: tokens.spacing[4],
+                            height: tokens.spacing[4],
+                            color: tokens.color.primary,
+                          }),
+                        )}
                         aria-hidden="true"
                       />
                       <span class={ui({ textStyle: "code" })}>{tile.name}</span>

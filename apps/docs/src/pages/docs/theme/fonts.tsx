@@ -8,10 +8,10 @@ import { THEMES_SNIPPETS } from "./themes.snippets.ts";
 import { ch, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 
-const TEXT_UTILITY_EXAMPLE = `<header class="flex flex-col gap-1">
-  <span class="type-overline text-primary">Release 2.4</span>
+const TEXT_UTILITY_EXAMPLE = `<header class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
+  <span class={ui({ textStyle: "overline", color: tokens.color.primary })}>Release 2.4</span>
   <h1 class={ui({ textStyle: "display" })}>Faster regional edge builds</h1>
-  <p class="type-lead text-muted">
+  <p class={ui({ textStyle: "lead", color: tokens.color.text_muted })}>
     Zero-downtime rollouts across all twelve regions.
   </p>
 </header>`;
@@ -27,21 +27,21 @@ export default function ThemesFonts(): JSX.Element {
       <Section id="styles" title="Spend a complete type style at once">
         <p class={ui({ maxWidth: ch(65) })}>
           A heading is more than a font size. It is a family, weight, size, tracking, and line
-          height that work together. Spin declares that tuple as a named style and exposes it as one{" "}
-          <code class={ui({ textStyle: "code" })}>type-*</code> utility.
+          height that work together. Spin declares that tuple as a named style and you spend it
+          whole with one <code class={ui({ textStyle: "code" })}>textStyle</code> property.
         </p>
         <p class={ui({ maxWidth: ch(65) })}>
-          Native elements already read their default style. Use a named class when a component needs
+          Native elements already read their default style. Spend a named style when a component needs
           a different level of hierarchy.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>
-          <Code code={TEXT_UTILITY_EXAMPLE} lang="html" title="Using named type styles" />
+          <Code code={TEXT_UTILITY_EXAMPLE} lang="ts" title="Using named type styles" />
         </div>
         <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
-          Common styles include <code class={ui({ textStyle: "code" })}>type-display</code>, <code class={ui({ textStyle: "code" })}>type-title</code>,{" "}
-          <code class={ui({ textStyle: "code" })}>type-heading</code>, <code class={ui({ textStyle: "code" })}>type-subtitle</code>, <code class={ui({ textStyle: "code" })}>type-lead</code>,{" "}
-          <code class={ui({ textStyle: "code" })}>type-body</code>, <code class={ui({ textStyle: "code" })}>type-body-emphasized</code>, <code class={ui({ textStyle: "code" })}>type-label</code>,{" "}
-          <code class={ui({ textStyle: "code" })}>type-caption</code>, <code class={ui({ textStyle: "code" })}>type-overline</code>, and <code class={ui({ textStyle: "code" })}>type-code</code>. See
+          Common styles include <code class={ui({ textStyle: "code" })}>display</code>, <code class={ui({ textStyle: "code" })}>title</code>,{" "}
+          <code class={ui({ textStyle: "code" })}>heading</code>, <code class={ui({ textStyle: "code" })}>subtitle</code>, <code class={ui({ textStyle: "code" })}>lead</code>,{" "}
+          <code class={ui({ textStyle: "code" })}>body</code>, <code class={ui({ textStyle: "code" })}>body-emphasized</code>, <code class={ui({ textStyle: "code" })}>label</code>,{" "}
+          <code class={ui({ textStyle: "code" })}>caption</code>, <code class={ui({ textStyle: "code" })}>overline</code>, and <code class={ui({ textStyle: "code" })}>code</code>. See
           live specimens in <A href="/docs/theme/long-form">Long-form content</A>.
         </p>
       </Section>

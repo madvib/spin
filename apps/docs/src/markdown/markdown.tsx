@@ -299,9 +299,11 @@ export function Markdown(props: { text: string; class?: string }): JSX.Element {
           if (block.kind === "callout") {
             if (block.variant === "warning" || block.variant === "info") {
               return (
-                <alert class={alert({ tone: block.variant === "warning" ? "warning" : "accent" })}>
-                  <p class={ui({ textStyle: "body" })}>{inline(block.text)}</p>
-                </alert>
+                <div class={alert({ tone: block.variant === "warning" ? "warning" : "accent" }).root}>
+                  <div class={alert({}).body}>
+                    <p class={alert({}).description}>{inline(block.text)}</p>
+                  </div>
+                </div>
               );
             }
             return (

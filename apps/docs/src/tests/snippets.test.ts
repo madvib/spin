@@ -24,7 +24,6 @@ import {
   RULE_NAMES,
 } from "../../../../packages/diagnostics/src/index.ts";
 import { recipeAnswers } from "../../../../packages/diagnostics/src/recipe-answers.ts";
-import { FROZEN_FAMILIES } from "../../../../packages/diagnostics/src/frozen-vocabulary.ts";
 
 const ALL_SNIPPETS = {
   ...GETTING_STARTED_SNIPPETS,
@@ -215,30 +214,17 @@ function statedTokenPaths(sources: readonly string[]): ReadonlySet<string> {
 }
 
 describe("docs-to-catalog currency", () => {
-  test("every worn type-<name> is an owned type style in the live catalog", () => {
+  test("docs spend typed text styles and wear no literal type classes", () => {
     const sources = [
       ...stylingPages(),
       ...Object.values(THEMES_SNIPPETS),
     ];
-    const worn = wornTypeClasses(sources);
-    expect(worn.size).toBeGreaterThan(0);
-    const owned = new Set(ownedStyleNames());
-    const parsed = parseTokens(
-      designLanguages.editorial as unknown as Parameters<typeof parseTokens>[0],
+    const typed = sources.reduce(
+      (n, source) => n + (source.match(/textStyle:\s*"/g)?.length ?? 0),
+      0,
     );
-    if (!parsed.ok) throw new Error(parsed.error);
-    const catalog = new Set(
-      FROZEN_FAMILIES.flatMap((family) => family.utilities),
-    );
-    for (const cls of worn) {
-      const name = cls.slice("type-".length);
-      if (!owned.has(name)) {
-        throw new Error(
-          `${cls} is worn by the docs but is not an owned type style (${[...owned].join(", ")})`,
-        );
-      }
-      expect(catalog.has(cls)).toBe(true);
-    }
+    expect(typed).toBeGreaterThan(0);
+    expect([...wornTypeClasses(sources)]).toEqual([]);
   });
 
   test("every stated token path resolves in the live theme tree", () => {

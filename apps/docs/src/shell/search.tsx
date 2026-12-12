@@ -10,11 +10,10 @@
  */
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
-import { primitiveContracts } from "@spinjs/primitives/contracts";
-import { examplesFor } from "@spinjs/primitives/fixtures";
 import { RECIPE_SECTIONS } from "@spinjs/spinnaret/organization";
 import { BASE_ROLES } from "@spinjs/theme";
-import { COMPONENT_GROUPS, DOCS_GROUPS } from "./nav.ts";
+import { CATALOG } from "./catalog.ts";
+import { DOCS_GROUPS } from "./nav.ts";
 import actionsMd from "../content/actions.md?raw";
 import componentsMd from "../content/components.md?raw";
 import controllersMd from "../content/controllers.md?raw";
@@ -83,25 +82,19 @@ function buildIndex(): readonly SearchEntry[] {
       });
     }
   }
-  for (const group of COMPONENT_GROUPS) {
-    for (const item of group.items) {
-      const contract = primitiveContracts[item.name];
-      const examples = examplesFor(item.name);
-      const detail = [...(contract?.tags ?? []), ...(contract?.variants.slice(0, 4) ?? [])].join(
-        " · ",
-      );
-      // The note and the vocabulary both narrow a query: searching "textarea"
-      // must find the field component that owns the tag.
-      const subtitle = [examples?.note, detail === "" ? undefined : detail]
-        .filter((part): part is string => part !== undefined && part !== "")
-        .join(" · ");
-      out.push({
-        title: item.name,
-        subtitle: subtitle === "" ? undefined : subtitle,
-        href: item.href,
-        category: "Component",
-      });
-    }
+  for (const entry of CATALOG.entries) {
+    const detail = [...(entry.tags ?? []), ...(entry.variants?.slice(0, 4) ?? [])].join(" · ");
+    // The note and the vocabulary both narrow a query: searching "textarea"
+    // must find the field component that owns the tag.
+    const subtitle = [entry.note, detail === "" ? undefined : detail]
+      .filter((part): part is string => part !== undefined && part !== "")
+      .join(" · ");
+    out.push({
+      title: entry.title,
+      subtitle: subtitle === "" ? undefined : subtitle,
+      href: entry.docsHref,
+      category: "Component",
+    });
   }
   for (const section of RECIPE_SECTIONS) {
     out.push({
@@ -216,7 +209,7 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
   return (
     <dialog
       ref={(el: HTMLDialogElement) => (dialogEl = el)}
-      class={cx(dialog({}), ui({ width: "full", maxWidth: tokens.breakpoint.md }))}
+      class={cx(dialog({}).root, ui({ width: "full", maxWidth: tokens.breakpoint.md }))}
       aria-label="Search documentation"
       onClose={() => props.onClose()}
       onCancel={(e: Event) => {

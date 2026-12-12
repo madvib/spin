@@ -24,10 +24,10 @@ export default spin({ brand: "minimal" });`,
     <!-- marketing panel: Catppuccin ink, dark answer -->
   </aside>
 </div>`,
-  composedSubtree: `<div data-palette="catppuccin" data-spacing="compact" data-mode="dark" class="flex flex-col gap-4 rounded-lg border bg-surface p-4">
+  composedSubtree: `<div data-palette="catppuccin" data-spacing="compact" data-mode="dark" class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4], borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: tokens.spacing[4] })}>
   <strong>Release pipeline</strong>
-  <p class="text-muted">Ink from Catppuccin, rhythm from compact, mode scoped to this surface.</p>
-  <div class="flex flex-wrap items-center gap-4">
+  <p class={ui({ color: tokens.color.text_muted })}>Ink from Catppuccin, rhythm from compact, mode scoped to this surface.</p>
+  <div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", gap: tokens.spacing[4] })}>
     <button type="button" class={button({ tone: "primary" })}>Promote build</button>
     <button type="button">Compare diff</button>
   </div>
@@ -133,16 +133,16 @@ export default designSystem({
     "on-primary": { "$value": "#ffffff" }
   }
 }`,
-  subtreeMode: `<div class="grid gap-4 md:grid-cols-2">
-  <article class="panel" data-theme="minimal" data-mode="light">
+  subtreeMode: `<div class={ui({ display: "grid", gap: tokens.spacing[4], gridTemplateColumns: { base: 1, md: 2 } })}>
+  <article class={panel().root} data-theme="minimal" data-mode="light">
     <h3>Light Container</h3>
-    <p class="type-caption text-muted">Rendered with data-mode="light".</p>
+    <p class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>Rendered with data-mode="light".</p>
     <button class={button({ tone: "primary" })}>Primary Action</button>
   </article>
 
-  <article class="panel" data-theme="minimal" data-mode="dark">
+  <article class={panel().root} data-theme="minimal" data-mode="dark">
     <h3>Dark Subtree</h3>
-    <p class="type-caption text-muted">Scoped to data-mode="dark" with zero dark: classes.</p>
+    <p class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>Scoped to data-mode="dark" with zero dark: classes.</p>
     <button class={button({ tone: "primary" })}>Primary Action</button>
   </article>
 </div>`,

@@ -19,19 +19,35 @@ const SURFACE_CARDS: readonly {
   {
     name: "Page canvas",
     usage: "The default ground for the application and its reading ink.",
-    boxClass: "border bg-surface",
+    boxClass: ui({
+      borderWidth: tokens.border.width,
+      borderStyle: "solid",
+      borderColor: tokens.color.border,
+      backgroundColor: tokens.color.surface,
+    }),
     classes: ["bg-surface", "border"],
   },
   {
     name: "Raised surface",
     usage: "Cards, headers, menus, and floating panels above the page.",
-    boxClass: "border bg-surface-raised shadow-sm",
+    boxClass: ui({
+      borderWidth: tokens.border.width,
+      borderStyle: "solid",
+      borderColor: tokens.color.border,
+      backgroundColor: tokens.color.surface_raised,
+      boxShadow: tokens.shadow.sm,
+    }),
     classes: ["bg-surface-raised", "shadow-sm"],
   },
   {
     name: "Sunken well",
     usage: "Segmented tracks, code wells, and recessed toolbars.",
-    boxClass: "border bg-surface-sunken",
+    boxClass: ui({
+      borderWidth: tokens.border.width,
+      borderStyle: "solid",
+      borderColor: tokens.color.border,
+      backgroundColor: tokens.color.surface_sunken,
+    }),
     classes: ["bg-surface-sunken", "text-muted"],
   },
 ];
@@ -41,21 +57,21 @@ const ALPHA_STEPS: readonly {
   readonly swatchClass: string;
   readonly pct: string;
 }[] = [
-  { utility: "bg-primary/10", swatchClass: "bg-primary/10", pct: "10%" },
-  { utility: "bg-primary/20", swatchClass: "bg-primary/20", pct: "20%" },
-  { utility: "bg-primary/40", swatchClass: "bg-primary/40", pct: "40%" },
-  { utility: "bg-primary/60", swatchClass: "bg-primary/60", pct: "60%" },
-  { utility: "bg-primary/80", swatchClass: "bg-primary/80", pct: "80%" },
-  { utility: "bg-primary", swatchClass: "bg-primary", pct: "100%" },
+  { utility: "bg-primary/10", swatchClass: ui({ backgroundColor: tokens.color.primary, opacity: 0.1 }), pct: "10%" },
+  { utility: "bg-primary/20", swatchClass: ui({ backgroundColor: tokens.color.primary, opacity: 0.2 }), pct: "20%" },
+  { utility: "bg-primary/40", swatchClass: ui({ backgroundColor: tokens.color.primary, opacity: 0.4 }), pct: "40%" },
+  { utility: "bg-primary/60", swatchClass: ui({ backgroundColor: tokens.color.primary, opacity: 0.6 }), pct: "60%" },
+  { utility: "bg-primary/80", swatchClass: ui({ backgroundColor: tokens.color.primary, opacity: 0.8 }), pct: "80%" },
+  { utility: "bg-primary", swatchClass: ui({ backgroundColor: tokens.color.primary }), pct: "100%" },
 ];
 
-const SCOPED_MODE_SNIPPET = `<div data-mode="dark" class="rounded-lg border bg-surface p-4">
-  <div class="flex items-center justify-between gap-3 rounded-md border bg-surface-raised p-3">
+const SCOPED_MODE_SNIPPET = `<div data-mode="dark" class={ui({ borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: tokens.spacing[4] })}>
+  <div class={ui({ display: "flex", alignItems: "center", justifyContent: "between", gap: tokens.spacing[3], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[3] })}>
     <div>
       <strong>Scoped dark preview</strong>
-      <small class="block">Same utility classes, inverted subtree</small>
+      <small class={ui({ display: "block" })}>Same utility classes, inverted subtree</small>
     </div>
-    <badge class="badge-success">Live</badge>
+    <badge class={badge({ tone: "success" })}>Live</badge>
   </div>
 </div>`;
 
@@ -103,7 +119,17 @@ export default function StylingSurfaces(): JSX.Element {
                 })}
               >
                 <div
-                  class={`flex min-h-24 flex-col justify-between rounded-md p-3 ${item.boxClass}`}
+                  class={cx(
+                    ui({
+                      display: "flex",
+                      minHeight: tokens.spacing[24],
+                      flexDirection: "column",
+                      justifyContent: "between",
+                      borderRadius: tokens.radius.md,
+                      padding: tokens.spacing[3],
+                    }),
+                    item.boxClass,
+                  )}
                 >
                   <span class={ui({ textStyle: "body-emphasized" })}>{item.name}</span>
                   <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
@@ -162,7 +188,19 @@ export default function StylingSurfaces(): JSX.Element {
                   padding: tokens.spacing[2],
                 })}
               >
-                <div class={`h-12 w-full rounded-sm border ${step.swatchClass}`} />
+                <div
+                  class={cx(
+                    ui({
+                      height: tokens.spacing[12],
+                      width: "full",
+                      borderRadius: tokens.radius.sm,
+                      borderWidth: tokens.border.width,
+                      borderStyle: "solid",
+                      borderColor: tokens.color.border,
+                    }),
+                    step.swatchClass,
+                  )}
+                />
                 <div
                   class={ui({
                     display: "flex",

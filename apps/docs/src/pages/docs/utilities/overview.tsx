@@ -9,32 +9,32 @@ import { ch, mix, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { badge } from "spin/primitives";
 
-const TRANSFERS_SNIPPET = `<div class="rounded-lg border bg-surface p-4">
-  <div class="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+const TRANSFERS_SNIPPET = `<div class={ui({ borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: tokens.spacing[4] })}>
+  <div class={ui({ display: "flex", flexDirection: { base: "column", md: "row" }, gap: tokens.spacing[2], alignItems: { md: "center" }, justifyContent: { md: "between" } })}>
     <div>
       <strong>Edge routing</strong>
-      <small class="block">3 regions active across 12 pop nodes</small>
+      <small class={ui({ display: "block" })}>3 regions active across 12 pop nodes</small>
     </div>
     <div
       tabindex="0"
-      class="inline-flex items-center gap-2 rounded-md border bg-surface px-3 py-2 transition-colors duration-fast hover:bg-surface-raised"
+      class={ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2], transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, states: { hover: { backgroundColor: tokens.color.surface_raised } } })}
     >
       <strong>Inspect routes</strong>
       <kbd>⌘K</kbd>
     </div>
   </div>
-  <div class="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
-    <div class="rounded-md border bg-surface-raised p-3">
+  <div class={ui({ marginTop: tokens.spacing[4], display: "grid", gridTemplateColumns: { base: 1, md: 3 }, gap: tokens.spacing[3] })}>
+    <div class={ui({ borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[3] })}>
       <strong>us-east</strong>
-      <small class="block">14 ms p95</small>
+      <small class={ui({ display: "block" })}>14 ms p95</small>
     </div>
-    <div class="rounded-md border bg-surface-raised p-3">
+    <div class={ui({ borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[3] })}>
       <strong>eu-central</strong>
-      <small class="block">19 ms p95</small>
+      <small class={ui({ display: "block" })}>19 ms p95</small>
     </div>
-    <div class="rounded-md border bg-surface-raised p-3">
+    <div class={ui({ borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[3] })}>
       <strong>ap-northeast</strong>
-      <small class="block">27 ms p95</small>
+      <small class={ui({ display: "block" })}>27 ms p95</small>
     </div>
   </div>
 </div>`;

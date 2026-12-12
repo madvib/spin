@@ -26,22 +26,26 @@ createRoot(document.getElementById("root")!).render(
     <App />
   </StrictMode>,
 );`,
-  reactScreen: `export default function App() {
+  reactScreen: `import { ui } from "@spinjs/spinnaret/runtime";
+import { tokens } from "spin/tokens";
+import { button } from "spin/primitives";
+
+export default function App() {
   return (
-    <main className="mx-auto flex max-w-xl flex-col gap-6 p-8">
-      <div className="flex flex-col gap-2">
+    <main className={ui({ marginInline: "auto", display: "flex", maxWidth: tokens.breakpoint.xl, flexDirection: "column", gap: tokens.spacing[6], padding: tokens.spacing[8] })}>
+      <div className={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
         <h1>Order fruit delivery</h1>
-        <p className="text-muted">
+        <p className={ui({ color: tokens.color.text_muted })}>
           Name the order, then add it to the weekly run.
         </p>
       </div>
-      <label className="flex flex-col gap-2">
+      <label className={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
         Order name
         <input defaultValue="Weekly fruit box" />
       </label>
-      <div className="flex justify-end gap-3">
-        <button type="button" className="button-secondary">Save draft</button>
-        <button type="button" className="button-primary">Add to run</button>
+      <div className={ui({ display: "flex", justifyContent: "end", gap: tokens.spacing[3] })}>
+        <button type="button" className={button({ tone: "secondary" })}>Save draft</button>
+        <button type="button" className={button({ tone: "primary" })}>Add to run</button>
       </div>
     </main>
   );
@@ -72,6 +76,9 @@ npm install`,
   componentsEntry: `import "spin/components";`,
   selectCopy: `npx spin component copy select basic`,
   selectScreen: `import { useState } from "react";
+import { ui } from "@spinjs/spinnaret/runtime";
+import { tokens } from "spin/tokens";
+import { button } from "spin/primitives";
 
 const fruits = [
   { value: "apple", label: "Apple" },
@@ -84,14 +91,14 @@ export default function App() {
   const current = fruits.find((fruit) => fruit.value === value[0]);
 
   return (
-    <main className="mx-auto flex max-w-xl flex-col gap-6 p-8">
-      <div className="flex flex-col gap-2">
+    <main className={ui({ marginInline: "auto", display: "flex", maxWidth: tokens.breakpoint.xl, flexDirection: "column", gap: tokens.spacing[6], padding: tokens.spacing[8] })}>
+      <div className={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
         <h1>Order fruit delivery</h1>
-        <p className="text-muted">
+        <p className={ui({ color: tokens.color.text_muted })}>
           {current ? \`Current pick: \${current.label}.\` : "Nothing picked yet."}
         </p>
       </div>
-      <label className="flex flex-col gap-2">
+      <label className={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
         Order name
         <input defaultValue="Weekly fruit box" />
       </label>
@@ -100,9 +107,9 @@ export default function App() {
         value={value}
         onvalue-change={(event) => setValue(event.detail.value)}
       />
-      <div className="flex justify-end gap-3">
-        <button type="button" className="button-secondary">Save draft</button>
-        <button type="button" className="button-primary">Add to run</button>
+      <div className={ui({ display: "flex", justifyContent: "end", gap: tokens.spacing[3] })}>
+        <button type="button" className={button({ tone: "secondary" })}>Save draft</button>
+        <button type="button" className={button({ tone: "primary" })}>Add to run</button>
       </div>
     </main>
   );

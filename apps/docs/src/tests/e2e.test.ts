@@ -102,6 +102,39 @@ async function newPage(): Promise<Page> {
 }
 
 describe("docs routes", () => {
+  test("Material theme header controls align on desktop and mobile", async () => {
+    const page = await newPage();
+    try {
+      await page.goto(URL, { waitUntil: "domcontentloaded" });
+      const header = page.getByRole("banner");
+      await header.getByRole("button", { name: "Appearance settings" }).click();
+      await page.getByRole("option", { name: "Material", exact: true }).click();
+      await page.waitForFunction(() => document.documentElement.dataset.theme === "material");
+      await page.keyboard.press("Escape");
+      const desktop = [
+        header.getByRole("button", { name: "Search documentation" }),
+        header.getByRole("button", { name: "Appearance settings" }),
+        header.locator("mode-picker-basic button"),
+        header.getByRole("button", { name: "Spin on GitHub" }),
+      ];
+      const boxes = await Promise.all(desktop.map((control) => control.boundingBox()));
+      expect(new Set(boxes.map((box) => box!.height)).size).toBe(1);
+      expect(new Set(boxes.map((box) => box!.y)).size).toBe(1);
+      expect(boxes[2]!.width).toBe(boxes[2]!.height);
+      expect(boxes[3]!.width).toBe(boxes[3]!.height);
+
+      await page.setViewportSize({ width: 320, height: 800 });
+      await header.getByRole("button", { name: "Toggle navigation menu" }).click();
+      const drawer = page.getByRole("navigation", { name: "Mobile navigation" });
+      await drawer.getByRole("button", { name: "Appearance settings" }).click();
+      await page.getByRole("option", { name: "Editorial", exact: true }).click();
+      await page.waitForFunction(() => document.documentElement.dataset.theme === "editorial");
+      expect(await drawer.getByRole("button", { name: "Appearance settings" }).innerText()).toContain("Editorial");
+    } finally {
+      await page.close();
+    }
+  }, 30000);
+
   test("the adoption guide explains how to migrate copied 0.2 components", async () => {
     const page = await newPage();
     try {
@@ -427,7 +460,7 @@ describe("bundler picker", () => {
 });
 
 describe("components world", () => {
-  test("/components/button leads with live preview, toggles code view, and renders classes table", async () => {
+  test("/components/button leads with a preview, editable code, and a style reference", async () => {
     const page = await newPage();
     await page.goto(`${URL}/components/button`, {
       waitUntil: "networkidle",
@@ -449,19 +482,320 @@ describe("components world", () => {
     await page.close();
   }, 60000);
 
-  test("/components/machine-select leads with live examples and shows props & events", async () => {
+  test("/components/select leads with a live Select and its contract", async () => {
     const page = await newPage();
-    await page.goto(`${URL}/components/machine-select`, {
+    await page.goto(`${URL}/components/select`, {
       waitUntil: "networkidle",
     });
-    const h1 = await page.locator("main h1").first().textContent();
-    expect(h1?.trim()).toBe("select");
+    const fruit = page.locator("select-basic").getByRole("combobox", { name: "Fruit" });
+    await fruit.click();
+    await page.locator("select-basic").getByRole("option", { name: "Apple", exact: true }).click();
+    expect(await fruit.innerText()).toBe("Apple");
     const body = await page.locator("main").first().innerText();
     expect(body).toContain("Props & events");
     expect(body).toContain("Props");
     expect(body).toContain("Events");
     await page.close();
   }, 60000);
+
+  test("the Stacked radio specimen shows authored class calls in Code", async () => {
+    const page = await newPage();
+    try {
+      await page.goto(`${URL}/components/radio`, { waitUntil: "domcontentloaded" });
+      const stacked = page.locator("main section").filter({
+        has: page.getByRole("radiogroup", { name: "Stacked", exact: true }),
+      });
+      await stacked.getByRole("radio", { name: "staging", exact: true }).check();
+      expect(await stacked.getByRole("radio", { name: "staging", exact: true }).isChecked()).toBe(true);
+      await stacked.getByRole("button", { name: "Code", exact: true }).click();
+      const code = page.locator("main section pre").filter({ hasText: 'aria-label="Stacked"' });
+      await code.waitFor();
+      const text = await code.innerText();
+      expect(text).toContain('flexDirection: "column"');
+      expect(text).toContain("class={label({})}");
+      expect(text).toContain("class={radio({})}");
+      expect(text).toContain('name="stack"');
+    } finally {
+      await page.close();
+    }
+  }, 30000);
+
+  test("the shortcut field fits at 320 px and paints one focus outline", async () => {
+    const page = await newPage();
+    try {
+      await page.setViewportSize({ width: 320, height: 800 });
+      await page.goto(`${URL}/components/label`, { waitUntil: "domcontentloaded" });
+      const search = page.getByRole("searchbox", { name: "Search services" });
+      await search.press("s");
+      expect(await search.inputValue()).toBe("s");
+      const geometry = await search.evaluate((node) => {
+        const group = node.parentElement!;
+        const right = node.getBoundingClientRect().right;
+        const key = group.querySelector("kbd")!.getBoundingClientRect();
+        return {
+          outline: getComputedStyle(group).outlineStyle,
+          outlines: [node, group].filter((part) => getComputedStyle(part).outlineStyle === "solid").length,
+          fits: right <= key.left && key.right < group.getBoundingClientRect().right,
+        };
+      });
+      expect(geometry).toEqual({ outline: "solid", outlines: 1, fits: true });
+    } finally {
+      await page.close();
+    }
+  }, 30000);
+
+  test("menus cover the next specimen and keep nested options reachable on mobile", async () => {
+    const page = await newPage();
+    try {
+      await page.goto(`${URL}/components/menu`, { waitUntil: "domcontentloaded" });
+      const icons = page.locator("menu-icons");
+      await icons.getByRole("button", { name: "Deploy" }).click();
+      await icons.getByRole("menuitem", { name: "View logs" }).hover();
+      const coversRelease = await icons.getByRole("menu").evaluate((menu) => {
+        const next = document.querySelector("menu-nested button")!.getBoundingClientRect();
+        const rect = menu.getBoundingClientRect();
+        const x = (Math.max(rect.left, next.left) + Math.min(rect.right, next.right)) / 2;
+        const y = (Math.max(rect.top, next.top) + Math.min(rect.bottom, next.bottom)) / 2;
+        return menu.contains(document.elementFromPoint(x, y))
+          && x >= next.left && x <= next.right && y >= next.top && y <= next.bottom;
+      });
+      expect(coversRelease).toBe(true);
+      await page.keyboard.press("Escape");
+
+      await page.setViewportSize({ width: 320, height: 800 });
+      const release = page.locator("menu-nested").getByRole("button", { name: "Release" });
+      await release.click();
+      await page.getByRole("menuitem", { name: "Notify", exact: true }).hover();
+      await page.getByRole("menuitem", { name: "Page on-call", exact: true }).click();
+      expect(await release.getAttribute("aria-expanded")).toBe("false");
+    } finally {
+      await page.close();
+    }
+  }, 30000);
+
+  test("the async list keeps the filter and its actions usable at 320 px", async () => {
+    const page = await newPage();
+    try {
+      await page.setViewportSize({ width: 320, height: 780 });
+      await page.addInitScript(() => localStorage.setItem("spin:theme", "material"));
+      await page.goto(`${URL}/components/async-list`, { waitUntil: "domcontentloaded" });
+      const specimen = page.locator("async-list-basic");
+      const filter = specimen.getByRole("textbox", { name: "Filter" });
+      await filter.fill("Ada");
+      await specimen.getByText("Ada Lovelace", { exact: true }).waitFor();
+      const clear = specimen.getByRole("button", { name: /clear/i });
+      for (const action of [clear, specimen.getByRole("button", { name: /reload/i })]) {
+        const text = await action.evaluate((node) => {
+          const word = document.createRange();
+          word.selectNodeContents(node);
+          return { lines: word.getClientRects().length, right: word.getBoundingClientRect().right };
+        });
+        expect(text.lines).toBe(1);
+        expect(text.right).toBeLessThanOrEqual(320);
+      }
+      await clear.click();
+      expect(await filter.inputValue()).toBe("");
+      await specimen.getByText("Grace Hopper", { exact: true }).waitFor();
+    } finally {
+      await page.close();
+    }
+  }, 30000);
+
+  test("the visible floating panel corner resizes both axes and can close after maximizing", async () => {
+    const page = await newPage();
+    try {
+      await page.goto(`${URL}/components/floating-panel`, { waitUntil: "domcontentloaded" });
+      const specimen = page.locator("floating-panel-basic");
+      const panel = specimen.locator("[data-part='content']");
+      const grip = specimen.locator("[data-edge='se']");
+      await grip.scrollIntoViewIfNeeded();
+      const handle = (await grip.boundingBox())!;
+      const before = (await panel.boundingBox())!;
+      const x = handle.x + handle.width / 2;
+      const y = handle.y + handle.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + 75, y + 55, { steps: 5 });
+      await page.mouse.up();
+      const resized = (await panel.boundingBox())!;
+      expect(resized.width).toBeGreaterThan(before.width + 20);
+      expect(resized.height).toBeGreaterThan(before.height + 15);
+
+      await specimen.getByRole("button", { name: "Maximize", exact: true }).click();
+      await specimen.locator("[data-part='content'][data-stage='maximized']").waitFor();
+      await page.setViewportSize({ width: 360, height: 780 });
+      const fitting = (await panel.boundingBox())!;
+      expect(fitting.x + fitting.width).toBeLessThanOrEqual(360);
+      await specimen.getByRole("button", { name: "Close", exact: true }).click();
+      expect(await specimen.getByRole("button", { name: "Open panel" }).getAttribute("aria-expanded")).toBe("false");
+    } finally {
+      await page.close();
+    }
+  }, 30000);
+
+  test("pricing calendar drills from dates into months and years", async () => {
+    const page = await newPage();
+    try {
+      await page.goto(`${URL}/components/date-picker`, { waitUntil: "domcontentloaded" });
+      const sample = page.locator("date-picker-pricing");
+      await sample.getByRole("button", { name: "Date", exact: true }).click();
+      const grid = sample.getByRole("grid");
+      const view = sample.locator("[data-part='view']");
+      const columns = () => grid.evaluate((node) => getComputedStyle(node).gridTemplateColumns.split(" ").length);
+      expect(await columns()).toBe(7);
+      await view.click();
+      expect(await columns()).toBe(3);
+      await view.click();
+      expect(await columns()).toBe(4);
+    } finally {
+      await page.close();
+    }
+  }, 30000);
+
+  test("carousel slide targets stay centered and clickable at 320 px", async () => {
+    const page = await newPage();
+    try {
+      await page.setViewportSize({ width: 320, height: 780 });
+      await page.addInitScript(() => localStorage.setItem("spin:theme", "material"));
+      await page.goto(`${URL}/components/carousel`, { waitUntil: "domcontentloaded" });
+      const specimen = page.locator("carousel-autoplay");
+      await specimen.getByRole("button", { name: "Stop slide rotation" }).click();
+      const group = specimen.getByRole("group", { name: "Slides", exact: true });
+      const first = group.getByRole("button", { name: /^1 of 3/ });
+      const last = group.getByRole("button", { name: /^3 of 3/ });
+      const [rail, left, right] = await Promise.all([group.boundingBox(), first.boundingBox(), last.boundingBox()]);
+      const center = (left!.x + right!.x + right!.width) / 2;
+      expect(Math.abs(center - (rail!.x + rail!.width / 2))).toBeLessThanOrEqual(1);
+      expect(right!.width).toBeGreaterThanOrEqual(24);
+      await last.click();
+      expect(await last.getAttribute("aria-current")).toBe("true");
+    } finally {
+      await page.close();
+    }
+  }, 30000);
+
+  test("timer examples count down and expose working pause and resume controls", async () => {
+    const page = await newPage();
+    try {
+      await page.goto(`${URL}/components/timer`, { waitUntil: "domcontentloaded" });
+      const readOnly = page.locator("timer-minimal").getByRole("timer");
+      await readOnly.waitFor();
+      expect(await readOnly.getAttribute("data-state")).toBe("running");
+      const first = await readOnly.getAttribute("aria-label");
+      await page.waitForFunction(
+        (value) => document.querySelector("timer-minimal [role=timer]")?.getAttribute("aria-label") !== value,
+        first,
+      );
+      expect(await readOnly.getAttribute("aria-label")).toMatch(/00:04:[0-5]\d$/);
+
+      const compact = page.locator("timer-compact");
+      const clock = compact.getByRole("timer");
+      expect(await clock.getAttribute("aria-label")).toMatch(/00:15:00$/);
+      await compact.getByRole("button", { name: "Start", exact: true }).click();
+      await compact.getByRole("button", { name: "Pause", exact: true }).click();
+      expect(await clock.getAttribute("data-state")).toBe("paused");
+      await compact.getByRole("button", { name: "Resume", exact: true }).click();
+      expect(await clock.getAttribute("data-state")).toBe("running");
+    } finally {
+      await page.close();
+    }
+  }, 30000);
+
+  test("PIN examples leave Code navigation usable after entering a digit", async () => {
+    const page = await newPage();
+    try {
+      await page.goto(`${URL}/components/pin-input`, { waitUntil: "domcontentloaded" });
+      const preview = page.locator("pin-input-basic");
+      const digit = preview.locator("input").first();
+      await digit.press("2");
+      expect(await digit.inputValue()).toBe("2");
+      expect((await digit.boundingBox())!.width).toBeLessThanOrEqual(48);
+      const section = page.locator("main section").filter({
+        has: page.getByRole("button", { name: "Copy the Basic example", exact: true }),
+      });
+      const code = section.getByRole("button", { name: "Code", exact: true });
+      await code.click();
+      expect(await code.getAttribute("aria-pressed")).toBe("true");
+      expect(await section.locator("pre").innerText()).toContain("s.Input(");
+      expect(await code.evaluate((node) => node === document.activeElement)).toBe(true);
+    } finally {
+      await page.close();
+    }
+  }, 30000);
+
+  test("the slider thumb moves with a real pointer drag", async () => {
+    const page = await newPage();
+    try {
+      await page.goto(`${URL}/components/slider`, { waitUntil: "domcontentloaded" });
+      for (const [host, dx, dy] of [["slider-basic", 120, 0], ["slider-equalizer", 0, -40]] as const) {
+        const thumb = page.locator(host).getByRole("slider").first();
+        await thumb.scrollIntoViewIfNeeded();
+        const box = (await thumb.boundingBox())!;
+        const before = Number(await thumb.getAttribute("aria-valuenow"));
+        const x = box.x + box.width / 2;
+        const y = box.y + box.height / 2;
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x + dx, y + dy, { steps: 6 });
+        await page.mouse.up();
+        await page.waitForFunction(
+          ({ host, before }) => Number(document.querySelector(`${host} [role=slider]`)?.getAttribute("aria-valuenow")) > before,
+          { host, before },
+          { timeout: 5000 },
+        );
+        const dragged = Number(await thumb.getAttribute("aria-valuenow"));
+        await thumb.press(dy === 0 ? "ArrowLeft" : "ArrowDown");
+        expect(Number(await thumb.getAttribute("aria-valuenow"))).toBe(dragged - 1);
+      }
+    } finally {
+      await page.close();
+    }
+  }, 30000);
+
+  test("dark buttons visibly respond to hover, press, and keyboard focus", async () => {
+    const page = await newPage();
+    try {
+      await page.addInitScript(() => {
+        localStorage.setItem("spin:theme", "minimal");
+        localStorage.setItem("spin:mode", "dark");
+      });
+      await page.goto(`${URL}/components/button`, { waitUntil: "domcontentloaded" });
+      const deploy = page.locator("main").getByRole("button", { name: "Deploy", exact: true });
+      await deploy.waitFor();
+      expect(await page.locator("html").getAttribute("data-mode")).toBe("dark");
+      const paint = () => deploy.evaluate(async (node) => {
+        const style = getComputedStyle(node);
+        void style.backgroundColor;
+        await Promise.all(node.getAnimations().map((animation) => animation.finished.catch(() => {})));
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 1;
+        const context = canvas.getContext("2d")!;
+        context.fillStyle = style.backgroundColor;
+        context.fillRect(0, 0, 1, 1);
+        const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
+        return {
+          lightness: (red! + green! + blue!) / 3,
+          y: node.getBoundingClientRect().top,
+        };
+      });
+      await deploy.scrollIntoViewIfNeeded();
+      await page.mouse.move(0, 0);
+      const rest = await paint();
+      await deploy.hover();
+      const hover = await paint();
+      expect(hover.lightness - rest.lightness).toBeGreaterThan(12);
+      await page.mouse.down();
+      const pressed = await paint();
+      await page.mouse.up();
+      expect(pressed.lightness - hover.lightness).toBeGreaterThan(8);
+      expect(pressed.y - hover.y).toBeGreaterThanOrEqual(1);
+      await page.getByRole("button", { name: "Copy the Button example", exact: true }).focus();
+      await page.keyboard.press("Tab");
+      expect(await deploy.evaluate((node) => node === document.activeElement && node.matches(":focus-visible"))).toBe(true);
+    } finally {
+      await page.close();
+    }
+  }, 30000);
 });
 
 describe("guide demos", () => {

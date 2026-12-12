@@ -5,7 +5,7 @@ import { A } from "@solidjs/router";
 import { For } from "solid-js";
 import type { JSX } from "solid-js";
 import { PageHeader, PropList, Section, type PropEntry } from "../../../ui/index.ts";
-import { ch, ui } from "@spinjs/spinnaret/runtime";
+import { ch, cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 
 const COLOR_FAMILIES: readonly PropEntry[] = [
@@ -42,42 +42,66 @@ const LIVE_PAIRS: readonly {
   {
     title: "Primary action",
     subtitle: "Main calls to action",
-    classes: "bg-primary text-on-primary",
+    classes: ui({ backgroundColor: tokens.color.primary, color: tokens.color.on_primary }),
   },
   {
     title: "Secondary control",
     subtitle: "Quiet actions and toolbars",
-    classes: "border bg-secondary text-on-secondary",
+    classes: ui({
+      borderWidth: tokens.border.width,
+      borderStyle: "solid",
+      borderColor: tokens.color.border,
+      backgroundColor: tokens.color.secondary,
+      color: tokens.color.on_secondary,
+    }),
   },
   {
     title: "Accent highlight",
     subtitle: "Badges and callouts",
-    classes: "bg-accent text-on-accent",
+    classes: ui({ backgroundColor: tokens.color.accent, color: tokens.color.on_accent }),
   },
   {
     title: "Raised surface",
     subtitle: "Cards, dialogs, and popovers",
-    classes: "border bg-surface-raised text-muted",
+    classes: ui({
+      borderWidth: tokens.border.width,
+      borderStyle: "solid",
+      borderColor: tokens.color.border,
+      backgroundColor: tokens.color.surface_raised,
+      color: tokens.color.text_muted,
+    }),
   },
   {
     title: "Success",
     subtitle: "Healthy and completed",
-    classes: "bg-semantic-success text-on-semantic-success",
+    classes: ui({
+      backgroundColor: tokens.color.semantic.success,
+      color: tokens.color.on_semantic_success,
+    }),
   },
   {
     title: "Warning",
     subtitle: "Needs attention",
-    classes: "bg-semantic-warning text-on-semantic-warning",
+    classes: ui({
+      backgroundColor: tokens.color.semantic.warning,
+      color: tokens.color.on_semantic_warning,
+    }),
   },
   {
     title: "Error",
     subtitle: "Failed or destructive",
-    classes: "bg-semantic-error text-on-semantic-error",
+    classes: ui({
+      backgroundColor: tokens.color.semantic.error,
+      color: tokens.color.on_semantic_error,
+    }),
   },
   {
     title: "Info",
     subtitle: "Neutral guidance",
-    classes: "bg-semantic-info text-on-semantic-info",
+    classes: ui({
+      backgroundColor: tokens.color.semantic.info,
+      color: tokens.color.on_semantic_info,
+    }),
   },
 ];
 
@@ -116,7 +140,19 @@ export default function ThemesPalettes(): JSX.Element {
         >
           <For each={LIVE_PAIRS}>
             {(item) => (
-              <div class={`flex flex-col justify-between gap-2 rounded-md p-4 ${item.classes}`}>
+              <div
+                class={cx(
+                  ui({
+                    display: "flex",
+                    flexDirection: "column",
+                    justifyContent: "between",
+                    gap: tokens.spacing[2],
+                    borderRadius: tokens.radius.md,
+                    padding: tokens.spacing[4],
+                  }),
+                  item.classes,
+                )}
+              >
                 <span class={ui({ textStyle: "body-emphasized" })}>{item.title}</span>
                 <span class={ui({ textStyle: "caption", opacity: 0.9 })}>{item.subtitle}</span>
               </div>

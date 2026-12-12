@@ -1,95 +1,52 @@
 A controller lets code outside the component call its commands and read its state. Props and events stay on the element; the controller is the extra handle for imperative use.
 
-Most screens do not need one. Add a controller when application code must open a dialog, move focus, call a command, or display component state somewhere else in the page.
+Most screens do not need one. Add a controller when application code must open a dialog, restore a rejected value, create a toast, or read component state somewhere else in the page.
 
-## Create a controller
+## Get a controller
 
-```ts
-import { spinController } from "@spinjs/components/controller";
-import { select } from "@spinjs/components";
-
-const selection = spinController(element, select);
-
-selection.commands.setOpen(true);
-const open = selection.state.open();
-```
-
-The binding provides:
-
-- `commands` — imperative calls declared by the component.
-- `state` — reactive reads of the component's observable state.
-- `ref` — an element setter for framework refs.
-- `subscribe(listener)` — reruns a listener on state changes and returns a disposer.
-
-Before the element connects, commands are safe no-ops and unknown state reads return `undefined`. The binding resolves the element lazily, so one controller survives ref timing and re-renders.
-
-Every framework adapter returns this same binding directly. Svelte's store emits the binding itself, so `$selection.commands` works without another wrapper.
-
-## Use in React, Solid, Vue, and Svelte
-
-### React
-
-```tsx
-import { useRef } from "react";
-import { useSpinController } from "@spinjs/components/react";
-import { select } from "@spinjs/components";
-
-const element = useRef<HTMLElement>(null);
-const selection = useSpinController(element, select);
-
-return (
-  <acme-select-basic
-    ref={element}
-    items={items}
-    value="apple"
-    onvalue-change={(event) => console.log(event.detail.value)}
-  />
-);
-```
-
-React has no tracking scope, so state reads are live at render time. Subscribe to the element's events to re-render when the component changes.
-
-If object props cannot be declared safely during SSR or hydration, render serializable attributes first and assign object properties after mount.
-
-### Solid
+Each framework has a small consumer hook. It wires the element's handoff internally — you pass only the definition, and identity comes from the ref you attach to the element you rendered:
 
 ```tsx
 import { useSpinController } from "@spinjs/components/solid";
 import { select } from "@spinjs/components";
 
-const selection = useSpinController(element, select);
-const open = selection.state.open();
+const selection = useSpinController(select);
 
 <acme-select-basic ref={selection.ref} prop:items={items} />;
+selection.commands.setOpen(true);
+const open = selection.controller()?.open;
 ```
 
-Solid state reads subscribe directly to the component's signals. Solid 2 uses the same binding; generated project types target `@solidjs/web/jsx-runtime`, and primitive types ship from `@spinjs/dev/elements/solid2`.
+The same hook shape exists for React (`selection.state`, `selection.commands`), Vue (`selection.state`, `selection.commands`), and Svelte (`spinController` action + store). The adapters never create or own the machine; the component does, and disposes it with itself.
 
-### Vue
+Without a framework, assign the handoff property yourself after the element mounts:
 
 ```ts
-import { ref } from "vue";
-import { useSpinController } from "@spinjs/components/vue";
+import type { ControllerFor } from "@spinjs/components/controller";
 import { select } from "@spinjs/components";
 
-const element = ref<HTMLElement | null>(null);
-const selection = useSpinController(element, select);
-selection.commands.setOpen(true);
+let selection: ControllerFor<typeof select> | undefined;
+
+element.receiveControllers = (value) => {
+  selection = value?.s;
+};
+
+selection?.commands.setOpen(true);
+const open = selection?.state.open();
 ```
 
-### Svelte
+The map is keyed by the exported binding's name in the component script. Keys exist only for bindings the script exports; a component that exports nothing has no controller to hand out.
 
-```svelte
-<script lang="ts">
-  import { spinController } from "@spinjs/components/svelte";
-  import { select } from "@spinjs/components";
-  const selection = spinController(select);
-</script>
+Solid state reads subscribe directly to the component's signals. Solid 2 uses the same binding; generated project types target `@solidjs/web/jsx-runtime`, and primitive types ship from `@spinjs/dev/elements/solid2`.
+The controller provides:
 
-<acme-select-basic use:selection.action items={items} />
-<button onclick={() => $selection.commands.setOpen(true)}>Open</button>
-```
+- `commands` — the component's declared machine commands (`setOpen`, `setValue`, `clearValue`, …). Calls go through the same event path as user input.
+- `state` — reads of the machine's declared state (`open`, `value`, `focused`, …) plus the machine mode as `state.state`.
 
-## Machine or browser behavior
+Reads return snapshots: plain data is copied and frozen before it reaches you, so mutating what you read can never change the component. A read is not a subscription. In Solid, reading state inside an effect tracks the machine's signals directly. In React, Vue, and Svelte, the adapter republishes a fresh snapshot when machine state moves — re-render from that, not from ad-hoc reads.
 
-A machine component and a platform controller return the same binding. The difference is what runs behind it: a statechart for select, dialog, tabs, and the rest of the catalog, or the browser for native `<dialog>`, popover, `<details>`, and tooltip behavior.
+When the element unmounts, the handle is released: the adapter's controller becomes `undefined`, and calling a retained handle's commands or reads throws. Keep the handle only while the element that handed it out is mounted.
+
+View actions stay on the element. A `focus` command, for example, is installed as an element method because it moves DOM focus rather than machine state.
+
+Only machine components hand out controllers. Native-backed components (popover, tooltip) have no machine; their verbs are element methods and their reports are events.

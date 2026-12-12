@@ -6,17 +6,13 @@ import { A, useLocation, useNavigate } from "@solidjs/router";
 import type { RouteSectionProps } from "@solidjs/router";
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
-import { COMPONENT_GROUPS } from "../shell/nav.ts";
+import { COMPONENT_GROUPS } from "../shell/catalog.ts";
 import { icon } from "spin/icons";
-import { cx, em, ui } from "@spinjs/spinnaret/runtime";
+import { cx, em, flex, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button, field } from "spin/primitives";
 
 export type ComponentKindFilter = "all" | "primitive" | "machine";
-
-function kindOfHref(href: string): "primitive" | "machine" {
-  return href.includes("/machine-") ? "machine" : "primitive";
-}
 
 /**
  * Rail glyphs, resolved through static icon() calls: the catalogs carry
@@ -55,6 +51,9 @@ const GLYPHS: Readonly<Record<string, string>> = {
   "list-ordered": icon("list", { size: "sm" }),
   "list-tree": icon("folder", { size: "sm" }),
   loader: icon("loader-circle", { size: "sm" }),
+  "eye-off": icon("eye-off", { size: "sm" }),
+  scroll: icon("scroll-text", { size: "sm" }),
+  "text-cursor": icon("file-text", { size: "sm" }),
   menu: icon("menu", { size: "sm" }),
   "message-circle": icon("message-square", { size: "sm" }),
   "message-circle-off": icon("message-square", { size: "sm" }),
@@ -101,7 +100,7 @@ export function ComponentsRail(props: {
       ...group,
       items: group.items.filter(
         (item) =>
-          (props.kind === "all" || kindOfHref(item.href) === props.kind) &&
+          (props.kind === "all" || item.kind === props.kind) &&
           (query === "" || item.name.toLowerCase().includes(query)),
       ),
     })).filter((group) => group.items.length > 0);
@@ -113,6 +112,7 @@ export function ComponentsRail(props: {
         aria-label="Component kind"
         class={ui({
           display: "flex",
+          flexWrap: "wrap",
           alignItems: "center",
           gap: tokens.spacing[1],
           borderRadius: tokens.radius.md,
@@ -139,41 +139,24 @@ export function ComponentsRail(props: {
                 type="button"
                 aria-pressed={active()}
                 onClick={() => props.onKind(entry.id)}
-                class={
+                class={cx(
+                  button({ tone: "bare" }),
+                  ui({
+                    flex: flex(1, 0, "auto"),
+                    minHeight: tokens.spacing[6],
+                    paddingInline: tokens.spacing[2],
+                    borderRadius: tokens.radius.sm,
+                    textStyle: "caption-emphasized",
+                    whiteSpace: "nowrap",
+                    transitionProperty: "colors",
+                  }),
                   active()
-                    ? cx(
-                        button({ tone: "bare" }),
-                        ui({
-                          display: "inline-flex",
-                          height: tokens.spacing[6],
-                          flex: 1,
-                          alignItems: "center",
-                          justifyContent: "center",
-                          borderRadius: tokens.radius.sm,
-                          paddingInline: tokens.spacing[2],
-                          textStyle: "caption-emphasized",
-                          backgroundColor: tokens.color.primary,
-                          color: tokens.color.on_primary,
-                          transitionProperty: "colors",
-                        }),
-                      )
-                    : cx(
-                        button({ tone: "bare" }),
-                        ui({
-                          display: "inline-flex",
-                          height: tokens.spacing[6],
-                          flex: 1,
-                          alignItems: "center",
-                          justifyContent: "center",
-                          borderRadius: tokens.radius.sm,
-                          paddingInline: tokens.spacing[2],
-                          textStyle: "caption-emphasized",
-                          color: tokens.color.text_muted,
-                          transitionProperty: "colors",
-                          states: { hover: { backgroundColor: tokens.color.surface } },
-                        }),
-                      )
-                }
+                    ? ui({ backgroundColor: tokens.color.selected, color: tokens.color.on_selected })
+                    : ui({
+                        color: tokens.color.text_muted,
+                        states: { hover: { backgroundColor: tokens.color.surface } },
+                      }),
+                )}
               >
                 {entry.label}
               </button>
@@ -234,7 +217,7 @@ export function ComponentsRail(props: {
             </span>
             <For each={group.items}>
               {(item) => {
-                const itemKind = kindOfHref(item.href);
+                const itemKind = item.kind;
                 return (
                   <A
                     href={item.href}

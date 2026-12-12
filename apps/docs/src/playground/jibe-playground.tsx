@@ -22,7 +22,7 @@ import {
 import { SUBJECT_HTML, type Subject } from "../../examples/shared.ts";
 import { spinEmbedPluginModule } from "./spin-embed-plugin.ts";
 import { embedShell } from "./embed-shell.ts";
-import { ch, rem, ui } from "@spinjs/spinnaret/runtime";
+import { ch, cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button } from "spin/primitives";
 export type PlaygroundFramework = "vanilla" | "solid" | "react" | "vue" | "svelte";
@@ -511,9 +511,20 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
       ref={(node) => {
         container = node;
       }}
-      class={`relative w-full overflow-hidden rounded-lg border bg-surface shadow-sm ${
-        props.height ?? ui({ height: rem(28) })
-      }`}
+      class={cx(
+        ui({
+          position: "relative",
+          width: "full",
+          overflow: "hidden",
+          borderRadius: tokens.radius.lg,
+          borderWidth: tokens.border.width,
+          borderStyle: "solid",
+          borderColor: tokens.color.border,
+          backgroundColor: tokens.color.surface,
+          boxShadow: tokens.shadow.sm,
+        }),
+        props.height ?? ui({ height: rem(28) }),
+      )}
     >
       <Show when={failure()}>
         {(message) => (

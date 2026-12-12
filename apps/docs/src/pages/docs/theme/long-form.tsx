@@ -9,11 +9,14 @@ import { LONGFORM_SNIPPETS } from "./long-form.snippets.ts";
 import { ch, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 
-const SAMPLE = "The quick brown fox jumps over the lazy dog";
-const DISPLAY_SNIPPET = `<div class="type-display">The quick brown fox jumps over the lazy dog</div>`;
-const HEADING_SNIPPET = `<div class="type-heading">The quick brown fox jumps over the lazy dog</div>`;
-const BODY_SNIPPET = `<div class="type-body">The quick brown fox jumps over the lazy dog</div>`;
-const CODE_SNIPPET = `<div class="type-body">Traffic shifted away from <span class="type-code">us-east-1</span> within 40 seconds.</div>`;
+const DISPLAY_SAMPLE = "Rolling back a release";
+const HEADING_SAMPLE = "What to check before you start";
+const BODY_SAMPLE =
+  "A rollback sends every instance back to the previous release and keeps the failed one in the history, so a bad deploy never becomes a missing deploy.";
+const DISPLAY_SNIPPET = `<div class={ui({ textStyle: "display" })}>Rolling back a release</div>`;
+const HEADING_SNIPPET = `<div class={ui({ textStyle: "heading" })}>What to check before you start</div>`;
+const BODY_SNIPPET = `<div class={ui({ textStyle: "body" })}>A rollback sends every instance back to the previous release and keeps the failed one in the history.</div>`;
+const CODE_SNIPPET = `<div class={ui({ textStyle: "body" })}>Traffic shifted away from <span class={ui({ textStyle: "code" })}>us-east-1</span> within 40 seconds.</div>`;
 const FONT_MAP_SNIPPET = `{
   "element": {
     "h1": {
@@ -21,7 +24,7 @@ const FONT_MAP_SNIPPET = `{
     }
   }
 }`;
-const INLINE_SNIPPET = `<div class="type-body">
+const INLINE_SNIPPET = `<div class={ui({ textStyle: "body" })}>
   Read the <a href="/docs/theme/long-form" class={ui({ color: tokens.color.link, textDecorationLine: "underline", textDecorationThickness: tokens.link.underline, textUnderlineOffset: tokens.link.offset })}>typography guide</a> before the
   release window, and pin the <strong>canary error budget</strong> first.
 </div>`;
@@ -40,7 +43,7 @@ export default function ThemeLongForm(): JSX.Element {
           between blocks. Headings and paragraphs receive their type styles from the theme; the
           wrapper also styles document features such as quotations, figures, and code blocks.
         </p>
-        <div class={ui({ marginBlock: tokens.spacing[3] })}>
+        <div class={ui({ marginBlock: tokens.spacing[3], maxWidth: ch(65) })}>
           <Specimen
             title="An article with a quotation"
             code={LONGFORM_SNIPPETS.document}
@@ -86,19 +89,19 @@ export default function ThemeLongForm(): JSX.Element {
             title="type-display — the loudest statement"
             description="from font.style.display"
             code={DISPLAY_SNIPPET}
-            preview={<div class={ui({ textStyle: "display" })}>{SAMPLE}</div>}
+            preview={<div class={ui({ textStyle: "display", maxWidth: ch(65), textAlign: "start" })}>{DISPLAY_SAMPLE}</div>}
           />
           <Specimen
             title="type-heading — a subsection head"
             description="from font.style.heading"
             code={HEADING_SNIPPET}
-            preview={<div class={ui({ textStyle: "heading" })}>{SAMPLE}</div>}
+            preview={<div class={ui({ textStyle: "heading", maxWidth: ch(65), textAlign: "start" })}>{HEADING_SAMPLE}</div>}
           />
           <Specimen
             title="type-body — the reading style"
             description="from font.style.body"
             code={BODY_SNIPPET}
-            preview={<div class={ui({ textStyle: "body" })}>{SAMPLE}</div>}
+            preview={<div class={ui({ textStyle: "body", maxWidth: ch(65), textAlign: "start" })}>{BODY_SAMPLE}</div>}
           />
           <Specimen
             title="type-code — machine text beside prose"

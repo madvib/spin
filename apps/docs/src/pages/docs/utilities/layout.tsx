@@ -11,33 +11,33 @@ import { tokens } from "spin/tokens";
 import { badge, button, card } from "spin/primitives";
 
 interface IconStep {
-  readonly sizeClass: string;
+  readonly sizeLabel: string;
   readonly glyphClass: string;
   readonly label: string;
 }
 
 const ICON_STEPS: readonly IconStep[] = [
-  { sizeClass: "icon-sm", glyphClass: icon("compass"), label: "Compact inline glyph" },
-  { sizeClass: "icon-md", glyphClass: icon("layers"), label: "Default control glyph" },
-  { sizeClass: "icon-lg", glyphClass: icon("sparkles"), label: "Section header glyph" },
+  { sizeLabel: "icon-sm", glyphClass: icon("compass", { size: "sm" }), label: "Compact inline glyph" },
+  { sizeLabel: "icon-md", glyphClass: icon("layers", { size: "md" }), label: "Default control glyph" },
+  { sizeLabel: "icon-lg", glyphClass: icon("sparkles", { size: "lg" }), label: "Section header glyph" },
 ];
 
 type PreviewWidth = "compact" | "sm" | "md" | "lg";
 
-const DENSITY_SNIPPET = `<div data-spacing="compact" class="flex flex-col gap-4 rounded-lg border bg-surface p-4">
+const DENSITY_SNIPPET = `<div data-spacing="compact" class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4], borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: tokens.spacing[4] })}>
   <strong>Release pipeline</strong>
-  <div class="flex flex-wrap items-center gap-4">
+  <div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", gap: tokens.spacing[4] })}>
     <button type="button" class={button({ tone: "primary" })}>Promote build</button>
     <button type="button" class={button({})}>Compare diff</button>
   </div>
 </div>`;
 
-const RESPONSIVE_SNIPPET = `<div class="mx-auto w-full max-w-screen-lg rounded-lg border bg-surface p-4">
-  <div class="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+const RESPONSIVE_SNIPPET = `<div class={ui({ marginInline: "auto", width: "full", maxWidth: tokens.breakpoint.lg, borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: tokens.spacing[4] })}>
+  <div class={ui({ display: "flex", flexDirection: { base: "column", md: "row" }, gap: tokens.spacing[2], alignItems: { md: "center" }, justifyContent: { md: "between" } })}>
     <strong>Edge regions</strong>
     <badge class={cx(badge({ tone: "info" }), ui({ display: { base: "inline-flex", md: "none" } }))}>Compact view</badge>
   </div>
-  <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+  <div class={ui({ marginTop: tokens.spacing[3], display: "grid", gridTemplateColumns: { base: 1, sm: 2, lg: 3 }, gap: tokens.spacing[3] })}>
     <card class={card().root}><card-header><card-title>us-east</card-title></card-header></card>
     <card class={card().root}><card-header><card-title>eu-central</card-title></card-header></card>
     <card class={card().root}><card-header><card-title>ap-northeast</card-title></card-header></card>
@@ -86,19 +86,36 @@ export default function StylingLayout(): JSX.Element {
 
   const stageWidth = (): string => {
     const width = previewWidth();
-    if (width === "compact") return "max-w-sm";
-    if (width === "sm") return "max-w-md";
-    if (width === "md") return "max-w-lg";
-    return "w-full";
+    if (width === "compact") return ui({ maxWidth: tokens.breakpoint.sm });
+    if (width === "sm") return ui({ maxWidth: tokens.breakpoint.md });
+    if (width === "md") return ui({ maxWidth: tokens.breakpoint.lg });
+    return ui({ width: "full" });
   };
 
   const gridClass = (): string => {
     const width = previewWidth();
-    if (width === "compact") return "mt-3 grid grid-cols-1 gap-3";
-    if (width === "sm" || width === "md") {
-      return "mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2";
+    if (width === "compact") {
+      return ui({
+        marginTop: tokens.spacing[3],
+        display: "grid",
+        gridTemplateColumns: { base: 1 },
+        gap: tokens.spacing[3],
+      });
     }
-    return "mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3";
+    if (width === "sm" || width === "md") {
+      return ui({
+        marginTop: tokens.spacing[3],
+        display: "grid",
+        gridTemplateColumns: { base: 1, sm: 2 },
+        gap: tokens.spacing[3],
+      });
+    }
+    return ui({
+      marginTop: tokens.spacing[3],
+      display: "grid",
+      gridTemplateColumns: { base: 1, sm: 2, lg: 3 },
+      gap: tokens.spacing[3],
+    });
   };
 
   return (
@@ -339,12 +356,32 @@ export default function StylingLayout(): JSX.Element {
             }
             preview={
               <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[3] })}>
-                <div class={`mx-auto w-full rounded-lg border bg-surface p-4 ${stageWidth()}`}>
+                <div
+                  class={cx(
+                    ui({
+                      marginInline: "auto",
+                      width: "full",
+                      borderRadius: tokens.radius.lg,
+                      borderWidth: tokens.border.width,
+                      borderStyle: "solid",
+                      borderColor: tokens.color.border,
+                      backgroundColor: tokens.color.surface,
+                      padding: tokens.spacing[4],
+                    }),
+                    stageWidth(),
+                  )}
+                >
                   <div
                     class={
                       previewWidth() === "compact" || previewWidth() === "sm"
-                        ? "flex flex-col gap-2"
-                        : "flex flex-col gap-2 md:flex-row md:items-center md:justify-between"
+                        ? ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })
+                        : ui({
+                            display: "flex",
+                            flexDirection: { base: "column", md: "row" },
+                            gap: tokens.spacing[2],
+                            alignItems: { md: "center" },
+                            justifyContent: { md: "between" },
+                          })
                     }
                   >
                     <strong>Edge regions</strong>
@@ -562,12 +599,15 @@ export default function StylingLayout(): JSX.Element {
                   })}
                 >
                   <span
-                    class={`${item.glyphClass} ${item.sizeClass} shrink-0 text-primary`}
+                    class={cx(
+                      item.glyphClass,
+                      ui({ flexShrink: 0, color: tokens.color.primary }),
+                    )}
                     aria-hidden="true"
                   />
                   <strong>{item.label}</strong>
                 </div>
-                <code class={ui({ textStyle: "code" })}>{item.sizeClass}</code>
+                <code class={ui({ textStyle: "code" })}>{item.sizeLabel}</code>
               </div>
             )}
           </For>

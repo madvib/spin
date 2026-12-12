@@ -44,20 +44,20 @@ const SWATCH_ROLES: readonly {
   readonly bgClass: string;
   readonly path: string;
 }[] = [
-  { label: "surface", bgClass: "bg-surface", path: "color.surface" },
+  { label: "surface", bgClass: ui({ backgroundColor: tokens.color.surface }), path: "color.surface" },
   {
     label: "raised",
-    bgClass: "bg-surface-raised",
+    bgClass: ui({ backgroundColor: tokens.color.surface_raised }),
     path: "color.surface-raised",
   },
-  { label: "text", bgClass: "bg-text", path: "color.text" },
-  { label: "primary", bgClass: "bg-primary", path: "color.primary" },
+  { label: "text", bgClass: ui({ backgroundColor: tokens.color.text }), path: "color.text" },
+  { label: "primary", bgClass: ui({ backgroundColor: tokens.color.primary }), path: "color.primary" },
   {
     label: "secondary",
-    bgClass: "bg-secondary",
+    bgClass: ui({ backgroundColor: tokens.color.secondary }),
     path: "color.secondary",
   },
-  { label: "accent", bgClass: "bg-accent", path: "color.accent" },
+  { label: "accent", bgClass: ui({ backgroundColor: tokens.color.accent }), path: "color.accent" },
 ];
 
 export default function ThemesOverview(): JSX.Element {
@@ -257,7 +257,19 @@ export default function ThemesOverview(): JSX.Element {
                         gap: tokens.spacing[1],
                       })}
                     >
-                      <div class={`h-8 w-full rounded-sm border ${role.bgClass}`} />
+                      <div
+                        class={cx(
+                          ui({
+                            height: tokens.spacing[8],
+                            width: "full",
+                            borderRadius: tokens.radius.sm,
+                            borderWidth: tokens.border.width,
+                            borderStyle: "solid",
+                            borderColor: tokens.color.border,
+                          }),
+                          role.bgClass,
+                        )}
+                      />
                       <span class={ui({ textStyle: "caption-emphasized" })}>{role.label}</span>
                       <span
                         class={ui({

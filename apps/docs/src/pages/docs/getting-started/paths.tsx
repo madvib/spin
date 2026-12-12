@@ -166,10 +166,10 @@ export default function Paths(): JSX.Element {
           submission in your application before removing the old component.
         </p>
         <p class={ui({ maxWidth: ch(65) })}>
-          If your application uses framework bindings, review those imports as well. The 0.2{" "}
-          <code class={ui({ textStyle: "code" })}>useSpinComponent</code>, <code class={ui({ textStyle: "code" })}>createSpinComponent</code>, and{" "}
-          <code class={ui({ textStyle: "code" })}>spinComponentCtl</code> APIs have been replaced by controller bindings such as{" "}
-          <code class={ui({ textStyle: "code" })}>useSpinController</code> and <code class={ui({ textStyle: "code" })}>spinController</code>. The{" "}
+          The old controller helpers are gone. Commands and state now come from the component
+          itself: export the machine binding in the `.spin` script and consume its controller
+          with <code class={ui({ textStyle: "code" })}>useSpinController</code> from your framework's
+          adapter subpath. The{" "}
           <code class={ui({ textStyle: "code" })}>@spinjs/components/spin-element</code> entry is also removed; bind props and events
           on the custom element and use a controller when you need commands or state. Review the{" "}
           <A href="/docs/components/controllers">controller guide</A> and update each call for its

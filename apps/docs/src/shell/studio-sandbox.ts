@@ -196,9 +196,19 @@ export function attachStudioSandbox(
         }
       }
       case "components/list":
+        // Static demo: there is no project build behind these rows. They
+        // are marked disconnected so the studio can never pass a stock
+        // specimen off as the project's adopted design, and the project
+        // scope answers empty — nothing is adopted here.
+        if (input["scope"] === "project") return [];
         return Object.values(componentExamples).map((examples) => {
           const component = primitiveContracts[examples.id];
           return {
+            kind: "css" as const,
+            source: "library" as const,
+            origin: "shipped" as const,
+            active: false,
+            disconnected: true,
             name: examples.id,
             tags: [...(component?.tags ?? [])],
             variants: [...(component?.variants ?? [])],
@@ -211,6 +221,35 @@ export function attachStudioSandbox(
             },
           };
         });
+      case "components/contract": {
+        const name = String(input["name"] ?? "");
+        const examples = componentExamples[name.replace(/^(?:component-|spin-)/, "")];
+        if (examples === undefined) return { error: `Unknown component: ${name}` };
+        const component = primitiveContracts[examples.id];
+        return {
+          kind: "css" as const,
+          source: "library" as const,
+          disconnected: true,
+          name: examples.id,
+          tags: [...(component?.tags ?? [])],
+          variants: [...(component?.variants ?? [])],
+          reads: [...(component?.reads ?? [])],
+          component: [],
+          examples: {
+            ...(examples.onLoad !== undefined ? { onLoad: examples.onLoad } : {}),
+            ...(examples.classes !== undefined ? { classes: [...examples.classes] } : {}),
+            note: examples.note,
+            rows: [...examples.rows],
+          },
+        };
+      }
+      case "components/specimen":
+        return {
+          css: "",
+          mode: "disconnected" as const,
+          files: [],
+          error: "Static demo: no project build stands behind this specimen.",
+        };
       case "findings/list":
         return { groups: [], unreadable: [], files: 24 };
       case "findings/corpus":

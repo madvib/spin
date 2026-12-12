@@ -3,10 +3,7 @@
  * subgrouped `/docs/*` handbook rail, and the unified `/components/*`
  * taxonomy rail.
  */
-import { icon } from "@spinjs/spinnaret/runtime";
-import { COMPONENT_ICONS, UNIFIED_COMPONENT_GROUPS } from "@spinjs/components";
 import { primitiveContracts } from "@spinjs/primitives/contracts";
-import { primitiveElements } from "@spinjs/primitives/catalog";
 
 export interface NavLink {
   readonly title: string;
@@ -335,54 +332,3 @@ export const LEGACY_DOCS_REDIRECTS: Readonly<Record<string, string>> = {
   "/tooling/mcp": "/docs/tooling/mcp",
 };
 
-export interface ComponentNavItem {
-  readonly name: string;
-  readonly icon: string;
-  readonly href: string;
-}
-
-export interface ComponentNavGroup {
-  readonly id: string;
-  readonly label: string;
-  readonly items: readonly ComponentNavItem[];
-}
-
-/** Tag names that resolve to the component that owns them. */
-export const COMPONENT_ALIASES: Readonly<Record<string, string>> = {
-  input: "field",
-  textarea: "field",
-  typography: "prose",
-};
-
-/** Machine members, read off the shared table's `component-` prefix. */
-const MACHINES = new Set(
-  UNIFIED_COMPONENT_GROUPS.flatMap((group) =>
-    group.members
-      .filter((member) => member.startsWith("component-"))
-      .map((member) => member.slice("component-".length)),
-  ),
-);
-function unifiedHref(member: string): string {
-  const bare = member.replace(/^component-/, "");
-  return MACHINES.has(bare) ? `/components/machine-${bare}` : `/components/${bare}`;
-}
-function unifiedIcon(member: string): string {
-  const bare = member.replace(/^component-/, "");
-  if (MACHINES.has(bare)) return COMPONENT_ICONS[bare] ?? icon("box");
-  return primitiveElements().find((element) => element.name === bare)?.icon ?? icon("box");
-}
-function unifiedKnown(member: string): boolean {
-  const bare = member.replace(/^component-/, "");
-  return MACHINES.has(bare) || bare in primitiveContracts;
-}
-export const COMPONENT_GROUPS: readonly ComponentNavGroup[] = UNIFIED_COMPONENT_GROUPS.map(
-  (group) => ({
-    id: group.id,
-    label: group.label,
-    items: group.members.filter(unifiedKnown).map((member) => ({
-      name: member.replace(/^component-/, ""),
-      icon: unifiedIcon(member),
-      href: unifiedHref(member),
-    })),
-  }),
-).filter((group) => group.items.length > 0);

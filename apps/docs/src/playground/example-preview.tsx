@@ -5,7 +5,7 @@ import { createEffect, createSignal, onCleanup } from "solid-js";
 import type { JSX } from "solid-js";
 import { mode, theme } from "@spinjs/kit";
 import { designLanguages, generateCss, isDesignLanguage, parseTokens } from "@spinjs/theme";
-import { rem, ui } from "@spinjs/spinnaret/runtime";
+import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 
 export interface ExamplePreviewProps {
@@ -73,9 +73,20 @@ export function ExamplePreview(props: ExamplePreviewProps): JSX.Element {
 
   return (
     <div
-      class={`relative w-full overflow-hidden rounded-lg border bg-surface shadow-sm ${
-        props.height ?? ui({ height: rem(24) })
-      }`}
+      class={cx(
+        ui({
+          position: "relative",
+          width: "full",
+          overflow: "hidden",
+          borderRadius: tokens.radius.lg,
+          borderWidth: tokens.border.width,
+          borderStyle: "solid",
+          borderColor: tokens.color.border,
+          backgroundColor: tokens.color.surface,
+          boxShadow: tokens.shadow.sm,
+        }),
+        props.height ?? ui({ height: rem(24) }),
+      )}
     >
       <iframe
         ref={(node) => {
