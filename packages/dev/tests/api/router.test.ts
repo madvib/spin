@@ -291,7 +291,8 @@ test("the organization lists the recipe props under reader intent", async () => 
  * Studio-called (`apps/studio/src`): `theme.tokens.*`, `project.brand.*`,
  * `project.themes.{write,remove,copy,createFacet,facets}`,
  * `project.skills.{status,install}`,
- * `components.tokens`, `preview.css`, `overlay.{set,get,studioPing}`,
+ * `components.tokens`, `components.specimen`, `preview.css`,
+ * `overlay.{set,get,studioPing}`,
  * `fonts.catalog`, `icons.collections`, `icons.saved.*`,
  * `findings.{list,fix}` (also used by `spin lsp`).
  * Daemon machinery: `overlay.clear`, `project.detect`.
@@ -315,6 +316,7 @@ const INTERNAL: ReadonlySet<string> = new Set([
   "project.skills.install",
   "project.seedPrimitives",
   "components.tokens",
+  "components.specimen",
   "preview.css",
   "overlay.set",
   "overlay.clear",

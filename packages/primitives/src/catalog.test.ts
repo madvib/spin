@@ -18,5 +18,5 @@ test("the catalog joins curated metadata with live definitions", () => {
 });
 
 function deepStrictEqualSlots(slots: readonly string[] | undefined): void {
-  deepStrictEqual(slots, ["root", "row", "title", "value", "desc"]);
+  deepStrictEqual(slots, ["root", "row", "title", "value", "delta", "desc"]);
 }
