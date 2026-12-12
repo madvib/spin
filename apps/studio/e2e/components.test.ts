@@ -337,7 +337,7 @@ test("the copy belongs to the code it copies", async () => {
   }, { permissions: CLIPBOARD });
 });
 
-test("every component renders legible non-empty upgraded specimens", async () => {
+test("every library component renders legible upgraded specimens", async () => {
   await withPage(async (studio) => {
     const page = studio.page;
     const avatar = Buffer.from(
@@ -348,7 +348,7 @@ test("every component renders legible non-empty upgraded specimens", async () =>
       route.fulfill({ status: 200, contentType: "image/png", body: avatar })
     );
     await page.addInitScript({ content: auditInstallScript() });
-    await open(page, "/components/button");
+    await open(page, "/components/button?scope=library");
     // Silk serves both modes: single-mode themes hide specimens that
     // collapse by design (the mode picker's minimal row).
     const seated = await seatTheme(studio, "minimal");
@@ -360,13 +360,13 @@ test("every component renders legible non-empty upgraded specimens", async () =>
         const href = link.getAttribute("href") ?? "";
         const at = href.indexOf("/components/");
         if (at < 0 || href.endsWith("/components")) continue;
-        seen.add(href.slice(at + "/components/".length).split("?")[0]);
+        seen.add(href);
       }
       return [...seen].sort();
     });
     assert(routes.length >= 60, `the rail lists ${routes.length} components, expected 60+`);
     for (const route of routes) {
-      await open(page, `/components/${route}`);
+      await open(page, route);
       const stages = await page.evaluate(() => {
         // Innermost sections only: the workbench wraps the examples in a
         // page section, and the canvas itself wears a preview surface.
@@ -413,7 +413,7 @@ test("every component renders legible non-empty upgraded specimens", async () =>
           stage.height >= 3,
           `${route} stage ${index} is ${stage.height}px tall`,
         );
-        if (route.startsWith("component-")) {
+        if (route.startsWith("/components/component-")) {
           assert(
             stage.upgraded,
             `${route} stage ${index} mounts an un-upgraded custom element`,
@@ -495,7 +495,7 @@ test("every component renders legible non-empty upgraded specimens", async () =>
  */
 test("an opened picker panel stays inside the viewport", async () => {
   await withPage(async ({ page }) => {
-    await open(page, "/components/component-theme-picker");
+    await open(page, "/components/component-theme-picker?scope=library");
     const triggers = await page.evaluate(() =>
       [...document.querySelectorAll("#app section [data-spin-preview] [data-part='trigger'][aria-haspopup='listbox']")]
         .map((trigger) => {
@@ -555,7 +555,7 @@ async function restore(files: ReadonlyMap<string, string | null>): Promise<void>
 
 test("copy css to project, then a local primitive styles the app", async () => {
   await withPage(async (page) => {
-    await open(page.page, "/components/button");
+    await open(page.page, "/components/button?scope=library");
     const root = await projectRoot(page);
     assert(root !== "", "the daemon names no project for the studio to edit");
     const primitiveFile = join(root, "spin/primitives/button.css");

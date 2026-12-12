@@ -24,7 +24,7 @@
 import { For, Show } from "solid-js";
 import { neg, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
-import { alert, badge, button, card, checkbox, field, progress, stat, switchInput, table } from "spin/primitives";
+import { alert, badge, button, card, checkbox, field, progress, scrollArea, stat, switchInput, table } from "spin/primitives";
 import { renderingsFor, themeIsServed, THEMES } from "./themes.ts";
 
 /* ──────────────────────────────────────────────────────────────────────────
@@ -87,7 +87,7 @@ const SCREEN_MARKUP = `<div class="${ui({ display: "flex", flexDirection: "colum
     <div class="${stat().desc}">7 days</div>
   </div>
 </div>
-<div class="${ui({ overflowX: "auto" })}">
+<div class="${scrollArea({ axis: "horizontal" })}" role="region" aria-label="Deploys by service, last 7 days" tabindex="0">
   <table class="${table({ striped: "true" })}">
     <caption>Deploys by service, last 7 days</caption>
     <thead>
@@ -104,10 +104,12 @@ const SCREEN_MARKUP = `<div class="${ui({ display: "flex", flexDirection: "colum
     </tbody>
   </table>
 </div>
-<alert role="status" class="${alert({ tone: "accent" })}">
-  <strong>Deploy #4821 is running</strong>
-  <p class="${ui({ textStyle: "body" })}">Ten per cent of traffic is on v4.12.0 in eu-west-1.</p>
-</alert>
+<div role="status" class="${alert({ tone: "accent" }).root}">
+  <div class="${alert({}).body}">
+    <strong class="${alert({}).title}">Deploy #4821 is running</strong>
+    <p class="${alert({}).description}">Ten per cent of traffic is on v4.12.0 in eu-west-1.</p>
+  </div>
+</div>
 <div class="${ui({ display: "flex", flexWrap: "wrap", alignItems: "center", gap: tokens.spacing[2] })}">
   <badge class="${badge({ tone: "primary" })}">production</badge>
   <badge class="${badge({ tone: "accent" })}">beta</badge>

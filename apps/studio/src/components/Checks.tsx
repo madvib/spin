@@ -44,19 +44,13 @@ import { hostPath } from "../lib/client.ts";
  */
 import { cx, neg, ui, vw } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
-import { button, panel } from "spin/primitives";
+import { badge, button, panel } from "spin/primitives";
 type Severity = "error" | "warning";
 
-/**
- * The badge's tone, by the severity of the findings.
- *
- * The classes are LITERAL so the scanner sees them: a class name assembled
- * at runtime is a class nothing generates, and the badge would be a badge
- * with no fill.
- */
-const TONE: Record<Severity, string> = {
-  error: "badge-danger",
-  warning: "badge-warning",
+/** The badge primitive's tone, by severity. */
+const TONE: Record<Severity, "danger" | "warning"> = {
+  error: "danger",
+  warning: "warning",
 };
 
 /**
@@ -197,7 +191,16 @@ export default function Checks() {
             the error's ink on it — and not two colours the studio chose.
           */}
         <Show when={severity() !== undefined}>
-          <badge class={`${TONE[severity()!]} badge-sm absolute end-1 top-1`}>
+          <badge
+            class={cx(
+              badge({ tone: TONE[severity()!], size: "sm" }),
+              ui({
+                position: "absolute",
+                insetInlineEnd: tokens.spacing[1],
+                top: tokens.spacing[1],
+              }),
+            )}
+          >
             {findings().length}
           </badge>
         </Show>

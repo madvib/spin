@@ -12,7 +12,7 @@
  */
 
 import { readdir, readFile } from "node:fs/promises";
-import { readdirSync } from "node:fs";
+import { readdirSync, type Dirent } from "node:fs";
 import { join } from "node:path";
 import {
   type CheckConfig,
@@ -24,53 +24,69 @@ import {
   designLanguages,
   themeModes,
 } from "@spinjs/theme";
-import { PRIMITIVES } from "../src/primitives.ts";
+import { MACHINES, UNIFIED_COMPONENT_GROUPS } from "@spinjs/components";
+import { primitiveContracts } from "@spinjs/primitives/contracts";
+import { componentExamples } from "@spinjs/primitives/fixtures";
+// The builder file directly: the kit index pulls in .tsx controls (and
+// their `spin/icons` virtual) that a bun runner cannot resolve, while
+// the catalog module itself is data-only and runs anywhere.
+import { buildShippedCatalog } from "../../../internal/kit/src/catalog.ts";
 import { APP_ROUTES } from "../src/routes.ts";
 import { geometryAudit, geometryClaimsFor } from "./geometry.ts";
 import { pageState, renderReady, seedTheme } from "./pages.ts";
 const BASE = new URL(".", import.meta.url).pathname;
 
 /**
- * Routes come from the app rather than from a list kept beside it: a
- * primitive or machine added to its registry is a route the next run
- * checks, and one removed stops being checked. Machine routes are read off
- * the components package's `examples/` directories — the same listing the
- * gallery's glob walks — because importing the gallery (and its vite-only
- * `?raw` glob) is not something a bun runner can do.
+ * Routes come from the shipped catalog rather than from a list kept beside
+ * the check: a primitive fixture or a machine example added to its
+ * registry is a route the next run checks, and one removed stops being
+ * checked. The catalog is built here from filesystem stems — the same
+ * `examples/` listing the gallery's glob walks — because importing the
+ * gallery (and its vite-only `?raw` glob) is not something a bun runner
+ * can do. Metadata (stems) is split from browser source (the `.spin`
+ * text) at exactly this seam; the builder joins both the same way.
+ *
+ * The join refuses loudly: a machine directory with no registry row, a
+ * registry row with no examples, or a fixture no group files throws at
+ * config build instead of silently leaving the inventory — so the check
+ * can never report coverage over a page it cannot route to.
  */
-function machineRoutes(): readonly { id: string; title: string }[] {
-  const out: { id: string; title: string }[] = [];
+function shippedStems(): Map<string, readonly { stem: string }[]> {
   const dir = new URL(
     "../../../packages/components/src/",
     import.meta.url,
   ).pathname;
-  const titleOf = (stem: string): string =>
-    stem.split("-").map((word) =>
-      word.length === 0 ? word : word[0]!.toUpperCase() + word.slice(1)
-    ).join(" ");
-  let entries: string[] = [];
+  const out = new Map<string, { stem: string }[]>();
+  let entries: Dirent[] = [];
   try {
-    entries = readdirSync(dir, { withFileTypes: true })
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => entry.name);
+    entries = readdirSync(dir, { withFileTypes: true });
   } catch {
-    return [];
+    return out;
   }
   for (const entry of entries) {
-    if (entry.includes(".")) continue;
-    let stems: string[] = [];
+    if (!entry.isDirectory() || entry.name.includes(".")) continue;
+    let files: string[] = [];
     try {
-      stems = readdirSync(join(dir, entry, "examples"))
-        .filter((file) => file.endsWith(".spin"));
+      files = readdirSync(join(dir, entry.name, "examples"));
     } catch {
       continue;
     }
-    if (stems.length === 0) continue;
-    const machine = entry.startsWith("spin-") ? entry.slice(5) : entry;
-    out.push({ id: `component-${machine}`, title: titleOf(machine) });
+    const stems = files
+      .filter((file) => file.endsWith(".spin"))
+      .map((file) => file.slice(0, -".spin".length))
+      .sort();
+    if (stems.length > 0) out.set(entry.name, stems.map((stem) => ({ stem })));
   }
   return out;
 }
+
+const CATALOG = buildShippedCatalog({
+  fixtures: componentExamples,
+  contracts: primitiveContracts,
+  machines: MACHINES,
+  machineExamples: shippedStems(),
+  unifiedGroups: UNIFIED_COMPONENT_GROUPS,
+});
 
 function routes(): readonly Route[] {
   return [
@@ -80,13 +96,9 @@ function routes(): readonly Route[] {
       hash: route.hash,
       expectHeading: route.expectHeading,
     })),
-    ...PRIMITIVES.map((primitive) => ({
-      hash: `/components/${primitive.id}`,
-      expectHeading: primitive.title,
-    })),
-    ...machineRoutes().map((component) => ({
-      hash: `/components/${component.id}`,
-      expectHeading: component.title,
+    ...CATALOG.entries.map((entry) => ({
+      hash: entry.referenceHash,
+      expectHeading: entry.title,
     })),
     ...RECIPE_SECTIONS.map((section) => ({
       hash: `/utilities/${section.id}`,

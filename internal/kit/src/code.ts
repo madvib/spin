@@ -2,10 +2,8 @@
  * Example markup and code, formatted and tokenized for the code view.
  */
 
+import { MACHINES } from "@spinjs/components";
 import { matchBrace } from "@spinjs/components/runtime";
-import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-
 export { formatExampleHtml } from "@spinjs/components/runtime";
 
 export type CodeTokenType =
@@ -61,16 +59,18 @@ const TS_KEYWORDS = new Set([
   "while",
 ]);
 
-/**
- * Example recipes import their machine by relative path inside the repo
- * (`../slider.presentation.ts`); a reader copies the package subpath
- * (`@spinjs/components/slider`, whose export is that same module).
- * Rewritten for display and copy; the file on disk keeps its import.
- */
+const machineSubpaths = new Map(MACHINES.flatMap(({ id, exportName }) => [
+  [id, id] as const,
+  [exportName.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`), id] as const,
+]));
+
 export function rewriteExampleImports(source: string): string {
   return source.replace(
-    /from "(?:\.\.?\/)([a-z0-9-]+)\.(?:presentation|controller-def)\.ts"/g,
-    'from "@spinjs/components/$1"',
+    /from\s+(["'])\.\.\/([a-z0-9-]+)\.(?:presentation|controller-def)\.[tj]s\1/g,
+    (statement, quote: string, stem: string) => {
+      const id = machineSubpaths.get(stem);
+      return id === undefined ? statement : `from ${quote}@spinjs/components/${id}${quote}`;
+    },
   );
 }
 
@@ -169,7 +169,7 @@ function tokenizeTs(source: string): readonly CodeToken[] {
       i = stop;
       continue;
     }
-    if (ch === '"' || ch === "'" || ch === "`") {
+    if (ch === '"' || ch === "'") {
       let j = i + 1;
       while (j < source.length && source[j] !== ch) {
         if (source[j] === "\\") j += 1;
@@ -177,6 +177,37 @@ function tokenizeTs(source: string): readonly CodeToken[] {
       }
       push("code-string", source.slice(i, j < source.length ? j + 1 : j));
       i = j < source.length ? j + 1 : j;
+      continue;
+    }
+    if (ch === "`") {
+      // A template literal's literal runs are code-string; each ${...}
+      // interpolation is TS in its own right between punct braces, so a
+      // call inside one keeps the function ink instead of the string's.
+      let segStart = i;
+      let j = i + 1;
+      while (j < source.length) {
+        if (source[j] === "\\") {
+          j += 2;
+          continue;
+        }
+        if (source[j] === "`") {
+          j += 1;
+          break;
+        }
+        if (source[j] === "$" && source[j + 1] === "{") {
+          push("code-string", source.slice(segStart, j));
+          push("punct", "${");
+          const close = matchBrace(source, j + 1, source.length);
+          for (const token of tokenizeTs(source.slice(j + 2, close))) out.push(token);
+          if (close < source.length) push("punct", "}");
+          j = close < source.length ? close + 1 : close;
+          segStart = j;
+          continue;
+        }
+        j += 1;
+      }
+      push("code-string", source.slice(segStart, j));
+      i = j;
       continue;
     }
     if (/[0-9]/.test(ch)) {
@@ -223,10 +254,17 @@ function tokenizeTs(source: string): readonly CodeToken[] {
       i = j;
       continue;
     }
-    const twoOp = source.slice(i, i + 2);
-    if (twoOp === "=>") {
-      push("operator", twoOp);
-      i += 2;
+    if (source.startsWith("...", i)) {
+      push("punct", "...");
+      i += 3;
+      continue;
+    }
+    const multiOp = ["===", "!==", "=>", "?.", "??", "==", "!=", "<=", ">=", "&&", "||"].find(
+      (op) => source.startsWith(op, i),
+    );
+    if (multiOp !== undefined) {
+      push("operator", multiOp);
+      i += multiOp.length;
       continue;
     }
     if ("=+-*/|&!?<>".includes(ch)) {
@@ -354,6 +392,27 @@ function expressionEnd(html: string, start: number): number {
 }
 
 /**
+ * One balanced `{...}` run tokenized as TS between its braces: a spread,
+ * call, property, string or comment inside keeps its own role instead of
+ * the whole run wearing a single expression ink. The braces themselves
+ * are punctuation. An unclosed run extends to `stop` with no close brace.
+ */
+function pushExpression(
+  out: CodeToken[],
+  html: string,
+  start: number,
+  stop: number,
+): void {
+  const close = matchBrace(html, start, html.length);
+  const closedHere = close < stop;
+  out.push({ type: "punct", value: "{" });
+  for (const token of tokenizeTs(html.slice(start + 1, closedHere ? close : stop))) {
+    out.push(token);
+  }
+  if (closedHere) out.push({ type: "punct", value: "}" });
+}
+
+/**
  * The next markup bracket, skipping complete `{...}` runs: an expression
  * may contain `<` without opening a tag.
  */
@@ -387,7 +446,7 @@ function pushTextRun(
     }
     if (open > i) out.push({ type: "text", value: html.slice(i, open) });
     const stop = Math.min(expressionEnd(html, open), to);
-    out.push({ type: "expr", value: html.slice(open, stop) });
+    pushExpression(out, html, open, stop);
     i = stop;
   }
 }
@@ -464,7 +523,7 @@ export function tokenizeHtml(html: string): readonly CodeToken[] {
       }
       if (ch === "{") {
         const stop = expressionEnd(html, i);
-        push("expr", html.slice(i, stop));
+        pushExpression(out, html, i, stop);
         i = stop;
         continue;
       }
@@ -477,9 +536,15 @@ export function tokenizeHtml(html: string): readonly CodeToken[] {
       if (html[i] === "=") {
         push("punct", "=");
         i += 1;
+        while (i < html.length && WHITESPACE.test(html[i]!)) {
+          let stop = i;
+          while (stop < html.length && WHITESPACE.test(html[stop]!)) stop += 1;
+          push("text", html.slice(i, stop));
+          i = stop;
+        }
         if (html[i] === "{") {
           const stop = expressionEnd(html, i);
-          push("expr", html.slice(i, stop));
+          pushExpression(out, html, i, stop);
           i = stop;
           continue;
         }
@@ -518,28 +583,3 @@ export function tokenizeHtml(html: string): readonly CodeToken[] {
   return out;
 }
 
-const CODE_PRIMARY = ui({ color: tokens.color.primary });
-const CODE_LINK = ui({ color: tokens.color.link });
-const CODE_SUCCESS = ui({ color: tokens.color.semantic.success });
-const CODE_MUTED = ui({ color: tokens.color.text_muted });
-
-export const CODE_INK: Readonly<Record<CodeTokenType, string>> = {
-  tag: CODE_PRIMARY,
-  "tag-name": CODE_PRIMARY,
-  attr: CODE_LINK,
-  string: CODE_SUCCESS,
-  comment: CODE_MUTED,
-  punct: CODE_MUTED,
-  // T5 (removed stutter): code-ink roles read the muted secondary ink.
-  text: CODE_MUTED,
-  expr: CODE_LINK,
-  keyword: CODE_PRIMARY,
-  "code-string": CODE_SUCCESS,
-  number: CODE_LINK,
-  boolean: CODE_LINK,
-  function: CODE_LINK,
-  type: CODE_LINK,
-  property: CODE_MUTED,
-  operator: CODE_MUTED,
-  plain: CODE_MUTED,
-};

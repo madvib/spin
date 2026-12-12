@@ -26,7 +26,7 @@ import { ROUTES } from "../lib/routes.ts";
 import { GROUPS } from "../routes/themes.tsx";
 import { editorRouteFor } from "../lib/tokens.ts";
 import { designLanguages, indexTree } from "@spinjs/theme";
-import { COMPONENT_GROUPS } from "@spinjs/components";
+import { componentHref } from "../lib/primitives.ts";
 import { cx, mix, rem, sub, ui, vw } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button, panel } from "spin/primitives";
@@ -58,7 +58,7 @@ function paletteSignal(open: () => boolean, setOpen: (open: boolean) => void): v
 export default function CommandPalette() {
   const navigate = useNavigate();
   const [element, setElement] = createSignal<HTMLElement>();
-  const comboboxBinding = useSpinController(element, combobox);
+  const paletteBinding = useSpinController(combobox);
   const [open, setOpen] = createSignal(false);
   paletteSignal(open, setOpen);
 
@@ -120,32 +120,17 @@ export default function CommandPalette() {
         run: () => setActiveMode(entry.mode),
       });
     }
-    const libEntries = library() ?? [];
-    if (libEntries.length > 0) {
-      for (const comp of libEntries) {
-        const slug = comp.name.replace(/^(primitive|component)-/, "");
-        const title = slug
-          .split("-")
-          .map((w) => (w[0] ? w[0].toUpperCase() + w.slice(1) : w))
-          .join(" ");
-        out.push({
-          value: `component:${comp.name}`,
-          label: `${title} (${comp.kind ?? "primitive"})`,
-          group: "Components",
-          run: () => navigate(`/components/${comp.name}`),
-        });
-      }
-    } else {
-      for (const group of COMPONENT_GROUPS) {
-        for (const name of group.members) {
-          out.push({
-            value: `component:${name}`,
-            label: name,
-            group: "Components",
-            run: () => navigate(`/components/${name}`),
-          });
-        }
-      }
+    for (const comp of library() ?? []) {
+      const title = comp.name.replace(/^component-/, "")
+        .split("-")
+        .map((word) => word ? word[0]!.toUpperCase() + word.slice(1) : word)
+        .join(" ");
+      out.push({
+        value: `component:${comp.name}`,
+        label: `${title} (${comp.kind})`,
+        group: "Components",
+        run: () => navigate(componentHref(comp.name, "project")),
+      });
     }
     const tree = (() => {
       try {
@@ -196,10 +181,12 @@ export default function CommandPalette() {
       setFilter("");
       return;
     }
+    const controller = paletteBinding.controller();
+    if (controller === undefined) return;
     // The list renders inside the open dialog: open the machine and focus
     // the input so typing filters immediately.
-    comboboxBinding.commands.setOpen(true);
-    comboboxBinding.commands.focus();
+    paletteBinding.commands.setOpen(true);
+    element()?.focus();
   });
   return (
     <>
@@ -293,7 +280,10 @@ export default function CommandPalette() {
             onClose={() => setOpen(false)}
           >
             <studio-command-palette
-              ref={(el: HTMLElement) => setElement(el)}
+              ref={(el: HTMLElement) => {
+                setElement(el);
+                paletteBinding.ref(el);
+              }}
               prop:items={visible().map((row) => ({
                 value: row.value,
                 label: row.label,

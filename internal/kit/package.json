@@ -10,10 +10,12 @@
     },
     "./solid": {
       "types": "./src/solid-server.d.ts"
-    }
+    },
+    "./shipped-catalog": "./src/shipped-catalog.ts"
   },
   "dependencies": {
     "@spinjs/components": "workspace:*",
+    "@spinjs/dev": "workspace:*",
     "@spinjs/primitives": "workspace:*",
     "@spinjs/spinnaret": "workspace:*",
     "@spinjs/theme": "workspace:*",

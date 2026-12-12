@@ -151,10 +151,14 @@ function Redirect(props: { to: string }) {
  * a resolved message takes its toast with it.
  */
 function ToastTray() {
-  const [element, setElement] = createSignal<HTMLElement>();
-  const toastBinding = useSpinController(element, toast);
+  const toastBinding = useSpinController(toast);
   const live = new Set<string>();
   createEffect(() => {
+    const controller = toastBinding.controller();
+    if (controller === undefined) {
+      live.clear();
+      return;
+    }
     const refusal = lastRefusal();
     const notice = lastNotice();
     const want = new Map<string, { title: string; description: string }>();
@@ -181,7 +185,11 @@ function ToastTray() {
       toastBinding.commands.dismiss(id);
     }
   });
-  return <studio-toast-tray ref={(el: HTMLElement) => setElement(el)} />;
+  return (
+    <studio-toast-tray
+      ref={toastBinding.ref}
+    />
+  );
 }
 
 export default function App() {

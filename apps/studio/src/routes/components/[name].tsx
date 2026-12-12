@@ -7,22 +7,25 @@ import {
   createResource,
   createSignal,
   For,
-  onCleanup,
   Show,
   type JSX,
 } from "solid-js";
-import { useParams } from "@solidjs/router";
+import { useLocation, useParams } from "@solidjs/router";
 import "@spinjs/components/examples";
 import {
+  componentScope,
   copyComponentExample,
   copyPrimitiveCss,
   displayComponentName,
   primitivesContract,
+  specimenCss,
   type RpcComponent,
   type RpcExample,
 } from "../../lib/primitives.ts";
+import { previewStageUrl } from "../../lib/preview.ts";
 import {
   activeMode,
+  activeName,
   activeThemeWritable,
   library,
   projectTopology,
@@ -39,7 +42,7 @@ import TokenRow from "../../components/demos/TokenRow.tsx";
 import { Badge } from "../../components/Concern.tsx";
 import { WorkbenchShell, type WorkbenchTab } from "../../components/WorkbenchShell.tsx";
 import { ComponentNav } from "../components.tsx";
-import { cx, ui } from "@spinjs/spinnaret/runtime";
+import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { badge, button, table } from "spin/primitives";
 
@@ -47,11 +50,50 @@ const NARROW_COMPONENTS: Readonly<Record<string, true>> = {
   "component-mode-picker": true,
 };
 
+/**
+ * A project `.spin` specimen in the host's isolated preview stage: the
+ * project's own dev pipeline registers the element and serves its real
+ * stylesheet (theme, mode, overlay), so the specimen upgrades and
+ * behaves live. Only theme and mode updates cross the frame boundary.
+ */
+function StageFrame(props: { readonly url: string; readonly tag: string }) {
+  const url = new URL(props.url);
+  url.searchParams.set("tag", props.tag);
+  let frame: HTMLIFrameElement | undefined;
+  const send = (): void => {
+    const theme = activeName();
+    const mode = activeMode();
+    frame?.contentWindow?.postMessage({ type: "spin-preview-theme", theme, mode }, url.origin);
+  };
+  createEffect(send);
+  return (
+    <iframe
+      ref={frame}
+      src={url.href}
+      onLoad={send}
+      title="Project preview stage"
+      class={cx(
+        ui({
+          width: "full",
+          height: rem(30),
+          borderWidth: tokens.border.width,
+          borderStyle: "solid",
+          borderColor: tokens.color.border,
+          borderRadius: tokens.radius.md,
+          backgroundColor: tokens.color.surface,
+        }),
+      )}
+    />
+  );
+}
+
 /** One specimen, or the markup that produced it: only one occupies the section. */
 function ExampleSection(props: {
   readonly row: RpcExample;
   readonly onLoad?: string;
   readonly componentName?: string;
+  readonly kind?: string;
+  readonly disconnected?: boolean;
   readonly overlay?: boolean;
   readonly isProject?: boolean;
   readonly tags?: readonly string[];
@@ -64,15 +106,45 @@ function ExampleSection(props: {
     NARROW_COMPONENTS[props.componentName] === true;
   const isOverlay = () => props.overlay === true;
   const stageMeasure = () =>
-    isNarrow() && !isOverlay() ? "mx-auto flex w-full max-w-md flex-col items-center" : "w-full";
+    isNarrow() && !isOverlay()
+      ? ui({
+          marginInline: "auto",
+          display: "flex",
+          width: "full",
+          maxWidth: tokens.breakpoint.md,
+          flexDirection: "column",
+          alignItems: "center",
+        })
+      : ui({ width: "full" });
   const overlayClass = () =>
-    isOverlay() ? "flex min-h-56 flex-col items-stretch justify-start pt-2" : "";
+    isOverlay()
+      ? ui({
+          display: "flex",
+          minHeight: tokens.spacing[56],
+          flexDirection: "column",
+          alignItems: "stretch",
+          justifyContent: "start",
+          paddingTop: tokens.spacing[2],
+        })
+      : "";
   const hostTag = () => props.tags?.[0];
-  const unmountedProject = () =>
-    props.isProject === true &&
-    hostTag() !== undefined &&
-    typeof customElements !== "undefined" &&
-    customElements.get(hostTag()!) === undefined;
+  const projectSpin = () => props.kind === "spin" && props.isProject === true;
+  const stageUrl = () => projectSpin() && props.disconnected !== true ? previewStageUrl() : undefined;
+  const unmountedProject = () => projectSpin() && stageUrl() === undefined;
+  const projectPrimitive = () => props.kind === "css" && props.isProject === true;
+  const [specimen] = createResource(
+    () => projectPrimitive() ? props.row : false,
+    (row) => specimenCss(props.componentName, row.html, row.source),
+  );
+  const projectCss = () => {
+    const output = specimen();
+    return output?.mode === "project" && output.error === null && output.css !== ""
+      ? output.css
+      : undefined;
+  };
+  const issue = () => specimen.loading
+    ? "Compiling the project’s specimen…"
+    : specimen()?.error ?? "The project did not provide styles for this specimen.";
   const copyExample = async (): Promise<void> => {
     if (props.componentName === undefined || props.row.stem === undefined) {
       return;
@@ -86,12 +158,15 @@ function ExampleSection(props: {
     <Specimen
       name={props.row.name}
       html={props.row.mountHtml ?? props.row.html}
-      source={props.row.html}
+      source={props.kind === "spin" ? props.row.html : props.row.source}
       onLoad={props.row.onLoad ?? props.onLoad}
+      isolatedCss={projectCss()}
       stage={`${stageMeasure()} ${overlayClass()}`.trim()}
       stagePreview={!unmountedProject()}
       preview={
-        unmountedProject() ? (
+        stageUrl() !== undefined && hostTag() !== undefined ? (
+          <StageFrame url={stageUrl()!} tag={hostTag()!} />
+        ) : unmountedProject() ? (
           <div
             data-spin-preview=""
             class={ui({
@@ -108,12 +183,17 @@ function ExampleSection(props: {
             <div>
               Project component host <code class={ui({ textStyle: "code" })}>&lt;{hostTag()}&gt;</code>
             </div>
-            <div>Mounted in the project app; inspect source in Code view.</div>
+            <div>
+              No live project stage in this session: the element is not registered here.
+              Inspect its source in Code view, or open the studio from the project app.
+            </div>
           </div>
+        ) : projectPrimitive() && projectCss() === undefined ? (
+          <p role="status" class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>{issue()}</p>
         ) : undefined
       }
       overlay={isOverlay()}
-      panelClass="w-full"
+      panelClass={ui({ width: "full" })}
       actions={
         <Show
           when={
@@ -145,10 +225,9 @@ function ExampleSection(props: {
 
 export default function ComponentPage() {
   const params = useParams();
-  const [contract] = createResource(
-    () => params.name,
-    (name) => primitivesContract(name),
-  );
+  const location = useLocation();
+  const scope = () => componentScope(location.search);
+  const inventory = () => library(scope());
   const found = createMemo((): RpcComponent | undefined => {
     const raw = params.name ?? "";
     let needle = raw;
@@ -157,14 +236,24 @@ export default function ComponentPage() {
     } catch {
       // Undecodable stays raw.
     }
-    return library()?.find(
-      (component) => component.name === needle || component.name === `component-${needle}`,
-    );
+    return inventory()?.find((component) => component.name === needle);
   });
+  const [contract] = createResource(found, (component) => primitivesContract(component.name, {
+    scope: component.source === "project" ? "project" : "library",
+    ...(component.file === undefined || component.source !== "project" ? {} : { file: component.file }),
+  }));
   const rows = () => found()?.examples?.rows ?? [];
   const upstream = () => projectTopology()?.designSystem?.name ?? "upstream";
-  const originText = (component: RpcComponent): string =>
-    component.source === "project" ? "project" : (component.origin ?? "shipped");
+  const originText = (component: RpcComponent): string => {
+    if (component.disconnected === true) return "demo · disconnected";
+    if (component.source === "project") {
+      if (component.origin === "copied") return "project · override";
+      if (component.origin === "custom") return "project · custom";
+      if (component.origin === "shipped") return "project · adopted";
+      return "project";
+    }
+    return "library";
+  };
 
   const [copiedCss, setCopiedCss] = createSignal<string | null>(null);
   const copyCss = async (name: string): Promise<void> => {
@@ -627,7 +716,7 @@ export default function ComponentPage() {
           <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
             <h1 class={ui({ textTransform: "capitalize" })}>{params.name}</h1>
             <p class={ui({ color: tokens.color.text_muted })}>
-              <Show when={library() !== undefined} fallback="Loading…">
+              <Show when={inventory() !== undefined} fallback="Loading…">
                 No component named {params.name}.
               </Show>
             </p>
@@ -694,6 +783,8 @@ export default function ComponentPage() {
                   row={row}
                   onLoad={component.examples?.onLoad}
                   componentName={component.name}
+                  kind={component.kind}
+                  disconnected={component.disconnected}
                   overlay={component.manifest?.parts.includes("positioner") === true}
                   allowCopy={projectWritable() && component.source !== "project"}
                   isProject={component.source === "project"}

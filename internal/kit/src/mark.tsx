@@ -72,7 +72,7 @@ export const ORB_RINGS: readonly OrbRingSpec[] = [
     radius: 182,
     label: "04 · Components",
     shortLabel: "Components",
-    href: "/components/machine-combobox",
+    href: "/components/combobox",
     spokeIndex: 8,
   },
   {
@@ -849,7 +849,10 @@ export function Mark(props: {
       fill="none"
       role="img"
       aria-label="Interactive outside-in orb-weaver web across Spin architecture layers"
-      class={props.class ?? "h-full w-full text-muted"}
+      class={
+        props.class ??
+        ui({ height: "full", width: "full", color: tokens.color.text_muted })
+      }
     >
       <defs>
         <radialGradient id="spin-orb-glow" cx="56%" cy="50%" r="58%">
@@ -972,7 +975,12 @@ export function Mark(props: {
                 stroke="var(--color-border-strong)"
                 stroke-width="1.35"
                 opacity="0"
-                class="pointer-events-auto cursor-pointer transition-opacity duration-fast"
+                class={ui({
+                  pointerEvents: "auto",
+                  cursor: "pointer",
+                  transitionProperty: "opacity",
+                  transitionDuration: tokens.motion.duration.fast,
+                })}
                 onPointerEnter={() => {
                   hoveredRingIdx = seg.ringIndex;
                   updateStrandHighlights();
@@ -1050,7 +1058,7 @@ export function Mark(props: {
                     nodeGroupEls[rIdx()] = el;
                   }}
                   transform={`translate(${nx.toFixed(1)} ${ny.toFixed(1)})`}
-                  class="pointer-events-auto cursor-pointer"
+                  class={ui({ pointerEvents: "auto", cursor: "pointer" })}
                   opacity="0.25"
                   onPointerEnter={() => {
                     hoveredRingIdx = rIdx();

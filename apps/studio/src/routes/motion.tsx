@@ -728,7 +728,7 @@ export default function MotionPage() {
             running={easingLoop()}
             onToggle={() => setEasingLoop(!easingLoop())}
             label="loop all"
-            paint="bg-accent text-on-accent"
+            paint={ui({ backgroundColor: tokens.color.accent, color: tokens.color.on_accent })}
           />
         }
       >

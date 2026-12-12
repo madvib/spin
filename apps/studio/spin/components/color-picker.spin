@@ -4,7 +4,7 @@ import { inset, pct, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { colorPicker } from "@spinjs/components/color-picker";
 
-const s = colorPicker({
+export const s = colorPicker({
   value: "#3b82f6",
   format: "hex",
 });

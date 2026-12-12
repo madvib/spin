@@ -156,10 +156,14 @@ export function ReferencePicker(props: {
                     transitionProperty: "transform",
                     states: { hover: { scale: 1.1 } },
                   }),
+                  props.current === target.path
+                    ? ui({
+                        borderWidth: tokens.border.width_2,
+                        borderStyle: "solid",
+                        borderColor: tokens.color.primary,
+                      })
+                    : undefined,
                 )}
-                classList={{
-                  "border-2 border-primary": props.current === target.path,
-                }}
                 title={`Follow ${humanName(target.path)} (${target.hex ?? ""})`}
                 aria-label={`Follow ${humanName(target.path)}`}
                 onClick={() => props.onPick(target.path)}
@@ -194,10 +198,13 @@ export function ReferencePicker(props: {
                     transitionProperty: "transform",
                     states: { hover: { scale: 1.05 } },
                   }),
+                  props.current === target.path
+                    ? ui({
+                        borderWidth: tokens.border.width_2,
+                        borderColor: tokens.color.primary,
+                      })
+                    : undefined,
                 )}
-                classList={{
-                  "border-2 border-primary": props.current === target.path,
-                }}
                 style={{ background: target.hex ?? undefined }}
                 title={`Follow ${humanName(target.path)} (${target.hex ?? ""})`}
                 aria-label={`Follow ${humanName(target.path)}`}

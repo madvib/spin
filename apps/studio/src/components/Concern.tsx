@@ -120,7 +120,7 @@ export function ConcernPage(props: {
  * studio does not restate them.
  */
 export function Frame(props: { children: JSX.Element; class?: string }) {
-  const hasPad = () => /\bp[xytrbl]?-\d|\bp-\[/.test(props.class ?? "");
+  const hasPad = () => /\bp[xytrbl]?-\d|\bp-\[|\bu-padding/.test(props.class ?? "");
   return (
     <card data-studio-specimen="" class={`${hasPad() ? "" : "p-4"} ${props.class ?? ""}`.trim()}>
       <div class={ui({ display: "contents" })}>{props.children}</div>
@@ -331,15 +331,19 @@ export function TokenLine(props: {
  * theme that changes its palette changes every status in the tool.
  */
 const TONE_CLASSES = {
-  primary: "badge-primary",
-  accent: "badge-accent",
-  warning: "badge-warning",
-  error: "badge-danger",
-  info: "badge-info",
+  primary: "primary",
+  accent: "accent",
+  warning: "warning",
+  error: "danger",
+  info: "info",
 } as const;
 
 export function Badge(props: { tone: keyof typeof TONE_CLASSES; children: JSX.Element }) {
-  return <badge class={`${TONE_CLASSES[props.tone]} shrink-0`}>{props.children}</badge>;
+  return (
+    <badge class={cx(badge({ tone: TONE_CLASSES[props.tone] }), ui({ flexShrink: 0 }))}>
+      {props.children}
+    </badge>
+  );
 }
 
 /**

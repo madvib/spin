@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { CODE_INK, rewriteExampleImports, tokenizeCode } from "./code";
+import { rewriteExampleImports, tokenizeCode } from "./code.ts";
 
 describe("tokenizeCode", () => {
   test("ts: keyword, type, number, comment", () => {
@@ -24,10 +24,6 @@ describe("tokenizeCode", () => {
     expect(tokens.map((t) => t.value).join("")).toBe(source);
   });
 
-  test("CODE_INK: three distinct inks", () => {
-    expect(new Set([CODE_INK.keyword, CODE_INK.string, CODE_INK.function]).size).toBe(3);
-  });
-
   test("css: at-rule keyword, attr selector, property, lossless roundtrip", () => {
     const source = '[data-part="item"] {\n  @apply w-4;\n  opacity: 1;\n}';
     const tokens = tokenizeCode(source, "css");
@@ -45,6 +41,7 @@ describe("tokenizeCode", () => {
     expect(tokens).toContainEqual({ type: "attr", value: "data-part" });
     expect(tokens).toContainEqual({ type: "property", value: "opacity" });
     expect(tokens.map((t) => t.value).join("")).toBe(source);
+  });
 });
 
 describe("spin sources", () => {
@@ -52,7 +49,45 @@ describe("spin sources", () => {
     const source = '<script lang="ts">import { slider } from "../slider.presentation.ts";</script><button class={button({})}>Go</button>';
     const tokens = tokenizeCode(source, "spin");
     expect(tokens).toContainEqual({ type: "keyword", value: "import" });
-    expect(tokens).toContainEqual({ type: "expr", value: "{button({})}" });
+    expect(tokens).toContainEqual({ type: "code-string", value: '"../slider.presentation.ts"' });
+    expect(tokens).toContainEqual({ type: "function", value: "button" });
+    expect(tokens).toContainEqual({ type: "punct", value: "{" });
+    expect(tokens.map((t) => t.value).join("")).toBe(source);
+  });
+
+  test("spin: spread, attribute and text expressions tokenize inside the braces, lossless", () => {
+    const source = '<div {...s.Root({ base: "x" })} show = {s.ready && !s.empty}>{s.label /* sr */}</div>';
+    const tokens = tokenizeCode(source, "spin");
+    expect(tokens).toContainEqual({ type: "punct", value: "..." });
+    expect(tokens).toContainEqual({ type: "function", value: "Root" });
+    expect(tokens).toContainEqual({ type: "property", value: "base" });
+    expect(tokens).toContainEqual({ type: "code-string", value: '"x"' });
+    expect(tokens).toContainEqual({ type: "attr", value: "show" });
+    expect(tokens).toContainEqual({ type: "operator", value: "&&" });
+    expect(tokens).toContainEqual({ type: "property", value: "ready" });
+    expect(tokens).toContainEqual({ type: "comment", value: "/* sr */" });
+    expect(tokens.map((t) => t.value).join("")).toBe(source);
+  });
+
+  test("spin: braces inside JavaScript comments do not end an expression", () => {
+    const source = '<div class={ui({/* } */ display: "grid" // }\n })}>{`a ${ /* } */ s.label } b`}</div>';
+    const tokens = tokenizeCode(source, "spin");
+    expect(tokens).toContainEqual({ type: "comment", value: "/* } */" });
+    expect(tokens).toContainEqual({ type: "comment", value: "// }" });
+    expect(tokens).toContainEqual({ type: "property", value: "display" });
+    expect(tokens).toContainEqual({ type: "property", value: "label" });
+    expect(tokens.map((token) => token.value).join("")).toBe(source);
+  });
+
+  test("ts: a template interpolation tokenizes as code, lossless", () => {
+    const source = "const x = `${ui({ width: 1 })} done`;";
+    const tokens = tokenizeCode(source, "ts");
+    expect(tokens).toContainEqual({ type: "code-string", value: "`" });
+    expect(tokens).toContainEqual({ type: "punct", value: "${" });
+    expect(tokens).toContainEqual({ type: "function", value: "ui" });
+    expect(tokens).toContainEqual({ type: "property", value: "width" });
+    expect(tokens).toContainEqual({ type: "number", value: "1" });
+    expect(tokens).toContainEqual({ type: "code-string", value: " done`" });
     expect(tokens.map((t) => t.value).join("")).toBe(source);
   });
 
@@ -60,4 +95,11 @@ describe("spin sources", () => {
     const source = 'import { slider } from "../slider.presentation.ts";\nimport { popover } from "../popover.controller-def.ts";\nimport { tokens } from "spin/tokens";';
     expect(rewriteExampleImports(source)).toBe('import { slider } from "@spinjs/components/slider";\nimport { popover } from "@spinjs/components/popover";\nimport { tokens } from "spin/tokens";');
   });
-});});
+
+  test("copied Cascade Select and Tags Input resolve by component ID", () => {
+    const source = `import { cascade } from "../cascade.presentation.ts";
+import { tags } from '../tags.presentation.ts';`;
+    expect(rewriteExampleImports(source)).toBe(`import { cascade } from "@spinjs/components/cascade-select";
+import { tags } from '@spinjs/components/tags-input';`);
+  });
+});

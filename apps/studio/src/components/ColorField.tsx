@@ -1,4 +1,4 @@
-import { createEffect, createSignal, Show } from "solid-js";
+import { createEffect, Show } from "solid-js";
 import { useSpinController } from "@spinjs/components/solid";
 import { colorPicker } from "@spinjs/components/color-picker";
 import { toHex } from "@spinjs/theme";
@@ -12,8 +12,7 @@ export function ColorField(props: {
   id?: string;
   label?: string;
 }) {
-  const [element, setElement] = createSignal<HTMLElement>();
-  const colorBinding = useSpinController(element, colorPicker);
+  const colorBinding = useSpinController(colorPicker);
   // The trigger is stable across document changes: the panel's hex input
   // is the machine's, and the props above own it, so no draft element is
   // needed to drop stale panel state. The hidden input follows the
@@ -29,7 +28,7 @@ export function ColorField(props: {
     return (
       <>
         <studio-color-picker
-          ref={(el: HTMLElement) => setElement(el)}
+          ref={colorBinding.ref}
           prop:value={props2.current}
           prop:format="hex"
           on:value-change-end={(event: CustomEvent<{ value: string }>) => {

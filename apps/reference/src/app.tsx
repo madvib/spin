@@ -1,32 +1,17 @@
 import { icon } from "spin/icons";
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import { cx, neg, rem, ui, vh } from "@spinjs/spinnaret/runtime";
-import { primitiveElements } from "@spinjs/primitives/catalog";
 import { tokens } from "spin/tokens";
 import { button } from "spin/primitives";
 import { RECIPE_SECTIONS } from "@spinjs/spinnaret/organization";
-import { createThemeState, Logo, Specimen, ThemePicker, type ThemeState, Web } from "@spinjs/kit";
+import { createThemeState, Logo, Specimen, ThemePicker, type CatalogEntry, type ThemeState, Web } from "@spinjs/kit";
 import { MontagePage } from "./montage.tsx";
-import { COMPONENT_ICONS, UNIFIED_COMPONENT_GROUPS } from "@spinjs/components";
-import { PRIMITIVES } from "./primitives.ts";
-import { componentRequirement, COMPONENTS } from "./components.ts";
+import { CATALOG, componentRequirement } from "./catalog.ts";
 import { MONTAGE_ROUTE } from "./routes.ts";
 import { themeDocuments, THEMES } from "./themes.ts";
 import { SECTION_COUNTS, UtilitiesLanding, UtilitiesPage } from "./utilities.tsx";
 
 import type { Accessor } from "solid-js";
-
-/**
- * The glyph each element wears, keyed by the element's name.
- *
- * The taxonomy lives with the elements it files, in the preset: the studio's
- * rail and the docs' gallery read the same one, so a row cannot be drawn
- * here with one glyph and drawn elsewhere with another.
- */
-const ICONS: Readonly<Record<string, string>> = {
-  ...Object.fromEntries(primitiveElements().map((element) => [element.name, element.icon])),
-  ...COMPONENT_ICONS,
-};
 
 /**
  * Rail/title glyphs, resolved through static icon() calls: the catalogs
@@ -68,6 +53,9 @@ const GLYPHS_SM: Readonly<Record<string, string>> = {
   "list-ordered": icon("list", { size: "sm" }),
   "list-tree": icon("folder", { size: "sm" }),
   "loader": icon("loader-circle", { size: "sm" }),
+  "eye-off": icon("eye-off", { size: "sm" }),
+  "scroll": icon("scroll-text", { size: "sm" }),
+  "text-cursor": icon("file-text", { size: "sm" }),
   "menu": icon("menu", { size: "sm" }),
   "message-circle": icon("message-square", { size: "sm" }),
   "message-circle-off": icon("message-square", { size: "sm" }),
@@ -130,6 +118,9 @@ const GLYPHS_MD: Readonly<Record<string, string>> = {
   "list-ordered": icon("list", { size: "md" }),
   "list-tree": icon("folder", { size: "md" }),
   "loader": icon("loader-circle", { size: "md" }),
+  "eye-off": icon("eye-off", { size: "md" }),
+  "scroll": icon("scroll-text", { size: "md" }),
+  "text-cursor": icon("file-text", { size: "md" }),
   "menu": icon("menu", { size: "md" }),
   "message-circle": icon("message-square", { size: "md" }),
   "message-circle-off": icon("message-square", { size: "md" }),
@@ -445,27 +436,26 @@ const SPECIMEN_MEASURE = ui({ maxWidth: tokens.breakpoint.md });
 const PROSE = ui({ maxWidth: tokens.breakpoint.md, color: tokens.color.text_muted });
 
 /**
- * Machines whose examples open floating panels: their specimens leave
- * overflow visible, or the panel is cut at the card's edge.
+ * The rail: full height, fixed measure, ruled from the page.
+ *
+ * Below the small breakpoint the rail stacks over the page instead of
+ * narrowing beside it: a fixed sidebar at a phone's width leaves the stage
+ * a sliver, so the rail becomes a bounded block (its list scrolls inside
+ * it) and the specimen gets the whole measure.
  */
-const OVERLAY_MACHINES: ReadonlySet<string> = new Set([
-  "cascade-select",
-  "color-picker",
-  "combobox",
-  "date-input",
-  "date-picker",
-  "floating-panel",
-  "hover-card",
-  "menu",
-  "mode-picker",
-  "navigation-menu",
-  "popover",
-  "select",
-  "tags-input",
-  "theme-picker",
-  "tooltip",
-]);
-
+const RAIL_NAV = ui({
+  position: { base: "relative", sm: "sticky" },
+  top: 0,
+  display: "flex",
+  height: { base: "auto", sm: vh(100) },
+  maxHeight: { base: vh(60), sm: vh(100) },
+  width: { base: "full", sm: rem(16) },
+  flexShrink: 0,
+  flexDirection: "column",
+  borderInlineEndWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+});
 /** The sticky header chrome: brand row, theme row, pulled to the rail's edges. */
 const APP_HEADER = ui({
   position: "sticky",
@@ -485,31 +475,19 @@ const APP_HEADER = ui({
   paddingBlock: tokens.spacing[2],
 });
 
-/** The rail itself: full height, fixed measure, ruled from the page. */
-const RAIL_NAV = ui({
-  position: "sticky",
-  top: 0,
-  display: "flex",
-  height: vh(100),
-  width: rem(16),
-  flexShrink: 0,
-  flexDirection: "column",
-  borderInlineEndWidth: tokens.border.width,
-  borderStyle: "solid",
-  borderColor: tokens.color.border,
-});
 
 /**
  * The three specimens the landing shows. Each is the example that shows the
  * most of the component at once — the variants, every part, the whole tone
  * set.
  */
-const FEATURED: readonly string[] = ["button", "badge", "alert"];
+const FEATURED: readonly CatalogEntry[] = ["button", "badge", "alert"].flatMap((id) => {
+  const entry = CATALOG.entryFor("primitive", id);
+  return entry === undefined ? [] : [entry];
+});
 
 function PrimitivePage(props: { id: string; onLoad?: string }) {
-  const fixture = createMemo(
-    () => PRIMITIVES.find((r) => r.id === props.id) ?? COMPONENTS.find((r) => r.id === props.id),
-  );
+  const fixture = createMemo(() => CATALOG.referenceEntryFor(props.id));
   return (
     <Show when={fixture()} fallback={<p class={ui({ textStyle: "body" })}>Not found</p>}>
       {(f) => (
@@ -524,13 +502,13 @@ function PrimitivePage(props: { id: string; onLoad?: string }) {
             })}
           >
             <div class={ui({ display: "flex", alignItems: "start", gap: tokens.spacing[2] })}>
-              <i class={cx(glyphFor(ICONS[f().id] ?? "cog", "sm"), TITLE_ICON)} />
+              <i class={cx(glyphFor(f().icon ?? "cog", "sm"), TITLE_ICON)} />
               <div>
                 <h2 class={ui({ textStyle: "title" })}>{f().title}</h2>
                 <div class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
                   {f().kind}
                 </div>
-                <Show when={f().id.startsWith("component-")}>
+                <Show when={f().kind === "machine"}>
                   <div
                     class={ui({
                       marginTop: tokens.spacing[1],
@@ -538,7 +516,7 @@ function PrimitivePage(props: { id: string; onLoad?: string }) {
                       color: tokens.color.text_muted,
                     })}
                   >
-                    {componentRequirement(f().id)}
+                    {componentRequirement(f())}
                   </div>
                 </Show>
               </div>
@@ -568,7 +546,7 @@ function PrimitivePage(props: { id: string; onLoad?: string }) {
                 html={e.html}
                 source={e.source}
                 onLoad={e.onLoad ?? f().onLoad ?? props.onLoad}
-                overlay={OVERLAY_MACHINES.has(f().id.replace(/^component-/, ""))}
+                overlay={f().overlay}
               />
             )}
           </For>
@@ -578,13 +556,9 @@ function PrimitivePage(props: { id: string; onLoad?: string }) {
   );
 }
 
-/** Every primitive and machine component, by id, for the index rows. */
-const PAGE_BY_ID: Record<string, (typeof PRIMITIVES)[number] | (typeof COMPONENTS)[number]> =
-  Object.fromEntries([...PRIMITIVES, ...COMPONENTS].map((p) => [p.id, p]));
-
 /** One specimen on the landing: a component, as a consumer writes it. */
-function FeaturedSpecimen(props: { id: string }) {
-  const page = PAGE_BY_ID[props.id];
+function FeaturedSpecimen(props: { entry: CatalogEntry }) {
+  const page = props.entry;
   return (
     <Show when={page}>
       <section
@@ -596,7 +570,7 @@ function FeaturedSpecimen(props: { id: string }) {
         })}
       >
         <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
-          <i class={cx(glyphFor(ICONS[props.id], "md"), ui({ color: tokens.color.text_muted }))} />
+          <i class={cx(glyphFor(page.icon, "md"), ui({ color: tokens.color.text_muted }))} />
           <h4 class={ui({ textStyle: "label" })}>{page.title}</h4>
         </div>
         <div class={SPECIMEN_PANEL}>
@@ -604,7 +578,7 @@ function FeaturedSpecimen(props: { id: string }) {
         </div>
         <button
           type="button"
-          onClick={() => (location.hash = `#/components/${props.id}`)}
+          onClick={() => (location.hash = `#${page.referenceHash}`)}
           class={QUIET_BUTTON}
         >
           <i class={icon("arrow-right")} />
@@ -622,12 +596,12 @@ function FeaturedSpecimen(props: { id: string }) {
  * component belongs, which is a decision the reference has no business making
  * on a reader's behalf.
  */
-function IndexRow(props: { id: string }) {
-  const page = PAGE_BY_ID[props.id];
+function IndexRow(props: { entry: CatalogEntry }) {
+  const page = props.entry;
   return (
     <button
       type="button"
-      onClick={() => (location.hash = `#/components/${props.id}`)}
+      onClick={() => (location.hash = `#${page.referenceHash}`)}
       class={cx(
         button({ tone: "secondary", size: "sm" }),
         ui({
@@ -641,7 +615,7 @@ function IndexRow(props: { id: string }) {
       )}
     >
       <i
-        class={cx(glyphFor(ICONS[props.id], "md"), ui({ flexShrink: 0, color: tokens.color.text_muted }))}
+        class={cx(glyphFor(page.icon, "md"), ui({ flexShrink: 0, color: tokens.color.text_muted }))}
       />
       <span
         class={ui({
@@ -672,7 +646,7 @@ function IndexRow(props: { id: string }) {
  */
 function LandingPage() {
   const components = createMemo(() =>
-    [...PRIMITIVES, ...COMPONENTS].sort((a, b) => a.title.localeCompare(b.title)),
+    [...CATALOG.entries].sort((a, b) => a.title.localeCompare(b.title)),
   );
   return (
     <>
@@ -689,7 +663,7 @@ function LandingPage() {
           <h2 class={ui({ textStyle: "title" })}>Primitives</h2>
         </div>
         <div class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
-          spin reference · {PRIMITIVES.length + COMPONENTS.length} components
+          spin reference · {CATALOG.entries.length} components
         </div>
         <p class={PROSE}>
           A verification layer and primitives for agent-authored UI. The tag is the component and
@@ -701,7 +675,7 @@ function LandingPage() {
       <section class={ui({ marginBottom: tokens.spacing[8] })}>
         <h3 class={SUBHEAD}>Specimens</h3>
         <p class={PROSE}>
-          Three of the {PRIMITIVES.length}, rendered from the markup a consumer writes — no wrapper,
+          Three of the {CATALOG.primitives.length}, rendered from the markup a consumer writes — no wrapper,
           no adapter, the rules beside the rule they came from.
         </p>
         <div
@@ -711,7 +685,7 @@ function LandingPage() {
             gap: tokens.spacing[4],
           })}
         >
-          <For each={FEATURED}>{(id) => <FeaturedSpecimen id={id} />}</For>
+          <For each={FEATURED}>{(entry) => <FeaturedSpecimen entry={entry} />}</For>
         </div>
       </section>
 
@@ -727,7 +701,7 @@ function LandingPage() {
             gap: tokens.spacing[2],
           })}
         >
-          <For each={components()}>{(page) => <IndexRow id={page.id} />}</For>
+          <For each={components()}>{(entry) => <IndexRow entry={entry} />}</For>
         </div>
       </section>
     </>
@@ -817,8 +791,8 @@ function Rail(props: {
   const montage = () => props.route().startsWith(MONTAGE_ROUTE);
 
   const components = createMemo(() =>
-    [...PRIMITIVES, ...COMPONENTS]
-      .filter((page) => page.title.toLowerCase().includes(needle()))
+    [...CATALOG.entries]
+      .filter((entry) => entry.title.toLowerCase().includes(needle()))
       .sort((a, b) => a.title.localeCompare(b.title)),
   );
 
@@ -827,9 +801,9 @@ function Rail(props: {
   );
 
   const shown = () => (utilities() ? sections().length : components().length);
-  const total = () => (utilities() ? RECIPE_SECTIONS.length : PRIMITIVES.length + COMPONENTS.length);
+  const total = () => (utilities() ? RECIPE_SECTIONS.length : CATALOG.entries.length);
 
-  const byId = createMemo(() => new Map(components().map((page) => [page.id, page])));
+  const visible = createMemo(() => new Set(components().map((entry) => entry.key)));
 
   /**
    * The groups. The primitives side is grouped by what a reader came for —
@@ -854,23 +828,18 @@ function Rail(props: {
           // and rows would be links to pages specimens do not have.
           rows: [],
         }))
-      : UNIFIED_COMPONENT_GROUPS.map((group) => ({
+      : CATALOG.groups.map((group) => ({
           label: group.label,
-          rows: group.members
-            .filter((member) => {
-              const isMachine = member.startsWith("component-");
-              const kind = isMachine ? "machine" : "primitive";
-              if (kindFilter() !== "all" && kind !== kindFilter()) return false;
-              return byId().get(member) !== undefined;
-            })
-            .map((member) => {
-              const page = byId().get(member)!;
-              return {
-                id: page.id,
-                title: page.title,
-                icon: ICONS[page.id] ?? ICONS[page.id.replace(/^component-/, "")],
-              };
-            }),
+          rows: group.entries
+            .filter(
+              (entry) =>
+                (kindFilter() === "all" || entry.kind === kindFilter()) && visible().has(entry.key),
+            )
+            .map((entry) => ({
+              id: entry.referenceHash.slice("/components/".length),
+              title: entry.title,
+              icon: entry.icon,
+            })),
         })).filter((group) => group.rows.length > 0),
   );
 
@@ -1122,13 +1091,21 @@ export default function App() {
         min-content — which, with one unbreakable line of markup anywhere
         below, was the whole page width. The specimen's pre wraps now, but
         the column that holds it has to be ALLOWED to shrink. */}
-      <div class={ui({ display: "flex", minWidth: 0, flex: 1, alignItems: "start" })}>
+      <div
+        class={ui({
+          display: "flex",
+          flexDirection: { base: "column", sm: "row" },
+          minWidth: 0,
+          flex: 1,
+          alignItems: "start",
+        })}
+      >
         <Rail route={route} query={query} setQuery={setQuery} state={state} />
         <main
           class={ui({
             minWidth: 0,
             flex: 1,
-            padding: tokens.spacing[8],
+            padding: { base: tokens.spacing[4], sm: tokens.spacing[8] },
             paddingBottom: tokens.spacing[16],
           })}
         >

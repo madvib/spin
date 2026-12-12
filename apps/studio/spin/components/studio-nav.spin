@@ -4,7 +4,7 @@ import { icon } from "spin/icons";
 import { tokens } from "@spinjs/theme/tokens";
 import { menu } from "@spinjs/components/menu";
 
-const s = menu({});
+export const s = menu({});
 </script>
 
 <div class="relative min-w-0 shrink">

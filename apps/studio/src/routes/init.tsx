@@ -258,22 +258,30 @@ export default function InitPage() {
                   })}
                 >
                   <span
-                    class={ui({
-                      display: "grid",
-                      height: tokens.spacing[8],
-                      width: tokens.spacing[8],
-                      flexShrink: 0,
-                      placeItems: "center",
-                      borderRadius: tokens.radius.full,
-                      borderWidth: tokens.border.width_2,
-                      borderStyle: "solid",
-                      borderColor: tokens.color.border,
-                      textStyle: "body-emphasized",
-                    })}
-                    classList={{
-                      "border-primary bg-primary text-on-primary": index() <= step(),
-                      "border bg-surface-raised text-muted": index() > step(),
-                    }}
+                    class={cx(
+                      ui({
+                        display: "grid",
+                        height: tokens.spacing[8],
+                        width: tokens.spacing[8],
+                        flexShrink: 0,
+                        placeItems: "center",
+                        borderRadius: tokens.radius.full,
+                        borderWidth: tokens.border.width_2,
+                        borderStyle: "solid",
+                        borderColor: tokens.color.border,
+                        textStyle: "body-emphasized",
+                      }),
+                      index() <= step()
+                        ? ui({
+                            borderColor: tokens.color.primary,
+                            backgroundColor: tokens.color.primary,
+                            color: tokens.color.on_primary,
+                          })
+                        : ui({
+                            backgroundColor: tokens.color.surface_raised,
+                            color: tokens.color.text_muted,
+                          }),
+                    )}
                     aria-current={index() === step() ? "step" : undefined}
                   >
                     {index() + 1}
@@ -522,10 +530,10 @@ function LanguageScreen(props: {
                   padding: tokens.spacing[3],
                   textAlign: "left",
                 }),
+                props.language === entry.name
+                  ? ui({ borderColor: tokens.color.primary })
+                  : undefined,
               )}
-              classList={{
-                "border-primary": props.language === entry.name,
-              }}
               aria-pressed={props.language === entry.name}
               onClick={() => props.onPick(entry.name)}
             >
@@ -633,8 +641,12 @@ function ColorScreen(props: {
               {(choice) => (
                 <button
                   type="button"
-                  class={button({ tone: "secondary", size: "sm" })}
-                  classList={{ "border-primary": props.modes === choice }}
+                  class={cx(
+                    button({ tone: "secondary", size: "sm" }),
+                    props.modes === choice
+                      ? ui({ borderColor: tokens.color.primary })
+                      : undefined,
+                  )}
                   aria-pressed={props.modes === choice}
                   onClick={() => props.onModes(choice)}
                 >
@@ -730,8 +742,10 @@ function TypeScreen(props: {
                   padding: tokens.spacing[3],
                   textAlign: "left",
                 }),
+                props.suggestion === entry.language
+                  ? ui({ borderColor: tokens.color.primary })
+                  : undefined,
               )}
-              classList={{ "border-primary": props.suggestion === entry.language }}
               aria-pressed={props.suggestion === entry.language}
               onClick={() => {
                 props.onSuggestion(entry.language);
@@ -926,8 +940,12 @@ function TypeScreen(props: {
               {(collection) => (
                 <button
                   type="button"
-                  class={button({ tone: "secondary", size: "sm" })}
-                  classList={{ "border-primary": props.icons === collection.prefix }}
+                  class={cx(
+                    button({ tone: "secondary", size: "sm" }),
+                    props.icons === collection.prefix
+                      ? ui({ borderColor: tokens.color.primary })
+                      : undefined,
+                  )}
                   aria-pressed={props.icons === collection.prefix}
                   onClick={() => props.onIcons(collection.prefix)}
                 >
@@ -945,8 +963,12 @@ function TypeScreen(props: {
               {(choice) => (
                 <button
                   type="button"
-                  class={button({ tone: "secondary", size: "sm" })}
-                  classList={{ "border-primary": props.stroke === choice }}
+                  class={cx(
+                    button({ tone: "secondary", size: "sm" }),
+                    props.stroke === choice
+                      ? ui({ borderColor: tokens.color.primary })
+                      : undefined,
+                  )}
                   aria-pressed={props.stroke === choice}
                   onClick={() => props.onStroke(choice)}
                 >

@@ -1,12 +1,14 @@
 /** The component library's navigation, shared by the gallery and the workbench. */
 
 import { icon } from "spin/icons";
-import { createEffect, createMemo, createSignal, For, Match, Show, Switch } from "solid-js";
+import { createMemo, createSignal, For, Match, Show, Switch } from "solid-js";
 import type { JSX } from "solid-js";
-import { A, useLocation } from "@solidjs/router";
+import { A, useLocation, useSearchParams } from "@solidjs/router";
 import { COMPONENT_ICONS } from "@spinjs/components";
 import { primitiveElements } from "@spinjs/primitives/catalog";
 import {
+  componentHref,
+  componentScope,
   displayComponentName,
   unifiedComponentGroups,
   type RpcComponent,
@@ -89,7 +91,7 @@ function routePath(pathname: string): string {
   return pathname.slice(base.length) || "/";
 }
 
-function parseKind(search: string): "all" | "css" | "spin" {
+export function componentKind(search: string): "all" | "css" | "spin" {
   const kind = new URLSearchParams(search).get("kind");
   if (kind === "css" || kind === "primitive") return "css";
   if (kind === "spin" || kind === "machine") return "spin";
@@ -99,26 +101,20 @@ function parseKind(search: string): "all" | "css" | "spin" {
 /** Navigator for `WorkbenchShell.left`: filter, count, and the taxonomy list. */
 export function ComponentNav() {
   const location = useLocation();
+  const [, setParams] = useSearchParams();
   const [query, setQuery] = createSignal("");
-  const [kindFilter, setKindFilter] = createSignal<"all" | "css" | "spin">(
-    parseKind(location.search),
-  );
-  createEffect(() => setKindFilter(parseKind(location.search)));
-
-  const pickKind = (kind: "all" | "css" | "spin"): void => {
-    setKindFilter(kind);
-    const url = new URL(window.location.href);
-    if (kind === "all") url.searchParams.delete("kind");
-    else url.searchParams.set("kind", kind);
-    window.history.replaceState(null, "", url);
-  };
+  const scope = () => componentScope(location.search);
+  const inventory = () => library(scope());
+  const kindFilter = () => componentKind(location.search);
+  const pickKind = (kind: "all" | "css" | "spin"): void =>
+    setParams({ kind: kind === "all" ? undefined : kind }, { replace: true });
 
   const needle = () => query().trim().toLowerCase();
-  const total = () => library()?.length ?? 0;
+  const total = () => inventory()?.length ?? 0;
   const shown = () => {
     const asked = needle();
     const kind = kindFilter();
-    return (library() ?? []).filter(
+    return (inventory() ?? []).filter(
       (component) =>
         (kind === "all" || component.kind === kind) &&
         (asked === "" ||
@@ -127,11 +123,12 @@ export function ComponentNav() {
     );
   };
   const groups = createMemo(() =>
-    unifiedComponentGroups(library() ?? [], kindFilter(), query(), ICONS),
+    unifiedComponentGroups(inventory() ?? [], kindFilter(), query(), ICONS),
   );
   const byName = createMemo(
-    () => new Map((library() ?? []).map((component) => [component.name, component] as const)),
+    () => new Map((inventory() ?? []).map((component) => [component.name, component] as const)),
   );
+  const disconnected = () => library("library")?.[0]?.disconnected === true;
   const indicator = (name: string): string => {
     const component: RpcComponent | undefined = byName().get(name);
     if (component === undefined) return "css";
@@ -216,6 +213,22 @@ export function ComponentNav() {
             : `${shown().length} of ${total()}`}
         </span>
       </div>
+      <Show when={disconnected()} fallback={
+        <nav aria-label="Component inventory" class={ui({ display: "flex", gap: tokens.spacing[1] })}>
+          <A href={componentHref(undefined, "project")}
+            class={scope() === "project" ? NAV_LINK_CURRENT : NAV_LINK_BASE}
+            aria-current={scope() === "project" ? "page" : undefined}
+          >Installed</A>
+          <A href={componentHref(undefined, "library")}
+            class={scope() === "library" ? NAV_LINK_CURRENT : NAV_LINK_BASE}
+            aria-current={scope() === "library" ? "page" : undefined}
+          >Browse library</A>
+        </nav>
+      }>
+        <p class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
+          Curated demo — no live project build stands behind these specimens.
+        </p>
+      </Show>
       <Switch
         fallback={
           <Show
@@ -245,7 +258,7 @@ export function ComponentNav() {
                         {(row) => (
                           <li>
                             <A
-                              href={`/components/${encodeURIComponent(row.name)}`}
+                              href={componentHref(row.name, scope())}
                               class={
                                 routePath(location.pathname) ===
                                   `/components/${encodeURIComponent(row.name)}` ||
@@ -293,12 +306,12 @@ export function ComponentNav() {
           </Show>
         }
       >
-        <Match when={library() === undefined}>
+        <Match when={inventory() === undefined}>
           <p class={ui({ color: tokens.color.text_muted })}>loading…</p>
         </Match>
-        <Match when={(library() ?? []).length === 0}>
+        <Match when={inventory()?.length === 0}>
           <p class={ui({ color: tokens.color.text_muted })}>
-            No components. Is the daemon running?
+            {scope() === "project" ? "No components adopted by this project." : "No library components available."}
           </p>
         </Match>
       </Switch>

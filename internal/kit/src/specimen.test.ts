@@ -55,15 +55,26 @@ test("the HTML tokenizer keeps .spin expressions verbatim", () => {
   ].join("\n");
   const tokens = tokenizeHtml(sfc);
   deepStrictEqual(tokens.map((token) => token.value).join(""), sfc);
-  deepStrictEqual(
-    tokens.filter((token) => token.type === "expr").map((token) => token.value),
-    [
-      "{...ctl.Root()}",
-      `{ctl.active() ? "on" : "off"}`,
-      "{ctl.label()}",
-      "{items.map((item) => ({ id: item.id }))}",
-    ],
-  );
+  // Each expression's interior keeps its own roles: spread and braces are
+  // punctuation, calls are functions, strings stay strings, the script
+  // body is TS and the style body is CSS.
+  const kinds = tokens.map((token) => `${token.type}:${token.value}`);
+  for (const expected of [
+    "punct:...",
+    "function:Root",
+    "function:active",
+    'code-string:"on"',
+    'code-string:"off"',
+    "function:label",
+    "function:map",
+    "operator:=>",
+    "property:id",
+    'code-string:"{not markup}"',
+    "keyword:const",
+    "property:color",
+  ]) {
+    deepStrictEqual(kinds.includes(expected), true, `missing ${expected}`);
+  }
 });
 
 test("the code tokenizer preserves every character of TS and JSON", () => {

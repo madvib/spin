@@ -4,7 +4,7 @@ import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { combobox } from "@spinjs/components/combobox";
 
-const s = combobox({
+export const s = combobox({
   placeholder: "Search Brand, Tokens, Components, Diagnostics…",
 });
 </script>

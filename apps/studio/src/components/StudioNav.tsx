@@ -294,8 +294,7 @@ function OwnedRouteCard(props: { card: OwnedCard; onFollow: () => void }) {
 
 export default function StudioNav() {
   const location = useLocation();
-  const [el, setEl] = createSignal<HTMLElement>();
-  const menuBinding = useSpinController(el, menu);
+  const menuBinding = useSpinController(menu);
   const [openCrumb, setOpenCrumb] = createSignal<"area" | "section" | null>(null);
   createEffect(() => {
     void location.pathname;
@@ -510,7 +509,7 @@ export default function StudioNav() {
           }, HOVER_CLOSE_MS);
         }}
       >
-        <studio-nav ref={setEl} class={ui({ minWidth: 0, maxWidth: "full" })}>
+        <studio-nav ref={menuBinding.ref} class={ui({ minWidth: 0, maxWidth: "full" })}>
           <span
             slot="title"
             class={ui({

@@ -4,7 +4,7 @@ import { tokens } from "@spinjs/theme/tokens";
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { combobox } from "@spinjs/components/combobox";
 
-const s = combobox({});
+export const s = combobox({});
 </script>
 
 <div {...s.Root({ base: ui({ position: "relative", width: "full" }) })}>

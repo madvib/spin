@@ -192,16 +192,22 @@ createEffect(() => {
  * The side list and the component page both need it, and a resource per
  * caller would fetch the payload twice for one page load.
  */
-const [libraryData, { refetch: refetchLibraryResource }] = createResource(listPrimitives);
+const [libraryData, { refetch: refetchLibraryResource }] = createResource(() =>
+  listPrimitives(),
+);
+const [projectComponents, { refetch: refetchProjectComponentsResource }] = createResource(() =>
+  listPrimitives("project"),
+);
 
-/** Every component the API knows, or `undefined` before it answers. A
- * background refetch keeps the resolved list on screen. */
-export function library(): readonly RpcComponent[] | undefined {
-  return libraryData.state === "refreshing" ? libraryData.latest : libraryData();
+export function library(scope: "library" | "project" = "project"): readonly RpcComponent[] | undefined {
+  const stock = libraryData.state === "refreshing" ? libraryData.latest : libraryData();
+  if (scope === "library" || stock?.[0]?.disconnected === true) return stock;
+  return projectComponents.state === "refreshing" ? projectComponents.latest : projectComponents();
 }
 
 export function refetchLibrary(): void {
   refetchLibraryResource();
+  refetchProjectComponentsResource();
 }
 
 /** The editor text per theme, seeded from disk on first read. */

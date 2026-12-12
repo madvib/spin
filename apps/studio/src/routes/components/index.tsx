@@ -1,15 +1,15 @@
 /** The component gallery: every primitive and machine, grouped by purpose. */
 
-import { createEffect, createMemo, createSignal, For, Match, Switch } from "solid-js";
+import { createMemo, For, Match, Switch } from "solid-js";
 import { A, useLocation } from "@solidjs/router";
 import { COMPONENT_ICONS } from "@spinjs/components";
 import { primitiveElements } from "@spinjs/primitives/catalog";
-import { displayComponentName, unifiedComponentGroups } from "../../lib/primitives.ts";
+import { componentHref, componentScope, displayComponentName, unifiedComponentGroups } from "../../lib/primitives.ts";
 import { library } from "../../lib/store.ts";
 import { Marker } from "../../components/Concern.tsx";
 import { WorkbenchShell } from "../../components/WorkbenchShell.tsx";
-import { ComponentNav } from "../components.tsx";
-import { ui } from "@spinjs/spinnaret/runtime";
+import { componentKind, ComponentNav } from "../components.tsx";
+import { cx, em, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 
 const ICONS: Readonly<Record<string, string>> = Object.fromEntries([
@@ -17,42 +17,14 @@ const ICONS: Readonly<Record<string, string>> = Object.fromEntries([
   ...Object.entries(COMPONENT_ICONS).map(([name, icon]) => [`component-${name}`, icon] as const),
 ]);
 
-const FILTERS: ReadonlyArray<{
-  readonly value: "all" | "css" | "spin";
-  readonly label: string;
-}> = [
-  { value: "all", label: "All" },
-  { value: "css", label: "CSS Primitives" },
-  { value: "spin", label: ".spin Components" },
-];
-
-const PILL =
-  "bare inline-flex h-7 items-center rounded-full px-3 type-caption text-muted transition-colors hover:bg-surface aria-pressed:bg-surface-sunken aria-pressed:text-primary";
-
-function parseKind(search: string): "all" | "css" | "spin" {
-  const kind = new URLSearchParams(search).get("kind");
-  if (kind === "css" || kind === "primitive") return "css";
-  if (kind === "spin" || kind === "machine") return "spin";
-  return "all";
-}
-
 export default function ComponentsIndex() {
   const location = useLocation();
-  const [kind, setKind] = createSignal<"all" | "css" | "spin">(parseKind(location.search));
-  createEffect(() => setKind(parseKind(location.search)));
-
-  const pickKind = (next: "all" | "css" | "spin"): void => {
-    setKind(next);
-    const url = new URL(window.location.href);
-    if (next === "all") url.searchParams.delete("kind");
-    else url.searchParams.set("kind", next);
-    window.history.replaceState(null, "", url);
-  };
-
+  const scope = () => componentScope(location.search);
+  const inventory = () => library(scope());
   const groups = createMemo(() => {
-    const all = library() ?? [];
+    const all = inventory() ?? [];
     const byName = new Map(all.map((component) => [component.name, component] as const));
-    return unifiedComponentGroups(all, kind(), "", ICONS).map((group) => ({
+    return unifiedComponentGroups(all, componentKind(location.search), "", ICONS).map((group) => ({
       label: group.label,
       rows: group.rows.map((row) => ({
         ...row,
@@ -74,33 +46,13 @@ export default function ComponentsIndex() {
         <header class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
           <h1 class={ui({ textStyle: "display" })}>Components</h1>
           <p class={ui({ maxWidth: tokens.breakpoint.md, color: tokens.color.text_muted })}>
-            Every CSS primitive and .spin component in the library. Pick one to inspect its
-            variants, specimens, and tokens.
+            {inventory()?.[0]?.disconnected === true
+              ? "Curated demo specimens."
+              : scope() === "project"
+                ? "Primitives and .spin components adopted or authored by this design system."
+                : "Shipped primitives and .spin recipes available to adopt."}
           </p>
         </header>
-        <div
-          class={ui({
-            display: "flex",
-            alignItems: "center",
-            gap: tokens.spacing[2],
-            flexWrap: "wrap",
-          })}
-          role="group"
-          aria-label="Component kind"
-        >
-          <For each={FILTERS}>
-            {(filter) => (
-              <button
-                type="button"
-                class={PILL}
-                aria-pressed={kind() === filter.value}
-                onClick={() => pickKind(filter.value)}
-              >
-                {filter.label}
-              </button>
-            )}
-          </For>
-        </div>
         <Switch
           fallback={
             <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[8] })}>
@@ -126,7 +78,7 @@ export default function ComponentsIndex() {
                       <For each={group.rows}>
                         {(row) => (
                           <A
-                            href={`/components/${encodeURIComponent(row.name)}`}
+                            href={componentHref(row.name, scope())}
                             class={ui({
                               display: "flex",
                               flexDirection: "column",
@@ -149,7 +101,16 @@ export default function ComponentsIndex() {
                               })}
                             >
                               <i
-                                class={`${row.icon} icon-md shrink-0 text-primary`}
+                                class={cx(
+                                  row.icon,
+                                  ui({
+                                    display: "inline-block",
+                                    verticalAlign: em(-0.125),
+                                    fontSize: tokens.icon.md,
+                                    flexShrink: 0,
+                                    color: tokens.color.primary,
+                                  }),
+                                )}
                                 aria-hidden="true"
                               />
                               <strong class={ui({ textTransform: "capitalize" })}>
@@ -188,11 +149,13 @@ export default function ComponentsIndex() {
             </div>
           }
         >
-          <Match when={library() === undefined}>
+          <Match when={inventory() === undefined}>
             <p class={ui({ color: tokens.color.text_muted })}>loading…</p>
           </Match>
-          <Match when={(library() ?? []).length === 0}>
-            <p class={ui({ color: tokens.color.text_muted })}>No components. Is the API running?</p>
+          <Match when={inventory()?.length === 0}>
+            <p class={ui({ color: tokens.color.text_muted })}>
+              {scope() === "project" ? "No components adopted by this project." : "No library components available."}
+            </p>
           </Match>
         </Switch>
       </div>

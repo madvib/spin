@@ -124,8 +124,10 @@ export function GenerateTheme(props: { onDone: () => void; onCancel: () => void 
                     padding: tokens.spacing[2],
                     textAlign: "left",
                   }),
+                  role() === r
+                    ? ui({ borderColor: tokens.color.primary, borderWidth: tokens.border.width_2 })
+                    : undefined,
                 )}
-                classList={{ "border-primary border-2": role() === r }}
                 aria-pressed={role() === r}
                 onClick={() => setRole(r)}
               >
@@ -214,22 +216,30 @@ export function GenerateTheme(props: { onDone: () => void; onCancel: () => void 
                 })}
               >
                 <span
-                  class={ui({
-                    display: "grid",
-                    height: tokens.spacing[8],
-                    width: tokens.spacing[8],
-                    flexShrink: 0,
-                    placeItems: "center",
-                    borderRadius: tokens.radius.full,
-                    borderWidth: tokens.border.width_2,
-                    borderStyle: "solid",
-                    borderColor: tokens.color.border,
-                    textStyle: "body-emphasized",
-                  })}
-                  classList={{
-                    "border-primary bg-primary text-on-primary": index() <= step(),
-                    "border bg-surface-raised text-muted": index() > step(),
-                  }}
+                  class={cx(
+                    ui({
+                      display: "grid",
+                      height: tokens.spacing[8],
+                      width: tokens.spacing[8],
+                      flexShrink: 0,
+                      placeItems: "center",
+                      borderRadius: tokens.radius.full,
+                      borderWidth: tokens.border.width_2,
+                      borderStyle: "solid",
+                      borderColor: tokens.color.border,
+                      textStyle: "body-emphasized",
+                    }),
+                    index() <= step()
+                      ? ui({
+                          borderColor: tokens.color.primary,
+                          backgroundColor: tokens.color.primary,
+                          color: tokens.color.on_primary,
+                        })
+                      : ui({
+                          backgroundColor: tokens.color.surface_raised,
+                          color: tokens.color.text_muted,
+                        }),
+                  )}
                   aria-current={index() === step() ? "step" : undefined}
                 >
                   {index() + 1}
@@ -270,8 +280,13 @@ export function GenerateTheme(props: { onDone: () => void; onCancel: () => void 
                         padding: tokens.spacing[1],
                         textAlign: "left",
                       }),
+                      sourceName() === theme.name
+                        ? ui({
+                            borderColor: tokens.color.primary,
+                            borderWidth: tokens.border.width_2,
+                          })
+                        : undefined,
                     )}
-                    classList={{ "border-primary border-2": sourceName() === theme.name }}
                     aria-pressed={sourceName() === theme.name}
                     onClick={() => setSourceName(theme.name)}
                   >

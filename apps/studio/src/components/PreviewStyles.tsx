@@ -107,9 +107,11 @@ export default function PreviewStyles() {
   return (
     <Show when={failure()}>
       {(message) => (
-        <alert role="alert" class={alert({ tone: "danger" })}>
-          This theme does not build: {message()}
-        </alert>
+        <div role="alert" class={alert({ tone: "danger" }).root}>
+          <div class={alert({}).body}>
+            <p class={alert({}).description}>This theme does not build: {message()}</p>
+          </div>
+        </div>
       )}
     </Show>
   );

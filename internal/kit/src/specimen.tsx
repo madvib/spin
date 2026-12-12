@@ -3,10 +3,9 @@
  * it, and the copy control for the markup.
  */
 import { icon } from "spin/icons";
-import { createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import {
-  CODE_INK,
   type CodeToken,
   type CodeTokenType,
   formatExampleHtml,
@@ -19,7 +18,6 @@ import { tokens } from "spin/tokens";
 
 export {
   rewriteExampleImports,
-  CODE_INK,
   type CodeToken,
   type CodeTokenType,
   formatExampleHtml,
@@ -29,6 +27,35 @@ export {
 
 /** The word the copy control carries after it has copied. */
 const COPIED_MS = 1200;
+
+const CODE_PRIMARY = ui({ color: tokens.color.primary });
+const CODE_LINK = ui({ color: tokens.color.link });
+const CODE_SUCCESS = ui({ color: tokens.color.semantic.success });
+const CODE_MUTED = ui({ color: tokens.color.text_muted });
+const CODE_ACCENT = ui({ color: tokens.color.accent });
+
+export const CODE_INK: Readonly<Record<CodeTokenType, string>> = {
+  tag: CODE_PRIMARY,
+  "tag-name": CODE_PRIMARY,
+  attr: CODE_LINK,
+  string: CODE_SUCCESS,
+  comment: CODE_MUTED,
+  punct: CODE_MUTED,
+  text: CODE_MUTED,
+  expr: CODE_LINK,
+  keyword: CODE_PRIMARY,
+  "code-string": CODE_SUCCESS,
+  number: CODE_LINK,
+  boolean: CODE_LINK,
+  // Calls take the accent: in themes where primary and link are the same
+  // blue (Material's indigos), a call still reads apart from tags, attrs
+  // and keywords, which keep primary/link.
+  function: CODE_ACCENT,
+  type: CODE_LINK,
+  property: CODE_MUTED,
+  operator: CODE_MUTED,
+  plain: CODE_MUTED,
+};
 
 const CODE_PRE = ui({
   maxHeight: rem(22),
@@ -70,6 +97,8 @@ export interface SpecimenProps {
   readonly source?: string;
   /** Runs against the row after it mounts, for property-driven examples. */
   readonly onLoad?: string;
+  /** A standalone compiled sheet; the parent app's component rules must not cascade into it. */
+  readonly isolatedCss?: string;
   /** The view the row opens on. */
   readonly initial?: "component" | "code";
   /** A rendered tree instead of the HTML, for a component-built preview. */
@@ -93,15 +122,25 @@ export interface SpecimenProps {
 function StageHost(props: {
   readonly html: string;
   readonly onLoad?: string;
+  readonly isolatedCss?: string;
   readonly class?: string;
   readonly style?: JSX.CSSProperties;
   readonly stagePreview?: boolean;
 }): JSX.Element {
   let host!: HTMLDivElement;
   onMount(() => {
+    let root: HTMLElement | ShadowRoot = host;
+    if (props.isolatedCss !== undefined) {
+      root = host.attachShadow({ mode: "open" });
+      root.innerHTML = props.html;
+      const css = host.ownerDocument.createElement("style");
+      css.dataset.spinCompiledSpecimen = "";
+      css.textContent = props.isolatedCss;
+      root.prepend(css);
+    }
     const script = props.onLoad;
     if (script === undefined) return;
-    const scopedDocument = new Proxy(host, {
+    const scopedDocument = new Proxy(root, {
       get(target, key) {
         const hasOwn = key in target;
         const receiver = hasOwn ? target : document;
@@ -117,7 +156,7 @@ function StageHost(props: {
       class={props.class}
       style={props.style}
       data-spin-preview={props.stagePreview === true ? "" : undefined}
-      innerHTML={props.html}
+      innerHTML={props.isolatedCss === undefined ? props.html : undefined}
     />
   );
 }
@@ -132,14 +171,14 @@ export function Specimen(props: SpecimenProps): JSX.Element {
   let timer: number | undefined;
   onCleanup(() => clearTimeout(timer));
 
-  const formatted = createMemo(() =>
-    rewriteExampleImports(formatExampleHtml(props.source ?? props.html)),
-  );
-  const codeTokens = createMemo(() => tokenizeHtml(formatted()));
+  const showCode = () => props.source !== undefined && view() === "code";
+  const format = (source: string) => rewriteExampleImports(formatExampleHtml(source));
 
   const copy = async () => {
+    const source = props.source;
+    if (source === undefined) return;
     try {
-      await navigator.clipboard.writeText(formatted());
+      await navigator.clipboard.writeText(format(source));
     } catch {
       return;
     }
@@ -181,6 +220,7 @@ export function Specimen(props: SpecimenProps): JSX.Element {
         <span class={ui({ textStyle: "label" })}>{props.name}</span>
         <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
           {props.actions}
+          <Show when={props.source !== undefined}>
           <div
             class={ui({
               display: "inline-flex",
@@ -213,7 +253,7 @@ export function Specimen(props: SpecimenProps): JSX.Element {
                   transitionProperty: "colors",
                 }),
                 view() === "component"
-                  ? ui({ backgroundColor: tokens.color.primary, color: tokens.color.on_primary })
+                  ? ui({ backgroundColor: tokens.color.selected, color: tokens.color.on_selected })
                   : ui({
                       color: tokens.color.text_muted,
                       states: { hover: { backgroundColor: tokens.color.surface_raised } },
@@ -238,7 +278,7 @@ export function Specimen(props: SpecimenProps): JSX.Element {
                   transitionProperty: "colors",
                 }),
                 view() === "code"
-                  ? ui({ backgroundColor: tokens.color.primary, color: tokens.color.on_primary })
+                  ? ui({ backgroundColor: tokens.color.selected, color: tokens.color.on_selected })
                   : ui({
                       color: tokens.color.text_muted,
                       states: { hover: { backgroundColor: tokens.color.surface_raised } },
@@ -271,15 +311,18 @@ export function Specimen(props: SpecimenProps): JSX.Element {
           >
             <i
               class={
-                copied() ? cx(icon("check", { size: "sm" }), "text-semantic-success") : icon("copy", { size: "sm" })
+                copied()
+                  ? cx(icon("check", { size: "sm" }), CODE_SUCCESS)
+                  : icon("copy", { size: "sm" })
               }
               aria-hidden="true"
             />
             <span>{copied() ? "Copied" : "Copy"}</span>
           </button>
+          </Show>
         </div>
       </div>
-      <Show when={view() === "component"}>
+      <Show when={!showCode()}>
         <div
           class={cx(
             props.overlay === true ? SPECIMEN_PANEL_OVERLAY : SPECIMEN_PANEL,
@@ -292,6 +335,7 @@ export function Specimen(props: SpecimenProps): JSX.Element {
               <StageHost
                 html={props.html}
                 onLoad={props.onLoad}
+                isolatedCss={props.isolatedCss}
                 class={cx(
                   ui({
                     marginInline: "auto",
@@ -313,16 +357,18 @@ export function Specimen(props: SpecimenProps): JSX.Element {
           </Show>
         </div>
       </Show>
-      <Show when={view() === "code"}>
-        <div class={cx(ui({ position: "relative" }), props.panelClass ?? "")}>
-          <pre class={cx(CODE_PRE, props.codeClass ?? "")}>
-            <code>
-              <For each={codeTokens()}>
-                {(token) => <span class={CODE_INK[token.type]}>{token.value}</span>}
-              </For>
-            </code>
-          </pre>
-        </div>
+      <Show when={showCode() ? props.source : undefined}>
+        {(source) => (
+          <div class={cx(ui({ position: "relative" }), props.panelClass ?? "")}>
+            <pre class={cx(CODE_PRE, props.codeClass ?? "")}>
+              <code>
+                <For each={tokenizeHtml(format(source()))}>
+                  {(token) => <span class={CODE_INK[token.type]}>{token.value}</span>}
+                </For>
+              </code>
+            </pre>
+          </div>
+        )}
       </Show>
     </section>
   );

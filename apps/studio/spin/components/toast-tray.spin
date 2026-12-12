@@ -4,7 +4,7 @@ import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { toast } from "@spinjs/components/toast";
 
-const s = toast({
+export const s = toast({
  placement: "bottom-start",
 });
 </script>

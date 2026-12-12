@@ -16,12 +16,13 @@
  * project apps keep the single theme control.
  */
 import { icon } from "spin/icons";
+import { button } from "spin/primitives";
 import { createEffect, createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { attachPopover, type PopoverApi } from "@spinjs/components/popover";
 import type { ThemeState } from "./theme-state.ts";
 import { defaultThemeState } from "./theme-state.ts";
-import { cx, em, mix, rem, ui } from "@spinjs/spinnaret/runtime";
+import { cx, em, min, mix, rem, sub, ui, vw } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 
 declare module "solid-js" {
@@ -71,7 +72,7 @@ export function ModeToggle(
       class={props.class ?? ""}
       prop:value={state.want() === "dark" ? "dark" : state.want() === "system" ? "system" : "light"}
       prop:modes={[...state.modes()]}
-      prop:syncDocument={true}
+      prop:syncDocument={false}
       on:value-change={(event: CustomEvent<{ value: string }>) => {
         state.setWant(event.detail.value);
       }}
@@ -125,7 +126,7 @@ export function ThemePicker(props: ThemePickerProps = {}): JSX.Element {
             id={id()}
             prop:value={state.theme()}
             prop:themes={[...state.names]}
-            prop:syncDocument={true}
+            prop:syncDocument={false}
             on:value-change={(event: CustomEvent<{ value: string }>) => {
               state.setTheme(event.detail.value);
             }}
@@ -137,22 +138,15 @@ export function ThemePicker(props: ThemePickerProps = {}): JSX.Element {
             type="button"
             {...triggerProps()}
             aria-label="Appearance settings"
-            class={ui({
-              display: "inline-flex",
-              minHeight: tokens.height.control_sm,
-              alignItems: "center",
-              gap: tokens.spacing[2],
-              borderRadius: tokens.radius.md,
-              borderWidth: tokens.border.width,
-              borderStyle: "solid",
-              borderColor: tokens.color.border,
-              backgroundColor: tokens.color.surface,
-              paddingInline: tokens.spacing[3],
-              paddingBlock: tokens.spacing[1],
-              textStyle: "label",
-              transitionProperty: "colors",
-              states: { hover: { backgroundColor: tokens.color.surface_raised } },
-            })}
+            class={cx(
+              button({ tone: "subtle", size: "sm" }),
+              ui({
+                height: tokens.height.control_sm,
+                paddingBlock: 0,
+                paddingInline: tokens.spacing[3],
+                whiteSpace: "nowrap",
+              }),
+            )}
           >
             <span
               class={ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[1] })}
@@ -223,7 +217,8 @@ export function ThemePicker(props: ThemePickerProps = {}): JSX.Element {
               ui({
                 positionArea: "bottom span-left",
                 margin: 0,
-                minWidth: rem(21),
+                marginBlockStart: tokens.spacing[2],
+                width: min(rem(21), sub(vw(100), rem(2))),
                 borderRadius: tokens.radius.lg,
                 borderWidth: tokens.border.width,
                 borderStyle: "solid",
@@ -272,8 +267,8 @@ export function ThemePicker(props: ThemePickerProps = {}): JSX.Element {
                             active()
                               ? ui({
                                   borderColor: tokens.color.primary,
-                                  backgroundColor: tokens.color.surface,
-                                  color: tokens.color.primary,
+                                  backgroundColor: tokens.color.primary,
+                                  color: tokens.color.on_primary,
                                 })
                               : ui({
                                   backgroundColor: mix(tokens.color.surface, "transparent", 60),
@@ -308,12 +303,16 @@ export function ThemePicker(props: ThemePickerProps = {}): JSX.Element {
                               })}
                             />
                             <span
-                              class={ui({
-                                height: tokens.spacing[2],
-                                width: tokens.spacing[2],
-                                borderRadius: tokens.radius.full,
-                                backgroundColor: tokens.color.primary,
-                              })}
+                              class={cx(
+                                ui({
+                                  height: tokens.spacing[2],
+                                  width: tokens.spacing[2],
+                                  borderRadius: tokens.radius.full,
+                                }),
+                                active()
+                                  ? ui({ backgroundColor: tokens.color.on_primary })
+                                  : ui({ backgroundColor: tokens.color.primary }),
+                              )}
                             />
                           </span>
                           <span
@@ -374,8 +373,8 @@ export function ThemePicker(props: ThemePickerProps = {}): JSX.Element {
                               active()
                                 ? ui({
                                     borderColor: tokens.color.primary,
-                                    backgroundColor: tokens.color.surface,
-                                    color: tokens.color.primary,
+                                    backgroundColor: tokens.color.primary,
+                                    color: tokens.color.on_primary,
                                   })
                                 : ui({
                                     backgroundColor: mix(tokens.color.surface, "transparent", 60),
@@ -400,12 +399,16 @@ export function ThemePicker(props: ThemePickerProps = {}): JSX.Element {
                               aria-hidden="true"
                             >
                               <span
-                                class={ui({
-                                  height: tokens.spacing[2],
-                                  width: tokens.spacing[2],
-                                  borderRadius: tokens.radius.full,
-                                  backgroundColor: tokens.color.primary,
-                                })}
+                                class={cx(
+                                  ui({
+                                    height: tokens.spacing[2],
+                                    width: tokens.spacing[2],
+                                    borderRadius: tokens.radius.full,
+                                  }),
+                                  active()
+                                    ? ui({ backgroundColor: tokens.color.on_primary })
+                                    : ui({ backgroundColor: tokens.color.primary }),
+                                )}
                               />
                             </span>
                             <span

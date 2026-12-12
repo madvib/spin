@@ -12,15 +12,17 @@ import { activeName, projectRole, projectTopology } from "../lib/store.ts";
 import { Frame } from "./Concern.tsx";
 
 /** The project's role, upstream name, and active `spin.ts` policy. */
-import { ui } from "@spinjs/spinnaret/runtime";
+import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
+import { badge } from "spin/primitives";
 export function PolicyCard(props: { compact?: boolean }) {
   const topology = () => projectTopology();
   const consumer = () => projectRole() === "consumer";
   const upstream = () => topology()?.designSystem?.name ?? activeName();
   const source = () => topology()?.integrationFile ?? "spin/";
   const roleLabel = () => (consumer() ? "Consumer App (Read-only upstream)" : "Design System");
-  const roleClass = () => (consumer() ? "badge-neutral shrink-0" : "badge-primary shrink-0");
+  const roleClass = () =>
+    cx(badge({ tone: consumer() ? "neutral" : "primary" }), ui({ flexShrink: 0 }));
   const utilities = () => {
     const value = topology()?.policy.utilities;
     return value === "*" || value === undefined ? "all (*)" : value.join(", ");

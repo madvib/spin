@@ -338,11 +338,10 @@ function ResetButton(props: {
 }
 /** The spin picker as a swatch: a press opens the panel, a committed move writes the token. */
 function ColorSwatch(props: { value: string; onCommit: (value: string) => boolean; id?: string }) {
-  const [element, setElement] = createSignal<HTMLElement>();
-  const colorBinding = useSpinController(element, colorPicker);
+  const colorBinding = useSpinController(colorPicker);
   return (
     <studio-color-picker
-      ref={(el: HTMLElement) => setElement(el)}
+      ref={colorBinding.ref}
       id={props.id}
       prop:value={props.value}
       prop:format="hex"
@@ -814,7 +813,7 @@ function ReferenceField(props: {
   onCommit: (value: string) => boolean;
 }) {
   const [element, setElement] = createSignal<HTMLElement>();
-  const box = useSpinController(element, combobox);
+  const box = useSpinController(combobox);
   const items = () => {
     const tree = activeTree();
     const mode = activeMode();
@@ -870,10 +869,12 @@ function ReferenceField(props: {
   });
   return (
     <studio-token-combobox
-      ref={(el: HTMLElement) => setElement(el)}
+      ref={(el: HTMLElement) => {
+        setElement(el);
+        box.ref(el);
+      }}
       prop:items={items()}
       prop:value={props.value}
-      prop:inputValue={props.value}
       prop:allowCustomValue={true}
       on:value-change={(event: CustomEvent<{ value: readonly string[] }>) => {
         const next = event.detail.value[0];

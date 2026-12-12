@@ -105,10 +105,13 @@ export default function TypeStylesPage() {
                             transitionProperty: "colors",
                             states: { hover: { borderColor: tokens.color.primary } },
                           }),
+                          active()
+                            ? ui({
+                                borderColor: tokens.color.primary,
+                                borderWidth: tokens.border.width_2,
+                              })
+                            : undefined,
                         )}
-                        classList={{
-                          "border-primary border-2": active(),
-                        }}
                         aria-pressed={active()}
                         onClick={() => setSelectedName(group.name)}
                       >

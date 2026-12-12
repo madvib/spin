@@ -25,7 +25,7 @@ const CLAIMS_BY_ROUTE: Record<string, readonly string[]> = {
   "/components/checkbox": ["checkbox-square", "no-horizontal-overflow"],
   "/components/switch": ["switch-track", "no-horizontal-overflow"],
   "/components/field": ["form-controls-align", "no-horizontal-overflow"],
-  "/components/label": ["flex-label-row", "no-horizontal-overflow"],
+  "/components/label": ["inline-search-group", "no-horizontal-overflow"],
   "/components/component-angle-slider": ["angle-slider-geometry", "no-horizontal-overflow"],
 };
 
@@ -217,7 +217,7 @@ export function geometryAudit(options: {
    * ones — per theme, straight from the theme's own tokens.
    */
   if (options.claims.includes("striped-rows")) {
-    const striped = [...document.querySelectorAll("table.table-striped")].filter(painted)[0];
+    const striped = [...document.querySelectorAll("table.table--striped-true")].filter(painted)[0];
     if (striped === undefined) {
       claims.push({
         id: "striped-rows",
@@ -264,47 +264,41 @@ export function geometryAudit(options: {
     }
   }
 
-  /**
-   * A card's action holds the title's line, and a description sits under the
-   * title — never beside the action, never under it.
-   */
+  /** A header action may wrap below the copy, but must remain inside the header. */
   if (options.claims.includes("card-header")) {
-    const headers = [...document.querySelectorAll("card-header")].filter(painted);
+    const headers = [...document.querySelectorAll(".card-header")].filter(painted);
     const bad: string[] = [];
     for (const header of headers) {
       const headerRect = box(header);
-      const title = header.querySelector("card-title");
-      const description = header.querySelector("card-description");
-      const action = header.querySelector("card-action");
+      const title = header.querySelector(".card-title");
+      const description = header.querySelector(".card-description");
+      const action = header.querySelector(".card-action");
       if (title && action) {
         const t = box(title);
         const a = box(action);
-        if (Math.abs(t.top - a.top) > EPSILON) {
-          bad.push("the action is not on the title's line");
+        if (Math.abs(t.top - a.top) > EPSILON && a.top < t.bottom - EPSILON) {
+          bad.push("the action overlaps the title's line");
         }
         if (a.right > headerRect.right + EPSILON) {
           bad.push("the action leaves the header");
         }
       }
       if (title && description) {
-        if (box(description).top < box(title).top + EPSILON) {
+        if (box(description).top < box(title).bottom - EPSILON) {
           bad.push("the description is not under the title");
         }
       }
     }
     claims.push({
       id: "card-header",
-      ok: bad.length === 0,
-      detail:
-        bad.length === 0
-          ? `${headers.length} card headers hold their action on the title's line`
-          : bad.join(", "),
+      ok: headers.length > 0 && bad.length === 0,
+      detail: bad.join(", ") || `${headers.length} card headers fit their copy and actions`,
     });
   }
 
   /** Every action in a card's footer stays inside it, and none overlap. */
   if (options.claims.includes("card-actions")) {
-    const footers = [...document.querySelectorAll("card-footer")].filter(painted);
+    const footers = [...document.querySelectorAll(".card-footer")].filter(painted);
     const bad: string[] = [];
     for (const footer of footers) {
       const f = box(footer);
@@ -334,7 +328,7 @@ export function geometryAudit(options: {
     }
     claims.push({
       id: "card-actions",
-      ok: bad.length === 0,
+      ok: footers.length > 0 && bad.length === 0,
       detail:
         bad.length === 0 ? `${footers.length} card footers hold their actions` : bad.join(", "),
     });
@@ -405,7 +399,7 @@ export function geometryAudit(options: {
 
   /** Every card keeps its parts inside its box and in top-to-bottom order. */
   if (options.claims.includes("card-parts")) {
-    const cards = [...document.querySelectorAll("card")].filter(painted);
+    const cards = [...document.querySelectorAll(".card")].filter(painted);
     if (cards.length === 0) {
       claims.push({
         id: "card-parts",
@@ -416,9 +410,9 @@ export function geometryAudit(options: {
       const bad: string[] = [];
       for (const card of cards) {
         const cardRect = box(card);
-        const header = card.querySelector("card-header");
-        const content = card.querySelector("card-content");
-        const footer = card.querySelector("card-footer");
+        const header = card.querySelector(":scope > .card-header");
+        const content = card.querySelector(":scope > .card-content");
+        const footer = card.querySelector(":scope > .card-footer");
         if (header && content && painted(header) && painted(content)) {
           if (box(header).bottom > box(content).top + EPSILON) {
             bad.push("card-header overlaps card-content");
@@ -721,7 +715,7 @@ export function geometryAudit(options: {
    * claim reads the example, not a marker only the audit knows.
    */
   if (options.claims.includes("form-controls-align")) {
-    const rows = [...document.querySelectorAll("main section div.flex")].filter(
+    const rows = [...document.querySelectorAll("main section div")].filter(
       (row) =>
         row.querySelector(":scope > input") !== null &&
         row.querySelector(":scope > select") !== null &&
@@ -765,36 +759,63 @@ export function geometryAudit(options: {
   }
 
   /**
-   * A label laid out as a flex row lays its children out horizontally: the
-   * second child starts where the first ends, with a non-zero gap between
-   * them. A `flex-direction: column` leak would stack them instead.
+   * The inline search group: a bare input and its shortcut key inside one
+   * bordered control surface. The input itself carries no border (the
+   * group owns the single surface and its focus treatment), the keycap
+   * sits on the same line inside the group bounds, and the input has a
+   * real associated label with more than the keycap's text. A page with
+   * no search input fails rather than passing vacuously.
    */
-  if (options.claims.includes("flex-label-row")) {
-    const labels = [...document.querySelectorAll("label.flex")].filter(painted);
-    if (labels.length === 0) {
+  if (options.claims.includes("inline-search-group")) {
+    const inputs = [...document.querySelectorAll<HTMLInputElement>('input[type="search"]')].filter(painted);
+    if (inputs.length === 0) {
       claims.push({
-        id: "flex-label-row",
+        id: "inline-search-group",
         ok: false,
-        detail: "no flex labels on the page",
+        detail: "no search inputs on the page",
       });
     } else {
       const bad: string[] = [];
-      for (const label of labels) {
-        const kids = [...label.children].filter(painted);
-        if (kids.length < 2) continue;
-        const first = box(kids[0]!);
-        const second = box(kids[1]!);
-        if (second.left < first.right - EPSILON) {
-          bad.push("children stack instead of rowing");
-        } else if (second.left - first.right <= 0) {
-          bad.push("children touch with no gap");
+      for (const input of inputs) {
+        const group = input.parentElement;
+        const keycap = group?.querySelector("kbd");
+        if (!group || !keycap || !painted(keycap)) {
+          bad.push("search input has no keycap in its group");
+          continue;
+        }
+        const inputStyle = getComputedStyle(input);
+        if (Number.parseFloat(inputStyle.borderTopWidth) > 0) {
+          bad.push("search input carries its own border inside the group");
+        }
+        if (Number.parseFloat(getComputedStyle(group).borderTopWidth) <= 0) {
+          bad.push("search group has no border of its own");
+        }
+        const inputBox = box(input);
+        const keyBox = box(keycap);
+        const groupBox = box(group);
+        const sameLine =
+          keyBox.top < inputBox.bottom - EPSILON && inputBox.top < keyBox.bottom - EPSILON;
+        if (!sameLine) bad.push("keycap is not on the input line");
+        if (
+          keyBox.left < inputBox.right - EPSILON ||
+          keyBox.right > groupBox.right + EPSILON ||
+          keyBox.top < groupBox.top - EPSILON ||
+          keyBox.bottom > groupBox.bottom + EPSILON
+        ) {
+          bad.push("keycap overlaps the input or sits outside the group bounds");
+        }
+        const labelText = (input.labels?.[0]?.textContent ?? "").trim();
+        if (!input.labels || input.labels.length === 0 || labelText.length <= 1) {
+          bad.push("search input has no meaningful associated label");
         }
       }
       claims.push({
-        id: "flex-label-row",
+        id: "inline-search-group",
         ok: bad.length === 0,
         detail:
-          bad.length === 0 ? `${labels.length} flex labels row their children` : bad.join(", "),
+          bad.length === 0
+            ? `${inputs.length} search inputs sit in bordered groups with their keycap`
+            : bad.join(", "),
       });
     }
   }
@@ -979,18 +1000,32 @@ export function geometryAudit(options: {
   /**
    * Native primitives and icon glyphs keep a paintable box: a rule, meter,
    * progress or slider that collapses owns no pixels, and an oversized
-   * icon outgrows its glyph.
+   * icon outgrows its glyph. A rule's paintable axis follows its
+   * orientation: the horizontal `hr()` spans the row and owns a hairline
+   * of height, while the vertical variant (`hr({ style: "vertical" })`,
+   * class `hr--style-vertical`) turns the rule on its side — a hairline
+   * of width (the border token) and its length (the spacing scale) of
+   * height. Measuring a vertical rule against the horizontal axis would
+   * fail it for being the thickness it is meant to be.
    */
   if (options.claims.includes("primitive-controls-paint")) {
     const bad: string[] = [];
     const controls = [
-      ...document.querySelectorAll(
-        'hr:not(.divider-vertical), meter, progress, input[type="range"]',
-      ),
+      ...document.querySelectorAll('hr, meter, progress, input[type="range"]'),
     ].filter((el) => painted(el) && getComputedStyle(el).display !== "none");
     for (const el of controls) {
       const rect = box(el);
-      if (rect.width < 10 || rect.height < 1) {
+      const style = getComputedStyle(el);
+      const verticalRule =
+        el.tagName === "HR" &&
+        (el.classList.contains("hr--style-vertical") ||
+          el.classList.contains("divider-vertical") ||
+          (parseFloat(style.borderInlineStartWidth) > 0 &&
+            parseFloat(style.borderBlockStartWidth) === 0));
+      const collapsed = verticalRule
+        ? rect.height < 10 || rect.width < 1
+        : rect.width < 10 || rect.height < 1;
+      if (collapsed) {
         const cls = el.getAttribute("class");
         bad.push(
           `${el.tagName.toLowerCase()}${cls ? ` [${cls}]` : ""} ${round(

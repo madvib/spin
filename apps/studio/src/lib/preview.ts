@@ -10,7 +10,25 @@
  * load.
  */
 
-import { spinClient } from "./client.ts";
+import { hostApp, spinClient } from "./client.ts";
+import { studioMount } from "./mount.ts";
+
+/**
+ * The isolated preview stage on the host's own origin, when one exists:
+ * named by `?app=` (a separate dev server), or same-origin when the
+ * host serves the studio itself. Standalone studio dev without either
+ * has no host pipeline to frame — its own origin would serve the
+ * studio's components, not the project's — so there is no stage URL and
+ * specimens fall back to source or the studio sheet, honestly labeled.
+ */
+export function previewStageUrl(): string | undefined {
+  if (typeof location === "undefined") return undefined;
+  if (hostApp !== null) return new URL("/__spin/preview/", hostApp).href;
+  const mount = studioMount(location.pathname);
+  return mount !== "/" && location.pathname.includes("/studio")
+    ? new URL(`${mount}preview/`, location.href).href
+    : undefined;
+}
 
 /**
  * Paint custom properties onto the preview surface, and hand back the

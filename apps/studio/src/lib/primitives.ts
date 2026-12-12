@@ -7,12 +7,14 @@
 
 import { icon } from "spin/icons";
 import { EXAMPLE_ONLOAD } from "@spinjs/dev/examples";
-import { spinClient } from "./client.ts";
+import { hostPath, spinClient } from "./client.ts";
 
 /** One example row, as the RPC surface carries it. */
 export interface RpcExample {
   readonly name: string;
   readonly html: string;
+  /** The authored typed-call markup the html was built from, when shipped. */
+  readonly source?: string;
   /** The mount tag (`slider-basic`), rendered in the preview stage. */
   readonly mountHtml?: string;
   /** The example stem (`basic`), for the copy-to-project call. */
@@ -29,6 +31,11 @@ export interface RpcComponent {
   readonly source?: "library" | "project";
   readonly origin?: "shipped" | "copied" | "custom";
   readonly file?: string;
+  readonly dir?: string;
+  /** The winning file's path when a later resolved dir defines the same name. */
+  readonly shadowedBy?: string;
+  /** True in the static sandbox: no project build stands behind the row. */
+  readonly disconnected?: boolean;
   readonly active?: boolean;
   readonly manifest?: {
     readonly parts: readonly string[];
@@ -58,6 +65,9 @@ type ListedEntry = {
   readonly source?: "library" | "project";
   readonly origin?: "shipped" | "copied" | "custom";
   readonly file?: string;
+  readonly dir?: string;
+  readonly shadowedBy?: string;
+  readonly disconnected?: boolean;
   readonly active?: boolean;
   readonly name: string;
   readonly tags: readonly string[];
@@ -67,11 +77,22 @@ type ListedEntry = {
   readonly examples?: RpcComponent["examples"];
 };
 
-/** Every component, in one call: CSS primitives plus `.spin` components (library + project). */
-export async function listPrimitives(): Promise<readonly RpcComponent[]> {
+/**
+ * Every component, in one call: CSS primitives plus `.spin` components.
+ *
+ * The library scope (default) is everything shipped, available to
+ * install. The project scope is only what the served project adopted or
+ * authored — adopted primitives, vendored overrides, and its own `.spin`
+ * tags from the resolved dirs.
+ */
+export async function listPrimitives(
+  scope: "library" | "project" = "library",
+): Promise<readonly RpcComponent[]> {
   const client = await spinClient();
-  const listed = (await client.components.list({})) as readonly ListedEntry[];
-  return listed.map((entry) => {
+  const listed = (await client.components.list({ scope })) as readonly ListedEntry[];
+  return listed.filter((entry) =>
+    scope === "project" ? entry.active !== false : entry.source !== "project"
+  ).map((entry) => {
     if (entry.kind === "spin") {
       const examples = entry.examples === undefined
         ? undefined
@@ -85,9 +106,12 @@ export async function listPrimitives(): Promise<readonly RpcComponent[]> {
           }),
         };
       return {
-        name: entry.source === "project" ? entry.name : `component-${entry.name}`,
+        name: `component-${entry.name}`,
         kind: "spin" as const,
         source: entry.source ?? "library",
+        ...(entry.file === undefined ? {} : { file: entry.file }),
+        ...(entry.dir === undefined ? {} : { dir: entry.dir }),
+        ...(entry.disconnected === undefined ? {} : { disconnected: entry.disconnected }),
         ...(entry.manifest === undefined ? {} : { manifest: entry.manifest }),
         tags: [...entry.tags],
         variants: [...entry.variants],
@@ -101,6 +125,9 @@ export async function listPrimitives(): Promise<readonly RpcComponent[]> {
       ...(entry.source === undefined ? {} : { source: entry.source }),
       ...(entry.origin === undefined ? {} : { origin: entry.origin }),
       ...(entry.file === undefined ? {} : { file: entry.file }),
+      ...(entry.dir === undefined ? {} : { dir: entry.dir }),
+      ...(entry.shadowedBy === undefined ? {} : { shadowedBy: entry.shadowedBy }),
+      ...(entry.disconnected === undefined ? {} : { disconnected: entry.disconnected }),
       ...(entry.active === undefined ? {} : { active: entry.active }),
       tags: [...entry.tags],
       variants: [...entry.variants],
@@ -158,8 +185,13 @@ export interface RpcContract {
  */
 export async function primitivesContract(
   name: string,
+  options?: { readonly scope?: "library" | "project"; readonly file?: string },
 ): Promise<RpcContract | undefined> {
-  const result = await (await spinClient()).components.contract({ name });
+  const result = await (await spinClient()).components.contract({
+    name,
+    ...(options?.scope === undefined ? {} : { scope: options.scope }),
+    ...(options?.file === undefined ? {} : { file: options.file }),
+  });
   if ("error" in result) return undefined;
   // Both `css` primitives and `spin` components (e.g. `card`) can carry component tokens.
   return {
@@ -171,11 +203,51 @@ export async function primitivesContract(
 }
 
 /** The custom properties a component reads, grouped by token group. */
+/** What a specimen compile over the project's definitions answered. */
+export interface RpcSpecimen {
+  readonly css: string;
+  readonly mode: "project" | "disconnected";
+  readonly files: readonly string[];
+  readonly error: string | null;
+}
+
+/**
+ * Compile one specimen's CSS from the served project's definitions —
+ * a vendored override restyles the same markup here, and an unspent
+ * adopted call proves its project styling without entering the
+ * project's production sheet. Any failure is `undefined`: the specimen
+ * then renders through the studio's own sheet, unclaimed as project CSS.
+ */
+export async function specimenCss(
+  name: string | undefined,
+  html: string,
+  source: string | undefined,
+): Promise<RpcSpecimen | undefined> {
+  try {
+    return await (await spinClient()).components.specimen({
+      ...(name === undefined ? {} : { name }),
+      html,
+      ...(source === undefined ? {} : { source }),
+    });
+  } catch {
+    return undefined;
+  }
+}
+
 export async function primitivesTokens(name: string) {
   return await (await spinClient()).components.tokens({ name });
 }
 
 export { EXAMPLE_ONLOAD };
+
+export function componentScope(search: string): "project" | "library" {
+  return new URLSearchParams(search).get("scope") === "library" ? "library" : "project";
+}
+
+export function componentHref(name: string | undefined, scope: "library" | "project"): string {
+  const path = name === undefined ? "/components" : `/components/${encodeURIComponent(name)}`;
+  return hostPath(scope === "library" ? `${path}?scope=library` : path);
+}
 
 export function displayComponentName(name: string): string {
   return name.replace(/^component-/, "").replace(/-/g, " ");

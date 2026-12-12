@@ -49,7 +49,7 @@ export function FamilyField(props: {
   onCommit: (stack: string, font?: SpinFontDeclaration) => void;
 }) {
   const [element, setElement] = createSignal<HTMLElement>();
-  const field = useSpinController(element, combobox);
+  const field = useSpinController(combobox);
   const [catalogMatches, setCatalogMatches] = createSignal<readonly CatalogFont[]>([]);
   const items = () =>
     catalogMatches().map((font) => ({
@@ -117,12 +117,13 @@ export function FamilyField(props: {
   });
   return (
     <studio-font-combobox
-      ref={(el: HTMLElement) => setElement(el)}
-      class={ui({ width: "full" })}
+      ref={(el: HTMLElement) => {
+        setElement(el);
+        field.ref(el);
+      }}
       prop:items={items()}
       prop:allowCustomValue={true}
       prop:inputValue={displayFamily()}
-      prop:placeholder="Search fonts (e.g. Inter, Fraunces, JetBrains Mono)…"
       on:input-value-change={(event: CustomEvent<{ inputValue: string }>) => {
         loadMatches(event.detail.inputValue);
       }}
