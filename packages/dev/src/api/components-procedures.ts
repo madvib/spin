@@ -922,9 +922,9 @@ function synthSpecimen(
       ? `import { ${[...new Set(primitives)].sort().join(", ")} } from "spin/primitives";`
       : "",
     helpers.length > 0
-      ? `import { ${helpers.sort().join(", ")} } from "@spinjs/spinnaret/runtime";`
+      ? `import { ${helpers.sort().join(", ")} } from "@spinjs/components/styles";`
       : "",
-    /\btokens\./.test(exprs.join("\n")) ? `import { tokens } from "@spinjs/theme/tokens";` : "",
+    /\btokens\./.test(exprs.join("\n")) ? `import { tokens } from "spin/tokens";` : "",
   ].filter(Boolean);
   return [...imports, ...exprs.map((e) => `(${e});`)].join("\n") + "\n";
 }
