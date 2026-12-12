@@ -4,9 +4,11 @@
 import type { JSX } from "solid-js";
 import { A } from "@solidjs/router";
 import { Markdown } from "../../../markdown/markdown.tsx";
-import { Code, PageHeader, Section } from "../../../ui/index.ts";
+import { Code } from "@docs/ui/code-frame.tsx";
+import { PageHeader, Section } from "@docs/ui/page-header.tsx";
 import designSystemsMd from "../../../content/design-systems.md?raw";
-import { ch, ui } from "@spinjs/spinnaret/runtime";
+import { ui } from "@spinjs/spinnaret/runtime";
+import { tokens } from "spin/tokens";
 
 const FLOW = `Design language
   ↓
@@ -26,7 +28,7 @@ export default function DesignSystems(): JSX.Element {
       <Markdown text={designSystemsMd} />
       <Section id="surfaces" title="One setup, three places to use it">
         <Code code={FLOW} lang="bash" title="The Spin design-system path" />
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           <A href="/studio">Studio</A> is where you edit the brand visually.{" "}
           <A href="/docs/theme/overview">Themes &amp; Tokens</A> explains the token files behind it.{" "}
           <A href="/docs/utilities/overview">Utilities</A>,{" "}

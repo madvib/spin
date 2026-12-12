@@ -4,9 +4,11 @@
 import { A } from "@solidjs/router";
 import type { JSX } from "solid-js";
 import { mode, theme } from "@spinjs/kit";
-import { Code, PageHeader, Section, SplitExample } from "../../../ui/index.ts";
+import { Code } from "@docs/ui/code-frame.tsx";
+import { PageHeader, Section } from "@docs/ui/page-header.tsx";
+import { SplitExample } from "@docs/ui/split-example.tsx";
 import { THEMES_SNIPPETS } from "./themes.snippets.ts";
-import { ch, ui } from "@spinjs/spinnaret/runtime";
+import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { badge, button } from "spin/primitives";
 
@@ -22,11 +24,11 @@ export default function ThemesModes(): JSX.Element {
       />
 
       <Section id="model" title="Markup names roles; the mode supplies values">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           A dark theme is not a pile of <code class={ui({ textStyle: "code" })}>dark:</code> overrides. It is the same semantic design
           resolved with different color, shadow, and focus values.
         </p>
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Markup keeps using <code class={ui({ textStyle: "code" })}>bg-surface</code>, <code class={ui({ textStyle: "code" })}>text-muted</code>, and{" "}
           <code class={ui({ textStyle: "code" })}>border</code>. Set <code class={ui({ textStyle: "code" })}>data-mode="dark"</code> on the document or a container and
           the CSS custom properties update in place. Everything inside that subtree repaints without
@@ -123,7 +125,7 @@ export default function ThemesModes(): JSX.Element {
       </Section>
 
       <Section id="overrides" title="Override only the tokens that change">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           A token's <code class={ui({ textStyle: "code" })}>$value</code> is its base. Add <code class={ui({ textStyle: "code" })}>$modes.dark</code> when that token
           needs a different value in dark mode. Tokens that do not change inherit the base value,
           and aliases resolve inside the active mode.
@@ -131,19 +133,19 @@ export default function ThemesModes(): JSX.Element {
         <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <Code code={THEMES_SNIPPETS.modeToken} lang="json" title="spin/acme/tokens.json" />
         </div>
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Studio writes these overrides when you edit a role in the dark preview. The JSON is the
           same document you can edit and review by hand.
         </p>
       </Section>
 
       <Section id="invariance" title="Mode changes must not move the layout">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Switching appearance should never reflow a paragraph or resize a control. Spin therefore
           allows mode overrides only for roles that can change appearance without changing
           structure: color, shadow, and focus geometry.
         </p>
-        <ul class={ui({ maxWidth: ch(65) })}>
+        <ul class={ui({ maxWidth: tokens.prose.measure })}>
           <li>
             <strong>May vary:</strong> <code class={ui({ textStyle: "code" })}>color.*</code>, <code class={ui({ textStyle: "code" })}>shadow.*</code>, per-element
             color and shadow tokens, and focus ring geometry.
@@ -153,14 +155,14 @@ export default function ThemesModes(): JSX.Element {
             breakpoints, icon sizes, and stacking.
           </li>
         </ul>
-        <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
+        <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
           The invariance check rejects a <code class={ui({ textStyle: "code" })}>$modes</code> override on a token that would move the
           layout.
         </p>
       </Section>
 
       <Section id="switching" title="Switch modes from your UI">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Copy the mode picker when you want a ready-made control, or set the dataset directly. Spin
           reads <code class={ui({ textStyle: "code" })}>data-mode</code> from the document, so one assignment changes the whole page.
         </p>
@@ -169,7 +171,7 @@ export default function ThemesModes(): JSX.Element {
         </div>
       </Section>
 
-      <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
+      <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
         Palette and density facets compose with mode. See{" "}
         <A href="/docs/theme/facets">Alternate Palettes</A> and{" "}
         <A href="/docs/theme/density">Density</A>.

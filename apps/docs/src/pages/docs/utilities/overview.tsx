@@ -4,8 +4,9 @@
 import { A } from "@solidjs/router";
 import type { JSX } from "solid-js";
 import { theme } from "@spinjs/kit";
-import { PageHeader, Section, Specimen } from "../../../ui/index.ts";
-import { ch, mix, rem, ui } from "@spinjs/spinnaret/runtime";
+import { PageHeader, Section } from "@docs/ui/page-header.tsx";
+import { Specimen } from "@docs/ui/specimen.tsx";
+import { mix, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { badge } from "spin/primitives";
 
@@ -79,12 +80,12 @@ export default function StylingUtilities(): JSX.Element {
       />
 
       <Section id="language" title="Familiar to write. Constrained by design.">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Spin uses Tailwind-style utility syntax because it is one of the most familiar interfaces
           in coding-agent training data. Humans and agents can compose layouts, spacing, surfaces,
           and responsive behavior without learning a new API for every screen.
         </p>
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           The difference from raw CSS is the contract. Every utility resolves through the theme, and
           the production build rejects classes that cannot produce CSS. Familiarity stays; unlimited
           drift does not.
@@ -172,12 +173,12 @@ export default function StylingUtilities(): JSX.Element {
       </Section>
 
       <Section id="contract" title="Every class has to earn its CSS">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           <code class={ui({ textStyle: "code" })}>p-4</code> spends <code class={ui({ textStyle: "code" })}>spacing.4</code>. <code class={ui({ textStyle: "code" })}>bg-surface-raised</code> spends{" "}
           <code class={ui({ textStyle: "code" })}>color.surface-raised</code>. <code class={ui({ textStyle: "code" })}>rounded-md</code> spends <code class={ui({ textStyle: "code" })}>radius.md</code>.
           The token is the design decision; the class is how markup spends it.
         </p>
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           A typo or an off-theme value does not become dead markup that ships silently. The build
           names the file, the class, and the nearest valid replacement.
         </p>
@@ -269,7 +270,7 @@ export default function StylingUtilities(): JSX.Element {
       </Section>
 
       <Section id="measurements" title="Decisions come from tokens. Measurements can be local.">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Use the scale first: <code class={ui({ textStyle: "code" })}>tokens.spacing[4]</code>,{" "}
           <code class={ui({ textStyle: "code" })}>tokens.radius.lg</code>,{" "}
           <code class={ui({ textStyle: "code" })}>tokens.color.surface</code>, and{" "}
@@ -277,7 +278,7 @@ export default function StylingUtilities(): JSX.Element {
           <code class={ui({ textStyle: "code" })}>rem()</code> exist for one-off geometry that the
           theme has no reason to name.
         </p>
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Raw colors and font sizes are different. They make a design decision without telling
           the theme, so they do not resolve. Put the value in the theme and spend it through a role
           or named style.
@@ -323,7 +324,7 @@ export default function StylingUtilities(): JSX.Element {
       </Section>
 
       <Section id="guides" title="Use the right guide for the job">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           <A href="/docs/utilities/layout">Layout</A> covers spacing, sizing, responsive
           breakpoints, positioning, and anchors. <A href="/docs/utilities/surfaces">Surfaces</A>{" "}
           covers color roles, borders, text tones, opacity, and scoped modes.{" "}
@@ -331,7 +332,7 @@ export default function StylingUtilities(): JSX.Element {
           reduced motion. <A href="/docs/utilities/patterns">Patterns</A> covers the layouts your
           project repeats.
         </p>
-        <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
+        <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
           Utilities spend the design system rather than defining a second one. Start with{" "}
           <A href="/docs/getting-started/design-systems">Design systems</A> for the model. The
           generated list of every utility lives in the{" "}

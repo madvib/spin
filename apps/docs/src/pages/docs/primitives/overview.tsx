@@ -4,9 +4,11 @@
 import type { JSX } from "solid-js";
 import { A } from "@solidjs/router";
 import { primitiveContracts } from "@spinjs/primitives/contracts";
-import { Code, PageHeader, Section, Specimen } from "../../../ui/index.ts";
+import { Code } from "@docs/ui/code-frame.tsx";
+import { PageHeader, Section } from "@docs/ui/page-header.tsx";
+import { Specimen } from "@docs/ui/specimen.tsx";
 import { PRIMITIVES_SNIPPETS as SNIPS } from "./primitives.snippets.ts";
-import { ch, ui } from "@spinjs/spinnaret/runtime";
+import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button, field } from "spin/primitives";
 
@@ -18,7 +20,7 @@ export default function PrimitivesOverview(): JSX.Element {
       <PageHeader title="Primitives" lede="Semantic HTML with a designed baseline." />
 
       <Section id="model" title="Spin styles the element for you">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           A primitive is Spin&apos;s CSS for one HTML element. The <code class={ui({ textStyle: "code" })}>button</code> primitive
           styles <code class={ui({ textStyle: "code" })}>&lt;button&gt;</code> with the theme&apos;s height, padding, rounded corners,
           focus ring, and colors; the <code class={ui({ textStyle: "code" })}>field</code> primitive gives <code class={ui({ textStyle: "code" })}>&lt;input&gt;</code>,{" "}
@@ -26,7 +28,7 @@ export default function PrimitivesOverview(): JSX.Element {
           validity states. The browser keeps its native behavior and accessibility; Spin only
           decides how the element looks.
         </p>
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           A primitive is a typed call that returns its classes:{" "}
           <code class={ui({ textStyle: "code" })}>button({"{"} tone: "primary" {"}"})</code>. The build compiles the definitions
           behind the calls you make — nothing is imported as a stylesheet, and an unused primitive
@@ -58,7 +60,7 @@ export default function PrimitivesOverview(): JSX.Element {
       </Section>
 
       <Section id="form" title="A form built from plain tags">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Each label wraps its control, so clicking the text focuses the field. Fields render their
           own box and show validity through <code class={ui({ textStyle: "code" })}>aria-invalid</code>; buttons submit the form. The
           form stacks its rows with <code class={ui({ textStyle: "code" })}>flex flex-col gap-4</code>, and the inner <code class={ui({ textStyle: "code" })}>div</code>{" "}
@@ -72,7 +74,7 @@ export default function PrimitivesOverview(): JSX.Element {
               <form
                 class={ui({
                   display: "flex",
-                  maxWidth: ch(65),
+                  maxWidth: tokens.prose.measure,
                   flexDirection: "column",
                   gap: tokens.spacing[4],
                 })}
@@ -104,14 +106,14 @@ export default function PrimitivesOverview(): JSX.Element {
             }
           />
         </div>
-        <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
+        <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
           <A href="/docs/primitives/using">Using primitives</A> shows how to pick variants, mark
           validity, and keep element styles separate from page layout.
         </p>
       </Section>
 
       <Section id="ship" title={`${PRIMITIVE_COUNT} recipes, compiled from your calls`}>
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Spin ships {PRIMITIVE_COUNT} primitive recipes for controls, surfaces, tables, dialogs,
           badges, alerts, and document typography. Import the calls you use; the plugin compiles
           the definitions behind them against your brand's tokens. No stylesheet manifest to edit,
@@ -128,14 +130,14 @@ export default function PrimitivesOverview(): JSX.Element {
           <Code code={SNIPS.appImport} lang="ts" title="Your app entry" />
           <Code code={SNIPS.typed} lang="ts" title="Calling a primitive" />
         </div>
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Stop calling a primitive and its styles leave the build. The design system decides which
           recipes exist; your app decides which ones it uses.
         </p>
       </Section>
 
       <Section id="adoption" title="Adopt primitives without taking over the app">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           A new project calls primitives everywhere. An existing product picks its pace: utilities
           only while old CSS still rules, then call primitives element by element as old CSS
           retires.
@@ -151,14 +153,14 @@ export default function PrimitivesOverview(): JSX.Element {
           <Code code={SNIPS.typed} lang="ts" title="Call a primitive" />
           <Code code={SNIPS.vendor} lang="bash" title="Vendor when it must differ" />
         </div>
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Utilities-only keeps every native tag unstyled until you are ready. Calling a primitive
           adopts that element everywhere you call it, so a page migrates tag by tag. When a
           shipped recipe must differ, vendor it: the copy lands in your primitives directory and
           overrides the shipped definition by name, tracked against upstream. All of it reads the
           same theme, so migrated and unmigrated pages still share colors, type, and spacing.
         </p>
-        <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
+        <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
           Scope build checks and lints to migrated folders with <code class={ui({ textStyle: "code" })}>include</code> in{" "}
           <code class={ui({ textStyle: "code" })}>spin.ts</code>. The <A href="/docs/getting-started/paths">Adopting Spin</A> guide
           walks through the sequence.
@@ -166,7 +168,7 @@ export default function PrimitivesOverview(): JSX.Element {
       </Section>
 
       <Section id="next" title="Use, vary, or replace">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Primitives read their values from the shared theme instead of defining separate colors or
           sizes. Start with <A href="/docs/getting-started/design-systems">Design systems</A> for
           the model. <A href="/docs/primitives/using">Using primitives</A> covers variants,

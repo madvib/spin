@@ -11,7 +11,7 @@ import { For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { A, useSearchParams } from "@solidjs/router";
 import { CATALOG } from "../../shell/catalog.ts";
-import { ch, cx, em, ui } from "@spinjs/spinnaret/runtime";
+import { cx, em, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 
 
@@ -206,7 +206,7 @@ export default function ComponentsIndex(): JSX.Element {
       })}
     >
       <h1 class={ui({ textStyle: "display" })}>Components</h1>
-      <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
+      <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
         Native HTML elements and interactive UI components, rendered live in the active design
         language. Select any card for live variations, copyable markup, and styling tokens.
       </p>

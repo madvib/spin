@@ -2,9 +2,11 @@
  * Density: a spacing scale for compact and spacious interfaces.
  */
 import type { JSX } from "solid-js";
-import { Code, PageHeader, Section, Specimen } from "../../../ui/index.ts";
+import { Code } from "@docs/ui/code-frame.tsx";
+import { PageHeader, Section } from "@docs/ui/page-header.tsx";
+import { Specimen } from "@docs/ui/specimen.tsx";
 import { THEMES_SNIPPETS } from "./themes.snippets.ts";
-import { ch, ui } from "@spinjs/spinnaret/runtime";
+import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button, card } from "spin/primitives";
 
@@ -36,12 +38,12 @@ export default function ThemesDensity(): JSX.Element {
       <PageHeader title="Density" lede="A spacing scale for compact tools and spacious pages." />
 
       <Section id="model" title="Density changes rhythm, not identity">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Data-heavy dashboards, inspector rails, and admin tables often need tighter spacing than
           marketing pages or forms. A density facet swaps the spacing scale while keeping the
           brand's color, type, shape, and motion intact.
         </p>
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Set <code class={ui({ textStyle: "code" })}>data-spacing="compact"</code> or <code class={ui({ textStyle: "code" })}>data-spacing="spacious"</code> on the
           document for a user preference, or on a single container for a dense tool.
         </p>
@@ -87,7 +89,7 @@ export default function ThemesDensity(): JSX.Element {
       </Section>
 
       <Section id="authoring" title="Define the scale as a focused file">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Create <code class={ui({ textStyle: "code" })}>*.spacing.json</code> inside <code class={ui({ textStyle: "code" })}>spin/&lt;brand&gt;/themes/</code>.
           Override only the steps that change; every <code class={ui({ textStyle: "code" })}>p-*</code>, <code class={ui({ textStyle: "code" })}>gap-*</code>, and
           component padding token that reads those steps follows.
@@ -101,7 +103,7 @@ export default function ThemesDensity(): JSX.Element {
         </div>
       </Section>
 
-      <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
+      <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
         Density composes with palettes and modes. A compact dark panel can set all three attributes
         on the same container without adding component-specific variants.
       </p>

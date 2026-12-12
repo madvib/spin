@@ -8,14 +8,8 @@
 import { createMemo, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { A } from "@solidjs/router";
-import {
-  Chip,
-  PageHeader,
-  PropList,
-  Section,
-  languageDoc,
-  type PropEntry,
-} from "../../../ui/index.ts";
+import { Chip, PageHeader, Section, languageDoc } from "@docs/ui/page-header.tsx";
+import { PropList, type PropEntry } from "@docs/ui/prop-list.tsx";
 import {
   elementGroups,
   elementTokens,
@@ -241,7 +235,7 @@ export default function ThemesReference(): JSX.Element {
       />
 
       <Section id="grammar" title="Document keys and token types">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           A Spin theme is a W3C DTCG JSON document. Any object with a <code class={ui({ textStyle: "code" })}>$value</code> property
           is a token leaf; any other object is a group whose path segments join with <code class={ui({ textStyle: "code" })}>-</code>{" "}
           to form the CSS custom property name (<code class={ui({ textStyle: "code" })}>color.surface-raised</code> →{" "}
@@ -295,7 +289,7 @@ export default function ThemesReference(): JSX.Element {
       </Section>
 
       <Section id="groups" title="Core token groups">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           The theme schema defines {schema.groups.length} top-level token groups (
           {schema.requiredGroups.length} required and{" "}
           {schema.groups.length - schema.requiredGroups.length} optional with built-in fallbacks):
@@ -304,7 +298,7 @@ export default function ThemesReference(): JSX.Element {
       </Section>
 
       <Section id="roles" title="Required roles by family">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Every theme must declare {ROLES.length} required roles. Default values shown below are
           read live from the active language.
         </p>
@@ -326,7 +320,7 @@ export default function ThemesReference(): JSX.Element {
       </Section>
 
       <Section id="styles" title="Named type styles">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Write <code class={ui({ textStyle: "code" })}>type-&lt;name&gt;</code> to spend one of these {fontStyleEntries().length}{" "}
           styles — the face, the size, the weight, the tracking, the leading, all at once, each
           declared as a composite <code class={ui({ textStyle: "code" })}>$type: "typography"</code> tuple in{" "}
@@ -338,7 +332,7 @@ export default function ThemesReference(): JSX.Element {
       </Section>
 
       <Section id="element-tokens" title="Per-element token reference">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           All {elements.length} per-element groups are optional. When omitted, each element falls
           back to the system scales above — type arrives only through named styles now, so no
           element carries weight, case, or tracking tokens of its own.

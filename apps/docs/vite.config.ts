@@ -13,6 +13,7 @@ export default defineConfig({
   resolve: {
     alias: [
       { find: /^@spinjs\/kit$/, replacement: resolve(here, "../../internal/kit/src/index.ts") },
+      { find: /^@docs\/ui\/(.*)$/, replacement: resolve(here, "src/ui/$1") },
     ],
   },
   plugins: [

@@ -4,9 +4,11 @@
 import { A } from "@solidjs/router";
 import type { JSX } from "solid-js";
 import { mode } from "@spinjs/kit";
-import { Code, PageHeader, Section, Specimen } from "../../../ui/index.ts";
+import { Code } from "@docs/ui/code-frame.tsx";
+import { PageHeader, Section } from "@docs/ui/page-header.tsx";
+import { Specimen } from "@docs/ui/specimen.tsx";
 import { THEMES_SNIPPETS } from "./themes.snippets.ts";
-import { ch, ui } from "@spinjs/spinnaret/runtime";
+import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button } from "spin/primitives";
 
@@ -33,13 +35,13 @@ export default function ThemesFacets(): JSX.Element {
       />
 
       <Section id="model" title="One brand, many colorways">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           A palette facet overrides color roles and inherits everything else from the brand:
           typography, spacing, shape, motion, and component behavior. That makes seasonal themes,
           workspace branding, and high-contrast sections variations of one design instead of
           separate themes to maintain.
         </p>
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Set <code class={ui({ textStyle: "code" })}>data-palette="&lt;name&gt;"</code> on the document to switch the whole product,
           or on a container to recolor one part of the page. Mode still composes with it.
         </p>
@@ -91,7 +93,7 @@ export default function ThemesFacets(): JSX.Element {
       </Section>
 
       <Section id="authoring" title="Author the colorway as a focused file">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Add <code class={ui({ textStyle: "code" })}>&lt;name&gt;.palette.json</code> inside <code class={ui({ textStyle: "code" })}>spin/&lt;brand&gt;/themes/</code>.
           Declare only the color roles that change. Spin validates every fill-and-ink pair in light
           and dark mode before the palette is served.
@@ -105,7 +107,7 @@ export default function ThemesFacets(): JSX.Element {
         </div>
       </Section>
 
-      <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
+      <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
         Need a tighter layout instead of a new colorway? See{" "}
         <A href="/docs/theme/density">Density</A>. For the base palette roles, see{" "}
         <A href="/docs/theme/palettes">Colors</A>.

@@ -2,10 +2,11 @@
 import type { JSX } from "solid-js";
 import { For } from "solid-js";
 import { Markdown } from "../../../markdown/markdown.tsx";
-import { Code, PageHeader, Section } from "../../../ui/index.ts";
+import { Code } from "@docs/ui/code-frame.tsx";
+import { PageHeader, Section } from "@docs/ui/page-header.tsx";
 import lintsMd from "../../../content/lints.md?raw";
 import { PAIRS } from "./lints.specimens.ts";
-import { ch, ui } from "@spinjs/spinnaret/runtime";
+import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 
 function Pair(props: { rule: string; bad: string; good: string; note: string }): JSX.Element {
@@ -41,7 +42,7 @@ export default function Lints(): JSX.Element {
       <Markdown text={lintsMd} />
 
       <Section id="specimens" title="Flagged and fixed, side by side">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Each pair below shows a lint finding alongside its remedy:
         </p>
         <For each={PAIRS}>

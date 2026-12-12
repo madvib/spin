@@ -5,8 +5,9 @@ import { A } from "@solidjs/router";
 import { createSignal, For } from "solid-js";
 import type { JSX } from "solid-js";
 import { mode, theme } from "@spinjs/kit";
-import { PageHeader, Section, Specimen } from "../../../ui/index.ts";
-import { ch, cx, ui } from "@spinjs/spinnaret/runtime";
+import { PageHeader, Section } from "@docs/ui/page-header.tsx";
+import { Specimen } from "@docs/ui/specimen.tsx";
+import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { badge, button } from "spin/primitives";
 
@@ -85,12 +86,12 @@ export default function StylingSurfaces(): JSX.Element {
       <PageHeader title="Surfaces" lede="Compose color roles without guessing raw values." />
 
       <Section id="layers" title="Surfaces create hierarchy">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Most interfaces need three grounds: the page canvas, raised surfaces above it, and sunken
           wells inside it. Spin names those roles so markup stays semantic and the theme can change
           the geometry of the hierarchy.
         </p>
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Body text inherits the default foreground. Add <code class={ui({ textStyle: "code" })}>text-muted</code> for secondary
           labels, or pair a colored fill with its declared <code class={ui({ textStyle: "code" })}>text-on-*</code> role.
         </p>
@@ -154,7 +155,7 @@ export default function StylingSurfaces(): JSX.Element {
       </Section>
 
       <Section id="alpha" title="Opacity modifies a role; it does not invent one">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Add a percentage from <code class={ui({ textStyle: "code" })}>/0</code> to <code class={ui({ textStyle: "code" })}>/100</code> to a color utility. Use{" "}
           <code class={ui({ textStyle: "code" })}>bg-surface/80</code> for a translucent header or <code class={ui({ textStyle: "code" })}>bg-primary/10</code> for a
           quiet highlight. The underlying role still comes from the theme.
@@ -219,12 +220,12 @@ export default function StylingSurfaces(): JSX.Element {
       </Section>
 
       <Section id="modes" title="Modes change the values, not the markup">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Write each color role once. Light and dark mode resolve it differently through{" "}
           <code class={ui({ textStyle: "code" })}>data-mode</code>, so there is no second set of <code class={ui({ textStyle: "code" })}>dark:</code> classes to
           maintain.
         </p>
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Set <code class={ui({ textStyle: "code" })}>data-mode</code> on a container when one part of the page needs the opposite
           appearance. The same utilities repaint inside that subtree.
         </p>
@@ -301,7 +302,7 @@ export default function StylingSurfaces(): JSX.Element {
         </div>
       </Section>
 
-      <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
+      <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
         Change the roles themselves in <A href="/docs/theme/palettes">Colors</A>. Browse every
         surface utility in the <A href="/docs/utilities/catalog">Utility Catalog</A>.
       </p>

@@ -6,9 +6,10 @@ import type { JSX } from "solid-js";
 import { useSpinController } from "@spinjs/components/solid";
 import { select } from "@spinjs/components";
 import { Markdown } from "../../../markdown/markdown.tsx";
-import { Code, PageHeader, Section } from "../../../ui/index.ts";
+import { Code } from "@docs/ui/code-frame.tsx";
+import { PageHeader, Section } from "@docs/ui/page-header.tsx";
 import controllersMd from "../../../content/controllers.md?raw";
-import { ch, ui } from "@spinjs/spinnaret/runtime";
+import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button } from "spin/primitives";
 
@@ -148,14 +149,14 @@ export default function ComponentControllers(): JSX.Element {
       <Markdown text={controllersMd} />
       <Section id="core" title="Handed off once, by the component">
         <Code code={CORE_API} lang="ts" title="Core controller API" />
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           The component creates its machine and hands the controller to whoever sets the
           property. There is no lookup: the handle you receive is the instance inside that
           element, and it is released when the element goes away.
         </p>
       </Section>
       <Section id="demo" title="Commands and state, live">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           The select keeps its props and events on the element. The controller only sends
           commands and reads state; reads are snapshots, so this demo refreshes them from the
           element's events.

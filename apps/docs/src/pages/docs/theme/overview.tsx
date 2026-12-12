@@ -5,7 +5,9 @@ import { A } from "@solidjs/router";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { setTheme, theme } from "@spinjs/kit";
-import { Chip, Code, PageHeader, PropList, Section, type PropEntry } from "../../../ui/index.ts";
+import { Code } from "@docs/ui/code-frame.tsx";
+import { Chip, PageHeader, Section } from "@docs/ui/page-header.tsx";
+import { PropList, type PropEntry } from "@docs/ui/prop-list.tsx";
 import { themeSummaries, type ThemeSummary } from "../../../markdown/theme-docs.ts";
 import { THEMES_SNIPPETS } from "./themes.snippets.ts";
 import { ch, cx, ui } from "@spinjs/spinnaret/runtime";
@@ -75,16 +77,16 @@ export default function ThemesOverview(): JSX.Element {
       />
 
       <Section id="contract" title="The theme is the design contract">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           A Spin theme is not a stylesheet. It is the set of decisions that every stylesheet,
           utility, primitive, and copied component reads.
         </p>
-        <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
+        <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
           This is the design system the rest of Spin spends. Start with the{" "}
           <A href="/docs/getting-started/design-systems">Design systems guide</A> for the model, or
           use <A href="/studio">Studio</A> to shape it visually.
         </p>
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Colors, typography, spacing, radii, shadows, motion, and element defaults are declared
           once as universal tokens. Change a token at the source and every layer that spends it
           follows. That is how design stays close to code without turning each screen into a new
@@ -96,11 +98,11 @@ export default function ThemesOverview(): JSX.Element {
       </Section>
 
       <Section id="languages" title="Start from a complete design language">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Spin ships six design languages. Each one is a working design system, not a palette
           preset: it includes type, spacing, shape, motion, and element defaults that work together.
         </p>
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Select one to inspect its character. Your brand names the language it extends and stores
           only its own overrides, so improvements to the language can flow through without
           maintaining a full copy.
@@ -227,7 +229,7 @@ export default function ThemesOverview(): JSX.Element {
               </div>
             </div>
             <Show when={selected().thesis}>
-              <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
+              <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
                 {selected().thesis}
               </p>
             </Show>
@@ -329,21 +331,21 @@ export default function ThemesOverview(): JSX.Element {
           </div>
         </div>
 
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           A brand stays small because it inherits the language. State the language and the decisions
           that change:
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <Code code={THEMES_SNIPPETS.sparseExtends} lang="json" title="spin/acme/tokens.json" />
         </div>
-        <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
+        <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
           Use <code class={ui({ textStyle: "code" })}>--vendor</code> only when you need a standalone snapshot of the full language.
           Most brands should keep the sparse <code class={ui({ textStyle: "code" })}>$extends</code> relationship.
         </p>
       </Section>
 
       <Section id="axes" title="Four axes compose without collision">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           A page can change its theme, palette, density, and mode independently. Each axis owns a
           different part of the resolved design, so they layer instead of overwriting one another:
         </p>
@@ -354,7 +356,7 @@ export default function ThemesOverview(): JSX.Element {
             title="Composing theme, palette, density, and mode"
           />
         </div>
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           The same attributes work on a nested section. A compact sidebar can keep the page's color
           and type while tightening its spacing; a callout can use another palette without
           duplicating the brand.
@@ -365,12 +367,12 @@ export default function ThemesOverview(): JSX.Element {
       </Section>
 
       <Section id="authoring" title="Choose the authoring surface">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Use <A href="/studio">Studio</A> when you want visual feedback while changing the design.
           It previews edits in memory, checks contrast and scale invariants, and saves the same
           token files you would edit by hand.
         </p>
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Use your editor when you want direct control over the JSON, reviews, and merges. Both
           paths write the same contract; neither creates a separate runtime theme system.
         </p>
@@ -379,7 +381,7 @@ export default function ThemesOverview(): JSX.Element {
         </div>
       </Section>
 
-      <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
+      <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
         Continue with <A href="/docs/theme/customization">Theme Files</A>, then use{" "}
         <A href="/docs/theme/palettes">Colors</A>, <A href="/docs/theme/fonts">Typography</A>, and{" "}
         <A href="/docs/theme/modes">Light &amp; Dark Modes</A> to shape the individual axes. The

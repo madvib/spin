@@ -2,9 +2,12 @@
  * CLI Reference: commands, flags, plugin options, and published subpaths.
  */
 import type { JSX } from "solid-js";
-import { Code, PageHeader, PropList, Section, type PropEntry } from "../../../ui/index.ts";
+import { Code } from "@docs/ui/code-frame.tsx";
+import { PageHeader, Section } from "@docs/ui/page-header.tsx";
+import { PropList, type PropEntry } from "@docs/ui/prop-list.tsx";
 import { GETTING_STARTED_SNIPPETS } from "../getting-started/getting-started.snippets.ts";
-import { ch, ui } from "@spinjs/spinnaret/runtime";
+import { ui } from "@spinjs/spinnaret/runtime";
+import { tokens } from "spin/tokens";
 
 const COMMANDS: readonly PropEntry[] = [
   {
@@ -276,14 +279,14 @@ export default function ToolingCli(): JSX.Element {
         lede="Commands, flags, plugin options, and package subpaths."
       />
       <Section id="commands" title="Commands and flags">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Exit codes: <code class={ui({ textStyle: "code" })}>0</code> when clean or warnings only, <code class={ui({ textStyle: "code" })}>1</code> on validation or
           lint errors, and <code class={ui({ textStyle: "code" })}>2</code> on invalid arguments or unreadable files.
         </p>
         <PropList items={COMMANDS} />
       </Section>
       <Section id="plugin" title="SpinPluginOptions">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Every bundler plugin accepts the same options object from <code class={ui({ textStyle: "code" })}>@spinjs/dev</code>. The
           existing <code class={ui({ textStyle: "code" })}>@spinjs/dev/vite</code> entry remains an alias.
         </p>

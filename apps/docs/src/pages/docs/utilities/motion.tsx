@@ -4,8 +4,9 @@
 import { A } from "@solidjs/router";
 import { createSignal, For } from "solid-js";
 import type { JSX } from "solid-js";
-import { PageHeader, Section, Specimen } from "../../../ui/index.ts";
-import { ch, cx, rem, ui } from "@spinjs/spinnaret/runtime";
+import { PageHeader, Section } from "@docs/ui/page-header.tsx";
+import { Specimen } from "@docs/ui/specimen.tsx";
+import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button } from "spin/primitives";
 
@@ -82,12 +83,12 @@ export default function StylingMotion(): JSX.Element {
       />
 
       <Section id="model" title="Motion is part of the design contract">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           A transition is not just a millisecond value. Duration and easing decide how an interface
           feels. Spin names both in the theme, so a state change uses the same motion language as
           every other component.
         </p>
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Pair <code class={ui({ textStyle: "code" })}>transitionProperty</code>, <code class={ui({ textStyle: "code" })}>transitionDuration</code>, and{" "}
           <code class={ui({ textStyle: "code" })}>transitionTimingFunction</code> for interactive state changes. Add an{" "}
           <code class={ui({ textStyle: "code" })}>animationName</code> when something enters the page.
@@ -190,7 +191,7 @@ export default function StylingMotion(): JSX.Element {
       </Section>
 
       <Section id="animations" title="Preview the shipped animations">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           The animation set is small and purposeful: entrances, loops, and status motion that cover
           common interface behavior without becoming a general animation library.
         </p>
@@ -266,12 +267,12 @@ export default function StylingMotion(): JSX.Element {
       </Section>
 
       <Section id="reduced-motion" title="Reduced motion is the default contract">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Spin's preflight collapses animations and transitions when the visitor asks for reduced
           motion. Components do not need a separate media-query class, and looping motion is
           constrained by the theme's strobe-safety rules.
         </p>
-        <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
+        <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
           Tune durations and easing in <A href="/studio">Studio</A> or in{" "}
           <code class={ui({ textStyle: "code" })}>spin/&lt;brand&gt;/tokens.json</code>. The complete utility list lives in the{" "}
           <A href="/docs/utilities/catalog">Utility Catalog</A>.

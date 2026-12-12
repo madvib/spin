@@ -544,7 +544,7 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
             })}
           >
             <div class={ui({ textStyle: "title" })}>The playground didn't start</div>
-            <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>{message()}</p>
+            <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>{message()}</p>
             <button type="button" class={button({ tone: "primary" })} onClick={retry}>
               Try again
             </button>

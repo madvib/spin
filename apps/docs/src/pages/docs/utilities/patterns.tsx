@@ -3,8 +3,10 @@
  */
 import { A } from "@solidjs/router";
 import type { JSX } from "solid-js";
-import { Code, PageHeader, Section, Specimen } from "../../../ui/index.ts";
-import { ch, cx, ui } from "@spinjs/spinnaret/runtime";
+import { Code } from "@docs/ui/code-frame.tsx";
+import { PageHeader, Section } from "@docs/ui/page-header.tsx";
+import { Specimen } from "@docs/ui/specimen.tsx";
+import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { badge, button } from "spin/primitives";
 import { Row, Stack } from "@spinjs/spinnaret/runtime";
@@ -44,7 +46,7 @@ export default function StylingPatterns(): JSX.Element {
       />
 
       <Section id="model" title="A pattern is still made of atoms">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Compose utilities directly while a layout is taking shape. When the same arrangement
           appears across screens, name it with a pattern call. The pattern expands to the same
           theme-backed declarations; it does not create a second styling system.
@@ -135,14 +137,14 @@ export default function StylingPatterns(): JSX.Element {
       </Section>
 
       <Section id="authoring" title="Four patterns, closed at four">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Import the patterns from <code class={ui({ textStyle: "code" })}>@spinjs/spinnaret</code>. New layout needs compose{" "}
           <code class={ui({ textStyle: "code" })}>ui()</code> calls — never a fifth pattern.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <Code code={PATTERNS_TABLE} lang="text" title="patterns" />
         </div>
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Props take theme tokens, responsive maps, and the same keywords the utilities spell. A{" "}
           <code class={ui({ textStyle: "code" })}>gap</code> of <code class={ui({ textStyle: "code" })}>tokens.spacing[4]</code> is the theme's fourth spacing step, not
           four pixels.
@@ -150,14 +152,14 @@ export default function StylingPatterns(): JSX.Element {
       </Section>
 
       <Section id="rules" title="Keep the vocabulary honest">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Every value inside a pattern still spends the theme. If a <code class={ui({ textStyle: "code" })}>Stack</code> carries{" "}
           <code class={ui({ textStyle: "code" })}>tokens.spacing[4]</code>, a density or theme change that updates{" "}
           <code class={ui({ textStyle: "code" })}>spacing.4</code> updates every use of the pattern.
         </p>
       </Section>
 
-      <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
+      <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
         For the atomic vocabulary itself, start with{" "}
         <A href="/docs/utilities/overview">Utility Classes</A>. The complete generated list lives in
         the <A href="/docs/utilities/catalog">Utility Catalog</A>.

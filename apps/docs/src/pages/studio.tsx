@@ -5,9 +5,10 @@ import { onCleanup, type JSX } from "solid-js";
 import { A } from "@solidjs/router";
 import { theme } from "@spinjs/kit";
 import { attachStudioSandbox } from "../shell/studio-sandbox.ts";
-import { Code, Section } from "../ui/index.ts";
+import { Code } from "@docs/ui/code-frame.tsx";
+import { Section } from "@docs/ui/page-header.tsx";
 import { GETTING_STARTED_SNIPPETS } from "./docs/getting-started/getting-started.snippets.ts";
-import { ch, ui } from "@spinjs/spinnaret/runtime";
+import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 
 export default function Studio(): JSX.Element {
@@ -35,12 +36,12 @@ export default function Studio(): JSX.Element {
         })}
       >
         <h1 class={ui({ textStyle: "display" })}>Studio</h1>
-        <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
+        <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
           The visual workbench for your design system. Choose a starting design language, shape it
           against real interfaces, validate every decision, and save a contract that developers and
           coding agents can use.
         </p>
-        <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
+        <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
           Studio is the intended surface for designers. You do not need to edit DTCG JSON to begin.
         </p>
       </div>
@@ -91,7 +92,7 @@ export default function Studio(): JSX.Element {
             primitives and components that spend the theme, so a color, type, spacing, or motion
             change is visible in context.
           </p>
-          <ol class={ui({ maxWidth: ch(65) })}>
+          <ol class={ui({ maxWidth: tokens.prose.measure })}>
             <li>
               <strong>Create a brand.</strong> Choose a name, a design language, a palette, and
               type.
@@ -131,7 +132,7 @@ export default function Studio(): JSX.Element {
 
         <Section id="map" title="The workbench at a glance">
           <p class={ui({ textStyle: "body" })}>The rail is organized around the project's concerns, not around file formats:</p>
-          <ul class={ui({ maxWidth: ch(65) })}>
+          <ul class={ui({ maxWidth: tokens.prose.measure })}>
             <li>
               <strong>Overview</strong> — the active brand, token groups, component library, and
               diagnostics.
@@ -183,7 +184,7 @@ export default function Studio(): JSX.Element {
 
         <Section id="tokens" title="The token workbenches">
           <p class={ui({ textStyle: "body" })}>Each workbench owns one design concern and shows the result in real components:</p>
-          <ul class={ui({ maxWidth: ch(65) })}>
+          <ul class={ui({ maxWidth: tokens.prose.measure })}>
             <li>
               <strong>Color</strong> — semantic surfaces, action fills, status colors, paired inks,
               modes, and contrast.

@@ -214,7 +214,7 @@ export function PageHeader(props: {
       </div>
       <h1 class={ui({ textStyle: "display" })}>{props.title}</h1>
       <Show when={props.lede}>
-        <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>{props.lede}</p>
+        <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>{props.lede}</p>
       </Show>
     </header>
   );

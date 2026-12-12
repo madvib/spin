@@ -4,8 +4,9 @@
 import { createMemo, createSignal, For } from "solid-js";
 import type { JSX } from "solid-js";
 import { A } from "@solidjs/router";
-import { PageHeader, PropList, Section, languageDoc, type PropEntry } from "../../../ui/index.ts";
-import { ch, ui } from "@spinjs/spinnaret/runtime";
+import { PageHeader, Section, languageDoc } from "@docs/ui/page-header.tsx";
+import { PropList, type PropEntry } from "@docs/ui/prop-list.tsx";
+import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 
 function typeStyleNames(): readonly string[] {
@@ -277,7 +278,7 @@ export default function Catalog(): JSX.Element {
       <For each={filteredGroups()}>
         {(group) => (
           <Section id={group.id} title={group.title}>
-            <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>{group.summary}</p>
+            <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>{group.summary}</p>
             <PropList items={group.rules} />
           </Section>
         )}

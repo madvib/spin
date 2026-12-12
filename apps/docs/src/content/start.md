@@ -1,8 +1,6 @@
-Spin is a styling system for web apps. You define your brand once — colors, type, spacing, radii — as theme tokens. Spin generates everything that spends them: styles for ordinary HTML elements, layout utilities, and a library of interactive components. Restyle the theme and the whole app follows; the production build fails on any style that tries to step outside it.
+Spin builds design systems and component libraries. You define your brand — colors, type, spacing — once, and Spin uses it everywhere: buttons and inputs look right, layouts share the same spacing, and interactive components match the rest of the app. Change the theme and every screen follows. Spin works in any framework — React, Vue, Svelte, Solid, or plain HTML — and with Vite, webpack, Rollup, rspack, Rolldown, esbuild, or Bun.
 
-For controls with real behavior — a searchable select, a menu, a date picker — Spin ships working components with keyboard handling, focus, and ARIA done. Copy one into your project, adjust its markup and skin, and keep the behavior.
-
-Start from a design language or your own tokens, then tune colors, fonts, and spacing in Studio, Spin's visual editor. One edit there restyles the elements, the layout utilities, and the components together, because they all spend the same tokens.
+Interactive components come with their behavior finished: keyboard support, focus handling, and accessibility. Copy one into your project, change how it looks, and keep the behavior. Studio, the visual editor for the theme, plus a CLI, build lints, a language server, and an MCP server for coding agents, all work from the same theme — so the design you edit visually and the design in code stay one thing.
 
 Follow the [Quickstart](/docs/getting-started/quickstart) to add Spin to your app — any framework, any bundler — and build a small form.
 

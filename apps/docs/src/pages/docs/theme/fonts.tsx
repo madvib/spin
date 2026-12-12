@@ -3,9 +3,10 @@
  */
 import { A } from "@solidjs/router";
 import type { JSX } from "solid-js";
-import { Code, PageHeader, Section } from "../../../ui/index.ts";
+import { Code } from "@docs/ui/code-frame.tsx";
+import { PageHeader, Section } from "@docs/ui/page-header.tsx";
 import { THEMES_SNIPPETS } from "./themes.snippets.ts";
-import { ch, ui } from "@spinjs/spinnaret/runtime";
+import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 
 const TEXT_UTILITY_EXAMPLE = `<header class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
@@ -25,19 +26,19 @@ export default function ThemesFonts(): JSX.Element {
       />
 
       <Section id="styles" title="Spend a complete type style at once">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           A heading is more than a font size. It is a family, weight, size, tracking, and line
           height that work together. Spin declares that tuple as a named style and you spend it
           whole with one <code class={ui({ textStyle: "code" })}>textStyle</code> property.
         </p>
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Native elements already read their default style. Spend a named style when a component needs
           a different level of hierarchy.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <Code code={TEXT_UTILITY_EXAMPLE} lang="ts" title="Using named type styles" />
         </div>
-        <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
+        <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
           Common styles include <code class={ui({ textStyle: "code" })}>display</code>, <code class={ui({ textStyle: "code" })}>title</code>,{" "}
           <code class={ui({ textStyle: "code" })}>heading</code>, <code class={ui({ textStyle: "code" })}>subtitle</code>, <code class={ui({ textStyle: "code" })}>lead</code>,{" "}
           <code class={ui({ textStyle: "code" })}>body</code>, <code class={ui({ textStyle: "code" })}>body-emphasized</code>, <code class={ui({ textStyle: "code" })}>label</code>,{" "}
@@ -47,7 +48,7 @@ export default function ThemesFonts(): JSX.Element {
       </Section>
 
       <Section id="loading" title="Load fonts through the theme">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Studio can preview Fontsource faces and write their declarations for you. In code, declare
           self-hosted or remote <code class={ui({ textStyle: "code" })}>.woff2</code> sources under{" "}
           <code class={ui({ textStyle: "code" })}>$extensions.spin.fonts</code>, then map them to semantic family roles.
@@ -55,7 +56,7 @@ export default function ThemesFonts(): JSX.Element {
         <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <Code code={THEMES_SNIPPETS.webFonts} lang="json" title="spin/acme/tokens.json" />
         </div>
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Roles such as <code class={ui({ textStyle: "code" })}>sans</code>, <code class={ui({ textStyle: "code" })}>heading</code>, <code class={ui({ textStyle: "code" })}>mono</code>,{" "}
           <code class={ui({ textStyle: "code" })}>serif</code>, and <code class={ui({ textStyle: "code" })}>brand</code> keep the rest of the theme independent from a
           particular font file.
@@ -63,7 +64,7 @@ export default function ThemesFonts(): JSX.Element {
       </Section>
 
       <Section id="customizing" title="Change the hierarchy, not every element">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Adjust a named style when the whole product should change. Re-point an element's{" "}
           <code class={ui({ textStyle: "code" })}>.type</code> alias when only one semantic element should use another style.
         </p>
@@ -79,7 +80,7 @@ export default function ThemesFonts(): JSX.Element {
         </div>
       </Section>
 
-      <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
+      <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
         The complete list of named styles and token paths lives in{" "}
         <A href="/docs/theme/reference">Token Reference</A>.
       </p>

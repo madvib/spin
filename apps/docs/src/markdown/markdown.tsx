@@ -5,7 +5,7 @@ import { For } from "solid-js";
 import type { JSX } from "solid-js";
 import { A } from "@solidjs/router";
 import { CodeFrame } from "../ui/code-frame.tsx";
-import { ch, cx, ui } from "@spinjs/spinnaret/runtime";
+import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { alert, table } from "spin/primitives";
 import { tokens } from "spin/tokens";
 
@@ -287,7 +287,7 @@ export function Markdown(props: { text: string; class?: string }): JSX.Element {
             return renderHeading(block.level, block.id, block.text);
           }
           if (block.kind === "paragraph") {
-            return <p class={ui({ maxWidth: ch(78) })}>{inline(block.text)}</p>;
+            return <p class={ui({ maxWidth: tokens.prose.measure })}>{inline(block.text)}</p>;
           }
           if (block.kind === "code") {
             return (
@@ -307,7 +307,7 @@ export function Markdown(props: { text: string; class?: string }): JSX.Element {
               );
             }
             return (
-              <blockquote class={ui({ maxWidth: ch(78) })}>
+              <blockquote class={ui({ maxWidth: tokens.prose.measure })}>
                 <p class={ui({ textStyle: "body" })}>{inline(block.text)}</p>
               </blockquote>
             );
@@ -345,9 +345,9 @@ export function Markdown(props: { text: string; class?: string }): JSX.Element {
           }
           const items = <For each={block.items}>{(item) => <li>{inline(item)}</li>}</For>;
           return block.ordered ? (
-            <ol class={ui({ maxWidth: ch(78) })}>{items}</ol>
+            <ol class={ui({ maxWidth: tokens.prose.measure })}>{items}</ol>
           ) : (
-            <ul class={ui({ maxWidth: ch(78) })}>{items}</ul>
+            <ul class={ui({ maxWidth: tokens.prose.measure })}>{items}</ul>
           );
         }}
       </For>

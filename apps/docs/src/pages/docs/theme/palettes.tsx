@@ -4,8 +4,9 @@
 import { A } from "@solidjs/router";
 import { For } from "solid-js";
 import type { JSX } from "solid-js";
-import { PageHeader, PropList, Section, type PropEntry } from "../../../ui/index.ts";
-import { ch, cx, ui } from "@spinjs/spinnaret/runtime";
+import { PageHeader, Section } from "@docs/ui/page-header.tsx";
+import { PropList, type PropEntry } from "@docs/ui/prop-list.tsx";
+import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 
 const COLOR_FAMILIES: readonly PropEntry[] = [
@@ -111,7 +112,7 @@ export default function ThemesPalettes(): JSX.Element {
       <PageHeader title="Colors" lede="A palette of semantic roles, not a bag of hex values." />
 
       <Section id="roles" title="Color is organized by job">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Raw swatches make every screen a new design decision. Spin organizes color by the job it
           performs, so markup stays readable and the theme can change without finding every
           hardcoded value.
@@ -122,11 +123,11 @@ export default function ThemesPalettes(): JSX.Element {
       </Section>
 
       <Section id="pairs" title="Every fill carries its foreground">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           A button is only readable when its fill and text work together. Spin pairs every colored
           fill with a foreground role and validates the pair in every mode the theme declares.
         </p>
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Markup spends the pair directly: <code class={ui({ textStyle: "code" })}>bg-primary text-on-primary</code>. Change the
           palette or flip to dark mode and both sides resolve from the same contract.
         </p>
@@ -162,12 +163,12 @@ export default function ThemesPalettes(): JSX.Element {
       </Section>
 
       <Section id="authoring" title="Shape the palette visually or in code">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           In <A href="/studio">Studio</A>, seed a complete light and dark palette from one primary
           color, then tune individual roles against real UI. Every pair shows its contrast ratio
           while you edit, and an unsafe value is refused before it reaches the document.
         </p>
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           In code, change the role in <code class={ui({ textStyle: "code" })}>spin/&lt;brand&gt;/tokens.json</code>. The same
           validation runs in the linter, CLI, and production build path.
         </p>
@@ -191,7 +192,7 @@ export default function ThemesPalettes(): JSX.Element {
         </div>
       </Section>
 
-      <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
+      <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
         Apply the roles with <A href="/docs/utilities/surfaces">Surfaces &amp; Opacity</A>. For
         exact contrast floors and validation commands, see{" "}
         <A href="/docs/theme/validation">Theme Validation</A> and{" "}

@@ -3,9 +3,11 @@
  */
 import { A } from "@solidjs/router";
 import type { JSX } from "solid-js";
-import { Code, PageHeader, PropList, Section, type PropEntry } from "../../../ui/index.ts";
+import { Code } from "@docs/ui/code-frame.tsx";
+import { PageHeader, Section } from "@docs/ui/page-header.tsx";
+import { PropList, type PropEntry } from "@docs/ui/prop-list.tsx";
 import { THEMES_SNIPPETS } from "./themes.snippets.ts";
-import { ch, ui } from "@spinjs/spinnaret/runtime";
+import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 
 const CHECK_ITEMS: readonly PropEntry[] = [
@@ -56,14 +58,14 @@ export default function ThemesValidation(): JSX.Element {
       />
 
       <Section id="workflow" title="The same checks, wherever you work">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Studio checks edits while you make them. The linter brings the same findings into your
           editor and CI. The CLI gives you a direct view of a brand and its issues.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <Code code={THEMES_SNIPPETS.cliAnalyze} lang="bash" title="Lint and theme commands" />
         </div>
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           All three surfaces run the same theme validation pipeline, so a finding does not change
           meaning depending on where you see it.
         </p>
@@ -73,7 +75,7 @@ export default function ThemesValidation(): JSX.Element {
         <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <PropList items={CHECK_ITEMS} />
         </div>
-        <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
+        <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
           Exact contrast floors, required roles, and token paths live in{" "}
           <A href="/docs/theme/reference">Token Reference</A>. This page explains what each check is
           for; the reference is the lookup table.
@@ -81,7 +83,7 @@ export default function ThemesValidation(): JSX.Element {
       </Section>
 
       <Section id="programmatic" title="Validate agent-authored or user-supplied themes">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Import <code class={ui({ textStyle: "code" })}>validateTheme</code> from <code class={ui({ textStyle: "code" })}>@spinjs/dev/theme</code> when your own tests,
           build scripts, or agent workflows need to validate a theme document before saving it.
         </p>
@@ -91,7 +93,7 @@ export default function ThemesValidation(): JSX.Element {
       </Section>
 
       <Section id="runtime" title="Read resolved values when CSS is not enough">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Markup, CSS, and components consume custom properties. Use <code class={ui({ textStyle: "code" })}>resolveTheme</code> when
           JavaScript needs the concrete value for a canvas, chart, document metadata, or another
           runtime API.

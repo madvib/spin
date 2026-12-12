@@ -5,9 +5,9 @@ import { createSignal } from "solid-js";
 import type { JSX } from "solid-js";
 import { computed, effect, signal } from "@spinjs/components/runtime";
 import { Markdown } from "../../../markdown/markdown.tsx";
-import { PageHeader, Section } from "../../../ui/index.ts";
+import { PageHeader, Section } from "@docs/ui/page-header.tsx";
 import machinesMd from "../../../content/machines.md?raw";
-import { ch, ui } from "@spinjs/spinnaret/runtime";
+import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button } from "spin/primitives";
 
@@ -87,7 +87,7 @@ export default function AuthoringMachines(): JSX.Element {
       />
       <Markdown text={machinesMd} />
       <Section id="demo" title="Signals, live">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           The counter runs on the runtime's own <code class={ui({ textStyle: "code" })}>signal</code>, <code class={ui({ textStyle: "code" })}>computed</code>, and{" "}
           <code class={ui({ textStyle: "code" })}>effect</code> primitives.
         </p>

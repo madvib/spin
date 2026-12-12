@@ -14,11 +14,11 @@ import * as library from "@spinjs/components";
 import { A, Navigate, useParams } from "@solidjs/router";
 import { Specimen, type CatalogEntry } from "@spinjs/kit";
 import { CATALOG } from "../../shell/catalog.ts";
-import { Chip, Section } from "../../ui/index.ts";
+import { Chip, Section } from "@docs/ui/page-header.tsx";
 import { ExampleRow } from "../../playground/example-row.tsx";
 
 /** A machine or controller export, read off the library namespace. */
-import { ch, cx, rem, ui } from "@spinjs/spinnaret/runtime";
+import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button, table } from "spin/primitives";
 interface ComponentHandle {
@@ -152,7 +152,7 @@ export default function ComponentPage(): JSX.Element {
             </div>
           </div>
           <Show when={entry()!.note.trim() !== ""}>
-            <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>{entry()!.note}</p>
+            <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>{entry()!.note}</p>
           </Show>
 
           <div

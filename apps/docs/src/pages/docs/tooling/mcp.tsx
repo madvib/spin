@@ -3,7 +3,7 @@
  */
 import type { JSX } from "solid-js";
 import { Markdown } from "../../../markdown/markdown.tsx";
-import { PageHeader } from "../../../ui/index.ts";
+import { PageHeader } from "@docs/ui/page-header.tsx";
 import mcpMd from "../../../content/mcp.md?raw";
 import { ui } from "@spinjs/spinnaret/runtime";
 

@@ -4,16 +4,11 @@
 import { createSignal, For } from "solid-js";
 import type { JSX } from "solid-js";
 import { A } from "@solidjs/router";
-import {
-  Code,
-  CodeFrame,
-  PageHeader,
-  PropList,
-  Section,
-  type PropEntry,
-} from "../../../ui/index.ts";
+import { Code, CodeFrame } from "@docs/ui/code-frame.tsx";
+import { PageHeader, Section } from "@docs/ui/page-header.tsx";
+import { PropList, type PropEntry } from "@docs/ui/prop-list.tsx";
 import { GETTING_STARTED_SNIPPETS } from "./getting-started.snippets.ts";
-import { ch, cx, ui } from "@spinjs/spinnaret/runtime";
+import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button } from "spin/primitives";
 
@@ -189,7 +184,7 @@ function BundlerPicker(): JSX.Element {
       </div>
       <div id="bundler-panel" role="tabpanel" aria-labelledby={`bundler-tab-${current().id}`}>
         <CodeFrame code={current().code} lang="ts" title={current().file} />
-        <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>{current().note}</p>
+        <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>{current().note}</p>
       </div>
     </div>
   );
@@ -226,18 +221,18 @@ export default function Install(): JSX.Element {
       </Section>
 
       <Section id="wire" title="2. Let init write the plugin for your bundler">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           <code class={ui({ textStyle: "code" })}>npx spin init</code> detects your bundler and writes the plugin wiring for you. Use
           the picker below when you are configuring a bundler by hand.
         </p>
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           For Bun or esbuild, init writes <code class={ui({ textStyle: "code" })}>spin.config.ts</code> exporting a{" "}
           <code class={ui({ textStyle: "code" })}>plugins</code> array. Import that array into your build script and pass it to{" "}
           <code class={ui({ textStyle: "code" })}>Bun.build</code> or esbuild's <code class={ui({ textStyle: "code" })}>build</code>, with your own entry points and
           output directory. Init does not create the build script or connect the array to an
           existing one.
         </p>
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           The examples below show the Spin plugin, not a complete host build. Your bundler must also
           handle the app's module resolution, TypeScript, and CSS. For example, Rollup needs those
           integrations supplied by the project; Rolldown needs CSS handling and a module type
@@ -246,7 +241,7 @@ export default function Install(): JSX.Element {
         <div class={ui({ marginBlock: tokens.spacing[4] })}>
           <BundlerPicker />
         </div>
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           The bundler config only loads the plugin. The choices that change your output — which
           brand is active, which app folders get checked, and where copied components live — are set
           in <code class={ui({ textStyle: "code" })}>spin.ts</code> at the project root.
@@ -254,7 +249,7 @@ export default function Install(): JSX.Element {
       </Section>
 
       <Section id="integration" title="3. Choose the brand and checked folders in spin.ts">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           A generated project already has this file. <code class={ui({ textStyle: "code" })}>spin.ts</code> sits at the project root
           and names the active brand plus which app files the build checks. For a manual setup,
           select the built-in design system directly:
@@ -262,7 +257,7 @@ export default function Install(): JSX.Element {
         <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <Code code={GETTING_STARTED_SNIPPETS.baseIntegration} lang="ts" title="spin.ts" />
         </div>
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Vite, oxlint, ESLint, the language server, Studio, and MCP all read this same{" "}
           <code class={ui({ textStyle: "code" })}>spin.ts</code> file, so you set the brand and folder scope once instead of repeating
           it per tool.
@@ -270,7 +265,7 @@ export default function Install(): JSX.Element {
       </Section>
 
       <Section id="lifecycle" title="4. Know which files to edit">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Edit the files that hold your design choices and your app code. Spin rewrites the
           generated files itself, so leave those alone.
         </p>
@@ -322,7 +317,7 @@ export default function Install(): JSX.Element {
         />
       </Section>
 
-      <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
+      <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
         See <A href="/docs/tooling/cli">CLI Reference</A> for every flag and plugin option, or{" "}
         <A href="/docs/getting-started/paths">Adopting Spin</A> to bring Spin into an existing
         codebase one layer at a time.

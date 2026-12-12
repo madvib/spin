@@ -31,6 +31,9 @@
       "@spinjs/kit": [
         "../../internal/kit/src/index.ts"
       ],
+      "@docs/ui/*": [
+        "./src/ui/*"
+      ],
       "@spinjs/dev/vite": [
         "../../packages/dev/src/plugin/plugin.ts"
       ],

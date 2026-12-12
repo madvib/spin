@@ -5,9 +5,10 @@ import { A } from "@solidjs/router";
 import { For } from "solid-js";
 import type { JSX } from "solid-js";
 import { Markdown } from "../../../markdown/markdown.tsx";
-import { PageHeader, PlaygroundEmbed, Section } from "../../../ui/index.ts";
+import { PageHeader, Section } from "@docs/ui/page-header.tsx";
+import { PlaygroundEmbed } from "@docs/ui/playground-embed.tsx";
 import startMd from "../../../content/start.md?raw";
-import { ch, ui } from "@spinjs/spinnaret/runtime";
+import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 
 const NEXT: readonly {
@@ -52,13 +53,13 @@ export default function GettingStartedOverview(): JSX.Element {
     <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
         title="What is Spin?"
-        lede="Styles for HTML, interactive components, and a visual theme editor."
+        lede="Design systems and component libraries for any framework — with a visual editor and agent tooling built in."
         playgroundExample="elements-form"
       />
       <Markdown text={startMd} />
 
       <Section id="live-preview" title="Interactive preview">
-        <p class={ui({ maxWidth: ch(65) })}>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
           Switch themes and light or dark mode in the top bar to see how semantic HTML and Spin
           elements adapt live, or open the example in the full Playground.
         </p>
