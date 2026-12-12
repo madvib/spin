@@ -323,7 +323,7 @@ export interface ComponentDef<
   readonly commitEvents?: readonly (EventUnion<E>["type"] | (string & {}))[];
   readonly machine?: MachineFactory<C, E, A, S>;
   /**
-   * Platform backing for components whose behavior is native-element wiring
+   * Attach backing for components whose behavior is native-element wiring
    * rather than a machine: `attach` owns the element's state and returns the
    * part-spread api the template spreads. Mutually exclusive with `machine`.
    */

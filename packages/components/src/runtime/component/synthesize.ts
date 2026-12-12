@@ -221,7 +221,7 @@ export type SpinElementEvents<D> =
 export type SpinElementCommands<D> =
   D extends DefinedComponent<any, any, any, infer VC> ? VC : {};
 
-/** Bridge for attach-backed (platform) components: the attach api is the template surface, unchanged. */
+/** Bridge for attach-backed components: the attach api is the template surface, unchanged. */
 function createAttachBridge(
   attach: (el: Element) => object,
   root: () => Element,
