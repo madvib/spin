@@ -1,9 +1,9 @@
 import { tokens } from "@spinjs/theme/tokens";
 import { definePrimitive, inset, pct, side } from "@spinjs/spinnaret/runtime";
 
-// Migrated from the a11y sheet: visually-hidden content that reveals on
-// any focus (skip links, screen-reader-only labels); the focus ring
-// itself appears only on :focus-visible, so mouse focus reveals bare.
+// Visually-hidden content that reveals on any focus (skip links,
+// screen-reader-only labels); the focus ring itself appears only on
+// :focus-visible, so mouse focus reveals bare.
 export const hide = definePrimitive("hide", {
   base: {
     position: "absolute",

@@ -25,6 +25,11 @@ export const PROGRESS_CLASSES: readonly ClassDoc[] = [
     description: "Sweeping bar for work with no measurable end",
   },
   {
+    name: 'size: "sm" | "md" | "lg"',
+    kind: "Variant",
+    description: "Bar height steps for dense, default, and prominent progress",
+  },
+  {
     name: 'striped: "true"',
     kind: "Variant",
     description: "Banded fill for a bar whose progress is the point",
@@ -66,6 +71,17 @@ export const PROGRESS_EXAMPLES: readonly ProgressExample[] = [
         </div>`,
     source: `<div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
           <label class={label({})}><span>Rolled out to 6 of 12 regions</span><progress value="50" max="100" class={progress({ striped: "true" })}></progress></label>
+        </div>`,
+  },
+  {
+    name: "Sizes",
+    html: `<div class="${ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}">
+          <label class="${label({})}"><span>Small</span><progress value="50" max="100" class="${progress({ size: "sm" })}"></progress></label>
+          <label class="${label({})}"><span>Large</span><progress value="50" max="100" class="${progress({ size: "lg" })}"></progress></label>
+        </div>`,
+    source: `<div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
+          <label class={label({})}><span>Small</span><progress value="50" max="100" class={progress({ size: "sm" })}></progress></label>
+          <label class={label({})}><span>Large</span><progress value="50" max="100" class={progress({ size: "lg" })}></progress></label>
         </div>`,
   },
 ];

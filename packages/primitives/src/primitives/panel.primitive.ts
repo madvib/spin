@@ -1,8 +1,8 @@
 import { tokens } from "@spinjs/theme/tokens";
 import { blur, defineSlotPrimitive } from "@spinjs/spinnaret/runtime";
 
-// Migrated from the panel sheet: the popover surface plus list part.
-// Highlighted, disabled, and divider rows nest under the root.
+// The popover surface plus list part. Highlighted, disabled, and divider
+// rows nest under the root.
 export const panel = defineSlotPrimitive("panel", {
   slots: {
     root: {
@@ -26,9 +26,18 @@ export const panel = defineSlotPrimitive("panel", {
               backgroundColor: tokens.color.surface,
             },
           hr: { marginBlock: tokens.spacing[1] },
+          '[aria-selected="true"]': {
+            backgroundColor: tokens.color.surface_sunken,
+            fontWeight: tokens.font.style.body_emphasized.weight,
+          },
           "[data-disabled]": { color: tokens.color.text_muted, cursor: "not-allowed" },
+          '[role="option"]': {
             minWidth: 0,
             overflowWrap: "anywhere",
+            paddingBlock: tokens.spacing[1],
+            paddingInline: tokens.spacing[2],
+            borderRadius: tokens.radius.sm,
+          },
         },
       },
     },

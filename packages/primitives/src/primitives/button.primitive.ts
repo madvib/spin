@@ -1,8 +1,6 @@
 import { tokens } from "@spinjs/theme/tokens";
 import { animate, blur, definePrimitive, mix, translate } from "@spinjs/spinnaret/runtime";
 
-// Migrated from the button sheet. Tones cross states via compounds;
-// busy spinners, input-type buttons, and groups live in buttonElements below.
 export const button = definePrimitive("button", {
   base: {
     display: "inline-flex",

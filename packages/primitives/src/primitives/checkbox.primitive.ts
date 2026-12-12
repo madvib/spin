@@ -1,13 +1,10 @@
 import { tokens } from "@spinjs/theme/tokens";
 import { definePrimitive, div, insetShadow, mul, pct, polygon, side, text, translate } from "@spinjs/spinnaret/runtime";
 
-// Migrated from the checkbox elements: checkbox as an atomic class API.
-// Selections match by class; tags appear only in nested refinements.
-// Main drives inset depth by alpha (rgba(0,0,0,depth*0.1) /
-// rgba(255,255,255,depth*0.1)); typed shadow layers carry token colors
-// only, so depth scales geometry instead: at reference depth 1.5 the
-// stack is main's exact geometry, at depth 0 it collapses to nothing —
-// the same computed result as main's transparent layers.
+// Checkbox as an atomic class API. Selections match by class; tags appear
+// only in nested refinements. Depth scales geometry instead of alpha: at
+// reference depth 1.5 the stack is full geometry; at depth 0 it collapses to
+// nothing.
 const depthScale = div(tokens.checkbox.depth, 1.5);
 export const checkbox = definePrimitive("checkbox", {
   base: {
@@ -19,14 +16,14 @@ export const checkbox = definePrimitive("checkbox", {
       borderRadius: tokens.radius.sm,
       borderWidth: tokens.border.width,
       borderStyle: "solid",
-      borderColor: tokens.color.border_control,
+      borderColor: tokens.color.border_strong,
       transitionDuration: tokens.motion.duration.fast,
       transitionTimingFunction: tokens.motion.easing.standard,
       appearance: "none",
       flex: "none",
       verticalAlign: div(mul(tokens.icon.md, -1), 8),
-      width: tokens.spacing[4],
-      height: tokens.spacing[4],
+      width: tokens.spacing[5],
+      height: tokens.spacing[5],
       backgroundColor: tokens.color.field,
       color: tokens.color.text,
       boxShadow: [
@@ -42,7 +39,7 @@ export const checkbox = definePrimitive("checkbox", {
               backgroundColor: "currentColor",
               opacity: tokens.opacity[0],
               content: text(""),
-              inset: div(tokens.spacing[4], 8),
+              inset: div(tokens.spacing[5], 8),
               rotate: 45,
               transformOrigin: "center",
               clipPath: polygon([[pct(20), pct(100)], [pct(20), pct(80)], [pct(50), pct(80)], [pct(50), pct(80)], [pct(70), pct(80)], [pct(70), pct(100)]]),
@@ -71,7 +68,26 @@ export const checkbox = definePrimitive("checkbox", {
       }
     }
     },
-    states: {
+    variants: {
+    size: {
+      sm: {
+        width: tokens.spacing[4],
+        height: tokens.spacing[4],
+        nest: { "&::before": { inset: div(tokens.spacing[4], 8) } },
+      },
+      md: {
+        width: tokens.spacing[5],
+        height: tokens.spacing[5],
+        nest: { "&::before": { inset: div(tokens.spacing[5], 8) } },
+      },
+      lg: {
+        width: tokens.spacing[6],
+        height: tokens.spacing[6],
+        nest: { "&::before": { inset: div(tokens.spacing[6], 8) } },
+      },
+    },
+  },
+  states: {
       checked: {
         backgroundColor: tokens.color.primary,
               color: tokens.color.on_primary,

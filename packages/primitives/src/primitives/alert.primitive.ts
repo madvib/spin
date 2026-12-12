@@ -1,29 +1,29 @@
 import { tokens } from "@spinjs/theme/tokens";
 import { defineSlotPrimitive, mix, v } from "@spinjs/spinnaret/runtime";
 
-// Migrated from the alert sheet. Tones tint the inline-start border;
-// muted fills mix surface under the tone (the sheet's color-mix,
-// made explicit). Role shaping lives in alertElements below (attribute-driven).
-// `flexWrap` is inert on the block base but live when a consumer
-// overrides `display: "flex"` (the horizontal layout), matching the sheet.
-// Dead on arrival: the unset --alert-padding knobs.
-export const alert = definePrimitive("alert", {
-  base: {
-    display: "block",
-    flexWrap: "wrap",
-    borderRadius: tokens.radius.surface,
-    backgroundColor: tokens.color.surface_raised,
-    textStyle: "label",
-    paddingBlock: tokens.spacing[2],
-    paddingInline: tokens.spacing[4],
-    color: tokens.color.text,
-    borderWidth: tokens.border.width,
-    borderStyle: "solid",
-    borderColor: tokens.color.border,
-    nest: {
-      '&:is([role="status"], [role="alert"])': {
-        borderStartStartRadius: 0,
-        borderEndStartRadius: 0,
+// Tones set --alert-tone; title and icon read it, description inherits the
+// root ink. Solid tints the surface and border toward the tone, muted is
+// the paler wash, filled is the solid tone with its on-tone ink (the
+// filled compounds re-point --alert-tone at the on-tone color).
+export const alert = defineSlotPrimitive("alert", {
+  defaultVariants: { tone: "neutral", style: "solid" },
+  slots: {
+    root: {
+      base: {
+        display: "flex",
+        alignItems: "start",
+        gap: tokens.spacing[3],
+        borderRadius: tokens.radius.surface,
+        backgroundColor: tokens.color.surface_raised,
+        paddingBlock: tokens.spacing[3],
+        paddingInline: tokens.spacing[4],
+        color: tokens.color.text,
+        borderWidth: tokens.border.width,
+        borderStyle: "solid",
+        borderColor: tokens.color.border,
+        nest: {
+          "& .alert-description": { color: "inherit" },
+        },
       },
       variants: {
         tone: {
@@ -39,6 +39,7 @@ export const alert = definePrimitive("alert", {
           solid: {},
           muted: {},
           filled: {},
+          outline: {},
         },
       },
       compoundVariants: [
@@ -180,6 +181,34 @@ export const alert = definePrimitive("alert", {
             color: tokens.color.surface_raised,
             borderColor: tokens.color.text_muted,
           },
+        },
+        {
+          when: { tone: "accent", style: "outline" },
+          apply: { backgroundColor: tokens.color.surface_raised, borderColor: tokens.color.accent },
+        },
+        {
+          when: { tone: "success", style: "outline" },
+          apply: { backgroundColor: tokens.color.surface_raised, borderColor: tokens.color.semantic.success },
+        },
+        {
+          when: { tone: "warning", style: "outline" },
+          apply: { backgroundColor: tokens.color.surface_raised, borderColor: tokens.color.semantic.warning },
+        },
+        {
+          when: { tone: "danger", style: "outline" },
+          apply: { backgroundColor: tokens.color.surface_raised, borderColor: tokens.color.semantic.error },
+        },
+        {
+          when: { tone: "primary", style: "outline" },
+          apply: { backgroundColor: tokens.color.surface_raised, borderColor: tokens.color.primary },
+        },
+        {
+          when: { tone: "secondary", style: "outline" },
+          apply: { backgroundColor: tokens.color.surface_raised, borderColor: tokens.color.secondary },
+        },
+        {
+          when: { tone: "neutral", style: "outline" },
+          apply: { backgroundColor: tokens.color.surface_raised, borderColor: tokens.color.border },
         },
       ],
     },

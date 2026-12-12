@@ -1,8 +1,8 @@
 import { tokens } from "@spinjs/theme/tokens";
 import { definePrimitive, div, mul, pct, side, sub, text } from "@spinjs/spinnaret/runtime";
 
-// Migrated from the radio elements: radio as an atomic class API.
-// Selections match by class; tags appear only in nested refinements.
+// Radio as an atomic class API. Selections match by class; tags appear only
+// in nested refinements.
 export const radio = definePrimitive("radio", {
   base: {
       display: "inline-block",
@@ -13,7 +13,7 @@ export const radio = definePrimitive("radio", {
       backgroundColor: tokens.color.field,
       borderWidth: tokens.border.width,
       borderStyle: "solid",
-      borderColor: tokens.color.border_control,
+      borderColor: tokens.color.border_strong,
       transitionDuration: tokens.motion.duration.fast,
       transitionTimingFunction: tokens.motion.easing.standard,
       appearance: "none",
@@ -49,7 +49,26 @@ export const radio = definePrimitive("radio", {
       }
     }
     },
-    states: {
+    variants: {
+    size: {
+      sm: {
+        width: tokens.spacing[4],
+        height: tokens.spacing[4],
+        nest: { "&::after": { width: div(sub(tokens.spacing[4], mul(tokens.border.width, 2)), 2), height: div(sub(tokens.spacing[4], mul(tokens.border.width, 2)), 2) } },
+      },
+      md: {
+        width: tokens.spacing[5],
+        height: tokens.spacing[5],
+        nest: { "&::after": { width: div(sub(tokens.spacing[5], mul(tokens.border.width, 2)), 2), height: div(sub(tokens.spacing[5], mul(tokens.border.width, 2)), 2) } },
+      },
+      lg: {
+        width: tokens.spacing[6],
+        height: tokens.spacing[6],
+        nest: { "&::after": { width: div(sub(tokens.spacing[6], mul(tokens.border.width, 2)), 2), height: div(sub(tokens.spacing[6], mul(tokens.border.width, 2)), 2) } },
+      },
+    },
+  },
+  states: {
       checked: {
         borderColor: tokens.color.primary
       },

@@ -1,8 +1,8 @@
 import { tokens } from "@spinjs/theme/tokens";
 import { definePrimitive } from "@spinjs/spinnaret/runtime";
 
-// Migrated from the fieldset elements: fieldset as an atomic class API.
-// Selections match by class; tags appear only in nested refinements.
+// Fieldset as an atomic class API. Selections match by class; tags appear
+// only in nested refinements.
 export const fieldset = definePrimitive("fieldset", {
   base: {
       width: "full",

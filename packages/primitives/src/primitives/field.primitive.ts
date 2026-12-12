@@ -1,9 +1,9 @@
 import { tokens } from "@spinjs/theme/tokens";
 import { add, definePrimitive, side } from "@spinjs/spinnaret/runtime";
 
-// Migrated from the field sheet: the control base as a class, called on
-// the input, select, or textarea itself. Type refinements nest under the
-// selection; tags appear only in nested refinements.
+// The control base as a class, called on the input, select, or textarea
+// itself. Type refinements nest under the selection; tags appear only in
+// nested refinements.
 export const field = definePrimitive("field", {
   base: {
     width: "full",

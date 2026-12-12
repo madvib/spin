@@ -16,68 +16,71 @@ export const prose = definePrimitive("prose", {
               fontSize: tokens.element.h1.type.size,
               fontWeight: tokens.element.h1.type.weight,
               letterSpacing: tokens.element.h1.type.tracking,
-              lineHeight: tokens.element.h1.type.leading
+              lineHeight: tokens.element.h1.type.leading,
+              marginBlockStart: tokens.spacing[6]
       },
       "h2": {
         fontFamily: tokens.element.h2.type.family,
               fontSize: tokens.element.h2.type.size,
               fontWeight: tokens.element.h2.type.weight,
               letterSpacing: tokens.element.h2.type.tracking,
-              lineHeight: tokens.element.h2.type.leading
+              lineHeight: tokens.element.h2.type.leading,
+              marginBlockStart: tokens.spacing[6]
       },
       "h3": {
         fontFamily: tokens.element.h3.type.family,
               fontSize: tokens.element.h3.type.size,
               fontWeight: tokens.element.h3.type.weight,
               letterSpacing: tokens.element.h3.type.tracking,
-              lineHeight: tokens.element.h3.type.leading
+              lineHeight: tokens.element.h3.type.leading,
+              marginBlockStart: tokens.spacing[4]
       },
       "h4": {
         fontFamily: tokens.element.h4.type.family,
               fontSize: tokens.element.h4.type.size,
               fontWeight: tokens.element.h4.type.weight,
               letterSpacing: tokens.element.h4.type.tracking,
-              lineHeight: tokens.element.h4.type.leading
+              lineHeight: tokens.element.h4.type.leading,
+              marginBlockStart: tokens.spacing[4]
       },
       "h5": {
         fontFamily: tokens.element.h5.type.family,
               fontSize: tokens.element.h5.type.size,
               fontWeight: tokens.element.h5.type.weight,
               letterSpacing: tokens.element.h5.type.tracking,
-              lineHeight: tokens.element.h5.type.leading
+              lineHeight: tokens.element.h5.type.leading,
+              marginBlockStart: tokens.spacing[4]
       },
       "h6": {
         fontFamily: tokens.element.h6.type.family,
               fontSize: tokens.element.h6.type.size,
               fontWeight: tokens.element.h6.type.weight,
               letterSpacing: tokens.element.h6.type.tracking,
-              lineHeight: tokens.element.h6.type.leading
+              lineHeight: tokens.element.h6.type.leading,
+              marginBlockStart: tokens.spacing[4]
       },
       "p": {
         fontFamily: tokens.element.p.type.family,
               fontSize: tokens.element.p.type.size,
               fontWeight: tokens.element.p.type.weight,
               letterSpacing: tokens.element.p.type.tracking,
-              lineHeight: tokens.element.p.type.leading
+              lineHeight: tokens.element.p.type.leading,
       },
       "ul": {
         textStyle: "body",
-              marginBlockStart: 0,
-              marginBlockEnd: tokens.spacing[4],
+              paddingBlockStart: 0,
               listStyleType: "disc",
               paddingInlineStart: mul(tokens.spacing[4], 1.5)
       },
       "ol": {
         textStyle: "body",
-              marginBlockStart: 0,
-              marginBlockEnd: tokens.spacing[4],
+              paddingBlockStart: 0,
               listStyleType: "decimal",
               paddingInlineStart: mul(tokens.spacing[4], 1.5)
       },
       "li": {
         textStyle: "body"
       },
-        marginBlockStart: 0, marginBlockEnd: tokens.spacing[4]
       "dt": {
         fontFamily: tokens.element.dt.type.family,
               fontSize: tokens.element.dt.type.size,
@@ -86,7 +89,7 @@ export const prose = definePrimitive("prose", {
               lineHeight: tokens.element.dt.type.leading
       },
       "dd": {
-        marginBlockStart: tokens.spacing[2], marginInlineStart: tokens.spacing[4]
+        paddingBlockStart: tokens.spacing[2], paddingInlineStart: tokens.spacing[4]
       },
       "blockquote": {
         fontFamily: tokens.element.blockquote.type.family,
@@ -94,8 +97,6 @@ export const prose = definePrimitive("prose", {
               fontWeight: tokens.element.blockquote.type.weight,
               letterSpacing: tokens.element.blockquote.type.tracking,
               lineHeight: tokens.element.blockquote.type.leading,
-              marginBlockStart: 0,
-              marginBlockEnd: tokens.spacing[4],
                 color: tokens.color.text_muted,
               paddingBlock: tokens.spacing[2],
               paddingInline: tokens.spacing[4],
@@ -118,8 +119,6 @@ export const prose = definePrimitive("prose", {
       },
       "pre": {
         fontFamily: tokens.font.style.code.family,
-              marginBlockStart: 0,
-              marginBlockEnd: tokens.spacing[4],
                 borderRadius: tokens.radius.md,
               backgroundColor: tokens.color.surface_raised,
               paddingBlock: tokens.spacing[2],
@@ -160,8 +159,7 @@ export const prose = definePrimitive("prose", {
         textStyle: "caption"
       },
       "figure": {
-        marginBlockStart: 0, marginBlockEnd: tokens.spacing[4],
-                marginInline: 0
+                paddingInline: 0
       },
       "figcaption": {
         fontFamily: tokens.element.figcaption.type.family,
@@ -170,7 +168,7 @@ export const prose = definePrimitive("prose", {
               letterSpacing: tokens.element.figcaption.type.tracking,
               lineHeight: tokens.element.figcaption.type.leading,
               color: tokens.color.text_muted,
-              marginBlockStart: tokens.spacing[1],
+              paddingBlockStart: tokens.spacing[1],
                 textAlign: "start"
       },
       "> :first-child": {
@@ -179,8 +177,6 @@ export const prose = definePrimitive("prose", {
       "> :last-child": {
         marginBlockEnd: 0
       },
-      "h1, h2, h3, h4, h5, h6, p": {
-        marginBlockStart: 0, marginBlockEnd: tokens.spacing[4]
       "> * + *": {
         marginBlockStart: tokens.spacing[4]
       },
@@ -191,10 +187,10 @@ export const prose = definePrimitive("prose", {
         marginBlockStart: tokens.spacing[4]
       },
       "li + li": {
-        marginBlockStart: tokens.spacing[2]
+        paddingBlockStart: tokens.spacing[2]
       },
       "blockquote footer": {
-        textStyle: "caption", marginBlockStart: tokens.spacing[1]
+        textStyle: "caption", paddingBlockStart: tokens.spacing[1]
       },
       "pre code": {
         padding: tokens.spacing[0], backgroundColor: "transparent"

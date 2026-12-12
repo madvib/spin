@@ -1,9 +1,9 @@
 import { tokens } from "@spinjs/theme/tokens";
 import { defineSlotPrimitive, flex, mul } from "@spinjs/spinnaret/runtime";
 
-// Migrated from the join sheet: the row plus structural item rules.
-// First/last rounding, sibling overlap, and focus elevation nest under
-// the item; children layout nests under the root.
+// The row plus structural item rules. First/last rounding, sibling overlap,
+// and focus elevation nest under the item; children layout nests under the
+// root.
 export const join = defineSlotPrimitive("join", {
   slots: {
     root: {
@@ -12,6 +12,17 @@ export const join = defineSlotPrimitive("join", {
         alignItems: "stretch",
         nest: {
           "> *": { borderRadius: tokens.radius.none, width: "auto", flex: flex(1, 1, "auto") },
+        },
+      },
+      variants: {
+        orientation: {
+          vertical: {
+            flexDirection: "column",
+            alignItems: "stretch",
+            nest: {
+              "> *": { width: "auto", flex: "none" },
+            },
+          },
         },
       },
     },
@@ -34,6 +45,26 @@ export const join = defineSlotPrimitive("join", {
           },
           "& + .join-item": { marginInlineStart: mul(-1, tokens.border.width) },
           "&:focus, &:focus-visible, &:focus-within": { position: "relative", zIndex: 1 },
+        },
+      },
+      variants: {
+        orientation: {
+          vertical: {
+            nest: {
+              "&:first-child": {
+                borderEndStartRadius: tokens.radius.none,
+                borderStartEndRadius: tokens.radius.control,
+              },
+              "&:last-child": {
+                borderStartEndRadius: tokens.radius.none,
+                borderEndStartRadius: tokens.radius.control,
+              },
+              "& + .join-item": {
+                marginInlineStart: 0,
+                marginBlockStart: mul(-1, tokens.border.width),
+              },
+            },
+          },
         },
       },
     },

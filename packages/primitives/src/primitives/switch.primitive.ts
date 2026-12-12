@@ -1,11 +1,11 @@
 import { tokens } from "@spinjs/theme/tokens";
 import { definePrimitive, div, mul, side, sub, text } from "@spinjs/spinnaret/runtime";
 
-// Migrated from the switch elements: switch as an atomic class API.
-// Selections match by class; tags appear only in nested refinements.
+// Switch as an atomic class API. Selections match by class; tags appear only
+// in nested refinements.
 const thumb = sub(
-  sub(tokens.spacing[4], mul(tokens.border.width, 2)),
-  div(tokens.spacing[4], 8),
+  sub(tokens.spacing[5], mul(tokens.border.width, 2)),
+  div(tokens.spacing[5], 8),
 );
 export const switchInput = definePrimitive("switch", {
   base: {
@@ -21,8 +21,8 @@ export const switchInput = definePrimitive("switch", {
       alignItems: "center",
       padding: 0,
       minHeight: 0,
-      width: sub(mul(tokens.spacing[4], 2), mul(tokens.border.width, 2)),
-      height: tokens.spacing[4],
+      width: sub(mul(tokens.spacing[5], 2), mul(tokens.border.width, 2)),
+      height: tokens.spacing[5],
       border: side(tokens.border.width, "solid", tokens.color.border_control),
       borderRadius: tokens.switch.radius,
       boxShadow: tokens.switch.shadow,
@@ -53,7 +53,26 @@ export const switchInput = definePrimitive("switch", {
       }
     }
     },
-    states: {
+    variants: {
+    size: {
+      sm: {
+        width: sub(mul(tokens.spacing[4], 2), mul(tokens.border.width, 2)),
+        height: tokens.spacing[4],
+        nest: { "&::before": { width: sub(sub(tokens.spacing[4], mul(tokens.border.width, 2)), div(tokens.spacing[4], 8)), height: sub(sub(tokens.spacing[4], mul(tokens.border.width, 2)), div(tokens.spacing[4], 8)) } },
+      },
+      md: {
+        width: sub(mul(tokens.spacing[5], 2), mul(tokens.border.width, 2)),
+        height: tokens.spacing[5],
+        nest: { "&::before": { width: sub(sub(tokens.spacing[5], mul(tokens.border.width, 2)), div(tokens.spacing[5], 8)), height: sub(sub(tokens.spacing[5], mul(tokens.border.width, 2)), div(tokens.spacing[5], 8)) } },
+      },
+      lg: {
+        width: sub(mul(tokens.spacing[6], 2), mul(tokens.border.width, 2)),
+        height: tokens.spacing[6],
+        nest: { "&::before": { width: sub(sub(tokens.spacing[6], mul(tokens.border.width, 2)), div(tokens.spacing[6], 8)), height: sub(sub(tokens.spacing[6], mul(tokens.border.width, 2)), div(tokens.spacing[6], 8)) } },
+      },
+    },
+  },
+  states: {
       checked: {
         backgroundColor: tokens.color.primary,
               color: tokens.color.on_primary,

@@ -135,6 +135,18 @@ export const CATALOG_ENTRIES: readonly CatalogEntry[] = [
     "note": "A text field works with no class: the tag carries the box and states are attributes. `aria-invalid` carries validity — unjudged, passed, failed."
   },
   {
+    "name": "field-group",
+    "tags": [
+      "field-group",
+      "form",
+      "input"
+    ],
+    "category": "inputs",
+    "icon": "text-cursor",
+    "component": [],
+    "note": "The composite around a field control: label, adorned control, helper or error text. The control slot is the positioning context for adornments."
+  },
+  {
     "name": "fieldset",
     "tags": [
       "fieldset",
@@ -154,6 +166,16 @@ export const CATALOG_ENTRIES: readonly CatalogEntry[] = [
     "icon": "minus",
     "component": [],
     "note": "A bare `<hr>` drawn from the theme's border token — thicken the borders and the divider thickens with them. `divider-vertical` turns the rule on its side; `divider-dashed` breaks it."
+  },
+  {
+    "name": "hide",
+    "tags": [
+      "hide"
+    ],
+    "category": "typography",
+    "icon": "eye-off",
+    "component": [],
+    "note": "Visually hidden until focused: the skip-link pattern, and screen-reader-only notes that sighted users never see."
   },
   {
     "name": "icon",
@@ -190,6 +212,18 @@ export const CATALOG_ENTRIES: readonly CatalogEntry[] = [
     "icon": "tag",
     "component": [],
     "note": "A working label with no class: the caption above the control it names."
+  },
+  {
+    "name": "loader",
+    "tags": [
+      "loader",
+      "spinner",
+      "loading"
+    ],
+    "category": "feedback",
+    "icon": "loader-circle",
+    "component": [],
+    "note": "A spinning ring for work with no measurable end. Pair it with text for screen readers; the ring itself is decorative."
   },
   {
     "name": "meter",
@@ -297,6 +331,18 @@ export const CATALOG_ENTRIES: readonly CatalogEntry[] = [
     "icon": "square-dashed",
     "component": [],
     "note": "A placeholder block that pulses — no JavaScript. `skeleton-text` takes a line's height, `skeleton-circle` is face-sized."
+  },
+  {
+    "name": "scroll-area",
+    "tags": [
+      "scroll-area",
+      "scroll",
+      "overflow"
+    ],
+    "category": "containers",
+    "icon": "scroll",
+    "component": [],
+    "note": "A scroll container with a thin token-sized bar. Size and borders are the consumer's via ui()."
   },
   {
     "name": "stat",

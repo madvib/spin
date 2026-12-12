@@ -1,8 +1,8 @@
 import { tokens } from "@spinjs/theme/tokens";
 import { definePrimitive, insetShadow, linearGradient, pct, side, v } from "@spinjs/spinnaret/runtime";
 
-// Migrated from the range elements: range as an atomic class API.
-// Selections match by class; tags appear only in nested refinements.
+// Range as an atomic class API. Selections match by class; tags appear only
+// in nested refinements.
 const progress = v("--range-progress", pct(0));
 export const range = definePrimitive("range", {
   base: {
@@ -84,7 +84,34 @@ export const range = definePrimitive("range", {
       }
     }
     },
-    states: {
+    variants: {
+    size: {
+      sm: {
+        height: tokens.spacing[1],
+        nest: {
+          "&::-webkit-slider-thumb": { width: tokens.spacing[4], height: tokens.spacing[4] },
+          "&::-moz-range-thumb": { width: tokens.spacing[4], height: tokens.spacing[4] },
+        },
+      },
+      md: {
+        height: tokens.spacing[1],
+        nest: {
+          "&::-webkit-slider-thumb": { width: tokens.spacing[5], height: tokens.spacing[5] },
+          "&::-moz-range-thumb": { width: tokens.spacing[5], height: tokens.spacing[5] },
+        },
+      },
+      lg: {
+        height: tokens.spacing[2],
+        nest: {
+          "&::-webkit-slider-thumb": { width: tokens.spacing[6], height: tokens.spacing[6] },
+          "&::-moz-range-thumb": { width: tokens.spacing[6], height: tokens.spacing[6] },
+          "&::-moz-range-track": { height: tokens.spacing[2] },
+          "&::-moz-range-progress": { height: tokens.spacing[2] },
+        },
+      },
+    },
+  },
+  states: {
       focusVisible: {
         outline: side(tokens.focus.width, "solid", tokens.color.focus_ring),
               outlineOffset: tokens.focus.offset,

@@ -58,6 +58,11 @@ import {
   TEXTAREA_EXAMPLES,
 } from "./field.examples.ts";
 import {
+  FIELD_GROUP_CLASSES,
+  FIELD_GROUP_EXAMPLES,
+  fieldGroupFixtureNote,
+} from "./field-group.examples.ts";
+import {
   FIELDSET_CLASSES,
   FIELDSET_EXAMPLES,
   fieldsetFixtureNote,
@@ -68,6 +73,7 @@ import { ICON_CLASSES, ICON_EXAMPLES, iconFixtureNote } from "./icon.examples.ts
 import { JOIN_CLASSES, JOIN_EXAMPLES, joinFixtureNote } from "./join.examples.ts";
 import { KBD_CLASSES, KBD_EXAMPLES, kbdFixtureNote } from "./kbd.examples.ts";
 import { LABEL_CLASSES, LABEL_EXAMPLES, labelFixtureNote } from "./label.examples.ts";
+import { LOADER_CLASSES, LOADER_EXAMPLES, loaderFixtureNote } from "./loader.examples.ts";
 import { METER_CLASSES, METER_EXAMPLES, meterFixtureNote } from "./meter.examples.ts";
 import { PANEL_CLASSES, PANEL_EXAMPLES, panelFixtureNote } from "./panel.examples.ts";
 import { PROGRESS_CLASSES, PROGRESS_EXAMPLES, progressFixtureNote } from "./progress.examples.ts";
@@ -85,6 +91,7 @@ import {
   TYPOGRAPHY_CLASSES,
 } from "./prose.examples.ts";
 import { SKELETON_CLASSES, SKELETON_EXAMPLES, skeletonFixtureNote } from "./skeleton.examples.ts";
+import { SCROLL_AREA_CLASSES, SCROLL_AREA_EXAMPLES, scrollAreaFixtureNote } from "./scroll-area.examples.ts";
 import { STAT_CLASSES, STAT_EXAMPLES, statFixtureNote } from "./stat.examples.ts";
 import {
   SWATCH_CLASSES,
@@ -175,6 +182,12 @@ export const componentExamples: Readonly<Record<string, ComponentExamples>> = {
     rows: FIELDSET_EXAMPLES,
   },
   icon: { id: "icon", note: iconFixtureNote, classes: ICON_CLASSES, rows: ICON_EXAMPLES },
+  "field-group": {
+    id: "field-group",
+    note: fieldGroupFixtureNote,
+    classes: FIELD_GROUP_CLASSES,
+    rows: FIELD_GROUP_EXAMPLES,
+  },
   field: {
     id: "field",
     note: fieldFixtureNote,
@@ -186,6 +199,7 @@ export const componentExamples: Readonly<Record<string, ComponentExamples>> = {
   join: { id: "join", note: joinFixtureNote, classes: JOIN_CLASSES, rows: JOIN_EXAMPLES },
   kbd: { id: "kbd", note: kbdFixtureNote, classes: KBD_CLASSES, rows: KBD_EXAMPLES },
   label: { id: "label", note: labelFixtureNote, classes: LABEL_CLASSES, rows: LABEL_EXAMPLES },
+  loader: { id: "loader", note: loaderFixtureNote, classes: LOADER_CLASSES, rows: LOADER_EXAMPLES },
   meter: { id: "meter", note: meterFixtureNote, classes: METER_CLASSES, rows: METER_EXAMPLES },
   panel: { id: "panel", note: panelFixtureNote, classes: PANEL_CLASSES, rows: PANEL_EXAMPLES },
   progress: {
@@ -215,6 +229,12 @@ export const componentExamples: Readonly<Record<string, ComponentExamples>> = {
     note: skeletonFixtureNote,
     classes: SKELETON_CLASSES,
     rows: SKELETON_EXAMPLES,
+  },
+  "scroll-area": {
+    id: "scroll-area",
+    note: scrollAreaFixtureNote,
+    classes: SCROLL_AREA_CLASSES,
+    rows: SCROLL_AREA_EXAMPLES,
   },
   stat: {
     id: "stat",

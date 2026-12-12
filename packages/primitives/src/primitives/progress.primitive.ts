@@ -9,10 +9,10 @@ import {
 } from "@spinjs/spinnaret/runtime";
 import type { DeclVars, StyleDecls } from "@spinjs/spinnaret/runtime";
 
-// Migrated from the progress sheet. The indeterminate sweep (local vars,
-// gradient, keyframes animation) is one shared body: the class selection
-// carries it nested, the native :indeterminate static rule spreads it.
-// Selections match by class; tags appear only in nested refinements.
+// The indeterminate sweep (local vars, gradient, keyframes animation) is one
+// shared body: the class selection carries it nested, the native
+// :indeterminate static rule spreads it. Selections match by class; tags
+// appear only in nested refinements.
 const sweepVars: DeclVars = {
   "--progress-sweep-from": "transparent",
   "--progress-sweep-to": tokens.color.primary,
@@ -120,6 +120,23 @@ export const progress = definePrimitive("progress", {
           "progress&::-webkit-progress-value": { WebkitAppearance: "none", ...clearBar },
         },
       },
+    },
+    striped: {
+      true: {
+        nest: {
+          "progress&::-webkit-progress-value": {
+            backgroundImage: linearGradient(90, [tokens.color.surface_raised, pct(0.0), pct(6.25)], [tokens.color.primary, pct(6.25), pct(12.5)], [tokens.color.surface_raised, pct(12.5), pct(18.75)], [tokens.color.primary, pct(18.75), pct(25.0)], [tokens.color.surface_raised, pct(25.0), pct(31.25)], [tokens.color.primary, pct(31.25), pct(37.5)], [tokens.color.surface_raised, pct(37.5), pct(43.75)], [tokens.color.primary, pct(43.75), pct(50.0)], [tokens.color.surface_raised, pct(50.0), pct(56.25)], [tokens.color.primary, pct(56.25), pct(62.5)], [tokens.color.surface_raised, pct(62.5), pct(68.75)], [tokens.color.primary, pct(68.75), pct(75.0)], [tokens.color.surface_raised, pct(75.0), pct(81.25)], [tokens.color.primary, pct(81.25), pct(87.5)], [tokens.color.surface_raised, pct(87.5), pct(93.75)], [tokens.color.primary, pct(93.75), pct(100.0)]),
+          },
+          "progress&::-moz-progress-bar": {
+            backgroundImage: linearGradient(90, [tokens.color.surface_raised, pct(0.0), pct(6.25)], [tokens.color.primary, pct(6.25), pct(12.5)], [tokens.color.surface_raised, pct(12.5), pct(18.75)], [tokens.color.primary, pct(18.75), pct(25.0)], [tokens.color.surface_raised, pct(25.0), pct(31.25)], [tokens.color.primary, pct(31.25), pct(37.5)], [tokens.color.surface_raised, pct(37.5), pct(43.75)], [tokens.color.primary, pct(43.75), pct(50.0)], [tokens.color.surface_raised, pct(50.0), pct(56.25)], [tokens.color.primary, pct(56.25), pct(62.5)], [tokens.color.surface_raised, pct(62.5), pct(68.75)], [tokens.color.primary, pct(68.75), pct(75.0)], [tokens.color.surface_raised, pct(75.0), pct(81.25)], [tokens.color.primary, pct(81.25), pct(87.5)], [tokens.color.surface_raised, pct(87.5), pct(93.75)], [tokens.color.primary, pct(93.75), pct(100.0)]),
+          },
+        },
+      },
+    },
+    size: {
+      sm: { height: tokens.spacing[1] },
+      md: { height: tokens.spacing[2] },
+      lg: { height: tokens.spacing[3] },
     },
   },
 });

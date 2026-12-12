@@ -1,8 +1,11 @@
 import { tokens } from "@spinjs/theme/tokens";
 import { definePrimitive, side } from "@spinjs/spinnaret/runtime";
 
-// Migrated from the table sheet: wrapping selects plainly with a nested
-// cell rule; striping nests its zebra row rule under the selection.
+// A document table that fits its container by default: cells wrap rather
+// than forcing a scrollport, and only a column the author pins (numeric
+// `data-align="end"` cells stay on one line) can push the table wide enough
+// to need one. The header row carries no tint — a semibold label over a
+// strong rule — and sticks only while a scroll container carries it.
 // Selections match by class; tags appear only in nested refinements.
 export const table = definePrimitive("table", {
   base: {
@@ -26,7 +29,8 @@ export const table = definePrimitive("table", {
         letterSpacing: tokens.element.th.type.tracking,
         lineHeight: tokens.element.th.type.leading,
         color: tokens.color.text_muted,
-        backgroundColor: tokens.color.surface_raised,
+        backgroundColor: tokens.color.surface,
+        borderBottom: side(tokens.border.width, "solid", tokens.color.border_strong),
         position: "sticky",
         zIndex: 1,
         textAlign: "start",
@@ -82,6 +86,30 @@ export const table = definePrimitive("table", {
             verticalAlign: "top",
             overflowWrap: "anywhere",
           },
+        },
+      },
+    },
+    bordered: {
+      true: {
+        borderWidth: tokens.border.width,
+        borderStyle: "solid",
+        borderColor: tokens.color.border,
+        nest: {
+          "td:not(:last-child), th:not(:last-child)": {
+            borderInlineEnd: side(tokens.border.width, "solid", tokens.color.border),
+          },
+        },
+      },
+    },
+    density: {
+      compact: {
+        nest: {
+          "td, th": { paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1] },
+        },
+      },
+      spacious: {
+        nest: {
+          "td, th": { paddingInline: tokens.spacing[4], paddingBlock: tokens.spacing[3] },
         },
       },
     },

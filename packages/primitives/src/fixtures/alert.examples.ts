@@ -21,7 +21,7 @@ export const ALERT_CLASSES: readonly ClassDoc[] = [
   {
     name: "alert({}).root",
     kind: "Base",
-    description: "Surface with a strong edge in its tone",
+    description: "Tinted panel in its tone",
   },
   {
     name: "alert({}).title",
@@ -46,22 +46,27 @@ export const ALERT_CLASSES: readonly ClassDoc[] = [
   {
     name: 'role="status"',
     kind: "Element",
-    description: "Advisory edge for notices that need no action",
+    description: "Polite live region for notices that need no action",
   },
   {
     name: 'role="alert"',
     kind: "Element",
-    description: "Heavier edge for failures that demand attention",
+    description: "Assertive live region for failures that demand attention",
   },
   {
     name: 'tone: "…"',
     kind: "Variant",
-    description: "Tone marks the edge; the surface stays the surface",
+    description: "Tone tints the panel and colors the title",
   },
   {
     name: 'style: "muted"',
     kind: "Variant",
     description: "Quieter tone that tints the surface instead",
+  },
+  {
+    name: 'style: "filled"',
+    kind: "Variant",
+    description: "Solid tone surface with its on-tone ink",
   },
 ];
 
@@ -71,7 +76,7 @@ ${inner}
         </div>`;
 
 export const alertFixtureNote =
-  "A surface with a strong edge in its tone — the tone marks the alert, the surface stays the surface. `role=alert` takes a heavier edge than `role=status`.";
+  "A tinted panel in its tone (solid), a paler wash (muted), or the solid tone itself (filled). `role=status` is polite, `role=alert` is assertive; the tone carries the look either way.";
 
 const line = (tone: string, role: string, text: string, source: boolean): string =>
   source
@@ -111,14 +116,23 @@ export const ALERT_EXAMPLES: readonly AlertExample[] = [
         </div>`,
   },
   {
-    name: "Roles",
+    name: "Filled",
     html: row(
-      `          <alert role="status" class="${alert({})}">The rollout is at 10% of traffic</alert>
-          <alert role="alert" class="${alert({})}">checkout-api is returning 503</alert>`,
+      `          <div role="alert" class="${alert({ tone: "danger", style: "filled" }).root}"><div class="${alert({}).body}"><strong class="${alert({}).title}">Deploy #4820 failed</strong><p class="${alert({}).description}">The canary returned 503 on 4% of requests in us-east-2. The rollout stopped after 90 seconds.</p></div></div>
+          <div role="status" class="${alert({ tone: "accent", style: "filled" }).root}"><div class="${alert({}).body}"><p class="${alert({}).description}">Canary is at 10% of traffic in eu-west-1.</p></div></div>`,
     ),
     source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
-          <alert role="status" class={alert({})}>The rollout is at 10% of traffic</alert>
-          <alert role="alert" class={alert({})}>checkout-api is returning 503</alert>
+          <div role="alert" class={alert({ tone: "danger", style: "filled" }).root}><div class={alert({}).body}><strong class={alert({}).title}>Deploy #4820 failed</strong><p class={alert({}).description}>The canary returned 503 on 4% of requests in us-east-2. The rollout stopped after 90 seconds.</p></div></div>
+          <div role="status" class={alert({ tone: "accent", style: "filled" }).root}><div class={alert({}).body}><p class={alert({}).description}>Canary is at 10% of traffic in eu-west-1.</p></div></div>
+        </div>`,
+  },
+  {
+    name: "Outline",
+    html: row(
+      `          <div role="alert" class="${alert({ tone: "danger", style: "outline" }).root}"><div class="${alert({}).body}"><strong class="${alert({}).title}">Deploy #4820 failed</strong><p class="${alert({}).description}">The canary returned 503 on 4% of requests in us-east-2.</p></div></div>`,
+    ),
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
+          <div role="alert" class={alert({ tone: "danger", style: "outline" }).root}><div class={alert({}).body}><strong class={alert({}).title}>Deploy #4820 failed</strong><p class={alert({}).description}>The canary returned 503 on 4% of requests in us-east-2.</p></div></div>
         </div>`,
   },
   {

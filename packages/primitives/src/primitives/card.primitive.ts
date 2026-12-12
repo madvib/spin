@@ -1,8 +1,11 @@
 import { tokens } from "@spinjs/theme/tokens";
 import { blur, defineSlotPrimitive, flex, neg, pct, rem } from "@spinjs/spinnaret/runtime";
 
-// Migrated from the card sheet. Eight slots; widths and treatments select
-// on root. Figure first/last-child adjustments live in proseElements.
+const compactInset = tokens.spacing[3];
+const spaciousInset = tokens.spacing[8];
+const defaultBleed = neg(tokens.card.padding);
+const compactBleed = neg(compactInset);
+const spaciousBleed = neg(spaciousInset);
 export const card = defineSlotPrimitive("card", {
   defaultVariants: { width: "default" },
   slots: {
@@ -11,7 +14,7 @@ export const card = defineSlotPrimitive("card", {
         display: "flex",
         flexDirection: "column",
         minWidth: 0,
-        gap: tokens.spacing[4],
+        gap: tokens.spacing[3],
         borderRadius: tokens.radius.surface,
         boxShadow: tokens.shadow.surface,
         backgroundColor: tokens.color.surface_raised,
@@ -109,7 +112,12 @@ export const card = defineSlotPrimitive("card", {
       },
     },
     title: {
-      base: { textStyle: "title", minWidth: 0, color: tokens.color.text, gridColumn: 1 },
+      base: {
+        textStyle: "subtitle-emphasized",
+        minWidth: 0,
+        color: tokens.color.text,
+        overflowWrap: "anywhere",
+      },
     },
     description: {
       base: {
@@ -135,7 +143,19 @@ export const card = defineSlotPrimitive("card", {
       base: { display: "block", minWidth: 0 },
     },
     footer: {
-      base: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: tokens.spacing[4] },
+      base: {
+        display: "flex",
+        flexWrap: "wrap",
+        alignItems: "center",
+        gap: tokens.spacing[4],
+        marginBlockStart: tokens.spacing[2],
+      },
+      variants: {
+        align: {
+          end: { justifyContent: "end" },
+          between: { justifyContent: "between" },
+        },
+      },
     },
     figure: {
       base: {

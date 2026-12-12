@@ -30,3 +30,30 @@ const lines = [
 
 writeFileSync(OUT_FILE, lines.join("\n"));
 console.log(`primitive-sources.ts written (${files.length} sources)`);
+
+const REGISTRY_OUT = fileURLToPath(new URL("../src/primitives/registry.gen.ts", import.meta.url));
+const EXPORT_EXCEPTIONS: Readonly<Record<string, string>> = { switch: "switchInput" };
+const exportNameFor = (stem: string): string =>
+  EXPORT_EXCEPTIONS[stem] ??
+  stem.split("-").map((part, i) => (i === 0 ? part : part[0]!.toUpperCase() + part.slice(1))).join("");
+
+const registryLines = [
+  "/**",
+  " * The shipped primitive registry, derived from the `.primitive.ts` files",
+  " * in this directory by `bun run codegen`. Do not edit; the directory is",
+  " * the source of truth and definitions.ts consumes this table.",
+  " */",
+  "export const PRIMITIVE_REGISTRY: readonly {",
+  "  readonly name: string;",
+  "  readonly exportName: string;",
+  "}[] = [",
+  ...files.map((file) => {
+    const stem = file.slice(0, -".primitive.ts".length);
+    return `  { name: ${JSON.stringify(stem)}, exportName: ${JSON.stringify(exportNameFor(stem))} },`;
+  }),
+  "];",
+  "",
+];
+
+writeFileSync(REGISTRY_OUT, registryLines.join("\n"));
+console.log(`registry.gen.ts written (${files.length} entries)`);

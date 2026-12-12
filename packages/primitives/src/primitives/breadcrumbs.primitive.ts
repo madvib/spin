@@ -1,8 +1,8 @@
 import { tokens } from "@spinjs/theme/tokens";
 import { defineSlotPrimitive, text } from "@spinjs/spinnaret/runtime";
 
-// Migrated from the breadcrumbs sheet. Box is a plain root selection;
-// arrow nests its separator-glyph swap under the selection.
+// Box is a plain root selection; arrow nests its separator-glyph swap under
+// the selection.
 export const breadcrumbs = defineSlotPrimitive("breadcrumbs", {
   slots: {
     root: {

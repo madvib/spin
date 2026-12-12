@@ -5,10 +5,9 @@ import { tokens } from "@spinjs/theme/tokens";
  * Field examples — the markup a consumer writes, beside the rule that
  * styles it.
  *
- * A bare `<input>>` or `<textarea>>` carries the base; the tag is the opt-in.
- * There is no `field` class on the control itself and never was one — the tag
- * carries the box. Every class used here resolves against the preset's own
- * catalog; the self-resolution test fails the suite if an example
+ * The `field` class carries the box on the input, select, or textarea itself;
+ * sizes are variant selections. Every class used here resolves against the
+ * recipes catalog; the self-resolution test fails the suite if an example
  * demonstrates what the package cannot do.
  */
 
@@ -20,7 +19,7 @@ export const INPUT_CLASSES: readonly ClassDoc[] = [
   {
     name: "field({})",
     kind: "Base",
-    description: "Text field that carries its own box; the tag is the opt-in",
+    description: "Text field that carries its own box",
   },
   {
     name: "Non-text inputs",

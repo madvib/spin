@@ -1,10 +1,10 @@
 import { tokens } from "@spinjs/theme/tokens";
-import { definePrimitive, mix, v } from "@spinjs/spinnaret/runtime";
+import { definePrimitive, mix, mul, v } from "@spinjs/spinnaret/runtime";
 
-// Migrated from the skeleton sheet. Shapes select on the root; the
-// pulse names its keyframes through the animation manifest, timed by
-// motion.duration.loop with motion.duration.slow as the fallback a
-// theme that predates the loop step spends (the sheet's var() fallback).
+// Shapes select on the root; the pulse names its keyframes through the
+// animation manifest, timed by motion.duration.loop with
+// motion.duration.slow as the fallback a theme that predates the loop step
+// spends (the pre-loop fallback).
 export const skeleton = definePrimitive("skeleton", {
   base: {
     display: "block",
@@ -21,7 +21,7 @@ export const skeleton = definePrimitive("skeleton", {
         width: "full",
         borderRadius: tokens.radius.full,
         textStyle: "body",
-        height: tokens.icon.md,
+        height: mul(tokens.font.style.body.size, tokens.font.style.body.leading),
         marginBlockEnd: tokens.spacing[2],
       },
       circle: {

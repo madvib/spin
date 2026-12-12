@@ -1,10 +1,9 @@
 import { tokens } from "@spinjs/theme/tokens";
-import { definePrimitive, mix } from "@spinjs/spinnaret/runtime";
+import { definePrimitive, div, mix, text } from "@spinjs/spinnaret/runtime";
 
-// Migrated from the badge sheet. Tones cross styles via compounds;
-// muted fills mix surface under the tone (the sheet's color-mix,
-// made explicit). The base border spends badge.edge (glass: 0px);
-// neutral re-asserts border.width, the sheet's `@apply border`.
+// Tones cross styles via compounds; muted fills mix surface under the tone.
+// The base border spends badge.edge (glass: 0px); neutral re-asserts
+// border.width, over the base.
 export const badge = definePrimitive("badge", {
   base: {
     display: "inline-flex",
@@ -55,7 +54,7 @@ export const badge = definePrimitive("badge", {
       sm: {
         textStyle: "caption",
         paddingInline: tokens.spacing[1],
-        paddingBlock: tokens.spacing[0],
+        paddingBlock: div(tokens.spacing[1], 2),
         lineHeight: 1,
       },
       lg: {
@@ -64,6 +63,23 @@ export const badge = definePrimitive("badge", {
         paddingBlock: tokens.spacing[1],
         lineHeight: 1,
       },
+    },
+    dot: {
+      true: {
+        nest: {
+          "&::before": {
+            content: text(""),
+            flexShrink: 0,
+            width: div(tokens.spacing[3], 2),
+            height: div(tokens.spacing[3], 2),
+            borderRadius: tokens.radius.full,
+            backgroundColor: "currentColor",
+          },
+        },
+      },
+    },
+    pill: {
+      true: { borderRadius: tokens.radius.full },
     },
   },
   defaultVariants: { tone: "neutral", style: "solid" },

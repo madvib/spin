@@ -1,8 +1,8 @@
 import { tokens } from "@spinjs/theme/tokens";
 import { definePrimitive } from "@spinjs/spinnaret/runtime";
 
-// Migrated from the meter elements: meter as an atomic class API.
-// Selections match by class; tags appear only in nested refinements.
+// Meter as an atomic class API. Selections match by class; tags appear only
+// in nested refinements.
 export const meter = definePrimitive("meter", {
   base: {
       display: "block",
@@ -13,7 +13,7 @@ export const meter = definePrimitive("meter", {
       borderWidth: tokens.border.width,
       borderStyle: "solid",
       borderColor: tokens.color.border,
-      borderRadius: tokens.radius.sm,
+      borderRadius: tokens.radius.full,
       overflow: "hidden",
       WebkitAppearance: "none",
       MozAppearance: "none",
@@ -37,19 +37,26 @@ export const meter = definePrimitive("meter", {
       },
       "&::-moz-meter-bar": {
         backgroundColor: tokens.color.semantic.success,
-              borderRadius: tokens.radius.sm,
+              borderRadius: tokens.radius.full,
               MozAppearance: "none"
       },
       "&:-moz-meter-sub-optimum::-moz-meter-bar": {
         backgroundColor: tokens.color.semantic.warning,
-              borderRadius: tokens.radius.sm,
+              borderRadius: tokens.radius.full,
               MozAppearance: "none"
       },
       "&:-moz-meter-sub-sub-optimum::-moz-meter-bar": {
         backgroundColor: tokens.color.semantic.error,
-              borderRadius: tokens.radius.sm,
+              borderRadius: tokens.radius.full,
               MozAppearance: "none"
       }
     }
     },
+  variants: {
+    size: {
+      sm: { height: tokens.spacing[1] },
+      md: { height: tokens.spacing[2] },
+      lg: { height: tokens.spacing[3] },
+    },
+  },
 });
