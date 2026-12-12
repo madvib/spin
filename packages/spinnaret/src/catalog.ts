@@ -67,6 +67,8 @@ export const FAMILIES: RecipeFamily[] = [
     props: [
       "display",
       "position",
+      "containerType",
+      "containerName",
       "top",
       "right",
       "bottom",

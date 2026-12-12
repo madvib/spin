@@ -54,6 +54,8 @@ const SUPPORTED = [
   "textAlign",
   "whiteSpace",
   "position",
+  "containerType",
+  "containerName",
   "inset",
   "insetInline",
   "insetBlock",

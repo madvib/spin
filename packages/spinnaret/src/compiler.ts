@@ -63,6 +63,8 @@ const PROP_CSS: Record<CssProp, string> = {
   textAlign: "text-align",
   whiteSpace: "white-space",
   position: "position",
+  containerType: "container-type",
+  containerName: "container-name",
   inset: "inset",
   insetInline: "inset-inline",
   insetBlock: "inset-block",
@@ -428,6 +430,7 @@ const KEYWORDS: Partial<Record<CssProp, readonly string[]>> = {
   textAlign: ["left", "center", "right", "start", "end"],
   whiteSpace: ["nowrap", "normal", "pre", "pre-wrap", "pre-line"],
   position: ["absolute", "relative", "static", "sticky", "fixed"],
+  containerType: ["normal", "inline-size", "size"],
   overflow: ["auto", "hidden", "visible", "scroll"],
   overflowX: ["auto", "hidden", "visible", "scroll"],
   pointerEvents: ["none", "auto"],
@@ -997,6 +1000,13 @@ export function emitValue(
     (prop === "anchorName" || prop === "positionAnchor") &&
     typeof value === "string" &&
     /^--[A-Za-z][\w-]*$/.test(value)
+  ) {
+    return value;
+  }
+  if (
+    prop === "containerName" &&
+    typeof value === "string" &&
+    (value === "none" || /^-?[A-Za-z_][\w-]*(\s+-?[A-Za-z_][\w-]*)*$/.test(value))
   ) {
     return value;
   }

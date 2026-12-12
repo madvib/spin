@@ -3,9 +3,16 @@
 import { breakpointOrder, cssPropertyName, emitValue } from "./compiler.ts";
 import { closest, type Diagnostic } from "./diagnostics.ts";
 import type { CssProp, StyleValue } from "./schema.ts";
+import { parseBreakpointKey } from "./utilities.ts";
 import type { Geometry } from "./values.ts";
 
-export type Responsive<T> = T | { base?: T; sm?: T; md?: T; lg?: T; xl?: T };
+/**
+ * A value, or one per breakpoint. Keys: `base`, a breakpoint name (`md` =
+ * media query), `@md` (nearest container), `@sidebar.md` (named container).
+ */
+export type Responsive<T> =
+  | T
+  | { base?: T; sm?: T; md?: T; lg?: T; xl?: T; [key: string]: T | undefined };
 
 export type Direction = "row" | "column";
 export type Align = "start" | "center" | "end" | "stretch" | "baseline";
@@ -129,16 +136,24 @@ export function compilePattern(
       !("blur" in raw)
     ) {
       for (const [bp, value] of Object.entries(raw as Record<string, StyleValue>)) {
+        const parsedKey = bp === "base" ? null : parseBreakpointKey(bp);
         if (bp === "base") {
           const out = emitOne(value);
           if (out !== null) base.push(`${cssName(cssProp)}:${out}`);
-        } else if (knownBreakpoints.includes(bp)) {
-          if (breakpointValues[bp] !== undefined) {
+        } else if (parsedKey === null) {
+          diagnostics.push({
+            code: "unknown-value",
+            severity: "error",
+            message: `malformed responsive key "${bp}" for "${prop}".`,
+            fix: `Use a breakpoint ("md"), "@md" (nearest container), or "@sidebar.md" (named container).`,
+          });
+        } else if (knownBreakpoints.includes(parsedKey.breakpoint)) {
+          if (breakpointValues[parsedKey.breakpoint] !== undefined) {
             const out = emitOne(value);
             if (out !== null) (per[bp] ??= []).push(`${cssName(cssProp)}:${out}`);
           }
         } else {
-          const hint = closest(knownBreakpoints, bp);
+          const hint = closest(knownBreakpoints, parsedKey.breakpoint);
           diagnostics.push({
             code: "unknown-value",
             severity: "error",
@@ -206,6 +221,23 @@ export function compilePattern(
   for (const bp of orderedBreakpoints) {
     const declarations = per[bp]!;
     inner += `@media(min-width:${breakpointValues[bp]}){.${cls}{${declarations.join(";")}}}`;
+  }
+  const bpRank = (key: string): number => {
+    const parsed = parseBreakpointKey(key);
+    return parsed === null ? -1 : precedence.indexOf(parsed.breakpoint);
+  };
+  const containerKeys = Object.keys(per)
+    .filter((key) => key.startsWith("@"))
+    .sort((a, b) => bpRank(a) - bpRank(b));
+  for (const key of containerKeys) {
+    const parsed = parseBreakpointKey(key);
+    if (parsed === null) continue;
+    const width = breakpointValues[parsed.breakpoint];
+    const declarations = per[key]!;
+    inner +=
+      parsed.container === ""
+        ? `@container(min-width:${width}){.${cls}{${declarations.join(";")}}}`
+        : `@container ${parsed.container} (min-width:${width}){.${cls}{${declarations.join(";")}}}`;
   }
   // Direct-child containment: flex/grid items default to min-width:auto,
   // which refuses to shrink below content size and blows out the track.

@@ -677,3 +677,63 @@ test("compileUtilities emits focus and placeholder selectors", () => {
     "placeholder element",
   );
 });
+
+test("flattenUiProps parses container breakpoint keys", () => {
+  const { decls, rejected } = flattenUiProps(
+    {
+      display: { base: "flex", "@lg": "grid" },
+      gap: { "@sidebar.lg": tokens.spacing[2] },
+      states: { hover: { display: { "@md": "block" } } },
+    } as Record<string, unknown>,
+    (value) => value as StyleValue,
+  );
+  deepStrictEqual(rejected, []);
+  deepStrictEqual(decls, [
+    { prop: "display", value: "flex" },
+    { prop: "display", value: "grid", breakpoint: "lg", container: "" },
+    { prop: "gap", value: { token: "spacing.2" }, breakpoint: "lg", container: "sidebar" },
+    { prop: "display", value: "block", state: "hover", breakpoint: "md", container: "" },
+  ]);
+});
+
+test("flattenUiProps rejects malformed container keys", () => {
+  const { rejected } = flattenUiProps(
+    { display: { "@": "flex", "@.lg": "grid", "@sidebar.": "block" } } as Record<string, unknown>,
+    (value) => value as StyleValue,
+  );
+  deepStrictEqual(rejected, ["display.@", "display.@.lg", "display.@sidebar."]);
+});
+
+test("container declarations name and emit @container rules after media", () => {
+  const decls: UtilityDecl[] = [
+    { prop: "display", value: "flex" },
+    { prop: "display", value: "grid", breakpoint: "lg" },
+    { prop: "display", value: "block", breakpoint: "lg", container: "" },
+    { prop: "display", value: "none", breakpoint: "sm", container: "sidebar" },
+  ];
+  deepStrictEqual(decls.map(utilityClassName), [
+    "u-display_flex",
+    "u-lg:display_grid",
+    "u-@lg:display_block",
+    "u-@sidebar.sm:display_none",
+  ]);
+  const out = compileUtilities(decls, BREAKPOINTS, exists, []);
+  deepStrictEqual(out.diagnostics, []);
+  assert.ok(out.css.includes("@media(min-width:64rem)"), "media rule");
+  assert.ok(out.css.includes("@container(min-width:64rem)"), "unnamed container rule");
+  assert.ok(out.css.includes("@container sidebar (min-width:40rem)"), "named container rule");
+  assert.ok(
+    out.css.indexOf("@media(min-width:64rem)") < out.css.indexOf("@container(min-width:64rem)"),
+    "container rules sort after media at the same breakpoint",
+  );
+});
+
+test("compileUtilities diagnoses unknown container breakpoints", () => {
+  const out = compileUtilities(
+    [{ prop: "display", value: "grid", breakpoint: "xxl", container: "" }],
+    BREAKPOINTS,
+    exists,
+    [],
+  );
+  assert.equal(out.diagnostics[0]!.code, "unknown-value");
+});

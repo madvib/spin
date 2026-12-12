@@ -258,3 +258,19 @@ test("unknown breakpoint keys diagnose with the valid list and keep siblings", (
   assert.ok(out.css.includes("gap:4px"), "base gap emits");
   assert.ok(out.css.includes("gap:8px"), "valid breakpoint emits");
 });
+
+test("container responsive keys emit @container rules after media", () => {
+  const out = compilePattern(
+    { display: { base: "flex", lg: "grid", "@lg": "block", "@sidebar.sm": "none" } },
+    ["sm", "lg"],
+    { sm: "40rem", lg: "64rem" },
+  );
+  deepStrictEqual(out.diagnostics, []);
+  assert.ok(out.css.includes("@media(min-width:64rem)"), "media rule");
+  assert.ok(out.css.includes("@container(min-width:64rem)"), "unnamed container rule");
+  assert.ok(out.css.includes("@container sidebar (min-width:40rem)"), "named container rule");
+  assert.ok(
+    out.css.indexOf("@media(min-width:64rem)") < out.css.indexOf("@container(min-width:64rem)"),
+    "container rules sort after media",
+  );
+});

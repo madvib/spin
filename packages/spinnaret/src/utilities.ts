@@ -44,6 +44,25 @@ export interface UtilityDecl {
   readonly value: StyleValue;
   readonly state?: StateKey;
   readonly breakpoint?: string;
+  /** Container name the breakpoint keys against; "" is the nearest container. Absent: media query. */
+  readonly container?: string;
+}
+
+/**
+ * A responsive key: `md` (media query), `@md` (container query on the
+ * nearest container), `@sidebar.md` (named container). Null when malformed.
+ */
+export function parseBreakpointKey(key: string): { breakpoint: string; container?: string } | null {
+  if (!key.startsWith("@")) return { breakpoint: key };
+  const rest = key.slice(1);
+  if (rest === "") return null;
+  const dot = rest.indexOf(".");
+  if (dot === -1) return { breakpoint: rest, container: "" };
+  const name = rest.slice(0, dot);
+  const bp = rest.slice(dot + 1);
+  if (name === "" || bp === "" || bp.includes(".")) return null;
+  if (!/^-?[A-Za-z_][\w-]*$/.test(name)) return null;
+  return { breakpoint: bp, container: name };
 }
 
 export interface FlattenedUi {
@@ -71,15 +90,26 @@ export function flattenUiProps(
     if (isPlainRecord(value) && !isValueObject(value)) {
       for (const [bp, entry] of Object.entries(value)) {
         const converted = convert(entry);
+        const path = state === undefined ? `${key}.${bp}` : `states.${state}.${key}.${bp}`;
         if (converted === null) {
-          rejected.push(state === undefined ? `${key}.${bp}` : `states.${state}.${key}.${bp}`);
+          rejected.push(path);
+          continue;
+        }
+        if (bp === "base") {
+          decls.push({ prop: key, value: converted, ...cond });
+          continue;
+        }
+        const parsed = parseBreakpointKey(bp);
+        if (parsed === null) {
+          rejected.push(path);
           continue;
         }
         decls.push({
           prop: key,
           value: converted,
           ...cond,
-          ...(bp === "base" ? {} : { breakpoint: bp }),
+          breakpoint: parsed.breakpoint,
+          ...(parsed.container === undefined ? {} : { container: parsed.container }),
         });
       }
       return;
@@ -221,8 +251,16 @@ export function serializeValue(value: StyleValue): string {
  * Compiler and runtime share it, so names agree by construction.
  */
 export function utilityClassName(decl: UtilityDecl): string {
+  const bpAffix =
+    decl.breakpoint === undefined
+      ? undefined
+      : decl.container === undefined
+        ? decl.breakpoint
+        : decl.container === ""
+          ? `@${decl.breakpoint}`
+          : `@${decl.container}.${decl.breakpoint}`;
   const affixes = [
-    ...(decl.breakpoint === undefined ? [] : [decl.breakpoint]),
+    ...(bpAffix === undefined ? [] : [bpAffix]),
     ...(decl.state === undefined ? [] : [decl.state]),
   ];
   const head = affixes.length > 0 ? `${affixes.join(":")}:` : "";
@@ -333,7 +371,12 @@ export function compileUtilities(
     const idx = CSS_PROPS.indexOf(decl.prop === "textStyle" ? "fontFamily" : decl.prop);
     return idx < 0 ? CSS_PROPS.length : idx;
   };
+  const tier = (decl: UtilityDecl): number =>
+    decl.breakpoint === undefined ? 0 : decl.container === undefined ? 1 : 2;
   const ordered = [...seen].sort(([, a], [, b]) => {
+    const tierA = tier(a.decl);
+    const tierB = tier(b.decl);
+    if (tierA !== tierB) return tierA - tierB;
     const bpA =
       a.decl.breakpoint === undefined ? 0 : knownBreakpoints.indexOf(a.decl.breakpoint) + 1;
     const bpB =
@@ -356,8 +399,15 @@ export function compileUtilities(
         ? `${prefix}.${selector}{${rows}}`
         : `.${selector}${decl.state === undefined ? "" : STATE_PSEUDO[decl.state]}${`{${rows}}`}`;
     if (decl.state === "hover") rule = `${HOVER_MEDIA}{${rule}}`;
-    if (decl.breakpoint !== undefined)
-      rule = `@media(min-width:${breakpoints[decl.breakpoint]}){${rule}}`;
+    if (decl.breakpoint !== undefined) {
+      const width = breakpoints[decl.breakpoint];
+      rule =
+        decl.container === undefined
+          ? `@media(min-width:${width}){${rule}}`
+          : decl.container === ""
+            ? `@container(min-width:${width}){${rule}}`
+            : `@container ${decl.container} (min-width:${width}){${rule}}`;
+    }
     rules.push(rule);
   }
   const trace =
