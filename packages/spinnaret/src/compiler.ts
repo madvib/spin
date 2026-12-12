@@ -65,6 +65,21 @@ const PROP_CSS: Record<CssProp, string> = {
   position: "position",
   containerType: "container-type",
   containerName: "container-name",
+  filter: "filter",
+  backgroundPosition: "background-position",
+  objectPosition: "object-position",
+  mixBlendMode: "mix-blend-mode",
+  maskImage: "mask-image",
+  maskSize: "mask-size",
+  maskRepeat: "mask-repeat",
+  maskPosition: "mask-position",
+  gridAutoColumns: "grid-auto-columns",
+  gridAutoRows: "grid-auto-rows",
+  placeContent: "place-content",
+  contain: "contain",
+  contentVisibility: "content-visibility",
+  fontStretch: "font-stretch",
+  textBoxTrim: "text-box-trim",
   inset: "inset",
   insetInline: "inset-inline",
   insetBlock: "inset-block",
@@ -431,6 +446,37 @@ const KEYWORDS: Partial<Record<CssProp, readonly string[]>> = {
   whiteSpace: ["nowrap", "normal", "pre", "pre-wrap", "pre-line"],
   position: ["absolute", "relative", "static", "sticky", "fixed"],
   containerType: ["normal", "inline-size", "size"],
+  mixBlendMode: [
+    "normal",
+    "multiply",
+    "screen",
+    "overlay",
+    "darken",
+    "lighten",
+    "color-dodge",
+    "color-burn",
+    "hard-light",
+    "soft-light",
+    "difference",
+    "exclusion",
+    "hue",
+    "saturation",
+    "color",
+    "luminosity",
+  ],
+  contentVisibility: ["visible", "hidden", "auto"],
+  textBoxTrim: ["trim-both", "trim-start", "trim-end", "none"],
+  fontStretch: [
+    "ultra-condensed",
+    "extra-condensed",
+    "condensed",
+    "semi-condensed",
+    "normal",
+    "semi-expanded",
+    "expanded",
+    "extra-expanded",
+    "ultra-expanded",
+  ],
   overflow: ["auto", "hidden", "visible", "scroll"],
   overflowX: ["auto", "hidden", "visible", "scroll"],
   pointerEvents: ["none", "auto"],
@@ -755,6 +801,92 @@ export const acceptsKeyword = (prop: CssProp, value: string): boolean =>
   keywordsFor(prop).includes(value);
 
 /** Selectors stay strings; balance is the checkable half. */
+const FILTER_FUNCTIONS: ReadonlySet<string> = new Set([
+  "blur",
+  "brightness",
+  "contrast",
+  "drop-shadow",
+  "grayscale",
+  "hue-rotate",
+  "invert",
+  "opacity",
+  "saturate",
+  "sepia",
+]);
+
+/** A filter value: `none`, or a space-separated list of known filter functions with balanced args. */
+function filterFunctionList(value: string): boolean {
+  if (value === "none") return true;
+  const tokens: string[] = [];
+  let depth = 0;
+  let cur = "";
+  for (const ch of value) {
+    if (ch === "(") depth += 1;
+    else if (ch === ")") depth -= 1;
+    if (depth < 0) return false;
+    if (/\s/.test(ch) && depth === 0) {
+      if (cur !== "") tokens.push(cur);
+      cur = "";
+      continue;
+    }
+    cur += ch;
+  }
+  if (depth !== 0) return false;
+  if (cur !== "") tokens.push(cur);
+  return (
+    tokens.length > 0 &&
+    tokens.every((token) => {
+      const m = token.match(/^([a-z-]+)\((.*)\)$/s);
+      return m !== null && FILTER_FUNCTIONS.has(m[1]!) && balancedSelector(token);
+    })
+  );
+}
+
+/** 1..max whitespace-separated words, each in the allowed set. */
+function wordList(value: string, allowed: ReadonlySet<string>, max: number): boolean {
+  const parts = value.trim().split(/\s+/);
+  return parts.length >= 1 && parts.length <= max && parts.every((p) => allowed.has(p));
+}
+
+const POSITION_WORDS: ReadonlySet<string> = new Set(["left", "right", "top", "bottom", "center"]);
+const MASK_REPEAT_WORDS: ReadonlySet<string> = new Set([
+  "repeat",
+  "no-repeat",
+  "repeat-x",
+  "repeat-y",
+  "space",
+  "round",
+]);
+const CONTAIN_WORDS: ReadonlySet<string> = new Set([
+  "none",
+  "size",
+  "layout",
+  "style",
+  "paint",
+  "strict",
+  "content",
+]);
+const PLACE_CONTENT_WORDS: ReadonlySet<string> = new Set([
+  "normal",
+  "center",
+  "start",
+  "end",
+  "stretch",
+  "between",
+  "around",
+  "evenly",
+]);
+const POSITION_LENGTH = /^-?[\d.]+(px|rem|em|%|ch|vw|vh|svw|dvw)$/;
+
+function positionValue(value: string): boolean {
+  const parts = value.trim().split(/\s+/);
+  return (
+    parts.length >= 1 &&
+    parts.length <= 4 &&
+    parts.every((p) => POSITION_WORDS.has(p) || POSITION_LENGTH.test(p))
+  );
+}
+
 export function balancedSelector(selector: string): boolean {
   const pairs: Record<string, string> = { ")": "(", "]": "[", "}": "{" };
   const stack: string[] = [];
@@ -959,11 +1091,17 @@ export function emitValue(
   ) {
     const blur = value.match(/^blur\((-?[\d.]+)(px|%)?\)$/);
     if (blur !== null) return `blur(${blur[1]}${blur[2] ?? "px"})`;
+  }
+  if (
+    (prop === "filter" || prop === "backdropFilter" || prop === "WebkitBackdropFilter") &&
+    typeof value === "string"
+  ) {
+    if (filterFunctionList(value)) return value;
     diagnostics.push({
       code: "bad-keyword",
       severity: "error",
       message: `${name}: "${value}" is not a valid "${prop}".`,
-      fix: `Use "none" or blur(): blur(8), blur(tokens.blur.md).`,
+      fix: `Use "none" or filter functions: blur(8px), grayscale(1), brightness(1.2) — or blur().`,
     });
     return null;
   }
@@ -1008,6 +1146,85 @@ export function emitValue(
     typeof value === "string" &&
     (value === "none" || /^-?[A-Za-z_][\w-]*(\s+-?[A-Za-z_][\w-]*)*$/.test(value))
   ) {
+    return value;
+  }
+  if (
+    (prop === "backgroundPosition" || prop === "objectPosition" || prop === "maskPosition") &&
+    typeof value === "string"
+  ) {
+    if (positionValue(value)) return value;
+    diagnostics.push({
+      code: "bad-keyword",
+      severity: "error",
+      message: `${name}: "${value}" is not a valid "${prop}".`,
+      fix: `Use position words and lengths: "center", "top", "50% 50%", "left 10px top".`,
+    });
+    return null;
+  }
+  if (prop === "maskImage" && typeof value === "string") {
+    if (
+      value === "none" ||
+      ((/^url\(.+\)$/.test(value) || /^(linear|radial|conic)-gradient\(.+\)$/s.test(value)) &&
+        balancedSelector(value))
+    ) {
+      return value;
+    }
+    diagnostics.push({
+      code: "bad-keyword",
+      severity: "error",
+      message: `${name}: "${value}" is not a valid "${prop}".`,
+      fix: `Use "none", url("…"), or a gradient function.`,
+    });
+    return null;
+  }
+  if (prop === "maskSize" && typeof value === "string") {
+    const parts = value.trim().split(/\s+/);
+    if (
+      parts.length >= 1 &&
+      parts.length <= 2 &&
+      parts.every((p) => p === "auto" || p === "cover" || p === "contain" || POSITION_LENGTH.test(p))
+    ) {
+      return value;
+    }
+    diagnostics.push({
+      code: "bad-keyword",
+      severity: "error",
+      message: `${name}: "${value}" is not a valid "${prop}".`,
+      fix: `Use "cover", "contain", "auto", or one or two lengths.`,
+    });
+    return null;
+  }
+  if (prop === "maskRepeat" && typeof value === "string") {
+    if (wordList(value, MASK_REPEAT_WORDS, 2)) return value;
+    diagnostics.push({
+      code: "bad-keyword",
+      severity: "error",
+      message: `${name}: "${value}" is not a valid "${prop}".`,
+      fix: `Use repeat, no-repeat, repeat-x, repeat-y, space, or round (one or two words).`,
+    });
+    return null;
+  }
+  if (prop === "contain" && typeof value === "string") {
+    if (wordList(value, CONTAIN_WORDS, 3)) return value;
+    diagnostics.push({
+      code: "bad-keyword",
+      severity: "error",
+      message: `${name}: "${value}" is not a valid "${prop}".`,
+      fix: `Use none, size, layout, style, paint, strict, or content (space-combined).`,
+    });
+    return null;
+  }
+  if (prop === "placeContent" && typeof value === "string") {
+    if (wordList(value, PLACE_CONTENT_WORDS, 2)) return value;
+    diagnostics.push({
+      code: "bad-keyword",
+      severity: "error",
+      message: `${name}: "${value}" is not a valid "${prop}".`,
+      fix: `Use normal, center, start, end, stretch, between, around, or evenly (one or two words).`,
+    });
+    return null;
+  }
+  if (prop === "fontStretch" && typeof value === "string" && /^-?[\d.]+%$/.test(value)) {
     return value;
   }
   const keywords = KEYWORDS[prop];
@@ -1103,7 +1320,12 @@ export function emitValue(
     }
     return members.join(",");
   }
-  if (prop === "gridTemplateColumns" || prop === "gridTemplateRows") {
+  if (
+    prop === "gridTemplateColumns" ||
+    prop === "gridTemplateRows" ||
+    prop === "gridAutoColumns" ||
+    prop === "gridAutoRows"
+  ) {
     if (isGeometryNumber(value)) return `repeat(${value},minmax(0,1fr))`;
     if (Array.isArray(value)) {
       const tracks: string[] = [];
@@ -1236,12 +1458,12 @@ function blurCss(
   tokenExists: (path: string) => boolean,
   diagnostics: Diagnostic[],
 ): string | null {
-  if (prop !== "backdropFilter" && prop !== "WebkitBackdropFilter") {
+  if (prop !== "backdropFilter" && prop !== "WebkitBackdropFilter" && prop !== "filter") {
     diagnostics.push({
       code: "raw-value",
       severity: "error",
-      message: `${name}: blur() only applies to backdrop filters.`,
-      fix: `Use blur() on backdropFilter, or a token reference here.`,
+      message: `${name}: blur() only applies to filter properties.`,
+      fix: `Use blur() on filter or backdropFilter, or a token reference here.`,
     });
     return null;
   }

@@ -1630,3 +1630,67 @@ test("grid tracks take tokens and lengths", () => {
     "13rem minmax(0,1fr)",
   );
 });
+
+test("filter accepts function lists and blur(), rejects unknown functions", () => {
+  deepStrictEqual(emitValue("x", "filter", "grayscale(1)", () => true, [] as never), "grayscale(1)");
+  deepStrictEqual(
+    emitValue("x", "filter", "blur(8px) brightness(1.2)", () => true, [] as never),
+    "blur(8px) brightness(1.2)",
+  );
+  deepStrictEqual(emitValue("x", "filter", "none", () => true, [] as never), "none");
+  deepStrictEqual(emitValue("x", "filter", blur(8), () => true, [] as never), "blur(8px)");
+  const bad: { code: string }[] = [];
+  deepStrictEqual(emitValue("x", "filter", "sparkle(2)", () => true, bad as never), null);
+  deepStrictEqual(bad[0]!.code, "bad-keyword");
+});
+
+test("position props accept keyword and length spellings", () => {
+  deepStrictEqual(emitValue("x", "objectPosition", "top", () => true, [] as never), "top");
+  deepStrictEqual(
+    emitValue("x", "backgroundPosition", "50% 50%", () => true, [] as never),
+    "50% 50%",
+  );
+  deepStrictEqual(
+    emitValue("x", "backgroundPosition", "left 10px top", () => true, [] as never),
+    "left 10px top",
+  );
+  const bad: { code: string }[] = [];
+  deepStrictEqual(emitValue("x", "objectPosition", "middle", () => true, bad as never), null);
+  deepStrictEqual(bad[0]!.code, "bad-keyword");
+});
+
+test("blend, contain, visibility, stretch, and trim keywords emit", () => {
+  deepStrictEqual(emitValue("x", "mixBlendMode", "multiply", () => true, [] as never), "multiply");
+  deepStrictEqual(emitValue("x", "contain", "size layout", () => true, [] as never), "size layout");
+  deepStrictEqual(emitValue("x", "contentVisibility", "auto", () => true, [] as never), "auto");
+  deepStrictEqual(emitValue("x", "fontStretch", "125%", () => true, [] as never), "125%");
+  deepStrictEqual(emitValue("x", "fontStretch", "expanded", () => true, [] as never), "expanded");
+  deepStrictEqual(emitValue("x", "textBoxTrim", "trim-both", () => true, [] as never), "trim-both");
+  const bad: { code: string }[] = [];
+  deepStrictEqual(emitValue("x", "contain", "bogus", () => true, bad as never), null);
+  deepStrictEqual(bad[0]!.code, "bad-keyword");
+});
+
+test("mask props emit", () => {
+  deepStrictEqual(
+    emitValue("x", "maskImage", "linear-gradient(to bottom, black, transparent)", () => true, [] as never),
+    "linear-gradient(to bottom, black, transparent)",
+  );
+  deepStrictEqual(emitValue("x", "maskImage", "url(/m.svg)", () => true, [] as never), "url(/m.svg)");
+  deepStrictEqual(emitValue("x", "maskSize", "cover", () => true, [] as never), "cover");
+  deepStrictEqual(emitValue("x", "maskRepeat", "no-repeat", () => true, [] as never), "no-repeat");
+  deepStrictEqual(emitValue("x", "maskPosition", "center", () => true, [] as never), "center");
+});
+
+test("grid auto tracks and placeContent emit", () => {
+  deepStrictEqual(
+    emitValue("x", "gridAutoColumns", [rem(8), "auto"], () => true, [] as never),
+    "8rem auto",
+  );
+  deepStrictEqual(
+    emitValue("x", "gridAutoRows", 3, () => true, [] as never),
+    "repeat(3,minmax(0,1fr))",
+  );
+  deepStrictEqual(emitValue("x", "placeContent", "center", () => true, [] as never), "center");
+  deepStrictEqual(emitValue("x", "placeContent", "center start", () => true, [] as never), "center start");
+});
