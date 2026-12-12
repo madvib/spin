@@ -63,7 +63,7 @@ export const s = select({ get items() { return props.rows; } });
       join(root, "src/main.ts"),
       `import "spin/styles.css";
 import "spin/components";
-import type { ControllerFor, SpinElementProps } from "@spinjs/components/runtime";
+import type { ControllerFor, SpinElementCommands, SpinElementProps } from "@spinjs/components/runtime";
 import { select } from "@spinjs/components";
 
 const good: SpinElementProps<typeof select> = { items: [], disabled: false };
@@ -110,6 +110,9 @@ function show(id: string, text: string): void {
   document.getElementById(id)!.textContent = text;
 }
 on("set-second", () => controllers.get("second")?.commands.setValue(["apple"]));
+on("set-second-method", () => {
+  (second as unknown as SpinElementCommands<typeof select>).setValue(["date"]);
+});
 on("read-second", () => show("out-second", controllers.get("second")?.state.value().join(",") ?? "none"));
 on("mutate-second", () => {
   const rows = controllers.get("second")!.state.selectedItems();
@@ -160,6 +163,7 @@ registry.__state = {
 <value-controller-rows-select id="rows"></value-controller-rows-select>
 <div id="dock"></div>
 <button id="set-second">Select apple on second</button>
+<button id="set-second-method">Select date on second via method</button>
 <button id="read-second">Read second</button><output id="out-second"></output>
 <button id="mutate-second">Mutate second row</button><output id="out-mutate"></output><output id="out-label"></output>
 <button id="add-cantaloupe">Add cantaloupe</button>
@@ -217,9 +221,13 @@ registry.__state = {
     await page.getByRole("button", { name: "Read second" }).click();
     assert.equal(await page.locator("#out-second").textContent(), "apple");
 
+    await page.getByRole("button", { name: "Select date on second via method" }).click();
+    assert.match(await secondTrigger.innerText(), /Date/);
+    assert.match(await firstTrigger.innerText(), /Banana/);
+
     await page.getByRole("button", { name: "Mutate second row" }).click();
     assert.equal(await page.locator("#out-mutate").textContent(), "threw");
-    assert.equal(await page.locator("#out-label").textContent(), "Apple");
+    assert.equal(await page.locator("#out-label").textContent(), "Date");
 
     await page.getByRole("button", { name: "Add cantaloupe" }).click();
     await firstTrigger.click();

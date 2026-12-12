@@ -192,7 +192,7 @@ export type DefinedComponent<
   A = unknown,
   Events extends Record<string, CustomEvent> = Record<string, CustomEvent>,
   Controller extends MachineController = MachineController,
-  ViewCommands extends object = Record<string, (...args: never[]) => unknown>,
+  ElementCommands extends object = Record<string, (...args: never[]) => unknown>,
   ElementProps extends object = Record<string, never>,
 > = ((args?: A) => Api) &
   Omit<MachineDef, "createBridge" | "commands"> & {
@@ -203,6 +203,7 @@ export type DefinedComponent<
     readonly commands: readonly string[];
     readonly attributes?: Readonly<Record<string, AttributeParser>>;
     readonly __events?: Events;
+    readonly __elementCommands?: ElementCommands;
     readonly createBridge: (
       props: () => Record<string, unknown>,
       root: () => Element,
@@ -248,14 +249,9 @@ export type MachineControllerFor<D> = {
   };
 };
 
-/** The view-verb commands a def installs on its element. */
-export type ViewCommandsOf<D> = {
-  readonly [
-    K in keyof CommandsOf<D> & string as CommandsOf<D>[K] extends {
-      readonly view: (...args: never[]) => unknown;
-    } ? K
-    : never
-  ]: CommandFn<CommandsOf<D>[K]>;
+/** Every command a def installs on its element as a method. */
+export type ElementCommandsOf<D> = {
+  readonly [K in keyof CommandsOf<D> & string]: CommandFn<CommandsOf<D>[K]>;
 };
 
 /** The machine controller type for a defined component. */
@@ -298,7 +294,7 @@ export type SpinElementCommands<D> =
 export function defineComponent<const D extends ComponentDef<any, any, any, any, any, any, any>>(
   def: D,
 ): D extends ComponentDef<infer _C, infer _E, infer _P, infer A, infer _S, any, any>
-  ? DefinedComponent<ApiOf<D>, A, CustomEventsOf<D>, MachineControllerFor<D>, ViewCommandsOf<D>, ElementPropsOf<D>>
+  ? DefinedComponent<ApiOf<D>, A, CustomEventsOf<D>, MachineControllerFor<D>, ElementCommandsOf<D>, ElementPropsOf<D>>
   : never;
 export function defineComponent<
   C extends object,

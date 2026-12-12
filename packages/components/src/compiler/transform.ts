@@ -543,7 +543,7 @@ export function transformMarkup(source: string, input: TransformInput): string {
           `    ? ${component}.createBridge(${bridge}Props, () => el, bridgeId(el, ${JSON.stringify(input.tag)}, ${JSON.stringify(binding.name)}))\n` +
           `    : ${platformBranch}, ${JSON.stringify(binding.name)});\n` +
           `  values[${JSON.stringify(binding.name)}] = ${bridge}.api;\n` +
-          `  for (const command of ("createBridge" in ${component} ? ${component}.viewCommands ?? [] : ${component}.commands ?? [])) el[command] = (...args) => ${bridge}.api[command](...args);\n`,
+          `  for (const command of ${component}.commands ?? []) el[command] = (...args) => ${bridge}.api[command](...args);\n`,
       );
     }
     for (const binding of script.plainCalls) {

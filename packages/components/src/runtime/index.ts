@@ -41,7 +41,7 @@ export {
   type SpinElementCommands,
   type SpinElementEvents,
   type SpinElementProps,
-  type ViewCommandsOf,
+  type ElementCommandsOf,
 } from "./component/synthesize.ts";
 export {
   clampValue,
