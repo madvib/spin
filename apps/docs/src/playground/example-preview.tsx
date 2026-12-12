@@ -18,7 +18,7 @@ export interface ExamplePreviewProps {
 
 function themeCss(): string {
   const name = theme();
-  const document = isDesignLanguage(name) ? designLanguages[name] : designLanguages.editorial;
+  const document = isDesignLanguage(name) ? designLanguages[name] : designLanguages.minimal;
   const parsed = parseTokens(document);
   return parsed.ok ? generateCss(parsed.tree) : "";
 }

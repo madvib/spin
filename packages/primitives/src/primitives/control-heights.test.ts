@@ -6,7 +6,7 @@ import { test } from "bun:test";
 import assert from "node:assert/strict";
 import { compilePrimitive, loadTheme } from "@spinjs/spinnaret";
 import {
-  editorialLanguage,
+  cyberpunkLanguage,
   materialLanguage,
   minimalLanguage,
   parseTokens,
@@ -50,7 +50,7 @@ function heightsFor(
 
 for (const [languageName, language] of [
   ["minimal", minimalLanguage],
-  ["editorial", editorialLanguage],
+  ["cyberpunk", cyberpunkLanguage],
   ["material", materialLanguage],
 ] as const) {
   test(`button and field share control heights in ${languageName}`, () => {

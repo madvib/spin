@@ -5,7 +5,6 @@ import type { ThemeDocument } from "../pipeline/types.ts";
 import acidPaletteDoc from "./acid.palette.json" with { type: "json" };
 import auroraPaletteDoc from "./aurora.palette.json" with { type: "json" };
 import bauhausPaletteDoc from "./bauhaus.palette.json" with { type: "json" };
-import botanicalPaletteDoc from "./botanical.palette.json" with { type: "json" };
 import catppuccinPaletteDoc from "./catppuccin.palette.json" with { type: "json" };
 import ceramicPaletteDoc from "./ceramic.palette.json" with { type: "json" };
 import compactSpacingDoc from "./compact.spacing.json" with { type: "json" };
@@ -16,13 +15,11 @@ import ochrePaletteDoc from "./ochre.palette.json" with { type: "json" };
 import risographPaletteDoc from "./risograph.palette.json" with { type: "json" };
 import rosewaterPaletteDoc from "./rosewater.palette.json" with { type: "json" };
 import spaciousSpacingDoc from "./spacious.spacing.json" with { type: "json" };
-import terracottaPaletteDoc from "./terracotta.palette.json" with { type: "json" };
 import vaporPaletteDoc from "./vapor.palette.json" with { type: "json" };
 
 export const acidPalette = acidPaletteDoc as ThemeDocument;
 export const auroraPalette = auroraPaletteDoc as ThemeDocument;
 export const bauhausPalette = bauhausPaletteDoc as ThemeDocument;
-export const botanicalPalette = botanicalPaletteDoc as ThemeDocument;
 export const catppuccinPalette = catppuccinPaletteDoc as ThemeDocument;
 export const ceramicPalette = ceramicPaletteDoc as ThemeDocument;
 export const eucalyptusPalette = eucalyptusPaletteDoc as ThemeDocument;
@@ -31,7 +28,6 @@ export const nordicPalette = nordicPaletteDoc as ThemeDocument;
 export const ochrePalette = ochrePaletteDoc as ThemeDocument;
 export const risographPalette = risographPaletteDoc as ThemeDocument;
 export const rosewaterPalette = rosewaterPaletteDoc as ThemeDocument;
-export const terracottaPalette = terracottaPaletteDoc as ThemeDocument;
 export const vaporPalette = vaporPaletteDoc as ThemeDocument;
 export const compactSpacing = compactSpacingDoc as ThemeDocument;
 export const spaciousSpacing = spaciousSpacingDoc as ThemeDocument;
@@ -43,7 +39,6 @@ export interface LanguagePaletteOption {
 }
 
 export const languageDefaultPaletteLabels: Readonly<Record<DesignLanguageName, string>> = {
-  editorial: "Crimson",
   minimal: "Cobalt",
   neobrutalist: "Vermilion",
   material: "Indigo",
@@ -53,10 +48,6 @@ export const languageDefaultPaletteLabels: Readonly<Record<DesignLanguageName, s
 };
 
 export const languagePalettes: Readonly<Record<DesignLanguageName, readonly LanguagePaletteOption[]>> = {
-  editorial: [
-    { id: "terracotta", label: "Terracotta", document: terracottaPalette },
-    { id: "botanical", label: "Botanical", document: botanicalPalette },
-  ],
   minimal: [
     { id: "graphite", label: "Graphite", document: graphitePalette },
     { id: "catppuccin", label: "Catppuccin", document: catppuccinPalette },
@@ -84,9 +75,9 @@ export const languagePalettes: Readonly<Record<DesignLanguageName, readonly Lang
 };
 
 export const demoPalettes: Readonly<Record<string, ThemeDocument>> = {
+  acid: acidPalette,
   aurora: auroraPalette,
   bauhaus: bauhausPalette,
-  botanical: botanicalPalette,
   catppuccin: catppuccinPalette,
   ceramic: ceramicPalette,
   eucalyptus: eucalyptusPalette,
@@ -95,7 +86,7 @@ export const demoPalettes: Readonly<Record<string, ThemeDocument>> = {
   ochre: ochrePalette,
   risograph: risographPalette,
   rosewater: rosewaterPalette,
-  terracotta: terracottaPalette,
+  vapor: vaporPalette,
 };
 
 export const demoSpacings: Readonly<Record<string, ThemeDocument>> = {

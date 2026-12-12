@@ -85,7 +85,7 @@ test("schema.json matches the derived builder output", async () => {
   deepStrictEqual(artifact, derived);
 });
 for (
-  const name of ["minimal.json", "editorial.json", "material.json", "neobrutalist.json", "neumorphic.json", "glassmorphic.json"]
+  const name of ["minimal.json", "material.json", "neobrutalist.json", "neumorphic.json", "glassmorphic.json", "cyberpunk.json"]
 ) {
   test(`${name} meets every legibility floor`, () => {
     const parsed = parseTokens(example(name));

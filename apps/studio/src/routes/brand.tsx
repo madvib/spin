@@ -93,7 +93,7 @@ const LANGUAGE_CAPTIONS: Readonly<Record<string, string>> = {
   minimal: "Quiet surfaces, hairlines, nothing to prove.",
   material: "Tonal steps and ink that means it.",
   neobrutalist: "Hard offsets, loud borders, no apologies.",
-  editorial: "Serif authority and column rhythm.",
+  cyberpunk: "Chrome and neon, set wide and loud.",
   neumorphic: "Soft extrusion, one surface.",
   glassmorphic: "Translucent planes over depth.",
 };

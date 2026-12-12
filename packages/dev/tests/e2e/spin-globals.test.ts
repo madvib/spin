@@ -33,7 +33,7 @@ test("a template binding can use the name of a JavaScript global", async () => {
     );
     await mkdir(join(root, "src"), { recursive: true });
     await symlink(join(repo, "node_modules"), join(root, "node_modules"), "dir");
-    const made = await initProject({ root, prefix: "acme", name: "brand", language: "editorial", bundler: "vite" });
+    const made = await initProject({ root, prefix: "acme", name: "brand", language: "minimal", bundler: "vite" });
     assert.equal(made.error, null, made.error ?? "");
     await mkdir(join(root, "spin/components"), { recursive: true });
     await writeFile(join(root, "spin/components/shadow.spin"), `${component.trimEnd()}\n`);

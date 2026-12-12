@@ -73,19 +73,19 @@ test("plugin stages operate from a non-file ESM module URL using standard ESM an
 
   const root = await mkdtemp(join(tmpdir(), "spin-esm-url-"));
   try {
-    await mkdir(join(root, "spin/editorial"), { recursive: true });
+    await mkdir(join(root, "spin/minimal"), { recursive: true });
     await mkdir(join(root, "src"), { recursive: true });
     await writeFile(
       join(root, "package.json"),
       JSON.stringify({ name: "demo-app", type: "module" }),
     );
     await writeFile(
-      join(root, "spin/editorial/brand.json"),
-      JSON.stringify({ name: "Editorial" }),
+      join(root, "spin/minimal/brand.json"),
+      JSON.stringify({ name: "Minimal" }),
     );
     await writeFile(
-      join(root, "spin/editorial/tokens.json"),
-      JSON.stringify({ $extends: "editorial", modes: ["light", "dark"] }),
+      join(root, "spin/minimal/tokens.json"),
+      JSON.stringify({ $extends: "minimal", modes: ["light", "dark"] }),
     );
     await writeFile(
       join(root, "src/index.html"),

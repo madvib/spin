@@ -141,7 +141,7 @@ test("chrome: every rail link navigates, the pickers seat, the dialogs open", as
     assertQuiet(noisy, "the rail walk");
 
     // The theme picker seats each language, then Escape-closes without change.
-    for (const name of ["neumorphic", "material", "neobrutalist", "minimal", "editorial", "glassmorphic"]) {
+    for (const name of ["neumorphic", "material", "neobrutalist", "minimal", "glassmorphic", "cyberpunk"]) {
       const seated = await seatTheme(page, name);
       assert(seated === "seated", `the picker never seated ${name}: ${seated}`);
     }

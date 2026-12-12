@@ -314,7 +314,6 @@ test("the example theme's light document validates on its own", async () => {
  */
 const DECLARED_MODES = {
   minimal: ["light", "dark"],
-  editorial: ["light", "dark"],
   material: ["light", "dark"],
   neobrutalist: ["light", "dark"],
   neumorphic: ["light", "dark"],

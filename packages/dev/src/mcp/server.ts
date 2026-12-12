@@ -266,7 +266,7 @@ export function buildSpinMcpServer(client: SpinClient): McpServer {
 
         if (palette !== undefined) {
           const language =
-            typeof workingDoc.$extends === "string" ? workingDoc.$extends : "editorial";
+            typeof workingDoc.$extends === "string" ? workingDoc.$extends : "minimal";
           const seeded = seedPalette(language, {
             primary: palette.primary,
             ...(palette.neutral === undefined ? {} : { neutral: palette.neutral }),

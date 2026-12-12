@@ -28,7 +28,7 @@ test("a theme renders its own face, and its dark restatement when it has one", (
 });
 
 test("a rendering is named by the mode the reader sees", () => {
-  for (const name of ["minimal", "editorial", "material", "neobrutalist", "neumorphic", "glassmorphic"] as const) {
+  for (const name of ["minimal", "material", "neobrutalist", "neumorphic", "glassmorphic", "cyberpunk"] as const) {
     deepStrictEqual(
       renderingsFor(name).map((r) => r.label),
       ["light", "dark"],

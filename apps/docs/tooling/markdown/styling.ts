@@ -215,10 +215,10 @@ export function buildStylingMarkdown(routePath: string): string | undefined {
   }
   if (routePath !== "/docs/utilities/catalog") return undefined;
   const parsed = parseTokens(
-    designLanguages.editorial as unknown as Parameters<typeof parseTokens>[0],
+    designLanguages.minimal as unknown as Parameters<typeof parseTokens>[0],
   );
   if (!parsed.ok) return undefined;
-  const catalog = describeRecipeCatalog({ editorial: designLanguages.editorial });
+  const catalog = describeRecipeCatalog({ minimal: designLanguages.minimal });
   const sections = RECIPE_SECTIONS.map((section) => {
     const utilities = propsFor(section, catalog.families);
     return [

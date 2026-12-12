@@ -200,9 +200,9 @@ test("generated manifest round-trips through createDesignSystem", async () => {
 test("built-in Spin design system selects shipped languages", () => {
   equal(spin.kind, "spin-design-system");
   equal(spin.root, "");
-  const integration = spin({ brand: "editorial" });
-  deepStrictEqual(Object.keys(integration.themes), ["editorial"]);
-  equal(integration.brand, "editorial");
+  const integration = spin({ brand: "minimal" });
+  deepStrictEqual(Object.keys(integration.themes), ["minimal"]);
+  equal(integration.brand, "minimal");
   ok(Object.keys(integration.palettes ?? {}).length > 0);
   ok(Object.keys(integration.spacings ?? {}).length > 0);
 });

@@ -26,7 +26,7 @@ test("a handed-off controller drives only its instance, and declared props route
     const initialized = await initProject({
       root,
       name: "brand",
-      language: "editorial",
+      language: "minimal",
       bundler: "vite",
       prefix: "value-controller",
     });

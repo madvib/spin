@@ -9351,11 +9351,11 @@
       "description": "The document this document layers over. Tokens the document states replace the base's; tokens it omits are inherited.",
       "enum": [
         "minimal",
-        "editorial",
         "material",
         "neobrutalist",
         "neumorphic",
         "glassmorphic",
+        "cyberpunk",
         "base"
       ]
     }

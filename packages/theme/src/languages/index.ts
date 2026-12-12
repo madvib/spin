@@ -5,7 +5,6 @@ import { themeGroups } from "../contract/groups.ts";
 import { expandExtends } from "../extends.ts";
 import type { ThemeDocument } from "../pipeline/types.ts";
 import cyberpunk from "./cyberpunk.json" with { type: "json" };
-import editorial from "./editorial.json" with { type: "json" };
 import glassmorphic from "./glassmorphic.json" with { type: "json" };
 import material from "./material.json" with { type: "json" };
 import minimal from "./minimal.json" with { type: "json" };
@@ -21,14 +20,12 @@ function language(doc: unknown): ThemeDocument {
 export const minimalLanguage = language(minimal);
 export const neobrutalistLanguage = language(neobrutalist);
 export const materialLanguage = language(material);
-export const editorialLanguage = language(editorial);
 export const neumorphicLanguage = language(neumorphic);
 export const glassmorphicLanguage = language(glassmorphic);
 export const cyberpunkLanguage = language(cyberpunk);
 
 export type DesignLanguageName =
   | "minimal"
-  | "editorial"
   | "material"
   | "neobrutalist"
   | "neumorphic"
@@ -40,7 +37,6 @@ export const designLanguages: Record<DesignLanguageName, ThemeDocument> = {
   material: materialLanguage,
   neobrutalist: neobrutalistLanguage,
   neumorphic: neumorphicLanguage,
-  editorial: editorialLanguage,
   glassmorphic: glassmorphicLanguage,
   cyberpunk: cyberpunkLanguage,
 };

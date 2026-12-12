@@ -35,7 +35,7 @@ test("popover and tooltip panels sit off their triggers at content width", async
     const initialized = await initProject({
       root,
       name: "brand",
-      language: "editorial",
+      language: "minimal",
       bundler: "vite",
       prefix: "geom",
     });

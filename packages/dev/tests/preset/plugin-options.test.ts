@@ -38,7 +38,7 @@ test("verbatim themes replace the whole stack, disk included", async () => {
       "utf8",
     );
     const stages = spin.vite({
-      themes: { brand: designLanguages.editorial },
+      themes: { brand: designLanguages.minimal },
       content: { filesystem: [`${root}/src/**/*.html`] },
     }) as unknown as ViteOptions[];
     const plugin = await stylesheetStage(stages);
@@ -74,7 +74,7 @@ test("extends layers the brand under the local disk, fork by name", async () => 
       'import { ui } from "@spinjs/spinnaret";\nimport { tokens } from "@spinjs/theme/tokens";\nexport const a = ui({ color: tokens.color.primary });\n',
       "utf8",
     );
-    const fork = JSON.parse(JSON.stringify(designLanguages.editorial)) as Record<
+    const fork = JSON.parse(JSON.stringify(designLanguages.minimal)) as Record<
       string,
       unknown
     >;
@@ -88,7 +88,7 @@ test("extends layers the brand under the local disk, fork by name", async () => 
       "utf8",
     );
     const stages = spin.vite({
-      config: { themes: { brand: designLanguages.editorial } },
+      config: { themes: { brand: designLanguages.minimal } },
       content: { filesystem: [`${root}/src/**/*.html`, `${root}/src/**/*.ts`] },
     }) as unknown as ViteOptions[];
     const plugin = await stylesheetStage(stages);

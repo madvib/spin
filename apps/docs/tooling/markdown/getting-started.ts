@@ -162,7 +162,7 @@ export function buildGettingStartedMarkdown(routePath: string): string | undefin
         "",
         "- `--root <dir>`: project root (default `.`).",
         "- `--name <name>`: first theme name (default `default`).",
-        "- `--language <name>`: starting design language (default `editorial`).",
+        "- `--language <name>`: starting design language (default `minimal`).",
         "- `--bundler <name>`: target bundler config (default auto-detected).",
         "- `--prefix <prefix>`: custom-element prefix (default derived from the package name, fallback `app`).",
         "- `--linter oxlint|eslint|none`: linter config to write (default auto-detected, else oxlint).",

@@ -51,7 +51,8 @@ function monoOf(document: ThemeDocument): string {
 
 /** The scale ratio the language's own ladder implies, against the base 1.5 step. */
 function ratioOf(language: string): number {
-  return language === "editorial" ? 1.333 : 1.25;
+  void language;
+  return 1.25;
 }
 
 /**

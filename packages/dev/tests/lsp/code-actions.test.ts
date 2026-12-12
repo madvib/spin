@@ -13,7 +13,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { actionsFor } from "../../src/lsp/features.ts";
-import shippedLanguage from "../../../theme/src/languages/editorial.json" with {
+import shippedLanguage from "../../../theme/src/languages/minimal.json" with {
   type: "json",
 };
 
