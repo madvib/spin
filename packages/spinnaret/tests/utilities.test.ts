@@ -765,6 +765,30 @@ test("content outside pseudo-element states diagnoses", () => {
   assert.equal(out.diagnostics[0]!.code, "unknown-value");
 });
 
+test("max breakpoint keys emit below-breakpoint rules", () => {
+  const decls: UtilityDecl[] = [
+    { prop: "display", value: "flex" },
+    { prop: "transform", value: "none", breakpoint: "lg", container: "shell", max: true },
+    { prop: "display", value: "none", breakpoint: "sm", max: true },
+  ];
+  deepStrictEqual(decls.map(utilityClassName), [
+    "u-display_flex",
+    "u-@shell.max-lg:transform_none",
+    "u-max-sm:display_none",
+  ]);
+  const out = compileUtilities(decls, BREAKPOINTS, () => false, []);
+  assert.ok(out.css.includes("@container shell (width < 64rem)"), "named container max rule");
+  assert.ok(out.css.includes("@media(width < 40rem)"), "media max rule");
+  const flat = flattenUiProps(
+    { position: { base: "static", "@shell.max-md": "fixed" } } as Record<string, unknown>,
+    (value) => value as StyleValue,
+  );
+  deepStrictEqual(flat.decls, [
+    { prop: "position", value: "static" },
+    { prop: "position", value: "fixed", breakpoint: "md", container: "shell", max: true },
+  ]);
+});
+
 test("compileUtilities diagnoses unknown container breakpoints", () => {
   const out = compileUtilities(
     [{ prop: "display", value: "grid", breakpoint: "xxl", container: "" }],

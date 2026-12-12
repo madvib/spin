@@ -109,6 +109,7 @@ export const FAMILIES: RecipeFamily[] = [
       "flexWrap",
       "flex",
       "flexGrow",
+      "flexBasis",
       "flexShrink",
       "justifyContent",
       "alignItems",
@@ -224,7 +225,9 @@ export const FAMILIES: RecipeFamily[] = [
     props: [
       "border",
       "borderTop",
+      "borderRight",
       "borderBottom",
+      "borderLeft",
       "borderInlineStart",
       "borderInlineEnd",
       "borderBlockStart",

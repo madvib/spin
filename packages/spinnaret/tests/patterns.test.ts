@@ -262,6 +262,23 @@ test("unknown breakpoint keys diagnose with the valid list and keep siblings", (
   assert.ok(out.css.includes("gap:8px"), "valid breakpoint emits");
 });
 
+test("max breakpoint keys emit below-breakpoint buckets", () => {
+  const out = compilePattern(
+    {
+      display: {
+        base: "flex",
+        "max-lg": "block",
+        "@shell.max-md": "none",
+      },
+    },
+    ["sm", "md", "lg"],
+    { sm: "40rem", md: "48rem", lg: "64rem" },
+  );
+  deepStrictEqual(out.diagnostics, []);
+  assert.ok(out.css.includes("@media(width < 64rem)"), "media max bucket");
+  assert.ok(out.css.includes("@container shell (width < 48rem)"), "container max bucket");
+});
+
 test("grid auto-fill columns emit intrinsic repetition", () => {
   const out = compilePattern({ columns: autoFill(rem(16)) }, ["sm", "lg"], {
     sm: "40rem",

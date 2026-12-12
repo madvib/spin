@@ -230,6 +230,15 @@ export function compilePattern(
     const parsed = parseBreakpointKey(key);
     return parsed === null ? -1 : precedence.indexOf(parsed.breakpoint);
   };
+  const maxKeys = Object.keys(per)
+    .filter((key) => key.startsWith("max-"))
+    .sort((a, b) => bpRank(a) - bpRank(b));
+  for (const key of maxKeys) {
+    const parsed = parseBreakpointKey(key);
+    if (parsed === null) continue;
+    const width = breakpointValues[parsed.breakpoint];
+    inner += `@media(width < ${width}){.${cls}{${per[key]!.join(";")}}}`;
+  }
   const containerKeys = Object.keys(per)
     .filter((key) => key.startsWith("@"))
     .sort((a, b) => bpRank(a) - bpRank(b));
@@ -237,11 +246,12 @@ export function compilePattern(
     const parsed = parseBreakpointKey(key);
     if (parsed === null) continue;
     const width = breakpointValues[parsed.breakpoint];
+    const query = parsed.max ? `(width < ${width})` : `(min-width:${width})`;
     const declarations = per[key]!;
     inner +=
       parsed.container === ""
-        ? `@container(min-width:${width}){.${cls}{${declarations.join(";")}}}`
-        : `@container ${parsed.container} (min-width:${width}){.${cls}{${declarations.join(";")}}}`;
+        ? `@container${query}{.${cls}{${declarations.join(";")}}}`
+        : `@container ${parsed.container} ${query}{.${cls}{${declarations.join(";")}}}`;
   }
   // Direct-child containment: flex/grid items default to min-width:auto,
   // which refuses to shrink below content size and blows out the track.

@@ -46,23 +46,33 @@ export interface UtilityDecl {
   readonly breakpoint?: string;
   /** Container name the breakpoint keys against; "" is the nearest container. Absent: media query. */
   readonly container?: string;
+  /** True for `max-` keys: the rule applies below the breakpoint (width < bp). */
+  readonly max?: boolean;
 }
 
 /**
  * A responsive key: `md` (media query), `@md` (container query on the
- * nearest container), `@sidebar.md` (named container). Null when malformed.
+ * nearest container), `@sidebar.md` (named container). A `max-` prefix on
+ * the breakpoint inverts it: `max-md` / `@shell.max-md` apply *below* the
+ * breakpoint. Null when malformed.
  */
-export function parseBreakpointKey(key: string): { breakpoint: string; container?: string } | null {
-  if (!key.startsWith("@")) return { breakpoint: key };
+export function parseBreakpointKey(
+  key: string,
+): { breakpoint: string; container?: string; max?: boolean } | null {
+  const split = (raw: string): { breakpoint: string; max?: boolean } =>
+    raw.startsWith("max-")
+      ? { breakpoint: raw.slice(4), max: true }
+      : { breakpoint: raw };
+  if (!key.startsWith("@")) return split(key);
   const rest = key.slice(1);
   if (rest === "") return null;
   const dot = rest.indexOf(".");
-  if (dot === -1) return { breakpoint: rest, container: "" };
+  if (dot === -1) return { ...split(rest), container: "" };
   const name = rest.slice(0, dot);
   const bp = rest.slice(dot + 1);
   if (name === "" || bp === "" || bp.includes(".")) return null;
   if (!/^-?[A-Za-z_][\w-]*$/.test(name)) return null;
-  return { breakpoint: bp, container: name };
+  return { ...split(bp), container: name };
 }
 
 export interface FlattenedUi {
@@ -110,6 +120,7 @@ export function flattenUiProps(
           ...cond,
           breakpoint: parsed.breakpoint,
           ...(parsed.container === undefined ? {} : { container: parsed.container }),
+          ...(parsed.max ? { max: true } : {}),
         });
       }
       return;
@@ -260,14 +271,15 @@ export function serializeValue(value: StyleValue): string {
  * Compiler and runtime share it, so names agree by construction.
  */
 export function utilityClassName(decl: UtilityDecl): string {
+  const bpName = decl.breakpoint === undefined ? undefined : decl.max ? `max-${decl.breakpoint}` : decl.breakpoint;
   const bpAffix =
-    decl.breakpoint === undefined
+    bpName === undefined
       ? undefined
       : decl.container === undefined
-        ? decl.breakpoint
+        ? bpName
         : decl.container === ""
-          ? `@${decl.breakpoint}`
-          : `@${decl.container}.${decl.breakpoint}`;
+          ? `@${bpName}`
+          : `@${decl.container}.${bpName}`;
   const affixes = [
     ...(bpAffix === undefined ? [] : [bpAffix]),
     ...(decl.state === undefined ? [] : [decl.state]),
@@ -425,12 +437,13 @@ export function compileUtilities(
     if (decl.state === "hover") rule = `${HOVER_MEDIA}{${rule}}`;
     if (decl.breakpoint !== undefined) {
       const width = breakpoints[decl.breakpoint];
+      const query = decl.max ? `(width < ${width})` : `(min-width:${width})`;
       rule =
         decl.container === undefined
-          ? `@media(min-width:${width}){${rule}}`
+          ? `@media${query}{${rule}}`
           : decl.container === ""
-            ? `@container(min-width:${width}){${rule}}`
-            : `@container ${decl.container} (min-width:${width}){${rule}}`;
+            ? `@container${query}{${rule}}`
+            : `@container ${decl.container} ${query}{${rule}}`;
     }
     rules.push(rule);
   }
