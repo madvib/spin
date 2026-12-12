@@ -319,6 +319,7 @@ const DECLARED_MODES = {
   neobrutalist: ["light", "dark"],
   neumorphic: ["light", "dark"],
   glassmorphic: ["light", "dark"],
+  cyberpunk: ["light", "dark"],
 } satisfies Record<DesignLanguageName, readonly ("light" | "dark")[]>;
 
 test("a theme states its modes at the root", async () => {

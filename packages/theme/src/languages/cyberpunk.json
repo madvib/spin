@@ -1,0 +1,538 @@
+{
+  "$extends": "base",
+  "$extensions": {
+    "spin": {
+      "fonts": [
+        {
+          "family": "Orbitron",
+          "src": "url(https://cdn.jsdelivr.net/fontsource/fonts/orbitron:vf@latest/latin-wght-normal.woff2) format(\"woff2\")",
+          "weight": "400 900",
+          "style": "normal",
+          "display": "swap"
+        },
+        {
+          "family": "Chakra Petch",
+          "src": "url(https://cdn.jsdelivr.net/fontsource/fonts/chakra-petch@latest/latin-500-normal.woff2) format(\"woff2\")",
+          "weight": "500",
+          "style": "normal",
+          "display": "swap"
+        },
+        {
+          "family": "Chakra Petch",
+          "src": "url(https://cdn.jsdelivr.net/fontsource/fonts/chakra-petch@latest/latin-700-normal.woff2) format(\"woff2\")",
+          "weight": "700",
+          "style": "normal",
+          "display": "swap"
+        }
+      ]
+    }
+  },
+  "color": {
+    "$type": "color",
+    "$description": "The light palette. Derived roles (surface, text, border) are references into the neutral ramp, so re-tinting the ramp re-tints every surface with it.",
+    "primary": {
+      "$value": "#c2185b",
+      "$description": "Brand accent: primary actions, links, focus rings.",
+      "$modes": {
+        "dark": "#ff2a6d"
+      }
+    },
+    "secondary": {
+      "$value": "#dfe3ff",
+      "$description": "Quiet neutral control fill one step off the surface.",
+      "$modes": {
+        "dark": "#1d1d38"
+      }
+    },
+    "accent": {
+      "$value": "#00838f",
+      "$description": "Brand accent: supporting emphasis, distinct from primary.",
+      "$modes": {
+        "dark": "#05d9e8"
+      }
+    },
+    "neutral": {
+      "50": {
+        "$value": "#eceeff",
+        "$modes": {
+          "dark": "#0a0a16"
+        }
+      },
+      "100": {
+        "$value": "#dcdcf8",
+        "$modes": {
+          "dark": "#101024"
+        }
+      },
+      "200": {
+        "$value": "#c2c2e8",
+        "$modes": {
+          "dark": "#171736"
+        }
+      },
+      "300": {
+        "$value": "#a3a3cf",
+        "$modes": {
+          "dark": "#23234a"
+        }
+      },
+      "400": {
+        "$value": "#7d7db0",
+        "$modes": {
+          "dark": "#3a3a6e"
+        }
+      },
+      "500": {
+        "$value": "#5c5c8a",
+        "$modes": {
+          "dark": "#60609c"
+        }
+      },
+      "600": {
+        "$value": "#45456e",
+        "$modes": {
+          "dark": "#8f8fc4"
+        }
+      },
+      "700": {
+        "$value": "#32324f",
+        "$modes": {
+          "dark": "#bcbce0"
+        }
+      },
+      "800": {
+        "$value": "#1e1e38",
+        "$modes": {
+          "dark": "#e4e4fa"
+        }
+      },
+      "900": {
+        "$value": "#10101f",
+        "$modes": {
+          "dark": "#f7f7ff"
+        }
+      },
+      "$description": "The grey ramp, 50 (lightest) through 900 (darkest)."
+    },
+    "semantic": {
+      "$description": "Status colors. Named by meaning, never by hue.",
+      "success": {
+        "$value": "#00795c",
+        "$modes": {
+          "dark": "#05ffa1"
+        }
+      },
+      "warning": {
+        "$value": "#6b5200",
+        "$modes": {
+          "dark": "#ffe600"
+        }
+      },
+      "error": {
+        "$value": "#c5113f",
+        "$modes": {
+          "dark": "#ff3860"
+        }
+      },
+      "info": {
+        "$value": "#0e629a",
+        "$modes": {
+          "dark": "#6dbbe8"
+        }
+      }
+    },
+    "surface": {
+      "$value": "{color.neutral.50}",
+      "$description": "Page background.",
+      "$modes": {
+        "dark": "#0a0a16"
+      }
+    },
+    "surface-sunken": {
+      "$value": "{color.neutral.100}",
+      "$description": "Background of elements that sit below the page: table stripes, inset wells.",
+      "$modes": {
+        "dark": "#101024"
+      }
+    },
+    "surface-raised": {
+      "$value": "#ffffff",
+      "$description": "Background of elements that sit above the page: cards, popovers, menus.",
+      "$modes": {
+        "dark": "#171736"
+      }
+    },
+    "text": {
+      "$value": "{color.neutral.900}",
+      "$description": "Default body text.",
+      "$modes": {
+        "dark": "#f7f7ff"
+      }
+    },
+    "text-muted": {
+      "$value": "{color.neutral.600}",
+      "$description": "Secondary text: captions, helper copy, placeholders.",
+      "$modes": {
+        "dark": "#bcbce0"
+      }
+    },
+    "border": {
+      "$value": "{color.neutral.200}",
+      "$description": "Default hairline and divider.",
+      "$modes": {
+        "dark": "#23234a"
+      }
+    },
+    "scrim": {
+      "$value": "rgb(4 4 16 / 60%)",
+      "$description": "What dims the page behind a modal. A theme closes its dialogs over its own ink, not a neutral black."
+    },
+    "on-primary": {
+      "$value": "#ffffff",
+      "$type": "color",
+      "$modes": {
+        "dark": "#14040c"
+      }
+    },
+    "focus-ring": {
+      "$value": "#1c62c2",
+      "$modes": {
+        "dark": "#8db9fa"
+      }
+    },
+    "link": {
+      "$value": "#1c62c2",
+      "$description": "Links read against body text, so they follow the primary.",
+      "$modes": {
+        "dark": "#8db9fa"
+      }
+    },
+    "on-secondary": {
+      "$type": "color",
+      "$value": "#23234a",
+      "$modes": {
+        "dark": "#d8d8ff"
+      }
+    },
+    "on-accent": {
+      "$type": "color",
+      "$value": "#ffffff",
+      "$modes": {
+        "dark": "#04222b"
+      }
+    },
+    "selected": {
+      "$type": "color",
+      "$value": "{color.surface-sunken}"
+    },
+    "on-semantic-success": {
+      "$type": "color",
+      "$value": "#ffffff",
+      "$modes": {
+        "dark": "#04241a"
+      }
+    },
+    "on-semantic-warning": {
+      "$type": "color",
+      "$value": "#ffffff",
+      "$modes": {
+        "dark": "#242400"
+      }
+    },
+    "field": {
+      "$type": "color",
+      "$value": "#ffffff",
+      "$description": "A field's own surface. Distinct from `surface`, so a control reads as an inset object rather than a hole in the page, and distinct from `surface-raised`, so a card on a field is still two things.",
+      "$modes": {
+        "dark": "#1d242f"
+      }
+    },
+    "border-strong": {
+      "$type": "color",
+      "$value": "#a6afbb",
+      "$description": "A control's own edge: stronger than `border`, which divides content. A field has to read as a field at a glance.",
+      "$modes": {
+        "dark": "#434b57"
+      }
+    },
+    "on-semantic-error": {
+      "$type": "color",
+      "$value": "#ffffff",
+      "$description": "Text on the matching fill. A fill with no foreground cannot be read, which is what this token prevents.",
+      "$modes": {
+        "dark": "#2b0410"
+      }
+    },
+    "on-danger": {
+      "$type": "color",
+      "$value": "{color.on-semantic-error}",
+      "$description": "The legacy name for the ink on the error fill. It points at `color.on-semantic-error` \u2014 the role the contract requires, the floor is measured on, and the danger button and the danger badge wear \u2014 so the two names can never disagree."
+    },
+    "on-semantic-info": {
+      "$type": "color",
+      "$value": "#ffffff",
+      "$description": "Text on the matching fill. A fill with no foreground cannot be read, which is what this token prevents.",
+      "$modes": {
+        "dark": "#111923"
+      }
+    },
+    "disabled": {
+      "$value": "#c9c9ec",
+      "$description": "The fill a dead control wears: the ramp one step off the page, so a control that cannot be pressed still reads as a control rather than as a hole in the layout.",
+      "$modes": {
+        "dark": "#23234a"
+      }
+    },
+    "on-disabled": {
+      "$type": "color",
+      "$value": "#23234a",
+      "$description": "The ink on that fill. Dimming the control instead would dim this with it, which is how a dead button becomes an unreadable one.",
+      "$modes": {
+        "dark": "#d8d8ff"
+      }
+    }
+  },
+  "font": {
+    "$description": "Typography: which face, how large, how heavy, and how open the tracking sits.",
+    "family": {
+      "$type": "fontFamily",
+      "sans": {
+        "$value": "\"Chakra Petch\", system-ui, sans-serif",
+        "$description": "The working voice: squared, technical, a little too wide."
+      },
+      "heading": {
+        "$value": "Orbitron, \"Chakra Petch\", sans-serif",
+        "$description": "The display voice: Orbitron, set wide and loud."
+      },
+      "body": {
+        "$value": "{font.family.sans}",
+        "$description": "The body face. Distinct from `sans` only when a theme wants the two to differ."
+      },
+      "serif": {
+        "$value": "Orbitron, \"Chakra Petch\", sans-serif",
+        "$description": "Long-form editorial text. Cyberpunk sets its quotes in the display face: blocky is the point."
+      },
+      "mono": {
+        "$value": "ui-monospace, SFMono-Regular, Menlo, monospace",
+        "$description": "Code, identifiers, tabular figures."
+      },
+      "brand": {
+        "$type": "fontFamily",
+        "$value": "Bricolage Grotesque, Space Grotesk, ui-sans-serif, system-ui, sans-serif",
+        "$description": "The logotype face \u2014 one brand, every language."
+      }
+    },
+    "style": {
+      "display": {
+        "$type": "typography",
+        "$description": "Display \u2014 the largest statement on the page. Hero headings (h1 reads it). Not section titles (that's title).",
+        "$value": {
+          "family": "{font.family.serif}",
+          "size": "{font.size.3xl}",
+          "weight": "{font.weight.semibold}",
+          "tracking": "{font.tracking.tight}",
+          "leading": "{font.leading.tight}"
+        }
+      },
+      "title": {
+        "$type": "typography",
+        "$description": "Title \u2014 the section title. h2 and stat figures read it. Not subsections (that's heading).",
+        "$value": {
+          "family": "{font.family.sans}",
+          "size": "{font.size.2xl}",
+          "weight": "{font.weight.medium}",
+          "tracking": "{font.tracking.tight}",
+          "leading": "{font.leading.tight}"
+        }
+      },
+      "heading": {
+        "$type": "typography",
+        "$description": "Heading \u2014 the subsection title. h3 reads it. Not UI labels (that's label).",
+        "$value": {
+          "family": "{font.family.sans}",
+          "size": "{font.size.xl}",
+          "weight": "{font.weight.semibold}",
+          "tracking": "{font.tracking.normal}",
+          "leading": "{font.leading.tight}"
+        }
+      },
+      "subtitle": {
+        "$type": "typography",
+        "$description": "Subtitle \u2014 the large UI step. Large buttons (button s-lg falls back to it). Not intro paragraphs (that's lead).",
+        "$value": {
+          "family": "{font.family.sans}",
+          "size": "{font.size.lg}",
+          "weight": "{font.weight.medium}",
+          "tracking": "{font.tracking.normal}",
+          "leading": "{font.leading.snug}"
+        }
+      },
+      "subtitle-emphasized": {
+        "$type": "typography",
+        "$description": "Subtitle, emphasized \\u2014 card and dialog titles. Same tuple as subtitle except the bold step.",
+        "$value": {
+          "family": "{font.style.subtitle.family}",
+          "size": "{font.style.subtitle.size}",
+          "weight": "{font.weight.semibold}",
+          "tracking": "{font.style.subtitle.tracking}",
+          "leading": "{font.style.subtitle.leading}"
+        }
+      },
+      "lead": {
+        "$type": "typography",
+        "$description": "Lead \u2014 the intro paragraph. Article ledes and empty-state subheads. Not default reading text (that's body).",
+        "$value": {
+          "family": "{font.family.body}",
+          "size": "{font.size.lg}",
+          "weight": "{font.weight.regular}",
+          "tracking": "{font.tracking.normal}",
+          "leading": "{font.leading.relaxed}"
+        }
+      },
+      "body": {
+        "$type": "typography",
+        "$description": "Body \u2014 the default reading text. Every paragraph. Not UI labels (that's label), not emphasis (that's body-emphasized).",
+        "$value": {
+          "family": "{font.family.body}",
+          "size": "{font.size.md}",
+          "weight": "{font.weight.regular}",
+          "tracking": "{font.tracking.normal}",
+          "leading": "{font.leading.relaxed}"
+        }
+      },
+      "body-sm": {
+        "$type": "typography",
+        "$description": "Body, small \\u2014 dense reading text at the sm size (table cells, fields). Same tuple as body except the size step. Not a label (that's label).",
+        "$value": {
+          "family": "{font.style.body.family}",
+          "size": "{font.size.sm}",
+          "weight": "{font.style.body.weight}",
+          "tracking": "{font.style.body.tracking}",
+          "leading": "{font.style.body.leading}"
+        }
+      },
+      "quote": {
+        "$type": "typography",
+        "$description": "Quote \u2014 somebody else's words (blockquote reads it). Not default reading text (that's body).",
+        "$value": {
+          "family": "{font.family.serif}",
+          "size": "{font.size.lg}",
+          "weight": "{font.weight.regular}",
+          "tracking": "{font.tracking.normal}",
+          "leading": "{font.leading.relaxed}"
+        }
+      },
+      "code": {
+        "$type": "typography",
+        "$description": "Code \u2014 identifiers and paths (code reads it). Monospace. Not prose of any kind.",
+        "$value": {
+          "family": "{font.family.mono}",
+          "size": "{font.size.sm}",
+          "weight": "{font.weight.regular}",
+          "tracking": "{font.tracking.normal}",
+          "leading": "{font.leading.normal}"
+        }
+      },
+      "label": {
+        "$type": "typography",
+        "$description": "Label \u2014 the short named thing. Field labels, card headers, badges (badge falls back to it). Not annotations (that's caption).",
+        "$value": {
+          "family": "{font.family.sans}",
+          "size": "{font.size.sm}",
+          "weight": "{font.weight.medium}",
+          "tracking": "{font.tracking.wide}",
+          "leading": "{font.leading.snug}"
+        }
+      },
+      "label-regular": {
+        "$type": "typography",
+        "$description": "Label, regular \\u2014 named text at reading weight (card descriptions). Same tuple as label except the weight step. Not body (that's the paragraph voice).",
+        "$value": {
+          "family": "{font.style.label.family}",
+          "size": "{font.style.label.size}",
+          "weight": "{font.style.body.weight}",
+          "tracking": "{font.style.label.tracking}",
+          "leading": "{font.style.label.leading}"
+        }
+      },
+      "caption": {
+        "$type": "typography",
+        "$description": "Caption \u2014 the annotation. Timestamps, helper text, stat context. Not named emphasis (that's caption-emphasized).",
+        "$value": {
+          "family": "{font.family.sans}",
+          "size": "{font.size.xs}",
+          "weight": "{font.weight.regular}",
+          "tracking": "{font.tracking.normal}",
+          "leading": "{font.leading.snug}"
+        }
+      },
+      "overline": {
+        "$type": "typography",
+        "$description": "Overline \u2014 the kicker above a title (h5/h6 read it). Tracked out. Not a label (that's label).",
+        "$value": {
+          "family": "{font.family.sans}",
+          "size": "{font.size.xs}",
+          "weight": "{font.weight.semibold}",
+          "tracking": "{font.tracking.wider}",
+          "leading": "{font.leading.snug}"
+        }
+      },
+      "body-emphasized": {
+        "$type": "typography",
+        "$description": "Body, emphasized \u2014 definition terms (dt reads it). Same tuple as body except the semibold step. Not a second family (see the variant convention).",
+        "$value": {
+          "family": "{font.style.body.family}",
+          "size": "{font.style.body.size}",
+          "weight": "{font.weight.medium}",
+          "tracking": "{font.style.body.tracking}",
+          "leading": "{font.style.body.leading}"
+        }
+      },
+      "caption-emphasized": {
+        "$type": "typography",
+        "$description": "Caption, emphasized \u2014 figcaptions and table headers (figcaption, th read it). Same tuple as caption except the semibold step.",
+        "$value": {
+          "family": "{font.style.caption.family}",
+          "size": "{font.style.caption.size}",
+          "weight": "{font.weight.medium}",
+          "tracking": "{font.style.caption.tracking}",
+          "leading": "{font.style.caption.leading}"
+        }
+      }
+    }
+  },
+  "shadow": {
+    "$type": "shadow",
+    "$description": "Elevation, as CSS box-shadow values.",
+    "sm": {
+      "$value": "0 0 8px rgb(255 42 109 / 0.35)"
+    },
+    "md": {
+      "$value": "0 0 18px rgb(5 217 232 / 0.30), 0 4px 24px rgb(0 0 0 / 0.45)"
+    },
+    "lg": {
+      "$value": "0 0 34px rgb(255 42 109 / 0.40), 0 10px 44px rgb(0 0 0 / 0.55)"
+    },
+    "control": {
+      "$value": "0 1px 2px 0 rgb(15 19 30 / 0.08)"
+    },
+    "control-hover": {
+      "$value": "0 4px 12px -2px rgb(15 19 30 / 0.14)"
+    },
+    "surface": {
+      "$value": "{shadow.md}"
+    }
+  },
+  "radius": {
+      "control": {
+        "$value": "{radius.sm}"
+      },
+    "surface": {
+      "$value": "{radius.md}"
+    },
+    "badge": {
+      "$value": "{radius.full}"
+    }
+  },
+  "$description": "Chrome and neon: a dark-first language where the glow is the elevation. Hot pink primary, cyan accent, squared type, sharp corners."
+}

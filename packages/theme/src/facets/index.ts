@@ -2,6 +2,7 @@
 
 import type { DesignLanguageName } from "../languages/index.ts";
 import type { ThemeDocument } from "../pipeline/types.ts";
+import acidPaletteDoc from "./acid.palette.json" with { type: "json" };
 import auroraPaletteDoc from "./aurora.palette.json" with { type: "json" };
 import bauhausPaletteDoc from "./bauhaus.palette.json" with { type: "json" };
 import botanicalPaletteDoc from "./botanical.palette.json" with { type: "json" };
@@ -16,7 +17,9 @@ import risographPaletteDoc from "./risograph.palette.json" with { type: "json" }
 import rosewaterPaletteDoc from "./rosewater.palette.json" with { type: "json" };
 import spaciousSpacingDoc from "./spacious.spacing.json" with { type: "json" };
 import terracottaPaletteDoc from "./terracotta.palette.json" with { type: "json" };
+import vaporPaletteDoc from "./vapor.palette.json" with { type: "json" };
 
+export const acidPalette = acidPaletteDoc as ThemeDocument;
 export const auroraPalette = auroraPaletteDoc as ThemeDocument;
 export const bauhausPalette = bauhausPaletteDoc as ThemeDocument;
 export const botanicalPalette = botanicalPaletteDoc as ThemeDocument;
@@ -29,6 +32,7 @@ export const ochrePalette = ochrePaletteDoc as ThemeDocument;
 export const risographPalette = risographPaletteDoc as ThemeDocument;
 export const rosewaterPalette = rosewaterPaletteDoc as ThemeDocument;
 export const terracottaPalette = terracottaPaletteDoc as ThemeDocument;
+export const vaporPalette = vaporPaletteDoc as ThemeDocument;
 export const compactSpacing = compactSpacingDoc as ThemeDocument;
 export const spaciousSpacing = spaciousSpacingDoc as ThemeDocument;
 
@@ -45,6 +49,7 @@ export const languageDefaultPaletteLabels: Readonly<Record<DesignLanguageName, s
   material: "Indigo",
   neumorphic: "Aluminum",
   glassmorphic: "Iris",
+  cyberpunk: "Neon",
 };
 
 export const languagePalettes: Readonly<Record<DesignLanguageName, readonly LanguagePaletteOption[]>> = {
@@ -71,6 +76,10 @@ export const languagePalettes: Readonly<Record<DesignLanguageName, readonly Lang
   glassmorphic: [
     { id: "aurora", label: "Aurora", document: auroraPalette },
     { id: "rosewater", label: "Rosewater", document: rosewaterPalette },
+  ],
+  cyberpunk: [
+    { id: "vapor", label: "Vapor", document: vaporPalette },
+    { id: "acid", label: "Acid", document: acidPalette },
   ],
 };
 
