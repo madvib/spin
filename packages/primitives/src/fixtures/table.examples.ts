@@ -83,7 +83,7 @@ const downSource = (label: string): string =>
 export const TABLE_EXAMPLES: readonly TableExample[] = [
   {
     name: "Figures align",
-    html: `<div class="${ui({ width: "full", maxWidth: tokens.breakpoint.sm })}"><table class="${table({})}">
+    html: `<div class="${ui({ width: "full", maxWidth: tokens.breakpoint.sm })}"><div class="${scrollArea({ axis: "horizontal" })}"><table class="${table({})}">
           <caption id="deploy-table-caption">Deploys by service, last 7 days</caption>
           <thead>
             <tr>
@@ -99,8 +99,8 @@ export const TABLE_EXAMPLES: readonly TableExample[] = [
             <tr><th scope="row">search-indexer</th><td data-align="end">61</td><td data-align="end">176</td><td data-align="end">${down("-3%")}</td></tr>
             <tr><th scope="row">webhooks-relay</th><td data-align="end">24</td><td data-align="end">203</td><td data-align="end">${up("+21%")}</td></tr>
           </tbody>
-        </table></div>`,
-    source: `<div class={ui({ width: "full", maxWidth: tokens.breakpoint.sm })}><table class={table({})}>
+        </table></div></div>`,
+    source: `<div class={ui({ width: "full", maxWidth: tokens.breakpoint.sm })}><div class={scrollArea({ axis: "horizontal" })}><table class={table({})}>
   <caption id="deploy-table-caption">Deploys by service, last 7 days</caption>
   <thead>
     <tr>
@@ -116,13 +116,13 @@ export const TABLE_EXAMPLES: readonly TableExample[] = [
     <tr><th scope="row">search-indexer</th><td data-align="end">61</td><td data-align="end">176</td><td data-align="end">${downSource("-3%")}</td></tr>
     <tr><th scope="row">webhooks-relay</th><td data-align="end">24</td><td data-align="end">203</td><td data-align="end">${upSource("+21%")}</td></tr>
   </tbody>
-</table></div>`,
+</table></div></div>`,
   },
   {
     name: "A sticky header in a scroller",
     html: `<div class="${ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2], width: "full", maxWidth: tokens.breakpoint.sm })}">
           <div id="deployment-timings-title" class="${ui({ textStyle: "subtitle-emphasized" })}">Deployment timings</div>
-          <div class="${cx(scrollArea({}), ui({ maxHeight: tokens.spacing[40] }))}" role="region" aria-labelledby="deployment-timings-title" tabindex="0">
+          <div class="${cx(scrollArea({ axis: "horizontal" }), ui({ maxHeight: tokens.spacing[40] }))}" role="region" aria-labelledby="deployment-timings-title" tabindex="0">
             <table class="${table({})}">
               <thead>
                 <tr><th scope="col">Stage</th><th scope="col" data-align="end">ms</th></tr>
@@ -141,7 +141,7 @@ export const TABLE_EXAMPLES: readonly TableExample[] = [
         </div>`,
     source: `<div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2], width: "full", maxWidth: tokens.breakpoint.sm })}>
   <div id="deployment-timings-title" class={ui({ textStyle: "subtitle-emphasized" })}>Deployment timings</div>
-  <div class={cx(scrollArea({}), ui({ maxHeight: tokens.spacing[40] }))} role="region" aria-labelledby="deployment-timings-title" tabindex="0">
+  <div class={cx(scrollArea({ axis: "horizontal" }), ui({ maxHeight: tokens.spacing[40] }))} role="region" aria-labelledby="deployment-timings-title" tabindex="0">
     <table class={table({})}>
       <thead>
         <tr><th scope="col">Stage</th><th scope="col" data-align="end">ms</th></tr>
