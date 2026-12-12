@@ -75,7 +75,7 @@ export const HR_EXAMPLES: readonly HrExample[] = [
   },
   {
     name: "Status row",
-    html: `<div class="${ui({ display: "flex", width: "full", maxWidth: tokens.spacing[64], alignItems: "center" })}">
+    html: `<div class="${ui({ display: "flex", flexWrap: "wrap", width: "full", maxWidth: tokens.spacing[64], alignItems: "center" })}">
   <badge class="${badge({ tone: "success" })}">live</badge>
   <hr class="${hr({ style: "vertical" })}">
   <span>production</span>
@@ -85,7 +85,7 @@ export const HR_EXAMPLES: readonly HrExample[] = [
     <span>staging</span>
   </span>
 </div>`,
-    source: `<div class={ui({ display: "flex", width: "full", maxWidth: tokens.spacing[64], alignItems: "center" })}>
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", width: "full", maxWidth: tokens.spacing[64], alignItems: "center" })}>
   <badge class={badge({ tone: "success" })}>live</badge>
   <hr class={hr({ style: "vertical" })}>
   <span>production</span>

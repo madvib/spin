@@ -192,6 +192,25 @@ test("a single background-size under a gradient diagnoses with the pair fix", ()
   assert.ok(out.diagnostics[0]!.fix.includes("dotGrid"), out.diagnostics[0]!.fix);
 });
 
+test("mix() accepts a var() side with a fallback", () => {
+  const out = compilePrimitive(
+    "alert",
+    {
+      base: {
+        color: mix(v("--alert-tone", tokens.color.text), tokens.color.text, 72),
+      },
+      variants: {},
+    } as never,
+    [{}],
+    tokenExists,
+  );
+  deepStrictEqual(out.diagnostics, []);
+  assert.ok(
+    out.css.includes("color-mix(in oklab, var(--alert-tone,"),
+    out.css,
+  );
+});
+
 test("bad keywords suggest the valid set", () => {
   const dirty = { ...badge, base: { ...badge.base, display: "inline-flek" } };
   const out = compilePrimitive("badge", dirty as never, [{}], tokenExists);

@@ -150,7 +150,7 @@ const LEAD = ui({ marginBottom: tokens.spacing[8], maxWidth: tokens.breakpoint.m
  * four columns beside the rail. One column is a page of themes read down;
  * two are compared in two rows; four are compared in one glance.
  */
-const GRID = ui({ marginInline: neg(tokens.spacing[8]), display: "grid", gridTemplateColumns: { base: 1, md: 2, xl: 4 }, alignItems: "start", gap: tokens.spacing[2] });
+const GRID = ui({ marginInline: { base: 0, md: neg(tokens.spacing[8]) }, display: "grid", gridTemplateColumns: { base: 1, md: 2, xl: 4 }, alignItems: "start", gap: tokens.spacing[2] });
 
 /** One theme's column: the name, and the renderings under it. */
 const COLUMN = ui({ display: "flex", minWidth: 0, flexDirection: "column", gap: tokens.spacing[2] });

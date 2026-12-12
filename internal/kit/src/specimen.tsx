@@ -58,6 +58,7 @@ export const CODE_INK: Readonly<Record<CodeTokenType, string>> = {
 };
 
 const CODE_PRE = ui({
+  marginBlock: 0,
   maxHeight: rem(22),
   maxWidth: "full",
   whiteSpace: "pre",
@@ -70,7 +71,8 @@ const CODE_PRE = ui({
 });
 const SPECIMEN_PANEL = ui({
   display: "flex",
-  alignItems: "center",
+  flexDirection: "column",
+  alignItems: "stretch",
   justifyContent: "center",
   backgroundColor: tokens.color.surface,
   paddingInline: { base: tokens.spacing[6], sm: tokens.spacing[10] },
@@ -79,7 +81,8 @@ const SPECIMEN_PANEL = ui({
 const SPECIMEN_PANEL_OVERLAY = ui({
   minHeight: tokens.spacing[24],
   display: "flex",
-  alignItems: "center",
+  flexDirection: "column",
+  alignItems: "stretch",
   justifyContent: "center",
   overflow: "visible",
   backgroundColor: tokens.color.surface,

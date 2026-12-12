@@ -118,6 +118,7 @@ export const prose = definePrimitive("prose", {
         textStyle: "code"
       },
       "pre": {
+        marginBlock: tokens.spacing[4],
         fontFamily: tokens.font.style.code.family,
                 borderRadius: tokens.radius.md,
               backgroundColor: tokens.color.surface_raised,

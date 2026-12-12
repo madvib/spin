@@ -12,6 +12,11 @@ const here = import.meta.dirname!;
  */
 
 export default defineConfig({
+  server: {
+    // The visual harness writes screenshots under visual/out; watching
+    // them reloads the page mid-measurement (destroyed contexts).
+    watch: { ignored: ["**/visual/out/**"] },
+  },
   plugins: [
     solid(),
     spin.vite({

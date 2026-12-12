@@ -1097,7 +1097,7 @@ export default function App() {
           flexDirection: { base: "column", sm: "row" },
           minWidth: 0,
           flex: 1,
-          alignItems: "start",
+          alignItems: { base: "stretch", sm: "start" },
         })}
       >
         <Rail route={route} query={query} setQuery={setQuery} state={state} />

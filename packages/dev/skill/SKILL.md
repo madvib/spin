@@ -140,6 +140,17 @@ recipe class. The `style` attribute is for values the compiler cannot
 see — measured geometry and runtime colors (see Runtime values); the
 static skin still lives in the typed calls.
 
+Containment is layout's first rule, and most layout defects are its
+violations: a region that scrolls owns exactly the axes it scrolls
+(`scrollArea({ axis: "horizontal" })` for wide tables — content clipped
+on a non-scrolling axis is invisible, not scrolled); scrolling flex/grid
+children carry `minHeight: 0` / `minWidth: 0` or they force the
+scrollport wider/taller than its box; a canvas or stage scales by
+transform, never by laying out at desktop size inside a phone viewport;
+rows that must hold one line at 390px set flex bases that fit
+(measured: bases + gaps ≤ ~330px) or shrink with `minWidth: 0`. Verify
+at 390px before calling layout done.
+
 Do not guess vocabulary. There are no `font-*`/`text-*` size utilities, no
 `dark:` variant, no arbitrary CSS values: spend `textStyle` voices
 (`"body"`, `"label"`, `"title"`), `tokens.spacing[*]` steps, and closed-set

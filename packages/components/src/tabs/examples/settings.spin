@@ -16,7 +16,7 @@ const s = tabs({
 </script>
 
 <div {...s.Root({ base: ui({ marginInline: "auto", display: "flex", width: "full", maxWidth: tokens.breakpoint.xl, flexDirection: "column", gap: tokens.spacing[6] }) })}>
- <div {...s.List({ base: ui({ display: "flex", gap: tokens.spacing[1], borderBottomWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border }) })}>
+ <div {...s.List({ base: ui({ display: "flex", maxWidth: "full", overflowX: "auto", gap: tokens.spacing[1], borderBottomWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border }) })}>
   <template for={s.items} as={row} key={row.value}>
    <button
     {...s.Trigger(row, {

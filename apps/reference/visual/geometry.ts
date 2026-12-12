@@ -38,6 +38,11 @@ export function geometryClaimsFor(hash: string): readonly string[] {
     claims.push("specimen-paints", "no-orphan-scrim");
   }
   if (component && !claims.includes("no-overlap")) claims.push("no-overlap");
+  for (const claim of ["control-tiers", "scroller-containment", "spacing-rhythm"]) {
+    // Utilities routes demonstrate overflow and clipping on purpose.
+    if (claim === "scroller-containment" && hash.startsWith("/utilities")) continue;
+    if (!claims.includes(claim)) claims.push(claim);
+  }
   if (component && explicit === undefined) {
     claims.push("primitive-controls-paint", "no-giant-capsules");
   }
@@ -1125,6 +1130,171 @@ export function geometryAudit(options: {
       ok: bad.length === 0,
       detail:
         bad.length === 0 ? `${pairs} text/control neighbours keep their own boxes` : bad.join(", "),
+    });
+  }
+
+  /**
+   * Control tiers are a ladder, not a pile: size-xs < sm < md < lg wherever
+   * the page wears tiered buttons, machine triggers and text fields sit at
+   * the md tier, and no control is shorter than the 24px touch floor.
+   */
+  if (options.claims.includes("control-tiers")) {
+    const tiers = new Map<string, Set<number>>();
+    for (const el of document.querySelectorAll("main button")) {
+      if (!painted(el)) continue;
+      const size = [...el.classList].find((cls) => cls.includes("--size-"))?.match(/--size-([a-z]+)/)?.[1];
+      if (size === undefined) continue;
+      if (!tiers.has(size)) tiers.set(size, new Set());
+      tiers.get(size)!.add(Math.round(box(el).height * 2) / 2);
+    }
+    const order = ["xs", "sm", "md", "lg"];
+    const bad: string[] = [];
+    const present = order.filter((size) => tiers.has(size));
+    if (present.length >= 2) {
+      for (let i = 1; i < present.length; i++) {
+        const prev = [...tiers.get(present[i - 1]!)!];
+        const next = [...tiers.get(present[i]!)!];
+        if (prev.length === 1 && next.length === 1 && !(prev[0]! < next[0]!)) {
+          bad.push(`${present[i - 1]} ${prev[0]}px is not below ${present[i]} ${next[0]}px`);
+        }
+        if (prev.length > 1) bad.push(`${present[i - 1]} renders at ${prev.length} heights`);
+        if (next.length > 1) bad.push(`${present[i]} renders at ${next.length} heights`);
+      }
+    }
+    const md = tiers.get("md");
+    const mdHeight = md !== undefined && md.size === 1 ? [...md][0]! : undefined;
+    for (const el of document.querySelectorAll("main input, main select, main [role=combobox]")) {
+      if (!painted(el)) continue;
+      const type = el.getAttribute("type");
+      if (type === "checkbox" || type === "radio" || type === "hidden" || type === "search" || type === "range") continue;
+      const input = el as HTMLInputElement;
+      if (input.tagName === "TEXTAREA") continue;
+      const rect = box(el);
+      // Hidden native mirrors (a machine's 1px form select) and bare inner
+      // text inputs (the tags field's line editor) are not the control
+      // surface; the container carrying the box is measured instead.
+      if (rect.height <= 2) continue;
+      const ownStyle = getComputedStyle(el);
+      if (ownStyle.backgroundColor === "rgba(0, 0, 0, 0)" && parseFloat(ownStyle.borderTopWidth) === 0) continue;
+      const h = Math.round(rect.height * 2) / 2;
+      if (h < 24) bad.push(`${el.tagName.toLowerCase()} ${h}px is under the 24px touch floor`);
+      else if (mdHeight !== undefined && Math.abs(h - mdHeight) > EPSILON) {
+        bad.push(`${el.tagName.toLowerCase()} ${h}px beside md ${mdHeight}px`);
+      }
+    }
+    claims.push({
+      id: "control-tiers",
+      ok: bad.length === 0,
+      detail: bad.length === 0 ? "size tiers strictly increase; fields sit at md" : bad.slice(0, 5).join(", "),
+    });
+  }
+
+  /**
+   * A scrollport owns its overflow axis: content may cross the scrollport
+   * only on an axis that scrolls. A clipped axis hides the spill instead
+   * of scrolling it — the table at 390px failure this claim exists for.
+   */
+  if (options.claims.includes("scroller-containment")) {
+    const bad: string[] = [];
+    for (const el of document.querySelectorAll("main *")) {
+      if (!painted(el)) continue;
+      if (el.tagName === "OPTION") continue;
+      const ownerDetails = el.closest("details");
+      if (ownerDetails !== null && !ownerDetails.open) continue;
+      const cs = getComputedStyle(el);
+      if (cs.position === "absolute" || cs.position === "fixed") continue;
+      const rect = box(el);
+      let ancestor = el.parentElement;
+      while (ancestor !== null && ancestor !== document.body) {
+        const acs = getComputedStyle(ancestor);
+        // Floating content (an absolutely positioned ancestor) owns its
+        // escape: overlays are meant to cross their stage's bounds.
+        if (acs.position === "absolute" || acs.position === "fixed") break;
+        // A scrollport owns its content: crossing it on a scrolling axis
+        // is the scrollport working, not an escape. A collapsed grid
+        // track (disclosure animation at rest) owns it the same way.
+        if (acs.overflowX === "auto" || acs.overflowX === "scroll" || acs.overflowY === "auto" || acs.overflowY === "scroll") {
+          break;
+        }
+        if (acs.display === "grid" && acs.gridTemplateRows.trim().startsWith("0px")) {
+          break;
+        }
+        const arect = box(ancestor);
+        if (acs.overflowX === "hidden" && (rect.right > arect.right + 1 || rect.left < arect.left - 1)) {
+          bad.push(`${el.tagName.toLowerCase()} escapes a hidden-x ancestor (${round(rect.width)}px wide in ${round(arect.width)}px)`);
+          break;
+        }
+        if (acs.overflowY === "hidden" && (rect.bottom > arect.bottom + 1 || rect.top < arect.top - 1)) {
+          bad.push(`${el.tagName.toLowerCase()} escapes a hidden-y ancestor (${round(rect.height)}px tall in ${round(arect.height)}px)`);
+          break;
+        }
+        ancestor = ancestor.parentElement;
+      }
+      if (bad.length >= 5) break;
+    }
+    claims.push({
+      id: "scroller-containment",
+      ok: bad.length === 0,
+      detail: bad.length === 0 ? "no content escapes a clipped axis" : bad.join(", "),
+    });
+  }
+
+  /**
+   * Spacing rhythm: margins, padding, and gaps inside specimens land on
+   * the spacing scale (multiples of 4px), so neighbouring blocks share one
+   * rhythm instead of accumulating one-off offsets.
+   */
+  if (options.claims.includes("spacing-rhythm")) {
+    const bad: string[] = [];
+    const props = ["marginTop", "marginBottom", "paddingTop", "paddingBottom", "rowGap", "columnGap"] as const;
+    // The spacing scale step, measured through the token itself: root
+    // font-size moves during theme seeding, the token is the constant.
+    const unitProbe = document.createElement("div");
+    unitProbe.style.cssText = "position:fixed;left:-9999px;top:0;margin-top:var(--spacing-4)";
+    document.body.appendChild(unitProbe);
+    const unit = parseFloat(getComputedStyle(unitProbe).marginTop) / 4;
+    unitProbe.remove();
+    // Spacing vars are theme-scoped (montage sections redefine the scale):
+    // measure the unit inside the element's own scope when it differs.
+    const scopedUnits = new Map<Element, number>();
+    const unitFor = (el: Element): number => {
+      const scope = el.closest("[data-theme]") ?? el.parentElement ?? el;
+      const cached = scopedUnits.get(scope);
+      if (cached !== undefined) return cached;
+      const probe = document.createElement("div");
+      probe.style.cssText = "position:fixed;left:-9999px;top:0;margin-top:var(--spacing-4)";
+      scope.appendChild(probe);
+      const measured = parseFloat(getComputedStyle(probe).marginTop) / 4;
+      probe.remove();
+      const resolved = measured > 0 ? measured : unit;
+      scopedUnits.set(scope, resolved);
+      return resolved;
+    };
+    for (const el of document.querySelectorAll("main section *, main article *")) {
+      if (!painted(el)) continue;
+      if (el.tagName === "OPTION") continue;
+      // Control-internal padding is the primitive's business (token-tested);
+      // rhythm judges the containers around controls, not their insides.
+      if (el.matches("button, input, select, textarea, [role=combobox], [role=slider]")) continue;
+      if ([...el.classList].some((cls) => cls.includes("--size-") || cls.includes("--"))) continue;
+      const cs = getComputedStyle(el);
+      for (const prop of props) {
+        const v = parseFloat(cs[prop] ?? "0");
+        if (v <= 0) continue;
+        const elUnit = unitFor(el);
+        const remainder = Math.abs(v % elUnit);
+        if (remainder > 1.2 && remainder < elUnit - 1.2) {
+          const cls = el.getAttribute("class");
+          bad.push(`${el.tagName.toLowerCase()}${cls ? ` [${cls}]` : ""} ${prop}=${round(v)}px off the 4px rhythm`);
+          break;
+        }
+      }
+      if (bad.length >= 5) break;
+    }
+    claims.push({
+      id: "spacing-rhythm",
+      ok: bad.length === 0,
+      detail: bad.length === 0 ? "specimen spacing lands on the 4px rhythm" : bad.join(", "),
     });
   }
 

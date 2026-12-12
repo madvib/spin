@@ -24,7 +24,7 @@ export const dvh = (n: number): Dvh => ({ dvh: n });
 export type Ch = { readonly ch: number };
 export const ch = (n: number): Ch => ({ ch: n });
 
-export type MixEndpoint = TokenRef | "transparent" | "currentColor";
+export type MixEndpoint = TokenRef | VarRef | "transparent" | "currentColor";
 export type Mix = { readonly mix: readonly [MixEndpoint, MixEndpoint, number] };
 export const mix = (a: MixEndpoint, b: MixEndpoint, percent: number): Mix => ({ mix: [a, b, percent] });
 

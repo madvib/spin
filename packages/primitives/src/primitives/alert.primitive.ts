@@ -237,7 +237,7 @@ export const alert = defineSlotPrimitive("alert", {
     title: {
       base: {
         textStyle: "label",
-        color: v("--alert-tone", tokens.color.text),
+        color: mix(v("--alert-tone", tokens.color.text), "currentColor", 72),
         minWidth: 0,
       },
     },

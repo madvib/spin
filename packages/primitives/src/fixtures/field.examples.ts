@@ -122,13 +122,13 @@ export const INPUT_EXAMPLES: readonly FieldExample[] = [
   {
     name: "Input · beside a select and a submit",
     html: `<div class="${Row({ align: "start", gap: tokens.spacing[2], wrap: "wrap" })}">
-          <input type="text" placeholder="Service name" aria-label="Service name" class="${cx(field(), ui({ flex: flex(1, 1, tokens.spacing[36]) }))}">
-          <select aria-label="Target" class="${cx(field(), ui({ flex: flex(1, 1, tokens.spacing[24]) }))}"><option>production</option><option>staging</option></select>
+          <input type="text" placeholder="Service name" aria-label="Service name" class="${cx(field(), ui({ flex: flex(1, 1, tokens.spacing[24]), minWidth: 0 }))}">
+          <select aria-label="Target" class="${cx(field(), ui({ flex: flex(1, 1, tokens.spacing[20]), minWidth: 0 }))}"><option>production</option><option>staging</option></select>
           <button type="submit" class="${button({})}">Deploy</button>
         </div>`,
     source: `<div class={Row({ align: "start", gap: tokens.spacing[2], wrap: "wrap" })}>
-          <input type="text" placeholder="Service name" aria-label="Service name" class={cx(field(), ui({ flex: flex(1, 1, tokens.spacing[36]) }))}>
-          <select aria-label="Target" class={cx(field(), ui({ flex: flex(1, 1, tokens.spacing[24]) }))}><option>production</option><option>staging</option></select>
+          <input type="text" placeholder="Service name" aria-label="Service name" class={cx(field(), ui({ flex: flex(1, 1, tokens.spacing[24]), minWidth: 0 }))}>
+          <select aria-label="Target" class={cx(field(), ui({ flex: flex(1, 1, tokens.spacing[20]), minWidth: 0 }))}><option>production</option><option>staging</option></select>
           <button type="submit" class={button({})}>Deploy</button>
         </div>`,
   },

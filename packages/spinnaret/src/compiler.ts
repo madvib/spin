@@ -792,7 +792,7 @@ export function emitValue(
   localVars: ReadonlySet<string> = new Set(),
 ): string | null {
   if (isTokenRef(value)) return tokenCss(name, prop, value.token, tokenExists, diagnostics);
-  if (isMix(value)) return mixCss(name, prop, value, tokenExists, diagnostics);
+  if (isMix(value)) return mixCss(name, prop, value, tokenExists, diagnostics, localVars);
   if (isTranslate(value)) return translateCss(name, prop, value, tokenExists, diagnostics, localVars);
   if (isSide(value)) return sideCss(name, prop, value, tokenExists, diagnostics);
   if (isCalc(value)) return calcCss(name, prop, value, tokenExists, diagnostics, localVars);
@@ -1321,10 +1321,25 @@ function mixCss(
   mix: Mix,
   tokenExists: (path: string) => boolean,
   diagnostics: Diagnostic[],
+  localVars: ReadonlySet<string> = new Set(),
 ): string | null {
   const [a, b, percent] = mix.mix;
-  const endpoint = (side: TokenRef | "transparent" | "currentColor"): string | null => {
+  const endpoint = (
+    side: TokenRef | VarRef | "transparent" | "currentColor",
+  ): string | null => {
     if (side === "transparent" || side === "currentColor") return side;
+    if (typeof side === "object" && "varRef" in side) {
+      return varRefCss(name, prop, side, tokenExists, localVars, diagnostics);
+    }
+    if (typeof side !== "object" || side === null || !("token" in side)) {
+      diagnostics.push({
+        code: "raw-value",
+        severity: "error",
+        message: `${name}: mix() takes color tokens, var() references, or "transparent".`,
+        fix: `Both mix() sides take color.* tokens, v() references, or "transparent".`,
+      });
+      return null;
+    }
     if (!side.token.startsWith("color.")) {
       diagnostics.push({
         code: "raw-value",

@@ -143,17 +143,17 @@ export const TYPOGRAPHY_EXAMPLES: readonly ProseExample[] = [
   },
   {
     name: "A code block in a page",
-    html: `<pre class="${ui({ textStyle: "code", width: "full", maxWidth: ch(65), textAlign: "start" })}"><code>deploy status --service checkout-api\n  eu-west-1   canary    healthy\n  us-east-2   waiting   \n0 errors, 2 regions pending</code></pre>`,
-    source: `<pre class={ui({ textStyle: "code", width: "full", maxWidth: ch(65), textAlign: "start" })}><code>deploy status --service checkout-api\n  eu-west-1   canary    healthy\n  us-east-2   waiting   \n0 errors, 2 regions pending</code></pre>`,
+    html: `<pre class="${ui({ textStyle: "code", width: "full", maxWidth: ch(65), textAlign: "start", marginBlock: tokens.spacing[4] })}"><code>deploy status --service checkout-api\n  eu-west-1   canary    healthy\n  us-east-2   waiting   \n0 errors, 2 regions pending</code></pre>`,
+    source: `<pre class={ui({ textStyle: "code", width: "full", maxWidth: ch(65), textAlign: "start", marginBlock: tokens.spacing[4] })}><code>deploy status --service checkout-api\n  eu-west-1   canary    healthy\n  us-east-2   waiting   \n0 errors, 2 regions pending</code></pre>`,
   },
   {
     name: "A figure in a page",
     html: `<figure class="${ui({ width: "full", maxWidth: ch(65), textAlign: "start" })}">
-            <pre class="${ui({ textStyle: "code", textAlign: "start" })}"><code>eu-west-1   p95: 42ms\nus-east-2   p95: 58ms</code></pre>
+            <pre class="${ui({ textStyle: "code", textAlign: "start", marginBlock: tokens.spacing[4] })}"><code>eu-west-1   p95: 42ms\nus-east-2   p95: 58ms</code></pre>
             <figcaption class="${ui({ textStyle: "caption", color: tokens.color.text_muted, textAlign: "start" })}">p95 latency by region, last 24 hours</figcaption>
           </figure>`,
     source: `<figure class={ui({ width: "full", maxWidth: ch(65), textAlign: "start" })}>
-            <pre class={ui({ textStyle: "code", textAlign: "start" })}><code>eu-west-1   p95: 42ms\nus-east-2   p95: 58ms</code></pre>
+            <pre class={ui({ textStyle: "code", textAlign: "start", marginBlock: tokens.spacing[4] })}><code>eu-west-1   p95: 42ms\nus-east-2   p95: 58ms</code></pre>
             <figcaption class={ui({ textStyle: "caption", color: tokens.color.text_muted, textAlign: "start" })}>p95 latency by region, last 24 hours</figcaption>
           </figure>`,
   },
