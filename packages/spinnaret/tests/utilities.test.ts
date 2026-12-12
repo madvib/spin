@@ -617,7 +617,7 @@ test("unknown keyframes and bad times fail with the manifest", () => {
   assert.equal(bad.diagnostics[0]!.code, "bad-keyword");
 });
 
-test("backdrop blur strings normalize, other functions name blur()", () => {
+test("backdrop blur strings normalize, filter functions emit", () => {
   const out = compileUtilities(
     [{ prop: "backdropFilter", value: "blur(8)" }],
     BREAKPOINTS,
@@ -626,14 +626,22 @@ test("backdrop blur strings normalize, other functions name blur()", () => {
   );
   deepStrictEqual(out.diagnostics, []);
   assert.ok(out.css.includes("backdrop-filter:blur(8px)"), "unit added");
-  const bad = compileUtilities(
+  const fn = compileUtilities(
     [{ prop: "backdropFilter", value: "saturate(2)" }],
     BREAKPOINTS,
     exists,
     [],
   );
+  deepStrictEqual(fn.diagnostics, []);
+  assert.ok(fn.css.includes("backdrop-filter:saturate(2)"), "filter functions are valid");
+  const bad = compileUtilities(
+    [{ prop: "backdropFilter", value: "sparkle(2)" }],
+    BREAKPOINTS,
+    exists,
+    [],
+  );
   assert.equal(bad.diagnostics[0]!.code, "bad-keyword");
-  assert.ok(bad.diagnostics[0]!.fix.includes("blur()"), "names the helper");
+  assert.ok(bad.diagnostics[0]!.fix.includes("grayscale(1)"), "names the function set");
 });
 
 test("anchor idents emit, non-idents fall to violations", () => {
@@ -728,6 +736,33 @@ test("container declarations name and emit @container rules after media", () => 
     out.css.indexOf("@media(min-width:64rem)") < out.css.indexOf("@container(min-width:64rem)"),
     "container rules sort after media at the same breakpoint",
   );
+});
+
+test("pseudo-element states emit content rules", () => {
+  const decls: UtilityDecl[] = [
+    { prop: "content", value: { text: "✓ " }, state: "before" },
+    { prop: "color", value: { token: "color.primary" }, state: "selection" },
+    { prop: "content", value: { text: "• " }, state: "marker" },
+  ];
+  const out = compileUtilities(decls, BREAKPOINTS, exists, []);
+  deepStrictEqual(out.diagnostics, []);
+  const beforeCls = utilityClassName(decls[0]!);
+  assert.ok(
+    out.css.includes(`.${escapeClassName(beforeCls)}::before{content:"✓ "}`),
+    "before carries generated content",
+  );
+  assert.ok(out.css.includes("::selection{color:var(--color-primary)}"), "selection emits");
+  assert.ok(out.css.includes("::marker{content:"), "marker emits");
+});
+
+test("content outside pseudo-element states diagnoses", () => {
+  const out = compileUtilities(
+    [{ prop: "content", value: { text: "x" } }],
+    BREAKPOINTS,
+    exists,
+    [],
+  );
+  assert.equal(out.diagnostics[0]!.code, "unknown-value");
 });
 
 test("compileUtilities diagnoses unknown container breakpoints", () => {

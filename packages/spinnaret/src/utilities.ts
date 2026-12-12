@@ -221,6 +221,9 @@ export function serializeValue(value: StyleValue): string {
     const tail = fallback === undefined ? "" : `,${serializeValue(fallback)}`;
     return `v(${record["varRef"] as string}${tail})`;
   }
+  if (typeof record["text"] === "string") {
+    return `text(${encodeString(record["text"])})`;
+  }
   if (keys.length === 1 && typeof record["clip"] === "object" && record["clip"] !== null) {
     const shape = record["clip"] as { kind?: unknown; args?: unknown; points?: unknown };
     const kind = typeof shape.kind === "string" ? shape.kind : "clip";
@@ -297,7 +300,18 @@ const STATE_ORDER: readonly string[] = [
   "placeholder",
   "groupHover",
   "groupFocus",
+  "before",
+  "after",
+  "marker",
+  "selection",
 ];
+
+const PSEUDO_ELEMENT_STATES: ReadonlySet<string> = new Set([
+  "before",
+  "after",
+  "marker",
+  "selection",
+]);
 
 export interface UtilitiesOut {
   readonly css: string;
@@ -322,7 +336,11 @@ export function compileUtilities(
   const knownBreakpoints = breakpointOrder(breakpoints);
   const seen = new Map<string, { decl: UtilityDecl; rows: string }>();
   for (const decl of decls) {
-    if ((!isCssProp(decl.prop) && decl.prop !== "textStyle") || decl.prop === "content") {
+    if (
+      (!isCssProp(decl.prop) && decl.prop !== "textStyle") ||
+      (decl.prop === "content" &&
+        !(decl.state !== undefined && PSEUDO_ELEMENT_STATES.has(decl.state)))
+    ) {
       const hint = closest(CSS_PROPS, decl.prop);
       diagnostics.push({
         code: "unknown-value",

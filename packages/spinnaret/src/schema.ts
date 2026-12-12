@@ -318,7 +318,11 @@ export type StateKey =
   | "groupHover"
   | "groupFocus"
   | "first"
-  | "last";
+  | "last"
+  | "before"
+  | "after"
+  | "marker"
+  | "selection";
 
 export interface Primitive {
   readonly base?: StyleDecls;
