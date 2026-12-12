@@ -9,6 +9,7 @@ import {
   type ProjectOut,
 } from "@spinjs/spinnaret";
 import type { IconResolver } from "@spinjs/spinnaret/icons";
+import { resolveIncludesSync } from "@spinjs/components/compiler";
 import { extractScript, parse, type Node } from "@spinjs/components/runtime";
 import { expandExtends, type ThemeDocument } from "@spinjs/theme";
 
@@ -163,13 +164,16 @@ export function compileRecipesSheet(input: RecipesSheetInput): RecipesSheetOut {
       files[path] = text;
       continue;
     }
+    const source = text.includes("<include")
+      ? resolveIncludesSync(text, path, (target) => input.files[target])
+      : text;
     const hit = input.cache.spun.get(path);
-    if (hit !== undefined && hit.source === text) {
+    if (hit !== undefined && hit.source === source) {
       files[path] = hit.js;
       continue;
     }
-    const js = spinToJs(text);
-    input.cache.spun.set(path, { source: text, js });
+    const js = spinToJs(source);
+    input.cache.spun.set(path, { source, js });
     files[path] = js;
   }
   // Project documents arrive layered: $extends names the parent the values

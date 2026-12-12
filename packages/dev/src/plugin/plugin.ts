@@ -38,7 +38,7 @@ export const spin = createUnplugin<SpinPluginOptions | undefined, true>(
         }),
       );
     }
-    stages.push(spinStylesheetStage(options));
+    stages.push(spinStylesheetStage({ ...options, componentsStage: hasComponents }));
     return stages;
   },
 );

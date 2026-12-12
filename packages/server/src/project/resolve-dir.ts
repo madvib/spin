@@ -33,7 +33,7 @@ export async function resolveProjectDir(
   kind: "themes" | "components",
 ): Promise<ResolvedDir> {
   void kind;
-  const { join, resolve } = await import("node:path");
+  const { isAbsolute, join, resolve } = await import("node:path");
   const { stat } = await import("node:fs/promises");
   const path = resolve(root, value);
   try {
@@ -41,6 +41,7 @@ export async function resolveProjectDir(
   } catch {
     // Missing: a local directory `init` has not created yet — unless
     // the value looks like a specifier, which is the old grammar.
+    if (isAbsolute(value)) return { path, file: false };
     const first = value.split("/")[0] ?? "";
     let specifier = value.startsWith("@");
     if (!specifier) {

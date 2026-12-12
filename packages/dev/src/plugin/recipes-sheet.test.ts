@@ -115,6 +115,30 @@ test(".spin typed calls compile from script, attrs, and bags", () => {
   assert.ok(out.css.includes("gap:4px"), "bag call emits");
 });
 
+test("included styles are proved against the mounting script, including after an edit", () => {
+  const cache = createProjectCache();
+  const compile = (property: "width" | "minWidth") =>
+    compileRecipesSheet({
+      files: {
+        "spin/components/compact.spin": `<script>const measure = 37;</script><include file="./roomy.spin" />`,
+        "spin/components/roomy.spin": `<script>
+import { ui } from "@spinjs/components/styles";
+const measure = 83;
+</script>
+<div class={ui({ ${property}: measure })}>Results</div>`,
+      },
+      themes,
+      emitReset: false,
+      cache,
+    }).css;
+  const first = compile("width");
+  assert.match(first, /\{width:37px\}/);
+  assert.match(first, /\{width:83px\}/);
+  const edited = compile("minWidth");
+  assert.match(edited, /\{min-width:37px\}/);
+  assert.match(edited, /\{min-width:83px\}/);
+});
+
 test("spinToJs keeps every unit on its source line", () => {
   const js = spinToJs(
     [

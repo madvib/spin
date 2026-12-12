@@ -94,7 +94,7 @@ describe("daemon components over HTTP", () => {
     );
   });
 
-  it("serves spin contracts with tags, empty component tokens, and empty incidental reads", async () => {
+  it("serves machine tags and primitive component tokens", async () => {
     const result = await client.components.contract({ name: "tree-view" });
     assert(!("error" in result), "tree-view resolves");
     if ("error" in result) return;
@@ -105,13 +105,12 @@ describe("daemon components over HTTP", () => {
       ["*-tree-view"],
       "the contract carries the wildcard tag for a nameless root",
     );
-    deepStrictEqual(result.reads, [], "spin components report no incidental utility reads");
     deepStrictEqual(result.variants, ["basic", "loading"]);
 
     const card = await client.components.contract({ name: "card" });
     assert(!("error" in card) && card.kind === "css", "card contract resolves as css");
     if ("error" in card || card.kind !== "css") return;
-    deepStrictEqual(card.component, [], "primitives spend no component tokens");
+    assert(card.component.some(({ path }) => path === "card.padding"), "Card exposes its padding token");
   });
 
   it("copies a variant into the project at its known location", async () => {

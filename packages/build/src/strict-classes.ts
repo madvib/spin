@@ -31,7 +31,6 @@ import {
   deriveVocabulary,
   projectUtilitiesPolicy,
   resolveFileZone,
-  suggestTypeStyle,
   tiersForFamilies,
   type ZoneVocabulary,
 } from "@spinjs/diagnostics";
@@ -165,10 +164,8 @@ export async function analyzeStrictClasses(
       }
     }
   }
-  const suggest = (cls: string): string | undefined => {
-    const style = suggestTypeStyle(coreName(cls, prefixes), values);
-    return style ?? suggestFor(cls, prefixes, vocabulary);
-  };
+  const suggest = (cls: string): string | undefined =>
+    suggestFor(cls, prefixes, vocabulary);
   const dead: DeadClass[] = [];
   for (const [cls, files] of [...seenDead].sort(([a], [b]) =>
     a < b ? -1 : 1,

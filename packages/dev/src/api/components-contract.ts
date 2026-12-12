@@ -22,6 +22,8 @@ const ComponentName = v.pipe(
 const PrimitiveExampleRow = v.object({
   name: v.string(),
   html: v.string(),
+  /** The authored typed-call markup the html was built from, when shipped. */
+  source: v.optional(v.string()),
 });
 
 const PrimitiveClassDoc = v.object({
@@ -78,6 +80,10 @@ const CssSummary = v.object({
   source: v.optional(v.picklist(["library", "project"])),
   origin: v.optional(v.picklist(["shipped", "copied", "custom"])),
   file: v.optional(v.string()),
+  dir: v.optional(v.string()),
+  shadowedBy: v.optional(v.string()),
+  /** True only in the static sandbox: no project build stands behind the row. */
+  disconnected: v.optional(v.boolean()),
   active: v.optional(v.boolean()),
   name: v.string(),
   tags: v.array(v.string()),
@@ -89,6 +95,8 @@ const CssSummary = v.object({
 const SpinSummary = v.object({
   kind: v.literal("spin"),
   source: v.picklist(["library", "project"]),
+  file: v.optional(v.string()),
+  dir: v.optional(v.string()),
   name: v.string(),
   tags: v.array(v.string()),
   variants: v.array(v.string()),
@@ -101,6 +109,11 @@ const ComponentSummary = v.union([CssSummary, SpinSummary]);
 
 const CssContractOutput = v.object({
   kind: v.literal("css"),
+  source: v.optional(v.picklist(["library", "project"])),
+  origin: v.optional(v.picklist(["shipped", "copied", "custom"])),
+  file: v.optional(v.string()),
+  dir: v.optional(v.string()),
+  active: v.optional(v.boolean()),
   name: v.string(),
   tags: v.array(v.string()),
   variants: v.array(v.string()),
@@ -112,6 +125,8 @@ const CssContractOutput = v.object({
 const SpinContractOutput = v.object({
   kind: v.literal("spin"),
   source: v.picklist(["library", "project"]),
+  file: v.optional(v.string()),
+  dir: v.optional(v.string()),
   name: v.string(),
   tags: v.array(v.string()),
   variants: v.array(v.string()),
@@ -154,9 +169,19 @@ const CopyPrimitiveOutput = v.object({
   error: v.nullable(v.string()),
 });
 
+/** The inventory scope: the shipped library, or what one project adopted. */
+const Scope = v.optional(
+  v.pipe(
+    v.picklist(["library", "project"]),
+    v.description(
+      "library (default) lists everything shipped; project lists only the adopted/effective set of the named root",
+    ),
+  ),
+);
+
 /** List every component — primitives first, then machines — with reads. */
 export const list = oc
-  .input(v.object({ root: v.optional(v.string()) }))
+  .input(v.object({ root: v.optional(v.string()), scope: Scope }))
   .output(v.array(ComponentSummary))
   .route({
     method: "POST",
@@ -166,12 +191,54 @@ export const list = oc
 
 /** Get the full contract for one component, or an error if unknown. */
 export const contract = oc
-  .input(v.object({ name: ComponentName, root: v.optional(v.string()) }))
+  .input(
+    v.object({
+      name: ComponentName,
+      root: v.optional(v.string()),
+      scope: Scope,
+      /** Disambiguates duplicate bare names across resolved dirs: the file, project-relative. */
+      file: v.optional(v.string()),
+    }),
+  )
   .output(ContractResult)
   .route({
     method: "POST",
     path: "/components/contract",
     summary: "Get a component's contract",
+  });
+
+const SpecimenOutput = v.object({
+  css: v.string(),
+  /** project: compiled from the named project's definitions. disconnected: no project build stands behind it. */
+  mode: v.picklist(["project", "disconnected"]),
+  /** The definition files that entered the compile set, project-relative. */
+  files: v.array(v.string()),
+  error: v.nullable(v.string()),
+});
+
+/**
+ * Compile one specimen's CSS from the project's own definitions.
+ *
+ * The html is the built markup a showcase row carries; `source` is the
+ * authored typed-call markup behind it when shipped. The compile set is
+ * the project's resolved primitive files plus the specimen — an unspent
+ * adopted call proves its project styling here without entering the
+ * project's production sheet.
+ */
+export const specimen = oc
+  .input(
+    v.object({
+      name: v.optional(ComponentName),
+      html: v.optional(v.string()),
+      source: v.optional(v.string()),
+      root: v.optional(v.string()),
+    }),
+  )
+  .output(SpecimenOutput)
+  .route({
+    method: "POST",
+    path: "/components/specimen",
+    summary: "Compile a specimen's CSS from the project's definitions",
   });
 
 /** List custom properties components read, grouped by token group. */
@@ -227,6 +294,7 @@ export const componentsContract = {
   components: {
     list,
     contract,
+    specimen,
     tokens,
     examples,
     copy,

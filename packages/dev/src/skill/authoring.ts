@@ -19,6 +19,7 @@ import {
   describeRecipeCatalog,
   type RecipePrimitiveSummary,
 } from "@spinjs/spinnaret";
+import { PRIMITIVES } from "@spinjs/primitives/definitions";
 
 /**
  * The named text styles the languages declare, in the order the documents
@@ -99,8 +100,13 @@ export function renderAuthoringSkill(_template: string): string {
 /** One primitive's catalog entry: call, slots, selections, brand tokens. */
 function renderPrimitive(primitive: RecipePrimitiveSummary): string[] {
   const lines: string[] = [`### ${primitive.name}`, ""];
+  // The call name is the export name, which is not always the primitive
+  // name (`switch` the primitive is called as `switchInput()`).
+  const callName =
+    PRIMITIVES.find((row) => row.name === primitive.name)?.exportName ??
+    primitive.name;
   lines.push(
-    `Call \`${primitive.name}()\` from \`@spinjs/components/primitives\`.`,
+    `Call \`${callName}()\` from \`spin/primitives\` — the project's design-system surface; a direct \`@spinjs/components/primitives\` import is a build error by design.`,
     "",
   );
   if (primitive.slots !== undefined && primitive.slots.length > 0) {

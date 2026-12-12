@@ -46,29 +46,35 @@ export default designSystem({
 
 ## Primitives first
 
-Write native HTML and Spin custom elements instead of rebuilding controls from
-generic containers:
+Primitives are typed calls, not tags or class strings. Import them from the
+project surface (`spin/primitives`), tokens from `spin/tokens`, and recipes
+helpers from `@spinjs/components/styles`. Selections are literal — the
+compiler proves every variant it emits; a dynamic selection is a build error.
 
-```html
-<button type="button" class="button-primary">Save change</button>
-<input type="text" />
-<card>
-  <card-header>
-    <card-title>Release</card-title>
-  </card-header>
-</card>
+```ts
+import { button, card } from "spin/primitives";
+import { tokens } from "spin/tokens";
+import { cx, ui } from "@spinjs/components/styles";
+
+const el = (tag, cls, text) => {
+  const n = document.createElement(tag);
+  n.className = cls;
+  if (text) n.textContent = text;
+  return n;
+};
+
+const save = el("button", button({ tone: "primary", size: "md" }), "Save change");
+const panel = el("article", card().root);
+panel.append(el("h3", card().title, "Release"));
 ```
 
-For an exclusive accordion, let the browser own disclosure state:
+In `.spin` markup the same calls ride `class={}` expressions. For an
+exclusive accordion, let the browser own disclosure state:
 
 ```html
 <details name="faq">
   <summary>When does the release ship?</summary>
   <p>After the checks pass.</p>
-</details>
-<details name="faq">
-  <summary>How do I roll back?</summary>
-  <p>Promote the previous release.</p>
 </details>
 ```
 
@@ -76,69 +82,72 @@ A primitive owns its visual baseline. Use its declared variants and size steps;
 do not repaint its skin or typography with utilities. Change the theme token when
 the decision should apply everywhere.
 
-Reach for a primitive by what it is for; the tag carries the behavior and
-the theme carries the skin:
+Reach for a primitive by what it is for; selections carry the skin:
 
-- Actions: `button` (`button-primary`/`button-secondary`/`button-danger`/`button-ghost`/`button-bare`), `kbd`,
-  `join`, `breadcrumbs`
-- Inputs: `input`, `select`, `textarea`, `label`, `checkbox`, `radio`,
-  `switch`, `range`, `meter`, `fieldset`
-- Containers: `card`, `details`/`summary`, `dialog`, `fieldset`, `panel`, `hr`
+- Actions: `button` (tones `primary`/`secondary`/`outline`/`ghost`/`danger`/…,
+  sizes `xs`/`sm`/`md`/`lg`/`icon`), `kbd`, `join`, `breadcrumbs`
+- Inputs: `input`, `select`, `label`, `checkbox`, `radio`, `switchInput`,
+  `range`, `meter`, `fieldset` (a textarea is `field()` on a native
+  `<textarea>`)
+- Containers: `card` (slot primitive: root/header/title/description/action/
+  content/footer/figure), `details`/`summary`, `dialog` (slot primitive),
+  `fieldset`, `panel`, `hr`
 - Display: `table`, `stat`, `swatch`
-- Feedback: `alert`, `badge`, `progress`, `skeleton`, `tooltip`
-- Typography: `prose` for long-form, `a11y` utilities (`visually-hidden`)
+- Feedback: `alert` (slot primitive: root/icon/body/title/description/action), `badge`, `progress`, `skeleton`
+- Typography: `prose` for long-form, `hide` for visually-hidden text
 
-For the available primitives and their contracts, read
+For each primitive's slots, variants, and tokens, read
 [references/primitives.md](references/primitives.md).
+
+Slot calls are independent: variants selected on the root call do not
+carry into separate slot calls — select per call what that slot declares.
 
 ## Utilities compose the layout
 
-Use atomic classes for arrangement, spacing, sizing, surfaces, and motion:
+Layout is typed calls, not class strings: `ui({...})` for one-off surfaces,
+`Row`/`Stack`/`Box`/`Grid` patterns for arrangement (containment defaults
+included), `cx(...)` to compose. Values are token refs, keywords from the
+closed sets, numbers for geometry, or `pct()`/`rem()` steps:
+`Row({…})` and kin return class strings — put them on a plain element's
+`className`, never as JSX components.
 
-```html
-<div class="flex items-center justify-between gap-4 rounded-lg border bg-surface p-4">
-  <strong>Release pipeline</strong>
-  <button type="button" class="button-primary">Promote</button>
-</div>
+```ts
+const bar = ui({
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "between",
+  gap: tokens.spacing[4],
+  padding: tokens.spacing[4],
+  backgroundColor: tokens.color.surface,
+  borderRadius: tokens.radius.lg,
+  states: { hover: { backgroundColor: tokens.color.surface_raised } },
+});
 ```
 
-Spend semantic roles and named styles: `bg-primary text-on-primary`,
-`bg-surface-raised`, `text-muted`, `type-body`, `type-label`, `type-code`.
+Every value must resolve through the theme: a token ref, a closed-set
+keyword, or a number. Raw CSS strings, hex, and `var(--…)` literals do not
+resolve — put design values in the theme and spend them through tokens.
+Responsive values are `{ base, sm, md, lg, xl }` objects (mobile first);
+state variants are `states: { hover, focusVisible, groupHover, … }`. There
+is no `dark:` variant: dark mode is a theme mode selected with
+`[data-mode]`, never a variant prefix.
 
-Every utility must resolve through the theme. Bracketed numbers are for local
-geometry; bracketed colors and font sizes do not resolve. Put design values in
-the theme and spend them through roles or named styles.
+Compose branches from whole typed calls: `cx(cond && ui({ display: "none" }))`
+or one literal primitive call per variant — the compiler expands static
+ternaries/logicals and rejects dynamic selections. Hang runtime state on
+`data-*` attributes where a selector needs it; toggle visibility with a
+recipe class. The `style` attribute is for values the compiler cannot
+see — measured geometry and runtime colors (see Runtime values); the
+static skin still lives in the typed calls.
 
-Token paths map to utilities by group: `color.<role>` spends as
-`bg-<role>` / `text-<role>` / `border-<role>` (`color.semantic.error` →
-`bg-semantic-error`); `spacing.<step>` as `p-<step>` / `m-<step>` /
-`gap-<step>`; `radius.<step>` as `rounded-<step>`; `shadow.<step>` as
-`shadow-<step>`; `breakpoint.<name>` as the `<name>:` variant.
-
-Write mobile-first: the bare utility is the small screen and breakpoints
-override upward (`flex-col md:flex-row`). The responsive prefixes are the
-theme's own breakpoint names (`sm:`, `md:`, `lg:` — values in Spent
-Values); state variants are `hover:`, `focus:`, and structural variants
-(`focus-visible:`, `disabled:`, `first:`, `odd:`). There is no `dark:`
-variant: dark mode is a theme that declares its own tokens, selected with
-`[data-mode]`, never a utility prefix.
-
-Every class attribute must be a static literal the scanner can see:
-interpolated fragments fail the build as unknown classes. Branch state
-into whole static strings — one literal per state, returned by a helper —
-or hang state on `data-*` attributes. Toggle visibility at runtime with
-`classList` and the `hidden` utility — never the `hidden` attribute on
-custom elements, where author display beats the UA style, and never
-`style=`.
-
-Do not probe for what is not there. Spin has no `font-*`, `text-*` sizes,
-`leading-*`, `space-x/y`, `dark:`, `bg-danger`-style short aliases,
-`max-w-6xl`, or `rounded-xl`: spend `type-*` voices, `gap-*`, the full
-semantic names (`bg-semantic-error`), and the scale steps that exist.
-Durations and easings are theme-scale names, not milliseconds:
-`duration-fast` / `duration-slow`, `ease-standard` / `ease-decelerate` —
-never `duration-150` or `ease-in-out`. A misguessed name is corrected by
-the build gate's did-you-mean suggestion — run the build and read it.
+Do not guess vocabulary. There are no `font-*`/`text-*` size utilities, no
+`dark:` variant, no arbitrary CSS values: spend `textStyle` voices
+(`"body"`, `"label"`, `"title"`), `tokens.spacing[*]` steps, and closed-set
+keywords (`justifyContent: "between"`, not `"space-between"`). Durations and
+easings are motion tokens (`tokens.motion.duration.fast`,
+`tokens.motion.easing.standard`), never milliseconds or CSS easing strings.
+A misguessed name is corrected by the build gate's did-you-mean suggestion —
+run the build and read it.
 
 ## Components carry interaction
 
@@ -151,6 +160,21 @@ For `.spin` syntax, framework bindings, and actions, read
 The host framework supplies layout, application data, and orchestration; the
 native element or Spin component owns widget state, focus, keyboard behavior,
 and ARIA. Render compiled elements directly and listen for their events.
+
+### Split the work by plane
+
+Interaction logic is Spin's; composition and application logic are the
+host's. A novel interaction — canvas pan/zoom, drag-to-rebind, a selection
+model, undo history — is a machine consumed from a `.spin` component, not
+state, effects, and event arithmetic in the host framework. The host
+renders the element, passes props, reads events, and owns data and
+networking.
+
+Keep authored files under ~300 lines (`spin/max-file-lines` warns past
+that). The split is the plane boundary: machines and `.spin` components
+under `spin/`, primitives under `spin/primitives/`, one feature's
+composition per host module. A file growing past the limit is usually two
+planes fused — separate them rather than raising the limit.
 
 Copy an example:
 
@@ -174,16 +198,25 @@ Props and `CustomEvent`s live on the element. A part call such as `s.Trigger()`
 returns its behavior bag; the object passed to it carries theme-backed utility
 classes.
 
-Use a controller binding only for imperative commands or reactive state reads:
+Use a controller only for imperative machine commands or machine state reads.
+Export the machine binding in the `.spin` script, then consume its controller
+through the framework hook (Solid shown; React/Vue/Svelte expose the same
+consumer shape from their subpaths):
 
-```ts
-import { spinController } from "@spinjs/components/controller";
+```tsx
+import { useSpinController } from "@spinjs/components/solid";
 import { select } from "@spinjs/components";
 
-const selection = spinController(element, select);
+const selection = useSpinController(select);
+<acme-select-basic ref={selection.ref} />;
 selection.commands.setOpen(true);
-const open = selection.state.open();
+const open = selection.controller()?.open;
 ```
+
+Without a framework, assign the element's `receiveControllers` property
+yourself. Reads are frozen snapshots; re-render from the element's events
+(Solid reads track Spin signals directly). View verbs such as `focus` stay
+element methods.
 
 Actions provide element-scoped DOM behavior with `update` and `destroy`
 lifecycles. They may mutate the node and write measured runtime geometry, but not
@@ -240,6 +273,8 @@ a one-shot shell check:
   paired inks, and handwritten theme values. They are outside the build gate,
   but generated oxlint and recommended ESLint settings enable most as errors.
   Respect the project's configured severities.
+- `spin/max-file-lines` warns past 300 lines in an authored file. Treat it
+  as the split-by-plane signal above, not noise to silence.
 - Studio, MCP, and the LSP can also report theme and primitive CSS diagnostics
   such as `spin/themed-css`; those are service findings, not linter rule names.
 

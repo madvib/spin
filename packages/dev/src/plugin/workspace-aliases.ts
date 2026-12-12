@@ -169,8 +169,20 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
   } catch {
     themeSrc = missing;
   }
+  // Published spinnaret rides inside @spinjs/components/styles (the
+  // runtime surface re-export); remember the entry FILE, not its dir —
+  // subpath mapping appends to a directory, and a file is not one.
+  let spinnaretFile: string | undefined;
+  let spinnaretPublished = false;
   try {
-    spinnaretSrc = tryDir("@spinjs/spinnaret") ?? published("@spinjs/components/styles", missing);
+    const dir = tryDir("@spinjs/spinnaret");
+    if (dir !== undefined) {
+      spinnaretSrc = dir;
+    } else {
+      spinnaretFile = published("@spinjs/components/styles", missing);
+      spinnaretSrc = dirname(spinnaretFile);
+      spinnaretPublished = spinnaretFile !== missing;
+    }
   } catch {
     spinnaretSrc = missing;
   }
@@ -194,7 +206,14 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
     diagnosticsIndex: join(diagnosticsSrc, "index.ts"),
     buildIndex: join(buildSrc, "index.ts"),
     spinnaretSrc: `${spinnaretSrc}/`,
-    spinnaretIndex: spinnaretSrc.endsWith("package.json") ? spinnaretSrc : join(spinnaretSrc, "index.ts"),
+    spinnaretIndex: spinnaretPublished
+      ? (spinnaretFile as string)
+      : spinnaretSrc.endsWith("package.json")
+        ? spinnaretSrc
+        : join(spinnaretSrc, "index.ts"),
+    spinnaretRuntime: spinnaretPublished
+      ? (spinnaretFile as string)
+      : join(spinnaretSrc, "runtime.ts"),
     primitivesIndex: primitivesSrc.endsWith("package.json") ? primitivesSrc : join(primitivesSrc, "index.ts"),
   };
   // Subpaths must precede their parent prefix; Vite applies aliases in order.
@@ -295,6 +314,11 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
       find: "@spinjs/theme",
       replacement: source.themeIndex,
       targets: [source.themeIndex],
+    },
+    {
+      find: "@spinjs/spinnaret/runtime",
+      replacement: source.spinnaretRuntime,
+      targets: [source.spinnaretRuntime],
     },
     {
       find: /^@spinjs\/spinnaret\/(.+)$/,

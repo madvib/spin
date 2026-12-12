@@ -88,20 +88,70 @@ Do not add `<style>` blocks inside `.spin`.
 
 ## Controllers
 
-Use a controller binding only for commands and reactive state reads:
+Export a machine binding in the `.spin` script (`export const s = select({...})`)
+and consume its controller through the framework hook — Solid shown; React,
+Vue, and Svelte expose the same consumer shape from their subpaths:
 
-```ts
-import { spinController } from "@spinjs/components/controller";
+```tsx
+import { useSpinController } from "@spinjs/components/solid";
 import { select } from "@spinjs/components";
 
-const selection = spinController(element, select);
+const selection = useSpinController(select);
+<acme-select-basic ref={selection.ref} />;
 selection.commands.setOpen(true);
-const open = selection.state.open();
+const open = selection.controller()?.open;
 ```
 
-React, Solid, and Vue expose `useSpinController`; Svelte exposes `spinController`
-as an action/store whose store value is the same direct binding. Props and events
-remain on the element.
+The hook wires the element's `receiveControllers` handoff internally; identity
+comes from the ref, never from a DOM or scope-table lookup, and the adapter
+never creates or owns the machine. In vanilla code, assign
+`element.receiveControllers` yourself. The callback also fires with
+`undefined` on unmount, after which the handle throws. Reads are frozen
+snapshots; Solid reads track Spin signals directly, other frameworks
+republish snapshots through the adapter. Props and events remain on the
+element, and view verbs such as `focus` are element methods. The web
+component is the binding in every framework; the hook is only the consumer.
+
+## Authoring your own element
+
+There are no co-located controller or definition files. A `.spin` script
+imports machines and calls them — shipped machines from
+`@spinjs/components/<machine>` (`import { combobox } from
+"@spinjs/components/combobox"`, then `const s = combobox({...})` and
+`s.Root(...)`, `s.Trigger(...)` in the markup). A custom machine is
+ordinary TypeScript the same way: an FSM turned component with
+`defineComponent`, or `defineController` when the platform element already
+owns the behavior (native `<dialog>`, popover, details) — see the machines
+guide. The framework registers every `.spin` under `spin/components/` as a
+web component automatically; there is nothing to wire by hand.
+
+The `<script>` block is an allowlist, enforced silently: imports, type
+declarations, and `const ctl = factory(...)` calls survive; everything else
+is stripped. Which calls become machine bridges is decided by the factory's
+import: from a style package (`@spinjs/components/styles`, `spin/primitives`,
+`spin/icons`) a call is a plain binding wired as a value; from a relative
+path or an `@spinjs/components/<machine>` subpath it is a machine factory,
+bridged through `watch` to `attach(el)` (or `createBridge` when the def
+provides one). `spin component copy` rewrites example imports to the bare
+package subpath form — that form is a machine binding too.
+
+The element's surface is its machine's surface plus its own declared
+props: `const props = props<Props>({ ...defaults })` in the script
+declares SFC-level props (typed by the interface, defaulted by the
+object) that register alongside machine fields — forward them explicitly
+into machine calls. Declared events arrive as CustomEvents; view commands
+install as element methods and event commands go through the exported
+controller. Shipped machines expose exactly their
+declared fields — there is no `loading`-style extension prop beyond what
+the SFC itself declares. Async host data flows in by setting the
+documented props from the host (property writes are reactive); pending
+state the machine does not model belongs in the host UI around the element.
+The exported machine controller is for host frameworks consuming element
+state and sending commands — it plays no part in authoring the `.spin`
+file itself.
+The build writes typed bindings for registered tags into
+`src/spin-components.d.ts`, so editor errors about a new tag until the
+first build are expected.
 
 ## Actions
 

@@ -11,6 +11,7 @@ import {
   tagForProjectFile,
   type ComponentDtsBinding,
   type ComponentDtsEntry,
+  type ComponentDtsSfcProps,
   type ComponentFramework,
 } from "@spinjs/components/compiler";
 import { extractScript, stripScript } from "@spinjs/components/runtime";
@@ -76,6 +77,105 @@ export async function projectComponentFiles(
   };
   await walk(resolved.path);
   return out.sort();
+}
+
+/** One resolved project component: the file, its dir, and the tag it registers. */
+export interface ProjectComponentEntry {
+  /** The file path relative to the project root (posix), or absolute when outside it. */
+  readonly file: string;
+  /** The components dir the file was found under, same form as `file`. */
+  readonly dir: string;
+  /** The file's path under its dir, without `.spin` (e.g. `select/basic`). */
+  readonly name: string;
+  /** The custom-element tag the build registers for this file. */
+  readonly tag: string;
+}
+
+/**
+ * The project's components dirs in build resolution order — the same dirs
+ * `spinComponentsStage` scans: the integration's `componentsDirs` (upstream
+ * design systems first, the project after, as `createDesignSystem` merges
+ * them), else its `componentsDir`, else `spin/components`; then the
+ * app-local `lib/components` convention. An explicit `componentsDir`
+ * option is the whole set, matching the stage's override.
+ */
+export async function resolveProjectComponentDirs(
+  root: string,
+  options: ProjectComponentsOptions = {},
+): Promise<string[]> {
+  const path = await import("node:path");
+  const fs = await import("node:fs");
+  let declared: string[];
+  if (options.componentsDir !== undefined) {
+    declared = [options.componentsDir];
+  } else {
+    declared = [];
+    try {
+      const { loadSpinIntegration } = await import("./integration.ts");
+      const { integration } = await loadSpinIntegration(root);
+      declared.push(
+        ...(integration.componentsDirs?.length
+          ? integration.componentsDirs
+          : integration.componentsDir !== undefined
+            ? [integration.componentsDir]
+            : ["spin/components"]),
+      );
+    } catch {
+      declared.push("spin/components");
+    }
+    if (fs.existsSync(path.join(root, "lib", "components"))) {
+      declared.push("lib/components");
+    }
+  }
+  const out: string[] = [];
+  for (const dir of declared) {
+    const resolved = (await resolveProjectDir(root, dir, "components")).path;
+    if (!out.includes(resolved)) out.push(resolved);
+  }
+  return out;
+}
+
+/**
+ * Every `.spin` component the build would register for this project, in
+ * resolution order: inherited upstream dirs included, app-local files
+ * last. A file found under two dirs is listed once, under the first.
+ * Duplicate tags across dirs are both listed — distinguished by file and
+ * dir — because the build refuses that collision at compile time and the
+ * inventory should show where it lives rather than pick silently.
+ */
+export async function resolveProjectComponents(
+  root: string,
+  options: ProjectComponentsOptions = {},
+): Promise<ProjectComponentEntry[]> {
+  const path = await import("node:path");
+  const { loadSpinIntegration } = await import("./integration.ts");
+  let prefix = options.prefix ?? options.fallbackPrefix;
+  if (prefix === undefined) {
+    try {
+      prefix = (await loadSpinIntegration(root)).integration.prefix;
+    } catch {}
+  }
+  prefix ??= await prefixForFile(path.join(root, "package.json"), options);
+  const relPosix = (abs: string): string =>
+    path.relative(root, abs).split(path.sep).join("/");
+  const out: ProjectComponentEntry[] = [];
+  const seen = new Set<string>();
+  for (const dir of await resolveProjectComponentDirs(root, options)) {
+    for (const file of await projectComponentFiles(root, dir)) {
+      const abs = path.resolve(root, file);
+      if (seen.has(abs)) continue;
+      seen.add(abs);
+      const absPosix = abs.replace(/\\/g, "/");
+      const dirPosix = dir.replace(/\\/g, "/");
+      out.push({
+        file: relPosix(abs),
+        dir: relPosix(dir),
+        name: path.relative(dir, abs).split(path.sep).join("/").replace(/\.spin$/, ""),
+        tag: tagForProjectFile(absPosix, dirPosix, prefix),
+      });
+    }
+  }
+  return out;
 }
 
 const sanitizePrefix = (raw: string): string => {
@@ -166,10 +266,13 @@ async function projectFrameworks(projectRoot: string): Promise<readonly Componen
   }
 }
 
-export async function writeComponentDeclarations(out: string, body: string): Promise<void> {
+export async function writeComponentDeclarations(
+  out: string, body: string, projectRoot: string,
+): Promise<void> {
   const fs = await import("node:fs/promises");
   const path = await import("node:path");
   const dir = path.dirname(out);
+  const primitiveExports = await projectPrimitiveExports(projectRoot);
   const declarations = [
     [out, `/// <reference path="./spin-virtual-modules.d.ts" />\n${body}`],
     [
@@ -262,9 +365,38 @@ export async function writeProjectComponentsDts(
     }
   }
   const outDir = path.dirname(outEarly);
-  const entries: ComponentDtsEntry[] = await Promise.all(
-    files.map(async (file) => {
-      const tag = tagForProjectFile(`${projectRoot}/${file}`, resolved, prefix);
+  const entries = await collectComponentDtsEntries(
+    projectRoot,
+    files.map((file) => ({
+      file,
+      tag: tagForProjectFile(`${projectRoot}/${file}`, resolved, prefix),
+    })),
+    outDir,
+  );
+  const body = renderComponentsDts(
+    entries,
+    await projectFrameworks(projectRoot),
+    options.primitiveTags ?? [],
+  );
+  await writeComponentDeclarations(outEarly, body, projectRoot);
+}
+
+/** One component file and the tag it registers, for declaration collection. */
+export interface ComponentDtsSourceFile {
+  readonly file: string;
+  readonly tag: string;
+}
+
+/** Parse each SFC's script bindings into typed declaration entries. */
+export async function collectComponentDtsEntries(
+  projectRoot: string,
+  sources: readonly ComponentDtsSourceFile[],
+  outDir: string,
+): Promise<ComponentDtsEntry[]> {
+  const fs = await import("node:fs/promises");
+  const path = await import("node:path");
+  return Promise.all(
+    sources.map(async ({ file, tag }) => {
       try {
         const html = await fs.readFile(path.join(projectRoot, file), "utf8");
         const body = extractScript(html);
@@ -298,26 +430,79 @@ export async function writeProjectComponentsDts(
         for (const call of script.calls) {
           const found = byLocal.get(call.factory);
           if (found === undefined) continue;
+          const binding: ComponentDtsBinding = call.exported === true
+            ? { ...found, controllerName: call.name }
+            : found;
           if (
             !bindings.some(
               (seen) =>
-                seen.importSource === found.importSource &&
-                seen.importedName === found.importedName,
+                seen.importSource === binding.importSource &&
+                seen.importedName === binding.importedName &&
+                seen.controllerName === binding.controllerName,
             )
           ) {
-            bindings.push(found);
+            bindings.push(binding);
           }
         }
-        return { tag, bindings };
+        const sfcProps = script.propsDecl === undefined ? undefined : collectSfcProps(script, byLocal);
+        return sfcProps === undefined ? { tag, bindings } : { tag, bindings, sfcProps };
       } catch {
         return { tag, bindings: [] as ComponentDtsBinding[] };
       }
     }),
   );
-  const body = renderComponentsDts(
-    entries,
-    await projectFrameworks(projectRoot),
-    options.primitiveTags ?? [],
-  );
-  await writeComponentDeclarations(outEarly, body);
+}
+
+function typeDeclBlock(moduleText: string, name: string): string | undefined {
+  const match = new RegExp(`(?:^|\\n)(?:export\\s+)?(?:interface|type)\\s+${name}(?![\\w$])`).exec(moduleText);
+  if (match === null) return undefined;
+  const start = match.index + (moduleText[match.index] === "\n" ? 1 : 0);
+  let depth = 0;
+  let seenBrace = false;
+  for (let i = start; i < moduleText.length; i++) {
+    const ch = moduleText[i]!;
+    if (ch === "{") { depth++; seenBrace = true; }
+    else if (ch === "}") { depth--; if (seenBrace && depth === 0) return moduleText.slice(start, i + 1).trim(); }
+    else if (ch === ";" && !seenBrace) return moduleText.slice(start, i + 1).trim();
+  }
+  return undefined;
+}
+
+function collectSfcProps(
+  script: ReturnType<typeof stripScript>,
+  byLocal: ReadonlyMap<string, ComponentDtsBinding>,
+): ComponentDtsSfcProps {
+  const decl = script.propsDecl!;
+  const referenced = new Set<string>();
+  const scan = (text: string): void => {
+    for (const id of text.match(/[A-Za-z_$][\w$]*/g) ?? []) referenced.add(id);
+  };
+  for (const field of decl.fields) if (field.type !== undefined) scan(field.type);
+  const declarations: string[] = [];
+  const queued = new Set<string>(referenced);
+  for (const name of queued) {
+    const block = typeDeclBlock(script.module, name);
+    if (block !== undefined) {
+      declarations.push(block);
+      scan(block);
+    }
+  }
+  for (const name of referenced) {
+    if (declarations.some((block) => block.includes(`interface ${name}`) || block.includes(`type ${name}`))) continue;
+    const block = typeDeclBlock(script.module, name);
+    if (block !== undefined) declarations.push(block);
+  }
+  const imports = [...byLocal.entries()]
+    .filter(([local]) => referenced.has(local))
+    .map(([local, binding]) => ({
+      name: local,
+      importedName: binding.importedName,
+      importSource: binding.importSource,
+    }))
+    .filter((entry, index, all) => all.findIndex((other) => other.name === entry.name) === index);
+  return {
+    fields: decl.fields.map((f) => (f.type === undefined ? { name: f.name } : { name: f.name, type: f.type })),
+    imports,
+    declarations,
+  };
 }

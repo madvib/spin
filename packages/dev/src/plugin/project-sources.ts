@@ -42,6 +42,13 @@ export interface SpinPluginOptions {
    */
   readonly examples?: boolean;
   /**
+   * Set by the `spin.vite()` composition when the components stage is
+   * present. The isolated preview stage imports `spin/components` only
+   * when it is; a preset-only app's stage imports just the stylesheet.
+   * Internal: app configs never set this.
+   */
+  readonly componentsStage?: boolean;
+  /**
    * Mount the Studio and its API on the dev server. Default true; `false`
    * disables the mount and the launcher entirely.
    */

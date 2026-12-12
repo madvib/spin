@@ -12,7 +12,6 @@ import {
   nearestSuggestion,
   suggestFor,
 } from "@spinjs/build";
-import { FROZEN_FAMILIES, FROZEN_VARIANTS } from "@spinjs/diagnostics";
 
 type ViteOptions = {
   configResolved?: (config: { root: string; command: string }) => void;
@@ -44,10 +43,7 @@ async function fixture(files: Record<string, string>): Promise<string> {
 }
 
 function vocabulary(): Set<string> {
-  return new Set([
-    ...FROZEN_FAMILIES.flatMap((family) => family.utilities),
-    ...FROZEN_VARIANTS,
-  ]);
+  return new Set();
 }
 
 test("the default Vite configuration rejects invalid classes in starter JSX", async () => {
@@ -60,7 +56,7 @@ test("the default Vite configuration rejects invalid classes in starter JSX", as
     plugin.configResolved?.({ root, command: "build" });
     await assert.rejects(
       () => Promise.resolve(plugin.load!("/__uno.css")),
-      /bg-primry.*src\/App\.tsx.*bg-primary/s,
+      /bg-primry.*src\/App\.tsx.*generates no CSS/s,
     );
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -164,7 +160,6 @@ test("a dead class fails the production build with file, class, and suggestion",
     }
     assert.match(message, /bg-primry/);
     assert.match(message, /src\/index\.html/);
-    assert.match(message, /bg-primary/);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -194,12 +189,7 @@ test("the same project warns in dev and still serves the sheet", async () => {
     } finally {
       console.warn = original;
     }
-    assert(
-      warnings.some(
-        (warning) =>
-          warning.includes("bg-primry") && warning.includes("bg-primary"),
-      ),
-    );
+    assert(warnings.some((warning) => warning.includes("bg-primry")));
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -229,7 +219,7 @@ test("strictClasses: false restores silence in a production build", async () => 
 test("a clean project builds with the flag at its default", async () => {
   const root = await fixture({
     "spin/local/tokens.json": JSON.stringify(designLanguages.minimal),
-    "src/index.html": '<div class="p-4 text-primary">hi</div>\n',
+    "src/index.html": '<div class="animate-spin">hi</div>\n',
   });
   try {
     const stages = spin.vite({
@@ -268,13 +258,10 @@ test("unresolved strings flag: glyphs, bare cores, and undeclared names", async 
   });
   assert.deepEqual(
     bare.map((entry) => entry.cls),
-    ["primary"],
+    ["hover:p-4", "primary"],
   );
-  assert.equal(
-    bare[0]?.suggestion,
-    "bg-primary",
-  );
-  assert(suggestFor("hover:p-4", prefixes, vocab) !== undefined);
+  assert.equal(bare[0]?.suggestion, undefined);
+  assert.equal(suggestFor("hover:p-4", prefixes, vocab), undefined);
   assert.equal(vocab.has("i-lucide-folder"), false);
 });
 
@@ -329,13 +316,10 @@ test("class-array logical arms are checked as worn classes", async () => {
   ]);
 });
 
-test("the suggestion keeps the variant and stays silent on noise", () => {
+test("with no string vocabulary there is nothing to suggest", () => {
   const vocab = vocabulary();
   const prefixes = new Set(["hover:", "focus:", "md:"]);
-  assert.equal(
-    suggestFor("hover:bg-primry", prefixes, vocab),
-    "hover:bg-primary",
-  );
+  assert.equal(suggestFor("hover:bg-primry", prefixes, vocab), undefined);
   assert.equal(nearestSuggestion("xyzzy-qqq-zzz", vocab), undefined);
 });
 

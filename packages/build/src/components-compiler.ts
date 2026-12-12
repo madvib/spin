@@ -8,8 +8,7 @@
  */
 
 import type { UnpluginOptions } from "unplugin";
-import { existsSync } from "node:fs";
-import { isAbsolute, join, relative } from "node:path";
+import { relative } from "node:path";
 import {
   renderComponentsModule,
   resolveIncludes,
@@ -23,10 +22,12 @@ import {
 import { primitiveCustomTags } from "@spinjs/primitives/contracts";
 import {
   cachedIntegration,
+  collectComponentDtsEntries,
   loadSpinIntegration,
   prefixForFile,
   projectComponentFiles,
   renderComponentsDts,
+  resolveProjectComponentDirs,
   resolveProjectDir,
   writeComponentDeclarations,
   writeProjectComponentsDts,
@@ -98,26 +99,18 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
     }
     return integration;
   };
+  // Dirs come from the server project's shared resolution — the same
+  // integration dirs, `lib/components` convention, and order the RPC
+  // inventory reads — so the build and the listing cannot drift. Warm
+  // the stage's cached integration first so a prefix change still
+  // invalidates the cached prefix below.
   const componentDirsOf = async (): Promise<string[]> => {
-    const cfg = await integrationOf();
-    const dirs =
-      options.componentsDir !== undefined
-        ? [options.componentsDir]
-        : cfg?.componentsDirs?.length
-          ? [...cfg.componentsDirs]
-          : [cfg?.componentsDir ?? componentsDir];
-    // Convention: app-unique components live in lib/components (no spin/
-    // namespace in a consuming app). Scanned after the DS dirs, so an
-    // app file shadows a DS component of the same tag.
-    if (
-      options.componentsDir === undefined &&
-      existsSync(join(projectRoot, "lib", "components"))
-    ) {
-      dirs.push("lib/components");
-    }
-    return dirs.map((dir) =>
-      isAbsolute(dir) ? relative(projectRoot, dir).split("\\").join("/") : dir,
+    await integrationOf();
+    const dirs = await resolveProjectComponentDirs(
+      projectRoot,
+      options.componentsDir !== undefined ? { componentsDir: options.componentsDir } : {},
     );
+    return dirs.map((dir) => relative(projectRoot, dir).split("\\").join("/"));
   };
   const prefixOf = async (file: string): Promise<string> => {
     const cfg = await integrationOf();
@@ -194,14 +187,6 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
     }
     const fs = await import("node:fs/promises");
     const path = await import("node:path");
-    const tags = (await componentFilesOf()).map(({ file, dir }) =>
-      tagForProjectFile(path.resolve(projectRoot, file), dir, prefix),
-    );
-    const body = renderComponentsDts(
-      tags,
-      await projectFrameworks(projectRoot),
-      primitiveCustomTags(),
-    );
     let srcIsDir = false;
     try {
       srcIsDir = (await fs.stat(path.join(projectRoot, "src"))).isDirectory();
@@ -212,7 +197,21 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
           (await resolveProjectDir(projectRoot, dirs[0]!, "components")).path,
           "components.d.ts",
         );
-    await writeComponentDeclarations(out, body);
+    const files = await componentFilesOf();
+    const entries = await collectComponentDtsEntries(
+      projectRoot,
+      files.map(({ file, dir }) => ({
+        file: path.relative(projectRoot, path.resolve(projectRoot, file)),
+        tag: tagForProjectFile(path.resolve(projectRoot, file), dir, prefix),
+      })),
+      path.dirname(out),
+    );
+    const body = renderComponentsDts(
+      entries,
+      await projectFrameworks(projectRoot),
+      primitiveCustomTags(),
+    );
+    await writeComponentDeclarations(out, body, projectRoot);
   };
   return {
     name: "spin-components",

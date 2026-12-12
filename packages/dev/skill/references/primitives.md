@@ -156,7 +156,7 @@ No variants.
 
 Call `range()` from `@spinjs/components/primitives`.
 
-No variants.
+Closed variants: `axis: horizontal`.
 
 ### skeleton
 
@@ -168,9 +168,9 @@ Closed variants: `shape: circle`, `shape: text`.
 
 Call `stat()` from `@spinjs/components/primitives`.
 
-Slots: `root`, `row`, `title`, `value`, `desc`.
+Slots: `root`, `row`, `title`, `value`, `delta`, `desc`.
 
-No variants.
+Closed variants: `tone: danger`, `tone: neutral`, `tone: success`, `tone: warning`.
 
 ### swatch
 
@@ -223,7 +223,7 @@ Tuple: family {font.family.brand}, size {font.size.lg}, weight {font.weight.bold
 
 ### "display"
 
-Tuple: family {font.family.serif}, size {font.size.3xl}, weight {font.weight.bold}, tracking {font.tracking.tight}, leading {font.leading.tight}.
+Tuple: family {font.family.serif}, size {font.size.3xl}, weight {font.weight.semibold}, tracking {font.tracking.tight}, leading {font.leading.tight}.
 
 ### "title"
 
@@ -231,7 +231,7 @@ Tuple: family {font.family.sans}, size {font.size.2xl}, weight {font.weight.semi
 
 ### "heading"
 
-Tuple: family {font.family.sans}, size {font.size.xl}, weight {font.weight.semibold}, tracking {font.tracking.normal}, leading {font.leading.snug}.
+Tuple: family {font.family.sans}, size {font.size.xl}, weight {font.weight.semibold}, tracking {font.tracking.normal}, leading {font.leading.tight}.
 
 ### "subtitle"
 
@@ -239,11 +239,11 @@ Tuple: family {font.family.sans}, size {font.size.lg}, weight {font.weight.mediu
 
 ### "lead"
 
-Tuple: family {font.family.sans}, size {font.size.lg}, weight {font.weight.regular}, tracking {font.tracking.normal}, leading {font.leading.relaxed}.
+Tuple: family {font.family.body}, size {font.size.lg}, weight {font.weight.regular}, tracking {font.tracking.normal}, leading {font.leading.relaxed}.
 
 ### "body"
 
-Tuple: family {font.family.sans}, size {font.size.md}, weight {font.weight.regular}, tracking {font.tracking.normal}, leading {font.leading.relaxed}.
+Tuple: family {font.family.body}, size {font.size.md}, weight {font.weight.regular}, tracking {font.tracking.normal}, leading {font.leading.relaxed}.
 
 ### "quote"
 
@@ -267,8 +267,8 @@ Tuple: family {font.family.sans}, size {font.size.xs}, weight {font.weight.semib
 
 ### "body-emphasized"
 
-Tuple: family {font.style.body.family}, size {font.style.body.size}, weight {font.weight.semibold}, tracking {font.style.body.tracking}, leading {font.style.body.leading}.
+Tuple: family {font.style.body.family}, size {font.style.body.size}, weight {font.weight.medium}, tracking {font.style.body.tracking}, leading {font.style.body.leading}.
 
 ### "caption-emphasized"
 
-Tuple: family {font.style.caption.family}, size {font.style.caption.size}, weight {font.weight.semibold}, tracking {font.style.caption.tracking}, leading {font.style.caption.leading}.
+Tuple: family {font.style.caption.family}, size {font.style.caption.size}, weight {font.weight.medium}, tracking {font.style.caption.tracking}, leading {font.style.caption.leading}.

@@ -104,9 +104,14 @@ export {
   setOverlay,
 } from "./session.ts";
 export {
+  collectComponentDtsEntries,
+  type ComponentDtsSourceFile,
+  type ProjectComponentEntry,
   prefixForFile,
   projectComponentFiles,
   renderComponentsDts,
+  resolveProjectComponentDirs,
+  resolveProjectComponents,
   writeComponentDeclarations,
   writeNewProjectComponent,
   writeProjectComponentsDts,
@@ -138,11 +143,20 @@ export {
   copyProjectPrimitive,
   defaultStylesCss,
   listProjectPrimitives,
+  parsePrimitiveIndex,
+  projectPrimitiveExports,
   readProjectPrimitiveFiles,
+  resolveProjectPrimitiveDirs,
+  resolveProjectPrimitiveSelection,
   seedPrimitiveReexports,
+  shippedExportName,
   shippedPrimitiveNames,
 } from "./primitives.ts";
-export type { ProjectPrimitiveStatus } from "./primitives.ts";
+export type {
+  ProjectPrimitiveFile,
+  ProjectPrimitiveSelection,
+  ProjectPrimitiveStatus,
+} from "./primitives.ts";
 export {
   ISSUES_REL_PATH,
   IssueAnnotationSchema,

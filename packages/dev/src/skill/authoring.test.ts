@@ -8,6 +8,7 @@ import {
 } from "./authoring.ts";
 import { describeRecipeCatalog } from "@spinjs/spinnaret";
 import { designLanguages } from "@spinjs/theme";
+import { PRIMITIVES } from "@spinjs/primitives/definitions";
 /**
  * The primitives reference is generated from the catalog and the languages:
  * every primitive the definitions declare appears with its call, slots,
@@ -27,9 +28,12 @@ test("the reference walks every primitive the catalog declares", () => {
       true,
       `the reference does not walk the ${primitive.name} primitive`,
     );
+    const callName =
+      PRIMITIVES.find((row) => row.name === primitive.name)?.exportName ??
+      primitive.name;
     deepStrictEqual(
       rendered.includes(
-        `\`${primitive.name}()\` from \`@spinjs/components/primitives\``,
+        `\`${callName}()\` from \`spin/primitives\``,
       ),
       true,
       `the reference does not name the ${primitive.name} call`,
