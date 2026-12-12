@@ -79,6 +79,7 @@ const SUPPORTED = [
   "top",
   "left",
   "overflow",
+  "scrollbarGutter",
   "overflowX",
   "pointerEvents",
   "fontVariantNumeric",

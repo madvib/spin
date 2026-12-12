@@ -85,6 +85,7 @@ export const FAMILIES: RecipeFamily[] = [
       "zIndex",
       "boxSizing",
       "overflow",
+      "scrollbarGutter",
       "overflowX",
       "overflowY",
       "overflowWrap",

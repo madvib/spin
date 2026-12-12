@@ -63,6 +63,7 @@ const PROP_CSS: Record<CssProp, string> = {
   textAlign: "text-align",
   whiteSpace: "white-space",
   position: "position",
+  scrollbarGutter: "scrollbar-gutter",
   containerType: "container-type",
   containerName: "container-name",
   filter: "filter",
@@ -450,6 +451,7 @@ const KEYWORDS: Partial<Record<CssProp, readonly string[]>> = {
   whiteSpace: ["nowrap", "normal", "pre", "pre-wrap", "pre-line"],
   position: ["absolute", "relative", "static", "sticky", "fixed"],
   containerType: ["normal", "inline-size", "size"],
+  scrollbarGutter: ["auto", "stable", "stable both-edges"],
   mixBlendMode: [
     "normal",
     "multiply",
