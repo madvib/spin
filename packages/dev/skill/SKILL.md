@@ -132,6 +132,19 @@ state variants are `states: { hover, focusVisible, groupHover, … }`. There
 is no `dark:` variant: dark mode is a theme mode selected with
 `[data-mode]`, never a variant prefix.
 
+Responsive keys come in two kinds. A plain breakpoint key (`md`) answers
+the window width. A container key answers the width of a container
+element: mark an ancestor with `containerType: "inline-size"` (plus
+`containerName: "sidebar"` to name it), then write `"@md"` for the
+nearest container or `"@sidebar.md"` for that container in the same
+per-prop objects — in `ui()` and in patterns alike. Use containers when
+the same component must adapt to where it sits (a card in a rail versus
+in the main column): window breakpoints cannot express that, and a
+ResizeObserver or a hand-written `.css` file is the workaround — reach
+for neither. Generated content lives in pseudo-element states:
+`states: { before: { content: text("✓ ") } }` (also `after`, `marker`,
+`selection`).
+
 Compose branches from whole typed calls: `cx(cond && ui({ display: "none" }))`
 or one literal primitive call per variant — the compiler expands static
 ternaries/logicals and rejects dynamic selections. Hang runtime state on
