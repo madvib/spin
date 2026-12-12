@@ -193,7 +193,7 @@ function LibraryBrowser(props: {
         >
           <For each={filtered()}>
             {(icon) => (
-              <card class={ui({ padding: tokens.spacing[4] })}>
+              <div class={ui({ padding: tokens.spacing[4] })}>
                 <div
                   class={ui({
                     display: "flex",
@@ -284,7 +284,7 @@ function LibraryBrowser(props: {
                     Remove
                   </button>
                 </div>
-              </card>
+              </div>
             )}
           </For>
         </div>
@@ -294,7 +294,7 @@ function LibraryBrowser(props: {
         <p class={ui({ color: tokens.color.text_muted })}>reading the library…</p>
       </Match>
       <Match when={(props.saved ?? []).length === 0}>
-        <card
+        <div
           class={ui({
             display: "flex",
             flexDirection: "column",
@@ -307,7 +307,7 @@ function LibraryBrowser(props: {
             Select any glyph in the Available tab and press “Keep in library” to vendor its SVG into
             spin/icons/.
           </p>
-        </card>
+        </div>
       </Match>
       <Match when={filtered().length === 0}>
         <p class={ui({ color: tokens.color.text_muted })}>
@@ -542,7 +542,7 @@ function InspectorAside(props: {
               const stepName = () => row.path.slice("icon.".length);
               const liveVal = () => props.sizes.shown(row.path, row.value);
               return (
-                <card class={ui({ padding: tokens.spacing[4] })}>
+                <div class={ui({ padding: tokens.spacing[4] })}>
                   <div
                     class={ui({
                       display: "flex",
@@ -603,7 +603,7 @@ function InspectorAside(props: {
                       proposed={liveVal()}
                     />
                   </div>
-                </card>
+                </div>
               );
             }}
           </For>

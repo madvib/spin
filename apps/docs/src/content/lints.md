@@ -108,7 +108,7 @@ npx spin lsp
 
 Point an LSP client at the stdio process (`spin lsp [--root <dir>]` to aim it at a project). It reads the same `spin.ts` integration and project facts as the build and lints, so diagnostics, hover, completion, and quick fixes stay aligned with the active design system. For editor setup details, see your client's language-server docs — the server speaks stdio and needs no further flags.
 
-## Migrated from 0.2 alpha
+## State markers
 
 - `group` and `peer` are state markers. In 0.2 alpha, oxlint could report them as unknown even though the build accepted them; the 0.3 lint accepts them while still flagging a genuinely unknown class in the same list.
 - The LSP resolves classes from the unsaved document before reporting diagnostics.

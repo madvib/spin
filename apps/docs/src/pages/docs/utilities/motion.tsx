@@ -17,12 +17,12 @@ const STATE_TRANSITION_SNIPPET = `<button
   Notifications enabled
 </button>`;
 
-const ENTRANCE_SNIPPET = `<card class={ui({ width: "full", maxWidth: tokens.breakpoint.sm, animationName: "slide-up", animationDuration: tokens.motion.duration.base, animationTimingFunction: tokens.motion.easing.decelerate, animationFillMode: "backwards", animationIterationCount: 1 })}>
-  <card-header>
-    <card-title>Deployment ready</card-title>
-    <card-description>Timed and eased by your active theme.</card-description>
-  </card-header>
-</card>`;
+const ENTRANCE_SNIPPET = `<article class={ui({ width: "full", maxWidth: tokens.breakpoint.sm, animationName: "slide-up", animationDuration: tokens.motion.duration.base, animationTimingFunction: tokens.motion.easing.decelerate, animationFillMode: "backwards", animationIterationCount: 1 })}>
+  <div>
+    <h3>Deployment ready</h3>
+    <p>Timed and eased by your active theme.</p>
+  </div>
+</article>`;
 
 /** Every demoed keyframe as a static call: the replay lookup stays dynamic-safe. */
 const ANIMATIONS: Readonly<Record<string, string>> = {
@@ -166,7 +166,7 @@ export default function StylingMotion(): JSX.Element {
             preview={
               <For each={[entranceKey()]}>
                 {() => (
-                  <card
+                  <article
                     class={ui({
                       width: "full",
                       maxWidth: tokens.breakpoint.sm,
@@ -177,11 +177,11 @@ export default function StylingMotion(): JSX.Element {
                       animationIterationCount: 1,
                     })}
                   >
-                    <card-header>
-                      <card-title>Deployment ready</card-title>
-                      <card-description>Timed and eased by your active theme.</card-description>
-                    </card-header>
-                  </card>
+                    <div>
+                      <h3>Deployment ready</h3>
+                      <p>Timed and eased by your active theme.</p>
+                    </div>
+                  </article>
                 )}
               </For>
             }

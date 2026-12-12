@@ -9,25 +9,25 @@ import { tokens } from "spin/tokens";
 import { button, card } from "spin/primitives";
 
 const DENSITY_MARKUP = `<div class={ui({ display: "grid", gap: tokens.spacing[4], gridTemplateColumns: { base: 1, sm: 2 } })}>
-  <card class={card().root}>
-    <card-header>
-      <card-title>Default density</card-title>
-      <card-description>Uses your brand's standard spacing scale.</card-description>
-    </card-header>
-    <card-footer>
+  <article class={card().root}>
+    <div>
+      <h3>Default density</h3>
+      <p>Uses your brand's standard spacing scale.</p>
+    </div>
+    <div>
       <button type="button" class={button({ tone: "primary" })}>Save changes</button>
-    </card-footer>
-  </card>
+    </div>
+  </article>
 
-  <card data-spacing="compact" class={card().root}>
-    <card-header>
-      <card-title>Compact density</card-title>
-      <card-description>Tighter padding and gaps for dense toolbars and tables.</card-description>
-    </card-header>
-    <card-footer>
+  <article data-spacing="compact" class={card().root}>
+    <div>
+      <h3>Compact density</h3>
+      <p>Tighter padding and gaps for dense toolbars and tables.</p>
+    </div>
+    <div>
       <button type="button" class={button({ tone: "primary" })}>Save changes</button>
-    </card-footer>
-  </card>
+    </div>
+  </article>
 </div>`;
 
 export default function ThemesDensity(): JSX.Element {
@@ -58,28 +58,28 @@ export default function ThemesDensity(): JSX.Element {
                   gridTemplateColumns: { sm: 2 },
                 })}
               >
-                <card class={card().root}>
-                  <card-header>
-                    <card-title>Default density</card-title>
-                    <card-description>Uses your brand's standard spacing scale.</card-description>
-                  </card-header>
-                  <card-footer>
+                <article class={card().root}>
+                  <div>
+                    <h3>Default density</h3>
+                    <p>Uses your brand's standard spacing scale.</p>
+                  </div>
+                  <div>
                     <button type="button" class={button({ tone: "primary" })}>
                       Save changes
                     </button>
-                  </card-footer>
-                </card>
-                <card data-spacing="compact" class={card().root}>
-                  <card-header>
-                    <card-title>Compact density</card-title>
-                    <card-description>Tighter padding and gaps for dense tools.</card-description>
-                  </card-header>
-                  <card-footer>
+                  </div>
+                </article>
+                <article data-spacing="compact" class={card().root}>
+                  <div>
+                    <h3>Compact density</h3>
+                    <p>Tighter padding and gaps for dense tools.</p>
+                  </div>
+                  <div>
                     <button type="button" class={button({ tone: "primary" })}>
                       Save changes
                     </button>
-                  </card-footer>
-                </card>
+                  </div>
+                </article>
               </div>
             }
           />

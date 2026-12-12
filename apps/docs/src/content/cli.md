@@ -74,22 +74,21 @@ Every bundler plugin accepts the same options object from `@spinjs/dev`. The exi
 - `launcher` — inject the floating launcher. Default `true`.
 - `prefix` — custom-element prefix for compiled project components.
 
-Name repeated layouts with pattern calls — `Stack`, `Row`, `Box`, `Grid` from `@spinjs/spinnaret/runtime`. The bundler `shortcuts` option remains only for legacy function-based shortcuts.
+Name repeated layouts with pattern calls — `Stack`, `Row`, `Box`, `Grid` from `@spinjs/components/styles`.
 
 ## Published subpaths
 
 ### @spinjs/dev
 
-- Package root — plugin entry for all supported bundlers; `/vite` remains an alias.
-- `/preset`, `/preset/css`, `/preset/elements` — preset, CSS helpers, and types.
-- `/elements`, `/elements/solid`, `/elements/solid2`, and the other framework variants — custom-element declarations.
-- `/theme`, `/theme/base` — token engine and base reference.
+- Package root — plugin entry for all supported bundlers; `/vite` and `/plugin` remain aliases.
+- `/preset/plugin` — the standalone preset plugin entry.
+- `/theme`, `/theme/base`, `/theme/theme-types` — token engine, base reference, and generated token types.
 - `/design-system` — built-in system and `createDesignSystem`.
 - `/diagnostics`, `/eslint` — diagnostics engine and ESLint plugin.
 - `/cli`, `/mcp`, `/lsp` — command, agent server, and language server.
 - `/api`, `/api/client` — project procedures and typed client.
 - `/skill`, `/skill/authoring` — shipped skill and reference generation.
-- `/compositions`, `/examples` — project compositions and component examples.
+- `/examples`, `/vent` — component examples and the vent stylesheet stage.
 
 ### @spinjs/components
 

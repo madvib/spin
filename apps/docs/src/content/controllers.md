@@ -37,7 +37,6 @@ const open = selection?.state.open();
 
 The map is keyed by the exported binding's name in the component script. Keys exist only for bindings the script exports; a component that exports nothing has no controller to hand out.
 
-Solid state reads subscribe directly to the component's signals. Solid 2 uses the same binding; generated project types target `@solidjs/web/jsx-runtime`, and primitive types ship from `@spinjs/dev/elements/solid2`.
 The controller provides:
 
 - `commands` — the component's declared machine commands (`setOpen`, `setValue`, `clearValue`, …). Calls go through the same event path as user input.

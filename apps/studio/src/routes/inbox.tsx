@@ -160,7 +160,7 @@ export default function InboxPage() {
         <Show
           when={filtered().length > 0}
           fallback={
-            <card class={card().root}>
+            <article class={card().root}>
               <div
                 class={ui({
                   display: "flex",
@@ -191,15 +191,15 @@ export default function InboxPage() {
                   for coding agents.
                 </span>
               </div>
-            </card>
+            </article>
           }
         >
           <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[3] })}>
             <For each={filtered()}>
               {(item) => (
-                <card class={card().root}>
-                  <card-header>
-                    <card-title
+                <article class={card().root}>
+                  <div>
+                    <h3
                       class={ui({
                         display: "flex",
                         flexWrap: "wrap",
@@ -213,8 +213,8 @@ export default function InboxPage() {
                       >
                         {item.status}
                       </badge>
-                    </card-title>
-                    <card-description
+                    </h3>
+                    <p
                       class={ui({
                         display: "flex",
                         flexWrap: "wrap",
@@ -225,8 +225,8 @@ export default function InboxPage() {
                       <code class={ui({ textStyle: "code" })}>{item.route}</code>
                       <span>·</span>
                       <span>{item.id}</span>
-                    </card-description>
-                    <card-action class={ui({ gap: tokens.spacing[2] })}>
+                    </p>
+                    <div class={ui({ gap: tokens.spacing[2] })}>
                       <button
                         type="button"
                         class={button({ tone: "secondary", size: "xs" })}
@@ -241,9 +241,9 @@ export default function InboxPage() {
                       >
                         Delete
                       </button>
-                    </card-action>
-                  </card-header>
-                  <card-content
+                    </div>
+                  </div>
+                  <div
                     class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}
                   >
                     <For each={item.annotations}>
@@ -282,8 +282,8 @@ export default function InboxPage() {
                         </div>
                       )}
                     </For>
-                  </card-content>
-                </card>
+                  </div>
+                </article>
               )}
             </For>
           </div>

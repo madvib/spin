@@ -18,8 +18,32 @@ import { layersOf, leafOrigin, originFile, originLabel } from "../lib/origin.ts"
  * them from this module so a concern page reads as one vocabulary.
  */
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
-import { tooltip } from "spin/primitives";
 import { tokens } from "spin/tokens";
+import { badge } from "spin/primitives";
+const hintChip = ui({
+  visibility: "hidden",
+  position: "absolute",
+  zIndex: tokens.z_index.dropdown,
+  textStyle: "caption",
+  backgroundColor: tokens.color.surface_raised,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  borderRadius: tokens.radius.sm,
+  paddingBlock: tokens.spacing[1],
+  paddingInline: tokens.spacing[2],
+  overflow: "hidden",
+  color: tokens.color.text,
+  width: "max-content",
+  maxWidth: rem(16),
+  insetInlineStart: 0,
+  top: "full",
+  states: {
+    groupHover: { visibility: "visible" },
+    groupFocus: { visibility: "visible" },
+    popoverOpen: { visibility: "visible" },
+  },
+});
 export { Marker, Section } from "@spinjs/kit";
 
 /**
@@ -122,9 +146,12 @@ export function ConcernPage(props: {
 export function Frame(props: { children: JSX.Element; class?: string }) {
   const hasPad = () => /\bp[xytrbl]?-\d|\bp-\[|\bu-padding/.test(props.class ?? "");
   return (
-    <card data-studio-specimen="" class={`${hasPad() ? "" : "p-4"} ${props.class ?? ""}`.trim()}>
+    <div
+      data-studio-specimen=""
+      class={cx(hasPad() ? undefined : ui({ padding: tokens.spacing[4] }), props.class)}
+    >
       <div class={ui({ display: "contents" })}>{props.children}</div>
-    </card>
+    </div>
   );
 }
 
@@ -206,9 +233,9 @@ export function TokenLine(props: {
               >
                 → {target()}
               </span>
-              <tooltip class={cx(tooltip(), ui({ insetInlineStart: 0, translate: "none" }))}>
+              <span class={cx(hintChip, ui({ insetInlineStart: 0, translate: "none" }))}>
                 Points at {target()}
-              </tooltip>
+              </span>
             </span>
           )}
         </Show>
@@ -227,9 +254,9 @@ export function TokenLine(props: {
             >
               dark
             </span>
-            <tooltip class={cx(tooltip(), ui({ insetInlineStart: 0, translate: "none" }))}>
+            <span class={cx(hintChip, ui({ insetInlineStart: 0, translate: "none" }))}>
               Overridden in dark mode
-            </tooltip>
+            </span>
           </span>
         </Show>
         <Show when={status().modified}>
@@ -247,9 +274,9 @@ export function TokenLine(props: {
             >
               edited
             </span>
-            <tooltip class={cx(tooltip(), ui({ insetInlineStart: 0, translate: "none" }))}>
+            <span class={cx(hintChip, ui({ insetInlineStart: 0, translate: "none" }))}>
               Modified in this session
-            </tooltip>
+            </span>
           </span>
         </Show>
         <Show when={layers()}>
@@ -271,9 +298,9 @@ export function TokenLine(props: {
                 >
                   {originLabel(origin())}
                 </span>
-                <tooltip class={cx(tooltip(), ui({ insetInlineStart: 0, translate: "none" }))}>
+                <span class={cx(hintChip, ui({ insetInlineStart: 0, translate: "none" }))}>
                   {originFile(origin(), props.path.split("."), held())}
-                </tooltip>
+                </span>
               </span>
             );
           }}

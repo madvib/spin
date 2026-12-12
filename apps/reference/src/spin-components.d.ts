@@ -39,7 +39,6 @@ declare global {
     "scroll-area": HTMLElement & SpinProjectComponentAttributes;
     "spinner": HTMLElement & SpinProjectComponentAttributes;
     "swatch": HTMLElement & SpinProjectComponentAttributes;
-    "tooltip": HTMLElement & SpinProjectComponentAttributes;
   }
 }
 
@@ -66,7 +65,6 @@ declare module "solid-js" {
       "scroll-area": SpinProjectComponentAttributes;
       "spinner": SpinProjectComponentAttributes;
       "swatch": SpinProjectComponentAttributes;
-      "tooltip": SpinProjectComponentAttributes;
     }
   }
 }

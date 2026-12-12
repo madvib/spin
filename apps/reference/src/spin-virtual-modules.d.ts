@@ -12,6 +12,7 @@ declare module "spin/primitives" {
   export const checkbox: (args?: Record<string, unknown>) => string & Record<string, string>;
   export const details: (args?: Record<string, unknown>) => string & Record<string, string>;
   export const dialog: (args?: Record<string, unknown>) => string & Record<string, string>;
+  export const fieldGroup: (args?: Record<string, unknown>) => string & Record<string, string>;
   export const field: (args?: Record<string, unknown>) => string & Record<string, string>;
   export const fieldset: (args?: Record<string, unknown>) => string & Record<string, string>;
   export const hide: (args?: Record<string, unknown>) => string & Record<string, string>;
@@ -19,18 +20,19 @@ declare module "spin/primitives" {
   export const join: (args?: Record<string, unknown>) => string & Record<string, string>;
   export const kbd: (args?: Record<string, unknown>) => string & Record<string, string>;
   export const label: (args?: Record<string, unknown>) => string & Record<string, string>;
+  export const loader: (args?: Record<string, unknown>) => string & Record<string, string>;
   export const meter: (args?: Record<string, unknown>) => string & Record<string, string>;
   export const panel: (args?: Record<string, unknown>) => string & Record<string, string>;
   export const progress: (args?: Record<string, unknown>) => string & Record<string, string>;
   export const prose: (args?: Record<string, unknown>) => string & Record<string, string>;
   export const radio: (args?: Record<string, unknown>) => string & Record<string, string>;
   export const range: (args?: Record<string, unknown>) => string & Record<string, string>;
+  export const scrollArea: (args?: Record<string, unknown>) => string & Record<string, string>;
   export const skeleton: (args?: Record<string, unknown>) => string & Record<string, string>;
   export const stat: (args?: Record<string, unknown>) => string & Record<string, string>;
   export const swatch: (args?: Record<string, unknown>) => string & Record<string, string>;
   export const switchInput: (args?: Record<string, unknown>) => string & Record<string, string>;
   export const table: (args?: Record<string, unknown>) => string & Record<string, string>;
-  export const tooltip: (args?: Record<string, unknown>) => string & Record<string, string>;
 }
 declare module "spin/tokens" {
   export interface TokenRef { readonly token: string }

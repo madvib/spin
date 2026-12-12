@@ -15,7 +15,7 @@ import {
   type PlaygroundFramework,
 } from "../playground/jibe-playground.tsx";
 import { SUBJECT_HTML, type Subject } from "../../examples/shared.ts";
-import { cx, ui } from "@spinjs/spinnaret/runtime";
+import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button } from "spin/primitives";
 
@@ -66,7 +66,7 @@ export function PlaygroundEmbed(props: {
             activeFile={activeFileForFramework(props.framework ?? "solid")}
             chrome="studio"
             view="split"
-            height={props.height ?? "h-[26rem]"}
+            height={props.height ?? ui({ height: rem(26) })}
           />
         }
       >
@@ -120,7 +120,7 @@ export function PlaygroundEmbed(props: {
           kind="module"
           url={`/examples/${props.framework ?? "solid"}/index.js`}
           subject={recipe().subject}
-          height={props.height ?? "h-[22rem]"}
+          height={props.height ?? ui({ height: rem(22) })}
         />
         <Show when={showCode()}>
           <CodeFrame code={SUBJECT_HTML[recipe().subject].trim()} lang="html" title="Markup" />

@@ -204,22 +204,22 @@ export const plugins = [spin.bun()];`,
   content: { filesystem: ["src/**/*.{ts,tsx,html}"] },
   studio: true,
 });`,
-  firstMarkup: `<card class="max-w-md">
-  <card-header>
-    <card-title>Team workspace</card-title>
-    <card-description>Invite collaborators and manage deploy keys.</card-description>
-  </card-header>
-  <card-content>
+  firstMarkup: `<article class={ui({ maxWidth: tokens.breakpoint.md })}>
+  <div>
+    <h3>Team workspace</h3>
+    <p>Invite collaborators and manage deploy keys.</p>
+  </div>
+  <div>
     <label>
       Workspace name
       <input type="text" placeholder="Acme Engineering" />
     </label>
-  </card-content>
-  <card-footer class="justify-end gap-2">
+  </div>
+  <div class={ui({ display: "flex", justifyContent: "end", gap: tokens.spacing[2] })}>
     <button type="button" class={button({ tone: "ghost" })}>Cancel</button>
     <button type="button" class={button({ tone: "primary" })}>Create workspace</button>
-  </card-footer>
-</card>`,
+  </div>
+</article>`,
   dev: `npm run dev`,
   mcpConfig: `{
   "mcpServers": {

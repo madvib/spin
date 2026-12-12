@@ -19,9 +19,34 @@ import { CODE_INK, tokenizeCode } from "./specimen.tsx";
  * is the one mark every page puts in the same place, so a reader who knows one
  * page knows all of them.
  */
-import { cx, ui } from "@spinjs/spinnaret/runtime";
-import { button, tooltip } from "spin/primitives";
+import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
+import { button } from "spin/primitives";
 import { tokens } from "spin/tokens";
+const hintChip = ui({
+  visibility: "hidden",
+  position: "absolute",
+  zIndex: tokens.z_index.dropdown,
+  textStyle: "caption",
+  backgroundColor: tokens.color.surface_raised,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  borderRadius: tokens.radius.sm,
+  paddingBlock: tokens.spacing[1],
+  paddingInline: tokens.spacing[2],
+  overflow: "hidden",
+  color: tokens.color.text,
+  width: "max-content",
+  maxWidth: rem(16),
+  insetInlineStart: 0,
+  top: "full",
+  states: {
+    groupHover: { visibility: "visible" },
+    groupFocus: { visibility: "visible" },
+    popoverOpen: { visibility: "visible" },
+  },
+});
+
 export function Marker(props: { tone?: "primary" | "accent" }) {
   return (
     <span
@@ -144,9 +169,9 @@ export function Section(props: {
                     aria-hidden="true"
                   />
                 </button>
-                <tooltip
+                <span
                   class={cx(
-                    tooltip(),
+                    hintChip,
                     ui({
                       insetInlineStart: 0,
                       top: "full",
@@ -160,7 +185,7 @@ export function Section(props: {
                   )}
                 >
                   {info()}
-                </tooltip>
+                </span>
               </span>
             )}
           </Show>

@@ -472,13 +472,13 @@ describe("components world", () => {
     await codeTab.click();
     expect(await codeTab.getAttribute("aria-pressed")).toBe("true");
     const body = await page.locator("main").first().innerText();
-    expect(body).toContain("Classes & elements");
+    expect(body).toContain("Style reference");
     await page.goto(`${URL}/components/badge`, {
       waitUntil: "networkidle",
       timeout: 60000,
     });
     const badgeBody = await page.locator("main").first().innerText();
-    expect(badgeBody).toContain("Theme tokens");
+    expect(badgeBody).toContain("Style reference");
     await page.close();
   }, 60000);
 

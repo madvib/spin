@@ -149,16 +149,6 @@ const DEV_SUBPATHS: readonly PropEntry[] = [
       "Plugin entry for Vite, Rspack, webpack, Rollup, Rolldown, esbuild, and Bun. The /vite entry remains an alias.",
   },
   {
-    name: "@spinjs/dev/elements",
-    badge: "types",
-    description: "Framework type entries for Spin elements.",
-  },
-  {
-    name: "@spinjs/dev/elements/solid2",
-    badge: "types",
-    description: "Solid 2 JSX types for Spin elements.",
-  },
-  {
     name: "@spinjs/dev/theme",
     badge: "tokens",
     description: "Token parser, alias resolver, validator, design languages, and facets.",
@@ -225,25 +215,25 @@ const COMPONENT_SUBPATHS: readonly PropEntry[] = [
     description: "Individual machine definitions and controllers.",
   },
   {
+    name: "@spinjs/components/controller",
+    badge: "types",
+    description: "ControllerFor<D> — the type of a machine controller handed off by an exported SFC binding.",
+  },
+  {
     name: "@spinjs/components/react",
     badge: "adapter",
-    description: "useSpinController for React.",
+    description: "useSpinController for React programmatic control.",
   },
   {
     name: "@spinjs/components/solid",
     badge: "adapter",
-    description: "useSpinController for Solid.",
+    description: "useSpinController for Solid programmatic control.",
   },
-  { name: "@spinjs/components/vue", badge: "adapter", description: "useSpinController for Vue." },
+  { name: "@spinjs/components/vue", badge: "adapter", description: "useSpinController for Vue programmatic control." },
   {
     name: "@spinjs/components/svelte",
     badge: "adapter",
-    description: "spinController action/store for Svelte.",
-  },
-  {
-    name: "@spinjs/components/controller",
-    badge: "adapter",
-    description: "spinController for vanilla DOM.",
+    description: "spinController action/store for Svelte programmatic control.",
   },
   {
     name: "@spinjs/components/runtime",
@@ -275,11 +265,6 @@ const COMPONENT_SUBPATHS: readonly PropEntry[] = [
     name: "@spinjs/components/compiler",
     badge: "compiler",
     description: "The .spin transform and tag helpers.",
-  },
-  {
-    name: "@spinjs/components/examples",
-    badge: "examples",
-    description: "Example sources and machine definitions.",
   },
 ];
 

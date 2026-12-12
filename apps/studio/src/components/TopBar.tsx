@@ -82,7 +82,31 @@ import CommandPalette from "./CommandPalette.tsx";
  */
 import { cx, em, mix, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
-import { button, panel, tooltip } from "spin/primitives";
+import { button, panel } from "spin/primitives";
+const hintChip = ui({
+  visibility: "hidden",
+  position: "absolute",
+  zIndex: tokens.z_index.dropdown,
+  textStyle: "caption",
+  backgroundColor: tokens.color.surface_raised,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  borderRadius: tokens.radius.sm,
+  paddingBlock: tokens.spacing[1],
+  paddingInline: tokens.spacing[2],
+  overflow: "hidden",
+  color: tokens.color.text,
+  width: "max-content",
+  maxWidth: rem(16),
+  insetInlineStart: 0,
+  top: "full",
+  states: {
+    groupHover: { visibility: "visible" },
+    groupFocus: { visibility: "visible" },
+    popoverOpen: { visibility: "visible" },
+  },
+});
 const BAR = ui({
   display: "flex",
   height: tokens.spacing[10],
@@ -443,9 +467,9 @@ export default function TopBar() {
                       aria-hidden="true"
                     />
                   </button>
-                  <tooltip
+                  <span
                     class={cx(
-                      tooltip(),
+                      hintChip,
                       ui({
                         insetInlineStart: "auto",
                         insetInlineEnd: 0,
@@ -459,7 +483,7 @@ export default function TopBar() {
                     )}
                   >
                     Re-read this theme from disk
-                  </tooltip>
+                  </span>
                 </span>
                 <span
                   class={ui({
@@ -497,9 +521,9 @@ export default function TopBar() {
                       aria-hidden="true"
                     />
                   </button>
-                  <tooltip
+                  <span
                     class={cx(
-                      tooltip(),
+                      hintChip,
                       ui({
                         insetInlineStart: "auto",
                         insetInlineEnd: 0,
@@ -513,7 +537,7 @@ export default function TopBar() {
                     )}
                   >
                     Drop the edits that have not been saved
-                  </tooltip>
+                  </span>
                 </span>
                 <span
                   class={ui({
@@ -555,9 +579,9 @@ export default function TopBar() {
                     aria-hidden="true"
                   />
                 </button>
-                <tooltip
+                <span
                   class={cx(
-                    tooltip(),
+                    hintChip,
                     ui({
                       insetInlineStart: "auto",
                       insetInlineEnd: 0,
@@ -571,7 +595,7 @@ export default function TopBar() {
                   )}
                 >
                   Undo
-                </tooltip>
+                </span>
               </span>
               <span
                 class={ui({
@@ -613,9 +637,9 @@ export default function TopBar() {
                     aria-hidden="true"
                   />
                 </button>
-                <tooltip
+                <span
                   class={cx(
-                    tooltip(),
+                    hintChip,
                     ui({
                       insetInlineStart: "auto",
                       insetInlineEnd: 0,
@@ -629,7 +653,7 @@ export default function TopBar() {
                   )}
                 >
                   Redo
-                </tooltip>
+                </span>
               </span>
               <span
                 class={ui({
@@ -670,9 +694,9 @@ export default function TopBar() {
                     aria-hidden="true"
                   />
                 </button>
-                <tooltip
+                <span
                   class={cx(
-                    tooltip(),
+                    hintChip,
                     ui({
                       insetInlineStart: "auto",
                       insetInlineEnd: 0,
@@ -690,7 +714,7 @@ export default function TopBar() {
                     : dirty()
                       ? "Save to disk"
                       : "Saved"}
-                </tooltip>
+                </span>
               </span>
             </div>
           </Show>

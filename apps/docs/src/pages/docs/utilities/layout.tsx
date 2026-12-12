@@ -38,9 +38,9 @@ const RESPONSIVE_SNIPPET = `<div class={ui({ marginInline: "auto", width: "full"
     <badge class={cx(badge({ tone: "info" }), ui({ display: { base: "inline-flex", md: "none" } }))}>Compact view</badge>
   </div>
   <div class={ui({ marginTop: tokens.spacing[3], display: "grid", gridTemplateColumns: { base: 1, sm: 2, lg: 3 }, gap: tokens.spacing[3] })}>
-    <card class={card().root}><card-header><card-title>us-east</card-title></card-header></card>
-    <card class={card().root}><card-header><card-title>eu-central</card-title></card-header></card>
-    <card class={card().root}><card-header><card-title>ap-northeast</card-title></card-header></card>
+    <article class={card().root}><div><h3>us-east</h3></div></article>
+    <article class={card().root}><div><h3>eu-central</h3></div></article>
+    <article class={card().root}><div><h3>ap-northeast</h3></div></article>
   </div>
 </div>`;
 
@@ -394,12 +394,12 @@ export default function StylingLayout(): JSX.Element {
                   </div>
                   <div class={gridClass()}>
                     {["us-east", "eu-central", "ap-northeast"].map((region) => (
-                      <card class={card().root}>
-                        <card-header>
-                          <card-title>{region}</card-title>
-                          <card-description>Active edge region</card-description>
-                        </card-header>
-                      </card>
+                      <article class={card().root}>
+                        <div>
+                          <h3>{region}</h3>
+                          <p>Active edge region</p>
+                        </div>
+                      </article>
                     ))}
                   </div>
                 </div>

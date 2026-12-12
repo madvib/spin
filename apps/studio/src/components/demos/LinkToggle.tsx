@@ -9,9 +9,33 @@ import { linkedFor, setLinked } from "../../lib/lockstep.ts";
  * the same ratio, because a scale is one decision rather than fourteen.
  * Unlinked, a step is wrong on its own and moves alone.
  */
-import { cx, ui } from "@spinjs/spinnaret/runtime";
+import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
-import { button, tooltip } from "spin/primitives";
+import { button } from "spin/primitives";
+const hintChip = ui({
+  visibility: "hidden",
+  position: "absolute",
+  zIndex: tokens.z_index.dropdown,
+  textStyle: "caption",
+  backgroundColor: tokens.color.surface_raised,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  borderRadius: tokens.radius.sm,
+  paddingBlock: tokens.spacing[1],
+  paddingInline: tokens.spacing[2],
+  overflow: "hidden",
+  color: tokens.color.text,
+  width: "max-content",
+  maxWidth: rem(16),
+  insetInlineStart: 0,
+  top: "full",
+  states: {
+    groupHover: { visibility: "visible" },
+    groupFocus: { visibility: "visible" },
+    popoverOpen: { visibility: "visible" },
+  },
+});
 export default function LinkToggle(props: { group: string; ratio?: string }) {
   const linked = () => linkedFor(props.group);
   return (
@@ -45,11 +69,11 @@ export default function LinkToggle(props: { group: string; ratio?: string }) {
           )}
         </Show>
       </button>
-      <tooltip class={cx(tooltip(), ui({ insetInlineEnd: 0, insetInlineStart: "auto", translate: "none" }))}>
+      <span class={cx(hintChip, ui({ insetInlineEnd: 0, insetInlineStart: "auto", translate: "none" }))}>
         {linked()
           ? "Linked: one step moves every step by the same ratio"
           : "Unlinked: each step moves alone"}
-      </tooltip>
+      </span>
     </span>
   );
 }

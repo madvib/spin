@@ -10,17 +10,17 @@ import { ch, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button } from "spin/primitives";
 
-const PALETTE_SUBTREE_MARKUP = `<card data-palette="terracotta" class={card().root}>
-  <card-header>
-    <card-title>Featured callout</card-title>
-    <card-description>
+const PALETTE_SUBTREE_MARKUP = `<article data-palette="terracotta" class={card().root}>
+  <div>
+    <h3>Featured callout</h3>
+    <p>
       Applies the terracotta palette while keeping the page's fonts, spacing, and corner radii.
-    </card-description>
-  </card-header>
-  <card-footer>
+    </p>
+  </div>
+  <div>
     <button type="button" class={button({ tone: "primary" })}>Explore collection</button>
-  </card-footer>
-</card>`;
+  </div>
+</article>`;
 
 export default function ThemesFacets(): JSX.Element {
   const oppositeMode = () => (mode() === "dark" ? "light" : "dark");

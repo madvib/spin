@@ -49,20 +49,22 @@ import { renderingsFor, themeIsServed, THEMES } from "./themes.ts";
  * ────────────────────────────────────────────────────────────────────────── */
 
 const SCREEN_MARKUP = `<div class="${ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4] })}">
-<card class="${card().root}">
-  <card-header class="${card().header}">
-    <card-title class="${card().title}">checkout-api</card-title>
-    <card-description class="${card().description}">12 instances across 3 regions</card-description>
-    <card-action class="${card().action}"><badge class="${badge({ tone: "success" })}">healthy</badge></card-action>
-  </card-header>
-  <card-content class="${card().content}">
+<article class="${card().root}">
+  <div class="${card().header}">
+    <div>
+      <h3 class="${card().title}">checkout-api</h3>
+      <p class="${card().description}">12 instances across 3 regions</p>
+    </div>
+    <div class="${card().action}"><badge class="${badge({ tone: "success" })}">healthy</badge></div>
+  </div>
+  <div class="${card().content}">
     <p class="${ui({ textStyle: "body" })}">Running v4.12.0 since 09:14 UTC.</p>
-  </card-content>
-  <card-footer class="${card().footer}">
+  </div>
+  <div class="${card().footer}">
     <button class="${button({})}">Deploy</button>
     <button class="${button({ tone: "ghost" })}">Roll back</button>
-  </card-footer>
-</card>
+  </div>
+</article>
 <form class="${ui({ display: "flex", flexDirection: "column", alignItems: "start", gap: tokens.spacing[2] })}">
   <label class="${ui({ textStyle: "label" })}"><input type="text" value="checkout-api" class="${field({})}" /><span>Service name</span></label>
   <label class="${ui({ textStyle: "label" })}"><input type="checkbox" checked class="${checkbox({})}"><span>Auto-drain traffic</span></label>
