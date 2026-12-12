@@ -1,5 +1,5 @@
 /**
- * Quickstart: from an existing Vite + React app to themed, verified UI.
+ * Quickstart: from any existing app — any framework, any bundler — to themed, verified UI.
  */
 import { A } from "@solidjs/router";
 import type { JSX } from "solid-js";
@@ -13,27 +13,18 @@ export default function Quickstart(): JSX.Element {
     <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
         title="Quickstart"
-        lede="Add Spin to a React app and build a form with an interactive select."
+        lede="Add Spin to any web app — any framework, any bundler — and build a form with an interactive select."
       />
 
       <Section id="install" title="1. Install and initialize">
         <p class={ui({ maxWidth: ch(65) })}>
-          You will need an existing Vite + React project on React 19 with TypeScript: the screens
-          below are TSX, and the element props and <code class={ui({ textStyle: "code" })}>onvalue-change</code> listener rely on
-          React 19 custom-element support. Starting from nothing? Scaffold that baseline first — see{" "}
-          <A href="https://vite.dev/guide/">Vite's getting-started guide</A>:
-        </p>
-        <div class={ui({ marginBlock: tokens.spacing[3] })}>
-          <Code
-            code={GETTING_STARTED_SNIPPETS.scaffold}
-            lang="bash"
-            title="Terminal — scaffold a React 19 + TypeScript baseline"
-          />
-        </div>
-        <p class={ui({ maxWidth: ch(65) })}>
-          Run the initializer at the root of an existing Vite + React project. It creates your first
-          brand folder with tokens, registers the brand, and adds the Vite plugin so theme CSS and
-          copied components compile.
+          Spin fits the project you already have: any framework — React, Vue, Svelte, Solid, or
+          none at all — and Vite, webpack, Rollup, rspack, Rolldown, esbuild, or Bun. Components
+          are web components and styles are classes, so nothing below is framework-specific.
+          Starting from nothing? Scaffold an app with your framework's CLI first, then run the
+          initializer at its root: it detects your bundler, wires the Spin plugin into its
+          config, creates your first brand folder with tokens, and registers the brand so theme
+          CSS and copied components compile.
         </p>
         <div
           class={ui({
@@ -72,22 +63,16 @@ export default function Quickstart(): JSX.Element {
         </p>
       </Section>
 
-      <Section id="screen" title="2. Build a native screen">
+      <Section id="screen" title="2. Build a screen — no framework required">
         <p class={ui({ maxWidth: ch(65) })}>
-          Import Spin's stylesheet in <code class={ui({ textStyle: "code" })}>src/main.tsx</code>, then add the form in{" "}
-          <code class={ui({ textStyle: "code" })}>src/App.tsx</code>. Spin styles the input and buttons; the <code class={ui({ textStyle: "code" })}>flex</code> and{" "}
-          <code class={ui({ textStyle: "code" })}>gap</code> classes arrange the layout.
+          One file, plain TypeScript: import Spin's stylesheet, then build the form with ordinary
+          elements. Spin styles the input and buttons through primitives; the <code class={ui({ textStyle: "code" })}>flex</code> and{" "}
+          <code class={ui({ textStyle: "code" })}>gap</code> classes arrange the layout. The same calls work unchanged inside
+          React, Vue, Svelte, or Solid — swap the <code class={ui({ textStyle: "code" })}>innerHTML</code> assignment for your
+          framework's rendering and keep everything else.
         </p>
-        <div
-          class={ui({
-            marginBlock: tokens.spacing[3],
-            display: "grid",
-            gap: tokens.spacing[3],
-            gridTemplateColumns: { sm: 2 },
-          })}
-        >
-          <Code code={GETTING_STARTED_SNIPPETS.reactEntry} lang="ts" title="src/main.tsx" />
-          <Code code={GETTING_STARTED_SNIPPETS.reactScreen} lang="ts" title="src/App.tsx" />
+        <div class={ui({ marginBlock: tokens.spacing[3] })}>
+          <Code code={GETTING_STARTED_SNIPPETS.vanillaScreen} lang="ts" title="src/main.ts" />
         </div>
         <p class={ui({ maxWidth: ch(65) })}>
           You should see a styled form with an order-name field and two buttons. The buttons do not
@@ -114,30 +99,24 @@ export default function Quickstart(): JSX.Element {
 
       <Section id="interact" title="4. Render it with real options and events">
         <p class={ui({ maxWidth: ch(65) })}>
-          Add the import to <code class={ui({ textStyle: "code" })}>src/main.tsx</code> before React renders, then replace{" "}
-          <code class={ui({ textStyle: "code" })}>src/App.tsx</code> with the updated form. Pass the options and selected value to the
-          select; it sends a <code class={ui({ textStyle: "code" })}>value-change</code> event when the selection changes. The event's{" "}
-          <code class={ui({ textStyle: "code" })}>detail.value</code> is a <code class={ui({ textStyle: "code" })}>string[]</code>:
+          Register the copied components next to the stylesheet, put the select in the page, and
+          pass its options and selected value as element properties. It sends a{" "}
+          <code class={ui({ textStyle: "code" })}>value-change</code> event when the selection changes; the event's{" "}
+          <code class={ui({ textStyle: "code" })}>detail.value</code> is a <code class={ui({ textStyle: "code" })}>string[]</code>. In a
+          framework, set the same properties and listen for the same event — React, Vue, Svelte,
+          and Solid all bind custom-element properties and events directly.
         </p>
-        <div
-          class={ui({
-            marginBlock: tokens.spacing[3],
-            display: "grid",
-            gap: tokens.spacing[3],
-            gridTemplateColumns: { sm: 2 },
-          })}
-        >
+        <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <Code
-            code={GETTING_STARTED_SNIPPETS.componentsEntry}
+            code={GETTING_STARTED_SNIPPETS.vanillaSelectScreen}
             lang="ts"
-            title="src/main.tsx — add this line"
+            title="src/main.ts"
           />
-          <Code code={GETTING_STARTED_SNIPPETS.selectScreen} lang="ts" title="src/App.tsx" />
         </div>
         <p class={ui({ maxWidth: ch(65) })}>
           Expect the same delivery form, now with a working fruit picker between the input and the
           buttons: opening the trigger shows Apple, Banana, and Cherry; picking one updates the{" "}
-          <code class={ui({ textStyle: "code" })}>Current pick</code> line through React state. Try Banana after Apple and watch the
+          <code class={ui({ textStyle: "code" })}>Current pick</code> line. Try Banana after Apple and watch the
           line follow. Keyboard interaction and ARIA relationships travel with the component. Most
           screens need no controller — reach for one only when surrounding code must call a command
           or read state outside the element (see{" "}

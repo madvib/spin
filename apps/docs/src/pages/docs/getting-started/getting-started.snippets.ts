@@ -4,13 +4,13 @@
 export const GETTING_STARTED_SNIPPETS = {
   install: `npm install -D @spinjs/dev\nnpm install @spinjs/components`,
   init: `npx spin init`,
-  projectTree: `vite.config.ts
-spin.ts
+  projectTree: `spin.ts
 spin/index.ts
 spin/manifest.gen.ts
 spin/<brand>/tokens.json
 spin/styles.css
-.mcp.json`,
+.mcp.json
+your bundler config — wired by spin init`,
   systemFlow: `Theme values: colors, fonts, spacing
   ↓
 CSS variables, utility classes, and styles for HTML elements
@@ -70,9 +70,69 @@ const row = Row({ align: "center", gap: tokens.spacing[4] });
 const split = Row({ align: "center", justify: "between", gap: tokens.spacing[4] });`,
   copyComponent: `npx spin component copy combobox basic`,
   initAcme: `npx spin init --prefix acme`,
-  scaffold: `npm create vite@latest fruit-run -- --template react-ts
-cd fruit-run
-npm install`,
+  vanillaScreen: `import "spin/styles.css";
+import { ui } from "@spinjs/spinnaret/runtime";
+import { tokens } from "spin/tokens";
+import { button } from "spin/primitives";
+
+document.querySelector("#app")!.innerHTML = \`
+  <main class="\${ui({ marginInline: "auto", display: "flex", maxWidth: tokens.breakpoint.xl, flexDirection: "column", gap: tokens.spacing[6], padding: tokens.spacing[8] })}">
+    <div class="\${ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}">
+      <h1>Order fruit delivery</h1>
+      <p class="\${ui({ color: tokens.color.text_muted })}">
+        Name the order, then add it to the weekly run.
+      </p>
+    </div>
+    <label class="\${ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}">
+      Order name
+      <input value="Weekly fruit box" />
+    </label>
+    <div class="\${ui({ display: "flex", justifyContent: "end", gap: tokens.spacing[3] })}">
+      <button type="button" class="\${button({ tone: "secondary" })}">Save draft</button>
+      <button type="button" class="\${button({ tone: "primary" })}">Add to run</button>
+    </div>
+  </main>\`;`,
+  vanillaSelectScreen: `import "spin/styles.css";
+import "spin/components";
+import { ui } from "@spinjs/spinnaret/runtime";
+import { tokens } from "spin/tokens";
+import { button } from "spin/primitives";
+
+const fruits = [
+  { value: "apple", label: "Apple" },
+  { value: "banana", label: "Banana" },
+  { value: "cherry", label: "Cherry" },
+];
+
+document.querySelector("#app")!.innerHTML = \`
+  <main class="\${ui({ marginInline: "auto", display: "flex", maxWidth: tokens.breakpoint.xl, flexDirection: "column", gap: tokens.spacing[6], padding: tokens.spacing[8] })}">
+    <div class="\${ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}">
+      <h1>Order fruit delivery</h1>
+      <p class="\${ui({ color: tokens.color.text_muted })}" id="pick">
+        Current pick: Apple.
+      </p>
+    </div>
+    <label class="\${ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}">
+      Order name
+      <input value="Weekly fruit box" />
+    </label>
+    <acme-select-basic id="fruit"></acme-select-basic>
+    <div class="\${ui({ display: "flex", justifyContent: "end", gap: tokens.spacing[3] })}">
+      <button type="button" class="\${button({ tone: "secondary" })}">Save draft</button>
+      <button type="button" class="\${button({ tone: "primary" })}">Add to run</button>
+    </div>
+  </main>\`;
+
+// Components take their props as element properties.
+const select = document.querySelector("#fruit")!;
+Object.assign(select, { items: fruits, value: ["apple"] });
+select.addEventListener("value-change", (event) => {
+  const { value } = (event as CustomEvent<{ value: string[] }>).detail;
+  const current = fruits.find((fruit) => fruit.value === value[0]);
+  document.querySelector("#pick")!.textContent = current
+    ? \`Current pick: \${current.label}.\`
+    : "Nothing picked yet.";
+});`,
   componentsEntry: `import "spin/components";`,
   selectCopy: `npx spin component copy select basic`,
   selectScreen: `import { useState } from "react";
