@@ -30,6 +30,10 @@
     "./icons": {
       "default": "./src/icons.ts",
       "types": "./src/icons.ts"
+    },
+    "./node-parser": {
+      "default": "./src/node-parser.ts",
+      "types": "./src/node-parser.ts"
     }
   },
   "scripts": {

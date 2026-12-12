@@ -10,6 +10,7 @@ export {
   primitiveBindings,
 } from "./usage.ts";
 export type { CallResolution, CallSite, CallValue, FileLocals, MixValue, Oxc, ParsedSource, ScannedFile, Scope } from "./usage.ts";
+export { setParseSync, type ParseSyncImpl } from "./usage.ts";
 export { LAYER_ORDER, compileProject, createProjectCache, parseDefinitions, toStyleValue } from "./project.ts";
 export type { ParsedDef } from "./project.ts";
 export { loadTheme } from "./theme.ts";

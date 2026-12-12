@@ -1,6 +1,9 @@
 import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
 import { compileProject, createProjectCache } from "../src/project.ts";
+import { installNativeOxcParser } from "../src/node-parser.ts";
+
+installNativeOxcParser();
 import { ui as runUi } from "../src/utilities.ts";
 import { minimalLanguage } from "@spinjs/theme";
 

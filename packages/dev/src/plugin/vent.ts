@@ -13,7 +13,7 @@ import {
 } from "@spinjs/server/project";
 import type { ThemeDocument } from "@spinjs/theme";
 import { compileRecipesSheet, throwOrReportRecipes } from "./recipes-sheet.ts";
-import { createProjectCache } from "@spinjs/spinnaret";
+import { createProjectCache, setParseSync, type ParseSyncImpl } from "@spinjs/spinnaret";
 
 /** The virtual stylesheet id, shared with the node stage. */
 const VIRTUAL_ID = "/__uno.css";
@@ -39,6 +39,12 @@ export interface SpinVentOptions {
   readonly content?: ContentOptions;
   /** Fail the build on classes the theme cannot produce. */
   readonly strictClasses?: boolean;
+  /**
+   * The oxc parser for usage proofing: pass the wasm build's `parseSync`
+   * in browser realms. Absent: whatever parser the host already installed
+   * (Node entries install the native build).
+   */
+  readonly parseSync?: ParseSyncImpl;
 }
 
 /**
@@ -71,6 +77,7 @@ export function spinVent(options: SpinVentOptions): SpinVentPlugin {
   const recipesCache = createProjectCache();
   /** The sheet for this snapshot: the node stage's generate, map-backed. */
   async function generate(): Promise<string> {
+    if (options.parseSync !== undefined) setParseSync(options.parseSync);
     const themes = options.themes;
     const content = options.content ?? {};
     const contentFiles = scanFileMap(options.files, {

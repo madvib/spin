@@ -1,4 +1,7 @@
 import { test } from "bun:test";
+import { installNativeOxcParser } from "../src/node-parser.ts";
+
+installNativeOxcParser();
 import assert, { deepStrictEqual } from "node:assert/strict";
 import {
   callSites,

@@ -18,6 +18,9 @@ import { createSpinClient, type SpinClient } from "./client.ts";
 import { setProjectRoot } from "@spinjs/server/procedures";
 import { OVERLAY_SCRIPT } from "@spinjs/server";
 import { themeRouter } from "@spinjs/theme";
+import { installNativeOxcParser } from "@spinjs/spinnaret/node-parser";
+
+installNativeOxcParser();
 import { presetRouter } from "./preset-contract.ts";
 import { overlayRouter } from "@spinjs/server/procedures";
 import { projectRouter } from "@spinjs/server/procedures";

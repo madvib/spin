@@ -35,6 +35,9 @@ import {
 import { DEFAULT_SEMANTIC_OPTIONS } from "@spinjs/diagnostics";
 import { nearestSuggestion, suggestFor } from "@spinjs/build";
 import { parseSync } from "oxc-parser";
+import { installNativeOxcParser } from "@spinjs/spinnaret/node-parser";
+
+installNativeOxcParser();
 import {
   accessorMap,
   designLanguages,

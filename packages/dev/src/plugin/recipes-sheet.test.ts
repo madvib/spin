@@ -3,6 +3,9 @@ import assert, { deepStrictEqual } from "node:assert/strict";
 import { designLanguages } from "@spinjs/theme";
 import { compileRecipesSheet, spinToJs, throwOrReportRecipes } from "./recipes-sheet.ts";
 import { createProjectCache } from "@spinjs/spinnaret";
+import { installNativeOxcParser } from "@spinjs/spinnaret/node-parser";
+
+installNativeOxcParser();
 
 const themes = { minimal: designLanguages.minimal };
 

@@ -1,7 +1,9 @@
 import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
 import { parseSync } from "oxc-parser";
-import { readValue, type Oxc } from "../src/usage.ts";
+import { readValue, setParseSync, type Oxc } from "../src/usage.ts";
+
+setParseSync(parseSync);
 import {
   compileUtilities,
   escapeClassName,

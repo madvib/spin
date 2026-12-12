@@ -1,8 +1,30 @@
 // Usage proof: primitive + pattern call sites parsed with oxc. Dynamic
 // arguments are dropped (reported by the caller), dynamic values marked per
 // key — never guessed.
-import { parseSync } from "oxc-parser";
 import { isValueObject } from "./values.ts";
+
+/**
+ * The oxc parser, injected by the host entry: native `oxc-parser` in Node,
+ * the wasm build in browser realms (vent). This module stays free of the
+ * native binding so browser module graphs never load it.
+ */
+export type ParseSyncImpl = (filename: string, source: string) => unknown;
+
+let parseImpl: ParseSyncImpl | undefined;
+
+/** Install the parser every parse in this process runs through. */
+export function setParseSync(impl: ParseSyncImpl): void {
+  parseImpl = impl;
+}
+
+function parse(filename: string, source: string): Oxc {
+  if (parseImpl === undefined) {
+    throw new Error(
+      "spin: no oxc parser installed. Node entries call installNativeOxcParser() (@spinjs/spinnaret/node-parser); browser hosts pass a wasm parseSync via setParseSync().",
+    );
+  }
+  return parseImpl(filename, source) as Oxc;
+}
 
 export type CallValue =
   | string
@@ -568,7 +590,7 @@ export interface ParsedSource {
 
 /** Parse once: every scan of a file shares this, so cost is files, not scans. */
 export function parseSource(source: string, filename = "source.ts"): ParsedSource {
-  return { ast: parseSync(filename, source) as unknown as Oxc, source, filename };
+  return { ast: parse(filename, source), source, filename };
 }
 
 /** Top-level const initializers in a file, for identifier resolution. */
@@ -620,7 +642,7 @@ export interface CallResolution {
 /** `const X = definePrimitive("y", …)` pairs in a file: export binding -> primitive name. */
 export function primitiveBindings(source: string, filename = "bindings.ts"): Map<string, string> {
   const out = new Map<string, string>();
-  const ast = parseSync(filename, source) as unknown as Oxc;
+  const ast = parse(filename, source);
   const program = ast.program as Oxc;
   for (const statement of program.body as Oxc[]) {
     const inner =

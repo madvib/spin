@@ -1,8 +1,11 @@
 import { createUnplugin, type UnpluginOptions } from "unplugin";
 import { createRequire } from "node:module";
 import { spinComponentsStage } from "@spinjs/build";
+import { installNativeOxcParser } from "@spinjs/spinnaret/node-parser";
 import { spinStylesheetStage } from "./stylesheet-stage.ts";
 import type { SpinPluginOptions } from "./project-sources.ts";
+
+installNativeOxcParser();
 
 /**
  * The single plugin a spin app wires: `spin.vite()`.

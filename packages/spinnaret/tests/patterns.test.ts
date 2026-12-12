@@ -4,6 +4,9 @@ import { Box, Grid, Row, Stack, compilePattern, resolveProps } from "../src/patt
 import { tokens } from "@spinjs/theme/tokens";
 import { pct } from "../src/values.ts";
 import { callSites } from "../src/usage.ts";
+import { installNativeOxcParser } from "../src/node-parser.ts";
+
+installNativeOxcParser();
 
 test("stack props compile to flex declarations", () => {
   const out = compilePattern({ direction: "column", gap: tokens.spacing[4] }, ["sm"]);
