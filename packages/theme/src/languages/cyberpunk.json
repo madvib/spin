@@ -52,26 +52,26 @@
       }
     },
     "neutral": {
-      "50": {
-        "$value": "#eceeff",
+    "50": {
+      "$value": "#f0f0fa",
         "$modes": {
           "dark": "#0a0a16"
         }
       },
-      "100": {
-        "$value": "#dcdcf8",
+    "100": {
+      "$value": "#e3e3f2",
         "$modes": {
           "dark": "#101024"
         }
       },
-      "200": {
-        "$value": "#c2c2e8",
+    "200": {
+      "$value": "#cdcdf0",
         "$modes": {
           "dark": "#171736"
         }
       },
-      "300": {
-        "$value": "#a3a3cf",
+    "300": {
+      "$value": "#aeaedb",
         "$modes": {
           "dark": "#23234a"
         }
@@ -195,16 +195,16 @@
       }
     },
     "focus-ring": {
-      "$value": "#1c62c2",
+      "$value": "#c2185b",
       "$modes": {
-        "dark": "#8db9fa"
+        "dark": "#05d9e8"
       }
     },
     "link": {
-      "$value": "#1c62c2",
+      "$value": "#c2185b",
       "$description": "Links read against body text, so they follow the primary.",
       "$modes": {
-        "dark": "#8db9fa"
+        "dark": "#ff2a6d"
       }
     },
     "on-secondary": {
