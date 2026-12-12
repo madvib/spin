@@ -12,7 +12,7 @@ import { spin } from "@spinjs/dev";
 
 const repo = resolve(import.meta.dir, "../../../..");
 
-test("a handed-off controller drives only its instance, and declared props route after mount", async () => {
+test("element commands drive only their instance, and declared props route after mount", async () => {
   const root = await mkdtemp(join(tmpdir(), "spin-value-controller-"));
   let server: Bun.Server<unknown> | undefined;
   let browser: Browser | undefined;
@@ -38,9 +38,7 @@ test("a handed-off controller drives only its instance, and declared props route
     await mkdir(join(root, "spin/components/select"), { recursive: true });
     await writeFile(
       join(root, "spin/components/select/basic.spin"),
-      source
-        .replace('from "../select.presentation.ts"', 'from "@spinjs/components"')
-        .replace("const s = select({", "export const s = select({"),
+      source.replace('from "../select.presentation.ts"', 'from "@spinjs/components"'),
     );
     await writeFile(
       join(root, "spin/components/rows-select.spin"),
@@ -49,7 +47,7 @@ import { select } from "@spinjs/components";
 interface Row { value: string; label: string }
 interface Props { rows: Row[] }
 const props = props<Props>({ rows: [{ value: "apple", label: "Apple" }] });
-export const s = select({ get items() { return props.rows; } });
+const s = select({ get items() { return props.rows; } });
 </script>
 <div {...s.Root()}>
   <button {...s.Trigger()}>{s.valueAsString}</button>
@@ -63,7 +61,7 @@ export const s = select({ get items() { return props.rows; } });
       join(root, "src/main.ts"),
       `import "spin/styles.css";
 import "spin/components";
-import type { ControllerFor, SpinElementCommands, SpinElementProps } from "@spinjs/components/runtime";
+import type { SpinElementCommands, SpinElementProps } from "@spinjs/components/runtime";
 import { select } from "@spinjs/components";
 
 const good: SpinElementProps<typeof select> = { items: [], disabled: false };
@@ -72,27 +70,19 @@ void good;
 const bad: SpinElementProps<typeof select> = { order: [] };
 void bad;
 
-type SelectController = ControllerFor<typeof select>;
-const controllers = new Map<string, SelectController | undefined>();
-const retained = new Map<string, SelectController>();
-const released = new Set<string>();
 const details: string[] = [];
+const lastValues = new Map<string, readonly string[]>();
 function wire(id: string): HTMLElement {
   const el = document.getElementById(id)!;
-  (el as unknown as { receiveControllers: (value: Readonly<{ s: SelectController }> | undefined) => void })
-    .receiveControllers = (value) => {
-    if (value !== undefined) {
-      controllers.set(id, value.s);
-      retained.set(id, value.s);
-    } else {
-      controllers.set(id, undefined);
-      released.add(id);
-    }
-  };
   el.addEventListener("value-change", (event) => {
-    details.push(id + ":" + (event as CustomEvent<{ value: readonly string[] }>).detail.value.join(","));
+    const value = (event as CustomEvent<{ value: readonly string[] }>).detail.value;
+    lastValues.set(id, value);
+    details.push(id + ":" + value.join(","));
   });
   return el;
+}
+function commands(el: HTMLElement): SpinElementCommands<typeof select> {
+  return el as unknown as SpinElementCommands<typeof select>;
 }
 const first = wire("first");
 const second = wire("second");
@@ -109,47 +99,27 @@ function on(id: string, run: () => void): void {
 function show(id: string, text: string): void {
   document.getElementById(id)!.textContent = text;
 }
-on("set-second", () => controllers.get("second")?.commands.setValue(["apple"]));
+on("set-second", () => commands(second).setValue(["apple"]));
 on("set-second-method", () => {
   (second as unknown as SpinElementCommands<typeof select>).setValue(["date"]);
 });
-on("read-second", () => show("out-second", controllers.get("second")?.state.value().join(",") ?? "none"));
-on("mutate-second", () => {
-  const rows = controllers.get("second")!.state.selectedItems();
-  try {
-    (rows[0] as { label: string }).label = "HACKED";
-    show("out-mutate", "mutated");
-  } catch {
-    show("out-mutate", "threw");
-  }
-  show("out-label", controllers.get("second")!.state.selectedItems()[0]?.label ?? "none");
-});
+on("read-second", () => show("out-second", lastValues.get("second")?.join(",") ?? "none"));
 on("add-cantaloupe", () => {
   (first as unknown as { items: typeof fruit }).items = [...fruit, { value: "cantaloupe", label: "Cantaloupe" }];
 });
 on("move-first", () => {
   document.getElementById("dock")!.appendChild(first);
-  controllers.get("first")?.commands.setValue(["date"]);
+  commands(first).setValue(["date"]);
 });
 on("add-row", () => {
   (rowsEl as unknown as { rows: { value: string; label: string }[] }).rows = [
     { value: "pear", label: "Pear" },
   ];
 });
-on("release-second", () => second.remove());
-on("use-released", () => {
-  try {
-    retained.get("second")?.commands.setValue(["banana"]);
-    show("out-released", "no-throw");
-  } catch (error) {
-    show("out-released", (error as Error).message);
-  }
-});
 const registry = window as unknown as {
-  __state: { released(): string[]; details(): string[] };
+  __state: { details(): string[] };
 };
 registry.__state = {
-  released: () => [...released],
   details: () => [...details],
 };
 `,
@@ -165,12 +135,9 @@ registry.__state = {
 <button id="set-second">Select apple on second</button>
 <button id="set-second-method">Select date on second via method</button>
 <button id="read-second">Read second</button><output id="out-second"></output>
-<button id="mutate-second">Mutate second row</button><output id="out-mutate"></output><output id="out-label"></output>
 <button id="add-cantaloupe">Add cantaloupe</button>
 <button id="move-first">Move first</button>
 <button id="add-row">Add pear row</button>
-<button id="release-second">Release second</button>
-<button id="use-released">Use released handle</button><output id="out-released"></output>
 <script type="module" src="/src/main.ts"></script></body></html>`,
     );
     await build({ root, configFile: false, logLevel: "silent", plugins: [spin.vite()] });
@@ -225,10 +192,6 @@ registry.__state = {
     assert.match(await secondTrigger.innerText(), /Date/);
     assert.match(await firstTrigger.innerText(), /Banana/);
 
-    await page.getByRole("button", { name: "Mutate second row" }).click();
-    assert.equal(await page.locator("#out-mutate").textContent(), "threw");
-    assert.equal(await page.locator("#out-label").textContent(), "Date");
-
     await page.getByRole("button", { name: "Add cantaloupe" }).click();
     await firstTrigger.click();
     await firstEl.getByRole("option", { name: "Cantaloupe" }).click();
@@ -261,15 +224,6 @@ registry.__state = {
     await page.locator("#rows").getByRole("option", { name: "Pear" }).waitFor({ state: "visible" });
     await page.keyboard.press("Escape");
 
-    await page.getByRole("button", { name: "Release second" }).click();
-    await page.waitForFunction(
-      () =>
-        (window as unknown as { __state: { released(): string[] } }).__state.released().includes(
-          "second",
-        ),
-    );
-    await page.getByRole("button", { name: "Use released handle" }).click();
-    assert.match(await page.locator("#out-released").textContent() ?? "", /disposed/);
   } finally {
     await browser?.close();
     server?.stop();

@@ -8,7 +8,6 @@ import {
   type CustomEventsOf,
   type DeepReadonly,
   dataAttr,
-  type MachineController,
   type ReaderValue,
   type StateOf,
 } from "./define.ts";
@@ -156,34 +155,6 @@ function applyContract(
   return { moved, events };
 }
 
-/** Props handed to machine-controller readers: no view, so no host bag. */
-const EMPTY_PROPS: Record<string, unknown> = Object.freeze({});
-
-function isPlainRecord(value: object): boolean {
-  const proto = Object.getPrototypeOf(value);
-  return proto === Object.prototype || proto === null;
-}
-
-/** A detached, frozen copy of plain data; native payloads pass through. */
-function snapshotValue(value: unknown, seen = new Map<object, unknown>()): unknown {
-  if (value === null || typeof value !== "object") return value;
-  const prior = seen.get(value);
-  if (prior !== undefined) return prior;
-  if (Array.isArray(value)) {
-    const copy: unknown[] = [];
-    seen.set(value, copy);
-    for (const item of value) copy.push(snapshotValue(item, seen));
-    return Object.freeze(copy);
-  }
-  if (!isPlainRecord(value)) return value;
-  const copy: Record<string, unknown> = {};
-  seen.set(value, copy);
-  for (const [key, item] of Object.entries(value)) copy[key] = snapshotValue(item, seen);
-  return Object.freeze(copy);
-}
-
-const DISPOSED_MESSAGE = "[spin] machine instance disposed";
-
 const sameWatch = (a: readonly unknown[], b: readonly unknown[]): boolean =>
   a.length === b.length && a.every((value, index) => value === b[index]);
 
@@ -191,7 +162,6 @@ export type DefinedComponent<
   Api extends object,
   A = unknown,
   Events extends Record<string, CustomEvent> = Record<string, CustomEvent>,
-  Controller extends MachineController = MachineController,
   ElementCommands extends object = Record<string, (...args: never[]) => unknown>,
   ElementProps extends object = Record<string, never>,
 > = ((args?: A) => Api) &
@@ -208,7 +178,7 @@ export type DefinedComponent<
       props: () => Record<string, unknown>,
       root: () => Element,
       id: string,
-    ) => { readonly api: Api; readonly controller: Controller; dispose(): void };
+    ) => { readonly api: Api; dispose(): void };
     readonly manifest: {
       readonly parts: readonly string[];
       readonly slots: readonly string[];
@@ -228,38 +198,14 @@ type ReadersOf<D> = D extends { readonly readers?: infer R } ? NonNullable<R> : 
 
 type CommandsOf<D> = D extends { readonly commands?: infer C } ? NonNullable<C> : Record<string, never>;
 
-/** The controller a def's bridge hands out: event sends and machine reads only. */
-export type MachineControllerFor<D> = {
-  readonly state: {
-    readonly [
-      K in keyof ReadersOf<D> & string as ReadersOf<D>[K] extends { readonly view?: true }
-        ? never
-        : K
-    ]: () => DeepReadonly<ReaderValue<ReadersOf<D>[K]>>;
-  } & (ReadersOf<D> extends { readonly state: unknown }
-    ? Record<string, never>
-    : { readonly state: () => StateOf<D> });
-  readonly commands: {
-    readonly [
-      K in keyof CommandsOf<D> & string as CommandsOf<D>[K] extends {
-        readonly view: (...args: never[]) => unknown;
-      } ? never
-      : K
-    ]: CommandFn<CommandsOf<D>[K]>;
-  };
-};
-
 /** Every command a def installs on its element as a method. */
 export type ElementCommandsOf<D> = {
   readonly [K in keyof CommandsOf<D> & string]: CommandFn<CommandsOf<D>[K]>;
 };
 
-/** The machine controller type for a defined component. */
-export type ControllerFor<D> = D extends DefinedComponent<any, any, any, infer C, any, any> ? C : never;
-
 /** The props a defined component's element accepts: its declared inputs, typed by its factory args. */
 export type SpinElementProps<D> =
-  D extends DefinedComponent<any, infer A, any, any, any, infer EP>
+  D extends DefinedComponent<any, infer A, any, any, infer EP>
     ? { [K in keyof EP]?: K extends keyof A ? A[K] : unknown }
     : {};
 
@@ -275,7 +221,7 @@ export type SpinElementEvents<D> =
 
 /** The view commands a defined component's element installs; native defs install all theirs. */
 export type SpinElementCommands<D> =
-  D extends DefinedComponent<any, any, any, any, infer VC>
+  D extends DefinedComponent<any, any, any, infer VC>
     ? VC
     : D extends { attach(el: Element): infer Api extends object }
       ? {
@@ -294,7 +240,7 @@ export type SpinElementCommands<D> =
 export function defineComponent<const D extends ComponentDef<any, any, any, any, any, any, any>>(
   def: D,
 ): D extends ComponentDef<infer _C, infer _E, infer _P, infer A, infer _S, any, any>
-  ? DefinedComponent<ApiOf<D>, A, CustomEventsOf<D>, MachineControllerFor<D>, ElementCommandsOf<D>, ElementPropsOf<D>>
+  ? DefinedComponent<ApiOf<D>, A, CustomEventsOf<D>, ElementCommandsOf<D>, ElementPropsOf<D>>
   : never;
 export function defineComponent<
   C extends object,
@@ -320,7 +266,7 @@ export function defineComponent(
       throw new Error("[spin] bridge needs a root element");
     },
     id: string,
-  ): { readonly api: object; readonly controller: MachineController; dispose(): void } => {
+  ): { readonly api: object; dispose(): void } => {
     if (def.machine === undefined) {
       throw new Error(`[spin] ${def.name} has no machine`);
     }
@@ -484,41 +430,6 @@ export function defineComponent(
     };
 
     let disposed = false;
-    let controllerCache: MachineController | undefined;
-    const buildController = (): MachineController => {
-      const assertLive = (): void => {
-        if (disposed) throw new Error(DISPOSED_MESSAGE);
-      };
-      const state: Record<string, () => unknown> = {};
-      for (const [name, reader] of Object.entries(def.readers ?? {})) {
-        if (reader.view === true) continue;
-        state[name] = () => {
-          assertLive();
-          const svc = ensureService();
-          return snapshotValue(reader.read(svc.state.context, svc.state.value, EMPTY_PROPS, undefined));
-        };
-      }
-      if (def.readers?.["state"] === undefined) {
-        state["state"] = () => {
-          assertLive();
-          return ensureService().state.value;
-        };
-      }
-      const commands: Record<string, (...args: never[]) => unknown> = {};
-      for (const [name, command] of Object.entries(def.commands)) {
-        if (command.event === undefined) continue;
-        const toEvent = command.event;
-        commands[name] = (...args: readonly unknown[]) => {
-          assertLive();
-          dispatch(
-            toEvent(args, ensureService().state.context, resolveId) as {
-              type: string;
-            } & Record<string, unknown>,
-          );
-        };
-      }
-      return Object.freeze({ state: Object.freeze(state), commands: Object.freeze(commands) });
-    };
 
     let api: Record<string, unknown> | undefined;
     let mounted = false;
@@ -796,11 +707,7 @@ export function defineComponent(
         owner.dispose();
       },
     };
-    Object.defineProperty(bridge, "controller", {
-      enumerable: true,
-      get: () => (controllerCache ??= buildController()),
-    });
-    return bridge as { readonly api: object; readonly controller: MachineController; dispose(): void };
+    return bridge as { readonly api: object; dispose(): void };
   };
 
   const events: Record<string, { on: string; detail: (change: unknown) => unknown }> = {};

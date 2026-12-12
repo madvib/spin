@@ -359,31 +359,6 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
       targets: [source.apiIndex],
     },
     {
-      find: "@spinjs/components/controller",
-      replacement: join(source.componentsSrc, "controller.ts"),
-      targets: [source.componentsIndex],
-    },
-    {
-      find: "@spinjs/components/solid",
-      replacement: join(source.componentsSrc, "solid/solid.ts"),
-      targets: [source.componentsIndex],
-    },
-    {
-      find: "@spinjs/components/react",
-      replacement: join(source.componentsSrc, "react/react.ts"),
-      targets: [source.componentsIndex],
-    },
-    {
-      find: "@spinjs/components/vue",
-      replacement: join(source.componentsSrc, "vue/vue.ts"),
-      targets: [source.componentsIndex],
-    },
-    {
-      find: "@spinjs/components/svelte",
-      replacement: join(source.componentsSrc, "svelte/svelte.ts"),
-      targets: [source.componentsIndex],
-    },
-    {
       find: /^@spinjs\/components\/(.+)$/,
       replacement: `${source.componentsSrc}/$1`,
       targets: [source.componentsIndex],

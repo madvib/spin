@@ -252,20 +252,6 @@ export function renderComponentsDts(
   }
   const typeofOf = (binding: ComponentDtsBinding): string =>
     `typeof import(${JSON.stringify(binding.importSource)}).${binding.importedName}`;
-  const controllersOf = (tag: string, propPrefixed = false): string => {
-    const named = (byTag.get(tag) ?? []).filter((binding) => binding.controllerName !== undefined);
-    if (named.length === 0) return "";
-    const entries = named
-      .map(
-        (binding) =>
-          `${JSON.stringify(binding.controllerName!)}: ControllerFor<${typeofOf(binding)}>`,
-      )
-      .join(", ");
-    const receiver = `((value: Readonly<{ ${entries} }> | undefined) => void)`;
-    return propPrefixed
-      ? ` & { readonly receiveControllers?: ${receiver}; readonly "prop:receiveControllers"?: ${receiver}; }`
-      : ` & { readonly receiveControllers?: ${receiver}; }`;
-  };
   const sfcNamespace = (tag: string): string =>
     `SpinSfcProps_${tag.replace(/[^A-Za-z0-9]/g, "_")}`;
   const isTyped = (tag: string): boolean =>
@@ -336,42 +322,42 @@ export function renderComponentsDts(
     .map((tag) =>
       !isTyped(tag)
         ? `    "${tag}": HTMLElement & SpinProjectComponentAttributes;`
-        : `    "${tag}": HTMLElement & ${propsOf(tag)} & ${commandsOf(tag)}${controllersOf(tag)};`,
+        : `    "${tag}": HTMLElement & ${propsOf(tag)} & ${commandsOf(tag)};`,
     )
     .join("\n");
   const reactEntries = allTags
     .map((tag) =>
       !isTyped(tag)
         ? `      "${tag}": SpinProjectComponentAttributes;`
-        : `      "${tag}": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElementTagNameMap["${tag}"]>, HTMLElementTagNameMap["${tag}"]> & ${propsOf(tag)} & { [K in keyof (${eventsOf(tag)}) as \`on\${K & string}\`]?: (event: (${eventsOf(tag)})[K]) => void }${controllersOf(tag)};`,
+        : `      "${tag}": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElementTagNameMap["${tag}"]>, HTMLElementTagNameMap["${tag}"]> & ${propsOf(tag)} & { [K in keyof (${eventsOf(tag)}) as \`on\${K & string}\`]?: (event: (${eventsOf(tag)})[K]) => void };`,
     )
     .join("\n");
   const solidEntries = allTags
     .map((tag) =>
       !isTyped(tag)
         ? `      "${tag}": SpinProjectComponentAttributes;`
-        : `      "${tag}": Omit<JSX.HTMLAttributes<HTMLElementTagNameMap["${tag}"]>, \`on:\${keyof (${eventsOf(tag)}) & string}\`> & ${propsOf(tag)} & { [K in keyof (${propsOf(tag)}) as \`prop:\${K & string}\`]?: (${propsOf(tag)})[K] } & { [K in keyof (${eventsOf(tag)}) as \`on:\${K & string}\`]?: (event: (${eventsOf(tag)})[K] & { currentTarget: HTMLElementTagNameMap["${tag}"]; target: Element }) => void }${controllersOf(tag, true)};`,
+        : `      "${tag}": Omit<JSX.HTMLAttributes<HTMLElementTagNameMap["${tag}"]>, \`on:\${keyof (${eventsOf(tag)}) & string}\`> & ${propsOf(tag)} & { [K in keyof (${propsOf(tag)}) as \`prop:\${K & string}\`]?: (${propsOf(tag)})[K] } & { [K in keyof (${eventsOf(tag)}) as \`on:\${K & string}\`]?: (event: (${eventsOf(tag)})[K] & { currentTarget: HTMLElementTagNameMap["${tag}"]; target: Element }) => void };`,
     )
     .join("\n");
   const solid2Entries = allTags
     .map((tag) =>
       !isTyped(tag)
         ? `      "${tag}": SpinProjectComponentAttributes;`
-        : `      "${tag}": Omit<JSX.HTMLAttributes<HTMLElementTagNameMap["${tag}"]>, \`on:\${keyof (${eventsOf(tag)}) & string}\` | \`on\${Capitalize<keyof (${eventsOf(tag)}) & string>}\`> & ${propsOf(tag)} & { [K in keyof (${propsOf(tag)}) as \`prop:\${K & string}\`]?: (${propsOf(tag)})[K] } & { [K in keyof (${eventsOf(tag)}) as \`on\${Capitalize<K & string>}\`]?: (event: (${eventsOf(tag)})[K] & { currentTarget: HTMLElementTagNameMap["${tag}"]; target: Element }) => void } & { [K in keyof (${eventsOf(tag)}) as \`on:\${K & string}\`]?: (event: (${eventsOf(tag)})[K] & { currentTarget: HTMLElementTagNameMap["${tag}"]; target: Element }) => void }${controllersOf(tag, true)};`,
+        : `      "${tag}": Omit<JSX.HTMLAttributes<HTMLElementTagNameMap["${tag}"]>, \`on:\${keyof (${eventsOf(tag)}) & string}\` | \`on\${Capitalize<keyof (${eventsOf(tag)}) & string>}\`> & ${propsOf(tag)} & { [K in keyof (${propsOf(tag)}) as \`prop:\${K & string}\`]?: (${propsOf(tag)})[K] } & { [K in keyof (${eventsOf(tag)}) as \`on\${Capitalize<K & string>}\`]?: (event: (${eventsOf(tag)})[K] & { currentTarget: HTMLElementTagNameMap["${tag}"]; target: Element }) => void } & { [K in keyof (${eventsOf(tag)}) as \`on:\${K & string}\`]?: (event: (${eventsOf(tag)})[K] & { currentTarget: HTMLElementTagNameMap["${tag}"]; target: Element }) => void };`,
     )
     .join("\n");
   const vueEntries = allTags
     .map((tag) =>
       !isTyped(tag)
         ? `    "${tag}": SpinProjectComponentAttributes;`
-        : `    "${tag}": import("vue").DefineComponent<${propsOf(tag)} & { [K in keyof (${eventsOf(tag)}) as \`on\${Capitalize<K & string>}\` | \`on\${K & string}\`]?: (event: (${eventsOf(tag)})[K]) => void }${controllersOf(tag)}>;`,
+        : `    "${tag}": import("vue").DefineComponent<${propsOf(tag)} & { [K in keyof (${eventsOf(tag)}) as \`on\${Capitalize<K & string>}\` | \`on\${K & string}\`]?: (event: (${eventsOf(tag)})[K]) => void }>;`,
     )
     .join("\n");
   const svelteEntries = allTags
     .map((tag) =>
       !isTyped(tag)
         ? `    "${tag}": SpinProjectComponentAttributes;`
-        : `    "${tag}": Omit<import("svelte/elements").HTMLAttributes<HTMLElementTagNameMap["${tag}"]>, \`on\${keyof (${eventsOf(tag)}) & string}\` | \`on:\${keyof (${eventsOf(tag)}) & string}\`> & ${propsOf(tag)} & { [K in keyof (${eventsOf(tag)}) as \`on\${K & string}\` | \`on:\${K & string}\`]?: (event: (${eventsOf(tag)})[K]) => void }${controllersOf(tag)};`,
+        : `    "${tag}": Omit<import("svelte/elements").HTMLAttributes<HTMLElementTagNameMap["${tag}"]>, \`on\${keyof (${eventsOf(tag)}) & string}\` | \`on:\${keyof (${eventsOf(tag)}) & string}\`> & ${propsOf(tag)} & { [K in keyof (${eventsOf(tag)}) as \`on\${K & string}\` | \`on:\${K & string}\`]?: (event: (${eventsOf(tag)})[K]) => void };`,
     )
     .join("\n");
   const out = [
@@ -380,7 +366,7 @@ export function renderComponentsDts(
     " *",
     " * GENERATED by the spin components stage from spin/components. Do not edit by hand.",
     " */",
-    'import type { ControllerFor, SpinElementCommands, SpinElementEvents, SpinElementProps } from "@spinjs/components/runtime";',
+    'import type { SpinElementCommands, SpinElementEvents, SpinElementProps } from "@spinjs/components/runtime";',
     "export {};",
     "",
     "/** What every untyped project component accepts: a ref, common attributes, and any prop. */",
@@ -516,10 +502,6 @@ export function transformMarkup(source: string, input: TransformInput): string {
     for (const c of script.consumes) {
       scriptCalls.push(`  const ${c.name} = consume(${c.handle});`);
     }
-    const exportedBindings = scriptBindings.filter((b) => b.exported === true);
-    if (exportedBindings.length > 0 && script.propsDecl?.fields.some((f) => f.name === "receiveControllers")) {
-      throw new Error(`spin-components: ${input.id} declares a "receiveControllers" prop, which is reserved for exported machine controllers`);
-    }
     if (script.propsDecl !== undefined) {
       const decl = script.propsDecl;
       const resolved = `${decl.name}$resolved`;
@@ -583,18 +565,16 @@ export function transformMarkup(source: string, input: TransformInput): string {
       return key === undefined ? [] : [`${JSON.stringify(f.name)}: attrParsers[${JSON.stringify(key)}]`];
     })
     .join(", ");
-  const exportedBindings = scriptBindings.filter((b) => b.exported === true);
   const fieldParts = componentRefs.map((c) => `...(${c}.fields ?? [])`);
   if (propsDecl !== undefined && propsDecl.fields.length > 0) {
     fieldParts.push(`...${JSON.stringify(propsDecl.fields.map((f) => f.name))}`);
   }
-  if (exportedBindings.length > 0) fieldParts.push(JSON.stringify("receiveControllers"));
   const fieldsExpr = fieldParts.length > 0
     ? `[...new Set([${fieldParts.join(", ")}])]`
     : "[]";
-  const needsBuildCtx = hasConsume || exportedBindings.length > 0;
+  const needsBuildCtx = hasConsume;
   const buildParams = needsBuildCtx ? "el, props: hostProps, watch, consume, authored, scope" : "el";
-  const runtimeImport = `import { ${hasConsume ? "ACTIONS, define, uniqueId, projectSlots" : "ACTIONS, define, projectSlots"}${exportedBindings.length > 0 ? ", effect as __spinEffect, untrack as __spinUntrack" : ""}${propsDecl !== undefined ? ", attrParsers, resolveSfcProps" : ""} } from "@spinjs/components/runtime";`;
+  const runtimeImport = `import { ${hasConsume ? "ACTIONS, define, uniqueId, projectSlots" : "ACTIONS, define, projectSlots"}${propsDecl !== undefined ? ", attrParsers, resolveSfcProps" : ""} } from "@spinjs/components/runtime";`;
   const bridgeIdHelper = hasBindings
     ? 'const bridgeId = (el, tag, name) => el.id !== "" ? `${el.id}:${name}` : uniqueId(`${tag}-${name}`);'
     : "";
@@ -629,18 +609,6 @@ export function transformMarkup(source: string, input: TransformInput): string {
     `  values["@@slots"] = projectSlots(el);`,
     `  const { nodes } = create(actions, values, el);`,
     `  for (const node of nodes) el.appendChild(node);`,
-    ...(exportedBindings.length > 0
-      ? [
-        `  {`,
-        `    const controllersOf = () => Object.freeze({ ${exportedBindings.map((b) => `${JSON.stringify(b.name)}: ${b.name}Bridge.controller`).join(", ")} });`,
-        `    let deliveredReceiver;`,
-        `    let deliveredControllers;`,
-        `    const releaseControllers = () => { const prev = deliveredReceiver; deliveredReceiver = undefined; deliveredControllers = undefined; if (typeof prev === "function") __spinUntrack(() => prev(undefined)); };`,
-        `    scope.own(() => { ${exportedBindings.map((b) => `${b.name}Bridge.dispose(); `).join("")}releaseControllers(); });`,
-        `    scope.run(() => __spinEffect(() => { const receiver = hostProps.receiveControllers; const next = typeof receiver === "function" ? receiver : undefined; if (next === deliveredReceiver) return; releaseControllers(); deliveredReceiver = next; if (next !== undefined) { deliveredControllers ??= controllersOf(); __spinUntrack(() => next(deliveredControllers)); } }));`,
-        `  }`,
-      ]
-      : []),
     `} });`,
     ...(file.includes("/examples/")
       ? [`if (import.meta.hot) import.meta.hot.accept(() => import.meta.hot.invalidate());`]

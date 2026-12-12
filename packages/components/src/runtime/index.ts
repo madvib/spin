@@ -11,7 +11,7 @@ export {
   type Signal,
 } from "./core/signal.ts";
 
-import type { CustomEventsOf, MachineController } from "./component/define.ts";
+import type { CustomEventsOf } from "./component/define.ts";
 
 export { attrParsers, define, scopeOf, uniqueId, writeProp, type AttributeParser, type BuildContext, type ElementSpec } from "./scope/element.ts";
 export { focuser, ids, measurer, type IdFn } from "./component/ids.ts";
@@ -31,9 +31,7 @@ export {
 export {
   attachPartClass,
   authoredProps,
-  type ControllerFor,
   defineComponent,
-  type MachineControllerFor,
   pickCallback,
   resolvePartStyle,
   textProp,
@@ -66,7 +64,6 @@ export {
   type CustomEventsOf,
   type DeepReadonly,
   type EventDef,
-  type MachineController,
   type PartDef,
   type PartPropsFn,
   type PartStyleConfig,
@@ -102,20 +99,17 @@ export interface MachineDef {
   /**
    * Builds the bridge from scope props, the element root, and the machine
    * id. Props arrive as a live reader (the element's prop store), never a
-   * snapshot. The returned api is what the markup spreads; `controller` is
-   * the plain JS handle to the same machine instance.
+   * snapshot. The returned api is what the markup spreads; the element
+   * installs every command as a method.
    */
   readonly createBridge: (
     props: () => Record<string, unknown>,
     root: () => Element,
     id: string,
-  ) => { readonly api: object; readonly controller: MachineController; dispose(): void };
-  /**
-   * Every command name, event-backed and view alike. The element installs
-   * only `viewCommands`; event-backed commands go through the controller.
-   */
+  ) => { readonly api: object; dispose(): void };
+  /** Every command name, event-backed and view alike; all install as element methods. */
   readonly commands?: readonly string[];
-  /** View-only command names the element installs as methods. */
+  /** View command names (subset of `commands` kept for manifest parity). */
   readonly viewCommands?: readonly string[];
   /**
    * Authored out-side: each CustomEvent name maps to a callback prop the

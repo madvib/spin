@@ -192,25 +192,6 @@
       "types": "./src/tree-view/tree-view.presentation.ts",
       "default": "./src/tree-view/tree-view.presentation.ts"
     },
-    "./controller": {
-      "types": "./src/controller.ts"
-    },
-    "./react": {
-      "types": "./src/react/react.ts",
-      "default": "./src/react/react.ts"
-    },
-    "./solid": {
-      "types": "./src/solid/solid.ts",
-      "default": "./src/solid/solid.ts"
-    },
-    "./vue": {
-      "types": "./src/vue/vue.ts",
-      "default": "./src/vue/vue.ts"
-    },
-    "./svelte": {
-      "types": "./src/svelte/svelte.ts",
-      "default": "./src/svelte/svelte.ts"
-    },
     "./mode-picker": {
       "types": "./src/mode-picker/mode-picker.presentation.ts",
       "default": "./src/mode-picker/mode-picker.presentation.ts"
@@ -433,25 +414,6 @@
       "./tree-view": {
         "types": "./dist/tree-view/tree-view.presentation.d.ts",
         "default": "./dist/tree-view/tree-view.presentation.js"
-      },
-      "./controller": {
-        "types": "./dist/controller.d.ts"
-      },
-      "./react": {
-        "types": "./dist/react/react.d.ts",
-        "default": "./dist/react/react.js"
-      },
-      "./solid": {
-        "types": "./dist/solid/solid.d.ts",
-        "default": "./dist/solid/solid.js"
-      },
-      "./vue": {
-        "types": "./dist/vue/vue.d.ts",
-        "default": "./dist/vue/vue.js"
-      },
-      "./svelte": {
-        "types": "./dist/svelte/svelte.d.ts",
-        "default": "./dist/svelte/svelte.js"
       },
       "./mode-picker": {
         "types": "./dist/mode-picker/mode-picker.presentation.d.ts",

@@ -158,12 +158,6 @@ export type DeepReadonly<T> = T extends (...args: never[]) => unknown ? T
   : T extends object ? { readonly [K in keyof T]: DeepReadonly<T[K]> }
   : T;
 
-/** A plain machine controller: immutable reads and declared event sends. */
-export interface MachineController {
-  readonly state: Readonly<Record<string, () => unknown>>;
-  readonly commands: Readonly<Record<string, (...args: never[]) => unknown>>;
-}
-
 /**
  * The machine a component consumes: a factory over the machine's OWN
  * arguments.

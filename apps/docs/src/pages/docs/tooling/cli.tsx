@@ -218,27 +218,6 @@ const COMPONENT_SUBPATHS: readonly PropEntry[] = [
     description: "Individual machine definitions and controllers.",
   },
   {
-    name: "@spinjs/components/controller",
-    badge: "types",
-    description: "ControllerFor<D> — the type of a machine controller handed off by an exported SFC binding.",
-  },
-  {
-    name: "@spinjs/components/react",
-    badge: "adapter",
-    description: "useSpinController for React programmatic control.",
-  },
-  {
-    name: "@spinjs/components/solid",
-    badge: "adapter",
-    description: "useSpinController for Solid programmatic control.",
-  },
-  { name: "@spinjs/components/vue", badge: "adapter", description: "useSpinController for Vue programmatic control." },
-  {
-    name: "@spinjs/components/svelte",
-    badge: "adapter",
-    description: "spinController action/store for Svelte programmatic control.",
-  },
-  {
     name: "@spinjs/components/runtime",
     badge: "runtime",
     description: "Signals, elements, directives, defineComponent, and defineController.",
