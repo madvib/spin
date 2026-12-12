@@ -331,6 +331,59 @@ export function tierOfProp(prop: string): PropTier | undefined {
 
 
 
+/**
+ * The properties whose values the theme owns: every property of the
+ * token-value families (spacing, typography, color, borders, radius,
+ * backgrounds, effects), minus runtime geometry (inset positioning is
+ * state, legal inline anywhere) and keyword-valued members (font style,
+ * opacity, filters, background composition) whose values are not tokens.
+ * Diagnostics imports this set for the handwritten-token lint; the
+ * catalog is the only place the classification lives.
+ */
+const THEME_VALUE_FAMILIES: ReadonlySet<string> = new Set([
+  "spacing",
+  "typography",
+  "color",
+  "borders",
+  "radius",
+  "backgrounds",
+  "effects",
+]);
+const NOT_THEME_VALUE: ReadonlySet<string> = new Set([
+  "fontStyle",
+  "opacity",
+  "filter",
+  "backdropFilter",
+  "backgroundImage",
+  "backgroundPosition",
+  "backgroundRepeat",
+  "backgroundSize",
+  "backgroundAttachment",
+  "backgroundClip",
+  "backgroundOrigin",
+]);
+const GEOMETRY_PROP = /^(?:top|right|bottom|left|inset)/;
+const kebab = (prop: string): string =>
+  prop.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+
+/** Kebab-case names of the theme-owned properties, plus CSS-text shorthands. */
+export const THEME_STYLE_PROPERTIES: ReadonlySet<string> = new Set([
+  ...FAMILIES.filter((family) => THEME_VALUE_FAMILIES.has(family.id)).flatMap(
+    (family) =>
+      family.props
+        .map((prop) => kebab(prop))
+        .filter(
+          (name, index) =>
+            !NOT_THEME_VALUE.has(family.props[index]!) && !GEOMETRY_PROP.test(name),
+        ),
+  ),
+  "background",
+  "border",
+  "border-width",
+  "border-style",
+  "font",
+]);
+
 /** Every `{token}` path a definition spends, walking decls uniformly. */
 function tokenRefsOf(value: unknown, out: Set<string>): void {
   if (Array.isArray(value)) {

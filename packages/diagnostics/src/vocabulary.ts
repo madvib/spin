@@ -14,7 +14,7 @@ import type { EngineAnswers } from "./engine-types.ts";
 const ANIMATION_VARIANTS: ReadonlySet<string> = new Set(
   AUTHOR_ANIMATIONS.map((name) => `animate-${name}`),
 );
-import { AUTHOR_ANIMATIONS, FAMILIES, cssPropertyName } from "@spinjs/spinnaret";
+import { AUTHOR_ANIMATIONS } from "@spinjs/spinnaret";
 import type { TokenTree } from "@spinjs/theme";
 import {
   cssVarName,
@@ -107,61 +107,5 @@ export function deriveVocabulary(input: OracleInput): OracleVocabulary {
   };
 }
 
-/**
- * The CSS properties an inline `style` or style object must not set:
- * the properties of the token-value families (the theme owns their
- * values), plus the CSS-text shorthands typed props never name. One
- * kebab-case spelling for both call sites; each side converts at its
- * boundary. Keyword-valued and runtime-valued members of those families
- * (geometry, filters, background composition) stay legal inline.
- */
-const CSS_TEXT_SHORTHANDS: readonly string[] = [
-  "background",
-  "border",
-  "border-width",
-  "border-style",
-  "font",
-];
-const THEME_VALUE_FAMILIES: ReadonlySet<string> = new Set([
-  "spacing",
-  "typography",
-  "color",
-  "borders",
-  "radius",
-  "backgrounds",
-  "effects",
-]);
-const NOT_THEME_VALUE: ReadonlySet<string> = new Set([
-  "top",
-  "right",
-  "bottom",
-  "left",
-  "inset",
-  "inset-inline",
-  "inset-block",
-  "inset-inline-start",
-  "inset-inline-end",
-  "inset-block-start",
-  "inset-block-end",
-  "font-style",
-  "opacity",
-  "filter",
-  "backdrop-filter",
-  "background-image",
-  "background-position",
-  "background-repeat",
-  "background-size",
-  "background-attachment",
-  "background-clip",
-  "background-origin",
-]);
-export const THEME_STYLE_PROPERTIES: ReadonlySet<string> = new Set([
-  ...FAMILIES.filter((family) => THEME_VALUE_FAMILIES.has(family.id)).flatMap(
-    (family) =>
-      family.props
-        .map((prop) => cssPropertyName(prop))
-        .filter((name) => !NOT_THEME_VALUE.has(name)),
-  ),
-  ...CSS_TEXT_SHORTHANDS,
-]);
+export { THEME_STYLE_PROPERTIES } from "@spinjs/spinnaret";
 export { suggestTypeStyle } from "./type-style.ts";

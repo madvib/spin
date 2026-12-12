@@ -16,7 +16,7 @@ export { loadTheme } from "./theme.ts";
 export type { LoadedTheme } from "./theme.ts";
 export type { CachedScan, ProjectCache, ProjectOptions, ProjectOut } from "./project.ts";
 export { AUTHOR_ANIMATIONS, KEYFRAMES_CSS, KEYFRAME_NAMES } from "./keyframes.ts";
-export { describeRecipeCatalog, tierOfProp, PROP_TIERS, FAMILIES, variantSelections } from "./catalog.ts";
+export { describeRecipeCatalog, tierOfProp, PROP_TIERS, FAMILIES, THEME_STYLE_PROPERTIES, variantSelections } from "./catalog.ts";
 export { cssPropertyName } from "./compiler.ts";
 export type {
   PropTier,
