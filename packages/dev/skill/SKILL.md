@@ -405,5 +405,12 @@ a one-shot shell check:
 - Studio, MCP, and the LSP can also report theme and primitive CSS diagnostics
   such as `spin/themed-css`; those are service findings, not linter rule names.
 
+Then look at the screen. Screenshot it at a desktop width and at 390px and
+inspect both: fix truncated or overflowing text, cramped or overlapping
+controls, and any horizontal scroll. Resize through an intermediate width to
+confirm the layout holds, exercise the interactions (open the menu, submit
+the form, toggle the switch), and rebuild. A passing build with a clipped
+layout is not done.
+
 A screen is complete when it uses the design system, compiles cleanly, and keeps
 behavior in primitives or components rather than ad-hoc application code.
