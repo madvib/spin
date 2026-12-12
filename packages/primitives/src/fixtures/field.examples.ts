@@ -1,5 +1,5 @@
 import { button, field, label } from "@spinjs/primitives";
-import { ui } from "@spinjs/spinnaret/runtime";
+import { Row, cx, flex, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 /**
  * Field examples — the markup a consumer writes, beside the rule that
@@ -12,20 +12,9 @@ import { tokens } from "@spinjs/theme/tokens";
  * demonstrates what the package cannot do.
  */
 
-import type { ClassDoc } from "./example.ts";
+import type { ClassDoc, FixtureExample } from "./example.ts";
 
-export interface FieldExample {
-  /** What this example is showing. Rendered as the row's label. */
-  readonly name: string;
-  /** The markup, exactly as a consumer would write it. */
-  readonly html: string;
-  /**
-   * The authored snippet shown in the Code tab: the typed calls as a
-   * consumer writes them, before compilation. `html` is the built output
-   * the Preview renders; `source` is what a reader copies.
-   */
-  readonly source?: string;
-}
+export type FieldExample = FixtureExample;
 
 export const INPUT_CLASSES: readonly ClassDoc[] = [
   {
@@ -34,9 +23,9 @@ export const INPUT_CLASSES: readonly ClassDoc[] = [
     description: "Text field that carries its own box; the tag is the opt-in",
   },
   {
-    name: 'input[type="range" | "submit" | "reset" | "button" | "file" | "image" | "hidden"]',
+    name: "Non-text inputs",
     kind: "Element",
-    description: "Box types that lay out their own contents: no field padding or stretch",
+    description: "Range sliders, buttons, file inputs, images, and hidden inputs keep their native layout.",
   },
   {
     name: 'bare: "true"',
@@ -133,14 +122,14 @@ export const INPUT_EXAMPLES: readonly FieldExample[] = [
   },
   {
     name: "Input · beside a select and a submit",
-    html: row(
-      `          <input type="text" placeholder="Service name" aria-label="Service name" class="${field({})}">
-          <select aria-label="Target" class="${field({})}"><option>production</option><option>staging</option></select>
-          <button type="submit" class="${button({})}">Deploy</button>`,
-    ),
-    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
-          <input type="text" placeholder="Service name" aria-label="Service name" class={field({})}>
-          <select aria-label="Target" class={field({})}><option>production</option><option>staging</option></select>
+    html: `<div class="${Row({ align: "start", gap: tokens.spacing[2], wrap: "wrap" })}">
+          <input type="text" placeholder="Service name" aria-label="Service name" class="${cx(field(), ui({ flex: flex(1, 1, tokens.spacing[36]) }))}">
+          <select aria-label="Target" class="${cx(field(), ui({ flex: flex(1, 1, tokens.spacing[24]) }))}"><option>production</option><option>staging</option></select>
+          <button type="submit" class="${button({})}">Deploy</button>
+        </div>`,
+    source: `<div class={Row({ align: "start", gap: tokens.spacing[2], wrap: "wrap" })}>
+          <input type="text" placeholder="Service name" aria-label="Service name" class={cx(field(), ui({ flex: flex(1, 1, tokens.spacing[36]) }))}>
+          <select aria-label="Target" class={cx(field(), ui({ flex: flex(1, 1, tokens.spacing[24]) }))}><option>production</option><option>staging</option></select>
           <button type="submit" class={button({})}>Deploy</button>
         </div>`,
   },

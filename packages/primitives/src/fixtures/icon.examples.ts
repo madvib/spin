@@ -1,4 +1,4 @@
-import { badge, button } from "@spinjs/primitives";
+import { badge, button, prose } from "@spinjs/primitives";
 import { cx, icon, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 /**
@@ -14,21 +14,16 @@ import { tokens } from "@spinjs/theme/tokens";
  * theme says otherwise. Every call used here compiles against the recipes
  * engine; the emit test fails the suite if an example demonstrates what
  * the package cannot do.
+ *
+ * Comparison rows sit on one start-aligned axis at full width: a gallery
+ * stage that centers its children centers the row's box, never the glyphs
+ * inside their row. Inline use goes through `<prose>`, at the default `md`
+ * step, so the glyph rides the sentence's own size and leading instead of
+ * getting its own line.
  */
-import type { ClassDoc } from "./example.ts";
+import type { ClassDoc, FixtureExample } from "./example.ts";
 
-export interface IconExample {
-  /** What this example is showing. Rendered as the row's label. */
-  readonly name: string;
-  /** The markup, exactly as a consumer would write it. */
-  readonly html: string;
-  /**
-   * The authored snippet shown in the Code tab: the typed calls as a
-   * consumer writes them, before compilation. `html` is the built output
-   * the Preview renders; `source` is what a reader copies.
-   */
-  readonly source?: string;
-}
+export type IconExample = FixtureExample;
 export const ICON_CLASSES: readonly ClassDoc[] = [
   {
     name: 'icon("name")',
@@ -52,13 +47,19 @@ export const ICON_CLASSES: readonly ClassDoc[] = [
   },
 ];
 
+const ROW_CLS = `ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "start", gap: tokens.spacing[2], width: "full", textAlign: "start" })`;
+
 const row = (inner: string): string =>
-  `<div class="${ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}">
+  `<div class="${ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "start", gap: tokens.spacing[2], width: "full", textAlign: "start" })}">
+${inner}
+        </div>`;
+
+const rowSource = (inner: string): string => `<div class={${ROW_CLS}}>
 ${inner}
         </div>`;
 
 export const iconFixtureNote =
-  "Glyph sizes from the theme's icon ladder. The step is set against the root, so it is a jump you can see rather than two pixels of prose.";
+  "Glyph sizes from the theme's icon ladder (icon.sm / icon.md / icon.lg, scaled in em against the text they sit in). Inline, the default step rides the sentence's own size; sm and lg are for controls, not prose.";
 
 export const ICON_EXAMPLES: readonly IconExample[] = [
   {
@@ -68,24 +69,24 @@ export const ICON_EXAMPLES: readonly IconExample[] = [
           <i class="${icon("plus")}"></i>
           <i class="${icon("plus", { size: "lg" })}"></i>`,
     ),
-    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
-          <i class={icon("plus", { size: "sm" })}></i>
+    source: rowSource(
+      `          <i class={icon("plus", { size: "sm" })}></i>
           <i class={icon("plus")}></i>
-          <i class={icon("plus", { size: "lg" })}></i>
-        </div>`,
+          <i class={icon("plus", { size: "lg" })}></i>`,
+    ),
   },
   {
     name: "Sizes · at the size they read",
     html: row(
-      `          <p class="${ui({ textStyle: "body" })}"><i class="${icon("plus", { size: "sm" })}"></i> Deploy</p>
-          <p class="${ui({ textStyle: "body" })}"><i class="${icon("plus")}"></i> Deploy</p>
-          <p class="${ui({ textStyle: "body" })}"><i class="${icon("plus", { size: "lg" })}"></i> Deploy</p>`,
+      `          <p class="${ui({ textStyle: "body", textAlign: "start" })}"><i class="${icon("plus", { size: "sm" })}"></i> Deploy</p>
+          <p class="${ui({ textStyle: "body", textAlign: "start" })}"><i class="${icon("plus")}"></i> Deploy</p>
+          <p class="${ui({ textStyle: "body", textAlign: "start" })}"><i class="${icon("plus", { size: "lg" })}"></i> Deploy</p>`,
     ),
-    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
-          <p class={ui({ textStyle: "body" })}><i class={icon("plus", { size: "sm" })}></i> Deploy</p>
-          <p class={ui({ textStyle: "body" })}><i class={icon("plus")}></i> Deploy</p>
-          <p class={ui({ textStyle: "body" })}><i class={icon("plus", { size: "lg" })}></i> Deploy</p>
-        </div>`,
+    source: rowSource(
+      `          <p class={ui({ textStyle: "body", textAlign: "start" })}><i class={icon("plus", { size: "sm" })}></i> Deploy</p>
+          <p class={ui({ textStyle: "body", textAlign: "start" })}><i class={icon("plus")}></i> Deploy</p>
+          <p class={ui({ textStyle: "body", textAlign: "start" })}><i class={icon("plus", { size: "lg" })}></i> Deploy</p>`,
+    ),
   },
   {
     name: "In a button",
@@ -94,11 +95,11 @@ export const ICON_EXAMPLES: readonly IconExample[] = [
           <button class="${button({})}"><i class="${icon("plus")}"></i>Deploy</button>
           <button class="${button({})}"><i class="${icon("plus", { size: "lg" })}"></i>Deploy</button>`,
     ),
-    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
-          <button class={button({})}><i class={icon("plus", { size: "sm" })}></i>Deploy</button>
-          <button class={button({})}><i class={icon("plus")}></i>Deploy</button>
-          <button class={button({})}><i class={icon("plus", { size: "lg" })}></i>Deploy</button>
-        </div>`,
+    source: rowSource(
+      `          <button class={button({})}><i class={icon("plus", { size: "sm" })}></i>Deploy</button>
+          <button class={button({})}><i class={icon("plus")}"></i>Deploy</button>
+          <button class={button({})}><i class={icon("plus", { size: "lg" })}></i>Deploy</button>`,
+    ),
   },
   {
     name: "In a button · icon-only",
@@ -107,11 +108,11 @@ export const ICON_EXAMPLES: readonly IconExample[] = [
           <button class="${cx(button({}), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 }))}"><i class="${icon("plus")}"></i></button>
           <button class="${cx(button({}), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 }))}"><i class="${icon("plus", { size: "lg" })}"></i></button>`,
     ),
-    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
-          <button class={cx(button({}), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 }))}><i class={icon("plus", { size: "sm" })}></i></button>
-          <button class={cx(button({}), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 }))}><i class={icon("plus")}></i></button>
-          <button class={cx(button({}), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 }))}><i class={icon("plus", { size: "lg" })}></i></button>
-        </div>`,
+    source: rowSource(
+      `          <button class={cx(button({}), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 }))}><i class={icon("plus", { size: "sm" })}></i></button>
+          <button class={cx(button({}), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 }))}><i class={icon("plus")}"></i></button>
+          <button class={cx(button({}), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 }))}><i class={icon("plus", { size: "lg" })}></i></button>`,
+    ),
   },
   {
     name: "In a badge",
@@ -120,20 +121,22 @@ export const ICON_EXAMPLES: readonly IconExample[] = [
           <badge class="${badge({})}"><i class="${icon("bell")}"></i>3 alerts</badge>
           <badge class="${badge({})}"><i class="${icon("bell", { size: "lg" })}"></i>3 alerts</badge>`,
     ),
-    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
-          <badge class={badge({})}><i class={icon("bell", { size: "sm" })}></i>3 alerts</badge>
+    source: rowSource(
+      `          <badge class={badge({})}><i class={icon("bell", { size: "sm" })}></i>3 alerts</badge>
           <badge class={badge({})}><i class={icon("bell")}></i>3 alerts</badge>
-          <badge class={badge({})}><i class={icon("bell", { size: "lg" })}></i>3 alerts</badge>
-        </div>`,
+          <badge class={badge({})}><i class={icon("bell", { size: "lg" })}></i>3 alerts</badge>`,
+    ),
   },
   {
     name: "In text",
     html:
-      `<p class="${ui({ textStyle: "body" })}">An icon inline with a sentence keeps the sentence's own measure, so the line wraps where the prose wraps.</p>
-        <p class="${ui({ textStyle: "body" })}">Press <i class="${icon("plus")}"></i> to add an instance, or <i class="${icon("close")}"></i> to remove it.</p>
-        <p class="${ui({ textStyle: "body" })}">Open <i class="${icon("compass")}"></i> for regional status, or <i class="${icon("search")}"></i> to find a deploy.</p>`,
-    source: `<p class={ui({ textStyle: "body" })}>An icon inline with a sentence keeps the sentence's own measure, so the line wraps where the prose wraps.</p>
-        <p class={ui({ textStyle: "body" })}>Press <i class={icon("plus")}></i> to add an instance, or <i class={icon("close")}></i> to remove it.</p>
-        <p class={ui({ textStyle: "body" })}>Open <i class={icon("compass")}></i> for regional status, or <i class={icon("search")}></i> to find a deploy.</p>`,
+      `<prose class="${prose({})}">
+          <p class="${ui({ textStyle: "body" })}">The rollout reached eu-west-1 at 09:02 UTC and held steady through the first health check. Press <i class="${icon("plus")}"></i> to add another region before the canary fleet finishes, or <i class="${icon("close")}"></i> to take us-east-2 back out while it is still waiting.</p>
+          <p class="${ui({ textStyle: "body" })}">Open <i class="${icon("compass")}"></i> for the regional status page, or <i class="${icon("search")}"></i> to find a deploy by service name. Either way, the same history stays on screen, so nothing decided in one view has to be re-read in the other.</p>
+        </prose>`,
+    source: `<prose class={prose({})}>
+          <p class={ui({ textStyle: "body" })}>The rollout reached eu-west-1 at 09:02 UTC and held steady through the first health check. Press <i class={icon("plus")}></i> to add another region before the canary fleet finishes, or <i class={icon("close")}></i> to take us-east-2 back out while it is still waiting.</p>
+          <p class={ui({ textStyle: "body" })}>Open <i class={icon("compass")}></i> for the regional status page, or <i class={icon("search")}></i> to find a deploy by service name. Either way, the same history stays on screen, so nothing decided in one view has to be re-read in the other.</p>
+        </prose>`,
   },
 ];

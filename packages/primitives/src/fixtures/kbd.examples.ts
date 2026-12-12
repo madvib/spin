@@ -1,4 +1,4 @@
-import { field, kbd, label } from "@spinjs/primitives";
+import { field, fieldGroup, hide, kbd } from "@spinjs/primitives";
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 /**
@@ -10,20 +10,9 @@ import { tokens } from "@spinjs/theme/tokens";
  * separate keycaps joined by `+`, and a keycap sits inline beside text or a
  * control without leaving the line box.
  */
-import type { ClassDoc } from "./example.ts";
+import type { ClassDoc, FixtureExample } from "./example.ts";
 
-export interface KbdExample {
-  /** What this example is showing. Rendered as the row's label. */
-  readonly name: string;
-  /** The markup, exactly as a consumer would write it. */
-  readonly html: string;
-  /**
-   * The authored snippet shown in the Code tab: the typed calls as a
-   * consumer writes them, before compilation. `html` is the built output
-   * the Preview renders; `source` is what a reader copies.
-   */
-  readonly source?: string;
-}
+export type KbdExample = FixtureExample;
 
 export const KBD_CLASSES: readonly ClassDoc[] = [
   {
@@ -68,15 +57,19 @@ export const KBD_EXAMPLES: readonly KbdExample[] = [
   },
   {
     name: "Kbd · beside a control",
-    html: `<label class="${cx(label({}), ui({ display: "flex", flexDirection: "row", alignItems: "center", gap: tokens.spacing[2] }))}">
-  <input class="${cx(field({}), ui({ width: rem(12) }))}" type="search" placeholder="Search services" aria-label="Search services">
-  <kbd class="${kbd({})}">⌘</kbd>
-  <kbd class="${kbd({})}">K</kbd>
-</label>`,
-    source: `<label class={cx(label({}), ui({ display: "flex", flexDirection: "row", alignItems: "center", gap: tokens.spacing[2] }))}>
-  <input class={cx(field({}), ui({ width: rem(12) }))} type="search" placeholder="Search services" aria-label="Search services">
-  <kbd class={kbd({})}>⌘</kbd>
-  <kbd class={kbd({})}>K</kbd>
-</label>`,
+    html: `<div class="${cx(fieldGroup().root, ui({ width: "full", maxWidth: rem(16) }))}">
+  <label class="${cx(fieldGroup().label, hide({}))}" for="kbd-search-services">Search services</label>
+  <div class="${cx(fieldGroup().control, ui({ backgroundColor: tokens.color.field, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border_strong, borderRadius: tokens.radius.control, states: { focusWithin: { outlineWidth: tokens.focus.width, outlineStyle: "solid", outlineColor: tokens.color.focus_ring, outlineOffset: tokens.focus.offset } } }))}">
+    <input id="kbd-search-services" class="${cx(field({ bare: "true" }), ui({ flex: 1, minWidth: 0, paddingInlineStart: tokens.spacing[3], paddingBlock: tokens.spacing[2], textStyle: "body-sm", color: tokens.color.text, cursor: "text", states: { focus: { outline: "none" } } }))}" type="search" placeholder="Search services">
+    <span class="${ui({ display: "flex", flexShrink: 0, gap: tokens.spacing[1], paddingInline: tokens.spacing[2] })}" aria-hidden="true"><kbd class="${kbd({})}">⌘</kbd><kbd class="${kbd({})}">K</kbd></span>
+  </div>
+</div>`,
+    source: `<div class={cx(fieldGroup().root, ui({ width: "full", maxWidth: rem(16) }))}>
+  <label class={cx(fieldGroup().label, hide({}))} for="kbd-search-services">Search services</label>
+  <div class={cx(fieldGroup().control, ui({ backgroundColor: tokens.color.field, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border_strong, borderRadius: tokens.radius.control, states: { focusWithin: { outlineWidth: tokens.focus.width, outlineStyle: "solid", outlineColor: tokens.color.focus_ring, outlineOffset: tokens.focus.offset } } }))}>
+    <input id="kbd-search-services" class={cx(field({ bare: "true" }), ui({ flex: 1, minWidth: 0, paddingInlineStart: tokens.spacing[3], paddingBlock: tokens.spacing[2], textStyle: "body-sm", color: tokens.color.text, cursor: "text", states: { focus: { outline: "none" } } }))} type="search" placeholder="Search services">
+    <span class={ui({ display: "flex", flexShrink: 0, gap: tokens.spacing[1], paddingInline: tokens.spacing[2] })} aria-hidden="true"><kbd class={kbd({})}>⌘</kbd><kbd class={kbd({})}>K</kbd></span>
+  </div>
+</div>`,
   },
 ];

@@ -1,14 +1,5 @@
 import { tokens } from "@spinjs/theme/tokens";
-import {
-  animate,
-  blur,
-  definePrimitive,
-  em,
-  mul,
-  side,
-  text,
-  translate,
-} from "@spinjs/spinnaret/runtime";
+import { animate, blur, definePrimitive, mix, translate } from "@spinjs/spinnaret/runtime";
 
 // Migrated from the button sheet. Tones cross states via compounds;
 // busy spinners, input-type buttons, and groups live in buttonElements below.
@@ -16,6 +7,7 @@ export const button = definePrimitive("button", {
   base: {
     display: "inline-flex",
     width: "fit",
+    maxWidth: "full",
     alignItems: "center",
     justifyContent: "center",
     gap: tokens.spacing[2],
@@ -38,12 +30,17 @@ export const button = definePrimitive("button", {
     userSelect: "none",
     textAlign: "center",
     textDecoration: "none",
-    whiteSpace: "nowrap",
+    whiteSpace: "normal",
+    overflowWrap: "break-word",
     verticalAlign: "middle",
     backdropFilter: blur(tokens.surface.blur),
     WebkitBackdropFilter: blur(tokens.surface.blur),
     WebkitTapHighlightColor: "transparent",
     touchAction: "manipulation",
+    nest: {
+      "& svg": { width: tokens.spacing[4], height: tokens.spacing[4], flexShrink: 0 },
+      "& [data-icon]": { width: tokens.spacing[4], height: tokens.spacing[4], flexShrink: 0 },
+    },
   },
   variants: {
     tone: {
@@ -82,6 +79,18 @@ export const button = definePrimitive("button", {
         color: tokens.color.on_semantic_error,
         borderColor: tokens.color.semantic.error,
       },
+      "danger-outline": {
+        borderColor: tokens.color.semantic.error,
+        boxShadow: "none",
+        backgroundColor: "transparent",
+        color: mix(tokens.color.text, tokens.color.semantic.error, 38),
+      },
+      "danger-subtle": {
+        backgroundColor: mix(tokens.color.semantic.error, tokens.color.surface_raised, 12),
+        borderColor: "transparent",
+        boxShadow: "none",
+        color: mix(tokens.color.text, tokens.color.semantic.error, 38),
+      },
       contrast: {
         backgroundColor: tokens.color.text,
         color: tokens.color.surface,
@@ -107,10 +116,16 @@ export const button = definePrimitive("button", {
     },
     size: {
       xs: {
-        textStyle: "code",
+        textStyle: "label",
         paddingInline: tokens.spacing[2],
         paddingBlock: tokens.spacing[1],
         minHeight: tokens.height.control_xs,
+      },
+      md: {
+        textStyle: "label",
+        paddingInline: tokens.spacing[4],
+        paddingBlock: tokens.spacing[2],
+        minHeight: tokens.height.control,
       },
       sm: {
         textStyle: "label",
@@ -124,69 +139,189 @@ export const button = definePrimitive("button", {
         paddingBlock: tokens.spacing[4],
         minHeight: tokens.height.control_lg,
       },
-      icon: { width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 },
+      icon: {
+        width: tokens.height.control,
+        height: tokens.height.control,
+        minWidth: tokens.height.control,
+        padding: 0,
+      },
+    },
+    width: {
+      full: { width: "full" },
+    },
+    shape: {
+      pill: { borderRadius: tokens.radius.full },
+      square: { borderRadius: tokens.radius.none },
     },
   },
   states: {
     hover: {
-      boxShadow: tokens.shadow.control_hover,
-      transform: translate(tokens.button.hover_lift_x, tokens.button.hover_lift_y),
+      nest: {
+        "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
+          backgroundColor: mix(tokens.color.text, tokens.color.surface_raised, 12),
+          boxShadow: tokens.shadow.control_hover,
+          transform: translate(tokens.button.hover_lift_x, tokens.button.hover_lift_y),
+        },
+      },
     },
     active: {
-      boxShadow: tokens.shadow.control_active,
-      transform: translate(tokens.button.active_x, tokens.button.active_y),
+      nest: {
+        "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
+          backgroundColor: mix(tokens.color.text, tokens.color.surface_raised, 22),
+          boxShadow: tokens.shadow.control_active,
+          transform: translate(tokens.button.active_x, tokens.button.active_y),
+        },
+      },
     },
     focusVisible: {
       outlineWidth: tokens.focus.width,
       outlineStyle: "solid",
       outlineColor: tokens.color.focus_ring,
       outlineOffset: tokens.focus.offset,
-      borderColor: tokens.color.focus_ring,
     },
     disabled: {
       backgroundColor: tokens.color.disabled,
       color: tokens.color.on_disabled,
       borderColor: tokens.color.on_disabled,
       transform: "none",
+      cursor: "not-allowed",
+    },
+    busy: {
+      cursor: "wait",
+      nest: {
+        "& [data-spinner]": {
+          animation: animate("spin", tokens.motion.duration.loop, tokens.motion.easing.linear),
+        },
+      },
     },
   },
   compoundVariants: [
     {
+      when: { tone: "primary" },
+      state: "hover",
+      apply: {
+        nest: {
+          "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
+            backgroundColor: mix(tokens.color.text, tokens.color.primary, 10),
+          },
+        },
+      },
+    },
+    {
+      when: { tone: "primary" },
+      state: "active",
+      apply: {
+        nest: {
+          "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
+            backgroundColor: mix(tokens.color.text, tokens.color.primary, 20),
+          },
+        },
+      },
+    },
+    {
+      when: { tone: "secondary" },
+      state: "hover",
+      apply: {
+        nest: {
+          "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
+            backgroundColor: mix(tokens.color.on_secondary, tokens.color.secondary, 12),
+          },
+        },
+      },
+    },
+    {
+      when: { tone: "secondary" },
+      state: "active",
+      apply: {
+        nest: {
+          "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
+            backgroundColor: mix(tokens.color.on_secondary, tokens.color.secondary, 22),
+          },
+        },
+      },
+    },
+    {
+      when: { tone: "danger" },
+      state: "hover",
+      apply: {
+        nest: {
+          "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
+            backgroundColor: mix(tokens.color.text, tokens.color.semantic.error, 10),
+          },
+        },
+      },
+    },
+    {
+      when: { tone: "danger" },
+      state: "active",
+      apply: {
+        nest: {
+          "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
+            backgroundColor: mix(tokens.color.text, tokens.color.semantic.error, 20),
+          },
+        },
+      },
+    },
+    {
+      when: { tone: "contrast" },
+      state: "hover",
+      apply: {
+        nest: {
+          "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
+            backgroundColor: mix(tokens.color.surface, tokens.color.text, 12),
+          },
+        },
+      },
+    },
+    {
+      when: { tone: "contrast" },
+      state: "active",
+      apply: {
+        nest: {
+          "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
+            backgroundColor: mix(tokens.color.surface, tokens.color.text, 22),
+          },
+        },
+      },
+    },
+    {
       when: { tone: "outline" },
       state: "hover",
       apply: {
-        backgroundColor: tokens.color.accent,
-        color: tokens.color.on_accent,
-        borderColor: tokens.color.accent,
-        boxShadow: "none",
+        nest: {
+          "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
+            backgroundColor: mix(tokens.color.text, tokens.color.surface_raised, 12),
+            boxShadow: "none",
+          },
+        },
       },
     },
     {
-      when: { tone: "ghost" },
-      state: "hover",
+      when: { tone: "outline" },
+      state: "active",
       apply: {
-        color: tokens.color.text,
-        boxShadow: "none",
-        borderColor: "transparent",
-        backgroundColor: "transparent",
-        transform: "none",
+        nest: {
+          "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
+            backgroundColor: mix(tokens.color.text, tokens.color.surface_raised, 22),
+            boxShadow: "none",
+          },
+        },
       },
     },
-    { when: { tone: "ghost" }, state: "active", apply: { boxShadow: "none", transform: "none" } },
-    { when: { tone: "ghost" }, state: "focusVisible", apply: { borderColor: "transparent" } },
+    { when: { tone: "ghost" }, state: "hover", apply: { boxShadow: "none", transform: "none" } },
+    { when: { tone: "ghost" }, state: "active", apply: { boxShadow: "none" } },
+    { when: { tone: "subtle" }, state: "hover", apply: { boxShadow: "none", transform: "none" } },
+    { when: { tone: "subtle" }, state: "active", apply: { boxShadow: "none" } },
     {
-      when: { tone: "subtle" },
+      when: { tone: "bare" },
       state: "hover",
-      apply: {
-        backgroundColor: tokens.color.surface,
-        borderColor: tokens.color.border_strong,
-        boxShadow: "none",
-        transform: "none",
-      },
+      apply: { backgroundColor: "transparent", boxShadow: "none", transform: "none" },
     },
-    { when: { tone: "subtle" }, state: "active", apply: { boxShadow: "none", transform: "none" } },
-    { when: { tone: "bare" }, state: "hover", apply: { boxShadow: "none", transform: "none" } },
-    { when: { tone: "bare" }, state: "active", apply: { boxShadow: "none", transform: "none" } },
+    {
+      when: { tone: "bare" },
+      state: "active",
+      apply: { backgroundColor: "transparent", boxShadow: "none", transform: "none" },
+    },
     {
       when: { tone: "bare" },
       state: "disabled",
@@ -195,6 +330,54 @@ export const button = definePrimitive("button", {
         color: tokens.color.text_muted,
         borderColor: "transparent",
         boxShadow: "none",
+      },
+    },
+    {
+      when: { tone: "danger-outline" },
+      state: "hover",
+      apply: {
+        nest: {
+          "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
+            backgroundColor: mix(tokens.color.semantic.error, tokens.color.surface_raised, 12),
+            boxShadow: "none",
+          },
+        },
+      },
+    },
+    {
+      when: { tone: "danger-outline" },
+      state: "active",
+      apply: {
+        nest: {
+          "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
+            backgroundColor: mix(tokens.color.semantic.error, tokens.color.surface_raised, 22),
+            boxShadow: "none",
+          },
+        },
+      },
+    },
+    {
+      when: { tone: "danger-subtle" },
+      state: "hover",
+      apply: {
+        nest: {
+          "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
+            backgroundColor: mix(tokens.color.semantic.error, tokens.color.surface_raised, 20),
+            boxShadow: "none",
+          },
+        },
+      },
+    },
+    {
+      when: { tone: "danger-subtle" },
+      state: "active",
+      apply: {
+        nest: {
+          "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
+            backgroundColor: mix(tokens.color.semantic.error, tokens.color.surface_raised, 28),
+            boxShadow: "none",
+          },
+        },
       },
     },
   ],

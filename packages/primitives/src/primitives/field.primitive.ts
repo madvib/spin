@@ -7,21 +7,25 @@ import { add, definePrimitive, side } from "@spinjs/spinnaret/runtime";
 export const field = definePrimitive("field", {
   base: {
     width: "full",
+    minWidth: 0,
     minHeight: tokens.height.control,
     backgroundColor: tokens.color.field,
     borderWidth: tokens.border.width,
     borderStyle: "solid",
     borderColor: tokens.color.border_strong,
     borderRadius: tokens.radius.control,
-    padding: tokens.spacing[2],
-    textStyle: "body",
+    paddingInline: tokens.spacing[3],
+    paddingBlock: tokens.spacing[2],
+    textStyle: "body-sm",
     color: tokens.color.text,
     transitionDuration: tokens.motion.duration.fast,
     transitionTimingFunction: tokens.motion.easing.standard,
     transitionProperty: ["color", "background-color", "border-color", "outline"],
     nest: {
-      'input&:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]):not([type="reset"]):not([type="button"]):not([type="file"]):not([type="image"]):not([type="hidden"]), input&[type="search"]':
-        { lineHeight: 1, minHeight: tokens.height.control },
+      // Native menu selects add their own vertical inset outside the text line.
+      'select&:not([multiple]):is(:not([size]), [size="1"])': {
+        paddingBlock: tokens.spacing[0],
+      },
       'input&:is([type="submit"], [type="reset"], [type="button"], [type="file"], [type="image"], [type="hidden"])':
         { padding: tokens.spacing[0], width: "auto" },
       'input&:is([type="submit"], [type="reset"], [type="button"])': {
@@ -61,15 +65,22 @@ export const field = definePrimitive("field", {
   variants: {
     size: {
       sm: {
-        textStyle: "label",
-        padding: tokens.spacing[1],
-        minHeight: 0,
+        textStyle: "body-sm",
+        paddingInline: tokens.spacing[2],
+        paddingBlock: tokens.spacing[1],
+        minHeight: tokens.height.control_sm,
         nest: {
           "textarea&": { minHeight: 0 },
         },
       },
+      md: {
+        textStyle: "body-sm",
+        paddingInline: tokens.spacing[3],
+        paddingBlock: tokens.spacing[2],
+        minHeight: tokens.height.control,
+      },
       lg: {
-        textStyle: "subtitle",
+        textStyle: "lead",
         padding: tokens.spacing[4],
         minHeight: tokens.height.control_lg,
         nest: {

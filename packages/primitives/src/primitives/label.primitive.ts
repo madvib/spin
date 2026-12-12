@@ -1,5 +1,5 @@
 import { tokens } from "@spinjs/theme/tokens";
-import { definePrimitive } from "@spinjs/spinnaret/runtime";
+import { definePrimitive, text } from "@spinjs/spinnaret/runtime";
 
 // Migrated from the label elements: label as an atomic class API.
 // Selections match by class; tags appear only in nested refinements.
@@ -24,4 +24,17 @@ export const label = definePrimitive("label", {
       }
     }
     },
+  variants: {
+    required: {
+      true: {
+        nest: {
+          "&::after": {
+            content: text("*"),
+            color: tokens.color.semantic.error,
+            marginInlineStart: tokens.spacing[1],
+          },
+        },
+      },
+    },
+  },
 });

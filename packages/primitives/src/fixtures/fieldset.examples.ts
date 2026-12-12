@@ -1,19 +1,8 @@
 import { badge, checkbox, field, fieldset, label, radio } from "@spinjs/primitives";
 import { icon } from "@spinjs/spinnaret/runtime";
-import type { ClassDoc } from "./example.ts";
+import type { ClassDoc, FixtureExample } from "./example.ts";
 
-export interface FieldsetExample {
-  /** What this example is showing. Rendered as the row's label. */
-  readonly name: string;
-  /** The markup, exactly as a consumer would write it. */
-  readonly html: string;
-  /**
-   * The authored snippet shown in the Code tab: the typed calls as a
-   * consumer writes them, before compilation. `html` is the built output
-   * the Preview renders; `source` is what a reader copies.
-   */
-  readonly source?: string;
-}
+export type FieldsetExample = FixtureExample;
 
 export const fieldsetFixtureNote =
   "A fieldset groups related fields and disables them at once; the legend reads as the group's name.";

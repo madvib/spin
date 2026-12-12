@@ -15,16 +15,9 @@ import { cx, ui } from "@spinjs/spinnaret/runtime";
  * do.
  */
 
-import type { ClassDoc } from "./example.ts";
+import type { ClassDoc, FixtureExample } from "./example.ts";
 
-export interface BreadcrumbsExample {
-  /** What this example is showing. Rendered as the row's label. */
-  readonly name: string;
-  /** The markup, exactly as a consumer would write it. */
-  readonly html: string;
-  /** The authored typed markup, exactly as written before evaluation. */
-  readonly source?: string;
-}
+export type BreadcrumbsExample = FixtureExample;
 
 export const breadcrumbsFixtureNote =
   "A trail of links; the last step is `aria-current`, not a link. The separator is content, not a component.";

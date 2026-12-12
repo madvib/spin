@@ -1,7 +1,7 @@
 import { hr, kbd, prose } from "@spinjs/primitives";
-import { mul, ui } from "@spinjs/spinnaret/runtime";
+import { ch, mul, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import type { ClassDoc } from "./example.ts";
+import type { ClassDoc, FixtureExample } from "./example.ts";
 /**
  * Prose examples — the markup a consumer writes, beside the rule that
  * styles it.
@@ -22,20 +22,13 @@ import type { ClassDoc } from "./example.ts";
  * Every class used here resolves against the preset's own catalog; the
  * self-resolution test fails the suite if an example demonstrates what the
  * package cannot do.
+ *
+ * Reading examples carry real running text on one start-aligned axis at a
+ * readable measure (`65ch`): a gallery stage may center the column itself,
+ * but the text inside it never drifts to the middle of the stage.
  */
 
-export interface ProseExample {
-  /** What this example is showing. Rendered as the row's label. */
-  readonly name: string;
-  /** The markup, exactly as a consumer would write it. */
-  readonly html: string;
-  /**
-   * The authored snippet shown in the Code tab: the typed calls as a
-   * consumer writes them, before compilation. `html` is the built output
-   * the Preview renders; `source` is what a reader copies.
-   */
-  readonly source?: string;
-}
+export type ProseExample = FixtureExample;
 
 export const PROSE_CLASSES: readonly ClassDoc[] = [
   {
@@ -67,12 +60,12 @@ export const TYPOGRAPHY_CLASSES: readonly ClassDoc[] = [
   { name: "<dt>", kind: "Element", description: "Description term: bolded label." },
   { name: "<figcaption>", kind: "Element", description: "Figure caption: small muted line." },
   { name: "<figure>", kind: "Element", description: "Figure: spaced block with caption." },
-  { name: "<h1>", kind: "Element", description: "Heading level 1: largest scale step." },
-  { name: "<h2>", kind: "Element", description: "Heading level 2." },
-  { name: "<h3>", kind: "Element", description: "Heading level 3." },
-  { name: "<h4>", kind: "Element", description: "Heading level 4." },
-  { name: "<h5>", kind: "Element", description: "Heading level 5." },
-  { name: "<h6>", kind: "Element", description: "Heading level 6: smallest scale step." },
+  { name: "<h1>", kind: "Element", description: "Heading level 1: the display style, largest scale step." },
+  { name: "<h2>", kind: "Element", description: "Heading level 2: the title style." },
+  { name: "<h3>", kind: "Element", description: "Heading level 3: the heading style." },
+  { name: "<h4>", kind: "Element", description: "Heading level 4: the subtitle style, one step below h3." },
+  { name: "<h5>", kind: "Element", description: "Heading level 5: the label style, a small semibold step." },
+  { name: "<h6>", kind: "Element", description: "Heading level 6: the overline style, uppercase and tracked wide." },
   { name: "<ins>", kind: "Element", description: "Inserted run: underlined." },
   { name: "<li>", kind: "Element", description: "List item: spaced row with marker." },
   { name: "<mark>", kind: "Element", description: "Highlighted run." },
@@ -91,63 +84,77 @@ export const proseFixtureNote =
   "The document column: a `<prose>` states nothing about type — it adds the furniture of a long-form read: the quotation's inset, the media's box, the code block's chrome, the marks.";
 
 export const typographyFixtureNote =
-  "The theme's typography, everywhere: h1 through h6 are one ladder of sizes and weights, and a paragraph, a list, a quotation and a code block read the same in a page as in a document.";
+  "The theme's typography, everywhere: h1 through h6 step down one named style at a time — display, title, heading, subtitle, label, overline — and a paragraph, a list, a quotation and a code block read the same in a page as in a document.";
 
+/**
+ * The heading ladder, read down one start-aligned axis. Each row labels the
+ * level and the named style it spends, beside a heading written for that
+ * level, so the six steps can be compared like-for-like instead of guessed
+ * from six unrelated lines. h5 and h6 are label-sized on purpose: they head
+ * small things, and the semibold label step (h5) must not be mistaken for
+ * the uppercase overline step (h6) beneath it.
+ */
 export const TYPOGRAPHY_EXAMPLES: readonly ProseExample[] = [
   {
     name: "Heading scale",
-    html: `<h1 class="${ui({ textStyle: "display" })}">Release 4.12.0</h1>
-        <h2 class="${ui({ textStyle: "title" })}">Rollout status</h2>
-        <h3 class="${ui({ textStyle: "heading" })}">Health checks</h3>
-        <h4 class="${ui({ textStyle: "label" })}">eu-west-1</h4>
-        <h5 class="${ui({ textStyle: "overline" })}">09:14 UTC</h5>
-        <h6 class="${ui({ textStyle: "overline" })}">12 of 12 passed</h6>`,
-    source: `<h1 class={ui({ textStyle: "display" })}>Release 4.12.0</h1>
-        <h2 class={ui({ textStyle: "title" })}>Rollout status</h2>
-        <h3 class={ui({ textStyle: "heading" })}>Health checks</h3>
-        <h4 class={ui({ textStyle: "label" })}>eu-west-1</h4>
-        <h5 class={ui({ textStyle: "overline" })}>09:14 UTC</h5>
-        <h6 class={ui({ textStyle: "overline" })}>12 of 12 passed</h6>`,
+    html: `<div class="${ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[3], maxWidth: ch(65), textAlign: "start" })}">
+        <div class="${ui({ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: tokens.spacing[4] })}"><span class="${ui({ textStyle: "caption", color: tokens.color.text_muted, minWidth: ch(14), textAlign: "start" })}">h1 · display</span><h1 class="${ui({ textStyle: "display" })}">Rolling back a release</h1></div>
+        <div class="${ui({ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: tokens.spacing[4] })}"><span class="${ui({ textStyle: "caption", color: tokens.color.text_muted, minWidth: ch(14), textAlign: "start" })}">h2 · title</span><h2 class="${ui({ textStyle: "title" })}">What to check before you start</h2></div>
+        <div class="${ui({ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: tokens.spacing[4] })}"><span class="${ui({ textStyle: "caption", color: tokens.color.text_muted, minWidth: ch(14), textAlign: "start" })}">h3 · heading</span><h3 class="${ui({ textStyle: "heading" })}">Health checks in eu-west-1</h3></div>
+        <div class="${ui({ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: tokens.spacing[4] })}"><span class="${ui({ textStyle: "caption", color: tokens.color.text_muted, minWidth: ch(14), textAlign: "start" })}">h4 · subtitle</span><h4 class="${ui({ textStyle: "subtitle" })}">Regional status</h4></div>
+        <div class="${ui({ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: tokens.spacing[4] })}"><span class="${ui({ textStyle: "caption", color: tokens.color.text_muted, minWidth: ch(14), textAlign: "start" })}">h5 · label</span><h5 class="${ui({ textStyle: "label" })}">Eu-west-1</h5></div>
+        <div class="${ui({ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: tokens.spacing[4] })}"><span class="${ui({ textStyle: "caption", color: tokens.color.text_muted, minWidth: ch(14), textAlign: "start" })}">h6 · overline</span><h6 class="${ui({ textStyle: "overline", textTransform: "uppercase" })}">Updated 09:14 UTC</h6></div>
+      </div>`,
+    source: `<div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[3], maxWidth: ch(65), textAlign: "start" })}>
+        <div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: tokens.spacing[4] })}><span class={ui({ textStyle: "caption", color: tokens.color.text_muted, minWidth: ch(14), textAlign: "start" })}>h1 · display</span><h1 class={ui({ textStyle: "display" })}>Rolling back a release</h1></div>
+        <div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: tokens.spacing[4] })}><span class={ui({ textStyle: "caption", color: tokens.color.text_muted, minWidth: ch(14), textAlign: "start" })}>h2 · title</span><h2 class={ui({ textStyle: "title" })}>What to check before you start</h2></div>
+        <div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: tokens.spacing[4] })}><span class={ui({ textStyle: "caption", color: tokens.color.text_muted, minWidth: ch(14), textAlign: "start" })}>h3 · heading</span><h3 class={ui({ textStyle: "heading" })}>Health checks in eu-west-1</h3></div>
+        <div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: tokens.spacing[4] })}><span class={ui({ textStyle: "caption", color: tokens.color.text_muted, minWidth: ch(14), textAlign: "start" })}>h4 · subtitle</span><h4 class={ui({ textStyle: "subtitle" })}>Regional status</h4></div>
+        <div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: tokens.spacing[4] })}><span class={ui({ textStyle: "caption", color: tokens.color.text_muted, minWidth: ch(14), textAlign: "start" })}>h5 · label</span><h5 class={ui({ textStyle: "label" })}>Eu-west-1</h5></div>
+        <div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: tokens.spacing[4] })}><span class={ui({ textStyle: "caption", color: tokens.color.text_muted, minWidth: ch(14), textAlign: "start" })}>h6 · overline</span><h6 class={ui({ textStyle: "overline", textTransform: "uppercase" })}>Updated 09:14 UTC</h6></div>
+      </div>`,
   },
   {
     name: "Body copy",
-    html: `<h2 class="${ui({ textStyle: "title" })}">Rolling back</h2>
-        <p class="${ui({ textStyle: "body" })}">A rollback sends every instance back to the previous release and keeps the failed one in the history. It takes under two minutes.</p>
-        <ul class="${ui({ textStyle: "body", marginBlockStart: 0, marginBlockEnd: tokens.spacing[4], listStyleType: "disc", paddingInlineStart: mul(tokens.spacing[4], 1.5) })}"><li>Every instance returns to the previous release</li><li>The failed one stays in the history</li></ul>`,
-    source: `<h2 class={ui({ textStyle: "title" })}>Rolling back</h2>
-        <p class={ui({ textStyle: "body" })}>A rollback sends every instance back to the previous release and keeps the failed one in the history. It takes under two minutes.</p>
-        <ul class={ui({ textStyle: "body", marginBlockStart: 0, marginBlockEnd: tokens.spacing[4], listStyleType: "disc", paddingInlineStart: mul(tokens.spacing[4], 1.5) })}><li>Every instance returns to the previous release</li><li>The failed one stays in the history</li></ul>`,
+    html: `<h2 class="${ui({ textStyle: "title", maxWidth: ch(65), textAlign: "start" })}">Rolling back</h2>
+        <p class="${ui({ textStyle: "body", maxWidth: ch(65), textAlign: "start" })}">A rollback sends every instance back to the previous release and keeps the failed one in the history, so a bad deploy never becomes a missing deploy. It takes under two minutes, and traffic moves only after each instance passes its health check.</p>
+        <ul class="${ui({ textStyle: "body", width: "full", maxWidth: ch(65), textAlign: "start", marginBlockStart: 0, marginBlockEnd: tokens.spacing[4], listStyleType: "disc", paddingInlineStart: mul(tokens.spacing[4], 1.5) })}"><li>Every instance returns to the previous release</li><li>The failed one stays in the history for inspection</li><li>Traffic shifts back only after the health checks pass</li></ul>
+        <p class="${ui({ textStyle: "body", maxWidth: ch(65), textAlign: "start" })}">If a rollback stalls, stop it and page the release manager before retrying: a second rollback over a half-moved fleet is how a small incident becomes an outage.</p>`,
+    source: `<h2 class={ui({ textStyle: "title", maxWidth: ch(65), textAlign: "start" })}>Rolling back</h2>
+        <p class={ui({ textStyle: "body", maxWidth: ch(65), textAlign: "start" })}>A rollback sends every instance back to the previous release and keeps the failed one in the history, so a bad deploy never becomes a missing deploy. It takes under two minutes, and traffic moves only after each instance passes its health check.</p>
+        <ul class={ui({ textStyle: "body", width: "full", maxWidth: ch(65), textAlign: "start", marginBlockStart: 0, marginBlockEnd: tokens.spacing[4], listStyleType: "disc", paddingInlineStart: mul(tokens.spacing[4], 1.5) })}><li>Every instance returns to the previous release</li><li>The failed one stays in the history for inspection</li><li>Traffic shifts back only after the health checks pass</li></ul>
+        <p class={ui({ textStyle: "body", maxWidth: ch(65), textAlign: "start" })}>If a rollback stalls, stop it and page the release manager before retrying: a second rollback over a half-moved fleet is how a small incident becomes an outage.</p>`,
   },
   {
     name: "Inline text",
     html:
-      `<p class="${ui({ textStyle: "body" })}">A <a href="#" class="${ui({ color: tokens.color.link, textDecorationLine: "underline", textDecorationThickness: tokens.link.underline, textUnderlineOffset: tokens.link.offset })}">runbook</a>, <strong>deployed</strong>, <em>paused</em>, and <code class="${ui({ textStyle: "code" })}">rollback</code>. <small class="${ui({ textStyle: "caption" })}">Updated 09:14 UTC.</small></p>
-        <p class="${ui({ textStyle: "body" })}"><kbd class="${kbd({})}">Ctrl</kbd> + <kbd class="${kbd({})}">Enter</kbd> to deploy.</p>`,
+      `<p class="${ui({ textStyle: "body", maxWidth: ch(65), textAlign: "start" })}">The <a href="#" class="${ui({ color: tokens.color.link, textDecorationLine: "underline", textDecorationThickness: tokens.link.underline, textUnderlineOffset: tokens.link.offset })}">runbook</a> says a <strong>deployed</strong> rollback is <em>paused</em> at the canary, never cancelled outright, and the <code class="${ui({ textStyle: "code" })}">rollback</code> command prints each step as it lands. <small class="${ui({ textStyle: "caption" })}">Updated 09:14 UTC.</small></p>
+        <p class="${ui({ textStyle: "body", maxWidth: ch(65), textAlign: "start" })}">From the keyboard, hold <kbd class="${kbd({})}">Ctrl</kbd> + <kbd class="${kbd({})}">Enter</kbd> to deploy now, or press <kbd class="${kbd({})}">Esc</kbd> to leave the palette and return to the page you were reading.</p>`,
     source:
-      `<p class={ui({ textStyle: "body" })}>A <a href="#" class={ui({ color: tokens.color.link, textDecorationLine: "underline", textDecorationThickness: tokens.link.underline, textUnderlineOffset: tokens.link.offset })}>runbook</a>, <strong>deployed</strong>, <em>paused</em>, and <code class={ui({ textStyle: "code" })}>rollback</code>. <small class={ui({ textStyle: "caption" })}>Updated 09:14 UTC.</small></p>
-        <p class={ui({ textStyle: "body" })}><kbd class={kbd({})}>Ctrl</kbd> + <kbd class={kbd({})}>Enter</kbd> to deploy.</p>`,
+      `<p class={ui({ textStyle: "body", maxWidth: ch(65), textAlign: "start" })}>The <a href="#" class={ui({ color: tokens.color.link, textDecorationLine: "underline", textDecorationThickness: tokens.link.underline, textUnderlineOffset: tokens.link.offset })}>runbook</a> says a <strong>deployed</strong> rollback is <em>paused</em> at the canary, never cancelled outright, and the <code class={ui({ textStyle: "code" })}>rollback</code> command prints each step as it lands. <small class={ui({ textStyle: "caption" })}>Updated 09:14 UTC.</small></p>
+        <p class={ui({ textStyle: "body", maxWidth: ch(65), textAlign: "start" })}>From the keyboard, hold <kbd class={kbd({})}>Ctrl</kbd> + <kbd class={kbd({})}>Enter</kbd> to deploy now, or press <kbd class={kbd({})}>Esc</kbd> to leave the palette and return to the page you were reading.</p>`,
   },
   {
     name: "A quotation in a page",
     html:
-      `<blockquote class="${ui({ textStyle: "quote" })}">The canary looked clean for ten minutes, which is exactly how long the last failure took.</blockquote>`,
+      `<blockquote class="${ui({ textStyle: "quote", width: "full", maxWidth: ch(65), textAlign: "start" })}">The canary looked clean for ten minutes, which is exactly how long the last failure took to show up in the graphs. Give it twenty before you call it healthy.<footer class="${ui({ textStyle: "caption", color: tokens.color.text_muted })}">Tomas Berg, release manager</footer></blockquote>`,
     source:
-      `<blockquote class={ui({ textStyle: "quote" })}>The canary looked clean for ten minutes, which is exactly how long the last failure took.</blockquote>`,
+      `<blockquote class={ui({ textStyle: "quote", width: "full", maxWidth: ch(65), textAlign: "start" })}>The canary looked clean for ten minutes, which is exactly how long the last failure took to show up in the graphs. Give it twenty before you call it healthy.<footer class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>Tomas Berg, release manager</footer></blockquote>`,
   },
   {
     name: "A code block in a page",
-    html: `<pre><code class="${ui({ textStyle: "code" })}">deploy status --service checkout-api</code></pre>`,
-    source: `<pre><code class={ui({ textStyle: "code" })}>deploy status --service checkout-api</code></pre>`,
+    html: `<pre class="${ui({ textStyle: "code", width: "full", maxWidth: ch(65), textAlign: "start" })}"><code>deploy status --service checkout-api\n  eu-west-1   canary    healthy\n  us-east-2   waiting   \n0 errors, 2 regions pending</code></pre>`,
+    source: `<pre class={ui({ textStyle: "code", width: "full", maxWidth: ch(65), textAlign: "start" })}><code>deploy status --service checkout-api\n  eu-west-1   canary    healthy\n  us-east-2   waiting   \n0 errors, 2 regions pending</code></pre>`,
   },
   {
     name: "A figure in a page",
-    html: `<figure>
-            <pre><code class="${ui({ textStyle: "code" })}">eu-west-1   p95: 42ms\nus-east-2   p95: 58ms</code></pre>
-            <figcaption>p95 latency by region, last 24 hours</figcaption>
+    html: `<figure class="${ui({ width: "full", maxWidth: ch(65), textAlign: "start" })}">
+            <pre class="${ui({ textStyle: "code", textAlign: "start" })}"><code>eu-west-1   p95: 42ms\nus-east-2   p95: 58ms</code></pre>
+            <figcaption class="${ui({ textStyle: "caption", color: tokens.color.text_muted, textAlign: "start" })}">p95 latency by region, last 24 hours</figcaption>
           </figure>`,
-    source: `<figure>
-            <pre><code class={ui({ textStyle: "code" })}>eu-west-1   p95: 42ms\nus-east-2   p95: 58ms</code></pre>
-            <figcaption>p95 latency by region, last 24 hours</figcaption>
+    source: `<figure class={ui({ width: "full", maxWidth: ch(65), textAlign: "start" })}>
+            <pre class={ui({ textStyle: "code", textAlign: "start" })}><code>eu-west-1   p95: 42ms\nus-east-2   p95: 58ms</code></pre>
+            <figcaption class={ui({ textStyle: "caption", color: tokens.color.text_muted, textAlign: "start" })}>p95 latency by region, last 24 hours</figcaption>
           </figure>`,
   },
 ];
@@ -157,17 +164,21 @@ export const PROSE_DOC_EXAMPLES: readonly ProseExample[] = [
     name: "A constrained measure",
     html: `<prose class="${prose({})}">
           <h2 class="${ui({ textStyle: "title" })}">Rolling back</h2>
-          <p class="${ui({ textStyle: "body" })}">A rollback sends every instance back to the previous release and keeps the failed one in the history. It takes under two minutes.</p>
+          <p class="${ui({ textStyle: "body" })}">A rollback sends every instance back to the previous release and keeps the failed one in the history, so the failed build stays available for inspection. It takes under two minutes when the fleet is idle, and a little longer while traffic is still draining out of the new version.</p>
+          <h3>What to watch</h3>
+          <p>Error rates should return to baseline within a minute of the first instances moving. If they do not, the problem is probably not the release, and rolling back further will only move the same fault to older code.</p>
         </prose>`,
     source: `<prose class={prose({})}>
           <h2 class={ui({ textStyle: "title" })}>Rolling back</h2>
-          <p class={ui({ textStyle: "body" })}>A rollback sends every instance back to the previous release and keeps the failed one in the history. It takes under two minutes.</p>
+          <p class={ui({ textStyle: "body" })}>A rollback sends every instance back to the previous release and keeps the failed one in the history, so the failed build stays available for inspection. It takes under two minutes when the fleet is idle, and a little longer while traffic is still draining out of the new version.</p>
+          <h3>What to watch</h3>
+          <p>Error rates should return to baseline within a minute of the first instances moving. If they do not, the problem is probably not the release, and rolling back further will only move the same fault to older code.</p>
         </prose>`,
   },
   {
     name: "The furniture of a document",
     html: `<prose class="${prose({})}">
-          <blockquote class="${ui({ textStyle: "quote" })}">The canary looked clean for ten minutes, which is exactly how long the last failure took.<footer>Tomas Berg, release manager</footer></blockquote>
+          <blockquote class="${ui({ textStyle: "quote" })}">The canary looked clean for ten minutes, which is exactly how long the last failure took to show up in the graphs. Give it twenty before you call it healthy.<footer>Tomas Berg, release manager</footer></blockquote>
           <figure>
             <pre><code class="${ui({ textStyle: "code" })}">eu-west-1   p95: 42ms\nus-east-2   p95: 58ms</code></pre>
             <figcaption>p95 latency by region, last 24 hours</figcaption>
@@ -175,7 +186,7 @@ export const PROSE_DOC_EXAMPLES: readonly ProseExample[] = [
           <pre><code class="${ui({ textStyle: "code" })}">deploy status --service checkout-api</code></pre>
         </prose>`,
     source: `<prose class={prose({})}>
-          <blockquote class={ui({ textStyle: "quote" })}>The canary looked clean for ten minutes, which is exactly how long the last failure took.<footer>Tomas Berg, release manager</footer></blockquote>
+          <blockquote class={ui({ textStyle: "quote" })}>The canary looked clean for ten minutes, which is exactly how long the last failure took to show up in the graphs. Give it twenty before you call it healthy.<footer>Tomas Berg, release manager</footer></blockquote>
           <figure>
             <pre><code class={ui({ textStyle: "code" })}>eu-west-1   p95: 42ms\nus-east-2   p95: 58ms</code></pre>
             <figcaption>p95 latency by region, last 24 hours</figcaption>
@@ -186,32 +197,32 @@ export const PROSE_DOC_EXAMPLES: readonly ProseExample[] = [
   {
     name: "The marks of a document",
     html: `<prose class="${prose({})}">
-          <p class="${ui({ textStyle: "body" })}"><mark>Canary</mark>, <ins>eu-west-1</ins>, and <del>us-east-2</del>.</p>
+          <p class="${ui({ textStyle: "body" })}">The <mark>canary</mark> stayed in <ins>eu-west-1</ins> for this deploy, and <del>us-east-2</del> joined only after the error budget was checked twice. Nothing else about the rollout changed.</p>
         </prose>`,
     source: `<prose class={prose({})}>
-          <p class={ui({ textStyle: "body" })}><mark>Canary</mark>, <ins>eu-west-1</ins>, and <del>us-east-2</del>.</p>
+          <p class={ui({ textStyle: "body" })}>The <mark>canary</mark> stayed in <ins>eu-west-1</ins> for this deploy, and <del>us-east-2</del> joined only after the error budget was checked twice. Nothing else about the rollout changed.</p>
         </prose>`,
   },
   {
     name: "Paragraphs in a flex row",
-    html: `<div class="${ui({ display: "flex", gap: tokens.spacing[2] })}">
-          <p class="${ui({ textStyle: "body" })}">Every instance returns to the previous release.</p>
-          <p class="${ui({ textStyle: "body" })}">The failed one stays in the history.</p>
+    html: `<div class="${ui({ display: "flex", gap: tokens.spacing[4] })}">
+          <p class="${ui({ textStyle: "body", textAlign: "start" })}">Every instance returns to the previous release, and the failed one stays in the history where the next deploy can be compared against it.</p>
+          <p class="${ui({ textStyle: "body", textAlign: "start" })}">Traffic moves back only after the health checks pass, so a rollback that stalls halfway leaves the fleet exactly where it was.</p>
         </div>`,
-    source: `<div class={ui({ display: "flex", gap: tokens.spacing[2] })}>
-          <p class={ui({ textStyle: "body" })}>Every instance returns to the previous release.</p>
-          <p class={ui({ textStyle: "body" })}>The failed one stays in the history.</p>
+    source: `<div class={ui({ display: "flex", gap: tokens.spacing[4] })}>
+          <p class={ui({ textStyle: "body", textAlign: "start" })}>Every instance returns to the previous release, and the failed one stays in the history where the next deploy can be compared against it.</p>
+          <p class={ui({ textStyle: "body", textAlign: "start" })}>Traffic moves back only after the health checks pass, so a rollback that stalls halfway leaves the fleet exactly where it was.</p>
         </div>`,
   },
   {
     name: "Paragraphs in a grid",
-    html: `<div class="${ui({ display: "grid", gap: tokens.spacing[2] })}">
-          <p class="${ui({ textStyle: "body" })}">Every instance returns to the previous release.</p>
-          <p class="${ui({ textStyle: "body" })}">The failed one stays in the history.</p>
+    html: `<div class="${ui({ display: "grid", gap: tokens.spacing[4] })}">
+          <p class="${ui({ textStyle: "body", textAlign: "start" })}">Every instance returns to the previous release, and the failed one stays in the history where the next deploy can be compared against it.</p>
+          <p class="${ui({ textStyle: "body", textAlign: "start" })}>Traffic moves back only after the health checks pass, so a rollback that stalls halfway leaves the fleet exactly where it was.</p>
         </div>`,
-    source: `<div class={ui({ display: "grid", gap: tokens.spacing[2] })}>
-          <p class={ui({ textStyle: "body" })}>Every instance returns to the previous release.</p>
-          <p class={ui({ textStyle: "body" })}>The failed one stays in the history.</p>
+    source: `<div class={ui({ display: "grid", gap: tokens.spacing[4] })}>
+          <p class={ui({ textStyle: "body", textAlign: "start" })}>Every instance returns to the previous release, and the failed one stays in the history where the next deploy can be compared against it.</p>
+          <p class={ui({ textStyle: "body", textAlign: "start" })}>Traffic moves back only after the health checks pass, so a rollback that stalls halfway leaves the fleet exactly where it was.</p>
         </div>`,
   },
 ];

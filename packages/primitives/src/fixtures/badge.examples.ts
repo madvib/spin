@@ -11,7 +11,7 @@ import { tokens } from "@spinjs/theme/tokens";
  * demonstrates what the package cannot do.
  */
 
-import type { ClassDoc } from "./example.ts";
+import type { ClassDoc, FixtureExample } from "./example.ts";
 
 export const BADGE_CLASSES: readonly ClassDoc[] = [
   {
@@ -42,18 +42,7 @@ export const BADGE_CLASSES: readonly ClassDoc[] = [
 
 ];
 
-export interface BadgeExample {
-  /** What this example is showing. Rendered as the row's label. */
-  readonly name: string;
-  /** The markup, exactly as a consumer would write it. */
-  readonly html: string;
-  /**
-   * The authored snippet shown in the Code tab: the typed calls as a
-   * consumer writes them, before compilation. `html` is the built output
-   * the Preview renders; `source` is what a reader copies.
-   */
-  readonly source?: string;
-}
+export type BadgeExample = FixtureExample;
 
 const row = (inner: string): string =>
   `<div class="${ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}">

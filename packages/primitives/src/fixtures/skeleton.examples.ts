@@ -14,7 +14,7 @@ import { tokens } from "@spinjs/theme/tokens";
  * if an example demonstrates what the package cannot do.
  */
 
-import type { ClassDoc } from "./example.ts";
+import type { ClassDoc, FixtureExample } from "./example.ts";
 
 export const SKELETON_CLASSES: readonly ClassDoc[] = [
   {
@@ -34,18 +34,7 @@ export const SKELETON_CLASSES: readonly ClassDoc[] = [
   },
 ];
 
-export interface SkeletonExample {
-  /** What this example is showing. Rendered as the row's label. */
-  readonly name: string;
-  /** The markup, exactly as a consumer would write it. */
-  readonly html: string;
-  /**
-   * The authored snippet shown in the Code tab: the typed calls as a
-   * consumer writes them, before compilation. `html` is the built output
-   * the Preview renders; `source` is what a reader copies.
-   */
-  readonly source?: string;
-}
+export type SkeletonExample = FixtureExample;
 
 export const skeletonFixtureNote =
   "A placeholder block that pulses — no JavaScript. `skeleton-text` takes a line's height, `skeleton-circle` is face-sized.";

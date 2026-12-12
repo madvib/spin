@@ -14,20 +14,9 @@ import { tokens } from "@spinjs/theme/tokens";
  * package cannot do.
  */
 
-import type { ClassDoc } from "./example.ts";
+import type { ClassDoc, FixtureExample } from "./example.ts";
 
-export interface DialogExample {
-  /** What this example is showing. Rendered as the row's label. */
-  readonly name: string;
-  /** The markup, exactly as a consumer would write it. */
-  readonly html: string;
-  /**
-   * The authored snippet shown in the Code tab: the typed calls as a
-   * consumer writes them, before compilation. `html` is the built output
-   * the Preview renders; `source` is what a reader copies.
-   */
-  readonly source?: string;
-}
+export type DialogExample = FixtureExample;
 
 const row = (inner: string): string =>
   `<div class="${ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}">
@@ -50,7 +39,7 @@ export const dialogFixtureNote =
 
 export const DIALOG_CLASSES: readonly ClassDoc[] = [
   {
-    name: "dialog({})",
+    name: "dialog({}).root",
     kind: "Base",
     description: "Modal panel; centred card capped to the viewport, scrolling inside itself",
   },
@@ -63,6 +52,36 @@ export const DIALOG_CLASSES: readonly ClassDoc[] = [
     name: "<footer>",
     kind: "Element",
     description: "Actions row; wraps right-aligned so narrow panels keep their way out",
+  },
+  {
+    name: "dialog().header",
+    kind: "Slot",
+    description: "Title row for markup that deviates from <header>; same bleed and row as the native element",
+  },
+  {
+    name: "dialog().title",
+    kind: "Slot",
+    description: "Heading text for slot markup; grows and pads clear of the corner control",
+  },
+  {
+    name: "dialog().description",
+    kind: "Slot",
+    description: "Muted summary under the title row",
+  },
+  {
+    name: "dialog().action",
+    kind: "Slot",
+    description: "Corner control (the close affordance), pinned to the panel corner",
+  },
+  {
+    name: "dialog().content",
+    kind: "Slot",
+    description: "Body region between the title row and the actions",
+  },
+  {
+    name: "dialog().footer",
+    kind: "Slot",
+    description: "Actions row for slot markup; wraps right-aligned like the native <footer>",
   },
   {
     name: "::backdrop",
@@ -83,7 +102,7 @@ export const DIALOG_EXAMPLES: readonly DialogExample[] = [
     name: "Destructive confirm",
     html: row(
       `          <button data-open="confirm" class="${button({})}">Roll back</button>
-          <dialog id="confirm" class="${dialog({})}">
+          <dialog id="confirm" class="${dialog({}).root}">
             <header>
               <h2 class="${ui({ textStyle: "title" })}">Roll back to v4.11.2?</h2>
               ${close}
@@ -97,7 +116,7 @@ export const DIALOG_EXAMPLES: readonly DialogExample[] = [
     ),
     source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
           <button data-open="confirm" class={button({})}>Roll back</button>
-          <dialog id="confirm" class={dialog({})}>
+          <dialog id="confirm" class={dialog({}).root}>
             <header>
               <h2 class={ui({ textStyle: "title" })}>Roll back to v4.11.2?</h2>
               <button class={cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 }))} aria-label="Close" onclick="this.closest('dialog').close()"><i class={icon("close")}></i></button>
@@ -114,7 +133,7 @@ export const DIALOG_EXAMPLES: readonly DialogExample[] = [
     name: "Service readme",
     html: row(
       `          <button class="${button({ tone: "secondary" })}" data-open="info">About checkout-api</button>
-          <dialog id="info" class="${dialog({})}">
+          <dialog id="info" class="${dialog({}).root}">
             <header>
               <h2 class="${ui({ textStyle: "title" })}">About checkout-api</h2>
               ${close}
@@ -124,7 +143,7 @@ export const DIALOG_EXAMPLES: readonly DialogExample[] = [
     ),
     source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
           <button class={button({ tone: "secondary" })} data-open="info">About checkout-api</button>
-          <dialog id="info" class={dialog({})}>
+          <dialog id="info" class={dialog({}).root}>
             <header>
               <h2 class={ui({ textStyle: "title" })}>About checkout-api</h2>
               <button class={cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 }))} aria-label="Close" onclick="this.closest('dialog').close()"><i class={icon("close")}></i></button>
@@ -137,7 +156,7 @@ export const DIALOG_EXAMPLES: readonly DialogExample[] = [
     name: "Rename service",
     html: row(
       `          <button class="${button({ tone: "outline" })}" data-open="rename">Rename service</button>
-          <dialog id="rename" class="${dialog({})}">
+          <dialog id="rename" class="${dialog({}).root}">
             <header>
               <h2 class="${ui({ textStyle: "title" })}">Rename service</h2>
               ${close}
@@ -156,7 +175,7 @@ export const DIALOG_EXAMPLES: readonly DialogExample[] = [
     ),
     source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
           <button class={button({ tone: "outline" })} data-open="rename">Rename service</button>
-          <dialog id="rename" class={dialog({})}>
+          <dialog id="rename" class={dialog({}).root}>
             <header>
               <h2 class={ui({ textStyle: "title" })}>Rename service</h2>
               <button class={cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 }))} aria-label="Close" onclick="this.closest('dialog').close()"><i class={icon("close")}></i></button>
@@ -171,6 +190,45 @@ export const DIALOG_EXAMPLES: readonly DialogExample[] = [
               <button class={button({ tone: "ghost" })} onclick="this.closest('dialog').close()">Cancel</button>
               <button class={button({ tone: "primary" })}>Save</button>
             </footer>
+          </dialog>
+        </div>`,
+  },
+  {
+    name: "Slot markup",
+    html: row(
+      `          <button data-open="slots" class="${button({})}">Roll back</button>
+          <dialog id="slots" class="${dialog({}).root}">
+            <div class="${dialog().header}">
+              <div class="${dialog().title}">Roll back to v4.11.2?</div>
+              <div class="${dialog().action}">${close}</div>
+            </div>
+            <div class="${dialog().description}">Traffic returns to the previous release within 90 seconds.</div>
+            <div class="${dialog().content}">
+              <p class="${ui({ textStyle: "body" })}">Deploy #4821 stays in the history.</p>
+            </div>
+            <div class="${dialog().footer}">
+              <button class="${button({ tone: "ghost" })}" onclick="this.closest('dialog').close()">Cancel</button>
+              <button class="${button({ tone: "danger" })}">Roll back</button>
+            </div>
+          </dialog>`,
+    ),
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
+          <button data-open="slots" class={button({})}>Roll back</button>
+          <dialog id="slots" class={dialog({}).root}>
+            <div class={dialog().header}>
+              <div class={dialog().title}>Roll back to v4.11.2?</div>
+              <div class={dialog().action}>
+                <button class={button({ tone: "ghost", size: "sm" })} aria-label="Close" onclick="this.closest('dialog').close()"><i class={icon("close")}></i></button>
+              </div>
+            </div>
+            <div class={dialog().description}>Traffic returns to the previous release within 90 seconds.</div>
+            <div class={dialog().content}>
+              <p class={ui({ textStyle: "body" })}">Deploy #4821 stays in the history.</p>
+            </div>
+            <div class={dialog().footer}>
+              <button class={button({ tone: "ghost" })} onclick="this.closest('dialog').close()">Cancel</button>
+              <button class={button({ tone: "danger" })}>Roll back</button>
+            </div>
           </dialog>
         </div>`,
   },

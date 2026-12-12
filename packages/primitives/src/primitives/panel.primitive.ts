@@ -9,6 +9,7 @@ export const panel = defineSlotPrimitive("panel", {
       base: {
         display: "block",
         width: "full",
+        minWidth: 0,
         backgroundColor: tokens.color.surface_raised,
         borderWidth: tokens.border.width,
         borderStyle: "solid",
@@ -20,12 +21,14 @@ export const panel = defineSlotPrimitive("panel", {
         WebkitBackdropFilter: blur(tokens.surface.blur),
         nest: {
           "&[popover]:not(:popover-open)": { display: "none" },
-          '[data-highlighted]:not([data-disabled]):not([aria-selected="true"]), [data-selected]:not([data-disabled]):not([aria-selected="true"])':
+          '[data-highlighted]:not([data-disabled]), [data-selected]:not([data-disabled]):not([aria-selected="true"])':
             {
               backgroundColor: tokens.color.surface,
             },
           hr: { marginBlock: tokens.spacing[1] },
           "[data-disabled]": { color: tokens.color.text_muted, cursor: "not-allowed" },
+            minWidth: 0,
+            overflowWrap: "anywhere",
         },
       },
     },

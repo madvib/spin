@@ -12,7 +12,7 @@ export const badge = definePrimitive("badge", {
     gap: tokens.spacing[1],
     width: "fit",
     borderRadius: tokens.radius.badge,
-    textStyle: "label",
+    textStyle: "caption-emphasized",
     paddingInline: tokens.spacing[2],
     paddingBlock: tokens.spacing[1],
     lineHeight: 1,
@@ -61,7 +61,7 @@ export const badge = definePrimitive("badge", {
       lg: {
         textStyle: "label",
         paddingInline: tokens.spacing[4],
-        paddingBlock: tokens.spacing[2],
+        paddingBlock: tokens.spacing[1],
         lineHeight: 1,
       },
     },

@@ -9,8 +9,18 @@
 export interface FixtureExample {
   /** What this row demonstrates, rendered as its label. */
   readonly name: string;
-  /** The markup, exactly as a consumer would write it. */
+  /**
+   * The built markup the Preview renders: the typed calls in `source`
+   * already evaluated.
+   */
   readonly html: string;
+  /**
+   * The authored snippet shown in the Code tab: the typed calls
+   * (`ui({…})`, `radio({})`, …) exactly as a consumer writes them, before
+   * compilation. Every row carries one so the Code view never falls back
+   * to showing compiled output as if it were authored markup.
+   */
+  readonly source: string;
 }
 
 export type ClassDocKind = "Base" | "Variant" | "Slot" | "State" | "Element";

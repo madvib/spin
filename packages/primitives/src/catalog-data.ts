@@ -340,14 +340,4 @@ export const CATALOG_ENTRIES: readonly CatalogEntry[] = [
     "component": [],
     "note": "A document, not a spreadsheet: figures align on the digit, cells are separated by a rule. `striped` stripes rows, `wrap` wraps prose cells."
   },
-  {
-    "name": "tooltip",
-    "tags": [
-      "tooltip"
-    ],
-    "category": "feedback",
-    "icon": "message-circle",
-    "component": [],
-    "note": "A hover chip for one-line notes — hidden until its anchor is hovered or focused, never body copy."
-  }
 ];

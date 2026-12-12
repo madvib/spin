@@ -1,15 +1,15 @@
 import { tokens } from "@spinjs/theme/tokens";
 import { ch, definePrimitive, div, max, mul, side } from "@spinjs/spinnaret/runtime";
 
-// Prose island: longform styling behind one root class. Nothing bare ships:
-// call prose() on the article and descendants follow. Type follows the
-// theme molecules; rhythm follows spacing.
+// Block margins provide rhythm independently of the padding inside boxed elements.
 export const prose = definePrimitive("prose", {
   base: {
     display: "block",
     maxWidth: ch(65),
+    textAlign: "start",
     textStyle: "body",
     color: tokens.color.text,
+    overflowWrap: "anywhere",
     nest: {
       "h1": {
         fontFamily: tokens.element.h1.type.family,
@@ -77,9 +77,7 @@ export const prose = definePrimitive("prose", {
       "li": {
         textStyle: "body"
       },
-      "dl": {
         marginBlockStart: 0, marginBlockEnd: tokens.spacing[4]
-      },
       "dt": {
         fontFamily: tokens.element.dt.type.family,
               fontSize: tokens.element.dt.type.size,
@@ -173,7 +171,7 @@ export const prose = definePrimitive("prose", {
               lineHeight: tokens.element.figcaption.type.leading,
               color: tokens.color.text_muted,
               marginBlockStart: tokens.spacing[1],
-                textAlign: "center"
+                textAlign: "start"
       },
       "> :first-child": {
         marginBlockStart: 0
@@ -183,6 +181,14 @@ export const prose = definePrimitive("prose", {
       },
       "h1, h2, h3, h4, h5, h6, p": {
         marginBlockStart: 0, marginBlockEnd: tokens.spacing[4]
+      "> * + *": {
+        marginBlockStart: tokens.spacing[4]
+      },
+      "hr": {
+        marginBlockStart: tokens.spacing[4], marginBlockEnd: tokens.spacing[4]
+      },
+      "p + p": {
+        marginBlockStart: tokens.spacing[4]
       },
       "li + li": {
         marginBlockStart: tokens.spacing[2]

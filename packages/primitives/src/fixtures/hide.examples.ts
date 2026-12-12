@@ -10,20 +10,9 @@ import { tokens } from "@spinjs/theme/tokens";
  * also see when they land. Mouse focus reveals it bare; only
  * `:focus-visible` draws the ring.
  */
-import type { ClassDoc } from "./example.ts";
+import type { ClassDoc, FixtureExample } from "./example.ts";
 
-export interface HideExample {
-  /** What this example is showing. Rendered as the row's label. */
-  readonly name: string;
-  /** The markup, exactly as a consumer would write it. */
-  readonly html: string;
-  /**
-   * The authored snippet shown in the Code tab: the typed calls as a
-   * consumer writes them, before compilation. `html` is the built output
-   * the Preview renders; `source` is what a reader copies.
-   */
-  readonly source?: string;
-}
+export type HideExample = FixtureExample;
 
 export const HIDE_CLASSES: readonly ClassDoc[] = [
   {

@@ -11,7 +11,7 @@ import { tokens } from "@spinjs/theme/tokens";
  * the suite if an example demonstrates what the package cannot do.
  */
 
-import type { ClassDoc } from "./example.ts";
+import type { ClassDoc, FixtureExample } from "./example.ts";
 
 export const PROGRESS_CLASSES: readonly ClassDoc[] = [
   {
@@ -24,20 +24,14 @@ export const PROGRESS_CLASSES: readonly ClassDoc[] = [
     kind: "Variant",
     description: "Sweeping bar for work with no measurable end",
   },
+  {
+    name: 'striped: "true"',
+    kind: "Variant",
+    description: "Banded fill for a bar whose progress is the point",
+  },
 ];
 
-export interface ProgressExample {
-  /** What this example is showing. Rendered as the row's label. */
-  readonly name: string;
-  /** The markup, exactly as a consumer would write it. */
-  readonly html: string;
-  /**
-   * The authored snippet shown in the Code tab: the typed calls as a
-   * consumer writes them, before compilation. `html` is the built output
-   * the Preview renders; `source` is what a reader copies.
-   */
-  readonly source?: string;
-}
+export type ProgressExample = FixtureExample;
 
 export const progressFixtureNote =
   "A native bar with a real value and a real indeterminate state. An indeterminate bar sweeps, because a static empty bar reads as a failure to load.";
@@ -63,6 +57,15 @@ export const PROGRESS_EXAMPLES: readonly ProgressExample[] = [
         </div>`,
     source: `<div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
           <label class={label({})}><span>Rebalancing shard replicas</span><progress class={progress({ indeterminate: "true" })}></progress></label>
+        </div>`,
+  },
+  {
+    name: "Striped",
+    html: `<div class="${ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}">
+          <label class="${label({})}"><span>Rolled out to 6 of 12 regions</span><progress value="50" max="100" class="${progress({ striped: "true" })}"></progress></label>
+        </div>`,
+    source: `<div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
+          <label class={label({})}><span>Rolled out to 6 of 12 regions</span><progress value="50" max="100" class={progress({ striped: "true" })}></progress></label>
         </div>`,
   },
 ];

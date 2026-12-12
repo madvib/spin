@@ -19,8 +19,8 @@ export const radio = definePrimitive("radio", {
       appearance: "none",
       verticalAlign: "middle",
       flex: "none",
-      width: tokens.spacing[4],
-      height: tokens.spacing[4],
+      width: tokens.spacing[5],
+      height: tokens.spacing[5],
       borderRadius: pct(50),
       transitionProperty: ["background-color", "border-color"],
       nest: {
@@ -36,8 +36,8 @@ export const radio = definePrimitive("radio", {
               transitionTimingFunction: tokens.motion.easing.standard,
               content: text(""),
               borderRadius: pct(50),
-              width: div(sub(tokens.spacing[4], mul(tokens.border.width, 2)), 2),
-              height: div(sub(tokens.spacing[4], mul(tokens.border.width, 2)), 2),
+              width: div(sub(tokens.spacing[5], mul(tokens.border.width, 2)), 2),
+              height: div(sub(tokens.spacing[5], mul(tokens.border.width, 2)), 2),
               scale: 0,
               transitionProperty: ["scale"]
       },

@@ -9,9 +9,9 @@ export const hr = definePrimitive("hr", {
     width: "full",
     height: tokens.spacing[0],
     borderWidth: 0,
-    marginBlockStart: 0,
+    marginBlockStart: tokens.spacing[4],
     marginBlockEnd: tokens.spacing[4],
-    borderBlockStart: side(tokens.border.width, "solid", tokens.color.border_strong),
+    borderBlockStart: side(tokens.border.width, "solid", tokens.color.border),
   },
   variants: {
     style: {
@@ -22,10 +22,10 @@ export const hr = definePrimitive("hr", {
         inlineSize: 0,
         marginBlock: 0,
         marginInline: tokens.spacing[4],
-        borderInlineStart: side(tokens.border.width, "solid", tokens.color.border_strong),
+        borderInlineStart: side(tokens.border.width, "solid", tokens.color.border),
       },
       dashed: {
-        borderBlockStart: side(tokens.border.width, "dashed", tokens.color.border_strong),
+        borderBlockStart: side(tokens.border.width, "dashed", tokens.color.border),
       },
     },
   },

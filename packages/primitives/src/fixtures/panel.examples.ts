@@ -10,7 +10,7 @@ import { tokens } from "@spinjs/theme/tokens";
  * own catalog; the self-resolution test fails the suite if an example
  * demonstrates what the package cannot do.
  */
-import type { ClassDoc } from "./example.ts";
+import type { ClassDoc, FixtureExample } from "./example.ts";
 
 export const PANEL_CLASSES: readonly ClassDoc[] = [
   {
@@ -25,18 +25,7 @@ export const PANEL_CLASSES: readonly ClassDoc[] = [
   },
 ];
 
-export interface PanelExample {
-  /** What this example is showing. Rendered as the row's label. */
-  readonly name: string;
-  /** The markup, exactly as a consumer would write it. */
-  readonly html: string;
-  /**
-   * The authored snippet shown in the Code tab: the typed calls as a
-   * consumer writes them, before compilation. `html` is the built output
-   * the Preview renders; `source` is what a reader copies.
-   */
-  readonly source?: string;
-}
+export type PanelExample = FixtureExample;
 
 export const panelFixtureNote =
   "The surface every dropdown, menu, and popover shares: one rounded bordered raised panel, one spaced option column — not six hand-rolled copies.";

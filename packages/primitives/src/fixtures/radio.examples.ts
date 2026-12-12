@@ -11,14 +11,9 @@ import { tokens } from "@spinjs/theme/tokens";
  * the suite if an example demonstrates what the package cannot do.
  */
 
-import type { ClassDoc } from "./example.ts";
+import type { ClassDoc, FixtureExample } from "./example.ts";
 
-export interface RadioExample {
-  /** What this example is showing. Rendered as the row's label. */
-  readonly name: string;
-  /** The markup, exactly as a consumer would write it. */
-  readonly html: string;
-}
+export type RadioExample = FixtureExample;
 
 export const RADIO_CLASSES: readonly ClassDoc[] = [
   {
@@ -63,6 +58,11 @@ export const RADIO_EXAMPLES: readonly RadioExample[] = [
           <label class="${label({})}"><input type="radio" name="choice" class="${radio({})}"> staging</label>
           <label class="${label({})}"><input type="radio" name="choice" disabled class="${radio({})}"> preview</label>
         </div>`,
+    source: `        <div role="radiogroup" aria-label="Target environment">
+          <label class={label({})}><input type="radio" name="choice" checked class={radio({})}> production</label>
+          <label class={label({})}><input type="radio" name="choice" class={radio({})}> staging</label>
+          <label class={label({})}><input type="radio" name="choice" disabled class={radio({})}> preview</label>
+        </div>`,
   },
   {
     name: "States",
@@ -71,6 +71,11 @@ export const RADIO_EXAMPLES: readonly RadioExample[] = [
           <label class="${label({})}"><input type="radio" name="s" class="${radio({})}"> staging</label>
           <label class="${label({})}"><input type="radio" name="s" disabled class="${radio({})}"> preview</label>`,
     ),
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
+          <label class={label({})}><input type="radio" name="s" checked class={radio({})}> production</label>
+          <label class={label({})}><input type="radio" name="s" class={radio({})}> staging</label>
+          <label class={label({})}><input type="radio" name="s" disabled class={radio({})}> preview</label>
+        </div>`,
   },
   {
     name: "Stacked",
@@ -79,6 +84,11 @@ export const RADIO_EXAMPLES: readonly RadioExample[] = [
           <label class="${label({})}"><input type="radio" name="stack" checked class="${radio({})}"> production</label>
           <label class="${label({})}"><input type="radio" name="stack" class="${radio({})}"> staging</label>
           <label class="${label({})}"><input type="radio" name="stack" class="${radio({})}"> preview</label>
+        </div>`,
+    source: `        <div role="radiogroup" aria-label="Stacked" class={ui({ display: "flex", flexDirection: "column", alignItems: "start", gap: tokens.spacing[2] })}>
+          <label class={label({})}><input type="radio" name="stack" checked class={radio({})}> production</label>
+          <label class={label({})}><input type="radio" name="stack" class={radio({})}> staging</label>
+          <label class={label({})}><input type="radio" name="stack" class={radio({})}> preview</label>
         </div>`,
   },
 ];

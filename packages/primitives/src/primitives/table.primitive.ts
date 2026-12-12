@@ -6,18 +6,17 @@ import { definePrimitive, side } from "@spinjs/spinnaret/runtime";
 // Selections match by class; tags appear only in nested refinements.
 export const table = definePrimitive("table", {
   base: {
-    textStyle: "body",
+    textStyle: "body-sm",
     width: "full",
     color: tokens.color.text,
-    minWidth: "max-content",
     borderCollapse: "collapse",
     borderSpacing: 0,
     fontVariantNumeric: "tabular-nums",
     textAlign: "start",
     nest: {
       "td, th": {
-        padding: tokens.spacing[2],
-        whiteSpace: "nowrap",
+        paddingInline: tokens.spacing[3],
+        paddingBlock: tokens.spacing[2],
         borderBottom: side(tokens.border.width, "solid", tokens.color.border),
       },
       th: {
@@ -33,24 +32,37 @@ export const table = definePrimitive("table", {
         textAlign: "start",
         insetBlockStart: 0,
       },
+      'th[scope="row"]': {
+        fontFamily: tokens.font.style.body_emphasized.family,
+        fontSize: tokens.font.style.body_emphasized.size,
+        fontWeight: tokens.font.style.body_emphasized.weight,
+        letterSpacing: tokens.font.style.body_emphasized.tracking,
+        lineHeight: tokens.font.style.body_emphasized.leading,
+        color: tokens.color.text,
+        backgroundColor: "transparent",
+        borderBottom: side(tokens.border.width, "solid", tokens.color.border),
+        position: "static",
+        textAlign: "start",
+      },
+      '[data-align="end"]': { textAlign: "end", whiteSpace: "nowrap" },
+      '[data-align="center"]': { textAlign: "center" },
       caption: {
         fontFamily: tokens.element.caption.type.family,
         fontSize: tokens.element.caption.type.size,
-        fontWeight: tokens.element.caption.type.weight,
+        fontWeight: tokens.font.style.caption_emphasized.weight,
         letterSpacing: tokens.element.caption.type.tracking,
         lineHeight: tokens.element.caption.type.leading,
-        color: tokens.color.text_muted,
+        color: tokens.color.text,
         textAlign: "start",
         paddingBlockEnd: tokens.spacing[2],
       },
-      ":is(tbody, tfoot, thead) > tr:last-child > :is(td, th)": { borderBottom: "none" },
+      ":is(tbody, tfoot) > tr:last-child > :is(td, th)": { borderBottom: "none" },
       ":is(tbody, thead) > tr:first-child > *": { borderTop: "none" },
       "tfoot > tr > :is(td, th)": {
         fontWeight: tokens.font.style.body_emphasized.weight,
         borderTop: side(tokens.border.width, "solid", tokens.color.border),
         borderBottom: "none",
       },
-      'th[scope="col"][data-align="end"]': { textAlign: "end" },
     },
   },
   variants: {
@@ -63,7 +75,6 @@ export const table = definePrimitive("table", {
     },
     wrap: {
       true: {
-        minWidth: 0,
         tableLayout: "fixed",
         nest: {
           "table& :is(td, th)": {

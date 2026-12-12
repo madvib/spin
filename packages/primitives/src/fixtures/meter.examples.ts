@@ -12,7 +12,7 @@ import { tokens } from "@spinjs/theme/tokens";
  * picking a colour.
  */
 
-import type { ClassDoc } from "./example.ts";
+import type { ClassDoc, FixtureExample } from "./example.ts";
 
 export const METER_CLASSES: readonly ClassDoc[] = [
   {
@@ -22,18 +22,7 @@ export const METER_CLASSES: readonly ClassDoc[] = [
   },
 ];
 
-export interface MeterExample {
-  /** What this example is showing. Rendered as the row's label. */
-  readonly name: string;
-  /** The markup, exactly as a consumer would write it. */
-  readonly html: string;
-  /**
-   * The authored snippet shown in the Code tab: the typed calls as a
-   * consumer writes them, before compilation. `html` is the built output
-   * the Preview renders; `source` is what a reader copies.
-   */
-  readonly source?: string;
-}
+export type MeterExample = FixtureExample;
 
 export const meterFixtureNote =
   "A gauge over a known range: the platform classifies the value against `low`, `high` and `optimum`; the fills are the theme's semantic colors.";

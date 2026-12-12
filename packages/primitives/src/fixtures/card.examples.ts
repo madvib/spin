@@ -8,12 +8,12 @@ import { tokens } from "@spinjs/theme/tokens";
  * A bare `<card>>` carries the base; sizes are classes on the tag. There is
  * no `card` class and never was one — the tag is the opt-in. Seven parts,
  * each its own tag: header, title, description, action, content, footer,
- * figure. Every class used here resolves against the preset's own catalog;
+ * figure. Every class used here resolves against the recipes catalog;
  * the self-resolution test fails the suite if an example demonstrates what
  * the package cannot do.
  */
 
-import type { ClassDoc } from "./example.ts";
+import type { ClassDoc, FixtureExample } from "./example.ts";
 import { sample } from "./sample-copy.ts";
 
 export const CARD_CLASSES: readonly ClassDoc[] = [
@@ -25,7 +25,7 @@ export const CARD_CLASSES: readonly ClassDoc[] = [
   {
     name: "card().header",
     kind: "Slot",
-    description: "Top row holding title, description, and action",
+    description: "Holds the heading and action, wrapping the action below when needed",
   },
   {
     name: "card().title",
@@ -35,12 +35,12 @@ export const CARD_CLASSES: readonly ClassDoc[] = [
   {
     name: "card().description",
     kind: "Slot",
-    description: "One-line summary under the title",
+    description: "Supporting copy under the title",
   },
   {
     name: "card().action",
     kind: "Slot",
-    description: "Control or state pinned to the header's end",
+    description: "Control or status at the header's end",
   },
   {
     name: "card().content",
@@ -55,7 +55,7 @@ export const CARD_CLASSES: readonly ClassDoc[] = [
   {
     name: "card().figure",
     kind: "Slot",
-    description: "Media band across the top of the card",
+    description: "Direct child that bleeds to the card's edges at the selected padding",
   },
   {
     name: 'width: "narrow"',
@@ -84,18 +84,7 @@ export const CARD_CLASSES: readonly ClassDoc[] = [
   },
 ];
 
-export interface CardExample {
-  /** What this example is showing. Rendered as the row's label. */
-  readonly name: string;
-  /** The markup, exactly as a consumer would write it. */
-  readonly html: string;
-  /**
-   * The authored snippet shown in the Code tab: the typed calls as a
-   * consumer writes them, before compilation. `html` is the built output
-   * the Preview renders; `source` is what a reader copies.
-   */
-  readonly source?: string;
-}
+export type CardExample = FixtureExample;
 
 const row = (inner: string): string =>
   `<div class="${ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}">

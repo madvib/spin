@@ -12,20 +12,9 @@ import { tokens } from "@spinjs/theme/tokens";
  * so a tick cannot be the platform's blue and a switch cannot be a tinted
  * box.
  */
-import type { ClassDoc } from "./example.ts";
+import type { ClassDoc, FixtureExample } from "./example.ts";
 
-export interface ControlExample {
-  /** What this example is showing. Rendered as the row's label. */
-  readonly name: string;
-  /** The markup, exactly as a consumer would write it. */
-  readonly html: string;
-  /**
-   * The authored snippet shown in the Code tab: the typed calls as a
-   * consumer writes them, before compilation. `html` is the built output
-   * the Preview renders; `source` is what a reader copies.
-   */
-  readonly source?: string;
-}
+export type ControlExample = FixtureExample;
 
 export const CHECKBOX_CLASSES: readonly ClassDoc[] = [
   {

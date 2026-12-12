@@ -20,6 +20,10 @@ export const join = defineSlotPrimitive("join", {
         borderRadius: tokens.radius.none,
         boxShadow: "none",
         nest: {
+          '&[aria-pressed="true"]': {
+            backgroundColor: tokens.color.selected,
+            color: tokens.color.on_selected,
+          },
           "&:first-child": {
             borderStartStartRadius: tokens.radius.control,
             borderEndStartRadius: tokens.radius.control,

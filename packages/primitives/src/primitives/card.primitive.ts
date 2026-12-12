@@ -1,14 +1,16 @@
 import { tokens } from "@spinjs/theme/tokens";
-import { blur, defineSlotPrimitive, neg, pct, rem } from "@spinjs/spinnaret/runtime";
+import { blur, defineSlotPrimitive, flex, neg, pct, rem } from "@spinjs/spinnaret/runtime";
 
 // Migrated from the card sheet. Eight slots; widths and treatments select
 // on root. Figure first/last-child adjustments live in proseElements.
 export const card = defineSlotPrimitive("card", {
+  defaultVariants: { width: "default" },
   slots: {
     root: {
       base: {
         display: "flex",
         flexDirection: "column",
+        minWidth: 0,
         gap: tokens.spacing[4],
         borderRadius: tokens.radius.surface,
         boxShadow: tokens.shadow.surface,
@@ -19,6 +21,19 @@ export const card = defineSlotPrimitive("card", {
         padding: tokens.card.padding,
         backdropFilter: blur(tokens.surface.blur),
         WebkitBackdropFilter: blur(tokens.surface.blur),
+        nest: {
+          "& > .card-figure": { marginInline: defaultBleed },
+          "& > .card-figure:first-child": {
+            marginBlockStart: defaultBleed,
+            borderStartStartRadius: tokens.radius.surface,
+            borderStartEndRadius: tokens.radius.surface,
+          },
+          "& > .card-figure:last-child": {
+            marginBlockEnd: defaultBleed,
+            borderEndStartRadius: tokens.radius.surface,
+            borderEndEndRadius: tokens.radius.surface,
+          },
+        },
       },
       variants: {
         width: {
@@ -45,6 +60,28 @@ export const card = defineSlotPrimitive("card", {
             WebkitBackdropFilter: "none",
           },
         },
+        padding: {
+          compact: {
+            padding: compactInset,
+            nest: {
+              "& > .card-figure": { marginInline: compactBleed },
+              "& > .card-figure:first-child": { marginBlockStart: compactBleed },
+              "& > .card-figure:last-child": { marginBlockEnd: compactBleed },
+            },
+          },
+          spacious: {
+            padding: spaciousInset,
+            nest: {
+              "& > .card-figure": { marginInline: spaciousBleed },
+              "& > .card-figure:first-child": { marginBlockStart: spaciousBleed },
+              "& > .card-figure:last-child": { marginBlockEnd: spaciousBleed },
+            },
+          },
+        },
+        radius: {
+          sharp: { borderRadius: tokens.radius.none },
+          round: { borderRadius: tokens.radius.lg },
+        },
       },
       compoundVariants: [
         {
@@ -61,31 +98,41 @@ export const card = defineSlotPrimitive("card", {
     },
     header: {
       base: {
-        display: "grid",
+        display: "flex",
+        flexWrap: "wrap",
         alignItems: "start",
         gap: tokens.spacing[4],
-        rowGap: tokens.spacing[1],
-        gridTemplateColumns: [1, "auto"],
+        rowGap: tokens.spacing[2],
+        nest: {
+          "& > :first-child": { minWidth: 0, flex: flex(1, 1, tokens.spacing[36]) },
+        },
       },
     },
     title: {
       base: { textStyle: "title", minWidth: 0, color: tokens.color.text, gridColumn: 1 },
     },
     description: {
-      base: { textStyle: "label", color: tokens.color.text_muted, minWidth: 0, gridColumn: 1 },
+      base: {
+        textStyle: "body-sm",
+        color: tokens.color.text_muted,
+        minWidth: 0,
+        width: "full",
+        order: "last",
+        overflowWrap: "anywhere",
+      },
     },
     action: {
       base: {
         display: "flex",
         flexWrap: "wrap",
         alignItems: "center",
-        gap: tokens.spacing[4],
-        gridColumn: 2,
-        gridRow: 1,
+        gap: tokens.spacing[2],
+        marginInlineStart: "auto",
+        maxWidth: "full",
       },
     },
     content: {
-      base: { display: "block" },
+      base: { display: "block", minWidth: 0 },
     },
     footer: {
       base: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: tokens.spacing[4] },
@@ -94,12 +141,9 @@ export const card = defineSlotPrimitive("card", {
       base: {
         display: "block",
         overflow: "hidden",
-        borderStartStartRadius: tokens.radius.md,
-        borderEndStartRadius: tokens.radius.md,
-        marginInline: neg(tokens.card.padding),
+        minWidth: 0,
         nest: {
-          "&:first-child": { marginBlockStart: neg(tokens.card.padding) },
-          "&:last-child": { marginBlockEnd: neg(tokens.card.padding) },
+          "& > svg, & > img": { display: "block", maxWidth: "full", height: "auto" },
         },
       },
     },

@@ -10,21 +10,9 @@ import { tokens } from "@spinjs/theme/tokens";
  * only wiring a row needs is the line that copies the value into
  * `--range-progress` so the filled part of the track can be painted.
  */
-import type { ClassDoc } from "./example.ts";
+import type { ClassDoc, FixtureExample } from "./example.ts";
 
-export interface RangeExample {
-  /** What this example is showing. Rendered as the row's label. */
-  readonly name: string;
-  /** The markup, exactly as a consumer would write it. */
-  readonly html: string;
-  /**
-   * The authored recipe, as the code view shows it: the same markup with
-   * typed calls instead of their compiled class strings, as a consumer
-   * writes them, before compilation. `html` is the built output the
-   * Preview renders; `source` is what a reader copies.
-   */
-  readonly source?: string;
-}
+export type RangeExample = FixtureExample;
 
 export const RANGE_CLASSES: readonly ClassDoc[] = [
   {

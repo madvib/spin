@@ -7,7 +7,7 @@ export const breadcrumbs = defineSlotPrimitive("breadcrumbs", {
   slots: {
     root: {
       base: {
-        textStyle: "label",
+        textStyle: "label-regular",
         color: tokens.color.text_muted,
         nest: {
           a: { textDecoration: "none", color: tokens.color.text },
@@ -53,7 +53,7 @@ export const breadcrumbs = defineSlotPrimitive("breadcrumbs", {
     list: {
       base: {
         display: "flex",
-        textStyle: "body",
+        textStyle: "body-sm",
         flexWrap: "wrap",
         alignItems: "baseline",
         margin: tokens.spacing[0],

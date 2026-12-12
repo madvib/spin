@@ -1,5 +1,5 @@
-import { field, kbd, label } from "@spinjs/primitives";
-import { cx, ui } from "@spinjs/spinnaret/runtime";
+import { field, fieldGroup, hide, kbd, label } from "@spinjs/primitives";
+import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 /**
  * Label examples — the markup a consumer writes, beside the rule that
@@ -12,19 +12,9 @@ import { tokens } from "@spinjs/theme/tokens";
  * the package cannot do.
  */
 
-import type { ClassDoc } from "./example.ts";
-export interface LabelExample {
-  /** What this example is showing. Rendered as the row's label. */
-  readonly name: string;
-  /** The markup, exactly as a consumer would write it. */
-  readonly html: string;
-  /**
-   * The authored snippet shown in the Code tab: the typed calls as a
-   * consumer writes them, before compilation. `html` is the built output
-   * the Preview renders; `source` is what a reader copies.
-   */
-  readonly source?: string;
-}
+import type { ClassDoc, FixtureExample } from "./example.ts";
+
+export type LabelExample = FixtureExample;
 
 const row = (inner: string): string =>
   `<div class="${ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}">
@@ -81,10 +71,22 @@ export const LABEL_EXAMPLES: readonly LabelExample[] = [
   {
     name: "Search with a shortcut",
     html: row(
-      `          <label class="${cx(label({}), ui({ display: "flex", flexDirection: "row", alignItems: "center", gap: tokens.spacing[2] }))}"><input type="search" placeholder="Search services" class="${field({})}"><kbd class="${kbd({})}">K</kbd></label>`,
+      `          <div class="${cx(fieldGroup().root, ui({ width: "full", maxWidth: rem(16) }))}">
+            <label class="${cx(fieldGroup().label, hide({}))}" for="label-search-services">Search services</label>
+            <div class="${cx(fieldGroup().control, ui({ backgroundColor: tokens.color.field, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border_strong, borderRadius: tokens.radius.control, states: { focusWithin: { outlineWidth: tokens.focus.width, outlineStyle: "solid", outlineColor: tokens.color.focus_ring, outlineOffset: tokens.focus.offset } } }))}">
+              <input id="label-search-services" type="search" placeholder="Search services" class="${cx(field({ bare: "true" }), ui({ flex: 1, minWidth: 0, paddingInlineStart: tokens.spacing[3], paddingBlock: tokens.spacing[2], textStyle: "body-sm", color: tokens.color.text, cursor: "text", states: { focus: { outline: "none" } } }))}">
+              <span class="${ui({ display: "flex", flexShrink: 0, paddingInline: tokens.spacing[2] })}" aria-hidden="true"><kbd class="${kbd({})}">K</kbd></span>
+            </div>
+          </div>`,
     ),
     source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
-          <label class={cx(label({}), ui({ display: "flex", flexDirection: "row", alignItems: "center", gap: tokens.spacing[2] }))}><input type="search" placeholder="Search services" class={field({})}><kbd class={kbd({})}>K</kbd></label>
+          <div class={cx(fieldGroup().root, ui({ width: "full", maxWidth: rem(16) }))}>
+            <label class={cx(fieldGroup().label, hide({}))} for="label-search-services">Search services</label>
+            <div class={cx(fieldGroup().control, ui({ backgroundColor: tokens.color.field, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border_strong, borderRadius: tokens.radius.control, states: { focusWithin: { outlineWidth: tokens.focus.width, outlineStyle: "solid", outlineColor: tokens.color.focus_ring, outlineOffset: tokens.focus.offset } } }))}>
+              <input id="label-search-services" type="search" placeholder="Search services" class={cx(field({ bare: "true" }), ui({ flex: 1, minWidth: 0, paddingInlineStart: tokens.spacing[3], paddingBlock: tokens.spacing[2], textStyle: "body-sm", color: tokens.color.text, cursor: "text", states: { focus: { outline: "none" } } }))}>
+              <span class={ui({ display: "flex", flexShrink: 0, paddingInline: tokens.spacing[2] })} aria-hidden="true"><kbd class={kbd({})}>K</kbd></span>
+            </div>
+          </div>
         </div>`,
   },
 ];

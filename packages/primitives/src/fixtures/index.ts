@@ -91,11 +91,6 @@ import {
   SWATCH_EXAMPLES,
   swatchFixtureNote,
 } from "./swatch.examples.ts";
-import {
-  TOOLTIP_CLASSES,
-  TOOLTIP_EXAMPLES,
-  tooltipFixtureNote,
-} from "./tooltip.examples.ts";
 import { TABLE_CLASSES, TABLE_EXAMPLES, tableFixtureNote } from "./table.examples.ts";
 
 /** What a component's examples are, as a value any consumer can render. */
@@ -239,12 +234,6 @@ export const componentExamples: Readonly<Record<string, ComponentExamples>> = {
     note: swatchFixtureNote,
     classes: SWATCH_CLASSES,
     rows: SWATCH_EXAMPLES,
-  },
-  tooltip: {
-    id: "tooltip",
-    note: tooltipFixtureNote,
-    classes: TOOLTIP_CLASSES,
-    rows: TOOLTIP_EXAMPLES,
   },
   table: {
     id: "table",
