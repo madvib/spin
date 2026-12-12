@@ -18,7 +18,7 @@ const NEXT: readonly {
   {
     title: "Quickstart",
     href: "/docs/getting-started/quickstart",
-    blurb: "Add Spin to a React app and build a form.",
+    blurb: "Add Spin to any app and build a form.",
   },
   {
     title: "Design systems",

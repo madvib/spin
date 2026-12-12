@@ -1,10 +1,10 @@
-Spin styles ordinary HTML elements, so a `<button>` or `<input>` has a usable appearance as soon as you set it up. Use utility classes to arrange them on a page.
+Spin is a styling system for web apps. You define your brand once — colors, type, spacing, radii — as theme tokens. Spin generates everything that spends them: styles for ordinary HTML elements, layout utilities, and a library of interactive components. Restyle the theme and the whole app follows; the production build fails on any style that tries to step outside it.
 
-For more involved controls, such as a searchable select, Spin provides working examples with keyboard and focus handling. You can copy an example into your project and change its markup without building that behavior yourself.
+For controls with real behavior — a searchable select, a menu, a date picker — Spin ships working components with keyboard handling, focus, and ARIA done. Copy one into your project, adjust its markup and skin, and keep the behavior.
 
-Choose a starting theme, then adjust its colors, fonts, and spacing in Studio, Spin's visual editor. Your changes apply to both the HTML elements and the interactive components.
+Start from a design language or your own tokens, then tune colors, fonts, and spacing in Studio, Spin's visual editor. One edit there restyles the elements, the layout utilities, and the components together, because they all spend the same tokens.
 
-Follow the [Quickstart](/docs/getting-started/quickstart) to add Spin to a React app and build a small form.
+Follow the [Quickstart](/docs/getting-started/quickstart) to add Spin to your app — any framework, any bundler — and build a small form.
 
 ## What should I use?
 
@@ -23,5 +23,3 @@ Follow the [Quickstart](/docs/getting-started/quickstart) to add Spin to a React
 The production build reports classes it cannot generate, such as a misspelled utility. It checks the classes it finds in your source files; dynamically constructed class names may not be detected. See [Build gate and lints](/docs/tooling/lints) for what the build checks and how to fix a finding.
 
 Adding Spin to an existing app? The [adoption guide](/docs/getting-started/paths) shows how to introduce it gradually.
-
-> **Public Alpha · 0.3.1** — Spin includes a theme engine, Studio, HTML primitives, layout utilities, and 38 interactive components under the MIT license. Expect API and token refinements before 1.0.

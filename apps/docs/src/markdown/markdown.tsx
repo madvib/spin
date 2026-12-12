@@ -280,14 +280,14 @@ function renderHeading(level: number, id: string, text: string): JSX.Element {
 
 export function Markdown(props: { text: string; class?: string }): JSX.Element {
   return (
-    <prose class={cx(ui({ marginBottom: tokens.spacing[10], width: "full" }), props.class ?? "")}>
+    <prose class={cx(ui({ marginBottom: tokens.spacing[6], width: "full" }), props.class ?? "")}>
       <For each={blocks(props.text)}>
         {(block) => {
           if (block.kind === "heading") {
             return renderHeading(block.level, block.id, block.text);
           }
           if (block.kind === "paragraph") {
-            return <p class={ui({ maxWidth: ch(65) })}>{inline(block.text)}</p>;
+            return <p class={ui({ maxWidth: ch(78) })}>{inline(block.text)}</p>;
           }
           if (block.kind === "code") {
             return (
@@ -307,7 +307,7 @@ export function Markdown(props: { text: string; class?: string }): JSX.Element {
               );
             }
             return (
-              <blockquote class={ui({ maxWidth: ch(65) })}>
+              <blockquote class={ui({ maxWidth: ch(78) })}>
                 <p class={ui({ textStyle: "body" })}>{inline(block.text)}</p>
               </blockquote>
             );
@@ -345,9 +345,9 @@ export function Markdown(props: { text: string; class?: string }): JSX.Element {
           }
           const items = <For each={block.items}>{(item) => <li>{inline(item)}</li>}</For>;
           return block.ordered ? (
-            <ol class={ui({ maxWidth: ch(65) })}>{items}</ol>
+            <ol class={ui({ maxWidth: ch(78) })}>{items}</ol>
           ) : (
-            <ul class={ui({ maxWidth: ch(65) })}>{items}</ul>
+            <ul class={ui({ maxWidth: ch(78) })}>{items}</ul>
           );
         }}
       </For>
