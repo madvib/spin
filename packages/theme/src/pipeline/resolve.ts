@@ -21,6 +21,7 @@ import type {
 
 /** `{color.primary}` — a whole-value DTCG alias. */
 const ALIAS = /^\{([^{}]+)\}$/;
+export const TOKEN_REFERENCE = /\{([^{}]+)\}/g;
 
 /** Custom property name a leaf emits under. */
 export function cssVarName(path: string[], prefix?: string): string {

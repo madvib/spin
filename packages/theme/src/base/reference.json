@@ -78,7 +78,7 @@
         "$value": 1.25
       },
       "snug": {
-        "$value": 1.375
+        "$value": 1.3
       },
       "normal": {
         "$value": 1.5
@@ -566,7 +566,7 @@
     },
     "active-y": {
       "$type": "dimension",
-      "$value": "0px"
+      "$value": "{border.width}"
     }
   },
   "checkbox": {
@@ -623,7 +623,7 @@
     },
     "padding": {
       "$type": "dimension",
-      "$value": "{spacing.4}"
+      "$value": "{spacing.6}"
     }
   },
   "badge": {
@@ -666,18 +666,18 @@
         "zone": "layout"
       }
     },
-    "$description": "Control-height floors: text line plus padding plus borders, shared by buttons, fields, and selects so every control lands on the same heights.",
+    "$description": "Shared minimum height from the taller control text role, padding, and borders.",
     "control": {
-      "$value": "calc(max({font.style.body.size} * {font.style.body.leading}, {font.style.label.size} * {font.style.label.leading}) + (2 * {spacing.2}) + (2 * {border.width}))"
+      "$value": "calc(max({font.style.label.size} * {font.style.label.leading}, {font.style.body-sm.size} * {font.style.body-sm.leading}) + (2 * {spacing.2}) + (2 * {border.width}))"
     },
     "control-xs": {
       "$value": "calc({font.style.code.size} * {font.style.code.leading} + (2 * {spacing.1}) + (2 * {border.width}))"
     },
     "control-sm": {
-      "$value": "calc({font.style.label.size} * {font.style.label.leading} + (2 * {spacing.1}) + (2 * {border.width}))"
+      "$value": "calc(max({font.style.label.size} * {font.style.label.leading}, {font.style.body-sm.size} * {font.style.body-sm.leading}) + (2 * {spacing.1}) + (2 * {border.width}))"
     },
     "control-lg": {
-      "$value": "calc({font.style.subtitle.size} * {font.style.subtitle.leading} + (2 * {spacing.4}) + (2 * {border.width}))"
+      "$value": "calc(max({font.style.subtitle.size} * {font.style.subtitle.leading}, {font.style.lead.size} * {font.style.lead.leading}) + (2 * {spacing.4}) + (2 * {border.width}))"
     }
   }
 }

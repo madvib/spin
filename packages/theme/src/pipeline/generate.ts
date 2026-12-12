@@ -14,7 +14,7 @@
  * `data-theme="dark"`.
  */
 
-import { aliasTarget, cssVarName, indexTree, type TokenIndex } from "./resolve.ts";
+import { aliasTarget, cssVarName, indexTree, lookupNode, TOKEN_REFERENCE, type TokenIndex } from "./resolve.ts";
 import type { CssOptions, TokenGroup, TokenLeaf, TokenNode, TokenTree } from "./types.ts";
 
 interface Block {
@@ -42,8 +42,8 @@ function cssValue(leaf: TokenLeaf, index: TokenIndex, prefix?: string): string {
 function valueAsCss(value: unknown, index: TokenIndex, prefix?: string): string {
   const target = aliasTarget(value);
   if (target !== null) {
-    const referenced = index.nodes[target] ?? index.vars[target];
-    if (referenced === undefined) return `{${target}}`;
+    const referenced = lookupNode(index, target);
+    if (referenced === null) return `{${target}}`;
     return `var(${cssVarName(referenced.path, prefix)})`;
   }
   if (typeof value === "string") {
@@ -51,10 +51,9 @@ function valueAsCss(value: unknown, index: TokenIndex, prefix?: string): string 
     // string resolves to its variable, so renames flow through and unknown
     // paths stay visible as braces rather than silently becoming vars.
     if (!value.includes("{")) return value;
-    return value.replace(/\{([^{}]+)\}/g, (match, path: string) => {
-      const key = path.trim();
-      const referenced = index.nodes[key] ?? index.vars[key];
-      if (referenced === undefined) return match;
+    return value.replace(TOKEN_REFERENCE, (match, path: string) => {
+      const referenced = lookupNode(index, path.trim());
+      if (referenced === null) return match;
       return `var(${cssVarName(referenced.path, prefix)})`;
     });
   }

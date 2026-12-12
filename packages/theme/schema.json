@@ -757,7 +757,7 @@
         },
         "selected": {
           "type": "object",
-          "description": "Selected state fill.",
+          "description": "Quiet fill for a selected item. Reserve action fills for actions.",
           "additionalProperties": false,
           "required": [
             "$value"

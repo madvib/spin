@@ -41,6 +41,7 @@
     "types": "bun -e \"import { writeFile } from 'node:fs/promises'; import { parseTokens } from './src/pipeline/parse.ts'; import { generateTypes, generateTokens } from './src/pipeline/generate.ts'; import { minimalLanguage } from './src/languages/index.ts'; const parsed = parseTokens(minimalLanguage); if (!parsed.ok) throw new Error(parsed.error); await writeFile('src/theme-types.d.ts', generateTypes(parsed.tree)); await writeFile('src/tokens.ts', generateTokens(parsed.tree));\""
   },
   "type": "module",
+  "sideEffects": false,
   "version": "0.3.0",
   "description": "The value layer: DTCG parsing, validation, gates, design languages, and facets."
 }
