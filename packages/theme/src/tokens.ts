@@ -131,6 +131,13 @@ export interface Tokens {
         readonly tracking: TokenRef;
         readonly leading: TokenRef;
       };
+      readonly subtitle_emphasized: {
+        readonly family: TokenRef;
+        readonly size: TokenRef;
+        readonly weight: TokenRef;
+        readonly tracking: TokenRef;
+        readonly leading: TokenRef;
+      };
       readonly lead: {
         readonly family: TokenRef;
         readonly size: TokenRef;
@@ -139,6 +146,13 @@ export interface Tokens {
         readonly leading: TokenRef;
       };
       readonly body: {
+        readonly family: TokenRef;
+        readonly size: TokenRef;
+        readonly weight: TokenRef;
+        readonly tracking: TokenRef;
+        readonly leading: TokenRef;
+      };
+      readonly body_sm: {
         readonly family: TokenRef;
         readonly size: TokenRef;
         readonly weight: TokenRef;
@@ -160,6 +174,13 @@ export interface Tokens {
         readonly leading: TokenRef;
       };
       readonly label: {
+        readonly family: TokenRef;
+        readonly size: TokenRef;
+        readonly weight: TokenRef;
+        readonly tracking: TokenRef;
+        readonly leading: TokenRef;
+      };
+      readonly label_regular: {
         readonly family: TokenRef;
         readonly size: TokenRef;
         readonly weight: TokenRef;
@@ -361,6 +382,11 @@ export interface Tokens {
   };
   readonly card: {
     readonly padding: TokenRef;
+    readonly width: TokenRef;
+  };
+  readonly scrollbar: {
+    readonly width: TokenRef;
+    readonly thumb: TokenRef;
   };
   readonly badge: {
     readonly edge: TokenRef;
@@ -649,6 +675,13 @@ export const tokens: Tokens = {
         tracking: { token: "font.style.subtitle.tracking" },
         leading: { token: "font.style.subtitle.leading" },
       },
+      subtitle_emphasized: {
+        family: { token: "font.style.subtitle-emphasized.family" },
+        size: { token: "font.style.subtitle-emphasized.size" },
+        weight: { token: "font.style.subtitle-emphasized.weight" },
+        tracking: { token: "font.style.subtitle-emphasized.tracking" },
+        leading: { token: "font.style.subtitle-emphasized.leading" },
+      },
       lead: {
         family: { token: "font.style.lead.family" },
         size: { token: "font.style.lead.size" },
@@ -662,6 +695,13 @@ export const tokens: Tokens = {
         weight: { token: "font.style.body.weight" },
         tracking: { token: "font.style.body.tracking" },
         leading: { token: "font.style.body.leading" },
+      },
+      body_sm: {
+        family: { token: "font.style.body-sm.family" },
+        size: { token: "font.style.body-sm.size" },
+        weight: { token: "font.style.body-sm.weight" },
+        tracking: { token: "font.style.body-sm.tracking" },
+        leading: { token: "font.style.body-sm.leading" },
       },
       quote: {
         family: { token: "font.style.quote.family" },
@@ -683,6 +723,13 @@ export const tokens: Tokens = {
         weight: { token: "font.style.label.weight" },
         tracking: { token: "font.style.label.tracking" },
         leading: { token: "font.style.label.leading" },
+      },
+      label_regular: {
+        family: { token: "font.style.label-regular.family" },
+        size: { token: "font.style.label-regular.size" },
+        weight: { token: "font.style.label-regular.weight" },
+        tracking: { token: "font.style.label-regular.tracking" },
+        leading: { token: "font.style.label-regular.leading" },
       },
       caption: {
         family: { token: "font.style.caption.family" },
@@ -879,6 +926,11 @@ export const tokens: Tokens = {
   },
   card: {
     padding: { token: "card.padding" },
+    width: { token: "card.width" },
+  },
+  scrollbar: {
+    width: { token: "scrollbar.width" },
+    thumb: { token: "scrollbar.thumb" },
   },
   badge: {
     edge: { token: "badge.edge" },

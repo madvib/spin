@@ -84,7 +84,7 @@
         "$value": 1.5
       },
       "relaxed": {
-        "$value": 1.625
+        "$value": 1.5
       },
       "loose": {
         "$value": 2
@@ -624,6 +624,25 @@
     "padding": {
       "$type": "dimension",
       "$value": "{spacing.6}"
+    },
+    "width": {
+      "$type": "dimension",
+      "$value": "32rem"
+    }
+  },
+  "scrollbar": {
+    "$extensions": {
+      "spin": {
+        "zone": "layout"
+      }
+    },
+    "width": {
+      "$type": "dimension",
+      "$value": "{spacing.2}"
+    },
+    "thumb": {
+      "$type": "color",
+      "$value": "{color.border-strong}"
     }
   },
   "badge": {

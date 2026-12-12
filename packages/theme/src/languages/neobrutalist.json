@@ -356,7 +356,7 @@
           "family": "{font.family.sans}",
           "size": "{font.size.2xl}",
           "weight": "{font.weight.medium}",
-          "tracking": "{font.tracking.normal}",
+          "tracking": "{font.tracking.tight}",
           "leading": "{font.leading.tight}"
         }
       },
@@ -382,6 +382,17 @@
           "leading": "{font.leading.snug}"
         }
       },
+      "subtitle-emphasized": {
+        "$type": "typography",
+        "$description": "Subtitle, emphasized \\u2014 card and dialog titles. Same tuple as subtitle except the bold step.",
+        "$value": {
+          "family": "{font.style.subtitle.family}",
+          "size": "{font.style.subtitle.size}",
+          "weight": "{font.weight.semibold}",
+          "tracking": "{font.style.subtitle.tracking}",
+          "leading": "{font.style.subtitle.leading}"
+        }
+      },
       "lead": {
         "$type": "typography",
         "$description": "Lead \u2014 the intro paragraph. Article ledes and empty-state subheads. Not default reading text (that's body).",
@@ -402,6 +413,17 @@
           "weight": "{font.weight.regular}",
           "tracking": "{font.tracking.normal}",
           "leading": "{font.leading.relaxed}"
+        }
+      },
+      "body-sm": {
+        "$type": "typography",
+        "$description": "Body, small \\u2014 dense reading text at the sm size (table cells, fields). Same tuple as body except the size step. Not a label (that's label).",
+        "$value": {
+          "family": "{font.style.body.family}",
+          "size": "{font.size.sm}",
+          "weight": "{font.style.body.weight}",
+          "tracking": "{font.style.body.tracking}",
+          "leading": "{font.style.body.leading}"
         }
       },
       "quote": {
@@ -435,6 +457,17 @@
           "weight": "{font.weight.medium}",
           "tracking": "{font.tracking.wide}",
           "leading": "{font.leading.snug}"
+        }
+      },
+      "label-regular": {
+        "$type": "typography",
+        "$description": "Label, regular \\u2014 named text at reading weight (card descriptions). Same tuple as label except the weight step. Not body (that's the paragraph voice).",
+        "$value": {
+          "family": "{font.style.label.family}",
+          "size": "{font.style.label.size}",
+          "weight": "{font.style.body.weight}",
+          "tracking": "{font.style.label.tracking}",
+          "leading": "{font.style.label.leading}"
         }
       },
       "caption": {
