@@ -4,7 +4,7 @@ import { breakpointOrder, cssPropertyName, emitValue } from "./compiler.ts";
 import { closest, type Diagnostic } from "./diagnostics.ts";
 import type { CssProp, StyleValue } from "./schema.ts";
 import { parseBreakpointKey } from "./utilities.ts";
-import type { Geometry } from "./values.ts";
+import type { AutoFill, AutoFit, Geometry } from "./values.ts";
 
 /**
  * A value, or one per breakpoint. Keys: `base`, a breakpoint name (`md` =
@@ -33,8 +33,8 @@ export interface BoxProps {
   flex?: Responsive<number | "none">;
   minWidth?: Responsive<Geometry>;
   minHeight?: Responsive<Geometry>;
-  columns?: Responsive<number | readonly (number | "auto")[]>;
-  rows?: Responsive<number | readonly (number | "auto")[]>;
+  columns?: Responsive<number | readonly (number | "auto")[] | AutoFill | AutoFit>;
+  rows?: Responsive<number | readonly (number | "auto")[] | AutoFill | AutoFit>;
   wrap?: Responsive<"wrap" | "nowrap">;
 }
 
@@ -133,7 +133,9 @@ export function compilePattern(
       !("rem" in raw) &&
       !("mix" in raw) &&
       !("neg" in raw) &&
-      !("blur" in raw)
+      !("blur" in raw) &&
+      !("autoFill" in raw) &&
+      !("autoFit" in raw)
     ) {
       for (const [bp, value] of Object.entries(raw as Record<string, StyleValue>)) {
         const parsedKey = bp === "base" ? null : parseBreakpointKey(bp);
@@ -183,7 +185,9 @@ export function compilePattern(
     !("rem" in raw) &&
     !("mix" in raw) &&
     !("neg" in raw) &&
-    !("blur" in raw)
+    !("blur" in raw) &&
+    !("autoFill" in raw) &&
+    !("autoFit" in raw)
       ? Object.values(raw as Record<string, unknown>)
       : [raw];
   const displays = "display" in props ? responsiveValues(props["display"]) : [];

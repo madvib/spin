@@ -2,7 +2,7 @@ import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
 import { Box, Grid, Row, Stack, compilePattern, resolveProps } from "../src/patterns.ts";
 import { tokens } from "@spinjs/theme/tokens";
-import { pct } from "../src/values.ts";
+import { autoFill, pct, rem } from "../src/values.ts";
 import { callSites } from "../src/usage.ts";
 import { installNativeOxcParser } from "../src/node-parser.ts";
 
@@ -260,6 +260,18 @@ test("unknown breakpoint keys diagnose with the valid list and keep siblings", (
   assert.ok(out.diagnostics[0]!.fix.includes("sm"), "lists the valid breakpoints");
   assert.ok(out.css.includes("gap:4px"), "base gap emits");
   assert.ok(out.css.includes("gap:8px"), "valid breakpoint emits");
+});
+
+test("grid auto-fill columns emit intrinsic repetition", () => {
+  const out = compilePattern({ columns: autoFill(rem(16)) }, ["sm", "lg"], {
+    sm: "40rem",
+    lg: "64rem",
+  });
+  deepStrictEqual(out.diagnostics, []);
+  assert.ok(
+    out.css.includes("grid-template-columns:repeat(auto-fill,minmax(16rem,1fr))"),
+    "auto-fill track emits",
+  );
 });
 
 test("container responsive keys emit @container rules after media", () => {

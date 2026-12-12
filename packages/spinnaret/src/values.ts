@@ -72,6 +72,12 @@ export const inset = (...args: (Pct | number)[]): ClipShape => ({ clip: { kind: 
 export type Text = { readonly text: string };
 export const text = (s: string): Text => ({ text: s });
 
+// Intrinsic track repetition: as many min-sized tracks as fit.
+export type AutoFill = { readonly autoFill: TokenRef | number | Rem | Pct };
+export const autoFill = (min: TokenRef | number | Rem | Pct): AutoFill => ({ autoFill: min });
+export type AutoFit = { readonly autoFit: TokenRef | number | Rem | Pct };
+export const autoFit = (min: TokenRef | number | Rem | Pct): AutoFit => ({ autoFit: min });
+
 // Transform functions; transform takes one or a readonly array.
 export type ScaleArg = number | VarRef;
 export type ScaleFn = { readonly scaleFn: readonly [ScaleArg] | readonly [ScaleArg, ScaleArg] };

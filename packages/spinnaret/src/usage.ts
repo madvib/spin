@@ -37,6 +37,8 @@ export type CallValue =
   | { vh: number }
   | MixValue
   | { blur: CallValue }
+  | { autoFill: CallValue }
+  | { autoFit: CallValue }
   | { neg: CallValue }
   | { translate: readonly [CallValue, CallValue] }
   | { axisFn: readonly ["x" | "y", CallValue] }
@@ -125,6 +127,8 @@ const HELPER_NAMES: ReadonlySet<string> = new Set([
   "ch",
   "blur",
   "neg",
+  "autoFill",
+  "autoFit",
   "translate",
   "translateX",
   "translateY",
@@ -435,7 +439,9 @@ function readCall(
       return typeof n === "number" ? ({ [effective]: n } as CallValue) : null;
     }
     case "blur":
-    case "neg": {
+    case "neg":
+    case "autoFill":
+    case "autoFit": {
       const inner = value(0);
       return inner === null ? null : ({ [effective]: inner } as CallValue);
     }

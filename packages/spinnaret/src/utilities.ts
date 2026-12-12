@@ -224,6 +224,12 @@ export function serializeValue(value: StyleValue): string {
   if (typeof record["text"] === "string") {
     return `text(${encodeString(record["text"])})`;
   }
+  if ("autoFill" in record) {
+    return `autoFill(${serializeValue(record["autoFill"] as StyleValue)})`;
+  }
+  if ("autoFit" in record) {
+    return `autoFit(${serializeValue(record["autoFit"] as StyleValue)})`;
+  }
   if (keys.length === 1 && typeof record["clip"] === "object" && record["clip"] !== null) {
     const shape = record["clip"] as { kind?: unknown; args?: unknown; points?: unknown };
     const kind = typeof shape.kind === "string" ? shape.kind : "clip";

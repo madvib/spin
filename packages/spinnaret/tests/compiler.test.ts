@@ -15,6 +15,8 @@ import {
 import {
   add,
   animate,
+  autoFill,
+  autoFit,
   blur,
   ch,
   cx,
@@ -1629,6 +1631,30 @@ test("grid tracks take tokens and lengths", () => {
     emitValue("x", "gridTemplateColumns", [rem(13), 1], () => true, [] as never),
     "13rem minmax(0,1fr)",
   );
+});
+
+test("auto-fill and auto-fit tracks emit intrinsic repetition", () => {
+  deepStrictEqual(
+    emitValue("x", "gridTemplateColumns", autoFill(rem(16)), () => true, [] as never),
+    "repeat(auto-fill,minmax(16rem,1fr))",
+  );
+  deepStrictEqual(
+    emitValue("x", "gridTemplateColumns", autoFit(rem(12)), () => true, [] as never),
+    "repeat(auto-fit,minmax(12rem,1fr))",
+  );
+  deepStrictEqual(
+    emitValue("x", "gridTemplateColumns", [autoFill(rem(10)), 1], () => true, [] as never),
+    "repeat(auto-fill,minmax(10rem,1fr)) minmax(0,1fr)",
+  );
+});
+
+test("grid placement strings emit", () => {
+  deepStrictEqual(emitValue("x", "gridColumn", "2 / 5", () => true, [] as never), "2 / 5");
+  deepStrictEqual(emitValue("x", "gridColumn", "1 / span 2", () => true, [] as never), "1 / span 2");
+  deepStrictEqual(emitValue("x", "gridRow", "sidebar-start / sidebar-end", () => true, [] as never), "sidebar-start / sidebar-end");
+  const bad: { code: string }[] = [];
+  deepStrictEqual(emitValue("x", "gridColumn", "2 /", () => true, bad as never), null);
+  deepStrictEqual(bad.length, 1);
 });
 
 test("filter accepts function lists and blur(), rejects unknown functions", () => {

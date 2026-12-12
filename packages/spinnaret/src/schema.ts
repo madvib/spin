@@ -5,6 +5,8 @@
 // behind helpers like text().
 import type { Properties } from "csstype";
 import type {
+  AutoFill,
+  AutoFit,
   AxisFn,
   Blur,
   Calc,
@@ -265,6 +267,8 @@ export type StyleValue =
   | Calc
   | ClipShape
   | Text
+  | AutoFill
+  | AutoFit
   | ScaleFn
   | AxisFn
   | Keyframes

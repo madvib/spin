@@ -92,7 +92,7 @@ export const toStyleValue = (value: CallValue | MixValue): StyleValue | null => 
     if (left === null || right === null || typeof percent !== "number") return null;
     return { mix: [left, right, percent] } as StyleValue;
   }
-  for (const wrap of ["blur", "neg"] as const) {
+  for (const wrap of ["blur", "neg", "autoFill", "autoFit"] as const) {
     if (record[wrap] !== undefined) {
       const inner = toStyleValue(record[wrap] as CallValue);
       return inner === null ? null : ({ [wrap]: inner } as StyleValue);

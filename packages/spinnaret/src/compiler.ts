@@ -1330,10 +1330,28 @@ export function emitValue(
     prop === "gridAutoColumns" ||
     prop === "gridAutoRows"
   ) {
+    const intrinsic = (v: unknown): string | null => {
+      if (typeof v !== "object" || v === null) return null;
+      const kind =
+        "autoFill" in v ? "auto-fill" : "autoFit" in v ? "auto-fit" : null;
+      if (kind === null) return null;
+      const min = (v as Record<string, unknown>)[
+        kind === "auto-fill" ? "autoFill" : "autoFit"
+      ] as StyleValue;
+      const inner = emitValue(name, prop, min, tokenExists, diagnostics, options, localVars);
+      return inner === null ? null : `repeat(${kind},minmax(${inner},1fr))`;
+    };
+    const whole = intrinsic(value);
+    if (whole !== null) return whole;
     if (isGeometryNumber(value)) return `repeat(${value},minmax(0,1fr))`;
     if (Array.isArray(value)) {
       const tracks: string[] = [];
       for (const track of value) {
+        const repeated = intrinsic(track);
+        if (repeated !== null) {
+          tracks.push(repeated);
+          continue;
+        }
         if (typeof track === "number") tracks.push(`minmax(0,${track}fr)`);
         else if (track === "auto") tracks.push("auto");
         else if (typeof track === "object" && track !== null && "token" in track) {
@@ -1367,11 +1385,14 @@ export function emitValue(
   }
   if ((prop === "gridColumn" || prop === "gridRow") && typeof value === "string") {
     if (/^span \d+$/.test(value)) return value;
+    if (/^-?\d+\s*\/\s*-?\d+$/.test(value)) return value;
+    if (/^-?\d+\s*\/\s*span\s+\d+$/.test(value)) return value;
+    if (/^[A-Za-z_][\w-]*\s*\/\s*[A-Za-z_][\w-]*$/.test(value)) return value;
     diagnostics.push({
       code: "raw-value",
       severity: "error",
       message: `${name}: "${value}" is not a valid "${prop}".`,
-      fix: `Use "span 2" or a grid line number.`,
+      fix: `Use "span 2", a line number, or placement like "2 / 5".`,
     });
     return null;
   }
