@@ -13,7 +13,6 @@
  */
 
 import { checkClosedVocabulary } from "./closed-vocabulary.ts";
-import { checkUtilitiesZone } from "./zone.ts";
 import { THEME_STYLE_PROPERTIES } from "./vocabulary.ts";
 import {
   type Facts,
@@ -21,7 +20,9 @@ import {
 } from "./core.ts";
 import { checkNoHandwrittenTokens } from "./pairing.ts";
 import type { EngineAnswers } from "./engine-types.ts";
-import { factsForFile, isFileInScope } from "./provider.ts";
+import { factsForFile, isFileInScope, rootOf } from "./provider.ts";
+import { tierOfProp } from "@spinjs/spinnaret";
+import { projectUtilitiesPolicy, resolveFileZone } from "./zone.ts";
 import { ancestorsOf } from "./scope.ts";
 /* ------------------------------------------------------------ the shapes -- */
 
@@ -1138,7 +1139,7 @@ const closedVocabulary: GateRule = {
       iconCollection:
         "`{{cls}}` is outside the project's declared icon collections: {{collections}}.",
       zone:
-        "`{{cls}}` paints in a host template. Host templates allow layout utilities, primitives, and `.spin` components; move visual styling into a `.spin` component or `spin/primitives/`.",
+        "`{{cls}}` is not a layout property. Host templates wear layout only — move visual styling into a `.spin` component or `spin/primitives/`.",
     },
   },
   create(context) {
@@ -1147,7 +1148,6 @@ const closedVocabulary: GateRule = {
       const facts = factsForFile(context.filename ?? "", context.answers);
       const base = classFacts(node, facts, context.sourceCode?.text);
       const findings = checkClosedVocabulary(facts, base);
-      findings.push(...checkUtilitiesZone(facts, base, context.filename ?? ""));
       for (const interpolated of dynamicPrefixInterpolations(node)) {
         findings.push({
           messageId: "unknown",
@@ -1159,7 +1159,61 @@ const closedVocabulary: GateRule = {
       }
       report(context, node, findings);
     };
-    return routedVisitors(context, classAttributeVisitors(visit));
+    // Zone gate, typed form: in a host file under a layout-only policy, a
+    // `ui()` call may spend layout properties only — skin and type scale
+    // decisions belong to components and primitives in the design system.
+    const checkUiCall = (node: GateNode) => {
+      const call = node as unknown as {
+        callee?: { name?: string };
+        arguments?: readonly GateNode[];
+      };
+      if (call.callee?.name !== "ui") return;
+      const filename = context.filename ?? "";
+      const root = rootOf(filename);
+      if (resolveFileZone(root, filename) !== "host") return;
+      const policy = projectUtilitiesPolicy(root);
+      if (policy === "*") return;
+      const allowed = new Set(policy as readonly string[]);
+      const arg = call.arguments?.[0] as
+        | (GateNode & { properties?: readonly GateNode[] })
+        | undefined;
+      if (arg?.type !== "ObjectExpression") return;
+      const walkProps = (obj: GateNode & { properties?: readonly GateNode[] }) => {
+        for (const propNode of obj.properties ?? []) {
+          const entry = propNode as unknown as {
+            key?: { name?: string; value?: unknown };
+            value?: GateNode & { properties?: readonly GateNode[] };
+          };
+          const propName = entry.key?.name ?? entry.key?.value;
+          if (typeof propName !== "string") continue;
+          if (propName === "states") {
+            for (const stateNode of entry.value?.properties ?? []) {
+              const stateObj = (stateNode as unknown as { value?: GateNode }).value as
+                | (GateNode & { properties?: readonly GateNode[] })
+                | undefined;
+              if (stateObj?.type === "ObjectExpression") walkProps(stateObj);
+            }
+            continue;
+          }
+          const tier = propName === "textStyle" ? "structure" : tierOfProp(propName);
+          if (tier === undefined || allowed.has(tier)) continue;
+          const keyNode = (entry.key ?? node) as GateNode;
+          report(context, keyNode, [
+            {
+              messageId: "zone",
+              data: { cls: propName },
+              position: positionOf(keyNode),
+              remedy: "Move this property into a `.spin` component or a DS primitive; host templates carry layout only under this project's policy.",
+            },
+          ]);
+        }
+      };
+      walkProps(arg);
+    };
+    return routedVisitors(context, {
+      ...classAttributeVisitors(visit),
+      CallExpression: checkUiCall,
+    });
   },
 };
 
@@ -1179,6 +1233,13 @@ const closedVocabulary: GateRule = {
  * that is what generated output looks like. Reporting those would report
  * the system's own plumbing, and the finding would be about the generator
  * rather than about the author.
+ *
+ * The same holds in governed scripts: a hand-built stylesheet — a created
+ * `<style>` element, a `CSSStyleSheet`, an `adoptedStyleSheets` write, or
+ * stylesheet text assigned to one — and a theme property written on
+ * `el.style` bypass the theme the same way. Writing a runtime value to a
+ * custom property (`setProperty("--*", …)`) is the idiomatic path and
+ * stays clean.
  */
 const noHandwrittenTokens: GateRule = {
   meta: {
@@ -1195,6 +1256,10 @@ const noHandwrittenTokens: GateRule = {
         "`<style>` blocks bypass the theme. Declare tokens in `spin/<brand>/` and apply utilities instead.",
       inlineStyle:
         "Inline `style` property `{{property}}` bypasses the theme. Spend a theme utility instead.",
+      styleConstruction:
+        "`{{what}}` hand-builds a stylesheet, bypassing the theme. Declare styles in `spin/<brand>/` and apply utilities or primitives instead.",
+      stylesheetText:
+        "Stylesheet text written by hand bypasses the theme. Declare styles in `spin/<brand>/` and apply utilities or primitives instead.",
     },
   },
   create(context) {
@@ -1203,6 +1268,226 @@ const noHandwrittenTokens: GateRule = {
     // reads as `background-color`.
     const hasThemeProp = (propName: string): boolean =>
       THEME_STYLE_PROPERTIES.has(propName.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`));
+    // Script-side escapes, read structurally like the markup above. The
+    // variables a created style element is bound to are remembered for the
+    // file, so text assigned to one later is stylesheet text wherever the
+    // assignment sits.
+    const styleElements = new Set<string>();
+    const styleSheets = new Set<string>();
+    // Creations bound to a variable are deferred: an id assigned later makes
+    // the sheet an owned, framework-style sheet (the markup exemption), so
+    // the verdict waits until the file ends.
+    const pendingStyleCreations: { node: GateNode; name: string }[] = [];
+    const exemptStyleNames = new Set<string>();
+    const expr = (node: unknown): ExpressionNode | undefined =>
+      typeof node === "object" && node !== null ? (node as ExpressionNode) : undefined;
+    const unwrapped = (node: unknown): ExpressionNode | undefined => {
+      let current = expr(node);
+      while (
+        current?.type === "TSAsExpression" ||
+        current?.type === "TSSatisfiesExpression" ||
+        current?.type === "TSNonNullExpression"
+      ) {
+        current = expr(current.expression);
+      }
+      return current;
+    };
+    const nameOf = (node: unknown): string | undefined => {
+      const shot = unwrapped(node);
+      if (typeof shot?.name === "string") return shot.name;
+      return typeof shot?.value === "string" ? shot.value : undefined;
+    };
+    const memberName = (node: unknown): string | undefined => {
+      const member = unwrapped(node);
+      if (member?.type !== "MemberExpression") return undefined;
+      return nameOf(member.property);
+    };
+    const callMethod = (node: unknown): string | undefined => {
+      const call = unwrapped(node);
+      if (call?.type !== "CallExpression") return undefined;
+      const callee = unwrapped(call.callee);
+      return callee?.type === "MemberExpression" ? memberName(callee) : nameOf(callee);
+    };
+    const staticText = (node: unknown): string | undefined => {
+      const shot = unwrapped(node);
+      if (shot?.type === "Literal" && typeof shot.value === "string") return shot.value;
+      if (shot?.type === "TemplateLiteral") return expressionTemplateText(shot);
+      return undefined;
+    };
+    const createsStyleElement = (node: unknown): boolean =>
+      callMethod(node) === "createElement" &&
+      staticText(unwrapped(node)?.arguments?.[0])?.toLowerCase() === "style";
+    const constructsStyleSheet = (node: unknown): boolean => {
+      const made = unwrapped(node);
+      if (made?.type !== "NewExpression") return false;
+      const callee = unwrapped(made.callee);
+      return nameOf(callee) === "CSSStyleSheet" || memberName(callee) === "CSSStyleSheet";
+    };
+    const definiteStyleElement = (node: unknown): boolean => {
+      if (createsStyleElement(node)) return true;
+      const shot = unwrapped(node);
+      const name = shot?.type === "Identifier" ? nameOf(shot) : undefined;
+      return name !== undefined && styleElements.has(name);
+    };
+    const looksLikeStyleElement = (node: unknown): boolean => {
+      if (definiteStyleElement(node)) return true;
+      const shot = unwrapped(node);
+      const name =
+        shot?.type === "Identifier"
+          ? nameOf(shot)
+          : shot?.type === "MemberExpression"
+            ? memberName(shot)
+            : undefined;
+      return name !== undefined && /style/i.test(name);
+    };
+    const isStyleDeclaration = (node: unknown): boolean => {
+      if (memberName(node) === "style") return true;
+      const shot = unwrapped(node);
+      const name = shot?.type === "Identifier" ? nameOf(shot) : undefined;
+      // A declaration variable ends in `Style`; a `styleEl` is the element.
+      return name !== undefined && /(?:style|declaration)$/i.test(name);
+    };
+    const scriptRemedy =
+      "Compile styles from theme tokens; runtime values belong in custom properties (`setProperty(\"--name\", value)`).";
+    const reportScript = (
+      node: GateNode,
+      messageId: string,
+      data: Record<string, string>,
+      remedy: string,
+    ) =>
+      report(context, node, [
+        { messageId, data, position: positionOf(node), remedy },
+      ]);
+    const onCall = (node: GateNode) => {
+      const call = expr(node);
+      if (call?.type !== "CallExpression") return;
+      const callee = unwrapped(call.callee);
+      const method = callMethod(node);
+      const receiver =
+        callee?.type === "MemberExpression" ? expr(callee.object) : undefined;
+      const args = call.arguments ?? [];
+      if (createsStyleElement(node)) {
+        const parent = node.parent ? unwrapped(node.parent) : undefined;
+        const parentRecord = parent as unknown as { id?: unknown; left?: unknown } | undefined;
+        const bound =
+          parent?.type === "VariableDeclarator"
+            ? nameOf(unwrapped(parentRecord?.id))
+            : parent?.type === "AssignmentExpression"
+              ? nameOf(unwrapped(parentRecord?.left))
+              : undefined;
+        if (bound === undefined) {
+          reportScript(node, "styleConstruction", { what: "document.createElement('style')" }, scriptRemedy);
+        } else {
+          pendingStyleCreations.push({ node, name: bound });
+        }
+        return;
+      }
+      if (method === "setProperty" && receiver !== undefined && isStyleDeclaration(receiver)) {
+        const property = staticText(args[0]);
+        if (
+          property !== undefined &&
+          !property.startsWith("--") &&
+          hasThemeProp(property)
+        ) {
+          reportScript(node, "inlineStyle", { property }, "Replace inline theme values with Spin utility classes.");
+        }
+        return;
+      }
+      if (
+        receiver !== undefined &&
+        memberName(receiver) === "adoptedStyleSheets" &&
+        method !== undefined &&
+        ["push", "splice", "unshift", "pop", "shift", "sort", "reverse", "fill", "copyWithin"].includes(method)
+      ) {
+        reportScript(node, "styleConstruction", { what: "adoptedStyleSheets" }, scriptRemedy);
+        return;
+      }
+      if (
+        receiver !== undefined &&
+        method !== undefined &&
+        ["replaceSync", "insertRule", "deleteRule", "replace"].includes(method)
+      ) {
+        const shot = unwrapped(receiver);
+        const receiverName = shot?.type === "Identifier" ? nameOf(shot) : undefined;
+        if (
+          receiverName !== undefined &&
+          (styleSheets.has(receiverName) || /stylesheet|csssheet/i.test(receiverName))
+        ) {
+          reportScript(node, "stylesheetText", {}, scriptRemedy);
+        }
+        return;
+      }
+      if (
+        receiver !== undefined &&
+        method !== undefined &&
+        ["appendChild", "append", "prepend", "insertBefore", "replaceChildren"].includes(method) &&
+        looksLikeStyleElement(receiver)
+      ) {
+        const arg = args[0];
+        if (
+          callMethod(arg) === "createTextNode" ||
+          staticText(arg) !== undefined ||
+          definiteStyleElement(receiver)
+        ) {
+          reportScript(node, "stylesheetText", {}, scriptRemedy);
+        }
+      }
+    };
+    const onNew = (node: GateNode) => {
+      if (constructsStyleSheet(node)) {
+        reportScript(node, "styleConstruction", { what: "new CSSStyleSheet()" }, scriptRemedy);
+      }
+    };
+    const onAssignment = (node: GateNode) => {
+      const assign = expr(node);
+      if (assign?.type !== "AssignmentExpression") return;
+      const left = unwrapped(assign.left);
+      const right = unwrapped(assign.right);
+      if (left?.type === "Identifier") {
+        const bound = nameOf(left);
+        if (bound !== undefined && createsStyleElement(right)) styleElements.add(bound);
+        if (bound !== undefined && constructsStyleSheet(right)) styleSheets.add(bound);
+      }
+      if (left?.type !== "MemberExpression") return;
+      const property = memberName(left);
+      const receiver = expr(left.object);
+      if (property === "adoptedStyleSheets") {
+        reportScript(node, "styleConstruction", { what: "adoptedStyleSheets" }, scriptRemedy);
+        return;
+      }
+      if (property === "id" && receiver?.type === "Identifier") {
+        const bound = nameOf(receiver);
+        if (bound !== undefined) {
+          exemptStyleNames.add(bound);
+          styleElements.delete(bound);
+        }
+      }
+      if (receiver !== undefined && isStyleDeclaration(receiver) && property !== undefined) {
+        if (property === "cssText") {
+          reportScript(node, "inlineStyle", { property }, "Replace inline theme values with Spin utility classes.");
+        } else if (!property.startsWith("--") && hasThemeProp(property)) {
+          reportScript(node, "inlineStyle", { property }, "Replace inline theme values with Spin utility classes.");
+        }
+        return;
+      }
+      if (
+        (property === "textContent" || property === "innerHTML") &&
+        receiver !== undefined &&
+        looksLikeStyleElement(receiver) &&
+        (definiteStyleElement(receiver) || staticText(right) !== undefined)
+      ) {
+        reportScript(node, "stylesheetText", {}, scriptRemedy);
+      }
+    };
+    const onDeclaration = (node: GateNode) => {
+      const declared = expr(node) as unknown as { type?: string; id?: unknown; init?: unknown } | undefined;
+      if (declared?.type !== "VariableDeclarator") return;
+      const id = unwrapped(declared.id);
+      const bound = id?.type === "Identifier" ? nameOf(id) : undefined;
+      if (bound === undefined) return;
+      if (createsStyleElement(declared.init)) styleElements.add(bound);
+      if (constructsStyleSheet(declared.init)) styleSheets.add(bound);
+    };
     const onElement = (node: GateNode) => {
       if (elementName(node) !== "style") return;
       const holder = node as GateNode & { attributes?: unknown; startTag?: unknown };
@@ -1287,6 +1572,22 @@ const noHandwrittenTokens: GateRule = {
       VElement: onElement,
       SvelteElement: onElement,
       Tag: onElement,
+      CallExpression: onCall,
+      NewExpression: onNew,
+      AssignmentExpression: onAssignment,
+      VariableDeclarator: onDeclaration,
+      "Program:exit": () => {
+        for (const pending of pendingStyleCreations) {
+          if (!exemptStyleNames.has(pending.name)) {
+            reportScript(
+              pending.node,
+              "styleConstruction",
+              { what: "document.createElement('style')" },
+              scriptRemedy,
+            );
+          }
+        }
+      },
     });
   },
 };
@@ -1302,6 +1603,68 @@ const noHandwrittenTokens: GateRule = {
  * (`bg-transparent` in the same state) opts out; a surface is the page, not
  * a fill, and stays exempt.
  */
+/**
+ * A file grown past the size a reader holds in one pass hides its own
+ * structure: interaction logic, skin, and composition fused into one
+ * unreviewable mass. The planes already have homes — machines and `.spin`
+ * components, primitives, host composition — so length is a finding about
+ * placement, not effort. Generated files are exempt: nobody reads them.
+ */
+const maxFileLines: GateRule = {
+  meta: {
+    type: "suggestion",
+    docs: {
+      description:
+        "Disallow authored files longer than the limit; split by plane (machines/`.spin` components, primitives, host composition).",
+    },
+    schema: [
+      {
+        type: "object",
+        properties: {
+          max: { description: "The most lines an authored file may hold (default 300)." },
+        },
+        additionalProperties: false,
+      },
+    ],
+    messages: {
+      tooLarge:
+        "`{{file}}` is {{lines}} lines, over the {{max}}-line limit. Split by plane: interaction logic into a machine or `.spin` component, skin into primitives, composition in the host.",
+    },
+  },
+  create(context) {
+    return routedVisitors(context, {
+      "Program:exit": (node) => {
+        const filename = context.filename ?? "";
+        if (
+          /\.d\.tsx?$/.test(filename) ||
+          /\.gen\.[a-z]+$/.test(filename) ||
+          /(?:^|[/\\])generated?[/\\]/.test(filename)
+        ) {
+          return;
+        }
+        const text = context.sourceCode?.text;
+        const lines =
+          text !== undefined
+            ? text.split("\n").length
+            : (node.loc as { end?: { line: number } } | undefined)?.end?.line;
+        if (lines === undefined) return;
+        const options = context.options?.[0] as { max?: number } | undefined;
+        const max = options?.max ?? 300;
+        if (lines <= max) return;
+        const file = filename.split(/[/\\]/).pop() ?? filename;
+        report(context, node, [
+          {
+            messageId: "tooLarge",
+            data: { file, lines: String(lines), max: String(max) },
+            position: positionOf(node),
+            remedy: `Split ${file} by plane: interaction logic into a machine or \`.spin\` component, skin into primitives, composition in the host.`,
+          },
+        ]);
+      },
+    });
+  },
+};
+
 /* ------------------------------------------------------------ the plugin -- */
 
 /**
@@ -1313,6 +1676,7 @@ const noHandwrittenTokens: GateRule = {
 export const RULES = {
   "closed-vocabulary": closedVocabulary,
   "no-handwritten-tokens": noHandwrittenTokens,
+  "max-file-lines": maxFileLines,
 } satisfies Record<string, GateRule>;
 
 /** The name of a rule. */
@@ -1331,6 +1695,7 @@ export const RULE_NAMES = Object.keys(RULES) as RuleName[];
 export const RULE_ROLES: Record<RuleName, "foundation-mirror" | "advisory"> = {
   "closed-vocabulary": "foundation-mirror",
   "no-handwritten-tokens": "advisory",
+  "max-file-lines": "advisory",
 };
 
 /**

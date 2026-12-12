@@ -87,26 +87,22 @@ test("a class nothing produces carries no deletion edit and names the exclude re
   deepStrictEqual(finding?.fix, undefined);
   deepStrictEqual(
     finding?.remedy,
-    "Replace `p-72` with Spin utilities or a semantic primitive. If this file contains legacy non-Spin UI, exclude its path via `!` negations in `include` in `spin.ts` instead of suppressing with shortcuts.",
+    "Replace `p-72` with a typed ui() call or a semantic primitive. If this file contains legacy non-Spin UI, exclude its path via `!` negations in `include` in `spin.ts` instead of suppressing with shortcuts.",
   );
 });
 
-test("a scale step the languages declare is part of the vocabulary", () => {
-  // The whole point of the union: the scaffold a theme starts from has no
-  // scales at all, so a vocabulary built from it calls every step unknown.
-  // TYPE-b: raw type utilities are no longer vocabulary — the named styles
-  // are — so the fixture wears `type-body` where it once wore `text-xs`.
+test("literal utilities are unknown even when the theme declares the step", () => {
+  // The compiler emits only typed calls: a string class generates no CSS
+  // whatever step the theme declares, so the theme's scales no longer
+  // make strings known.
   const facts = factsFor(Object.values(designLanguages), recipeAnswers(Object.values(designLanguages)));
   deepStrictEqual(
     reported(facts, "type-body type-caption gap-2 rounded-md p-3"),
-    [],
+    ["type-body", "type-caption", "gap-2", "rounded-md", "p-3"],
   );
 });
 
 test("a name the vocabulary does not know is unknown", () => {
-  // The preset ships no compositions, so made-up names are unknown.
-  // `overline` stays known regardless: it is a static text-decoration
-  // utility (Tailwind vocabulary), not a composition.
   const facts = projectFacts({ acme: projectTheme() }, recipeAnswers([...Object.values(designLanguages), projectTheme()]), new Set());
   deepStrictEqual(reported(facts, "stack row split cluster"), [
     "stack",
@@ -114,14 +110,16 @@ test("a name the vocabulary does not know is unknown", () => {
     "split",
     "cluster",
   ]);
-  deepStrictEqual(reported(facts, "overline"), []);
+  deepStrictEqual(reported(facts, "overline"), ["overline"]);
 });
 
-test("with no project theme, the languages' vocabulary applies", () => {
-  // A project that has not forked a theme still renders: it serves the
-  // languages. The vocabulary is theirs, and only theirs.
+test("with no project theme, literal strings are still unknown", () => {
   const facts = projectFacts({}, recipeAnswers(Object.values(designLanguages)), new Set());
-  deepStrictEqual(reported(facts, "type-body gap-2 rounded-md"), []);
+  deepStrictEqual(reported(facts, "type-body gap-2 rounded-md"), [
+    "type-body",
+    "gap-2",
+    "rounded-md",
+  ]);
   deepStrictEqual(reported(facts, "my-stack"), ["my-stack"]);
 });
 
@@ -140,16 +138,14 @@ test("when nothing can be read, the rule abstains", () => {
   deepStrictEqual(reported(facts, "bg-primary p-72 stack-sm"), []);
 });
 
-test("project facts join the frozen vocabulary with the project", () => {
-  // The languages' frozen names are known; a project-added step is unknown
-  // (the frozen gap); an undeclared name is unknown.
+test("project facts carry no string vocabulary of their own", () => {
   const facts = projectFacts(
     { acme: projectTheme() },
     recipeAnswers([...Object.values(designLanguages), projectTheme()]),
     new Set(),
   );
-  deepStrictEqual(reported(facts, "type-body"), []);
-  deepStrictEqual(reported(facts, "p-72 type-body"), ["p-72"]);
+  deepStrictEqual(reported(facts, "type-body"), ["type-body"]);
+  deepStrictEqual(reported(facts, "p-72 type-body"), ["p-72", "type-body"]);
   deepStrictEqual(reported(facts, "my-stack"), ["my-stack"]);
 });
 
@@ -158,7 +154,10 @@ test("text-text is unknown and carries no deletion edit", () => {
   deepStrictEqual(reported(facts, "text-text"), ["text-text"]);
   deepStrictEqual(reported(facts, "text-text-muted"), ["text-text-muted"]);
   deepStrictEqual(reported(facts, "border-border"), ["border-border"]);
-  deepStrictEqual(reported(facts, "text-muted border-strong"), []);
+  deepStrictEqual(reported(facts, "text-muted border-strong"), [
+    "text-muted",
+    "border-strong",
+  ]);
   const node: ClassFacts = {
     tag: "div",
     classes: ["text-text"],
@@ -174,11 +173,7 @@ test("text-text is unknown and carries no deletion edit", () => {
   deepStrictEqual(finding?.messageId, "unknown");
   deepStrictEqual(finding?.fix, undefined);
 });
-test("a removed raw size is unknown while the named style stays known", () => {
-  // TYPE-b (remove raw type utilities): no rule emits `text-xs`, and the
-  // catalog never names it, so the closed vocabulary reports it like any
-  // dead class — while the named styles stay known. The arbitrary hatch
-  // (`text-[14px]`) reads the same way it always did.
+test("raw sizes and literal type classes are all unknown", () => {
   const facts = factsFor(Object.values(designLanguages), recipeAnswers(Object.values(designLanguages)));
   deepStrictEqual(reported(facts, "text-[14px] text-[15px]"), [
     "text-[14px]",
@@ -189,7 +184,10 @@ test("a removed raw size is unknown while the named style stays known", () => {
     "text-lg",
     "text-2xs",
   ]);
-  deepStrictEqual(reported(facts, "type-body type-caption"), []);
+  deepStrictEqual(reported(facts, "type-body type-caption"), [
+    "type-body",
+    "type-caption",
+  ]);
 });
 
 test("the oracle derives what both surfaces used to derive by hand", async () => {
@@ -273,8 +271,7 @@ test("the oracle derives what both surfaces used to derive by hand", async () =>
     [...oracle.values.entries()].sort(),
   );
 
-  // The build reads the same oracle: a catalog class is not dead, and the
-  // class nothing produces is.
+  // The build reads the same oracle: literal strings are dead, catalog or not.
   const dead = await deadClasses({
     files: new Map([
       ["src/a.tsx", '<div className="bg-primary zzz-nope-123"></div>'],
@@ -282,5 +279,5 @@ test("the oracle derives what both surfaces used to derive by hand", async () =>
     themes: Object.fromEntries(documents.map((document, index) => [`t${index}`, document])),
     root: "/",
   });
-  deepStrictEqual(dead.map((entry) => entry.cls), ["zzz-nope-123"]);
+  deepStrictEqual(dead.map((entry) => entry.cls), ["bg-primary", "zzz-nope-123"]);
 });

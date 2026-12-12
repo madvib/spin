@@ -193,3 +193,87 @@ body { color: var(--color-text); }
     await rm(directory, { recursive: true });
   }
 });
+
+/** A governed script, linted through the service the way a project lints it. */
+async function lintSnippet(code: string, name = "snippet.ts") {
+  const directory = await mkdtemp(join(tmpdir(), "spin-"));
+  try {
+    const file = `${directory}/${name}`;
+    await writeFile(file, code);
+    const options: LintOptions = {
+      semantic: { strictness: "strict", semanticTags: "all" },
+      rules: ["no-handwritten-tokens"],
+    };
+    return (await lint(file, undefined, options)).findings;
+  } finally {
+    await rm(directory, { recursive: true });
+  }
+}
+
+test("a style element created in a script is reported", async () => {
+  // The markup `<style>` ban, spelled in script: the element is a
+  // stylesheet the theme never compiled.
+  const findings = await lintSnippet(`const s = document.createElement("style");\n`);
+  deepStrictEqual(
+    findings.map((finding) => finding.messageId),
+    ["styleConstruction"],
+  );
+  deepStrictEqual(findings[0]?.remedy?.includes("custom properties"), true);
+});
+
+test("a style element given an id or dataset marker is an owned sheet, not reported", async () => {
+  const byId = await lintSnippet(
+    `const s = document.createElement("style");\ns.id = "docs-theme-swatches";\ns.textContent = "[data-x] { color: red; }";\n`,
+  );
+  deepStrictEqual(byId, []);
+  const byDataset = await lintSnippet(
+    `const s = document.createElement("style");\ns.dataset.draftFont = "Inter";\ns.textContent = "@font-face { font-family: Inter; }";\n`,
+  );
+  deepStrictEqual(byDataset, []);
+});
+
+test("a CSSStyleSheet and an adoptedStyleSheets write are reported", async () => {
+  const findings = await lintSnippet(
+    `const sheet = new CSSStyleSheet();\ndocument.adoptedStyleSheets.push(sheet);\n`,
+  );
+  deepStrictEqual(
+    findings.map((finding) => finding.messageId),
+    ["styleConstruction", "styleConstruction"],
+  );
+});
+
+test("stylesheet text assigned to a style element is reported", async () => {
+  const assigned = await lintSnippet("styleEl.textContent = `.x { color: red; }`;\n");
+  deepStrictEqual(
+    assigned.map((finding) => finding.messageId),
+    ["stylesheetText"],
+  );
+  const appended = await lintSnippet(
+    `styleEl.appendChild(document.createTextNode(".x { color: red; }"));\n`,
+  );
+  deepStrictEqual(
+    appended.map((finding) => finding.messageId),
+    ["stylesheetText"],
+  );
+});
+
+test("a theme property written on el.style in a script is reported", async () => {
+  const findings = await lintSnippet(
+    `el.style.color = "#ff0000";\nel.style.backgroundColor = "red";\nel.style.setProperty("color", "red");\n`,
+  );
+  deepStrictEqual(
+    findings.map((finding) => finding.messageId),
+    ["inlineStyle", "inlineStyle", "inlineStyle"],
+  );
+  deepStrictEqual(findings[0]?.message.includes("`color`"), true);
+});
+
+test("runtime values written to custom properties stay clean", async () => {
+  // The idiomatic runtime path: the compiler reads the variable through
+  // v(), the runtime writes it. Only `--*` writes, never theme props.
+  const findings = await lintSnippet(
+    `el.style.setProperty("--pan-x", "12px");\nel.style.setProperty("--zoom", String(zoom));\n`,
+    "snippet.tsx",
+  );
+  deepStrictEqual(findings, []);
+});

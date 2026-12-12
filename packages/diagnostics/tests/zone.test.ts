@@ -17,6 +17,7 @@ import {
 } from "../src/zone.ts";
 import { factsForFile, forgetFacts } from "../src/provider.ts";
 import { lintFiles } from "../src/service.ts";
+import { tierOfProp } from "@spinjs/spinnaret";
 
 const vocab: ZoneVocabulary = {
   variants: new Set(["primary", "striped"]),
@@ -118,7 +119,7 @@ test("utilities:layout gates skin in host templates while allowing layout, varia
     );
     deepStrictEqual(
       hostFindings.map((f) => f.data["cls"]),
-      ["bg-primary", "type-body"],
+      ["type-body"],
     );
 
     const componentPath = join(root, "spin/components/panel.spin");
@@ -135,7 +136,55 @@ test("utilities:layout gates skin in host templates while allowing layout, varia
 
     const report = await lintFiles([hostPath]);
     const zoneMessages = report.findings.filter((f) => f.messageId === "zone");
-    deepStrictEqual(zoneMessages.length, 2);
+    deepStrictEqual(zoneMessages.length, 0);
+  } finally {
+    clearIntegrationCache(root);
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("catalog tiers say what a property does", () => {
+  deepStrictEqual(tierOfProp("display"), "layout");
+  deepStrictEqual(tierOfProp("gap"), "layout");
+  deepStrictEqual(tierOfProp("color"), "skin");
+  deepStrictEqual(tierOfProp("backgroundColor"), "skin");
+  deepStrictEqual(tierOfProp("fontSize"), "structure");
+  deepStrictEqual(tierOfProp("textStyle"), undefined);
+});
+
+test("typed zone: layout policy denies skin and type props in host ui() calls", async () => {
+  const root = await zonedProject("layout");
+  try {
+    const host = join(root, "src/Page.tsx");
+    await writeFile(
+      host,
+      [
+        'import { ui } from "@spinjs/spinnaret/runtime";',
+        'import { tokens } from "spin/tokens";',
+        'export const Page = () => <div className={ui({ display: "flex", gap: tokens.spacing[2], color: tokens.color.primary, textStyle: "body" })}>Go</div>;',
+        "",
+      ].join("\n"),
+    );
+    const report = await lintFiles([host]);
+    deepStrictEqual(
+      report.findings
+        .filter((f) => f.messageId === "zone")
+        .map((f) => f.message.match(/`(\w+)` is not a layout/)?.[1]),
+      ["color", "textStyle"],
+    );
+
+    const comp = join(root, "spin/components/panel.ts");
+    await writeFile(
+      comp,
+      [
+        'import { ui } from "@spinjs/spinnaret/runtime";',
+        'import { tokens } from "spin/tokens";',
+        "export const Panel = () => ui({ color: tokens.color.primary });",
+        "",
+      ].join("\n"),
+    );
+    const compReport = await lintFiles([comp]);
+    deepStrictEqual(compReport.findings.filter((f) => f.messageId === "zone"), []);
   } finally {
     clearIntegrationCache(root);
     await rm(root, { recursive: true, force: true });

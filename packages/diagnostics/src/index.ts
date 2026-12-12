@@ -76,7 +76,6 @@ export {
 export { type Ancestor, type Surfaces } from "./surface.ts";
 export { fallbackAnswers, type EngineAnswers, type SurfacesOptions, type UtilityFamily } from "./engine-types.ts";
 export { recipeAnswers } from "./recipe-answers.ts";
-export { FROZEN_FAMILIES, FROZEN_VARIANTS, type FrozenFamily } from "./frozen-vocabulary.ts";
 export {
   type GateContext,
   type GateFix,

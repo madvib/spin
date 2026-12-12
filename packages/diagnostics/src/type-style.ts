@@ -175,7 +175,7 @@ export function suggestTypeStyle(
   if (tag !== undefined) {
     const own = elementStyleIn(values, styles, tag);
     if (own !== undefined && styles.some((style) => style.name === own)) {
-      return `type-${own}`;
+      return own;
     }
   }
   const removed = values.get(`${dimension.family}-${dimension.step}`);
@@ -184,5 +184,5 @@ export function suggestTypeStyle(
       ? []
       : styles.filter((style) => style.values.get(dimension.field) === removed);
   const ranked = carrying.length > 0 ? carrying : styles;
-  return `type-${(ranked[0] as StyleTuple).name}`;
+  return (ranked[0] as StyleTuple).name;
 }

@@ -11,14 +11,10 @@
 import type { EngineAnswers } from "./engine-types.ts";
 
 /** The `animate-*` classes an author may write: the shipped author subset of the keyframes. */
-const ANIMATION_VARIANTS: ReadonlySet<string> = new Set([
-  "animate-fade-in",
-  "animate-none",
-  "animate-ping",
-  "animate-pulse",
-  "animate-slide-up",
-  "animate-spin",
-]);
+const ANIMATION_VARIANTS: ReadonlySet<string> = new Set(
+  AUTHOR_ANIMATIONS.map((name) => `animate-${name}`),
+);
+import { AUTHOR_ANIMATIONS, FAMILIES, cssPropertyName } from "@spinjs/spinnaret";
 import type { TokenTree } from "@spinjs/theme";
 import {
   cssVarName,
@@ -112,61 +108,60 @@ export function deriveVocabulary(input: OracleInput): OracleVocabulary {
 }
 
 /**
- * The CSS properties an inline `style` or style object must not set.
- *
- * One kebab-case spelling for both call sites. The JSX side (`rules.ts`)
- * held camelCase members alongside kebab (`backgroundColor`,
- * `borderColor`, `borderRadius`, `paddingInline`/`Block`/`Top`/`Right`/
- * `Bottom`/`Left`, `marginInline`/`Block`/`Top`/`Right`/`Bottom`/`Left`,
- * `fontFamily`/`Size`/`Weight`, `lineHeight`, `letterSpacing`,
- * `boxShadow`) — every one of which converts to a member the CSS-text
- * side already held, so the JSX spellings contribute no unique member.
- * The CSS-text side (`engine.ts`) additionally held the shorthands and
- * logical longhands the JSX object never named: `background`, `border`,
- * `border-width`, `border-style`, `font`, `padding-inline-start`,
- * `padding-inline-end`, `margin-inline-start`, `margin-inline-end`.
- * Everything else (`color`, `background-color`, `border-color`,
- * `border-radius`, `padding`, `padding-inline`/`block`/`top`/`right`/
- * `bottom`/`left`, `margin` and its seven, `font-family`/`size`/`weight`,
- * `line-height`, `letter-spacing`, `box-shadow`, `gap`) was in both.
- * Each side converts to kebab-case at the lookup boundary (the JSX side
- * decamelizes the prop name; CSS text is already lowercase), so this set
- * holds one spelling and both call sites agree.
+ * The CSS properties an inline `style` or style object must not set:
+ * the properties of the token-value families (the theme owns their
+ * values), plus the CSS-text shorthands typed props never name. One
+ * kebab-case spelling for both call sites; each side converts at its
+ * boundary. Keyword-valued and runtime-valued members of those families
+ * (geometry, filters, background composition) stay legal inline.
  */
-export const THEME_STYLE_PROPERTIES: ReadonlySet<string> = new Set([
-  "color",
+const CSS_TEXT_SHORTHANDS: readonly string[] = [
   "background",
-  "background-color",
   "border",
-  "border-color",
-  "border-radius",
   "border-width",
   "border-style",
-  "padding",
-  "padding-inline",
-  "padding-block",
-  "padding-top",
-  "padding-right",
-  "padding-bottom",
-  "padding-left",
-  "padding-inline-start",
-  "padding-inline-end",
-  "margin",
-  "margin-inline",
-  "margin-block",
-  "margin-top",
-  "margin-right",
-  "margin-bottom",
-  "margin-left",
-  "margin-inline-start",
-  "margin-inline-end",
   "font",
-  "font-family",
-  "font-size",
-  "font-weight",
-  "line-height",
-  "letter-spacing",
-  "box-shadow",
-  "gap",
+];
+const THEME_VALUE_FAMILIES: ReadonlySet<string> = new Set([
+  "spacing",
+  "typography",
+  "color",
+  "borders",
+  "radius",
+  "backgrounds",
+  "effects",
+]);
+const NOT_THEME_VALUE: ReadonlySet<string> = new Set([
+  "top",
+  "right",
+  "bottom",
+  "left",
+  "inset",
+  "inset-inline",
+  "inset-block",
+  "inset-inline-start",
+  "inset-inline-end",
+  "inset-block-start",
+  "inset-block-end",
+  "font-style",
+  "opacity",
+  "filter",
+  "backdrop-filter",
+  "background-image",
+  "background-position",
+  "background-repeat",
+  "background-size",
+  "background-attachment",
+  "background-clip",
+  "background-origin",
+]);
+export const THEME_STYLE_PROPERTIES: ReadonlySet<string> = new Set([
+  ...FAMILIES.filter((family) => THEME_VALUE_FAMILIES.has(family.id)).flatMap(
+    (family) =>
+      family.props
+        .map((prop) => cssPropertyName(prop))
+        .filter((name) => !NOT_THEME_VALUE.has(name)),
+  ),
+  ...CSS_TEXT_SHORTHANDS,
 ]);
 export { suggestTypeStyle } from "./type-style.ts";

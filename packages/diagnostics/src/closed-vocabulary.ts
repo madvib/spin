@@ -1,6 +1,6 @@
 /** Class vocabulary and icon collection diagnostics. */
 
-import { coreName, replacementOf } from "./semantic.ts";
+import { coreName } from "./semantic.ts";
 import { isProducibleClass, isStateMarker } from "./strict-classification.ts";
 import { suggestTypeStyle } from "./type-style.ts";
 import type { ClassFacts, Facts, Finding } from "./core.ts";
@@ -36,10 +36,9 @@ export function checkClosedVocabulary(
       messageId: "unknown",
       data: { cls },
       position: node.position,
-      ...(suggestion !== undefined ? { fix: replacementOf(node, index, suggestion) } : {}),
       remedy: suggestion !== undefined
-        ? "Did you mean `" + suggestion + "`? Drop `" + cls + "` and wear the style instead."
-        : `Replace \`${cls}\` with Spin utilities or a semantic primitive. If this file contains legacy non-Spin UI, exclude its path via \`!\` negations in \`include\` in \`spin.ts\` instead of suppressing with shortcuts.`,
+        ? "Did you mean the `" + suggestion + "` style? Drop `" + cls + "` and spend `textStyle: \"" + suggestion + "\"` instead — a literal class generates no CSS."
+        : `Replace \`${cls}\` with a typed ui() call or a semantic primitive. If this file contains legacy non-Spin UI, exclude its path via \`!\` negations in \`include\` in \`spin.ts\` instead of suppressing with shortcuts.`,
     });
   }
   return out;

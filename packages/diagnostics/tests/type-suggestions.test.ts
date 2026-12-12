@@ -36,9 +36,9 @@ function shippedFacts(): Facts {
   return factsFor(Object.values(designLanguages), recipeAnswers(Object.values(designLanguages)));
 }
 
-test("a removed size utility is unknown with a type-<style> suggestion", () => {
-  // text-sm is no longer vocabulary: no catalog section names it and no rule
-  // emits it. The finding writes the style in place and the remedy names it.
+test("a removed size utility is unknown with a typed style suggestion", () => {
+  // text-sm is no longer vocabulary and no literal class generates CSS.
+  // The remedy names the style to spend typed; no edit is offered.
   const findings = checkClosedVocabulary(shippedFacts(), element("text-sm"));
   deepStrictEqual(
     findings.map((finding) => finding.data["cls"]),
@@ -46,10 +46,10 @@ test("a removed size utility is unknown with a type-<style> suggestion", () => {
   );
   const [finding] = findings;
   deepStrictEqual(finding?.messageId, "unknown");
-  ok(finding?.fix !== undefined, "a dead class keeps the edit that writes the style");
+  deepStrictEqual(finding?.fix, undefined);
   match(
     finding?.remedy ?? "",
-    /type-[a-z-]+/,
+    /`[a-z-]+` style/,
     "the remedy names a declared style to write instead",
   );
 });
@@ -78,7 +78,7 @@ test("every removed size step carries a style suggestion", () => {
     );
     match(
       finding?.remedy ?? "",
-      /type-[a-z-]+/,
+      /`[a-z-]+` style/,
       `${cls} suggests a declared style`,
     );
   }
@@ -105,7 +105,7 @@ test("every removed family and weight carries a style suggestion", () => {
     );
     match(
       finding?.remedy ?? "",
-      /type-[a-z-]+/,
+      /`[a-z-]+` style/,
       `${cls} suggests a declared style`,
     );
   }
@@ -140,7 +140,7 @@ test("every removed tracking and leading step carries a style suggestion", () =>
     );
     match(
       finding?.remedy ?? "",
-      /type-[a-z-]+/,
+      /`[a-z-]+` style/,
       `${cls} suggests a declared style`,
     );
   }
@@ -153,31 +153,31 @@ test("the suggestion shares the removed utility's value", () => {
   const [xs] = checkClosedVocabulary(facts, element("text-xs"));
   match(
     xs?.remedy ?? "",
-    /type-caption/,
+    /`caption` style/,
     "the caption step suggests the caption style",
   );
   const [sm] = checkClosedVocabulary(facts, element("text-sm"));
   match(
     sm?.remedy ?? "",
-    /type-label/,
-    "the sm step on a prose/UI container suggests type-label ahead of mono type-code",
+    /`label` style/,
+    "the sm step on a prose/UI container suggests the label style ahead of mono code",
   );
   const [base] = checkClosedVocabulary(facts, element("text-base"));
   match(
     base?.remedy ?? "",
-    /type-body/,
-    "Tailwind text-base suggests type-body",
+    /`body` style/,
+    "Tailwind text-base suggests the body style",
   );
   const [mono] = checkClosedVocabulary(facts, element("font-mono"));
   match(
     mono?.remedy ?? "",
-    /type-code/,
+    /`code` style/,
     "the mono face suggests the code style",
   );
 });
 
 test("a removed utility on a typed element suggests that element's style", () => {
-  // A paragraph reads body by default: text-sm on a p suggests type-body,
+  // A paragraph reads body by default: text-sm on a p suggests body,
   // the style the element already wears.
   const [finding] = checkClosedVocabulary(
     shippedFacts(),
@@ -185,17 +185,17 @@ test("a removed utility on a typed element suggests that element's style", () =>
   );
   match(
     finding?.remedy ?? "",
-    /type-body/,
+    /`body` style/,
     "the remedy names the element's own default style",
   );
 });
 
-test("a declared style stays known", () => {
-  // The removal takes the raw utilities, not the styles: type-body is
-  // vocabulary and reports nothing.
+test("a literal type class is unknown like any string", () => {
   deepStrictEqual(
-    checkClosedVocabulary(shippedFacts(), element("type-body")),
-    [],
+    checkClosedVocabulary(shippedFacts(), element("type-body")).map(
+      (finding) => finding.messageId,
+    ),
+    ["unknown"],
   );
 });
 
@@ -231,7 +231,7 @@ test("a removed utility is an error with a style suggestion", () => {
   deepStrictEqual(diagnostic?.severity, "error");
   match(
     diagnostic?.remedy ?? "",
-    /type-[a-z-]+/,
+    /`[a-z-]+` style/,
     "the error names a declared style to write instead",
   );
 });
@@ -247,7 +247,7 @@ test("a removed utility under a state variant suggests the style for its core", 
   deepStrictEqual(finding?.messageId, "unknown");
   match(
     finding?.remedy ?? "",
-    /type-[a-z-]+/,
+    /`[a-z-]+` style/,
     "the remedy names a declared style for the removed core",
   );
 });

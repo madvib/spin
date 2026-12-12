@@ -110,6 +110,7 @@ plugin.configs.recommended = [
     rules: {
       "spin/closed-vocabulary": "error",
       "spin/no-handwritten-tokens": "error",
+      "spin/max-file-lines": "warn",
     },
   },
 ];

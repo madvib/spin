@@ -49,7 +49,7 @@ const DIRTY = `export const App = () => (
 `;
 
 const FIXABLE_DIRTY = `export const App = () => (
-  <span className="text-sm">small</span>
+  <span className="animate-spin">small</span>
 );
 `;
 
@@ -69,7 +69,7 @@ test("a finding says what is wrong and what to do about it", async () => {
     );
     deepStrictEqual(
       unknown.remedy,
-      "Replace `not-a-class` with Spin utilities or a semantic primitive. If this file contains legacy non-Spin UI, exclude its path via `!` negations in `include` in `spin.ts` instead of suppressing with shortcuts.",
+      "Replace `not-a-class` with a typed ui() call or a semantic primitive. If this file contains legacy non-Spin UI, exclude its path via `!` negations in `include` in `spin.ts` instead of suppressing with shortcuts.",
     );
     deepStrictEqual(unknown.fixable, false);
   } finally {
@@ -118,6 +118,8 @@ test("the findings are grouped by the rule that said them", async () => {
 test("a fix changes the file, and the finding is gone because of it", async () => {
   const root = await project(FIXABLE_DIRTY);
   try {
+    const spinFile = join(root, "src", "probe.spin");
+    await writeFile(spinFile, `<div class="zzz-nope-123">small</div>\n`);
     const before = await lintSource(root);
     const finding = before.groups.flatMap((group) => group.findings).find(
       (candidate) => candidate.fixable,
@@ -132,11 +134,11 @@ test("a fix changes the file, and the finding is gone because of it", async () =
     deepStrictEqual(fixed.applied, true);
     deepStrictEqual(fixed.error, null);
 
-    // The file says what the fix settled: the raw size is gone from the disk.
-    const text = await readFile(`${root}/src/app.tsx`, "utf8");
+    // The file says what the fix settled: the dead class is gone from the disk.
+    const text = await readFile(spinFile, "utf8");
     assert(
-      !text.includes("text-sm"),
-      `the raw size is still in the file: ${text}`,
+      !text.includes("zzz-nope-123"),
+      `the dead class is still in the file: ${text}`,
     );
 
     // And the finding is gone because the code changed: the rules are run
@@ -412,6 +414,31 @@ test("markup files report style blocks and inline theme styles, not document she
     assert(
       findings.every((f) => !f.message.includes("`top`")),
       `runtime geometry stays legal inline: ${JSON.stringify(findings)}`,
+    );
+  } finally {
+    await rm(root, { recursive: true });
+  }
+});
+
+test("a file over the line limit is reported; a generated one is not", async () => {
+  const big = Array.from({ length: 305 }, (_, i) => `export const v${i} = ${i};`).join("\n");
+  const root = await project(big);
+  try {
+    await writeFile(`${root}/src/routeTree.gen.ts`, big);
+    const report = await lintSource(root);
+    const findings = report.groups.flatMap((group) => group.findings);
+    const over = findings.filter((finding) => finding.ruleId === "spin/max-file-lines");
+    deepStrictEqual(
+      over.map((finding) => finding.file),
+      ["src/app.tsx"],
+    );
+    assert(
+      over[0]!.message.includes("305") && over[0]!.message.includes("300"),
+      `the message names the count and the limit: ${over[0]!.message}`,
+    );
+    assert(
+      over[0]!.remedy !== null && over[0]!.remedy.includes("machine"),
+      `the remedy splits by plane: ${over[0]!.remedy}`,
     );
   } finally {
     await rm(root, { recursive: true });

@@ -16,18 +16,14 @@ test("an unparseable document is skipped, not thrown on", () => {
   assert.ok(recipe.cssVars.has("--color-primary"), "readable documents still answer");
 });
 
-test("families carry the frozen string vocabulary", () => {
+test("families answer empty: literal strings generate no CSS", () => {
   const recipe = recipeAnswers([designLanguages.minimal as ThemeDocument]);
-  const utilities = new Set(recipe.families.flatMap((family) => family.utilities));
-  for (const known of ["bg-primary", "flex", "p-4", "type-caption"]) {
-    assert.ok(utilities.has(known), `frozen families know ${known}`);
-  }
-  assert.ok(!utilities.has("p-13"), "undeclared steps stay unknown");
+  deepStrictEqual(recipe.families, []);
 });
 
-test("primitives are silent but variants stay known", () => {
+test("primitives and surfaces stay silent", () => {
   const recipe = recipeAnswers([designLanguages.minimal as ThemeDocument]);
   deepStrictEqual(recipe.primitives.scopes, []);
-  assert.ok(recipe.primitives.variants.size > 0, "variant classes stay known");
+  deepStrictEqual([...recipe.primitives.variants], []);
   deepStrictEqual([...recipe.surfaces.utility("flex")], []);
 });

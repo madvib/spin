@@ -1,28 +1,6 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import { FROZEN_FAMILIES } from "../src/frozen-vocabulary.ts";
 import { TIER_BY_GROUP, tierInPlace } from "../src/tiers.ts";
-
-/**
- * The tiers cover the frozen families.
- *
- * A family that arrives without a tier would be a family the semantic rule
- * cannot judge — and a class it cannot judge is a class it cannot report.
- * The frozen vocabulary is the source of truth for what families exist, so
- * the test reads it rather than a list of its own.
- */
-test("every frozen family has a tier", () => {
-  for (const family of FROZEN_FAMILIES.map((section) => section.id)) {
-    // The variants family holds prefixes rather than utilities, so there
-    // is nothing in it to tier.
-    if (family === "variants") continue;
-    deepStrictEqual(
-      TIER_BY_GROUP[family] !== undefined,
-      true,
-      `the frozen family \`${family}\` has no tier`,
-    );
-  }
-});
 
 test("the tier of a family says what it does to an element", () => {
   // A spot check on the reading: the families that paint are skin, the one

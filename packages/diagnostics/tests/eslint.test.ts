@@ -199,21 +199,21 @@ test("the fixer's edits land inside foreign class lists", () => {
       pattern: "**/*.html",
       parser: htmlParser,
       code: `<span class="flex text-sm gap-2">x</span>`,
-      fixed: `<span class="flex type-label gap-2">x</span>`,
+      fixed: `<span class="flex text-sm gap-2">x</span>`,
     },
     {
       filename: "app.vue",
       pattern: "**/*.vue",
       parser: vueParser,
       code: `<template><span class="flex text-sm gap-2">x</span></template>`,
-      fixed: `<template><span class="flex type-label gap-2">x</span></template>`,
+      fixed: `<template><span class="flex text-sm gap-2">x</span></template>`,
     },
     {
       filename: "app.svelte",
       pattern: "**/*.svelte",
       parser: svelteParser,
       code: `<span class="flex text-sm gap-2">x</span>`,
-      fixed: `<span class="flex type-label gap-2">x</span>`,
+      fixed: `<span class="flex text-sm gap-2">x</span>`,
     },
   ];
   for (const { filename, pattern, parser, code, fixed } of cases) {
@@ -223,6 +223,11 @@ test("the fixer's edits land inside foreign class lists", () => {
       filename,
     );
     deepStrictEqual(result.output, fixed);
-    deepStrictEqual(result.messages, []);
+    deepStrictEqual(result.messages.length, 3);
+    deepStrictEqual(
+      result.messages.every((message) => message.ruleId === "spin/closed-vocabulary"),
+      true,
+      "every dead class is reported and none is auto-fixed",
+    );
   }
 });

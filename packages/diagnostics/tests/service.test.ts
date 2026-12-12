@@ -23,7 +23,7 @@ const DIRTY = `export const App = () => <span className="not-a-class" />;
 `;
 
 /** The same file, with nothing to report. */
-const CLEAN = `export const App = () => <span className="flex gap-2" />;
+const CLEAN = `export const App = () => <span className="animate-spin" />;
 `;
 
 test("the lint reads the disk when it is given nothing else", async () => {
@@ -90,15 +90,15 @@ test("the findings carry the edit that settles them", async () => {
   // edit the finding carries is the one that drops the class.
   const directory = await mkdtemp(join(tmpdir(), "spin-"));
   try {
-    const FIXABLE = `export const App = () => <span className="text-sm" />;\n`;
-    const file = `${directory}/app.tsx`;
+    const FIXABLE = `<div class="zzz-nope-123">small</div>\n`;
+    const file = `${directory}/app.spin`;
     await writeFile(file, FIXABLE);
     const { findings } = await lint(file);
     const fix = findings[0]?.fix;
     deepStrictEqual(fix === undefined, false);
     deepStrictEqual(
       applyFixes(FIXABLE, [fix as TextEdit]).code,
-      `export const App = () => <span className="type-label" />;\n`,
+      `<div class="">small</div>\n`,
     );
   } finally {
     await rm(directory, { recursive: true });
@@ -187,7 +187,7 @@ test("spin file spread style configs validate closed vocabulary without false po
       documents: [
         {
           path: file,
-          text: `<button {...s.ClearTrigger("Clear signature", { base: "button-bare flex", open: "bg-primary text-on-primary" })}>Clear</button>\n`,
+          text: `<button {...s.ClearTrigger("Clear signature", { base: "animate-spin", open: "animate-pulse" })}>Clear</button>\n`,
         },
       ],
     });

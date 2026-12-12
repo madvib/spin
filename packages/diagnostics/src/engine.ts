@@ -20,7 +20,6 @@ import type {
 } from "@spinjs/components/runtime";
 import { classSitesOf, type ClassSite, type ClassSiteToken } from "./class-sites.ts";
 import { checkClosedVocabulary } from "./closed-vocabulary.ts";
-import { checkUtilitiesZone } from "./zone.ts";
 import type {
   AncestorFacts,
   ClassFacts,
@@ -541,7 +540,6 @@ function lintComponentIr(
       };
       if (run.rules.includes("closed-vocabulary") && parsedBranches.all.length > 0) {
         push("closed-vocabulary", checkClosedVocabulary(facts, allNode));
-        push("closed-vocabulary", checkUtilitiesZone(facts, allNode, filename));
       }
     }
     const frame: AncestorFrame = {
@@ -584,12 +582,7 @@ function lintMarkupText(
     const position = positionOfSpan(code, match.index);
     const facts = factsForFile(filename, run.answers);
     const node = { tag: undefined, classes, position };
-    for (
-      const finding of [
-        ...checkClosedVocabulary(facts, node),
-        ...checkUtilitiesZone(facts, node, filename),
-      ]
-    ) {
+    for (const finding of checkClosedVocabulary(facts, node)) {
       const remedy = finding.remedy;
       out.push({
         file: filename,
