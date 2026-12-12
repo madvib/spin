@@ -19,7 +19,8 @@ import {
   mergeThemeDocuments,
   resolveTheme,
 } from "@spinjs/theme";
-import { SUBJECT_HTML, type Subject } from "../../examples/shared.ts";
+import type { Subject } from "../../examples/shared.ts";
+import sharedSource from "../../examples/shared.ts?raw";
 import { spinEmbedPluginModule } from "./spin-embed-plugin.ts";
 import { embedShell } from "./embed-shell.ts";
 import { ch, cx, rem, ui } from "@spinjs/spinnaret/runtime";
@@ -40,7 +41,7 @@ interface FrameworkWiring {
 }
 
 /** The Spin release the playground installs and pins: bump deliberately per release, then re-check /playground. */
-const SPIN_VERSION = "0.3.1";
+const SPIN_VERSION = "0.4.0";
 
 const FRAMEWORK_WIRING: Readonly<Record<PlaygroundFramework, FrameworkWiring>> = {
   vanilla: { ext: "ts", plugin: undefined, deps: {} },
@@ -145,36 +146,13 @@ export function activeFileForFramework(framework: PlaygroundFramework): string {
   }
 }
 
-function indentMarkup(markup: string, spaces: number): string {
-  const pad = " ".repeat(spaces);
-  return markup
-    .trim()
-    .split("\n")
-    .map((line) => `${pad}${line}`)
-    .join("\n");
-}
-
-function jsxMarkup(markup: string, framework: "solid" | "react"): string {
-  let out = markup
-    .trim()
-    .replace(
-      `onclick="this.closest('fieldset').querySelector('dialog').showModal()"`,
-      `onClick={(e) => e.currentTarget.closest("fieldset")?.querySelector("dialog")?.showModal()}`,
-    );
-  if (framework === "react") {
-    const attr = "class" + "Name=";
-    out = out.replace(/\bfor=/g, "htmlFor=").replace(/(^|\s)class=/g, `$1${attr}`);
-  }
-  return indentMarkup(out, 4);
-}
-
 export function workspaceFiles(
   framework: PlaygroundFramework,
   subject: Subject,
   entry: string,
 ): Record<string, string> {
   const wiring = FRAMEWORK_WIRING[framework];
-  const markup = SUBJECT_HTML[subject];
+  const subjectKey = JSON.stringify(subject);
   const prelude = `import "spin/styles.css";\ndocument.documentElement.dataset.runtime = ${JSON.stringify(framework)};\n`;
   const common = {
     "package.json": `${JSON.stringify(
@@ -188,12 +166,14 @@ export function workspaceFiles(
           // verified here.
           "@spinjs/components": SPIN_VERSION,
           "@spinjs/dev": SPIN_VERSION,
+          "@spinjs/spinnaret": SPIN_VERSION,
           ...wiring.deps,
         },
       },
       null,
       2,
     )}\n`,
+    "src/shared.ts": sharedSource,
   };
 
   switch (framework) {
@@ -201,30 +181,30 @@ export function workspaceFiles(
       return {
         ...common,
         [entry]: `${prelude}import { render } from "solid-js/web";\nimport { App } from "./App.tsx";\n\nconst root = document.getElementById("app");\nif (root !== null) render(() => <App />, root);\n`,
-        "src/App.tsx": `export function App() {\n  return (\n${jsxMarkup(markup, "solid")}\n  );\n}\n`,
+        "src/App.tsx": `import { SUBJECT_HTML } from "./shared.ts";\n\nexport function App() {\n  return <div innerHTML={SUBJECT_HTML[${subjectKey}]} />;\n}\n`,
       };
     case "react":
       return {
         ...common,
         [entry]: `${prelude}import { createRoot } from "react-dom/client";\nimport { App } from "./App.tsx";\n\nconst root = document.getElementById("app");\nif (root !== null) createRoot(root).render(<App />);\n`,
-        "src/App.tsx": `export function App() {\n  return (\n${jsxMarkup(markup, "react")}\n  );\n}\n`,
+        "src/App.tsx": `import { SUBJECT_HTML } from "./shared.ts";\n\nexport function App() {\n  return <div dangerouslySetInnerHTML={{ __html: SUBJECT_HTML[${subjectKey}] }} />;\n}\n`,
       };
     case "vue":
       return {
         ...common,
         [entry]: `${prelude}import { createApp } from "vue";\nimport App from "./App.vue";\n\nconst root = document.getElementById("app");\nif (root !== null) createApp(App).mount(root);\n`,
-        "src/App.vue": `<template>\n${indentMarkup(markup, 2)}\n</template>\n`,
+        "src/App.vue": `<script setup lang="ts">\nimport { SUBJECT_HTML } from "./shared.ts";\n</script>\n\n<template>\n  <div v-html="SUBJECT_HTML[${subjectKey}]" />\n</template>\n`,
       };
     case "svelte":
       return {
         ...common,
         [entry]: `${prelude}import { mount } from "svelte";\nimport App from "./App.svelte";\n\nconst root = document.getElementById("app");\nif (root !== null) mount(App, { target: root });\n`,
-        "src/App.svelte": `${markup.trim()}\n`,
+        "src/App.svelte": `<script lang="ts">\n  import { SUBJECT_HTML } from "./shared.ts";\n</script>\n\n<div>{@html SUBJECT_HTML[${subjectKey}]}</div>\n`,
       };
     case "vanilla":
       return {
         ...common,
-        [entry]: prelude,
+        [entry]: `${prelude}import { SUBJECT_HTML } from "./shared.ts";\n\ndocument.getElementById("app")!.innerHTML = SUBJECT_HTML[${subjectKey}];\n`,
       };
   }
 }
@@ -314,8 +294,7 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
     const activeSpacing = demoSpacings[spacingName];
     if (activeSpacing !== undefined) doc = mergeThemeDocuments(doc, activeSpacing);
     const themeJson = JSON.stringify(doc, null, 2);
-    const inner =
-      framework === "vanilla" ? `\n${indentMarkup(SUBJECT_HTML[subject], 6)}\n    ` : "";
+    const inner = "";
     const entryKey = `src/main.${wiring.ext}`;
     const generated = workspaceFiles(framework, subject, entryKey);
     const paletteAttr = paletteName === "" ? "" : ` data-palette="${paletteName}"`;
