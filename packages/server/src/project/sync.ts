@@ -24,6 +24,9 @@ import {
     PROJECT_DIR,
   STYLES_FILENAME,
 } from "./facts.ts";
+import { expandBraces } from "@spinjs/build/content-map";
+
+export { expandBraces };
 
 /** Whether a path is a directory. */
 function isDirectory(path: string): boolean {
@@ -293,23 +296,6 @@ export function foreignFiles(themesPath: string): readonly string[] {
     }
   }
   return out.sort();
-}
-
-/**
- * `{a,b}` -> `["a", "b"]`. Deliberately flat: nested groups are not expanded.
- */
-export function expandBraces(pattern: string): string[] {
-  const open = pattern.indexOf("{");
-  if (open === -1) return [pattern];
-  const close = pattern.indexOf("}", open);
-  if (close === -1) return [pattern];
-  const head = pattern.slice(0, open);
-  const tail = pattern.slice(close + 1);
-  const alternatives = pattern.slice(open + 1, close).split(",");
-  const expanded = alternatives.flatMap((alt) =>
-    expandBraces(`${head}${alt}${tail}`)
-  );
-  return expanded.flatMap((value) => expandBraces(value));
 }
 
 function escapeGlobRegExp(text: string): string {

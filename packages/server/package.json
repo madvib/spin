@@ -18,6 +18,10 @@
       "types": "./src/project/index.ts",
       "default": "./src/project/index.ts"
     },
+    "./project/facts": {
+      "types": "./src/project/facts.ts",
+      "default": "./src/project/facts.ts"
+    },
     "./procedures": {
       "types": "./src/procedures/index.ts",
       "default": "./src/procedures/index.ts"

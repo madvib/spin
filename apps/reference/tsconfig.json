@@ -49,6 +49,9 @@
       "@spin/check": [
         "../../internal/check/harness.ts"
       ],
+      "@spinjs/build/*": [
+        "../../packages/build/src/*"
+      ],
       "@spinjs/build": [
         "../../packages/build/src/index.ts"
       ]

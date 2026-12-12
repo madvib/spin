@@ -12,6 +12,14 @@
     ".": {
       "default": "./src/index.ts",
       "types": "./src/index.ts"
+    },
+    "./content-map": {
+      "default": "./src/content-map.ts",
+      "types": "./src/content-map.ts"
+    },
+    "./strict-classes": {
+      "default": "./src/strict-classes.ts",
+      "types": "./src/strict-classes.ts"
     }
   },
   "files": [

@@ -52,6 +52,9 @@
       "@spinjs/theme/base": [
         "../../packages/theme/src/base/index.ts"
       ],
+      "@spinjs/build/*": [
+        "../../packages/build/src/*"
+      ],
       "@spinjs/build": [
         "../../packages/build/src/index.ts"
       ]

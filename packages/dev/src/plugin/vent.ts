@@ -2,15 +2,15 @@
 
 import { dirname, resolve } from "node:path";
 import {
-  checkStrictClasses,
   scanFileMap,
   type ContentMap,
   type ContentOptions,
-} from "@spinjs/build";
+} from "@spinjs/build/content-map";
+import { checkStrictClasses } from "@spinjs/build/strict-classes";
 import {
   PROJECT_DIR,
   STYLES_FILENAME,
-} from "@spinjs/server/project";
+} from "@spinjs/server/project/facts";
 import type { ThemeDocument } from "@spinjs/theme";
 import { compileRecipesSheet, throwOrReportRecipes } from "./recipes-sheet.ts";
 import { createProjectCache, setParseSync, type ParseSyncImpl } from "@spinjs/spinnaret";
