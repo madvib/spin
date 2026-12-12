@@ -22,7 +22,7 @@ test("primitives list every shipped definition", () => {
     .map((f) => f.slice(0, -".primitive.ts".length))
     .sort();
   deepStrictEqual(catalog.primitives.map((p) => p.name).sort(), files);
-  deepStrictEqual(catalog.primitives.length, 27);
+  deepStrictEqual(catalog.primitives.length, files.length);
   for (const p of catalog.primitives) {
     assert.ok(Array.isArray(p.variants), `${p.name} variants array`);
   }
@@ -32,7 +32,9 @@ test("the primitives barrel exports every shipped binding", async () => {
   const stems = readdirSync(new URL("../../primitives/src/primitives", import.meta.url))
     .filter((f) => f.endsWith(".primitive.ts"))
     .map((f) => f.slice(0, -".primitive.ts".length));
-  const expected = stems.map((s) => (s === "switch" ? "switchInput" : s)).sort();
+  const expected = stems
+    .map((s) => (s === "switch" ? "switchInput" : s.replace(/-([a-z])/g, (_m, c: string) => c.toUpperCase())))
+    .sort();
   const barrel = (await import("@spinjs/primitives")) as Record<string, unknown>;
   deepStrictEqual(Object.keys(barrel).sort(), expected);
 });

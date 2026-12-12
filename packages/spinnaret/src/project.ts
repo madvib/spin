@@ -22,7 +22,7 @@ import {
 import { compilePattern, resolveProps } from "./patterns.ts";
 import { primitiveDefinitions } from "@spinjs/primitives/definitions";
 import { compileUtilities, flattenUiProps, type UtilityDecl } from "./utilities.ts";
-import { compilePrimitive } from "./compiler.ts";
+import { breakpointOrder, compilePrimitive } from "./compiler.ts";
 import { compileIcon, type IconResolver } from "./icons.ts";
 import { compileSlotPrimitive, slotVariantAxes } from "./slots.ts";
 import { gate, scanSource, type FenceMode, type Violation } from "./fence.ts";
@@ -109,7 +109,15 @@ export const toStyleValue = (value: CallValue | MixValue): StyleValue | null => 
     const converted = toStyleValue(v);
     return converted === null ? null : ({ axisFn: [which, converted] } as StyleValue);
   }
-  if (record["scaleFn"] !== undefined) return { scaleFn: record["scaleFn"] } as StyleValue;
+  if (record["scaleFn"] !== undefined) {
+    const parts: StyleValue[] = [];
+    for (const part of record["scaleFn"] as unknown as CallValue[]) {
+      const c = toStyleValue(part);
+      if (c === null) return null;
+      parts.push(c);
+    }
+    return { scaleFn: parts } as unknown as StyleValue;
+  }
   if (record["side"] !== undefined) {
     const parts = record["side"] as unknown as CallValue[];
     const converted: StyleValue[] = [];
@@ -142,6 +150,7 @@ export const toStyleValue = (value: CallValue | MixValue): StyleValue | null => 
     "flexTriple",
     "shadowLayer",
     "gradient",
+    "radialGradient",
   ] as const) {
     if (record[passthrough] !== undefined) {
       const converted = deepConvert(record[passthrough] as CallValue);
@@ -435,15 +444,19 @@ function contentHash(text: string): string {
 /** One file's scans: locals for resolution, calls for emission. Plain data, safe to keep. */
 export interface CachedScan {
   readonly hash: string;
+  /** Resolution fingerprint the scan was made under: known call names, primitive bindings, and (for token users) the theme accessor map. */
+  readonly context?: string;
   readonly locals: FileLocals;
   readonly scanned: ScannedFile;
 }
 
 /**
- * A compile's memory across recompiles: per-file scans keyed by content.
- * The stage holds one; an HMR recompile rescans what changed and reuses
- * the rest. Resolution rebuilds per compile from cached locals plus the
- * live globals, so theme and membership edits stay correct.
+ * A compile's memory across recompiles: per-file scans keyed by content
+ * and by the resolution context they were scanned under (known call
+ * names, primitive import bindings, theme accessor map). The stage
+ * holds one; an HMR recompile rescans what changed — file bytes, a
+ * renamed binding, a remapped accessor — and reuses the rest, so a
+ * warm compile agrees with a cold one.
  */
 export interface ProjectCache {
   readonly scans: Map<string, CachedScan>;
@@ -480,9 +493,8 @@ export function compileProject(
     if (ok) usedTokens.add(path);
     return ok;
   };
-  // Inline var(--…) references (style attrs, raw CSS strings) never reach
-  // the TokenRef scanner, so their tokens would prune away. Map each
-  // emitted custom-property name back to its token path and keep it.
+  const pageDefaults = options.emitTheme === true && loaded.length > 0 ? documentDefaults() : "";
+  // CSS references do not pass through the typed token scanner.
   {
     const varToPath = new Map<string, string>();
     for (const { theme } of loaded) {
@@ -491,20 +503,22 @@ export function compileProject(
       }
     }
     if (varToPath.size > 0) {
-      for (const source of Object.values(files)) {
-        for (const match of source.matchAll(/var\(\s*(--[A-Za-z0-9_-]+)/g)) {
-          const name = match[1] as string;
-          const hit = varToPath.get(name) ?? varToPath.get(name.toLowerCase());
-          if (hit !== undefined) usedTokens.add(hit);
+      const keepReferences = (css: string): void => {
+        for (const match of css.matchAll(/var\(\s*(--[A-Za-z0-9_-]+)/g)) {
+          const name = match[1]!;
+          const path = varToPath.get(name) ?? varToPath.get(name.toLowerCase());
+          if (path !== undefined) usedTokens.add(path);
         }
-      }
+      };
+      keepReferences(pageDefaults);
+      for (const source of Object.values(files)) keepReferences(source);
     }
   }
   const breakpoints: Record<string, string> = {};
   for (const { theme } of loaded) {
     for (const [key, value] of Object.entries(theme.breakpoints())) breakpoints[key] ??= value;
   }
-  const knownBreakpoints = Object.keys(breakpoints);
+  const knownBreakpoints = breakpointOrder(breakpoints);
   const composites: Record<string, Record<string, Record<string, string>>> = {};
   for (const { theme } of loaded) {
     for (const [group, table] of Object.entries(theme.composites())) {
@@ -567,12 +581,25 @@ export function compileProject(
   }
   const defined = [...primitives].filter(([, p]) => p.def !== undefined);
   const names = defined.map(([name]) => name);
-  // `switch` is reserved, so the barrel exports it as `switchInput`: the scan
-  // matches the export, emission keys the definition.
-  const scanNames = names.includes("switch") && !names.includes("switchInput")
-    ? [...names, "switchInput"]
-    : names;
-  const definitionFor = (fn: string): string => (fn === "switchInput" ? "switch" : fn);
+  // Multiword definitions bind camelCase (`fieldGroup` → `field-group`);
+  // `switch` is reserved, so the barrel exports it as `switchInput`.
+  const bindingAliases = new Map<string, string>();
+  for (const name of names) {
+    const camel = name.replace(/-([a-z])/g, (_m, c: string) => c.toUpperCase());
+    if (camel !== name) bindingAliases.set(camel, name);
+  }
+  if (names.includes("switch") && !names.includes("switchInput")) bindingAliases.set("switchInput", "switch");
+  const scanNames = [...names, ...bindingAliases.keys()];
+  const definitionFor = (fn: string): string => bindingAliases.get(fn) ?? fn;
+  // Resolved scans also depend on the module graph, primitive names, and token accessors.
+  const scanContext = cache === undefined
+    ? ""
+    : contentHash(JSON.stringify([
+        fileKeys,
+        scanNames,
+        [...bindings].map(([file, entries]) => [file, [...entries]]),
+        accessors.map((map) => [...map]),
+      ]));
   interface FileState {
     readonly file: string;
     readonly locals: FileLocals;
@@ -587,7 +614,7 @@ export function compileProject(
   for (const [file, source] of Object.entries(files)) {
     const hash = contentHash(source);
     const hit = cache?.scans.get(file);
-    if (hit !== undefined && hit.hash === hash) {
+    if (hit !== undefined && hit.hash === hash && hit.context === scanContext) {
       states.push({ file, locals: hit.locals, scanned: hit.scanned });
       continue;
     }
@@ -597,7 +624,16 @@ export function compileProject(
     // Definitions hold helpers, never selections: scanning them would
     // read `side()` as a primitive call when a primitive exports `side`.
     const scanned: ScannedFile = file.endsWith(".primitive.ts")
-      ? { primitiveCalls: [], primitiveDynamics: [], patternCalls: [], uiCalls: [], uiDynamics: [], iconCalls: [], iconDynamics: [] }
+      ? {
+          primitiveCalls: [],
+          primitiveDynamics: [],
+          patternCalls: [],
+          patternDynamics: [],
+          uiCalls: [],
+          uiDynamics: [],
+          iconCalls: [],
+          iconDynamics: [],
+        }
       : scanFile(parsed, scope, scanNames, {
           files: fileKeys,
           bindings,
@@ -608,7 +644,7 @@ export function compileProject(
           sources: locals.sources,
           tokens: resolveTokens,
         });
-    cache?.scans.set(file, { hash, locals, scanned });
+    cache?.scans.set(file, { hash, context: scanContext, locals, scanned });
     states.push({ file, locals, scanned });
   }
   // Imported primitive files: intrinsic rules ship for these without any
@@ -650,7 +686,7 @@ export function compileProject(
           code: "unknown-helper",
           severity: "error",
           message: `${file}: ${name}(): "${hit.name}" is not imported — spinnaret matches helpers by import, not by name.`,
-          fix: `import { ${hit.name} } from "@spinjs/spinnaret";`,
+          fix: `import { ${hit.name} } from "@spinjs/components/styles";`,
         });
       }
       const axes = new Map<string, string[]>();
@@ -725,14 +761,14 @@ export function compileProject(
           code: "unknown-helper",
           severity: "error",
           message: `${file}: ${call.fn}(): "${hit.name}" is not imported — spinnaret matches helpers by import, not by name.`,
-          fix: `import { ${hit.name} } from "@spinjs/spinnaret";`,
+          fix: `import { ${hit.name} } from "@spinjs/components/styles";`,
         });
       }
       for (const path of dynamic) {
         diagnostics.push({
           code: "dynamic-selection",
           severity: "error",
-          message: `${file}: ${call.fn}(): dynamic value for "${path}": spinnaret compiles static calls only; pass runtime values via the style attribute or a CSS variable.`,
+          message: `${file}: ${call.fn}(): dynamic value for "${path}" — the compiler proves static calls only, so every value must be known at compile time.`,
           fix: `Replace "${path}" with a literal, a ternary of literals, or a module-local const.`,
         });
       }
@@ -741,12 +777,26 @@ export function compileProject(
           typeof compilePattern
         >[0];
         const out = compilePattern(resolved, knownBreakpoints, breakpoints, tokenExists);
-        diagnostics.push(...out.diagnostics);
+        for (const diagnostic of out.diagnostics) {
+          diagnostics.push(
+            diagnostic.message.startsWith("unknown breakpoint")
+              ? { ...diagnostic, message: `${file}: ${call.fn}(): ${diagnostic.message}` }
+              : diagnostic,
+          );
+        }
         if (!seenPatterns.has(out.cls)) {
           seenPatterns.add(out.cls);
           patternCss += out.css;
         }
       }
+    }
+    for (const dynamic of entry.scanned.patternDynamics) {
+      diagnostics.push({
+        code: "dynamic-selection",
+        severity: "error",
+        message: `${file}:${dynamic.line}: ${dynamic.callee}() called with a dynamic argument — the compiler cannot prove which styles to emit.`,
+        fix: `Call ${dynamic.callee} with a literal object, a ternary of literal objects, or a module-local const so every value is proven.`,
+      });
     }
   }
   let utilityCss = "";
@@ -761,14 +811,14 @@ export function compileProject(
             code: "unknown-helper",
             severity: "error",
             message: `${file}: ${call.fn}(): "${hit.name}" is not imported — spinnaret matches helpers by import, not by name.`,
-            fix: `import { ${hit.name} } from "@spinjs/spinnaret";`,
+            fix: `import { ${hit.name} } from "@spinjs/components/styles";`,
           });
         }
         for (const path of dynamic) {
           diagnostics.push({
             code: "dynamic-selection",
             severity: "error",
-            message: `${file}: ${call.fn}(): dynamic value for "${path}": spinnaret compiles static calls only; pass runtime values via the style attribute or a CSS variable.`,
+            message: `${file}: ${call.fn}(): dynamic value for "${path}" — the compiler proves static calls only, so every value must be known at compile time.`,
             fix: `Replace "${path}" with a literal, a ternary of literals, or a module-local const.`,
           });
         }
@@ -869,7 +919,7 @@ export function compileProject(
       : "";
   const themeCss =
     options.emitTheme === true && loaded.length > 0
-      ? `@layer theme{${documentDefaults()}${generateThemeCss(
+      ? `@layer theme{${pageDefaults}${generateThemeCss(
           Object.fromEntries(
             loaded.map(({ name, theme }) => [name, pruneTokens(theme.tree, usedTokens)]),
           ),

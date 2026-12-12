@@ -1,7 +1,7 @@
 import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
 import { loadTheme, pruneTokens } from "../src/theme.ts";
-import { minimalLanguage } from "@spinjs/theme";
+import { generateCss, minimalLanguage } from "@spinjs/theme";
 
 test("theme exists() answers token paths", () => {
   const theme = loadTheme(minimalLanguage as unknown);
@@ -42,4 +42,28 @@ test("pruneTokens keeps used leaves and drops the rest", () => {
 test("pruneTokens follows aliases to their targets", () => {
   const theme = loadTheme(minimalLanguage as unknown);
   deepStrictEqual(leafPaths(theme, new Set(["color.text"])), ["color.neutral.900", "color.text"]);
+});
+
+test("a used sizing formula keeps its normal and mode-specific inputs", () => {
+  const { tree } = loadTheme({
+    spacing: {
+      $type: "dimension",
+      base: { $value: "1rem" },
+      compact: { $value: "0.5rem" },
+      inset: { $value: "{spacing.base}" },
+    },
+    height: {
+      $type: "calc",
+      control: {
+        $value: "calc(2 * {spacing.inset})",
+        $modes: { dark: "calc(2 * {spacing.compact})" },
+      },
+    },
+  });
+  const css = generateCss(pruneTokens(tree, new Set(["height.control"])));
+  assert.match(css, /--height-control: calc\(2 \* var\(--spacing-inset\)\);/);
+  assert.match(css, /--spacing-inset: var\(--spacing-base\);/);
+  assert.match(css, /--spacing-base: 1rem;/);
+  assert.match(css, /:root\[data-mode="dark"\] \{\n\s+--height-control: calc\(2 \* var\(--spacing-compact\)\);/);
+  assert.match(css, /--spacing-compact: 0\.5rem;/);
 });

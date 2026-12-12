@@ -313,6 +313,23 @@ test("placeItems mirrors the alignItems keyword set", () => {
   assert.ok(out.css.includes("place-items:flex-start"), "start maps");
 });
 
+test("writingMode emits the closed keyword set", () => {
+  const out = compileUtilities(
+    [
+      { prop: "writingMode", value: "vertical-lr" },
+      { prop: "writingMode", value: "vertical-rl" },
+      { prop: "writingMode", value: "horizontal-tb" },
+    ],
+    BREAKPOINTS,
+    exists,
+    [],
+  );
+  deepStrictEqual(out.diagnostics, []);
+  assert.ok(out.css.includes("writing-mode:vertical-lr"), "vertical-lr emits");
+  assert.ok(out.css.includes("writing-mode:vertical-rl"), "vertical-rl emits");
+  assert.ok(out.css.includes("writing-mode:horizontal-tb"), "horizontal-tb emits");
+});
+
 test("fontStyle emits normal and italic", () => {
   const out = compileUtilities(
     [

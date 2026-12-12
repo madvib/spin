@@ -18,7 +18,7 @@ export type CallValue =
   | { neg: CallValue }
   | { translate: readonly [CallValue, CallValue] }
   | { axisFn: readonly ["x" | "y", CallValue] }
-  | { scaleFn: readonly number[] }
+  | { scaleFn: readonly (number | CallValue)[] }
   | { side: readonly unknown[] }
   | { calc: readonly [string, ...CallValue[]] }
   | { clip: unknown }
@@ -27,6 +27,7 @@ export type CallValue =
   | { flexTriple: readonly unknown[] }
   | { shadowLayer: unknown }
   | { gradient: unknown }
+  | { radialGradient: unknown }
   | { varRef: string; fallback?: CallValue }
   | readonly CallValue[]
   | { [key: string]: CallValue }
@@ -121,6 +122,7 @@ const HELPER_NAMES: ReadonlySet<string> = new Set([
   "outset",
   "insetShadow",
   "linearGradient",
+  "radialGradient",
   "v",
   "mix",
 ]);
@@ -425,10 +427,14 @@ function readCall(
     case "translateY":
       return axis("y", value(0));
     case "scale": {
-      const nums = args.map(asLiteral);
-      return nums.every((n): n is number => typeof n === "number") && nums.length >= 1
-        ? { scaleFn: nums }
-        : null;
+      if (args.length < 1 || args.length > 2) return null;
+      const parts: (number | CallValue)[] = [];
+      for (let i = 0; i < args.length; i++) {
+        const part = value(i);
+        if (part === null) return null;
+        parts.push(part as number | CallValue);
+      }
+      return { scaleFn: parts };
     }
     case "side": {
       const width = value(0);
@@ -511,6 +517,15 @@ function readCall(
         stops.push(stop);
       }
       return { gradient: { angle, stops } };
+    }
+    case "radialGradient": {
+      const stops: CallValue[] = [];
+      for (let i = 0; i < args.length; i++) {
+        const stop = value(i);
+        if (stop === null) return null;
+        stops.push(stop);
+      }
+      return stops.length === 0 ? null : { radialGradient: { stops } };
     }
     case "v": {
       const name = literal(0);
@@ -947,6 +962,7 @@ export interface ScannedFile {
   readonly primitiveCalls: CallSite[];
   readonly primitiveDynamics: { fn: string; callee: string; line: number }[];
   readonly patternCalls: CallSite[];
+  readonly patternDynamics: { fn: string; callee: string; line: number }[];
   readonly uiCalls: CallSite[];
   readonly uiDynamics: { fn: string; callee: string; line: number }[];
   readonly iconCalls: CallSite[];
@@ -960,8 +976,8 @@ export interface ScannedFile {
  * call each — five walks plus double reads per file. Resolution runs once
  * per call here and the value reads once; groups split on the resolved
  * name. Dynamics follow the same rule as the split scans: unreadable
- * primitive and `ui()` calls report, unreadable pattern calls stay
- * silent, markers expand or drop downstream.
+ * primitive, pattern, and `ui()` calls report at the authored call,
+ * markers expand or drop downstream.
  */
 export function scanFile(
   parsed: ParsedSource,
@@ -973,6 +989,7 @@ export function scanFile(
     primitiveCalls: [],
     primitiveDynamics: [],
     patternCalls: [],
+    patternDynamics: [],
     uiCalls: [],
     uiDynamics: [],
     iconCalls: [],
@@ -1053,7 +1070,7 @@ export function scanFile(
           { fn: string; callee: string; line: number }[] | null,
         ][] = [];
         if (prim !== null) matched.push([prim, out.primitiveCalls, out.primitiveDynamics]);
-        if (pat !== null) matched.push([pat, out.patternCalls, null]);
+        if (pat !== null) matched.push([pat, out.patternCalls, out.patternDynamics]);
         if (uiFn !== null) matched.push([uiFn, out.uiCalls, out.uiDynamics]);
         if (matched.length > 0) {
           const helpers: HelperEnv | undefined =

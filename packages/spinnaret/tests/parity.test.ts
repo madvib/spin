@@ -49,7 +49,6 @@ test("migrated primitives compile without diagnostics", () => {
     ["button", button.definition],
     ["checkbox", checkbox.definition],
     ["details", details.definition],
-    ["dialog", dialog.definition],
     ["field", field.definition],
     ["fieldset", fieldset.definition],
     ["hide", hide.definition],
@@ -76,6 +75,7 @@ test("migrated primitives compile without diagnostics", () => {
   for (const [name, primitive] of [
     ["breadcrumbs", breadcrumbs.definition],
     ["card", card.definition],
+    ["dialog", dialog.definition],
     ["join", join.definition],
     ["panel", panel.definition],
     ["stat", stat.definition],

@@ -76,23 +76,78 @@ test("identical calls share one class, different calls differ", () => {
 });
 
 test("resolveProps injects pattern defaults identically everywhere", () => {
-  deepStrictEqual(resolveProps("Row", { gap: 8 }), { display: "flex", direction: "row", gap: 8 });
+  deepStrictEqual(resolveProps("Row", { gap: 8 }), {
+    display: "flex",
+    direction: "row",
+    gap: 8,
+    minWidth: 0,
+  });
   deepStrictEqual(resolveProps("Stack", { gap: 8 }), {
     display: "flex",
     direction: "column",
     gap: 8,
+    minWidth: 0,
+    minHeight: 0,
   });
   deepStrictEqual(resolveProps("Stack", { direction: "row", gap: 8 }), {
     display: "flex",
     direction: "row",
     gap: 8,
+    minWidth: 0,
+    minHeight: 0,
   });
   deepStrictEqual(resolveProps("Row", { display: "block", gap: 8 }), {
     direction: "row",
     display: "block",
     gap: 8,
+    minWidth: 0,
+  });
+  deepStrictEqual(resolveProps("Grid", { columns: 3 }), {
+    display: "grid",
+    columns: 3,
+    minWidth: 0,
   });
   deepStrictEqual(resolveProps("Box", { gap: 8 }), { gap: 8 });
+});
+
+test("containment defaults: flex/grid patterns carry min-width:0 on container and children", () => {
+  const stack = compilePattern(
+    resolveProps("Stack", {}) as Parameters<typeof compilePattern>[0],
+    ["sm"],
+  );
+  assert.ok(stack.css.includes("min-width:0"), "stack container min-width");
+  assert.ok(stack.css.includes("min-height:0"), "stack container min-height");
+  assert.ok(stack.css.includes(`.${stack.cls}>*{min-width:0;min-height:0}`), "stack children");
+  const row = compilePattern(
+    resolveProps("Row", {}) as Parameters<typeof compilePattern>[0],
+    ["sm"],
+  );
+  assert.ok(row.css.includes("min-width:0"), "row container min-width");
+  assert.ok(row.css.includes(`.${row.cls}>*{min-width:0}`), "row children");
+  assert.ok(!row.css.includes("min-height:0"), "row has no column min-height");
+  const grid = compilePattern(
+    resolveProps("Grid", { columns: 3 }) as Parameters<typeof compilePattern>[0],
+    ["sm"],
+  );
+  assert.ok(grid.css.includes("display:grid"), "grid displays");
+  assert.ok(grid.css.includes("min-width:0"), "grid container min-width");
+  assert.ok(grid.css.includes(`.${grid.cls}>*{min-width:0}`), "grid children");
+});
+
+test("author-set min sizes win over containment defaults; Box stays an uncontained block", () => {
+  deepStrictEqual(resolveProps("Stack", { minWidth: 120 })["minWidth"], 120);
+  const stack = compilePattern(
+    resolveProps("Stack", { minWidth: 120 }) as Parameters<typeof compilePattern>[0],
+    ["sm"],
+  );
+  assert.ok(stack.css.includes("min-width:120px"), "author min-width emits");
+  const box = compilePattern(
+    resolveProps("Box", {}) as Parameters<typeof compilePattern>[0],
+    ["sm"],
+  );
+  assert.ok(!box.css.includes("display:"), "Box defaults to block (no display emitted)");
+  assert.ok(!box.css.includes("min-width:0"), "Box carries no containment");
+  assert.ok(!box.css.includes(">*"), "Box emits no child rule");
 });
 
 test("stack and row patterns establish flex containers", () => {
@@ -178,4 +233,28 @@ test("cluster, split, and inline shortcut shapes emit exactly", () => {
   const inline = compilePattern({ display: "inline-flex", align: "center", gap: 4 }, ["sm"]);
   assert.ok(inline.css.includes("display:inline-flex"), "inline displays");
   assert.ok(inline.css.includes("gap:4px"), "inline gaps");
+});
+
+test("reversed responsive keys emit narrower media queries before wider ones", () => {
+  const out = compilePattern({ gap: { lg: 32, base: 4, sm: 8 } }, ["sm", "lg"], {
+    sm: "40rem",
+    lg: "64rem",
+  });
+  deepStrictEqual(out.diagnostics, []);
+  assert.ok(out.css.includes("gap:4px"), "base gap emits");
+  const smAt = out.css.indexOf("@media(min-width:40rem)");
+  const lgAt = out.css.indexOf("@media(min-width:64rem)");
+  assert.ok(smAt >= 0 && lgAt > smAt, "sm media precedes lg media");
+  assert.ok(out.css.indexOf("gap:32px") > lgAt, "wider declaration lands in the wider block");
+});
+
+test("unknown breakpoint keys diagnose with the valid list and keep siblings", () => {
+  const out = compilePattern({ gap: { base: 4, sm: 8, xxl: 99 } }, ["sm"], { sm: "40rem" });
+  deepStrictEqual(out.diagnostics.length, 1);
+  deepStrictEqual(out.diagnostics[0]?.code, "unknown-value");
+  assert.ok(out.diagnostics[0]!.message.includes('"xxl"'), "names the breakpoint");
+  assert.ok(out.diagnostics[0]!.message.includes('"gap"'), "names the prop");
+  assert.ok(out.diagnostics[0]!.fix.includes("sm"), "lists the valid breakpoints");
+  assert.ok(out.css.includes("gap:4px"), "base gap emits");
+  assert.ok(out.css.includes("gap:8px"), "valid breakpoint emits");
 });

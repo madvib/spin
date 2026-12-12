@@ -54,6 +54,30 @@ export const tint = ui({ color: v("--live-tint", tokens.color.text) });
   );
 });
 
+test("pan and zoom compile from custom properties; dot grid from a radial stop", () => {
+  const source = `
+import { tokens } from "@spinjs/theme/tokens";
+import { pct, radialGradient, scale, translate, ui, v } from "@spinjs/spinnaret";
+export const stage = ui({
+  transform: [translate(v("--pan-x", 0), v("--pan-y", 0)), scale(v("--zoom", 1))],
+});
+export const canvas = ui({
+  backgroundImage: radialGradient([tokens.color.border, pct(12)], ["transparent", pct(13)]),
+});
+`;
+  const out = compileProject(
+    { "src/app.ts": source },
+    { minimal: minimalLanguage as never },
+    "migration",
+  );
+  deepStrictEqual(out.diagnostics, []);
+  assert.ok(
+    out.css.includes("transform:translate(var(--pan-x, 0),var(--pan-y, 0)) scale(var(--zoom, 1))"),
+    out.css,
+  );
+  assert.ok(out.css.includes("radial-gradient("), "dot grid emits");
+});
+
 test("dynamic definitions are reported, never executed or guessed", () => {
   const dynamic = `export const badge = definePrimitive("badge", loadDef());`;
   const out = compileProject(
@@ -258,7 +282,7 @@ test("a bare helper errors as unknown, not dynamic", () => {
     "the error names the missing import",
   );
   assert.ok(
-    out.diagnostics[0]?.fix.includes('import { add } from "@spinjs/spinnaret"'),
+    out.diagnostics[0]?.fix.includes('import { add } from "@spinjs/components/styles"'),
     "the fix is the import",
   );
 });
@@ -361,22 +385,17 @@ test("malformed font declarations diagnose", () => {
   deepStrictEqual(out.fail, true);
 });
 
-test("project theme emits used variables plus alias closure", () => {
+test("project theme supplies the token references made by styles and document defaults", () => {
   const out = compileProject(
     { "badge.primitive.ts": badgeDef, "src/app.ts": `badge({ tone: "primary" });` },
     { minimal: minimalLanguage as never },
     "migration",
     { emitTheme: true },
   );
-  assert.ok(out.css.includes("@layer theme{"), "theme layer emits");
-  const names = [...new Set(out.css.match(/--[a-z0-9-]+(?=:)/g) ?? [])].sort();
-  deepStrictEqual(names, [
-    "--color-neutral-900",
-    "--color-primary",
-    "--color-text",
-    "--spin-modes",
-    "--spin-themes",
-  ]);
+  assert.match(out.css, /--color-text: var\(--color-neutral-900\);/);
+  assert.match(out.css, /--font-style-body-size: var\(--font-size-md\);/);
+  assert.match(out.css, /--font-size-md: 1rem;/);
+  assert.match(out.css, /--focus-width: 2px;/);
 });
 
 test("project keyframes check against the manifest", () => {
@@ -576,7 +595,7 @@ test("dynamic ui values diagnose with the wording and keep siblings", () => {
   const found = out.diagnostics.filter((d) => d.code === "dynamic-selection");
   deepStrictEqual(found.length, 1);
   assert.ok(found[0]!.message.includes('dynamic value for "display"'), "names the prop");
-  assert.ok(found[0]!.message.includes("style attribute"), "names the escape hatch");
+  assert.ok(found[0]!.fix.includes("literal"), "names the finite fix");
   assert.ok(out.css.includes("gap:8px"), "sibling compiles");
 });
 
@@ -806,4 +825,154 @@ test("the switch export resolves to the switch definition", () => {
   const out = compileProject(files, { minimal: minimalLanguage as never }, "migration");
   deepStrictEqual(out.diagnostics, []);
   assert.ok(out.css.includes(".switch{"), "switch base emits");
+});
+
+test("reversed pattern responsive keys emit the wider winner last", () => {
+  const out = compileProject(
+    {
+      "src/app.ts": `import { Stack } from "@spinjs/spinnaret";\nexport const a = Stack({ gap: { lg: 32, base: 4, sm: 8 } });\n`,
+    },
+    { minimal: minimalLanguage as never },
+    "migration",
+  );
+  deepStrictEqual(out.diagnostics, []);
+  assert.ok(out.css.indexOf("gap:8px") > out.css.indexOf("gap:4px"), "sm follows base");
+  assert.ok(out.css.indexOf("gap:32px") > out.css.indexOf("gap:8px"), "lg follows sm");
+});
+
+test("reversed ui responsive keys emit the wider winner last", () => {
+  const out = compileProject(
+    {
+      "src/app.ts": `import { ui } from "@spinjs/spinnaret";\nexport const a = ui({ display: { lg: "grid", base: "block", sm: "flex" } });\n`,
+    },
+    { minimal: minimalLanguage as never },
+    "migration",
+  );
+  deepStrictEqual(out.diagnostics, []);
+  const smAt = out.css.indexOf("@media(min-width:40rem)");
+  const lgAt = out.css.indexOf("@media(min-width:64rem)");
+  assert.ok(smAt >= 0 && lgAt > smAt, "sm media precedes lg media");
+  assert.ok(out.css.indexOf("display:grid") > lgAt, "wider declaration lands last");
+});
+
+test("an unknown pattern breakpoint reports at the authored call and keeps siblings", () => {
+  const out = compileProject(
+    {
+      "src/app.ts": `import { Stack } from "@spinjs/spinnaret";\nexport const a = Stack({ gap: { base: 4, xxl: 99, sm: 8 } });\n`,
+    },
+    { minimal: minimalLanguage as never },
+    "migration",
+  );
+  const found = out.diagnostics.filter((d) => d.code === "unknown-value");
+  deepStrictEqual(found.length, 1);
+  assert.ok(found[0]!.message.includes("src/app.ts"), "names the authored file");
+  assert.ok(found[0]!.message.includes('"xxl"'), "names the breakpoint");
+  assert.ok(found[0]!.fix.includes("sm"), "lists the valid breakpoints");
+  assert.ok(out.css.includes("gap:4px"), "base sibling emits");
+  assert.ok(out.css.includes("gap:8px"), "valid breakpoint emits");
+});
+
+test("a whole dynamic pattern argument reports with its line and keeps siblings", () => {
+  const out = compileProject(
+    {
+      "src/app.ts": `import { Stack } from "@spinjs/spinnaret";\nexport function view(opts: Record<string, unknown>) {\n  return Stack(opts);\n}\nexport const b = Stack({ gap: 8 });\n`,
+    },
+    { minimal: minimalLanguage as never },
+    "migration",
+  );
+  const found = out.diagnostics.filter((d) => d.code === "dynamic-selection");
+  deepStrictEqual(found.length, 1);
+  assert.ok(found[0]!.message.includes("src/app.ts:3:"), "reports at the authored call");
+  assert.ok(found[0]!.message.includes("Stack()"), "names the pattern");
+  assert.ok(found[0]!.fix.includes("literal"), "names the finite fix");
+  assert.ok(out.css.includes("gap:8px"), "static sibling compiles");
+});
+
+test("a nested dynamic pattern value reports its path and keeps siblings", () => {
+  const out = compileProject(
+    {
+      "src/app.ts": `import { Stack } from "@spinjs/spinnaret";\nexport function view(status: string) {\n  return Stack({ gap: status, width: 320 });\n}\n`,
+    },
+    { minimal: minimalLanguage as never },
+    "migration",
+  );
+  const found = out.diagnostics.filter((d) => d.code === "dynamic-selection");
+  deepStrictEqual(found.length, 1);
+  assert.ok(found[0]!.message.includes('dynamic value for "gap"'), "names the prop");
+  assert.ok(found[0]!.fix.includes("literal"), "names the finite fix");
+  assert.ok(out.css.includes("width:320px"), "static sibling compiles");
+});
+
+test("module-local and finite ternary pattern values still compile", () => {
+  const out = compileProject(
+    {
+      "src/app.ts": `import { Stack } from "@spinjs/spinnaret";\nconst gap = 8;\nexport const a = Stack({ gap, direction: ok ? "row" : "column" });\n`,
+    },
+    { minimal: minimalLanguage as never },
+    "migration",
+  );
+  deepStrictEqual(out.diagnostics, []);
+  assert.ok(out.css.includes("gap:8px"), "module-local gap emits");
+  assert.ok(out.css.includes("flex-direction:row"), "row branch emits");
+  assert.ok(out.css.includes("flex-direction:column"), "column branch emits");
+});
+
+test("a renamed primitive binding re-resolves under a warm scan", () => {
+  const caller = `import { shared } from "./shared.primitive.ts";\nexport const a = shared({ tone: "primary" });\n`;
+  const badgeDef2 = `
+import { tokens } from "@spinjs/theme/tokens";
+import { definePrimitive } from "./sys.ts";
+export const shared = definePrimitive("badge", {
+  base: { display: "inline-flex" },
+  variants: { tone: { primary: { backgroundColor: tokens.color.primary } } },
+});
+`;
+  const chipDef = `
+import { tokens } from "@spinjs/theme/tokens";
+import { definePrimitive } from "./sys.ts";
+export const shared = definePrimitive("chip", {
+  base: { display: "inline-flex" },
+  variants: { tone: { primary: { backgroundColor: tokens.color.text } } },
+});
+`;
+  const themes = { minimal: minimalLanguage as never };
+  const cache = createProjectCache();
+  const first = compileProject(
+    { "src/shared.primitive.ts": badgeDef2, "src/app.ts": caller },
+    themes,
+    "migration",
+    {},
+    cache,
+  );
+  deepStrictEqual(first.diagnostics, []);
+  assert.ok(first.css.includes(".badge--tone-primary{"), "badge emits first");
+  const renamed = { "src/shared.primitive.ts": chipDef, "src/app.ts": caller };
+  const warm = compileProject(renamed, themes, "migration", {}, cache);
+  const cold = compileProject(renamed, themes, "migration");
+  deepStrictEqual(warm.diagnostics, cold.diagnostics);
+  deepStrictEqual(warm.css, cold.css);
+  assert.ok(
+    warm.css.includes(".chip--tone-primary{"),
+    "renamed definition emits under the warm cache",
+  );
+});
+
+test("a theme accessor remapping re-resolves under a warm scan", () => {
+  const files = {
+    "src/app.ts": `import { tokens } from "@spinjs/theme/tokens";\nimport { ui } from "@spinjs/spinnaret";\nexport const a = ui({ color: tokens.color.text_muted });\n`,
+  };
+  const dashed = { color: { "text-muted": { $value: "#111111", $type: "color" } } };
+  const underscored = { color: { text_muted: { $value: "#111111", $type: "color" } } };
+  const cache = createProjectCache();
+  const first = compileProject(files, { dashed: dashed as never }, "migration", {}, cache);
+  deepStrictEqual(first.diagnostics, []);
+  assert.ok(first.css.includes("color:var(--color-text-muted)"), "dashed path emits first");
+  const warm = compileProject(files, { underscored: underscored as never }, "migration", {}, cache);
+  const cold = compileProject(files, { underscored: underscored as never }, "migration");
+  deepStrictEqual(warm.diagnostics, cold.diagnostics);
+  deepStrictEqual(warm.css, cold.css);
+  assert.ok(
+    warm.css.includes("color:var(--color-text_muted)"),
+    "remapped path emits under the warm cache",
+  );
 });

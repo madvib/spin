@@ -34,7 +34,7 @@ export const blur = (radius: TokenRef | number): Blur => ({ blur: radius });
 export type Neg = { readonly neg: TokenRef | number };
 export const neg = (value: TokenRef | number): Neg => ({ neg: value });
 
-export type TranslateAxis = TokenRef | number | Calc | Pct;
+export type TranslateAxis = TokenRef | number | Calc | Pct | VarRef;
 export type Translate = { readonly translate: readonly [TranslateAxis, TranslateAxis] };
 export const translate = (x: TranslateAxis, y: TranslateAxis): Translate => ({ translate: [x, y] });
 
@@ -47,7 +47,7 @@ export const side = (width: TokenRef | number, style: BorderStyle, color?: Token
 
 // Calc arithmetic over tokens, numbers, and nested expressions.
 export type CalcOp = "add" | "sub" | "mul" | "div" | "min" | "max";
-export type CalcArg = TokenRef | number | Calc | Pct | Rem | Em | Vw | Vh | Dvh | Ch;
+export type CalcArg = TokenRef | number | Calc | Pct | Rem | Em | Vw | Vh | Dvh | Ch | VarRef;
 export type Calc = { readonly calc: readonly [CalcOp, ...CalcArg[]] };
 export const add = (...args: CalcArg[]): Calc => ({ calc: ["add", ...args] });
 export const sub = (...args: CalcArg[]): Calc => ({ calc: ["sub", ...args] });
@@ -73,8 +73,9 @@ export type Text = { readonly text: string };
 export const text = (s: string): Text => ({ text: s });
 
 // Transform functions; transform takes one or a readonly array.
-export type ScaleFn = { readonly scaleFn: readonly [number] | readonly [number, number] };
-export const scale = (x: number, y?: number): ScaleFn => ({
+export type ScaleArg = number | VarRef;
+export type ScaleFn = { readonly scaleFn: readonly [ScaleArg] | readonly [ScaleArg, ScaleArg] };
+export const scale = (x: ScaleArg, y?: ScaleArg): ScaleFn => ({
   scaleFn: y === undefined ? [x] : [x, y],
 });
 export type AxisFn = { readonly axisFn: readonly ["x" | "y", TranslateAxis] };
@@ -102,7 +103,7 @@ export const animate = (
 export type VarFallback = Pct | number | "transparent" | TokenRef;
 export type VarRef = { readonly varRef: string; readonly fallback?: VarFallback };
 /**
- * The runtime escape hatch: a value the compiler cannot prove.
+ * A runtime-varying value: a custom property the runtime writes. Typed
  *
  * Typed calls compile statically — a variable in a value position is a
  * build error, by design. When the value genuinely moves at runtime
@@ -142,6 +143,30 @@ export const linearGradient = (
   angle: number | GradientDirection,
   ...stops: GradientStop[]
 ): Gradient => ({ gradient: { angle, stops } });
+
+// Radial gradients: stops only (a dot grid is a radial stop at 1px over a
+// sized background; position and shape stay hinterlands of the stops).
+export type RadialGradient = {
+  readonly radialGradient: { readonly stops: readonly GradientStop[] };
+};
+export const radialGradient = (...stops: GradientStop[]): RadialGradient => ({
+  radialGradient: { stops },
+});
+
+/** A dot-grid backdrop: radial dots on a square tile. The paired
+ *  background-size is the point — a single length sizes only the tile
+ *  width and stretches the gradient into columns. */
+export interface DotGridDecls {
+  readonly backgroundImage: RadialGradient;
+  readonly backgroundSize: readonly [TokenRef | Rem, TokenRef | Rem];
+}
+export const dotGrid = (
+  color: TokenRef | VarRef,
+  size: TokenRef | Rem,
+): DotGridDecls => ({
+  backgroundImage: radialGradient([color, 1], ["transparent", 2]),
+  backgroundSize: [size, size],
+});
 
 export type FlexTriple = {
   readonly flexTriple: readonly [number, number, TokenRef | number | "auto"];
@@ -231,6 +256,7 @@ export const VALUE_MARKERS: ReadonlySet<string> = new Set([
   "shadowLayer",
   "gradient",
   "varRef",
+  "radialGradient",
 ]);
 
 export const isValueObject = (node: object): boolean => {

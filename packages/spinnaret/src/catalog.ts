@@ -19,8 +19,12 @@ import {
 
 export { closest };
 
+/** What a property does to an element: placement, paint, or type scale. Zones gate on it. */
+export type PropTier = "layout" | "skin" | "structure";
+
 export interface RecipeFamily {
   readonly id: string;
+  readonly tier: PropTier;
   readonly props: CssProp[];
   readonly scales?: string[];
 }
@@ -56,9 +60,10 @@ export interface RecipeCatalog {
   readonly patterns: RecipePatternSummary[];
 }
 
-const FAMILIES: RecipeFamily[] = [
+export const FAMILIES: RecipeFamily[] = [
   {
     id: "layout",
+    tier: "layout",
     props: [
       "display",
       "position",
@@ -93,6 +98,7 @@ const FAMILIES: RecipeFamily[] = [
   },
   {
     id: "flexbox",
+    tier: "layout",
     props: [
       "flexDirection",
       "flexWrap",
@@ -115,10 +121,12 @@ const FAMILIES: RecipeFamily[] = [
   },
   {
     id: "grid",
+    tier: "layout",
     props: ["gridTemplateColumns", "gridTemplateRows", "gridColumn", "gridRow", "gridAutoFlow"],
   },
   {
     id: "spacing",
+    tier: "layout",
     props: [
       "margin",
       "marginInline",
@@ -144,12 +152,14 @@ const FAMILIES: RecipeFamily[] = [
       "paddingInlineEnd",
       "scrollMargin",
       "scrollMarginTop",
+      "scrollbarWidth",
       "borderSpacing",
     ],
     scales: ["spacing"],
   },
   {
     id: "sizing",
+    tier: "layout",
     props: [
       "width",
       "height",
@@ -166,6 +176,7 @@ const FAMILIES: RecipeFamily[] = [
   },
   {
     id: "typography",
+    tier: "structure",
     props: [
       "fontFamily",
       "fontSize",
@@ -186,12 +197,14 @@ const FAMILIES: RecipeFamily[] = [
       "textOverflow",
       "wordBreak",
       "listStyleType",
+      "writingMode",
     ],
     scales: ["font"],
   },
-  { id: "color", props: ["color", "backgroundColor", "fill", "stroke"], scales: ["color"] },
+  { id: "color", tier: "skin", props: ["color", "backgroundColor", "fill", "stroke"], scales: ["color"] },
   {
     id: "borders",
+    tier: "skin",
     props: [
       "border",
       "borderTop",
@@ -231,6 +244,7 @@ const FAMILIES: RecipeFamily[] = [
   },
   {
     id: "radius",
+    tier: "skin",
     props: [
       "borderRadius",
       "borderStartStartRadius",
@@ -242,21 +256,25 @@ const FAMILIES: RecipeFamily[] = [
   },
   {
     id: "backgrounds",
+    tier: "skin",
     props: ["backgroundImage", "backgroundSize", "backgroundRepeat", "backgroundClip", "objectFit"],
     scales: ["color"],
   },
   {
     id: "effects",
+    tier: "skin",
     props: ["boxShadow", "backdropFilter", "WebkitBackdropFilter", "opacity", "clipPath", "isolation"],
     scales: ["shadow", "opacity", "color"],
   },
   {
     id: "transforms",
+    tier: "skin",
     props: ["transform", "transformOrigin", "rotate", "scale", "translate"],
     scales: ["spacing"],
   },
   {
     id: "transitions",
+    tier: "skin",
     props: [
       "transition",
       "transitionProperty",
@@ -269,6 +287,7 @@ const FAMILIES: RecipeFamily[] = [
   },
   {
     id: "animation",
+    tier: "skin",
     props: [
       "animation",
       "animationName",
@@ -284,6 +303,7 @@ const FAMILIES: RecipeFamily[] = [
   },
   {
     id: "interactivity",
+    tier: "skin",
     props: [
       "cursor",
       "pointerEvents",
@@ -296,8 +316,18 @@ const FAMILIES: RecipeFamily[] = [
       "WebkitTapHighlightColor",
     ],
   },
-  { id: "other", props: ["content", "tableLayout"] },
+  { id: "other", tier: "skin", props: ["content", "tableLayout"] },
 ];
+
+/** The tier of every catalogued property, derived from the families. */
+export const PROP_TIERS: ReadonlyMap<string, PropTier> = new Map(
+  FAMILIES.flatMap((family) => family.props.map((prop) => [prop, family.tier] as const)),
+);
+
+/** The tier a typed-call property paints at, or undefined outside the catalog. */
+export function tierOfProp(prop: string): PropTier | undefined {
+  return PROP_TIERS.get(prop);
+}
 
 
 

@@ -13,6 +13,7 @@ import type {
   Em,
   FlexTriple,
   Gradient,
+  RadialGradient,
   Keyframes,
   Mix,
   Neg,
@@ -250,6 +251,7 @@ export type StyleValue =
   | Keyframes
   | VarRef
   | Gradient
+  | RadialGradient
   | FlexTriple
   | ShadowLayer
   | TransitionStep
@@ -287,6 +289,7 @@ export type StateKey =
   | "focusWithin"
   | "active"
   | "disabled"
+  | "busy"
   | "popoverOpen"
   | "checked"
   | "indeterminate"

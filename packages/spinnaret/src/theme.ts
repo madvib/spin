@@ -1,7 +1,7 @@
 // Theme packaging for primitive consumers: existence checks, composite
 // lookup, and breakpoint widths from one loaded document.
 import { indexTree, parseTokens } from "@spinjs/theme";
-import { aliasTarget } from "@spinjs/theme/resolve";
+import { lookupNode, TOKEN_REFERENCE } from "@spinjs/theme/resolve";
 import type { TokenLeaf, TokenNode, TokenTree } from "@spinjs/theme";
 
 export interface LoadedTheme {
@@ -55,7 +55,7 @@ export function loadTheme(document: unknown): LoadedTheme {
   };
 }
 
-/** A tree carrying only the used leaves plus their alias targets. Groups survive iff a kept leaf hangs below them. */
+/** Keep used leaves and their transitive references, including formula inputs. */
 export function pruneTokens(tree: TokenTree, used: ReadonlySet<string>): TokenTree {
   const index = indexTree(tree);
   const keep = new Set<string>();
@@ -67,10 +67,11 @@ export function pruneTokens(tree: TokenTree, used: ReadonlySet<string>): TokenTr
     const leaf: TokenLeaf | undefined = index.leaves[path];
     if (leaf === undefined) continue;
     for (const value of [leaf.value, ...Object.values(leaf.modes ?? {})]) {
-      const target = aliasTarget(value);
-      if (target === null) continue;
-      const node: TokenNode | undefined = index.nodes[target] ?? index.vars[target];
-      if (node !== undefined && node.kind === "token") queue.push(node.path.join("."));
+      if (typeof value !== "string" || !value.includes("{")) continue;
+      for (const match of value.matchAll(TOKEN_REFERENCE)) {
+        const node = lookupNode(index, match[1]!.trim());
+        if (node?.kind === "token") queue.push(node.path.join("."));
+      }
     }
   }
   const prune = (nodes: TokenTree): TokenTree =>

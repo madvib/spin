@@ -81,3 +81,13 @@ export const KEYFRAMES_CSS = `@keyframes backdrop-in {
 export const KEYFRAME_NAMES: ReadonlySet<string> = new Set(
   [...KEYFRAMES_CSS.matchAll(/^@keyframes ([\w-]+)/gm)].map((m) => m[1]!),
 );
+
+/** The animation names authors may write (`animate-<name>`), plus `none`. */
+export const AUTHOR_ANIMATIONS: readonly string[] = [
+  "fade-in",
+  "none",
+  "ping",
+  "pulse",
+  "slide-up",
+  "spin",
+];

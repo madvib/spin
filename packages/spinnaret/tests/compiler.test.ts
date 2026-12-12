@@ -1,7 +1,10 @@
 import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
 import { acceptsKeyword, compilePrimitive, emitValue } from "../src/compiler.ts";
+import { compileSlotPrimitive } from "../src/slots.ts";
 import { keywordsFor, NUMERIC_PROPS, TOKEN_PROPS } from "../src/index.ts";
+import { minimalLanguage } from "@spinjs/theme";
+import { loadTheme } from "../src/theme.ts";
 import type { TokenRef } from "@spinjs/theme";
 import { tokens } from "@spinjs/theme/tokens";
 import type { CssProp, FlatDecls } from "../src/schema";
@@ -20,7 +23,9 @@ import {
   flex,
   inset,
   insetShadow,
+  dotGrid,
   linearGradient,
+  radialGradient,
   min,
   mix,
   mul,
@@ -152,6 +157,39 @@ test("raw values are recorded violations, not silent drops", () => {
   deepStrictEqual(out.diagnostics[0]!.code, "raw-value");
   deepStrictEqual(out.diagnostics[0]!.severity, "violation");
   assert.ok(!out.css.includes("ff0000"), "raw value never emits");
+});
+
+test("dotGrid emits a paired background-size and no diagnostic", () => {
+  const out = compilePrimitive(
+    "canvas",
+    { base: { ...dotGrid(tokens.color.text, tokens.spacing[2]) }, variants: {} } as never,
+    [{}],
+    tokenExists,
+  );
+  deepStrictEqual(out.diagnostics, []);
+  assert.ok(
+    out.css.includes("background-size:var(--spacing-2) var(--spacing-2)"),
+    out.css,
+  );
+  assert.ok(out.css.includes("radial-gradient"), out.css);
+});
+
+test("a single background-size under a gradient diagnoses with the pair fix", () => {
+  const out = compilePrimitive(
+    "canvas",
+    {
+      base: {
+        backgroundImage: radialGradient([tokens.color.text, 1], ["transparent", 2]),
+        backgroundSize: tokens.spacing[2],
+      },
+      variants: {},
+    } as never,
+    [{}],
+    tokenExists,
+  );
+  deepStrictEqual(out.diagnostics.length, 1);
+  deepStrictEqual(out.diagnostics[0]!.code, "raw-value");
+  assert.ok(out.diagnostics[0]!.fix.includes("dotGrid"), out.diagnostics[0]!.fix);
 });
 
 test("bad keywords suggest the valid set", () => {
@@ -774,6 +812,41 @@ test("individual rotate and scale props emit", () => {
   assert.ok(out.css.includes("scale:1 0.5"), "scale pair emits");
 });
 
+test("transform composes runtime translation and scale through custom properties", () => {
+  const out = compilePrimitive(
+    "x",
+    {
+      base: {
+        transform: [translate(v("--pan-x", 0), v("--pan-y", 0)), scale(v("--zoom", 1))],
+      },
+    },
+    [{}],
+    () => false,
+  );
+  deepStrictEqual(out.diagnostics, []);
+  assert.ok(
+    out.css.includes("transform:translate(var(--pan-x, 0),var(--pan-y, 0)) scale(var(--zoom, 1))"),
+    out.css,
+  );
+});
+test("radial gradient spells a dot-grid background", () => {
+  const out = compilePrimitive(
+    "x",
+    {
+      base: {
+        backgroundImage: radialGradient(
+          [tokens.color.primary, pct(12)] as never,
+          ["transparent", pct(13)] as never,
+        ),
+      },
+    },
+    [{}],
+    () => true,
+  );
+  deepStrictEqual(out.diagnostics, []);
+  assert.ok(out.css.includes("radial-gradient("), out.css);
+});
+
 test("keyframe hook names existing animations", () => {
   const out = compilePrimitive(
     "x",
@@ -1328,7 +1401,9 @@ test("shipped checkbox restores the checked sweep start", () => {
 });
 
 test("shipped dialog restores both open starts", () => {
-  const out = compilePrimitive("dialog", dialog.definition, [{}], () => true);
+  const out = compileSlotPrimitive("dialog", dialog.definition, [{}], () => true, {
+    composites: loadTheme(minimalLanguage as unknown).composites(),
+  });
   deepStrictEqual(out.diagnostics, []);
   assert.ok(out.css.includes("@starting-style{.dialog[open]{"), "open start wraps");
   assert.ok(out.css.includes("@starting-style{.dialog[open]::backdrop{"), "backdrop wraps");

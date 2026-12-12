@@ -6,6 +6,7 @@ import {
   HOVER_MEDIA,
   PROP_PRIORITY,
   STATE_PSEUDO,
+  breakpointOrder,
   emitDeclarations,
   type CompileOptions,
 } from "./compiler.ts";
@@ -280,7 +281,7 @@ export function compileUtilities(
   diagnostics: Diagnostic[],
   options: CompileOptions = {},
 ): UtilitiesOut {
-  const knownBreakpoints = Object.keys(breakpoints);
+  const knownBreakpoints = breakpointOrder(breakpoints);
   const seen = new Map<string, { decl: UtilityDecl; rows: string }>();
   for (const decl of decls) {
     if ((!isCssProp(decl.prop) && decl.prop !== "textStyle") || decl.prop === "content") {

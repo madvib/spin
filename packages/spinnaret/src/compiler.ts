@@ -20,6 +20,8 @@ import type {
   FlexTriple,
   Geometry,
   Gradient,
+  GradientStop,
+  RadialGradient,
   Keyframes,
   Mix,
   Pct,
@@ -198,6 +200,8 @@ const PROP_CSS: Record<CssProp, string> = {
   textOverflow: "text-overflow",
   order: "order",
   placeItems: "place-items",
+  writingMode: "writing-mode",
+  scrollbarWidth: "scrollbar-width",
   fontStyle: "font-style",
   flexShrink: "flex-shrink",
   alignContent: "align-content",
@@ -259,6 +263,7 @@ export const STATE_PSEUDO: Record<string, string> = {
   open: ":open",
   modal: ":modal",
   placeholder: "::placeholder",
+  busy: '[aria-busy="true"]',
   first: ":first-child",
   last: ":last-child",
 };
@@ -366,6 +371,31 @@ export const HOVER_MEDIA = "@media(hover:hover)";
 
 export const stateMedia = (state: string): string | undefined =>
   state === "hover" ? HOVER_MEDIA : undefined;
+
+/**
+ * Breakpoint precedence for emission: narrower min-widths first, so a
+ * matching wider breakpoint wins by source order whatever order the
+ * author wrote the responsive keys in. The shipped theme declares every
+ * width in one unit (rem), so same-unit widths sort numerically. Mixed
+ * or unparseable units keep the theme's declared order instead — turning
+ * rem into px would guess the root font size.
+ */
+export function breakpointOrder(breakpoints: Record<string, string>): readonly string[] {
+  const entries = Object.entries(breakpoints);
+  const parsed = entries.map(([name, value]) => {
+    const match = /^(\d+(?:\.\d+)?|\.\d+)([a-z%]*)$/i.exec(value.trim());
+    return match === null
+      ? null
+      : { name, amount: Number(match[1]), unit: match[2]!.toLowerCase() };
+  });
+  if (parsed.some((entry) => entry === null)) return entries.map(([name]) => name);
+  const units = new Set(parsed.map((entry) => entry!.unit));
+  if (units.size > 1) return entries.map(([name]) => name);
+  return parsed
+    .map((entry, index) => ({ ...entry!, index }))
+    .sort((a, b) => a.amount - b.amount || a.index - b.index)
+    .map((entry) => entry.name);
+}
 export interface CompileOptions {
   readonly composites?: CompositeTable;
   /** Keyframe manifest check, injected by the plugin (primitives never reads the preset). Absent: names pass unchecked. */
@@ -406,6 +436,7 @@ const KEYWORDS: Partial<Record<CssProp, readonly string[]>> = {
   cursor: [
     "pointer",
     "not-allowed",
+    "wait",
     "progress",
     "default",
     "help",
@@ -497,6 +528,8 @@ const KEYWORDS: Partial<Record<CssProp, readonly string[]>> = {
   textOverflow: ["clip", "ellipsis"],
   order: ["first", "last"],
   placeItems: ["center", "start", "end", "stretch", "baseline"],
+  writingMode: ["horizontal-tb", "vertical-rl", "vertical-lr", "sideways-rl", "sideways-lr"],
+  scrollbarWidth: ["auto", "thin"],
   fontStyle: ["normal", "italic"],
   alignContent: ["start", "center", "end", "between", "around", "stretch"],
   gridAutoFlow: ["row", "column", "dense", "row-dense", "column-dense"],
@@ -650,6 +683,8 @@ const isVarRef = (value: StyleValue): value is VarRef =>
   typeof value === "object" && value !== null && "varRef" in value;
 const isGradient = (value: StyleValue): value is Gradient =>
   typeof value === "object" && value !== null && "gradient" in value;
+const isRadialGradient = (value: StyleValue): value is RadialGradient =>
+  typeof value === "object" && value !== null && "radialGradient" in value;
 const isGeometryNumber = (value: StyleValue): value is number => typeof value === "number";
 const NAMED_GEOMETRY: Record<string, string> = {
   full: "100%",
@@ -758,9 +793,9 @@ export function emitValue(
 ): string | null {
   if (isTokenRef(value)) return tokenCss(name, prop, value.token, tokenExists, diagnostics);
   if (isMix(value)) return mixCss(name, prop, value, tokenExists, diagnostics);
-  if (isTranslate(value)) return translateCss(name, prop, value, tokenExists, diagnostics);
+  if (isTranslate(value)) return translateCss(name, prop, value, tokenExists, diagnostics, localVars);
   if (isSide(value)) return sideCss(name, prop, value, tokenExists, diagnostics);
-  if (isCalc(value)) return calcCss(name, prop, value, tokenExists, diagnostics);
+  if (isCalc(value)) return calcCss(name, prop, value, tokenExists, diagnostics, localVars);
   if (isClip(value)) return clipCss(name, prop, value);
   if (isText(value)) {
     if (prop !== "content") {
@@ -899,6 +934,18 @@ export function emitValue(
     }
     return gradientCss(name, prop, value, tokenExists, diagnostics, localVars);
   }
+  if (isRadialGradient(value)) {
+    if (prop !== "backgroundImage") {
+      diagnostics.push({
+        code: "raw-value",
+        severity: "error",
+        message: `${name}: radialGradient() only spells background-image.`,
+        fix: `Gradients live on background-image; other props take tokens and keywords.`,
+      });
+      return null;
+    }
+    return radialGradientCss(name, prop, value, tokenExists, diagnostics, localVars);
+  }
   if (typeof value === "object" && value !== null && "blur" in value) {
     return blurCss(name, prop, value as { blur: unknown }, tokenExists, diagnostics);
   }
@@ -980,18 +1027,14 @@ export function emitValue(
   if (prop === "rotate" && isGeometryNumber(value)) return `${value}deg`;
   if (prop === "backgroundSize" && Array.isArray(value)) {
     const parts: string[] = [];
-    for (const part of value as (Pct | number)[]) {
+    for (const part of value as readonly StyleValue[]) {
       if (typeof part === "number") parts.push(part === 0 ? "0" : `${part}px`);
       else if (typeof part === "object" && part !== null && "pct" in part)
         parts.push(`${(part as { pct: number }).pct}%`);
       else {
-        diagnostics.push({
-          code: "raw-value",
-          severity: "error",
-          message: `${name}: background-size pairs take percents and lengths.`,
-          fix: `Use [pct(300), pct(100)] or a keyword: auto, cover, contain.`,
-        });
-        return null;
+        const out = emitValue(name, prop, part, tokenExists, diagnostics, options, localVars);
+        if (out === null) return null;
+        parts.push(out);
       }
     }
     return parts.join(" ");
@@ -1027,7 +1070,7 @@ export function emitValue(
         });
         return null;
       }
-      const out = fnCss(name, prop, fn, tokenExists, diagnostics, false);
+      const out = fnCss(name, prop, fn, tokenExists, diagnostics, false, localVars);
       if (out === null) return null;
       parts.push(out);
     }
@@ -1302,17 +1345,20 @@ function mixCss(
 function lengthCss(
   name: string,
   prop: CssProp,
-  value: TokenRef | number | Calc | Pct,
+  value: TokenRef | number | Calc | Pct | VarRef,
   tokenExists: (path: string) => boolean,
   diagnostics: Diagnostic[],
+  localVars: ReadonlySet<string> = new Set(),
 ): string | null {
   if (typeof value === "number") return value === 0 ? "0" : `${value}px`;
   if (typeof value === "object" && value !== null && "token" in value)
     return tokenCss(name, prop, (value as TokenRef).token, tokenExists, diagnostics);
   if (typeof value === "object" && value !== null && "calc" in value)
-    return calcCss(name, prop, value as Calc, tokenExists, diagnostics);
+    return calcCss(name, prop, value as Calc, tokenExists, diagnostics, localVars);
   if (typeof value === "object" && value !== null && "pct" in value)
     return `${(value as Pct).pct}%`;
+  if (typeof value === "object" && value !== null && "varRef" in value)
+    return varRefCss(name, prop, value as VarRef, tokenExists, localVars, diagnostics);
   diagnostics.push({
     code: "raw-value",
     severity: "error",
@@ -1331,11 +1377,13 @@ function calcArg(
   value: CalcArg,
   tokenExists: (path: string) => boolean,
   diagnostics: Diagnostic[],
+  localVars: ReadonlySet<string> = new Set(),
 ): string | null {
   if (typeof value === "number") {
     if (bareScalars) return String(value);
     return value === 0 ? "0" : `${value}px`;
   }
+  if ("varRef" in value) return varRefCss(name, prop, value, tokenExists, localVars, diagnostics);
   if ("token" in value) return tokenCss(name, prop, value.token, tokenExists, diagnostics);
   if ("pct" in value) return `${(value as Pct).pct}%`;
   if ("rem" in value) return `${(value as Rem).rem}rem`;
@@ -1344,7 +1392,7 @@ function calcArg(
   if ("vh" in value) return `${(value as Vh).vh}vh`;
   if ("dvh" in value) return `${(value as Dvh).dvh}dvh`;
   if ("ch" in value) return `${(value as Ch).ch}ch`;
-  return calcCss(name, prop, value as Calc, tokenExists, diagnostics);
+  return calcCss(name, prop, value as Calc, tokenExists, diagnostics, localVars);
 }
 
 function calcCss(
@@ -1353,6 +1401,7 @@ function calcCss(
   value: Calc,
   tokenExists: (path: string) => boolean,
   diagnostics: Diagnostic[],
+  localVars: ReadonlySet<string> = new Set(),
 ): string | null {
   if (typeof value !== "object" || value === null || !Array.isArray(value.calc)) {
     diagnostics.push({
@@ -1367,7 +1416,7 @@ function calcCss(
   if (op === "min" || op === "max") {
     const parts: string[] = [];
     for (const arg of args) {
-      const out = calcArg(name, prop, false, arg, tokenExists, diagnostics);
+      const out = calcArg(name, prop, false, arg, tokenExists, diagnostics, localVars);
       if (out === null) return null;
       parts.push(out);
     }
@@ -1375,7 +1424,7 @@ function calcCss(
   }
   const parts: string[] = [];
   for (const arg of args) {
-    const out = calcArg(name, prop, op === "mul" || op === "div", arg, tokenExists, diagnostics);
+    const out = calcArg(name, prop, op === "mul" || op === "div", arg, tokenExists, diagnostics, localVars);
     if (out === null) return null;
     parts.push(out);
   }
@@ -1417,18 +1466,32 @@ function fnCss(
   tokenExists: (path: string) => boolean,
   diagnostics: Diagnostic[],
   bare: boolean,
+  localVars: ReadonlySet<string> = new Set(),
 ): string | null {
-  if ("scaleFn" in value)
-    return bare ? value.scaleFn.join(" ") : `scale(${value.scaleFn.join(",")})`;
+  if ("scaleFn" in value) {
+    const parts: string[] = [];
+    for (const arg of value.scaleFn) {
+      if (typeof arg === "number") {
+        parts.push(String(arg));
+      } else if (arg.fallback !== undefined && typeof arg.fallback === "number") {
+        parts.push(`var(${arg.varRef}, ${arg.fallback})`);
+      } else {
+        const out = varRefCss(name, prop, arg, tokenExists, localVars, diagnostics);
+        if (out === null) return null;
+        parts.push(out);
+      }
+    }
+    return (bare ? parts : [`scale(${parts.join(",")})`]).join(" ");
+  }
   if ("axisFn" in value) {
     const [axis, v] = value.axisFn;
-    const out = lengthCss(name, prop, v, tokenExists, diagnostics);
+    const out = lengthCss(name, prop, v, tokenExists, diagnostics, localVars);
     if (out === null) return null;
     return bare ? out : `translate${axis.toUpperCase()}(${out})`;
   }
   const axes: string[] = [];
   for (const axis of value.translate) {
-    const out = lengthCss(name, prop, axis, tokenExists, diagnostics);
+    const out = lengthCss(name, prop, axis, tokenExists, diagnostics, localVars);
     if (out === null) return null;
     axes.push(out);
   }
@@ -1441,8 +1504,9 @@ function translateCss(
   value: Translate,
   tokenExists: (path: string) => boolean,
   diagnostics: Diagnostic[],
+  localVars: ReadonlySet<string> = new Set(),
 ): string | null {
-  return fnCss(name, prop, value, tokenExists, diagnostics, prop === "translate");
+  return fnCss(name, prop, value, tokenExists, diagnostics, prop === "translate", localVars);
 }
 
 function keyframesCss(
@@ -1520,16 +1584,16 @@ function varRefCss(
   return `var(${value.varRef})`;
 }
 
-function gradientCss(
+function gradientStopsCss(
   name: string,
   prop: CssProp,
-  value: Gradient,
+  stopsIn: readonly GradientStop[],
   tokenExists: (path: string) => boolean,
   diagnostics: Diagnostic[],
   localVars: ReadonlySet<string>,
 ): string | null {
   const stops: string[] = [];
-  for (const [color, ...positions] of value.gradient.stops) {
+  for (const [color, ...positions] of stopsIn) {
     let head: string | null;
     if (typeof color === "string") head = color;
     else if ("varRef" in color)
@@ -1547,9 +1611,35 @@ function gradientCss(
     }
     stops.push(parts.join(" "));
   }
+  return stops.join(", ");
+}
+
+function gradientCss(
+  name: string,
+  prop: CssProp,
+  value: Gradient,
+  tokenExists: (path: string) => boolean,
+  diagnostics: Diagnostic[],
+  localVars: ReadonlySet<string>,
+): string | null {
+  const stops = gradientStopsCss(name, prop, value.gradient.stops, tokenExists, diagnostics, localVars);
+  if (stops === null) return null;
   const angle =
     typeof value.gradient.angle === "number" ? `${value.gradient.angle}deg` : value.gradient.angle;
-  return `linear-gradient(${angle}, ${stops.join(", ")})`;
+  return `linear-gradient(${angle}, ${stops})`;
+}
+
+function radialGradientCss(
+  name: string,
+  prop: CssProp,
+  value: RadialGradient,
+  tokenExists: (path: string) => boolean,
+  diagnostics: Diagnostic[],
+  localVars: ReadonlySet<string>,
+): string | null {
+  const stops = gradientStopsCss(name, prop, value.radialGradient.stops, tokenExists, diagnostics, localVars);
+  if (stops === null) return null;
+  return `radial-gradient(${stops})`;
 }
 
 function expandComposite(
@@ -1621,6 +1711,22 @@ export function emitDeclarations(
     rows.push(
       ...expandComposite(name, textStyle, tokenExists, diagnostics, options.composites ?? {}),
     );
+  const image = rest.backgroundImage;
+  const size = rest.backgroundSize;
+  if (
+    image !== undefined &&
+    (isGradient(image) || isRadialGradient(image)) &&
+    size !== undefined &&
+    !Array.isArray(size) &&
+    !(typeof size === "string" && ["auto", "cover", "contain"].includes(size))
+  ) {
+    diagnostics.push({
+      code: "raw-value",
+      severity: "error",
+      message: `${name}: a single background-size length sizes only the tile width; the gradient stretches along the other axis.`,
+      fix: `Pass a pair, e.g. backgroundSize: [tokens.spacing[4], tokens.spacing[4]], or spread dotGrid(color, size).`,
+    });
+  }
   for (const [prop, value] of Object.entries(rest) as [CssProp, StyleValue][]) {
     if ((prop as string) === "nest" || (prop as string) === "at") continue;
     const out = emitValue(name, prop, value, tokenExists, diagnostics, options, localVars);
