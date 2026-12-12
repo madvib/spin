@@ -504,6 +504,39 @@ export function generateTokens(tree: TokenTree): string {
   return out.join("\n");
 }
 
+/**
+ * The generated tokens module with its interfaces removed: runtime JS for
+ * hosts that serve the module text directly (the stylesheet stage's
+ * virtual `spin/tokens`, sandbox bundlers).
+ */
+export function stripTokenTypes(js: string): string {
+  let out = "";
+  let i = 0;
+  while (i < js.length) {
+    const at = js.indexOf("export interface", i);
+    if (at === -1) {
+      out += js.slice(i);
+      break;
+    }
+    out += js.slice(i, at);
+    const open = js.indexOf("{", at);
+    let depth = 0;
+    let j = open;
+    for (; j < js.length; j += 1) {
+      if (js[j] === "{") depth += 1;
+      else if (js[j] === "}") {
+        depth -= 1;
+        if (depth === 0) {
+          j += 1;
+          break;
+        }
+      }
+    }
+    i = j;
+  }
+  return out.replace("export const tokens: Tokens", "export const tokens");
+}
+
 const IDENT = /^[A-Za-z_$][\w$]*$/;
 const NUMERIC = /^[0-9]+$/;
 

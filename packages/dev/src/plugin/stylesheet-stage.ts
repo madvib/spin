@@ -22,7 +22,7 @@ import {
   splitIncludeGlobs,
   type SpinIntegration,
 } from "@spinjs/server/project";
-import type { ThemeDocument, TokenTree } from "@spinjs/theme";
+import { stripTokenTypes, type ThemeDocument, type TokenTree } from "@spinjs/theme";
 import type { BrandIconMap } from "@spinjs/server/project";
 import type { LibraryMapping } from "./brand-icons.ts";
 import {
@@ -248,34 +248,6 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
    * annotations stripped, because plugin `load` results reach the browser
    * untransformed in dev (the build pipeline transpiles them either way).
    */
-  function stripTokenTypes(js: string): string {
-    let out = "";
-    let i = 0;
-    while (i < js.length) {
-      const at = js.indexOf("export interface", i);
-      if (at === -1) {
-        out += js.slice(i);
-        break;
-      }
-      out += js.slice(i, at);
-      const open = js.indexOf("{", at);
-      let depth = 0;
-      let j = open;
-      for (; j < js.length; j += 1) {
-        if (js[j] === "{") depth += 1;
-        else if (js[j] === "}") {
-          depth -= 1;
-          if (depth === 0) {
-            j += 1;
-            break;
-          }
-        }
-      }
-      i = j;
-    }
-    return out.replace("export const tokens: Tokens", "export const tokens");
-  }
-
   async function primitivesVirtualModule(): Promise<string> {
     const entries = await projectPrimitiveExports(root);
     return entries.map(({ binding, exported, file }) => {

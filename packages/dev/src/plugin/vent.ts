@@ -11,12 +11,21 @@ import {
   PROJECT_DIR,
   STYLES_FILENAME,
 } from "@spinjs/server/project/facts";
-import type { ThemeDocument } from "@spinjs/theme";
+import {
+  generateTokens,
+  mergeThemeDocuments,
+  parseTokens,
+  stripTokenTypes,
+  type ThemeDocument,
+} from "@spinjs/theme";
+import { primitiveDefinitions } from "@spinjs/primitives/definitions";
 import { compileRecipesSheet, throwOrReportRecipes } from "./recipes-sheet.ts";
 import { createProjectCache, setParseSync, type ParseSyncImpl } from "@spinjs/spinnaret";
 
 /** The virtual stylesheet id, shared with the node stage. */
 const VIRTUAL_ID = "/__uno.css";
+const VIRTUAL_TOKENS = "/__spin_tokens.ts";
+const VIRTUAL_PRIMITIVES = "/__spin_primitives.ts";
 
 /**
  * What `spinVent()` needs: the workspace as data.
@@ -112,12 +121,33 @@ export function spinVent(options: SpinVentOptions): SpinVentPlugin {
     return recipes.css;
   }
 
+  function tokensModule(): string {
+    const docs = Object.values(options.themes);
+    if (docs.length === 0) {
+      throw new Error("spinVent: themes is empty — spin/tokens needs at least one theme document");
+    }
+    const merged = docs.reduce<ThemeDocument>(
+      (acc, doc) => mergeThemeDocuments(acc, doc),
+      docs[0]!,
+    );
+    const parsed = parseTokens(merged);
+    if (!parsed.ok) throw new Error(`spinVent: theme does not parse: ${parsed.error}`);
+    return stripTokenTypes(generateTokens(parsed.tree));
+  }
+
+  function primitivesModule(): string {
+    const names = primitiveDefinitions().map((entry) => entry.name);
+    return `export { ${names.join(", ")} } from "@spinjs/components/primitives";\n`;
+  }
+
   return {
     name: "spin-vent",
     resolveId(id: string, importer?: string) {
       if (id === "uno.css" || id === "spin/styles.css" || id === "spin.css") {
         return VIRTUAL_ID;
       }
+      if (id === "spin/tokens") return VIRTUAL_TOKENS;
+      if (id === "spin/primitives") return VIRTUAL_PRIMITIVES;
       const cleanId = id.split("?")[0] ?? id;
       if (cleanId.endsWith("/styles.css") || cleanId === "styles.css") {
         // Rooted at `/` so resolution never consults a working directory.
@@ -134,6 +164,8 @@ export function spinVent(options: SpinVentOptions): SpinVentPlugin {
     load(id: string) {
       const cleanId = id.split("?")[0] ?? id;
       if (id === VIRTUAL_ID || cleanId === VIRTUAL_ID) return generate();
+      if (id === VIRTUAL_TOKENS || cleanId === VIRTUAL_TOKENS) return tokensModule();
+      if (id === VIRTUAL_PRIMITIVES || cleanId === VIRTUAL_PRIMITIVES) return primitivesModule();
       return null;
     },
   };

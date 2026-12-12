@@ -106,6 +106,7 @@ export {
   generateThemeCss,
   generateTokens,
   generateTypes,
+  stripTokenTypes,
 } from "./pipeline/generate.ts";
 
 // Generated token types: the nested `Theme` rules read, the `ThemeType`
