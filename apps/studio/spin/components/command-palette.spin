@@ -2,6 +2,7 @@
 import { icon } from "spin/icons";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
+import { button } from "spin/primitives";
 import { combobox } from "@spinjs/components/combobox";
 
 export const s = combobox({
@@ -17,7 +18,7 @@ export const s = combobox({
     <input
       data-testid="command-palette-input"
       placeholder="Search Brand, Tokens, Components, Diagnostics…"
-      {...s.Input({ base: `button-bare ${ui({ width: "full", states: { placeholder: { color: tokens.color.text_muted } } })}` })}
+      {...s.Input({ base: `${button({ tone: "bare" })} ${ui({ width: "full", states: { placeholder: { color: tokens.color.text_muted } } })}` })}
     />
     <kbd class={ui({ flexShrink: 0 })}>esc</kbd>
   </div>

@@ -2,6 +2,7 @@
 import { icon } from "spin/icons";
 import { inset, pct, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
+import { button } from "spin/primitives";
 import { colorPicker } from "@spinjs/components/color-picker";
 
 export const s = colorPicker({
@@ -11,7 +12,7 @@ export const s = colorPicker({
 </script>
 
 <div {...s.Root({ base: ui({ position: "relative", display: "inline-flex", flexShrink: 0 }) })}>
-  <button {...s.Trigger({ base: `button-bare ${ui({ display: "inline-flex", height: tokens.spacing[8], cursor: "pointer", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[2], states: { hover: { borderColor: tokens.color.primary } } })}` })}>
+  <button {...s.Trigger({ base: `${button({ tone: "bare" })} ${ui({ display: "inline-flex", height: tokens.spacing[8], cursor: "pointer", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[2], states: { hover: { borderColor: tokens.color.primary } } })}` })}>
     <span
       aria-hidden="true"
       {...s.Swatch({ value: s.valueAsString }, { base: ui({ display: "block", height: tokens.spacing[4], width: tokens.spacing[4], flexShrink: 0, borderRadius: tokens.radius.sm, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border }) })}

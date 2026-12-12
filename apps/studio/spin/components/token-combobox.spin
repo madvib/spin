@@ -1,6 +1,7 @@
 <script lang="ts">
 import { icon } from "spin/icons";
 import { tokens } from "@spinjs/theme/tokens";
+import { button } from "spin/primitives";
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { combobox } from "@spinjs/components/combobox";
 
@@ -12,11 +13,11 @@ export const s = combobox({});
     <button
       data-testid="token-combobox-trigger"
       {...s.Trigger({ focusable: true }, {
-        base: `button-bare ${ui({ display: "flex", width: "full", cursor: "pointer", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "dashed", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textAlign: "left", boxShadow: "none", states: { hover: { borderColor: tokens.color.primary } } })}`,
+        base: `${button({ tone: "bare" })} ${ui({ display: "flex", width: "full", cursor: "pointer", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "dashed", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textAlign: "left", boxShadow: "none", states: { hover: { borderColor: tokens.color.primary } } })}`,
       })}
     >
-      <span show={!s.inputValue} class={cx(icon("swatch-book", { size: "sm" }), "inline-block shrink-0")} aria-hidden="true"></span>
-      <span class={["min-w-0 flex-1 truncate", { "text-muted": !s.inputValue }]}>{s.inputValue || "Search theme colors…"}</span>
+      <span show={!s.inputValue} class={cx(icon("swatch-book", { size: "sm" }), `inline-block ${ui({ flexShrink: 0 })}`)} aria-hidden="true"></span>
+      <span class={[`${ui({ minWidth: 0, flexGrow: 1, flexShrink: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })} ${!s.inputValue ? ui({ color: tokens.color.text_muted }) : ""}`]}>{s.inputValue || "Search theme colors…"}</span>
       <span {...s.TriggerIndicator()}><span class={cx(icon("chevron-down", { size: "sm" }), "inline-block")} aria-hidden="true"></span></span>
     </button>
     <div {...s.Positioner({
@@ -24,7 +25,7 @@ export const s = combobox({});
       closed: ui({ pointerEvents: "none", visibility: "hidden", scale: 0.95, opacity: 0 }),
     })}>
       <div {...s.Content({ base: ui({ overflow: "hidden", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, boxShadow: tokens.shadow.lg }) })}>
-        <div class="border-b p-1">
+        <div class={ui({ borderBottomWidth: tokens.border.width, borderBottomStyle: "solid", borderColor: tokens.color.border, padding: tokens.spacing[1] })}>
           <input
             data-testid="token-combobox-input"
             placeholder="Search the palette…"
@@ -37,13 +38,13 @@ export const s = combobox({});
               <span {...s.ItemGroupLabel(block, { base: ui({ display: "block", paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "caption-emphasized", color: tokens.color.text_muted }) })}>{block.label}</span>
               <template for={s.getRows(block)} as={row} key={row.value}>
                 <div {...s.Item(row, { base: ui({ position: "relative", display: "flex", cursor: "pointer", userSelect: "none", alignItems: "center", gap: tokens.spacing[3], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body", states: { hover: { backgroundColor: tokens.color.surface_sunken } } }) })}>
-                  <swatch show={!row.meta?.kind || row.meta?.kind === "color"} class="shrink-0" aria-hidden="true" style={'--swatch: ' + (row.meta?.swatch ?? 'transparent')}></swatch>
-                  <span show={row.meta?.kind === "family"} class="shrink-0 type-body" aria-hidden="true" style={'font-family: ' + (row.meta?.sample ?? 'inherit')}>Ag</span>
-                  <span show={row.meta?.kind === "size"} class="shrink-0" aria-hidden="true" style={'font-size: ' + (row.meta?.sample ?? 'inherit')}>Ag</span>
-                  <span show={row.meta?.kind === "weight"} class="shrink-0 type-body" aria-hidden="true" style={'font-weight: ' + (row.meta?.sample ?? 'inherit')}>Ag</span>
-                  <span show={row.meta?.kind === "tracking"} class="shrink-0 type-body" aria-hidden="true" style={'letter-spacing: ' + (row.meta?.sample ?? 'normal')}>Ag</span>
-                  <span show={row.meta?.kind === "leading"} class="shrink-0 type-body" aria-hidden="true" style={'line-height: ' + (row.meta?.sample ?? 'normal')}>Ag</span>
-                  <span show={row.meta?.kind === "value"} class="shrink-0 type-code text-muted" aria-hidden="true">{row.meta?.sample}</span>
+                  <swatch show={!row.meta?.kind || row.meta?.kind === "color"} class={ui({ flexShrink: 0 })} aria-hidden="true" style={'--swatch: ' + (row.meta?.swatch ?? 'transparent')}></swatch>
+                  <span show={row.meta?.kind === "family"} class={ui({ flexShrink: 0, textStyle: "body" })} aria-hidden="true" style={'font-family: ' + (row.meta?.sample ?? 'inherit')}>Ag</span>
+                  <span show={row.meta?.kind === "size"} class={ui({ flexShrink: 0 })} aria-hidden="true" style={'font-size: ' + (row.meta?.sample ?? 'inherit')}>Ag</span>
+                  <span show={row.meta?.kind === "weight"} class={ui({ flexShrink: 0, textStyle: "body" })} aria-hidden="true" style={'font-weight: ' + (row.meta?.sample ?? 'inherit')}>Ag</span>
+                  <span show={row.meta?.kind === "tracking"} class={ui({ flexShrink: 0, textStyle: "body" })} aria-hidden="true" style={'letter-spacing: ' + (row.meta?.sample ?? 'normal')}>Ag</span>
+                  <span show={row.meta?.kind === "leading"} class={ui({ flexShrink: 0, textStyle: "body" })} aria-hidden="true" style={'line-height: ' + (row.meta?.sample ?? 'normal')}>Ag</span>
+                  <span show={row.meta?.kind === "value"} class={ui({ flexShrink: 0, textStyle: "code", color: tokens.color.text_muted })} aria-hidden="true">{row.meta?.sample}</span>
                   <span {...s.ItemText(row, { base: ui({ minWidth: 0, flex: 1, wordBreak: "break-all" }) })}>{row.label}</span>
                   <span {...s.ItemIndicator(row, { base: ui({ flexShrink: 0, textStyle: "caption", color: tokens.color.primary }) })}><span class={cx(icon("check", { size: "sm" }), "inline-block")} aria-hidden="true"></span></span>
                 </div>

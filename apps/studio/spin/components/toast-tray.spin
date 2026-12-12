@@ -2,6 +2,7 @@
 import { icon } from "spin/icons";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
+import { button } from "spin/primitives";
 import { toast } from "@spinjs/components/toast";
 
 export const s = toast({
@@ -19,7 +20,7 @@ export const s = toast({
         </div>
         <button
           aria-label="Dismiss"
-          {...s.CloseTrigger(row, { base: `button-bare ${ui({ flexShrink: 0, cursor: "pointer", padding: 0, color: tokens.color.text_muted })}` })}
+          {...s.CloseTrigger(row, { base: `${button({ tone: "bare" })} ${ui({ flexShrink: 0, cursor: "pointer", padding: 0, color: tokens.color.text_muted })}` })}
         ><span class={icon("close", { size: "sm" })} aria-hidden="true"></span></button>
       </div>
     </div>

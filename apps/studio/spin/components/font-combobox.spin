@@ -2,6 +2,7 @@
 import { icon } from "spin/icons";
 import { cx, em, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
+import { button } from "spin/primitives";
 import { combobox } from "@spinjs/components/combobox";
 
 export const s = combobox({});
@@ -15,8 +16,8 @@ export const s = combobox({});
       {...s.Input({ base: ui({ width: "full", minWidth: 0, states: { placeholder: { color: tokens.color.text_muted } } }) })}
     />
     <div class={ui({ position: "absolute", insetBlock: 0, right: 0, display: "flex", alignItems: "center", gap: tokens.spacing[1], paddingRight: tokens.spacing[1] })}>
-      <button {...s.ClearTrigger({ base: "button-ghost button-sm" })}><span aria-hidden="true"><span class={cx(icon("close", { size: "sm" }), ui({ display: "inline-block", verticalAlign: em(-0.125), fontSize: tokens.icon.sm }))} aria-hidden="true"></span></span></button>
-      <button {...s.Trigger({ base: "button-ghost button-sm" })}><span {...s.TriggerIndicator()}><span class={cx(icon("chevron-down", { size: "sm" }), ui({ display: "inline-block", verticalAlign: em(-0.125), fontSize: tokens.icon.sm }))} aria-hidden="true"></span></span></button>
+      <button {...s.ClearTrigger({ base: button({ tone: "ghost", size: "sm" }) })}><span aria-hidden="true"><span class={cx(icon("close", { size: "sm" }), ui({ display: "inline-block", verticalAlign: em(-0.125), fontSize: tokens.icon.sm }))} aria-hidden="true"></span></span></button>
+      <button {...s.Trigger({ base: button({ tone: "ghost", size: "sm" }) })}><span {...s.TriggerIndicator()}><span class={cx(icon("chevron-down", { size: "sm" }), ui({ display: "inline-block", verticalAlign: em(-0.125), fontSize: tokens.icon.sm }))} aria-hidden="true"></span></span></button>
     </div>
     <div {...s.Positioner({
       base: ui({ position: "absolute", left: 0, top: "full", zIndex: tokens.z_index.dropdown, marginTop: tokens.spacing[1], width: "full", transformOrigin: "top", transitionProperty: "default", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }),

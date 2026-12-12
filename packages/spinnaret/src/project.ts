@@ -82,10 +82,19 @@ export const toStyleValue = (value: CallValue | MixValue): StyleValue | null => 
   if ("mix" in record) {
     const [a, b, percent] = record["mix"] as unknown as MixValue["mix"];
     const endpoint = (
-      side: { token: string } | "transparent" | "currentColor" | undefined,
-    ): { token: string } | "transparent" | "currentColor" | null => {
+      side: { token: string } | { varRef: string } | "transparent" | "currentColor" | undefined,
+    ): { token: string } | { varRef: string; fallback?: unknown } | "transparent" | "currentColor" | null => {
       if (side === "transparent" || side === "currentColor") return side;
-      return typeof side?.token === "string" ? { token: side.token } : null;
+      if (side !== undefined && typeof side === "object" && "token" in side && typeof side.token === "string") {
+        return { token: side.token };
+      }
+      if (side !== undefined && typeof side === "object" && "varRef" in side) {
+        const converted = toStyleValue(side as unknown as CallValue);
+        return converted !== null && typeof converted === "object" && "varRef" in converted
+          ? (converted as { varRef: string; fallback?: unknown })
+          : null;
+      }
+      return null;
     };
     const left = endpoint(a);
     const right = endpoint(b);

@@ -2,6 +2,7 @@
 import { icon } from "spin/icons";
 import { inset, outset, pct, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
+import { button, panel } from "spin/primitives";
 import { select } from "@spinjs/components";
 
 // A copy of the select example, owned by this app: the package-manager
@@ -22,7 +23,7 @@ export const s = select({
 
   <div {...s.Control({ base: ui({ display: "flex", alignItems: "center", gap: tokens.spacing[1] }) })}>
     <button {...s.Trigger({
-      base: `button-bare ${ui({ display: "flex", height: tokens.spacing[8], minWidth: 0, flex: 1, alignItems: "center", gap: tokens.spacing[1], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[2], textStyle: "label", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate, states: { hover: { backgroundColor: tokens.color.surface_raised } } })}`,
+      base: `${button({ tone: "bare" })} ${ui({ display: "flex", height: tokens.spacing[8], minWidth: 0, flex: 1, alignItems: "center", gap: tokens.spacing[1], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[2], textStyle: "label", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate, states: { hover: { backgroundColor: tokens.color.surface_raised } } })}`,
       open: ui({ backgroundColor: tokens.color.surface_raised, borderColor: tokens.color.border_strong }),
       focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
       disabled: ui({ opacity: 0.5, cursor: "not-allowed" }),
@@ -43,7 +44,7 @@ export const s = select({
     base: ui({ position: "absolute", zIndex: tokens.z_index.dropdown, left: 0, top: "full", marginTop: tokens.spacing[1], width: "full", transformOrigin: "top left", transitionProperty: "default", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate, minWidth: rem(12) }),
     closed: ui({ pointerEvents: "none", visibility: "invisible", scale: 0.95, opacity: 0 }),
   })}>
-    <div {...s.Content({ base: `panel ${ui({ maxHeight: tokens.spacing[56], overflowY: "auto", overscrollBehavior: "contain" })}` })}>
+    <div {...s.Content({ base: `${panel({}).root} ${ui({ maxHeight: tokens.spacing[56], overflowY: "auto", overscrollBehavior: "contain" })}` })}>
       <div role="group" {...s.List({ base: ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1], minWidth: 0 }) })}>
         <template for={s.getRows()} as={row} key={row.value}>
           <div {...s.Item(row, {

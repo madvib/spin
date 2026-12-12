@@ -6,10 +6,7 @@ import {
   type CommandFn,
   type ComponentDef,
   type CustomEventsOf,
-  type DeepReadonly,
   dataAttr,
-  type ReaderValue,
-  type StateOf,
 } from "./define.ts";
 import { focuser, ids, measurer } from "./ids.ts";
 import { isRecord, resolveTwins } from "../props.ts";
@@ -191,8 +188,6 @@ export type DefinedComponent<
 type ElementPropsOf<D> = D extends { readonly elementProps?: infer E }
   ? NonNullable<E>
   : Record<string, never>;
-
-type ReadersOf<D> = D extends { readonly readers?: infer R } ? NonNullable<R> : Record<string, never>;
 
 type CommandsOf<D> = D extends { readonly commands?: infer C } ? NonNullable<C> : Record<string, never>;
 

@@ -69,8 +69,8 @@ export type Oxc = Record<string, unknown>;
 
 export interface MixValue {
   readonly mix: readonly [
-    { token: string } | "transparent" | "currentColor",
-    { token: string } | "transparent" | "currentColor",
+    { token: string } | { varRef: string; fallback?: unknown } | "transparent" | "currentColor",
+    { token: string } | { varRef: string; fallback?: unknown } | "transparent" | "currentColor",
     number,
   ];
 }
@@ -568,10 +568,14 @@ function readCall(
       if (typeof percent !== "number") return null;
       const endpoint = (
         side: CallValue | null,
-      ): { token: string } | "transparent" | "currentColor" | null => {
+      ): { token: string } | { varRef: string; fallback?: unknown } | "transparent" | "currentColor" | null => {
         if (side === "transparent" || side === "currentColor") return side;
         const token = (side as { token?: unknown })?.token;
-        return typeof token === "string" ? { token } : null;
+        if (typeof token === "string") return { token };
+        const varRef = (side as { varRef?: unknown })?.varRef;
+        return typeof varRef === "string"
+          ? (side as { varRef: string; fallback?: unknown })
+          : null;
       };
       const a = endpoint(sides[0] ?? null);
       const b = endpoint(sides[1] ?? null);

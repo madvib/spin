@@ -200,7 +200,7 @@ const LIBRARY = [
         { name: "default", html: "<button>Ok</button>" },
         {
           name: "secondary",
-          html: '<button class="button-secondary">Cancel</button>',
+          html: "<button>Cancel</button>",
         },
       ],
     },
@@ -222,7 +222,7 @@ const LIBRARY = [
     name: "panel",
     examples: {
       note: "",
-      rows: [{ name: "base", html: '<div class="panel">Hi</div>' }],
+      rows: [{ name: "base", html: "<div>Hi</div>" }],
     },
   },
 ];

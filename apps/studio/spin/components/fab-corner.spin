@@ -18,8 +18,8 @@ const s = toggleGroup({
     <button
       data-corner={row.value}
       {...s.Item(row, {
-        base: `whitespace-nowrap rounded-control border px-2 py-1 type-label cursor-pointer transition-colors duration-fast bg-secondary text-on-secondary ${ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}`,
-        on: "border-primary",
+        base: `${ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], borderWidth: tokens.border.width, borderStyle: "solid", backgroundColor: tokens.color.secondary, cursor: "pointer", transitionDuration: tokens.motion.duration.fast, transitionProperty: "colors", paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], borderRadius: tokens.radius.control, whiteSpace: "nowrap", textStyle: "label", color: tokens.color.on_secondary })}`,
+        on: ui({ borderColor: tokens.color.primary }),
       })}
     >
       <span>{row.label}</span>

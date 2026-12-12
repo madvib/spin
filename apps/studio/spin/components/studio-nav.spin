@@ -2,16 +2,17 @@
 import { ch, ui } from "@spinjs/spinnaret/runtime";
 import { icon } from "spin/icons";
 import { tokens } from "@spinjs/theme/tokens";
+import { button } from "spin/primitives";
 import { menu } from "@spinjs/components/menu";
 
 export const s = menu({});
 </script>
 
-<div class="relative min-w-0 shrink">
+<div class={ui({ position: "relative", minWidth: 0, flexShrink: 1 })}>
   <button
     aria-label="Navigate"
     data-testid="studio-nav"
-    {...s.Trigger({ base: `button-bare ${ui({ display: "inline-flex", height: tokens.spacing[8], width: "full", minWidth: 0, alignItems: "center", gap: tokens.spacing[1], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], color: tokens.color.text_muted, transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface } } })}` })}
+    {...s.Trigger({ base: `${button({ tone: "bare" })} ${ui({ display: "inline-flex", height: tokens.spacing[8], width: "full", minWidth: 0, alignItems: "center", gap: tokens.spacing[1], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], color: tokens.color.text_muted, transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface } } })}` })}
   >
     <slot name="title"></slot>
     <span {...s.TriggerIndicator({
