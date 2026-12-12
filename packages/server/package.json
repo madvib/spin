@@ -22,6 +22,10 @@
       "types": "./src/project/facts.ts",
       "default": "./src/project/facts.ts"
     },
+    "./project/integration": {
+      "types": "./src/project/integration.ts",
+      "default": "./src/project/integration.ts"
+    },
     "./procedures": {
       "types": "./src/procedures/index.ts",
       "default": "./src/procedures/index.ts"

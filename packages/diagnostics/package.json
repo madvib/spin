@@ -20,6 +20,10 @@
     "./eslint": {
       "default": "./src/eslint.ts",
       "types": "./src/eslint.ts"
+    },
+    "./strict": {
+      "default": "./src/strict.ts",
+      "types": "./src/strict.ts"
     }
   },
   "files": [

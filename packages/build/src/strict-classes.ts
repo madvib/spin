@@ -33,8 +33,8 @@ import {
   resolveFileZone,
   tiersForFamilies,
   type ZoneVocabulary,
-} from "@spinjs/diagnostics";
-import type { ContentMap } from "./content.ts";
+} from "@spinjs/diagnostics/strict";
+import type { ContentMap } from "./content-map.ts";
 import { parseTokens, type ThemeDocument } from "@spinjs/theme";
 
 /**

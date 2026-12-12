@@ -14,7 +14,6 @@
 import { existsSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { isAbsolute, join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
 import type { ThemeDocument } from "@spinjs/theme";
 import { loadProjectBrand } from "./brand.ts";
 import {
@@ -289,6 +288,7 @@ export async function loadSpinIntegration(
       throw new Error(`[spin] integration file not found: ${moduleFile}`);
     }
     clearTransitiveModuleCache(absRoot, moduleFile, dsRoot);
+    const { pathToFileURL } = await import("node:url");
     const url = `${pathToFileURL(moduleFile).href}?t=${mtimeOf(moduleFile)}`;
     let mod: Record<string, unknown> | null = null;
     try {
