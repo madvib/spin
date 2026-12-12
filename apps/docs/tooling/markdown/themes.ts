@@ -261,8 +261,8 @@ export function buildThemeMarkdown(routePath: string): string | undefined {
               .join(", ")}`,
         )
         .join("\n");
-      const minimal = designLanguages.minimal as unknown as Record<string, unknown>;
-      const font = minimal["font"] as Record<string, unknown> | undefined;
+      const editorial = designLanguages.editorial as unknown as Record<string, unknown>;
+      const font = editorial["font"] as Record<string, unknown> | undefined;
       const styles = font?.["style"] as Record<string, unknown> | undefined;
       const styleNames = Object.keys(styles ?? {})
         .filter((name) => !name.startsWith("$"))

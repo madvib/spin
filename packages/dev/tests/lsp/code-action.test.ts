@@ -19,7 +19,7 @@ import {
   handleMessage,
   readableLanguage,
 } from "../../src/lsp/index.ts";
-import shippedLanguage from "../../../theme/src/languages/minimal.json" with {
+import shippedLanguage from "../../../theme/src/languages/editorial.json" with {
   type: "json",
 };
 

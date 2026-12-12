@@ -215,7 +215,7 @@ const ROUTES: RouteDefinition[] = buildRoutes();
 
 function activePrimary(): string {
   const name = theme();
-  const doc = isDesignLanguage(name) ? designLanguages[name] : designLanguages.minimal;
+  const doc = isDesignLanguage(name) ? designLanguages[name] : designLanguages.editorial;
   const value = resolveTheme(doc, "light").values["color.primary"];
   return typeof value === "string" ? value : "";
 }

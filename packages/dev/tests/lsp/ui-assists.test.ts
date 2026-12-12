@@ -15,7 +15,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
-import { minimalLanguage } from "@spinjs/theme";
+import { editorialLanguage } from "@spinjs/theme";
 import {
   braceDepth,
   callObjectAt,
@@ -30,7 +30,7 @@ async function project(
 ): Promise<{ root: string; uri: string; text: string }> {
   const root = await mkdtemp(join(tmpdir(), "spin-lsp-ui-"));
   await mkdir(`${root}/spin/spin`, { recursive: true });
-  await writeFile(`${root}/spin/spin/tokens.json`, JSON.stringify(minimalLanguage));
+  await writeFile(`${root}/spin/spin/tokens.json`, JSON.stringify(editorialLanguage));
   await mkdir(`${root}/src`);
   await writeFile(`${root}/src/app.tsx`, text);
   return { root, uri: `file://${root}/src/app.tsx`, text };

@@ -300,6 +300,6 @@ export interface ThemeDocument {
 export function languageDoc(): ThemeDocument {
   const name = theme();
   return (
-    isDesignLanguage(name) ? designLanguages[name] : designLanguages.minimal
+    isDesignLanguage(name) ? designLanguages[name] : designLanguages.editorial
   ) as ThemeDocument;
 }

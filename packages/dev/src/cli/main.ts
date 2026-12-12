@@ -195,7 +195,7 @@ Commands:
 Options for init:
   --root <dir>           the project root (default: the current directory)
   --name <name>          the first theme's file stem (default: default)
-  --language <language>  minimal | material | neobrutalist | neumorphic | glassmorphic | cyberpunk (default: minimal)
+  --language <language>  minimal | editorial | material | neobrutalist | neumorphic | glassmorphic (default: editorial)
   --bundler <bundler>    vite | rspack | webpack | rollup | rolldown | esbuild | bun (default: detected)
   --prefix <prefix>      custom-element prefix for project components
   --vendor               vendor the full design language text instead of a sparse document
@@ -370,7 +370,7 @@ function parseInit(argv: readonly string[]): Command {
     kind: "init",
     root,
     name: name ?? "default",
-    language: language ?? "minimal",
+    language: language ?? "editorial",
     ...(bundler === undefined ? {} : { bundler }),
     ...(prefix === undefined ? {} : { prefix }),
     ...(vendor === undefined ? {} : { vendor }),

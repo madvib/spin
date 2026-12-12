@@ -215,14 +215,14 @@ if (!report.valid) {
   parseTokens,
   resolveAliases,
   resolveTheme,
-  minimalLanguage,
+  editorialLanguage,
   designLanguages,
 } from "@spinjs/dev/theme";
 
 // 1. Resolve every token to its final string value in a mode:
-const dark = resolveTheme(minimalLanguage, "dark");
-console.log(dark.values["color.primary"]); // "#8db9fa"
-console.log(dark.values["color.surface"]); // "#0d121a"
+const dark = resolveTheme(editorialLanguage, "dark");
+console.log(dark.values["color.primary"]); // "#ff5a63"
+console.log(dark.values["color.surface"]); // "#0c0c0b"
 
 // 2. Non-throwing parse + alias resolution when you need $type or $modes metadata:
 const parsed = parseTokens(designLanguages.minimal);

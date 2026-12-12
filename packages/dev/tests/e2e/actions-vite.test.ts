@@ -21,7 +21,7 @@ test("custom and built-in use: actions wire through the real Vite pipeline", asy
     );
     await mkdir(join(root, "src"), { recursive: true });
     await symlink(join(repo, "node_modules"), join(root, "node_modules"), "dir");
-    const made = await initProject({ root, name: "brand", language: "minimal", bundler: "vite" });
+    const made = await initProject({ root, name: "brand", language: "editorial", bundler: "vite" });
     assert.equal(made.error, null, made.error ?? "");
     await mkdir(join(root, "spin/components/actions"), { recursive: true });
     await writeFile(

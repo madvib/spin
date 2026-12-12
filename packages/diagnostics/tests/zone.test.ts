@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
 import { clearIntegrationCache, loadSpinIntegration } from "@spinjs/server/project";
-import shippedLanguage from "../../theme/src/languages/minimal.json" with {
+import shippedLanguage from "../../theme/src/languages/editorial.json" with {
   type: "json",
 };
 import {

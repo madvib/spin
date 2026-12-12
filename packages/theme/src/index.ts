@@ -169,7 +169,7 @@ export {
   designLanguageGroups,
   type DesignLanguageName,
   designLanguages,
-  cyberpunkLanguage,
+  editorialLanguage,
   glassmorphicLanguage,
   isDesignLanguage,
   materialLanguage,
@@ -178,9 +178,9 @@ export {
   neumorphicLanguage,
 } from "./languages/index.ts";
 export {
-  acidPalette,
   auroraPalette,
   bauhausPalette,
+  botanicalPalette,
   catppuccinPalette,
   ceramicPalette,
   compactSpacing,
@@ -196,5 +196,5 @@ export {
   risographPalette,
   rosewaterPalette,
   spaciousSpacing,
-  vaporPalette,
+  terracottaPalette,
 } from "./facets/index.ts";

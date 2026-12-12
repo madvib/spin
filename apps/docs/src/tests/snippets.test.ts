@@ -235,7 +235,7 @@ describe("docs-to-catalog currency", () => {
     const stated = statedTokenPaths(sources);
     expect(stated.size).toBeGreaterThan(0);
     const parsed = parseTokens(
-      designLanguages.minimal as unknown as Parameters<typeof parseTokens>[0],
+      designLanguages.editorial as unknown as Parameters<typeof parseTokens>[0],
     );
     if (!parsed.ok) throw new Error(parsed.error);
     const index = indexTree(resolveAliases(parsed.tree).tree);
@@ -259,10 +259,10 @@ describe("docs-to-catalog currency", () => {
 describe("lints page specimens", () => {
   test("every bad specimen trips its rule and every good specimen is clean", async () => {
     const parsed = parseTokens(
-      designLanguages.minimal as unknown as Parameters<typeof parseTokens>[0],
+      designLanguages.editorial as unknown as Parameters<typeof parseTokens>[0],
     );
     if (!parsed.ok) throw new Error(parsed.error);
-    const answers = recipeAnswers([designLanguages.minimal]);
+    const answers = recipeAnswers([designLanguages.editorial]);
     const run = {
       rules: RULE_NAMES,
       semantic: DEFAULT_SEMANTIC_OPTIONS,

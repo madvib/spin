@@ -195,7 +195,7 @@ declare module "spin/components";`,
   baseIntegration: `import spin from "@spinjs/dev/design-system";
 
 export default spin({
-  brand: "minimal",
+  brand: "editorial",
   utilities: ["layout", "spacing"],
 });`,
   customDsManifest: `// spin/index.ts (your spin/ dir or design-system package)

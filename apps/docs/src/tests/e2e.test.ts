@@ -127,9 +127,9 @@ describe("docs routes", () => {
       await header.getByRole("button", { name: "Toggle navigation menu" }).click();
       const drawer = page.getByRole("navigation", { name: "Mobile navigation" });
       await drawer.getByRole("button", { name: "Appearance settings" }).click();
-      await page.getByRole("option", { name: "Minimal", exact: true }).click();
-      await page.waitForFunction(() => document.documentElement.dataset.theme === "minimal");
-      expect(await drawer.getByRole("button", { name: "Appearance settings" }).innerText()).toContain("Minimal");
+      await page.getByRole("option", { name: "Editorial", exact: true }).click();
+      await page.waitForFunction(() => document.documentElement.dataset.theme === "editorial");
+      expect(await drawer.getByRole("button", { name: "Appearance settings" }).innerText()).toContain("Editorial");
     } finally {
       await page.close();
     }

@@ -39,7 +39,7 @@ export function attachStudioSandbox(
   getFrame: () => HTMLIFrameElement | undefined,
   getInitialLanguage: () => string,
 ): { readonly onLoad: () => void; readonly dispose: () => void } {
-  const initialLang = isDesignLanguage(getInitialLanguage()) ? getInitialLanguage() : "minimal";
+  const initialLang = isDesignLanguage(getInitialLanguage()) ? getInitialLanguage() : "editorial";
   const themes = new Map<string, string>([
     ["acme", JSON.stringify(designLanguages[initialLang as keyof typeof designLanguages], null, 2)],
   ]);

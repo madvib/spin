@@ -474,7 +474,7 @@ export function themeSchema(): Record<string, unknown> {
     type: "string",
     description:
       "The document this document layers over. Tokens the document states replace the base's; tokens it omits are inherited.",
-    enum: ["minimal", "material", "neobrutalist", "neumorphic", "glassmorphic", "cyberpunk", "base"],
+    enum: ["minimal", "editorial", "material", "neobrutalist", "neumorphic", "glassmorphic", "base"],
   };
   return {
     $schema: "https://json-schema.org/draft/2020-12/schema",

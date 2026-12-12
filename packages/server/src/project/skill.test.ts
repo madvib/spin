@@ -22,7 +22,7 @@ describe("project agent skill installation", () => {
     );
     writeFileSync(
       join(root, "spin", "acme", "tokens.json"),
-      JSON.stringify({ $extends: "minimal", modes: ["light", "dark"] }),
+      JSON.stringify({ $extends: "editorial", modes: ["light", "dark"] }),
     );
     writeFileSync(
       join(root, "spin", "components", "menu.spin"),
@@ -124,7 +124,7 @@ describe("project agent skill installation", () => {
     writeFileSync(
       join(brand, "tokens.json"),
       JSON.stringify({
-        $extends: "minimal",
+        $extends: "editorial",
         color: {
           "halide-probe": {
             $value: "#0dd1ec",

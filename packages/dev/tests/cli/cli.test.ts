@@ -50,7 +50,7 @@ test("the init command seeds its defaults", () => {
   deepStrictEqual(command.kind, "init");
   if (command.kind !== "init") return;
   deepStrictEqual(command.name, "default");
-  deepStrictEqual(command.language, "minimal");
+  deepStrictEqual(command.language, "editorial");
   deepStrictEqual(command.bundler, undefined);
   deepStrictEqual(command.yes, false);
 });

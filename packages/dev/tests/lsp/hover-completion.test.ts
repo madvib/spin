@@ -16,7 +16,7 @@ import { join } from "node:path";
 import { test } from "bun:test";
 import { deepStrictEqual, ok } from "node:assert/strict";
 import { classSitesOf, readProjectThemes, recipeAnswers } from "@spinjs/diagnostics";
-import { designLanguages, minimalLanguage } from "@spinjs/theme";
+import { designLanguages, editorialLanguage } from "@spinjs/theme";
 import { completionsAt, hoverAt } from "../../src/lsp/features.ts";
 import type { EngineAnswers } from "@spinjs/diagnostics";
 
@@ -24,7 +24,7 @@ import type { EngineAnswers } from "@spinjs/diagnostics";
 async function project(): Promise<{ root: string; uri: string; vueUri: string; text: string; vueText: string }> {
   const root = await mkdtemp(join(tmpdir(), "spin-lsp-"));
   await mkdir(`${root}/spin/spin`, { recursive: true });
-  await writeFile(`${root}/spin/spin/tokens.json`, JSON.stringify(minimalLanguage));
+  await writeFile(`${root}/spin/spin/tokens.json`, JSON.stringify(editorialLanguage));
   await mkdir(`${root}/src`);
   const text = `export const App = (active: boolean) => (
   <p class="bg-primary">plain</p>

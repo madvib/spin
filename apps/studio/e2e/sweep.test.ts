@@ -21,7 +21,7 @@ const THEMES = [
   "material",
   "neobrutalist",
   "minimal",
-  "cyberpunk",
+  "editorial",
   "glassmorphic",
 ] as const;
 

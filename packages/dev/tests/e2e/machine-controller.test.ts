@@ -21,7 +21,7 @@ test("an exported SFC binding hands its machine controller to the host property"
     );
     await mkdir(join(root, "src"));
     await symlink(join(repo, "node_modules"), join(root, "node_modules"), "dir");
-    const made = await initProject({ root, name: "brand", language: "minimal", bundler: "vite" });
+    const made = await initProject({ root, name: "brand", language: "editorial", bundler: "vite" });
     assert.equal(made.error, null, made.error ?? "");
     const source = await readFile(
       join(repo, "packages/components/src/select/examples/basic.spin"),

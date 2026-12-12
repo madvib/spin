@@ -41,7 +41,7 @@ test("the host preview stage mounts the project's tag, override, and subset", as
   let server: ViteDevServer | undefined;
   let browser: Browser | undefined;
   try {
-    const themeDoc = designLanguages["minimal"]!;
+    const editorial = designLanguages["editorial"]!;
     const write = async (rel: string, text: string) => {
       const file = join(root, rel);
       await mkdir(join(file, ".."), { recursive: true });
@@ -53,7 +53,7 @@ test("the host preview stage mounts the project's tag, override, and subset", as
     );
     await symlink(join(repo, "node_modules"), join(root, "node_modules"), "dir");
     await mkdir(join(root, "upstream/components"), { recursive: true });
-    await write("spin/brand/tokens.json", JSON.stringify(themeDoc));
+    await write("spin/brand/tokens.json", JSON.stringify(editorial));
     await write(
       "spin.ts",
       [
@@ -170,7 +170,7 @@ const appearance = alert({ tone: "danger" });
     }
     assert.equal(
       await notice.evaluate((el) => getComputedStyle(el).backgroundColor),
-      rgbOf(leafAt(themeDoc, ["color", "accent"])),
+      rgbOf(leafAt(editorial, ["color", "accent"])),
     );
 
     await page.goto(preview("project-preview-check-select-basic"));

@@ -73,19 +73,19 @@ test("a two-mode theme keeps the mode the reader asked for", () => {
 
 test("default theme state scopes palettes to the active design language and resets incompatible palettes on switch", () => {
   const defaults = createThemeState({
-    initialTheme: "minimal",
+    initialTheme: "editorial",
     storage: storage("default-facets"),
     followSystem: false,
   });
-  deepStrictEqual(defaults.palettes, ["graphite", "catppuccin"]);
+  deepStrictEqual(defaults.palettes, ["terracotta", "botanical"]);
   deepStrictEqual(defaults.spacings, ["compact", "spacious"]);
   deepStrictEqual(defaults.palette(), "");
   deepStrictEqual(defaults.spacing(), "");
 
-  defaults.setPalette("graphite");
-  deepStrictEqual(defaults.palette(), "graphite");
-  defaults.setPalette("bauhaus");
-  deepStrictEqual(defaults.palette(), "graphite", "another language's palette is rejected");
+  defaults.setPalette("terracotta");
+  deepStrictEqual(defaults.palette(), "terracotta");
+  defaults.setPalette("catppuccin");
+  deepStrictEqual(defaults.palette(), "terracotta", "another language's palette is rejected");
 
   defaults.setTheme("neobrutalist");
   deepStrictEqual(defaults.palettes, ["bauhaus", "risograph"]);
@@ -123,9 +123,9 @@ test("palette and spacing selections clamp unknown names and sync data-palette a
   try {
     createRoot((dispose) => {
       const state = createThemeState({
-        initialTheme: "minimal",
+        initialTheme: "editorial",
         initialMode: "dark",
-        palettes: ["catppuccin", "graphite"],
+        palettes: ["catppuccin", "terracotta"],
         spacings: ["compact", "spacious"],
         storage: storage("dom-facets"),
         followSystem: false,

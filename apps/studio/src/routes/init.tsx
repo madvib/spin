@@ -43,7 +43,7 @@ const LANGUAGE_CAPTIONS: Readonly<Record<string, string>> = {
   material: "Tonal steps and ink that means it.",
   neobrutalist: "Hard offsets, loud borders, no apologies.",
   neumorphic: "Soft extrude, light that comes from inside.",
-  cyberpunk: "Chrome and neon, set wide and loud.",
+  editorial: "Print on screen: serif display, hairline rules.",
   glassmorphic: "Frosted layers floating over the page.",
 };
 
@@ -54,7 +54,7 @@ export default function InitPage() {
   const [nameTouched, setNameTouched] = createSignal(false);
   const [description, setDescription] = createSignal("");
   const [logo, setLogo] = createSignal<{ name: string; svg: string } | undefined>(undefined);
-  const [language, setLanguage] = createSignal("minimal");
+  const [language, setLanguage] = createSignal("editorial");
   const [primary, setPrimary] = createSignal("#c8102e");
   const [neutral, setNeutral] = createSignal("");
   const [modes, setModes] = createSignal<"light" | "dark" | "both">("both");
