@@ -772,7 +772,7 @@ export function geometryAudit(options: {
    * no search input fails rather than passing vacuously.
    */
   if (options.claims.includes("inline-search-group")) {
-    const inputs = [...document.querySelectorAll<HTMLInputElement>('input[type="search"]')].filter(painted);
+    const inputs = [...document.querySelectorAll<HTMLInputElement>('main input[type="search"]')].filter(painted);
     if (inputs.length === 0) {
       claims.push({
         id: "inline-search-group",

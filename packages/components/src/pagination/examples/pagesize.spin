@@ -18,7 +18,7 @@ const s = pagination({ count: 100, pageSize: 10, siblingCount: 1 });
   </div>
   <div class={ui({ textStyle: "body", color: tokens.color.text_muted })}
     data-range="">{s.pageRange.start + 1}-{s.pageRange.end} of {s.count}</div>
-  <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[1] })}>
+  <div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", gap: tokens.spacing[1] })}>
     <button
       {...s.FirstTrigger({ base: `${button({ tone: "secondary", size: "sm" })} ${ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1, states: { disabled: { opacity: 0.4 } } })}` })}
     ><span aria-hidden="true">«</span></button>
