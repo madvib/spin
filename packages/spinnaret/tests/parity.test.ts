@@ -44,7 +44,6 @@ const composites = theme.composites();
 
 test("migrated primitives compile without diagnostics", () => {
   for (const [name, primitive] of [
-    ["alert", alert.definition],
     ["badge", badge.definition],
     ["button", button.definition],
     ["checkbox", checkbox.definition],
@@ -73,6 +72,7 @@ test("migrated primitives compile without diagnostics", () => {
     assert.ok(out.css.length > 0, `${name} emits`);
   }
   for (const [name, primitive] of [
+    ["alert", alert.definition],
     ["breadcrumbs", breadcrumbs.definition],
     ["card", card.definition],
     ["dialog", dialog.definition],

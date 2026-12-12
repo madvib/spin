@@ -2067,6 +2067,19 @@ export function compilePrimitive(
   for (const selection of selections) {
     const full: Record<string, string> = { ...primitive.defaultVariants };
     let ok = true;
+    for (const [axis, value] of Object.entries(full)) {
+      const values = axes[axis];
+      if (!values || !values[value]) {
+        diagnostics.push({
+          code: "unknown-value",
+          severity: "error",
+          message: `${name}: unknown default "${value}" for "${axis}".`,
+          fix: `Valid: ${Object.keys(values ?? {}).join(", ")}.`,
+        });
+        ok = false;
+      }
+    }
+    if (!ok) continue;
     for (const [axis, value] of Object.entries(selection)) {
       const values = axes[axis];
       if (!values) {
@@ -2198,7 +2211,8 @@ export function compilePrimitive(
       }
       if (!set.has(value)) {
         set.add(value);
-        push(`.${name}--${axis}-${value}`, axes[axis]![value]!);
+        const declarations = axes[axis]?.[value];
+        if (declarations !== undefined) push(`.${name}--${axis}-${value}`, declarations);
       }
     }
   }

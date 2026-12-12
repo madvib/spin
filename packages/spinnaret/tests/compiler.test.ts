@@ -1657,6 +1657,18 @@ test("grid placement strings emit", () => {
   deepStrictEqual(bad.length, 1);
 });
 
+test("compilePrimitive diagnoses unknown default variants instead of crashing", () => {
+  const fake = {
+    base: { display: "flex" },
+    variants: { tone: { primary: { color: "red" } } },
+    defaultVariants: { tone: "ghost" },
+  };
+  const out = compilePrimitive("fake", fake as never, [{}], () => true);
+  assert.equal(out.diagnostics[0]!.code, "unknown-value");
+  assert.ok(out.diagnostics[0]!.message.includes("default"), "names the default");
+  deepStrictEqual(out.css, "");
+});
+
 test("filter accepts function lists and blur(), rejects unknown functions", () => {
   deepStrictEqual(emitValue("x", "filter", "grayscale(1)", () => true, [] as never), "grayscale(1)");
   deepStrictEqual(
