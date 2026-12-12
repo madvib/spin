@@ -312,7 +312,7 @@ export default function PlaygroundPage(): JSX.Element {
           chrome="ide"
           view="split"
           studio={true}
-          height="h-full"
+          height={ui({ height: "full", minHeight: 0 })}
           onUpdating={setUpdating}
         />
       </div>
