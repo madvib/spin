@@ -1,6 +1,5 @@
 import { icon } from "spin/icons";
 import { createEffect, createMemo, createSignal, For, Match, on, Show, Switch } from "solid-js";
-import { useSpinController } from "@spinjs/components/solid";
 import { combobox } from "@spinjs/components/combobox";
 import { colorPicker } from "@spinjs/components/color-picker";
 
@@ -338,16 +337,18 @@ function ResetButton(props: {
 }
 /** The spin picker as a swatch: a press opens the panel, a committed move writes the token. */
 function ColorSwatch(props: { value: string; onCommit: (value: string) => boolean; id?: string }) {
-  const colorBinding = useSpinController(colorPicker);
+  let pickerEl: HTMLElementTagNameMap["studio-color-picker"] | undefined;
   return (
     <studio-color-picker
-      ref={colorBinding.ref}
+      ref={(el) => {
+        pickerEl = el;
+      }}
       id={props.id}
       prop:value={props.value}
       prop:format="hex"
       on:value-change-end={(event: CustomEvent<{ value: string }>) => {
         const ok = props.onCommit(event.detail.value);
-        if (!ok) colorBinding.commands.setValue(props.value);
+        if (!ok) pickerEl?.setValue(props.value);
       }}
     />
   );
@@ -812,8 +813,7 @@ function ReferenceField(props: {
   paths: readonly string[];
   onCommit: (value: string) => boolean;
 }) {
-  const [element, setElement] = createSignal<HTMLElement>();
-  const box = useSpinController(combobox);
+  const [element, setElement] = createSignal<HTMLElementTagNameMap["studio-token-combobox"]>();
   const items = () => {
     const tree = activeTree();
     const mode = activeMode();
@@ -853,7 +853,7 @@ function ReferenceField(props: {
   // or reset lands in the field without swallowing the word being typed,
   // because only the committed value moves this.
   createEffect(() => {
-    box.commands.setInputValue(props.value);
+    element()?.setInputValue(props.value);
   });
   // The machine owns the input: Enter on a literal and blur commit what
   // the field holds, which is how the bare field behaved.
@@ -869,9 +869,8 @@ function ReferenceField(props: {
   });
   return (
     <studio-token-combobox
-      ref={(el: HTMLElement) => {
+      ref={(el) => {
         setElement(el);
-        box.ref(el);
       }}
       prop:items={items()}
       prop:value={props.value}

@@ -1,5 +1,4 @@
 import { createEffect, createSignal, onCleanup } from "solid-js";
-import { useSpinController } from "@spinjs/components/solid";
 import { combobox } from "@spinjs/components/combobox";
 import {
   fontDeclarationFor,
@@ -48,8 +47,7 @@ export function FamilyField(props: {
   label: string;
   onCommit: (stack: string, font?: SpinFontDeclaration) => void;
 }) {
-  const [element, setElement] = createSignal<HTMLElement>();
-  const field = useSpinController(combobox);
+  const [element, setElement] = createSignal<HTMLElementTagNameMap["studio-font-combobox"]>();
   const [catalogMatches, setCatalogMatches] = createSignal<readonly CatalogFont[]>([]);
   const items = () =>
     catalogMatches().map((font) => ({
@@ -75,7 +73,7 @@ export function FamilyField(props: {
     loadMatches(props.value);
   });
   createEffect(() => {
-    field.commands.setInputValue(displayFamily());
+    element()?.setInputValue(displayFamily());
   });
   createEffect(() => {
     const host = element() ?? null;
@@ -117,9 +115,8 @@ export function FamilyField(props: {
   });
   return (
     <studio-font-combobox
-      ref={(el: HTMLElement) => {
+      ref={(el) => {
         setElement(el);
-        field.ref(el);
       }}
       prop:items={items()}
       prop:allowCustomValue={true}

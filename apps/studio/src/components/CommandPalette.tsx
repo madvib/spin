@@ -11,7 +11,6 @@
 import { icon } from "spin/icons";
 import { createEffect, createMemo, createSignal, onCleanup, Show } from "solid-js";
 import { useNavigate } from "@solidjs/router";
-import { useSpinController } from "@spinjs/components/solid";
 import { combobox } from "@spinjs/components/combobox";
 import {
   activeModes,
@@ -57,8 +56,7 @@ function paletteSignal(open: () => boolean, setOpen: (open: boolean) => void): v
 
 export default function CommandPalette() {
   const navigate = useNavigate();
-  const [element, setElement] = createSignal<HTMLElement>();
-  const paletteBinding = useSpinController(combobox);
+  const [element, setElement] = createSignal<HTMLElementTagNameMap["studio-command-palette"]>();
   const [open, setOpen] = createSignal(false);
   paletteSignal(open, setOpen);
 
@@ -181,12 +179,12 @@ export default function CommandPalette() {
       setFilter("");
       return;
     }
-    const controller = paletteBinding.controller();
-    if (controller === undefined) return;
+    const el = element();
+    if (el === undefined) return;
     // The list renders inside the open dialog: open the machine and focus
     // the input so typing filters immediately.
-    paletteBinding.commands.setOpen(true);
-    element()?.focus();
+    el.setOpen(true);
+    el.focus();
   });
   return (
     <>
@@ -280,9 +278,8 @@ export default function CommandPalette() {
             onClose={() => setOpen(false)}
           >
             <studio-command-palette
-              ref={(el: HTMLElement) => {
+              ref={(el) => {
                 setElement(el);
-                paletteBinding.ref(el);
               }}
               prop:items={visible().map((row) => ({
                 value: row.value,

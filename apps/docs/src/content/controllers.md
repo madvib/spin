@@ -1,51 +1,40 @@
-A controller lets code outside the component call its commands and read its state. Props and events stay on the element; the controller is the extra handle for imperative use.
+A spin component's commands are methods on its element. Props and events stay on the element too; the methods are the extra surface for code outside the component that must act imperatively — open a dialog, restore a rejected value, create a toast.
 
-Most screens do not need one. Add a controller when application code must open a dialog, restore a rejected value, create a toast, or read component state somewhere else in the page.
+Most screens do not need them. Add a call when application code must drive the component from somewhere else in the page.
 
-## Get a controller
+## Call a command
 
-Each framework has a small consumer hook. It wires the element's handoff internally — you pass only the definition, and identity comes from the ref you attach to the element you rendered:
+Hold the element with your framework's ref, then call the command by name:
 
 ```tsx
-import { useSpinController } from "@spinjs/components/solid";
-import { select } from "@spinjs/components";
+let el: HTMLElementTagNameMap["acme-select-basic"] | undefined;
 
-const selection = useSpinController(select);
+<acme-select-basic
+  ref={(node) => {
+    el = node;
+  }}
+  prop:items={items}
+/>;
 
-<acme-select-basic ref={selection.ref} prop:items={items} />;
-selection.commands.setOpen(true);
-const open = selection.controller()?.open;
+el?.setOpen(true);
 ```
 
-The same hook shape exists for React (`selection.state`, `selection.commands`), Vue (`selection.state`, `selection.commands`), and Svelte (`spinController` action + store). The adapters never create or own the machine; the component does, and disposes it with itself.
+The generated element types already carry the command methods, so the ref callback's element is typed end to end — no casts.
 
-Without a framework, assign the handoff property yourself after the element mounts:
+Every declared command is installed this way, view actions included: `focus` is a method because it moves DOM focus, `setOpen` is a method because it sends the same event user input sends. There is one path: the method call enters the machine exactly as a click would, and the resulting events report back through the element like any other change.
 
-```ts
-import type { ControllerFor } from "@spinjs/components/controller";
-import { select } from "@spinjs/components";
+## Read state from events
 
-let selection: ControllerFor<typeof select> | undefined;
+State changes announce themselves as events whose detail carries the new value — `value-change`, `open-change`, and their siblings. Keep the last detail in your own state if your UI derives from it:
 
-element.receiveControllers = (value) => {
-  selection = value?.s;
-};
-
-selection?.commands.setOpen(true);
-const open = selection?.state.open();
+```tsx
+<acme-select-basic
+  on:value-change={(event) => setValue(event.detail.value)}
+/>;
 ```
 
-The map is keyed by the exported binding's name in the component script. Keys exist only for bindings the script exports; a component that exports nothing has no controller to hand out.
+There is no subscription to spin-owned signals and no snapshot API. If you need the current value somewhere else, the last event detail you recorded is the current value; the component itself remains the only owner of its interaction state.
 
-The controller provides:
+Keep the element reference only while the element is mounted. The component creates its machine and disposes it with itself; methods on a removed element have no machine to drive.
 
-- `commands` — the component's declared machine commands (`setOpen`, `setValue`, `clearValue`, …). Calls go through the same event path as user input.
-- `state` — reads of the machine's declared state (`open`, `value`, `focused`, …) plus the machine mode as `state.state`.
-
-Reads return snapshots: plain data is copied and frozen before it reaches you, so mutating what you read can never change the component. A read is not a subscription. In Solid, reading state inside an effect tracks the machine's signals directly. In React, Vue, and Svelte, the adapter republishes a fresh snapshot when machine state moves — re-render from that, not from ad-hoc reads.
-
-When the element unmounts, the handle is released: the adapter's controller becomes `undefined`, and calling a retained handle's commands or reads throws. Keep the handle only while the element that handed it out is mounted.
-
-View actions stay on the element. A `focus` command, for example, is installed as an element method because it moves DOM focus rather than machine state.
-
-Only machine components hand out controllers. Native-backed components (popover, tooltip) have no machine; their verbs are element methods and their reports are events.
+Native-backed components (popover, tooltip) follow the same rule: their verbs are element methods and their reports are events. One element contract, whichever backing owns the behavior.

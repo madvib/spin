@@ -14,7 +14,6 @@
 import { icon } from "spin/icons";
 import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
 import { A, useLocation } from "@solidjs/router";
-import { useSpinController } from "@spinjs/components/solid";
 import { menu } from "@spinjs/components/menu";
 import { Web } from "@spinjs/kit";
 import { CONCERNS, MARK, ROUTES } from "../lib/routes.ts";
@@ -294,12 +293,18 @@ function OwnedRouteCard(props: { card: OwnedCard; onFollow: () => void }) {
 
 export default function StudioNav() {
   const location = useLocation();
-  const menuBinding = useSpinController(menu);
+  const [menuEl, setMenuEl] = createSignal<HTMLElementTagNameMap["studio-nav"]>();
+  const closeMenu = (): void => {
+    menuEl()?.close();
+  };
+  const openMenu = (): void => {
+    menuEl()?.open();
+  };
   const [openCrumb, setOpenCrumb] = createSignal<"area" | "section" | null>(null);
   createEffect(() => {
     void location.pathname;
     void location.search;
-    menuBinding.commands.close();
+    closeMenu();
     setOpenCrumb(null);
   });
   const cleanPath = (): string => {
@@ -403,7 +408,7 @@ export default function StudioNav() {
     clearTimeout(crumbCloseTimer);
     crumbCloseTimer = undefined;
     cancelOpen();
-    menuBinding.commands.close();
+    closeMenu();
     if (openCrumb() === target) return;
     clearTimeout(crumbOpenTimer);
     crumbOpenTimer = setTimeout(() => {
@@ -425,7 +430,7 @@ export default function StudioNav() {
     cancelClose();
     clearTimeout(crumbOpenTimer);
     clearTimeout(crumbCloseTimer);
-    menuBinding.commands.close();
+    closeMenu();
     setOpenCrumb(null);
   };
   return (
@@ -497,7 +502,7 @@ export default function StudioNav() {
           if (openTimer !== undefined) return;
           openTimer = setTimeout(() => {
             openTimer = undefined;
-            menuBinding.commands.open();
+            openMenu();
           }, HOVER_OPEN_MS);
         }}
         onPointerLeave={() => {
@@ -505,11 +510,11 @@ export default function StudioNav() {
           if (closeTimer !== undefined) return;
           closeTimer = setTimeout(() => {
             closeTimer = undefined;
-            menuBinding.commands.close();
+            closeMenu();
           }, HOVER_CLOSE_MS);
         }}
       >
-        <studio-nav ref={menuBinding.ref} class={ui({ minWidth: 0, maxWidth: "full" })}>
+        <studio-nav ref={(el) => setMenuEl(el)} class={ui({ minWidth: 0, maxWidth: "full" })}>
           <span
             slot="title"
             class={ui({
