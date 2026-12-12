@@ -158,7 +158,6 @@ export const button = definePrimitive("button", {
         "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
           backgroundColor: mix(tokens.color.text, tokens.color.surface_raised, 12),
           boxShadow: tokens.shadow.control_hover,
-          transform: translate(tokens.button.hover_lift_x, tokens.button.hover_lift_y),
         },
       },
     },
@@ -167,7 +166,6 @@ export const button = definePrimitive("button", {
         "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
           backgroundColor: mix(tokens.color.text, tokens.color.surface_raised, 22),
           boxShadow: tokens.shadow.control_active,
-          transform: translate(tokens.button.active_x, tokens.button.active_y),
         },
       },
     },
@@ -201,6 +199,7 @@ export const button = definePrimitive("button", {
         nest: {
           "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
             backgroundColor: mix(tokens.color.text, tokens.color.primary, 10),
+            transform: translate(tokens.button.hover_lift_x, tokens.button.hover_lift_y),
           },
         },
       },
@@ -212,6 +211,7 @@ export const button = definePrimitive("button", {
         nest: {
           "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
             backgroundColor: mix(tokens.color.text, tokens.color.primary, 20),
+            transform: translate(tokens.button.active_x, tokens.button.active_y),
           },
         },
       },
