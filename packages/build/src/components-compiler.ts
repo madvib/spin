@@ -21,6 +21,8 @@ import {
 } from "@spinjs/runtime/compiler";
 import { primitiveCustomTags } from "@spinjs/primitives/contracts";
 import {
+  COMPONENTS_DIR,
+  PROJECT_DIR,
   cachedIntegration,
   collectComponentDtsEntries,
   loadSpinIntegration,
@@ -90,7 +92,7 @@ async function projectFrameworks(projectRoot: string): Promise<readonly Componen
 
 export function spinComponentsStage(options: SpinComponentsOptions = {}): UnpluginOptions {
   const actionsDir = "actions";
-  const componentsDir = options.componentsDir ?? "spin/components";
+  const componentsDir = options.componentsDir ?? COMPONENTS_DIR;
   let projectRoot = process.cwd();
   let cachedPrefix: string | undefined;
   let loadedIntegration: LoadedSpinIntegration | undefined;
@@ -239,7 +241,7 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
       }
       if (options.specifierPrefix === undefined && id.endsWith("/components")) {
         const prefix = (await integrationOf())?.specifierPrefix;
-        if (prefix !== undefined && prefix !== "spin" && id === `${prefix}/components`) {
+        if (prefix !== undefined && prefix !== PROJECT_DIR && id === `${prefix}/components`) {
           return `\0${SPIN_COMPONENTS_ID}`;
         }
       }

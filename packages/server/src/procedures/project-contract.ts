@@ -120,13 +120,7 @@ export const createFacet = oc
   });
 
 /**
- * Whether a root is a spin project.
- *
- * Detection, not a registry: a project is registered by having a `spin/`
- * directory, which `spin init` creates and nothing else does. There is no
- * `spin add` and no global list, because a project is a place on disk and
- * the CLI can be told which place. The uno config is a secondary answer —
- * a project can hold themes before it is wired into a build.
+ * Whether a root is a spin project: a `spin/` directory marks one.
  */
 export const detectProject = oc
   .input(v.object({ root: v.string() }))
@@ -176,7 +170,7 @@ export const initProject = oc
   .route({
     method: "POST",
     path: "/project/init",
-    summary: "Create the spin directory, a theme, and an uno config",
+    summary: "Create the spin directory, a theme, and a build config",
   });
 
 export const createBrand = oc

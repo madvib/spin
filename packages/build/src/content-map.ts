@@ -143,16 +143,7 @@ export function scanFileMap(
   return files;
 }
 
-/**
- * The scan as one string, in the order the glob walk produced it.
- *
- * The order is load-bearing, not incidental: Uno emits a rule where it
- * first met the class, so the walk's order is the sheet's order, and the
- * sheet's order is what decides which of two conflicting utilities on one
- * element wins. Sorting the paths would produce a deterministic sheet that
- * resolves those conflicts differently than this project's app does today,
- * which is a silent visual change for the sake of a nicer key.
- */
+/** The scan in walk order; sheet order decides conflicting utilities, so do not sort. */
 export function joinContent(files: ContentMap): string {
   return [...files.keys()].map((path) => files.get(path)!).join("\n");
 }

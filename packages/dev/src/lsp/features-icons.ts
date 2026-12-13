@@ -1,19 +1,10 @@
-/**
- * Brand icon assists: completion over semantic names, diagnostics for
- * unknown ones, and the quick-fix that maps them.
- *
- * Names resolve through the project's brand maps over the starter set, so
- * completion proposes what `icon()` compiles and the diagnostic fires on
- * what it would reject. The fix writes the mapping line into the first
- * brand map (creating it beside the brand's theme when none exists),
- * guessing the glyph from installed data by exact then fuzzy match.
- */
+/** Brand icon assists: completion, diagnostics, and quick-fixes over semantic icon names. */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Diagnostic } from "@spinjs/diagnostics";
 import { iconGlyph, installedIconSets } from "@spinjs/server/procedures";
 import { closest } from "@spinjs/spinnaret";
-import type { BrandIconMap } from "@spinjs/server/project";
+import { PROJECT_DIR, type BrandIconMap } from "@spinjs/server/project";
 
 const STARTER_NAMES: readonly string[] = [
   "arrow-down",
@@ -59,9 +50,9 @@ const STARTER_NAMES: readonly string[] = [
 ];
 
 /** Brand directories under a project's `spin/`: themes or icon maps. */
-export function projectBrands(root: string): readonly string[] {
+function projectBrands(root: string): readonly string[] {
   try {
-    return readdirSync(join(root, "spin"), { withFileTypes: true })
+    return readdirSync(join(root, PROJECT_DIR), { withFileTypes: true })
       .filter((entry) => entry.isDirectory())
       .map((entry) => entry.name)
       .sort();
@@ -75,7 +66,7 @@ export function iconNamesFor(root: string): readonly string[] {
   const names = new Set<string>(STARTER_NAMES);
   for (const brand of projectBrands(root)) {
     try {
-      const doc = JSON.parse(readFileSync(join(root, "spin", brand, "icons.json"), "utf8")) as {
+      const doc = JSON.parse(readFileSync(join(root, PROJECT_DIR, brand, "icons.json"), "utf8")) as {
         icons?: Record<string, unknown>;
       };
       for (const name of Object.keys(doc.icons ?? {})) names.add(name);
@@ -155,7 +146,7 @@ function addMapFix(
   brand: string,
   name: string,
 ): { fix: { file: string; range: readonly [number, number]; text: string } } {
-  const file = join(root, "spin", brand, "icons.json");
+  const file = join(root, PROJECT_DIR, brand, "icons.json");
   const guess = guessGlyphRef(name) ?? name;
   let current: Record<string, unknown> = { $extends: "minimal", icons: {} };
   let length = 0;

@@ -1169,11 +1169,11 @@ async function runContract(
 /** Read the brands: list or analyze one. */
 async function warnForeignFiles(root: string, warn: (line: string) => void): Promise<void> {
   try {
-    const { foreignFiles, readConfiguration, resolveProjectDir } =
+    const { PROJECT_DIR, foreignFiles, readConfiguration, resolveProjectDir } =
       await import("@spinjs/server/project");
     const { join } = await import("node:path");
     const config = await readConfiguration(root).catch(() => null);
-    const value = config?.themesDir ?? "spin";
+    const value = config?.themesDir ?? PROJECT_DIR;
     const resolved = await resolveProjectDir(root, value, "themes").catch(() => null);
     if (resolved === null || resolved.file) return;
     for (const file of foreignFiles(resolved.path)) {

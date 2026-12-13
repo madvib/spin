@@ -294,17 +294,7 @@ async function themeFile(dir: string, name: string): Promise<string | null> {
   return null;
 }
 
-/**
- * What a root holds: the project's report.
- *
- * One walk, because `detect` and `current` differ only in which root they
- * examine, and a second copy of this walk would be a second place for the
- * notions of "has spin", "has uno", "is wired" to drift.
- *
- * The uno config is where the preset is wired, so it answers the other half
- * of "is this a spin project" without being the mark of one: a project can
- * hold themes it has not wired up yet.
- */
+/** The nearest enclosing package name, walking up at most three levels. */
 async function packageNameNear(dir: string): Promise<string | undefined> {
   const { readFile } = await import("node:fs/promises");
   const { dirname, join, resolve } = await import("node:path");

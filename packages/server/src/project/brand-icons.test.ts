@@ -19,7 +19,7 @@ test("a brand map merges over its chain with later keys winning", async () => {
       join(root, "spin", "acme", "icons.json"),
       JSON.stringify({ $extends: "minimal", icons: { close: "tabler:circle-x" } }),
     );
-    const map = await loadBrandMap(root, "acme", STARTER);
+    const map = await loadBrandMap(join(root, "spin"), "acme", STARTER);
     deepStrictEqual(map.library, "tabler");
     deepStrictEqual(map.icons["close"], "tabler:circle-x");
     deepStrictEqual(map.icons["menu"], "menu-2");
@@ -31,14 +31,14 @@ test("a brand map merges over its chain with later keys winning", async () => {
 test("a brand without a map is the starter; a broken chain fails aloud", async () => {
   const root = await mkdtemp(join(tmpdir(), "spin-brand-icons-"));
   try {
-    const map = await loadBrandMap(root, "ghost", STARTER);
+    const map = await loadBrandMap(join(root, "spin"), "ghost", STARTER);
     deepStrictEqual(map.icons, STARTER.icons);
     await mkdir(join(root, "spin", "haunted"), { recursive: true });
     await writeFile(
       join(root, "spin", "haunted", "icons.json"),
       JSON.stringify({ $extends: "ghost", icons: {} }),
     );
-    await assert.rejects(loadBrandMap(root, "haunted", STARTER), /has no spin\/ghost\/icons\.json/);
+    await assert.rejects(loadBrandMap(join(root, "spin"), "haunted", STARTER), /has no icons\.json at .*spin\/ghost\/icons\.json/);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

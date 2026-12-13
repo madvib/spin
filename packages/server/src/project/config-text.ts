@@ -1,14 +1,4 @@
-/**
- * What an uno config that wires spin looks like, as text.
- */
-export interface SpinConfigOptions {
-  readonly include?: readonly string[];
-}
-
-export function spinConfig(options: SpinConfigOptions = {}) {
-  return { spin: true, include: [...options.include ?? []] };
-}
-
+/** Scaffold text for a bundler config that wires the spin plugin. */
 
 export function configScaffoldText(
   bundler: string = "vite",

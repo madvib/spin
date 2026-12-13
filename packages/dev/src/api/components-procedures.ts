@@ -22,6 +22,7 @@ import { ELEMENT_ROLES } from "@spinjs/theme";
 import { EXAMPLE_ONLOAD } from "../examples/index.ts";
 import { componentsContract } from "./components-contract.ts";
 import {
+  PROJECT_DIR,
   copyProjectPrimitive,
   listProjectPrimitives,
   loadSpinIntegration,
@@ -510,7 +511,7 @@ const list = os.components.list.handler(async ({ input }) => {
   const moniker = await tagMoniker(input);
   let statusByName = new Map<string, ProjectPrimitiveStatus>();
   let projectFilesByFile = new Map<string, { name: string; file: string; source: string }>();
-  let themesDir = "spin";
+  let themesDir = PROJECT_DIR;
   try {
     const root = rootFor(input);
     themesDir = (await readConfiguration(root)).themesDir;
@@ -865,7 +866,7 @@ function markupExpressions(source: string): string[] {
 function synthSpecimen(
   input: { readonly source?: string; readonly html?: string },
   defFiles: readonly ProjectPrimitiveFile[],
-  specifierPrefix: string = "spin",
+  specifierPrefix: string = PROJECT_DIR,
 ): string {
   const exportByName = new Map<string, string>();
   for (const [name, source] of Object.entries(SHIPPED_SOURCES)) {
@@ -941,7 +942,7 @@ const specimen = os.components.specimen.handler(async ({ input }) => {
     const synth = synthSpecimen(
       input,
       defFiles,
-      loaded.integration.specifierPrefix ?? "spin",
+      loaded.integration.specifierPrefix ?? PROJECT_DIR,
     );
     if (synth.trim() === "") {
       return {

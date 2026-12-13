@@ -783,7 +783,7 @@ function hoverThemes(path: string): LoadedTheme[] {
  * build emits, not an approximation of it. Anything the compiler cannot
  * prove (a dynamic value, a nested pair handed in by mistake) abstains.
  */
-export function pairDeclarations(
+function pairDeclarations(
   path: string,
   pair: { key: string; value: string },
 ): string | undefined {
@@ -890,7 +890,7 @@ function callCandidates(callee: string): { label: string; detail: string }[] | u
  * as the class-attribute list. Value positions complete nothing: token
  * references are TypeScript's own completion.
  */
-export function callCandidatesAt(
+function callCandidatesAt(
   text: string,
   line: number,
   character: number,

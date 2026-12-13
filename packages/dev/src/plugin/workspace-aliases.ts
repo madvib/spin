@@ -74,10 +74,8 @@ async function exportsSubpathEntries(
 
 export async function spinWorkspaceRoot(): Promise<string> {
   if (!import.meta.url.startsWith("file:")) return "/";
-  // non-empty `workspaces` array. Every package in the repo has its own
-  // package.json, so "first manifest wins" would stop at the preset itself —
-  // and the specifier this walk exists for (the uno pin) lives in the hoisted
-  // root, not the member dir.
+  // Walk to the manifest with a non-empty `workspaces` array: member
+  // manifests carry none, and the workspace root is the hoisted one.
   const { dirname, join } = await import("node:path");
   const { readFile, readdir } = await import("node:fs/promises");
   const { fileURLToPath } = await import("node:url");

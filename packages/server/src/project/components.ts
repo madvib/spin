@@ -1,10 +1,4 @@
-/**
- * The project's component tree on disk: discovery, tags, and the dts writer.
- *
- * Project-owned: `spin init` writes the dts, the bundler stage refreshes
- * it, and the components procedures read it — all three through here, so
- * the walk, the prefix, and the tag derivation cannot disagree.
- */
+/** The project's component tree on disk: discovery, tags, and the dts writer. */
 
 import {
   renderComponentsDts as renderTagsDts,
@@ -15,6 +9,7 @@ import {
   type ComponentFramework,
 } from "@spinjs/runtime/compiler";
 import { extractScript, stripScript } from "@spinjs/runtime/runtime";
+import { COMPONENTS_DIR, PROJECT_DIR } from "./facts.ts";
 import { resolveProjectDir } from "./resolve-dir.ts";
 import { projectPrimitiveExports } from "./primitives.ts";
 
@@ -93,12 +88,9 @@ export interface ProjectComponentEntry {
 }
 
 /**
- * The project's components dirs in build resolution order — the same dirs
- * `spinComponentsStage` scans: the integration's `componentsDirs` (upstream
- * design systems first, the project after, as `createDesignSystem` merges
- * them), else its `componentsDir`, else `spin/components`; then the
- * app-local `lib/components` convention. An explicit `componentsDir`
- * option is the whole set, matching the stage's override.
+ * Dirs in build resolution order: integration `componentsDirs`, else
+ * `componentsDir`, else the default; then `lib/components`. An explicit
+ * `componentsDir` option is the whole set.
  */
 export async function resolveProjectComponentDirs(
   root: string,
@@ -119,10 +111,10 @@ export async function resolveProjectComponentDirs(
           ? integration.componentsDirs
           : integration.componentsDir !== undefined
             ? [integration.componentsDir]
-            : ["spin/components"]),
+            : [COMPONENTS_DIR]),
       );
     } catch {
-      declared.push("spin/components");
+      declared.push(COMPONENTS_DIR);
     }
     if (fs.existsSync(path.join(root, "lib", "components"))) {
       declared.push("lib/components");
@@ -276,9 +268,9 @@ export async function writeComponentDeclarations(
   const primitiveExports = await projectPrimitiveExports(projectRoot);
   const { cachedIntegration, loadSpinIntegration } = await import("./integration.ts");
   const loaded = cachedIntegration(projectRoot) ?? (await loadSpinIntegration(projectRoot));
-  const prefix = loaded.integration.specifierPrefix ?? "spin";
+  const prefix = loaded.integration.specifierPrefix ?? PROJECT_DIR;
   const moduleIds = (leaf: string): readonly string[] =>
-    prefix === "spin" ? [`spin/${leaf}`] : [`${prefix}/${leaf}`, `spin/${leaf}`];
+    prefix === PROJECT_DIR ? [`${PROJECT_DIR}/${leaf}`] : [`${prefix}/${leaf}`, `${PROJECT_DIR}/${leaf}`];
   const primitiveBody = primitiveExports.map(({ binding, exported, file }) => {
     if (file === undefined) {
       return `  export const ${binding}: (args?: Record<string, unknown>) => string & Record<string, string>;`;
@@ -333,7 +325,7 @@ export async function writeProjectComponentsDts(
 ): Promise<void> {
   const fs = await import("node:fs/promises");
   const path = await import("node:path");
-  const componentsDir = options.componentsDir ?? "spin/components";
+  const componentsDir = options.componentsDir ?? COMPONENTS_DIR;
   let srcIsDir = false;
   try {
     srcIsDir = (await fs.stat(path.join(projectRoot, "src"))).isDirectory();

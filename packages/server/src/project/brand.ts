@@ -21,6 +21,7 @@ import {
   validatePaletteFacet,
   validateSpacingFacet,
 } from "@spinjs/theme";
+import { PROJECT_DIR } from "./facts.ts";
 import { resolveProjectDir } from "./resolve-dir.ts";
 
 /**
@@ -159,7 +160,7 @@ function fileFacet(
  */
 export async function loadProjectBrand(
   root: string,
-  themesDir = "spin",
+  themesDir = PROJECT_DIR,
 ): Promise<ThemeFacets> {
   const { readdir, stat } = await import("node:fs/promises");
   const { basename, join } = await import("node:path");

@@ -331,7 +331,7 @@ export function buildSpinMcpServer(client: SpinClient): McpServer {
     {
       title: "The project",
       description:
-        "The project this daemon serves: root, spin/ and uno config presence, theme files.",
+        "The project this daemon serves: root, spin/ and build config presence, theme files.",
       mimeType: "application/json",
     },
     async (uri) => {

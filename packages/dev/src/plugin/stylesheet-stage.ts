@@ -7,6 +7,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve } from "node:pat
 import { type ContentMap, checkStrictClasses, scanContent } from "@spinjs/build";
 import { extractStyle } from "@spinjs/runtime/runtime";
 import {
+  COMPONENTS_DIR,
   cachedIntegration,
   clearIntegrationCache,
   PROJECT_DIR,
@@ -135,14 +136,7 @@ function studioPaths(apiBase: string | undefined): {
   return { sideRoot, rpcBase: `${sideRoot}/rpc` as `/${string}` };
 }
 
-/**
- * The plugin that replaces `@unocss/vite` in a spin app.
- *
- * It owns the whole chain — globs, generation, and later the dev server —
- * so there is no `uno.config.ts` in a spin app and nothing to keep in sync.
- * `spin()` composes the preset itself; a consumer only names themes,
- * content, and any extra presets such as icons.
- */
+/** The stylesheet plugin: owns globs and generation for a spin app. */
 
 type StylesheetStage = UnpluginOptions & {
   /** Vite dev-server lifecycle: unplugin forwards this root hook to vite untouched. Async so the mount's dynamic import settles before serving. */
@@ -438,7 +432,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     // theme documents behind the rules do not change.
     const include = moduleIntegration?.include;
     const scopeConfig = { include };
-    const declaredComponentsDir = moduleIntegration?.componentsDir ?? "spin/components";
+    const declaredComponentsDir = moduleIntegration?.componentsDir ?? COMPONENTS_DIR;
     const componentsDir = (
       isAbsolute(declaredComponentsDir)
         ? relative(root, declaredComponentsDir)
@@ -775,11 +769,11 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
         }
       }
       const prefix = dsSpecifierPrefix();
-      if (id === `${prefix}/tokens` || id === "spin/tokens") return VIRTUAL_TOKENS;
-      if (id === `${prefix}/icons` || id === "spin/icons") return VIRTUAL_ICONS;
-      if (id === `${prefix}/primitives` || id === "spin/primitives") return VIRTUAL_PRIMITIVES;
+      if (id === `${prefix}/tokens` || id === `${PROJECT_DIR}/tokens`) return VIRTUAL_TOKENS;
+      if (id === `${prefix}/icons` || id === `${PROJECT_DIR}/icons`) return VIRTUAL_ICONS;
+      if (id === `${prefix}/primitives` || id === `${PROJECT_DIR}/primitives`) return VIRTUAL_PRIMITIVES;
       if (id === "/__spin/preview-entry.ts") return VIRTUAL_PREVIEW;
-      if (id === "spin.css" || id === "spin/styles.css" || id === `${prefix}/styles.css`) {
+      if (id === "spin.css" || id === `${PROJECT_DIR}/styles.css` || id === `${prefix}/styles.css`) {
         return VIRTUAL_ID;
       }
       // A stale client may still ask for the bare URL: claim both shapes.
@@ -858,8 +852,8 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
           resolve: { alias: [stage, ...aliases] },
           optimizeDeps: {
             exclude: [
-              "spin/components",
-              ...(dsSpecifierPrefix() === "spin" ? [] : [`${dsSpecifierPrefix()}/components`]),
+              COMPONENTS_DIR,
+              ...(dsSpecifierPrefix() === PROJECT_DIR ? [] : [`${dsSpecifierPrefix()}/components`]),
               "@spinjs/runtime/examples",
             ],
             entries: ["index.html", "src/**/*.{ts,tsx}"],

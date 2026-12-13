@@ -1,11 +1,4 @@
-/**
- * Brand icon audit: usage, dead aliases, and style coverage per brand.
- *
- * Reads brand maps over the starter, scans governed sources for
- * `icon("…")` calls, and reports what is used, what is dead, and what
- * styles each mapping ships. Read-only: curation happens through the
- * LSP quick-fix and the gallery, never here.
- */
+/** Brand icon audit: usage, dead aliases, and style coverage per brand. Read-only. */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { loadBrandMap, PROJECT_DIR, type BrandIconMap } from "@spinjs/server/project";
@@ -78,7 +71,7 @@ export async function auditBrandIcons(root: string): Promise<IconsAuditReport> {
   const starter = starterMap();
   let brands: string[] = [];
   try {
-    brands = readdirSync(join(root, "spin"), { withFileTypes: true })
+    brands = readdirSync(join(root, PROJECT_DIR), { withFileTypes: true })
       .filter((entry) => entry.isDirectory())
       .map((entry) => entry.name)
       .sort();

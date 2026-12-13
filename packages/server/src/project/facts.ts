@@ -1,25 +1,10 @@
-/**
- * The project's facts: the marks that make a directory a project, and the
- * files a project is made of.
- *
- * These are facts about a PROJECT, so they live here rather than in the
- * daemon that serves one. A host that wants to know where a project's themes
- * are asks this package; it does not keep its own copy of the answer.
- */
+/** The marks that make a directory a project, and the files it is made of. */
 
 import { designLanguages, isDesignLanguage } from "@spinjs/theme";
 import { configScaffoldText } from "./config-text.ts";
 export { isWired } from "./config-text.ts";
 
-/**
- * The directory a project's themes live in, relative to its root.
- *
- * `spin/` rather than `themes/` because the name is the marker: a directory
- * called `spin` at a project root is a claim, and no dependency has one. A
- * `themes/` directory is ambiguous — libraries ship those, unrelated
- * subdirectories have that name, and a scanner that trusts it finds projects
- * that are not projects.
- */
+/** The directory a project's themes live in, relative to its root. */
 export const PROJECT_DIR = "spin";
 
 export const COMPONENTS_DIR = "spin/components";
@@ -52,39 +37,18 @@ export function defaultPrefix(packageName?: string): string {
   return out;
 }
 
-/**
- * The directory a project's saved icons live in, under its own.
- *
- * Inside the project's directory and beside its themes, under a name of
- * their own: the themes listing reads that directory for documents, and a
- * directory of icons sitting among them would be one more thing there that
- * is not a theme. A library is a list of documents too, and it gets its
- * own drawer.
- */
+/** The directory a project's saved icons live in, under its own. */
 export const ICONS_DIR = "icons";
 
 export const STYLES_FILENAME = "styles.css";
 export const PRIMITIVES_DIR = "primitives";
 
-/**
- * The file a project's build configuration is written to.
- *
- * The one name `spin init` writes, and the one the report looks for when it
- * says whether a project is wired.
- */
+/** Legacy Uno config filename; detection still reads it via `CONFIG_FILES`. */
 export const UNO_FILENAME = "uno.config.ts";
 
-/**
- * The build configurations a project may keep.
- *
- * The uno configs come first: they are where the preset is wired, and the
- * report asks about them. A project that builds with vite keeps the same
- * declaration in `vite.config.ts`, and a project that keeps its build in its
- * own module says so in `spin.config.ts`. All of them carry the same
- * declaration, so all of them are read.
- */
+/** Build configuration filenames a project may keep; all are read for wiring. */
 export const CONFIG_FILES: readonly string[] = [
-  "uno.config.ts",
+  UNO_FILENAME,
   "uno.config.js",
   "uno.config.mjs",
   "vite.config.ts",
@@ -102,17 +66,7 @@ export const CONFIG_FILES: readonly string[] = [
   "spin.config.mjs",
 ];
 
-/**
- * The `spin/` directory contents, by design language.
- *
- * `spin init` is a composer: it writes what each piece knows how to write.
- * Keeping the mapping here — rather than inside either package — is what lets
- * a project gain a file later (a `.gitignore`, an entry point) without the
- * theme package learning what a project is.
- *
- * Keys are paths under the themes directory: a brand is a directory, and
- * the brand's identity file is the tokens layer it names first.
- */
+/** Files `spin init` writes under the themes directory, by design language. */
 export function initFiles(
   options: {
     readonly name: string;
@@ -134,13 +88,7 @@ export function initFiles(
   };
 }
 
-/**
- * A design language as the text written for it.
- *
- * A known language resolves against the shipped registry; anything else
- * throws naming the valid design languages, so `init` never writes a
- * document it does not know.
- */
+/** A known design language as JSON text; unknown names throw. */
 function themeText(language: string): string {
   if (!isDesignLanguage(language)) {
     throw new Error(

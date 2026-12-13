@@ -51,11 +51,7 @@ export const previewCss = oc.input(PreviewInput).output(PreviewOutput).route({
 
 export const previewContract = { preview: { css: previewCss } };
 
-/**
- * The generator itself, as a function so the daemon mounts it and a test can
- * call it without a transport.
- */
-export async function generatePreview(
+async function generatePreview(
   input: v.InferInput<typeof PreviewInput>,
 ): Promise<v.InferOutput<typeof PreviewOutput>> {
   const authored = parseTokens(input.text);
