@@ -23,6 +23,8 @@ export interface ScriptCall {
   readonly name: string;
   readonly factory: string;
   readonly args: string;
+  /** `export const` — the SFC hands this instance's controller to the host. */
+  readonly exported?: boolean;
 }
 
 export interface ScriptConsume {
@@ -71,7 +73,8 @@ function importNames(
   if (/^\s*import\s+type\b/.test(statement)) return [];
   const from = statement.lastIndexOf(" from ");
   const head = (from < 0 ? statement : statement.slice(0, from)).replace(/^\s*import\s+/, "");
-  if (!head.includes("{") && !head.includes("*") && !/^[A-Za-z_$][\w$]*$/.test(head.trim())) return [];
+  if (!head.includes("{") && !head.includes("*") && !/^[A-Za-z_$][\w$]*$/.test(head.trim()))
+    return [];
   const out: { local: string; imported: string }[] = [];
   const star = /^\s*\*\s*as\s+([A-Za-z_$][\w$]*)\s*$/.exec(head);
   if (star !== null) return [{ local: star[1]!, imported: "*" }];
@@ -141,8 +144,7 @@ const STYLE_FACTORY_NAMES: ReadonlySet<string> = new Set([
 
 const IMPORT_START = /^import(?:\s|\{|\*)/;
 const TYPE_START = /^(?:export\s+)?(?:type|interface)\b/;
-const MACHINE_CALL_START =
-  /^(export\s+)?const\s+([A-Za-z_$][\w$]*)\s*=\s*([A-Za-z_$][\w$]*)\s*\(/;
+const MACHINE_CALL_START = /^(export\s+)?const\s+([A-Za-z_$][\w$]*)\s*=\s*([A-Za-z_$][\w$]*)\s*\(/;
 
 /** Find the matching `)` for the `(` at `openParen`, skipping strings and comments. */
 function matchParen(source: string, openParen: number): number {
@@ -275,17 +277,20 @@ function defaultsFields(source: string): PropFieldDecl[] {
     const key = (colon >= 0 ? seg.slice(0, colon) : seg).trim().replace(/^["']|["']$/g, "");
     if (!/^[A-Za-z_$][\w$]*$/.test(key)) return;
     const value = colon >= 0 ? seg.slice(colon + 1).trim() : "";
-    const type = value.startsWith('"') || value.startsWith("'") || value.startsWith("`")
-      ? "string"
-      : /^-?[\d.]/.test(value)
-        ? "number"
-        : value.startsWith("true") || value.startsWith("false")
-          ? "boolean"
-          : value.startsWith("[")
-            ? (value.trimStart().startsWith("[{") ? "object[]" : "string[]")
-            : value.startsWith("{")
-              ? "object"
-              : undefined;
+    const type =
+      value.startsWith('"') || value.startsWith("'") || value.startsWith("`")
+        ? "string"
+        : /^-?[\d.]/.test(value)
+          ? "number"
+          : value.startsWith("true") || value.startsWith("false")
+            ? "boolean"
+            : value.startsWith("[")
+              ? value.trimStart().startsWith("[{")
+                ? "object[]"
+                : "string[]"
+              : value.startsWith("{")
+                ? "object"
+                : undefined;
     fields.push(type === undefined ? { name: key } : { name: key, type });
   };
   for (let i = 0; i < source.length; i++) {
@@ -326,10 +331,7 @@ export function stripScript(body: string): StrippedScript {
   let pendingProps: { name: string; typeName?: string; defaultsSource: string } | undefined;
   while (pos < len) {
     const lineStart = pos;
-    while (
-      pos < len &&
-      (body[pos] === " " || body[pos] === "\t" || body[pos] === "\r")
-    ) pos += 1;
+    while (pos < len && (body[pos] === " " || body[pos] === "\t" || body[pos] === "\r")) pos += 1;
     if (pos >= len) {
       kept.push(body.slice(lineStart));
       break;
@@ -371,8 +373,7 @@ export function stripScript(body: string): StrippedScript {
       pos = stmtEnd < len && body[stmtEnd] === "\n" ? stmtEnd + 1 : stmtEnd;
       continue;
     }
-    const propsMatch =
-      /^const\s+([A-Za-z_$][\w$]*)\s*=\s*props\s*(?:<([^>]*)>)?\s*\(/.exec(rest);
+    const propsMatch = /^const\s+([A-Za-z_$][\w$]*)\s*=\s*props\s*(?:<([^>]*)>)?\s*\(/.exec(rest);
     if (propsMatch !== null) {
       const openParen = pos + propsMatch[0].length - 1;
       const closeParen = matchParen(body, openParen);
@@ -433,13 +434,13 @@ export function stripScript(body: string): StrippedScript {
             const isStyleImport =
               specifier !== undefined &&
               (/(?:^|\/)(styles|primitives|icons)$/.test(specifier) ||
-                (specifier === "@spinjs/runtime" &&
-                  STYLE_FACTORY_NAMES.has(originalName)));
+                (specifier === "@spinjs/runtime" && STYLE_FACTORY_NAMES.has(originalName)));
             const isMachine = specifier === undefined || !isStyleImport;
             const record = {
               name,
               factory,
               args: body.slice(openParen + 1, closeParen).trim(),
+              exported: callMatch[1] !== undefined,
             };
             if (isMachine) calls.push(record);
             else plainCalls.push(record);
@@ -458,15 +459,15 @@ export function stripScript(body: string): StrippedScript {
   let propsDecl: PropsDecl | undefined;
   if (pendingProps !== undefined) {
     const fromDefaults = defaultsFields(pendingProps.defaultsSource);
-    const fromInterface = pendingProps.typeName !== undefined
-      ? interfaceFields(body, pendingProps.typeName)
-      : [];
-    const fields = fromInterface.length > 0
-      ? [
-        ...fromInterface,
-        ...fromDefaults.filter((f) => !fromInterface.some((x) => x.name === f.name)),
-      ]
-      : fromDefaults;
+    const fromInterface =
+      pendingProps.typeName !== undefined ? interfaceFields(body, pendingProps.typeName) : [];
+    const fields =
+      fromInterface.length > 0
+        ? [
+            ...fromInterface,
+            ...fromDefaults.filter((f) => !fromInterface.some((x) => x.name === f.name)),
+          ]
+        : fromDefaults;
     propsDecl = {
       name: pendingProps.name,
       typeName: pendingProps.typeName,
@@ -474,7 +475,16 @@ export function stripScript(body: string): StrippedScript {
       defaultsSource: pendingProps.defaultsSource,
     };
   }
-  return { module: kept.join("\n"), bindings, calls, plainCalls, propsDecl, consumes, imports, stripped };
+  return {
+    module: kept.join("\n"),
+    bindings,
+    calls,
+    plainCalls,
+    propsDecl,
+    consumes,
+    imports,
+    stripped,
+  };
 }
 
 /** Extract the script block from markup source, if it has one. */

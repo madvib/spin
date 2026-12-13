@@ -5,7 +5,7 @@ import { parseHTML } from "@spinjs/runtime/testing";
 import { signal } from "../core/signal.ts";
 import { bindSpread } from "../directives/spread.ts";
 import type { ApiOf, ComponentDef, SlotViewFor, ViewFor } from "./define.ts";
-import { defineComponent } from "./synthesize.ts";
+import { defineComponent, type ControllerFor } from "./synthesize.ts";
 
 const { window } = parseHTML("<!doctype html><html><body></body></html>");
 const { document } = window;
@@ -50,12 +50,10 @@ const demoDef = {
       },
       on: {
         DISABLE: {
-          assign: (_ctx, event) =>
-            event.type === "DISABLE" ? { disabled: event.disabled } : {},
+          assign: (_ctx, event) => (event.type === "DISABLE" ? { disabled: event.disabled } : {}),
         },
         ACTIVE: {
-          assign: (_ctx, event) =>
-            event.type === "ACTIVE" ? { active: event.value } : {},
+          assign: (_ctx, event) => (event.type === "ACTIVE" ? { active: event.value } : {}),
         },
       },
     }),
@@ -114,7 +112,13 @@ const demoDef = {
     },
   },
   events: {},
-} satisfies ComponentDef<DemoContext, DemoEvents, Record<string, unknown>, { items?: readonly DemoRow[]; disabled?: boolean }, DemoState>;
+} satisfies ComponentDef<
+  DemoContext,
+  DemoEvents,
+  Record<string, unknown>,
+  { items?: readonly DemoRow[]; disabled?: boolean },
+  DemoState
+>;
 
 type DemoApi = ApiOf<typeof demoDef>;
 const demo = defineComponent(demoDef);
@@ -127,7 +131,11 @@ test("noun-first part bags resolve class via classOf in def variant declaration 
     { value: "logout", label: "Log out" },
   ];
   const props = signal<Record<string, unknown>>({ items });
-  const { api, dispose } = demo.createBridge(() => props(), () => host, "demo-1");
+  const { api, dispose } = demo.createBridge(
+    () => props(),
+    () => host,
+    "demo-1",
+  );
   try {
     const s = api as DemoApi;
 
@@ -146,15 +154,13 @@ test("noun-first part bags resolve class via classOf in def variant declaration 
         open: "bg-selected text-on-selected",
         closed: "bg-surface-sunken",
         base: "px-3 bg-surface",
-      }));
+      }),
+    );
 
     deepStrictEqual(triggerEl.getAttribute("class"), "px-3 bg-surface-sunken");
 
     s.open();
-    deepStrictEqual(
-      triggerEl.getAttribute("class"),
-      "px-3 bg-selected text-on-selected",
-    );
+    deepStrictEqual(triggerEl.getAttribute("class"), "px-3 bg-selected text-on-selected");
 
     s.setDisabled(true);
     deepStrictEqual(triggerEl.getAttribute("class"), "px-3 bg-surface opacity-50");
@@ -169,7 +175,11 @@ test("slots, parameterized parts, and ClassInput arrays work cleanly", () => {
     { value: "a", label: "Alpha" },
     { value: "logout", label: "Log out" },
   ];
-  const { api, dispose } = demo.createBridge(() => ({ items }), () => host, "demo-2");
+  const { api, dispose } = demo.createBridge(
+    () => ({ items }),
+    () => host,
+    "demo-2",
+  );
   try {
     const s = api as DemoApi;
 
@@ -200,4 +210,92 @@ test("slots, parameterized parts, and ClassInput arrays work cleanly", () => {
   } finally {
     dispose();
   }
+});
+
+const controllerDef = defineComponent({
+  name: "controller-demo",
+  machine: (args: { items?: readonly DemoRow[] }) =>
+    createMachine<DemoContext, DemoEvents, DemoState>({
+      id: "controller-demo",
+      initial: "idle",
+      context: { disabled: false, items: args.items ?? [], active: null },
+      states: {
+        idle: { on: { OPEN: { target: "open" } } },
+        open: { on: { CLOSE: { target: "idle" } } },
+      },
+    }),
+  parts: { root: {} },
+  readers: {
+    items: { read: (context: DemoContext) => context.items },
+    liveView: {
+      view: true as const,
+      read: (
+        _context: DemoContext,
+        _state: DemoState,
+        _props: Record<string, unknown>,
+        root?: () => Element,
+      ) => root?.().tagName ?? "none",
+    },
+  },
+  commands: {
+    open: { event: (): DemoEvents["OPEN"] & { type: "OPEN" } => ({ type: "OPEN" }) },
+    focusRoot: {
+      view: ({ focus }: { focus: (part: string) => void }) => focus("root"),
+    },
+  },
+  events: {},
+});
+
+test("bridge controller: frozen reader snapshots, event commands, disposal", () => {
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const items: DemoRow[] = [{ value: "a", label: "Alpha" }];
+  const props = signal<Record<string, unknown>>({ items });
+  const bridge = controllerDef.createBridge(
+    () => props(),
+    () => host,
+    "ctl-1",
+  );
+  const controller: ControllerFor<typeof controllerDef> = bridge.controller;
+  try {
+    deepStrictEqual(bridge.controller === controller, true);
+    deepStrictEqual(Object.keys(controller.state).sort(), ["items", "state"]);
+    deepStrictEqual(Object.keys(controller.commands), ["open"]);
+    // @ts-expect-error view readers never enter a machine controller
+    void controller.state.liveView;
+    deepStrictEqual(controller.state.state(), "idle");
+    const snapshot = controller.state.items();
+    deepStrictEqual(snapshot, items);
+    let threw = false;
+    try {
+      (snapshot as unknown as { label: string }[])[0]!.label = "mutated";
+    } catch {
+      threw = true;
+    }
+    deepStrictEqual(threw, true);
+    deepStrictEqual(controller.state.items()[0]?.label, "Alpha");
+    controller.commands.open();
+    deepStrictEqual(controller.state.state(), "open");
+  } finally {
+    bridge.dispose();
+  }
+  let readerThrew = false;
+  try {
+    controller.state.items();
+  } catch (error) {
+    readerThrew = error instanceof Error && error.message.includes("disposed");
+  }
+  deepStrictEqual(readerThrew, true);
+  let commandThrew = false;
+  try {
+    controller.commands.open();
+  } catch (error) {
+    commandThrew = error instanceof Error && error.message.includes("disposed");
+  }
+  deepStrictEqual(commandThrew, true);
+});
+
+test("viewCommands names view-tier commands only; commands keeps every name", () => {
+  deepStrictEqual(controllerDef.viewCommands, ["focusRoot"]);
+  deepStrictEqual([...controllerDef.commands].sort(), ["focusRoot", "open"]);
 });
