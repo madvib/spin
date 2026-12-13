@@ -2,7 +2,7 @@ import { type UnpluginOptions } from "unplugin";
 import { compileRecipesSheet, throwOrReportRecipes } from "./recipes-sheet.ts";
 import { createProjectCache } from "@spinjs/spinnaret";
 import { spinAliases, spinWorkspaceRoot } from "./workspace-aliases.ts";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { type ContentMap, checkStrictClasses, scanContent } from "@spinjs/build";
 import { extractStyle } from "@spinjs/runtime/runtime";
@@ -183,6 +183,82 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       : undefined) ??
     cachedIntegration(root)?.integration.specifierPrefix ??
     "spin";
+
+  /**
+   * Which side of the DS/host boundary an importer sits on. `ds` is the
+   * declared DS root, the co-located `spin/` tree, `lib/primitives/`, and
+   * the integration's declared primitive dirs — plus, when
+   * `includeComponents`, `lib/components/` and the declared component
+   * dirs (machine and primitive authorship live beside components).
+   * Files outside the project root are `outside` and never guarded.
+   */
+  const zoneOf = (importerPath: string, includeComponents: boolean): "host" | "ds" | "outside" => {
+    const integration = cachedIntegration(root)?.integration;
+    const rootAbs = resolve(root).replace(/\\/g, "/");
+    const absOf = (dir: string): string =>
+      (isAbsolute(dir) ? dir : resolve(rootAbs, dir)).replace(/\\/g, "/");
+    const declaredDs = watchedDsRoot ?? integration?.dsRoot;
+    if (declaredDs !== undefined && importerPath.startsWith(`${absOf(declaredDs)}/`)) {
+      return "ds";
+    }
+    if (!importerPath.startsWith(`${rootAbs}/`) || importerPath.includes("/node_modules/")) {
+      return "outside";
+    }
+    if (
+      importerPath.startsWith(`${rootAbs}/${PROJECT_DIR}/`) ||
+      importerPath.startsWith(`${rootAbs}/lib/primitives/`) ||
+      (includeComponents && importerPath.startsWith(`${rootAbs}/lib/components/`))
+    ) {
+      return "ds";
+    }
+    const declaredDirs = [
+      integration?.primitivesDir,
+      ...(integration?.primitivesDirs ?? []),
+      ...(includeComponents
+        ? [integration?.componentsDir, ...(integration?.componentsDirs ?? [])]
+        : []),
+    ].filter((d): d is string => d !== undefined);
+    if (declaredDirs.some((d) => importerPath.startsWith(`${absOf(d)}/`))) return "ds";
+    return "host";
+  };
+
+  /** The authorship helpers the runtime root re-exports for DS authors. */
+  const AUTHORSHIP_NAMES: ReadonlySet<string> = new Set([
+    "definePrimitive",
+    "defineSlotPrimitive",
+    "compilePrimitive",
+    "compileSlotPrimitive",
+  ]);
+
+  /**
+   * The authorship name a host file imports from the runtime root, if any.
+   * Named imports only — the root is both-zone for style helpers, so the
+   * boundary keys on the imported names.
+   */
+  const authorshipImportIn = (importerPath: string): string | undefined => {
+    let raw: string;
+    try {
+      raw = readFileSync(importerPath, "utf8");
+    } catch {
+      return undefined;
+    }
+    // Snippets and prose quote imports inside templates and comments;
+    // only real import statements count.
+    const text = raw
+      .replace(/`(?:\\.|[^`\\])*`/g, "``")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/\/\/.*$/gm, "");
+    for (const match of text.matchAll(
+      /import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*["']@spinjs\/runtime["']/g,
+    )) {
+      for (const part of match[1]!.split(",")) {
+        const spec = part.trim().replace(/^type\s+/, "");
+        const imported = /^([A-Za-z_$][\w$]*)(?:\s+as\s+[A-Za-z_$][\w$]*)?$/.exec(spec)?.[1];
+        if (imported !== undefined && AUTHORSHIP_NAMES.has(imported)) return imported;
+      }
+    }
+    return undefined;
+  };
 
   // The dev server exists only while vite serves; both overlay writes and
   // disk changes funnel through it to refresh the generated module.
@@ -644,45 +720,32 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       }
     },
     resolveId(id: string, importer?: string) {
-      // Boundary: Spin's shipped primitives are design-system-facing. App
-      // code imports primitives from its design system, never from Spin —
-      // a direct import here is a design-ownership error, caught at build
-      // with the remedy in the message, never silently bundled.
-      if (
-        (id === "@spinjs/runtime/primitives" ||
+      // Zone boundary, resolved here so every bundler enforces it the same
+      // way: shipped primitives, machine authoring, and primitive
+      // authorship are design-system-facing. App (host-zone) code imports
+      // the finished DS surface (`<prefix>/primitives`, components,
+      // tokens), never Spin's authoring entries directly — a direct
+      // import is a design-ownership error, caught at build with the
+      // remedy in the message, never silently bundled.
+      if (importer !== undefined && !importer.startsWith("\0")) {
+        const importerPath = importer.split("?")[0]!.replace(/\\/g, "/");
+        const isPrimitivesId =
+          id === "@spinjs/runtime/primitives" ||
           id.startsWith("@spinjs/runtime/primitives?") ||
           id === "@spinjs/primitives" ||
-          id.startsWith("@spinjs/primitives/")) &&
-        importer !== undefined &&
-        !importer.startsWith("\0")
-      ) {
-        const importerPath = importer.split("?")[0]!;
-        const rootAbs = resolve(root).replace(/\\/g, "/");
-        const inApp =
-          importerPath.startsWith(`${rootAbs}/`) && !importerPath.includes("/node_modules/");
-        const declaredDs = watchedDsRoot ?? cachedIntegration(root)?.integration.dsRoot;
-        const inDeclaredDs =
-          declaredDs !== undefined &&
-          (importerPath.startsWith(
-            `${(isAbsolute(declaredDs) ? declaredDs : resolve(rootAbs, declaredDs)).replace(/\\/g, "/")}/`,
-          ) ||
-            !importerPath.includes("/node_modules/"));
-        const inDs =
-          importerPath.startsWith(`${rootAbs}/${PROJECT_DIR}/`) ||
-          importerPath.startsWith(`${rootAbs}/lib/primitives/`);
-        const declaredPrimitiveDirs = [
-          cachedIntegration(root)?.integration.primitivesDir,
-          ...(cachedIntegration(root)?.integration.primitivesDirs ?? []),
-        ].filter((d): d is string => d !== undefined);
-        const inDeclaredPrimitives = declaredPrimitiveDirs.some((d) =>
-          importerPath.startsWith(
-            `${(isAbsolute(d) ? d : resolve(rootAbs, d)).replace(/\\/g, "/")}/`,
-          ),
-        );
-        if (inApp && !inDs && !inDeclaredDs && !inDeclaredPrimitives) {
+          id.startsWith("@spinjs/primitives/");
+        if (isPrimitivesId && zoneOf(importerPath, false) === "host") {
           throw new Error(
             `[spin] ${importerPath} imports Spin's primitives directly. Primitives are owned by your design system: import them from "${dsSpecifierPrefix()}/primitives" (your design system), or declare them in spin/primitives/ (co-located) or lib/primitives/ (app) instead.`,
           );
+        }
+        if (id === "@spinjs/runtime" && zoneOf(importerPath, true) === "host") {
+          const hit = authorshipImportIn(importerPath);
+          if (hit !== undefined) {
+            throw new Error(
+              `[spin] ${importerPath} imports ${hit} from "@spinjs/runtime". Primitive authorship is design-system work: define primitives in your design system (spin/primitives/ co-located, lib/primitives/ in-app, or your DS package) and import the finished primitives from "${dsSpecifierPrefix()}/primitives".`,
+            );
+          }
         }
       }
       const prefix = dsSpecifierPrefix();

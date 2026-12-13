@@ -272,6 +272,148 @@ test("brand tokens resolve added paths, persist editor types, and regenerate", a
   }
 });
 
+test("zone guard: host files cannot import shipped primitives directly", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-zone-"));
+  try {
+    await mkdir(join(root, "src"), { recursive: true });
+    await mkdir(join(root, "spin", "primitives"), { recursive: true });
+    await mkdir(join(root, "spin", "components"), { recursive: true });
+    await writeFile(join(root, "index.html"), "<!doctype html><main></main>");
+    const stage = spinStylesheetStage({ strictClasses: false }) as unknown as {
+      vite: { configResolved: (config: { root: string; command: string }) => void };
+      resolveId: (
+        id: string,
+        importer?: string,
+      ) => Promise<string | null> | string | null;
+    };
+    stage.vite.configResolved({ root, command: "serve" });
+    const hostFile = join(root, "src", "app.ts");
+    await assert.rejects(
+      async () => {
+        await stage.resolveId("@spinjs/runtime/primitives", hostFile);
+      },
+      /owned by your design system/,
+      "host import of shipped primitives fails with guidance",
+    );
+    const dsFile = join(root, "spin", "primitives", "index.ts");
+    assert.equal(
+      await stage.resolveId("@spinjs/runtime/primitives", dsFile),
+      null,
+      "DS-zone import of shipped primitives resolves normally",
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("zone guard: a declared DS root does not exempt host files", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-zone-dsroot-"));
+  try {
+    await mkdir(join(root, "src"), { recursive: true });
+    await mkdir(join(root, "ds"), { recursive: true });
+    await mkdir(join(root, "spin", "acme"), { recursive: true });
+    await writeFile(join(root, "index.html"), "<!doctype html><main></main>");
+    await writeFile(
+      join(root, "spin.ts"),
+      `export default {
+  themes: {
+    acme: {
+      $extends: "minimal",
+      brand: { signature: { $type: "color", $value: "#b02a1e" } },
+    },
+  },
+  brand: "acme",
+  dsRoot: ${JSON.stringify(join(root, "ds"))},
+};
+`,
+    );
+    const stage = spinStylesheetStage({ strictClasses: false }) as unknown as {
+      vite: { configResolved: (config: { root: string; command: string }) => void };
+      buildStart: () => Promise<void> | void;
+      resolveId: (
+        id: string,
+        importer?: string,
+      ) => Promise<string | null> | string | null;
+    };
+    stage.vite.configResolved({ root, command: "serve" });
+    await stage.buildStart();
+    await assert.rejects(
+      async () => {
+        await stage.resolveId("@spinjs/runtime/primitives", join(root, "src", "app.ts"));
+      },
+      /owned by your design system/,
+      "host files stay host files when a DS root is declared",
+    );
+    assert.equal(
+      await stage.resolveId("@spinjs/runtime/primitives", join(root, "ds", "index.ts")),
+      null,
+      "files inside the declared DS root are DS zone",
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("zone guard: primitive authorship from the runtime root is DS-only", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-zone-authorship-"));
+  try {
+    await mkdir(join(root, "src"), { recursive: true });
+    await mkdir(join(root, "spin", "primitives"), { recursive: true });
+    await writeFile(join(root, "index.html"), "<!doctype html><main></main>");
+    await writeFile(
+      join(root, "src", "callout.ts"),
+      'import { definePrimitive } from "@spinjs/runtime";\nexport const callout = definePrimitive("callout", {});\n',
+    );
+    await writeFile(
+      join(root, "src", "plain.ts"),
+      'import { ui } from "@spinjs/runtime";\nexport const paint = ui({ display: "block" });\n',
+    );
+    await writeFile(
+      join(root, "src", "snippets.ts"),
+      'export const sample = `import { definePrimitive } from "@spinjs/runtime";`;\n',
+    );
+    await writeFile(
+      join(root, "spin", "primitives", "callout.primitive.ts"),
+      'import { definePrimitive } from "@spinjs/runtime";\nexport const callout = definePrimitive("callout", {});\n',
+    );
+    const stage = spinStylesheetStage({ strictClasses: false }) as unknown as {
+      vite: { configResolved: (config: { root: string; command: string }) => void };
+      resolveId: (
+        id: string,
+        importer?: string,
+      ) => Promise<string | null> | string | null;
+    };
+    stage.vite.configResolved({ root, command: "serve" });
+    await assert.rejects(
+      async () => {
+        await stage.resolveId("@spinjs/runtime", join(root, "src", "callout.ts"));
+      },
+      /Primitive authorship is design-system work/,
+      "host authorship import fails with guidance",
+    );
+    assert.equal(
+      await stage.resolveId("@spinjs/runtime", join(root, "src", "plain.ts")),
+      null,
+      "host style-helper imports from the root resolve normally",
+    );
+    assert.equal(
+      await stage.resolveId("@spinjs/runtime", join(root, "src", "snippets.ts")),
+      null,
+      "imports quoted in template strings are not imports",
+    );
+    assert.equal(
+      await stage.resolveId(
+        "@spinjs/runtime",
+        join(root, "spin", "primitives", "callout.primitive.ts"),
+      ),
+      null,
+      "DS-zone authorship imports resolve normally",
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test("a declared specifierPrefix resolves the generated modules and types", async () => {
   const root = await mkdtemp(join(tmpdir(), "spin-ds-prefix-"));
   try {
