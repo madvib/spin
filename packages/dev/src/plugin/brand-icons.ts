@@ -60,6 +60,7 @@ export async function resolveBrandIcons(options: {
   starter: BrandIconMap;
   mappings: Readonly<Record<string, LibraryMapping>>;
   sizes: readonly string[];
+  specifierPrefix?: string;
 }): Promise<BrandIcons> {
   const maps = new Map<string, BrandIconMap>();
   for (const brand of options.brands) {
@@ -179,16 +180,21 @@ export async function resolveBrandIcons(options: {
     `}`,
     ``,
   ].join("\n");
-  const dts = [
-    `declare module "spin/icons" {`,
+  const prefix = options.specifierPrefix ?? "spin";
+  const moduleBody = [
     `  /** Semantic icon names the brand serves. */`,
     `  export type IconName = ${union || "never"};`,
     `  /** Glyph styles the mappings ship. */`,
     `  export type IconStyle = ${styleUnion || "never"};`,
     `  /** One icon, one atomic class. */`,
     `  export function icon(name: IconName, opts?: { style?: IconStyle; size?: string }): string;`,
-    `}`,
-    ``,
+  ];
+  const modules =
+    prefix === "spin"
+      ? ["spin/icons"]
+      : [`${prefix}/icons`, "spin/icons"];
+  const dts = [
+    ...modules.flatMap((id) => [`declare module "${id}" {`, ...moduleBody, `}`, ``]),
   ].join("\n");
   return { resolver, js, dts };
 }

@@ -7,7 +7,7 @@ import { isAbsolute, join, resolve } from "node:path";
 import { isDesignLanguage, mergeThemeDocuments } from "@spinjs/theme";
 import type { ThemeDocument } from "@spinjs/theme";
 import { MANIFEST_GEN_FILENAME } from "./facts.ts";
-import type { SpinIntegration } from "./integration.ts";
+import { isSpecifierPrefix, type SpinIntegration } from "./integration.ts";
 
 export type DesignSystemStrictness = "strict" | "balanced" | "lenient";
 
@@ -21,6 +21,7 @@ export interface DesignSystemManifest<
   readonly palettes?: Palettes;
   readonly spacings?: Spacings;
   readonly prefix?: string;
+  readonly specifierPrefix?: string;
   readonly icons?: { readonly collection?: string };
   readonly componentsDir?: string;
   readonly componentsDirs?: readonly string[];
@@ -42,6 +43,7 @@ export interface DesignSystemCallOptions<BrandName extends string = string> {
 export interface DesignSystemOptions {
   readonly extends?: DesignSystem;
   readonly prefix?: string;
+  readonly specifierPrefix?: string;
   readonly icons?: { readonly collection?: string };
   readonly componentsDir?: string;
   readonly componentsDirs?: readonly string[];
@@ -62,6 +64,7 @@ export interface DesignSystem<
   readonly kind: "spin-design-system";
   readonly root: string;
   readonly prefix?: string;
+  readonly specifierPrefix?: string;
   readonly brands: Brands;
   readonly palettes: Palettes;
   readonly spacings: Spacings;
@@ -76,6 +79,7 @@ interface StateLayer {
   readonly palettes?: Record<string, ThemeDocument>;
   readonly spacings?: Record<string, ThemeDocument>;
   readonly prefix?: string;
+  readonly specifierPrefix?: string;
   readonly icons?: { readonly collection?: string };
   readonly componentsDir?: string;
   readonly componentsDirs?: readonly string[];
@@ -92,6 +96,7 @@ interface MutableState {
   palettes: Record<string, ThemeDocument>;
   spacings: Record<string, ThemeDocument>;
   prefix: string | undefined;
+  specifierPrefix: string | undefined;
   icons: { collection?: string };
   componentsDirs: readonly string[];
   primitivesDirs: readonly string[];
@@ -160,6 +165,14 @@ function mergeLayer(state: MutableState, layer: StateLayer): void {
     layer.primitivesDir,
   );
   if (layer.prefix !== undefined) state.prefix = layer.prefix;
+  if (layer.specifierPrefix !== undefined) {
+    if (!isSpecifierPrefix(layer.specifierPrefix)) {
+      throw new Error(
+        `[spin] design system: "specifierPrefix" must be a package name ("@scope/name" or "name"), got ${JSON.stringify(layer.specifierPrefix)}`,
+      );
+    }
+    state.specifierPrefix = layer.specifierPrefix;
+  }
   if (layer.stylesFile !== undefined) state.stylesFile = layer.stylesFile;
   if (layer.utilities !== undefined) state.utilities = layer.utilities;
   if (layer.strictness !== undefined) state.strictness = layer.strictness;
@@ -236,6 +249,7 @@ export function createDesignSystem<
     palettes: {},
     spacings: {},
     prefix: undefined,
+    specifierPrefix: undefined,
     icons: {},
     componentsDirs: [],
     primitivesDirs: [],
@@ -297,6 +311,7 @@ export function createDesignSystem<
       include: call.include ?? state.include,
       stylesFile: state.stylesFile,
       prefix: state.prefix,
+      specifierPrefix: state.specifierPrefix,
       brand,
       palettes: Object.keys(state.palettes).length > 0 ? state.palettes : undefined,
       spacings: Object.keys(state.spacings).length > 0 ? state.spacings : undefined,
@@ -308,6 +323,7 @@ export function createDesignSystem<
     kind: "spin-design-system" as const,
     root,
     prefix: state.prefix,
+    specifierPrefix: state.specifierPrefix,
     brands: state.brands as Brands,
     palettes: state.palettes as Palettes,
     spacings: state.spacings as Spacings,
@@ -371,7 +387,26 @@ function variableName(parts: readonly string[]): string {
   return /^[A-Za-z_$]/.test(raw) ? raw : `_${raw}`;
 }
 
-export async function generateDesignSystemManifest(spinDir: string): Promise<string> {
+export async function generateDesignSystemManifest(
+  spinDir: string,
+  specifierPrefix?: string,
+): Promise<string> {
+  if (specifierPrefix !== undefined && !isSpecifierPrefix(specifierPrefix)) {
+    throw new Error(
+      `[spin] design system: "specifierPrefix" must be a package name ("@scope/name" or "name"), got ${JSON.stringify(specifierPrefix)}`,
+    );
+  }
+  // Regeneration without an explicit prefix keeps the one already declared:
+  // brand edits rewrite this file and must not silently drop package mode.
+  if (specifierPrefix === undefined) {
+    try {
+      const previous = await readFile(join(spinDir, MANIFEST_GEN_FILENAME), "utf8");
+      const held = /specifierPrefix:\s*"([^"]+)"/.exec(previous)?.[1];
+      if (held !== undefined && isSpecifierPrefix(held)) specifierPrefix = held;
+    } catch {
+      // No previous manifest: stay co-located.
+    }
+  }
   const brandDirs = (await readdir(spinDir, { withFileTypes: true }))
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
@@ -436,6 +471,9 @@ export async function generateDesignSystemManifest(spinDir: string): Promise<str
   if (collection !== undefined) {
     lines.push(`  icons: { collection: ${JSON.stringify(collection)} } as const,`);
   }
+  if (specifierPrefix !== undefined) {
+    lines.push(`  specifierPrefix: ${JSON.stringify(specifierPrefix)},`);
+  }
   if (hasStyles) lines.push(`  stylesFile: "./styles.css",`);
   if (hasComponents) lines.push(`  componentsDirs: ["./components"] as const,`);
   if (hasPrimitives) lines.push(`  primitivesDirs: ["./primitives"] as const,`);
@@ -443,8 +481,11 @@ export async function generateDesignSystemManifest(spinDir: string): Promise<str
   return `${lines.join("\n")}\n`;
 }
 
-export async function writeDesignSystemManifest(spinDir: string): Promise<string> {
-  const text = await generateDesignSystemManifest(spinDir);
+export async function writeDesignSystemManifest(
+  spinDir: string,
+  specifierPrefix?: string,
+): Promise<string> {
+  const text = await generateDesignSystemManifest(spinDir, specifierPrefix);
   const target = join(spinDir, MANIFEST_GEN_FILENAME);
   let previous: string | undefined;
   try {

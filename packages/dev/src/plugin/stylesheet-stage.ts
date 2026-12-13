@@ -104,10 +104,10 @@ const PREVIEW_HTML = `<!doctype html>
 `;
 
 /** The stage entry: real project modules in, posted specimens rendered. */
-function previewEntrySource(withComponents: boolean): string {
+function previewEntrySource(withComponents: boolean, specifierPrefix: string): string {
   return [
-    ...(withComponents ? [`import "spin/components";`] : []),
-    `import "spin/styles.css";`,
+    ...(withComponents ? [`import "${specifierPrefix}/components";`] : []),
+    `import "${specifierPrefix}/styles.css";`,
     `const stage = document.getElementById("stage");`,
     `const root = document.documentElement;`,
     `const params = new URLSearchParams(location.search);`,
@@ -168,6 +168,21 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
   // rescans what changed and reuses the rest.
   const recipesCache = createProjectCache();
   let watchedDsRoot: string | undefined;
+
+  /**
+   * The import prefix of this project's generated DS modules: explicit
+   * plugin option, then the integration's declaration, else the co-located
+   * `spin` spelling. The `spin/*` spellings stay aliases either way.
+   */
+  const dsSpecifierPrefix = (): string =>
+    options.specifierPrefix ??
+    (options.config !== null &&
+    options.config !== undefined &&
+    typeof options.config === "object"
+      ? options.config.specifierPrefix
+      : undefined) ??
+    cachedIntegration(root)?.integration.specifierPrefix ??
+    "spin";
 
   // The dev server exists only while vite serves; both overlay writes and
   // disk changes funnel through it to refresh the generated module.
@@ -279,7 +294,12 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     }
     const generated = generateTokens(tree);
     const head = generated.split("export const tokens")[0] ?? generated;
-    const dts = `declare module "spin/tokens" {\n${head}export const tokens: Tokens;\n}\n`;
+    const prefix = dsSpecifierPrefix();
+    const tokenModules =
+      prefix === "spin" ? ["spin/tokens"] : [`${prefix}/tokens`, "spin/tokens"];
+    const dts = tokenModules
+      .map((id) => `declare module "${id}" {\n${head}export const tokens: Tokens;\n}\n`)
+      .join("");
     cachedBrandTokens = { js: stripTokenTypes(generated), dts };
     await writeBrandFile(root, "tokens.d.ts", dts);
     const starter = starterDoc as BrandIconMap;
@@ -293,6 +313,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       starter,
       mappings,
       sizes,
+      specifierPrefix: prefix,
     });
     cachedBrandIcons = icons;
     await writeBrandFile(root, "icons.d.ts", icons.dts);
@@ -660,15 +681,21 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
         );
         if (inApp && !inDs && !inDeclaredDs && !inDeclaredPrimitives) {
           throw new Error(
-            `[spin] ${importerPath} imports Spin's primitives directly. Primitives are owned by your design system: import them from "spin/primitives" (your design system), or declare them in spin/primitives/ (co-located) or lib/primitives/ (app) instead.`,
+            `[spin] ${importerPath} imports Spin's primitives directly. Primitives are owned by your design system: import them from "${dsSpecifierPrefix()}/primitives" (your design system), or declare them in spin/primitives/ (co-located) or lib/primitives/ (app) instead.`,
           );
         }
       }
-      if (id === "spin/tokens") return VIRTUAL_TOKENS;
-      if (id === "spin/icons") return VIRTUAL_ICONS;
-      if (id === "spin/primitives") return VIRTUAL_PRIMITIVES;
+      const prefix = dsSpecifierPrefix();
+      if (id === `${prefix}/tokens` || id === "spin/tokens") return VIRTUAL_TOKENS;
+      if (id === `${prefix}/icons` || id === "spin/icons") return VIRTUAL_ICONS;
+      if (id === `${prefix}/primitives` || id === "spin/primitives") return VIRTUAL_PRIMITIVES;
       if (id === "/__spin/preview-entry.ts") return VIRTUAL_PREVIEW;
-      if (id === "uno.css" || id === "spin/styles.css" || id === "spin.css") {
+      if (
+        id === "uno.css" ||
+        id === "spin.css" ||
+        id === "spin/styles.css" ||
+        id === `${prefix}/styles.css`
+      ) {
         return VIRTUAL_ID;
       }
       // A stale client may still ask for the bare URL: claim both shapes.
@@ -698,7 +725,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
         return primitivesVirtualModule();
       }
       if (id === VIRTUAL_PREVIEW || cleanId === "/__spin_preview_entry.ts") {
-        return previewEntrySource(options.componentsStage === true);
+        return previewEntrySource(options.componentsStage === true, dsSpecifierPrefix());
       }
       if (id === VIRTUAL_ICONS || cleanId === "/__spin_icons.ts") {
         if (cachedBrandIcons === undefined) await refreshBrandTokens();
@@ -746,7 +773,11 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
         return {
           resolve: { alias: [stage, ...aliases] },
           optimizeDeps: {
-            exclude: ["spin/components", "@spinjs/runtime/examples"],
+            exclude: [
+              "spin/components",
+              ...(dsSpecifierPrefix() === "spin" ? [] : [`${dsSpecifierPrefix()}/components`]),
+              "@spinjs/runtime/examples",
+            ],
             entries: ["index.html", "src/**/*.{ts,tsx}"],
           },
           server: {

@@ -197,6 +197,61 @@ test("generated manifest round-trips through createDesignSystem", async () => {
   }
 });
 
+test("specifierPrefix flows from manifest and options into the integration", () => {
+  const ds = createDesignSystem({
+    root: "/project/spin",
+    brands: { acme: MINIMAL },
+    specifierPrefix: "@acme/ds",
+  });
+  equal(ds.specifierPrefix, "@acme/ds");
+  equal(ds().specifierPrefix, "@acme/ds");
+
+  const overridden = createDesignSystem(
+    { root: "/project/spin", brands: { acme: MINIMAL }, specifierPrefix: "@acme/ds" },
+    { specifierPrefix: "@other/ui" },
+  );
+  equal(overridden().specifierPrefix, "@other/ui");
+
+  const bare = createDesignSystem({ root: "/project/spin", brands: { acme: MINIMAL } });
+  equal(bare().specifierPrefix, undefined);
+});
+
+test("an invalid specifierPrefix throws", () => {
+  throws(
+    () =>
+      createDesignSystem({
+        root: "/project/spin",
+        brands: { acme: MINIMAL },
+        specifierPrefix: "@acme",
+      }),
+    /specifierPrefix/,
+  );
+  throws(
+    () =>
+      createDesignSystem({
+        root: "/project/spin",
+        brands: { acme: MINIMAL },
+        specifierPrefix: "not a package name",
+      }),
+    /specifierPrefix/,
+  );
+});
+
+test("generated manifest carries a requested specifierPrefix", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-ds-manifest-prefix-"));
+  try {
+    const spinDir = join(root, "spin");
+    await mkdir(join(spinDir, "acme"), { recursive: true });
+    await writeFile(join(spinDir, "acme", "tokens.json"), "{}");
+    const text = await generateDesignSystemManifest(spinDir, "@acme/ds");
+    ok(text.includes('specifierPrefix: "@acme/ds"'), "manifest names the prefix");
+    const plain = await generateDesignSystemManifest(spinDir);
+    ok(!plain.includes("specifierPrefix"), "no prefix line by default");
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test("built-in Spin design system selects shipped languages", () => {
   equal(spin.kind, "spin-design-system");
   equal(spin.root, "");

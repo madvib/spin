@@ -865,6 +865,7 @@ function markupExpressions(source: string): string[] {
 function synthSpecimen(
   input: { readonly source?: string; readonly html?: string },
   defFiles: readonly ProjectPrimitiveFile[],
+  specifierPrefix: string = "spin",
 ): string {
   const exportByName = new Map<string, string>();
   for (const [name, source] of Object.entries(SHIPPED_SOURCES)) {
@@ -919,12 +920,14 @@ function synthSpecimen(
   const helpers = [...called].filter((n) => n === "ui" || n === "cx" || n === "icon");
   const imports = [
     primitives.length > 0
-      ? `import { ${[...new Set(primitives)].sort().join(", ")} } from "spin/primitives";`
+      ? `import { ${[...new Set(primitives)].sort().join(", ")} } from "${specifierPrefix}/primitives";`
       : "",
     helpers.length > 0
       ? `import { ${helpers.sort().join(", ")} } from "@spinjs/runtime";`
       : "",
-    /\btokens\./.test(exprs.join("\n")) ? `import { tokens } from "spin/tokens";` : "",
+    /\btokens\./.test(exprs.join("\n"))
+      ? `import { tokens } from "${specifierPrefix}/tokens";`
+      : "",
   ].filter(Boolean);
   return [...imports, ...exprs.map((e) => `(${e});`)].join("\n") + "\n";
 }
@@ -935,7 +938,11 @@ const specimen = os.components.specimen.handler(async ({ input }) => {
     const themesDir = (await readConfiguration(root)).themesDir;
     const loaded = await loadSpinIntegration(root);
     const defFiles = await readProjectPrimitiveFiles(root, themesDir);
-    const synth = synthSpecimen(input, defFiles);
+    const synth = synthSpecimen(
+      input,
+      defFiles,
+      loaded.integration.specifierPrefix ?? "spin",
+    );
     if (synth.trim() === "") {
       return {
         css: "",

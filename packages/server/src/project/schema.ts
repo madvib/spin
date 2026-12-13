@@ -244,6 +244,12 @@ export const InitProjectOptionsSchema = v.object({
   componentsDir: v.optional(v.string()),
   /** The custom-element prefix. Defaults to the sanitized package name. */
   prefix: v.optional(v.string()),
+  /**
+   * Import prefix of the generated design-system modules. Absent keeps the
+   * co-located `spin/*` specifiers; a package-mode DS declares its package
+   * name (e.g. `"@acme/ds"`).
+   */
+  specifierPrefix: v.optional(v.string()),
   /** Vendor the theme into the project rather than extending it. */
   vendor: v.optional(v.boolean()),
   /** The linter to scaffold a config for. Defaults to detected, else `"none"`. */

@@ -50,6 +50,12 @@ export interface SpinComponentsOptions {
   readonly fallbackPrefix?: string;
   /** Physical paths keep webpack-like resolvers from virtualizing component ids. */
   readonly physicalComponents?: boolean;
+  /**
+   * Import prefix of the generated DS modules. The `<prefix>/components`
+   * spelling resolves to the same registration module as `spin/components`;
+   * absent, the integration's declaration, else `"spin"`.
+   */
+  readonly specifierPrefix?: string;
 }
 
 export { SPIN_COMPONENTS_ID, tagForProjectFile };
@@ -228,6 +234,15 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
       if (id === SPIN_COMPONENTS_ID || id === `\0${SPIN_COMPONENTS_ID}`) {
         return `\0${SPIN_COMPONENTS_ID}`;
       }
+      if (options.specifierPrefix !== undefined && id === `${options.specifierPrefix}/components`) {
+        return `\0${SPIN_COMPONENTS_ID}`;
+      }
+      if (options.specifierPrefix === undefined && id.endsWith("/components")) {
+        const prefix = (await integrationOf())?.specifierPrefix;
+        if (prefix !== undefined && prefix !== "spin" && id === `${prefix}/components`) {
+          return `\0${SPIN_COMPONENTS_ID}`;
+        }
+      }
       if (id.startsWith("@spinjs/runtime/") && id.endsWith(".spin")) {
         if (import.meta.url.startsWith("file:")) {
           const path = await import("node:path");
@@ -274,7 +289,12 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
       return undefined;
     },
     loadInclude(id) {
-      return id.endsWith("?spin-component") || id === `\0${SPIN_COMPONENTS_ID}`;
+      return (
+        id.endsWith("?spin-component") ||
+        id === `\0${SPIN_COMPONENTS_ID}` ||
+        (options.specifierPrefix !== undefined &&
+          id === `${options.specifierPrefix}/components`)
+      );
     },
     async load(id) {
       if (id === `\0${SPIN_COMPONENTS_ID}`) {

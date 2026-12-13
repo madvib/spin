@@ -71,6 +71,7 @@ export {
   cachedIntegration,
   clearIntegrationCache,
   findIntegrationFile,
+  isSpecifierPrefix,
   loadSpinIntegration,
   validateSpinIntegration,
 } from "./integration.ts";

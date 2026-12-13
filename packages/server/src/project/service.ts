@@ -574,7 +574,7 @@ export async function initProject(options: InitProjectOptions): Promise<WriteRes
       themesDir,
     );
     if (seeded.error !== null) return seeded;
-    await writeDesignSystemManifest(spinDir);
+    await writeDesignSystemManifest(spinDir, options.specifierPrefix);
     const indexFile = join(spinDir, "index.ts");
     if (!(await exists(indexFile))) {
       const prefixArg = prefix === undefined ? "" : `, { prefix: ${JSON.stringify(prefix)} }`;

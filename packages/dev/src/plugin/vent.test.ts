@@ -37,6 +37,20 @@ test("vent serves spin/tokens and spin/primitives virtuals", async () => {
   assert.match(primJs, /\bbutton\b/, "button is shipped");
 });
 
+test("vent resolves the design-system specifier prefix", async () => {
+  const vent = spinVent({ files: {}, themes, specifierPrefix: "@acme/ds" });
+  const tokensId = await vent.resolveId("@acme/ds/tokens");
+  assert.ok(tokensId !== null && tokensId !== undefined, "@acme/ds/tokens resolves");
+  const tokensJs = String(await vent.load(tokensId as string));
+  assert.match(tokensJs, /export const tokens/, "prefixed tokens module emits");
+  const primId = await vent.resolveId("@acme/ds/primitives");
+  assert.ok(primId !== null && primId !== undefined, "@acme/ds/primitives resolves");
+  const cssId = await vent.resolveId("@acme/ds/styles.css");
+  assert.ok(cssId !== null && cssId !== undefined, "@acme/ds/styles.css resolves");
+  const legacyId = await vent.resolveId("spin/tokens");
+  assert.ok(legacyId === tokensId, "the spin/ spelling stays an alias");
+});
+
 test("vent recipes diagnostics throw", async () => {
   const vent = spinVent({
     files: {

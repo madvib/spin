@@ -49,6 +49,12 @@ export interface SpinVentOptions {
   /** Fail the build on classes the theme cannot produce. */
   readonly strictClasses?: boolean;
   /**
+   * Import prefix of the generated design-system modules. Absent, the
+   * co-located `spin/*` spellings; the `spin/*` spellings stay aliases
+   * when a package prefix is declared.
+   */
+  readonly specifierPrefix?: string;
+  /**
    * The oxc parser for usage proofing: pass the wasm build's `parseSync`
    * in browser realms. Absent: whatever parser the host already installed
    * (Node entries install the native build).
@@ -124,7 +130,9 @@ export function spinVent(options: SpinVentOptions): SpinVentPlugin {
   function tokensModule(): string {
     const docs = Object.values(options.themes);
     if (docs.length === 0) {
-      throw new Error("spinVent: themes is empty — spin/tokens needs at least one theme document");
+      throw new Error(
+        `spinVent: themes is empty — ${options.specifierPrefix ?? "spin"}/tokens needs at least one theme document`,
+      );
     }
     const merged = docs.reduce<ThemeDocument>(
       (acc, doc) => mergeThemeDocuments(acc, doc),
@@ -143,11 +151,17 @@ export function spinVent(options: SpinVentOptions): SpinVentPlugin {
   return {
     name: "spin-vent",
     resolveId(id: string, importer?: string) {
-      if (id === "uno.css" || id === "spin/styles.css" || id === "spin.css") {
+      const prefix = options.specifierPrefix ?? "spin";
+      if (
+        id === "uno.css" ||
+        id === "spin.css" ||
+        id === "spin/styles.css" ||
+        id === `${prefix}/styles.css`
+      ) {
         return VIRTUAL_ID;
       }
-      if (id === "spin/tokens") return VIRTUAL_TOKENS;
-      if (id === "spin/primitives") return VIRTUAL_PRIMITIVES;
+      if (id === `${prefix}/tokens` || id === "spin/tokens") return VIRTUAL_TOKENS;
+      if (id === `${prefix}/primitives` || id === "spin/primitives") return VIRTUAL_PRIMITIVES;
       const cleanId = id.split("?")[0] ?? id;
       if (cleanId.endsWith("/styles.css") || cleanId === "styles.css") {
         // Rooted at `/` so resolution never consults a working directory.

@@ -37,6 +37,7 @@ export const spin = createUnplugin<SpinPluginOptions | undefined, true>(
       stages.push(
         spinComponentsStage({
           prefix: options.prefix,
+          specifierPrefix: options.specifierPrefix,
           physicalComponents: meta.framework === "webpack" || meta.framework === "rspack",
         }),
       );

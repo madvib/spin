@@ -41,6 +41,8 @@ export interface InitCommand {
   /** The bundler the generated build config wires. Defaults to `"vite"`. */
   readonly bundler?: string;
   readonly prefix?: string;
+  /** Package-mode DS: import prefix of the generated modules (e.g. `@acme/ds`). */
+  readonly specifierPrefix?: string;
   /** Vendor the full design language text instead of a sparse `$extends` document. */
   readonly vendor?: boolean;
   /** The linter the generated config wires. Defaults to detected, else `"oxlint"` when prompting. */
@@ -198,6 +200,7 @@ Options for init:
   --language <language>  minimal | editorial | material | neobrutalist | neumorphic | glassmorphic | cyberpunk (default: minimal)
   --bundler <bundler>    vite | rspack | webpack | rollup | rolldown | esbuild | bun (default: detected)
   --prefix <prefix>      custom-element prefix for project components
+  --specifier-prefix <pkg>  package-mode DS import prefix (e.g. @acme/ds)
   --vendor               vendor the full design language text instead of a sparse document
   --linter <linter>      oxlint | eslint | none (default: detected, else oxlint)
   --primitives <set>     all | none | comma-separated names (default: all)
@@ -292,6 +295,7 @@ function parseInit(argv: readonly string[]): Command {
   let language: string | undefined;
   let bundler: string | undefined;
   let prefix: string | undefined;
+  let specifierPrefix: string | undefined;
   let vendor: boolean | undefined;
   let linter: "oxlint" | "eslint" | "none" | undefined;
   let skill: boolean | undefined;
@@ -320,6 +324,9 @@ function parseInit(argv: readonly string[]): Command {
         break;
       case "prefix":
         prefix = argument.value as string;
+        break;
+      case "specifier-prefix":
+        specifierPrefix = argument.value as string;
         break;
       case "vendor":
         vendor = true;
@@ -373,6 +380,7 @@ function parseInit(argv: readonly string[]): Command {
     language: language ?? "minimal",
     ...(bundler === undefined ? {} : { bundler }),
     ...(prefix === undefined ? {} : { prefix }),
+    ...(specifierPrefix === undefined ? {} : { specifierPrefix }),
     ...(vendor === undefined ? {} : { vendor }),
     ...(linter === undefined ? {} : { linter }),
     ...(skill === undefined ? {} : { skill }),
@@ -999,6 +1007,9 @@ async function runInit(
       language,
       ...(bundler === undefined ? {} : { bundler: bundler as "vite" }),
       ...(command.prefix === undefined ? {} : { prefix: command.prefix }),
+      ...(command.specifierPrefix === undefined
+        ? {}
+        : { specifierPrefix: command.specifierPrefix }),
       ...(command.vendor === undefined ? {} : { vendor: command.vendor }),
       ...(linter === undefined ? {} : { linter }),
       ...(skill === undefined ? {} : { skill }),

@@ -91,6 +91,11 @@ export interface SpinPluginOptions {
    * else `"app"`.
    */
   readonly prefix?: string;
+  /**
+   * Import prefix of the generated design-system modules. Explicit wins
+   * over the integration's `specifierPrefix`; absent, `"spin"`.
+   */
+  readonly specifierPrefix?: string;
 }
 
 /**

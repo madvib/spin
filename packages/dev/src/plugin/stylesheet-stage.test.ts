@@ -271,3 +271,58 @@ test("brand tokens resolve added paths, persist editor types, and regenerate", a
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test("a declared specifierPrefix resolves the generated modules and types", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-ds-prefix-"));
+  try {
+    await mkdir(join(root, "src"), { recursive: true });
+    await mkdir(join(root, "spin", "acme"), { recursive: true });
+    await writeFile(join(root, "index.html"), "<!doctype html><main></main>");
+    await writeFile(
+      join(root, "spin", "acme", "tokens.json"),
+      JSON.stringify({
+        $extends: "minimal",
+        brand: {
+          signature: { $type: "color", $value: "#b02a1e" },
+        },
+      }),
+    );
+    await writeFile(
+      join(root, "spin.ts"),
+      `export default {
+  themes: {
+    acme: {
+      $extends: "minimal",
+      brand: { signature: { $type: "color", $value: "#b02a1e" } },
+    },
+  },
+  brand: "acme",
+  specifierPrefix: "@acme/ds",
+};
+`,
+    );
+    const stage = spinStylesheetStage({ strictClasses: false }) as unknown as {
+      vite: { configResolved: (config: { root: string; command: string }) => void };
+      buildStart: () => Promise<void> | void;
+      resolveId: (id: string) => Promise<string | null> | string | null;
+      load: (id: string) => Promise<string | null> | string | null;
+    };
+    stage.vite.configResolved({ root, command: "serve" });
+    await stage.buildStart();
+    const prefixed = await stage.resolveId("@acme/ds/tokens");
+    assert.equal(prefixed, "\0/__spin_tokens.ts", "the prefixed spelling resolves");
+    const legacy = await stage.resolveId("spin/tokens");
+    assert.equal(legacy, "\0/__spin_tokens.ts", "the spin/ spelling stays an alias");
+    assert.equal(await stage.resolveId("@acme/ds/icons"), "\0/__spin_icons.ts");
+    assert.equal(await stage.resolveId("@acme/ds/primitives"), "\0/__spin_primitives.ts");
+    assert.ok(String(await stage.resolveId("@acme/ds/styles.css")).includes("__uno.css"));
+    const js = await stage.load(prefixed!);
+    assert.ok(String(js).includes("signature"), "prefixed module carries the token");
+    const { readFile } = await import("node:fs/promises");
+    const dts = await readFile(join(root, "spin", "tokens.d.ts"), "utf8");
+    assert.ok(dts.includes('declare module "@acme/ds/tokens"'), "editors get the prefixed module");
+    assert.ok(dts.includes('declare module "spin/tokens"'), "editors keep the legacy module");
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

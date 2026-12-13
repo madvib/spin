@@ -25,12 +25,26 @@ import {
   STYLES_FILENAME,
 } from "./facts.ts";
 
+/** A bare or scoped package name: the only shape an import prefix may take. */
+const SPECIFIER_PREFIX_RE = /^(@[A-Za-z0-9][\w.-]*\/)?[A-Za-z0-9][\w.-]*$/;
+
+export function isSpecifierPrefix(value: string): boolean {
+  return SPECIFIER_PREFIX_RE.test(value) && !value.endsWith(".") && !value.includes("..");
+}
+
 export interface SpinIntegration {
   readonly themes: Record<string, ThemeDocument>;
   readonly palettes?: Record<string, ThemeDocument>;
   readonly spacings?: Record<string, ThemeDocument>;
   readonly brand?: string;
   readonly prefix?: string;
+  /**
+   * Import prefix of the generated design-system modules (`tokens`,
+   * `icons`, `primitives`, `styles.css`, `components`). Defaults to
+   * `"spin"` for co-located design systems; a DS shipped as a package
+   * declares its package name here (e.g. `"@acme/ds"`).
+   */
+  readonly specifierPrefix?: string;
   readonly dsRoot?: string;
   readonly componentsDir?: string;
   readonly componentsDirs?: readonly string[];
@@ -107,6 +121,14 @@ export function validateSpinIntegration(value: unknown, label: string): SpinInte
   if (prefix !== undefined && typeof prefix !== "string") {
     throw new Error(`[spin] ${label}: "prefix" must be a string`);
   }
+  const specifierPrefix = value["specifierPrefix"];
+  if (specifierPrefix !== undefined) {
+    if (typeof specifierPrefix !== "string" || !isSpecifierPrefix(specifierPrefix)) {
+      throw new Error(
+        `[spin] ${label}: "specifierPrefix" must be a package name ("@scope/name" or "name"), got ${JSON.stringify(specifierPrefix)}`,
+      );
+    }
+  }
   const dsRoot = value["dsRoot"];
   if (dsRoot !== undefined && typeof dsRoot !== "string") {
     throw new Error(`[spin] ${label}: "dsRoot" must be a string`);
@@ -166,6 +188,7 @@ export function validateSpinIntegration(value: unknown, label: string): SpinInte
     ...(spacings === undefined ? {} : { spacings }),
     ...(brand === undefined ? {} : { brand }),
     ...(prefix === undefined ? {} : { prefix }),
+    ...(specifierPrefix === undefined ? {} : { specifierPrefix }),
     ...(dsRoot === undefined ? {} : { dsRoot }),
     ...(componentsDir === undefined ? {} : { componentsDir }),
     ...(componentsDirs === undefined ? {} : { componentsDirs }),
