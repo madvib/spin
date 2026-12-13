@@ -15,7 +15,6 @@ const KEYWORDS = new Set([
   "void",
   "new",
   "in",
-  "of",
   "instanceof",
   "return",
   "const",
@@ -30,8 +29,11 @@ const KEYWORDS = new Set([
   "case",
   "break",
   "continue",
+  "debugger",
+  "with",
+  "enum",
+  "static",
   "function",
-  "arrow",
   "async",
   "await",
   "try",
@@ -74,7 +76,38 @@ const GLOBALS = new Set([
   "encodeURIComponent",
   "Infinity",
   "NaN",
+  "globalThis",
+  "Promise",
+  "Reflect",
+  "Proxy",
+  "Error",
+  "EvalError",
+  "RangeError",
+  "ReferenceError",
+  "SyntaxError",
+  "TypeError",
+  "URIError",
+  "AggregateError",
+  "ArrayBuffer",
+  "SharedArrayBuffer",
+  "DataView",
+  "Int8Array",
+  "Uint8Array",
+  "Uint8ClampedArray",
+  "Int16Array",
+  "Uint16Array",
+  "Int32Array",
+  "Uint32Array",
+  "Float32Array",
+  "Float64Array",
+  "BigInt64Array",
+  "BigUint64Array",
+  "WeakRef",
+  "FinalizationRegistry",
 ]);
+
+const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const IDENT_RE = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 
 /** Map expression code without rewriting literals or comments. */
 function mapCode(expr: string, fn: (code: string) => string): string {
@@ -243,6 +276,7 @@ function freeNames(expr: string, bound: Set<string>, script: ReadonlySet<string>
 }
 
 function handlerParams(handler: string): string[] {
+  if (!handler) return [];
   const arrow = handler.match(
     /^\s*(?:\(([^()]*)\)|([A-Za-z_$][\w$]*))\s*=>/,
   );
@@ -257,7 +291,8 @@ function handlerParams(handler: string): string[] {
 
 /** Rename one identifier outside literals, keeping object keys intact. */
 function renameIdent(expr: string, from: string, to: string): string {
-  const re = new RegExp(`(?<![A-Za-z0-9_$.])${from}(?![A-Za-z0-9_$])`, "g");
+  if (!expr || !IDENT_RE.test(from ?? "")) return expr ?? "";
+  const re = new RegExp(`(?<![A-Za-z0-9_$.])${escapeRe(from)}(?![A-Za-z0-9_$])`, "g");
   return mapCode(expr, (code) =>
     code.replace(re, (match, offset: number, str: string) => {
       const behind = str.slice(0, offset);
@@ -269,16 +304,14 @@ function renameIdent(expr: string, from: string, to: string): string {
 }
 
 function scopeExpr(expr: string, bound: Set<string>, script: ReadonlySet<string>): string {
-  // Rewrite free identifiers to values reads. Member bases stay bare
-  // when bound (row.item) and become values reads otherwise. Quoted
-  // words never rewrite — only code spans do.
+  if (!expr) return expr ?? "";
   const names = freeNames(expr, bound, script);
   if (names.length === 0) return expr;
   const sorted = names.sort((a, b) => b.length - a.length);
   return mapCode(expr, (code) => {
     let rewritten = code;
     for (const name of sorted) {
-      const re = new RegExp(`(?<![A-Za-z0-9_$.])${name}(?![A-Za-z0-9_$])`, "g");
+      const re = new RegExp(`(?<![A-Za-z0-9_$.])${escapeRe(name)}(?![A-Za-z0-9_$])`, "g");
       rewritten = rewritten.replace(re, (match, offset: number, str: string) => {
         const behind = str.slice(0, offset);
         const ahead = str.slice(offset + match.length);
@@ -307,11 +340,12 @@ export function emit(ir: ComponentIr, scriptBindings: readonly string[] = []): E
     bound: Set<string> = new Set(),
   ): string[] => {
     const out: string[] = [];
-    for (const node of nodes) {
+    for (const node of nodes ?? []) {
+      if (!node) continue;
       if (node.kind === "text") {
-        const hasExpr = node.parts.some((part) => part.kind === "expr");
+        const hasExpr = (node.parts ?? []).some((part) => part?.kind === "expr");
         if (!hasExpr) {
-          const text = node.parts.map((part) =>
+          const text = (node.parts ?? []).map((part) =>
             part.kind === "static" ? part.value : ""
           ).join("");
           if (text.length === 0) continue;
@@ -356,10 +390,7 @@ export function emit(ir: ComponentIr, scriptBindings: readonly string[] = []): E
         );
         out.push(`${pad(depth + 2)}key: ${key},`);
         out.push(`${pad(depth + 2)}render: (item, i) => {`);
-        // Rebindable: resync swaps the cell's item on every move, and the
-        // update below repoints the binding before re-running the row's
-        // effects — otherwise a row closes over its render-time item and
-        // field updates (a toast retitle, a step rename) never display.
+        // Rebindable: `update` repoints the binding before re-running row effects.
         out.push(`${pad(depth + 3)}let ${node.binding} = item;`);
         out.push(`${pad(depth + 3)}const rowParts = [];`);
         out.push(
@@ -367,7 +398,7 @@ export function emit(ir: ComponentIr, scriptBindings: readonly string[] = []): E
         );
         for (
           const line of emitNodes(
-            node.body,
+            node.body ?? [],
             depth + 3,
             "frag",
             "rowParts",
@@ -384,15 +415,9 @@ export function emit(ir: ComponentIr, scriptBindings: readonly string[] = []): E
         continue;
       }
       if (node.tag === "slot") {
-        // A transclusion point. `name` selects the assigned group from the
-        // pre-projected `values["@@slots"]` map; the element's own children
-        // are fallback content when nothing was assigned. Assigned nodes are
-        // moved (never cloned) by placeSlot, which also owns re-placement on
-        // update — hence pushed, unlike bindAttr/on. A dynamic name (a row
-        // id inside a `for`) evaluates per render; a missing name assigns
-        // the default group.
-        const nameAttr = node.attrs.find((a) => a.name === "name");
-        const nameExpr = nameAttr === undefined
+        // placeSlot moves (never clones) the named assigned group; own children are fallback.
+        const nameAttr = (node.attrs ?? []).find((a) => a.name === "name");
+        const nameExpr = nameAttr?.value === undefined
           ? `""`
           : nameAttr.value.kind === "static"
           ? JSON.stringify(nameAttr.value.value)
@@ -431,10 +456,7 @@ export function emit(ir: ComponentIr, scriptBindings: readonly string[] = []): E
         continue;
       }
       const el = `e${seq++}`;
-      // `show={expr}` renders through bindIf: the element (and its subtree)
-      // mounts only while the expression holds, and unmounts otherwise.
-      // The test indexes two branches ([shown] vs empty), so a truthy read
-      // shows and anything else hides — no new syntax beyond the attribute.
+      // `show={expr}` mounts through bindIf only while the expression holds.
       const showTest = node.kind === "element" && node.show !== undefined
         ? `() => ((${scope(node.show, bound)}) ? 0 : 1)`
         : undefined;
@@ -460,9 +482,7 @@ export function emit(ir: ComponentIr, scriptBindings: readonly string[] = []): E
       }
       const iDepth = showTest !== undefined ? depth + 2 : depth;
       const iParts = bid !== undefined ? `${bid}p` : parts;
-      // SVG subtrees need their namespace: `createElement("circle")` makes
-      // a dead HTMLUnknownElement. The namespace inherits down — an `svg`
-      // ancestor switches its whole subtree.
+      // The SVG namespace inherits down from an `svg` ancestor (`@@svg` in bound).
       const inSvg = node.tag === "svg" || (bound as Set<string>).has("@@svg");
       if (node.tag === "host") {
         out.push(`${pad(iDepth)}{ const ${el} = _host;`);
@@ -481,30 +501,31 @@ export function emit(ir: ComponentIr, scriptBindings: readonly string[] = []): E
           });`,
         );
       }
-      for (const attr of node.attrs) {
-        if (attr.value.kind === "static") {
+      for (const attr of node.attrs ?? []) {
+        const av = attr?.value ?? { kind: "static" as const, value: "" };
+        if (av.kind === "static") {
           out.push(
             `${pad(iDepth + 1)}${el}.setAttribute(${
               JSON.stringify(attr.name)
-            }, ${JSON.stringify(attr.value.value)});`,
+            }, ${JSON.stringify(av.value)});`,
           );
         } else {
           bindings++;
           // A class attribute takes a LIST: the classes are the strings,
           // the conditions are the objects' keys. The merge is ours.
           const merge =
-            attr.name === "class" && /^\s*[\[{]/.test(attr.value.expr)
+            attr.name === "class" && /^\s*[\[{]/.test(av.expr ?? "")
               ? "classOf("
               : "";
           const close = merge === "" ? "" : ")";
           out.push(
             `${pad(iDepth + 1)}bindAttr(${el}, ${
               JSON.stringify(attr.name)
-            }, () => (${merge}${scope(attr.value.expr, bound)}${close}));`,
+            }, () => (${merge}${scope(av.expr, bound)}${close}));`,
           );
         }
       }
-      for (const ev of node.events) {
+      for (const ev of node.events ?? []) {
         bindings++;
         const shadowed = new Set([...bound, ...handlerParams(ev.handler)]);
         out.push(
@@ -513,7 +534,7 @@ export function emit(ir: ComponentIr, scriptBindings: readonly string[] = []): E
           }, (...args) => (${scope(ev.handler, shadowed)})(...args));`,
         );
       }
-      for (const use of node.actions) {
+      for (const use of node.actions ?? []) {
         bindings++;
         let param = "undefined";
         if (use.param !== undefined) {
@@ -533,7 +554,7 @@ export function emit(ir: ComponentIr, scriptBindings: readonly string[] = []): E
           }], ${param});`,
         );
       }
-      for (const spread of node.spreads) {
+      for (const spread of node.spreads ?? []) {
         bindings++;
         out.push(
           `${pad(iDepth + 1)}${iParts}.push(bindSpread(${el}, () => (${
@@ -573,9 +594,9 @@ export function emit(ir: ComponentIr, scriptBindings: readonly string[] = []): E
     return out;
   };
 
-  const inner = emitNodes(ir.nodes, 2, "frag", "parts", new Set());
+  const inner = emitNodes(ir?.nodes ?? [], 2, "frag", "parts", new Set());
   const js = [
-    `import { runAction, on, bindAttr, bindText, classOf, bindFor, bindIf, bindActionProps, bindSpread, placeSlot, signal, effect } from "@spinjs/runtime/runtime";`,
+    `import { runAction, on, bindAttr, classOf, bindFor, bindIf, bindSpread, placeSlot, signal, effect } from "@spinjs/runtime/runtime";`,
     `export function create(actions, values, _host) {`,
     `  const parts = [];`,
     `  const frag = document.createDocumentFragment();`,

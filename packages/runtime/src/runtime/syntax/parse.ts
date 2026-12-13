@@ -1,6 +1,17 @@
-import { ParseError, type ComponentIr, type Diagnostic, type Node } from "./ir.ts";
+import {
+  ParseError,
+  type ActionUse,
+  type Attr as ElementAttr,
+  type ComponentIr,
+  type Diagnostic,
+  type EventBinding,
+  type Node,
+  type SpreadUse,
+  type TextNode,
+} from "./ir.ts";
 import { matchBrace } from "./braces.ts";
 
+// HTML void elements: no closing tag, no children.
 const VOID = new Set([
   "area",
   "base",
@@ -12,10 +23,41 @@ const VOID = new Set([
   "input",
   "link",
   "meta",
+  "param",
   "source",
   "track",
   "wbr",
 ]);
+
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  times: "\u00d7",
+  mdash: "\u2014",
+  ndash: "\u2013",
+  hellip: "\u2026",
+  copy: "\u00a9",
+};
+
+function decodeEntities(seg: string): string {
+  if (!seg.includes("&")) return seg;
+  return seg.replace(/&(#[xX]?[0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);/g, (m, body: string) => {
+    if (body[0] === "#") {
+      const isHex = body[1] === "x" || body[1] === "X";
+      const code = parseInt(body.slice(isHex ? 2 : 1), isHex ? 16 : 10);
+      if (Number.isNaN(code) || code < 0 || code > 0x10ffff) return m;
+      try {
+        return String.fromCodePoint(code);
+      } catch {
+        return m;
+      }
+    }
+    return NAMED_ENTITIES[body] ?? m;
+  });
+}
 
 interface Parser {
   src: string;
@@ -42,7 +84,6 @@ function readTagName(p: Parser): string {
 function readAttrValue(p: Parser): { value: string; start: number; end: number } {
   const quote = p.src[p.pos];
   if (quote === '"' || quote === "'") {
-    const qStart = p.pos;
     p.pos++;
     const start = p.pos;
     let value = "";
@@ -63,7 +104,6 @@ function readAttrValue(p: Parser): { value: string; start: number; end: number }
       value += ch;
       p.pos++;
     }
-    void qStart;
     return { value, start, end: p.pos };
   }
   const start = p.pos;
@@ -94,7 +134,7 @@ function parseText(p: Parser): Node {
   const start = p.pos;
   while (p.pos < p.src.length && p.src[p.pos] !== "<") p.pos++;
   const raw = p.src.slice(start, p.pos);
-  const mixed: { kind: "static"; value: string }[] & { kind: "expr"; expr: string; span: { start: number; end: number } }[] = [];
+  const mixed: TextNode["parts"][number][] = [];
   let last = 0;
   let i = 0;
   while (i < raw.length) {
@@ -103,37 +143,21 @@ function parseText(p: Parser): Node {
     const close = matchBrace(raw, open, raw.length);
     if (close >= raw.length) break;
     if (open > last) {
-      const seg = raw.slice(last, open);
-      mixed.push({ kind: "static", value: seg.includes("&") ? seg.replace(/&(#[xX]?[0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);/g, (m, body: string) => {
-        if (body[0] === "#") {
-          const isHex = body[1] === "x" || body[1] === "X";
-          const code = parseInt(body.slice(isHex ? 2 : 1), isHex ? 16 : 10);
-          if (Number.isNaN(code) || code < 0 || code > 0x10ffff) return m;
-          try { return String.fromCodePoint(code); } catch { return m; }
-        }
-        return ({ amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", times: "\u00d7", mdash: "\u2014", ndash: "\u2013", hellip: "\u2026", copy: "\u00a9" } as Record<string, string>)[body] ?? m;
-      }) : seg } as never);
+      mixed.push({ kind: "static", value: decodeEntities(raw.slice(last, open)) });
     }
-    mixed.push({ kind: "expr", expr: raw.slice(open + 1, close).trim(), span: span(start + open, start + close + 1) } as never);
+    mixed.push({
+      kind: "expr",
+      expr: raw.slice(open + 1, close).trim(),
+      span: span(start + open, start + close + 1),
+    });
     last = close + 1;
     i = close + 1;
   }
   if (last < raw.length) {
-    const seg = raw.slice(last);
-    mixed.push({ kind: "static", value: seg.includes("&") ? seg.replace(/&(#[xX]?[0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);/g, (m, body: string) => {
-      if (body[0] === "#") {
-        const isHex = body[1] === "x" || body[1] === "X";
-        const code = parseInt(body.slice(isHex ? 2 : 1), isHex ? 16 : 10);
-        if (Number.isNaN(code) || code < 0 || code > 0x10ffff) return m;
-        try { return String.fromCodePoint(code); } catch { return m; }
-      }
-      return ({ amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", times: "\u00d7", mdash: "\u2014", ndash: "\u2013", hellip: "\u2026", copy: "\u00a9" } as Record<string, string>)[body] ?? m;
-    }) : seg } as never);
+    mixed.push({ kind: "static", value: decodeEntities(raw.slice(last)) });
   }
-  return { kind: "text", parts: mixed as unknown as TextNode["parts"], span: span(start, p.pos) };
+  return { kind: "text", parts: mixed, span: span(start, p.pos) };
 }
-
-import type { TextNode } from "./ir.ts";
 
 function parseElement(p: Parser): Node {
   const start = p.pos;
@@ -163,19 +187,14 @@ function parseElement(p: Parser): Node {
       return finishElement(p, tag, attrs, events, actions, spreads, [], start, p.pos);
     }
     if (ch === "/") {
-      // A `/` that closes nothing (`<input / disabled>`): the name reader
-      // below stops at `/`, so without this the loop spins on the same
-      // position forever. HTML drops the stray slash; so do we.
+      // Stray `/` (not `/>`): drop it, or the name reader stalls on it.
       fail(p, "stray-slash", "a `/` that closes nothing is dropped", p.pos, p.pos + 1);
       p.pos++;
       continue;
     }
     let name = "";
     if (p.src[p.pos] === "{" && p.src.slice(p.pos, p.pos + 4) === "{...") {
-      // A spread owns its braces: `{...api.f({ index: i })}` nests `{}` and
-      // carries spaces, so the name runs to the BALANCED close, not to the
-      // first whitespace. Quotes inside are respected, not counted. Every
-      // iteration advances, and EOF exits with an unbalanced name.
+      // Spread runs to its balanced close — it nests `{}` and spaces.
       let depth = 0;
       let quote: string | undefined;
       while (p.pos < p.src.length) {
@@ -239,15 +258,11 @@ function parseElement(p: Parser): Node {
         ? JSON.stringify(body)
         : undefined;
       actions.push({ name: name.slice(4), param, span: aSpan });
-    } else if (name === "for" || name === "as" || name === "key") {
-      attrs.push({ name, value: attrValue(raw, vStart, vEnd), span: aSpan });
     } else {
       attrs.push({ name, value: attrValue(raw, vStart, vEnd), span: aSpan });
     }
-    void vStart;
-    void vEnd;
   }
-  if (VOID.has(tag)) {
+  if (VOID.has(tag.toLowerCase())) {
     return finishElement(p, tag, attrs, events, actions, spreads, [], start, p.pos);
   }
   if (tag === "template") {
@@ -279,8 +294,6 @@ function parseElement(p: Parser): Node {
   }
   return finishElement(p, tag, attrs, events, actions, spreads, children, start, p.pos);
 }
-
-import type { ActionUse, Attr as ElementAttr, EventBinding, SpreadUse } from "./ir.ts";
 
 function finishElement(
   p: Parser,
@@ -368,7 +381,7 @@ function parseTemplate(
 }
 
 export function parse(source: string): ComponentIr {
-  const p: Parser = { src: source, pos: 0, errors: [] };
+  const p: Parser = { src: source ?? "", pos: 0, errors: [] };
   const nodes: Node[] = [];
   for (;;) {
     skipWs(p);
