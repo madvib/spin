@@ -23,6 +23,12 @@ import { iconGlyph, installedIconSets } from "@spinjs/server/procedures";
 import { mergeBrandIconMaps, type BrandIconMap } from "@spinjs/server/project";
 import { closest } from "@spinjs/spinnaret";
 import type { IconResolver } from "@spinjs/spinnaret/icons";
+import {
+  renderComponentsModule,
+  resolveIncludesSync,
+  tagForComponentSource,
+  transformMarkup,
+} from "@spinjs/runtime/compiler";
 import { compileRecipesSheet, throwOrReportRecipes } from "./recipes-sheet.ts";
 import { createProjectCache, setParseSync, type ParseSyncImpl } from "@spinjs/spinnaret";
 import { parseLibraryMapping, type LibraryMapping } from "./brand-icons.ts";
@@ -33,6 +39,7 @@ const VIRTUAL_ID = "/__spin.css";
 const VIRTUAL_TOKENS = "/__spin_tokens.ts";
 const VIRTUAL_PRIMITIVES = "/__spin_primitives.ts";
 const VIRTUAL_ICONS = "/__spin_icons.ts";
+const VIRTUAL_COMPONENTS = "/__spin_components.ts";
 
 const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -69,6 +76,13 @@ export interface SpinVentOptions {
    * (Node entries install the native build).
    */
   readonly parseSync?: ParseSyncImpl;
+  /**
+   * Custom-element prefix for snapshot `.spin` files under the components
+   * dir. Absent, `spin` (tags read `spin-<name>`).
+   */
+  readonly elementPrefix?: string;
+  /** Snapshot dir `.spin` components live in. Defaults to `spin/components`. */
+  readonly componentsDir?: string;
 }
 
 /**
@@ -92,12 +106,14 @@ export interface SpinVentPlugin {
  * Everything on this path is pure string work — `node:path` for math,
  * never `node:fs` — so CDN stubbing cannot break it.
  *
- * Sandbox scope, by construction: no `.spin` compilation (sources still
- * contribute their classes to the scan), no `spin.ts` integration, no
- * project dts, no raw-CSS import refusal. The strict gate still judges
- * every worn class.
+ * Sandbox scope, by construction: no `spin.ts` integration, no project
+ * dts, no raw-CSS import refusal. `.spin` files in the snapshot compile
+ * through the same transform the bundler stage runs (includes resolved
+ * against the snapshot, actions found beside the markup). The strict
+ * gate still judges every worn class.
  */
 export function spinVent(options: SpinVentOptions): SpinVentPlugin {
+  if (options.parseSync !== undefined) setParseSync(options.parseSync);
   const recipesCache = createProjectCache();
   /** The sheet for this snapshot: the node stage's generate, map-backed. */
   async function generate(): Promise<string> {
@@ -344,6 +360,75 @@ export function spinVent(options: SpinVentOptions): SpinVentPlugin {
     ].join("\n");
   }
 
+  /** The snapshot key a `.spin` import names, importer-relative or exact. */
+  function spinKeyFor(id: string, importer?: string): string | null {
+    const clean = id.split("?")[0]!.replace(/^\.\//, "").replace(/^\/+/, "");
+    if (!clean.endsWith(".spin")) return null;
+    const keys = Object.keys(options.files).filter((key) => key.endsWith(".spin")).sort();
+    if (clean in options.files) return clean;
+    const joined =
+      importer === undefined || importer.startsWith("\0")
+        ? clean
+        : resolve(dirname(importer.replace(/\\/g, "/")), clean)
+            .replace(/^\/+/, "")
+            .split("/")
+            .join("/");
+    for (const key of keys) {
+      if (key === joined || joined.endsWith(`/${key}`) || key.endsWith(`/${joined}`)) return key;
+    }
+    return null;
+  }
+
+  /** Snapshot `.spin` source compiled to its registration module. */
+  function spinModuleSource(key: string): string {
+    const source = options.files[key]!;
+    const code = resolveIncludesSync(source, key, (target) => {
+      const clean = target.replace(/^\.\//, "").replace(/^\/+/, "");
+      return options.files[clean] ?? options.files[target] ?? "";
+    });
+    const dir = key.split("/").slice(0, -1).join("/");
+    let actions = "";
+    const names: string[] = [];
+    const toKebab = (name: string): string =>
+      name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
+    let ancestor = dir;
+    for (let depth = 0; depth < 4 && ancestor !== ""; depth++) {
+      const found = Object.keys(options.files)
+        .filter((k) => k.startsWith(`${ancestor}/actions/`) && k.endsWith(".action.ts"))
+        .sort();
+      if (found.length > 0) {
+        for (const file of found) {
+          const mod = `${"../".repeat(depth)}./actions/${file.split("/").pop()!}`.replace(
+            /^\.\//,
+            "./",
+          );
+          const spec = mod.startsWith("./") ? mod : `./${mod}`;
+          for (const name of [...options.files[file]!.matchAll(/export const (\w+)/g)].map(
+            (m) => m[1]!,
+          )) {
+            const alias = `${name}_${names.length}`;
+            actions += `import { ${name} as ${alias} } from ${JSON.stringify(spec)};\n`;
+            names.push(`${JSON.stringify(name)}: ${alias}`);
+            const kebab = toKebab(name);
+            if (kebab !== name) names.push(`${JSON.stringify(kebab)}: ${alias}`);
+          }
+        }
+        break;
+      }
+      ancestor = ancestor.split("/").slice(0, -1).join("/");
+    }
+    const tag = tagForComponentSource(
+      key,
+      options.componentsDir ?? "spin/components",
+      options.elementPrefix ?? "spin",
+    );
+    return transformMarkup(code, {
+      id: key,
+      tag,
+      actions: { imports: actions, entries: names },
+    });
+  }
+
   function dsPrimitiveSource(id: string): string | null {
     const clean = id.replace(/^\.\//, "").replace(/^\/+/, "");
     if (!/(^|\/)spin\/primitives\/[\w-]+\.primitive\.ts$/.test(clean)) return null;
@@ -364,6 +449,9 @@ export function spinVent(options: SpinVentOptions): SpinVentPlugin {
       if (id === `${prefix}/tokens` || id === "spin/tokens") return VIRTUAL_TOKENS;
       if (id === `${prefix}/primitives` || id === "spin/primitives") return VIRTUAL_PRIMITIVES;
       if (id === `${prefix}/icons` || id === "spin/icons") return VIRTUAL_ICONS;
+      if (id === `${prefix}/components` || id === "spin/components") return VIRTUAL_COMPONENTS;
+      const spinKey = spinKeyFor(id, importer);
+      if (spinKey !== null) return `/${spinKey}`;
       if (dsPrimitiveSource(id) !== null) return `/${id.replace(/^\.\//, "").replace(/^\/+/, "")}`;
       const cleanId = id.split("?")[0] ?? id;
       if (cleanId.endsWith("/styles.css") || cleanId === "styles.css") {
@@ -384,6 +472,13 @@ export function spinVent(options: SpinVentOptions): SpinVentPlugin {
       if (id === VIRTUAL_TOKENS || cleanId === VIRTUAL_TOKENS) return tokensModule();
       if (id === VIRTUAL_PRIMITIVES || cleanId === VIRTUAL_PRIMITIVES) return primitivesModule();
       if (id === VIRTUAL_ICONS || cleanId === VIRTUAL_ICONS) return iconsModule();
+      if (id === VIRTUAL_COMPONENTS || cleanId === VIRTUAL_COMPONENTS) {
+        return renderComponentsModule(
+          Object.keys(options.files).filter((key) => key.endsWith(".spin")).sort(),
+        );
+      }
+      const spinKey = spinKeyFor(cleanId);
+      if (spinKey !== null) return spinModuleSource(spinKey);
       return dsPrimitiveSource(id);
     },
   };

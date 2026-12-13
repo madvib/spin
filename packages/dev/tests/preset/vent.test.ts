@@ -51,6 +51,49 @@ test("the stylesheet ids resolve to the virtual sheet", () => {
   assert.equal(plugin.resolveId("spin/styles.css", "\0virtual-entry"), "/__spin.css");
 });
 
+test(".spin files resolve and compile from the snapshot", async () => {
+  const plugin = spinVent({
+    files: files({ "spin/components/widget.spin": `<p>hi</p>` }),
+    themes: THEMES,
+    content: CONTENT,
+  });
+  assert.equal(plugin.resolveId("./widget.spin", "/spin/components/main.ts"), "/spin/components/widget.spin");
+  const loaded = await plugin.load("/spin/components/widget.spin");
+  assert.equal(typeof loaded, "string");
+  assert.ok(String(loaded).includes(`"spin-widget"`), "compiles to a define() for the tag");
+});
+
+test("the components virtual imports every snapshot .spin file", async () => {
+  const plugin = spinVent({
+    files: files({ "spin/components/widget.spin": `<p>hi</p>` }),
+    themes: THEMES,
+    content: CONTENT,
+  });
+  assert.equal(plugin.resolveId("spin/components", undefined), "/__spin_components.ts");
+  assert.equal(await plugin.load("/__spin_components.ts"), `import "/spin/components/widget.spin";\n`);
+});
+
+test("a rolldown build registers snapshot .spin components", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "spin-vent-"));
+  try {
+    await writeFile(join(dir, "main.js"), `import "spin/components";\nconsole.log("app");\n`);
+    const bundle = await rolldown({
+      input: join(dir, "main.js"),
+      plugins: [
+        spinVent({
+          files: files({ "spin/components/widget.spin": `<p>hi</p>` }),
+          themes: THEMES,
+          content: CONTENT,
+        }) as never,
+      ],
+    });
+    const { output } = await bundle.generate({});
+    assert.ok(output[0]!.code.includes("spin-widget"), "bundle registers the snapshot component");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 test("a rolldown build emits the theme's variables", async () => {
   const dir = await mkdtemp(join(tmpdir(), "spin-vent-"));
   try {
