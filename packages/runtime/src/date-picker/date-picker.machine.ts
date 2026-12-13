@@ -28,6 +28,7 @@ import {
   dayAsString,
   daysInMonth,
   parseDay,
+  sameDay,
   valueAsAllStrings,
 } from "./date-picker.state.ts";
 import type { DatePickerEvents } from "./date-picker.events.ts";
@@ -56,11 +57,6 @@ export interface DatePickerCellView {
 }
 
 const DAY_MS = 86_400_000;
-
-const iso = (value: DatePickerValue): string => dayAsString(value);
-
-const sameDay = (a: DatePickerValue, b: DatePickerValue): boolean =>
-  iso(a) === iso(b);
 
 const dayTime = (value: DatePickerValue): number =>
   Date.UTC(value.year, value.month - 1, value.day);
@@ -97,6 +93,19 @@ type SlotLike<R> = SlotViewFor<
 
 type IdFn = (part: string, slot?: unknown) => string;
 
+const clampToBounds = (
+  value: DatePickerValue,
+  min: string | null,
+  max: string | null,
+): DatePickerValue => {
+  const time = dayTime(value);
+  const floor = boundTime(min);
+  const ceiling = boundTime(max);
+  if (floor !== null && time < floor) return parseDay(min ?? "") ?? value;
+  if (ceiling !== null && time > ceiling) return parseDay(max ?? "") ?? value;
+  return value;
+};
+
 const shift = (
   from: DatePickerValue,
   days: number,
@@ -112,12 +121,23 @@ const shift = (
       daysInMonth(moved.getUTCFullYear(), moved.getUTCMonth() + 1),
     ),
   };
-  const floor = boundTime(min);
-  const ceiling = boundTime(max);
-  const time = dayTime(value);
-  if (floor !== null && time < floor) return parseDay(min ?? "") ?? value;
-  if (ceiling !== null && time > ceiling) return parseDay(max ?? "") ?? value;
-  return value;
+  return clampToBounds(value, min, max);
+};
+
+const shiftMonths = (
+  from: DatePickerValue,
+  months: number,
+  min: string | null,
+  max: string | null,
+): DatePickerValue => {
+  const total = from.month - 1 + months;
+  const year = from.year + Math.floor(total / 12);
+  const month = ((total % 12) + 12) % 12 + 1;
+  return clampToBounds(
+    { year, month, day: Math.min(from.day, daysInMonth(year, month)) },
+    min,
+    max,
+  );
 };
 
 const cellView = (
@@ -154,7 +174,7 @@ const cellView = (
   const inRange = ctx.selectionMode === "range" && !Number.isNaN(first) &&
     time >= lo && time <= hi;
   return {
-    key: iso(value),
+    key: dayAsString(value),
     value,
     outside,
     isToday: sameDay(value, today()),
@@ -260,13 +280,8 @@ const pageOf = (
   direction: 1 | -1,
 ): DatePickerValue => {
   const ctx = scope.context;
-  if (ctx.view === "month") {
-    return shift(from, direction * 365, ctx.min, ctx.max);
-  }
-  if (ctx.view === "year") {
-    return shift(from, direction * 3652, ctx.min, ctx.max);
-  }
-  return shift(from, direction * 28, ctx.min, ctx.max);
+  const months = ctx.view === "month" ? 12 : ctx.view === "year" ? 120 : 1;
+  return shiftMonths(from, direction * months, ctx.min, ctx.max);
 };
 
 /** Cell handlers, cached per bridge by cell key: the scope reads live
@@ -286,7 +301,7 @@ const handlersFor = (
     byKey = new Map();
     cellHandlersByBridge.set(scope.id, byKey);
   }
-  const key = iso(cell.value);
+  const key = dayAsString(cell.value);
   const hit = byKey.get(key);
   if (hit !== undefined) return hit;
   const made: CellHandlers = {
@@ -439,23 +454,13 @@ const def = {
   machine: (args: DatePickerArgs, authored: (name: string) => boolean) =>
     datePickerMachine(args, authored),
   establish: (raw, authored) => {
-    // The open fact lives in the state, not the context, so it is the one
-    // thing the establish carries.
     if (!authored("open") || raw["open"] !== true) return [];
     return [{ type: "OPEN" }];
   },
-  // A focus move hands DOM focus to the cell it named; opening holds the
-  // focus still (the re-anchor often moves nothing, so the panel takes
-  // focus itself). The cell id embeds the day, which the id path cannot
-  // express — so the query stays inside the owned root.
-  settled: ({ before, after, root }) => {
-    const was = dayAsString(before.context.focusedValue);
+  settled: ({ before, after, focus }) => {
     const at = dayAsString(after.context.focusedValue);
-    if (at === was) return;
-    const host = root();
-    if (typeof host.querySelector !== "function") return;
-    const cell = host.querySelector(`[data-value="${at}"]`);
-    if (cell instanceof HTMLElement) cell.focus({ preventScroll: true });
+    if (at === dayAsString(before.context.focusedValue)) return;
+    focus("grid:cell", at);
   },
   parts: {
     trigger: {
@@ -499,13 +504,10 @@ const def = {
       }),
       attrs: (scope) => {
         const open = scope.state === "open";
-        const focused = iso(scope.context.focusedValue);
+        const focused = dayAsString(scope.context.focusedValue);
         return {
           id: scope.id("content"),
           role: "dialog",
-          // Opening hands the focused day the focus: the trigger's keys
-          // stop applying once the panel is up, so the keyboard walk
-          // starts inside.
           "use:date-picker-focus": {
             open,
             cellId: `${scope.id("grid")}:cell:${focused}`,
@@ -515,9 +517,8 @@ const def = {
           "use:dismissable": {
             onOutside: (event: PointerEvent): void => {
               const target = event.target;
-              // The trigger is this component's own gesture: a press on
-              // it toggles, it does not dismiss. The id carries colons,
-              // invalid in an id selector, so `closest` throws.
+              // The trigger toggles on press; it does not dismiss. Its id
+              // carries colons, invalid in an id selector, so match by attribute.
               if (
                 target instanceof Element &&
                 target.closest(`[id="${scope.id("trigger")}"]`) !== null
@@ -625,18 +626,14 @@ const def = {
         const cell = cellsOf(ctx).find((live) => live.key === scope.slot.key) ??
           scope.slot;
         return {
-          // Range endpoints are selected days, not range interior: the
-          // variants set competing plain background/color declarations,
-          // so exclusivity is what guarantees an endpoint keeps its
-          // selected contrast pair instead of the sunken fill under
-          // selected ink. A disabled day likewise drops both fills.
-          // The data attributes still report the underlying facts.
+          // Endpoints stay selected, interior stays inRange: the fills
+          // must not stack, and a disabled day keeps neither.
           selected: cell.selected && !cell.disabled,
           inRange: cell.inRange && !cell.selected && !cell.disabled,
           outside: cell.outside,
           disabled: cell.disabled,
           today: cell.isToday,
-          focused: cell.key === iso(ctx.focusedValue),
+          focused: cell.key === dayAsString(ctx.focusedValue),
           day: ctx.view === "day",
           month: ctx.view === "month",
           year: ctx.view === "year",
@@ -648,8 +645,8 @@ const def = {
         const ctx = scope.context;
         const cell = cellsOf(ctx).find((live) => live.key === slot.key) ?? slot;
         const locale = ctx.locale;
-        const day = iso(cell.value);
-        const focused = day === iso(ctx.focusedValue);
+        const day = dayAsString(cell.value);
+        const focused = day === dayAsString(ctx.focusedValue);
         const text = ctx.view === "month"
           ? monthName(cell.value.month, locale)
           : ctx.view === "year"
@@ -668,8 +665,6 @@ const def = {
           "data-value": day,
           "data-selected": dataAttr(cell.selected),
           "data-in-range": dataAttr(cell.inRange),
-          // The view the cell belongs to, so the recipe can size day
-          // rows differently from month and year rows.
           "data-view": ctx.view,
           tabIndex: focused ? 0 : -1,
           text,
@@ -749,7 +744,7 @@ const def = {
           return [{ ...rowFor(id, `empty:${placeholder}`, placeholder), first: true }];
         }
         return ctx.value.map((day, at) => ({
-          ...rowFor(id, iso(day), formatDay(day, locale)),
+          ...rowFor(id, dayAsString(day), formatDay(day, locale)),
           first: at === 0,
         }));
       },
@@ -777,7 +772,7 @@ const def = {
           : `${
             ctx.focusedValue.year - (((ctx.focusedValue.year % 12) + 12) % 12)
           }`;
-        return [rowFor(id, `view:${ctx.view}:${iso(ctx.focusedValue)}`, text)];
+        return [rowFor(id, `view:${ctx.view}:${dayAsString(ctx.focusedValue)}`, text)];
       },
     },
     getCells: {

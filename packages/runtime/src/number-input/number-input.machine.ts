@@ -100,10 +100,13 @@ const roundToDpr = (value: number, dpr: number): number =>
 const wrapPoint = (x: number, width: number): number =>
   width > 0 ? ((x % width) + width) % width : x;
 
-/** Element-lifetime handlers: created once per root, so a bag rebuild hands
- * the element the same listener identity instead of re-attaching every
- * move. The captured scope's context proxy reads live signals, so a
- * first-build scope never goes stale. */
+const viewportOf = (scope: ScopeLike): { dpr: number; width: number } => {
+  const view = scope.root().ownerDocument?.defaultView;
+  return { dpr: view?.devicePixelRatio ?? 1, width: view?.innerWidth ?? 0 };
+};
+
+/** Element-lifetime handlers: one table per root keeps listener identity
+ * stable across bag rebuilds. */
 type HandlerTable = {
   readonly onInputFocus: () => void;
   readonly onInputBlur: () => void;
@@ -127,7 +130,6 @@ type HandlerTable = {
   readonly onDecrementDown: (event: PointerEvent) => void;
   readonly onIncrementDown: (event: PointerEvent) => void;
   readonly onTriggerUp: () => void;
-  readonly onLabelClick: () => void;
 };
 type IdFn = (part: string, slot?: unknown) => string;
 const handlerTables = new WeakMap<IdFn, HandlerTable>();
@@ -213,9 +215,7 @@ const handlersOf = (scope: ScopeLike): HandlerTable => {
     onScrubberDown: (event: PointerEvent): void => {
       if (scope.context.disabled) return;
       if (event.button !== 0) return;
-      const doc = typeof document === "undefined" ? undefined : document;
-      const dpr = doc?.defaultView?.devicePixelRatio ?? 1;
-      const half = roundToDpr(CURSOR_HALF, dpr);
+      const half = roundToDpr(CURSOR_HALF, viewportOf(scope).dpr);
       lastScrubX = event.clientX;
       scope.send({
         type: "SCRUBBER.PRESS_DOWN",
@@ -229,12 +229,10 @@ const handlersOf = (scope: ScopeLike): HandlerTable => {
       const from = lastScrubX;
       lastScrubX = event.clientX;
       if (point === null || from === null) return;
-      const doc = typeof document === "undefined" ? undefined : document;
-      const dpr = doc?.defaultView?.devicePixelRatio ?? 1;
+      const { dpr, width } = viewportOf(scope);
       const step = roundToDpr(event.clientX - from, dpr);
       if (step === 0) return;
       const hint = step > 0 ? "increment" : "decrement";
-      const width = doc?.defaultView?.innerWidth ?? 0;
       const rtl = scope.context.dir === "rtl";
       scope.send({
         type: "SCRUBBER.POINTER_MOVE",
@@ -261,9 +259,6 @@ const handlersOf = (scope: ScopeLike): HandlerTable => {
     },
     onTriggerUp: (): void => {
       scope.send({ type: "TRIGGER.PRESS_UP" });
-    },
-    onLabelClick: (): void => {
-      focusInput(scope);
     },
   };
   handlerTables.set(scope.id, made);
@@ -495,35 +490,11 @@ export const def = {
       read: (_ctx: NumberInputContext, state: NumberInputState) =>
         state === "scrubbing",
     },
-    invalid: {
-      read: (ctx: NumberInputContext) => {
-        if (ctx.invalid !== undefined) return ctx.invalid;
-        const at = Number.isNaN(Number.parseFloat(ctx.value))
-          ? 0
-          : Number.parseFloat(ctx.value);
-        return at < ctx.min || at > ctx.max;
-      },
-    },
-    disabled: {
-      read: (ctx: NumberInputContext) => ctx.disabled || ctx.fieldsetDisabled,
-    },
+    invalid: { read: (ctx: NumberInputContext) => invalidOf(ctx) },
+    disabled: { read: (ctx: NumberInputContext) => disabledOf(ctx) },
     empty: { read: (ctx: NumberInputContext) => ctx.value === "" },
-    canIncrement: {
-      read: (ctx: NumberInputContext) => {
-        if (ctx.allowOverflow) return true;
-        const at = Number.isNaN(Number.parseFloat(ctx.value))
-          ? 0
-          : Number.parseFloat(ctx.value);
-        return at < ctx.max;
-      },
-    },
-    canDecrement: {
-      read: (ctx: NumberInputContext) => {
-        if (ctx.allowOverflow) return true;
-        const at = parseValue(ctx.value);
-        return (Number.isNaN(at) ? 0 : at) > ctx.min;
-      },
-    },
+    canIncrement: { read: (ctx: NumberInputContext) => canIncrement(ctx) },
+    canDecrement: { read: (ctx: NumberInputContext) => canDecrement(ctx) },
     required: { read: (ctx: NumberInputContext) => ctx.required },
   },
   commands: {
@@ -606,22 +577,16 @@ export const def = {
         _before: NumberInputContext,
         after: NumberInputContext,
       ) => {
-        const out = !isValueWithinRange(
-          parseValue(after.value),
-          after.min,
-          after.max,
-        );
+        const parsed = parseValue(after.value);
+        const out = !isValueWithinRange(parsed, after.min, after.max);
         if (!out) return null;
+        const reason = (parsed > after.max
+          ? "rangeOverflow"
+          : "rangeUnderflow") as NumberInputInvalidReason;
         // Only the blur branch that leaves an out-of-range value standing
         // reports: a range flip caused by typing waits for the commit.
         if (event.type === "INPUT.BLUR") {
-          return {
-            reason: (parseValue(after.value) > after.max
-              ? "rangeOverflow"
-              : "rangeUnderflow") as NumberInputInvalidReason,
-            value: after.value,
-            valueAsNumber: parseValue(after.value),
-          };
+          return { reason, value: after.value, valueAsNumber: parsed };
         }
         if (event.type === "INPUT.CHANGE") return null;
         const wasOut = !isValueWithinRange(
@@ -630,14 +595,7 @@ export const def = {
           _before.max,
         );
         if (out === wasOut) return null;
-        return {
-          reason:
-            (parseValue(after.value) > after.max
-              ? "rangeOverflow"
-              : "rangeUnderflow") as NumberInputInvalidReason,
-          value: after.value,
-          valueAsNumber: parseValue(after.value),
-        };
+        return { reason, value: after.value, valueAsNumber: parsed };
       },
     },
     "focus-change": {
