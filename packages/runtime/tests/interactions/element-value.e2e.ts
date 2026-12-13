@@ -12,7 +12,7 @@ import { spin } from "@spinjs/dev/plugin";
 
 const repo = resolve(import.meta.dir, "../../../..");
 
-test("the handed-off controller drives only its instance; disposal revokes it", async () => {
+test("element commands drive only their instance, and declared props route after mount", async () => {
   const root = await mkdtemp(join(tmpdir(), "spin-value-controller-"));
   let server: Bun.Server<unknown> | undefined;
   let browser: Browser | undefined;
@@ -32,15 +32,13 @@ test("the handed-off controller drives only its instance; disposal revokes it", 
     });
     assert.equal(initialized.error, null, initialized.error ?? "");
     const source = await readFile(
-      join(repo, "packages/runtime/src/select/examples/basic.spin"),
+      join(repo, "packages/components/src/select/examples/basic.spin"),
       "utf8",
     );
     await mkdir(join(root, "spin/components/select"), { recursive: true });
     await writeFile(
       join(root, "spin/components/select/basic.spin"),
-      source
-        .replace('from "../select.machine.ts"', 'from "@spinjs/runtime"')
-        .replace("const s = select(", "export const s = select("),
+      source.replace('from "../select.machine.ts"', 'from "@spinjs/runtime"'),
     );
     await writeFile(
       join(root, "spin/components/rows-select.spin"),
@@ -63,7 +61,7 @@ const s = select({ get items() { return props.rows; } });
       join(root, "src/main.ts"),
       `import "spin/styles.css";
 import "spin/components";
-import type { ControllerFor, SpinElementProps } from "@spinjs/runtime/runtime";
+import type { SpinElementCommands, SpinElementProps } from "@spinjs/runtime/runtime";
 import { select } from "@spinjs/runtime";
 
 const good: SpinElementProps<typeof select> = { items: [], disabled: false };
@@ -72,27 +70,19 @@ void good;
 const bad: SpinElementProps<typeof select> = { order: [] };
 void bad;
 
-type SelectController = ControllerFor<typeof select>;
-type BasicEl = HTMLElementTagNameMap["value-controller-select-basic"];
-
 const details: string[] = [];
-const releases: string[] = [];
-const handles = new Map<string, SelectController | undefined>();
-let retainedSecond: SelectController | undefined;
 const lastValues = new Map<string, readonly string[]>();
-function wire(id: string): BasicEl {
-  const el = document.getElementById(id) as unknown as BasicEl;
+function wire(id: string): HTMLElement {
+  const el = document.getElementById(id)!;
   el.addEventListener("value-change", (event) => {
     const value = (event as CustomEvent<{ value: readonly string[] }>).detail.value;
     lastValues.set(id, value);
     details.push(id + ":" + value.join(","));
   });
-  el.receiveControllers = (value) => {
-    handles.set(id, value?.s);
-    if (id === "second" && value !== undefined) retainedSecond = value.s;
-    releases.push(id + ":" + (value === undefined ? "released" : "live"));
-  };
   return el;
+}
+function commands(el: HTMLElement): SpinElementCommands<typeof select> {
+  return el as unknown as SpinElementCommands<typeof select>;
 }
 const first = wire("first");
 const second = wire("second");
@@ -109,36 +99,17 @@ function on(id: string, run: () => void): void {
 function show(id: string, text: string): void {
   document.getElementById(id)!.textContent = text;
 }
-on("set-second", () => handles.get("second")?.commands.setValue(["apple"]));
-on("read-second", () => show("out-second", handles.get("second")?.state.value().join(",") ?? "none"));
-on("mutate-row", () => {
-  let outcome = "no-throw";
-  try {
-    const rows = handles.get("second")!.state.selectedItems();
-    (rows[0] as { label: string }).label = "Hacked";
-  } catch {
-    outcome = "threw";
-  }
-  show("out-mutate", outcome + ":" + (handles.get("second")?.state.selectedItems()[0]?.label ?? "none"));
+on("set-second", () => commands(second).setValue(["apple"]));
+on("set-second-method", () => {
+  (second as unknown as SpinElementCommands<typeof select>).setValue(["date"]);
 });
-on("remove-second", () => {
-  document.getElementById("second")!.remove();
-});
-on("probe-disposed", () => {
-  let outcome = "no-throw";
-  try {
-    retainedSecond!.commands.setValue(["date"]);
-  } catch (error) {
-    outcome = error instanceof Error ? error.message : "threw";
-  }
-  show("out-disposed", outcome);
-});
+on("read-second", () => show("out-second", lastValues.get("second")?.join(",") ?? "none"));
 on("add-cantaloupe", () => {
   (first as unknown as { items: typeof fruit }).items = [...fruit, { value: "cantaloupe", label: "Cantaloupe" }];
 });
 on("move-first", () => {
   document.getElementById("dock")!.appendChild(first);
-  handles.get("first")?.commands.setValue(["date"]);
+  commands(first).setValue(["date"]);
 });
 on("add-row", () => {
   (rowsEl as unknown as { rows: { value: string; label: string }[] }).rows = [
@@ -146,11 +117,10 @@ on("add-row", () => {
   ];
 });
 const registry = window as unknown as {
-  __state: { details(): string[]; releases(): string[] };
+  __state: { details(): string[] };
 };
 registry.__state = {
   details: () => [...details],
-  releases: () => [...releases],
 };
 `,
     );
@@ -163,10 +133,8 @@ registry.__state = {
 <value-controller-rows-select id="rows"></value-controller-rows-select>
 <div id="dock"></div>
 <button id="set-second">Select apple on second</button>
+<button id="set-second-method">Select date on second via method</button>
 <button id="read-second">Read second</button><output id="out-second"></output>
-<button id="mutate-row">Mutate second row</button><output id="out-mutate"></output>
-<button id="remove-second">Remove second</button>
-<button id="probe-disposed">Probe disposed</button><output id="out-disposed"></output>
 <button id="add-cantaloupe">Add cantaloupe</button>
 <button id="move-first">Move first</button>
 <button id="add-row">Add pear row</button>
@@ -175,18 +143,8 @@ registry.__state = {
     await build({ root, configFile: false, logLevel: "silent", plugins: [spin.vite()] });
 
     const tscArgs = [
-      "--noEmit",
-      "--strict",
-      "--target",
-      "es2022",
-      "--module",
-      "esnext",
-      "--moduleResolution",
-      "bundler",
-      "--allowImportingTsExtensions",
-      "--lib",
-      "es2022,dom",
-      "--skipLibCheck",
+      "--noEmit", "--strict", "--target", "es2022", "--module", "esnext",
+      "--moduleResolution", "bundler", "--allowImportingTsExtensions", "--lib", "es2022,dom", "--skipLibCheck",
       "src/main.ts",
     ];
     for (const extra of ["src/spin-components.d.ts", "src/spin-virtual-modules.d.ts"]) {
@@ -230,24 +188,16 @@ registry.__state = {
     await page.getByRole("button", { name: "Read second" }).click();
     assert.equal(await page.locator("#out-second").textContent(), "apple");
 
-    await page.getByRole("button", { name: "Mutate second row" }).click();
-    assert.equal(await page.locator("#out-mutate").textContent(), "threw:Apple");
-
-    await page.getByRole("button", { name: "Remove second" }).click();
-    await page.waitForFunction(() =>
-      (window as unknown as { __state: { releases(): string[] } }).__state
-        .releases()
-        .includes("second:released"),
-    );
-    await page.getByRole("button", { name: "Probe disposed" }).click();
-    assert.match((await page.locator("#out-disposed").textContent()) ?? "", /disposed/);
+    await page.getByRole("button", { name: "Select date on second via method" }).click();
+    assert.match(await secondTrigger.innerText(), /Date/);
+    assert.match(await firstTrigger.innerText(), /Banana/);
 
     await page.getByRole("button", { name: "Add cantaloupe" }).click();
     await firstTrigger.click();
     await firstEl.getByRole("option", { name: "Cantaloupe" }).click();
     assert.match(await firstTrigger.innerText(), /Cantaloupe/);
-    const detailsNow = await page.evaluate(() =>
-      (window as unknown as { __state: { details(): string[] } }).__state.details(),
+    const detailsNow = await page.evaluate(
+      () => (window as unknown as { __state: { details(): string[] } }).__state.details(),
     );
     assert.ok(detailsNow.includes("first:cantaloupe"), JSON.stringify(detailsNow));
 
@@ -273,6 +223,7 @@ registry.__state = {
     await rowsTrigger.click();
     await page.locator("#rows").getByRole("option", { name: "Pear" }).waitFor({ state: "visible" });
     await page.keyboard.press("Escape");
+
   } finally {
     await browser?.close();
     server?.stop();

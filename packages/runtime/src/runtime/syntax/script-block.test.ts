@@ -22,20 +22,6 @@ const ctl = slider({ value: [50] });`;
   deepStrictEqual(out.stripped, []);
 });
 
-test("stripScript marks exported machine calls", () => {
-  const body = `import { slider } from "../slider.machine.ts";
-export const a = slider({});
-const b = slider({});`;
-  const out = stripScript(body);
-  deepStrictEqual(
-    out.calls.map((c) => [c.name, c.exported ?? false]),
-    [
-      ["a", true],
-      ["b", false],
-    ],
-  );
-});
-
 test("stripScript strips effects", () => {
   const body = `const ctl = slider({ value: [50] });
 await load();
@@ -52,14 +38,8 @@ const ctl = accordion();
 const item = ui({ display: "flex" });`;
   const out = stripScript(body);
   deepStrictEqual(out.bindings, ["ctl", "item"]);
-  deepStrictEqual(
-    out.calls.map((c) => c.name),
-    ["ctl"],
-  );
-  deepStrictEqual(
-    out.plainCalls.map((c) => c.name),
-    ["item"],
-  );
+  deepStrictEqual(out.calls.map((c) => c.name), ["ctl"]);
+  deepStrictEqual(out.plainCalls.map((c) => c.name), ["item"]);
   deepStrictEqual(out.plainCalls[0]?.factory, "ui");
 });
 
@@ -69,14 +49,8 @@ import { ui } from "@spinjs/runtime";
 const ctl = combobox();
 const item = ui({ display: "flex" });`;
   const out = stripScript(body);
-  deepStrictEqual(
-    out.calls.map((c) => c.name),
-    ["ctl"],
-  );
-  deepStrictEqual(
-    out.plainCalls.map((c) => c.name),
-    ["item"],
-  );
+  deepStrictEqual(out.calls.map((c) => c.name), ["ctl"]);
+  deepStrictEqual(out.plainCalls.map((c) => c.name), ["item"]);
 });
 
 test("stripScript reads a props declaration with interface types", () => {
@@ -133,7 +107,10 @@ const ctl = slider({
   deepStrictEqual(out.calls.length, 1);
   deepStrictEqual(out.calls[0]?.name, "ctl");
   deepStrictEqual(out.calls[0]?.factory, "slider");
-  deepStrictEqual(out.calls[0]?.args, "{\n  value: [20, 80],\n  markers: [0, 50, 100],\n}");
+  deepStrictEqual(
+    out.calls[0]?.args,
+    "{\n  value: [20, 80],\n  markers: [0, 50, 100],\n}",
+  );
   deepStrictEqual(out.stripped, []);
 });
 

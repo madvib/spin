@@ -88,8 +88,6 @@ export type ComponentFramework = "react" | "solid" | "solid2" | "svelte" | "vue"
 export interface ComponentDtsBinding {
   readonly importSource: string;
   readonly importedName: string;
-  /** The SFC binding name when the call is `export const` — its controller is handed to the host. */
-  readonly exportedName?: string;
 }
 
 /** The SFC-local `props()` shape: fields, the imports its types use, and local type declarations. */
@@ -139,7 +137,7 @@ export function renderComponentsDts(
         !list.some(
           (seen) =>
             seen.importSource === binding.importSource &&
-            seen.importedName === binding.importedName,
+            seen.importedName === binding.importedName
         )
       ) {
         list.push(binding);
@@ -251,41 +249,15 @@ export function renderComponentsDts(
   }
   const typeofOf = (binding: ComponentDtsBinding): string =>
     `typeof import(${JSON.stringify(binding.importSource)}).${binding.importedName}`;
-  const sfcNamespace = (tag: string): string => `SpinSfcProps_${tag.replace(/[^A-Za-z0-9]/g, "_")}`;
+  const sfcNamespace = (tag: string): string =>
+    `SpinSfcProps_${tag.replace(/[^A-Za-z0-9]/g, "_")}`;
   const isTyped = (tag: string): boolean =>
     (byTag.get(tag) ?? []).length > 0 || byTagSfcProps.has(tag);
   const SFC_BUILTINS = new Set([
-    "string",
-    "number",
-    "boolean",
-    "unknown",
-    "any",
-    "object",
-    "symbol",
-    "bigint",
-    "void",
-    "null",
-    "undefined",
-    "true",
-    "false",
-    "readonly",
-    "keyof",
-    "typeof",
-    "infer",
-    "extends",
-    "Promise",
-    "Record",
-    "Array",
-    "ReadonlyArray",
-    "Partial",
-    "Required",
-    "Pick",
-    "Omit",
-    "Date",
-    "File",
-    "Blob",
-    "Map",
-    "Set",
+    "string", "number", "boolean", "unknown", "any", "object", "symbol", "bigint",
+    "void", "null", "undefined", "true", "false", "readonly", "keyof", "typeof",
+    "infer", "extends", "Promise", "Record", "Array", "ReadonlyArray", "Partial",
+    "Required", "Pick", "Omit", "Date", "File", "Blob", "Map", "Set",
   ]);
   const sfcFieldType = (type: string | undefined, known: ReadonlySet<string>): string => {
     if (type === undefined) return "unknown";
@@ -297,29 +269,14 @@ export function renderComponentsDts(
     return type;
   };
   const propsOf = (tag: string): string => {
-    const tagBindings = byTag.get(tag) ?? [];
-    const exported = tagBindings.filter((binding) => binding.exportedName !== undefined);
-    const rawBindings = tagBindings
+    const bindings = (byTag.get(tag) ?? [])
       .map((binding) => `SpinElementProps<${typeofOf(binding)}>`)
       .join(" & ");
-    const bindings =
-      exported.length > 0 && rawBindings !== ""
-        ? `Omit<${rawBindings}, "receiveControllers">`
-        : rawBindings;
-    const handoff =
-      exported.length === 0
-        ? ""
-        : ` & { receiveControllers?: (value: Readonly<{ ${exported
-            .map(
-              (binding) =>
-                `${JSON.stringify(binding.exportedName)}: ControllerFor<${typeofOf(binding)}>`,
-            )
-            .join("; ")} }> | undefined) => void }`;
     const sfc = byTagSfcProps.get(tag);
-    if (sfc === undefined) return bindings + handoff;
+    if (sfc === undefined) return bindings;
     const keys = sfc.fields.map((f) => JSON.stringify(f.name)).join(" | ");
     const base = bindings === "" ? "" : `Omit<${bindings}, ${keys}>`;
-    return [base, `${sfcNamespace(tag)}.Props`].filter((part) => part !== "").join(" & ") + handoff;
+    return [base, `${sfcNamespace(tag)}.Props`].filter((part) => part !== "").join(" & ");
   };
   const sfcBlocks = typedTags
     .filter((tag) => byTagSfcProps.has(tag))
@@ -327,22 +284,19 @@ export function renderComponentsDts(
       const sfc = byTagSfcProps.get(tag)!;
       const declared = new Set<string>();
       for (const block of sfc.declarations) {
-        for (const m of block.matchAll(/(?:interface|type)\s+([A-Za-z_$][\w$]*)/g))
-          declared.add(m[1]!);
+        for (const m of block.matchAll(/(?:interface|type)\s+([A-Za-z_$][\w$]*)/g)) declared.add(m[1]!);
       }
-      const known = new Set<string>([...sfc.imports.map((entry) => entry.name), ...declared]);
+      const known = new Set<string>([
+        ...sfc.imports.map((entry) => entry.name),
+        ...declared,
+      ]);
       const lines = [
         `declare namespace ${sfcNamespace(tag)} {`,
         ...sfc.imports.map(
           (entry) =>
             `  import type { ${entry.importedName === entry.name ? entry.name : `${entry.importedName} as ${entry.name}`} } from ${JSON.stringify(entry.importSource)};`,
         ),
-        ...sfc.declarations.map((block) =>
-          block
-            .split("\n")
-            .map((line) => `  ${line}`)
-            .join("\n"),
-        ),
+        ...sfc.declarations.map((block) => block.split("\n").map((line) => `  ${line}`).join("\n")),
         `  interface Props {`,
         ...sfc.fields.map((f) => `    ${f.name}?: ${sfcFieldType(f.type, known)};`),
         `  }`,
@@ -352,9 +306,7 @@ export function renderComponentsDts(
     })
     .join("\n");
   const eventsOf = (tag: string): string => {
-    const joined = (byTag.get(tag) ?? [])
-      .map((binding) => `SpinElementEvents<${typeofOf(binding)}>`)
-      .join(" & ");
+    const joined = (byTag.get(tag) ?? []).map((binding) => `SpinElementEvents<${typeofOf(binding)}>`).join(" & ");
     return joined === "" ? "{}" : joined;
   };
   const commandsOf = (tag: string): string => {
@@ -411,7 +363,7 @@ export function renderComponentsDts(
     " *",
     " * GENERATED by the spin components stage from spin/components. Do not edit by hand.",
     " */",
-    'import type { ControllerFor, SpinElementCommands, SpinElementEvents, SpinElementProps } from "@spinjs/runtime/runtime";',
+    'import type { SpinElementCommands, SpinElementEvents, SpinElementProps } from "@spinjs/runtime/runtime";',
     "export {};",
     "",
     "/** What every untyped project component accepts: a ref, common attributes, and any prop. */",
@@ -565,7 +517,7 @@ export function transformMarkup(source: string, input: TransformInput): string {
           `  const ${bridge}Props = () => { const p = { ...${bridge}Script }; for (const k of ${component}.elementProps ?? []) { const v = hostProps[k]; if (v !== undefined) p[k] = v; } Object.assign(p, ${bridge}Events); delete p["@@resolve"]; delete p["@@slots"]; p["@@authored"] = (name) => authored(name) || name in ${bridge}Script; return p; };\n` +
           `  const ${bridge} = watch(${component}, () => ${component}.createBridge(${bridge}Props, () => el, bridgeId(el, ${JSON.stringify(input.tag)}, ${JSON.stringify(binding.name)})), ${JSON.stringify(binding.name)});\n` +
           `  values[${JSON.stringify(binding.name)}] = ${bridge}.api;\n` +
-          `  for (const command of ${component}.viewCommands ?? []) el[command] = (...args) => ${bridge}.api[command](...args);\n`,
+          `  for (const command of ${component}.commands ?? []) el[command] = (...args) => ${bridge}.api[command](...args);\n`,
       );
     }
     for (const binding of script.plainCalls) {
@@ -587,37 +539,6 @@ export function transformMarkup(source: string, input: TransformInput): string {
       valueWirings.push(`  values[${JSON.stringify(name)}] = ${name};`);
     }
   }
-  const exportedBindings = scriptBindings.filter((binding) => binding.exported === true);
-  if (
-    exportedBindings.length > 0 &&
-    (script?.propsDecl?.fields ?? []).some((field) => field.name === "receiveControllers")
-  ) {
-    throw new Error(
-      `[spin] ${input.tag}: "receiveControllers" is reserved for the machine controller handoff; rename the SFC prop`,
-    );
-  }
-  const handoffLines: string[] = [];
-  if (exportedBindings.length > 0) {
-    const controllerMap = exportedBindings
-      .map((binding) => `${JSON.stringify(binding.name)}: ${binding.name}Bridge.controller`)
-      .join(", ");
-    const disposeCalls = exportedBindings
-      .map((binding) => `${binding.name}Bridge.dispose();`)
-      .join(" ");
-    handoffLines.push(
-      `  let spinDeliveredController = undefined;`,
-      `  const spinDeliverControllers = () => {`,
-      `    const receiver = hostProps.receiveControllers;`,
-      `    if (receiver === spinDeliveredController) return;`,
-      `    if (spinDeliveredController !== undefined) { const previous = spinDeliveredController; spinDeliveredController = undefined; spinUntrack(() => previous(undefined)); }`,
-      `    if (typeof receiver !== "function") return;`,
-      `    spinDeliveredController = receiver;`,
-      `    spinUntrack(() => receiver(Object.freeze({ ${controllerMap} })));`,
-      `  };`,
-      `  spinOwn(() => { ${disposeCalls} if (spinDeliveredController !== undefined) { const previous = spinDeliveredController; spinDeliveredController = undefined; previous(undefined); } });`,
-      `  spinEffect(() => { spinDeliverControllers(); });`,
-    );
-  }
   const hasConsume = scriptCalls.length > 0;
   const hasBindings = scriptBindings.length > 0;
   const componentRefs = scriptBindings.map((b) => b.factory);
@@ -633,32 +554,28 @@ export function transformMarkup(source: string, input: TransformInput): string {
   const declAttrEntries = (propsDecl?.fields ?? [])
     .flatMap((f) => {
       const key = declParserKey(f.type);
-      return key === undefined
-        ? []
-        : [`${JSON.stringify(f.name)}: attrParsers[${JSON.stringify(key)}]`];
+      return key === undefined ? [] : [`${JSON.stringify(f.name)}: attrParsers[${JSON.stringify(key)}]`];
     })
     .join(", ");
   const fieldParts = componentRefs.map((c) => `...(${c}.fields ?? [])`);
   if (propsDecl !== undefined && propsDecl.fields.length > 0) {
     fieldParts.push(`...${JSON.stringify(propsDecl.fields.map((f) => f.name))}`);
   }
-  if (exportedBindings.length > 0) fieldParts.push(`"receiveControllers"`);
-  const fieldsExpr = fieldParts.length > 0 ? `[...new Set([${fieldParts.join(", ")}])]` : "[]";
+  const fieldsExpr = fieldParts.length > 0
+    ? `[...new Set([${fieldParts.join(", ")}])]`
+    : "[]";
   const needsBuildCtx = hasConsume;
-  const buildParams = needsBuildCtx
-    ? "el, props: hostProps, watch, consume, authored, scope"
-    : "el";
-  const runtimeImport = `import { ${hasConsume ? "ACTIONS, define, uniqueId, projectSlots" : "ACTIONS, define, projectSlots"}${propsDecl !== undefined ? ", attrParsers, resolveSfcProps" : ""}${exportedBindings.length > 0 ? ", effect as spinEffect, own as spinOwn, untrack as spinUntrack" : ""} } from "@spinjs/runtime/runtime";`;
+  const buildParams = needsBuildCtx ? "el, props: hostProps, watch, consume, authored, scope" : "el";
+  const runtimeImport = `import { ${hasConsume ? "ACTIONS, define, uniqueId, projectSlots" : "ACTIONS, define, projectSlots"}${propsDecl !== undefined ? ", attrParsers, resolveSfcProps" : ""} } from "@spinjs/runtime/runtime";`;
   const bridgeIdHelper = hasBindings
     ? 'const bridgeId = (el, tag, name) => el.id !== "" ? `${el.id}:${name}` : uniqueId(`${tag}-${name}`);'
     : "";
-  const attributesExpr =
-    hasBindings || declAttrEntries !== ""
-      ? `, attributes: Object.assign({}, ${[
-          ...componentRefs.map((c) => `${c}.attributes ?? {}`),
-          ...(declAttrEntries !== "" ? [`{${declAttrEntries}}`] : []),
-        ].join(", ")})`
-      : "";
+  const attributesExpr = hasBindings || declAttrEntries !== ""
+    ? `, attributes: Object.assign({}, ${[
+      ...componentRefs.map((c) => `${c}.attributes ?? {}`),
+      ...(declAttrEntries !== "" ? [`{${declAttrEntries}}`] : []),
+    ].join(", ")})`
+    : "";
   const defineHead = hasConsume
     ? `define(${JSON.stringify(input.tag)}, { props: ${fieldsExpr}${attributesExpr}, build({ ${buildParams} }) {`
     : `define(${JSON.stringify(input.tag)}, { build({ ${buildParams} }) {`;
@@ -673,9 +590,9 @@ export function transformMarkup(source: string, input: TransformInput): string {
     `/* spin-components v1 ${input.tag} */`,
     ...(componentRefs.length > 1
       ? [
-          `const spinAttrParsersSeen = new Map();`,
-          `for (const spinAttrs of [${componentRefs.map((c) => `${c}.attributes ?? {}`).join(", ")}]) for (const [spinKey, spinParser] of Object.entries(spinAttrs)) { if (spinAttrParsersSeen.has(spinKey) && spinAttrParsersSeen.get(spinKey) !== spinParser && ![${(propsDecl?.fields ?? []).map((f) => JSON.stringify(f.name)).join(", ")}].includes(spinKey)) throw new Error(\`[spin] ${input.tag}: conflicting attribute parsers for "\${spinKey}"\`); spinAttrParsersSeen.set(spinKey, spinParser); }`,
-        ]
+        `const spinAttrParsersSeen = new Map();`,
+        `for (const spinAttrs of [${componentRefs.map((c) => `${c}.attributes ?? {}`).join(", ")}]) for (const [spinKey, spinParser] of Object.entries(spinAttrs)) { if (spinAttrParsersSeen.has(spinKey) && spinAttrParsersSeen.get(spinKey) !== spinParser && ![${(propsDecl?.fields ?? []).map((f) => JSON.stringify(f.name)).join(", ")}].includes(spinKey)) throw new Error(\`[spin] ${input.tag}: conflicting attribute parsers for "\${spinKey}"\`); spinAttrParsersSeen.set(spinKey, spinParser); }`,
+      ]
       : []),
     defineHead,
     `  const values = {};`,
@@ -684,7 +601,6 @@ export function transformMarkup(source: string, input: TransformInput): string {
     `  values["@@slots"] = projectSlots(el);`,
     `  const { nodes } = create(actions, values, el);`,
     `  for (const node of nodes) el.appendChild(node);`,
-    ...handoffLines,
     `} });`,
     ...(file.includes("/examples/")
       ? [`if (import.meta.hot) import.meta.hot.accept(() => import.meta.hot.invalidate());`]

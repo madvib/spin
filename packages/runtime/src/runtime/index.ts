@@ -13,16 +13,7 @@ export {
 
 import type { CustomEventsOf } from "./component/define.ts";
 
-export {
-  attrParsers,
-  define,
-  scopeOf,
-  uniqueId,
-  writeProp,
-  type AttributeParser,
-  type BuildContext,
-  type ElementSpec,
-} from "./scope/element.ts";
+export { attrParsers, define, scopeOf, uniqueId, writeProp, type AttributeParser, type BuildContext, type ElementSpec } from "./scope/element.ts";
 export { focuser, ids, measurer, type IdFn } from "./component/ids.ts";
 export {
   coerceAttrValue,
@@ -45,8 +36,6 @@ export {
   resolvePartStyle,
   textProp,
   type DefinedComponent,
-  type ControllerFor,
-  type MachineController,
   type SpinElementCommands,
   type SpinElementEvents,
   type SpinElementProps,
@@ -130,7 +119,13 @@ export interface MachineDef {
   readonly events?: Readonly<Record<string, MachineEventContract>>;
 }
 
-export { consume, createScopeTable, type Handle, type ScopeTable } from "./scope/table.ts";
+export {
+  consume,
+  createScopeTable,
+  type Handle,
+  type ScopeTable,
+} from "./scope/table.ts";
+
 
 export { createAction, runAction, type ElementAction, type SlotLookup } from "./directives/use.ts";
 export { ACTIONS } from "./actions/index.ts";

@@ -2,7 +2,6 @@ import { icon } from "spin/icons";
 import { createEffect, createMemo, createSignal, For, Match, on, Show, Switch } from "solid-js";
 import { combobox } from "@spinjs/runtime/combobox";
 import { colorPicker } from "@spinjs/runtime/color-picker";
-import type { ControllerFor } from "@spinjs/runtime/runtime";
 
 import { formatHex, indexTree, parseColor } from "@spinjs/theme";
 import { measure, sliderRange } from "../../lib/scale.ts";
@@ -338,18 +337,18 @@ function ResetButton(props: {
 }
 /** The spin picker as a swatch: a press opens the panel, a committed move writes the token. */
 function ColorSwatch(props: { value: string; onCommit: (value: string) => boolean; id?: string }) {
-  const [picker, setPicker] = createSignal<ControllerFor<typeof colorPicker> | undefined>(
-    undefined,
-  );
+  let pickerEl: HTMLElementTagNameMap["studio-color-picker"] | undefined;
   return (
     <studio-color-picker
-      prop:receiveControllers={(value) => setPicker(value?.s)}
+      ref={(el) => {
+        pickerEl = el;
+      }}
       id={props.id}
       prop:value={props.value}
       prop:format="hex"
       on:value-change-end={(event: CustomEvent<{ value: string }>) => {
         const ok = props.onCommit(event.detail.value);
-        if (!ok) picker()?.commands.setValue(props.value);
+        if (!ok) pickerEl?.setValue(props.value);
       }}
     />
   );
@@ -815,9 +814,6 @@ function ReferenceField(props: {
   onCommit: (value: string) => boolean;
 }) {
   const [element, setElement] = createSignal<HTMLElementTagNameMap["studio-token-combobox"]>();
-  const [tokenCtl, setTokenCtl] = createSignal<ControllerFor<typeof combobox> | undefined>(
-    undefined,
-  );
   const items = () => {
     const tree = activeTree();
     const mode = activeMode();
@@ -857,7 +853,7 @@ function ReferenceField(props: {
   // or reset lands in the field without swallowing the word being typed,
   // because only the committed value moves this.
   createEffect(() => {
-    tokenCtl()?.commands.setInputValue(props.value);
+    element()?.setInputValue(props.value);
   });
   // The machine owns the input: Enter on a literal and blur commit what
   // the field holds, which is how the bare field behaved.
@@ -876,7 +872,6 @@ function ReferenceField(props: {
       ref={(el) => {
         setElement(el);
       }}
-      prop:receiveControllers={(value) => setTokenCtl(value?.s)}
       prop:items={items()}
       prop:value={props.value}
       prop:allowCustomValue={true}

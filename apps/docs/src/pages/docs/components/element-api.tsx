@@ -1,10 +1,9 @@
 /**
- * Element API: commands through the handed-off controller, state from events.
+ * Element API: commands as element methods, state from events.
  */
 import { createSignal } from "solid-js";
 import type { JSX } from "solid-js";
 import { select } from "@spinjs/runtime";
-import type { ControllerFor } from "@spinjs/runtime/runtime";
 import { Markdown } from "../../../markdown/markdown.tsx";
 import { Code } from "@docs/ui/code-frame.tsx";
 import { PageHeader, Section } from "@docs/ui/page-header.tsx";
@@ -19,19 +18,17 @@ const ITEMS = [
   { value: "pnpm", label: "pnpm" },
 ] as const;
 
-const CORE_API = `let controller: ControllerFor<typeof select> | undefined;
+const CORE_API = `let el: HTMLElementTagNameMap["acme-select-basic"] | undefined;
 
 <acme-select-basic
-  prop:receiveControllers={(value) => {
-    controller = value?.s;
+  ref={(node) => {
+    el = node;
   }}
 />;
-controller?.commands.setOpen(true);`;
+el?.setOpen(true);`;
 
 function ElementApiDemo(): JSX.Element {
-  const [controller, setController] = createSignal<ControllerFor<typeof select> | undefined>(
-    undefined,
-  );
+  let el: HTMLElementTagNameMap["docs-select"] | undefined;
   const [value, setValue] = createSignal<readonly string[]>(["bun"]);
   const [open, setOpen] = createSignal(false);
   const [events, setEvents] = createSignal<readonly string[]>([]);
@@ -52,9 +49,9 @@ function ElementApiDemo(): JSX.Element {
       <div>
         <docs-select
           id="guide-components-demo"
-          prop:receiveControllers={(value: { s: ControllerFor<typeof select> } | undefined) =>
-            setController(value?.s)
-          }
+          ref={(node) => {
+            el = node;
+          }}
           prop:items={[...ITEMS]}
           on:value-change={(event: CustomEvent<{ value: readonly string[] }>) => {
             setValue(event.detail.value);
@@ -80,21 +77,21 @@ function ElementApiDemo(): JSX.Element {
           <button
             type="button"
             class={button({ tone: "secondary", size: "sm" })}
-            onClick={() => controller()?.commands.setOpen(true)}
+            onClick={() => el?.setOpen(true)}
           >
             setOpen(true)
           </button>
           <button
             type="button"
             class={button({ tone: "secondary", size: "sm" })}
-            onClick={() => controller()?.commands.close()}
+            onClick={() => el?.close()}
           >
             close()
           </button>
           <button
             type="button"
             class={button({ tone: "secondary", size: "sm" })}
-            onClick={() => controller()?.commands.clearValue()}
+            onClick={() => el?.clearValue()}
           >
             clearValue()
           </button>
@@ -130,23 +127,20 @@ function ElementApiDemo(): JSX.Element {
 export default function ComponentElementApi(): JSX.Element {
   return (
     <main class={ui({ display: "flex", flexDirection: "column" })}>
-      <PageHeader
-        title="Element API"
-        lede="Commands go through the handed-off controller; state arrives as events."
-      />
+      <PageHeader title="Element API" lede="Commands are methods on the element; state arrives as events." />
       <Markdown text={elementApiMd} />
-      <Section id="core" title="Handed off once, called by name">
+      <Section id="core" title="Held by ref, called by name">
         <Code code={CORE_API} lang="ts" title="Core element API" />
         <p class={ui({ maxWidth: tokens.prose.measure })}>
-          The component creates its machine inside the element and disposes it with itself. An
-          exported machine binding hands its controller to your callback once, at mount: there is no
-          lookup and no second object to keep in sync.
+          The component creates its machine inside the element and disposes it with itself.
+          Holding the element is holding the instance: there is no lookup and no second
+          object to keep in sync.
         </p>
       </Section>
       <Section id="demo" title="Commands and state, live">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
-          The buttons below call methods on this select element. Its value and open state reach this
-          page as events, the same way any other change would.
+          The buttons below call methods on this select element. Its value and open state
+          reach this page as events, the same way any other change would.
         </p>
         <div class={ui({ marginTop: tokens.spacing[3] })}>
           <ElementApiDemo />
