@@ -10,3 +10,4 @@ export { classifyStrictToken } from "./strict-classification.ts";
 export { deriveVocabulary } from "./vocabulary.ts";
 export { projectUtilitiesPolicy, resolveFileZone, type ZoneVocabulary } from "./zone.ts";
 export { tiersForFamilies } from "./tiers.ts";
+export { suggestTypeStyle } from "./type-style.ts";

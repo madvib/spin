@@ -31,6 +31,7 @@ import {
   deriveVocabulary,
   projectUtilitiesPolicy,
   resolveFileZone,
+  suggestTypeStyle,
   tiersForFamilies,
   type ZoneVocabulary,
 } from "@spinjs/diagnostics/strict";
@@ -64,6 +65,8 @@ export interface DeadClass {
   readonly file: string;
   readonly cls: string;
   readonly suggestion: string | undefined;
+  /** The declared style a removed type utility means, when there is one. */
+  readonly style?: string;
 }
 
 /**
@@ -132,7 +135,7 @@ export async function analyzeStrictClasses(
     tiers: tiersForFamilies(answers.families),
     coreOf: (cls) => coreName(cls, prefixes),
   };
-  const seenDead = new Map<string, Set<string>>();
+  const seenDead = new Map<string, { cls: string; tag?: string; files: Set<string> }>();
   const seenZone = new Set<string>();
   const zoned: ZoneViolation[] = [];
   const runtime = await syntax();
@@ -141,7 +144,7 @@ export async function analyzeStrictClasses(
     if (file.startsWith("..")) continue;
     const hostZoned =
       utilitiesPolicy !== "*" && resolveFileZone(input.root, path) === "host";
-    for (const { cls } of taggedCandidatesInFile(path, text, runtime)) {
+    for (const { cls, tag } of taggedCandidatesInFile(path, text, runtime)) {
       const { dead, zoneDenied } = classifyStrictToken({
         cls,
         prefixes,
@@ -151,9 +154,10 @@ export async function analyzeStrictClasses(
         utilitiesPolicy,
       });
       if (dead) {
-        const files = seenDead.get(cls) ?? new Set<string>();
-        files.add(file);
-        seenDead.set(cls, files);
+        const key = `${cls}\u0000${tag ?? ""}`;
+        const entry = seenDead.get(key) ?? { cls, tag, files: new Set<string>() };
+        entry.files.add(file);
+        seenDead.set(key, entry);
       }
       if (zoneDenied) {
         const key = `${file}\u0000${cls}`;
@@ -164,15 +168,20 @@ export async function analyzeStrictClasses(
       }
     }
   }
-  const suggest = (cls: string): string | undefined =>
-    suggestFor(cls, prefixes, vocabulary);
   const dead: DeadClass[] = [];
-  for (const [cls, files] of [...seenDead].sort(([a], [b]) =>
-    a < b ? -1 : 1,
-  )) {
-    const suggestion = suggest(cls);
-    for (const file of [...files].sort()) {
-      dead.push({ file, cls, suggestion });
+  const deadEntries = [...seenDead.values()].sort((a, b) =>
+    a.cls < b.cls ? -1 : a.cls > b.cls ? 1 : (a.tag ?? "") < (b.tag ?? "") ? -1 : 1,
+  );
+  for (const entry of deadEntries) {
+    const style = suggestTypeStyle(coreName(entry.cls, prefixes), values, entry.tag);
+    const suggestion =
+      style === undefined ? suggestFor(entry.cls, prefixes, vocabulary) : undefined;
+    for (const file of [...entry.files].sort()) {
+      dead.push(
+        style === undefined
+          ? { file, cls: entry.cls, suggestion }
+          : { file, cls: entry.cls, suggestion, style },
+      );
     }
   }
   zoned.sort((a, b) =>
@@ -268,9 +277,11 @@ export function formatStrictClassesError(dead: readonly DeadClass[]): string {
   const lines = shown.map((entry) =>
     looksComposed(entry.cls)
       ? `[spin] \`${entry.cls}\` in ${entry.file} looks composed — the scanner only sees static literals. Branch state into whole static class strings instead of interpolating inside class="…".`
-      : entry.suggestion === undefined
-        ? `[spin] \`${entry.cls}\` in ${entry.file} generates no CSS — it is not in the spin vocabulary. Drop it.`
-        : `[spin] \`${entry.cls}\` in ${entry.file} generates no CSS — it is not in the spin vocabulary. Did you mean \`${entry.suggestion}\`?`,
+      : entry.style !== undefined
+        ? `[spin] \`${entry.cls}\` in ${entry.file} generates no CSS — it is not in the spin vocabulary. Did you mean the \`${entry.style}\` style? Spend \`textStyle: "${entry.style}"\` instead.`
+        : entry.suggestion === undefined
+          ? `[spin] \`${entry.cls}\` in ${entry.file} generates no CSS — it is not in the spin vocabulary. Drop it.`
+          : `[spin] \`${entry.cls}\` in ${entry.file} generates no CSS — it is not in the spin vocabulary. Did you mean \`${entry.suggestion}\`?`,
   );
   if (dead.length > shown.length) {
     lines.push(`…and ${dead.length - shown.length} more.`);

@@ -28,7 +28,7 @@ test("verbatim themes replace the whole stack, disk included", async () => {
     await mkdir(join(root, "spin"));
     await writeFile(
       join(root, "src", "index.html"),
-      '<div class="flex">hi</div>\n',
+      '<div>hi</div>\n',
       "utf8",
     );
     await mkdir(join(root, "spin", "disk"));
@@ -66,7 +66,7 @@ test("extends layers the brand under the local disk, fork by name", async () => 
     await mkdir(join(root, "spin"));
     await writeFile(
       join(root, "src", "index.html"),
-      '<div class="flex">hi</div>\n',
+      '<div>hi</div>\n',
       "utf8",
     );
     await writeFile(
@@ -119,7 +119,7 @@ test("a code file inside the themes directory is warned about, not compiled", as
     await mkdir(join(root, "spin", "local"), { recursive: true });
     await writeFile(
       join(root, "src", "index.html"),
-      '<div class="flex">hi</div>\n',
+      '<div>hi</div>\n',
       "utf8",
     );
     await writeFile(

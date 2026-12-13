@@ -1,13 +1,12 @@
 /**
  * Hover and completion over every class-carrying attribute.
  *
- * Diagnostics read every spelling the vocabulary can appear in; hover and
+ * Diagnostics read every spelling a class can appear in; hover and
  * completion must read the same ones, or the editor answers some classes
- * and stays silent on others. What is tested here is the three spellings
- * the opener admits — `class`, `classList={{ ... }}`, `:class="..."` —
- * driving the public `hoverAt`/`completionsAt`, never the opener itself:
- * the class under the cursor resolves, and a known utility completes, in
- * all three.
+ * and stays silent on others. Literal classes generate no CSS in 0.4, so
+ * the contract at every spelling — `class`, `classList={{ ... }}`,
+ * `:class="..."`, and style-bag strings — is the same: hover names the
+ * dead class, completion offers no literal utilities.
  */
 
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -61,48 +60,47 @@ function hovered(text: string, uri: string, root: string, line: string): string 
   return value;
 }
 
-test("hover resolves the class under every class-carrying spelling", async () => {
+test("hover answers the dead class under every class-carrying spelling", async () => {
   const { root, uri, vueUri, text, vueText } = await project();
   try {
     for (const line of [`class="bg-primary"`, `classList={{`]) {
       const value = hovered(text, uri, root, line);
       ok(
-        value.includes("Background utility"),
-        `hover shows the declarations in ${line}: ${value}`,
+        value.includes("is not in the spin vocabulary"),
+        `hover answers the dead class in ${line}: ${value}`,
       );
     }
     const value = hovered(vueText, vueUri, root, `:class=`);
     ok(
-      value.includes("Background utility"),
-      `hover shows the declarations in :class=: ${value}`,
+      value.includes("is not in the spin vocabulary"),
+      `hover answers the dead class in :class=: ${value}`,
     );
   } finally {
     await rm(root, { recursive: true, force: true });
   }
 });
 
-test("completion names a known utility under every class-carrying spelling", async () => {
+test("completion offers no literal utility under every class-carrying spelling", async () => {
   const { root, uri, vueUri, text, vueText } = await project();
   try {
     const answers = answersFor(root);
-    const completed = (doc: string, docUri: string, docLine: number, character: number, needle: string): void => {
-      const items = completionsAt(docUri, doc, docLine, character, answers);
+    const completed = (doc: string, docUri: string, docLine: number, character: number): void => {
       deepStrictEqual(
-        items.some((item) => item.label === "bg-primary"),
-        true,
-        `bg- completes to bg-primary in ${needle}`,
+        completionsAt(docUri, doc, docLine, character, answers),
+        [],
+        "a literal class site completes nothing: the vocabulary is typed calls",
       );
     };
     const lines = text.split("\n");
     for (const needle of [`class="bg-primary"`, `classList={{`]) {
       const at = lines.findIndex((row) => row.includes(needle));
       const row = lines[at] as string;
-      completed(text, uri, at, row.indexOf("bg-primary") + "bg-".length, needle);
+      completed(text, uri, at, row.indexOf("bg-primary") + "bg-".length);
     }
     const vueLines = vueText.split("\n");
     const at = vueLines.findIndex((row) => row.includes(`:class=`));
     const row = vueLines[at] as string;
-    completed(vueText, vueUri, at, row.indexOf("bg-primary") + "bg-".length, `:class=`);
+    completed(vueText, vueUri, at, row.indexOf("bg-primary") + "bg-".length);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -117,11 +115,11 @@ test("hover and completion read classes inside a style bag", async () => {
     const answers = answersFor(root);
     const at = spinText.indexOf("bg-primary") + "bg-".length;
     const hovered = hoverAt(spinUri, spinText, 0, at, answers)?.contents.value;
-    ok(hovered?.includes("Background utility"), `hover reads the bag class: ${hovered}`);
+    ok(hovered?.includes("is not in the spin vocabulary"), `hover reads the bag class: ${hovered}`);
     deepStrictEqual(
-      completionsAt(spinUri, spinText, 0, at, answers).some((item) => item.label === "bg-primary"),
-      true,
-      "completion offers the bag class vocabulary",
+      completionsAt(spinUri, spinText, 0, at, answers),
+      [],
+      "completion offers no literal utilities in a bag either",
     );
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -146,14 +144,14 @@ test("the shared reader and hover agree on attribute and bag sites", async () =>
       );
       const character = (rows[line] ?? "").indexOf("bg-primary") + "bg-".length;
       const value = hoverAt(uri, text, line, character, answers)?.contents.value;
-      ok(value?.includes("Background utility"), `hover reads the ${kind} site: ${value}`);
+      ok(value?.includes("is not in the spin vocabulary"), `hover reads the ${kind} site: ${value}`);
     }
   } finally {
     await rm(root, { recursive: true, force: true });
   }
 });
 
-test("LSP server resolves spin.ts-only projects for diagnostics, hover, and tier-filtered completion", async () => {
+test("LSP server resolves spin.ts-only projects for diagnostics and hover", async () => {
   const { createState, handleMessage } = await import("../../src/lsp/server.ts");
   const { clearIntegrationCache } = await import("@spinjs/server/project");
   const root = await mkdtemp(join(tmpdir(), "spin-lsp-int-"));
@@ -188,7 +186,7 @@ test("LSP server resolves spin.ts-only projects for diagnostics, hover, and tier
       params: { textDocument: { uri }, position: { line: 0, character: atBg } },
     });
     const hoverVal = (hovered[0] as { result?: { contents?: { value?: string } } })?.result?.contents?.value ?? "";
-    ok(hoverVal.includes("Background utility"), `hover resolves CSS from spin.ts: ${hoverVal}`);
+    ok(hoverVal.includes("is not in the spin vocabulary"), `hover answers the dead class from spin.ts: ${hoverVal}`);
 
     const atFlex = text.indexOf("flex") + 2;
     const completed = await handleMessage(state, {
@@ -198,7 +196,7 @@ test("LSP server resolves spin.ts-only projects for diagnostics, hover, and tier
       params: { textDocument: { uri }, position: { line: 0, character: atFlex } },
     });
     const labels = ((completed[0] as { result?: { items?: { label: string }[] } })?.result?.items ?? []).map((i) => i.label);
-    ok(labels.includes("flex"), "completion includes allowed layout utilities");
+    deepStrictEqual(labels, [], "completion offers no literal utilities, tiered or not");
   } finally {
     clearIntegrationCache(root);
     await rm(root, { recursive: true, force: true });

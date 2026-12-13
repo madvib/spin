@@ -69,7 +69,7 @@ test("removed type utilities fail the strict build with a style suggestion", asy
     match(message, /src\/index\.html/, "the error names the file");
     // The build scanner reads raw text, so the suggestion is the value match
     // without the element-default refinement the lint adds beside it.
-    match(message, /type-[a-z-]+/, "the error suggests a declared style");
+    match(message, /textStyle: "[a-z-]+"/, "the error suggests a declared style to spend");
   } finally {
     await rm(root, { recursive: true, force: true });
   }

@@ -119,13 +119,13 @@ test("explicit options.themes wins over spin.ts", async () => {
   }
 });
 
-test("spin.ts utility tiers gate skin to components", async () => {
+test("spin.ts utility tiers leave component skin and host layout compiling", async () => {
   const root = await fixture({
     "spin.ts": spinTs(`, utilities: ["layout", "spacing"]`),
     "spin/components/panel.spin":
-      '<div class="bg-surface-raised p-4"><slot></slot></div>\n',
+      '<script lang="ts">import { ui } from "@spinjs/runtime";\nimport { tokens } from "spin/tokens";</script>\n<div class={ui({ backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] })}><slot></slot></div>\n',
     "src/App.tsx":
-      'export const App = () => <div className="flex gap-4"><probe-panel /></div>;\n',
+      'import { ui } from "@spinjs/spinnaret";\nimport { tokens } from "@spinjs/theme/tokens";\nexport const App = () => <div className={ui({ display: "flex", gap: tokens.spacing[4] })}><probe-panel /></div>;\n',
   });
   try {
     await loadCss(root);
