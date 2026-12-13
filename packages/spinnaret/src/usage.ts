@@ -35,6 +35,8 @@ export type CallValue =
   | { em: number }
   | { vw: number }
   | { vh: number }
+  | { dvh: number }
+  | { ch: number }
   | MixValue
   | { blur: CallValue }
   | { autoFill: CallValue }
@@ -151,6 +153,7 @@ const HELPER_NAMES: ReadonlySet<string> = new Set([
   "radialGradient",
   "v",
   "mix",
+  "dotGrid",
 ]);
 
 /** What a helper callee resolves against: shadowing bindings plus the file's imports. */
@@ -161,7 +164,7 @@ export interface HelperEnv {
 }
 
 /** Helper sources the compiler reads: our packages and virtuals, or a path beside the importer. */
-export function isAcceptedHelperSource(source: string, prefix = "spin"): boolean {
+function isAcceptedHelperSource(source: string, prefix = "spin"): boolean {
   return (
     source.startsWith("@spinjs/") ||
     source === prefix ||
@@ -173,7 +176,7 @@ export function isAcceptedHelperSource(source: string, prefix = "spin"): boolean
 }
 
 /** The primitives specifiers whose imported names must be known primitives. */
-export function isPrimitivesSource(source: string, prefix = "spin"): boolean {
+function isPrimitivesSource(source: string, prefix = "spin"): boolean {
   return (
     source === `${prefix}/primitives` ||
     source === "spin/primitives" ||
@@ -424,8 +427,7 @@ function readCall(
   const callee = node.callee as Oxc;
   if (callee?.type !== "Identifier") return null;
   const raw = callee.name as string;
-  // Without file context every name reads as ours: definition parsing and
-  // the legacy call-site surface predate import proof.
+  // Without file context every name reads as ours.
   let effective = raw;
   if (helpers !== undefined) {
     if (helpers.shadowed.has(raw)) return null;
@@ -571,6 +573,15 @@ function readCall(
       }
       return stops.length === 0 ? null : { radialGradient: { stops } };
     }
+    case "dotGrid": {
+      const color = value(0);
+      const size = value(1);
+      if (color === null || size === null) return null;
+      return {
+        backgroundImage: { radialGradient: { stops: [[color, 1], ["transparent", 2]] } },
+        backgroundSize: [size, size],
+      };
+    }
     case "v": {
       const name = literal(0);
       if (typeof name !== "string") return null;
@@ -641,7 +652,6 @@ export function scopeOf(parsed: ParsedSource): Scope {
   return out;
 }
 
-/** Top-level const initializers in a file, for identifier resolution. */
 export function fileScope(source: string, filename = "scope.ts"): Scope {
   return scopeOf(parseSource(source, filename));
 }
@@ -739,10 +749,6 @@ export function localsOf(parsed: ParsedSource): FileLocals {
   return { locals, aliases, sources };
 }
 
-/**
- * Top-level locals (shadow primitives), import aliases (local -> name +
- * module), and every imported module (including side-effect imports).
- */
 export function fileLocals(source: string, filename = "locals.ts"): FileLocals {
   return localsOf(parseSource(source, filename));
 }
@@ -873,7 +879,7 @@ export function resolveModule(
 }
 
 /** Call sites with statically readable object arguments, over a parsed file. */
-export function callSitesIn(
+function callSitesIn(
   parsed: ParsedSource,
   scope: Scope,
   fns: readonly string[],
@@ -947,7 +953,7 @@ export function callSites(
 }
 
 /** Calls whose selection cannot be proven, over a parsed file. */
-export function dynamicCallsIn(
+function dynamicCallsIn(
   parsed: ParsedSource,
   scope: Scope,
   fns: readonly string[],
@@ -1022,13 +1028,8 @@ export interface ScannedFile {
 
 /**
  * One pass over a file for every call group: primitives, patterns, `ui()`.
- *
- * The groups used to walk separately, re-resolving and re-reading every
- * call each — five walks plus double reads per file. Resolution runs once
- * per call here and the value reads once; groups split on the resolved
- * name. Dynamics follow the same rule as the split scans: unreadable
- * primitive, pattern, and `ui()` calls report at the authored call,
- * markers expand or drop downstream.
+ * Resolution and value reads run once per call; unreadable calls report
+ * at the authored call, markers expand or drop downstream.
  */
 export function scanFile(
   parsed: ParsedSource,
@@ -1067,9 +1068,8 @@ export function scanFile(
     if (value === null || typeof value !== "object" || Array.isArray(value)) {
       return "failed";
     }
-    // Absent is silence in both split scans: static `undefined` drops the
-    // selection without a word. Dynamic markers ride through: `expandArg`
-    // reports their paths downstream, not here.
+    // Static `undefined` drops the selection silently; dynamic markers
+    // ride through for `expandArg` to report downstream.
     if (isAbsentMarker(value)) return "dropped";
     if (isOneOfMarker(value)) {
       for (const outcome of value.oneOf) {
@@ -1136,15 +1136,15 @@ export function scanFile(
             });
           }
         }
-        const matched: [
-          string,
-          CallSite[],
-          { fn: string; callee: string; line: number }[] | null,
-        ][] = [];
-        if (prim !== null) matched.push([prim, out.primitiveCalls, out.primitiveDynamics]);
-        if (pat !== null) matched.push([pat, out.patternCalls, out.patternDynamics]);
-        if (uiFn !== null) matched.push([uiFn, out.uiCalls, out.uiDynamics]);
-        if (matched.length > 0) {
+        const matched: [string, CallSite[], { fn: string; callee: string; line: number }[]] | null =
+          prim !== null
+            ? [prim, out.primitiveCalls, out.primitiveDynamics]
+            : pat !== null
+              ? [pat, out.patternCalls, out.patternDynamics]
+              : uiFn !== null
+                ? [uiFn, out.uiCalls, out.uiDynamics]
+                : null;
+        if (matched !== null) {
           const helpers: HelperEnv | undefined =
             resolve === undefined
               ? undefined
@@ -1154,20 +1154,16 @@ export function scanFile(
                   prefix: resolve.prefix,
                 };
           const arg = (n.arguments as Oxc[])[0];
-          for (const [fn, into, dynamics] of matched) {
-            const status = readSites(arg, fn, into, helpers);
-            if (status === "failed" && dynamics !== null) {
-              dynamics.push({
-                fn,
-                callee: raw,
-                line: typeof n.start === "number" ? lineAt(n.start) : 0,
-              });
-            }
+          const [fn, into, dynamics] = matched;
+          if (readSites(arg, fn, into, helpers) === "failed") {
+            dynamics.push({
+              fn,
+              callee: raw,
+              line: typeof n.start === "number" ? lineAt(n.start) : 0,
+            });
           }
         }
-        // `icon()` takes its name positionally: the literal becomes `name`,
-        // the options object merges beside it. A dynamic name reports like
-        // any unreadable call — the glyph must be known at compile time.
+        // `icon()` takes its name positionally; the options object merges beside it.
         if (iconFn !== null) {
           const helpers: HelperEnv | undefined =
             resolve === undefined

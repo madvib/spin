@@ -2,6 +2,7 @@
 // classes for proven use, diagnose everything else with a fix attached.
 import { cssVarName } from "@spinjs/theme/resolve";
 import { type Diagnostic, closest } from "./diagnostics.ts";
+import { CSS_PROPS, isCssProp } from "./schema.ts";
 import type {
   CssProp,
   FlatDecls,
@@ -18,7 +19,6 @@ import type {
   ClipShape,
   Em,
   FlexTriple,
-  Geometry,
   Gradient,
   GradientStop,
   RadialGradient,
@@ -39,228 +39,14 @@ import type {
   Vw,
 } from "./values.ts";
 
-const PROP_CSS: Record<CssProp, string> = {
-  display: "display",
-  alignItems: "align-items",
-  gap: "gap",
-  borderRadius: "border-radius",
-  color: "color",
-  backgroundColor: "background-color",
-  paddingInline: "padding-inline",
-  paddingBlock: "padding-block",
-  padding: "padding",
-  lineHeight: "line-height",
-  width: "width",
-  height: "height",
-  maxWidth: "max-width",
-  minWidth: "min-width",
-  marginInline: "margin-inline",
-  marginBlock: "margin-block",
-  flexDirection: "flex-direction",
-  justifyContent: "justify-content",
-  flexWrap: "flex-wrap",
-  flex: "flex",
-  textAlign: "text-align",
-  whiteSpace: "white-space",
-  position: "position",
-  scrollbarGutter: "scrollbar-gutter",
-  containerType: "container-type",
-  containerName: "container-name",
-  filter: "filter",
-  backgroundPosition: "background-position",
-  objectPosition: "object-position",
-  mixBlendMode: "mix-blend-mode",
-  maskImage: "mask-image",
-  maskSize: "mask-size",
-  maskRepeat: "mask-repeat",
-  maskPosition: "mask-position",
-  gridAutoColumns: "grid-auto-columns",
-  gridAutoRows: "grid-auto-rows",
-  placeContent: "place-content",
-  contain: "contain",
-  contentVisibility: "content-visibility",
-  fontStretch: "font-stretch",
-  textBoxTrim: "text-box-trim",
-  inset: "inset",
-  insetInline: "inset-inline",
-  insetBlock: "inset-block",
-  top: "top",
-  left: "left",
-  overflow: "overflow",
-  overflowX: "overflow-x",
-  pointerEvents: "pointer-events",
-  fontVariantNumeric: "font-variant-numeric",
-  borderColor: "border-color",
-  borderStyle: "border-style",
-  borderWidth: "border-width",
-  borderRight: "border-right",
-  borderLeft: "border-left",
-  fontFamily: "font-family",
-  fontSize: "font-size",
-  fontWeight: "font-weight",
-  letterSpacing: "letter-spacing",
-  gridTemplateColumns: "grid-template-columns",
-  gridTemplateRows: "grid-template-rows",
-  rowGap: "row-gap",
-  columnGap: "column-gap",
-  cursor: "cursor",
-  userSelect: "user-select",
-  touchAction: "touch-action",
-  textDecoration: "text-decoration",
-  boxShadow: "box-shadow",
-  backdropFilter: "backdrop-filter",
-  WebkitBackdropFilter: "-webkit-backdrop-filter",
-  verticalAlign: "vertical-align",
-  textTransform: "text-transform",
-  aspectRatio: "aspect-ratio",
-  transitionDuration: "transition-duration",
-  transitionTimingFunction: "transition-timing-function",
-  transitionProperty: "transition-property",
-  WebkitTapHighlightColor: "-webkit-tap-highlight-color",
-  minHeight: "min-height",
-  outlineWidth: "outline-width",
-  outlineStyle: "outline-style",
-  outlineColor: "outline-color",
-  outlineOffset: "outline-offset",
-  borderInlineStartColor: "border-inline-start-color",
-  borderInlineEndColor: "border-inline-end-color",
-  borderStartStartRadius: "border-start-start-radius",
-  borderStartEndRadius: "border-start-end-radius",
-  borderEndStartRadius: "border-end-start-radius",
-  borderEndEndRadius: "border-end-end-radius",
-  gridColumn: "grid-column",
-  gridRow: "grid-row",
-  transform: "transform",
-  perspective: "perspective",
-  willChange: "will-change",
-  tableLayout: "table-layout",
-  visibility: "visibility",
-  zIndex: "z-index",
-  isolation: "isolation",
-  margin: "margin",
-  listStyleType: "list-style-type",
-  marginBlockStart: "margin-block-start",
-  marginBlockEnd: "margin-block-end",
-  marginInlineStart: "margin-inline-start",
-  marginInlineEnd: "margin-inline-end",
-  bottom: "bottom",
-  right: "right",
-  overflowY: "overflow-y",
-  opacity: "opacity",
-  flexGrow: "flex-grow",
-  flexBasis: "flex-basis",
-  boxSizing: "box-sizing",
-  borderCollapse: "border-collapse",
-  borderSpacing: "border-spacing",
-  maxHeight: "max-height",
-  blockSize: "block-size",
-  inlineSize: "inline-size",
-  minInlineSize: "min-inline-size",
-  interpolateSize: "interpolate-size",
-  alignSelf: "align-self",
-  justifyItems: "justify-items",
-  appearance: "appearance",
-  MozAppearance: "-moz-appearance",
-  WebkitAppearance: "-webkit-appearance",
-  textDecorationLine: "text-decoration-line",
-  textDecorationColor: "text-decoration-color",
-  textDecorationThickness: "text-decoration-thickness",
-  textUnderlineOffset: "text-underline-offset",
-  paddingTop: "padding-top",
-  paddingRight: "padding-right",
-  paddingBottom: "padding-bottom",
-  paddingLeft: "padding-left",
-  paddingBlockStart: "padding-block-start",
-  paddingBlockEnd: "padding-block-end",
-  paddingInlineStart: "padding-inline-start",
-  paddingInlineEnd: "padding-inline-end",
-  marginTop: "margin-top",
-  marginRight: "margin-right",
-  marginBottom: "margin-bottom",
-  marginLeft: "margin-left",
-  transitionDelay: "transition-delay",
-  transitionBehavior: "transition-behavior",
-  transformOrigin: "transform-origin",
-  overflowWrap: "overflow-wrap",
-  wordBreak: "word-break",
-  resize: "resize",
-  borderBlockStartColor: "border-block-start-color",
-  border: "border",
-  borderTop: "border-top",
-  borderBottom: "border-bottom",
-  borderInlineStart: "border-inline-start",
-  borderInlineEnd: "border-inline-end",
-  borderBlockStart: "border-block-start",
-  borderBlockEnd: "border-block-end",
-  clipPath: "clip-path",
-  content: "content",
-  animation: "animation",
-  rotate: "rotate",
-  scale: "scale",
-  translate: "translate",
-  outline: "outline",
-  backgroundImage: "background-image",
-  borderInlineStartWidth: "border-inline-start-width",
-  borderInlineWidth: "border-inline-width",
-  backgroundSize: "background-size",
-  backgroundRepeat: "background-repeat",
-  insetBlockStart: "inset-block-start",
-  insetBlockEnd: "inset-block-end",
-  insetInlineStart: "inset-inline-start",
-  insetInlineEnd: "inset-inline-end",
-  transition: "transition",
-  backgroundClip: "background-clip",
-  animationName: "animation-name",
-  animationDuration: "animation-duration",
-  animationTimingFunction: "animation-timing-function",
-  animationDelay: "animation-delay",
-  animationIterationCount: "animation-iteration-count",
-  animationDirection: "animation-direction",
-  animationFillMode: "animation-fill-mode",
-  animationPlayState: "animation-play-state",
-  anchorName: "anchor-name",
-  positionAnchor: "position-anchor",
-  positionArea: "position-area",
-  textOverflow: "text-overflow",
-  order: "order",
-  placeItems: "place-items",
-  writingMode: "writing-mode",
-  scrollbarWidth: "scrollbar-width",
-  fontStyle: "font-style",
-  flexShrink: "flex-shrink",
-  alignContent: "align-content",
-  scrollMargin: "scroll-margin",
-  scrollMarginTop: "scroll-margin-top",
-  gridAutoFlow: "grid-auto-flow",
-  borderTopWidth: "border-top-width",
-  borderTopStyle: "border-top-style",
-  borderBottomWidth: "border-bottom-width",
-  borderBottomStyle: "border-bottom-style",
-  borderLeftWidth: "border-left-width",
-  borderLeftStyle: "border-left-style",
-  borderRightWidth: "border-right-width",
-  borderRightStyle: "border-right-style",
-  borderTopColor: "border-top-color",
-  borderBottomColor: "border-bottom-color",
-  borderLeftColor: "border-left-color",
-  borderRightColor: "border-right-color",
-  borderInlineEndWidth: "border-inline-end-width",
-  objectFit: "object-fit",
-  scrollSnapType: "scroll-snap-type",
-  scrollSnapAlign: "scroll-snap-align",
-  scrollBehavior: "scroll-behavior",
-  overscrollBehavior: "overscroll-behavior",
-  fill: "fill",
-  stroke: "stroke",
-  justifySelf: "justify-self",
-};
+/** camelCase prop to CSS name; a leading capital (vendor) takes the dash. */
+export const cssPropertyName = (prop: CssProp): string =>
+  prop.replace(/([A-Z])/g, "-$1").toLowerCase();
 
-/** transition-property lists: every emittable property plus the discrete pair. */
+/** Every emittable CSS name, plus the discrete `overlay`. */
 const TRANSITIONABLE: ReadonlySet<string> = new Set([
-  ...Object.values(PROP_CSS),
+  ...CSS_PROPS.map((p) => cssPropertyName(p as CssProp)),
   "overlay",
-  "display",
-  "outline",
 ]);
 
 const TYPE_MEMBERS: Record<string, CssProp> = {
@@ -398,16 +184,13 @@ export const PROP_PRIORITY: Partial<Record<CssProp, number>> = {
 /** Hover rules only match hover-capable pointers (touch never sticks). */
 export const HOVER_MEDIA = "@media(hover:hover)";
 
-export const stateMedia = (state: string): string | undefined =>
+const stateMedia = (state: string): string | undefined =>
   state === "hover" ? HOVER_MEDIA : undefined;
 
 /**
- * Breakpoint precedence for emission: narrower min-widths first, so a
- * matching wider breakpoint wins by source order whatever order the
- * author wrote the responsive keys in. The shipped theme declares every
- * width in one unit (rem), so same-unit widths sort numerically. Mixed
- * or unparseable units keep the theme's declared order instead — turning
- * rem into px would guess the root font size.
+ * Breakpoint precedence: narrower min-widths first, so the wider match
+ * wins by source order. Same-unit widths sort numerically; mixed or
+ * unparseable units keep the theme's declared order.
  */
 export function breakpointOrder(breakpoints: Record<string, string>): readonly string[] {
   const entries = Object.entries(breakpoints);
@@ -431,11 +214,9 @@ export interface CompileOptions {
   readonly animationExists?: (name: string) => boolean;
   /** Called for every keyframe name that survives to emission, for usage-proofed `@keyframes` output. */
   readonly onKeyframe?: (name: string) => void;
-  /** Populate per-class declaration traces (debugging aid; costs a map per class). */
+  /** Utilities only: populate the declaration trace. Primitives always trace. */
   readonly trace?: boolean;
 }
-
-export const cssPropertyName = (prop: CssProp): string => PROP_CSS[prop];
 
 const KEYWORDS: Partial<Record<CssProp, readonly string[]>> = {
   display: [
@@ -632,7 +413,7 @@ const KEYWORDS: Partial<Record<CssProp, readonly string[]>> = {
   writingMode: ["horizontal-tb", "vertical-rl", "vertical-lr", "sideways-rl", "sideways-lr"],
   scrollbarWidth: ["auto", "thin"],
   fontStyle: ["normal", "italic"],
-  alignContent: ["start", "center", "end", "between", "around", "stretch"],
+  alignContent: ["start", "center", "end", "between", "around", "evenly", "stretch"],
   gridAutoFlow: ["row", "column", "dense", "row-dense", "column-dense"],
   objectFit: ["cover", "contain", "fill", "none", "scale-down"],
   scrollSnapType: ["none", "x", "y", "both", "x mandatory", "y mandatory", "both mandatory"],
@@ -695,10 +476,6 @@ export const TOKEN_PROPS: readonly CssProp[] = [
   "outlineOffset",
   "margin",
   "marginBlock",
-  "marginBlockStart",
-  "marginBlockEnd",
-  "marginInlineStart",
-  "marginInlineEnd",
   "bottom",
   "right",
   "borderSpacing",
@@ -834,8 +611,7 @@ const TRANSPARENT_KEYWORDS: readonly string[] = ["transparent", "inherit", "curr
 
 /**
  * Every keyword one prop spells: its closed set, or the color/geometry
- * fallbacks for props without one. A listed set shadows the fallbacks —
- * `bottom` spells `auto`, never the geometry names.
+ * fallbacks for props without one. A listed set shadows the fallbacks.
  */
 export const keywordsFor = (prop: CssProp): readonly string[] => {
   const keywords = KEYWORDS[prop];
@@ -847,10 +623,6 @@ export const keywordsFor = (prop: CssProp): readonly string[] => {
   return out;
 };
 
-/**
- * Keyword spellability, mirroring emitValue's branches: listed entries are
- * strict, colors take transparent, geometry takes names.
- */
 export const acceptsKeyword = (prop: CssProp, value: string): boolean =>
   keywordsFor(prop).includes(value);
 
@@ -1084,12 +856,11 @@ export function emitValue(
         });
         return null;
       }
-      const cssProp =
-        step.property === "overlay" ||
-        step.property === "display" ||
-        step.property === "content-visibility"
+      const cssProp = isCssProp(step.property)
+        ? cssPropertyName(step.property)
+        : step.property === "overlay" || step.property === "content-visibility"
           ? step.property
-          : (PROP_CSS as Record<string, string>)[step.property];
+          : undefined;
       if (cssProp === undefined) {
         diagnostics.push({
           code: "bad-keyword",
@@ -1269,7 +1040,15 @@ export function emitValue(
     return null;
   }
   if (prop === "placeContent" && typeof value === "string") {
-    if (wordList(value, PLACE_CONTENT_WORDS, 2)) return value;
+    if (wordList(value, PLACE_CONTENT_WORDS, 2)) {
+      return value
+        .trim()
+        .split(/\s+/)
+        .map((w) =>
+          w === "between" ? "space-between" : w === "around" ? "space-around" : w === "evenly" ? "space-evenly" : w,
+        )
+        .join(" ");
+    }
     diagnostics.push({
       code: "bad-keyword",
       severity: "error",
@@ -1588,9 +1367,9 @@ function keywordCss(prop: CssProp, value: string): string {
     return "flex-end";
   if (
     (prop === "justifyContent" || prop === "alignContent") &&
-    (value === "between" || value === "around")
+    (value === "between" || value === "around" || value === "evenly")
   )
-    return value === "between" ? "space-between" : "space-around";
+    return `space-${value}`;
   if (prop === "order" && value === "first") return "-9999";
   if (prop === "order" && value === "last") return "9999";
   if (prop === "gridAutoFlow" && value === "row-dense") return "row dense";
@@ -1600,6 +1379,7 @@ function keywordCss(prop: CssProp, value: string): string {
   if (prop === "transitionProperty" && value === "colors") {
     return "color,background-color,border-color,text-decoration-color,fill,stroke";
   }
+  if (prop === "transitionProperty" && value === "shadow") return "box-shadow";
   return value;
 }
 
@@ -2009,7 +1789,7 @@ function expandComposite(
       });
       continue;
     }
-    rows.push(`${PROP_CSS[prop]}:var(${cssVarName(ref.split("."))})`);
+    rows.push(`${cssPropertyName(prop)}:var(${cssVarName(ref.split("."))})`);
   }
   return rows;
 }
@@ -2052,7 +1832,7 @@ export function emitDeclarations(
   for (const [prop, value] of Object.entries(rest) as [CssProp, StyleValue][]) {
     if ((prop as string) === "nest" || (prop as string) === "at") continue;
     const out = emitValue(name, prop, value, tokenExists, diagnostics, options, localVars);
-    if (out !== null) rows.push(`${PROP_CSS[prop]}:${out}`);
+    if (out !== null) rows.push(`${cssPropertyName(prop)}:${out}`);
   }
   return rows;
 }
@@ -2321,5 +2101,3 @@ export function compilePrimitive(
   }
   return { css: `@layer primitives{${inner}}`, diagnostics, classes, trace };
 }
-
-export type { Geometry };
