@@ -361,7 +361,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     const { writeBrandFile } = await import("@spinjs/server/project");
     const { resolveBrandIcons, parseLibraryMapping } = await import("./brand-icons.ts");
     const { MINIMAL_ICONS: starterDoc, PH_ICONS: phDoc, TABLER_ICONS: tablerDoc } = await import("./icon-maps.ts");
-    const { themes } = await loadThemes();
+    const { themes, moduleIntegration } = await loadThemes();
     const tree = await mergedProjectTree();
     if (tree === undefined) {
       cachedBrandTokens = null;
@@ -385,8 +385,16 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     const ph = parseLibraryMapping(phDoc);
     mappings[ph.set] = ph;
     const sizes = iconSizesOf(tree);
+    const iconsRoot =
+      moduleIntegration?.dsRoot === undefined
+        ? root
+        : isAbsolute(moduleIntegration.dsRoot)
+          ? moduleIntegration.dsRoot
+          : resolve(root, moduleIntegration.dsRoot);
     const icons = await resolveBrandIcons({
-      root,
+      // Brand maps live with the design system (its `spin/<brand>/` dir);
+      // a package DS has no brand dir under the consuming app's root.
+      root: iconsRoot,
       brands: Object.keys(themes),
       starter,
       mappings,
