@@ -46,8 +46,6 @@ test("apiBase configures both the launcher and the mounted Studio app", async ()
   }
 });
 
-
-
 test("the default Vite scan refreshes utilities after a source edit", async () => {
   const root = await mkdtemp(join(tmpdir(), "spin-source-edit-"));
   const entry = join(root, "src/main.ts");
@@ -56,7 +54,10 @@ test("the default Vite scan refreshes utilities after a source edit", async () =
     join(root, "index.html"),
     '<!doctype html><script type="module" src="/src/main.ts"></script>',
   );
-  await writeFile(entry, 'import "spin/styles.css";\nimport { rem, ui } from "@spinjs/spinnaret/runtime";\nexport const w = ui({ width: rem(8.5625) });');
+  await writeFile(
+    entry,
+    'import "spin/styles.css";\nimport { rem, ui } from "@spinjs/spinnaret/runtime";\nexport const w = ui({ width: rem(8.5625) });',
+  );
   const server = await createServer({
     root,
     configFile: false,
@@ -72,7 +73,10 @@ test("the default Vite scan refreshes utilities after a source edit", async () =
     await fetch(`${origin}/src/main.ts`);
     const readCss = async () => (await fetch(`${origin}/__spin.css?direct`)).text();
     assert.match(await readCss(), /width:\s*8.5625rem/);
-    await writeFile(entry, 'import "spin/styles.css";\nimport { rem, ui } from "@spinjs/spinnaret/runtime";\nexport const w = ui({ width: rem(10.8125) });');
+    await writeFile(
+      entry,
+      'import "spin/styles.css";\nimport { rem, ui } from "@spinjs/spinnaret/runtime";\nexport const w = ui({ width: rem(10.8125) });',
+    );
     let css = "";
     for (let attempt = 0; attempt < 25; attempt++) {
       css = await readCss();
@@ -103,11 +107,7 @@ function probeThemes(): Record<string, ThemeDocument> {
  * stays off: the toolchain's own scanned sources would otherwise be
  * judged by one fixture's vocabulary.
  */
-async function sheetFor(
-  root: string,
-  html: string,
-  options: SpinPluginOptions,
-): Promise<string> {
+async function sheetFor(root: string, html: string, options: SpinPluginOptions): Promise<string> {
   await mkdir(join(root, "src"), { recursive: true });
   await writeFile(
     join(root, "index.html"),
@@ -130,12 +130,10 @@ async function sheetFor(
   return css as string;
 }
 
-
-
 test("gallery mode emits toolchain examples and catalog glyphs", async () => {
   const root = await mkdtemp(join(tmpdir(), "spin-emission-examples-"));
   try {
-    const html = '<main>Hello</main>';
+    const html = "<main>Hello</main>";
     const gallery = await sheetFor(root, html, { themes: probeThemes(), examples: true });
     assert.match(
       gallery,
@@ -170,8 +168,6 @@ async function twoTrackStage(root: string, command: string, options: SpinPluginO
   assert.equal(id, "/__spin.css");
   return stage;
 }
-
-
 
 test("recipes diagnostics throw in builds", async () => {
   const root = await mkdtemp(join(tmpdir(), "spin-two-track-diag-"));
@@ -281,10 +277,7 @@ test("zone guard: host files cannot import shipped primitives directly", async (
     await writeFile(join(root, "index.html"), "<!doctype html><main></main>");
     const stage = spinStylesheetStage({ strictClasses: false }) as unknown as {
       vite: { configResolved: (config: { root: string; command: string }) => void };
-      resolveId: (
-        id: string,
-        importer?: string,
-      ) => Promise<string | null> | string | null;
+      resolveId: (id: string, importer?: string) => Promise<string | null> | string | null;
     };
     stage.vite.configResolved({ root, command: "serve" });
     const hostFile = join(root, "src", "app.ts");
@@ -353,10 +346,7 @@ test("zone guard: a declared DS root does not exempt host files", async () => {
     const stage = spinStylesheetStage({ strictClasses: false }) as unknown as {
       vite: { configResolved: (config: { root: string; command: string }) => void };
       buildStart: () => Promise<void> | void;
-      resolveId: (
-        id: string,
-        importer?: string,
-      ) => Promise<string | null> | string | null;
+      resolveId: (id: string, importer?: string) => Promise<string | null> | string | null;
     };
     stage.vite.configResolved({ root, command: "serve" });
     await stage.buildStart();
@@ -401,10 +391,7 @@ test("zone guard: primitive authorship from the runtime root is DS-only", async 
     );
     const stage = spinStylesheetStage({ strictClasses: false }) as unknown as {
       vite: { configResolved: (config: { root: string; command: string }) => void };
-      resolveId: (
-        id: string,
-        importer?: string,
-      ) => Promise<string | null> | string | null;
+      resolveId: (id: string, importer?: string) => Promise<string | null> | string | null;
     };
     stage.vite.configResolved({ root, command: "serve" });
     await assert.rejects(
@@ -432,6 +419,43 @@ test("zone guard: primitive authorship from the runtime root is DS-only", async 
       null,
       "DS-zone authorship imports resolve normally",
     );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("a dsRoot at the spin dir still finds brand icon maps", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-ds-icons-"));
+  try {
+    await mkdir(join(root, "src"), { recursive: true });
+    await mkdir(join(root, "spin", "acme"), { recursive: true });
+    await writeFile(join(root, "index.html"), "<!doctype html><main></main>");
+    await writeFile(
+      join(root, "spin", "acme", "tokens.json"),
+      JSON.stringify({ $extends: "minimal" }),
+    );
+    await writeFile(
+      join(root, "spin", "acme", "icons.json"),
+      JSON.stringify({ icons: { bell: "bell" } }),
+    );
+    await writeFile(
+      join(root, "spin.ts"),
+      `export default {
+  themes: { acme: { $extends: "minimal" } },
+  brand: "acme",
+  dsRoot: "spin",
+};
+`,
+    );
+    const stage = spinStylesheetStage({ strictClasses: false }) as unknown as {
+      vite: { configResolved: (config: { root: string; command: string }) => void };
+      buildStart: () => Promise<void> | void;
+    };
+    stage.vite.configResolved({ root, command: "serve" });
+    await stage.buildStart();
+    const { readFile } = await import("node:fs/promises");
+    const dts = await readFile(join(root, "spin", "icons.d.ts"), "utf8");
+    assert.ok(dts.includes('"bell"'), "brand icon names reach the generated module");
   } finally {
     await rm(root, { recursive: true, force: true });
   }

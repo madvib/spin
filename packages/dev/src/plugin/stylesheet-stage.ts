@@ -25,11 +25,7 @@ import {
 import { stripTokenTypes, type ThemeDocument, type TokenTree } from "@spinjs/theme";
 import type { BrandIconMap } from "@spinjs/server/project";
 import type { LibraryMapping } from "./brand-icons.ts";
-import {
-  type SpinPluginOptions,
-  projectThemes,
-  warnForeignFiles,
-} from "./project-sources.ts";
+import { type SpinPluginOptions, projectThemes, warnForeignFiles } from "./project-sources.ts";
 
 /**
  * The slice of a dev server the overlay lifecycle touches. Structural, so
@@ -130,7 +126,6 @@ function previewEntrySource(withComponents: boolean, specifierPrefix: string): s
   ].join("\n");
 }
 
-
 function studioPaths(apiBase: string | undefined): {
   readonly sideRoot: string;
   readonly rpcBase: `/${string}`;
@@ -176,9 +171,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
    */
   const dsSpecifierPrefix = (): string =>
     options.specifierPrefix ??
-    (options.config !== null &&
-    options.config !== undefined &&
-    typeof options.config === "object"
+    (options.config !== null && options.config !== undefined && typeof options.config === "object"
       ? options.config.specifierPrefix
       : undefined) ??
     cachedIntegration(root)?.integration.specifierPrefix ??
@@ -341,13 +334,18 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
    */
   async function primitivesVirtualModule(): Promise<string> {
     const entries = await projectPrimitiveExports(root);
-    return entries.map(({ binding, exported, file }) => {
-      const specifier = file === undefined
-        ? "@spinjs/runtime/primitives"
-        : resolve(root, file).replace(/\\/g, "/");
-      const named = binding === exported ? binding : `${exported} as ${binding}`;
-      return `export { ${named} } from ${JSON.stringify(specifier)};`;
-    }).join("\n") || "export {};";
+    return (
+      entries
+        .map(({ binding, exported, file }) => {
+          const specifier =
+            file === undefined
+              ? "@spinjs/runtime/primitives"
+              : resolve(root, file).replace(/\\/g, "/");
+          const named = binding === exported ? binding : `${exported} as ${binding}`;
+          return `export { ${named} } from ${JSON.stringify(specifier)};`;
+        })
+        .join("\n") || "export {};"
+    );
   }
 
   /**
@@ -360,7 +358,11 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     const { generateTokens } = await import("../theme.ts");
     const { writeBrandFile } = await import("@spinjs/server/project");
     const { resolveBrandIcons, parseLibraryMapping } = await import("./brand-icons.ts");
-    const { MINIMAL_ICONS: starterDoc, PH_ICONS: phDoc, TABLER_ICONS: tablerDoc } = await import("./icon-maps.ts");
+    const {
+      MINIMAL_ICONS: starterDoc,
+      PH_ICONS: phDoc,
+      TABLER_ICONS: tablerDoc,
+    } = await import("./icon-maps.ts");
     const { themes, moduleIntegration } = await loadThemes();
     const tree = await mergedProjectTree();
     if (tree === undefined) {
@@ -371,8 +373,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     const generated = generateTokens(tree);
     const head = generated.split("export const tokens")[0] ?? generated;
     const prefix = dsSpecifierPrefix();
-    const tokenModules =
-      prefix === "spin" ? ["spin/tokens"] : [`${prefix}/tokens`, "spin/tokens"];
+    const tokenModules = prefix === "spin" ? ["spin/tokens"] : [`${prefix}/tokens`, "spin/tokens"];
     const dts = tokenModules
       .map((id) => `declare module "${id}" {\n${head}export const tokens: Tokens;\n}\n`)
       .join("");
@@ -385,12 +386,23 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     const ph = parseLibraryMapping(phDoc);
     mappings[ph.set] = ph;
     const sizes = iconSizesOf(tree);
+    // Brand maps live at `<themesDir>/<brand>/icons.json`, and loadBrandMap
+    // joins `root/spin/<brand>` — so the resolver root is the parent of the
+    // themes dir (the project root when dsRoot names the spin dir itself).
     const iconsRoot =
       moduleIntegration?.dsRoot === undefined
         ? root
-        : isAbsolute(moduleIntegration.dsRoot)
-          ? moduleIntegration.dsRoot
-          : resolve(root, moduleIntegration.dsRoot);
+        : resolve(
+            root,
+            dirname(
+              relative(
+                root,
+                isAbsolute(moduleIntegration.dsRoot)
+                  ? moduleIntegration.dsRoot
+                  : resolve(root, moduleIntegration.dsRoot),
+              ).replace(/\\/g, "/"),
+            ),
+          );
     const icons = await resolveBrandIcons({
       // Brand maps live with the design system (its `spin/<brand>/` dir);
       // a package DS has no brand dir under the consuming app's root.
@@ -578,17 +590,15 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     for (const [path, text] of files) {
       const rel = relative(root, path).replace(/\\/g, "/");
       const posix = path.replace(/\\/g, "/");
-      if (
-        !governed(rel) &&
-        !primitiveRoots.some((dir) => posix.startsWith(`${dir}/`))
-      )
-        continue;
+      if (!governed(rel) && !primitiveRoots.some((dir) => posix.startsWith(`${dir}/`))) continue;
       const priority = path.endsWith(".primitive.ts") ? order.get(dirname(path)) : undefined;
       if (priority === undefined) recipesFiles[rel] = text;
       else definitions.push({ order: priority, file: rel, source: text });
     }
     // The last definition wins, regardless of the order the glob walker returned files.
-    definitions.sort((a, b) => a.order - b.order || (a.file < b.file ? -1 : a.file > b.file ? 1 : 0));
+    definitions.sort(
+      (a, b) => a.order - b.order || (a.file < b.file ? -1 : a.file > b.file ? 1 : 0),
+    );
     for (const { file, source } of definitions) recipesFiles[file] = source;
     if (cachedBrandIcons === undefined) await refreshBrandTokens();
     const recipes = compileRecipesSheet({
@@ -718,8 +728,9 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
         if (path.endsWith(".primitive.ts") || /\/primitives\/index\.[tj]s$/.test(path)) {
           const server = devServer;
           if (server !== undefined) {
-            const modules = [...server.moduleGraph.urlToModuleMap.values()]
-              .flatMap((entry) => (entry instanceof Set ? [...entry] : [entry]));
+            const modules = [...server.moduleGraph.urlToModuleMap.values()].flatMap((entry) =>
+              entry instanceof Set ? [...entry] : [entry],
+            );
             for (const node of modules) {
               if ((node as { url?: string }).url?.includes("/__spin_primitives.ts")) {
                 server.moduleGraph.invalidateModule(node as object);
@@ -770,11 +781,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       if (id === `${prefix}/icons` || id === "spin/icons") return VIRTUAL_ICONS;
       if (id === `${prefix}/primitives` || id === "spin/primitives") return VIRTUAL_PRIMITIVES;
       if (id === "/__spin/preview-entry.ts") return VIRTUAL_PREVIEW;
-      if (
-        id === "spin.css" ||
-        id === "spin/styles.css" ||
-        id === `${prefix}/styles.css`
-      ) {
+      if (id === "spin.css" || id === "spin/styles.css" || id === `${prefix}/styles.css`) {
         return VIRTUAL_ID;
       }
       // A stale client may still ask for the bare URL: claim both shapes.
@@ -903,13 +910,15 @@ spinOverlay("${rpcBase}"${
       // page to preview project specimens through the host's own
       // pipeline instead of simulating them in the studio bundle.
       const { sideRoot, rpcBase } = studioPaths(options.apiBase);
-      if (options.studio !== false) server.middlewares?.use((req, res, next) => {
-        const pathname = (req.url ?? "").split("?")[0];
-        if (pathname !== `${sideRoot}/preview` && pathname !== `${sideRoot}/preview/`) return next();
-        res.statusCode = 200;
-        res.setHeader("content-type", "text/html; charset=utf-8");
-        res.end(PREVIEW_HTML);
-      });
+      if (options.studio !== false)
+        server.middlewares?.use((req, res, next) => {
+          const pathname = (req.url ?? "").split("?")[0];
+          if (pathname !== `${sideRoot}/preview` && pathname !== `${sideRoot}/preview/`)
+            return next();
+          res.statusCode = 200;
+          res.setHeader("content-type", "text/html; charset=utf-8");
+          res.end(PREVIEW_HTML);
+        });
       // Overlay writes and disk edits regenerate the sheet from the same
       // scan — only the rules behind the theme documents change. The
       // module is a CSS module, so the client swaps the stylesheet in
