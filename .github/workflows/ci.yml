@@ -21,7 +21,7 @@ jobs:
       - run: bun run check
       - run: bun run lint:ox
       - run: bun run test:coverage
-      - run: bun run scripts/uno-class-check.ts
+      - run: bun run scripts/class-check.ts
       - run: bun run scripts/recipe-check.ts
       - run: bun run scripts/script-check.ts
       - name: Install Chromium and Firefox for browser checks

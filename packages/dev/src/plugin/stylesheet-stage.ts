@@ -67,7 +67,7 @@ export interface DevServer {
  * A path also keeps the `.css` extension that tells vite to serve the
  * result as a stylesheet rather than a script.
  */
-const VIRTUAL_ID = "/__uno.css";
+const VIRTUAL_ID = "/__spin.css";
 
 /**
  * The ids the brand modules answer to: nul-prefixed virtuals, so the
@@ -760,7 +760,6 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       if (id === `${prefix}/primitives` || id === "spin/primitives") return VIRTUAL_PRIMITIVES;
       if (id === "/__spin/preview-entry.ts") return VIRTUAL_PREVIEW;
       if (
-        id === "uno.css" ||
         id === "spin.css" ||
         id === "spin/styles.css" ||
         id === `${prefix}/styles.css`
@@ -851,7 +850,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
           },
           server: {
             fs: {
-              allow: [await spinWorkspaceRoot(), "/__uno.css", "/__uno.css?inline", "/@unocss"],
+              allow: [await spinWorkspaceRoot(), "/__spin.css"],
             },
           },
         };

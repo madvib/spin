@@ -1,7 +1,10 @@
 import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
 import { designLanguages } from "@spinjs/theme";
-import { carriesStyleCalls, checkRecipes } from "./uno-class-check.ts";
+import { carriesStyleCalls, checkRecipes } from "./class-check.ts";
+import { installNativeOxcParser } from "@spinjs/spinnaret/node-parser";
+
+installNativeOxcParser();
 
 const MINIMAL = designLanguages.minimal as unknown as Record<string, unknown>;
 const TINY = {

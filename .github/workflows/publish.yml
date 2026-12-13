@@ -52,7 +52,7 @@ jobs:
           node -e '
             const fs = require("node:fs");
             const version = process.argv[1];
-            for (const name of ["components", "dev"]) {
+            for (const name of ["runtime", "dev"]) {
               const manifest = JSON.parse(fs.readFileSync(`packages/${name}/package.json`, "utf8"));
               if (manifest.version !== version) {
                 throw new Error(`${manifest.name} is ${manifest.version}, but the release tag is ${version}`);
@@ -67,7 +67,7 @@ jobs:
       - run: bun run check
       - run: bun run lint:ox
       - run: bun run test:coverage
-      - run: bun run scripts/uno-class-check.ts
+      - run: bun run scripts/class-check.ts
       - run: bun run scripts/recipe-check.ts
       - run: bun run scripts/script-check.ts
       - run: bun run test:interactions
@@ -137,12 +137,12 @@ jobs:
           DIST_TAG="$(bun run scripts/npm-dist-tag.ts "$RELEASE_TAG")"
           echo "tag=$DIST_TAG" >> "$GITHUB_OUTPUT"
 
-      - name: Publish @spinjs/components and @spinjs/dev
+      - name: Publish @spinjs/runtime and @spinjs/dev
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           VERSION: ${{ steps.release.outputs.version }}
           DIST_TAG: ${{ steps.dist_tag.outputs.tag }}
         run: |
           npm --version
-          bun run scripts/npm-publish.ts "$VERSION" "$DIST_TAG" "@spinjs/components" "./dist-tarballs/spinjs-components-${VERSION}.tgz"
+          bun run scripts/npm-publish.ts "$VERSION" "$DIST_TAG" "@spinjs/runtime" "./dist-tarballs/spinjs-runtime-${VERSION}.tgz"
           bun run scripts/npm-publish.ts "$VERSION" "$DIST_TAG" "@spinjs/dev" "./dist-tarballs/spinjs-dev-${VERSION}.tgz"

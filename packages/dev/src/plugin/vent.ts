@@ -23,7 +23,7 @@ import { compileRecipesSheet, throwOrReportRecipes } from "./recipes-sheet.ts";
 import { createProjectCache, setParseSync, type ParseSyncImpl } from "@spinjs/spinnaret";
 
 /** The virtual stylesheet id, shared with the node stage. */
-const VIRTUAL_ID = "/__uno.css";
+const VIRTUAL_ID = "/__spin.css";
 const VIRTUAL_TOKENS = "/__spin_tokens.ts";
 const VIRTUAL_PRIMITIVES = "/__spin_primitives.ts";
 
@@ -78,7 +78,7 @@ export interface SpinVentPlugin {
  * The stylesheet plugin for hosts without a filesystem.
  *
  * A plain `{ name, resolveId, load }` object, which is all a Rolldown host
- * consumes: `spin/styles.css` (and its `spin.css`/`uno.css` aliases)
+ * consumes: `spin/styles.css` (and its `spin.css` alias)
  * resolves to the virtual sheet, whose bytes are generated from `files`.
  * Everything on this path is pure string work — `node:path` for math,
  * never `node:fs` — so CDN stubbing cannot break it.
@@ -153,7 +153,6 @@ export function spinVent(options: SpinVentOptions): SpinVentPlugin {
     resolveId(id: string, importer?: string) {
       const prefix = options.specifierPrefix ?? "spin";
       if (
-        id === "uno.css" ||
         id === "spin.css" ||
         id === "spin/styles.css" ||
         id === `${prefix}/styles.css`

@@ -16,7 +16,7 @@ function target(overrides: Partial<PublishTarget> = {}): PublishTarget {
     pkg: "@spinjs/runtime",
     version: "0.3.0",
     tag: "latest",
-    tarball: "./dist-tarballs/spinjs-components-0.3.0.tgz",
+    tarball: "./dist-tarballs/spinjs-runtime-0.3.0.tgz",
     shasum: "aaa",
     ...overrides,
   };
@@ -61,9 +61,9 @@ test("a missing version publishes under its tag", async () => {
   const f = fake();
   const outcome = await ensurePublishedPackage(f.registry, target());
   assert.deepEqual(f.published, [
-    { tarball: "./dist-tarballs/spinjs-components-0.3.0.tgz", tag: "latest" },
+    { tarball: "./dist-tarballs/spinjs-runtime-0.3.0.tgz", tag: "latest" },
   ]);
-  assert.match(outcome, /published @spinjs\/components@0\.3\.0/);
+  assert.match(outcome, /published @spinjs\/runtime@0\.3\.0/);
 });
 
 test("a retry skips the version that is already published with the same content", async () => {

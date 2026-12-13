@@ -43,12 +43,12 @@ const CONTENT = {
 
 test("the stylesheet ids resolve to the virtual sheet", () => {
   const plugin = spinVent({ files: files(), themes: THEMES, content: CONTENT });
-  assert.equal(plugin.resolveId("spin/styles.css", undefined), "/__uno.css");
-  assert.equal(plugin.resolveId("spin.css", undefined), "/__uno.css");
-  assert.equal(plugin.resolveId("uno.css", undefined), "/__uno.css");
-  assert.equal(plugin.resolveId("../spin/styles.css", "/src/main.js"), "/__uno.css");
+  assert.equal(plugin.resolveId("spin/styles.css", undefined), "/__spin.css");
+  assert.equal(plugin.resolveId("spin.css", undefined), "/__spin.css");
+  assert.equal(plugin.resolveId("uno.css", undefined), null);
+  assert.equal(plugin.resolveId("../spin/styles.css", "/src/main.js"), "/__spin.css");
   assert.equal(plugin.resolveId("other.css", "/src/main.js"), null);
-  assert.equal(plugin.resolveId("spin/styles.css", "\0virtual-entry"), "/__uno.css");
+  assert.equal(plugin.resolveId("spin/styles.css", "\0virtual-entry"), "/__spin.css");
 });
 
 test("a rolldown build emits the theme's variables", async () => {
@@ -63,7 +63,7 @@ test("a rolldown build emits the theme's variables", async () => {
         {
           name: "capture-sheet",
           transform(code, id) {
-            if (id.split("?")[0] === "/__uno.css") {
+            if (id.split("?")[0] === "/__spin.css") {
               sheet = code;
               return { code: "export default null;", moduleType: "js" };
             }
@@ -94,7 +94,7 @@ test("strict violations fail the build naming the class", async () => {
     content: CONTENT,
     strictClasses: true,
   });
-  await assert.rejects(async () => plugin.load("/__uno.css"), /not-a-real-class-xyz/);
+  await assert.rejects(async () => plugin.load("/__spin.css"), /not-a-real-class-xyz/);
 });
 
 test("strict disabled stays silent on the same class", async () => {
@@ -104,7 +104,7 @@ test("strict disabled stays silent on the same class", async () => {
     content: CONTENT,
     strictClasses: false,
   });
-  const css = await plugin.load("/__uno.css");
+  const css = await plugin.load("/__spin.css");
   assert.ok(typeof css === "string");
   assert.ok(css.includes("[data-theme"));
 });
@@ -113,7 +113,7 @@ test("strict disabled stays silent on the same class", async () => {
 
 test("the default sheet stays within budget for minimal content", async () => {
   const plugin = spinVent({ files: files(), themes: THEMES, content: CONTENT });
-  const css = (await plugin.load("/__uno.css")) as string;
+  const css = (await plugin.load("/__spin.css")) as string;
   // A ceiling, not a target: tighten it as emission improves.
   assert.ok(css.length < 60_000, `sheet grew past budget: ${css.length} bytes`);
 });

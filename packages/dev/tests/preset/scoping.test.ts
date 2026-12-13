@@ -14,7 +14,7 @@ type ViteOptions = {
 
 async function stylesheetStage(stages: readonly ViteOptions[]): Promise<ViteOptions> {
   for (const stage of stages) {
-    if ((await stage.resolveId?.("uno.css")) != null) return stage;
+    if ((await stage.resolveId?.("spin/styles.css")) != null) return stage;
   }
   return stages[0]!;
 }
@@ -45,7 +45,7 @@ test("spin.ts include negation shields legacy files from strictClasses and lintF
     }) as unknown as ViteOptions[];
     const plugin = await stylesheetStage(stages);
     plugin.configResolved?.({ root, command: "build" });
-    const id = await plugin.resolveId!("uno.css");
+    const id = await plugin.resolveId!("spin/styles.css");
     assert(id);
     const css = await plugin.load!(id);
     assert.equal(typeof css, "string");
@@ -73,7 +73,7 @@ test("governed unknown class fails strictClasses and lintFiles offers a non-dest
     }) as unknown as ViteOptions[];
     const plugin = await stylesheetStage(stages);
     plugin.configResolved?.({ root, command: "build" });
-    const id = await plugin.resolveId!("uno.css");
+    const id = await plugin.resolveId!("spin/styles.css");
     assert(id);
     await assert.rejects(() => Promise.resolve(plugin.load!(id!)), /mantine-Button-root/);
 
@@ -109,7 +109,7 @@ test("spin.ts opt-in include governs migrated files and spin components while le
     }) as unknown as ViteOptions[];
     const plugin = await stylesheetStage(stages);
     plugin.configResolved?.({ root, command: "build" });
-    const id = await plugin.resolveId!("uno.css");
+    const id = await plugin.resolveId!("spin/styles.css");
     assert(id);
     const css = await plugin.load!(id!);
     assert.equal(typeof css, "string");
@@ -151,7 +151,7 @@ test("spin.ts utilities policy leaves component skin compiling; dead classes sti
     }) as unknown as ViteOptions[];
     const plugin = await stylesheetStage(stages);
     plugin.configResolved?.({ root, command: "build" });
-    const id = await plugin.resolveId!("uno.css");
+    const id = await plugin.resolveId!("spin/styles.css");
     assert(id);
     return (await plugin.load!(id!)) as string;
   };

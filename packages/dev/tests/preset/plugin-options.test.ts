@@ -15,7 +15,7 @@ async function stylesheetStage(
   stages: readonly ViteOptions[],
 ): Promise<ViteOptions> {
   for (const stage of stages) {
-    if ((await stage.resolveId?.("uno.css")) != null) return stage;
+    if ((await stage.resolveId?.("spin/styles.css")) != null) return stage;
   }
   return stages[0]!;
 }
@@ -43,7 +43,7 @@ test("verbatim themes replace the whole stack, disk included", async () => {
     }) as unknown as ViteOptions[];
     const plugin = await stylesheetStage(stages);
     plugin.configResolved?.({ root, command: "serve" });
-    const id = await plugin.resolveId!("uno.css");
+    const id = await plugin.resolveId!("spin/styles.css");
     assert(id);
     const css = await plugin.load!(id);
     assert(
@@ -93,7 +93,7 @@ test("extends layers the brand under the local disk, fork by name", async () => 
     }) as unknown as ViteOptions[];
     const plugin = await stylesheetStage(stages);
     plugin.configResolved?.({ root, command: "serve" });
-    const id = await plugin.resolveId!("uno.css");
+    const id = await plugin.resolveId!("spin/styles.css");
     assert(id);
     const css = await plugin.load!(id);
     assert(typeof css === "string", "the sheet generates");
@@ -133,7 +133,7 @@ test("a code file inside the themes directory is warned about, not compiled", as
     }) as unknown as ViteOptions[];
     const plugin = await stylesheetStage(stages);
     plugin.configResolved?.({ root, command: "build" });
-    const id = await plugin.resolveId!("uno.css");
+    const id = await plugin.resolveId!("spin/styles.css");
     assert(id);
     const warnings: string[] = [];
     const warn = console.warn;

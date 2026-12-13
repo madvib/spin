@@ -36,7 +36,7 @@ async function fixture(files: Record<string, string>): Promise<string> {
 
 async function stylesheetStage(stages: readonly ViteOptions[]): Promise<ViteOptions> {
   for (const stage of stages) {
-    if ((await stage.resolveId?.("uno.css")) != null) return stage;
+    if ((await stage.resolveId?.("spin/styles.css")) != null) return stage;
   }
   return stages[0]!;
 }
@@ -60,7 +60,7 @@ test("governed CSS import guard rejects raw .css files unless excluded", async (
   plugin.configResolved?.({ root, command: "build" });
   // The stylesheet load owns the async integration discovery; the CSS guard
   // reads the warmed cache on the synchronous hook.
-  await plugin.load!((await plugin.resolveId!("uno.css"))!);
+  await plugin.load!((await plugin.resolveId!("spin/styles.css"))!);
 
   await assert.rejects(
     async () => plugin.load!(`${root}/src/hack.css`),

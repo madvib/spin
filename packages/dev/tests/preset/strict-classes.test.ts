@@ -23,7 +23,7 @@ async function stylesheetStage(
   stages: readonly ViteOptions[],
 ): Promise<ViteOptions> {
   for (const stage of stages) {
-    if ((await stage.resolveId?.("uno.css")) != null) return stage;
+    if ((await stage.resolveId?.("spin/styles.css")) != null) return stage;
   }
   return stages[0]!;
 }
@@ -55,7 +55,7 @@ test("the default Vite configuration rejects invalid classes in starter JSX", as
     const plugin = await stylesheetStage(spin.vite() as unknown as ViteOptions[]);
     plugin.configResolved?.({ root, command: "build" });
     await assert.rejects(
-      () => Promise.resolve(plugin.load!("/__uno.css")),
+      () => Promise.resolve(plugin.load!("/__spin.css")),
       /bg-primry.*src\/App\.tsx.*generates no CSS/s,
     );
   } finally {
@@ -74,7 +74,7 @@ test("the production gate reports icon strings without generating calls", async 
     // Glyphs come from icon() calls now: neither string has a generating
     // call, so the gate reports the first it meets.
     await assert.rejects(
-      () => Promise.resolve(plugin.load!("/__uno.css")),
+      () => Promise.resolve(plugin.load!("/__spin.css")),
       /i-lucide-home.*generates no CSS/s,
     );
   } finally {
@@ -97,7 +97,7 @@ test("text-text fails the production build as a dead class", async () => {
     }) as unknown as ViteOptions[];
     const plugin = await stylesheetStage(stages);
     plugin.configResolved?.({ root, command: "build" });
-    const id = await plugin.resolveId!("uno.css");
+    const id = await plugin.resolveId!("spin/styles.css");
     assert(id);
     let message = "";
     try {
@@ -125,7 +125,7 @@ test("an arbitrary type size fails the production build as a dead class", async 
     }) as unknown as ViteOptions[];
     const plugin = await stylesheetStage(stages);
     plugin.configResolved?.({ root, command: "build" });
-    const id = await plugin.resolveId!("uno.css");
+    const id = await plugin.resolveId!("spin/styles.css");
     assert(id);
     let message = "";
     try {
@@ -150,7 +150,7 @@ test("a dead class fails the production build with file, class, and suggestion",
     }) as unknown as ViteOptions[];
     const plugin = await stylesheetStage(stages);
     plugin.configResolved?.({ root, command: "build" });
-    const id = await plugin.resolveId!("uno.css");
+    const id = await plugin.resolveId!("spin/styles.css");
     assert(id);
     let message = "";
     try {
@@ -182,7 +182,7 @@ test("the same project warns in dev and still serves the sheet", async () => {
       }) as unknown as ViteOptions[];
       const plugin = await stylesheetStage(stages);
       plugin.configResolved?.({ root, command: "serve" });
-      const id = await plugin.resolveId!("uno.css");
+      const id = await plugin.resolveId!("spin/styles.css");
       assert(id);
       const css = await plugin.load!(id);
       assert(typeof css === "string" && css.length > 0);
@@ -207,7 +207,7 @@ test("strictClasses: false restores silence in a production build", async () => 
     }) as unknown as ViteOptions[];
     const plugin = await stylesheetStage(stages);
     plugin.configResolved?.({ root, command: "build" });
-    const id = await plugin.resolveId!("uno.css");
+    const id = await plugin.resolveId!("spin/styles.css");
     assert(id);
     const css = await plugin.load!(id);
     assert(typeof css === "string" && css.length > 0);
@@ -227,7 +227,7 @@ test("a clean project builds with the flag at its default", async () => {
     }) as unknown as ViteOptions[];
     const plugin = await stylesheetStage(stages);
     plugin.configResolved?.({ root, command: "build" });
-    const id = await plugin.resolveId!("uno.css");
+    const id = await plugin.resolveId!("spin/styles.css");
     assert(id);
     const css = await plugin.load!(id);
     assert(typeof css === "string" && css.length > 0);

@@ -22,4 +22,3 @@ interface ImportMeta {
   ): Record<string, () => Promise<T>>;
 }
 
-declare module "uno.css";

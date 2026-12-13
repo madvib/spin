@@ -35,7 +35,7 @@ afterEach(async () => {
 
 async function stylesheetStage(stages: readonly ViteOptions[]): Promise<ViteOptions> {
   for (const stage of stages) {
-    if ((await stage.resolveId?.("uno.css")) != null) return stage;
+    if ((await stage.resolveId?.("spin/styles.css")) != null) return stage;
   }
   return stages[0]!;
 }

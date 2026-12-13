@@ -17,7 +17,7 @@ test("vent sheet emits typed calls and theme variables", async () => {
     themes,
     strictClasses: true,
   });
-  const css = (await vent.load("/__uno.css")) as string;
+  const css = (await vent.load("/__spin.css")) as string;
   assert.match(css, /\.u-display_block\{display:block\}/, "the call emits");
   assert.match(css, /--color-primary:/, "the theme's variables ride along");
 });
@@ -58,5 +58,5 @@ test("vent recipes diagnostics throw", async () => {
     },
     themes,
   });
-  await assert.rejects(async () => await vent.load("/__uno.css"), /recipes: 1 problem/);
+  await assert.rejects(async () => await vent.load("/__spin.css"), /recipes: 1 problem/);
 });

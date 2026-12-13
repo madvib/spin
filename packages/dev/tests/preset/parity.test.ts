@@ -33,7 +33,7 @@ async function stylesheetStage(
   stages: readonly ViteOptions[],
 ): Promise<ViteOptions> {
   for (const stage of stages) {
-    if ((await stage.resolveId?.("uno.css")) != null) return stage;
+    if ((await stage.resolveId?.("spin/styles.css")) != null) return stage;
   }
   return stages[0]!;
 }
@@ -62,9 +62,9 @@ async function referencePlugin(): Promise<ViteOptions> {
 
 test("the id the app imports resolves to the plugin's own module", async () => {
   const plugin = await referencePlugin();
-  deepStrictEqual(await plugin.resolveId!("uno.css"), "/__uno.css");
-  deepStrictEqual(await plugin.resolveId!("spin/styles.css"), "/__uno.css");
-  deepStrictEqual(await plugin.resolveId!("spin.css"), "/__uno.css");
+  deepStrictEqual(await plugin.resolveId!("spin/styles.css"), "/__spin.css");
+  deepStrictEqual(await plugin.resolveId!("spin.css"), "/__spin.css");
+  deepStrictEqual(await plugin.resolveId!("uno.css"), null);
 });
 
 test("an id the app does not import is left to someone else", async () => {
@@ -94,7 +94,7 @@ test("a project without themes in config reads brand directories from disk", asy
   const stages = spin.vite() as unknown as ViteOptions[];
   const plugin = await stylesheetStage(stages);
   plugin.configResolved?.({ root, command: "serve" });
-  const css = (await plugin.load!((await plugin.resolveId!("uno.css"))!)) as string;
+  const css = (await plugin.load!((await plugin.resolveId!("spin/styles.css"))!)) as string;
   assert(
     css.includes("--color-primary: #b91c1c"),
     "the disk theme's primary lands in the sheet",
@@ -109,7 +109,7 @@ test("the boot theme's variables are declared at the root", async () => {
   // studio chrome ends up rendering in Times. The first theme is the one the
   // app boots with, so it is also written at root.
   const plugin = await referencePlugin();
-  const css = (await plugin.load!((await plugin.resolveId!("uno.css"))!)) as string;
+  const css = (await plugin.load!((await plugin.resolveId!("spin/styles.css"))!)) as string;
   // The root theme's block is a default now (`:where(:root)`), so a theme in
   // force beats it — but it still carries the boot theme's variables for the
   // page as a whole.

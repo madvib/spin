@@ -77,7 +77,6 @@ test("generated declarations resolve virtual imports and project element types",
       [
         'import "spin/styles.css";',
         'import "spin.css";',
-        'import "uno.css";',
         'import "spin/components";',
         'import "./greet.spin";',
         'const element = document.createElement("probe-greet-basic");',

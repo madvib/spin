@@ -31,7 +31,7 @@ async function stylesheetStage(
   stages: readonly ViteOptions[],
 ): Promise<ViteOptions> {
   for (const stage of stages) {
-    if ((await stage.resolveId?.("uno.css")) != null) return stage;
+    if ((await stage.resolveId?.("spin/styles.css")) != null) return stage;
   }
   return stages[0]!;
 }
@@ -43,7 +43,7 @@ async function buildMessage(
   const stages = spin.vite(options) as unknown as ViteOptions[];
   const plugin = await stylesheetStage(stages);
   plugin.configResolved?.({ root, command: "build" });
-  const id = await plugin.resolveId!("uno.css");
+  const id = await plugin.resolveId!("spin/styles.css");
   assert(id);
   try {
     const css = (await plugin.load!(id)) as string;

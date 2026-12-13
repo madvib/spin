@@ -70,7 +70,7 @@ test("the default Vite scan refreshes utilities after a source edit", async () =
     assert(address && typeof address !== "string");
     const origin = `http://127.0.0.1:${address.port}`;
     await fetch(`${origin}/src/main.ts`);
-    const readCss = async () => (await fetch(`${origin}/__uno.css?direct`)).text();
+    const readCss = async () => (await fetch(`${origin}/__spin.css?direct`)).text();
     assert.match(await readCss(), /width:\s*8.5625rem/);
     await writeFile(entry, 'import "spin/styles.css";\nimport { rem, ui } from "@spinjs/spinnaret/runtime";\nexport const w = ui({ width: rem(10.8125) });');
     let css = "";
@@ -123,8 +123,8 @@ async function sheetFor(
     load: (id: string) => Promise<string | null> | string | null;
   };
   stage.vite.configResolved({ root, command: "build" });
-  const id = await stage.resolveId("uno.css");
-  assert.equal(id, "/__uno.css");
+  const id = await stage.resolveId("spin/styles.css");
+  assert.equal(id, "/__spin.css");
   const css = await stage.load(id!);
   assert.equal(typeof css, "string");
   return css as string;
@@ -166,8 +166,8 @@ async function twoTrackStage(root: string, command: string, options: SpinPluginO
     load: (id: string) => Promise<string | null> | string | null;
   };
   stage.vite.configResolved({ root, command });
-  const id = await stage.resolveId("uno.css");
-  assert.equal(id, "/__uno.css");
+  const id = await stage.resolveId("spin/styles.css");
+  assert.equal(id, "/__spin.css");
   return stage;
 }
 
@@ -186,7 +186,7 @@ test("recipes diagnostics throw in builds", async () => {
       themes: { minimal: designLanguages.minimal },
       strictClasses: true,
     });
-    await assert.rejects(async () => await stage.load("/__uno.css"), /recipes: 1 problem/);
+    await assert.rejects(async () => await stage.load("/__spin.css"), /recipes: 1 problem/);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -209,7 +209,7 @@ test("recipes diagnostics warn in dev", async () => {
     const stage = await twoTrackStage(root, "serve", {
       themes: { minimal: designLanguages.minimal },
     });
-    const css = (await stage.load("/__uno.css")) as string;
+    const css = (await stage.load("/__spin.css")) as string;
     assert.equal(typeof css, "string");
     assert.ok(warned.includes("recipes: 1 problem"), "dev warns");
   } finally {
@@ -480,7 +480,7 @@ test("a declared specifierPrefix resolves the generated modules and types", asyn
     assert.equal(legacy, "\0/__spin_tokens.ts", "the spin/ spelling stays an alias");
     assert.equal(await stage.resolveId("@acme/ds/icons"), "\0/__spin_icons.ts");
     assert.equal(await stage.resolveId("@acme/ds/primitives"), "\0/__spin_primitives.ts");
-    assert.ok(String(await stage.resolveId("@acme/ds/styles.css")).includes("__uno.css"));
+    assert.ok(String(await stage.resolveId("@acme/ds/styles.css")).includes("__spin.css"));
     const js = await stage.load(prefixed!);
     assert.ok(String(js).includes("signature"), "prefixed module carries the token");
     const { readFile } = await import("node:fs/promises");

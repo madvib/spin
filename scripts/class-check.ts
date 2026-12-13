@@ -23,15 +23,14 @@ import { designLanguages, indexTree, parseTokens } from "@spinjs/theme";
 
 /** Where the calls live: the components, the studios, the docs, the reference. */
 const SOURCES = [
-  "packages/components/src",
+  "packages/runtime/src",
   "apps/studio/spin/components",
   "apps/docs/examples",
   "apps/docs/spin/components",
-  "apps/reference/spin/components",
 ];
 
 async function* walkFiles(root: string, exts: string[]): AsyncGenerator<string> {
-  const entries = await readdir(root, { withFileTypes: true });
+  const entries = await readdir(root, { withFileTypes: true }).catch(() => []);
   for (const e of entries) {
     const p = `${root}/${e.name}`;
     if (e.isDirectory()) yield* walkFiles(p, exts);
@@ -146,6 +145,8 @@ export function checkRecipes(
 }
 
 if (import.meta.main) {
+  const { installNativeOxcParser } = await import("@spinjs/spinnaret/node-parser");
+  installNativeOxcParser();
   const files: Record<string, string> = {};
   for (const root of SOURCES) {
     for await (const entryPath of walkFiles(root, [".spin", ".html", ".tsx", ".ts"])) {

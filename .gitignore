@@ -56,3 +56,5 @@ coverage/
 *.swp
 *~
 .DS_Store
+
+.commandcode/
