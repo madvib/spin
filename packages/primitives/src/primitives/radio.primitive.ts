@@ -1,8 +1,9 @@
 import { tokens } from "@spinjs/theme/tokens";
 import { definePrimitive, div, mul, pct, side, sub, text } from "@spinjs/spinnaret/runtime";
 
-// Radio as an atomic class API. Selections match by class; tags appear only
-// in nested refinements.
+const dot = div(sub(tokens.spacing[5], mul(tokens.border.width, 2)), 2);
+const smDot = div(sub(tokens.spacing[4], mul(tokens.border.width, 2)), 2);
+const lgDot = div(sub(tokens.spacing[6], mul(tokens.border.width, 2)), 2);
 export const radio = definePrimitive("radio", {
   base: {
       display: "inline-block",
@@ -36,8 +37,8 @@ export const radio = definePrimitive("radio", {
               transitionTimingFunction: tokens.motion.easing.standard,
               content: text(""),
               borderRadius: pct(50),
-              width: div(sub(tokens.spacing[5], mul(tokens.border.width, 2)), 2),
-              height: div(sub(tokens.spacing[5], mul(tokens.border.width, 2)), 2),
+              width: dot,
+              height: dot,
               scale: 0,
               transitionProperty: ["scale"]
       },
@@ -54,17 +55,17 @@ export const radio = definePrimitive("radio", {
       sm: {
         width: tokens.spacing[4],
         height: tokens.spacing[4],
-        nest: { "&::after": { width: div(sub(tokens.spacing[4], mul(tokens.border.width, 2)), 2), height: div(sub(tokens.spacing[4], mul(tokens.border.width, 2)), 2) } },
+        nest: { "&::after": { width: smDot, height: smDot } },
       },
       md: {
         width: tokens.spacing[5],
         height: tokens.spacing[5],
-        nest: { "&::after": { width: div(sub(tokens.spacing[5], mul(tokens.border.width, 2)), 2), height: div(sub(tokens.spacing[5], mul(tokens.border.width, 2)), 2) } },
+        nest: { "&::after": { width: dot, height: dot } },
       },
       lg: {
         width: tokens.spacing[6],
         height: tokens.spacing[6],
-        nest: { "&::after": { width: div(sub(tokens.spacing[6], mul(tokens.border.width, 2)), 2), height: div(sub(tokens.spacing[6], mul(tokens.border.width, 2)), 2) } },
+        nest: { "&::after": { width: lgDot, height: lgDot } },
       },
     },
   },

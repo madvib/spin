@@ -1,11 +1,20 @@
 import { tokens } from "@spinjs/theme/tokens";
 import { definePrimitive, div, insetShadow, mul, pct, polygon, side, text, translate } from "@spinjs/spinnaret/runtime";
 
-// Checkbox as an atomic class API. Selections match by class; tags appear
-// only in nested refinements. Depth scales geometry instead of alpha: at
-// reference depth 1.5 the stack is full geometry; at depth 0 it collapses to
-// nothing.
+// Depth scales geometry, not alpha: full at 1.5, collapsed at 0.
 const depthScale = div(tokens.checkbox.depth, 1.5);
+const tickInset = div(tokens.spacing[5], 8);
+const smTickInset = div(tokens.spacing[4], 8);
+const lgTickInset = div(tokens.spacing[6], 8);
+const checkedState = {
+  backgroundColor: tokens.color.primary,
+  color: tokens.color.on_primary,
+  borderColor: tokens.checkbox.checked_border,
+  boxShadow: [
+    tokens.checkbox.shadow,
+    insetShadow(0, mul(tokens.border.width, depthScale), 0, 0, tokens.color.border),
+  ],
+};
 export const checkbox = definePrimitive("checkbox", {
   base: {
       display: "inline-block",
@@ -39,7 +48,7 @@ export const checkbox = definePrimitive("checkbox", {
               backgroundColor: "currentColor",
               opacity: tokens.opacity[0],
               content: text(""),
-              inset: div(tokens.spacing[5], 8),
+              inset: tickInset,
               rotate: 45,
               transformOrigin: "center",
               clipPath: polygon([[pct(20), pct(100)], [pct(20), pct(80)], [pct(50), pct(80)], [pct(50), pct(80)], [pct(70), pct(80)], [pct(70), pct(100)]]),
@@ -73,39 +82,23 @@ export const checkbox = definePrimitive("checkbox", {
       sm: {
         width: tokens.spacing[4],
         height: tokens.spacing[4],
-        nest: { "&::before": { inset: div(tokens.spacing[4], 8) } },
+        nest: { "&::before": { inset: smTickInset } },
       },
       md: {
         width: tokens.spacing[5],
         height: tokens.spacing[5],
-        nest: { "&::before": { inset: div(tokens.spacing[5], 8) } },
+        nest: { "&::before": { inset: tickInset } },
       },
       lg: {
         width: tokens.spacing[6],
         height: tokens.spacing[6],
-        nest: { "&::before": { inset: div(tokens.spacing[6], 8) } },
+        nest: { "&::before": { inset: lgTickInset } },
       },
     },
   },
   states: {
-      checked: {
-        backgroundColor: tokens.color.primary,
-              color: tokens.color.on_primary,
-              borderColor: tokens.checkbox.checked_border,
-              boxShadow: [
-                tokens.checkbox.shadow,
-                insetShadow(0, mul(tokens.border.width, depthScale), 0, 0, tokens.color.border),
-              ]
-      },
-      indeterminate: {
-        backgroundColor: tokens.color.primary,
-              color: tokens.color.on_primary,
-              borderColor: tokens.checkbox.checked_border,
-              boxShadow: [
-                tokens.checkbox.shadow,
-                insetShadow(0, mul(tokens.border.width, depthScale), 0, 0, tokens.color.border),
-              ]
-      },
+      checked: checkedState,
+      indeterminate: checkedState,
       focusVisible: {
         borderColor: tokens.color.focus_ring,
               outline: side(tokens.focus.width, "solid", tokens.color.focus_ring),
