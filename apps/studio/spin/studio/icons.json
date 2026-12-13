@@ -97,7 +97,7 @@
     "type": "lucide:type",
     "underline": "lucide:underline",
     "undo-2": "lucide:undo-2",
-    "unlink": "lucide:unlink",
+    "unlink": "lucide:link-broken",
     "upload-cloud": "lucide:upload-cloud",
     "users": "lucide:users",
     "video": "lucide:video",

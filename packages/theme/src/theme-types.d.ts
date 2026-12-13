@@ -279,7 +279,7 @@ export interface ThemeTokens {
   "scrollbar.thumb": "{color.border-strong}";
   "badge.edge": "{border.width}";
   "height.control": "calc(max({font.style.label.size} * {font.style.label.leading}, {font.style.body-sm.size} * {font.style.body-sm.leading}) + (2 * {spacing.2}) + (2 * {border.width}))";
-  "height.control-xs": "calc({font.style.code.size} * {font.style.code.leading} + (2 * {spacing.1}) + (2 * {border.width}))";
+  "height.control-xs": "calc({font.style.code.size} * {font.style.code.leading} + {spacing.1} + (2 * {border.width}))";
   "height.control-sm": "calc(max({font.style.label.size} * {font.style.label.leading}, {font.style.body-sm.size} * {font.style.body-sm.leading}) + (2 * {spacing.1}) + (2 * {border.width}))";
   "height.control-lg": "calc(max({font.style.subtitle.size} * {font.style.subtitle.leading}, {font.style.lead.size} * {font.style.lead.leading}) + (2 * {spacing.4}) + (2 * {border.width}))";
   "element.h1.type.family": "{font.style.display.family}";

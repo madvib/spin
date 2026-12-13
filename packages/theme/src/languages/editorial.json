@@ -602,9 +602,9 @@
       "$value": "none"
     },
     "control-hover": {
-      "$value": "0 4px 12px -2px rgb(22 21 19 / 0.14)",
+      "$value": "2px 2px 0 0 rgb(22 21 19 / 0.16)",
       "$modes": {
-        "dark": "0 4px 12px -2px rgb(0 0 0 / 0.45)"
+        "dark": "2px 2px 0 0 rgb(0 0 0 / 0.55)"
       }
     },
     "surface": {

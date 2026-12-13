@@ -89,12 +89,16 @@ test("plugin stages operate from a non-file ESM module URL using standard ESM an
     );
     await writeFile(
       join(root, "src/index.html"),
-      `<button class="button button-primary"><span class="i-lucide-check"></span></button>\n`,
+      `<button><span data-icon></span></button>\n`,
+    );
+    await writeFile(
+      join(root, "src/main.ts"),
+      `import { icon } from "spin/icons";\nexport const glyph = icon("check");\n`,
     );
 
     const stages = mod.spin.vite({
       strictClasses: false,
-      content: { filesystem: ["src/**/*.html"] },
+      content: { filesystem: ["src/**/*.html", "src/**/*.ts"] },
     }) as unknown as PluginStage[];
     assert.equal(stages.length, 2);
 
@@ -110,7 +114,7 @@ test("plugin stages operate from a non-file ESM module URL using standard ESM an
     const virtualCssId = await styleStage.resolveId.call({}, "spin/styles.css");
     const css = String(await styleStage.load(virtualCssId!));
     assert.equal(css.includes("--color-primary:"), true);
-    assert.equal(css.includes("0 0 24 24"), true);
+    assert.equal(css.includes("viewBox%3D%220%200%2024%2024%22"), true, "icon glyphs ride along, URL-encoded");
 
     const resolvedHtml = await componentsStage.resolveId.call(
       {

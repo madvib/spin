@@ -36,7 +36,7 @@ import {
   type ProjectPrimitiveStatus,
 } from "@spinjs/server/project";
 import { resolveIncludes, tagForProjectFile } from "@spinjs/runtime/compiler";
-import { compileRecipesSheet } from "../plugin/recipes-sheet.ts";
+import { compileRecipesSheet } from "../plugin/index.ts";
 import { rootFor } from "@spinjs/server/procedures";
 export { componentsContract };
 

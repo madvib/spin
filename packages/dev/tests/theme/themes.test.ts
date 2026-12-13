@@ -419,7 +419,7 @@ test("the light block of the example theme carries the light document's values",
   deepStrictEqual(root.declarations["--spacing-4"], "1rem");
   deepStrictEqual(
     root.declarations["--font-family-sans"],
-    "Inter, ui-sans-serif, system-ui, sans-serif",
+    'system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
   );
   deepStrictEqual(root.declarations["--font-size-md"], "1rem");
   deepStrictEqual(root.declarations["--font-weight-bold"], "700");

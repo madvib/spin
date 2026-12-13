@@ -30,5 +30,10 @@ export {
   scanContent,
 } from "@spinjs/build";
 export { spin } from "./plugin.ts";
+export {
+  compileRecipesSheet,
+  type RecipesSheetInput,
+  type RecipesSheetOut,
+} from "./recipes-sheet.ts";
 export type { DevServer } from "./stylesheet-stage.ts";
 export type { SpinPluginOptions } from "./project-sources.ts";

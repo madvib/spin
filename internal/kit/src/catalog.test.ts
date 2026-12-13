@@ -12,7 +12,7 @@ import { buildShippedCatalog, type CatalogInputs } from "./catalog.ts";
  * the tree rather than against itself.
  */
 function shippedMachineStems(): Map<string, readonly { stem: string }[]> {
-  const dir = new URL("../../../packages/components/src/", import.meta.url).pathname;
+  const dir = new URL("../../../packages/runtime/src/", import.meta.url).pathname;
   const out = new Map<string, { stem: string }[]>();
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;

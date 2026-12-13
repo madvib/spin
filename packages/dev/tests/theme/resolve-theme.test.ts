@@ -4,11 +4,11 @@ import { minimalLanguage, resolveTheme } from "@spinjs/theme";
 
 test("an alias resolves to the value it names", () => {
   const light = resolveTheme(minimalLanguage, "light");
-  // `color.selected` is `{color.primary}` in the language; the map hands over the
+  // `color.selected` is `{color.surface-sunken}` in the language; the map hands over the
   // resolved value, not the reference string.
   assert.deepStrictEqual(
     light.values["color.selected"],
-    light.values["color.primary"],
+    light.values["color.surface-sunken"],
   );
   assert.equal(light.unresolved.length, 0);
 });
