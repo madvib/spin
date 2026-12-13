@@ -25,15 +25,34 @@ export interface TooltipApi {
   setPlacement(next: AnchorPlacement): void;
 }
 
+const SCOPE = "tooltip";
+/** Gap between trigger and tip, in pixels (the `anchor` action's unit). */
+const ANCHOR_OFFSET_PX = 8;
+
 function panelOf(el: Element): HTMLElement | null {
   return el.querySelector("[popover]") as HTMLElement | null;
+}
+
+function triggerOf(el: Element): Element | null {
+  return el.querySelector('[data-part="trigger"]');
+}
+
+function panelOpen(panel: HTMLElement | null): boolean {
+  return panel?.matches(":popover-open") ?? false;
+}
+
+function placementOf(el: Element): AnchorPlacement {
+  const raw = el.getAttribute("placement");
+  return raw === "top" || raw === "bottom" || raw === "left" ||
+      raw === "right"
+    ? raw
+    : "bottom";
 }
 
 let instanceCounter = 0;
 
 export function attachTooltip(el: Element): TooltipApi {
-  const readOpen = (): boolean =>
-    panelOf(el)?.matches(":popover-open") ?? false;
+  const readOpen = (): boolean => panelOpen(panelOf(el));
   const openState = signal(readOpen());
   let reported: boolean | undefined;
 
@@ -50,8 +69,7 @@ export function attachTooltip(el: Element): TooltipApi {
     emit(next);
   };
 
-  // `beforetoggle` makes the control follow the native popover synchronously;
-  // `toggle` remains the fallback for engines that only report after the change.
+  // `beforetoggle` updates synchronously; `toggle` covers engines that only report after the change.
   el.addEventListener("beforetoggle", (event) => {
     updateOpen((event as ToggleEvent).newState === "open");
     queueMicrotask(() => {
@@ -65,23 +83,17 @@ export function attachTooltip(el: Element): TooltipApi {
   const isOpen = (): boolean => openState();
   const show = (): void => {
     const panel = panelOf(el);
-    if (panel === null || panel.matches(":popover-open")) return;
+    if (panel === null || panelOpen(panel)) return;
     panel.showPopover();
   };
   const hide = (): void => {
     const panel = panelOf(el);
-    if (panel === null || !panel.matches(":popover-open")) return;
+    if (panel === null || !panelOpen(panel)) return;
     panel.hidePopover();
   };
 
-  const placement = signal(((): AnchorPlacement => {
-    const raw = el.getAttribute("placement");
-    return raw === "top" || raw === "bottom" || raw === "left" ||
-        raw === "right"
-      ? raw
-      : "bottom";
-  })());
-  const instance = el.id !== "" ? el.id : `${"tooltip-"}${++instanceCounter}`;
+  const placement = signal(placementOf(el));
+  const instance = el.id !== "" ? el.id : `${SCOPE}-${++instanceCounter}`;
   const triggerId = `${instance}:trigger`;
   const panelId = `${instance}:panel`;
   const geometry = signal<AnchorGeometry>({
@@ -96,7 +108,7 @@ export function attachTooltip(el: Element): TooltipApi {
     return attachPartClass(
       {
         id: triggerId,
-        "data-scope": "tooltip",
+        "data-scope": SCOPE,
         "data-part": "trigger",
         "aria-describedby": panelId,
         "data-state": open ? "open" : "closed",
@@ -116,29 +128,23 @@ export function attachTooltip(el: Element): TooltipApi {
     return attachPartClass(
       {
         id: panelId,
-        "data-scope": "tooltip",
+        "data-scope": SCOPE,
         "data-part": "content",
         popover: "",
         role: "tooltip",
         get ["data-placement"](): AnchorPlacement {
           return geometry().placement;
         },
-        // The measured geometry rides the bag's style object: the anchor
-        // action measures, the bag carries the position, and the markup
-        // names no property.
+        // Anchor measures; the bag carries the measured position.
         style: {
           left: `${geometry().x}px`,
           top: `${geometry().y}px`,
         },
-        // Positioning owned by use:anchor (direct writes). The tip binds
-        // the actual trigger element, sits a typed gap off it, and keeps
-        // its intrinsic width: short text stays short, long text wraps
-        // at the recipe's max-width instead of stretching to the trigger.
         "use:anchor": {
           placement: placement(),
-          offset: 8,
+          offset: ANCHOR_OFFSET_PX,
           matchWidth: false,
-          anchor: () => el.querySelector('[data-part="trigger"]'),
+          anchor: () => triggerOf(el),
           onGeometry: (next: AnchorGeometry) => geometry(next),
         },
       },
