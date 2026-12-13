@@ -1,20 +1,3 @@
-/**
- * Findings — what the lints say about the project's own source.
- *
- * The studio is pointed at a project, and this page is the project's
- * SOURCE: the files the lints read, and the findings they have about them.
- *
- * The findings are grouped by the rule that said them, because a rule is
- * what groups them: the same rule firing in five files is one problem with
- * five instances, and one kind of edit to apply. A file says where the
- * mess is; a rule says what is wrong, and that is the first question.
- *
- * A fix is applied on demand, and it is applied to the FILE: the daemon
- * owns the project's files, it reads the file again before it writes, and
- * the page reads the lints again afterwards. So a finding that is gone is
- * gone because the code changed — the class was dropped from the file, and
- * the file no longer says what it said.
- */
 
 import { createMemo, createResource, createSignal, Match, Show, Switch } from "solid-js";
 import { Badge, ConcernPage, Frame, Section } from "../components/Concern.tsx";
@@ -30,20 +13,36 @@ import {
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 
+const NOTICE_CLASS = ui({
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_raised,
+  paddingInline: tokens.spacing[3],
+  paddingBlock: tokens.spacing[2],
+  textStyle: "body",
+});
+const SUMMARY_FRAME_CLASS = ui({
+  display: "flex",
+  flexDirection: "column",
+  gap: tokens.spacing[1],
+  padding: tokens.spacing[3],
+});
+const SUMMARY_HEAD_CLASS = ui({
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "between",
+  gap: tokens.spacing[4],
+});
+const SUMMARY_LABEL_CLASS = ui({ textStyle: "caption-emphasized", color: tokens.color.text_muted });
+const MUTED_CLASS = ui({ color: tokens.color.text_muted });
+
 export default function FindingsPage() {
   const [report, { refetch: refetchReport }] = createResource(loadFindings);
-  /** What the page last did about a file. */
   const [notice, setNotice] = createSignal<string | null>(null);
-  /** Whether something is being written. */
   const [busy, setBusy] = createSignal(false);
 
-  /**
-   * Applies one finding's edit.
-   *
-   * The fix lands in the file; the page then reads the lints again, so
-   * what the reader sees is the code as it now stands and not a list with
-   * one row taken out of it.
-   */
   async function fix(finding: Finding): Promise<void> {
     setBusy(true);
     try {
@@ -68,19 +67,7 @@ export default function FindingsPage() {
       note="Theme contract checks and static source-code lints for this project."
     >
       <Show when={notice() !== null}>
-        <div
-          role="status"
-          class={ui({
-            borderRadius: tokens.radius.md,
-            borderWidth: tokens.border.width,
-            borderStyle: "solid",
-            borderColor: tokens.color.border,
-            backgroundColor: tokens.color.surface_raised,
-            paddingInline: tokens.spacing[3],
-            paddingBlock: tokens.spacing[2],
-            textStyle: "body",
-          })}
-        >
+        <div role="status" class={NOTICE_CLASS}>
           {notice()}
         </div>
       </Show>
@@ -92,50 +79,18 @@ export default function FindingsPage() {
           gridTemplateColumns: { sm: 2 },
         })}
       >
-        <Frame
-          class={ui({
-            display: "flex",
-            flexDirection: "column",
-            gap: tokens.spacing[1],
-            padding: tokens.spacing[3],
-          })}
-        >
-          <div
-            class={ui({
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "between",
-              gap: tokens.spacing[4],
-            })}
-          >
-            <span class={ui({ textStyle: "caption-emphasized", color: tokens.color.text_muted })}>
-              Theme checks
-            </span>
+        <Frame class={SUMMARY_FRAME_CLASS}>
+          <div class={SUMMARY_HEAD_CLASS}>
+            <span class={SUMMARY_LABEL_CLASS}>Theme checks</span>
             <Badge tone={themeChecks().length === 0 ? "primary" : "warning"}>
               {themeChecks().length === 0 ? "ok" : `${themeChecks().length} issues`}
             </Badge>
           </div>
           <p class={ui({ textStyle: "body" })}>{activeName()}</p>
         </Frame>
-        <Frame
-          class={ui({
-            display: "flex",
-            flexDirection: "column",
-            gap: tokens.spacing[1],
-            padding: tokens.spacing[3],
-          })}
-        >
-          <div
-            class={ui({
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "between",
-              gap: tokens.spacing[4],
-            })}
-          >
-            <span class={ui({ textStyle: "caption-emphasized", color: tokens.color.text_muted })}>
-              Source lints
-            </span>
+        <Frame class={SUMMARY_FRAME_CLASS}>
+          <div class={SUMMARY_HEAD_CLASS}>
+            <span class={SUMMARY_LABEL_CLASS}>Source lints</span>
             <Badge tone={findings().length === 0 ? "primary" : "warning"}>
               {findings().length === 0
                 ? "clean"
@@ -156,15 +111,13 @@ export default function FindingsPage() {
         <Frame class={ui({ padding: tokens.spacing[4] })}>
           <Switch>
             <Match when={report() === undefined}>
-              <div class={ui({ color: tokens.color.text_muted })}>reading the source…</div>
+              <div class={MUTED_CLASS}>reading the source…</div>
             </Match>
             <Match when={report.error !== undefined}>
-              <div class={ui({ color: tokens.color.text_muted })}>
-                The findings could not be read. Is the API running?
-              </div>
+              <div class={MUTED_CLASS}>The findings could not be read. Is the API running?</div>
             </Match>
             <Match when={findings().length === 0}>
-              <div class={ui({ color: tokens.color.text_muted })}>
+              <div class={MUTED_CLASS}>
                 Nothing to report: every class in the project's source is one the theme can produce,
                 and no class fights a decision the theme has already made.
               </div>
@@ -178,9 +131,7 @@ export default function FindingsPage() {
             </Match>
           </Switch>
           <Show when={(report()?.unreadable.length ?? 0) > 0}>
-            <div class={ui({ color: tokens.color.text_muted })}>
-              {report()?.unreadable.join(", ")} could not be read.
-            </div>
+            <div class={MUTED_CLASS}>{report()?.unreadable.join(", ")} could not be read.</div>
           </Show>
         </Frame>
       </Section>
