@@ -50,26 +50,62 @@ const NARROW_COMPONENTS: Readonly<Record<string, true>> = {
   "component-mode-picker": true,
 };
 
+const COLUMN = ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] });
+const COLUMN_SM = ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] });
+const CHIP_ROW = ui({ display: "flex", flexWrap: "wrap", gap: tokens.spacing[1] });
+const CAPTION_MUTED = ui({ textStyle: "caption", color: tokens.color.text_muted });
+const SECTION_LABEL = ui({ textStyle: "caption-emphasized" });
+const MUTED_LABEL = ui({ textStyle: "caption", textTransform: "capitalize", color: tokens.color.text_muted });
+const NOTICE_BOX = ui({
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_sunken,
+  padding: tokens.spacing[2],
+  textStyle: "caption",
+  color: tokens.color.text_muted,
+});
+const SMALL_BUTTON = ui({
+  minHeight: 0,
+  textStyle: "caption",
+  states: { hover: { borderColor: tokens.color.primary } },
+});
+const TRUNCATED_CODE = ui({
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+  textStyle: "code",
+});
+const KEY_VALUE_ROW = ui({
+  display: "flex",
+  alignItems: "baseline",
+  justifyContent: "between",
+  gap: tokens.spacing[2],
+  textStyle: "caption",
+});
+
 /**
- * A project `.spin` specimen in the host's isolated preview stage: the
- * project's own dev pipeline registers the element and serves its real
- * stylesheet (theme, mode, overlay), so the specimen upgrades and
- * behaves live. Only theme and mode updates cross the frame boundary.
+ * Project preview stage: the project's pipeline registers the element there;
+ * only theme and mode cross the frame boundary.
  */
 function StageFrame(props: { readonly url: string; readonly tag: string }) {
-  const url = new URL(props.url);
-  url.searchParams.set("tag", props.tag);
+  const stageUrl = (): URL => {
+    const url = new URL(props.url);
+    url.searchParams.set("tag", props.tag);
+    return url;
+  };
   let frame: HTMLIFrameElement | undefined;
   const send = (): void => {
     const theme = activeName();
     const mode = activeMode();
-    frame?.contentWindow?.postMessage({ type: "spin-preview-theme", theme, mode }, url.origin);
+    frame?.contentWindow?.postMessage({ type: "spin-preview-theme", theme, mode }, stageUrl().origin);
   };
   createEffect(send);
   return (
     <iframe
       ref={frame}
-      src={url.href}
+      src={stageUrl().href}
       onLoad={send}
       title="Project preview stage"
       class={cx(
@@ -87,7 +123,7 @@ function StageFrame(props: { readonly url: string; readonly tag: string }) {
   );
 }
 
-/** One specimen, or the markup that produced it: only one occupies the section. */
+/** One specimen, or the markup that produced it. */
 function ExampleSection(props: {
   readonly row: RpcExample;
   readonly onLoad?: string;
@@ -161,7 +197,7 @@ function ExampleSection(props: {
       source={props.kind === "spin" ? props.row.html : props.row.source}
       onLoad={props.row.onLoad ?? props.onLoad}
       isolatedCss={projectCss()}
-      stage={`${stageMeasure()} ${overlayClass()}`.trim()}
+      stage={cx(stageMeasure(), overlayClass())}
       stagePreview={!unmountedProject()}
       preview={
         stageUrl() !== undefined && hostTag() !== undefined ? (
@@ -189,7 +225,7 @@ function ExampleSection(props: {
             </div>
           </div>
         ) : projectPrimitive() && projectCss() === undefined ? (
-          <p role="status" class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>{issue()}</p>
+          <p role="status" class={CAPTION_MUTED}>{issue()}</p>
         ) : undefined
       }
       overlay={isOverlay()}
@@ -206,11 +242,7 @@ function ExampleSection(props: {
             type="button"
             class={cx(
               button({ tone: "secondary", size: "sm" }),
-              ui({
-                minHeight: 0,
-                textStyle: "caption",
-                states: { hover: { borderColor: tokens.color.primary } },
-              }),
+              SMALL_BUTTON,
             )}
             onClick={() => void copyExample()}
           >
@@ -315,21 +347,9 @@ export default function ComponentPage() {
   };
 
   const tokensContent = (): JSX.Element => (
-    <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
+    <div class={COLUMN}>
       <Show when={!activeThemeWritable()}>
-        <div
-          class={ui({
-            borderRadius: tokens.radius.md,
-            borderWidth: tokens.border.width,
-            borderStyle: "solid",
-            borderColor: tokens.color.border,
-            backgroundColor: tokens.color.surface_sunken,
-            padding: tokens.spacing[2],
-            textStyle: "caption",
-            color: tokens.color.text_muted,
-          })}
-          data-testid="upstream-readonly-notice"
-        >
+        <div class={NOTICE_BOX} data-testid="upstream-readonly-notice">
           Upstream tokens from {upstream()} are read-only here.
         </div>
       </Show>
@@ -343,10 +363,10 @@ export default function ComponentPage() {
       >
         <For each={declaredTokens()}>
           {(entry) => {
-            const row = createMemo(() => {
+            const row = () => {
               const tree = parsedTree();
               return tree === undefined ? undefined : tokenRowAt(tree, entry.path, activeMode());
-            });
+            };
             return (
               <Show
                 when={row()}
@@ -376,16 +396,7 @@ export default function ComponentPage() {
                         minWidth: 0,
                       })}
                     >
-                      <span
-                        class={ui({
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap",
-                          textStyle: "code",
-                        })}
-                      >
-                        {entry.path}
-                      </span>
+                      <span class={TRUNCATED_CODE}>{entry.path}</span>
                     </div>
                     <div
                       class={ui({
@@ -409,11 +420,7 @@ export default function ComponentPage() {
                           type="button"
                           class={cx(
                             button({ tone: "secondary", size: "sm" }),
-                            ui({
-                              minHeight: 0,
-                              textStyle: "caption",
-                              states: { hover: { borderColor: tokens.color.primary } },
-                            }),
+                            SMALL_BUTTON,
                           )}
                           onClick={() =>
                             createToken(entry.path.split("."), entry.type, entry.value)
@@ -449,14 +456,14 @@ export default function ComponentPage() {
       fallback={<p class={ui({ color: tokens.color.text_muted })}>Loading…</p>}
     >
       {(component) => (
-        <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
+        <div class={COLUMN}>
           <Show when={component.kind === "spin" ? component.manifest : undefined}>
             {(manifest) => (
               <div
-                class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}
+                class={COLUMN}
                 aria-label="Machine contract"
               >
-                <span class={ui({ textStyle: "caption-emphasized" })}>Machine API</span>
+                <span class={SECTION_LABEL}>Machine API</span>
                 <For each={Object.entries(manifest()) as [string, readonly string[]][]}>
                   {([tier, names]) => (
                     <Show when={names.length > 0}>
@@ -467,17 +474,9 @@ export default function ComponentPage() {
                           gap: tokens.spacing[1],
                         })}
                       >
-                        <span
-                          class={ui({
-                            textStyle: "caption",
-                            textTransform: "capitalize",
-                            color: tokens.color.text_muted,
-                          })}
-                        >
-                          {tier}
-                        </span>
+                        <span class={MUTED_LABEL}>{tier}</span>
                         <div
-                          class={ui({ display: "flex", flexWrap: "wrap", gap: tokens.spacing[1] })}
+                          class={CHIP_ROW}
                         >
                           <For each={names}>{(name) => <code class={ui({ textStyle: "code" })}>{name}</code>}</For>
                         </div>
@@ -489,8 +488,8 @@ export default function ComponentPage() {
             )}
           </Show>
           <Show when={classRowsFor(component).length > 0}>
-            <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
-              <span class={ui({ textStyle: "caption-emphasized" })}>Classes & tags</span>
+            <div class={COLUMN}>
+              <span class={SECTION_LABEL}>Classes & tags</span>
               <div
                 class={ui({
                   maxWidth: "full",
@@ -587,45 +586,29 @@ export default function ComponentPage() {
       fallback={<p class={ui({ color: tokens.color.text_muted })}>Loading…</p>}
     >
       {(component) => (
-        <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
-          <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
-            <div
-              class={ui({
-                display: "flex",
-                alignItems: "baseline",
-                justifyContent: "between",
-                gap: tokens.spacing[2],
-                textStyle: "caption",
-              })}
-            >
+        <div class={COLUMN}>
+          <div class={COLUMN_SM}>
+            <div class={KEY_VALUE_ROW}>
               <span class={ui({ color: tokens.color.text_muted })}>Kind</span>
               <span>{component.kind === "spin" ? ".spin Component" : "CSS Primitive"}</span>
             </div>
-            <div
-              class={ui({
-                display: "flex",
-                alignItems: "baseline",
-                justifyContent: "between",
-                gap: tokens.spacing[2],
-                textStyle: "caption",
-              })}
-            >
+            <div class={KEY_VALUE_ROW}>
               <span class={ui({ color: tokens.color.text_muted })}>Origin</span>
               <span>{originText(component)}</span>
             </div>
             <Show when={component.tags.length > 0}>
-              <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
-                <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
+              <div class={COLUMN_SM}>
+                <span class={CAPTION_MUTED}>
                   Custom element tags
                 </span>
-                <div class={ui({ display: "flex", flexWrap: "wrap", gap: tokens.spacing[1] })}>
+                <div class={CHIP_ROW}>
                   <For each={component.tags}>{(tag) => <code class={ui({ textStyle: "code" })}>{tag}</code>}</For>
                 </div>
               </div>
             </Show>
             <Show when={component.file !== undefined}>
-              <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
-                <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
+              <div class={COLUMN_SM}>
+                <span class={CAPTION_MUTED}>
                   File
                 </span>
                 <code class={ui({ wordBreak: "break-all" })}>{component.file}</code>
@@ -633,18 +616,7 @@ export default function ComponentPage() {
             </Show>
           </div>
           <Show when={!projectWritable()}>
-            <div
-              class={ui({
-                borderRadius: tokens.radius.md,
-                borderWidth: tokens.border.width,
-                borderStyle: "solid",
-                borderColor: tokens.color.border,
-                backgroundColor: tokens.color.surface_sunken,
-                padding: tokens.spacing[2],
-                textStyle: "caption",
-                color: tokens.color.text_muted,
-              })}
-            >
+            <div class={NOTICE_BOX}>
               Primitive CSS and shared components come from the upstream design system {upstream()}.
               Inspect their markup here; author overrides in the design system project.
             </div>
@@ -660,11 +632,7 @@ export default function ComponentPage() {
               type="button"
               class={cx(
                 button({ tone: "secondary", size: "sm" }),
-                ui({
-                  minHeight: 0,
-                  textStyle: "caption",
-                  states: { hover: { borderColor: tokens.color.primary } },
-                }),
+                SMALL_BUTTON,
               )}
               onClick={() => void copyCss(component.name)}
             >
@@ -710,7 +678,7 @@ export default function ComponentPage() {
         when={found()}
         keyed
         fallback={
-          <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
+          <div class={COLUMN}>
             <h1 class={ui({ textTransform: "capitalize" })}>{params.name}</h1>
             <p class={ui({ color: tokens.color.text_muted })}>
               <Show when={inventory() !== undefined} fallback="Loading…">

@@ -18,6 +18,24 @@ const NAV_ROW = ui({
   textDecorationLine: "none",
   transitionProperty: "colors",
 });
+const NAV_COLUMN = ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] });
+const NAV_ROW_ACTIVE = ui({ backgroundColor: tokens.color.surface_sunken, color: tokens.color.primary });
+const NAV_ROW_IDLE = ui({
+  color: tokens.color.text_muted,
+  states: { hover: { backgroundColor: tokens.color.surface_sunken } },
+});
+const NAV_ICON = ui({
+  display: "inline-block",
+  verticalAlign: em(-0.125),
+  fontSize: tokens.icon.sm,
+  flexShrink: 0,
+});
+const NAV_LABEL = ui({
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+  textStyle: "label",
+});
 
 /** The six groups as navigation rows, with room for in-page jump links. */
 export function TokenGroupNav(props: { extra?: JSX.Element }) {
@@ -38,47 +56,16 @@ export function TokenGroupNav(props: { extra?: JSX.Element }) {
   };
 
   return (
-    <nav
-      class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}
-      aria-label="Token groups"
-    >
+    <nav class={NAV_COLUMN} aria-label="Token groups">
       <For each={GROUPS}>
         {([path, label, icon]) => (
           <A
             href={hostPath(path)}
-            class={cx(
-              NAV_ROW,
-              active(path)
-                ? ui({ backgroundColor: tokens.color.surface_sunken, color: tokens.color.primary })
-                : ui({
-                    color: tokens.color.text_muted,
-                    states: { hover: { backgroundColor: tokens.color.surface_sunken } },
-                  }),
-            )}
+            class={cx(NAV_ROW, active(path) ? NAV_ROW_ACTIVE : NAV_ROW_IDLE)}
             aria-current={active(path) ? "page" : undefined}
           >
-            <span
-              class={cx(
-                icon,
-                ui({
-                  display: "inline-block",
-                  verticalAlign: em(-0.125),
-                  fontSize: tokens.icon.sm,
-                  flexShrink: 0,
-                }),
-              )}
-              aria-hidden="true"
-            />
-            <span
-              class={ui({
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-                textStyle: "label",
-              })}
-            >
-              {label}
-            </span>
+            <span class={cx(icon, NAV_ICON)} aria-hidden="true" />
+            <span class={NAV_LABEL}>{label}</span>
           </A>
         )}
       </For>
@@ -106,15 +93,7 @@ export function TokenGroupNav(props: { extra?: JSX.Element }) {
   );
 }
 
-/**
- * The token-group side list: six static rows, no grouping, no search.
- *
- * The same split shape the components gallery lays out — a rail beside the
- * page, a strip above it in the drawer or on a narrow window — but six rows
- * need neither the gallery's grouping nor its filter. The links spell their
- * own paths: the groups are children of this route, and a child path is the
- * one thing a table cannot name without becoming the router.
- */
+/** Six static rows; links spell their own child paths under this route. */
 export const GROUPS: ReadonlyArray<
   readonly [path: string, label: string, icon: string, description: string]
 > = [
