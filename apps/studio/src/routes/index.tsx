@@ -53,15 +53,11 @@ import {
 import type { Chip, ElementSample, Face } from "../lib/overview.ts";
 import { DISPLAY, PANGRAM } from "../lib/specimen-copy.ts";
 import type { RoutePath } from "../lib/routes.ts";
-import { cx, em, rem, ui } from "@spinjs/spinnaret/runtime";
+import { cx, em, pct, rem, ui, v } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { badge, button, field, panel } from "spin/primitives";
 
-/**
- * The class for a face slot's paint. The paints are a closed set, so the
- * style is chosen among four static calls — a runtime string in the value
- * position would not compile.
- */
+/** Static calls only: a runtime string in the value position would not compile. */
 function faceClass(paint: string): string {
   if (paint === "code") return ui({ textStyle: "code" });
   if (paint === "quote") return ui({ textStyle: "quote" });
@@ -77,6 +73,49 @@ const BRAND_LAYER_SLOTS: readonly {
   { file: "tokens.json", label: "Identity & roles", href: "/tokens/colors" },
   { file: "../reference.json", label: "Reference scales", href: "/tokens/spacing" },
 ];
+
+const ROW_BETWEEN = ui({
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "between",
+  gap: tokens.spacing[4],
+});
+const OVERLINE = ui({
+  textStyle: "overline",
+  textTransform: "uppercase",
+  color: tokens.color.text_muted,
+});
+const ICON_PRIMARY = ui({
+  display: "inline-block",
+  verticalAlign: em(-0.125),
+  fontSize: tokens.icon.md,
+  color: tokens.color.primary,
+});
+const ICON_MUTED = ui({
+  display: "inline-block",
+  verticalAlign: em(-0.125),
+  fontSize: tokens.icon.md,
+  color: tokens.color.text_muted,
+});
+const CARD_LINK = ui({
+  display: "flex",
+  flexDirection: "column",
+  gap: tokens.spacing[2],
+  borderRadius: tokens.radius.lg,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_raised,
+  padding: tokens.spacing[4],
+  textDecorationLine: "none",
+  transitionProperty: "colors",
+  states: { hover: { borderColor: tokens.color.border_strong } },
+});
+const LINK_MUTED = ui({
+  color: tokens.color.text_muted,
+  textDecorationLine: "none",
+  states: { hover: { textDecorationLine: "underline" } },
+});
 
 export default function OverviewPage() {
   const summaries = createMemo(() => themeSummaries());
@@ -259,12 +298,7 @@ export default function OverviewPage() {
             aria-label="Live Brand Preview"
           >
             <div
-              class={ui({
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "between",
-                gap: tokens.spacing[4],
-              })}
+              class={ROW_BETWEEN}
             >
               <h2 class={ui({ textStyle: "title" })}>Live Brand Preview</h2>
               <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
@@ -317,12 +351,7 @@ export default function OverviewPage() {
             aria-label="Consumer workbenches"
           >
             <div
-              class={ui({
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "between",
-                gap: tokens.spacing[4],
-              })}
+              class={ROW_BETWEEN}
             >
               <h2 class={ui({ textStyle: "title" })}>Where to work</h2>
               <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
@@ -338,31 +367,13 @@ export default function OverviewPage() {
             >
               <A
                 href="/diagnostics"
-                class={ui({
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: tokens.spacing[2],
-                  borderRadius: tokens.radius.lg,
-                  borderWidth: tokens.border.width,
-                  borderStyle: "solid",
-                  borderColor: tokens.color.border,
-                  backgroundColor: tokens.color.surface_raised,
-                  padding: tokens.spacing[4],
-                  textDecorationLine: "none",
-                  transitionProperty: "colors",
-                  states: { hover: { borderColor: tokens.color.border_strong } },
-                })}
+                class={CARD_LINK}
               >
                 <span class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
                   <span
                     class={cx(
                       icon("activity"),
-                      ui({
-                        display: "inline-block",
-                        verticalAlign: em(-0.125),
-                        fontSize: tokens.icon.md,
-                        color: tokens.color.primary,
-                      }),
+                      ICON_PRIMARY,
                     )}
                     aria-hidden="true"
                   />
@@ -375,31 +386,13 @@ export default function OverviewPage() {
               </A>
               <A
                 href="/components"
-                class={ui({
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: tokens.spacing[2],
-                  borderRadius: tokens.radius.lg,
-                  borderWidth: tokens.border.width,
-                  borderStyle: "solid",
-                  borderColor: tokens.color.border,
-                  backgroundColor: tokens.color.surface_raised,
-                  padding: tokens.spacing[4],
-                  textDecorationLine: "none",
-                  transitionProperty: "colors",
-                  states: { hover: { borderColor: tokens.color.border_strong } },
-                })}
+                class={CARD_LINK}
               >
                 <span class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
                   <span
                     class={cx(
                       icon("layout-grid"),
-                      ui({
-                        display: "inline-block",
-                        verticalAlign: em(-0.125),
-                        fontSize: tokens.icon.md,
-                        color: tokens.color.primary,
-                      }),
+                      ICON_PRIMARY,
                     )}
                     aria-hidden="true"
                   />
@@ -413,31 +406,13 @@ export default function OverviewPage() {
               </A>
               <A
                 href="/tokens/colors"
-                class={ui({
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: tokens.spacing[2],
-                  borderRadius: tokens.radius.lg,
-                  borderWidth: tokens.border.width,
-                  borderStyle: "solid",
-                  borderColor: tokens.color.border,
-                  backgroundColor: tokens.color.surface_raised,
-                  padding: tokens.spacing[4],
-                  textDecorationLine: "none",
-                  transitionProperty: "colors",
-                  states: { hover: { borderColor: tokens.color.border_strong } },
-                })}
+                class={CARD_LINK}
               >
                 <span class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
                   <span
                     class={cx(
                       icon("eye"),
-                      ui({
-                        display: "inline-block",
-                        verticalAlign: em(-0.125),
-                        fontSize: tokens.icon.md,
-                        color: tokens.color.primary,
-                      }),
+                      ICON_PRIMARY,
                     )}
                     aria-hidden="true"
                   />
@@ -485,13 +460,7 @@ export default function OverviewPage() {
                   flexWrap: "wrap",
                 })}
               >
-                <span
-                  class={ui({
-                    textStyle: "overline",
-                    textTransform: "uppercase",
-                    color: tokens.color.text_muted,
-                  })}
-                >
+                <span class={OVERLINE}>
                   Brand
                 </span>
                 <Show when={currentExtends()}>
@@ -502,12 +471,7 @@ export default function OverviewPage() {
                 </badge>
               </div>
               <div
-                class={ui({
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "between",
-                  gap: tokens.spacing[4],
-                })}
+                class={ROW_BETWEEN}
               >
                 <h2 class={ui({ textStyle: "title" })}>
                   <A
@@ -585,8 +549,11 @@ export default function OverviewPage() {
                         <For each={group.chips}>
                           {(chip) => (
                             <span
-                              class={ui({ flex: 1 })}
-                              style={{ background: chip.value }}
+                              class={ui({
+                                flex: 1,
+                                backgroundColor: v("--chip-background", "transparent"),
+                              })}
+                              style={{ "--chip-background": chip.value }}
                               title={`${chip.label} ${chip.value}`}
                             />
                           )}
@@ -636,12 +603,7 @@ export default function OverviewPage() {
                     })}
                   >
                     <div
-                      class={ui({
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "between",
-                        gap: tokens.spacing[4],
-                      })}
+                      class={ROW_BETWEEN}
                     >
                       <code class={ui({ textStyle: "code", color: tokens.color.text })}>
                         {slot.file}
@@ -673,12 +635,7 @@ export default function OverviewPage() {
           aria-label="Token Groups"
         >
           <div
-            class={ui({
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "between",
-              gap: tokens.spacing[4],
-            })}
+            class={ROW_BETWEEN}
           >
             <h2 class={ui({ textStyle: "title" })}>Tokens</h2>
             <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
@@ -740,14 +697,7 @@ function BrandStage(props: {
       class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}
       aria-label="Live Brand Stage"
     >
-      <div
-        class={ui({
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "between",
-          gap: tokens.spacing[4],
-        })}
-      >
+      <div class={ROW_BETWEEN}>
         <h2 class={ui({ textStyle: "title" })}>Live Brand Stage</h2>
         <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
           Composed in <code class={ui({ textStyle: "code" })}>{props.name}</code> · {props.mode}
@@ -790,12 +740,7 @@ function BrandStage(props: {
               <span
                 class={cx(
                   icon("palette"),
-                  ui({
-                    display: "inline-block",
-                    verticalAlign: em(-0.125),
-                    fontSize: tokens.icon.md,
-                    color: tokens.color.primary,
-                  }),
+                  ICON_PRIMARY,
                 )}
                 aria-hidden="true"
               />
@@ -820,13 +765,7 @@ function BrandStage(props: {
               })}
             >
               <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
-                <span
-                  class={ui({
-                    textStyle: "overline",
-                    textTransform: "uppercase",
-                    color: tokens.color.text_muted,
-                  })}
-                >
+                <span class={OVERLINE}>
                   The brand at work
                 </span>
                 <div class={ui({ textStyle: "display" })}>{DISPLAY}</div>
@@ -881,13 +820,7 @@ function BrandStage(props: {
               </div>
             </div>
             <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
-              <span
-                class={ui({
-                  textStyle: "overline",
-                  textTransform: "uppercase",
-                  color: tokens.color.text_muted,
-                })}
-              >
+              <span class={OVERLINE}>
                 Surfaces
               </span>
               <div class={ui({ display: "grid", gap: tokens.spacing[2] })}>
@@ -931,13 +864,7 @@ function BrandStage(props: {
                   )}
                 </For>
               </div>
-              <span
-                class={ui({
-                  textStyle: "overline",
-                  textTransform: "uppercase",
-                  color: tokens.color.text_muted,
-                })}
-              >
+              <span class={OVERLINE}>
                 Typographic voices
               </span>
               <For each={props.faces}>
@@ -989,14 +916,7 @@ function ConcernCard(props: {
         padding: tokens.spacing[4],
       })}
     >
-      <div
-        class={ui({
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "between",
-          gap: tokens.spacing[4],
-        })}
-      >
+      <div class={ROW_BETWEEN}>
         <h3 class={ui({ textStyle: "heading" })}>
           <A
             href={props.path}
@@ -1078,8 +998,11 @@ function ColorGroupCard(props: { chips: readonly Chip[]; steps: readonly Chip[] 
             <For each={props.chips}>
               {(chip) => (
                 <div
-                  class={ui({ flex: 1 })}
-                  style={{ background: chip.value }}
+                  class={ui({
+                    flex: 1,
+                    backgroundColor: v("--chip-background", "transparent"),
+                  })}
+                  style={{ "--chip-background": chip.value }}
                   title={`${chip.label}: ${toHex(chip.value) ?? chip.value}`}
                 />
               )}
@@ -1106,10 +1029,12 @@ function ColorGroupCard(props: { chips: readonly Chip[]; steps: readonly Chip[] 
                       borderColor: tokens.color.border,
                       paddingInline: tokens.spacing[2],
                       paddingBlock: tokens.spacing[1],
+                      backgroundColor: v("--surface-background", "transparent"),
+                      color: v("--surface-foreground", tokens.color.text),
                     })}
                     style={{
-                      background: item.chip?.value ?? "transparent",
-                      color: item.chip?.ink ?? "inherit",
+                      "--surface-background": item.chip?.value,
+                      "--surface-foreground": item.chip?.ink,
                     }}
                   >
                     <span class={ui({ textStyle: "caption" })}>{item.label}</span>
@@ -1236,8 +1161,9 @@ function ShapeCard(props: { radius: readonly TokenRow[]; shadow: readonly TokenR
                       borderStyle: "solid",
                       borderColor: tokens.color.border,
                       backgroundColor: tokens.color.surface_raised,
+                      borderRadius: v("--shape-radius", tokens.radius.sm),
                     })}
-                    style={{ "border-radius": `var(${row.variable})` }}
+                    style={{ "--shape-radius": `var(${row.variable})` }}
                     title={`${row.path}: ${row.value}`}
                   />
                   <code
@@ -1310,10 +1236,15 @@ function SpaceCard(props: { steps: readonly TokenRow[]; fill: string | undefined
             <For each={props.steps}>
               {(row) => (
                 <div
-                  class={ui({ flex: 1, borderRadius: tokens.radius.sm })}
+                  class={ui({
+                    flex: 1,
+                    borderRadius: tokens.radius.sm,
+                    backgroundColor: v("--space-fill", "transparent"),
+                    height: v("--space-height", pct(100)),
+                  })}
                   style={{
-                    background: props.fill,
-                    height: `${Math.max(12, ((toPx(row.value) ?? 0) / longest()) * 100)}%`,
+                    "--space-fill": props.fill,
+                    "--space-height": `${Math.max(12, ((toPx(row.value) ?? 0) / longest()) * 100)}%`,
                   }}
                   title={`${row.path}: ${row.value}`}
                 />
@@ -1407,11 +1338,13 @@ function MotionCard(props: { durations: readonly TokenRow[]; fill: string | unde
                           borderRadius: tokens.radius.sm,
                           paddingInline: tokens.spacing[2],
                           animationName: "fade-in",
+                          backgroundColor: v("--motion-fill", "transparent"),
+                          animationDuration: v("--motion-duration", 0),
+                          animationFillMode: "both",
                         })}
                         style={{
-                          background: props.fill,
-                          "animation-duration": row.value,
-                          "animation-fill-mode": "both",
+                          "--motion-fill": props.fill,
+                          "--motion-duration": row.value,
                         }}
                       >
                         <code class={ui({ flexShrink: 0 })}>{row.value}</code>
@@ -1454,60 +1387,35 @@ function IconsGroupCard(props: { steps: readonly TokenRow[] }) {
             <span
               class={cx(
                 icon("sparkles"),
-                ui({
-                  display: "inline-block",
-                  verticalAlign: em(-0.125),
-                  fontSize: tokens.icon.md,
-                  color: tokens.color.text_muted,
-                }),
+                ICON_MUTED,
               )}
               aria-hidden="true"
             />
             <span
               class={cx(
                 icon("palette"),
-                ui({
-                  display: "inline-block",
-                  verticalAlign: em(-0.125),
-                  fontSize: tokens.icon.md,
-                  color: tokens.color.text_muted,
-                }),
+                ICON_MUTED,
               )}
               aria-hidden="true"
             />
             <span
               class={cx(
                 icon("type"),
-                ui({
-                  display: "inline-block",
-                  verticalAlign: em(-0.125),
-                  fontSize: tokens.icon.md,
-                  color: tokens.color.text_muted,
-                }),
+                ICON_MUTED,
               )}
               aria-hidden="true"
             />
             <span
               class={cx(
                 icon("layers"),
-                ui({
-                  display: "inline-block",
-                  verticalAlign: em(-0.125),
-                  fontSize: tokens.icon.md,
-                  color: tokens.color.text_muted,
-                }),
+                ICON_MUTED,
               )}
               aria-hidden="true"
             />
             <span
               class={cx(
                 icon("shield-check"),
-                ui({
-                  display: "inline-block",
-                  verticalAlign: em(-0.125),
-                  fontSize: tokens.icon.md,
-                  color: tokens.color.text_muted,
-                }),
+                ICON_MUTED,
               )}
               aria-hidden="true"
             />
@@ -1589,21 +1497,13 @@ function ComponentsCard(props: {
         >
           <A
             href="/components?kind=css"
-            class={ui({
-              color: tokens.color.text_muted,
-              textDecorationLine: "none",
-              states: { hover: { textDecorationLine: "underline" } },
-            })}
+            class={LINK_MUTED}
           >
             Browse {props.primitives} CSS primitives →
           </A>
           <A
             href="/components?kind=spin"
-            class={ui({
-              color: tokens.color.text_muted,
-              textDecorationLine: "none",
-              states: { hover: { textDecorationLine: "underline" } },
-            })}
+            class={LINK_MUTED}
           >
             Browse {props.machines} .spin components →
           </A>
@@ -1658,11 +1558,7 @@ function DiagnosticsCard(props: { issueCount: number }) {
           <span>Static source rules (oxlint / ESLint)</span>
           <A
             href="/diagnostics"
-            class={ui({
-              color: tokens.color.text_muted,
-              textDecorationLine: "none",
-              states: { hover: { textDecorationLine: "underline" } },
-            })}
+            class={LINK_MUTED}
           >
             Inspect diagnostics →
           </A>
