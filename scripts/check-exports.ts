@@ -311,6 +311,12 @@ async function checkPackage(name: string, findings: Findings): Promise<void> {
     if (specifier === pkg.name || specifier.startsWith(pkg.name + "/")) {
       continue;
     }
+    // `spin/*` is the host-provided generated surface (tokens, icons,
+    // primitives): the consuming app's plugin serves it, so it is never
+    // an npm dependency — shipped example modules import it legitimately.
+    if (specifier.startsWith("spin/")) {
+      continue;
+    }
     const packageName = specifier.startsWith("@")
       ? specifier.split("/").slice(0, 2).join("/")
       : specifier.split("/")[0];

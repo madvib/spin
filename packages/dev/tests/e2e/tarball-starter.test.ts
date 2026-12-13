@@ -86,7 +86,7 @@ test("installed tarballs build a styled and interactive starter and reject inval
       "typescript@7.0.2",
       "@types/react@19",
       "@types/react-dom@19",
-      join(tarballs, `spinjs-components-${manifest.version}.tgz`),
+      join(tarballs, `spinjs-runtime-${manifest.version}.tgz`),
       join(tarballs, `spinjs-dev-${manifest.version}.tgz`),
     ]);
     const spin = join(root, "node_modules", ".bin", "spin");
@@ -116,7 +116,7 @@ test("installed tarballs build a styled and interactive starter and reject inval
         const button = page.getByRole("button", { name: "Create release" });
         assert.equal(
           await button.evaluate((element) => getComputedStyle(element).backgroundColor),
-          "rgb(200, 16, 46)",
+          "rgb(28, 98, 194)",
         );
 
         const select = page.getByRole("combobox", { name: "Fruit" });
@@ -168,7 +168,7 @@ test("the installed toolchain builds a preset-only project", async () => {
       "--no-fund",
       "vite@8",
       join(tarballs, `spinjs-dev-${manifest.version}.tgz`),
-      join(tarballs, `spinjs-components-${manifest.version}.tgz`),
+      join(tarballs, `spinjs-runtime-${manifest.version}.tgz`),
     ]);
     await run(root, [
       join(root, "node_modules", ".bin", "spin"),
@@ -229,7 +229,7 @@ test("installed tarballs compile a component through webpack", async () => {
       "esbuild-loader@4.5.0",
       "style-loader@4.0.0",
       "css-loader@7.1.5",
-      join(tarballs, `spinjs-components-${manifest.version}.tgz`),
+      join(tarballs, `spinjs-runtime-${manifest.version}.tgz`),
       join(tarballs, `spinjs-dev-${manifest.version}.tgz`),
     ]);
     await run(root, [
@@ -254,7 +254,7 @@ test("installed tarballs compile a component through webpack", async () => {
     );
     await writeFile(
       join(root, "src/index.html"),
-      '<main class="p-4"><release-check-notice></release-check-notice></main>',
+      '<main><release-check-notice></release-check-notice></main>',
     );
     await writeFile(
       join(root, "build.ts"),
@@ -311,7 +311,7 @@ test("installed oxlint and the build agree on state markers and an unknown class
     await mkdir(join(root, "src"));
     await writeFile(join(root, "index.html"), '<div id="app"></div><script type="module" src="/src/main.js"></script>');
     await writeFile(join(root, "src/main.js"), 'import "spin/styles.css"; import "./App.jsx";');
-    await writeFile(join(root, "src/App.jsx"), 'export default () => <div className="group peer p-4 zzz-lint-missing">Hello</div>;');
+    await writeFile(join(root, "src/App.jsx"), 'export default () => <div className="group peer zzz-lint-missing">Hello</div>;');
     await run(root, ["npm", "install", "--no-audit", "--no-fund", "vite@8", "oxlint@1.85.0", join(tarballs, `spinjs-dev-${manifest.version}.tgz`)]);
     await run(root, [join(root, "node_modules", ".bin", "spin"), "init", "--yes", "--bundler", "vite", "--linter", "oxlint"]);
     const lint = await run(root, [join(root, "node_modules", ".bin", "oxlint"), "--format=json", "src/App.jsx"], 1);
@@ -331,7 +331,7 @@ test("installed eslint reports the unknown class and accepts state markers", asy
   try {
     await writeFile(join(root, "package.json"), JSON.stringify({ name: "eslint-check", private: true, type: "module" }));
     await mkdir(join(root, "src"));
-    await writeFile(join(root, "src/App.jsx"), 'export default () => <div className="group peer p-4 zzz-eslint-missing">Hello</div>;');
+    await writeFile(join(root, "src/App.jsx"), 'export default () => <div className="group peer zzz-eslint-missing">Hello</div>;');
     await run(root, ["npm", "install", "--no-audit", "--no-fund", "eslint@9", join(tarballs, `spinjs-dev-${manifest.version}.tgz`)]);
     await run(root, [join(root, "node_modules", ".bin", "spin"), "init", "--yes", "--bundler", "vite", "--linter", "eslint"]);
     await writeFile(join(root, "eslint.config.js"), 'import spin from "@spinjs/dev/eslint";\nexport default [...spin.configs.recommended, { languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } } }];\n');

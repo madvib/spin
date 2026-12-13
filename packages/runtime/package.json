@@ -1,6 +1,6 @@
 {
   "name": "@spinjs/runtime",
-  "version": "0.4.0-dev.65",
+  "version": "0.4.0-dev.67",
   "description": "The machine components: headless statecharts with typed bridges and framework adapters.",
   "license": "MIT",
   "repository": {
@@ -9,9 +9,6 @@
   },
   "files": [
     "dist",
-    "!dist/examples.js",
-    "!dist/examples.d.ts",
-    "!dist/**/examples/**",
     "README.md",
     "LICENSE"
   ],
@@ -232,176 +229,176 @@
         "default": "./dist/compiler/transform.js"
       },
       "./accordion": {
-        "types": "./dist/accordion/accordion.presentation.d.ts",
-        "default": "./dist/accordion/accordion.presentation.js"
+        "types": "./dist/accordion/accordion.machine.d.ts",
+        "default": "./dist/accordion/accordion.machine.js"
       },
       "./angle-slider": {
-        "types": "./dist/angle-slider/angle-slider.presentation.d.ts",
-        "default": "./dist/angle-slider/angle-slider.presentation.js"
+        "types": "./dist/angle-slider/angle-slider.machine.d.ts",
+        "default": "./dist/angle-slider/angle-slider.machine.js"
       },
       "./async-list": {
-        "types": "./dist/async-list/async-list.presentation.d.ts",
-        "default": "./dist/async-list/async-list.presentation.js"
+        "types": "./dist/async-list/async-list.machine.d.ts",
+        "default": "./dist/async-list/async-list.machine.js"
       },
       "./avatar": {
-        "types": "./dist/avatar/avatar.presentation.d.ts",
-        "default": "./dist/avatar/avatar.presentation.js"
+        "types": "./dist/avatar/avatar.machine.d.ts",
+        "default": "./dist/avatar/avatar.machine.js"
       },
       "./carousel": {
-        "types": "./dist/carousel/carousel.presentation.d.ts",
-        "default": "./dist/carousel/carousel.presentation.js"
+        "types": "./dist/carousel/carousel.machine.d.ts",
+        "default": "./dist/carousel/carousel.machine.js"
       },
       "./cascade-select": {
-        "types": "./dist/cascade-select/cascade.presentation.d.ts",
-        "default": "./dist/cascade-select/cascade.presentation.js"
+        "types": "./dist/cascade-select/cascade.machine.d.ts",
+        "default": "./dist/cascade-select/cascade.machine.js"
       },
       "./color-picker": {
-        "types": "./dist/color-picker/color-picker.presentation.d.ts",
-        "default": "./dist/color-picker/color-picker.presentation.js"
+        "types": "./dist/color-picker/color-picker.machine.d.ts",
+        "default": "./dist/color-picker/color-picker.machine.js"
       },
       "./combobox": {
-        "types": "./dist/combobox/combobox.presentation.d.ts",
-        "default": "./dist/combobox/combobox.presentation.js"
+        "types": "./dist/combobox/combobox.machine.d.ts",
+        "default": "./dist/combobox/combobox.machine.js"
       },
       "./date-input": {
-        "types": "./dist/date-input/date-input.presentation.d.ts",
-        "default": "./dist/date-input/date-input.presentation.js"
+        "types": "./dist/date-input/date-input.machine.d.ts",
+        "default": "./dist/date-input/date-input.machine.js"
       },
       "./date-picker": {
-        "types": "./dist/date-picker/date-picker.presentation.d.ts",
-        "default": "./dist/date-picker/date-picker.presentation.js"
+        "types": "./dist/date-picker/date-picker.machine.d.ts",
+        "default": "./dist/date-picker/date-picker.machine.js"
       },
       "./drawer": {
-        "types": "./dist/drawer/drawer.presentation.d.ts",
-        "default": "./dist/drawer/drawer.presentation.js"
+        "types": "./dist/drawer/drawer.machine.d.ts",
+        "default": "./dist/drawer/drawer.machine.js"
       },
       "./editable": {
-        "types": "./dist/editable/editable.presentation.d.ts",
-        "default": "./dist/editable/editable.presentation.js"
+        "types": "./dist/editable/editable.machine.d.ts",
+        "default": "./dist/editable/editable.machine.js"
       },
       "./field-group": {
-        "types": "./dist/field-group/field-group.presentation.d.ts",
-        "default": "./dist/field-group/field-group.presentation.js"
+        "types": "./dist/field-group/field-group.machine.d.ts",
+        "default": "./dist/field-group/field-group.machine.js"
       },
       "./file-upload": {
-        "types": "./dist/file-upload/file-upload.presentation.d.ts",
-        "default": "./dist/file-upload/file-upload.presentation.js"
+        "types": "./dist/file-upload/file-upload.machine.d.ts",
+        "default": "./dist/file-upload/file-upload.machine.js"
       },
       "./floating-panel": {
-        "types": "./dist/floating-panel/floating-panel.presentation.d.ts",
-        "default": "./dist/floating-panel/floating-panel.presentation.js"
+        "types": "./dist/floating-panel/floating-panel.machine.d.ts",
+        "default": "./dist/floating-panel/floating-panel.machine.js"
       },
       "./hover-card": {
-        "types": "./dist/hover-card/hover-card.presentation.d.ts",
-        "default": "./dist/hover-card/hover-card.presentation.js"
+        "types": "./dist/hover-card/hover-card.machine.d.ts",
+        "default": "./dist/hover-card/hover-card.machine.js"
       },
       "./image-cropper": {
-        "types": "./dist/image-cropper/image-cropper.presentation.d.ts",
-        "default": "./dist/image-cropper/image-cropper.presentation.js"
+        "types": "./dist/image-cropper/image-cropper.machine.d.ts",
+        "default": "./dist/image-cropper/image-cropper.machine.js"
       },
       "./listbox": {
-        "types": "./dist/listbox/listbox.presentation.d.ts",
-        "default": "./dist/listbox/listbox.presentation.js"
+        "types": "./dist/listbox/listbox.machine.d.ts",
+        "default": "./dist/listbox/listbox.machine.js"
       },
       "./menu": {
-        "types": "./dist/menu/menu.presentation.d.ts",
-        "default": "./dist/menu/menu.presentation.js"
+        "types": "./dist/menu/menu.machine.d.ts",
+        "default": "./dist/menu/menu.machine.js"
       },
       "./navigation-menu": {
-        "types": "./dist/navigation-menu/navigation-menu.presentation.d.ts",
-        "default": "./dist/navigation-menu/navigation-menu.presentation.js"
+        "types": "./dist/navigation-menu/navigation-menu.machine.d.ts",
+        "default": "./dist/navigation-menu/navigation-menu.machine.js"
       },
       "./number-input": {
-        "types": "./dist/number-input/number-input.presentation.d.ts",
-        "default": "./dist/number-input/number-input.presentation.js"
+        "types": "./dist/number-input/number-input.machine.d.ts",
+        "default": "./dist/number-input/number-input.machine.js"
       },
       "./pagination": {
-        "types": "./dist/pagination/pagination.presentation.d.ts",
-        "default": "./dist/pagination/pagination.presentation.js"
+        "types": "./dist/pagination/pagination.machine.d.ts",
+        "default": "./dist/pagination/pagination.machine.js"
       },
       "./pin-input": {
-        "types": "./dist/pin-input/pin-input.presentation.d.ts",
-        "default": "./dist/pin-input/pin-input.presentation.js"
+        "types": "./dist/pin-input/pin-input.machine.d.ts",
+        "default": "./dist/pin-input/pin-input.machine.js"
       },
       "./popover": {
-        "types": "./dist/popover/popover.presentation.d.ts",
-        "default": "./dist/popover/popover.presentation.js"
+        "types": "./dist/popover/popover.machine.d.ts",
+        "default": "./dist/popover/popover.machine.js"
       },
       "./rating-group": {
-        "types": "./dist/rating-group/rating-group.presentation.d.ts",
-        "default": "./dist/rating-group/rating-group.presentation.js"
+        "types": "./dist/rating-group/rating-group.machine.d.ts",
+        "default": "./dist/rating-group/rating-group.machine.js"
       },
       "./select": {
-        "types": "./dist/select/select.presentation.d.ts",
-        "default": "./dist/select/select.presentation.js"
+        "types": "./dist/select/select.machine.d.ts",
+        "default": "./dist/select/select.machine.js"
       },
       "./signature-pad": {
-        "types": "./dist/signature-pad/signature-pad.presentation.d.ts",
-        "default": "./dist/signature-pad/signature-pad.presentation.js"
+        "types": "./dist/signature-pad/signature-pad.machine.d.ts",
+        "default": "./dist/signature-pad/signature-pad.machine.js"
       },
       "./slider": {
-        "types": "./dist/slider/slider.presentation.d.ts",
-        "default": "./dist/slider/slider.presentation.js"
+        "types": "./dist/slider/slider.machine.d.ts",
+        "default": "./dist/slider/slider.machine.js"
       },
       "./splitter": {
-        "types": "./dist/splitter/splitter.presentation.d.ts",
-        "default": "./dist/splitter/splitter.presentation.js"
+        "types": "./dist/splitter/splitter.machine.d.ts",
+        "default": "./dist/splitter/splitter.machine.js"
       },
       "./steps": {
-        "types": "./dist/steps/steps.presentation.d.ts",
-        "default": "./dist/steps/steps.presentation.js"
+        "types": "./dist/steps/steps.machine.d.ts",
+        "default": "./dist/steps/steps.machine.js"
       },
       "./tabs": {
-        "types": "./dist/tabs/tabs.presentation.d.ts",
-        "default": "./dist/tabs/tabs.presentation.js"
+        "types": "./dist/tabs/tabs.machine.d.ts",
+        "default": "./dist/tabs/tabs.machine.js"
       },
       "./tags-input": {
-        "types": "./dist/tags-input/tags.presentation.d.ts",
-        "default": "./dist/tags-input/tags.presentation.js"
+        "types": "./dist/tags-input/tags.machine.d.ts",
+        "default": "./dist/tags-input/tags.machine.js"
       },
       "./timer": {
-        "types": "./dist/timer/timer.presentation.d.ts",
-        "default": "./dist/timer/timer.presentation.js"
+        "types": "./dist/timer/timer.machine.d.ts",
+        "default": "./dist/timer/timer.machine.js"
       },
       "./toast": {
-        "types": "./dist/toast/toast.presentation.d.ts",
-        "default": "./dist/toast/toast.presentation.js"
+        "types": "./dist/toast/toast.machine.d.ts",
+        "default": "./dist/toast/toast.machine.js"
       },
       "./toc": {
-        "types": "./dist/toc/toc.presentation.d.ts",
-        "default": "./dist/toc/toc.presentation.js"
+        "types": "./dist/toc/toc.machine.d.ts",
+        "default": "./dist/toc/toc.machine.js"
       },
       "./toggle-group": {
-        "types": "./dist/toggle-group/toggle-group.presentation.d.ts",
-        "default": "./dist/toggle-group/toggle-group.presentation.js"
+        "types": "./dist/toggle-group/toggle-group.machine.d.ts",
+        "default": "./dist/toggle-group/toggle-group.machine.js"
       },
       "./dialog": {
-        "types": "./dist/dialog/dialog.presentation.d.ts",
-        "default": "./dist/dialog/dialog.presentation.js"
+        "types": "./dist/dialog/dialog.machine.d.ts",
+        "default": "./dist/dialog/dialog.machine.js"
       },
       "./switch": {
-        "types": "./dist/switch/switch.presentation.d.ts",
-        "default": "./dist/switch/switch.presentation.js"
+        "types": "./dist/switch/switch.machine.d.ts",
+        "default": "./dist/switch/switch.machine.js"
       },
       "./tooltip": {
-        "types": "./dist/tooltip/tooltip.presentation.d.ts",
-        "default": "./dist/tooltip/tooltip.presentation.js"
+        "types": "./dist/tooltip/tooltip.machine.d.ts",
+        "default": "./dist/tooltip/tooltip.machine.js"
       },
       "./tour": {
-        "types": "./dist/tour/tour.presentation.d.ts",
-        "default": "./dist/tour/tour.presentation.js"
+        "types": "./dist/tour/tour.machine.d.ts",
+        "default": "./dist/tour/tour.machine.js"
       },
       "./tree-view": {
-        "types": "./dist/tree-view/tree-view.presentation.d.ts",
-        "default": "./dist/tree-view/tree-view.presentation.js"
+        "types": "./dist/tree-view/tree-view.machine.d.ts",
+        "default": "./dist/tree-view/tree-view.machine.js"
       },
       "./mode-picker": {
-        "types": "./dist/mode-picker/mode-picker.presentation.d.ts",
-        "default": "./dist/mode-picker/mode-picker.presentation.js"
+        "types": "./dist/mode-picker/mode-picker.machine.d.ts",
+        "default": "./dist/mode-picker/mode-picker.machine.js"
       },
       "./theme-picker": {
-        "types": "./dist/theme-picker/theme-picker.presentation.d.ts",
-        "default": "./dist/theme-picker/theme-picker.presentation.js"
+        "types": "./dist/theme-picker/theme-picker.machine.d.ts",
+        "default": "./dist/theme-picker/theme-picker.machine.js"
       },
       "./runtime": {
         "types": "./dist/runtime/index.d.ts",
@@ -415,10 +412,14 @@
         "types": "./dist/runtime/machine/fsm/machine.d.ts",
         "default": "./dist/runtime/machine/fsm/machine.js"
       },
-      "./primitives": {
-        "types": "./dist/primitives.d.ts",
-        "default": "./dist/primitives.js"
-      }
+    "./primitives": {
+      "types": "./dist/primitives.d.ts",
+      "default": "./dist/primitives.js"
+    },
+    "./examples": {
+      "types": "./dist/examples.d.ts",
+      "default": "./dist/examples.js"
+    }
     },
     "access": "public"
   },
@@ -430,12 +431,12 @@
   },
   "dependencies": {
     "alien-signals": "^3.2.1",
-    "perfect-freehand": "^1.2.3",
-    "@spinjs/primitives": "workspace:*",
-    "@spinjs/spinnaret": "workspace:*"
+    "perfect-freehand": "^1.2.3"
   },
   "devDependencies": {
     "@spinjs/dev": "workspace:*",
+    "@spinjs/primitives": "workspace:*",
+    "@spinjs/spinnaret": "workspace:*",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "linkedom": "^0.18.0",

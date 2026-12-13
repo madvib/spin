@@ -8,75 +8,70 @@
 
 import { dirname, join, relative, resolve } from "node:path";
 import { readFile, stat } from "node:fs/promises";
-
-/** The import specifiers of a file, with the text around them. */
-const SPECIFIER = /\b(?:from|import)\s*\(?\s*(["'])([^"']+)\1/g;
+import { parseSync } from "oxc-parser";
 
 /**
- * The specifiers a file imports.
+ * The specifiers a file imports, read off the parse tree.
  *
- * Every import statement in the file, wherever it sits. Bun's build keeps
- * the modules separate (one entry per module, imports external), so an
- * import may follow a banner comment or a helper the emitter wrote above
- * it — stopping at the first non-import statement would miss those. A
- * string inside the code is still not mistaken for a dependency: only
- * `import`/`export ... from` statements are read.
+ * Regex scans invent imports inside template literals (overlay scripts,
+ * embedded `.spin` example sources, config scaffolds) whose nested
+ * backticks defeat blanking. The parse tree does not: only real
+ * `import`/`export ... from` declarations and dynamic `import()` /
+ * `require()` calls with literal specifiers count. Unparseable files
+ * fall back to no specifiers — the reachability check then treats them
+ * as leaves, which is the safe direction for pruning.
  */
 export function importSpecifiers(text: string): string[] {
   const found: string[] = [];
-  let statement = "";
-  // Inside a template literal the emitter wrote, an `import ... from`
-  // line is generated content (a script tag, a config scaffold), not a
-  // dependency. Backtick counting is approximate, but a missed toggle
-  // only risks a skipped import, never a false one.
-  let templateDepth = 0;
-  for (const line of text.split("\n")) {
-    const trimmed = line.trim();
-    if (statement === "") {
-      if (trimmed === "") continue;
-      if (
-        trimmed.startsWith("//") || trimmed.startsWith("/*") ||
-        trimmed.startsWith("*") || trimmed.startsWith("*/")
-      ) {
-        continue;
-      }
-      // A statement that is not an import or re-export ends any
-      // multi-line import being read, and is otherwise skipped: imports
-      // may follow code the emitter wrote above them.
-      if (!/^(import|export)\b/.test(trimmed)) {
-        statement = "";
-        templateDepth += (line.match(/`/g) ?? []).length;
-        continue;
-      }
-    }
-    statement += trimmed + "\n";
-    if (!trimmed.endsWith(";")) continue;
-    // A statement completed inside a template literal is content, not
-    // an import — but only when the literal opened before it.
-    if (templateDepth % 2 === 1) {
-      statement = "";
-      continue;
-    }
-    for (const match of statement.matchAll(SPECIFIER)) found.push(match[2]);
-    statement = "";
+  let parsed: { program: unknown } | undefined;
+  try {
+    // TypeScript grammar parses both the emitted JS and the `.d.ts`
+    // companions (interfaces are not JS); either alone loses imports.
+    parsed = parseSync("file.ts", text, { sourceType: "module", lang: "ts" }) as {
+      program: unknown;
+    };
+  } catch {
+    return found;
   }
-  // Lazy loaders resolve at runtime: dynamic `import("x")`, `require("x")`,
-  // and `require.resolve("x")` are dependencies the static scan above
-  // never sees. Comments excluded,
-  // template content included — a scaffold that names a package still needs
-  // it installed where the scaffold runs... no: emitted content is the
-  // consumer's concern, not the dist's. Only real calls count, so strip
-  // template literals first.
-  const bare = text.replace(/`(?:[^`\\]|\\.)*`/g, '""');
-  for (const line of bare.split("\n")) {
-    const trimmed = line.trim();
-    if (trimmed.startsWith("//") || trimmed.startsWith("*")) continue;
-    for (
-      const match of trimmed.matchAll(/\b(?:import|require(?:\.resolve)?)\(\s*(["'])([^"']+)\1/g)
+  const visit = (node: unknown): void => {
+    if (node === null || typeof node !== "object") return;
+    if (Array.isArray(node)) {
+      for (const child of node) visit(child);
+      return;
+    }
+    const record = node as Record<string, unknown>;
+    if (
+      record["type"] === "ImportDeclaration" ||
+      record["type"] === "ExportAllDeclaration" ||
+      record["type"] === "ExportNamedDeclaration"
     ) {
-      found.push(match[2]);
+      const source = record["source"] as { value?: unknown } | undefined;
+      if (typeof source?.value === "string") found.push(source.value);
     }
-  }
+    if (record["type"] === "ImportExpression") {
+      const source = record["source"] as { type?: unknown; value?: unknown } | undefined;
+      if (source?.type === "Literal" && typeof source.value === "string") {
+        found.push(source.value);
+      }
+    }
+    if (record["type"] === "CallExpression") {
+      const callee = record["callee"] as
+        | { type?: unknown; name?: string; object?: { type?: unknown; name?: string } }
+        | undefined;
+      const isRequire =
+        (callee?.type === "Identifier" && callee?.name === "require") ||
+        (callee?.type === "MemberExpression" &&
+          callee.object?.type === "Identifier" &&
+          callee.object?.name === "require");
+      const args = record["arguments"] as readonly { type?: unknown; value?: unknown }[] | undefined;
+      const first = args?.[0];
+      if (isRequire && first?.type === "Literal" && typeof first.value === "string") {
+        found.push(first.value);
+      }
+    }
+    for (const value of Object.values(record)) visit(value);
+  };
+  visit(parsed.program);
   return found;
 }
 

@@ -413,8 +413,8 @@ function rewriteFile(
  */
 function bareExternals(manifest: Manifest): RegExp[] {
   const workspace = manifest.name === "@spinjs/dev"
-    ? /^@spinjs\/(?:dev(?=\/|$)|components(?=\/|$)(?!\/(?:compiler|runtime(?:\/syntax\/classes)?)$))/
-    : /^@spinjs\/(?:components|dev)(?=\/|$)/;
+    ? /^@spinjs\/(?:dev(?=\/|$)|runtime(?=\/|$)(?!\/(?:compiler|runtime)$))/
+    : /^@spinjs\/(?:runtime|dev)(?=\/|$)/;
   const out = [/^node:/, workspace];
   for (const name of manifest.bareDeps) {
     out.push(new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?=/|$)`));
@@ -465,7 +465,7 @@ async function prepare(
     else entryFiles.push(file);
   }
 
-  const internalCopySrc = name === "dev" || name === "components" ? copySrc : null;
+  const internalCopySrc = name === "dev" || name === "runtime" ? copySrc : null;
   // The copy, with the cross-package imports pointed at their subpaths.
   for (const file of await walk(join(dir, "src"))) {
     const from = join(dir, "src", file);
@@ -483,7 +483,7 @@ async function prepare(
   }
 
   const internalsFor: readonly string[] =
-    name === "dev" ? INTERNAL_PACKAGES : name === "components" ? ["spinnaret", "theme", "primitives"] : [];
+    name === "dev" ? INTERNAL_PACKAGES : name === "runtime" ? ["spinnaret", "theme", "primitives"] : [];
   if (internalsFor.length > 0) {
     for (const internalName of internalsFor) {
       const internalDir = join(PACKAGES_DIR, internalName);
@@ -711,10 +711,10 @@ async function buildPackage(
         neverBundle: bareExternals(manifest),
         ...(manifest.name === "@spinjs/dev"
           ? {
-              alwaysBundle: [/^@spinjs\/components\/(?:compiler|runtime(?:\/syntax\/classes)?)$/],
+              alwaysBundle: [/^@spinjs\/runtime\/(?:compiler|runtime)$/],
               dts: {
                 alwaysBundle: [],
-                neverBundle: [...bareExternals(manifest), /^@spinjs\/components(?=\/|$)/],
+                neverBundle: [...bareExternals(manifest), /^@spinjs\/runtime(?=\/|$)/],
               },
             }
           : {}),
