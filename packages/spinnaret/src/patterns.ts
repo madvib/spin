@@ -3,8 +3,8 @@
 import { breakpointOrder, cssPropertyName, emitValue } from "./compiler.ts";
 import { closest, type Diagnostic } from "./diagnostics.ts";
 import type { CssProp, StyleValue } from "./schema.ts";
-import { parseBreakpointKey } from "./utilities.ts";
-import type { AutoFill, AutoFit, Geometry } from "./values.ts";
+import { parseBreakpointKey, stableStringify } from "./utilities.ts";
+import { isValueObject, type AutoFill, type AutoFit, type Geometry } from "./values.ts";
 
 /**
  * A value, or one per breakpoint. Keys: `base`, a breakpoint name (`md` =
@@ -51,12 +51,7 @@ export function Grid(props: BoxProps): string {
   return `pat-${hashProps(resolveProps("Grid", props as Record<string, unknown>))}`;
 }
 
-/** Pattern-name defaults, shared by runtime calls and the compiler.
- *  Containment: flex/grid patterns default to min-width:0 on the container
- *  (Stack also min-height:0) so a pattern used as a flex/grid item can shrink
- *  below its content instead of blowing out its parent. compilePattern emits
- *  the matching direct-child rule; the pattern compiler has no nest API, so
- *  that rule is built next to the container rule rather than via nest. */
+/** Pattern-name defaults: flex/grid patterns shrink below content (min-width:0; Stack also min-height:0). */
 export function resolveProps(fn: string, props: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = { ...props };
   if ((fn === "Row" || fn === "Stack" || fn === "Grid") && !("minWidth" in out)) out.minWidth = 0;
@@ -69,7 +64,7 @@ export function resolveProps(fn: string, props: Record<string, unknown>): Record
 }
 
 export function hashProps(props: unknown): string {
-  const text = JSON.stringify(props);
+  const text = stableStringify(props);
   let hash = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) {
     hash ^= text.charCodeAt(i);
@@ -84,64 +79,56 @@ export interface CompiledPattern {
   readonly diagnostics: Diagnostic[];
 }
 
+const PATTERN_CSS_PROPS: Readonly<Record<string, CssProp>> = {
+  display: "display",
+  direction: "flexDirection",
+  gap: "gap",
+  align: "alignItems",
+  justify: "justifyContent",
+  padding: "padding",
+  width: "width",
+  maxWidth: "maxWidth",
+  marginInline: "marginInline",
+  textAlign: "textAlign",
+  flex: "flex",
+  wrap: "flexWrap",
+  minWidth: "minWidth",
+  minHeight: "minHeight",
+  columns: "gridTemplateColumns",
+  rows: "gridTemplateRows",
+};
+
+const DISPLAY_KEYWORDS: readonly Display[] = ["flex", "inline-flex", "block", "none", "grid"];
+
+/** A responsive map is a plain record that is not a constructed style value. */
+const isResponsiveMap = (raw: unknown): raw is Record<string, StyleValue> =>
+  typeof raw === "object" && raw !== null && !Array.isArray(raw) && !isValueObject(raw);
+
 /** Compile one pattern call. Unknown breakpoints diagnose and never emit; media emit in breakpoint precedence order, wider last. */
 export function compilePattern(
   props: Record<string, StyleValue | Record<string, StyleValue>>,
   knownBreakpoints: readonly string[],
   breakpointValues: Record<string, string> = {},
   tokenExists: (path: string) => boolean = () => true,
-  defaultDisplay?: string,
+  defaultDisplay?: Display,
 ): CompiledPattern {
   const cls = `pat-${hashProps(props)}`;
   const diagnostics: Diagnostic[] = [];
   const base: string[] = [];
   const per: Record<string, string[]> = {};
-  const cssPropFor = (prop: string): CssProp | null => {
-    const map: Record<string, CssProp> = {
-      display: "display",
-      direction: "flexDirection",
-      gap: "gap",
-      align: "alignItems",
-      justify: "justifyContent",
-      padding: "padding",
-      width: "width",
-      maxWidth: "maxWidth",
-      marginInline: "marginInline",
-      textAlign: "textAlign",
-      flex: "flex",
-      wrap: "flexWrap",
-      minWidth: "minWidth",
-      minHeight: "minHeight",
-      columns: "gridTemplateColumns",
-      rows: "gridTemplateRows",
-    };
-    return map[prop] ?? null;
-  };
   for (const [prop, raw] of Object.entries(props)) {
-    const cssProp = cssPropFor(prop);
+    const cssProp = PATTERN_CSS_PROPS[prop] ?? null;
     if (cssProp === null) continue;
     const emitOne = (value: StyleValue): string | null => {
       const out = emitValue(cls, cssProp, value, tokenExists, diagnostics);
       return out === null ? null : out;
     };
-    if (
-      typeof raw === "object" &&
-      raw !== null &&
-      !Array.isArray(raw) &&
-      !("token" in raw) &&
-      !("pct" in raw) &&
-      !("rem" in raw) &&
-      !("mix" in raw) &&
-      !("neg" in raw) &&
-      !("blur" in raw) &&
-      !("autoFill" in raw) &&
-      !("autoFit" in raw)
-    ) {
+    if (isResponsiveMap(raw)) {
       for (const [bp, value] of Object.entries(raw as Record<string, StyleValue>)) {
         const parsedKey = bp === "base" ? null : parseBreakpointKey(bp);
         if (bp === "base") {
           const out = emitOne(value);
-          if (out !== null) base.push(`${cssName(cssProp)}:${out}`);
+          if (out !== null) base.push(`${cssPropertyName(cssProp)}:${out}`);
         } else if (parsedKey === null) {
           diagnostics.push({
             code: "unknown-value",
@@ -152,7 +139,7 @@ export function compilePattern(
         } else if (knownBreakpoints.includes(parsedKey.breakpoint)) {
           if (breakpointValues[parsedKey.breakpoint] !== undefined) {
             const out = emitOne(value);
-            if (out !== null) (per[bp] ??= []).push(`${cssName(cssProp)}:${out}`);
+            if (out !== null) (per[bp] ??= []).push(`${cssPropertyName(cssProp)}:${out}`);
           }
         } else {
           const hint = closest(knownBreakpoints, parsedKey.breakpoint);
@@ -169,45 +156,34 @@ export function compilePattern(
       }
     } else {
       const out = emitOne(raw as StyleValue);
-      if (out !== null) base.push(`${cssName(cssProp)}:${out}`);
+      if (out !== null) base.push(`${cssPropertyName(cssProp)}:${out}`);
     }
   }
-  // Containment fallback for direct compilePattern calls (project/runtime
-  // calls already carry the resolveProps defaults above): a flex/grid
-  // container gets min-width:0, a column container min-height:0, unless the
-  // author already set them.
+  // Containment fallback for direct calls without resolveProps defaults.
   const responsiveValues = (raw: unknown): unknown[] =>
-    typeof raw === "object" &&
-    raw !== null &&
-    !Array.isArray(raw) &&
-    !("token" in raw) &&
-    !("pct" in raw) &&
-    !("rem" in raw) &&
-    !("mix" in raw) &&
-    !("neg" in raw) &&
-    !("blur" in raw) &&
-    !("autoFill" in raw) &&
-    !("autoFit" in raw)
-      ? Object.values(raw as Record<string, unknown>)
-      : [raw];
+    isResponsiveMap(raw) ? Object.values(raw) : [raw];
   const displays = "display" in props ? responsiveValues(props["display"]) : [];
   const isGrid = displays.includes("grid") || "columns" in props || "rows" in props;
+  const validDefaultDisplay =
+    defaultDisplay !== undefined && DISPLAY_KEYWORDS.includes(defaultDisplay)
+      ? defaultDisplay
+      : undefined;
   const isFlexOrGrid =
     isGrid ||
     displays.includes("flex") ||
     displays.includes("inline-flex") ||
-    defaultDisplay === "flex" ||
-    defaultDisplay === "inline-flex" ||
-    defaultDisplay === "grid";
+    validDefaultDisplay === "flex" ||
+    validDefaultDisplay === "inline-flex" ||
+    validDefaultDisplay === "grid";
   const isColumn = responsiveValues(props["direction"]).includes("column");
   if (isFlexOrGrid && !("minWidth" in props)) base.push("min-width:0");
   if (isColumn && !("minHeight" in props)) base.push("min-height:0");
-  if (defaultDisplay !== undefined && !("display" in props))
-    base.unshift(`display:${defaultDisplay}`);
+  if (validDefaultDisplay !== undefined && !("display" in props))
+    base.unshift(`display:${validDefaultDisplay}`);
   if (
     ("columns" in props || "rows" in props) &&
     !("display" in props) &&
-    defaultDisplay === undefined
+    validDefaultDisplay === undefined
   ) {
     base.unshift("display:grid");
   }
@@ -253,9 +229,7 @@ export function compilePattern(
         ? `@container${query}{.${cls}{${declarations.join(";")}}}`
         : `@container ${parsed.container} ${query}{.${cls}{${declarations.join(";")}}}`;
   }
-  // Direct-child containment: flex/grid items default to min-width:auto,
-  // which refuses to shrink below content size and blows out the track.
-  // No nest API in this compiler — emitted beside the container rule.
+  // Direct-child containment: flex/grid items must be able to shrink.
   if (isFlexOrGrid) {
     const childDecls = ["min-width:0"];
     if (isColumn) childDecls.push("min-height:0");
@@ -263,5 +237,3 @@ export function compilePattern(
   }
   return { cls, css: `@layer patterns{${inner}}`, diagnostics };
 }
-
-const cssName = cssPropertyName;

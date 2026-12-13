@@ -7,11 +7,11 @@ import {
   parseSource,
   readValue,
   primitiveBindings,
-  resolveModule,
   scanFile,
   scopeOf,
   type CallValue,
   type CallResolution,
+  type ExpandedArg,
   type FileLocals,
   type MixValue,
   type Oxc,
@@ -36,15 +36,12 @@ import { loadTheme, pruneTokens } from "./theme.ts";
 import { documentDefaults, fontFaces, readFonts } from "@spinjs/theme/base";
 export const LAYER_ORDER = "reset,theme,primitives,patterns,utilities";
 
-// The base floor, shipped always: the box model every rule stands on,
-// UA behavior fixes (body margin, interaction cursors), plus [hidden],
-// which no layer may override. Everything else proves its use.
+// Reset floor: box model, UA fixes, and unlayered [hidden]. Everything else proves its use.
 const RESET_CSS =
   "@layer reset{*,::before,::after{box-sizing:border-box;border-width:0}body{margin:0}[aria-controls]{cursor:pointer}:is([disabled],[aria-disabled=true],fieldset[disabled] *){cursor:not-allowed} a{color:inherit;text-decoration:inherit}button,input,select,optgroup,textarea,::file-selector-button{font:inherit;font-feature-settings:inherit;font-variation-settings:inherit;letter-spacing:inherit;color:inherit;border-radius:0;background-color:transparent;opacity:1}}";
 const HIDDEN_CSS = "[hidden]{display:none!important}";
 
-// The motion floor, shipped once when animations exist. Mirrors the preset's
-// preflight: a component that needs more than stopping overrides it locally.
+// Motion floor, emitted once when any keyframe survives.
 const REDUCED_MOTION_CSS =
   "@media (prefers-reduced-motion: reduce){*,::before,::after{animation-duration:0.01ms !important;animation-iteration-count:1 !important;transition-duration:0.01ms !important;scroll-behavior:auto !important}}";
 
@@ -85,10 +82,10 @@ export const toStyleValue = (value: CallValue | MixValue): StyleValue | null => 
       side: { token: string } | { varRef: string } | "transparent" | "currentColor" | undefined,
     ): { token: string } | { varRef: string; fallback?: unknown } | "transparent" | "currentColor" | null => {
       if (side === "transparent" || side === "currentColor") return side;
-      if (side !== undefined && typeof side === "object" && "token" in side && typeof side.token === "string") {
+      if (side !== undefined && typeof side === "object" && side !== null && "token" in side && typeof side.token === "string") {
         return { token: side.token };
       }
-      if (side !== undefined && typeof side === "object" && "varRef" in side) {
+      if (side !== undefined && typeof side === "object" && side !== null && "varRef" in side) {
         const converted = toStyleValue(side as unknown as CallValue);
         return converted !== null && typeof converted === "object" && "varRef" in converted
           ? (converted as { varRef: string; fallback?: unknown })
@@ -272,7 +269,7 @@ const parsePrimitiveShape = (parsed: Record<string, CallValue>): Primitive | nul
   const variants: Record<string, Record<string, StyleDecls>> = {};
   const rawVariants = parsed["variants"];
   if (rawVariants !== undefined) {
-    if (typeof rawVariants !== "object" || "token" in (rawVariants as object)) return null;
+    if (typeof rawVariants !== "object" || rawVariants === null || "token" in (rawVariants as object)) return null;
     for (const [axis, values] of Object.entries(rawVariants as Record<string, CallValue>)) {
       if (typeof values !== "object" || values === null || "token" in values) return null;
       variants[axis] = {};
@@ -289,7 +286,11 @@ const parsePrimitiveShape = (parsed: Record<string, CallValue>): Primitive | nul
     ...(base ? { base } : {}),
     ...(Object.keys(variants).length > 0 ? { variants } : {}),
   };
-  if (typeof parsed["defaultVariants"] === "object" && parsed["defaultVariants"] !== null) {
+  if (
+    typeof parsed["defaultVariants"] === "object" &&
+    parsed["defaultVariants"] !== null &&
+    !Array.isArray(parsed["defaultVariants"])
+  ) {
     (out as { defaultVariants: Record<string, string> }).defaultVariants = parsed[
       "defaultVariants"
     ] as Record<string, string>;
@@ -323,7 +324,7 @@ const parsePrimitiveShape = (parsed: Record<string, CallValue>): Primitive | nul
   }
   const states = parsed["states"];
   if (states !== undefined) {
-    if (typeof states !== "object" || "token" in (states as object)) return null;
+    if (typeof states !== "object" || states === null || "token" in (states as object)) return null;
     const convertedStates: Record<string, StyleDecls> = {};
     for (const [state, decls] of Object.entries(states as Record<string, CallValue>)) {
       const body = toDecls(decls);
@@ -435,10 +436,7 @@ export interface ProjectOptions {
   readonly specifierPrefix?: string;
 }
 
-/**
- * Content hash: cyrb53, fast and wide enough that a collision is not the
- * failure mode. Hex, for stable map keys.
- */
+/** cyrb53 content hash (hex). */
 function contentHash(text: string): string {
   let h1 = 0xdeadbeef;
   let h2 = 0x41c6ce57;
@@ -462,12 +460,8 @@ export interface CachedScan {
 }
 
 /**
- * A compile's memory across recompiles: per-file scans keyed by content
- * and by the resolution context they were scanned under (known call
- * names, primitive import bindings, theme accessor map). The stage
- * holds one; an HMR recompile rescans what changed — file bytes, a
- * renamed binding, a remapped accessor — and reuses the rest, so a
- * warm compile agrees with a cold one.
+ * Per-file scans keyed by content hash and resolution context. A warm
+ * compile reuses unchanged scans and must agree with a cold one.
  */
 export interface ProjectCache {
   readonly scans: Map<string, CachedScan>;
@@ -475,12 +469,14 @@ export interface ProjectCache {
   readonly spun: Map<string, { source: string; js: string }>;
 }
 
+const isPrimitiveFile = (file: string): boolean => file.endsWith(".primitive.ts");
+
 /** An empty compile memory. */
 export function createProjectCache(): ProjectCache {
   return { scans: new Map(), spun: new Map() };
 }
 
-/** Compile a project's styles from its sources. Pure: no disk, no execution. Files are primitive definitions plus app sources — build tooling (manifests, runtimes) stays out, or its identifiers self-prove presence. Themes resolve union-first-wins like the preset: tokens exist when any theme declares them, baked values come from the first theme that states them. */
+/** Compile a project's styles from its sources. Pure: no disk, no execution. Themes merge union-first-wins. */
 export function compileProject(
   files: Record<string, string>,
   themes: Record<string, unknown>,
@@ -560,7 +556,7 @@ export function compileProject(
     primitives.set(shipped.name, { name: shipped.name, def: shipped.def, kind: shipped.kind });
   }
   for (const [file, source] of Object.entries(files)) {
-    if (!file.endsWith(".primitive.ts")) continue;
+    if (!isPrimitiveFile(file)) continue;
     const { defs, dynamic } = parseDefinitions(source, resolveTokens, file);
     if (dynamic) {
       diagnostics.push({
@@ -582,7 +578,7 @@ export function compileProject(
   }
   const bindings = new Map<string, Map<string, string>>();
   for (const [file, source] of Object.entries(files)) {
-    if (!file.endsWith(".primitive.ts")) continue;
+    if (!isPrimitiveFile(file)) continue;
     bindings.set(file, primitiveBindings(source, file));
   }
   const fileKeys = Object.keys(files);
@@ -635,7 +631,7 @@ export function compileProject(
     const locals = localsOf(parsed);
     // Definitions hold helpers, never selections: scanning them would
     // read `side()` as a primitive call when a primitive exports `side`.
-    const scanned: ScannedFile = file.endsWith(".primitive.ts")
+    const scanned: ScannedFile = isPrimitiveFile(file)
       ? {
           unknownPrimitives: [],
           primitiveCalls: [],
@@ -660,15 +656,6 @@ export function compileProject(
         });
     cache?.scans.set(file, { hash, context: scanContext, locals, scanned });
     states.push({ file, locals, scanned });
-  }
-  // Imported primitive files: intrinsic rules ship for these without any
-  // call. Only primitive files count — anything else resolving is noise.
-  const importedFiles = new Set<string>();
-  for (const entry of states) {
-    for (const spec of entry.locals.sources) {
-      const target = resolveModule(entry.file, spec, fileKeys);
-      if (target !== null && target.endsWith(".primitive.ts")) importedFiles.add(target);
-    }
   }
   let primitiveCss = "";
   let patternCss = "";
@@ -699,18 +686,35 @@ export function compileProject(
       });
     }
   }
+  const reportBareHelpers = (
+    file: string,
+    fn: string,
+    bare: ExpandedArg["bare"],
+  ): void => {
+    for (const hit of bare) {
+      diagnostics.push({
+        code: "unknown-helper",
+        severity: "error",
+        message: `${file}: ${fn}(): "${hit.name}" is not imported — spinnaret matches helpers by import, not by name.`,
+        fix: `import { ${hit.name} } from "@spinjs/runtime";`,
+      });
+    }
+  };
+  const reportDynamicValues = (file: string, fn: string, dynamic: readonly string[]): void => {
+    for (const path of dynamic) {
+      diagnostics.push({
+        code: "dynamic-selection",
+        severity: "error",
+        message: `${file}: ${fn}(): dynamic value for "${path}" — the compiler proves static calls only, so every value must be known at compile time.`,
+        fix: `Replace "${path}" with a literal, a ternary of literals, or a module-local const.`,
+      });
+    }
+  };
   for (const [name, primitive] of defined) {
     const selections: Record<string, string>[] = [];
     for (const { file, arg } of callsByName.get(name) ?? []) {
       const { outcomes, dynamic, bare } = expandArg(arg);
-      for (const hit of bare) {
-        diagnostics.push({
-          code: "unknown-helper",
-          severity: "error",
-          message: `${file}: ${name}(): "${hit.name}" is not imported — spinnaret matches helpers by import, not by name.`,
-          fix: `import { ${hit.name} } from "@spinjs/runtime";`,
-        });
-      }
+      reportBareHelpers(file, name, bare);
       const axes = new Map<string, string[]>();
       if (primitive.kind === "slot") {
         for (const [axis, values] of slotVariantAxes(primitive.def as SlotPrimitiveDef))
@@ -778,22 +782,8 @@ export function compileProject(
     const file = entry.file;
     for (const call of entry.scanned.patternCalls) {
       const { outcomes, dynamic, bare } = expandArg(call.arg);
-      for (const hit of bare) {
-        diagnostics.push({
-          code: "unknown-helper",
-          severity: "error",
-          message: `${file}: ${call.fn}(): "${hit.name}" is not imported — spinnaret matches helpers by import, not by name.`,
-          fix: `import { ${hit.name} } from "@spinjs/runtime";`,
-        });
-      }
-      for (const path of dynamic) {
-        diagnostics.push({
-          code: "dynamic-selection",
-          severity: "error",
-          message: `${file}: ${call.fn}(): dynamic value for "${path}" — the compiler proves static calls only, so every value must be known at compile time.`,
-          fix: `Replace "${path}" with a literal, a ternary of literals, or a module-local const.`,
-        });
-      }
+      reportBareHelpers(file, call.fn, bare);
+      reportDynamicValues(file, call.fn, dynamic);
       for (const outcome of outcomes) {
         const resolved = resolveProps(call.fn, outcome as Record<string, unknown>) as Parameters<
           typeof compilePattern
@@ -828,22 +818,8 @@ export function compileProject(
       const file = entry.file;
       for (const call of entry.scanned.uiCalls) {
         const { outcomes, dynamic, bare } = expandArg(call.arg);
-        for (const hit of bare) {
-          diagnostics.push({
-            code: "unknown-helper",
-            severity: "error",
-            message: `${file}: ${call.fn}(): "${hit.name}" is not imported — spinnaret matches helpers by import, not by name.`,
-            fix: `import { ${hit.name} } from "@spinjs/runtime";`,
-          });
-        }
-        for (const path of dynamic) {
-          diagnostics.push({
-            code: "dynamic-selection",
-            severity: "error",
-            message: `${file}: ${call.fn}(): dynamic value for "${path}" — the compiler proves static calls only, so every value must be known at compile time.`,
-            fix: `Replace "${path}" with a literal, a ternary of literals, or a module-local const.`,
-          });
-        }
+        reportBareHelpers(file, call.fn, bare);
+        reportDynamicValues(file, call.fn, dynamic);
         for (const outcome of outcomes) {
           const { decls, rejected } = flattenUiProps(outcome as Record<string, unknown>, (value) =>
             toStyleValue(value as CallValue),
