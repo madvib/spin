@@ -29,8 +29,6 @@ import type { SliderEvents } from "./slider.events.ts";
 
 export type { SliderArgs, SliderState, ThumbCollisionBehavior };
 
-/** Slider definition: the DOM contract as data. */
-
 type Ctx = SliderContext;
 type ScopeLike = ViewFor<SliderContext, SliderEvents, SliderState>;
 type SlotLike<R> = SlotViewFor<R, SliderContext, SliderEvents, SliderState>;
@@ -38,8 +36,8 @@ type SlotLike<R> = SlotViewFor<R, SliderContext, SliderEvents, SliderState>;
 /** A client point as a stepped track value, measured off the track node. */
 const trackValue = (
   measure: (part: string) => DOMRect | null,
-  orientation: string,
-  dir: string,
+  orientation: Ctx["orientation"],
+  dir: "ltr" | "rtl",
   context: Ctx,
   clientX: number,
   clientY: number,
@@ -56,10 +54,44 @@ const trackValue = (
   return valueOfPercent(context, Math.min(1, Math.max(0, percent)));
 };
 
+/** Direction is read from the styled target at gesture time, never stored. */
+const targetDirection = (event: KeyboardEvent): "ltr" | "rtl" => {
+  const target = event.target;
+  if (!(target instanceof Element)) return "ltr";
+  try {
+    return target.ownerDocument?.defaultView?.getComputedStyle(target)
+        .direction === "rtl"
+      ? "rtl"
+      : "ltr";
+  } catch {
+    return "ltr";
+  }
+};
+
+type DragScope = Pick<ScopeLike, "context" | "state" | "send" | "measure">;
+
+/** A drag point as a stepped track value, sent as the move; end commits. */
+const dragMove = (scope: DragScope, delta: DragDelta): void => {
+  if (scope.state !== "dragging") return;
+  const value = trackValue(
+    scope.measure,
+    scope.context.orientation,
+    delta.direction,
+    scope.context,
+    delta.x,
+    delta.y,
+  );
+  if (value === null) return;
+  scope.send({ type: "POINTER_MOVE", pointValue: value });
+};
+
+const dragEnd = (scope: DragScope): void => {
+  if (scope.state !== "dragging") return;
+  scope.send({ type: "POINTER_UP" });
+};
+
 const thumbIndexCache = new Map<number, readonly number[]>();
-/** The thumb slots, as plain indices: primitives memoize by value, so a
- * fresh inline literal hits the same cache entry.
- */
+/** Cached by length: a fresh inline literal hits the same entry. */
 const thumbIndexes = (length: number): readonly number[] => {
   const hit = thumbIndexCache.get(length);
   if (hit !== undefined) return hit;
@@ -142,23 +174,8 @@ export const def = {
             if (value === null) return;
             scope.send({ type: "POINTER_DOWN", pointValue: value });
           },
-          onMove: (delta: DragDelta): void => {
-            if (scope.state !== "dragging") return;
-            const value = trackValue(
-              scope.measure,
-              scope.context.orientation,
-              delta.direction,
-              scope.context,
-              delta.x,
-              delta.y,
-            );
-            if (value === null) return;
-            scope.send({ type: "POINTER_MOVE", pointValue: value });
-          },
-          onEnd: (): void => {
-            if (scope.state !== "dragging") return;
-            scope.send({ type: "POINTER_UP" });
-          },
+          onMove: (delta: DragDelta): void => dragMove(scope, delta),
+          onEnd: (): void => dragEnd(scope),
         },
       }),
     },
@@ -174,8 +191,7 @@ export const def = {
           percentOf(context, value),
         );
         const origin = context.origin;
-        // Single-thumb ranges start at the origin edge, not the thumb: a
-        // lone 50% value fills 0-50, not a zero-width band.
+        // Single-thumb ranges start at the origin edge, not the thumb.
         const single = percents.length < 2;
         const low = single && origin === "start" ? 0 : Math.min(...percents);
         const high = single && origin === "end" ? 100 : Math.max(...percents);
@@ -245,23 +261,8 @@ export const def = {
                 index: scope.slot,
               });
             },
-            onMove: (delta: DragDelta): void => {
-              if (scope.state !== "dragging") return;
-              const value = trackValue(
-                scope.measure,
-                scope.context.orientation,
-                delta.direction,
-                scope.context,
-                delta.x,
-                delta.y,
-              );
-              if (value === null) return;
-              scope.send({ type: "POINTER_MOVE", pointValue: value });
-            },
-            onEnd: (): void => {
-              if (scope.state !== "dragging") return;
-              scope.send({ type: "POINTER_UP" });
-            },
+            onMove: (delta: DragDelta): void => dragMove(scope, delta),
+            onEnd: (): void => dragEnd(scope),
           },
           onBlur: () => {
             if (!isInteractive(scope.context)) return;
@@ -292,13 +293,7 @@ export const def = {
               return true;
             };
             const horizontal = scope.context.orientation === "horizontal";
-            // Direction is platform truth, read at event time from the
-            // element that received the key — never stored, never a prop.
-            const rtl =
-              event.target instanceof Element &&
-              event.target.ownerDocument?.defaultView?.getComputedStyle(
-                event.target,
-              ).direction === "rtl";
+            const rtl = targetDirection(event) === "rtl";
             switch (event.key) {
               case "ArrowUp":
                 if (!horizontal) keyed("ARROW_INC");

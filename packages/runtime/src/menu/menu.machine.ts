@@ -30,18 +30,18 @@ import type { MenuEvents } from "./menu.events.ts";
 
 /**
  * Menu bindings: the DOM contract as data. The machine owns open/closed,
- * the highlight, the anchor point and the open submenu on this level; this
- * file maps transport inputs to the machine's arguments, rows to attribute
- * bags, and commands to sends. Navigation computes its target against
- * context rows and sends it in — the machine never walks data.
- *
- * A submenu level renders inline in the parent's recipe, gated on the
- * `openSubmenu` reader: one machine owns both levels, and the child's rows
- * highlight without collapsing the level that holds them.
+ * the highlight, the anchor point and the open submenu on this level;
+ * navigation computes its target against context rows and sends it in.
  */
 
 type ScopeLike = ViewFor<MenuContext, MenuEvents, MenuState>;
 type SlotLike<R> = SlotViewFor<R, MenuContext, MenuEvents, MenuState>;
+
+/** Dwell/threshold clocks for the actions below, in milliseconds. */
+const TYPEAHEAD_MS = 500;
+const LONG_PRESS_MS = 700;
+const SUBMENU_OPEN_DELAY_MS = 200;
+const SUBMENU_CLOSE_DELAY_MS = 250;
 
 const toRow = (entry: MenuEntry): MenuRow | undefined => {
   if (!("value" in entry)) return undefined;
@@ -143,13 +143,14 @@ const blocksOf = (entries: readonly MenuEntry[]): readonly MenuBlock[] => {
   return built;
 };
 
-const rowsOfEntries = (entries: readonly MenuEntry[]): readonly MenuRow[] =>
-  rowsOf(entries);
+/** Every row of every block, in render order. */
+const allRows = (context: MenuContext): readonly MenuRow[] =>
+  blocksOf(context.entries).flatMap((block) => block.rows);
 
 const enabledValues = (scope: ScopeLike): readonly MenuRow[] =>
-  rowsOfEntries(scope.context.entries).filter((row) => !row.disabled);
+  rowsOf(scope.context.entries).filter((row) => !row.disabled);
 
-/** Neighbor with loop wrap (menus always loop, Zag's model). */
+/** Neighbor, wrapping only when loopFocus holds. */
 const neighbor = (
   scope: ScopeLike,
   value: string,
@@ -180,11 +181,10 @@ const rowByValue = (
 ): MenuRow | undefined =>
   value === null
     ? undefined
-    : rowsOfEntries(scope.context.entries).find((row) => row.value === value);
+    : rowsOf(scope.context.entries).find((row) => row.value === value);
 
-/** Typeahead state, keyed by bridge send: the connect is long-lived, but a
- * def-built api may rebuild it per tick, and a fresh buffer would erase the
- * sequence. */
+/** Typeahead state keyed by bridge send: a def-built api may rebuild per
+ * tick, and a fresh buffer would erase the sequence. */
 const typeaheadByBridge = new WeakMap<object, { keys: string; at: number }>();
 const typeaheadOf = (
   scope: ScopeLike,
@@ -197,7 +197,6 @@ const typeaheadOf = (
   return state;
 };
 
-/** Recipe-driven rows arrive through getBlocks/getRows iteration. */
 const isMenuBlock = (value: unknown): value is MenuBlock => {
   if (typeof value !== "object" || value === null) return false;
   const rows: unknown = Reflect.get(value, "rows");
@@ -210,10 +209,6 @@ const isMenuRow = (value: unknown): value is MenuRow => {
     Array.isArray(Reflect.get(value, "children"));
 };
 
-const highlight = (scope: ScopeLike, value: string | null): void => {
-  scope.send({ type: "HIGHLIGHT", value });
-};
-
 /** Row handlers, built once per row per bridge: the scope reads live
  * through proxies, so a cached closure never goes stale. */
 type RowHandlerSet = {
@@ -224,7 +219,11 @@ const rowHandlersByBridge = new WeakMap<
   object,
   WeakMap<MenuRow, RowHandlerSet>
 >();
-const rowHandlers = (scope: ScopeLike, row: MenuRow): RowHandlerSet => {
+const cachedHandlers = (
+  scope: ScopeLike,
+  row: MenuRow,
+  make: () => RowHandlerSet,
+): RowHandlerSet => {
   let byRow = rowHandlersByBridge.get(scope.send);
   if (byRow === undefined) {
     byRow = new WeakMap();
@@ -232,39 +231,34 @@ const rowHandlers = (scope: ScopeLike, row: MenuRow): RowHandlerSet => {
   }
   const hit = byRow.get(row);
   if (hit !== undefined) return hit;
-  const made: RowHandlerSet = {
+  const made = make();
+  byRow.set(row, made);
+  return made;
+};
+
+/** The press is over an open submenu level, whose rows handle their own hover. */
+const withinSubmenuContent = (target: EventTarget | null): boolean =>
+  typeof Element !== "undefined" && target instanceof Element &&
+  target.closest('[data-part="submenu-content"]') !== null;
+
+const rowHandlers = (scope: ScopeLike, row: MenuRow): RowHandlerSet =>
+  cachedHandlers(scope, row, () => ({
     onPointerMove: (event: PointerEvent): void => {
       if (event.pointerType !== "mouse" || row.disabled) return;
-      const at = event.target;
-      if (
-        row.children.length > 0 && typeof Element !== "undefined" &&
-        at instanceof Element &&
-        at.closest('[data-part="submenu-content"]') !== null
-      ) return;
-
-
+      if (row.children.length > 0 && withinSubmenuContent(event.target)) {
+        return;
+      }
       scope.send({ type: "HIGHLIGHT", value: row.value });
     },
     onClick: (): void => {
       activate(scope, row);
     },
-  };
-  byRow.set(row, made);
-  return made;
-};
+  }));
 
-/** Submenu-row handlers: hover highlights within the level (the level stays
- * open), a click selects (the whole menu closes). Grandchildren are not
- * rendered, so a child always selects, never opens deeper. */
-const submenuRowHandlers = (scope: ScopeLike, row: MenuRow): RowHandlerSet => {
-  let byRow = rowHandlersByBridge.get(scope.send);
-  if (byRow === undefined) {
-    byRow = new WeakMap();
-    rowHandlersByBridge.set(scope.send, byRow);
-  }
-  const hit = byRow.get(row);
-  if (hit !== undefined) return hit;
-  const made: RowHandlerSet = {
+/** Submenu rows: hover highlights within the level, click selects.
+ * Grandchildren are not rendered, so a child always selects. */
+const submenuRowHandlers = (scope: ScopeLike, row: MenuRow): RowHandlerSet =>
+  cachedHandlers(scope, row, () => ({
     onPointerMove: (event: PointerEvent): void => {
       if (event.pointerType !== "mouse" || row.disabled) return;
       scope.send({ type: "SUBMENU_HIGHLIGHT", value: row.value });
@@ -274,13 +268,14 @@ const submenuRowHandlers = (scope: ScopeLike, row: MenuRow): RowHandlerSet => {
       scope.send({ type: "ITEM_CLICK", value: row.value });
       if (scope.context.closeOnSelect) dismissSelf(scope, true);
     },
-  };
-  byRow.set(row, made);
-  return made;
-};
+  }));
 
 const FOCUSABLE =
   'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+
+/** The press landed inside a focusable, so focus stays where it landed. */
+const withinFocusable = (target: EventTarget | null): boolean =>
+  target instanceof Element && target.closest(FOCUSABLE) !== null;
 
 /** Escape and selection close back onto the trigger; an outside press leaves
  * focus where the pointer landed when that target can hold it. */
@@ -288,16 +283,17 @@ const dismissSelf = (scope: ScopeLike, restoreFocus: boolean): void => {
   scope.send({ type: "CLOSE", restoreFocus });
 };
 
-
 const typeaheadMatch = (scope: ScopeLike, key: string): void => {
   const buffer = typeaheadOf(scope);
   const now = Date.now();
-  buffer.keys = now - buffer.at < 500 ? buffer.keys + key : key;
+  buffer.keys = now - buffer.at < TYPEAHEAD_MS ? buffer.keys + key : key;
   buffer.at = now;
   const needle = buffer.keys.toLowerCase();
-  const match = rowsOfEntries(scope.context.entries)
+  const match = rowsOf(scope.context.entries)
     .find((row) => !row.disabled && row.label.toLowerCase().startsWith(needle));
-  if (match !== undefined) highlight(scope, match.value);
+  if (match !== undefined) {
+    scope.send({ type: "HIGHLIGHT", value: match.value });
+  }
 };
 
 const isPrintable = (event: KeyboardEvent): boolean =>
@@ -392,9 +388,8 @@ const onContentKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
   event.preventDefault();
 };
 
-/** Submenu arrows stay in the level: the parent's content handler would move
- * the wrong highlight, so every handled key prevents default (the parent
- * skips prevented events) and stops there. */
+/** Submenu arrows stay in the level and preventDefault, so the parent
+ * content handler skips keys the level already handled. */
 const onSubmenuKeydown = (
   scope: ScopeLike,
   parent: MenuRow,
@@ -479,6 +474,16 @@ const onTriggerKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
   event.preventDefault();
 };
 
+/** Checked rows are checkboxes; disabled/highlighted ride as data attrs. */
+const rowPresentation = (row: MenuRow, highlighted: boolean) => ({
+  role: row.checked === undefined ? "menuitem" : "menuitemcheckbox",
+  ...optionRow({
+    ...(row.checked === undefined ? {} : { checked: row.checked }),
+    ...(row.disabled ? { disabled: true } : {}),
+  }),
+  ...(row.disabled ? { "data-disabled": "" } : {}),
+  ...(highlighted ? { "data-highlighted": "" } : {}),
+});
 
 export const def = {
   name: "menu",
@@ -554,7 +559,7 @@ export const def = {
           });
         },
         "use:long-press": {
-          delay: 700,
+          delay: LONG_PRESS_MS,
           onPress: (point: { x: number; y: number }): void => {
             scope.send({ type: "CONTEXT_MENU", point });
           },
@@ -566,9 +571,7 @@ export const def = {
         id: scope.id("positioner"),
         "data-state": scope.state === "open" ? "open" : "closed",
         hidden: scope.state === "open" ? undefined : true,
-        // Positioning is the anchor action's job: it measures the trigger,
-        // flips on viewport veto, writes literals, and re-runs on
-        // resize/scroll.
+        // Positioning is the anchor action's job.
         "use:anchor": { placement: "bottom", offset: 8 },
       }),
     },
@@ -599,10 +602,10 @@ export const def = {
             excludeId: scope.id("trigger"),
             onOutside: (event: PointerEvent): void => {
               if (scope.state !== "open") return;
-              const target = event.target;
-              const focusable = target instanceof Element &&
-                target.closest(FOCUSABLE) !== null;
-              dismissSelf(scope, !(focusable || event.button === 2));
+              dismissSelf(
+                scope,
+                !(withinFocusable(event.target) || event.button === 2),
+              );
             },
             onEscape: (): void => {
               if (scope.state !== "open") return;
@@ -644,7 +647,7 @@ export const def = {
     },
     item: {
       indexes: (context) =>
-        blocksOf(context.entries).flatMap((block) => block.rows),
+        allRows(context),
       variants: (scope: SlotLike<MenuRow>) => ({
         disabled: scope.slot.disabled === true,
         highlighted: scope.context.highlightedValue === scope.slot.value,
@@ -658,13 +661,7 @@ export const def = {
         const bag: Record<string, unknown> = {
           id: scope.id("item", row.value),
           "data-value": row.value,
-          role: row.checked === undefined ? "menuitem" : "menuitemcheckbox",
-          ...optionRow({
-            ...(row.checked === undefined ? {} : { checked: row.checked }),
-            ...(row.disabled ? { disabled: true } : {}),
-          }),
-          ...(row.disabled ? { "data-disabled": "" } : {}),
-          ...(highlighted ? { "data-highlighted": "" } : {}),
+          ...rowPresentation(row, highlighted),
           ...rowHandlers(scope, row),
         };
         if (hasChildren) {
@@ -678,8 +675,8 @@ export const def = {
           bag["aria-controls"] = trigger["aria-controls"];
           bag["data-state"] = expanded ? "open" : "closed";
           bag["use:hover-delay"] = {
-            openDelay: 200,
-            closeDelay: 250,
+            openDelay: SUBMENU_OPEN_DELAY_MS,
+            closeDelay: SUBMENU_CLOSE_DELAY_MS,
             onOpen: (): void =>
               scope.send({ type: "SUBMENU_OPEN", value: row.value }),
             onClose: (): void => {
@@ -694,12 +691,12 @@ export const def = {
     },
     itemText: {
       indexes: (context) =>
-        blocksOf(context.entries).flatMap((block) => block.rows),
+        allRows(context),
       attrs: () => ({}),
     },
     itemIndicator: {
       indexes: (context) =>
-        blocksOf(context.entries).flatMap((block) => block.rows),
+        allRows(context),
       variants: (scope: SlotLike<MenuRow>) => ({
         checked: scope.slot.checked === true,
       }),
@@ -713,14 +710,14 @@ export const def = {
     },
     itemShortcut: {
       indexes: (context) =>
-        blocksOf(context.entries).flatMap((block) => block.rows),
+        allRows(context),
       attrs: (scope: SlotLike<MenuRow>) => ({
         hidden: scope.slot.shortcut.length === 0,
       }),
     },
     itemSubmenuIndicator: {
       indexes: (context) =>
-        blocksOf(context.entries).flatMap((block) => block.rows),
+        allRows(context),
       variants: (scope: SlotLike<MenuRow>) => ({
         open: scope.context.openSubmenu === scope.slot.value,
       }),
@@ -752,7 +749,7 @@ export const def = {
     submenuContent: {
       id: "submenu-content",
       indexes: (context) =>
-        blocksOf(context.entries).flatMap((block) => block.rows),
+        allRows(context),
       attrs: (scope: SlotLike<MenuRow>) => {
         const row = scope.slot;
         return {
@@ -764,7 +761,7 @@ export const def = {
             ? "open"
             : "closed",
           "use:hover-delay": {
-            closeDelay: 250,
+            closeDelay: SUBMENU_CLOSE_DELAY_MS,
             onClose: (): void => {
               const at = scope.context.highlightedValue;
               if (rowsOf(row.children).some((child) => child.value === at)) {
@@ -780,7 +777,7 @@ export const def = {
     submenuItem: {
       id: "submenu-item",
       indexes: (context) =>
-        blocksOf(context.entries).flatMap((block) => block.rows).flatMap(
+        allRows(context).flatMap(
           (row) => rowsOf(row.children),
         ),
       variants: (scope: SlotLike<MenuRow>) => ({
@@ -791,15 +788,10 @@ export const def = {
         const row = scope.slot;
         return {
           id: scope.id("submenuItem", row.value),
-          role: row.checked === undefined ? "menuitem" : "menuitemcheckbox",
-          ...optionRow({
-            ...(row.checked === undefined ? {} : { checked: row.checked }),
-            ...(row.disabled ? { disabled: true } : {}),
-          }),
-          ...(row.disabled ? { "data-disabled": "" } : {}),
-          ...(scope.context.highlightedValue === row.value
-            ? { "data-highlighted": "" }
-            : {}),
+          ...rowPresentation(
+            row,
+            scope.context.highlightedValue === row.value,
+          ),
           ...submenuRowHandlers(scope, row),
         };
       },
