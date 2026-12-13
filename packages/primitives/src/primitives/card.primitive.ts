@@ -13,6 +13,7 @@ export const card = defineSlotPrimitive("card", {
       base: {
         display: "flex",
         flexDirection: "column",
+        width: pct(100),
         minWidth: 0,
         gap: tokens.spacing[3],
         borderRadius: tokens.radius.surface,
@@ -40,12 +41,9 @@ export const card = defineSlotPrimitive("card", {
       },
       variants: {
         width: {
-          // NOTE(tokens): no card.width* tokens in the theme yet; values are
-          // main's base card.width-narrow/width/width-wide (24/32/48rem),
-          // which no language overrides.
-          narrow: { width: pct(100), maxWidth: rem(24) },
-          default: { width: pct(100), maxWidth: rem(32) },
-          wide: { width: pct(100), maxWidth: rem(48) },
+          narrow: { maxWidth: rem(24) },
+          default: { maxWidth: tokens.card.width },
+          wide: { maxWidth: rem(48) },
         },
         interactive: {
           true: {
