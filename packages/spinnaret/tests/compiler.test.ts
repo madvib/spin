@@ -826,6 +826,35 @@ test("transform composes scale and axis fns", () => {
   assert.ok(single.css.includes("transform:scale(1,0.5)"), "scale pair emits");
 });
 
+test("perspective emits lengths, tokens, and none; raw strings diagnose", () => {
+  const numeric = compilePrimitive("x", { base: { perspective: 1600 } }, [{}], () => false);
+  deepStrictEqual(numeric.diagnostics, []);
+  assert.ok(numeric.css.includes("perspective:1600px"), "numeric perspective emits px");
+
+  const none = compilePrimitive("x", { base: { perspective: "none" } }, [{}], () => false);
+  deepStrictEqual(none.diagnostics, []);
+  assert.ok(none.css.includes("perspective:none"), "none keyword emits");
+
+  const token = compilePrimitive(
+    "x",
+    { base: { perspective: { token: "spacing.40" } as unknown as TokenRef } },
+    [{}],
+    (path) => path === "spacing.40",
+  );
+  deepStrictEqual(token.diagnostics, []);
+  assert.ok(token.css.includes("perspective:var(--spacing-40)"), "spacing token emits");
+
+  const raw = compilePrimitive("x", { base: { perspective: "1600px" } }, [{}], () => false);
+  assert.ok(raw.diagnostics.length > 0, "raw length string diagnoses");
+  assert.ok(raw.diagnostics[0]!.code === "bad-keyword", raw.diagnostics[0]!.code);
+
+  const willChange = compilePrimitive("x", { base: { willChange: "transform" } }, [{}], () => false);
+  deepStrictEqual(willChange.diagnostics, []);
+  assert.ok(willChange.css.includes("will-change:transform"), "will-change keyword emits");
+  const willChangeBad = compilePrimitive("x", { base: { willChange: "everything" } }, [{}], () => false);
+  assert.ok(willChangeBad.diagnostics[0]!.code === "bad-keyword", "unknown will-change keyword diagnoses");
+});
+
 test("individual rotate and scale props emit", () => {
   const out = compilePrimitive("x", { base: { rotate: 45, scale: [1, 0.5] } }, [{}], () => false);
   deepStrictEqual(out.diagnostics, []);

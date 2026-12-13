@@ -124,6 +124,8 @@ const SUPPORTED = [
   "columnGap",
   "marginBlock",
   "transform",
+  "perspective",
+  "willChange",
   "tableLayout",
   "visibility",
   "zIndex",

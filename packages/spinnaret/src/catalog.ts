@@ -309,7 +309,7 @@ export const FAMILIES: RecipeFamily[] = [
   {
     id: "transforms",
     tier: "skin",
-    props: ["transform", "transformOrigin", "rotate", "scale", "translate"],
+    props: ["transform", "transformOrigin", "rotate", "scale", "translate", "perspective", "willChange"],
     scales: ["spacing"],
   },
   {
