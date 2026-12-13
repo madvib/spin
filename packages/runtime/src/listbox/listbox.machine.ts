@@ -20,9 +20,6 @@ import type { ListboxEvents } from "./listbox.events.ts";
 
 export type { ListboxArgs };
 
-/** Listbox definition: the DOM contract as data. Navigation computes its
- * target against the rows the view holds and sends it in. */
-
 export interface ListboxItem {
   readonly value: string;
   readonly label?: string | undefined;
@@ -96,13 +93,9 @@ const toRow = (item: ListboxItem, index: number): ListboxRow | undefined => {
 
 const toRows = (items: readonly ListboxItem[]): readonly ListboxRow[] => {
   const rows: ListboxRow[] = [];
-  let index = 0;
   for (const item of items) {
-    const row = toRow(item, index);
-    if (row !== undefined) {
-      rows.push(row);
-      index += 1;
-    }
+    const row = toRow(item, rows.length);
+    if (row !== undefined) rows.push(row);
   }
   return rows;
 };
@@ -112,9 +105,7 @@ const parseItems = (raw: unknown): readonly ListboxRow[] => {
   return toRows(raw.filter((item): item is ListboxItem => typeof item === "object" && item !== null));
 };
 
-/** Rows memoized on the items' identity: the slot bag memo keys on the
- * row object, so a fresh copy per read would strand the cache and
- * re-attach every row handler on every tick. */
+/** Rows memoized on items identity: the slot bag keys on the row object. */
 const rowsByItems = new WeakMap<readonly ListboxArgsItem[], readonly ListboxRow[]>();
 
 const rowsOf = (context: ListboxContext): readonly ListboxRow[] => {
@@ -167,8 +158,7 @@ const blocksOf = (rows: readonly ListboxRow[]): readonly ListboxBlock[] => {
   return built;
 };
 
-/** Row handlers, built once per row per bridge: the scope reads live
- * through proxies, so a cached closure never goes stale. */
+/** Row handlers cached per row per bridge (keyed by send fn); scope reads stay live. */
 type RowHandlerSet = {
   readonly onPointerMove: (event: PointerEvent) => void;
   readonly onPointerLeave: () => void;
@@ -216,12 +206,18 @@ const rowHandlers = (scope: ScopeLike, row: ListboxRow): RowHandlerSet => {
   return made;
 };
 
-const itemStateOf = (scope: ScopeLike, row: ListboxRow): ListboxItemState => ({
+const itemStateFrom = (
+  context: ListboxContext,
+  row: ListboxRow,
+): ListboxItemState => ({
   value: row.value,
-  disabled: scope.context.disabled || row.disabled,
-  highlighted: scope.context.highlightedValue === row.value,
-  selected: scope.context.value.includes(row.value),
+  disabled: context.disabled || row.disabled,
+  highlighted: context.highlightedValue === row.value,
+  selected: context.value.includes(row.value),
 });
+
+const itemStateOf = (scope: ScopeLike, row: ListboxRow): ListboxItemState =>
+  itemStateFrom(scope.context, row);
 
 
 const step = (scope: ScopeLike, delta: 1 | -1): string | null => {
@@ -469,7 +465,7 @@ export const def = {
           role: "option",
           dir: scope.context.dir,
           "data-value": state.value,
-          "data-highlighted": state.highlighted ? "" : undefined,
+          "data-highlighted": scope.attr(state.highlighted),
           ...optionRow({
             selected: state.selected ? "true" : "false",
             disabled: state.disabled ? "true" : undefined,
@@ -482,18 +478,14 @@ export const def = {
     },
     itemText: {
       indexes: (context: ListboxContext) => rowsOf(context),
-      attrs: (scope: SlotLike<ListboxRow>) => {
-        const state = itemStateOf(scope, scope.slot);
-        void state;
-        return {};
-      },
+      attrs: (): Record<string, unknown> => ({}),
     },
     itemIndicator: {
       indexes: (context: ListboxContext) => rowsOf(context),
       attrs: (scope: SlotLike<ListboxRow>) => {
         const selected = itemStateOf(scope, scope.slot).selected;
         return {
-          ...ariaHidden("true"),
+          ...ariaHidden(true),
           // Boolean, not "": the spread writer assigns IDL accessors, and
           // `el.hidden = ""` coerces to false — every row showed its check.
           hidden: !selected,
@@ -621,12 +613,7 @@ export const def = {
     getItemState: {
       call: (context: ListboxContext, _state, [row]: [row: ListboxRow]) => {
         if (typeof row !== "object" || row === null) return { value: "", disabled: true, highlighted: false, selected: false };
-        return {
-          value: row.value,
-          disabled: context.disabled || row.disabled,
-          highlighted: context.highlightedValue === row.value,
-          selected: context.value.includes(row.value),
-        };
+        return itemStateFrom(context, row);
       },
     },
   },
@@ -662,9 +649,7 @@ export const def = {
       prop: "onSelect",
       watch: (context) => [...context.value],
       detail: (watched: readonly unknown[]) => ({ value: [...(watched as readonly string[])], itemValue: "" }),
-      // Zag's `invokeOnSelect`: the value the pick landed on. It fires for
-      // a toggle-off as much as a pick — the host asked about the move,
-      // not the direction — but a guard the machine refused reports nothing.
+      // A guard the machine refused reports nothing.
       select: (event, before: ListboxContext, after: ListboxContext) => {
         if (event.type !== "ITEM.CLICK" && event.type !== "ITEM.SELECT") return null;
         if (sameKeys(before.value, after.value)) return null;

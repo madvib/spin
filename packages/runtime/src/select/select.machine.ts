@@ -10,12 +10,12 @@ import {
   type ComponentDef,
   defineComponent,
   disclosureTrigger,
+  isComposing,
   listSurface,
   optionRow,
   type ViewFor,
   type SlotViewFor,
 } from "@spinjs/runtime/runtime";
-import { dataAttr } from "./select.shared.ts";
 import { selectMachine } from "./select.fsm.ts";
 
 export { selectMachine } from "./select.fsm.ts";
@@ -28,8 +28,6 @@ import {
 } from "./select.state.ts";
 export type { SelectRow } from "./select.state.ts";
 import type { SelectEvents } from "./select.events.ts";
-
-/** Select definition: the DOM contract as data. */
 
 export interface SelectItemState {
   readonly selected: boolean;
@@ -83,7 +81,6 @@ const rowsOf = (parsed: Record<string, unknown>): readonly SelectRow[] => {
   const rows: SelectRow[] = [];
   for (const entry of arr) {
     if (typeof entry !== "object" || entry === null) continue;
-    // Host row entries arrive untyped; read them as a string-keyed bag.
     const record: Record<string, unknown> = entry as Record<string, unknown>;
     const value: unknown = record["value"];
     if (typeof value !== "string" || value.length === 0) continue;
@@ -113,11 +110,7 @@ const resolveKey = (event: KeyboardEvent, dir: string): string => {
   return event.key;
 };
 
-const isComposing = (event: KeyboardEvent): boolean =>
-  event.isComposing === true || event.keyCode === 229;
-
-/** Row handlers, built once per row per bridge: the scope reads live
- * through proxies, so a cached closure never goes stale. */
+/** Row handlers cached per row per bridge (keyed by send fn); scope reads stay live. */
 type RowHandlerSet = {
   readonly onPointerMove: () => void;
   readonly onPointerLeave: () => void;
@@ -152,14 +145,19 @@ const rowHandlers = (scope: ScopeLike, row: SelectRow): RowHandlerSet => {
   return made;
 };
 
+const itemStateFrom = (
+  context: SelectContext,
+  row: SelectRow,
+): SelectItemState => ({
+  selected: context.value.includes(row.value),
+  highlighted: context.highlightedValue === row.value,
+  disabled: row.disabled === true,
+});
+
 const itemStateOf = (
   scope: SlotLike<SelectRow>,
   row: SelectRow,
-): SelectItemState => ({
-  selected: scope.context.value.includes(row.value),
-  highlighted: scope.context.highlightedValue === row.value,
-  disabled: row.disabled === true,
-});
+): SelectItemState => itemStateFrom(scope.context, row);
 
 const onTriggerKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
   if (isComposing(event) || event.defaultPrevented) return;
@@ -235,8 +233,6 @@ const onContentKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
       break;
     case "Enter": {
       event.preventDefault();
-      // The content's Enter picks the highlight, exactly as the click
-      // does: the event carries the row.
       const picked = scope.context.highlightedValue;
       if (picked !== null) {
         scope.send({ type: "ITEM.CLICK", value: picked });
@@ -352,8 +348,8 @@ export const def = {
         return {
           dir: scope.context.dir,
           "data-state": open ? "open" : "closed",
-          "data-disabled": dataAttr(scope.context.disabled === true),
-          "data-placeholder": dataAttr(scope.context.value.length === 0),
+          "data-disabled": scope.attr(scope.context.disabled === true),
+          "data-placeholder": scope.attr(scope.context.value.length === 0),
         };
       },
     },
@@ -365,14 +361,14 @@ export const def = {
         dir: scope.context.dir,
         for: scope.id("trigger"),
         "data-state": scope.state === "open" ? "open" : "closed",
-        "data-disabled": dataAttr(scope.context.disabled === true),
+        "data-disabled": scope.attr(scope.context.disabled === true),
       }),
     },
     control: {
       attrs: (scope) => ({
         dir: scope.context.dir,
         "data-state": scope.state === "open" ? "open" : "closed",
-        "data-disabled": dataAttr(scope.context.disabled === true),
+        "data-disabled": scope.attr(scope.context.disabled === true),
       }),
     },
     trigger: {
@@ -401,7 +397,7 @@ export const def = {
           ...ariaInvalid(ariaFlag(scope.context.invalid)),
           disabled: scope.context.disabled || scope.context.readOnly,
           "data-state": open ? "open" : "closed",
-          "data-disabled": dataAttr(scope.context.disabled === true),
+          "data-disabled": scope.attr(scope.context.disabled === true),
           "aria-owns": scope.id("list"),
           onFocus: (): void => scope.send({ type: "TRIGGER.FOCUS" }),
           onBlur: (): void => scope.send({ type: "TRIGGER.BLUR" }),
@@ -420,7 +416,7 @@ export const def = {
       attrs: (scope) => ({
         ...ariaHidden(true),
         "data-state": scope.state === "open" ? "open" : "closed",
-        "data-disabled": dataAttr(scope.context.disabled === true),
+        "data-disabled": scope.attr(scope.context.disabled === true),
       }),
     },
     clearTrigger: {
@@ -490,10 +486,7 @@ export const def = {
           "data-state": open ? "open" : "closed",
           onKeyDown: (event: KeyboardEvent): void =>
             onContentKeydown(scope, event),
-          // The reflexes, as actions: the outside press and Escape
-          // dismiss, the highlighted row stays scrolled into view. A press
-          // on the trigger is this component's own gesture, so it toggles,
-          // not dismisses.
+          // A press on the trigger toggles, not dismisses.
           "use:dismissable": {
             onOutside: (event: PointerEvent): void => {
               const target = event.target;
@@ -515,9 +508,6 @@ export const def = {
             },
             onEscape: (): void => scope.send({ type: "LAYER.ESCAPE" }),
           },
-          // Opening hands the panel focus: the trigger's keys stop
-          // applying once the panel is up, so the keyboard walk starts
-          // inside.
           "use:select-focus": { open },
           "use:scroll-into-view": {
             activeId: (): string => {
@@ -583,9 +573,9 @@ export const def = {
           role: "option",
           ...optionRow({ selected: state.selected }),
           "data-state": state.highlighted ? "highlighted" : "idle",
-          "data-selected": dataAttr(state.selected),
-          "data-highlighted": dataAttr(state.highlighted),
-          "data-disabled": dataAttr(state.disabled),
+          "data-selected": scope.attr(state.selected),
+          "data-highlighted": scope.attr(state.highlighted),
+          "data-disabled": scope.attr(state.disabled),
           "aria-owns": scope.id("list"),
           ...rowHandlers(scope, row),
         };
@@ -606,7 +596,7 @@ export const def = {
         return {
           id: scope.id("itemText", row.value),
           "data-state": state.highlighted ? "highlighted" : "idle",
-          "data-selected": dataAttr(state.selected),
+          "data-selected": scope.attr(state.selected),
         };
       },
     },
@@ -699,13 +689,7 @@ export const def = {
         context: SelectContext,
         _state,
         [row]: [row: SelectRow],
-      ): SelectItemState => {
-        return {
-          selected: context.value.includes(row.value),
-          highlighted: context.highlightedValue === row.value,
-          disabled: row.disabled === true,
-        };
-      },
+      ): SelectItemState => itemStateFrom(context, row),
     },
   },
   events: {
@@ -760,9 +744,7 @@ export const def = {
         value: [...watched],
         itemValue: "",
       }),
-      // The value the pick landed on. A toggle-off reports as much as a
-      // pick — the host asked about the move, not the direction — but a
-      // guard the machine refused reports nothing.
+      // A guard the machine refused reports nothing.
       select: (event, before: SelectContext, after: SelectContext) => {
         if (event.type !== "ITEM.SELECT" && event.type !== "ITEM.CLICK") {
           return null;
