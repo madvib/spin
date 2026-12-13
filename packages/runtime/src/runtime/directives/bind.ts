@@ -1,5 +1,8 @@
 import { effect, own, scope } from "../core/signal.ts";
-export type Signal<T> = { (): T; (value: T): void };
+
+const COMMENT_NODE = 8;
+const TEXT_NODE = 3;
+const BG_RE = /^bg-(.+)$/;
 
 export function bindText(node: Text, get: () => unknown): void {
   let last: unknown;
@@ -12,34 +15,18 @@ export function bindText(node: Text, get: () => unknown): void {
   });
 }
 
-/** The class a markup's class attribute holds.
- *
- * The attribute takes the shape the markup reads best: a list of parts,
- * where a part is a string of classes or an object of conditions.
- *
- *     class={["mb-4 text-sm text-muted", { "bg-primary": focused }]}
- *
- * A string is the classes themselves — plain text, so the build's
- * extractor sees them as they are. An object's keys are the classes and
- * its values the conditions; a key whose value is truthy is in.
- *
- * The values are live reads, so the class follows the state.
- */
+/** Resolve strings/condition-objects to a class string. Last write wins per CSS-property family, so `["px-2", {"px-4": on}]` never strands both. */
 export function classOf(classes: unknown): string {
-  // Last-write-wins in evaluation order: a later truthy token evicts an
-  // earlier token in the same CSS property family, so `classOf(["px-2",
-  // { "px-4": on }])` never strands both paddings in the class list.
   const out: string[] = [];
   const keys: (string | null)[] = [];
   const groupOf = (core: string): string | null => {
     let match: RegExpMatchArray | null;
-    // Recipes utilities: u-<prop>_<value> (one class per property), so a
-    // later variant bag evicts the base bag's same-property class.
+    // Recipes utilities: u-<prop>_<value>, one class per property.
     if (core.startsWith("u-")) {
       const cut = core.indexOf("_", 2);
       if (cut > 2) return `u:${core.slice(2, cut)}`;
     }
-    if (/^bg-(.+)$/.exec(core) !== null) return "bg";
+    if (BG_RE.exec(core) !== null) return "bg";
     if (/^text-(left|center|right|justify|start|end)$/.exec(core) !== null) return "text-align";
     if (/^text-(.+)$/.exec(core) !== null) return "text-color";
     if (/^type-(.+)$/.exec(core) !== null) return "type";
@@ -75,14 +62,12 @@ export function classOf(classes: unknown): string {
         continue;
       }
       const conflictKey = variant + group;
-      // Paired surface/ink eviction: overriding `bg-selected
-      // text-on-selected` with `bg-surface` must also drop the stranded
-      // `text-on-selected` ink, which would sit unreadably on the surface.
-      const fill = /^bg-(.+)$/.exec(core)?.[1];
+      // A neutral fill also drops the evicted fill's `text-on-<fill>` ink.
+      const fill = BG_RE.exec(core)?.[1];
       for (let index = out.length - 1; index >= 0; index--) {
         if (keys[index] === conflictKey) {
           if (fill !== undefined && group === "bg" && (fill === "surface" || fill.startsWith("surface-") || fill === "transparent")) {
-            const prevFill = /^bg-(.+)$/.exec((out[index] as string).slice(variant.length))?.[1];
+            const prevFill = BG_RE.exec((out[index] as string).slice(variant.length))?.[1];
             if (prevFill !== undefined) {
               const inkKey = `${variant}text-on-${prevFill}`;
               const at = out.indexOf(inkKey);
@@ -164,134 +149,75 @@ export interface Binding {
   stop(): void;
 }
 
-export function bindValue(el: Element, source: Writable<string>): Binding {
-  const view = el as unknown as Record<string, unknown>;
-  let last = source() as unknown;
-  view["value"] = last;
-  const onInput = (): void => {
-    const next = view["value"];
+/** Two-way `input` binding: element reads flow to `source`, source writes flow back. */
+function bindTwoWay<T>(
+  el: Element,
+  source: Writable<T>,
+  readEl: () => T,
+  writeEl: (next: T) => void,
+): Binding {
+  let last = source();
+  writeEl(last);
+  const pull = (): void => {
+    const next = source() as T;
     if (next === last) return;
     last = next;
-    source.set(next as string);
+    if (readEl() !== next) writeEl(next);
+  };
+  const onInput = (): void => {
+    const next = readEl();
+    if (next === last) return;
+    last = next;
+    source.set(next);
   };
   el.addEventListener("input", onInput);
-  const stopInput = () => el.removeEventListener("input", onInput);
-  let stopEffect: () => void = () => {};
-  {
-    const owner = scope();
-    const stop = owner.run(() =>
-      effect(() => {
-        const next = source() as unknown;
-        if (next === last) return;
-        last = next;
-        if (view["value"] !== next) view["value"] = next;
-      })
-    );
-    void stop;
-    const dispose = () => owner.dispose();
-    stopEffect = dispose;
-  }
-  const stop = () => {
-    stopInput();
-    stopEffect();
+  const owner = scope();
+  owner.run(() => effect(pull));
+  const stop = (): void => {
+    el.removeEventListener("input", onInput);
+    owner.dispose();
   };
   try {
     own(stop);
   } catch {
     // No scope is active. The caller owns the binding.
   }
-  return {
-    pull() {
-      const next = source() as unknown;
-      if (next === last) return;
-      last = next;
-      if (view["value"] !== next) view["value"] = next;
-    },
-    stop,
-  };
+  return { pull, stop };
+}
+
+export function bindValue(el: Element, source: Writable<string>): Binding {
+  const view = el as unknown as Record<string, unknown>;
+  return bindTwoWay(el, source, () => view["value"] as string, (next) => {
+    view["value"] = next;
+  });
 }
 
 export function bindChecked(
   el: HTMLInputElement,
   source: Writable<boolean>,
 ): Binding {
-  let last = source();
-  el.checked = last;
-  const onInput = (): void => {
-    const next = el.checked;
-    if (next === last) return;
-    last = next;
-    source.set(next);
-  };
-  el.addEventListener("input", onInput);
-  const stopInput = () => el.removeEventListener("input", onInput);
-  let stopEffect: () => void = () => {};
-  {
-    const owner = scope();
-    owner.run(() =>
-      effect(() => {
-        const next = source();
-        if (next === last) return;
-        last = next;
-        el.checked = next;
-      })
-    );
-    stopEffect = () => owner.dispose();
-  }
-  const stop = () => {
-    stopInput();
-    stopEffect();
-  };
-  try {
-    own(stop);
-  } catch {
-    // No scope is active. The caller owns the binding.
-  }
-  return {
-    pull() {
-      const next = source();
-      if (next === last) return;
-      last = next;
-      el.checked = next;
-    },
-    stop,
-  };
+  return bindTwoWay(el, source, () => el.checked, (next) => {
+    el.checked = next;
+  });
 }
 
-/**
- * Light-DOM transclusion. At build start the element's existing children are
- * moved out and grouped by their `slot` attribute (`""` = default). A
- * `<slot name="x">` in markup resolves to its group; unmatched groups are
- * dropped (native slot behavior — unassigned nodes render nowhere).
- *
- * Why manual instead of shadow DOM: the preset styles light DOM, and every
- * selector in the system assumes it. Shadow would isolate correctly and
- * break everything else.
- */
-// A reconnect rebuilds: `disconnectedCallback` disposes the scope once the
-// element stays detached past a microtask (a `<Suspense>` tearing its route
-// tree down on refetch), and `connectedCallback` runs `build` again. The
-// first build already moved the light-DOM children into the placed output,
-// so a naive second projection would regroup the element's own rendered DOM
-// as slots. The first projection is cached per element; a reconnect clears
-// the stale output and replays the cached groups.
+// Light-DOM transclusion (presets style light DOM, so no shadow DOM).
+// Comments stay in place: host frameworks park reconciliation markers there.
+// A reconnect rebuilds after the first build moved children into output, so
+// the first projection is cached per element and replayed on reconnect.
 const projectedSlots = new WeakMap<HTMLElement, Map<string, Node[]>>();
 export function projectSlots(el: HTMLElement): Map<string, Node[]> {
   const cached = projectedSlots.get(el);
   if (cached !== undefined) {
     for (const node of [...el.childNodes]) {
-      if (node.nodeType === 8) continue;
+      if (node.nodeType === COMMENT_NODE) continue;
       el.removeChild(node);
     }
     return cached;
   }
   const groups = new Map<string, Node[]>();
   for (const node of [...el.childNodes]) {
-    // Comments stay: a host framework parks its block markers as comments
-    // among the light DOM, and moving one breaks the reconciliation the
-    // host runs on its next update. Comments never render, so leaving them
-    // changes nothing the reader sees.
-    if (node.nodeType === 8) continue;
+    if (node.nodeType === COMMENT_NODE) continue;
     const name = node instanceof Element ? node.getAttribute("slot") ?? "" : "";
     const group = groups.get(name);
     if (group !== undefined) group.push(node);
@@ -299,7 +225,7 @@ export function projectSlots(el: HTMLElement): Map<string, Node[]> {
     el.removeChild(node);
   }
   for (const [name, list] of groups) {
-    if (list.every((node) => node.nodeType === 3 && (node.textContent ?? "").trim() === "")) {
+    if (list.every((node) => node.nodeType === TEXT_NODE && (node.textContent ?? "").trim() === "")) {
       groups.delete(name);
     }
   }
@@ -319,7 +245,7 @@ export function placeSlot(
 ): void {
   const nodes = assigned !== undefined && assigned.length > 0
     ? assigned
-    : fallback;
+    : (fallback ?? []);
   for (const n of nodes) {
     if (n.parentNode !== host || n.nextSibling !== anchor) {
       host.insertBefore(n, anchor);

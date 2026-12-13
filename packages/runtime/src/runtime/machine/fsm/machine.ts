@@ -5,26 +5,13 @@ import { batch, signal, type Signal, untrack } from "../../core/signal.ts";
 /** Any event object: a discriminant type plus any payload. */
 export type EventObject = { type: string } & Record<string, unknown>;
 
-/**
- * The machine's events, as a MAP: one entry per event name, carrying that
- * event's payload.
- *
- * The map is the contract with the outside, so the author writes it by hand
- * — and the spec's `on` map is typed over it, so a transition's KEY
- * narrows the event it receives.
- */
+/** Event names mapped to payloads; an `on` key narrows its event. */
 export type EventMap = object;
 
-/**
- * The map's keys, as NAMES. A map is an interface, so it has no index
- * signature — the names are extracted, not read off an index.
- */
+/** String keys of an event map (an interface has no index signature). */
 export type EventNames<TMap extends EventMap> = Extract<keyof TMap, string>;
 
-/**
- * The event a name names: its discriminant, plus the payload the map
- * gives under that name.
- */
+/** Discriminant `TName` plus `TMap[TName]`'s payload. */
 export type EventOf<TMap extends EventMap, TName extends EventNames<TMap>> =
   TName extends EventNames<TMap>
     ? { readonly type: TName } & TMap[TName & keyof TMap]
@@ -83,12 +70,7 @@ export type GuardFor<
   TName extends EventNames<TEventMap> = EventNames<TEventMap>,
 > = (context: TContext, event: EventOf<TEventMap, TName>) => boolean;
 
-/**
- * The transitions of a map: each KEY narrows its own event.
- *
- * The author writes the event map once, and every transition reads its
- * event through the narrowing its key gives.
- */
+/** Per-event transitions; each key narrows its event. */
 export type Transitions<
   TContext extends object,
   TEventMap extends EventMap,
@@ -115,10 +97,7 @@ export interface Config<
   readonly id?: string;
   readonly initial: TState;
   readonly context?: TContext;
-  /** Root-level handlers: candidates in every state. State-level handlers
-   * for the same event shadow these; everything else falls through here,
-   * which states "this event works everywhere" once instead of duplicating
-   * it across states. */
+  /** Root handlers, shadowed per event by state handlers. */
   readonly on?: Transitions<TContext, TEventMap, TState>;
   readonly states: Readonly<
     Record<
@@ -147,8 +126,7 @@ export interface Machine<
   TState extends string = string,
 > {
   readonly config: Config<TContext, TEventMap, TState>;
-  /** The machine's contract with its hosts: the fields a host may write,
-   * and the event each write carries. */
+  /** Host-writable fields and the event each write carries. */
   readonly fields: FieldsContract<TContext, TEventMap>;
   readonly initialState: State<TContext, TState>;
   transition(
@@ -163,16 +141,9 @@ export interface Service<
   TState extends string = string,
 > {
   send(event: EventUnion<TEventMap>): void;
-  /**
-   * Replace part of the context, the way a transition's assigns do: the
-   * context object is replaced, so subscribers see it. The seed uses
-   * this — it lands AFTER the entry actions, so a seed wins over an
-   * entry (the seed writes the value, the entry clears the highlight).
-   */
+  /** Merge a patch into the context; subscribers see the new object. */
   setContext(patch: Partial<TContext>): void;
-  /** Start (or restart) at an optional state, running that state's entry
-   * actions. This is how `defaultOpen`-style seeds work: the service's
-   * first state is not always the config's `initial`. */
+  /** (Re)start at `state` (default: initial), running its entry actions. */
   start(
     state?: TState | State<TContext, TState>,
   ): Service<TContext, TEventMap, TState>;
@@ -183,12 +154,6 @@ export interface Service<
 
 const INIT = { type: "xstate.init" } as const;
 
-function toEvent<TEventMap extends EventMap>(
-  event: EventUnion<TEventMap>,
-): EventUnion<TEventMap> {
-  return event;
-}
-
 function stateOf<TContext extends object, TState extends string = string>(
   value: TState,
   context: TContext,
@@ -196,24 +161,11 @@ function stateOf<TContext extends object, TState extends string = string>(
   return { value, context, matches: (v) => v === value };
 }
 
-/**
- * Whether a value is a list of transitions. `Array.isArray` does not
- * narrow a readonly array, so the test is named.
- */
+/** `Array.isArray` does not narrow a readonly array, so the test is named. */
 function isList<T>(value: T | readonly T[]): value is readonly T[] {
   return Array.isArray(value);
 }
 
-
-/**
- * The transitions a name names.
- *
- * The lookup is exact because the event is narrowed FIRST: a mapped type's
- * indexed access does not distribute over a union of keys, so
- * `on[event.type]` alone would lose the correlation between the name and
- * the event. After the guard, `event.type` is the one name, and the lookup
- * returns that name's transitions.
- */
 interface Candidate<C extends object, E, S extends string = string> {
   readonly target: S | undefined;
   readonly cond: ((context: C, event: E) => boolean) | undefined;
@@ -227,11 +179,14 @@ function normalize<C extends object, E, S extends string = string>(
 ): readonly Candidate<C, E, S>[] {
   if (entry === undefined) return EMPTY as readonly Candidate<C, E, S>[];
   const list = isList(entry) ? entry : [entry];
-  return list.map((candidate) =>
-    typeof candidate === "string"
-      ? { target: candidate, cond: undefined, assign: undefined }
-      : { target: candidate.target, cond: candidate.cond, assign: candidate.assign }
-  );
+  // Malformed (JS-authored) candidates are skipped, never dereferenced.
+  return list.flatMap((candidate) => {
+    if (typeof candidate === "string") {
+      return [{ target: candidate, cond: undefined, assign: undefined }];
+    }
+    if (candidate === null || typeof candidate !== "object") return [];
+    return [{ target: candidate.target, cond: candidate.cond, assign: candidate.assign }];
+  });
 }
 
 function isMatch<C extends object, E>(
@@ -242,39 +197,29 @@ function isMatch<C extends object, E>(
   return candidate.cond === undefined || candidate.cond(ctx, event);
 }
 
-/**
- * Apply a transition's context writes, in order. Each write sees the
- * context the previous one left, so a chain reads what the chain wrote.
- */
+/** Apply assigns in order; each sees the context the previous one wrote. Malformed entries are skipped. */
 function fold<TContext extends object, TEvent extends object>(
   assigns: readonly Entry<TContext, TEvent>[] | undefined,
   startContext: TContext,
   event: TEvent,
 ): TContext {
-  if (assigns === undefined) return startContext;
+  if (assigns === undefined || startContext === undefined || startContext === null) return startContext;
   let context = startContext;
   for (const entry of assigns) {
-    const assign = "assign" in entry ? entry.assign : entry;
+    const assign = typeof entry === "function" ? entry : entry?.assign;
+    if (typeof assign !== "function") continue;
     context = { ...context, ...assign(context, event) };
   }
   return context;
 }
 
-/**
- * The machine: one call, one object.
- *
- * The spec says what the machine IS (its context, its states, its
- * transitions) and what it DOES (its context writes, its guards) — each
- * bound to the event it answers, by the transition's KEY.
- */
 export interface MachineSpec<
   TContext extends object,
   TEventMap extends EventMap,
   TState extends string = string,
 > {
   readonly id?: string;
-  /** The machine's own defaults. No prop reaches this: a machine does
-   * not know what a host is. */
+  /** Own defaults; no host prop reaches this. */
   readonly context: TContext;
   readonly initial: NoInfer<TState>;
   readonly on?: Transitions<TContext, TEventMap, NoInfer<TState>>;
@@ -288,32 +233,11 @@ export interface MachineSpec<
       }
     >
   >;
-  /**
-   * The machine's contract with its hosts: the context fields a host may
-   * write, and the event each write carries.
-   *
-   * A field with an event is REPORTED: the host's write is an event, the
-   * machine decides, and the change reaches the host. A field without one
-   * is SILENT: the host's write lands in the field, and nothing reports.
-   *
-   * The machine owns this map. The element does not restate it, and a
-   * host cannot write a field the contract does not name.
-   */
+  /** Host-writable fields: `event` reported through the machine, silent via `parse`. Unnamed fields are unwritable by hosts. */
   readonly fields?: FieldsContract<TContext, TEventMap>;
 }
 
-/**
- * One field of the machine's contract: how a host's write reaches it.
- *
- * - `event` — the write is REPORTED: the host's write is an event, the
- *   machine decides, and the change reaches the host. The machine's
- *   assign shapes the payload.
- * - no `event` — the write is SILENT: it lands in the field, and nothing
- *   reports. The framework shapes it with `parse`.
- * - `parse` — the machine's own shaping of the field, for the silent
- *   path. The same shaping the machine's `initial` applies to the
- *   argument, so a host's write and the start agree.
- */
+/** `event`: the write is reported as that event. No `event`: silent, shaped by `parse`. */
 export interface FieldContract<TEventMap extends EventMap> {
   readonly event?: EventUnion<TEventMap>["type"];
   readonly parse?: (raw: unknown) => unknown;
@@ -339,12 +263,12 @@ export function createMachine<
     initial: spec.initial,
     context: spec.context,
     ...(spec.on === undefined ? {} : { on: spec.on }),
-    states: spec.states,
+    states: spec.states ?? {},
   };
   const rootTable = compile(spec.on);
   const stateTables = new Map<string, Table>();
-  for (const [stateName, stateDef] of Object.entries(spec.states) as [string, { readonly on?: Transitions<TContext, TEventMap, TState> }][]) {
-    stateTables.set(stateName, compile(stateDef.on));
+  for (const [stateName, stateDef] of Object.entries(spec.states ?? {}) as [string, { readonly on?: Transitions<TContext, TEventMap, TState> } | null][]) {
+    stateTables.set(stateName, compile(stateDef?.on));
   }
   const initial = fold(
     config.states[config.initial]?.entry,
@@ -361,45 +285,36 @@ export function createMachine<
       matches: (v) => v === config.initial,
     },
     transition(stateOrValue, eventOrType): State<TContext, TState> {
-      const event = toEvent(eventOrType);
+      const event = eventOrType;
       const from = typeof stateOrValue === "string"
         ? stateOf(stateOrValue, config.context ?? ({} as TContext))
-        : stateOrValue;
+        : (stateOrValue ?? stateOf(config.initial, config.context ?? ({} as TContext)));
       const current = from.value;
-      const ctx = from.context;
+      const ctx = from.context ?? (config.context ?? ({} as TContext));
+      const name = event?.type;
+      if (typeof name !== "string") return stateOf(current, ctx);
       const stateDef = config.states[current];
-      // States absent from the map still inherit the root tier.
-      const name = event.type;
-      const first = stateTables.get(current)?.get(name) ?? (EMPTY as readonly Candidate<TContext, EventUnion<TEventMap>, TState>[]);
-      const second = rootTable.get(name) ?? (EMPTY as readonly Candidate<TContext, EventUnion<TEventMap>, TState>[]);
-      for (let tier = 0; tier < 2; tier++) {
-        const list = tier === 0 ? first : second;
-        for (let i = 0; i < list.length; i++) {
-          const candidate = list[i] as Candidate<TContext, EventUnion<TEventMap>, TState>;
+      const empty = EMPTY as readonly Candidate<TContext, EventUnion<TEventMap>, TState>[];
+      // State tier first, then root; absent states still inherit root.
+      const tiers = [stateTables.get(current)?.get(name) ?? empty, rootTable.get(name) ?? empty];
+      const applyAssign = (
+        assign: Candidate<TContext, EventUnion<TEventMap>, TState>["assign"],
+        start: TContext,
+      ): TContext =>
+        fold(
+          assign === undefined ? undefined : (isList(assign) ? assign : [assign]),
+          start,
+          event as EventOf<TEventMap, EventName<TEventMap>>,
+        );
+      for (const list of tiers) {
+        for (const candidate of list) {
           const { target, assign } = candidate;
           if (!isMatch(candidate, ctx, event)) continue;
           if (target === undefined) {
-            return {
-              value: current,
-              context: fold(
-                assign === undefined
-                  ? undefined
-                  : (isList(assign) ? assign : [assign]),
-                ctx,
-                event as EventOf<TEventMap, EventName<TEventMap>>,
-              ),
-              matches: (v) => v === current,
-            };
+            return { value: current, context: applyAssign(assign, ctx), matches: (v) => v === current };
           }
           const nextDef = config.states[target];
-          const context = fold(stateDef?.exit, ctx, event);
-          const written = fold(
-            assign === undefined
-              ? undefined
-              : (isList(assign) ? assign : [assign]),
-            context,
-            event as EventOf<TEventMap, EventName<TEventMap>>,
-          );
+          const written = applyAssign(assign, fold(stateDef?.exit, ctx, event));
           return {
             value: target,
             context: fold(nextDef?.entry, written, event),
@@ -462,6 +377,12 @@ export function interpret<
       const prevRec = rawContext as Record<string, unknown>;
       const nextRec = nextContext as Record<string, unknown>;
       rawContext = { ...nextContext };
+      for (const key of Object.keys(prevRec)) {
+        if (!(key in nextRec)) {
+          fieldSignals.delete(key);
+          delete (reactiveContext as Record<string, unknown>)[key];
+        }
+      }
       for (const key of Object.keys(nextRec)) {
         const val = nextRec[key];
         const sig = fieldSignals.get(key);
@@ -501,10 +422,11 @@ export function interpret<
     start(next) {
       stopped = false;
       if (next !== undefined) {
-        const value = typeof next === "string" ? next : next.value;
+        const value = typeof next === "string" ? next : next?.value;
+        if (typeof value !== "string") return service;
         const context = typeof next === "string"
           ? machine.initialState.context
-          : next.context;
+          : (next.context ?? machine.initialState.context);
         const seeded = fold(
           machine.config.states[value]?.entry,
           context,
