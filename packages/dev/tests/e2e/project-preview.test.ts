@@ -72,7 +72,7 @@ test("the host preview stage mounts the project's tag, override, and subset", as
     // Explicit subset: alert adopted and overridden; badge not adopted.
     await write(
       "spin/primitives/index.ts",
-      'export { alert, field, hide, label, panel } from "@spinjs/components/primitives";\n',
+      'export { alert, field, hide, label, panel } from "@spinjs/runtime/primitives";\n',
     );
     await write(
       "spin/primitives/alert.primitive.ts",

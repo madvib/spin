@@ -10,7 +10,7 @@ Copy this into `spin/components/desk.spin`:
 
 ```html
 <script lang="ts">
-import { tabs } from "@spinjs/components";
+import { tabs } from "@spinjs/runtime";
 
 const s = tabs({
   items: [

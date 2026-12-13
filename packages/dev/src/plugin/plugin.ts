@@ -16,7 +16,7 @@ installNativeOxcParser();
  * `../spin/styles.css` before Vite's core resolver turns it into a raw CSS
  * import. They stay separate because they own different files, not phases.
  *
- * The components stage is present only when `@spinjs/components` is
+ * The components stage is present only when `@spinjs/runtime` is
  * installed: a preset-only app (React, Solid, raw CSS) wires the same
  * plugin and gets the stylesheet without the transform. This try-resolve
  * is the composition root's single detection point — nothing else in
@@ -28,7 +28,7 @@ export const spin = createUnplugin<SpinPluginOptions | undefined, true>(
     let hasComponents = true;
     if (import.meta.url.startsWith("file:")) {
       try {
-        createRequire(import.meta.url).resolve("@spinjs/components/compiler");
+        createRequire(import.meta.url).resolve("@spinjs/runtime/compiler");
       } catch {
         hasComponents = false;
       }

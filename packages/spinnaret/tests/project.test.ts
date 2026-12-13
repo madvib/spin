@@ -285,7 +285,7 @@ test("a bare helper errors as unknown, not dynamic", () => {
     "the error names the missing import",
   );
   assert.ok(
-    out.diagnostics[0]?.fix.includes('import { add } from "@spinjs/components/styles"'),
+    out.diagnostics[0]?.fix.includes('import { add } from "@spinjs/runtime/styles"'),
     "the fix is the import",
   );
 });

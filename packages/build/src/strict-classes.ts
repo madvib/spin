@@ -1,5 +1,5 @@
 type RuntimeSyntax = Pick<
-  typeof import("@spinjs/components/runtime"),
+  typeof import("@spinjs/runtime/runtime"),
   "classTokensOf" | "expandVariantGroups" | "parse" | "spreadStyleTokens"
 >;
 
@@ -7,7 +7,7 @@ let syntaxCache: RuntimeSyntax | undefined | null;
 async function syntax(): Promise<RuntimeSyntax | undefined> {
   if (syntaxCache === undefined) {
     syntaxCache =
-      (await import("@spinjs/components/runtime").catch(() => null)) ?? null;
+      (await import("@spinjs/runtime/runtime").catch(() => null)) ?? null;
   }
   return syntaxCache ?? undefined;
 }
@@ -20,7 +20,7 @@ function splitTokens(
     runtime === undefined ? text : runtime.expandVariantGroups(text);
   return expanded.split(/\s+/).filter((token) => token.length > 0);
 }
-import type { AttrValue, Node } from "@spinjs/components/runtime";
+import type { AttrValue, Node } from "@spinjs/runtime/runtime";
 import { relative } from "node:path";
 
 import {

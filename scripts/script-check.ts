@@ -17,7 +17,7 @@ import {
   type Node,
   parse,
   stripScript,
-} from "../packages/components/src/runtime/syntax/index.ts";
+} from "../packages/runtime/src/runtime/syntax/index.ts";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 async function* walkFiles(root: string, exts: string[]): AsyncGenerator<{ path: string; isFile: boolean }> {
@@ -80,7 +80,7 @@ async function main(): Promise<void> {
   const failures: string[] = [];
   try {
     const paths: string[] = [];
-    for await (const entry of walkFiles(ROOT + "packages/components/src", [".spin"])) {
+    for await (const entry of walkFiles(ROOT + "packages/runtime/src", [".spin"])) {
       if (entry.isFile) paths.push(entry.path);
     }
     for await (const entry of walkFiles(ROOT + "apps/studio/spin/components", [".spin"])) {

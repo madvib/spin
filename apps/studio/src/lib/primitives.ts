@@ -258,7 +258,7 @@ export interface UnifiedGroup {
   readonly label: string;
   readonly rows: readonly { readonly name: string; readonly icon: string }[];
 }
-import { UNIFIED_COMPONENT_GROUPS } from "@spinjs/components";
+import { UNIFIED_COMPONENT_GROUPS } from "@spinjs/runtime";
 const UNIFIED = UNIFIED_COMPONENT_GROUPS;
 
 /**

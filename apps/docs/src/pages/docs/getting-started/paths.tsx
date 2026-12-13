@@ -142,7 +142,7 @@ export default function Paths(): JSX.Element {
       <Section id="upgrade-0-2" title="Upgrading from 0.2 alpha">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
           Keep a copy of your existing project and update <code class={ui({ textStyle: "code" })}>@spinjs/dev</code> and{" "}
-          <code class={ui({ textStyle: "code" })}>@spinjs/components</code> together. Review your bundler wiring and brand files
+          <code class={ui({ textStyle: "code" })}>@spinjs/runtime</code> together. Review your bundler wiring and brand files
           against a newly initialized 0.3 project before changing an existing configuration. Run
           your application build and interaction tests after each component is migrated.
         </p>
@@ -171,7 +171,7 @@ export default function Paths(): JSX.Element {
           The old controller helpers are gone. Commands now live on the component itself: hold
           the element by ref and call its command methods by name, and read state from the
           events it reports. The{" "}
-          <code class={ui({ textStyle: "code" })}>@spinjs/components/spin-element</code> entry is also removed; bind props and events
+          <code class={ui({ textStyle: "code" })}>@spinjs/runtime/spin-element</code> entry is also removed; bind props and events
           on the custom element. Review the{" "}
           <A href="/docs/components/element-api">element API guide</A> and update each call for its
           new props and events, rather than renaming imports alone.

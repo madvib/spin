@@ -115,10 +115,10 @@ test("plugin stages operate from a non-file ESM module URL using standard ESM an
     const resolvedHtml = await componentsStage.resolveId.call(
       {
         resolve: async (spec: string) => ({
-          id: `/virtual/pkg/${spec.slice("@spinjs/components/".length)}`,
+          id: `/virtual/pkg/${spec.slice("@spinjs/runtime/".length)}`,
         }),
       },
-      "@spinjs/components/dialog/examples/basic.spin",
+      "@spinjs/runtime/dialog/examples/basic.spin",
       join(root, "src/main.tsx"),
     );
     assert.equal(resolvedHtml, "/virtual/pkg/dialog/examples/basic.spin?spin-component");

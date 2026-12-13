@@ -11,7 +11,7 @@ import { spin } from "../../src/plugin/plugin.ts";
 const repo = resolve(import.meta.dir, "../../../..");
 
 const component = `<script lang="ts">
-import { pagination } from "@spinjs/components";
+import { pagination } from "@spinjs/runtime";
 
 const Number = pagination({ count: 100, pageSize: 10 });
 </script>

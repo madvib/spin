@@ -3,7 +3,7 @@ import { icon } from "spin/icons";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { button } from "spin/primitives";
-import { toc } from "@spinjs/components/toc";
+import { toc } from "@spinjs/runtime/toc";
 
 const s = toc({
   items: [],

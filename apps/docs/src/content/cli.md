@@ -74,7 +74,7 @@ Every bundler plugin accepts the same options object from `@spinjs/dev`. The exi
 - `launcher` — inject the floating launcher. Default `true`.
 - `prefix` — custom-element prefix for compiled project components.
 
-Name repeated layouts with pattern calls — `Stack`, `Row`, `Box`, `Grid` from `@spinjs/components/styles`.
+Name repeated layouts with pattern calls — `Stack`, `Row`, `Box`, `Grid` from `@spinjs/runtime/styles`.
 
 ## Published subpaths
 
@@ -90,7 +90,7 @@ Name repeated layouts with pattern calls — `Stack`, `Row`, `Box`, `Grid` from 
 - `/skill`, `/skill/authoring` — shipped skill and reference generation.
 - `/examples`, `/vent` — component examples and the vent stylesheet stage.
 
-### @spinjs/components
+### @spinjs/runtime
 
 - `/<name>` — individual machine and controller definitions.
 - `/react`, `/solid`, `/vue`, `/svelte`, `/controller` — host controller adapters.

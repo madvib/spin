@@ -151,7 +151,7 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
   };
   const missing = "/__spin_workspace_absent__";
   // Published consumption: the sibling packages are bundled inside
-  // @spinjs/dev and @spinjs/components, so their specifiers resolve to
+  // @spinjs/dev and @spinjs/runtime, so their specifiers resolve to
   // the published subpaths that carry the same modules.
   const published = (spec: string, fallback: string): string =>
     req.resolve(spec, { paths: [dirname(pkg("../"))] });
@@ -160,7 +160,7 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
   let spinnaretSrc: string;
   let primitivesSrc: string;
   try {
-    componentsSrc = tryDir("@spinjs/components") ?? dirname(published("@spinjs/components/package.json", missing));
+    componentsSrc = tryDir("@spinjs/runtime") ?? dirname(published("@spinjs/runtime/package.json", missing));
   } catch {
     componentsSrc = missing;
   }
@@ -169,7 +169,7 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
   } catch {
     themeSrc = missing;
   }
-  // Published spinnaret rides inside @spinjs/components/styles (the
+  // Published spinnaret rides inside @spinjs/runtime/styles (the
   // runtime surface re-export); remember the entry FILE, not its dir —
   // subpath mapping appends to a directory, and a file is not one.
   let spinnaretFile: string | undefined;
@@ -179,7 +179,7 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
     if (dir !== undefined) {
       spinnaretSrc = dir;
     } else {
-      spinnaretFile = published("@spinjs/components/styles", missing);
+      spinnaretFile = published("@spinjs/runtime/styles", missing);
       spinnaretSrc = dirname(spinnaretFile);
       spinnaretPublished = spinnaretFile !== missing;
     }
@@ -187,7 +187,7 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
     spinnaretSrc = missing;
   }
   try {
-    primitivesSrc = tryDir("@spinjs/primitives") ?? published("@spinjs/components/primitives", missing);
+    primitivesSrc = tryDir("@spinjs/primitives") ?? published("@spinjs/runtime/primitives", missing);
   } catch {
     primitivesSrc = missing;
   }
@@ -218,7 +218,7 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
   };
   // Subpaths must precede their parent prefix; Vite applies aliases in order.
   const generatedEntries = [
-    ...(await exportsSubpathEntries(source.componentsIndex, "@spinjs/components")),
+    ...(await exportsSubpathEntries(source.componentsIndex, "@spinjs/runtime")),
     ...(await exportsSubpathEntries(source.themeIndex, "@spinjs/theme")),
     ...(await exportsSubpathEntries(source.primitivesIndex, "@spinjs/primitives")),
   ].sort((a, b) =>
@@ -354,17 +354,17 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
       targets: [source.apiIndex],
     },
     {
-      find: "@spinjs/components/procedures",
+      find: "@spinjs/runtime/procedures",
       replacement: pkg("../api/components-procedures.ts"),
       targets: [source.apiIndex],
     },
     {
-      find: /^@spinjs\/components\/(.+)$/,
+      find: /^@spinjs\/runtime\/(.+)$/,
       replacement: `${source.componentsSrc}/$1`,
       targets: [source.componentsIndex],
     },
     {
-      find: "@spinjs/components",
+      find: "@spinjs/runtime",
       replacement: source.componentsIndex,
       targets: [source.componentsIndex],
     },

@@ -48,13 +48,13 @@ export default designSystem({
 
 Primitives are typed calls, not tags or class strings. Import them from the
 project surface (`spin/primitives`), tokens from `spin/tokens`, and recipes
-helpers from `@spinjs/components/styles`. Selections are literal — the
+helpers from `@spinjs/runtime/styles`. Selections are literal — the
 compiler proves every variant it emits; a dynamic selection is a build error.
 
 ```ts
 import { button, card } from "spin/primitives";
 import { tokens } from "spin/tokens";
-import { cx, ui } from "@spinjs/components/styles";
+import { cx, ui } from "@spinjs/runtime/styles";
 
 const el = (tag, cls, text) => {
   const n = document.createElement(tag);
@@ -198,7 +198,7 @@ import {
   translate,
   ui,
   v,
-} from "@spinjs/components/styles";
+} from "@spinjs/runtime/styles";
 
 const stage = ui({
   transform: [translate(v("--pan-x", 0), v("--pan-y", 0)), scale(v("--zoom", 1))],
@@ -331,8 +331,8 @@ through the framework hook (Solid shown; React/Vue/Svelte expose the same
 consumer shape from their subpaths):
 
 ```tsx
-import { useSpinController } from "@spinjs/components/solid";
-import { select } from "@spinjs/components";
+import { useSpinController } from "@spinjs/runtime/solid";
+import { select } from "@spinjs/runtime";
 
 const selection = useSpinController(select);
 <acme-select-basic ref={selection.ref} />;

@@ -4,7 +4,7 @@ The Spin toolchain: design-system compiler, bundler plugins, theme engine, Studi
 
 ```sh
 npm install -D @spinjs/dev
-npm install @spinjs/components
+npm install @spinjs/runtime
 npx spin init
 ```
 

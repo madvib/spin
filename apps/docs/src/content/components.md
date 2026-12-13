@@ -103,7 +103,7 @@ To write a complete component, follow [Write a .spin component](/docs/components
 
 ```html
 <script lang="ts">
-import { select } from "@spinjs/components";
+import { select } from "@spinjs/runtime";
 
 const s = select({
   items: [

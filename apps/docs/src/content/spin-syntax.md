@@ -2,7 +2,7 @@ A `.spin` file contains a setup script and the markup for one component. Spin co
 
 ```html
 <script lang="ts">
-import { tabs } from "@spinjs/components";
+import { tabs } from "@spinjs/runtime";
 
 const s = tabs({
   items: [
@@ -39,7 +39,7 @@ The script supports imports, type and interface declarations, and bindings in th
 
 ```html
 <script lang="ts">
-import { avatar } from "@spinjs/components";
+import { avatar } from "@spinjs/runtime";
 
 const machine = avatar({ label: "Paula Aster", fallback: "PA", src: "https://i.pravatar.cc/80?img=1" });
 </script>

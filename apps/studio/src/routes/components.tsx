@@ -4,7 +4,7 @@ import { icon } from "spin/icons";
 import { createMemo, createSignal, For, Match, Show, Switch } from "solid-js";
 import type { JSX } from "solid-js";
 import { A, useLocation, useSearchParams } from "@solidjs/router";
-import { COMPONENT_ICONS } from "@spinjs/components";
+import { COMPONENT_ICONS } from "@spinjs/runtime";
 import { primitiveElements } from "@spinjs/primitives/catalog";
 import {
   componentHref,

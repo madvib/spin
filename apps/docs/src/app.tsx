@@ -28,8 +28,8 @@ import { ComponentsRail, type ComponentKindFilter } from "./layouts/components-l
 import { DocsRail } from "./layouts/docs-layout.tsx";
 import { LEGACY_DOCS_REDIRECTS, TOP_SECTIONS } from "./shell/nav.ts";
 import { SearchDialog } from "./shell/search.tsx";
-import "@spinjs/components/mode-picker/examples/basic.spin";
-import "@spinjs/components/theme-picker/examples/basic.spin";
+import "@spinjs/runtime/mode-picker/examples/basic.spin";
+import "@spinjs/runtime/theme-picker/examples/basic.spin";
 import { cx, em, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { badge, button, field } from "spin/primitives";

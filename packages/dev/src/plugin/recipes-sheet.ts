@@ -9,8 +9,8 @@ import {
   type ProjectOut,
 } from "@spinjs/spinnaret";
 import type { IconResolver } from "@spinjs/spinnaret/icons";
-import { resolveIncludesSync } from "@spinjs/components/compiler";
-import { extractScript, parse, type Node } from "@spinjs/components/runtime";
+import { resolveIncludesSync } from "@spinjs/runtime/compiler";
+import { extractScript, parse, type Node } from "@spinjs/runtime/runtime";
 import { expandExtends, type ThemeDocument } from "@spinjs/theme";
 
 export interface RecipesSheetInput {

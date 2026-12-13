@@ -1,7 +1,7 @@
 import { icon } from "spin/icons";
 import { createEffect, createMemo, createSignal, For, Match, on, Show, Switch } from "solid-js";
-import { combobox } from "@spinjs/components/combobox";
-import { colorPicker } from "@spinjs/components/color-picker";
+import { combobox } from "@spinjs/runtime/combobox";
+import { colorPicker } from "@spinjs/runtime/color-picker";
 
 import { formatHex, indexTree, parseColor } from "@spinjs/theme";
 import { measure, sliderRange } from "../../lib/scale.ts";

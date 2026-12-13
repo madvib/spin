@@ -14,7 +14,7 @@
 import { icon } from "spin/icons";
 import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
 import { A, useLocation } from "@solidjs/router";
-import { menu } from "@spinjs/components/menu";
+import { menu } from "@spinjs/runtime/menu";
 import { Web } from "@spinjs/kit";
 import { CONCERNS, MARK, ROUTES } from "../lib/routes.ts";
 import type { StudioRoute } from "../lib/routes.ts";

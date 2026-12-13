@@ -2,8 +2,8 @@
  * The one theme + appearance control every spin app uses.
  *
  * A single cycle button for appearance (light → dark → system, driven by
- * `@spinjs/components/mode-picker`) and a dropdown for the theme (driven
- * by `@spinjs/components/theme-picker`, with live swatches painted by the
+ * `@spinjs/runtime/mode-picker`) and a dropdown for the theme (driven
+ * by `@spinjs/runtime/theme-picker`, with live swatches painted by the
  * stylesheet's own cascade). Names carry themes; icons carry appearance.
  *
  * The control reads a {@link ThemeState}. An app that serves the shipped
@@ -19,7 +19,7 @@ import { icon } from "spin/icons";
 import { button } from "spin/primitives";
 import { createEffect, createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
-import { attachPopover, type PopoverApi } from "@spinjs/components/popover";
+import { attachPopover, type PopoverApi } from "@spinjs/runtime/popover";
 import type { ThemeState } from "./theme-state.ts";
 import { defaultThemeState } from "./theme-state.ts";
 import { cx, em, min, mix, rem, sub, ui, vw } from "@spinjs/spinnaret/runtime";

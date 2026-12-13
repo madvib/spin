@@ -164,7 +164,7 @@ export function workspaceFiles(
           // Exact pins: the live demo installs whatever npm serves, so a
           // caret would silently adopt the next release before it is
           // verified here.
-          "@spinjs/components": SPIN_VERSION,
+          "@spinjs/runtime": SPIN_VERSION,
           "@spinjs/dev": SPIN_VERSION,
           "@spinjs/spinnaret": SPIN_VERSION,
           ...wiring.deps,

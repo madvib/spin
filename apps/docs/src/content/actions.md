@@ -19,7 +19,7 @@ The name must exist in Spin's action registry. Representative groups:
 - **Forms and selection:** `form-control`, `select-options`, `select-focus`, `date-picker-focus`
 - **Toasts:** `toast-timer`, `toast-row`, `toast-region`
 
-The registry is exported from `@spinjs/components/actions`.
+The registry is exported from `@spinjs/runtime/actions`.
 
 ## How an action runs
 
@@ -48,7 +48,7 @@ Create a `*.action.ts` file in an `actions/` directory near the component. Expor
 
 ```ts
 // spin/components/select/actions/mark-busy.action.ts
-import { createAction } from "@spinjs/components/actions";
+import { createAction } from "@spinjs/runtime/actions";
 
 export const markBusy = createAction<{ busy: boolean }>((node, param) => {
   const apply = ({ busy }: { busy: boolean }) =>

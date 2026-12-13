@@ -50,7 +50,7 @@ import {
   resolveIncludes,
   tagForComponentSource,
   transformMarkup,
-} from "../packages/components/src/compiler/transform.ts";
+} from "../packages/runtime/src/compiler/transform.ts";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const PACKAGES_DIR = join(REPO, "packages");
@@ -816,7 +816,7 @@ async function buildPackage(
       );
     }
 
-    if (manifest.name === "@spinjs/components") {
+    if (manifest.name === "@spinjs/runtime") {
       const srcBase = join(dir, "src");
       const imports = await writeCompiledExamples(dist, srcBase, dir, manifests, internalManifests);
       const gallery = join(dist, "examples.js");
@@ -857,8 +857,8 @@ async function buildPackage(
         await copyFile(join(built, file), target);
       }
     }
-    if (manifest.name === "@spinjs/components") {
-      const srcBase = join(REPO, "packages", "components", "src");
+    if (manifest.name === "@spinjs/runtime") {
+      const srcBase = join(REPO, "packages", "runtime", "src");
       for (const file of await walk(srcBase)) {
         if (!/\/examples\/[^/]+\.spin$/.test(file)) continue;
         const target = join(dist, file);

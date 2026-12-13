@@ -174,7 +174,7 @@ export function ComponentsRail(props: {
         >
           {props.kind === "primitive"
             ? "Native HTML tags · CSS only"
-            : "Stateful UI · @spinjs/components"}
+            : "Stateful UI · @spinjs/runtime"}
         </span>
       </Show>
       <A

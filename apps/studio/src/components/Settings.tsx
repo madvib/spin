@@ -2,7 +2,7 @@
  * The studio's own controls: the theme under edit and the mode it is shown in.
  *
  * Both are studio elements (`apps/studio/src/lib/components/`), each delegating
- * to a `@spinjs/components` machine. The studio binds the project's own facts —
+ * to a `@spinjs/runtime` machine. The studio binds the project's own facts —
  * names and modes — and the machine owns open/highlight/select.
  *
  * The preview surface scopes `data-theme`/`data-mode` to `[data-spin-preview]`

@@ -5,7 +5,7 @@ import { spinAliases, spinWorkspaceRoot } from "./workspace-aliases.ts";
 import { existsSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { type ContentMap, checkStrictClasses, scanContent } from "@spinjs/build";
-import { extractStyle } from "@spinjs/components/runtime";
+import { extractStyle } from "@spinjs/runtime/runtime";
 import {
   cachedIntegration,
   clearIntegrationCache,
@@ -252,7 +252,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     const entries = await projectPrimitiveExports(root);
     return entries.map(({ binding, exported, file }) => {
       const specifier = file === undefined
-        ? "@spinjs/components/primitives"
+        ? "@spinjs/runtime/primitives"
         : resolve(root, file).replace(/\\/g, "/");
       const named = binding === exported ? binding : `${exported} as ${binding}`;
       return `export { ${named} } from ${JSON.stringify(specifier)};`;
@@ -344,7 +344,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
           return undefined;
         }
       };
-      machines = tryResolveDir("@spinjs/components");
+      machines = tryResolveDir("@spinjs/runtime");
       // The "." entry resolves to src/primitives/index.ts, so its dirname
       // is the definitions dir; fixtures sit beside it under src/fixtures
       // and resolve through their own subpath entry.
@@ -628,8 +628,8 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       // a direct import here is a design-ownership error, caught at build
       // with the remedy in the message, never silently bundled.
       if (
-        (id === "@spinjs/components/primitives" ||
-          id.startsWith("@spinjs/components/primitives?") ||
+        (id === "@spinjs/runtime/primitives" ||
+          id.startsWith("@spinjs/runtime/primitives?") ||
           id === "@spinjs/primitives" ||
           id.startsWith("@spinjs/primitives/")) &&
         importer !== undefined &&
@@ -740,13 +740,13 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
         // reads data — one specifier, no second virtual id to keep in
         // step.)
         const stage = {
-          find: /^(@spinjs\/components\/.+\.spin|spin\/components\/.+\.spin|lib\/components\/.+\.spin)$/,
+          find: /^(@spinjs\/runtime\/.+\.spin|spin\/components\/.+\.spin|lib\/components\/.+\.spin)$/,
           replacement: "$1",
         };
         return {
           resolve: { alias: [stage, ...aliases] },
           optimizeDeps: {
-            exclude: ["spin/components", "@spinjs/components/examples"],
+            exclude: ["spin/components", "@spinjs/runtime/examples"],
             entries: ["index.html", "src/**/*.{ts,tsx}"],
           },
           server: {

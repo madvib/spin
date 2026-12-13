@@ -13,8 +13,8 @@ import {
   type ComponentDtsEntry,
   type ComponentDtsSfcProps,
   type ComponentFramework,
-} from "@spinjs/components/compiler";
-import { extractScript, stripScript } from "@spinjs/components/runtime";
+} from "@spinjs/runtime/compiler";
+import { extractScript, stripScript } from "@spinjs/runtime/runtime";
 import { resolveProjectDir } from "./resolve-dir.ts";
 import { projectPrimitiveExports } from "./primitives.ts";
 

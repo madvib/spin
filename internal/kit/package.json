@@ -14,7 +14,7 @@
     "./shipped-catalog": "./src/shipped-catalog.ts"
   },
   "dependencies": {
-    "@spinjs/components": "workspace:*",
+    "@spinjs/runtime": "workspace:*",
     "@spinjs/dev": "workspace:*",
     "@spinjs/primitives": "workspace:*",
     "@spinjs/spinnaret": "workspace:*",

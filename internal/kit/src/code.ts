@@ -2,9 +2,9 @@
  * Example markup and code, formatted and tokenized for the code view.
  */
 
-import { MACHINES } from "@spinjs/components";
-import { matchBrace } from "@spinjs/components/runtime";
-export { formatExampleHtml } from "@spinjs/components/runtime";
+import { MACHINES } from "@spinjs/runtime";
+import { matchBrace } from "@spinjs/runtime/runtime";
+export { formatExampleHtml } from "@spinjs/runtime/runtime";
 
 export type CodeTokenType =
   | "tag"
@@ -69,7 +69,7 @@ export function rewriteExampleImports(source: string): string {
     /from\s+(["'])\.\.\/([a-z0-9-]+)\.(?:presentation|controller-def)\.[tj]s\1/g,
     (statement, quote: string, stem: string) => {
       const id = machineSubpaths.get(stem);
-      return id === undefined ? statement : `from ${quote}@spinjs/components/${id}${quote}`;
+      return id === undefined ? statement : `from ${quote}@spinjs/runtime/${id}${quote}`;
     },
   );
 }

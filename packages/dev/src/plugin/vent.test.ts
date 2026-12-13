@@ -33,7 +33,7 @@ test("vent serves spin/tokens and spin/primitives virtuals", async () => {
   const primId = await vent.resolveId("spin/primitives");
   assert.ok(primId !== null && primId !== undefined, "spin/primitives resolves");
   const primJs = String(await vent.load(primId as string));
-  assert.match(primJs, /from "@spinjs\/components\/primitives"/, "primitives re-export the shipped set");
+  assert.match(primJs, /from "@spinjs\/runtime\/primitives"/, "primitives re-export the shipped set");
   assert.match(primJs, /\bbutton\b/, "button is shipped");
 });
 

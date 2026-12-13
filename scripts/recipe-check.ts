@@ -31,13 +31,13 @@ import {
   extractStyle,
   matchBrace,
   spreadStyleEntries,
-} from "../packages/components/src/runtime/syntax/index.ts";
-import * as components from "../packages/components/src/index.ts";
+} from "../packages/runtime/src/runtime/syntax/index.ts";
+import * as components from "../packages/runtime/src/index.ts";
 
 /** No recipe may spell `var(--x)`: custom properties are framework
  * transport (defs, actions), never author markup. */
 const VAR_GRANDFATHERED: ReadonlySet<string> = new Set([]);
-const ROOT = "packages/components/src";
+const ROOT = "packages/runtime/src";
 const APP_COMPONENTS = [
   "apps/studio/spin/components",
   "apps/docs/spin/components",

@@ -27,7 +27,7 @@ plugin({
       }
       return {
         path: new URL(
-          "../packages/components/node_modules/solid-js/dist/dev.js",
+          "../packages/runtime/node_modules/solid-js/dist/dev.js",
           import.meta.url,
         ).pathname,
       };

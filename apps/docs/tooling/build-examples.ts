@@ -25,8 +25,8 @@ const repo = resolve(docs, "../..");
 const out = resolve(docs, "public/examples");
 
 const runtimeAlias = {
-  find: /^@spinjs\/components\/runtime$/,
-  replacement: resolve(repo, "packages/components/src/runtime/index.ts"),
+  find: /^@spinjs\/runtime\/runtime$/,
+  replacement: resolve(repo, "packages/runtime/src/runtime/index.ts"),
 };
 
 const shared = {

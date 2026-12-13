@@ -2,7 +2,7 @@
  * Code snippets for the Getting Started subgroup (`/docs/getting-started/*`).
  */
 export const GETTING_STARTED_SNIPPETS = {
-  install: `npm install -D @spinjs/dev\nnpm install @spinjs/components`,
+  install: `npm install -D @spinjs/dev\nnpm install @spinjs/runtime`,
   init: `npx spin init`,
   projectTree: `spin.ts
 spin/index.ts

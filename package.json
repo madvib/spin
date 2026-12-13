@@ -20,7 +20,7 @@
     "@orpc/client": "^1.0.0",
     "@orpc/contract": "^1.0.0",
     "@orpc/server": "^1.0.0",
-    "@spinjs/components": "workspace:*",
+    "@spinjs/runtime": "workspace:*",
     "@spinjs/dev": "workspace:*",
     "playwright-core": "^1.63.0",
     "typescript": "7.0.2",

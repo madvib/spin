@@ -2,7 +2,7 @@
  * The `.spin → define()` stage shell: bundler hooks only.
  *
  * The pure transform (parse, emit, module rendering) lives in
- * `@spinjs/components/compiler`; the project tree (walk, prefix, dts)
+ * `@spinjs/runtime/compiler`; the project tree (walk, prefix, dts)
  * lives in `../project/components.ts`. This module owns neither — only
  * the unplugin hooks that wire them into the bundler.
  */
@@ -18,7 +18,7 @@ import {
   transformMarkup,
   type ComponentFramework,
   type ActionImports,
-} from "@spinjs/components/compiler";
+} from "@spinjs/runtime/compiler";
 import { primitiveCustomTags } from "@spinjs/primitives/contracts";
 import {
   cachedIntegration,
@@ -38,7 +38,7 @@ import {
 /**
  * The `.spin → define()` stage: compiles a component example into a
  * custom element. Consume names resolve beside the markup first (the
- * machine's own example) and fall back to `@spinjs/components`, so a
+ * machine's own example) and fall back to `@spinjs/runtime`, so a
  * markup that lives outside the package needs no path option.
  */
 export interface SpinComponentsOptions {
@@ -228,14 +228,14 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
       if (id === SPIN_COMPONENTS_ID || id === `\0${SPIN_COMPONENTS_ID}`) {
         return `\0${SPIN_COMPONENTS_ID}`;
       }
-      if (id.startsWith("@spinjs/components/") && id.endsWith(".spin")) {
+      if (id.startsWith("@spinjs/runtime/") && id.endsWith(".spin")) {
         if (import.meta.url.startsWith("file:")) {
           const path = await import("node:path");
           const { createRequire } = await import("node:module");
           const machines = path.dirname(
-            createRequire(import.meta.url).resolve("@spinjs/components"),
+            createRequire(import.meta.url).resolve("@spinjs/runtime"),
           );
-          const file = path.join(machines, id.slice("@spinjs/components/".length));
+          const file = path.join(machines, id.slice("@spinjs/runtime/".length));
           return options.physicalComponents ? file : `${file}?spin-component`;
         }
         const resolveHook =

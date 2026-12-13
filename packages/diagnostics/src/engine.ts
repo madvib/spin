@@ -17,7 +17,7 @@ import type {
   AttrValue,
   ComponentIr,
   Node as SyntaxNode,
-} from "@spinjs/components/runtime";
+} from "@spinjs/runtime/runtime";
 import { classSitesOf, type ClassSite, type ClassSiteToken } from "./class-sites.ts";
 import { checkClosedVocabulary } from "./closed-vocabulary.ts";
 import type {
@@ -260,7 +260,7 @@ export async function lintMarkup(
   if (run.rules.includes("no-handwritten-tokens")) {
     out.push(...styleTagFindings(filename, code));
   }
-  const runtime = await import("@spinjs/components/runtime").catch(() => undefined);
+  const runtime = await import("@spinjs/runtime/runtime").catch(() => undefined);
   let prepared = code;
   if (filename.endsWith(".astro")) {
     prepared = prepared.replace(/^---[\s\S]*?---/, blank);
@@ -400,7 +400,7 @@ function classTokenFor(
   sites: readonly ClassSite[],
   span: { readonly start: number; readonly end: number } | undefined,
   cls: string,
-  runtime: typeof import("@spinjs/components/runtime"),
+  runtime: typeof import("@spinjs/runtime/runtime"),
 ): ClassSiteToken | undefined {
   let fallback: ClassSiteToken | undefined;
   for (const site of sites) {
@@ -422,7 +422,7 @@ function lintComponentIr(
   stripped: string,
   code: string,
   run: RuleRun,
-  runtime: typeof import("@spinjs/components/runtime"),
+  runtime: typeof import("@spinjs/runtime/runtime"),
 ): Diagnostic[] {
   const parseStart = Date.now();
   const ir: ComponentIr = runtime.parse(stripped);

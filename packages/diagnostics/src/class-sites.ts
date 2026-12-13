@@ -9,7 +9,7 @@
  * are found by a bounded source scan over the call's style object.
  */
 
-import { expandVariantGroups, spreadStyleEntries } from "@spinjs/components/runtime";
+import { expandVariantGroups, spreadStyleEntries } from "@spinjs/runtime/runtime";
 import { parseFile } from "./engine.ts";
 import { classListOf } from "./rules.ts";
 import { walk } from "./walk.ts";

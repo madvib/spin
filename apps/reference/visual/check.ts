@@ -24,7 +24,7 @@ import {
   designLanguages,
   themeModes,
 } from "@spinjs/theme";
-import { MACHINES, UNIFIED_COMPONENT_GROUPS } from "@spinjs/components";
+import { MACHINES, UNIFIED_COMPONENT_GROUPS } from "@spinjs/runtime";
 import { primitiveContracts } from "@spinjs/primitives/contracts";
 import { componentExamples } from "@spinjs/primitives/fixtures";
 // The builder file directly: the kit index pulls in .tsx controls (and
@@ -53,7 +53,7 @@ const BASE = new URL(".", import.meta.url).pathname;
  */
 function shippedStems(): Map<string, readonly { stem: string }[]> {
   const dir = new URL(
-    "../../../packages/components/src/",
+    "../../../packages/runtime/src/",
     import.meta.url,
   ).pathname;
   const out = new Map<string, { stem: string }[]>();

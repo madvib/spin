@@ -99,7 +99,7 @@ test("a customized 0.2 select remains interactive after migrating to 0.3", async
     await writeFile(
       oldComponent,
       oldText
-        .replace("../select.presentation.js", "@spinjs/components")
+        .replace("../select.presentation.js", "@spinjs/runtime")
         .replace(">Fruit</label>", ">Produce</label>"),
     );
     await run(root, [join(root, "node_modules/.bin/vite"), "build"]);

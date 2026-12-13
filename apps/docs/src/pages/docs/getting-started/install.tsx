@@ -198,7 +198,7 @@ const PACKAGE_ITEMS: readonly PropEntry[] = [
       "Bundler plugins, theme compiler, visual Studio, CLI, editor LSP, lints, and MCP server.",
   },
   {
-    name: "@spinjs/components",
+    name: "@spinjs/runtime",
     badge: "dependency",
     description:
       "Portable statechart components and the lightweight runtime behind React, Solid, Vue, Svelte, and DOM adapters.",

@@ -6,7 +6,7 @@
   "dependencies": {
     "@jibe/embed": "file:./vendor/jibe-embed-local.tgz",
     "@solidjs/router": "^1.0.0",
-    "@spinjs/components": "workspace:*",
+    "@spinjs/runtime": "workspace:*",
     "@spinjs/dev": "workspace:*",
     "@spinjs/kit": "workspace:*",
     "@spinjs/primitives": "workspace:*",

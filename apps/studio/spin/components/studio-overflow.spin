@@ -3,7 +3,7 @@ import { icon } from "spin/icons";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { button } from "spin/primitives";
-import { menu } from "@spinjs/components/menu";
+import { menu } from "@spinjs/runtime/menu";
 
 const s = menu({});
 </script>

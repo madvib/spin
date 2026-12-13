@@ -91,11 +91,11 @@ The dev server reports classes your theme cannot produce. The production build f
 | Package | Install as | Description |
 | --- | --- | --- |
 | [`@spinjs/dev`](packages/dev) | `devDependency` | Bundler plugins, UnoCSS preset, theme compiler, Studio, CLI (`spin`), LSP, lints, and MCP server. |
-| [`@spinjs/components`](packages/components) | `dependency` | Headless statechart machines, client runtime, and React, Solid, Vue, Svelte, and DOM adapters. |
+| [`@spinjs/runtime`](packages/runtime) | `dependency` | Headless statechart machines and the client runtime. |
 
 ## Repository layout
 
-- `packages/dev` & `packages/components` — The two published npm packages (`packages/{theme,preset,diagnostics,server,build}` are internal workspace layers bundled into `@spinjs/dev`).
+- `packages/dev` & `packages/runtime` — The two published npm packages (`packages/{theme,preset,diagnostics,server,build}` are internal workspace layers bundled into `@spinjs/dev`).
 - `apps/studio` — Visual brand and theme editor.
 - `apps/docs` — Documentation site, component catalog, and 5-framework interactive Playground.
 - `apps/reference` — Visual regression and contract reference app.

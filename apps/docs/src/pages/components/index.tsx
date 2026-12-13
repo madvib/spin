@@ -150,7 +150,7 @@ const KINDS: readonly {
   {
     id: "machine",
     label: "Interactive UI",
-    note: "Accessible stateful components — copyable markup + statecharts (@spinjs/components)",
+    note: "Accessible stateful components — copyable markup + statecharts (@spinjs/runtime)",
     href: "/components?kind=machines",
   },
 ];

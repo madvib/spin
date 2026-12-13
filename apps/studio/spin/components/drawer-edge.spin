@@ -2,7 +2,7 @@
 import { icon } from "spin/icons";
 import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { toggleGroup } from "@spinjs/components/toggle-group";
+import { toggleGroup } from "@spinjs/runtime/toggle-group";
 const s = toggleGroup({
   items: [
     { value: "left", label: "Left" },

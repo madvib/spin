@@ -14,7 +14,7 @@
  */
 
 import { tokens } from "@spinjs/theme/tokens";
-import { parse, type Node } from "../packages/components/src/runtime/syntax/index.ts";
+import { parse, type Node } from "../packages/runtime/src/runtime/syntax/index.ts";
 import { isCssProp } from "../packages/spinnaret/src/schema.ts";
 import { readFileSync, writeFileSync } from "node:fs";
 

@@ -93,8 +93,8 @@ and consume its controller through the framework hook — Solid shown; React,
 Vue, and Svelte expose the same consumer shape from their subpaths:
 
 ```tsx
-import { useSpinController } from "@spinjs/components/solid";
-import { select } from "@spinjs/components";
+import { useSpinController } from "@spinjs/runtime/solid";
+import { select } from "@spinjs/runtime";
 
 const selection = useSpinController(select);
 <acme-select-basic ref={selection.ref} />;
@@ -116,8 +116,8 @@ component is the binding in every framework; the hook is only the consumer.
 
 There are no co-located controller or definition files. A `.spin` script
 imports machines and calls them — shipped machines from
-`@spinjs/components/<machine>` (`import { combobox } from
-"@spinjs/components/combobox"`, then `const s = combobox({...})` and
+`@spinjs/runtime/<machine>` (`import { combobox } from
+"@spinjs/runtime/combobox"`, then `const s = combobox({...})` and
 `s.Root(...)`, `s.Trigger(...)` in the markup). A custom machine is
 ordinary TypeScript the same way: an FSM turned component with
 `defineComponent`, or `defineController` when the platform element already
@@ -128,9 +128,9 @@ web component automatically; there is nothing to wire by hand.
 The `<script>` block is an allowlist, enforced silently: imports, type
 declarations, and `const ctl = factory(...)` calls survive; everything else
 is stripped. Which calls become machine bridges is decided by the factory's
-import: from a style package (`@spinjs/components/styles`, `spin/primitives`,
+import: from a style package (`@spinjs/runtime/styles`, `spin/primitives`,
 `spin/icons`) a call is a plain binding wired as a value; from a relative
-path or an `@spinjs/components/<machine>` subpath it is a machine factory,
+path or an `@spinjs/runtime/<machine>` subpath it is a machine factory,
 bridged through `watch` to `attach(el)` (or `createBridge` when the def
 provides one). `spin component copy` rewrites example imports to the bare
 package subpath form — that form is a machine binding too.
@@ -166,7 +166,7 @@ The select's `Content` part already supplies dismissal behavior; do not attach i
 Create custom actions in a nearby `actions/*.action.ts` file:
 
 ```ts
-import { createAction } from "@spinjs/components/actions";
+import { createAction } from "@spinjs/runtime/actions";
 
 export const markBusy = createAction<{ busy: boolean }>((node, param) => {
   const apply = ({ busy }: { busy: boolean }) => node.setAttribute("aria-busy", String(busy));

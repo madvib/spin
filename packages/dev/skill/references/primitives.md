@@ -9,7 +9,7 @@ Generated from the primitives, patterns, and utilities reference
 
 ### alert
 
-Call `alert()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
+Call `alert()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/runtime/primitives` import is a build error by design.
 
 Slots: `root`, `icon`, `body`, `title`, `description`, `action`.
 
@@ -17,7 +17,7 @@ Closed variants: `style: filled`, `style: muted`, `style: outline`, `style: soli
 
 ### badge
 
-Call `badge()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
+Call `badge()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/runtime/primitives` import is a build error by design.
 
 Closed variants: `dot: true`, `pill: true`, `size: lg`, `size: sm`, `style: muted`, `style: solid`, `tone: accent`, `tone: danger`, `tone: info`, `tone: neutral`, `tone: primary`, `tone: secondary`, `tone: success`, `tone: warning`.
 
@@ -26,7 +26,7 @@ Brand tokens a brand states for this primitive:
 
 ### breadcrumbs
 
-Call `breadcrumbs()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
+Call `breadcrumbs()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/runtime/primitives` import is a build error by design.
 
 Slots: `root`, `list`.
 
@@ -34,7 +34,7 @@ Closed variants: `arrow: true`, `box: true`.
 
 ### button
 
-Call `button()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
+Call `button()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/runtime/primitives` import is a build error by design.
 
 Closed variants: `shape: pill`, `shape: square`, `size: icon`, `size: lg`, `size: md`, `size: sm`, `size: xs`, `tone: bare`, `tone: contrast`, `tone: danger`, `tone: danger-outline`, `tone: danger-subtle`, `tone: ghost`, `tone: outline`, `tone: primary`, `tone: secondary`, `tone: subtle`, `width: full`.
 
@@ -46,7 +46,7 @@ Brand tokens a brand states for this primitive:
 
 ### card
 
-Call `card()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
+Call `card()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/runtime/primitives` import is a build error by design.
 
 Slots: `root`, `header`, `title`, `description`, `action`, `content`, `footer`, `figure`.
 
@@ -57,7 +57,7 @@ Brand tokens a brand states for this primitive:
 
 ### checkbox
 
-Call `checkbox()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
+Call `checkbox()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/runtime/primitives` import is a build error by design.
 
 Closed variants: `size: lg`, `size: md`, `size: sm`.
 
@@ -68,7 +68,7 @@ Brand tokens a brand states for this primitive:
 
 ### details
 
-Call `details()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
+Call `details()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/runtime/primitives` import is a build error by design.
 
 Slots: `root`, `content`, `inner`.
 
@@ -76,7 +76,7 @@ No variants.
 
 ### dialog
 
-Call `dialog()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
+Call `dialog()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/runtime/primitives` import is a build error by design.
 
 Slots: `root`, `header`, `title`, `description`, `action`, `content`, `footer`.
 
@@ -84,7 +84,7 @@ Closed variants: `size: lg`, `size: md`, `size: sm`.
 
 ### field-group
 
-Call `fieldGroup()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
+Call `fieldGroup()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/runtime/primitives` import is a build error by design.
 
 Slots: `root`, `label`, `control`, `icon`, `action`, `helper`, `error`.
 
@@ -92,31 +92,31 @@ No variants.
 
 ### field
 
-Call `field()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
+Call `field()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/runtime/primitives` import is a build error by design.
 
 Closed variants: `bare: true`, `size: lg`, `size: md`, `size: sm`.
 
 ### fieldset
 
-Call `fieldset()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
+Call `fieldset()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/runtime/primitives` import is a build error by design.
 
 No variants.
 
 ### hide
 
-Call `hide()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
+Call `hide()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/runtime/primitives` import is a build error by design.
 
 No variants.
 
 ### hr
 
-Call `hr()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
+Call `hr()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/runtime/primitives` import is a build error by design.
 
 Closed variants: `style: dashed`, `style: vertical`.
 
 ### join
 
-Call `join()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
+Call `join()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/runtime/primitives` import is a build error by design.
 
 Slots: `root`, `item`.
 
@@ -124,31 +124,31 @@ Closed variants: `orientation: vertical`.
 
 ### kbd
 
-Call `kbd()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
+Call `kbd()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/runtime/primitives` import is a build error by design.
 
 No variants.
 
 ### label
 
-Call `label()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
+Call `label()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/runtime/primitives` import is a build error by design.
 
 Closed variants: `required: true`.
 
 ### loader
 
-Call `loader()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
+Call `loader()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/runtime/primitives` import is a build error by design.
 
 Closed variants: `size: lg`, `size: md`, `size: sm`.
 
 ### meter
 
-Call `meter()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
+Call `meter()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/runtime/primitives` import is a build error by design.
 
 Closed variants: `size: lg`, `size: md`, `size: sm`.
 
 ### panel
 
-Call `panel()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
+Call `panel()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/runtime/primitives` import is a build error by design.
 
 Slots: `root`, `list`.
 
@@ -156,43 +156,43 @@ No variants.
 
 ### progress
 
-Call `progress()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
+Call `progress()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/runtime/primitives` import is a build error by design.
 
 Closed variants: `indeterminate: true`, `size: lg`, `size: md`, `size: sm`, `striped: true`.
 
 ### prose
 
-Call `prose()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
+Call `prose()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/runtime/primitives` import is a build error by design.
 
 No variants.
 
 ### radio
 
-Call `radio()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
+Call `radio()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/runtime/primitives` import is a build error by design.
 
 Closed variants: `size: lg`, `size: md`, `size: sm`.
 
 ### range
 
-Call `range()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
+Call `range()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/runtime/primitives` import is a build error by design.
 
 Closed variants: `size: lg`, `size: md`, `size: sm`.
 
 ### scroll-area
 
-Call `scrollArea()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
+Call `scrollArea()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/runtime/primitives` import is a build error by design.
 
 Closed variants: `axis: horizontal`.
 
 ### skeleton
 
-Call `skeleton()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
+Call `skeleton()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/runtime/primitives` import is a build error by design.
 
 Closed variants: `shape: circle`, `shape: text`.
 
 ### stat
 
-Call `stat()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
+Call `stat()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/runtime/primitives` import is a build error by design.
 
 Slots: `root`, `row`, `title`, `value`, `delta`, `desc`.
 
@@ -200,13 +200,13 @@ Closed variants: `tone: danger`, `tone: neutral`, `tone: success`, `tone: warnin
 
 ### swatch
 
-Call `swatch()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
+Call `swatch()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/runtime/primitives` import is a build error by design.
 
 Closed variants: `size: lg`, `size: md`, `size: sm`.
 
 ### switch
 
-Call `switchInput()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
+Call `switchInput()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/runtime/primitives` import is a build error by design.
 
 Closed variants: `size: lg`, `size: md`, `size: sm`.
 
@@ -218,7 +218,7 @@ Brand tokens a brand states for this primitive:
 
 ### table
 
-Call `table()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/components/primitives` import is a build error by design.
+Call `table()` from `spin/primitives` — the project's design-system surface; a direct `@spinjs/runtime/primitives` import is a build error by design.
 
 Closed variants: `bordered: true`, `density: compact`, `density: spacious`, `striped: true`, `wrap: true`.
 

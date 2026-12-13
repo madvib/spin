@@ -213,38 +213,38 @@ const DEV_SUBPATHS: readonly PropEntry[] = [
 
 const COMPONENT_SUBPATHS: readonly PropEntry[] = [
   {
-    name: "@spinjs/components/<name>",
+    name: "@spinjs/runtime/<name>",
     badge: "machine",
     description: "Individual component definitions.",
   },
   {
-    name: "@spinjs/components/runtime",
+    name: "@spinjs/runtime/runtime",
     badge: "runtime",
     description: "Signals, elements, directives, and defineComponent.",
   },
   {
-    name: "@spinjs/components/fsm",
+    name: "@spinjs/runtime/fsm",
     badge: "statechart",
     description: "createMachine and interpret.",
   },
   {
-    name: "@spinjs/components/props",
+    name: "@spinjs/runtime/props",
     badge: "props",
     description: "Prop parsing and authored-prop helpers.",
   },
-  { name: "@spinjs/components/load", badge: "directive", description: "The load directive." },
+  { name: "@spinjs/runtime/load", badge: "directive", description: "The load directive." },
   {
-    name: "@spinjs/components/actions",
+    name: "@spinjs/runtime/actions",
     badge: "actions",
     description: "The action registry and createAction/runAction lifecycle API.",
   },
   {
-    name: "@spinjs/components/testing",
+    name: "@spinjs/runtime/testing",
     badge: "testing",
     description: "DOM and statechart test helpers.",
   },
   {
-    name: "@spinjs/components/compiler",
+    name: "@spinjs/runtime/compiler",
     badge: "compiler",
     description: "The .spin transform and tag helpers.",
   },
@@ -275,7 +275,7 @@ export default function ToolingCli(): JSX.Element {
       <Section id="subpaths" title="Published package subpaths">
         <h3 class={ui({ textStyle: "heading" })}>@spinjs/dev</h3>
         <PropList items={DEV_SUBPATHS} />
-        <h3 class={ui({ textStyle: "heading" })}>@spinjs/components</h3>
+        <h3 class={ui({ textStyle: "heading" })}>@spinjs/runtime</h3>
         <PropList items={COMPONENT_SUBPATHS} />
       </Section>
     </main>

@@ -137,7 +137,7 @@ export function spinVent(options: SpinVentOptions): SpinVentPlugin {
 
   function primitivesModule(): string {
     const names = primitiveDefinitions().map((entry) => entry.name);
-    return `export { ${names.join(", ")} } from "@spinjs/components/primitives";\n`;
+    return `export { ${names.join(", ")} } from "@spinjs/runtime/primitives";\n`;
   }
 
   return {

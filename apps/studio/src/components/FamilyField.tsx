@@ -1,5 +1,5 @@
 import { createEffect, createSignal, onCleanup } from "solid-js";
-import { combobox } from "@spinjs/components/combobox";
+import { combobox } from "@spinjs/runtime/combobox";
 import {
   fontDeclarationFor,
   injectFontFaces,

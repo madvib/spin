@@ -352,7 +352,7 @@ describe("bundler picker", () => {
       await page.goto(`${URL}/docs/getting-started/quickstart`, { waitUntil: "networkidle" });
       const frame = page.getByRole("button", { name: "Copy Install packages" }).locator("../..");
       expect(await frame.locator("pre").innerText()).toBe(
-        "npm install -D @spinjs/dev\nnpm install @spinjs/components",
+        "npm install -D @spinjs/dev\nnpm install @spinjs/runtime",
       );
     } finally {
       await page.close();

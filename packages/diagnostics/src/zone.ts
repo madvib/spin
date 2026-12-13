@@ -7,7 +7,7 @@
  */
 
 import { isAbsolute, relative, resolve } from "node:path";
-import { expandVariantGroups } from "@spinjs/components/runtime";
+import { expandVariantGroups } from "@spinjs/runtime/runtime";
 import { cachedIntegration } from "@spinjs/server/project/integration";
 import type { ClassFacts, Facts, Finding, Strictness } from "./core.ts";
 import { judgedRoot, rootOf } from "./provider.ts";

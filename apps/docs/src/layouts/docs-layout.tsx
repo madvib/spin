@@ -8,7 +8,7 @@ import { A, useLocation } from "@solidjs/router";
 import type { RouteSectionProps } from "@solidjs/router";
 import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
 import type { JSX } from "solid-js";
-import { type TocRow } from "@spinjs/components/toc";
+import { type TocRow } from "@spinjs/runtime/toc";
 import { DOCS_GROUPS, docsPageContext } from "../shell/nav.ts";
 import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";

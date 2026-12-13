@@ -1,0 +1,14 @@
+<script lang="ts">
+import { field, fieldGroup as fieldGroupPrimitive } from "@spinjs/runtime/primitives";
+import { fieldGroup } from "../field-group.presentation.ts";
+
+const ctl = fieldGroup();
+</script>
+
+<div {...ctl.Root({ base: fieldGroupPrimitive().root })}>
+  <label {...ctl.Label({ base: fieldGroupPrimitive().label })}>Email address</label>
+  <div class={fieldGroupPrimitive().control}>
+    <input {...ctl.Control({ base: field({}) })} type="email" placeholder="you@example.com" />
+  </div>
+  <p {...ctl.Helper({ base: fieldGroupPrimitive().helper })}>We never share your email.</p>
+</div>

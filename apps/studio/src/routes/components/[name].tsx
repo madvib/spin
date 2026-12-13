@@ -11,7 +11,7 @@ import {
   type JSX,
 } from "solid-js";
 import { useLocation, useParams } from "@solidjs/router";
-import "@spinjs/components/examples";
+import "@spinjs/runtime/examples";
 import {
   componentScope,
   copyComponentExample,

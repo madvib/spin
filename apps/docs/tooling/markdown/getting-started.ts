@@ -95,7 +95,7 @@ export function buildGettingStartedMarkdown(routePath: string): string | undefin
         "```",
         "",
         "- **`@spinjs/dev`** (devDependency): Bundler plugins, theme compiler, Studio, CLI, LSP, lints, MCP server, and the `.spin` component compiler.",
-        "- **`@spinjs/components`** (dependency): Portable statechart components and the runtime behind React, Solid, Vue, Svelte, and DOM adapters.",
+        "- **`@spinjs/runtime`** (dependency): Portable statechart components and the runtime behind React, Solid, Vue, Svelte, and DOM adapters.",
         "",
         "## Let init write the plugin for your bundler",
         "",

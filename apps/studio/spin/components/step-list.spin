@@ -1,7 +1,7 @@
 <script lang="ts">
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { listbox } from "@spinjs/components/listbox";
+import { listbox } from "@spinjs/runtime/listbox";
 
 const s = listbox({});
 </script>

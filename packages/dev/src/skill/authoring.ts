@@ -106,7 +106,7 @@ function renderPrimitive(primitive: RecipePrimitiveSummary): string[] {
     PRIMITIVES.find((row) => row.name === primitive.name)?.exportName ??
     primitive.name;
   lines.push(
-    `Call \`${callName}()\` from \`spin/primitives\` — the project's design-system surface; a direct \`@spinjs/components/primitives\` import is a build error by design.`,
+    `Call \`${callName}()\` from \`spin/primitives\` — the project's design-system surface; a direct \`@spinjs/runtime/primitives\` import is a build error by design.`,
     "",
   );
   if (primitive.slots !== undefined && primitive.slots.length > 0) {

@@ -11,7 +11,7 @@
 import { icon } from "spin/icons";
 import { createEffect, createMemo, createSignal, onCleanup, Show } from "solid-js";
 import { useNavigate } from "@solidjs/router";
-import { combobox } from "@spinjs/components/combobox";
+import { combobox } from "@spinjs/runtime/combobox";
 import {
   activeModes,
   activeTree,

@@ -52,9 +52,9 @@ export function shippedExportName(name: string, source: string): string {
 
 /** Shipped-barrel specifiers an adoption index may re-export from. */
 const SHIPPED_BARRELS = new Set([
-  "@spinjs/components/primitives",
+  "@spinjs/runtime/primitives",
   "@spinjs/primitives",
-  "@spinjs/components",
+  "@spinjs/runtime",
 ]);
 
 /**
@@ -330,7 +330,7 @@ export async function seedPrimitiveReexports(
   const bindings = chosen.map((name) => shippedExportName(name, PRIMITIVE_SOURCES[name]!));
   const exports = bindings.length === 0
     ? "export {};"
-    : `export { ${bindings.join(", ")} } from "@spinjs/components/primitives";`;
+    : `export { ${bindings.join(", ")} } from "@spinjs/runtime/primitives";`;
   const body = `// Spin's shipped primitives, adopted by this design system.\n// Vendor one with \`spin primitive copy <name>\` to customize it.\n${exports}\n`;
   await writeFile(join(dir, "index.ts"), body, "utf8");
   return { error: null };

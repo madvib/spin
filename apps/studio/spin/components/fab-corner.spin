@@ -1,7 +1,7 @@
 <script lang="ts">
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { toggleGroup } from "@spinjs/components/toggle-group";
+import { toggleGroup } from "@spinjs/runtime/toggle-group";
 const s = toggleGroup({
   items: [
     { value: "top-left", label: "Top left" },

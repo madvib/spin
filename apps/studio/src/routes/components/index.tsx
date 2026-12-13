@@ -2,7 +2,7 @@
 
 import { createMemo, For, Match, Switch } from "solid-js";
 import { A, useLocation } from "@solidjs/router";
-import { COMPONENT_ICONS } from "@spinjs/components";
+import { COMPONENT_ICONS } from "@spinjs/runtime";
 import { primitiveElements } from "@spinjs/primitives/catalog";
 import { componentHref, componentScope, displayComponentName, unifiedComponentGroups } from "../../lib/primitives.ts";
 import { library } from "../../lib/store.ts";

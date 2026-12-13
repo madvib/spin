@@ -695,7 +695,7 @@ export function compileProject(
           code: "unknown-helper",
           severity: "error",
           message: `${file}: ${name}(): "${hit.name}" is not imported — spinnaret matches helpers by import, not by name.`,
-          fix: `import { ${hit.name} } from "@spinjs/components/styles";`,
+          fix: `import { ${hit.name} } from "@spinjs/runtime/styles";`,
         });
       }
       const axes = new Map<string, string[]>();
@@ -770,7 +770,7 @@ export function compileProject(
           code: "unknown-helper",
           severity: "error",
           message: `${file}: ${call.fn}(): "${hit.name}" is not imported — spinnaret matches helpers by import, not by name.`,
-          fix: `import { ${hit.name} } from "@spinjs/components/styles";`,
+          fix: `import { ${hit.name} } from "@spinjs/runtime/styles";`,
         });
       }
       for (const path of dynamic) {
@@ -820,7 +820,7 @@ export function compileProject(
             code: "unknown-helper",
             severity: "error",
             message: `${file}: ${call.fn}(): "${hit.name}" is not imported — spinnaret matches helpers by import, not by name.`,
-            fix: `import { ${hit.name} } from "@spinjs/components/styles";`,
+            fix: `import { ${hit.name} } from "@spinjs/runtime/styles";`,
           });
         }
         for (const path of dynamic) {
