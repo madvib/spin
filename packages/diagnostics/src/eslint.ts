@@ -19,6 +19,7 @@
  * it.
  */
 
+import { installNativeOxcParser } from "@spinjs/spinnaret/node-parser";
 import { warmIfLinterHost } from "./generated.ts";
 import { type GateNode, type GateRule, type GateSchema, RULE_NAMES, RULES } from "./rules.ts";
 
@@ -94,6 +95,7 @@ export const ruleNames = RULE_NAMES;
 // Linter visitors are synchronous with no async hook; warming the named
 // scope at plugin load resolves the project's dynamic utilities before the
 // first visitor runs. Any other host pays nothing.
+installNativeOxcParser();
 await warmIfLinterHost();
 
 export const plugin: EslintPlugin = {
