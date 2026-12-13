@@ -18,7 +18,7 @@ import {
   stripTokenTypes,
   type ThemeDocument,
 } from "@spinjs/theme";
-import { primitiveDefinitions } from "@spinjs/primitives/definitions";
+import { PRIMITIVES } from "@spinjs/primitives/definitions";
 import { iconGlyph, installedIconSets } from "@spinjs/server/procedures";
 import { mergeBrandIconMaps, type BrandIconMap } from "@spinjs/server/project";
 import { closest } from "@spinjs/spinnaret";
@@ -154,7 +154,7 @@ export function spinVent(options: SpinVentOptions): SpinVentPlugin {
   }
 
   function primitivesModule(): string {
-    const shipped = primitiveDefinitions().map((entry) => entry.name);
+    const shipped = PRIMITIVES.map((entry) => entry.exportName);
     const extraLines: string[] = [];
     const overridden = new Set<string>();
     for (const [key, text] of Object.entries(options.files)) {
