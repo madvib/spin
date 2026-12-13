@@ -49,6 +49,27 @@ export const MINIMAL_ICONS = {
   }
 } as const;
 
+export const PH_ICONS = {
+  "$schema": "spin-icons-mapping",
+  "set": "ph",
+  "styles": [
+    "regular",
+    "bold",
+    "duotone",
+    "fill",
+    "light",
+    "thin"
+  ],
+  "suffixes": {
+    "regular": "",
+    "bold": "-bold",
+    "duotone": "-duotone",
+    "fill": "-fill",
+    "light": "-light",
+    "thin": "-thin"
+  }
+} as const;
+
 export const TABLER_ICONS = {
   "$schema": "spin-icons-mapping",
   "set": "tabler",

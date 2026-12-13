@@ -360,7 +360,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     const { generateTokens } = await import("../theme.ts");
     const { writeBrandFile } = await import("@spinjs/server/project");
     const { resolveBrandIcons, parseLibraryMapping } = await import("./brand-icons.ts");
-    const { MINIMAL_ICONS: starterDoc, TABLER_ICONS: tablerDoc } = await import("./icon-maps.ts");
+    const { MINIMAL_ICONS: starterDoc, PH_ICONS: phDoc, TABLER_ICONS: tablerDoc } = await import("./icon-maps.ts");
     const { themes } = await loadThemes();
     const tree = await mergedProjectTree();
     if (tree === undefined) {
@@ -382,6 +382,8 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     const mappings: Record<string, LibraryMapping> = {};
     const tabler = parseLibraryMapping(tablerDoc);
     mappings[tabler.set] = tabler;
+    const ph = parseLibraryMapping(phDoc);
+    mappings[ph.set] = ph;
     const sizes = iconSizesOf(tree);
     const icons = await resolveBrandIcons({
       root,
