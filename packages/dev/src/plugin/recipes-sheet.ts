@@ -1,10 +1,9 @@
-// Recipes sheet: typed calls to CSS for the two-track stages. Both the node
-// stage and the vent read through here, so the recipes half behaves
-// identically with or without a filesystem.
+// Recipes sheet: typed calls to CSS, shared by the node stage and the vent.
 import {
   KEYFRAMES_CSS,
   KEYFRAME_NAMES,
   compileProject,
+  createProjectCache,
   type ProjectCache,
   type ProjectOut,
 } from "@spinjs/spinnaret";
@@ -32,10 +31,7 @@ export interface RecipesSheetOut {
   readonly diagnostics: ProjectOut["diagnostics"];
 }
 
-/**
- * Test fixtures intentionally spell invalid calls, so tests never compile:
- * a typo a test asserts on must not fail the app's build.
- */
+/** Test/spec/`.d.ts` files never compile: fixtures spell invalid calls on purpose. */
 function compilable(path: string): boolean {
   if (path.endsWith(".d.ts")) return false;
   if (/(^|\.)(test|spec)\./.test(path)) return false;
@@ -70,23 +66,24 @@ function scriptUnit(source: string): SpinUnit | null {
 /** Every template expression whose value reaches the DOM: attrs, spreads, text. */
 function markupUnits(markup: string): SpinUnit[] {
   const out: SpinUnit[] = [];
-  const walk = (nodes: readonly Node[]): void => {
-    for (const node of nodes) {
+  const push = (start: unknown, js: unknown): void => {
+    if (typeof js === "string" && typeof start === "number" && Number.isFinite(start)) {
+      out.push({ start, js, script: false });
+    }
+  };
+  const walk = (nodes: readonly Node[] | undefined): void => {
+    for (const node of nodes ?? []) {
       if (node.kind === "element") {
-        for (const attr of node.attrs) {
-          if (attr.value.kind === "expr") {
-            out.push({ start: attr.value.span.start, js: attr.value.expr, script: false });
-          }
+        for (const attr of node.attrs ?? []) {
+          if (attr.value?.kind === "expr") push(attr.value.span?.start, attr.value.expr);
         }
-        for (const spread of node.spreads) {
-          out.push({ start: spread.span.start, js: spread.expr, script: false });
-        }
+        for (const spread of node.spreads ?? []) push(spread.span?.start, spread.expr);
         walk(node.children);
       } else if (node.kind === "for") {
         walk(node.body);
       } else {
-        for (const part of node.parts) {
-          if (part.kind === "expr") out.push({ start: part.span.start, js: part.expr, script: false });
+        for (const part of node.parts ?? []) {
+          if (part.kind === "expr") push(part.span?.start, part.expr);
         }
       }
     }
@@ -102,6 +99,7 @@ function markupUnits(markup: string): SpinUnit[] {
  * transform reports the breakage itself.
  */
 export function spinToJs(source: string): string {
+  if (typeof source !== "string") return "";
   const units: SpinUnit[] = [];
   const script = scriptUnit(source);
   if (script !== null) units.push(script);
@@ -156,44 +154,58 @@ function keyframesBlock(name: string): string {
 }
 
 export function compileRecipesSheet(input: RecipesSheetInput): RecipesSheetOut {
+  const inputFiles: Readonly<Record<string, string>> =
+    input?.files !== null && typeof input?.files === "object" && !Array.isArray(input.files)
+      ? input.files
+      : {};
+  const cache: ProjectCache =
+    input?.cache?.spun instanceof Map && input?.cache?.scans instanceof Map
+      ? input.cache
+      : createProjectCache();
   const files: Record<string, string> = {};
-  for (const key of input.cache.spun.keys()) {
-    if (!(key in input.files)) input.cache.spun.delete(key);
+  for (const key of cache.spun.keys()) {
+    if (!(key in inputFiles)) cache.spun.delete(key);
   }
-  for (const [path, text] of Object.entries(input.files)) {
-    if (!compilable(path)) continue;
+  for (const [path, text] of Object.entries(inputFiles)) {
+    if (typeof text !== "string" || !compilable(path)) continue;
     if (!path.endsWith(".spin")) {
       files[path] = text;
       continue;
     }
     const source = text.includes("<include")
-      ? resolveIncludesSync(text, path, (target) => input.files[target])
+      ? resolveIncludesSync(text, path, (target) => inputFiles[target])
       : text;
-    const hit = input.cache.spun.get(path);
-    if (hit !== undefined && hit.source === source) {
+    const hit = cache.spun.get(path);
+    if (hit !== undefined && hit.source === source && typeof hit.js === "string") {
       files[path] = hit.js;
       continue;
     }
     const js = spinToJs(source);
-    input.cache.spun.set(path, { source, js });
+    cache.spun.set(path, { source, js });
     files[path] = js;
   }
-  // Project documents arrive layered: $extends names the parent the values
-  // inherit. The engine reads resolved documents, so the sheet expands each
-  // theme first — the same merge the preset performs for its own track.
   const themes = Object.fromEntries(
-    Object.entries(input.themes).map(([name, doc]) => [name, expandExtends(doc)]),
+    Object.entries(
+      input?.themes !== null && typeof input?.themes === "object" && !Array.isArray(input?.themes)
+        ? input.themes
+        : {},
+    )
+      .filter(([, doc]) => doc !== null && typeof doc === "object" && !Array.isArray(doc))
+      .map(([name, doc]) => [name, expandExtends(doc)]),
   );
   const out = compileProject(files, themes, "migration", {
-    ...(input.icons === undefined ? {} : { icons: input.icons }),
-    ...(input.specifierPrefix === undefined ? {} : { specifierPrefix: input.specifierPrefix }),
+    ...(input?.icons === undefined ? {} : { icons: input.icons }),
+    ...(input?.specifierPrefix === undefined ? {} : { specifierPrefix: input.specifierPrefix }),
     emitTheme: true,
-    emitReset: input.emitReset,
+    emitReset: input?.emitReset ?? false,
     animationExists: (name) => KEYFRAME_NAMES.has(name),
-  }, input.cache);
+  }, cache);
   let keyframes = "";
-  for (const name of out.keyframes) keyframes += keyframesBlock(name);
-  return { css: out.css + keyframes, diagnostics: out.diagnostics };
+  for (const name of new Set(out.keyframes ?? [])) {
+    if (KEYFRAME_NAMES.has(name)) keyframes += keyframesBlock(name);
+  }
+  const css = typeof out.css === "string" ? out.css : "";
+  return { css: css + keyframes, diagnostics: out.diagnostics ?? [] };
 }
 
 export interface RecipesReportInput {
@@ -207,9 +219,13 @@ export function throwOrReportRecipes(
   diagnostics: ProjectOut["diagnostics"],
   input: RecipesReportInput,
 ): void {
-  if (input.strict === false || diagnostics.length === 0) return;
-  const lines = diagnostics.flatMap((d) => [`  ${d.message}`, `    fix: ${d.fix}`]);
-  const message = `recipes: ${diagnostics.length} problem(s):\n${lines.join("\n")}`;
-  if (input.strict === true || input.envMode === "build") throw new Error(message);
-  input.report(message);
+  const problems = Array.isArray(diagnostics) ? diagnostics.filter(Boolean) : [];
+  if (input?.strict === false || problems.length === 0) return;
+  const lines = problems.flatMap((d) => [
+    `  ${typeof d?.message === "string" ? d.message : String(d?.message ?? "")}`,
+    `    fix: ${typeof d?.fix === "string" ? d.fix : String(d?.fix ?? "")}`,
+  ]);
+  const message = `recipes: ${problems.length} problem(s):\n${lines.join("\n")}`;
+  if (input?.strict === true || input?.envMode === "build") throw new Error(message);
+  input?.report?.(message);
 }
