@@ -41,11 +41,19 @@ to build from, and oracles that mechanically verify the result.
   the language it describes) and `apps/docs/src/content/` (the public
   documentation site's markdown copy modules).
 
-### Comment etiquette
+### Comments: minimal by default
 
-Comments carry **invariants the code cannot state**: why an ordering matters,
-what a workaround compensates for, the contract a caller must hold. Nothing
-else. Specifically **not in the repo**:
+Do not add explanatory comments. Aim for effectively none. Only keep a comment
+that is load-bearing: a non-obvious invariant, a subtle correctness reason, or
+a "why it must be this way" the code cannot express on its own (an ordering
+constraint, a workaround's reason, a contract a caller must hold). Everything
+else — restating what the code does, section banners, narration of obvious
+steps, tutorial asides, TODO chatter — makes the code worse and must be stripped.
+
+Agents over-comment by default; consciously resist it. When in doubt, leave the
+comment out. If deleting a comment would not mislead a reader, delete it.
+
+Never in the repo:
 
 - **Strategy and rationale** — why the architecture is shaped this way, what was
   considered and rejected, how the pieces relate as a system. That lives in the
@@ -54,28 +62,11 @@ else. Specifically **not in the repo**:
 - **Changelogs and history** — "fixed the X bug", "previously this did Y", issue
   numbers, dates. Git records what changed; a comment explaining that a line
   used to be different is stale the moment it is written.
-- **Narration of the obvious** — restating what the next line does, section
-  banners over three lines of code, tutorial asides.
 - **Cross-file signposting** — "see other-file.ts for how this is used". Links
   rot; the type system and tests carry the contract.
-
-Terse, attached to the code it constrains, and load-bearing. If deleting a
-comment would not mislead a reader, delete it.
-
-## Comments
-
-Terse and professional. A comment describes the thing it annotates: a
-precondition, a consequence, a reason the code cannot state itself.
-
-It does not narrate a decision, ask a question, record a change, or refer to
-another module, a file, an application, or a conversation. It does not restate
-the path of the file it sits in.
-
-A file header says what the file is, in one line, and stops.
-
-Reasoning that does not become a rule does not get written down. If a decision
-needs a paragraph of justification it belongs in a commit message, which is
-where history lives.
+- **Conversation references** — another module, application, or conversation;
+  questions; narrated decisions. If a decision needs a paragraph of
+  justification it belongs in a commit message, where history lives.
 
 ## Packages
 
