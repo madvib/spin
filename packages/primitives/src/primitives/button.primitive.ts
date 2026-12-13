@@ -36,8 +36,8 @@ export const button = definePrimitive("button", {
     WebkitTapHighlightColor: "transparent",
     touchAction: "manipulation",
     nest: {
-      "& svg": { width: tokens.spacing[4], height: tokens.spacing[4], flexShrink: 0 },
-      "& [data-icon]": { width: tokens.spacing[4], height: tokens.spacing[4], flexShrink: 0 },
+      "& svg": { width: tokens.icon.md, height: tokens.icon.md, flexShrink: 0 },
+      "& [data-icon]": { width: tokens.icon.md, height: tokens.icon.md, flexShrink: 0 },
     },
   },
   variants: {
@@ -103,8 +103,8 @@ export const button = definePrimitive("button", {
         boxShadow: "none",
         backdropFilter: "none",
         WebkitBackdropFilter: "none",
-        paddingInline: 0,
-        paddingBlock: 0,
+        paddingInline: tokens.spacing[0],
+        paddingBlock: tokens.spacing[0],
         borderWidth: 0,
         color: "inherit",
         fontWeight: "normal",
@@ -119,17 +119,17 @@ export const button = definePrimitive("button", {
         paddingBlock: tokens.spacing[1],
         minHeight: tokens.height.control_xs,
       },
-      md: {
-        textStyle: "label",
-        paddingInline: tokens.spacing[4],
-        paddingBlock: tokens.spacing[2],
-        minHeight: tokens.height.control,
-      },
       sm: {
         textStyle: "label",
         paddingInline: tokens.spacing[2],
         paddingBlock: tokens.spacing[1],
         minHeight: tokens.height.control_sm,
+      },
+      md: {
+        textStyle: "label",
+        paddingInline: tokens.spacing[4],
+        paddingBlock: tokens.spacing[2],
+        minHeight: tokens.height.control,
       },
       lg: {
         textStyle: "subtitle",
@@ -141,7 +141,7 @@ export const button = definePrimitive("button", {
         width: tokens.height.control,
         height: tokens.height.control,
         minWidth: tokens.height.control,
-        padding: 0,
+        padding: tokens.spacing[0],
       },
     },
     width: {
@@ -306,19 +306,73 @@ export const button = definePrimitive("button", {
         },
       },
     },
-    { when: { tone: "ghost" }, state: "hover", apply: { boxShadow: "none", transform: "none" } },
-    { when: { tone: "ghost" }, state: "active", apply: { boxShadow: "none" } },
-    { when: { tone: "subtle" }, state: "hover", apply: { boxShadow: "none", transform: "none" } },
-    { when: { tone: "subtle" }, state: "active", apply: { boxShadow: "none" } },
+    {
+      when: { tone: "ghost" },
+      state: "hover",
+      apply: {
+        nest: {
+          "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
+            boxShadow: "none",
+            transform: "none",
+          },
+        },
+      },
+    },
+    {
+      when: { tone: "ghost" },
+      state: "active",
+      apply: {
+        nest: {
+          "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": { boxShadow: "none" },
+        },
+      },
+    },
+    {
+      when: { tone: "subtle" },
+      state: "hover",
+      apply: {
+        nest: {
+          "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
+            boxShadow: "none",
+            transform: "none",
+          },
+        },
+      },
+    },
+    {
+      when: { tone: "subtle" },
+      state: "active",
+      apply: {
+        nest: {
+          "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": { boxShadow: "none" },
+        },
+      },
+    },
     {
       when: { tone: "bare" },
       state: "hover",
-      apply: { backgroundColor: "transparent", boxShadow: "none", transform: "none" },
+      apply: {
+        nest: {
+          "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
+            backgroundColor: "transparent",
+            boxShadow: "none",
+            transform: "none",
+          },
+        },
+      },
     },
     {
       when: { tone: "bare" },
       state: "active",
-      apply: { backgroundColor: "transparent", boxShadow: "none", transform: "none" },
+      apply: {
+        nest: {
+          "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
+            backgroundColor: "transparent",
+            boxShadow: "none",
+            transform: "none",
+          },
+        },
+      },
     },
     {
       when: { tone: "bare" },
