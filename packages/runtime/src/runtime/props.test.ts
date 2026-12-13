@@ -27,6 +27,27 @@ test("resolveSfcProps merges defaults under live host props with coercion", () =
   deepStrictEqual(props["count"], 9);
 });
 
+test("string[] and object[] props follow the JSON attribute grammar", () => {
+  const bag: Record<string, unknown> = {
+    tags: '["apple", "pear"]',
+    items: '[{"value": "a"}, null, "junk"]',
+  };
+  const props = resolveSfcProps(
+    [
+      { name: "tags", type: "string[]" },
+      { name: "items", type: "object[]" },
+    ],
+    { tags: [], items: [] },
+    () => bag,
+  );
+  deepStrictEqual(props["tags"], ["apple", "pear"]);
+  deepStrictEqual(props["items"], [{ value: "a" }]);
+  bag["tags"] = "apple,pear";
+  bag["items"] = "not-json";
+  deepStrictEqual(props["tags"], []);
+  deepStrictEqual(props["items"], []);
+});
+
 test("a host that wrote the live prop keeps it", () => {
   const resolved = resolveTwins(
     { value: "3", defaultValue: "5" },

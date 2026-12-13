@@ -12,7 +12,7 @@ import {
 import { matchBrace } from "./braces.ts";
 
 // HTML void elements: no closing tag, no children.
-const VOID = new Set([
+export const VOID_TAGS = new Set([
   "area",
   "base",
   "br",
@@ -262,7 +262,7 @@ function parseElement(p: Parser): Node {
       attrs.push({ name, value: attrValue(raw, vStart, vEnd), span: aSpan });
     }
   }
-  if (VOID.has(tag.toLowerCase())) {
+  if (VOID_TAGS.has(tag.toLowerCase())) {
     return finishElement(p, tag, attrs, events, actions, spreads, [], start, p.pos);
   }
   if (tag === "template") {

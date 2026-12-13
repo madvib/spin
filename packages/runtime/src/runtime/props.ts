@@ -1,31 +1,11 @@
 /** Prop-text coercion: the one implementation every boundary calls. Pure — no signals, no DOM. */
 
-
-/**
- * bool: presence (`""`, `"true"`) is true, `"false"` is false, absence
- * (attribute removed) is the fallback, anything else is the fallback.
- */
-/**
- * The initial-value twin of a prop: `value` -> `defaultValue`.
- *
- * The convention is the framework's: a host that writes `value` owns the
- * value, and a host that writes only `defaultValue` seeds it. Resolving
- * the twin before the machine's factory is called means the machine's
- * arguments are the live values, and the machine never sees the twin.
- */
+/** The initial-value twin of a prop: `value` -> `defaultValue`. Host writing `value` owns it; writing only `defaultValue` seeds it. */
 export function defaultTwin(prop: string): string {
   return `default${prop.charAt(0).toUpperCase()}${prop.slice(1)}`;
 }
 
-/**
- * Resolve the twins in a prop bag: for each `defaultX`, the prop `X`
- * falls back to it.
- *
- * The fallback applies only when the host did not write `X`: a host
- * that writes the live prop owns the value, and a host that writes only
- * the twin seeds it. The bag is read live, so the resolution is a copy
- * — the host's own bag is never mutated.
- */
+/** Resolve twins in a prop bag: each `defaultX` seeds `X` unless the host wrote `X`. Returns a copy. */
 export function resolveTwins(
   props: Record<string, unknown>,
   authored?: (name: string) => boolean,
@@ -34,28 +14,18 @@ export function resolveTwins(
   for (const key of Object.keys(props)) {
     if (!key.startsWith("default")) continue;
     const twin = key.charAt(7).toLowerCase() + key.slice(8);
-    // The live prop wins when the HOST wrote it: a host that writes
-    // `value` owns the value. Otherwise the twin seeds it — whether the
-    // host wrote the twin or the element merely DECLARED it as the
-    // channel's default. A scope decl that says
-    // `defaultValue: string = "[50]"` IS the channel's default; the
-    // machine's own default stands only when the element declares no
-    // twin at all.
     if (authored !== undefined && authored(twin)) continue;
     out[twin] = props[key];
   }
   return out;
 }
 
-/**
- * Whether a value is a plain record: an object, not null, not an array.
- * The components' props arrive as records; the framework's grammar
- * speaks in records, so the test belongs here.
- */
+/** A plain record: an object, not null, not an array. */
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** bool: `""`/`"true"` is true, `"false"` is false, anything else (incl. absence) is the fallback. */
 export function coerceBool(
   raw: string | null | undefined,
   fallback: boolean | undefined,
@@ -83,8 +53,7 @@ export function coerceInt(
 
 /**
  * string[] from scope text: a bare comma list, or a bracketed one (`[a, b]`).
- * The grammar reserves top-level commas for prop separation, so the brackets
- * are optional.
+ * Not the attribute grammar — attributes are JSON (`attrParsers["string[]"]`).
  */
 export function coerceList(raw: string | null | undefined): string[] {
   if (raw === null || raw === undefined || raw === "") return [];
@@ -193,9 +162,10 @@ export function resolveSfcProps(
         if (type === "boolean") return coerceBool(raw, fallback === true);
         if (type === "number") return coerceInt(raw, fallback as number | undefined);
         if (type === "string") return raw;
+        // Same JSON grammar as `attrParsers`: malformed is `[]`, never a comma split.
+        if (type === "string[]") return coerceJsonArray(raw, []);
         if (type.endsWith("[]")) {
-          const arr = coerceJsonArray(raw, []);
-          return arr.length > 0 || raw.trim().startsWith("[") ? arr : coerceList(raw);
+          return coerceObjectArrayItems(coerceJsonArray(raw, []), []);
         }
         return raw;
       },

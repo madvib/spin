@@ -1,13 +1,7 @@
 import { matchBrace, skipQuoted } from "./braces.ts";
+import { VOID_TAGS } from "./parse.ts";
 
-/**
- * One token of example markup, as the code viewer reads it.
- *
- * Self-contained on purpose: the reference demonstrates the styling surface,
- * so a syntax highlighter from a dependency would be a second stylesheet the
- * theme cannot reach. The tokenizer is a single pass over the string and
- * nothing else — no grammar, no recovery, no recursion.
- */
+/** One token of example markup, as the code viewer reads it. Single pass, no grammar or recovery. */
 export type CodeTokenType =
   | "tag"
   | "attr"
@@ -25,12 +19,7 @@ export interface CodeToken {
 const WHITESPACE = /\s/;
 const NAME_STOP = /[\s=/>]/;
 
-/**
- * One balanced run from `i`: a quoted string or a brace block. Braces
- * match through the syntax owner's reader, so the viewer and the
- * compiler agree on where `{...}` ends; quotes are terminals the
- * compiler never nests.
- */
+/** One balanced run from `i`: a quoted string or a brace block (matched via the syntax owner's reader). */
 function scanRun(html: string, i: number): number {
   const open = html[i];
   if (open === '"' || open === "'" || open === "`") {
@@ -43,20 +32,14 @@ function scanRun(html: string, i: number): number {
   return i;
 }
 
-/**
- * Example HTML, tokenized: tags, attribute names, string values, comments and
- * the text between them. Everything the markup spells is preserved exactly,
- * whitespace included, because the code view is the markup a consumer copies.
- */
+/** Example HTML tokenized, preserving every spelled character exactly, whitespace included. */
 export function tokenizeHtml(html: string): CodeToken[] {
   const out: CodeToken[] = [];
   const push = (type: CodeTokenType, value: string) => {
     if (value !== "") out.push({ type, value });
   };
   let i = 0;
-  // Inline expressions read as code wherever they sit: `{row.label}`
-  // between tags is not prose. Runs first so the tag scan below only
-  // ever sees markup.
+  // Inline `{...}` expressions are code wherever they sit, not prose.
   const pushTextRuns = (from: number, to: number): void => {
     let j = from;
     while (j < to) {
@@ -95,9 +78,7 @@ export function tokenizeHtml(html: string): CodeToken[] {
       i = stop;
       continue;
     }
-    // The opening bracket is a token of its own. Without it the view read
-    // `div class=…>` — a tag with no bracket, and a closer with no bracket at
-    // all — so every `<`, `/` and `>` the markup spells is spent as punct.
+    // `<`, `/` and `>` are punct tokens of their own.
     push("punct", "<");
     i = lt + 1;
     if (html[i] === "/") {
@@ -137,8 +118,7 @@ export function tokenizeHtml(html: string): CodeToken[] {
         i += 1;
         continue;
       }
-      // A spread or expression is code, not an attribute name: without
-      // this `{...slider.Root()}` reads as one long attr.
+      // A spread/expression is code, not an attribute name.
       if (ch === "{") {
         const stop = scanRun(html, i);
         push("expr", html.slice(i, stop));
@@ -176,24 +156,7 @@ export function tokenizeHtml(html: string): CodeToken[] {
   return out;
 }
 
-/**
- * Example markup, formatted for the code view.
- *
- * The examples are data — written to be read beside a rule, not by a
- * formatter — so they arrive with the indentation of the template literals
- * they were pieced together in: ten spaces of air before every variant, a
- * closing tag at column eight. The code view is the markup a consumer copies,
- * so it shows that markup as a consumer would write it: nested tags indented
- * one step per depth, runs of blank lines collapsed to a single break, and a
- * tag with more than two attributes spelled one attribute per line, so the
- * parts are visible instead of a wall.
- *
- * It is FORMATTING, not rewriting. The only text replaced is whitespace the
- * markup does not need; every tag, attribute name, attribute value and word
- * of content survives exactly as authored. Content whose whitespace IS its
- * meaning — a `<pre>`, a `<textarea>` — is copied through untouched, and text
- * that spells anything never moves onto a line of its own.
- */
+/** Formatting only: replaces whitespace, never spelled content. Verbatim elements' whitespace is content and is copied through. */
 const FORMAT_INDENT = "  ";
 
 /** Tags whose content is whitespace: never re-indented, never re-flowed. */
@@ -205,22 +168,11 @@ const VERBATIM_TAGS: Record<string, true> = {
   style: true,
 };
 
-/** Tags that never take a close. */
-const VOID_TAGS: Record<string, true> = {
-  area: true,
-  base: true,
-  br: true,
-  col: true,
-  embed: true,
-  hr: true,
-  img: true,
-  input: true,
-  link: true,
-  meta: true,
-  param: true,
-  source: true,
-  track: true,
-  wbr: true,
+/** Tags whose text keeps its element on one line when formatted. */
+const PROSE_INLINE: Record<string, true> = {
+  p: true, h1: true, h2: true, h3: true, h4: true, h5: true, h6: true,
+  span: true, a: true, em: true, strong: true, code: true,
+  figcaption: true, blockquote: true, dt: true, dd: true,
 };
 
 interface FormatElement {
@@ -245,12 +197,7 @@ interface FormatRaw {
 
 type FormatNode = FormatElement | FormatText | FormatRaw;
 
-/**
- * Example HTML, parsed into a tree shallow enough to re-indent and no
- * deeper: an element, the text, and the two kinds of run that are copied
- * whole (comments and declarations). A close that matches nothing on the
- * stack is kept as raw text rather than guessed at.
- */
+/** Example HTML as a shallow tree for re-indenting. Unmatched closes stay raw. */
 function parseForFormat(html: string): FormatNode[] {
   const roots: FormatNode[] = [];
   const stack: FormatElement[] = [];
@@ -284,8 +231,7 @@ function parseForFormat(html: string): FormatNode[] {
       const end = html.indexOf(">", lt);
       const stop = end === -1 ? html.length : end + 1;
       const name = html.slice(lt + 2, stop - 1).trim().toLowerCase();
-      // The close matches the OPENEST copy on the stack from the top down:
-      // a nested `<div>` closes itself, not its ancestor of the same name.
+      // Nearest matching open on the stack wins.
       let match = -1;
       for (let s = stack.length - 1; s >= 0; s--) {
         if (stack[s]!.tag.toLowerCase() === name) {
@@ -376,7 +322,7 @@ function parseForFormat(html: string): FormatNode[] {
     };
     parentChildren().push(element);
     const lower = tag.toLowerCase();
-    if (!selfClose && VOID_TAGS[lower] !== true) {
+    if (!selfClose && !VOID_TAGS.has(lower)) {
       if (VERBATIM_TAGS[lower] === true) {
         const close = html.toLowerCase().indexOf(`</${lower}`, i);
         const stop = close === -1 ? html.length : close;
@@ -393,12 +339,7 @@ function parseForFormat(html: string): FormatNode[] {
   return roots;
 }
 
-/**
- * One open tag: attributes on one line unless two or more of them run past
- * a screenful together, then one per line indented a step past the tag.
- * Expressions (`{...}`) stay whole; only `data:` URIs are elided because
- * they are payload, not reading. Copy writes the exact source.
- */
+/** One open tag: attrs one per line past 80 chars (≥2 attrs); `data:` URIs elided. */
 function formatOpenTag(
   tag: string,
   attrs: readonly (readonly [string, string | undefined])[],
@@ -419,11 +360,7 @@ function formatOpenTag(
   return `<${tag}${spelled.length === 0 ? "" : ` ${spelled.join(" ")}`}`;
 }
 
-/**
- * Script/style bodies are copied as authored but re-indented to column zero:
- * tabs become two spaces, wholly blank edge lines drop, and the common
- * indent of the remaining lines is removed so nested markup lines up.
- */
+/** Script/style body re-indented to column zero: tabs→2 spaces, blank edges dropped, common indent removed. */
 function dedentBlock(raw: string): string {
   const lines = raw.replace(/\t/g, "  ").split("\n");
   while (lines.length > 0 && /^\s*$/.test(lines[0]!)) lines.shift();
@@ -439,8 +376,7 @@ function dedentBlock(raw: string): string {
 }
 
 function formatNode(node: FormatNode, depth: number): string {
-  // Text carries data blobs too (a scope line is one text node): elide
-  // the same way attributes do. Copy stays exact.
+  // Text/raw nodes are copied exactly.
   if (node.kind === "text" || node.kind === "raw") return node.text;
   const pad = FORMAT_INDENT.repeat(depth);
   const open = formatOpenTag(node.tag, node.attrs, depth);
@@ -457,18 +393,10 @@ function formatNode(node: FormatNode, depth: number): string {
   const close = node.selfClose ? "/>" : `</${node.tag}>`;
   if (node.children.length === 0) {
     if (node.selfClose) return `${pad}${open} />`;
-    return VOID_TAGS[node.tag.toLowerCase()] === true
+    return VOID_TAGS.has(node.tag.toLowerCase())
       ? `${pad}${open}>`
       : `${pad}${open}></${node.tag}>`;
   }
-  // Text that spells anything keeps its element on one line: breaking
-  // `Press <kbd>Enter</kbd> to submit.` across four lines would put the
-  // formatter's indentation INSIDE the sentence.
-  const PROSE_INLINE: Record<string, true> = {
-    p: true, h1: true, h2: true, h3: true, h4: true, h5: true, h6: true,
-    span: true, a: true, em: true, strong: true, code: true,
-    figcaption: true, blockquote: true, dt: true, dd: true,
-  };
   const inline = node.children.some(
     (c) => c.kind === "text" && !/^\s*$/.test(c.text),
   );
@@ -501,16 +429,9 @@ function formatNode(node: FormatNode, depth: number): string {
   return `${pad}${open}>\n${body}\n${pad}${close}`;
 }
 
-/**
- * Example HTML (or a `.spin` SFC), formatted. Idempotent: formatting what
- * was formatted changes nothing, because it replaces whitespace-only runs
- * and nothing else. Top-level `<script>`/`<style>` sections get a blank line
- * of air around them so the three parts of an SFC read apart.
- */
+/** Formatted example HTML/SFC. Idempotent. Top-level `<script>`/`<style>` get a blank line around them. */
 export function formatExampleHtml(html: string): string {
-  // Roots that are only elements break between siblings; a root that spells
-  // text keeps its neighbours on the same line, because a newline a
-  // formatter adds beside text is text the markup did not have.
+  // A root spelling text keeps neighbours on the same line.
   const roots = parseForFormat(html).filter(
     (n) => n.kind !== "text" || !/^\s*$/.test(n.text),
   );
