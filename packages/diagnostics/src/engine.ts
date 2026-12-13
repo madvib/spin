@@ -18,7 +18,12 @@ import type {
   ComponentIr,
   Node as SyntaxNode,
 } from "@spinjs/runtime/runtime";
-import { classSitesOf, type ClassSite, type ClassSiteToken } from "./class-sites.ts";
+import {
+  classSiteRemovalOf,
+  classSitesOf,
+  type ClassSite,
+  type ClassSiteToken,
+} from "./class-sites.ts";
 import { checkClosedVocabulary } from "./closed-vocabulary.ts";
 import type {
   AncestorFacts,
@@ -385,14 +390,6 @@ function pushFindings(
       ...(finding.fix === undefined ? {} : { fix: finding.fix }),
     });
   }
-}
-
-/** The edit that drops one authored class token, with the touching space. */
-function classSiteRemovalOf(token: ClassSiteToken): TextEdit {
-  const [start, end] = token.range;
-  if (token.spaceAfter) return { range: [start, end + 1], text: "" };
-  if (token.spaceBefore) return { range: [start - 1, end], text: "" };
-  return { range: [start, end], text: "" };
 }
 
 /** The token naming a class, preferring a site inside the current element. */

@@ -13,6 +13,7 @@
  */
 
 import { checkClosedVocabulary } from "./closed-vocabulary.ts";
+import { classSiteRemovalOf, classSitesOf } from "./class-sites.ts";
 import { THEME_STYLE_PROPERTIES } from "./vocabulary.ts";
 import {
   type Facts,
@@ -1143,11 +1144,26 @@ const closedVocabulary: GateRule = {
     },
   },
   create(context) {
+    let sitesCache: ReturnType<typeof classSitesOf> | undefined;
+    const removalFixFor = (cls: string) => {
+      const text = context.sourceCode?.text;
+      if (text === undefined) return undefined;
+      sitesCache ??= classSitesOf(context.filename ?? "", text);
+      for (const site of sitesCache) {
+        const token = site.tokens.find((candidate) => candidate.value === cls);
+        if (token !== undefined) return classSiteRemovalOf(token);
+      }
+      return undefined;
+    };
     const visit = (node: GateNode) => {
       if (!carriesClasses(node)) return;
       const facts = factsForFile(context.filename ?? "", context.answers);
       const base = classFacts(node, facts, context.sourceCode?.text);
-      const findings = checkClosedVocabulary(facts, base);
+      const findings = checkClosedVocabulary(facts, base).map((finding) => {
+        if (finding.fix !== undefined || finding.data["cls"] === undefined) return finding;
+        const fix = removalFixFor(finding.data["cls"]);
+        return fix === undefined ? finding : { ...finding, fix };
+      });
       for (const interpolated of dynamicPrefixInterpolations(node)) {
         findings.push({
           messageId: "unknown",

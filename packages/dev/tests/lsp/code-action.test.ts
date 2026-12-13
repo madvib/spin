@@ -50,7 +50,7 @@ test("initialize advertises the code action provider", async () => {
   deepStrictEqual(capabilities["codeActionProvider"], true);
 });
 
-test("a removed type utility offers its style as the quick fix", async () => {
+test("a removed type utility offers a quick fix that drops it", async () => {
   const root = await mkdtemp(join(tmpdir(), "spin-lsp-"));
   try {
     await mkdir(`${root}/spin/spin`, { recursive: true });
@@ -84,6 +84,7 @@ test("a removed type utility offers its style as the quick fix", async () => {
     deepStrictEqual(actions.length, 1);
     const action = actions[0] as {
       kind: string;
+      title: string;
       edit: { changes: Record<string, readonly { range: unknown; newText: string }[]> };
     };
     deepStrictEqual(action.kind, "quickfix");
@@ -96,14 +97,15 @@ test("a removed type utility offers its style as the quick fix", async () => {
       };
       newText: string;
     };
-    // The edit replaces the removed utility in place: the range covers
-    // exactly the class, and the text names the style to wear instead.
+    // The edit drops the removed utility in place: the range covers
+    // exactly the class, and the remedy names the style to wear instead.
     const line = text.split("\n")[edit.range.start.line] as string;
     deepStrictEqual(
       line.slice(edit.range.start.character, edit.range.end.character),
       "text-sm",
     );
-    assert(edit.newText.startsWith("type-"));
+    deepStrictEqual(edit.newText, "");
+    assert(action.title.includes('textStyle: "body"'), `the action names the style: ${action.title}`);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

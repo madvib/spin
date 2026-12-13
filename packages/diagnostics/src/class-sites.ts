@@ -44,6 +44,14 @@ export function classSiteTokens(value: string, start: number): ClassSiteToken[] 
   return out;
 }
 
+/** The edit that drops one authored class token, with the touching space. */
+export function classSiteRemovalOf(token: ClassSiteToken): { readonly range: readonly [number, number]; readonly text: string } {
+  const [start, end] = token.range;
+  if (token.spaceAfter) return { range: [start, end + 1], text: "" };
+  if (token.spaceBefore) return { range: [start - 1, end], text: "" };
+  return { range: [start, end], text: "" };
+}
+
 /** One authored class list and the text it occupies. */
 export interface ClassSite {
   readonly file: string;
