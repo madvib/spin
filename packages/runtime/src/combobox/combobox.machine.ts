@@ -28,9 +28,9 @@ import {
   type ComboboxRow,
   type ComboboxState,
   pickOutcome,
+  stringifyValues,
 } from "./combobox.state.ts";
 import type { ComboboxEvents } from "./combobox.events.ts";
-/** The collection parses once per prop identity, so row objects stay stable. */
 
 export interface ComboboxItem {
   readonly [key: string]: unknown;
@@ -119,20 +119,10 @@ const toRows = (items: readonly ComboboxItem[]): readonly ComboboxRow[] => {
   return rows;
 };
 
-const parseItems = (raw: unknown): readonly ComboboxRow[] => {
-  if (!Array.isArray(raw)) return [];
-  return toRows(
-    raw.filter((item): item is ComboboxItem =>
-      typeof item === "object" && item !== null
-    ),
-  );
-};
-
 const sameKeys = (a: readonly string[], b: readonly string[]): boolean =>
   a.length === b.length && a.every((value, index) => value === b[index]);
 
-/** Why the input's text moved: the prop channel carries no `src`, so ours
- * names the event that produced the move. */
+/** Input-text reasons: the event type names the move the prop channel cannot. */
 const INPUT_REASON: Record<string, string> = {
   "INPUT.CHANGE": "input-change",
   "INPUT_VALUE.SET": "script",
@@ -147,8 +137,7 @@ const INPUT_REASON: Record<string, string> = {
   "LAYER.INTERACT_OUTSIDE": "interact-outside",
 };
 
-/** Why the panel opened or closed: the reasons Zag names, and `script` for
- * everything the host asked for. */
+/** Open/close reasons; unmapped events report as `script`. */
 const OPEN_REASON: Record<string, string> = {
   "TRIGGER.CLICK": "trigger-click",
   "INPUT.CLICK": "input-click",
@@ -179,13 +168,16 @@ const rowsOf = (parsed: Record<string, unknown>): readonly ComboboxRow[] => {
   if (!Array.isArray(raw)) return [];
   const hit = rowsCache.get(raw);
   if (hit !== undefined) return hit;
-  const built = toRows(raw);
+  const built = toRows(
+    raw.filter((item): item is ComboboxItem =>
+      typeof item === "object" && item !== null
+    ),
+  );
   rowsCache.set(raw, built);
   return built;
 };
 
-/** Blocks memoized on the rows' identity: the `for` directive iterates this
- * array, and fresh wrappers per read would re-stamp the groups. */
+/** Blocks memoized on rows identity so group wrappers stay stable. */
 const blocksCache = new WeakMap<
   readonly ComboboxRow[],
   readonly ComboboxBlock[]
@@ -218,8 +210,21 @@ const blocksOf = (rows: readonly ComboboxRow[]): readonly ComboboxBlock[] => {
   return built;
 };
 
-/** Zag's `getEventKey`: the only thing `dir` changes is which way the
- * horizontal arrows point. */
+/** Direction is read from the styled target at gesture time, never stored. */
+const targetDirection = (event: KeyboardEvent): "ltr" | "rtl" => {
+  const target = event.target;
+  if (!(target instanceof Element)) return "ltr";
+  try {
+    return target.ownerDocument?.defaultView?.getComputedStyle(target)
+        .direction === "rtl"
+      ? "rtl"
+      : "ltr";
+  } catch {
+    return "ltr";
+  }
+};
+
+/** `dir` swaps only the horizontal arrows. */
 const resolveKey = (event: KeyboardEvent, dir: string): string => {
   if (dir !== "rtl") return event.key;
   if (event.key === "ArrowLeft") return "ArrowRight";
@@ -227,13 +232,8 @@ const resolveKey = (event: KeyboardEvent, dir: string): string => {
   return event.key;
 };
 
-/**
- * One step through the collection, mirroring Zag's `getNextValue`: the walk
- * starts at the highlighted row's position — so a highlight sitting on a
- * disabled row still moves — skips the disabled rows it passes, and returns
- * null when it runs off the end. With no reference point at all the RAW
- * first (or last) row is the answer, disabled or not.
- */
+/** Step from the highlighted row (even if disabled), skipping disabled rows.
+ *  No highlight: the raw edge row. */
 const step = (scope: ScopeLike, delta: 1 | -1): string | null => {
   const list = scope.context.items;
   if (list.length === 0) return null;
@@ -276,20 +276,12 @@ const inputKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
   if (scope.context.disabled === true || scope.context.readOnly === true) {
     return;
   }
-  // A composing keystroke and any modifier are the host's, not the
-  // machine's: Zag routes the whole key map behind this guard.
+  // Composing and modified keystrokes are the host's.
   if (event.ctrlKey || event.shiftKey || isComposing(event)) return;
   const ctx = scope.context;
   const isOpen = isOpenPhase(scope.state);
-  const valueAsString = ctx.value
-    .map((value) => ctx.labels[value])
-    .filter((label) => label !== undefined)
-    .join(", ");
-  const dir = event.target instanceof Element
-    ? event.target.ownerDocument?.defaultView?.getComputedStyle(event.target)
-      .direction
-    : "ltr";
-  switch (resolveKey(event, typeof dir === "string" ? dir : "ltr")) {
+  const valueAsString = stringifyValues(ctx, ctx.value);
+  switch (resolveKey(event, targetDirection(event))) {
     case "ArrowDown": {
       if (scope.context.openOnKeyPress === false && !isOpen) return;
       event.preventDefault();
@@ -339,23 +331,18 @@ const inputKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
       return;
     }
     case "Escape": {
-      // Zag sends INPUT.ESCAPE from the input's own keymap (not from the
-      // dismissable layer): the focused state must revert typed text to
-      // the selection, and the dismissable path only closes.
+      // INPUT.ESCAPE reverts typed text to the selection; the layer path only closes.
       scope.send({ type: "INPUT.ESCAPE" });
       event.preventDefault();
       return;
     }
     case "Enter": {
-      // Zag reads the prevention from the pre-send snapshot: the send may
-      // select and close, so a post-send read would see no panel.
+      // Prevention is decided from the pre-send snapshot: the send may close the panel.
       const wasOpen = isOpen;
       const highlighted = ctx.highlightedValue !== null;
       const rejected = ctx.inputValue !== valueAsString &&
         !ctx.allowCustomValue;
       scope.send({ type: "INPUT.ENTER" });
-      // The field must not submit its form when the machine consumed the
-      // key: a live highlight, or text the collection refuses, is both.
       if (
         wasOpen && scope.context.alwaysSubmitOnEnter !== true &&
         (highlighted || rejected)
@@ -369,10 +356,7 @@ const inputKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
   }
 };
 
-/** Row handlers, built once per row per bridge: the scope reads live through
- * proxies, so a cached closure never goes stale. Keyed by the bridge's own
- * send fn first, so two bridges sharing one collection identity never share
- * handlers. */
+/** Row handlers cached per row per bridge (keyed by send fn); scope reads stay live. */
 type RowHandlerSet = {
   readonly onPointerMove: (event: PointerEvent) => void;
   readonly onPointerLeave: () => void;
@@ -405,8 +389,7 @@ const rowHandlers = (
       if (row.disabled) return;
       scope.send({ type: "ITEM.POINTER_LEAVE" });
     },
-    // A modified click is the browser's — a new tab, a download, a context
-    // menu — and never a selection.
+    // A modified click is the browser's, never a selection.
     onClick: (event: MouseEvent): void => {
       if (event.defaultPrevented) return;
       if (scope.context.disabled === true) return;
@@ -427,17 +410,26 @@ const rowHandlers = (
   return made;
 };
 
-const itemStateOf = (
-  scope: ScopeLike,
+const itemStateFrom = (
+  context: ComboboxContext,
   row: ComboboxRow,
 ): ComboboxItemState => ({
   value: row.value,
-  disabled: scope.context.disabled || row.disabled === true,
-  highlighted: scope.context.highlightedValue === row.value,
-  selected: scope.context.value.includes(row.value),
+  disabled: context.disabled || row.disabled === true,
+  highlighted: context.highlightedValue === row.value,
+  selected: context.value.includes(row.value),
 });
 
-/** The component's public state: the names the markup may key on. */
+const itemStateOf = (
+  scope: ScopeLike,
+  row: ComboboxRow,
+): ComboboxItemState => itemStateFrom(scope.context, row);
+
+const placementOf = (scope: ScopeLike): string => {
+  const raw = scope.context.placement;
+  return typeof raw === "string" && raw.length > 0 ? raw : "bottom";
+};
+
 export const def = {
   name: "combobox",
   elementProps: {
@@ -476,9 +468,7 @@ export const def = {
   ) => (props["open"] === true || props["defaultOpen"] === true
     ? "suggesting"
     : "idle"),
-  // The idle phase's entry clears the highlight, so the host's seeded
-  // highlight is established AFTER the start, where the machine's own entry
-  // cannot clear it again.
+  // Seeded highlight is established after start: idle entry would clear it.
   establish: (raw, authored) => {
     const highlight: unknown = authored("highlightedValue")
       ? raw["highlightedValue"]
@@ -488,7 +478,7 @@ export const def = {
   },
   reconcile: ({ context, state, parsed, authored, send }) => {
     const ctx = context;
-    const rows = parseItems(parsed["items"]);
+    const rows = rowsOf(parsed);
     const order = rows.map((row) => row.value);
     const orderChanged = !sameKeys(ctx.order, order);
     ctx.items = rows;
@@ -497,15 +487,12 @@ export const def = {
       ctx.labels = Object.fromEntries(
         rows.map((row) => [row.value, row.label]),
       );
-      // Zag's `watch` on the collection: an open panel re-homes itself
-      // over a collection that changed under it.
+      // An open panel re-homes itself over a changed collection.
       if (isOpenPhase(state)) {
         send({ type: "CHILDREN_CHANGE" });
       }
     }
-    // The host owns the panel when it authored `open`: the machine follows
-    // the prop, and the machine's own move is what reports it. The panel's
-    // visibility is the machine's STATE, not a context field.
+    // Authored `open` is host-owned: the machine follows the prop.
     if (authored("open")) {
       const open = parsed["open"] === true;
       if (open !== isOpenPhase(state)) {
@@ -518,8 +505,6 @@ export const def = {
   settled: ({ event, before, after, focus }) => {
     const wasOpen = isOpenPhase(before.state);
     const isOpenNow = isOpenPhase(after.state);
-    // Zag's `open.entry` and `setFinalFocus`: the panel's opening owes the
-    // field its focus, and a close the host asked for gives it back.
     if (wasOpen !== isOpenNow && (isOpenNow || event.type === "CLOSE")) {
       focus("input");
     }
@@ -559,10 +544,6 @@ export const def = {
         "data-disabled": scope.attr(scope.context.disabled === true),
         "data-invalid": scope.attr(scope.context.invalid === true),
         "data-required": scope.attr(scope.context.required === true),
-        onClick: (): void => {
-          // The label's click is the input's: native focus follows the
-          // label activation.
-        },
       }),
     },
     control: {
@@ -577,17 +558,10 @@ export const def = {
         closed: !isOpenPhase(scope.state),
       }),
       attrs: (scope: ScopeLike) => {
-        const _placementRaw = scope.context.placement;
-        const placement =
-          typeof _placementRaw === "string" && _placementRaw.length > 0
-            ? _placementRaw
-            : "bottom";
+        const placement = placementOf(scope);
         return {
           hidden: !isOpenPhase(scope.state),
           "data-state": isOpenPhase(scope.state) ? "open" : "closed",
-          // Zag measures a floating placement and reports it; the recipe
-          // anchors the panel with utilities, so the authored placement and
-          // the side it implies are what the theme keys on.
           "data-placement": placement,
           "data-side": placement.split("-")[0] ?? placement,
         };
@@ -619,8 +593,6 @@ export const def = {
           autoCorrect: "off",
           autoCapitalize: "none",
           spellCheck: false,
-          // The field is controlled: the bag binds the machine's text, and
-          // an inline completion rides on top of it.
           value: display,
           ...ariaInvalid(scope.context.invalid === true ? true : undefined),
           ...comboboxInput(scope, {
@@ -703,8 +675,7 @@ export const def = {
             if (event.button !== 0) return;
             scope.send({ type: "TRIGGER.CLICK" });
           },
-          // A press must not move focus to the button: the field keeps it,
-          // which is what keeps the caret where the user left it.
+          // A press must not move focus from the field.
           onPointerDown: (event: PointerEvent): void => {
             if (
               scope.context.disabled === true || scope.context.readOnly === true
@@ -713,23 +684,14 @@ export const def = {
             if (event.button !== 0) return;
             event.preventDefault();
           },
-          // The non-composite shape has no input driving the panel, so the
-          // trigger owns the arrows.
+          // The non-composite shape has no input: the trigger owns the arrows.
           onKeydown: (event: KeyboardEvent): void => {
             if (event.defaultPrevented) return;
             if (scope.context.composite !== false) return;
             if (
               scope.context.disabled === true || scope.context.readOnly === true
             ) return;
-            const key = resolveKey(
-              event,
-              event.target instanceof Element &&
-                event.target.ownerDocument?.defaultView?.getComputedStyle(
-                    event.target,
-                  ).direction === "rtl"
-                ? "rtl"
-                : "ltr",
-            );
+            const key = resolveKey(event, targetDirection(event));
             if (key !== "ArrowDown" && key !== "ArrowUp") return;
             event.preventDefault();
             scope.send({
@@ -781,11 +743,7 @@ export const def = {
       }),
       attrs: (scope: ScopeLike) => {
         const ctx = scope.context;
-        const _placementRaw = scope.context.placement;
-        const placement =
-          typeof _placementRaw === "string" && _placementRaw.length > 0
-            ? _placementRaw
-            : "bottom";
+        const placement = placementOf(scope);
         const rows = scope.context.items;
         return {
           dir: scope.context.dir,
@@ -802,12 +760,10 @@ export const def = {
           "data-side": placement.split("-")[0] ?? placement,
           "data-empty": scope.attr(rows.length === 0),
           "data-disabled": scope.attr(scope.context.disabled === true),
-          // A press inside the panel must not take focus out of the field.
           onPointerDown: (event: PointerEvent): void => {
             if (event.button !== 0) return;
             event.preventDefault();
           },
-          // The active descendant is revealed by the browser's own scroll.
           "use:scroll-into-view": {
             activeId: (): string => {
               const highlighted = scope.context.highlightedValue;
@@ -995,12 +951,7 @@ export const def = {
     },
     value: { read: (context) => [...context.value] },
     valueAsString: {
-      read: (context) => {
-        const ctx = context;
-        return ctx.value.map((value) => ctx.labels[value]).filter((label) =>
-          label !== undefined
-        ).join(", ");
-      },
+      read: (context) => stringifyValues(context, context.value),
     },
     hasSelectedItems: { read: (context) => context.value.length > 0 },
     selectedItems: {
@@ -1038,14 +989,7 @@ export const def = {
         context: ComboboxContext,
         _state,
         [row]: [row: ComboboxRow],
-      ): ComboboxItemState => {
-        return {
-          value: row.value,
-          disabled: context.disabled || row.disabled === true,
-          highlighted: context.highlightedValue === row.value,
-          selected: context.value.includes(row.value),
-        };
-      },
+      ): ComboboxItemState => itemStateFrom(context, row),
     },
   },
   events: {

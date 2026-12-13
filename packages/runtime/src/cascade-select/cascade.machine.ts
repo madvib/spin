@@ -28,8 +28,6 @@ import {
 } from "./cascade.state.ts";
 import type { CascadeEvents } from "./cascade.events.ts";
 
-/** Visible levels derive from the highlighted path: the level stack is the highlight. */
-
 /** A node of the host's tree: exactly what the JSON transport carries. */
 export interface CascadeNode {
   readonly [key: string]: unknown;
@@ -115,9 +113,7 @@ const SEP = ",";
 
 const pathKey = (path: readonly string[]): string => path.join(SEP);
 
-/** The collection crosses the prop channel as JSON text (the grammar has no
- *  recursive type), so it is parsed and validated here rather than trusted
- *  at every read. */
+/** Host trees cross as JSON text; parsed and validated once in state. */
 export const parseCollection = parseCollectionState;
 
 
@@ -152,7 +148,7 @@ const itemsAlongPath = (
 };
 
 const hashValue = (value: readonly string[][]): string =>
-  value.map((path) => path.join(",")).join(", ");
+  value.map((path) => path.join(SEP)).join(", ");
 
 const itemAt = <T>(list: readonly T[], index: number): T | undefined =>
   index >= 0 && index < list.length ? list[index] : undefined;
@@ -164,10 +160,8 @@ type ScopeLike = ViewFor<CascadeContext, CascadeEvents, CascadeState>;
 type SlotLike<R> = SlotViewFor<R, CascadeContext, CascadeEvents, CascadeState>;
 
 
-/** Derive the visible levels: every node along the highlighted path
- *  contributes its children as the next level. Memoized on the collection
- *  and the highlight key: drilling in and back out restores the same
- *  array, so the row cells keep their identity and their handlers. */
+/** Visible levels are the highlighted path's child lists. Memoized so row
+ *  cells and their handlers keep identity while drilling in and out. */
 const levelsCache = new WeakMap<
   readonly CascadeNode[],
   Map<string, readonly CascadeLevel[]>
@@ -240,18 +234,17 @@ const itemByPath = (
   return undefined;
 };
 
-const itemStateOf = (scope: ScopeLike, item: CascadeItem): CascadeItemState => {
-  const ctx = scope.context;
+const itemStateFrom = (
+  ctx: CascadeContext,
+  item: CascadeItem,
+): CascadeItemState => {
   const highlight = ctx.highlightedValue;
   const selected = ctx.value.some((path) => samePath(path, item.path));
-  // Zag's `highlighted`: every segment of the item's path matches the
-  // highlight's, so an ancestor of the highlighted node is highlighted too
-  // — that is what keeps its level open.
+  // An ancestor of the highlighted node is highlighted too: that keeps its level open.
   const highlighted = item.path.every((segment, index) =>
     segment === highlight[index]
   );
-  const children = nodeAtPath(scope.context.collection, item.path)?.children ??
-    [];
+  const children = nodeAtPath(ctx.collection, item.path)?.children ?? [];
   const childSegment = highlighted ? highlight[item.depth + 1] : undefined;
   const highlightedIndex = childSegment === undefined
     ? undefined
@@ -270,8 +263,10 @@ const itemStateOf = (scope: ScopeLike, item: CascadeItem): CascadeItemState => {
   };
 };
 
-/** Row handlers, built once per item per bridge: the scope reads live
- *  through proxies, so a cached closure never goes stale. */
+const itemStateOf = (scope: ScopeLike, item: CascadeItem): CascadeItemState =>
+  itemStateFrom(scope.context, item);
+
+/** Row handlers cached per item per bridge; scope reads stay live through proxies. */
 type ItemHandlerSet = {
   readonly onClick: () => void;
   readonly onPointerMove: (event: PointerEvent) => void;
@@ -346,6 +341,14 @@ const siblingsOf = (
   return level === undefined ? [] : level.items;
 };
 
+const edgeItem = (
+  items: readonly CascadeItem[],
+  edge: "first" | "last",
+): CascadeItem | undefined =>
+  edge === "first"
+    ? items.find((item) => !item.disabled)
+    : [...items].reverse().find((item) => !item.disabled);
+
 const rootEdge = (
   scope: ScopeLike,
   edge: "first" | "last",
@@ -355,33 +358,23 @@ const rootEdge = (
     scope.context.highlightedValue,
   )
     .find((candidate) => candidate.depth === 0);
-  const items = level === undefined ? [] : level.items;
-  return edge === "first"
-    ? items.find((item) => !item.disabled)
-    : [...items].reverse().find((item) => !item.disabled);
+  return edgeItem(level === undefined ? [] : level.items, edge);
 };
 
 const levelEdge = (
   scope: ScopeLike,
   edge: "first" | "last",
-): CascadeItem | undefined => {
-  const items = siblingsOf(scope, scope.context.highlightedValue);
-  return edge === "first"
-    ? items.find((item) => !item.disabled)
-    : [...items].reverse().find((item) => !item.disabled);
-};
+): CascadeItem | undefined =>
+  edgeItem(siblingsOf(scope, scope.context.highlightedValue), edge);
 
 const moveHighlight = (scope: ScopeLike, delta: number): void => {
   const items = siblingsOf(scope, scope.context.highlightedValue);
   const at = items.findIndex((item) =>
     samePath(item.path, scope.context.highlightedValue)
   );
-  // Zag's `not(hasHighlightedValue)` branch: an edge is picked regardless of
-  // loopFocus, because there is no current row to wrap from.
+  // No current row: an edge is picked regardless of loopFocus.
   if (at === -1) {
-    const end = delta > 0
-      ? items.find((item) => !item.disabled)
-      : [...items].reverse().find((item) => !item.disabled);
+    const end = edgeItem(items, delta > 0 ? "first" : "last");
     if (end !== undefined) highlightPath(scope, end.path);
     return;
   }
@@ -440,12 +433,15 @@ const isExcludedTarget = (
 ): boolean => {
   if (!(target instanceof Element)) return false;
   const host = scope.root();
-  if (typeof host.querySelector !== "function") return false;
-  for (const part of ["trigger", "clearTrigger"] as const) {
-    const node = host.querySelector(`[id="${scope.id(part)}"]`);
-    if (node !== null && node instanceof Element && node.contains(target)) {
-      return true;
-    }
+  if (!host.contains(target)) return false;
+  const triggerId = scope.id("trigger");
+  const clearTriggerId = scope.id("clearTrigger");
+  for (
+    let node: Element | null = target;
+    node !== null && node !== host;
+    node = node.parentElement
+  ) {
+    if (node.id === triggerId || node.id === clearTriggerId) return true;
   }
   return false;
 };
@@ -487,12 +483,6 @@ const reportOutside = (
     contextmenu,
     originalEvent: event,
   });
-};
-
-const dismissSelf = (scope: ScopeLike, restoreFocus: boolean): void => {
-  // Zag's focusTriggerEl honors restoreFocusFn; the machine's `focused`
-  // target is the same decision.
-  scope.send({ type: "CLOSE", restoreFocus });
 };
 
 const onTriggerKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
@@ -539,9 +529,7 @@ const onContentKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
   const back = scope.context.dir === "rtl" ? "ArrowRight" : "ArrowLeft";
   switch (event.key) {
     case "Tab":
-      // Zag's isValidTabEvent: the content is the only tabbable element
-      // inside itself, so every Tab is invalid and focus holds until the
-      // panel is dismissed or a value is chosen.
+      // Content is the only tabbable element inside itself: Tab holds focus.
       event.preventDefault();
       return;
     case "ArrowDown":
@@ -577,13 +565,11 @@ const onContentKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
 };
 
 const onContentFocusOut = (scope: ScopeLike, event: FocusEvent): void => {
-  // The machine reports closed by now when a select hid the panel, so the
-  // focus that leaves a hidden panel reports nothing.
   if (scope.state !== "open") return;
   const next = event.relatedTarget;
   if (next instanceof Element && scope.root().contains(next)) return;
   reportOutside(scope, "focus", event, false);
-  dismissSelf(scope, false);
+  scope.send({ type: "CLOSE", restoreFocus: false });
 };
 
 /** The readout text: labels along each path, one selection per entry. */
@@ -592,7 +578,10 @@ const textFor = (context: CascadeContext): string => {
     itemsAlongPath(context.collection, path)
   );
   const custom: unknown = context.formatValue;
-  if (typeof custom === "function") return formatWith(custom, chains);
+  if (isFormatFn(custom)) {
+    const out: unknown = custom(chains);
+    return typeof out === "string" ? out : "";
+  }
   if (context.multiple) {
     return chains.map((chain) => chain[chain.length - 1]?.label ?? "").join(
       ", ",
@@ -603,21 +592,11 @@ const textFor = (context: CascadeContext): string => {
 };
 
 
-/** A host readout formatter: functions cannot cross the scope channel, so
- * the shape is checked at the call — anything else is the default text. */
+/** Host formatters cannot cross the scope channel as functions; shape is checked at the call. */
 type HostFormatFn = (items: readonly (readonly CascadeNode[])[]) => unknown;
 
 const isFormatFn = (value: unknown): value is HostFormatFn =>
   typeof value === "function";
-
-const formatWith = (
-  custom: unknown,
-  chains: readonly (readonly CascadeNode[])[],
-): string => {
-  if (!isFormatFn(custom)) return "";
-  const out: unknown = custom(chains);
-  return typeof out === "string" ? out : "";
-};
 
 type HostScrollFn = (details: CascadeScrollDetails) => void;
 
@@ -652,9 +631,7 @@ const isCascadeItem = (value: unknown): value is CascadeItem => {
 };
 
 
-/** Zag's `scrollToIndexFn`: a host that scrolls its own content supplies the
- *  how (with the active row's position in its level), the reflex still owns
- *  the when. */
+/** A host scroll callback supplies the how; the reflex owns the when. */
 const scrollParam = (
   scope: ScopeLike,
 ): { readonly activeId: () => string; readonly reveal?: () => void } => {
@@ -736,10 +713,7 @@ export const def = {
   },
   start: (raw) => (startOpen(raw) ? "open" : "idle"),
   reconcile: ({ context, parsed, authored, send, state }) => {
-    // The host owns the panel when it authored `open`: the machine follows
-    // the prop, and the machine's own move is what reports it. The panel's
-    // visibility is state, not a context field, so it stays out of the
-    // machine's contract.
+    // Authored `open` is host-owned: the machine follows the prop.
     if (authored("open")) {
       const outer = parsed["open"] === true;
       const open = state === "open";
@@ -761,8 +735,7 @@ export const def = {
       context.invalid = invalid;
       moved = true;
     }
-    // Host callbacks ride the element, not the authored channel: sync them
-    // whenever present so reports fire even when the host never declared them.
+    // Host callbacks ride the element, not the authored channel: sync whenever present.
     for (
       const name of [
         "onFocusOutside",
@@ -786,8 +759,6 @@ export const def = {
   parts: {
     root: {
       attrs: (scope: ScopeLike) => ({
-        // The bare namespace: the root part carries no suffix, so
-        // owner-scoped lookups never collide with a part name.
         dir: scope.context.dir,
         "data-state": scope.state === "open" ? "open" : "closed",
         "data-invalid": scope.attr(scope.context.invalid),
@@ -801,8 +772,6 @@ export const def = {
       attrs: (scope: ScopeLike) => ({
         dir: scope.context.dir,
         htmlFor: scope.id("hiddenInput"),
-        // Zag's label click focuses the trigger: the label's own target is
-        // a hidden input, which cannot take focus.
         onClick: (event: MouseEvent): void => {
           if (event.defaultPrevented || !isInteractive(scope)) return;
           scope.send({ type: "TRIGGER_FOCUS" });
@@ -891,9 +860,7 @@ export const def = {
       }),
     },
     positioner: {
-      // Not memoized: the geometry is a measurement, so the bag is rebuilt
-      // per read and the style object re-applies the trigger's width as the
-      // trigger moves.
+      // Geometry is a measurement: rebuilt per read so width tracks the trigger.
       variants: (scope: ScopeLike) => ({
         open: scope.state === "open",
         closed: scope.state !== "open",
@@ -904,8 +871,6 @@ export const def = {
           dir: scope.context.dir,
           "data-placement": scope.context.placement,
           "data-side": scope.context.placement.split("-")[0] ?? "bottom",
-          // The panel is as wide as the trigger: the measurement rides the
-          // bag's style object, and the markup names no property.
           style: {
             minWidth: rect === null ? "100%" : `${rect.width}px`,
           },
@@ -940,16 +905,18 @@ export const def = {
             onContentFocusOut(scope, event),
           "use:dismissable": {
             onOutside: (event: PointerEvent): void => {
-              // The trigger and the clear button are this component's own
-              // gestures: a press on them is a toggle, not a dismissal.
+              // Trigger/clear presses are toggles, not dismissals.
               if (isExcludedTarget(scope, event.target)) return;
               reportOutside(scope, "pointer", event, event.button === 2);
-              dismissSelf(
-                scope,
-                !(focusableTarget(event.target) || event.button === 2),
-              );
+              scope.send({
+                type: "CLOSE",
+                restoreFocus: !(
+                  focusableTarget(event.target) || event.button === 2
+                ),
+              });
             },
-            onEscape: (): void => dismissSelf(scope, true),
+            onEscape: (): void =>
+              scope.send({ type: "CLOSE", restoreFocus: true }),
           },
           "use:scroll-into-view": scrollParam(scope),
           "data-state": scope.state === "open" ? "open" : "closed",
@@ -985,9 +952,7 @@ export const def = {
       attrs: (scope: SlotLike<CascadeLevel>) => {
         const level = scope.slot;
         return {
-          // The list id is the parent's value path, comma-joined — the same
-          // spelling the item's id uses, so a branch's aria-controls resolves.
-          id: scope.id("list", level.path.join(",")),
+          id: scope.id("list", pathKey(level.path)),
           dir: scope.context.dir,
           role: "group",
           "data-depth": level.depth,
@@ -1020,7 +985,7 @@ export const def = {
               : undefined,
           ),
           ...ariaDisabled(item.disabled),
-          "data-value": item.path.join(","),
+          "data-value": pathKey(item.path),
           "data-disabled": item.disabled ? "" : undefined,
           "data-highlighted": state.highlighted ? "" : undefined,
           "data-selected": state.selected ? "" : undefined,
@@ -1134,36 +1099,7 @@ export const def = {
         context: CascadeContext,
         _state,
         [item]: [item: CascadeItem],
-      ): CascadeItemState => {
-        const highlight = context.highlightedValue;
-        const selected = context.value.some((path) =>
-          samePath(path, item.path)
-        );
-        const highlighted = item.path.every((segment, index) =>
-          segment === highlight[index]
-        );
-        const children = nodeAtPath(context.collection, item.path)?.children ??
-          [];
-        const childSegment = highlighted
-          ? highlight[item.depth + 1]
-          : undefined;
-        const highlightedIndex = childSegment === undefined
-          ? undefined
-          : children.findIndex((child) => child.value === childSegment);
-        return {
-          value: item.path,
-          disabled: item.disabled,
-          highlighted,
-          selected,
-          hasChildren: item.hasChildren,
-          depth: item.depth,
-          highlightedChild: childSegment,
-          highlightedIndex:
-            highlightedIndex === undefined || highlightedIndex < 0
-              ? undefined
-              : highlightedIndex,
-        };
-      },
+      ): CascadeItemState => itemStateFrom(context, item),
     },
     getValueText: {
       call: (context: CascadeContext, _state, _args, _props): string =>
@@ -1175,7 +1111,7 @@ export const def = {
         _state,
         _args,
         _props,
-      ): readonly { readonly value: string }[] => [{ value: textFor(context) }],
+      ): readonly CascadeValueTextRow[] => [{ value: textFor(context) }],
     },
   },
   events: {
