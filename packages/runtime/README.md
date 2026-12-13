@@ -57,25 +57,21 @@ Part bags carry behavior. The object passed to a part carries theme-backed utili
 
 Keep accessibility and interaction in the behavior bag. Keep visual decisions in utilities and theme tokens.
 
-## Controller bindings and actions
+## Commands and actions
 
-Use a controller only for imperative machine commands or machine state reads.
-An SFC that exports its machine binding hands the controller out through the
-element's `receiveControllers` property; framework hooks wire that for you:
+A component's commands are methods on its element. Hold the element by ref
+and call the command by name; read state back from the events it reports:
 
 ```tsx
-import { useSpinController } from "@spinjs/runtime/solid";
-import { select } from "@spinjs/runtime";
-
-const selection = useSpinController(select);
-<acme-select-basic ref={selection.ref} />;
-selection.commands.setOpen(true);
-const open = selection.controller()?.open;
+let el: HTMLElementTagNameMap["acme-select-basic"] | undefined;
+<acme-select-basic ref={(node) => { el = node; }} prop:items={items} />;
+el?.setOpen(true);
 ```
 
-React, Vue, and Svelte expose the same consumer shape from their subpaths.
-Reads are frozen snapshots; re-render from the element's events (Solid reads
-track Spin signals directly). View verbs such as `focus` stay element methods.
+There is no controller layer and no subscription to spin-owned signals: the
+last event detail you recorded is the current value. Keep the reference only
+while the element is mounted — the component owns its machine and disposes it
+with itself. View verbs such as `focus` are element methods too.
 
 Actions provide reusable DOM behavior with `update` and `destroy` lifecycles:
 
@@ -95,11 +91,6 @@ Actions may mutate the node, observe the document, and write measured runtime ge
 
 One subpath per component (`@spinjs/runtime/select`, `@spinjs/runtime/combobox`, `@spinjs/runtime/date-picker`, and the other thirty-five), plus:
 
-- `@spinjs/runtime/controller` — the `ControllerFor` type for handed-off machine controllers.
-- `@spinjs/runtime/react` — `useSpinController` for React.
-- `@spinjs/runtime/solid` — `useSpinController` for Solid.
-- `@spinjs/runtime/vue` — `useSpinController` for Vue.
-- `@spinjs/runtime/svelte` — `spinController` action/store for Svelte.
 - `@spinjs/runtime` — signals, elements, directives, machines, actions, prop helpers, and the `ui()` style helpers.
 - `@spinjs/runtime/fsm` — the statechart core.
 - `@spinjs/runtime/testing` — DOM and statechart test helpers.

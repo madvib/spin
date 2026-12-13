@@ -86,31 +86,27 @@ Do not add `<style>` blocks inside `.spin`.
 />
 ```
 
-## Controllers
+## Commands
 
-Export a machine binding in the `.spin` script (`export const s = select({...})`)
-and consume its controller through the framework hook — Solid shown; React,
-Vue, and Svelte expose the same consumer shape from their subpaths:
+A component's commands are methods on its element — the same surface in every
+framework. Hold the element by ref and call the command by name:
 
 ```tsx
-import { useSpinController } from "@spinjs/runtime/solid";
-import { select } from "@spinjs/runtime";
-
-const selection = useSpinController(select);
-<acme-select-basic ref={selection.ref} />;
-selection.commands.setOpen(true);
-const open = selection.controller()?.open;
+let el: HTMLElementTagNameMap["acme-select-basic"] | undefined;
+<acme-select-basic
+  ref={(node) => { el = node; }}
+  prop:items={items}
+  on:value-change={(event) => setValue(event.detail.value)}
+/>;
+el?.setOpen(true);
 ```
 
-The hook wires the element's `receiveControllers` handoff internally; identity
-comes from the ref, never from a DOM or scope-table lookup, and the adapter
-never creates or owns the machine. In vanilla code, assign
-`element.receiveControllers` yourself. The callback also fires with
-`undefined` on unmount, after which the handle throws. Reads are frozen
-snapshots; Solid reads track Spin signals directly, other frameworks
-republish snapshots through the adapter. Props and events remain on the
-element, and view verbs such as `focus` are element methods. The web
-component is the binding in every framework; the hook is only the consumer.
+The generated element types carry the command methods, so the ref callback's
+element is typed end to end. State reads come from the events the element
+reports (`value-change`, `open-change`, and siblings) — there is no
+subscription to spin-owned signals and no snapshot API. Keep the reference
+only while the element is mounted; the component owns its machine and
+disposes it with itself.
 
 ## Authoring your own element
 

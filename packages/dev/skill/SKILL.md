@@ -325,25 +325,19 @@ Props and `CustomEvent`s live on the element. A part call such as `s.Trigger()`
 returns its behavior bag; the object passed to it carries theme-backed utility
 classes.
 
-Use a controller only for imperative machine commands or machine state reads.
-Export the machine binding in the `.spin` script, then consume its controller
-through the framework hook (Solid shown; React/Vue/Svelte expose the same
-consumer shape from their subpaths):
+Commands are methods on the element itself. Hold the element by ref and call
+the command by name; read state back from the events it reports:
 
 ```tsx
-import { useSpinController } from "@spinjs/runtime/solid";
-import { select } from "@spinjs/runtime";
-
-const selection = useSpinController(select);
-<acme-select-basic ref={selection.ref} />;
-selection.commands.setOpen(true);
-const open = selection.controller()?.open;
+let el: HTMLElementTagNameMap["acme-select-basic"] | undefined;
+<acme-select-basic ref={(node) => { el = node; }} prop:items={items} />;
+el?.setOpen(true);
 ```
 
-Without a framework, assign the element's `receiveControllers` property
-yourself. Reads are frozen snapshots; re-render from the element's events
-(Solid reads track Spin signals directly). View verbs such as `focus` stay
-element methods.
+There is no controller layer and no subscription to spin-owned signals: the
+last event detail you recorded is the current value. Keep the reference only
+while the element is mounted — the component owns its machine and disposes it
+with itself.
 
 Actions provide element-scoped DOM behavior with `update` and `destroy`
 lifecycles. They may mutate the node and write measured runtime geometry, but not
@@ -351,17 +345,24 @@ visual styles. Release every listener, timer, and observer.
 
 ## Custom primitives
 
-Copy a shipped primitive or create a focused stylesheet under
-`spin/primitives/`, then import it from `spin/styles.css`. Use standard CSS,
-nesting, `@apply`, and theme custom properties.
+Copy a shipped primitive with `spin primitive copy`, or define your own with
+`definePrimitive` in `spin/primitives/<name>.primitive.ts` and import it from
+`spin/primitives`:
 
-A custom primitive is a reusable design-system element, not a stylesheet for a
-single screen. First use a shipped primitive and theme-backed layout utilities;
-create a sheet only when the design system needs a reusable visual baseline.
+```ts
+import { definePrimitive } from "@spinjs/runtime";
+import { tokens } from "spin/tokens";
 
-Do not claim a shipped selector in a second active sheet. Do not write raw
-colors, fixed visual sizes, `!important`, or direct CSS imports outside the
-manifest.
+export const callout = definePrimitive("callout", {
+  base: { padding: tokens.spacing[4] },
+});
+```
+
+A custom primitive is a reusable design-system element, not a one-off style
+for a single screen. First use a shipped primitive and theme-backed layout
+utilities; define a primitive only when the design system needs a reusable
+visual baseline. Author it with typed style calls — no raw CSS, no `<style>`
+blocks, no `style=` attributes, no CSS custom-property lookups by hand.
 
 ## Agent tools
 

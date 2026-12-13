@@ -38,16 +38,12 @@ import * as components from "../packages/runtime/src/index.ts";
  * transport (defs, actions), never author markup. */
 const VAR_GRANDFATHERED: ReadonlySet<string> = new Set([]);
 const ROOT = "packages/runtime/src";
-const APP_COMPONENTS = [
-  "apps/studio/spin/components",
-  "apps/docs/spin/components",
-  "apps/reference/spin/components",
-];
+const APP_COMPONENTS = ["apps/studio/spin/components", "apps/docs/spin/components"];
 async function* walkFiles(
   root: string,
   exts: string[],
 ): AsyncGenerator<{ path: string; isFile: boolean }> {
-  const entries = await readdir(root, { withFileTypes: true });
+  const entries = await readdir(root, { withFileTypes: true }).catch(() => []);
   for (const e of entries) {
     const p = `${root}/${e.name}`;
     if (e.isDirectory()) yield* walkFiles(p, exts);
@@ -105,6 +101,9 @@ async function readersOf(path: string, source: string): Promise<void> {
     const binding = match[1] ?? "";
     const factory = match[2] ?? "";
     if (factory === "consume") continue;
+    // Style and prop helpers are bags, not machine factories; their calls
+    // are validated by the compiler and class-check, not by manifests.
+    if (factory === "ui" || factory === "props" || factory === "cx") continue;
     // Controllers and hand-rolled bridges export a sibling `<name>Manifest`.
     const ns = components as Record<string, unknown>;
     const handle = ns[factory] as { readonly manifest?: Manifest } | undefined;
@@ -160,7 +159,7 @@ function writtenHooks(dir: string): Set<string> {
   const hooks = new Set<string>();
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (!entry.isFile()) continue;
-    if (!/\.(presentation|controller-def)\.ts$/.test(entry.name)) continue;
+    if (!/\.machine\.ts$/.test(entry.name)) continue;
     const source = readFileSync(`${dir}/${entry.name}`, "utf8");
     // the facts the component declares
     const facts = /export const facts = \{([\s\S]*?)\n\};/.exec(source);
@@ -224,7 +223,7 @@ async function styleHooksOf(path: string, source: string): Promise<void> {
   let defFile: string | undefined;
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (!entry.isFile()) continue;
-    if (/\.(presentation|controller-def)\.ts$/.test(entry.name)) {
+    if (/\.machine\.ts$/.test(entry.name)) {
       defFile = `${dir}/${entry.name}`;
       break;
     }
@@ -364,26 +363,12 @@ function classObjectsOf(path: string, source: string): void {
       `${path}: inline data:image/ URI in authored example — use token-driven markup or initials instead`,
     );
   }
-  for (const match of source.matchAll(/class=\{\[([\s\S]*?)\]\}/g)) {
-    const inner = match[1] ?? "";
-    for (const objMatch of inner.matchAll(/\{([^{}]+)\}/g)) {
-      const obj = objMatch[1] ?? "";
-      const seen = new Set<string>();
-      for (const pair of obj.matchAll(/(?:"([^"]+)"|'([^']+)'|([A-Za-z0-9_-]+))\s*:\s*([^,}]+)/g)) {
-        const cond = (pair[4] ?? "").trim();
-        if (cond.length === 0) continue;
-        if (seen.has(cond)) {
-          problems.push(
-            `${path}: duplicate class condition \`${cond}\` — group classes under one key`,
-          );
-        }
-        seen.add(cond);
-      }
-    }
-  }
+  // Conditional class strings are gone with the class era: generated
+  // classes ride in `class` attributes as plain strings, and `ui()` bags
+  // inside templates are style calls, not condition maps.
 }
 
-// Call validity is uno-class-check's job (compileProject truth, every design
+// Call validity is class-check's job (compileProject truth, every design
 // language). This file keeps the structural traps only.
 const checkSpinFile = async (path: string, exampleOnly: boolean): Promise<void> => {
   const source = await readFile(path, "utf8");
