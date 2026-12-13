@@ -8,13 +8,7 @@ export type AriaValue = string | number | boolean | undefined;
 /** The attribute fragment a pattern contributes to a part's bag. */
 export type AriaFragment = Record<string, AriaValue>;
 
-/**
- * A state an ARIA attribute states.
- *
- * The corpus spells a state either as the boolean or as the string the
- * attribute reads in the DOM. Both render the same attribute text, so the
- * type admits both.
- */
+/** A state an ARIA attribute states, as a boolean or its DOM string. */
 export type AriaState = boolean | "true" | "false";
 
 /** The popups a trigger can announce. */
@@ -40,14 +34,7 @@ export interface AriaPartRef {
   readonly slot?: unknown;
 }
 
-/**
- * The element an ARIA relation points at.
- *
- * A relation names the part of the scope it points to and the scope mints
- * the id; a relation that points at an element the scope does not own
- * names the id itself; a relation that points at several elements names
- * them as parts, and the ids are joined by a space.
- */
+/** The element an ARIA relation points at: a scope part, a raw id, or several parts. */
 export type AriaTarget =
   | { readonly part: string; readonly slot?: unknown }
   | { readonly id: string }
@@ -128,8 +115,9 @@ function ownedPrefixes(
   if (host.id.startsWith(base)) roots.add(host.id);
   for (const id of owners.keys()) {
     if (!id.startsWith(base)) continue;
-    const owner = owners.get(id)!;
-    const part = owner?.getAttribute("data-part") ?? "";
+    const owner = owners.get(id);
+    if (owner === undefined) continue;
+    const part = owner.getAttribute("data-part") ?? "";
     if (part === "root") {
       roots.add(id);
       continue;
@@ -255,7 +243,7 @@ export function clearAriaRefs(host: Element): void {
 }
 
 export function observeAriaRefs(host: Element): void {
-  const Observer = host.ownerDocument.defaultView?.MutationObserver;
+  const Observer = host.ownerDocument?.defaultView?.MutationObserver;
   if (Observer === undefined || ariaObservers.has(host)) return;
   const observer = new Observer((records) => {
     const owners = idOwners(host);
@@ -273,21 +261,23 @@ export function observeAriaRefs(host: Element): void {
             candidate.attributeName === attribute,
         );
       const value = next?.type === "attributes" ? next.oldValue : node.getAttribute(attribute);
-      const writes = internalAriaWrites.get(node)?.get(attribute);
+      const nodeWrites = internalAriaWrites.get(node);
+      const writes = nodeWrites?.get(attribute);
       const expected = writes?.[0];
       if (
+        writes !== undefined &&
         expected !== undefined &&
         expected.oldValue === record.oldValue &&
         expected.newValue === value
       ) {
-        writes!.shift();
-        if (writes!.length === 0) internalAriaWrites.get(node)!.delete(attribute);
+        writes.shift();
+        if (writes.length === 0) nodeWrites?.delete(attribute);
         continue;
       }
       const refs = desiredRefsFor(node, false);
       const state = refs?.get(attribute);
-      if (state !== undefined) {
-        refs!.set(attribute, {
+      if (refs !== undefined && state !== undefined) {
+        refs.set(attribute, {
           value: value ?? undefined,
           adopted: true,
           managed: state.managed,
@@ -296,7 +286,7 @@ export function observeAriaRefs(host: Element): void {
       } else if (value !== null) {
         const roots = ownedPrefixes(host, node, value, owners);
         if (value.split(/\s+/).some((token) => isOwnedToken(token, roots))) {
-          desiredRefsFor(node, true)!.set(attribute, {
+          desiredRefsFor(node, true)?.set(attribute, {
             value,
             adopted: true,
             managed: false,
@@ -342,7 +332,9 @@ export function reconcileAriaRefs(
           machineValue: undefined,
         });
       }
-      writeAriaRef(node, attribute, refs.get(attribute)!.value, host, owners);
+      const state = refs.get(attribute);
+      if (state === undefined) continue;
+      writeAriaRef(node, attribute, state.value, host, owners);
     }
   }
 }
@@ -361,12 +353,7 @@ function targetId<C extends object>(
   return scope.id(target.part, target.slot);
 }
 
-/**
- * A part the user cannot act on.
- *
- * The state is stated rather than implied: the part is still in the page,
- * and a reader has to hear that it is unavailable.
- */
+/** A part the user cannot act on. */
 export function ariaDisabled(state: AriaState | undefined): AriaFragment {
   return { "aria-disabled": state };
 }
@@ -416,23 +403,12 @@ export function ariaAutocomplete(mode: AriaAutocomplete | undefined): AriaFragme
   return { "aria-autocomplete": mode };
 }
 
-/**
- * A prop's truth, as an ARIA state.
- *
- * The corpus states a boolean prop as its own truth: a prop that is absent
- * or false says nothing, so the attribute is not written at all, and a
- * prop that is true states the state.
- */
+/** A prop's truth, as an ARIA state: only true states anything. */
 export function ariaFlag(value: unknown): boolean | undefined {
   return value ? true : undefined;
 }
 
-/**
- * A prop's value, as an ARIA state.
- *
- * A boolean prop is the state it is: a prop that is false states "false",
- * and a prop that is absent states nothing at all.
- */
+/** A prop's value, as an ARIA state: false states "false", absent states nothing. */
 export function ariaState(value: unknown): AriaState | undefined {
   if (typeof value === "boolean") return value;
   if (value === "true") return "true";
@@ -482,12 +458,7 @@ export function ariaOwns<C extends object>(
   return { "aria-owns": targetId(scope, target) };
 }
 
-/**
- * A region that announces itself.
- *
- * The region says how loudly it speaks, whether it speaks as a whole, and
- * which of its changes are worth speaking of.
- */
+/** A region that announces itself. */
 export function liveRegion(init: {
   /** How eagerly the region is announced. */
   readonly live?: AriaLive | undefined;
@@ -503,14 +474,7 @@ export function liveRegion(init: {
   };
 }
 
-/**
- * A control that opens a region.
- *
- * The trigger says whether the region is open, what kind of popup it
- * opens, and which region that is. A trigger that opens no region states
- * no `aria-controls`, and a part that is not a trigger at all states
- * neither.
- */
+/** A control that opens a region. */
 export function disclosureTrigger<C extends object>(
   scope: PartView<unknown, C>,
   init: {
@@ -529,12 +493,7 @@ export function disclosureTrigger<C extends object>(
   };
 }
 
-/**
- * A surface that holds rows.
- *
- * The surface says what names it, which row is the active descendant, and
- * the selection states it carries.
- */
+/** A surface that holds rows. */
 export function listSurface<C extends object>(
   scope: PartView<unknown, C>,
   init: {
@@ -561,12 +520,7 @@ export function listSurface<C extends object>(
   };
 }
 
-/**
- * A field that completes what is typed into it.
- *
- * The field says how it completes, which region it controls, whether that
- * region is open, and which row it is on.
- */
+/** A field that completes what is typed into it. */
 export function comboboxInput<C extends object>(
   scope: PartView<unknown, C>,
   init: {
@@ -590,12 +544,7 @@ export function comboboxInput<C extends object>(
   };
 }
 
-/**
- * A handle that rides a range.
- *
- * The thumb says the range it rides and where it sits in it; `text` is
- * what a reader hears, which the number alone does not say.
- */
+/** A handle that rides a range. */
 export function sliderThumb(init: {
   /** The lowest value of the range. */
   readonly min?: string | number | undefined;
@@ -614,14 +563,7 @@ export function sliderThumb(init: {
   };
 }
 
-/**
- * A row inside a set.
- *
- * A row is either selected or checked, never both: `selected` says the
- * row is the chosen one, `checked` says the row carries a state of its
- * own. `posInSet` and `setSize` place the row in the set it belongs to,
- * and `level` places it in the hierarchy it belongs to.
- */
+/** A row inside a set. */
 export function optionRow(init: {
   /** Whether the row is the chosen one. */
   readonly selected?: AriaState | undefined;

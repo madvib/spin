@@ -9,7 +9,7 @@ function skipComment(source: string, start: number, end: number): number {
   return cursor;
 }
 
-function skipLiteralOrComment(source: string, j: number, end: number): number {
+export function skipLiteralOrComment(source: string, j: number, end: number): number {
   const c = source[j]!;
   if (c === '"' || c === "'" || c === "`") return skipQuoted(source, j, end);
   if (c === "/") return skipComment(source, j, end);

@@ -2,7 +2,7 @@
 
 import type { Attr, AttrValue, ComponentIr, Node } from "./ir.ts";
 import { expandVariantGroups } from "./expand-groups.ts";
-import { matchBrace, skipQuoted } from "./braces.ts";
+import { matchBrace, skipLiteralOrComment } from "./braces.ts";
 
 function templateText(text: string): string {
   let out = "";
@@ -26,12 +26,16 @@ function literalsOf(expression: string): string[] {
   const out: string[] = [];
   let i = 0;
   while (i < expression.length) {
-    const quote = expression[i];
-    if (quote !== '"' && quote !== "'" && quote !== "`") {
+    const end = skipLiteralOrComment(expression, i, expression.length);
+    if (end === i) {
       i++;
       continue;
     }
-    const end = skipQuoted(expression, i, expression.length);
+    const quote = expression[i]!;
+    if (quote !== '"' && quote !== "'" && quote !== "`") {
+      i = end;
+      continue;
+    }
     if (expression[end - 1] !== quote) break;
     const raw = expression.slice(i + 1, end - 1);
     const value = quote === "`" ? templateText(raw) : raw;
@@ -41,9 +45,7 @@ function literalsOf(expression: string): string[] {
   return out;
 }
 
-/** The class tokens an attribute names. A variant group is one token
- * that names several (`data-[open]:(bg-x text-y)`), so the groups are
- * expanded before the tokens are split. */
+/** The class tokens an attribute names; variant groups expand before splitting. */
 export function classTokensOf(value: AttrValue): string[] {
   const out: string[] = [];
   const push = (text: string): void => {
@@ -55,8 +57,7 @@ export function classTokensOf(value: AttrValue): string[] {
     push(value.value);
     return out;
   }
-  // A class LIST: the classes are the strings, and the conditions are
-  // the objects' keys. A literal in a value is not a class.
+  // List form: strings and object keys; value literals are conditions, not classes.
   if (/^\s*[[{]/.test(value.expr)) {
     for (const part of listPartsOf(value.expr)) {
       if (part.kind === "string") push(part.value);
@@ -68,8 +69,6 @@ export function classTokensOf(value: AttrValue): string[] {
   return out;
 }
 
-/** A part of a class attribute's value: the classes it holds, or the
- * classes the conditions guard. */
 type ClassPart =
   | { kind: "string"; value: string }
   | { kind: "object"; keys: string[] };
@@ -78,10 +77,7 @@ type ClassPart =
  * keys of the objects it holds. */
 function listPartsOf(literal: string): ClassPart[] {
   const out: ClassPart[] = [];
-  // A class list is wrapped in `[...]` (and `{...}` for a bare object): the
-  // outer brackets hold the parts rather than being one, so they are
-  // unwrapped before the top-level split — otherwise the depth never
-  // returns to zero and the whole list reads as a single part.
+  // Unwrap the outer brackets so splitTop sees the parts at depth zero.
   const body = literal.trim().replace(/^\[/, "").replace(/\]$/, "");
   const parts = splitTop(body);
   for (const part of parts) {
@@ -108,8 +104,9 @@ function resultLiteralsOf(expression: string): string[] {
     let closesAtEnd = true;
     for (let i = 0; i < text.length; i++) {
       const ch = text[i]!;
-      if (ch === '"' || ch === "'" || ch === "`") {
-        i = skipQuoted(text, i, text.length) - 1;
+      const next = skipLiteralOrComment(text, i, text.length);
+      if (next !== i) {
+        i = next - 1;
         continue;
       }
       if (ch === "(") depth++;
@@ -147,8 +144,9 @@ function ternaryArms(expression: string): readonly [string, string] | undefined 
   let nested = 0;
   for (let i = 0; i < expression.length; i++) {
     const ch = expression[i]!;
-    if (ch === '"' || ch === "'" || ch === "`") {
-      i = skipQuoted(expression, i, expression.length) - 1;
+    const next = skipLiteralOrComment(expression, i, expression.length);
+    if (next !== i) {
+      i = next - 1;
       continue;
     }
     if (ch === "(" || ch === "[" || ch === "{") depth++;
@@ -175,8 +173,9 @@ function splitLogical(expression: string): readonly string[] {
   let start = 0;
   for (let i = 0; i < expression.length; i++) {
     const ch = expression[i]!;
-    if (ch === '"' || ch === "'" || ch === "`") {
-      i = skipQuoted(expression, i, expression.length) - 1;
+    const next = skipLiteralOrComment(expression, i, expression.length);
+    if (next !== i) {
+      i = next - 1;
       continue;
     }
     if (ch === "(" || ch === "[" || ch === "{") depth++;
@@ -198,8 +197,9 @@ function topLevelComparison(expression: string): boolean {
   let depth = 0;
   for (let i = 0; i < expression.length; i++) {
     const ch = expression[i]!;
-    if (ch === '"' || ch === "'" || ch === "`") {
-      i = skipQuoted(expression, i, expression.length) - 1;
+    const next = skipLiteralOrComment(expression, i, expression.length);
+    if (next !== i) {
+      i = next - 1;
       continue;
     }
     if (ch === "(" || ch === "[" || ch === "{") depth++;
@@ -225,8 +225,9 @@ function splitTop(body: string): string[] {
   let i = 0;
   while (i < body.length) {
     const ch = body[i]!;
-    if (ch === '"' || ch === "'" || ch === "`") {
-      i = skipQuoted(body, i, body.length);
+    const next = skipLiteralOrComment(body, i, body.length);
+    if (next !== i) {
+      i = next;
       continue;
     }
     if (ch === "{" || ch === "[" || ch === "(") depth++;
@@ -255,8 +256,9 @@ function objectEntriesOf(literal: string): Array<{ readonly key: string; readonl
     let i = 0;
     while (i < entry.length) {
       const ch = entry[i]!;
-      if (ch === '"' || ch === "'" || ch === "`") {
-        i = skipQuoted(entry, i, entry.length);
+      const next = skipLiteralOrComment(entry, i, entry.length);
+      if (next !== i) {
+        i = next;
         continue;
       }
       if (ch === "{" || ch === "[" || ch === "(") depth++;
@@ -277,13 +279,18 @@ function objectEntriesOf(literal: string): Array<{ readonly key: string; readonl
   return out;
 }
 
-/** The keys of an object literal, at its top level. */
+/** The quoted keys of an object literal, at its top level. */
 function objectKeysOf(literal: string): string[] {
   const out: string[] = [];
   for (const entry of splitTop(literal.trim().replace(/^\{/, "").replace(/\}$/, ""))) {
-    const colon = entry.indexOf(":");
-    const key = (colon < 0 ? entry : entry.slice(0, colon)).trim();
-    const name = /^"([^"]*)"$|^'([^']*)'$/.exec(key);
+    const parsed = objectEntriesOf(`{${entry}}`);
+    if (parsed.length > 0) {
+      // A quoted key is the entry's first token; unquoted keys are not classes.
+      const first = entry.trimStart();
+      if (first.startsWith('"') || first.startsWith("'")) out.push(parsed[0]!.key);
+      continue;
+    }
+    const name = /^"([^"]*)"$|^'([^']*)'$/.exec(entry.trim());
     if (name !== null) {
       const val = name[1] ?? name[2] ?? "";
       if (val.length > 0) out.push(val);
@@ -360,8 +367,7 @@ export function spreadStyleTokens(expr: string): string[] {
 /** Every class token a node names, in the document's order. */
 function tokensOfNode(node: Node, out: string[]): void {
   if (node.kind === "text") {
-    // A text expression is content, not a class: `{getChannelValue("hue")}`
-    // names a channel, not a utility.
+    // Text expressions are content, not classes.
     return;
   }
   if (node.kind === "for") {
