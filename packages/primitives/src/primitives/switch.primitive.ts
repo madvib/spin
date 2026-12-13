@@ -1,11 +1,17 @@
 import { tokens } from "@spinjs/theme/tokens";
 import { definePrimitive, div, mul, side, sub, text } from "@spinjs/spinnaret/runtime";
 
-// Switch as an atomic class API. Selections match by class; tags appear only
-// in nested refinements.
 const thumb = sub(
   sub(tokens.spacing[5], mul(tokens.border.width, 2)),
   div(tokens.spacing[5], 8),
+);
+const smThumb = sub(
+  sub(tokens.spacing[4], mul(tokens.border.width, 2)),
+  div(tokens.spacing[4], 8),
+);
+const lgThumb = sub(
+  sub(tokens.spacing[6], mul(tokens.border.width, 2)),
+  div(tokens.spacing[6], 8),
 );
 export const switchInput = definePrimitive("switch", {
   base: {
@@ -40,13 +46,13 @@ export const switchInput = definePrimitive("switch", {
               alignSelf: "center",
               height: thumb,
               width: thumb,
-              opacity: 0.5,
+              opacity: tokens.opacity[50],
               transitionProperty: ["background-color"],
               transitionDuration: tokens.motion.duration.fast,
               transitionTimingFunction: tokens.motion.easing.standard
       },
       "&:checked::before": {
-        backgroundColor: tokens.color.on_primary, opacity: 1
+        backgroundColor: tokens.color.on_primary, opacity: tokens.opacity[100]
       },
       "&:is(:disabled, [aria-disabled=\"true\"])::before": {
         backgroundColor: "currentColor"
@@ -58,17 +64,17 @@ export const switchInput = definePrimitive("switch", {
       sm: {
         width: sub(mul(tokens.spacing[4], 2), mul(tokens.border.width, 2)),
         height: tokens.spacing[4],
-        nest: { "&::before": { width: sub(sub(tokens.spacing[4], mul(tokens.border.width, 2)), div(tokens.spacing[4], 8)), height: sub(sub(tokens.spacing[4], mul(tokens.border.width, 2)), div(tokens.spacing[4], 8)) } },
+        nest: { "&::before": { width: smThumb, height: smThumb } },
       },
       md: {
         width: sub(mul(tokens.spacing[5], 2), mul(tokens.border.width, 2)),
         height: tokens.spacing[5],
-        nest: { "&::before": { width: sub(sub(tokens.spacing[5], mul(tokens.border.width, 2)), div(tokens.spacing[5], 8)), height: sub(sub(tokens.spacing[5], mul(tokens.border.width, 2)), div(tokens.spacing[5], 8)) } },
+        nest: { "&::before": { width: thumb, height: thumb } },
       },
       lg: {
         width: sub(mul(tokens.spacing[6], 2), mul(tokens.border.width, 2)),
         height: tokens.spacing[6],
-        nest: { "&::before": { width: sub(sub(tokens.spacing[6], mul(tokens.border.width, 2)), div(tokens.spacing[6], 8)), height: sub(sub(tokens.spacing[6], mul(tokens.border.width, 2)), div(tokens.spacing[6], 8)) } },
+        nest: { "&::before": { width: lgThumb, height: lgThumb } },
       },
     },
   },
@@ -77,7 +83,6 @@ export const switchInput = definePrimitive("switch", {
         backgroundColor: tokens.color.primary,
               color: tokens.color.on_primary,
               borderColor: tokens.switch.checked_border,
-              boxShadow: tokens.switch.shadow,
               gridTemplateColumns: [1, 1, 0]
       },
       indeterminate: {

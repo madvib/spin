@@ -1,10 +1,8 @@
 import { tokens } from "@spinjs/theme/tokens";
 import { defineSlotPrimitive, mix, v } from "@spinjs/spinnaret/runtime";
 
-// Tones set --alert-tone; title and icon read it, description inherits the
-// root ink. Solid tints the surface and border toward the tone, muted is
-// the paler wash, filled is the solid tone with its on-tone ink (the
-// filled compounds re-point --alert-tone at the on-tone color).
+// Tones set --alert-tone (read by title/icon); filled compounds re-point
+// it at the on-tone color.
 export const alert = defineSlotPrimitive("alert", {
   defaultVariants: { tone: "neutral", style: "solid" },
   slots: {
