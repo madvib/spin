@@ -431,6 +431,8 @@ export interface ProjectOptions {
   readonly emitReset?: boolean;
   /** Brand icon resolver. Absent: icon() calls diagnose. */
   readonly icons?: IconResolver;
+  /** The design-system specifier prefix imports resolve against. Defaults to `spin`. */
+  readonly specifierPrefix?: string;
 }
 
 /**
@@ -606,6 +608,7 @@ export function compileProject(
     : contentHash(JSON.stringify([
         fileKeys,
         scanNames,
+        options.specifierPrefix ?? "spin",
         [...bindings].map(([file, entries]) => [file, [...entries]]),
         accessors.map((map) => [...map]),
       ]));
@@ -634,6 +637,7 @@ export function compileProject(
     // read `side()` as a primitive call when a primitive exports `side`.
     const scanned: ScannedFile = file.endsWith(".primitive.ts")
       ? {
+          unknownPrimitives: [],
           primitiveCalls: [],
           primitiveDynamics: [],
           patternCalls: [],
@@ -644,6 +648,7 @@ export function compileProject(
           iconDynamics: [],
         }
       : scanFile(parsed, scope, scanNames, {
+          prefix: options.specifierPrefix,
           files: fileKeys,
           bindings,
           global: globalBindings,
@@ -676,6 +681,14 @@ export function compileProject(
       const list = callsByName.get(key) ?? [];
       list.push({ file, arg: call.arg });
       callsByName.set(key, list);
+    }
+    for (const unknown of entry.scanned.unknownPrimitives) {
+      diagnostics.push({
+        code: "unknown-primitive",
+        severity: "error",
+        message: `${file}:${unknown.line}: "${unknown.name}" imported from "${unknown.source}" is not a known primitive.`,
+        fix: `Import a shipped primitive name, or define "${unknown.name}" in the design system.`,
+      });
     }
     for (const dynamic of entry.scanned.primitiveDynamics) {
       diagnostics.push({

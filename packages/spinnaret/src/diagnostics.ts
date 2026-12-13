@@ -1,6 +1,7 @@
 // Shared diagnostic shape: every failure names its fix.
 export type DiagnosticCode =
   | "unknown-variant"
+  | "unknown-primitive"
   | "unknown-value"
   | "raw-value"
   | "unknown-token"

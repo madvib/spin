@@ -157,12 +157,28 @@ const HELPER_NAMES: ReadonlySet<string> = new Set([
 export interface HelperEnv {
   readonly shadowed: ReadonlySet<string>;
   readonly aliases: ReadonlyMap<string, ImportAlias>;
+  readonly prefix?: string;
 }
 
 /** Helper sources the compiler reads: our packages and virtuals, or a path beside the importer. */
-export function isAcceptedHelperSource(source: string): boolean {
+export function isAcceptedHelperSource(source: string, prefix = "spin"): boolean {
   return (
-    source.startsWith("@spinjs/") || source.startsWith("spin/") || source.startsWith(".")
+    source.startsWith("@spinjs/") ||
+    source === prefix ||
+    source.startsWith(`${prefix}/`) ||
+    source === "spin" ||
+    source.startsWith("spin/") ||
+    source.startsWith(".")
+  );
+}
+
+/** The primitives specifiers whose imported names must be known primitives. */
+export function isPrimitivesSource(source: string, prefix = "spin"): boolean {
+  return (
+    source === `${prefix}/primitives` ||
+    source === "spin/primitives" ||
+    source === "@spinjs/runtime/primitives" ||
+    source === "@spinjs/primitives"
   );
 }
 
@@ -418,7 +434,7 @@ function readCall(
       if (HELPER_NAMES.has(raw)) return { unknownHelper: raw };
       return null;
     }
-    if (!isAcceptedHelperSource(alias.source)) return null;
+    if (!isAcceptedHelperSource(alias.source, helpers.prefix)) return null;
     effective = alias.name;
   }
   const args = node.arguments as Oxc[];
@@ -638,6 +654,8 @@ export interface ImportAlias {
 
 /** How a callee resolves to a primitive: per-file bindings, local shadows, imports. */
 export interface CallResolution {
+  /** The design-system specifier prefix (`spin` by default). */
+  readonly prefix?: string;
   readonly files: readonly string[];
   readonly bindings: ReadonlyMap<string, ReadonlyMap<string, string>>;
   readonly file: string;
@@ -741,7 +759,7 @@ const matchCall = (
   // Bindings prove primitives; the name fallback proves our own fns, which
   // arrive by import — a bare or foreign `ui` is someone else's call.
   const fallback =
-    alias !== undefined && isAcceptedHelperSource(alias.source) && fns.includes(imported)
+    alias !== undefined && isAcceptedHelperSource(alias.source, resolve.prefix) && fns.includes(imported)
       ? imported
       : null;
   const bound = resolveBinding(name, resolve) ?? fallback;
@@ -991,6 +1009,7 @@ const PATTERN_FNS: readonly string[] = ["Stack", "Row", "Box", "Grid"];
 
 /** Every style call a file holds, grouped: one walk, one read per call. */
 export interface ScannedFile {
+  readonly unknownPrimitives: { name: string; source: string; line: number }[];
   readonly primitiveCalls: CallSite[];
   readonly primitiveDynamics: { fn: string; callee: string; line: number }[];
   readonly patternCalls: CallSite[];
@@ -1018,6 +1037,7 @@ export function scanFile(
   resolve?: CallResolution,
 ): ScannedFile {
   const out: ScannedFile = {
+    unknownPrimitives: [],
     primitiveCalls: [],
     primitiveDynamics: [],
     patternCalls: [],
@@ -1096,6 +1116,26 @@ export function scanFile(
         const uiFn = prim === null && pat === null ? matchCall(raw, ["ui"], resolve) : null;
         const iconFn =
           prim === null && pat === null && uiFn === null ? matchCall(raw, ["icon"], resolve) : null;
+        if (
+          prim === null &&
+          pat === null &&
+          uiFn === null &&
+          iconFn === null &&
+          resolve !== undefined
+        ) {
+          const alias = resolve.aliases.get(raw);
+          if (
+            alias !== undefined &&
+            isPrimitivesSource(alias.source, resolve.prefix) &&
+            !primitiveNames.includes(alias.name)
+          ) {
+            out.unknownPrimitives.push({
+              name: alias.name,
+              source: alias.source,
+              line: typeof n.start === "number" ? lineAt(n.start) : 0,
+            });
+          }
+        }
         const matched: [
           string,
           CallSite[],
@@ -1108,7 +1148,11 @@ export function scanFile(
           const helpers: HelperEnv | undefined =
             resolve === undefined
               ? undefined
-              : { shadowed: unionShadows(resolve.locals, shadowStack), aliases: resolve.aliases };
+              : {
+                  shadowed: unionShadows(resolve.locals, shadowStack),
+                  aliases: resolve.aliases,
+                  prefix: resolve.prefix,
+                };
           const arg = (n.arguments as Oxc[])[0];
           for (const [fn, into, dynamics] of matched) {
             const status = readSites(arg, fn, into, helpers);
@@ -1128,7 +1172,11 @@ export function scanFile(
           const helpers: HelperEnv | undefined =
             resolve === undefined
               ? undefined
-              : { shadowed: unionShadows(resolve.locals, shadowStack), aliases: resolve.aliases };
+              : {
+                  shadowed: unionShadows(resolve.locals, shadowStack),
+                  aliases: resolve.aliases,
+                  prefix: resolve.prefix,
+                };
           const args = n.arguments as Oxc[];
           const name = readValue(args[0], scope, new Set(), resolve?.tokens, helpers);
           const opts = args[1] === undefined

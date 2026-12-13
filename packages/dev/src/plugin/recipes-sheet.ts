@@ -23,6 +23,8 @@ export interface RecipesSheetInput {
   readonly cache: ProjectCache;
   /** Brand icon resolver. Absent: icon() calls diagnose. */
   readonly icons?: IconResolver;
+  /** The design-system specifier prefix primitive imports resolve against. */
+  readonly specifierPrefix?: string;
 }
 
 export interface RecipesSheetOut {
@@ -184,6 +186,7 @@ export function compileRecipesSheet(input: RecipesSheetInput): RecipesSheetOut {
   );
   const out = compileProject(files, themes, "migration", {
     ...(input.icons === undefined ? {} : { icons: input.icons }),
+    ...(input.specifierPrefix === undefined ? {} : { specifierPrefix: input.specifierPrefix }),
     emitTheme: true,
     emitReset: input.emitReset,
     animationExists: (name) => KEYFRAME_NAMES.has(name),

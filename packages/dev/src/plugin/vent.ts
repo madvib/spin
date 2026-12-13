@@ -126,6 +126,7 @@ export function spinVent(options: SpinVentOptions): SpinVentPlugin {
       files: { ...options.files },
       themes,
       emitReset: true,
+      specifierPrefix: options.specifierPrefix,
       cache: recipesCache,
       icons: iconResolver(),
     });

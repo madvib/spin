@@ -24,6 +24,43 @@ export const a = badge({ tone: "primary" });
 export const b = Stack({ direction: { base: "column", sm: "row" }, gap: 8 });
 `;
 
+test("a declared specifierPrefix proves DS primitive imports (local and shipped)", () => {
+  const dsUsage = `
+import { badge } from "@acme/ds/primitives";
+import { button } from "@acme/ds/primitives";
+export const a = badge({ tone: "primary" });
+export const b = button({ tone: "primary" });
+`;
+  const out = compileProject(
+    { "spin/primitives/badge.primitive.ts": badgeDef, "src/app.ts": dsUsage },
+    { minimal: minimalLanguage as never },
+    "migration",
+    { specifierPrefix: "@acme/ds" },
+  );
+  deepStrictEqual(out.diagnostics, []);
+  assert.equal(out.fail, false);
+  assert.ok(out.css.includes(".badge--tone-primary{"), "local DS primitive emits");
+  assert.ok(out.css.includes(".button--tone-primary{"), "shipped primitive via DS specifier emits");
+});
+
+test("an unknown name imported from the DS primitives specifier is an error, not silence", () => {
+  const source = `
+import { nope } from "@acme/ds/primitives";
+export const a = nope();
+`;
+  const out = compileProject(
+    { "src/app.ts": source },
+    { minimal: minimalLanguage as never },
+    "migration",
+    { specifierPrefix: "@acme/ds" },
+  );
+  assert.equal(out.fail, true);
+  assert.ok(
+    out.diagnostics.some((d) => d.code === "unknown-primitive" && d.message.includes("nope")),
+    "diagnostics name the unknown primitive",
+  );
+});
+
 test("project compile discovers defs, proves use, emits layers", () => {
   const out = compileProject(
     { "badge.primitive.ts": badgeDef, "src/app.ts": usage },

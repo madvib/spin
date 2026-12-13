@@ -595,6 +595,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       files: recipesFiles,
       themes,
       emitReset: true,
+      specifierPrefix: dsSpecifierPrefix(),
       cache: recipesCache,
       ...(cachedBrandIcons === null || cachedBrandIcons === undefined
         ? {}
