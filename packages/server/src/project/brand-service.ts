@@ -26,21 +26,28 @@ import {
   type ThemeDocument,
 } from "@spinjs/theme";
 import { MANIFEST_GEN_FILENAME, PROJECT_DIR } from "./facts.ts";
+import { isSpecifierPrefix } from "./integration.ts";
 import { resolveProjectDir } from "./resolve-dir.ts";
 import type { BrandCreateOptions, BrandReport, BrandWriteResult, WriteResult } from "./schema.ts";
 
 
 /** Brand mutations keep the generated manifest in step with the brands on disk. */
-async function refreshBrandManifest(spinDir: string): Promise<void> {
+async function refreshBrandManifest(
+  spinDir: string,
+  specifierPrefix?: string,
+): Promise<void> {
   // Disk-bound modules: static imports would pull node: into the browser bundle.
   const { existsSync } = await import("node:fs");
   const { join } = await import("node:path");
   if (
+    specifierPrefix === undefined &&
     !existsSync(join(spinDir, "index.ts")) &&
     !existsSync(join(spinDir, MANIFEST_GEN_FILENAME))
   ) return;
-  const { writeDesignSystemManifest } = await import("./design-system.ts");
-  await writeDesignSystemManifest(spinDir);
+  const { writeDesignSystemManifest, writeDesignSystemPackage } =
+    await import("./design-system.ts");
+  await writeDesignSystemManifest(spinDir, specifierPrefix);
+  await writeDesignSystemPackage(spinDir, specifierPrefix);
 }
 
 /** What `setPalette` seeds from: one primary, and the ramp behind it. */
@@ -145,6 +152,11 @@ export async function createBrand(options: BrandCreateOptions): Promise<BrandWri
   if (!BRAND_NAME.test(options.name)) {
     return { error: `a brand name is a file stem, and "${options.name}" is not one` };
   }
+  if (options.specifierPrefix !== undefined && !isSpecifierPrefix(options.specifierPrefix)) {
+    return {
+      error: `"specifierPrefix" must be a package name ("@scope/name" or "name"), got ${JSON.stringify(options.specifierPrefix)}`,
+    };
+  }
   try {
     const dir = await themesDirOf(options.root, options.themesDir);
     const brandDir = join(dir, options.name);
@@ -174,7 +186,7 @@ export async function createBrand(options: BrandCreateOptions): Promise<BrandWri
       definition["description"] = options.description;
     }
     await writeFile(definitionFile, themeJson(definition), "utf8");
-    await refreshBrandManifest(dir);
+    await refreshBrandManifest(dir, options.specifierPrefix);
     return { error: null };
   } catch (err) {
     return { error: err instanceof Error ? err.message : String(err) };

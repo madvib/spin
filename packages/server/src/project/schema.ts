@@ -160,6 +160,11 @@ export const BrandCreateOptionsSchema = v.object({
   name: BrandNameSchema,
   /** Plain text on the brand definition file. Brand metadata, nothing more. */
   description: v.optional(v.string()),
+  /**
+   * Package-mode design system: the DS package name the generated modules
+   * are imported under (e.g. `"@acme/ds"`). Absent keeps `spin/*`.
+   */
+  specifierPrefix: v.optional(v.string()),
   /** The themes directory. Defaults to `"spin"`. */
   themesDir: v.optional(v.string()),
 });

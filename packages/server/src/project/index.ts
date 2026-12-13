@@ -37,6 +37,7 @@ export {
   createDesignSystem,
   generateDesignSystemManifest,
   writeDesignSystemManifest,
+  writeDesignSystemPackage,
 } from "./design-system.ts";
 export type {
   DesignSystem,

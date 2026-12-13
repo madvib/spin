@@ -481,6 +481,54 @@ export async function generateDesignSystemManifest(
   return `${lines.join("\n")}\n`;
 }
 
+/**
+ * Package mode: the DS directory is itself a package. Writes
+ * `spin/package.json` naming the declared specifier prefix, with exports
+ * for the files that exist on disk. The generated modules (`tokens`,
+ * `icons`, `components`) stay plugin-served specifiers — they have no
+ * file to point at, and every supported bundler's plugin answers them
+ * before package resolution. Regeneration without a name keeps the one
+ * already declared, like the manifest prefix.
+ */
+export async function writeDesignSystemPackage(
+  spinDir: string,
+  specifierPrefix?: string,
+): Promise<string | undefined> {
+  if (specifierPrefix !== undefined && !isSpecifierPrefix(specifierPrefix)) {
+    throw new Error(
+      `[spin] design system: "specifierPrefix" must be a package name ("@scope/name" or "name"), got ${JSON.stringify(specifierPrefix)}`,
+    );
+  }
+  const target = join(spinDir, "package.json");
+  if (specifierPrefix === undefined) {
+    try {
+      const held = JSON.parse(await readFile(target, "utf8")) as { name?: unknown };
+      if (typeof held.name === "string" && isSpecifierPrefix(held.name)) {
+        specifierPrefix = held.name;
+      }
+    } catch {
+      // No package manifest yet: co-located mode writes nothing.
+    }
+  }
+  if (specifierPrefix === undefined) return undefined;
+  const exportsMap: Record<string, string> = { ".": "./index.ts" };
+  if (await isFile(join(spinDir, "primitives", "index.ts"))) {
+    exportsMap["./primitives"] = "./primitives/index.ts";
+  }
+  if (await isFile(join(spinDir, "styles.css"))) {
+    exportsMap["./styles.css"] = "./styles.css";
+  }
+  const text = `${JSON.stringify({ name: specifierPrefix, type: "module", exports: exportsMap }, null, 2)}\n`;
+  let previous: string | undefined;
+  try {
+    previous = await readFile(target, "utf8");
+  } catch {
+    previous = undefined;
+  }
+  if (previous !== text) await writeFile(target, text, "utf8");
+  return target;
+}
+
 export async function writeDesignSystemManifest(
   spinDir: string,
   specifierPrefix?: string,

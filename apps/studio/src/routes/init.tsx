@@ -85,6 +85,28 @@ export default function InitPage() {
     return undefined;
   });
 
+  // Package mode: the design system is consumed by name (`@acme/ds/tokens`)
+  // instead of the co-located `spin/*` spellings. The name defaults from
+  // the brand until edited; the server validates the same shape again.
+  const SPECIFIER_PREFIX_RE = /^(@[A-Za-z0-9][\w.-]*\/)?[A-Za-z0-9][\w.-]*$/;
+  const [dsMode, setDsMode] = createSignal<"app" | "package">("app");
+  const [pkgName, setPkgName] = createSignal("");
+  const [pkgTouched, setPkgTouched] = createSignal(false);
+  const effectivePkgName = createMemo((): string => {
+    if (pkgTouched()) return pkgName().trim();
+    const brand = name().trim();
+    return brand === "" ? "" : `@${brand}/ds`;
+  });
+  const pkgError = createMemo((): string | undefined => {
+    if (dsMode() !== "package") return undefined;
+    const value = effectivePkgName();
+    if (value === "") return "Name the package, e.g. @acme/ds.";
+    if (!SPECIFIER_PREFIX_RE.test(value) || value.includes("..") || value.endsWith(".")) {
+      return "A package name like @acme/ds.";
+    }
+    return undefined;
+  });
+
   const languages = createMemo(() =>
     (Object.keys(designLanguages) as DesignLanguageName[]).map((key) => ({
       name: key,
@@ -128,6 +150,9 @@ export default function InitPage() {
           root,
           name: trim,
           ...(description().trim() === "" ? {} : { description: description().trim() }),
+          ...(dsMode() === "package"
+            ? { specifierPrefix: effectivePkgName() }
+            : {}),
         })
         .then((result) => ({ error: result.error })),
     );
@@ -308,13 +333,21 @@ export default function InitPage() {
               description={description()}
               logo={logo()}
               nameError={nameTouched() ? nameError() : undefined}
-              canContinue={nameError() === undefined}
+              dsMode={dsMode()}
+              pkgName={effectivePkgName()}
+              pkgError={pkgError()}
+              canContinue={nameError() === undefined && pkgError() === undefined}
               busy={busy()}
               onName={(value) => {
                 setName(value);
                 if (value.trim() !== "") setNameTouched(true);
               }}
               onBlurName={() => setNameTouched(true)}
+              onDsMode={setDsMode}
+              onPkgName={(value) => {
+                setPkgName(value);
+                setPkgTouched(true);
+              }}
               onDescription={setDescription}
               onLogo={setLogo}
               onContinue={() => void create()}
@@ -388,10 +421,15 @@ function BrandScreen(props: {
   description: string;
   logo: { name: string; svg: string } | undefined;
   nameError: string | undefined;
+  dsMode: "app" | "package";
+  pkgName: string;
+  pkgError: string | undefined;
   canContinue: boolean;
   busy: boolean;
   onName: (value: string) => void;
   onBlurName: () => void;
+  onDsMode: (mode: "app" | "package") => void;
+  onPkgName: (value: string) => void;
   onDescription: (value: string) => void;
   onLogo: (logo: { name: string; svg: string } | undefined) => void;
   onContinue: () => void;
@@ -421,6 +459,85 @@ function BrandScreen(props: {
             </p>
           )}
         </Show>
+        <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
+          <span>Where the design system lives</span>
+          <div class={ui({ display: "grid", gap: tokens.spacing[3], gridTemplateColumns: { sm: 2 } })}>
+            <button
+              type="button"
+              class={cx(
+                button({ tone: "bare" }),
+                ui({
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: tokens.spacing[1],
+                  borderRadius: tokens.radius.lg,
+                  borderWidth: tokens.border.width,
+                  borderStyle: "solid",
+                  borderColor: tokens.color.border,
+                  padding: tokens.spacing[3],
+                  textAlign: "left",
+                }),
+                props.dsMode === "app"
+                  ? ui({ borderColor: tokens.color.primary })
+                  : undefined,
+              )}
+              aria-pressed={props.dsMode === "app"}
+              onClick={() => props.onDsMode("app")}
+            >
+              <span class={ui({ display: "block", textStyle: "label" })}>This app only</span>
+              <span class={ui({ display: "block", textStyle: "caption", color: tokens.color.text_muted })}>
+                The design system lives in spin/ in this project.
+              </span>
+            </button>
+            <button
+              type="button"
+              class={cx(
+                button({ tone: "bare" }),
+                ui({
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: tokens.spacing[1],
+                  borderRadius: tokens.radius.lg,
+                  borderWidth: tokens.border.width,
+                  borderStyle: "solid",
+                  borderColor: tokens.color.border,
+                  padding: tokens.spacing[3],
+                  textAlign: "left",
+                }),
+                props.dsMode === "package"
+                  ? ui({ borderColor: tokens.color.primary })
+                  : undefined,
+              )}
+              aria-pressed={props.dsMode === "package"}
+              onClick={() => props.onDsMode("package")}
+            >
+              <span class={ui({ display: "block", textStyle: "label" })}>Share as a package</span>
+              <span class={ui({ display: "block", textStyle: "caption", color: tokens.color.text_muted })}>
+                Other apps import it by name.
+              </span>
+            </button>
+          </div>
+          <Show when={props.dsMode === "package"}>
+            <label class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
+              Package name
+              <input
+                type="text"
+                class={ui({ width: tokens.spacing[36] })}
+                aria-label="Design system package name"
+                placeholder="@acme/ds"
+                value={props.pkgName}
+                onInput={(event) => props.onPkgName(event.currentTarget.value)}
+              />
+            </label>
+            <Show when={props.pkgError}>
+              {(error) => (
+                <p class={ui({ color: tokens.color.semantic.error })} role="alert">
+                  {error()}
+                </p>
+              )}
+            </Show>
+          </Show>
+        </div>
         <label class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
           Description
           <textarea

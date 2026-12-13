@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -7,11 +7,13 @@ import assert, { deepStrictEqual, equal, ok, throws } from "node:assert/strict";
 import { demoPalettes, designLanguages, parseTokens } from "@spinjs/theme";
 import spin from "@spinjs/dev/design-system";
 import {
+  createBrand,
   createDesignSystem,
   generateDesignSystemManifest,
   MANIFEST_GEN_FILENAME,
   resolveProjectDir,
   writeDesignSystemManifest,
+  writeDesignSystemPackage,
 } from "../src/project/index.ts";
 import type { DesignSystemManifest } from "../src/project/index.ts";
 
@@ -247,6 +249,63 @@ test("generated manifest carries a requested specifierPrefix", async () => {
     ok(text.includes('specifierPrefix: "@acme/ds"'), "manifest names the prefix");
     const plain = await generateDesignSystemManifest(spinDir);
     ok(!plain.includes("specifierPrefix"), "no prefix line by default");
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("package mode writes the DS package manifest beside the design system", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-ds-package-"));
+  try {
+    const spinDir = join(root, "spin");
+    await mkdir(join(spinDir, "primitives"), { recursive: true });
+    await writeFile(join(spinDir, "index.ts"), "export default {};\n");
+    await writeFile(join(spinDir, "primitives", "index.ts"), "export {};\n");
+    await writeFile(join(spinDir, "styles.css"), "");
+    const target = await writeDesignSystemPackage(spinDir, "@acme/ds");
+    equal(target, join(spinDir, "package.json"));
+    const pkg = JSON.parse(await readFile(join(spinDir, "package.json"), "utf8")) as {
+      name: string;
+      exports: Record<string, string>;
+    };
+    equal(pkg.name, "@acme/ds");
+    deepStrictEqual(pkg.exports, {
+      ".": "./index.ts",
+      "./primitives": "./primitives/index.ts",
+      "./styles.css": "./styles.css",
+    });
+    // Regeneration without an argument keeps the declared name.
+    await writeDesignSystemPackage(spinDir);
+    const again = JSON.parse(await readFile(join(spinDir, "package.json"), "utf8")) as {
+      name: string;
+    };
+    equal(again.name, "@acme/ds");
+    // No declaration anywhere: nothing is written.
+    const bare = join(root, "bare");
+    await mkdir(bare, { recursive: true });
+    equal(await writeDesignSystemPackage(bare), undefined);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("createBrand with a specifierPrefix declares package mode in the manifest", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-brand-prefix-"));
+  try {
+    const made = await createBrand({ root, name: "acme", specifierPrefix: "@acme/ds" });
+    equal(made.error, null);
+    const manifest = await readFile(join(root, "spin", MANIFEST_GEN_FILENAME), "utf8");
+    ok(manifest.includes('specifierPrefix: "@acme/ds"'), "manifest declares the prefix");
+    const pkg = JSON.parse(await readFile(join(root, "spin", "package.json"), "utf8")) as {
+      name: string;
+    };
+    equal(pkg.name, "@acme/ds");
+    const refused = await createBrand({
+      root,
+      name: "other",
+      specifierPrefix: "not a package name",
+    });
+    ok(refused.error !== null, "an invalid prefix is refused, not written");
   } finally {
     await rm(root, { recursive: true, force: true });
   }
