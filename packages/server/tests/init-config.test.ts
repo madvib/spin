@@ -74,7 +74,7 @@ test("a codemodded existing vite.config.ts imports and invokes spin.vite()", asy
   );
 });
 
-for (const entry of ["@spinjs/dev", "@spinjs/dev/vite"]) {
+for (const entry of ["@spinjs/dev/plugin"]) {
   test(`initialization preserves existing ${entry} wiring`, async () => {
     const dir = await root();
     await writeFile(
@@ -122,7 +122,7 @@ test("initialization uses an existing aliased plugin import when it is not yet w
   const dir = await root();
   await writeFile(
     join(dir, "vite.config.ts"),
-    'import { spin as styles } from "@spinjs/dev";\nexport default { base: "/app/", plugins: [] };\n',
+    'import { spin as styles } from "@spinjs/dev/plugin";\nexport default { base: "/app/", plugins: [] };\n',
   );
   deepStrictEqual((await detectProject(dir)).wired, false);
   const made = await initProject({ root: dir, name: "acme", language: "minimal" });

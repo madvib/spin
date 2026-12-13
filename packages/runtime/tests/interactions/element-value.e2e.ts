@@ -8,7 +8,7 @@ import { join, resolve } from "node:path";
 import { chromium, type Browser } from "playwright-core";
 import { build } from "vite";
 import { initProject } from "@spinjs/server/project";
-import { spin } from "@spinjs/dev";
+import { spin } from "@spinjs/dev/plugin";
 
 const repo = resolve(import.meta.dir, "../../../..");
 

@@ -43,8 +43,8 @@
       "@spinjs/dev/api/client": [
         "../../packages/dev/src/api/client.ts"
       ],
-      "@spinjs/dev/vite": [
-        "../../packages/dev/src/plugin/plugin.ts"
+      "@spinjs/dev/plugin": [
+        "../../packages/dev/src/plugin/index.ts"
       ],
       "@spinjs/diagnostics": [
         "../../packages/diagnostics/src/index.ts"

@@ -68,12 +68,12 @@ test("prefix entries own subpaths and return the matcher's tail", async () => {
   );
 });
 
-test("longest match rides first: base, then prefix, then exact", async () => {
+test("specific subpaths ride before the prefix; no bare root entry", async () => {
   const entries = await spinAliases();
   const indexOf = (
     predicate: (value: typeof entries[number]) => boolean,
   ): number => entries.findIndex(predicate);
-  const vite = indexOf((entry) => entry.find === "@spinjs/dev/vite");
+  const designSystem = indexOf((entry) => entry.find === "@spinjs/dev/design-system");
   const spinPrefix = indexOf(
     (entry) =>
       entry.find instanceof RegExp &&
@@ -81,9 +81,8 @@ test("longest match rides first: base, then prefix, then exact", async () => {
   );
   const exact = indexOf((entry) => entry.find === "@spinjs/dev");
   assert(spinPrefix > -1);
-  assert(exact > -1);
-  assert(vite < spinPrefix);
-  assert(spinPrefix < exact);
+  assert(designSystem > -1 && designSystem < spinPrefix);
+  assert.strictEqual(exact, -1, "the bare @spinjs/dev specifier has no alias entry");
 });
 
 test("no npm: specifiers survive the cutover", async () => {

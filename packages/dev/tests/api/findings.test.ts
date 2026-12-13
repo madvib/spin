@@ -54,7 +54,7 @@ async function project(): Promise<string> {
   );
   await writeFile(
     `${root}/vite.config.ts`,
-    `import { spin } from "@spinjs/dev/vite";
+    `import { spin } from "@spinjs/dev/plugin";
 
 export default {
   plugins: [
@@ -79,7 +79,7 @@ test("the findings cross the wire, grouped by the rule that said them", async ()
     deepStrictEqual(unknown.file, "src/app.tsx");
     deepStrictEqual(
       unknown.remedy,
-      "Replace `not-a-class` with Spin utilities or a semantic primitive. If this file contains legacy non-Spin UI, exclude its path via `!` negations in `include` in `spin.ts` instead of suppressing with shortcuts.",
+      "Replace `not-a-class` with a typed ui() call or a semantic primitive. If this file contains legacy non-Spin UI, exclude its path via `!` negations in `include` in `spin.ts` instead of suppressing with shortcuts.",
     );
     deepStrictEqual(unknown.fixable, false);
     deepStrictEqual(report.files, 2);
@@ -89,40 +89,16 @@ test("the findings cross the wire, grouped by the rule that said them", async ()
   }
 });
 
-test("a fix crosses the wire and lands in the file", async () => {
+test("a bag finding crosses the wire without an autofix", async () => {
   const root = await project();
   const { server, client } = serve(root);
   try {
     const report = await client.findings.list({});
     const finding = report.groups.flatMap((group) => group.findings).find(
-      (candidate) => candidate.fixable,
+      (candidate) => candidate.message.includes("text-sm"),
     );
-    assert(finding !== undefined, "there was nothing to fix");
-
-    const fixed = await client.findings.fix({
-      file: finding.file,
-      ruleId: finding.ruleId,
-      line: finding.line,
-      column: finding.column,
-    });
-    deepStrictEqual(fixed.applied, true);
-    deepStrictEqual(fixed.error, null);
-
-    const text = await readFile(`${root}/src/app.tsx`, "utf8");
-    assert(
-      !text.includes("text-sm"),
-      `the removed utility is still in the file: ${text}`,
-    );
-
-    // The finding is gone because the code changed: the lints are run
-    // again over the file as it now stands.
-    const after = await client.findings.list({});
-    deepStrictEqual(
-      after.groups.flatMap((group) => group.findings).filter((candidate) =>
-        candidate.message.includes("text-sm")
-      ),
-      [],
-    );
+    assert(finding !== undefined, "the text-sm finding did not cross");
+    deepStrictEqual(finding.fixable, false);
   } finally {
     await server.stop();
     await rm(root, { recursive: true });
@@ -133,7 +109,7 @@ test("a bag finding crosses the wire with an applicable fix", async () => {
   const root = await project();
   const bagFile = `${root}/src/example.spin`;
   const classToken = "zzz-bag-dead";
-  const source = `<button {...s.Trigger({ base: "flex ${classToken}", open: "bg-surface" })}>Go</button>\n`;
+  const source = `<button {...s.Trigger({ base: "${classToken}", open: ui({}) })}>Go</button>\n`;
   await writeFile(bagFile, source);
   const { server, client } = serve(root);
   try {
@@ -142,6 +118,7 @@ test("a bag finding crosses the wire with an applicable fix", async () => {
       .flatMap((group) => group.findings)
       .find((candidate) =>
         candidate.file === "src/example.spin" &&
+        candidate.ruleId === "spin/closed-vocabulary" &&
         candidate.message.includes(classToken)
       );
     assert(finding !== undefined, "the bag finding did not cross the wire");
@@ -156,8 +133,8 @@ test("a bag finding crosses the wire with an applicable fix", async () => {
     deepStrictEqual(fixed.applied, true);
     const text = await readFile(bagFile, "utf8");
     const base = /base: "([^"]*)"/.exec(text)?.[1];
-    deepStrictEqual(base, "flex");
-    assert(text.includes("open: \"bg-surface\""), "the other bag class survived");
+    deepStrictEqual(base, "");
+    assert(text.includes("open: ui({})"), "the other bag entry survived");
   } finally {
     await server.stop();
     await rm(root, { recursive: true });

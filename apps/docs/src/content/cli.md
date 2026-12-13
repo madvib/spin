@@ -80,8 +80,7 @@ Name repeated layouts with pattern calls — `Stack`, `Row`, `Box`, `Grid` from 
 
 ### @spinjs/dev
 
-- Package root — plugin entry for all supported bundlers; `/vite` and `/plugin` remain aliases.
-- `/preset/plugin` — the standalone preset plugin entry.
+- `/plugin` — plugin entry for all supported bundlers.
 - `/theme`, `/theme/base`, `/theme/theme-types` — token engine, base reference, and generated token types.
 - `/design-system` — built-in system and `createDesignSystem`.
 - `/diagnostics`, `/eslint` — diagnostics engine and ESLint plugin.
@@ -92,8 +91,8 @@ Name repeated layouts with pattern calls — `Stack`, `Row`, `Box`, `Grid` from 
 
 ### @spinjs/runtime
 
-- `/<name>` — individual machine and controller definitions.
-- `/react`, `/solid`, `/vue`, `/svelte`, `/controller` — host controller adapters.
+- `/<name>` — individual machine and component definitions.
 - `/runtime`, `/fsm`, `/props` — reactive runtime, statecharts, and prop helpers.
+- `/styles`, `/primitives` — style helpers and shipped primitive definitions.
 - `/load`, `/actions` — load directive and action registry.
 - `/testing`, `/compiler`, `/examples` — test helpers, `.spin` transform, and the example catalog.

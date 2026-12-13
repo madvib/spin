@@ -13,14 +13,14 @@ npx spin init
 For a manual Vite setup:
 
 ```ts
-import { spin } from "@spinjs/dev";
+import { spin } from "@spinjs/dev/plugin";
 
 export default {
   plugins: [spin.vite()],
 };
 ```
 
-The same options work through `spin.vite()`, `spin.rspack()`, `spin.webpack()`, `spin.rollup()`, `spin.rolldown()`, `spin.esbuild()`, and `spin.bun()`. The existing `@spinjs/dev/vite` entry remains an alias for the same plugin.
+The same options work through `spin.vite()`, `spin.rspack()`, `spin.webpack()`, `spin.rollup()`, `spin.rolldown()`, `spin.esbuild()`, and `spin.bun()`.
 
 ## Studio and the design system
 

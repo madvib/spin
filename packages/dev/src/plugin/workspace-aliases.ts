@@ -292,11 +292,6 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
       replacement: `${source.spinSrc}$1`,
       targets: [pkg("./plugin.ts")],
     },
-    {
-      find: "@spinjs/dev",
-      replacement: pkg("./plugin.ts"),
-      targets: [pkg("./plugin.ts")],
-    },
     // Legacy: the pre-merge package names. Entries die with their last
     // importer — `@spinjs/api/client` and `@spinjs/project/sync` died in
     // Phase 2, when the apps were rewritten to real subpaths.

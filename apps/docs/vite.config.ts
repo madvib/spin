@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { defineConfig } from "vite";
 import solid from "vite-plugin-solid";
-import { spin } from "@spinjs/dev/vite";
+import { spin } from "@spinjs/dev/plugin";
 
 import { jibeIsolation, jibeStudio } from "./tooling/plugins/jibe.ts";
 import { markdownForAgents } from "./tooling/plugins/markdown-for-agents.ts";

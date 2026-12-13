@@ -197,7 +197,7 @@ describe("daemon project.themes over HTTP", () => {
     deepStrictEqual(noPlugin.wired, false, "a build config without the preset");
     writeFileSync(
       join(bare, "vite.config.ts"),
-      'import { spin } from "@spinjs/dev/vite";\nspin.vite();',
+      'import { spin } from "@spinjs/dev/plugin";\nspin.vite();',
     );
     const wired = await client.project.detect({ root: bare });
     deepStrictEqual(wired.wired, true, "a build config naming the plugin");

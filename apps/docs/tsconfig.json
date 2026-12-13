@@ -34,8 +34,8 @@
       "@docs/ui/*": [
         "./src/ui/*"
       ],
-      "@spinjs/dev/vite": [
-        "../../packages/dev/src/plugin/plugin.ts"
+      "@spinjs/dev/plugin": [
+        "../../packages/dev/src/plugin/index.ts"
       ],
       "@spinjs/dev/theme": [
         "../../packages/dev/src/theme.ts"

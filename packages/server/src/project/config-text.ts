@@ -23,7 +23,7 @@ export function configScaffoldText(
       return {
         filename: "rspack.config.ts",
         text: `import { defineConfig } from "@rspack/cli";
-import { spin } from "@spinjs/dev";
+import { spin } from "@spinjs/dev/plugin";
 
 export default defineConfig({
   plugins: [spin.rspack()],
@@ -33,7 +33,7 @@ export default defineConfig({
     case "webpack":
       return {
         filename: "webpack.config.mjs",
-        text: `import { spin } from "@spinjs/dev";
+        text: `import { spin } from "@spinjs/dev/plugin";
 
 export default {
   plugins: [spin.webpack()],
@@ -43,7 +43,7 @@ export default {
     case "rollup":
       return {
         filename: "rollup.config.mjs",
-        text: `import { spin } from "@spinjs/dev";
+        text: `import { spin } from "@spinjs/dev/plugin";
 
 export default {
   plugins: [spin.rollup()],
@@ -53,7 +53,7 @@ export default {
     case "rolldown":
       return {
         filename: "rolldown.config.ts",
-        text: `import { spin } from "@spinjs/dev";
+        text: `import { spin } from "@spinjs/dev/plugin";
 import { defineConfig } from "rolldown";
 
 export default defineConfig({
@@ -64,7 +64,7 @@ export default defineConfig({
     case "esbuild":
       return {
         filename: "spin.config.ts",
-        text: `import { spin } from "@spinjs/dev";
+        text: `import { spin } from "@spinjs/dev/plugin";
 
 export const plugins = [spin.esbuild()];
 `,
@@ -72,7 +72,7 @@ export const plugins = [spin.esbuild()];
     case "bun":
       return {
         filename: "spin.config.ts",
-        text: `import { spin } from "@spinjs/dev";
+        text: `import { spin } from "@spinjs/dev/plugin";
 
 export const plugins = [spin.bun()];
 `,
@@ -82,7 +82,7 @@ export const plugins = [spin.bun()];
       return {
         filename: "vite.config.ts",
         text: `import { defineConfig } from "vite";
-import { spin } from "@spinjs/dev";
+import { spin } from "@spinjs/dev/plugin";
 
 export default defineConfig({
   plugins: [spin.vite()],
@@ -110,7 +110,7 @@ export function wireConfigText(
       "spin init cannot wire a CommonJS webpack/rollup config; use an ESM config or add the plugin manually.",
     );
   }
-  const importLine = 'import { spin } from "@spinjs/dev";';
+  const importLine = 'import { spin } from "@spinjs/dev/plugin";';
   const binding = spinBinding(source);
   const call = `${binding ?? "spin"}.${bundler}()`;
   let result = source;
