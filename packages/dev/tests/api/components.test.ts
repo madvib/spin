@@ -142,8 +142,8 @@ describe("daemon components over HTTP", () => {
       deepStrictEqual(extra.error, null);
       const extraText = readFileSync(join(dir, extra.file!), "utf8");
       assert(
-        extraText.includes(`import { ${factory} } from "@spinjs/runtime"`),
-        `${name} rewrites import to root @spinjs/runtime export`,
+        extraText.includes(`import { ${factory} } from "@spinjs/runtime/${name}"`),
+        `${name} rewrites import to its @spinjs/runtime subpath export`,
       );
     }
   });

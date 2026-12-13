@@ -5,7 +5,7 @@ import { formatExampleHtml } from "./code.ts";
 
 const COMPONENTS_SRC = resolve(
   import.meta.dir,
-  "../../../packages/components/src",
+  "../../../packages/runtime/src",
 );
 
 function collectSpinFiles(dir: string, insideExamples = false): string[] {
