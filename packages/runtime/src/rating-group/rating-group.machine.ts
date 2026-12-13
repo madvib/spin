@@ -31,9 +31,6 @@ import type {
 export type { RatingGroupArgs, RatingGroupState, RatingGroupValueChange };
 export type { RatingGroupHoverChange } from "./rating-group.events.ts";
 
-/** Rating-group definition: the DOM contract as data. */
-
-type _Ctx = RatingGroupContext;
 type ScopeLike = ViewFor<
   RatingGroupContext,
   RatingGroupEvents,
@@ -55,7 +52,15 @@ const itemIndexes = (length: number): readonly number[] => {
   return made;
 };
 
-// (Api derived from def)
+const isRtlTarget = (target: EventTarget | null): boolean => {
+  if (!(target instanceof Element)) return false;
+  try {
+    return target.ownerDocument?.defaultView?.getComputedStyle(target)
+        .direction === "rtl";
+  } catch {
+    return false;
+  }
+};
 
 export const def = {
   name: "rating-group",
@@ -143,18 +148,16 @@ export const def = {
         const context = scope.context;
         const state = itemState(context, index);
         const interactive = isInteractive(context);
-        const rtl = (eventTarget: EventTarget | null): boolean =>
-          eventTarget instanceof Element &&
-          eventTarget.ownerDocument?.defaultView?.getComputedStyle(eventTarget)
-              .direction === "rtl";
         return {
           id: scope.id("item", index),
           role: "radio",
           "data-disabled": scope.attr(scope.context.disabled),
           "data-readonly": scope.attr(scope.context.readOnly),
-          tabindex: context.readOnly || context.disabled
-            ? (state.checked ? "0" : undefined)
-            : (state.checked ? "0" : "-1"),
+          tabindex: state.checked
+            ? "0"
+            : context.readOnly || context.disabled
+              ? undefined
+              : "-1",
           ...ariaRoleDescription("rating"),
           "aria-label": `${index} stars`,
           ...ariaDisabled(context.disabled ? "true" : undefined),
@@ -174,7 +177,7 @@ export const def = {
             if (!isInteractive(scope.context)) return;
             const rect = scope.measure("item", index);
             if (rect === null) return;
-            const isRtl = rtl(event.target);
+            const isRtl = isRtlTarget(event.target);
             const x = isRtl
               ? rect.right - event.clientX
               : event.clientX - rect.left;
@@ -185,7 +188,7 @@ export const def = {
             if (event.defaultPrevented) return;
             if (!isInteractive(scope.context)) return;
             if (isComposing(event)) return;
-            const isRtl = rtl(event.target);
+            const isRtl = isRtlTarget(event.target);
             const move = (
               type: "ARROW_LEFT" | "ARROW_RIGHT" | "HOME" | "END",
             ): boolean => {
@@ -257,36 +260,28 @@ export const def = {
     "value-change": {
       prop: "onValueChange",
       watch: (context) => [context.value],
-      detail: (watched: readonly unknown[]) => ({
-        value: typeof watched[0] === "number" ? watched[0] : 0,
-      }),
+      detail: (watched: readonly [number]) => ({ value: watched[0] }),
     },
     "hover-change": {
       prop: "onHoverChange",
       watch: (context) => [context.hoveredValue],
-      detail: (watched: readonly unknown[]) => ({
-        hoveredValue: typeof watched[0] === "number" ? watched[0] : 0,
+      detail: (watched: readonly [number]) => ({
+        hoveredValue: watched[0],
       }),
     },
   },
   settled: ({ event, after, focus }) => {
-    const types: Record<string, true> = {
-      ARROW_LEFT: true,
-      ARROW_RIGHT: true,
-      HOME: true,
-      END: true,
-      SPACE: true,
-    };
-    if (types[event.type] !== true) return;
-    const afterRecord = (after && typeof after === "object")
-      ? after as Record<string, unknown>
-      : {};
-    const ctx = afterRecord["context"];
-    if (!ctx || typeof ctx !== "object" || !("value" in ctx)) return;
-    const value = ctx.value;
-    if (typeof value === "number" && value > 0) {
-      focus("item", Math.max(1, Math.ceil(value)));
+    if (
+      event.type !== "ARROW_LEFT" &&
+      event.type !== "ARROW_RIGHT" &&
+      event.type !== "HOME" &&
+      event.type !== "END" &&
+      event.type !== "SPACE"
+    ) {
+      return;
     }
+    const value = after.context.value;
+    if (value > 0) focus("item", Math.ceil(value));
   },
 } satisfies ComponentDef<
   RatingGroupContext,

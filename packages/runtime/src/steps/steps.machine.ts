@@ -23,6 +23,7 @@ import {
   percent,
   type StepsArgs,
   type StepsContext,
+  type StepsItemState,
   type StepsState,
 } from "./steps.state.ts";
 import { stepsMachine } from "./steps.fsm.ts";
@@ -36,7 +37,6 @@ export type StepsComplete = { readonly step: number };
 type ScopeLike = ViewFor<StepsContext, StepsEvents, StepsState>;
 type SlotLike<R> = SlotViewFor<R, StepsContext, StepsEvents, StepsState>;
 
-/** The three visual states shared by every slotted step element. */
 const stepVariants = (scope: SlotLike<number>) => {
   const state = itemState(scope.context, scope.slot);
   return {
@@ -45,6 +45,9 @@ const stepVariants = (scope: SlotLike<number>) => {
     upcoming: state.incomplete,
   };
 };
+
+const dataStateOf = (state: StepsItemState): string =>
+  state.completed ? "complete" : state.current ? "current" : "upcoming";
 
 const parseTitles = (raw: unknown): readonly string[] => {
   if (Array.isArray(raw)) {
@@ -114,9 +117,7 @@ export const def = {
     stepsMachine(args, authored),
   start: "idle",
   parts: {
-    root: {
-      attrs: () => ({}),
-    },
+    root: {},
     list: {
       attrs: (scope: ScopeLike) => {
         const items = stepIndexes(scope.context.count);
@@ -180,46 +181,38 @@ export const def = {
     item: {
       indexes: (context: StepsContext) => stepIndexes(context.count),
       variants: stepVariants,
-  attrs: (scope: SlotLike<number>) => {
-    const index = scope.slot;
-    const state = itemState(scope.context, index);
-    return {
-      ...ariaCurrent(state.current ? "step" : undefined),
-      "data-state": state.completed
-        ? "complete"
-        : state.current
-          ? "current"
-          : "upcoming",
-    };
-  },
-  },
-  trigger: {
+      attrs: (scope: SlotLike<number>) => {
+        const index = scope.slot;
+        const state = itemState(scope.context, index);
+        return {
+          ...ariaCurrent(state.current ? "step" : undefined),
+          "data-state": dataStateOf(state),
+        };
+      },
+    },
+    trigger: {
       indexes: (context: StepsContext) => stepIndexes(context.count),
       variants: stepVariants,
-  attrs: (scope: SlotLike<number>) => {
-    const index = scope.slot;
-    const state = itemState(scope.context, index);
-    return {
-      id: scope.id("trigger", index),
-      role: "tab",
-      type: "button",
-      tabindex: scope.context.linear !== true || state.current ? "0" : "-1",
-      "data-state": state.completed
-        ? "complete"
-        : state.current
-          ? "current"
-          : "upcoming",
-      ...optionRow({ selected: state.current ? "true" : "false" }),
-      ...ariaControls(scope, { part: "content", slot: index }),
-      onClick: (event: MouseEvent): void => {
-        if (event.defaultPrevented) return;
-        if (scope.context.linear === true) return;
-        scope.send({ type: "STEP.SET", value: index });
+      attrs: (scope: SlotLike<number>) => {
+        const index = scope.slot;
+        const state = itemState(scope.context, index);
+        return {
+          id: scope.id("trigger", index),
+          role: "tab",
+          type: "button",
+          tabindex: scope.context.linear !== true || state.current ? "0" : "-1",
+          "data-state": dataStateOf(state),
+          ...optionRow({ selected: state.current ? "true" : "false" }),
+          ...ariaControls(scope, { part: "content", slot: index }),
+          onClick: (event: MouseEvent): void => {
+            if (event.defaultPrevented) return;
+            if (scope.context.linear === true) return;
+            scope.send({ type: "STEP.SET", value: index });
+          },
+          onKeydown: (event: KeyboardEvent): void =>
+            onTriggerKeydown(scope, event),
+        };
       },
-      onKeydown: (event: KeyboardEvent): void =>
-        onTriggerKeydown(scope, event),
-    };
-  },
     },
     content: {
       indexes: (context: StepsContext) => stepIndexes(context.count),
@@ -243,11 +236,7 @@ export const def = {
         const state = itemState(scope.context, index);
         return {
           ...ariaHidden(true),
-          "data-state": state.completed
-            ? "complete"
-            : state.current
-              ? "current"
-              : "upcoming",
+          "data-state": dataStateOf(state),
         };
       },
     },
@@ -258,11 +247,7 @@ export const def = {
         const index = scope.slot;
         const state = itemState(scope.context, index);
         return {
-          "data-state": state.completed
-            ? "complete"
-            : state.current
-              ? "current"
-              : "upcoming",
+          "data-state": dataStateOf(state),
         };
       },
     },
@@ -322,10 +307,9 @@ export const def = {
           return { step: 0, action: "next", targetStep: 0 };
         }
         const ctx = context;
-        const fallbackAction: "next" | "set" = "next";
         return {
           step: ctx.step,
-          action: ctx.lastInvalid?.action ?? fallbackAction,
+          action: ctx.lastInvalid?.action ?? "next",
           targetStep: ctx.lastInvalid?.targetStep ?? 0,
         };
       },
