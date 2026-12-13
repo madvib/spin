@@ -15,12 +15,11 @@ import type { Accessor } from "solid-js";
 
 /**
  * Rail/title glyphs, resolved through static icon() calls: the catalogs
- * carry semantic names (primitives) and preset-era `i-lucide-*` strings
- * (machines via COMPONENT_ICONS), neither of which is a class the
- * compiler emits, and many of those names are not in this project's
- * brand map at all. The literal calls below are what let the compiler
- * prove each glyph, so catalog names the brand does not serve map to
- * the closest glyph it does; unknown names fall back to the box glyph.
+ * carry semantic glyph names, neither of which is a class the compiler
+ * emits, and many of those names are not in this project's brand map at
+ * all. The literal calls below are what let the compiler prove each glyph,
+ * so catalog names the brand does not serve map to the closest glyph it
+ * does; unknown names fall back to the box glyph.
  */
 const GLYPHS_SM: Readonly<Record<string, string>> = {
   "badge-check": icon("check-circle", { size: "sm" }),
@@ -153,9 +152,9 @@ const GLYPHS_MD: Readonly<Record<string, string>> = {
   "whole-word": icon("align-left", { size: "md" }),
 };
 
-/** One catalog glyph, normalized (`i-lucide-*` -> semantic) and sized. */
+/** One catalog glyph, sized. */
 function glyphFor(raw: string | undefined, size: "sm" | "md"): string {
-  const name = raw?.replace(/^i-lucide-/, "") ?? "";
+  const name = raw ?? "";
   const glyphs = size === "sm" ? GLYPHS_SM : GLYPHS_MD;
   return glyphs[name] ?? glyphs["box"]!;
 }

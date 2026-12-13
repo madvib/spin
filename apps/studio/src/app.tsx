@@ -68,7 +68,7 @@ const STUDIO_THEME = "studio";
 // paths: a destination the nav offers and a route the router serves are the
 // same fact, stated once. Each glyph is still a whole utility class in
 // `routes.ts` rather than a name joined at runtime, because the scanner
-// reads source text and `i-lucide-${icon}` styles nothing.
+// reads source text and a runtime-joined class name styles nothing.
 
 /**
  * The page each route renders.

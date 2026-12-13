@@ -17,12 +17,11 @@ import { tokens } from "spin/tokens";
 
 /**
  * Card-footer glyphs, resolved through static icon() calls: the catalogs
- * carry semantic names (primitives) and preset-era `i-lucide-*` strings
- * (machines), neither of which is a class the compiler emits, and many of
- * those names are not in this project's brand map at all. The literal calls
- * below are what let the compiler prove each glyph, so catalog names the
- * brand does not serve map to the closest glyph it does; unknown names fall
- * back to the box glyph the catalogs themselves default to.
+ * carry semantic glyph names, neither of which is a class the compiler
+ * emits, and many of those names are not in this project's brand map at
+ * all. The literal calls below are what let the compiler prove each glyph,
+ * so catalog names the brand does not serve map to the closest glyph it
+ * does; unknown names fall back to the box glyph the catalogs default to.
  */
 const GLYPHS: Readonly<Record<string, string>> = {
   "badge-check": icon("check-circle", { size: "sm" }),
@@ -380,7 +379,7 @@ export default function ComponentsIndex(): JSX.Element {
                         })}
                       >
                         <i
-                          class={`${GLYPHS[row.icon.replace(/^i-lucide-/, "")] ?? GLYPHS["box"]!} ${ui({ display: "inline-block", verticalAlign: em(-0.125), fontSize: tokens.icon.sm, flexShrink: 0, color: tokens.color.text_muted, states: { groupHover: { color: tokens.color.primary } } })}`}
+                          class={`${GLYPHS[row.icon] ?? GLYPHS["box"]!} ${ui({ display: "inline-block", verticalAlign: em(-0.125), fontSize: tokens.icon.sm, flexShrink: 0, color: tokens.color.text_muted, states: { groupHover: { color: tokens.color.primary } } })}`}
                           aria-hidden="true"
                         />
                         <span
