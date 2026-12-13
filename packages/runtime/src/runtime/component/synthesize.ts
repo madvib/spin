@@ -79,12 +79,7 @@ export function attachPartClass(
   copy["class"] = merged;
   return copy;
 }
-/**
- * The props the host actually wrote, as a predicate.
- * Controlled components live on the authored/written split: a host that
- * writes `value` owns it, and the element marks the write so the bridge can
- * tell a live prop from a coerced default.
- */
+/** Host-written predicate carrier: tells a live prop from a coerced default. */
 export function authoredProps(props: () => Record<string, unknown>): (name: string) => boolean {
   return (name) => {
     const predicate = props()["@@authored"];
@@ -135,9 +130,7 @@ function applyContract(
     cursor.set(field, raw);
     if (contract.event === undefined) {
       const value = contract.parse === undefined ? raw : contract.parse(raw);
-      // Through `setContext`, not a direct write: the field signals fire
-      // only on commit, and a direct write bypasses them — the prop lands
-      // in the context but no reader (getBlocks, data-empty) re-runs.
+      // Via `setContext`: a direct write bypasses the field signals readers subscribe to.
       if (context[field] !== value) {
         svc.setContext({ [field]: value } as Partial<object>);
         moved = true;
@@ -396,12 +389,15 @@ export function defineComponent(
       return { svc, before };
     };
 
+    const kindOf = (type: string): "move" | "commit" =>
+      def.commitEvents?.includes(type) === true ? "commit" : "move";
+
     const send = (event: { type: string } & Record<string, unknown>): void => {
       const { svc, before } = transmit(event);
       notify(
         svc,
         readCallbacks(),
-        def.commitEvents?.includes(event.type) === true ? "commit" : "move",
+        kindOf(event.type),
         event,
         before,
         props(),
@@ -655,9 +651,6 @@ export function defineComponent(
               },
             }) ?? false;
 
-          const kindOf = (type: string): "move" | "commit" =>
-            def.commitEvents?.includes(type) === true ? "commit" : "move";
-
           for (const event of syncResult.events) {
             notify(
               svc,
@@ -720,9 +713,7 @@ export function defineComponent(
     };
   }
 
-  // Declared inputs only: registration never writes context (scalars and
-  // machine fields own writes). Callback props keep accessors so a host
-  // assignment lands in the same store, without an attribute parser.
+  // Declared inputs only: registration never writes context; callback props get accessors without parsers.
   const fieldSet = new Set<string>(Object.keys(def.elementProps ?? {}));
   for (const event of Object.values(def.events)) fieldSet.add(event.prop);
   const attributes: Record<string, AttributeParser> = {};
@@ -735,7 +726,7 @@ export function defineComponent(
     slots: Object.keys(def.slots ?? {}),
     readers: def.attach !== undefined
       ? [...(def.attach.readers ?? [])]
-      : [...Object.keys(def.readers ?? {}), "state"],
+      : [...Object.keys(def.readers ?? {}), ...(def.readers?.["state"] === undefined ? ["state"] : [])],
     methods: def.attach?.methods ?? Object.keys(def.methods ?? {}),
     commands: def.attach?.commands ?? Object.keys(def.commands ?? {}),
     events: Object.keys(def.events ?? {}),

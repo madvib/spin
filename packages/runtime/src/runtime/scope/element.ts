@@ -1,12 +1,7 @@
 /** Props are properties, not attributes; string attributes land in the same live prop. */
 
 import { type OwnerScope, scope, signal } from "../core/signal.ts";
-import {
-  createScopeTable,
-  type Factory,
-  type Handle,
-  type ScopeTable,
-} from "./table.ts";
+import { createScopeTable, type Factory, type Handle } from "./table.ts";
 import {
   coerceBool,
   coerceInt,
@@ -19,13 +14,7 @@ import { adoptAriaRefs, clearAriaRefs, observeAriaRefs } from "../aria.ts";
 /** Turns an attribute's string into the value the component reads. */
 export type AttributeParser = (value: string | null) => unknown;
 
-/**
- * The scope grammar's attribute parsers, one per declared prop type. The
- * plugin emits an `attributes` map from these so an attribute written at
- * any time — a framework's string prop, or a later setAttribute — lands in
- * the same live prop a property write reaches. Kept beside the element
- * definition that consumes them, not beside the grammar that mirrors them.
- */
+/** One parser per declared prop type; an attribute lands in the same live prop a property write reaches. */
 export const attrParsers = {
   bool: (value: string | null): boolean | undefined => coerceBool(value, false),
   string: (value: string | null): string => coerceString(value),
@@ -33,7 +22,10 @@ export const attrParsers = {
     coerceInt(value, undefined),
   "string[]": (value: string | null): string[] =>
     coerceJsonArray(value, []) as string[],
-  "object[]": (value: string | null): unknown[] => coerceJsonArray(value, []),
+  // Same plain-object filter `coerceWrite` applies to a host-written array,
+  // so the attribute and property paths store the same shape.
+  "object[]": (value: string | null): unknown[] =>
+    coerceObjectArrayItems(coerceJsonArray(value, []), []),
 } as const satisfies Record<string, AttributeParser>;
 
 export interface ElementSpec {
@@ -81,29 +73,15 @@ type Signal = {
 /** The declared props of one element instance, as live signals. */
 type PropStore = Map<string, Signal>;
 
-/**
- * Props the host actually WROTE — as a property set or an attribute — as
- * opposed to coerced defaults. This is the distinction controlled
- * components live on: a `defaultOpen` seeds, an authored `open` alternates.
- * Without it every declared prop reads as "set", because coercion
- * materializes a default for all of them, and a machine can never tell the
- * two apart. A controlled/uncontrolled pair does this at the prop layer
- * (`value` vs `defaultValue`); the element is where it lands here.
- */
+/** Host-written prop names, vs coerced defaults (the controlled/uncontrolled split). */
 const authoredProps = new WeakMap<HTMLElement, Set<string>>();
 
-/** Each element's connection scope, so work that runs later — a binding
- * re-applying after the element left the build — still enters it. */
+/** Each element's connection scope, entered by work running after the build. */
 const elementScopes = new WeakMap<HTMLElement, OwnerScope>();
-/** Per-element prop writers, registered at construction. `writeProp` reaches
- * the element's own store even for names no accessor was declared for. */
+/** Per-element prop writers, so `writeProp` reaches names with no declared accessor. */
 const writers = new WeakMap<object, (name: string, next: unknown) => void>();
 
-/**
- * Write a prop through the element's store, marking it authored. Returns
- * false when `el` is not a Spin element (or predates its upgrade), so the
- * caller falls back to a plain property write the constructor picks up.
- */
+/** Write through the element's store, marking authored; false when not (yet) a Spin element. */
 export function writeProp(el: Element, name: string, value: unknown): boolean {
   const write = writers.get(el);
   if (write === undefined) return false;
@@ -111,30 +89,7 @@ export function writeProp(el: Element, name: string, value: unknown): boolean {
   return true;
 }
 
-/** The scope of the element that owns `node`: a recipe's markup renders
- * inside its custom element, so a bag spread on an inner node belongs to that
- * element's scope. */
-export function scopeOf(node: Element): OwnerScope | undefined {
-  for (
-    let current: Element | null = node;
-    current !== null;
-    current = current.parentElement
-  ) {
-    const owner = elementScopes.get(current as HTMLElement);
-    if (owner !== undefined) return owner;
-  }
-  return undefined;
-}
-
-/** Runs `fn` inside the owning element's scope, so what it creates is owned
- * and disposed with the element. Outside an element (a detached fragment)
- * there is no scope to enter, and `fn` runs as-is. */
-export function runInElement<T>(el: Element, fn: () => T): T {
-  const owner = scopeOf(el);
-  return owner === undefined ? fn() : owner.run(fn);
-}
-
-export function hostOfPart(node: Element): Element {
+function ownerElement(node: Element): Element | undefined {
   for (
     let current: Element | null = node;
     current !== null;
@@ -142,7 +97,23 @@ export function hostOfPart(node: Element): Element {
   ) {
     if (elementScopes.has(current as HTMLElement)) return current;
   }
-  return node;
+  return undefined;
+}
+
+/** The scope of the element owning `node` (a bag spread on an inner node belongs there). */
+export function scopeOf(node: Element): OwnerScope | undefined {
+  const owner = ownerElement(node);
+  return owner === undefined ? undefined : elementScopes.get(owner as HTMLElement);
+}
+
+/** Run `fn` in the owning element's scope; a detached fragment has none and runs as-is. */
+export function runInElement<T>(el: Element, fn: () => T): T {
+  const owner = scopeOf(el);
+  return owner === undefined ? fn() : owner.run(fn);
+}
+
+export function hostOfPart(node: Element): Element {
+  return ownerElement(node) ?? node;
 }
 
 function authoredFor(el: HTMLElement): Set<string> {
@@ -151,31 +122,19 @@ function authoredFor(el: HTMLElement): Set<string> {
   return set;
 }
 
-/** Per-tag counters for generated element ids. Page-load scoped: uniqueness
- * is what part-id scoping needs, stability across loads is not. */
+/** Per-tag counters for generated ids: uniqueness per load is what part-id scoping needs. */
 const idCounters = new Map<string, number>();
 
-/**
- * A unique id for a `tag` instance. Used when the author sets no `id`: the
- * machine scopes part ids (and aria references) by its own id, so two
- * id-less `<spin-accordion>` elements would otherwise share every part id.
- */
+/** A unique id for a `tag` instance, used when the author sets no `id`. */
 export function uniqueId(tag: string): string {
   const next = (idCounters.get(tag) ?? 0) + 1;
   idCounters.set(tag, next);
   return `${tag}-${next}`;
 }
 
-/**
- * Registers `tag` as a custom element built by `spec`.
- *
- * `build` runs inside the element's scope on every connection, so every effect
- * it creates dies with the element.
- */
+/** Register `tag`; `build` runs in the element's scope on every connection. */
 export function define(tag: string, spec: ElementSpec): void {
-  // SSR modules import `spin/components` statically so the client registers
-  // elements before hydration (preventing frameworks like React 19 from
-  // stringifying object props before upgrade). No-op when no DOM exists.
+  // No DOM (SSR): static imports still run the module, registration is a no-op.
   if (
     typeof customElements === "undefined" ||
     typeof HTMLElement === "undefined"
@@ -183,6 +142,7 @@ export function define(tag: string, spec: ElementSpec): void {
     return;
   }
   const propNames = spec.props ?? [];
+  const propNameSet = new Set(propNames);
   const parsers = spec.attributes ?? {};
   const observed: Record<
     string,
@@ -195,8 +155,7 @@ export function define(tag: string, spec: ElementSpec): void {
     const kebab = prop.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`);
     if (kebab !== prop && kebab !== lower) observed[kebab] = { prop, parser };
   }
-  // A store per instance, created on first touch, so a property written before
-  // upgrade is still the value `build` reads.
+  // Per-instance store, created on first touch (a pre-upgrade write must survive).
   const stores = new WeakMap<HTMLElement, PropStore>();
 
   function storeFor(el: HTMLElement): PropStore {
@@ -205,12 +164,7 @@ export function define(tag: string, spec: ElementSpec): void {
     return store;
   }
 
-  // Declared props are materialized at build: the bridge spreads `props`
-  // inside its sync effect, and a spread only subscribes to keys that exist
-  // when it runs. A prop written after first spread would land in the store
-  // but never invalidate the effect, so host-written `items` would never
-  // reach the machine. Seeding every declared prop (as `undefined`) makes
-  // the keys exist before the first spread subscribes.
+  // Seed declared props so a first spread subscribes to keys written later.
   function seedProps(el: HTMLElement): void {
     const store = storeFor(el);
     for (const name of propNames) {
@@ -229,13 +183,7 @@ export function define(tag: string, spec: ElementSpec): void {
     return new Proxy({} as Record<string, unknown>, {
       get: (_target, key) =>
         typeof key === "string" ? propFor(el, key)() : undefined,
-      // Only keys with a value set — by the host, or by the constructor's
-      // pre-upgrade pickup — enumerate. The script's own seed
-      // (`splitter({...})` in the recipe) spreads first, so a seeded
-      // `undefined` here would shadow it and the machine would construct
-      // with no panels. Unset keys stay readable (`get` materializes
-      // them) but do not spread; the bridge subscribes to set keys plus
-      // whatever the host writes later.
+      // Only set keys enumerate; an unset key must not spread-shadow script seeds with `undefined`.
       has: (_target, key) => typeof key === "string" && storeFor(el).has(key),
       ownKeys: () => {
         const store = storeFor(el);
@@ -245,7 +193,7 @@ export function define(tag: string, spec: ElementSpec): void {
           if (sig !== undefined && sig() !== undefined) out.push(name);
         }
         for (const name of store.keys()) {
-          if (!propNames.includes(name)) out.push(name);
+          if (!propNameSet.has(name)) out.push(name);
         }
         return out;
       },
@@ -258,14 +206,10 @@ export function define(tag: string, spec: ElementSpec): void {
 
   class Component extends HTMLElement {
     #scope: OwnerScope | undefined;
-    #table: ScopeTable | undefined;
 
     constructor() {
       super();
-      // A property written before the upgrade shadowed the accessor with
-      // a plain own property: the store never saw it, and the build read
-      // an empty prop. Move those values into the store and drop the
-      // shadow, so `build` reads what the host wrote.
+      // Pre-upgrade writes shadow the accessor as own properties; move them into the store.
       for (const name of propNames) {
         const own = Object.getOwnPropertyDescriptor(this, name);
         if (own === undefined || own.get !== undefined || own.set !== undefined)
@@ -282,17 +226,10 @@ export function define(tag: string, spec: ElementSpec): void {
     }
 
     connectedCallback(): void {
-      // A move disconnects then reconnects the same node: rebuilding
-      // would duplicate the element's own output beside itself, and the
-      // projection that moved it already placed its light DOM. A live
-      // scope means this is that move, not a first mount.
+      // A live scope means a move's reconnect, not a first mount: reuse it.
       if (this.#scope !== undefined) return;
-      // A host with no display of its own renders inline and collapses
-      // around its output, so the upgrade defaults it to block — but only
-      // when the cascade has not already placed it. A class like `flex`
-      // on the tag is the author's layout; stomping it with an inline
-      // `block` would unwind it, so the computed display decides. A DOM
-      // without computed style (happy-dom) keeps the plain default.
+      // Custom elements default inline and collapse around their output;
+      // default to block only when no class/cascade already placed the host.
       if (this.style.display === "") {
         const view = this.ownerDocument.defaultView;
         const placed =
@@ -307,7 +244,6 @@ export function define(tag: string, spec: ElementSpec): void {
       this.#scope = owner;
       elementScopes.set(this, owner);
       const table = createScopeTable(owner, this);
-      this.#table = table;
       for (const [attr, entry] of Object.entries(observed)) {
         if (authoredFor(this).has(entry.prop)) continue;
         if (!this.hasAttribute(attr)) continue;
@@ -345,14 +281,11 @@ export function define(tag: string, spec: ElementSpec): void {
     }
 
     disconnectedCallback(): void {
-      // A move's disconnect is followed by its reconnect before anything
-      // else runs: disposing synchronously would kill a scope that is
-      // about to be reused. Dispose only once still detached.
+      // Dispose deferred past a microtask so a move's reconnect reuses the scope.
       queueMicrotask(() => {
         if (this.isConnected) return;
         this.#scope?.dispose();
         this.#scope = undefined;
-        this.#table = undefined;
         clearAriaRefs(this);
       });
     }
@@ -369,13 +302,7 @@ export function define(tag: string, spec: ElementSpec): void {
     }
   }
 
-  /**
-   * The property-write boundary. A host's write coerces through the runtime's
-   * prop grammar, so the store holds grammar-shaped values whichever boundary
-   * the host wrote through. String writes take the component's own parser (the
-   * attribute path's grammar, verbatim); a host-written object or array takes
-   * the object-array branch: plain objects survive, everything else is dropped.
-   */
+  /** Coerce a host write by the prop's parser: strings take the attribute grammar; a non-string `object[]` write keeps only plain objects. */
   function coerceWrite(name: string, next: unknown): unknown {
     const parser = parsers[name];
     if (parser === undefined) return next;
@@ -403,9 +330,7 @@ export function define(tag: string, spec: ElementSpec): void {
     configurable: true,
   });
 
-  // HMR re-runs the module (cache-busted `?t=` query): the tag is already
-  // live, and a second define throws. The first registration wins; a real
-  // rename is a new tag, so nothing versioned is lost.
+  // HMR re-runs the module; the first registration wins (a duplicate define throws).
   if (customElements.get(tag) !== undefined) return;
   customElements.define(tag, Component);
 }
