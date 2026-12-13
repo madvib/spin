@@ -1,15 +1,6 @@
 /**
- * The studio's navigation: the page title is the menu.
- *
- * No hamburger: the title in the bar is the trigger, and the card it opens
- * names every route. Click works everywhere; where the pointer hovers,
- * resting on the title opens the card and leaving the surface closes it —
- * touch never opens, and the keyboard path is untouched.
- *
- * The card is a grid of route cards plus the six token-group cards inline —
- * no flyout, no nesting. The menu machine owns the trigger, the position,
- * and the dismiss; the cards are the studio's own links, slotted into the
- * menu's content, so they carry descriptions and icons no menu row can.
+ * Studio navigation: the title is the menu trigger. Hover opens on
+ * pointer devices only (never touch); click and keyboard always work.
  */
 import { icon } from "spin/icons";
 import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
@@ -92,6 +83,56 @@ const CARD_PANEL = cx(
     boxShadow: tokens.shadow.lg,
   }),
 );
+const ICON_SPAN = ui({
+  display: "inline-block",
+  verticalAlign: em(-0.125),
+  fontSize: tokens.icon.sm,
+});
+const CRUMB_SEP = ui({
+  userSelect: "none",
+  color: tokens.color.text_muted,
+  textStyle: "caption",
+});
+const CRUMB_WRAP = ui({
+  position: "relative",
+  display: "inline-flex",
+  flexShrink: 0,
+  alignItems: "center",
+});
+const CRUMB_BUTTON = cx(
+  button({ tone: "bare" }),
+  ui({
+    display: "inline-flex",
+    height: tokens.spacing[8],
+    alignItems: "center",
+    gap: tokens.spacing[1],
+    borderRadius: tokens.radius.md,
+    paddingInline: tokens.spacing[2],
+    backgroundColor: "transparent",
+    textStyle: "caption",
+    color: tokens.color.text_muted,
+    transitionProperty: "colors",
+    states: { hover: { backgroundColor: tokens.color.surface } },
+  }),
+);
+const CRUMB_DROPDOWN = ui({
+  position: "absolute",
+  left: 0,
+  top: "full",
+  zIndex: tokens.z_index.dropdown,
+  paddingTop: tokens.spacing[1],
+});
+const CHEVRON_ICON = cx(
+  icon("chevron-down", { size: "sm" }),
+  ui({
+    display: "inline-block",
+    verticalAlign: em(-0.125),
+    fontSize: tokens.icon.sm,
+    color: tokens.color.text_muted,
+  }),
+);
+/** Legacy `/themes` paths name the same groups as `/tokens`. */
+const tokenPath = (path: string): string => path.replace(/^\/themes(\/|$)/, "/tokens$1");
 
 /** A card the route table does not own: a section anchor, a kind filter. */
 interface OwnedCard {
@@ -124,16 +165,7 @@ function NavCard(props: {
       onClick={() => props.onFollow()}
     >
       <span class={CARD_TILE} aria-hidden="true">
-        <span
-          class={cx(
-            props.icon,
-            ui({
-              display: "inline-block",
-              verticalAlign: em(-0.125),
-              fontSize: tokens.icon.sm,
-            }),
-          )}
-        />
+        <span class={cx(props.icon, ICON_SPAN)} />
       </span>
       <span
         class={ui({
@@ -314,13 +346,8 @@ export default function StudioNav() {
       : location.pathname;
   };
   const inTokens = (): boolean => {
-    const path = cleanPath();
-    return (
-      path === "/tokens" ||
-      path.startsWith("/tokens/") ||
-      path === "/themes" ||
-      path.startsWith("/themes/")
-    );
+    const path = tokenPath(cleanPath());
+    return path === "/tokens" || path.startsWith("/tokens/");
   };
   const inComponents = (): boolean => {
     const path = cleanPath();
@@ -334,7 +361,7 @@ export default function StudioNav() {
     return found?.label ?? MARK.label;
   };
   const tokenGroup = (): (typeof GROUPS)[number] | undefined => {
-    const path = cleanPath().replace(/^\/themes(\/|$)/, "/tokens$1");
+    const path = tokenPath(cleanPath());
     if (path === "/tokens") return GROUPS[0];
     for (const entry of GROUPS) {
       const [group] = entry;
@@ -344,7 +371,7 @@ export default function StudioNav() {
     return undefined;
   };
   const typeLeaf = (): { readonly path: string; readonly label: string } | undefined => {
-    const path = cleanPath().replace(/^\/themes(\/|$)/, "/tokens$1");
+    const path = tokenPath(cleanPath());
     if (path === "/tokens/type" || path === "/tokens/type/styles") return TYPE_TABS[0];
     if (path === "/tokens/type/faces") return TYPE_TABS[1];
     if (path === "/tokens/type/ramps") return TYPE_TABS[2];
@@ -387,14 +414,16 @@ export default function StudioNav() {
   };
   globalThis.addEventListener("pointerdown", onDocPointer);
   globalThis.addEventListener("keydown", onDocKey);
+  let crumbOpenTimer: ReturnType<typeof setTimeout> | undefined;
+  let crumbCloseTimer: ReturnType<typeof setTimeout> | undefined;
   onCleanup(() => {
     clearTimeout(openTimer);
     clearTimeout(closeTimer);
+    clearTimeout(crumbOpenTimer);
+    clearTimeout(crumbCloseTimer);
     globalThis.removeEventListener("pointerdown", onDocPointer);
     globalThis.removeEventListener("keydown", onDocKey);
   });
-  let crumbOpenTimer: ReturnType<typeof setTimeout> | undefined;
-  let crumbCloseTimer: ReturnType<typeof setTimeout> | undefined;
   const cancelOpen = (): void => {
     clearTimeout(openTimer);
     openTimer = undefined;
@@ -429,7 +458,9 @@ export default function StudioNav() {
     cancelOpen();
     cancelClose();
     clearTimeout(crumbOpenTimer);
+    crumbOpenTimer = undefined;
     clearTimeout(crumbCloseTimer);
+    crumbCloseTimer = undefined;
     closeMenu();
     setOpenCrumb(null);
   };
@@ -480,12 +511,7 @@ export default function StudioNav() {
         />
       </A>
 
-      <span
-        class={ui({ userSelect: "none", color: tokens.color.text_muted, textStyle: "caption" })}
-        aria-hidden="true"
-      >
-        /
-      </span>
+      <span class={CRUMB_SEP} aria-hidden="true">/</span>
 
       <span
         class={ui({
@@ -543,71 +569,25 @@ export default function StudioNav() {
       <Show when={tokenGroup()}>
         {(group) => (
           <>
+            <span class={CRUMB_SEP} aria-hidden="true">/</span>
             <span
-              class={ui({
-                userSelect: "none",
-                color: tokens.color.text_muted,
-                textStyle: "caption",
-              })}
-              aria-hidden="true"
-            >
-              /
-            </span>
-            <span
-              class={ui({
-                position: "relative",
-                display: "inline-flex",
-                flexShrink: 0,
-                alignItems: "center",
-              })}
+              class={CRUMB_WRAP}
               onPointerEnter={(e) => enterCrumb("area", e)}
               onPointerLeave={() => leaveCrumb("area")}
             >
               <button
                 type="button"
                 data-testid="crumb-themes"
-                class={cx(
-                  button({ tone: "bare" }),
-                  ui({
-                    display: "inline-flex",
-                    height: tokens.spacing[8],
-                    alignItems: "center",
-                    gap: tokens.spacing[1],
-                    borderRadius: tokens.radius.md,
-                    paddingInline: tokens.spacing[2],
-                    backgroundColor: "transparent",
-                    textStyle: "caption",
-                    color: tokens.color.text_muted,
-                    transitionProperty: "colors",
-                    states: { hover: { backgroundColor: tokens.color.surface } },
-                  }),
-                )}
+                class={CRUMB_BUTTON}
                 aria-expanded={openCrumb() === "area"}
                 onClick={() => setOpenCrumb((c) => (c === "area" ? null : "area"))}
               >
                 <span>{group()[1]}</span>
-                <span
-                  class={cx(
-                    icon("chevron-down", { size: "sm" }),
-                    ui({
-                      display: "inline-block",
-                      verticalAlign: em(-0.125),
-                      fontSize: tokens.icon.sm,
-                      color: tokens.color.text_muted,
-                    }),
-                  )}
-                  aria-hidden="true"
-                />
+                <span class={CHEVRON_ICON} aria-hidden="true" />
               </button>
               <Show when={openCrumb() === "area"}>
                 <div
-                  class={ui({
-                    position: "absolute",
-                    left: 0,
-                    top: "full",
-                    zIndex: tokens.z_index.dropdown,
-                    paddingTop: tokens.spacing[1],
-                  })}
+                  class={CRUMB_DROPDOWN}
                 >
                   <div
                     class={CARD_PANEL}
@@ -637,71 +617,25 @@ export default function StudioNav() {
       <Show when={typeLeaf()}>
         {(leaf) => (
           <>
+            <span class={CRUMB_SEP} aria-hidden="true">/</span>
             <span
-              class={ui({
-                userSelect: "none",
-                color: tokens.color.text_muted,
-                textStyle: "caption",
-              })}
-              aria-hidden="true"
-            >
-              /
-            </span>
-            <span
-              class={ui({
-                position: "relative",
-                display: "inline-flex",
-                flexShrink: 0,
-                alignItems: "center",
-              })}
+              class={CRUMB_WRAP}
               onPointerEnter={(e) => enterCrumb("section", e)}
               onPointerLeave={() => leaveCrumb("section")}
             >
               <button
                 type="button"
                 data-testid="crumb-type"
-                class={cx(
-                  button({ tone: "bare" }),
-                  ui({
-                    display: "inline-flex",
-                    height: tokens.spacing[8],
-                    alignItems: "center",
-                    gap: tokens.spacing[1],
-                    borderRadius: tokens.radius.md,
-                    paddingInline: tokens.spacing[2],
-                    backgroundColor: "transparent",
-                    textStyle: "caption",
-                    color: tokens.color.text_muted,
-                    transitionProperty: "colors",
-                    states: { hover: { backgroundColor: tokens.color.surface } },
-                  }),
-                )}
+                class={CRUMB_BUTTON}
                 aria-expanded={openCrumb() === "section"}
                 onClick={() => setOpenCrumb((c) => (c === "section" ? null : "section"))}
               >
                 <span>{leaf().label}</span>
-                <span
-                  class={cx(
-                    icon("chevron-down", { size: "sm" }),
-                    ui({
-                      display: "inline-block",
-                      verticalAlign: em(-0.125),
-                      fontSize: tokens.icon.sm,
-                      color: tokens.color.text_muted,
-                    }),
-                  )}
-                  aria-hidden="true"
-                />
+                <span class={CHEVRON_ICON} aria-hidden="true" />
               </button>
               <Show when={openCrumb() === "section"}>
                 <div
-                  class={ui({
-                    position: "absolute",
-                    left: 0,
-                    top: "full",
-                    zIndex: tokens.z_index.dropdown,
-                    paddingTop: tokens.spacing[1],
-                  })}
+                  class={CRUMB_DROPDOWN}
                 >
                   <div
                     class={ui({
@@ -752,70 +686,28 @@ export default function StudioNav() {
       </Show>
 
       <Show when={inComponents()}>
-        <span
-          class={ui({ userSelect: "none", color: tokens.color.text_muted, textStyle: "caption" })}
-          aria-hidden="true"
-        >
-          /
-        </span>
+        <span class={CRUMB_SEP} aria-hidden="true">/</span>
         <Show
           when={componentLeaf()}
           fallback={
             <span
-              class={ui({
-                position: "relative",
-                display: "inline-flex",
-                flexShrink: 0,
-                alignItems: "center",
-              })}
+              class={CRUMB_WRAP}
               onPointerEnter={(e) => enterCrumb("area", e)}
               onPointerLeave={() => leaveCrumb("area")}
             >
               <button
                 type="button"
                 data-testid="crumb-components"
-                class={cx(
-                  button({ tone: "bare" }),
-                  ui({
-                    display: "inline-flex",
-                    height: tokens.spacing[8],
-                    alignItems: "center",
-                    gap: tokens.spacing[1],
-                    borderRadius: tokens.radius.md,
-                    paddingInline: tokens.spacing[2],
-                    backgroundColor: "transparent",
-                    textStyle: "caption",
-                    color: tokens.color.text_muted,
-                    transitionProperty: "colors",
-                    states: { hover: { backgroundColor: tokens.color.surface } },
-                  }),
-                )}
+                class={CRUMB_BUTTON}
                 aria-expanded={openCrumb() === "area"}
                 onClick={() => setOpenCrumb((c) => (c === "area" ? null : "area"))}
               >
                 <span>{componentKind()?.label ?? "All"}</span>
-                <span
-                  class={cx(
-                    icon("chevron-down", { size: "sm" }),
-                    ui({
-                      display: "inline-block",
-                      verticalAlign: em(-0.125),
-                      fontSize: tokens.icon.sm,
-                      color: tokens.color.text_muted,
-                    }),
-                  )}
-                  aria-hidden="true"
-                />
+                <span class={CHEVRON_ICON} aria-hidden="true" />
               </button>
               <Show when={openCrumb() === "area"}>
                 <div
-                  class={ui({
-                    position: "absolute",
-                    left: 0,
-                    top: "full",
-                    zIndex: tokens.z_index.dropdown,
-                    paddingTop: tokens.spacing[1],
-                  })}
+                  class={CRUMB_DROPDOWN}
                 >
                   <div
                     class={CARD_PANEL}

@@ -1,12 +1,36 @@
-/**
- * Studio Inbox: local annotated UI issues stored in `.spin/issues.json`.
- */
+/** Studio Inbox: local annotated UI issues stored in `.spin/issues.json`. */
 import { icon } from "spin/icons";
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import { spinClient } from "../lib/client.ts";
 import { cx, em, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { badge, button, join, card } from "spin/primitives";
+
+const ROW = ui({
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "center",
+  gap: tokens.spacing[2],
+});
+const MUTED = ui({ color: tokens.color.text_muted });
+const CODE = ui({ textStyle: "code" });
+const CAPTION_MUTED = ui({ textStyle: "caption", color: tokens.color.text_muted });
+const ANNOTATION = ui({
+  display: "flex",
+  flexDirection: "column",
+  gap: tokens.spacing[1],
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface,
+  padding: tokens.spacing[3],
+});
+const FILTERS = [
+  { value: "open", label: "Open" },
+  { value: "resolved", label: "Resolved" },
+  { value: "all", label: "All" },
+] as const;
 
 interface IssueAnnotation {
   readonly selector: string;
@@ -99,49 +123,29 @@ export default function InboxPage() {
       >
         <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
           <h1 class={ui({ textStyle: "display" })}>Agent Inbox</h1>
-          <p class={ui({ color: tokens.color.text_muted })}>
-            UI annotations captured from the page FAB, stored in <code class={ui({ textStyle: "code" })}>.spin/issues.json</code> and
-            readable via <code class={ui({ textStyle: "code" })}>spin mcp</code>.
+          <p class={MUTED}>
+            UI annotations captured from the page FAB, stored in <code class={CODE}>.spin/issues.json</code> and
+            readable via <code class={CODE}>spin mcp</code>.
           </p>
         </div>
         <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
           <div class={join({}).root}>
-            <button
-              type="button"
-              class={cx(
-                "join-item",
-                filter() === "open"
-                  ? button({ tone: "primary", size: "sm" })
-                  : button({ tone: "secondary", size: "sm" }),
+            <For each={FILTERS}>
+              {(f) => (
+                <button
+                  type="button"
+                  class={cx(
+                    "join-item",
+                    filter() === f.value
+                      ? button({ tone: "primary", size: "sm" })
+                      : button({ tone: "secondary", size: "sm" }),
+                  )}
+                  onClick={() => setFilter(f.value)}
+                >
+                  {f.label}
+                </button>
               )}
-              onClick={() => setFilter("open")}
-            >
-              Open
-            </button>
-            <button
-              type="button"
-              class={cx(
-                "join-item",
-                filter() === "resolved"
-                  ? button({ tone: "primary", size: "sm" })
-                  : button({ tone: "secondary", size: "sm" }),
-              )}
-              onClick={() => setFilter("resolved")}
-            >
-              Resolved
-            </button>
-            <button
-              type="button"
-              class={cx(
-                "join-item",
-                filter() === "all"
-                  ? button({ tone: "primary", size: "sm" })
-                  : button({ tone: "secondary", size: "sm" }),
-              )}
-              onClick={() => setFilter("all")}
-            >
-              All
-            </button>
+            </For>
           </div>
           <button
             type="button"
@@ -155,7 +159,7 @@ export default function InboxPage() {
 
       <Show
         when={!loading()}
-        fallback={<p class={ui({ color: tokens.color.text_muted })}>Loading inbox…</p>}
+        fallback={<p class={MUTED}>Loading inbox…</p>}
       >
         <Show
           when={filtered().length > 0}
@@ -186,7 +190,7 @@ export default function InboxPage() {
                 <span class={ui({ textStyle: "body-emphasized" })}>
                   No {filter() === "all" ? "" : filter() + " "}issues
                 </span>
-                <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
+                <span class={CAPTION_MUTED}>
                   Use the Studio FAB → Annotate page on your running app to capture element feedback
                   for coding agents.
                 </span>
@@ -200,12 +204,7 @@ export default function InboxPage() {
                 <article class={card().root}>
                   <div>
                     <h3
-                      class={ui({
-                        display: "flex",
-                        flexWrap: "wrap",
-                        alignItems: "center",
-                        gap: tokens.spacing[2],
-                      })}
+                      class={ROW}
                     >
                       <span>{item.title}</span>
                       <badge
@@ -215,18 +214,13 @@ export default function InboxPage() {
                       </badge>
                     </h3>
                     <p
-                      class={ui({
-                        display: "flex",
-                        flexWrap: "wrap",
-                        alignItems: "center",
-                        gap: tokens.spacing[2],
-                      })}
+                      class={ROW}
                     >
-                      <code class={ui({ textStyle: "code" })}>{item.route}</code>
+                      <code class={CODE}>{item.route}</code>
                       <span>·</span>
                       <span>{item.id}</span>
                     </p>
-                    <div class={ui({ gap: tokens.spacing[2] })}>
+                    <div class={ROW}>
                       <button
                         type="button"
                         class={button({ tone: "secondary", size: "xs" })}
@@ -248,19 +242,7 @@ export default function InboxPage() {
                   >
                     <For each={item.annotations}>
                       {(ann) => (
-                        <div
-                          class={ui({
-                            display: "flex",
-                            flexDirection: "column",
-                            gap: tokens.spacing[1],
-                            borderRadius: tokens.radius.md,
-                            borderWidth: tokens.border.width,
-                            borderStyle: "solid",
-                            borderColor: tokens.color.border,
-                            backgroundColor: tokens.color.surface,
-                            padding: tokens.spacing[3],
-                          })}
-                        >
+                        <div class={ANNOTATION}>
                           <div
                             class={ui({
                               display: "flex",
@@ -270,9 +252,9 @@ export default function InboxPage() {
                               gap: tokens.spacing[2],
                             })}
                           >
-                            <code class={ui({ textStyle: "code" })}>{ann.selector}</code>
+                            <code class={CODE}>{ann.selector}</code>
                             <span
-                              class={ui({ textStyle: "caption", color: tokens.color.text_muted })}
+                              class={CAPTION_MUTED}
                             >
                               {ann.boundingBox.width}×{ann.boundingBox.height} @ (
                               {ann.boundingBox.x}, {ann.boundingBox.y})
