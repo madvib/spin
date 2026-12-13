@@ -40,7 +40,6 @@ type SlotLike<R> = SlotViewFor<
   "idle" | "focused"
 >;
 
-/** The view reflex: a roving move hands DOM focus to the focused item. */
 const focusItem = (
   scopeId: (part: string, slot?: unknown) => string,
   value: string,
@@ -63,7 +62,7 @@ const neighbor = (
 ): string | null => {
   const enabled = orderOf(scope);
   const at = enabled.findIndex((item) => item.value === value);
-  if (at < 0 || enabled.length === 0) return null;
+  if (at < 0) return null;
   const next = at + direction;
   if (next < 0 || next >= enabled.length) {
     if (scope.context.loopFocus !== true) return null;
@@ -119,7 +118,7 @@ export const def = {
             if (first !== undefined) focusItem(scope.id, first);
           },
           onBlur: (event: FocusEvent) => {
-            const related = event.relatedTarget instanceof HTMLElement
+            const related = event.relatedTarget instanceof Element
               ? event.relatedTarget
               : null;
             if (
@@ -159,15 +158,6 @@ export const def = {
         const horizontal = context.orientation === "horizontal";
         const multiple = context.multiple === true;
         const roving = context.rovingFocus !== false;
-        const step = (
-          direction: 1 | -1,
-          type: "TOGGLE.FOCUS_PREV" | "TOGGLE.FOCUS_NEXT",
-        ): void => {
-          const next = neighbor(scope, row.value, direction);
-          if (next === null) return;
-          scope.send({ type, id: scope.id("item", next) });
-          focusItem(scope.id, next);
-        };
         return {
           id: scope.id("item", row.value),
           type: "button",
@@ -203,6 +193,25 @@ export const def = {
             if (isComposing(event)) return;
             const first = (): string =>
               scope.id("item", orderOf(scope)[0]?.value ?? "");
+            const moveTo = (
+              type:
+                | "TOGGLE.FOCUS_PREV"
+                | "TOGGLE.FOCUS_NEXT"
+                | "TOGGLE.FOCUS_FIRST"
+                | "TOGGLE.FOCUS_LAST",
+              value: string,
+            ): void => {
+              event.preventDefault();
+              scope.send({ type, id: scope.id("item", value) });
+              focusItem(scope.id, value);
+            };
+            const step = (
+              direction: 1 | -1,
+              type: "TOGGLE.FOCUS_PREV" | "TOGGLE.FOCUS_NEXT",
+            ): void => {
+              const next = neighbor(scope, row.value, direction);
+              if (next !== null) moveTo(type, next);
+            };
             switch (event.key) {
               case "Tab":
                 scope.send({
@@ -212,30 +221,10 @@ export const def = {
                 });
                 break;
               case "ArrowLeft":
-                if (roving && horizontal) {
-                  const next = neighbor(scope, row.value, -1);
-                  if (next !== null) {
-                    event.preventDefault();
-                    scope.send({
-                      type: "TOGGLE.FOCUS_PREV",
-                      id: scope.id("item", next),
-                    });
-                    focusItem(scope.id, next);
-                  }
-                }
+                if (roving && horizontal) step(-1, "TOGGLE.FOCUS_PREV");
                 break;
               case "ArrowRight":
-                if (roving && horizontal) {
-                  const next = neighbor(scope, row.value, 1);
-                  if (next !== null) {
-                    event.preventDefault();
-                    scope.send({
-                      type: "TOGGLE.FOCUS_NEXT",
-                      id: scope.id("item", next),
-                    });
-                    focusItem(scope.id, next);
-                  }
-                }
+                if (roving && horizontal) step(1, "TOGGLE.FOCUS_NEXT");
                 break;
               case "ArrowUp":
                 if (roving && !horizontal) step(-1, "TOGGLE.FOCUS_PREV");
@@ -246,12 +235,7 @@ export const def = {
               case "Home": {
                 const firstValue = orderOf(scope)[0]?.value;
                 if (roving && firstValue !== undefined) {
-                  event.preventDefault();
-                  scope.send({
-                    type: "TOGGLE.FOCUS_FIRST",
-                    id: scope.id("item", firstValue),
-                  });
-                  focusItem(scope.id, firstValue);
+                  moveTo("TOGGLE.FOCUS_FIRST", firstValue);
                 }
                 break;
               }
@@ -259,12 +243,7 @@ export const def = {
                 const enabled = orderOf(scope);
                 const last = enabled[enabled.length - 1]?.value;
                 if (roving && last !== undefined) {
-                  event.preventDefault();
-                  scope.send({
-                    type: "TOGGLE.FOCUS_LAST",
-                    id: scope.id("item", last),
-                  });
-                  focusItem(scope.id, last);
+                  moveTo("TOGGLE.FOCUS_LAST", last);
                 }
                 break;
               }
@@ -308,7 +287,7 @@ export const def = {
         return {
           pressed: isPressed(ctx, row.value),
           focused: ctx.focusedId === id("item", row.value),
-          disabled: ctx.disabled,
+          disabled: row.disabled === true || ctx.disabled,
         };
       },
     },

@@ -7,6 +7,7 @@ import {
   ariaOrientation,
   type ComponentDef,
   defineComponent,
+  isComposing,
   optionRow,
   type ViewFor,
 } from "@spinjs/runtime/runtime";
@@ -24,14 +25,30 @@ import type { TabsEvents } from "./tabs.events.ts";
 
 export type { TabsArgs, TabsState };
 
-/** Tabs definition: the DOM contract (data). */
 export type { TabsItem };
 type TabScope = ViewFor<TabsContext, TabsEvents, TabsState> & {
   readonly slot?: TabsItem;
 };
+type SlotScope = ViewFor<TabsContext, TabsEvents, TabsState> & {
+  readonly slot: TabsItem;
+};
 
-const enabledValues = (context: TabsContext): string[] =>
-  context.items.map((item) => item.value);
+const orientationVariants = (
+  scope: ViewFor<TabsContext, TabsEvents, TabsState>,
+) => ({
+  horizontal: scope.context.orientation !== "vertical",
+  vertical: scope.context.orientation === "vertical",
+});
+
+const selectedVariants = (scope: TabScope) => {
+  const row = scope.slot;
+  const selected = row !== undefined && scope.context.value === row.value;
+  return {
+    selected,
+    notSelected: !selected,
+    ...orientationVariants(scope),
+  };
+};
 
 const neighbor = (
   context: TabsContext,
@@ -66,16 +83,10 @@ export const def = {
   start: "idle",
   parts: {
     root: {
-      variants: (scope: ViewFor<TabsContext, TabsEvents, TabsState>) => ({
-        horizontal: scope.context.orientation !== "vertical",
-        vertical: scope.context.orientation === "vertical",
-      }),
+      variants: orientationVariants,
     },
     list: {
-      variants: (scope: ViewFor<TabsContext, TabsEvents, TabsState>) => ({
-        horizontal: scope.context.orientation !== "vertical",
-        vertical: scope.context.orientation === "vertical",
-      }),
+      variants: orientationVariants,
       attrs: (scope: ViewFor<TabsContext, TabsEvents, TabsState>) => ({
         role: "tablist",
         ...ariaOrientation(
@@ -84,21 +95,8 @@ export const def = {
       }),
     },
     trigger: {
-      variants: (scope: TabScope) => {
-        const row = scope.slot;
-        const selected = row !== undefined && scope.context.value === row.value;
-        return {
-          selected,
-          notSelected: !selected,
-          horizontal: scope.context.orientation !== "vertical",
-          vertical: scope.context.orientation === "vertical",
-        };
-      },
-      attrs: (
-        scope: ViewFor<TabsContext, TabsEvents, TabsState> & {
-          readonly slot: TabsItem;
-        },
-      ) => {
+      variants: selectedVariants,
+      attrs: (scope: SlotScope) => {
         const row = scope.slot;
         const isSelected = scope.context.value === row.value;
         return {
@@ -113,16 +111,17 @@ export const def = {
           },
           onKeydown: (event: KeyboardEvent) => {
             if (event.defaultPrevented) return;
+            if (isComposing(event)) return;
             const intent = ROVING_KEYS[event.key];
             if (intent === undefined) return;
-            const order = enabledValues(scope.context);
+            const items = scope.context.items;
             const target = intent.intent === "next"
               ? neighbor(scope.context, row.value, 1)
               : intent.intent === "prev"
               ? neighbor(scope.context, row.value, -1)
               : intent.intent === "first"
-              ? (order[0] ?? null)
-              : (order[order.length - 1] ?? null);
+              ? (items[0]?.value ?? null)
+              : (items[items.length - 1]?.value ?? null);
             if (target === null) return;
             event.preventDefault();
             scope.send({ type: "TAB.SELECT", value: target });
@@ -131,21 +130,8 @@ export const def = {
       },
     },
     content: {
-      variants: (scope: TabScope) => {
-        const row = scope.slot;
-        const selected = row !== undefined && scope.context.value === row.value;
-        return {
-          selected,
-          notSelected: !selected,
-          horizontal: scope.context.orientation !== "vertical",
-          vertical: scope.context.orientation === "vertical",
-        };
-      },
-      attrs: (
-        scope: ViewFor<TabsContext, TabsEvents, TabsState> & {
-          readonly slot: TabsItem;
-        },
-      ) => {
+      variants: selectedVariants,
+      attrs: (scope: SlotScope) => {
         const row = scope.slot;
         const isSelected = scope.context.value === row.value;
         return {
