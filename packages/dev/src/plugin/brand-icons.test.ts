@@ -28,7 +28,7 @@ test("brand icons resolve names through mappings to installed glyphs", async () 
       JSON.stringify({ $extends: "minimal", icons: { menu: "tabler:dots" } }),
     );
     const out = await resolveBrandIcons({
-      root,
+      themesDir: join(root, "spin"),
       brands: ["acme"],
       starter: STARTER,
       mappings: { tabler: MAPPING },

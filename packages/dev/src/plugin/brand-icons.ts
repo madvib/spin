@@ -12,7 +12,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { IconResolver } from "@spinjs/spinnaret/icons";
 import { iconGlyph, installedIconSets } from "@spinjs/server/procedures";
-import { loadBrandMap, type BrandIconMap } from "@spinjs/server/project";
+import { loadBrandMap, PROJECT_DIR, type BrandIconMap } from "@spinjs/server/project";
 import { closest } from "@spinjs/spinnaret";
 
 /** A shipped library mapping: style suffixes per set. */
@@ -53,9 +53,9 @@ const parseRef = (ref: string): ParsedRef => {
   return cut < 0 ? { set: "", glyph: ref } : { set: ref.slice(0, cut), glyph: ref.slice(cut + 1) };
 };
 
-/** Resolve brand icon names for one project: maps, mappings, and data joined. */
+/** Resolve brand icon names for one project: maps, mappings, and data joined. `themesDir` holds `<brand>/icons.json`. */
 export async function resolveBrandIcons(options: {
-  root: string;
+  themesDir: string;
   brands: readonly string[];
   starter: BrandIconMap;
   mappings: Readonly<Record<string, LibraryMapping>>;
@@ -64,7 +64,7 @@ export async function resolveBrandIcons(options: {
 }): Promise<BrandIcons> {
   const maps = new Map<string, BrandIconMap>();
   for (const brand of options.brands) {
-    maps.set(brand, await loadBrandMap(options.root, brand, options.starter));
+    maps.set(brand, await loadBrandMap(options.themesDir, brand, options.starter));
   }
   const names = new Set<string>(Object.keys(options.starter.icons));
   for (const map of maps.values()) {
@@ -96,7 +96,7 @@ export async function resolveBrandIcons(options: {
     const parsed = parseRef(found.ref);
     if (!("file" in parsed) || found.brand === "") continue;
     try {
-      const markup = await readFile(join(options.root, "spin", found.brand, parsed.file), "utf8");
+      const markup = await readFile(join(options.themesDir, found.brand, parsed.file), "utf8");
       const body = markup.replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
       const box = /viewBox="([^"]+)"/.exec(markup)?.[1] ?? "0 0 24 24";
       files.set(name, { svg: body, viewBox: box });
@@ -180,7 +180,7 @@ export async function resolveBrandIcons(options: {
     `}`,
     ``,
   ].join("\n");
-  const prefix = options.specifierPrefix ?? "spin";
+  const prefix = options.specifierPrefix ?? PROJECT_DIR;
   const moduleBody = [
     `  /** Semantic icon names the brand serves. */`,
     `  export type IconName = ${union || "never"};`,
@@ -190,9 +190,9 @@ export async function resolveBrandIcons(options: {
     `  export function icon(name: IconName, opts?: { style?: IconStyle; size?: string }): string;`,
   ];
   const modules =
-    prefix === "spin"
-      ? ["spin/icons"]
-      : [`${prefix}/icons`, "spin/icons"];
+    prefix === PROJECT_DIR
+      ? [`${PROJECT_DIR}/icons`]
+      : [`${prefix}/icons`, `${PROJECT_DIR}/icons`];
   const dts = [
     ...modules.flatMap((id) => [`declare module "${id}" {`, ...moduleBody, `}`, ``]),
   ].join("\n");

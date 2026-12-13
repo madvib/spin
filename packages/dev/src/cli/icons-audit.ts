@@ -8,7 +8,7 @@
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { loadBrandMap, type BrandIconMap } from "@spinjs/server/project";
+import { loadBrandMap, PROJECT_DIR, type BrandIconMap } from "@spinjs/server/project";
 import { MINIMAL_ICONS as starterDoc, TABLER_ICONS } from "../plugin/icon-maps.ts";
 import { parseLibraryMapping } from "../plugin/brand-icons.ts";
 
@@ -112,7 +112,7 @@ export async function auditBrandIcons(root: string): Promise<IconsAuditReport> {
   for (const brand of brands) {
     let map: BrandIconMap;
     try {
-      map = await loadBrandMap(root, brand, starter);
+      map = await loadBrandMap(join(root, PROJECT_DIR), brand, starter);
     } catch {
       continue;
     }

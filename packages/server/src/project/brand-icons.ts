@@ -17,9 +17,9 @@ export interface BrandIconMap {
   readonly icons: Readonly<Record<string, string>>;
 }
 
-/** Read and merge a brand's icon map over its `$extends` chain. */
+/** Read and merge a brand's icon map over its `$extends` chain. `themesDir` is the directory holding `<brand>/icons.json` files. */
 export async function loadBrandMap(
-  root: string,
+  themesDir: string,
   brand: string,
   starter: BrandIconMap,
 ): Promise<BrandIconMap> {
@@ -34,7 +34,7 @@ export async function loadBrandMap(
     seen.add(current);
     let doc: Record<string, unknown>;
     try {
-      doc = JSON.parse(await readFile(join(root, "spin", current, "icons.json"), "utf8")) as Record<
+      doc = JSON.parse(await readFile(join(themesDir, current, "icons.json"), "utf8")) as Record<
         string,
         unknown
       >;
@@ -42,7 +42,9 @@ export async function loadBrandMap(
       // A brand without a map is the starter; a chain that points at a
       // missing map is a typo and fails aloud.
       if (top) return { ...starter, icons: { ...starter.icons } };
-      throw new Error(`[spin] brand "${current}" has no spin/${current}/icons.json.`);
+      throw new Error(
+        `[spin] brand "${current}" has no icons.json at ${join(themesDir, current, "icons.json")}.`,
+      );
     }
     top = false;
     layers.push(doc);

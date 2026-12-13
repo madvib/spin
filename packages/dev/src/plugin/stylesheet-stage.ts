@@ -175,7 +175,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       ? options.config.specifierPrefix
       : undefined) ??
     cachedIntegration(root)?.integration.specifierPrefix ??
-    "spin";
+    PROJECT_DIR;
 
   /**
    * Which side of the DS/host boundary an importer sits on. `ds` is the
@@ -370,25 +370,8 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       cachedBrandIcons = null;
       return;
     }
-    const generated = generateTokens(tree);
-    const head = generated.split("export const tokens")[0] ?? generated;
-    const prefix = dsSpecifierPrefix();
-    const tokenModules = prefix === "spin" ? ["spin/tokens"] : [`${prefix}/tokens`, "spin/tokens"];
-    const dts = tokenModules
-      .map((id) => `declare module "${id}" {\n${head}export const tokens: Tokens;\n}\n`)
-      .join("");
-    cachedBrandTokens = { js: stripTokenTypes(generated), dts };
-    await writeBrandFile(root, "tokens.d.ts", dts);
-    const starter = starterDoc as BrandIconMap;
-    const mappings: Record<string, LibraryMapping> = {};
-    const tabler = parseLibraryMapping(tablerDoc);
-    mappings[tabler.set] = tabler;
-    const ph = parseLibraryMapping(phDoc);
-    mappings[ph.set] = ph;
-    const sizes = iconSizesOf(tree);
-    // Brand maps live at `<themesDir>/<brand>/icons.json`, and loadBrandMap
-    // joins `root/spin/<brand>` — so the resolver root is the parent of the
-    // themes dir. dsRoot may name the themes dir itself (co-located studio
+    // The themes dir is the single derivation every generated file and
+    // brand map hangs off: dsRoot may name it itself (co-located studio
     // layout) or the package root containing it (package DS).
     const dsRootAbs = moduleIntegration?.dsRoot === undefined
       ? undefined
@@ -400,11 +383,28 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       : basename(dsRootAbs) === PROJECT_DIR
         ? dsRootAbs
         : join(dsRootAbs, PROJECT_DIR);
-    const iconsRoot = dirname(themesDirAbs);
+    const generated = generateTokens(tree);
+    const head = generated.split("export const tokens")[0] ?? generated;
+    const prefix = dsSpecifierPrefix();
+    const tokenModules = prefix === PROJECT_DIR
+      ? [`${PROJECT_DIR}/tokens`]
+      : [`${prefix}/tokens`, `${PROJECT_DIR}/tokens`];
+    const dts = tokenModules
+      .map((id) => `declare module "${id}" {\n${head}export const tokens: Tokens;\n}\n`)
+      .join("");
+    cachedBrandTokens = { js: stripTokenTypes(generated), dts };
+    await writeBrandFile(themesDirAbs, "tokens.d.ts", dts);
+    const starter = starterDoc as BrandIconMap;
+    const mappings: Record<string, LibraryMapping> = {};
+    const tabler = parseLibraryMapping(tablerDoc);
+    mappings[tabler.set] = tabler;
+    const ph = parseLibraryMapping(phDoc);
+    mappings[ph.set] = ph;
+    const sizes = iconSizesOf(tree);
     const icons = await resolveBrandIcons({
-      // Brand maps live with the design system (its `spin/<brand>/` dir);
-      // a package DS has no brand dir under the consuming app's root.
-      root: iconsRoot,
+      // Brand maps live with the design system (its `<brand>/` dirs under
+      // the themes dir); a package DS has no brand dir under the app root.
+      themesDir: themesDirAbs,
       brands: Object.keys(themes),
       starter,
       mappings,
@@ -412,7 +412,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       specifierPrefix: prefix,
     });
     cachedBrandIcons = icons;
-    await writeBrandFile(root, "icons.d.ts", icons.dts);
+    await writeBrandFile(themesDirAbs, "icons.d.ts", icons.dts);
   }
 
   /** Make importers re-read the regenerated tokens module. */

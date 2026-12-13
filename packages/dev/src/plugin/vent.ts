@@ -71,6 +71,11 @@ export interface SpinVentOptions {
    */
   readonly specifierPrefix?: string;
   /**
+   * Snapshot-relative themes dir segment (`spin` by default): brand icon
+   * maps and DS primitive files are discovered under it.
+   */
+  readonly themesDir?: string;
+  /**
    * The oxc parser for usage proofing: pass the wasm build's `parseSync`
    * in browser realms. Absent: whatever parser the host already installed
    * (Node entries install the native build).
@@ -158,7 +163,7 @@ export function spinVent(options: SpinVentOptions): SpinVentPlugin {
     const docs = Object.values(options.themes);
     if (docs.length === 0) {
       throw new Error(
-        `spinVent: themes is empty — ${options.specifierPrefix ?? "spin"}/tokens needs at least one theme document`,
+        `spinVent: themes is empty — ${options.specifierPrefix ?? PROJECT_DIR}/tokens needs at least one theme document`,
       );
     }
     const merged = docs.reduce<ThemeDocument>(
@@ -175,7 +180,11 @@ export function spinVent(options: SpinVentOptions): SpinVentPlugin {
     const extraLines: string[] = [];
     const overridden = new Set<string>();
     for (const [key, text] of Object.entries(options.files)) {
-      if (!/(^|\/)spin\/primitives\/[\w-]+\.primitive\.ts$/.test(key)) continue;
+      if (
+        !new RegExp(
+          `(^|/)${escapeRegExp(options.themesDir ?? PROJECT_DIR)}/primitives/[\\w-]+\\.primitive\\.ts$`,
+        ).test(key)
+      ) continue;
       const clean = key.replace(/^\.\//, "").replace(/^\/+/, "");
       const exported = new Set<string>();
       for (const match of text.matchAll(/export\s+const\s+(\w+)/g)) exported.add(match[1]!);
@@ -202,7 +211,9 @@ export function spinVent(options: SpinVentOptions): SpinVentPlugin {
     let current: string | undefined = brand;
     while (current !== undefined && current !== "minimal" && !seen.has(current)) {
       seen.add(current);
-      const pattern = new RegExp(`(^|/)spin/${escapeRegExp(current)}/icons\\.json$`);
+      const pattern = new RegExp(
+        `(^|/)${escapeRegExp(options.themesDir ?? PROJECT_DIR)}/${escapeRegExp(current)}/icons\\.json$`,
+      );
       const key = Object.keys(options.files).find((candidate) => pattern.test(candidate));
       if (key === undefined) break;
       let doc: Record<string, unknown>;
@@ -256,7 +267,9 @@ export function spinVent(options: SpinVentOptions): SpinVentPlugin {
       if (!("file" in parsed)) continue;
       const key = Object.keys(options.files).find(
         (candidate) =>
-          candidate.endsWith(`spin/${found.brand}/${parsed.file.replace(/^\.\//, "")}`),
+          candidate.endsWith(
+            `${options.themesDir ?? PROJECT_DIR}/${found.brand}/${parsed.file.replace(/^\.\//, "")}`,
+          ),
       );
       if (key === undefined) continue;
       const markup = options.files[key]!;
@@ -424,8 +437,8 @@ export function spinVent(options: SpinVentOptions): SpinVentPlugin {
     }
     const tag = tagForComponentSource(
       key,
-      options.componentsDir ?? "spin/components",
-      options.elementPrefix ?? "spin",
+      options.componentsDir ?? `${PROJECT_DIR}/components`,
+      options.elementPrefix ?? PROJECT_DIR,
     );
     return transformMarkup(code, {
       id: key,
@@ -436,25 +449,29 @@ export function spinVent(options: SpinVentOptions): SpinVentPlugin {
 
   function dsPrimitiveSource(id: string): string | null {
     const clean = id.replace(/^\.\//, "").replace(/^\/+/, "");
-    if (!/(^|\/)spin\/primitives\/[\w-]+\.primitive\.ts$/.test(clean)) return null;
+    if (
+      !new RegExp(
+        `(^|/)${escapeRegExp(options.themesDir ?? PROJECT_DIR)}/primitives/[\\w-]+\\.primitive\\.ts$`,
+      ).test(clean)
+    ) return null;
     return options.files[clean] ?? null;
   }
 
   return {
     name: "spin-vent",
     resolveId(id: string, importer?: string) {
-      const prefix = options.specifierPrefix ?? "spin";
+      const prefix = options.specifierPrefix ?? PROJECT_DIR;
       if (
         id === "spin.css" ||
-        id === "spin/styles.css" ||
+        id === `${PROJECT_DIR}/styles.css` ||
         id === `${prefix}/styles.css`
       ) {
         return VIRTUAL_ID;
       }
-      if (id === `${prefix}/tokens` || id === "spin/tokens") return VIRTUAL_TOKENS;
-      if (id === `${prefix}/primitives` || id === "spin/primitives") return VIRTUAL_PRIMITIVES;
-      if (id === `${prefix}/icons` || id === "spin/icons") return VIRTUAL_ICONS;
-      if (id === `${prefix}/components` || id === "spin/components") return VIRTUAL_COMPONENTS;
+      if (id === `${prefix}/tokens` || id === `${PROJECT_DIR}/tokens`) return VIRTUAL_TOKENS;
+      if (id === `${prefix}/primitives` || id === `${PROJECT_DIR}/primitives`) return VIRTUAL_PRIMITIVES;
+      if (id === `${prefix}/icons` || id === `${PROJECT_DIR}/icons`) return VIRTUAL_ICONS;
+      if (id === `${prefix}/components` || id === `${PROJECT_DIR}/components`) return VIRTUAL_COMPONENTS;
       const spinKey = spinKeyFor(id, importer);
       if (spinKey !== null) return `/${spinKey}`;
       if (dsPrimitiveSource(id) !== null) return `/${id.replace(/^\.\//, "").replace(/^\/+/, "")}`;

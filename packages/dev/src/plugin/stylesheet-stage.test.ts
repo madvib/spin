@@ -491,7 +491,7 @@ test("a dsRoot at a package root finds brand icon maps under its spin dir", asyn
     stage.vite.configResolved({ root, command: "serve" });
     await stage.buildStart();
     const { readFile } = await import("node:fs/promises");
-    const dts = await readFile(join(root, "spin", "icons.d.ts"), "utf8");
+    const dts = await readFile(join(root, "ds", "spin", "icons.d.ts"), "utf8");
     assert.ok(dts.includes('"bell"'), "package DS icon names reach the generated module");
   } finally {
     await rm(root, { recursive: true, force: true });
