@@ -1,12 +1,3 @@
-/**
- * Type styles — the named styles, and what reads them.
- *
- * The styles landing: `/themes/type` itself renders this, since styles are
- * the primary content. Elements (which style each element reads) and
- * components (which style each component alias names) live here beside the
- * styles they point at, rather than on their own routes.
- */
-
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { activeTree, noteRefusal, refusalFor, setThemeText, themeText } from "../../lib/store.ts";
 import {
@@ -24,18 +15,46 @@ import ValueInput from "../../components/demos/ValueInput.tsx";
 import StudioSelect from "../../components/StudioSelect.tsx";
 import { Badge, ConcernPage, Section } from "../../components/Concern.tsx";
 import { ELEMENT_SPECIMENS } from "./type-shared.ts";
-import { cx, ui } from "@spinjs/spinnaret/runtime";
+import { cx, ui, v } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button, table } from "spin/primitives";
 
-function styleSpecimen(group: StyleGroup): Record<string, string> {
+const FLEX_CENTER = ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] });
+const FLEX_BETWEEN = ui({
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "between",
+  gap: tokens.spacing[2],
+  flexWrap: "wrap",
+});
+const SPECIMEN_TEXT = ui({
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+  fontFamily: v("--specimen-font-family", tokens.font.family.body),
+  fontSize: v("--specimen-font-size", tokens.font.size.md),
+  fontWeight: v("--specimen-font-weight", tokens.font.weight.regular),
+  letterSpacing: v("--specimen-letter-spacing", tokens.font.tracking.normal),
+  lineHeight: v("--specimen-line-height", tokens.font.leading.normal),
+});
+const ELEMENT_SPECIMEN_TEXT = ui({
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+  fontFamily: v("--element-specimen-font-family", tokens.font.family.body),
+  fontSize: v("--element-specimen-font-size", tokens.font.size.md),
+  fontWeight: v("--element-specimen-font-weight", tokens.font.weight.regular),
+});
+
+function specimenVars(group: StyleGroup): Record<string, string> {
   const out: Record<string, string> = {};
   for (const row of group.fields) {
-    if (row.path.endsWith(".family")) out["font-family"] = `var(${row.variable})`;
-    if (row.path.endsWith(".size")) out["font-size"] = `var(${row.variable})`;
-    if (row.path.endsWith(".weight")) out["font-weight"] = `var(${row.variable})`;
-    if (row.path.endsWith(".tracking")) out["letter-spacing"] = `var(${row.variable})`;
-    if (row.path.endsWith(".leading")) out["line-height"] = `var(${row.variable})`;
+    if (row.path.endsWith(".family")) out["--specimen-font-family"] = `var(${row.variable})`;
+    if (row.path.endsWith(".size")) out["--specimen-font-size"] = `var(${row.variable})`;
+    if (row.path.endsWith(".weight")) out["--specimen-font-weight"] = `var(${row.variable})`;
+    if (row.path.endsWith(".tracking"))
+      out["--specimen-letter-spacing"] = `var(${row.variable})`;
+    if (row.path.endsWith(".leading")) out["--specimen-line-height"] = `var(${row.variable})`;
   }
   return out;
 }
@@ -115,22 +134,8 @@ export default function TypeStylesPage() {
                         aria-pressed={active()}
                         onClick={() => setSelectedName(group.name)}
                       >
-                        <span
-                          class={ui({
-                            display: "flex",
-                            alignItems: "center",
-                            gap: tokens.spacing[2],
-                            flexWrap: "wrap",
-                            justifyContent: "between",
-                          })}
-                        >
-                          <span
-                            class={ui({
-                              display: "flex",
-                              alignItems: "center",
-                              gap: tokens.spacing[2],
-                            })}
-                          >
+                        <span class={FLEX_BETWEEN}>
+                          <span class={FLEX_CENTER}>
                             <span class={ui({ textStyle: "label" })}>{group.name}</span>
                             <code class={ui({ textStyle: "code" })}>type-{group.name}</code>
                           </span>
@@ -140,18 +145,18 @@ export default function TypeStylesPage() {
                         </span>
                         <span
                           data-studio-specimen=""
-                          class={ui({
-                            display: "block",
-                            width: "full",
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            whiteSpace: "nowrap",
-                            borderRadius: tokens.radius.sm,
-                            backgroundColor: tokens.color.surface,
-                            paddingInline: tokens.spacing[2],
-                            paddingBlock: tokens.spacing[1],
-                          })}
-                          style={styleSpecimen(group)}
+                          class={cx(
+                            SPECIMEN_TEXT,
+                            ui({
+                              display: "block",
+                              width: "full",
+                              borderRadius: tokens.radius.sm,
+                              backgroundColor: tokens.color.surface,
+                              paddingInline: tokens.spacing[2],
+                              paddingBlock: tokens.spacing[1],
+                            }),
+                          )}
+                          style={specimenVars(group)}
                         >
                           {SENTENCE}
                         </span>
@@ -205,13 +210,6 @@ export default function TypeStylesPage() {
   );
 }
 
-/**
- * One named style: its specimen, its tuple leaves, and its trim.
- *
- * The specimen wears the style's own variables, so it reads what the theme
- * says rather than what the row claims. The trim refuses the owned set in
- * words — an owned name is stable API, and trimming it fails completeness.
- */
 function StyleCard(props: { group: StyleGroup }) {
   const name = () => props.group.name;
   const trim = (): void => {
@@ -244,23 +242,8 @@ function StyleCard(props: { group: StyleGroup }) {
         padding: tokens.spacing[4],
       })}
     >
-      <div
-        class={ui({
-          display: "flex",
-          alignItems: "center",
-          gap: tokens.spacing[2],
-          flexWrap: "wrap",
-          justifyContent: "between",
-        })}
-      >
-        <div
-          class={ui({
-            display: "flex",
-            alignItems: "center",
-            gap: tokens.spacing[2],
-            flexWrap: "wrap",
-          })}
-        >
+      <div class={FLEX_BETWEEN}>
+        <div class={cx(FLEX_CENTER, ui({ flexWrap: "wrap" }))}>
           <span class={ui({ textStyle: "title" })}>{name()}</span>
           <Show when={props.group.owned}>
             <span title="Owned styles stay: every theme keeps them, so there is nothing to trim.">
@@ -298,10 +281,7 @@ function StyleCard(props: { group: StyleGroup }) {
           padding: tokens.spacing[3],
         })}
       >
-        <p
-          class={ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}
-          style={styleSpecimen(props.group)}
-        >
+        <p class={SPECIMEN_TEXT} style={specimenVars(props.group)}>
           {SENTENCE}
         </p>
       </div>
@@ -328,7 +308,7 @@ function StyleCard(props: { group: StyleGroup }) {
                 },
               })}
             >
-              <span class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+              <span class={FLEX_CENTER}>
                 <span
                   class={ui({
                     width: tokens.spacing[20],
@@ -363,13 +343,6 @@ function StyleCard(props: { group: StyleGroup }) {
   );
 }
 
-/**
- * A name and a tuple: the custom style the theme gains.
- *
- * The tuple starts as the body's — a new style reads like body until the
- * author edits it, so it is spendable the moment it lands. The name must be
- * new: an existing name is said, not written.
- */
 function AddStyle(props: { onAdded?: (name: string) => void }) {
   const [name, setName] = createSignal("");
   const add = (): void => {
@@ -396,7 +369,7 @@ function AddStyle(props: { onAdded?: (name: string) => void }) {
         flexWrap: "wrap",
       })}
     >
-      <label class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+      <label class={FLEX_CENTER}>
         New style
         <input
           type="text"
@@ -417,23 +390,13 @@ function AddStyle(props: { onAdded?: (name: string) => void }) {
   );
 }
 
-/**
- * One element's attachment: the specimen it draws, and the style it reads.
- *
- * The specimen wears the element's own .type variables, so a row shows what
- * the element reads rather than what the row says it reads. The pick
- * re-points the element's .type alias at the new style — created when the
- * document lacks it, edited when it has it — and the gate judges the batch
- * whole. There is no default marker: the tree is layered, so the attached
- * style IS the answer.
- */
 function AttachmentRow(props: { element: string }) {
   const attached = () => attachedStyle(activeTree(), props.element);
   const names = () => styleGroups(activeTree()).map((group) => group.name);
   const specimen = (): Record<string, string> => ({
-    "font-family": `var(--element-${props.element}-type-family)`,
-    "font-size": `var(--element-${props.element}-type-size)`,
-    "font-weight": `var(--element-${props.element}-type-weight)`,
+    "--element-specimen-font-family": `var(--element-${props.element}-type-family)`,
+    "--element-specimen-font-size": `var(--element-${props.element}-type-size)`,
+    "--element-specimen-font-weight": `var(--element-${props.element}-type-weight)`,
   });
   const repoint = (style: string): void => {
     if (!names().includes(style)) {
@@ -448,10 +411,7 @@ function AttachmentRow(props: { element: string }) {
         <code class={ui({ textStyle: "code" })}>{`<${props.element}>`}</code>
       </td>
       <td>
-        <p
-          class={ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}
-          style={specimen()}
-        >
+        <p class={ELEMENT_SPECIMEN_TEXT} style={specimen()}>
           {ELEMENT_SPECIMENS[props.element] ?? props.element}
         </p>
       </td>

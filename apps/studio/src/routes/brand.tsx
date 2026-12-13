@@ -1,7 +1,3 @@
-/**
- * Brand management: identity, parent design language ($extends), authored layers
- * (tokens.json, the global reference.json), and runtime facets.
- */
 import { createEffect, createMemo, createResource, createSignal, For, Show } from "solid-js";
 import { A } from "@solidjs/router";
 import { designLanguages } from "@spinjs/theme";
@@ -42,9 +38,30 @@ import { seedToken, themeCardMenuItems } from "../lib/overview.ts";
 import { ensureDraftFontStyles, facesOf } from "../components/ThemePreview.tsx";
 import { Badge, ConcernPage, Frame, Section } from "../components/Concern.tsx";
 import { GenerateTheme } from "../components/GenerateTheme.tsx";
-import { ch, cx, rem, sub, ui, vw } from "@spinjs/spinnaret/runtime";
+import { ch, cx, rem, sub, ui, v, vw } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button, panel } from "spin/primitives";
+
+const FRAME_STACK = ui({
+  display: "flex",
+  flexDirection: "column",
+  gap: tokens.spacing[4],
+  padding: tokens.spacing[4],
+});
+const HEADER_ROW = ui({
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "between",
+  gap: tokens.spacing[4],
+  flexWrap: "wrap",
+});
+const MUTED_TEXT = ui({ color: tokens.color.text_muted });
+const CARD_MUTED_TEXT = ui({ color: v("--theme-card-muted", tokens.color.text_muted) });
+const CHIP_CLASS = ui({ flex: 1, backgroundColor: v("--chip-background", "transparent") });
+const ACTIVE_BORDER = ui({
+  borderColor: tokens.color.primary,
+  borderWidth: tokens.border.width_2,
+});
 
 function ThemeCardMenu(props: {
   summary: ThemeSummary;
@@ -276,7 +293,7 @@ export default function BrandPage() {
           aria-label="Read-only brand policy"
         >
           <PolicyCard />
-          <p class={ui({ color: tokens.color.text_muted })}>
+          <p class={MUTED_TEXT}>
             {projectRole() === "consumer" ? "Consumer app" : "Read-only project"} — brands and
             tokens come from {upstream()}. Inspect the layers and facets below; edits belong in the
             design system project.
@@ -291,30 +308,15 @@ export default function BrandPage() {
         <Show
           when={brand() !== undefined || localBrands().length > 0}
           fallback={
-            <Frame
-              class={ui({
-                display: "flex",
-                flexDirection: "column",
-                gap: tokens.spacing[4],
-                padding: tokens.spacing[4],
-              })}
-            >
-              <div
-                class={ui({
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "between",
-                  gap: tokens.spacing[4],
-                  flexWrap: "wrap",
-                })}
-              >
+            <Frame class={FRAME_STACK}>
+              <div class={HEADER_ROW}>
                 <div
                   class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}
                 >
                   <span class={ui({ textStyle: "body-emphasized" })}>
                     No local brand directory in <code class={ui({ textStyle: "code" })}>spin/</code> yet
                   </span>
-                  <p class={ui({ color: tokens.color.text_muted })}>
+                  <p class={MUTED_TEXT}>
                     You are currently previewing the built-in <code class={ui({ textStyle: "code" })}>{activeName()}</code> design
                     language. Create a brand to write <code class={ui({ textStyle: "code" })}>spin/&lt;brand&gt;/tokens.json</code>.
                   </p>
@@ -339,23 +341,8 @@ export default function BrandPage() {
             </Frame>
           }
         >
-          <Frame
-            class={ui({
-              display: "flex",
-              flexDirection: "column",
-              gap: tokens.spacing[4],
-              padding: tokens.spacing[4],
-            })}
-          >
-            <div
-              class={ui({
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "between",
-                gap: tokens.spacing[4],
-                flexWrap: "wrap",
-              })}
-            >
+          <Frame class={FRAME_STACK}>
+            <div class={HEADER_ROW}>
               <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
                 <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
                   <span class={ui({ textStyle: "title" })}>{brand()?.name ?? activeName()}</span>
@@ -363,7 +350,7 @@ export default function BrandPage() {
                     {(lang) => <Badge tone="primary">extends {lang()}</Badge>}
                   </Show>
                 </div>
-                <p class={ui({ color: tokens.color.text_muted })}>
+                <p class={MUTED_TEXT}>
                   Directory: <code class={ui({ textStyle: "code" })}>spin/{brand()?.name ?? activeName()}/</code>
                 </p>
               </div>
@@ -503,7 +490,7 @@ export default function BrandPage() {
                       transitionProperty: "colors",
                       states: { hover: { borderColor: tokens.color.border_strong } },
                     }),
-                    selected() && ui({ borderColor: tokens.color.primary, borderWidth: 2 }),
+                    selected() && ACTIVE_BORDER,
                   )}
                 >
                   <div
@@ -569,7 +556,7 @@ export default function BrandPage() {
                         {matching().length > 0 ? `${authoredCount()} authored` : "inherited"}
                       </Badge>
                     </div>
-                    <p class={ui({ color: tokens.color.text_muted })}>{item.description}</p>
+                    <p class={MUTED_TEXT}>{item.description}</p>
                     <div class={ui({ marginTop: "auto", paddingTop: tokens.spacing[1] })}>
                       <A
                         href={item.href}
@@ -597,23 +584,8 @@ export default function BrandPage() {
           fact={`${facets()?.length ?? 0} ${(facets()?.length ?? 0) === 1 ? "facet" : "facets"}`}
           note="Optional *.palette.json (data-palette) and *.spacing.json (data-spacing) overlays in spin/<brand>/themes/ that swap ink or density without duplicating typography or shape."
         >
-          <Frame
-            class={ui({
-              display: "flex",
-              flexDirection: "column",
-              gap: tokens.spacing[4],
-              padding: tokens.spacing[4],
-            })}
-          >
-            <div
-              class={ui({
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "between",
-                gap: tokens.spacing[4],
-                flexWrap: "wrap",
-              })}
-            >
+          <Frame class={FRAME_STACK}>
+            <div class={HEADER_ROW}>
               <p class={ui({ maxWidth: ch(65), color: tokens.color.text_muted })}>
                 Add a palette facet when a section or user preference needs an alternative color
                 scheme over your brand, or a spacing facet for compact/comfortable density.
@@ -631,7 +603,7 @@ export default function BrandPage() {
             <Show
               when={(facets()?.length ?? 0) > 0}
               fallback={
-                <p class={ui({ color: tokens.color.text_muted })}>
+                <p class={MUTED_TEXT}>
                   No facets declared in <code class={ui({ textStyle: "code" })}>spin/{brand()?.name ?? activeName()}/themes/</code>{" "}
                   yet.
                 </p>
@@ -702,16 +674,24 @@ export default function BrandPage() {
           >
             <For each={summaries()}>
               {(summary) => {
-                const cardInk = (): string | undefined => {
-                  const text = seed(summary.name) ?? "";
-                  if (declaredModes(text).length !== 1) return undefined;
-                  return seedToken(text, "color.text") || undefined;
-                };
-                const cardMuted = (): string | undefined => {
-                  const text = seed(summary.name) ?? "";
-                  if (declaredModes(text).length !== 1) return undefined;
-                  return seedToken(text, "color.text-muted") || cardInk();
-                };
+                const cardText = createMemo(() => seed(summary.name) ?? "");
+                const singleMode = createMemo(() => declaredModes(cardText()).length === 1);
+                const cardSurface = createMemo(() =>
+                  singleMode() ? seedToken(cardText(), "color.surface") || undefined : undefined,
+                );
+                const cardInk = createMemo(() =>
+                  singleMode() ? seedToken(cardText(), "color.text") || undefined : undefined,
+                );
+                const cardMuted = createMemo(() =>
+                  singleMode()
+                    ? seedToken(cardText(), "color.text-muted") || cardInk()
+                    : undefined,
+                );
+                const headingFont = createMemo(() =>
+                  singleMode()
+                    ? seedToken(cardText(), "font.family.heading") || undefined
+                    : undefined,
+                );
                 return (
                   <article
                     data-testid="theme-card"
@@ -725,18 +705,17 @@ export default function BrandPage() {
                         borderWidth: tokens.border.width,
                         borderStyle: "solid",
                         borderColor: tokens.color.border,
-                        backgroundColor: tokens.color.surface_raised,
+                        backgroundColor: v("--theme-card-background", tokens.color.surface_raised),
+                        color: v("--theme-card-foreground", tokens.color.text),
                         padding: tokens.spacing[3],
                       }),
-                      summary.name === activeName() &&
-                        ui({ borderColor: tokens.color.primary, borderWidth: 2 }),
+                      summary.name === activeName() && ACTIVE_BORDER,
                     )}
                     style={{
-                      background:
-                        declaredModes(seed(summary.name) ?? "").length === 1
-                          ? seedToken(seed(summary.name) ?? "", "color.surface") || undefined
-                          : undefined,
-                      color: cardInk(),
+                      "--theme-card-background": cardSurface(),
+                      "--theme-card-foreground": cardInk(),
+                      "--theme-card-muted": cardMuted(),
+                      "--theme-heading-font": headingFont(),
                     }}
                   >
                     <div
@@ -757,16 +736,9 @@ export default function BrandPage() {
                             justifyContent: "start",
                             textAlign: "left",
                             textStyle: "label",
+                            fontFamily: v("--theme-heading-font", tokens.font.family.heading),
                           }),
                         )}
-                        style={{
-                          "font-family": seedToken(
-                            seed(summary.name) ?? "",
-                            "font.family.heading",
-                            "inherit",
-                          ),
-                          color: cardInk(),
-                        }}
                         onClick={() => setActiveName(summary.name)}
                         aria-current={summary.name === activeName()}
                         title="Switch to this theme"
@@ -843,7 +815,7 @@ export default function BrandPage() {
                     <Show
                       when={summary.swatches.some((group) => group.chips.length > 0)}
                       fallback={
-                        <p class={ui({ color: tokens.color.text_muted })}>
+                        <p class={MUTED_TEXT}>
                           No palette declared yet.
                         </p>
                       }
@@ -865,13 +837,14 @@ export default function BrandPage() {
                               })}
                             >
                               <span
-                                class={ui({
-                                  width: tokens.spacing[10],
-                                  flexShrink: 0,
-                                  textStyle: "code",
-                                  color: tokens.color.text_muted,
-                                })}
-                                style={{ color: cardMuted() }}
+                                class={cx(
+                                  CARD_MUTED_TEXT,
+                                  ui({
+                                    width: tokens.spacing[10],
+                                    flexShrink: 0,
+                                    textStyle: "code",
+                                  }),
+                                )}
                               >
                                 {group.mode}
                               </span>
@@ -890,8 +863,8 @@ export default function BrandPage() {
                                 <For each={group.chips}>
                                   {(chip) => (
                                     <span
-                                      class={ui({ flex: 1 })}
-                                      style={{ background: chip.value }}
+                                      class={CHIP_CLASS}
+                                      style={{ "--chip-background": chip.value }}
                                       title={`${chip.label} ${chip.value}`}
                                     />
                                   )}
@@ -903,15 +876,16 @@ export default function BrandPage() {
                       </div>
                     </Show>
                     <span
-                      class={ui({
-                        marginTop: "auto",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
-                        textStyle: "caption",
-                        color: tokens.color.text_muted,
-                      })}
-                      style={{ color: cardMuted() }}
+                      class={cx(
+                        CARD_MUTED_TEXT,
+                        ui({
+                          marginTop: "auto",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                          textStyle: "caption",
+                        }),
+                      )}
                     >
                       {summary.tokens} tokens · {summary.file ?? "the brand"}
                     </span>
