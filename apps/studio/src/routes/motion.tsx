@@ -20,44 +20,38 @@ import { createLockstep } from "../lib/lockstep.ts";
 import { paintPreview } from "../lib/preview.ts";
 
 /**
- * Motion — the values that move things, raced against each other.
- *
- * Neither number a transition is made of reads as a number: `400ms` beside
- * `150ms` says nothing until two things take that long side by side, and
- * `cubic-bezier(0.2, 0, 0, 1)` is a shape. So each section is one stage
- * under one loop control, with a lane per token. At rest a duration's bar
- * is its share of the longest, so the ramp reads without a click; looping
- * runs the race over and over, because 150ms played once is gone before the
- * eye has it — the arrival order only lands the third time you watch it.
- * Lanes hold one thing still so the comparison means something: durations
- * share an easing, easings share a time.
- *
- * The chart is not a picture of an easing, it IS the easing: the curve is
- * the token, the handles are its control points, and dragging one writes
- * `cubic-bezier(…)` on release. Looping runs a playhead along every curve
- * at the shared duration, so the shape shows up as speed.
- *
- * The page holds two kinds of token and they do not look alike: a duration
- * is a length of time and a curve is a shape, so the durations wear the
- * acting colour and the easings wear the accent — and the curve under the
- * pointer is the one in the accent, so the reader can see which shape is
- * about to be written.
+ * Motion — durations raced under one shared easing, easings raced over one
+ * shared duration, and every easing editable on one chart. Dragging a
+ * control point previews via the token's custom property and writes on release.
  */
 
-/** The side a curve is drawn on, and the dash that identifies it in the overlay. */
-import { cx, rem, ui, mul } from "@spinjs/spinnaret/runtime";
+import { cx, rem, ui, mul, v } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button } from "spin/primitives";
+
+// Chart geometry: unit square scaled to CHART units, plus a margin so a
+// control point on an edge keeps its whole handle inside the SVG clip.
 const CHART = 128;
-/**
- * Room drawn around the unit square, so a control point ON the edge — y=0
- * and x=0 are the common case, not the exception — keeps its whole handle
- * inside the SVG's clip instead of being cut in half.
- */
 const MARGIN = 12;
+const MIN_PERIOD_MS = 50;
+const HOLD_MS = 500;
+const FALLBACK_MS = 400;
 
 /** How each easing is told apart in the shared chart, by dash rather than hue. */
 const DASH = ["", "4 3", "1 3", "6 3 1 3"];
+
+// Chart inks arrive as runtime theme values; the wrapper sets them as
+// custom properties and these classes read them through v().
+const AXIS_LINE = ui({ stroke: v("--chart-axis", tokens.color.border) });
+const GUIDE_LINE = ui({ stroke: v("--chart-guide", tokens.color.border_strong) });
+const CURVE_LINE = ui({ stroke: v("--chart-curve", tokens.color.text) });
+const ACTIVE_CURVE_LINE = ui({ stroke: v("--chart-ink", tokens.color.accent) });
+const HANDLE_PAINT = ui({
+  fill: v("--chart-surface", tokens.color.surface),
+  stroke: v("--chart-ink", tokens.color.accent),
+});
+const PLAYHEAD_FILL = ui({ fill: v("--chart-ink", tokens.color.accent) });
+const HANDLE_CURSOR = ui({ cursor: "grab" });
 
 /** Clamped to the unit square: x is time, y is progress, both 0…1. */
 function clamp01(n: number): number {
@@ -90,19 +84,11 @@ function lanesFor(
   }));
 }
 
-/**
- * A stage: a lane per token, run by the motion-stage machine.
- *
- * The machine owns the cycle — reset → run → hold — and the play, loop
- * and speed the toolbar drives. The page owns the lanes: the token path,
- * its variable, and the ValueInput editor that writes it, passed as the
- * lane's light-DOM child.
- *
- * The clock a lane runs on is the token's OWN property, not a utility name:
- * a utility is a name the scanner has to see written down, and a theme may
- * name its durations and its curves anything at all — the property is the
- * value, so the race is the theme's race.
- */
+/** A stage: a lane per token, run by the motion-stage machine. Lane rows
+ * are keyed by token path, never rebuilt on edit: the element projects
+ * them out of Solid's tree, so a fresh object identity would replace
+ * projected nodes. A lane's clock is its own custom property, not a
+ * utility name a scanner must see. */
 function Stage(props: {
   id: string;
   lanes: Lane[];
@@ -120,12 +106,7 @@ function Stage(props: {
 }) {
   const bare = (name: string | undefined): string =>
     (name ?? "").replace(/^var\(/, "").replace(/\)$/, "");
-  // Projected rows are moved out from under Solid's For by the element's
-  // slot projection, so the For must never rebuild a row whose lane did
-  // not change: a fresh object identity reads as a new row, and replacing
-  // projected nodes breaks the reconciliation the next render depends on.
-  // The cache keys rows by token path and reuses the prior object while
-  // every field matches; a commit mints exactly one new object.
+  // Cache reuses the prior row object while every field matches (see above).
   const rowCache = new Map<string, Lane>();
   const stableLanes = (lanes: readonly Lane[]): readonly Lane[] => {
     const next: Lane[] = [];
@@ -170,13 +151,7 @@ function Stage(props: {
     );
   return (
     <studio-motion-stage prop:lanes={motionLanes()}>
-      {/*
-        Keyed by path, not by lane object: the element projects these rows
-        out of Solid's tree, so a fresh object identity per commit would
-        read as a new row and replace nodes the projection already moved.
-        Path strings compare by value, so an edit updates the row's
-        bindings in place and the projected nodes never move.
-      */}
+      {/* Keyed by path, not lane object — see the row cache above. */}
       <For each={props.lanes.map((lane) => lane.path)}>
         {(path, index) => {
           const lane = () => props.lanes.find((row) => row.path === path) ?? props.lanes[index()]!;
@@ -204,24 +179,8 @@ function Stage(props: {
     </studio-motion-stage>
   );
 }
-/* RaceStage removed: Stage above runs the motion-stage machine. */
-
-/**
- * Every easing drawn on one chart, and editable where it is drawn.
- *
- * Overlaying is the comparison: four separate thumbnails cannot show how
- * standard differs from decelerate, because the eye has to hold three shapes
- * in memory. Each curve is told apart by its dash, so the chart needs no
- * colour to say which is which — but the curve the reader has picked is in
- * the accent, because that one is the shape about to be written, and a
- * reader who cannot see which curve is live will drag the wrong one.
- *
- * The legend picks a curve; the picked curve grows its two handles, and a
- * handle drags the control point it belongs to — x clamped to time, y to
- * progress — writing the token on release. The drag paints the easing's own
- * custom property on the preview surface first, so the race below wobbles
- * to the shape under the finger before the document commits to it.
- */
+/** Every easing on one chart: dash distinguishes curves, the picked curve
+ * wears the accent and carries draggable control points. */
 function EasingChart(props: {
   lanes: Lane[];
   /** The colour the picked curve wears, and the playhead wears. */
@@ -267,6 +226,7 @@ function EasingChart(props: {
 
   let svg: SVGSVGElement | undefined;
   let clear: (() => void) | undefined;
+  onCleanup(() => clear?.());
 
   const moveHandle = (event: PointerEvent) => {
     const which = grabbed();
@@ -315,8 +275,8 @@ function EasingChart(props: {
       setT(0);
       return;
     }
-    const period = Math.max(50, props.periodMs);
-    const hold = 500;
+    const period = Math.max(MIN_PERIOD_MS, props.periodMs);
+    const hold = HOLD_MS;
     const start = performance.now();
     let raf = 0;
     const frame = (now: number) => {
@@ -335,7 +295,16 @@ function EasingChart(props: {
   });
 
   return (
-    <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
+    <div
+      class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}
+      style={{
+        "--chart-axis": props.axis,
+        "--chart-guide": props.guide,
+        "--chart-curve": props.curve,
+        "--chart-ink": props.ink,
+        "--chart-surface": props.surface,
+      }}
+    >
       <div
         class={ui({
           display: "flex",
@@ -347,9 +316,7 @@ function EasingChart(props: {
         <svg
           ref={svg}
           viewBox={`${-MARGIN} ${-MARGIN} ${CHART + 2 * MARGIN} ${CHART + 2 * MARGIN}`}
-          // The chart frame is studio demo geometry, not a theme decision:
-          // the largest spacing token is 6rem, too small to drag a control
-          // point on. Capped to the panel so the drawer never overflows.
+          // Demo geometry, not a theme decision; capped to the panel.
           class={ui({
             width: rem(20),
             maxWidth: "full",
@@ -372,10 +339,10 @@ function EasingChart(props: {
             y1={CHART}
             x2={CHART}
             y2={CHART}
-            style={{ stroke: props.axis }}
+            class={AXIS_LINE}
             stroke-width="1"
           />
-          <line x1="0" y1="0" x2="0" y2={CHART} style={{ stroke: props.axis }} stroke-width="1" />
+          <line x1="0" y1="0" x2="0" y2={CHART} class={AXIS_LINE} stroke-width="1" />
           <For each={props.lanes}>
             {(lane, index) => (
               <Show when={pointsOf(lane)}>
@@ -385,13 +352,7 @@ function EasingChart(props: {
                       points()[2],
                       points()[3],
                     )} ${at(1, 1)}`}
-                    // The preset ships no stroke- utility, so the curve takes
-                    // the theme's own ink custom property — and the picked
-                    // curve takes the accent, which is the colour the
-                    // easings family wears.
-                    style={{
-                      stroke: active()?.path === lane.path ? props.ink : props.curve,
-                    }}
+                    class={active()?.path === lane.path ? ACTIVE_CURVE_LINE : CURVE_LINE}
                     stroke-dasharray={DASH[index() % DASH.length]}
                     stroke-width={active()?.path === lane.path ? 3 : 2}
                     fill="none"
@@ -408,7 +369,7 @@ function EasingChart(props: {
                   y1={CHART}
                   x2={handleAt(points()[0], points()[1]).cx}
                   y2={handleAt(points()[0], points()[1]).cy}
-                  style={{ stroke: props.guide }}
+                  class={GUIDE_LINE}
                   stroke-dasharray="3 3"
                   stroke-width="1"
                 />
@@ -417,18 +378,14 @@ function EasingChart(props: {
                   y1="0"
                   x2={handleAt(points()[2], points()[3]).cx}
                   y2={handleAt(points()[2], points()[3]).cy}
-                  style={{ stroke: props.guide }}
+                  class={GUIDE_LINE}
                   stroke-dasharray="3 3"
                   stroke-width="1"
                 />
                 <circle
                   {...handleAt(points()[0], points()[1])}
                   r="6"
-                  class={ui({ cursor: "grab" })}
-                  style={{
-                    fill: props.surface,
-                    stroke: props.ink,
-                  }}
+                  class={cx(HANDLE_CURSOR, HANDLE_PAINT)}
                   stroke-width="2"
                   onPointerDown={(event) => {
                     event.preventDefault();
@@ -442,11 +399,7 @@ function EasingChart(props: {
                 <circle
                   {...handleAt(points()[2], points()[3])}
                   r="6"
-                  class={ui({ cursor: "grab" })}
-                  style={{
-                    fill: props.surface,
-                    stroke: props.ink,
-                  }}
+                  class={cx(HANDLE_CURSOR, HANDLE_PAINT)}
                   stroke-width="2"
                   onPointerDown={(event) => {
                     event.preventDefault();
@@ -469,7 +422,7 @@ function EasingChart(props: {
                       cx={t() * CHART}
                       cy={CHART - bezierY(points(), t()) * CHART}
                       r="4"
-                      style={{ fill: props.ink }}
+                      class={PLAYHEAD_FILL}
                     />
                   )}
                 </Show>
@@ -538,9 +491,7 @@ function EasingChart(props: {
                           y1="4"
                           x2="20"
                           y2="4"
-                          style={{
-                            stroke: active()?.path === lane.path ? props.ink : props.curve,
-                          }}
+                          class={active()?.path === lane.path ? ACTIVE_CURVE_LINE : CURVE_LINE}
                           stroke-dasharray={DASH[index() % DASH.length]}
                           stroke-width="2"
                         />
@@ -574,16 +525,7 @@ function EasingChart(props: {
   );
 }
 
-/**
- * The section's loop control: run it until you say stop.
- *
- * The control is quiet while the race is at rest and loud while it runs —
- * in the colour of the family it runs — because "stop" is only worth
- * reading when there is something to stop. Quiet means the theme's own
- * paint-free button: a plain button is the theme's loudest control, and a
- * control that shouts before anything has happened is a control the reader
- * learns to ignore.
- */
+/** Loop control: quiet ghost at rest, family paint while running. */
 function LoopButton(props: {
   running: boolean;
   onToggle: () => void;
@@ -638,26 +580,14 @@ export default function MotionPage() {
     "motion.duration",
   );
   const easings = createMemo(() => groupTokens(activeTree(), [["motion", "easing"]], activeMode()));
-  /**
-   * The transitions the theme spells in one token.
-   *
-   * A transition token carries a duration and an easing at once, so it is
-   * neither a duration nor a curve on the stages above: it is the pair,
-   * written as one value, and it gets a row of its own.
-   */
+  // Transition tokens carry duration+easing as one value; listed separately.
   const transitions = createMemo(() =>
     groupTokens(activeTree(), [["motion"]], activeMode()).filter(
       (row) => row.type === "transition",
     ),
   );
   const edit = (path: string, value: string) => editToken(path.split("."), value);
-  /**
-   * The theme's own value for a colour, in the mode being shown.
-   *
-   * The chart is drawn with the theme's colours, read as values: a custom
-   * property is generated output, and a chart that names one is a chart that
-   * has to be re-read every time the theme is edited.
-   */
+  // Theme colour values in the shown mode, read as values for the chart.
   const colour = (path: string): string | undefined => tokenValue(activeTree(), activeMode(), path);
 
   const [easingLoop, setEasingLoop] = createSignal(false);
@@ -668,14 +598,7 @@ export default function MotionPage() {
     const rows = durations.rows();
     return rows.find((row) => row.path.endsWith(".base")) ?? rows[0];
   };
-  /**
-   * The curve every duration shares.
-   *
-   * The theme's standard curve when it declares one, and its first curve
-   * when it does not — a race in which every lane curves differently is a
-   * race about two things at once, and the reader learns nothing about
-   * either.
-   */
+  // Shared curve: the theme's standard easing, else its first.
   const sharedEasing = () => {
     const rows = easings();
     return rows.find((row) => row.path.endsWith(".standard")) ?? rows[0];
@@ -683,7 +606,7 @@ export default function MotionPage() {
   /** The shared duration in ms: the race's unit, and the playhead's period. */
   const anchorMs = () => {
     const preferred = preferredDuration();
-    return (preferred === undefined ? undefined : durationMs(preferred.value)) ?? 400;
+    return (preferred === undefined ? undefined : durationMs(preferred.value)) ?? FALLBACK_MS;
   };
 
   return (

@@ -1,33 +1,9 @@
 /**
- * Icons — the glyphs a theme can spend, at the sizes the theme spends them,
- * and the ones this project has decided to keep.
- *
- * Five iconify collections are installed, 44,082 names between them. This
- * page is where they are chosen, and it answers three questions:
- *
- *   **What is there?** A picker over the five collections and a search that
- *     matches a query ANYWHERE in a name — the prefix-only match the font
- *     picker shipped is the failure this fixes. The result is a grid of real
- *     glyphs, each drawn as inline SVG at the resolved `icon.*` value.
- *
- *   **How big does it read?** Each glyph is offered at `sm`, `md` and `lg`,
- *     read live from the theme's own `icon` group through the same
- *     `groupTokens` the colours page uses — so the row under the grid is
- *     the thing being drawn, not a number repeated next to it. Editing a
- *     row resizes the grid above it.
- *
- *   **What do I write down?** Click a glyph: `i-<collection>-<name>` goes
- *     to the clipboard, named so the preset's icon rules resolve it against
- *     the same collections the server reads. No rule is safelisted for the
- *     44k — the page renders bodies it was given, never classes it hopes
- *     exist.
- *
- * The SAVED ICONS are the project's own: the library it keeps, as against
- * the catalogue anybody may draw. A glyph the author chooses is written into
- * the project with where it came from — the collection it was fetched from,
- * and that collection's author and licence — so the library can be reused
- * and credited. The library is the project's data; the daemon owns the
- * files, and this page asks it.
+ * Icons — pick glyphs from the installed collections, preview them at the
+ * theme's `icon.*` sizes, and keep chosen ones in the project's library.
+ * Clicking a glyph copies its `i-<collection>-<name>` utility; kept glyphs
+ * are written by the daemon with their collection/author/licence attribution.
+ * Glyph bodies are rendered as given, never as hoped-for utility classes.
  */
 
 import {
@@ -37,6 +13,7 @@ import {
   createSignal,
   For,
   Match,
+  onCleanup,
   Show,
   Switch,
 } from "solid-js";
@@ -63,11 +40,11 @@ import { createLockstep, type Lockstep } from "../lib/lockstep.ts";
 import { activeMode, activeTree } from "../lib/store.ts";
 import { groupTokens } from "../lib/tokens.ts";
 
-/** One size step the theme states, with the value it is worth right now. */
-import { autoFill, cx, inset, pct, rem, ui } from "@spinjs/spinnaret/runtime";
+import { autoFill, cx, inset, pct, rem, ui, v } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { iconBox } from "../components/icon-box.primitive.ts";
 import { button } from "spin/primitives";
+
 interface Step {
   readonly step: string;
   readonly value: string;
@@ -76,6 +53,77 @@ function cssLength(value: string): string {
   return /^\d*\.?\d+$/.test(value) ? `${value}px` : value;
 }
 type IconTab = "available" | "library";
+
+const COPIED_MS = 1200;
+const MUTED = ui({ color: tokens.color.text_muted });
+const TRUNC_LABEL = ui({
+  display: "block",
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+  textStyle: "label",
+});
+const TRUNC_CAPTION_MUTED = ui({
+  display: "block",
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+  textStyle: "caption",
+  color: tokens.color.text_muted,
+});
+const ICON_CHIP = ui({
+  display: "flex",
+  flexShrink: 0,
+  alignItems: "center",
+  justifyContent: "center",
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_sunken,
+  padding: tokens.spacing[2],
+});
+const NAME_STACK = ui({
+  display: "flex",
+  flexDirection: "column",
+  gap: tokens.spacing[1],
+  minWidth: 0,
+  flex: 1,
+});
+const GLYPH_BOX = ui({
+  width: v("--glyph-box", tokens.spacing[6]),
+  height: v("--glyph-box", tokens.spacing[6]),
+});
+const GLYPH_SVG = ui({
+  display: "block",
+  width: v("--glyph-box", tokens.spacing[6]),
+  height: v("--glyph-box", tokens.spacing[6]),
+});
+const REMOVE_BTN = cx(button({ tone: "secondary", size: "sm" }), ui({ flexShrink: 0, textStyle: "caption" }));
+const TAB_BASE = ui({
+  borderRadius: tokens.radius.sm,
+  paddingInline: tokens.spacing[3],
+  paddingBlock: tokens.spacing[1],
+  textStyle: "caption-emphasized",
+  transitionProperty: "colors",
+});
+const TAB_ON = ui({ backgroundColor: tokens.color.surface, boxShadow: tokens.shadow.sm });
+const TAB_OFF = MUTED;
+const PILL_BASE = ui({
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  paddingInline: tokens.spacing[2],
+  paddingBlock: tokens.spacing[1],
+  textStyle: "caption",
+});
+const PILL_ON = ui({
+  borderColor: tokens.color.primary,
+  backgroundColor: tokens.color.primary,
+  color: tokens.color.on_primary,
+});
+const PILL_OFF = ui({ backgroundColor: tokens.color.surface, color: tokens.color.text_muted });
 
 /** The icon grid: the catalogue's rows as copy buttons. */
 function GridSwitch(props: {
@@ -154,13 +202,13 @@ function GridSwitch(props: {
       }
     >
       <Match when={props.loading}>
-        <p class={ui({ color: tokens.color.text_muted })}>loading catalogue…</p>
+        <p class={MUTED}>loading catalogue…</p>
       </Match>
       <Match when={props.errored}>
-        <p class={ui({ color: tokens.color.text_muted })}>No glyphs. Is the API running?</p>
+        <p class={MUTED}>No glyphs. Is the API running?</p>
       </Match>
       <Match when={props.results.length === 0}>
-        <p class={ui({ color: tokens.color.text_muted })}>
+        <p class={MUTED}>
           {props.emptyQuery.trim() === ""
             ? "This collection is empty."
             : `No glyph name contains “${props.emptyQuery.trim()}”.`}
@@ -220,67 +268,26 @@ function LibraryBrowser(props: {
                     )}
                     onClick={() => props.onSelect(icon)}
                   >
-                    <span
-                      class={ui({
-                        display: "flex",
-                        flexShrink: 0,
-                        alignItems: "center",
-                        justifyContent: "center",
-                        borderRadius: tokens.radius.md,
-                        borderWidth: tokens.border.width,
-                        borderStyle: "solid",
-                        borderColor: tokens.color.border,
-                        backgroundColor: tokens.color.surface_sunken,
-                        padding: tokens.spacing[2],
-                      })}
-                    >
+                    <span class={ICON_CHIP}>
                       <span
-                        class={iconBox()}
-                        style={{ width: props.box, height: props.box }}
+                        class={cx(iconBox(), GLYPH_BOX)}
+                        style={{ "--glyph-box": props.box }}
                         aria-hidden="true"
                         innerHTML={icon.markup}
                       />
                     </span>
-                    <span
-                      class={ui({
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: tokens.spacing[1],
-                        minWidth: 0,
-                        flex: 1,
-                      })}
-                    >
-                      <span
-                        class={ui({
-                          display: "block",
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap",
-                          textStyle: "label",
-                        })}
-                      >
+                    <span class={NAME_STACK}>
+                      <span class={TRUNC_LABEL}>
                         {icon.name}
                       </span>
-                      <span
-                        class={ui({
-                          display: "block",
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap",
-                          textStyle: "caption",
-                          color: tokens.color.text_muted,
-                        })}
-                      >
+                      <span class={TRUNC_CAPTION_MUTED}>
                         {attributionText(icon.attribution)}
                       </span>
                     </span>
                   </button>
                   <button
                     type="button"
-                    class={cx(
-                      button({ tone: "secondary", size: "sm" }),
-                      ui({ flexShrink: 0, textStyle: "caption" }),
-                    )}
+                    class={REMOVE_BTN}
                     aria-label={`Remove ${icon.name} from the library`}
                     onClick={() => props.onUnkeep(icon.name)}
                   >
@@ -294,7 +301,7 @@ function LibraryBrowser(props: {
       }
     >
       <Match when={props.saved === undefined}>
-        <p class={ui({ color: tokens.color.text_muted })}>reading the library…</p>
+        <p class={MUTED}>reading the library…</p>
       </Match>
       <Match when={(props.saved ?? []).length === 0}>
         <div
@@ -306,14 +313,14 @@ function LibraryBrowser(props: {
           })}
         >
           <p class={ui({ textStyle: "body" })}>No saved icons in this project yet</p>
-          <p class={ui({ color: tokens.color.text_muted })}>
+          <p class={MUTED}>
             Select any glyph in the Available tab and press “Keep in library” to vendor its SVG into
             spin/icons/.
           </p>
         </div>
       </Match>
       <Match when={filtered().length === 0}>
-        <p class={ui({ color: tokens.color.text_muted })}>
+        <p class={MUTED}>
           {`No saved icon matches “${props.query.trim()}”.`}
         </p>
       </Match>
@@ -502,7 +509,7 @@ function InspectorAside(props: {
               </For>
             </div>
             <Show when={props.notice !== null}>
-              <p class={ui({ color: tokens.color.text_muted })} role="status">
+              <p class={MUTED} role="status">
                 {props.notice}
               </p>
             </Show>
@@ -671,67 +678,26 @@ function InspectorAside(props: {
                         flex: 1,
                       })}
                     >
-                      <span
-                        class={ui({
-                          display: "flex",
-                          flexShrink: 0,
-                          alignItems: "center",
-                          justifyContent: "center",
-                          borderRadius: tokens.radius.md,
-                          borderWidth: tokens.border.width,
-                          borderStyle: "solid",
-                          borderColor: tokens.color.border,
-                          backgroundColor: tokens.color.surface_sunken,
-                          padding: tokens.spacing[2],
-                        })}
-                      >
+                      <span class={ICON_CHIP}>
                         <span
-                          class={iconBox()}
-                          style={{ width: props.box, height: props.box }}
+                          class={cx(iconBox(), GLYPH_BOX)}
+                          style={{ "--glyph-box": props.box }}
                           aria-hidden="true"
                           innerHTML={icon.markup}
                         />
                       </span>
-                      <span
-                        class={ui({
-                          display: "flex",
-                          flexDirection: "column",
-                          gap: tokens.spacing[1],
-                          minWidth: 0,
-                          flex: 1,
-                        })}
-                      >
-                        <span
-                          class={ui({
-                            display: "block",
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            whiteSpace: "nowrap",
-                            textStyle: "label",
-                          })}
-                        >
+                      <span class={NAME_STACK}>
+                        <span class={TRUNC_LABEL}>
                           {icon.name}
                         </span>
-                        <span
-                          class={ui({
-                            display: "block",
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            whiteSpace: "nowrap",
-                            textStyle: "caption",
-                            color: tokens.color.text_muted,
-                          })}
-                        >
+                        <span class={TRUNC_CAPTION_MUTED}>
                           {attributionText(icon.attribution)}
                         </span>
                       </span>
                     </div>
                     <button
                       type="button"
-                      class={cx(
-                        button({ tone: "secondary", size: "sm" }),
-                        ui({ flexShrink: 0, textStyle: "caption" }),
-                      )}
+                      class={REMOVE_BTN}
                       aria-label={`Remove ${icon.name} from the library`}
                       onClick={() => props.onUnkeep(icon.name)}
                     >
@@ -744,10 +710,10 @@ function InspectorAside(props: {
           }
         >
           <Match when={props.saved === undefined}>
-            <p class={ui({ color: tokens.color.text_muted })}>reading the library…</p>
+            <p class={MUTED}>reading the library…</p>
           </Match>
           <Match when={(props.saved ?? []).length === 0}>
-            <p class={ui({ color: tokens.color.text_muted })}>Nothing kept yet.</p>
+            <p class={MUTED}>Nothing kept yet.</p>
           </Match>
         </Switch>
       </section>
@@ -787,6 +753,7 @@ export default function IconsPage() {
   /** What the page last did about the library. */
   const [notice, setNotice] = createSignal<string | null>(null);
   let copiedFor: ReturnType<typeof globalThis.setTimeout> | undefined;
+  onCleanup(() => clearTimeout(copiedFor));
 
   /** The collections the catalogue carries, in the order it lists them. */
   const collections = createMemo(() => collectionsIn(currentCatalog() ?? []));
@@ -824,19 +791,10 @@ export default function IconsPage() {
     }
     setCopied(utility);
     clearTimeout(copiedFor);
-    // Typed from the call itself: node's and the DOM's names for this handle
-    // differ, and neither has to be guessed at the assignment.
-    copiedFor = globalThis.setTimeout(() => setCopied(null), 1200);
+    copiedFor = globalThis.setTimeout(() => setCopied(null), COPIED_MS);
   }
 
-  /**
-   * Keeps the glyph the author is looking at.
-   *
-   * The markup is the glyph's own body in an SVG element that carries the
-   * box it was drawn in, and the attribution is what the collection says
-   * about itself — the author and the licence, taken from where the glyph
-   * came from rather than typed in.
-   */
+  /** Keeps a glyph in the library with its collection attribution. */
   async function keep(entry: IconEntry): Promise<void> {
     const glyph = await loadIconGlyph(entry);
     if (glyph === null) {
@@ -939,22 +897,7 @@ export default function IconsPage() {
                 type="button"
                 role="tab"
                 aria-selected={tab() === "available"}
-                class={cx(
-                  button({ tone: "bare" }),
-                  ui({
-                    borderRadius: tokens.radius.sm,
-                    paddingInline: tokens.spacing[3],
-                    paddingBlock: tokens.spacing[1],
-                    textStyle: "caption-emphasized",
-                    transitionProperty: "colors",
-                  }),
-                  tab() === "available"
-                    ? ui({
-                        backgroundColor: tokens.color.surface,
-                        boxShadow: tokens.shadow.sm,
-                      })
-                    : ui({ color: tokens.color.text_muted }),
-                )}
+                class={cx(button({ tone: "bare" }), TAB_BASE, tab() === "available" ? TAB_ON : TAB_OFF)}
                 onClick={() => setTab("available")}
               >
                 Available ({results().length})
@@ -963,22 +906,7 @@ export default function IconsPage() {
                 type="button"
                 role="tab"
                 aria-selected={tab() === "library"}
-                class={cx(
-                  button({ tone: "bare" }),
-                  ui({
-                    borderRadius: tokens.radius.sm,
-                    paddingInline: tokens.spacing[3],
-                    paddingBlock: tokens.spacing[1],
-                    textStyle: "caption-emphasized",
-                    transitionProperty: "colors",
-                  }),
-                  tab() === "library"
-                    ? ui({
-                        backgroundColor: tokens.color.surface,
-                        boxShadow: tokens.shadow.sm,
-                      })
-                    : ui({ color: tokens.color.text_muted }),
-                )}
+                class={cx(button({ tone: "bare" }), TAB_BASE, tab() === "library" ? TAB_ON : TAB_OFF)}
                 onClick={() => setTab("library")}
               >
                 Library ({(currentSaved() ?? []).length})
@@ -1051,28 +979,7 @@ export default function IconsPage() {
           >
             <button
               type="button"
-              class={cx(
-                button({ tone: "bare" }),
-                ui({
-                  borderRadius: tokens.radius.md,
-                  borderWidth: tokens.border.width,
-                  borderStyle: "solid",
-                  borderColor: tokens.color.border,
-                  paddingInline: tokens.spacing[2],
-                  paddingBlock: tokens.spacing[1],
-                  textStyle: "caption",
-                }),
-                picked() === ""
-                  ? ui({
-                      borderColor: tokens.color.primary,
-                      backgroundColor: tokens.color.primary,
-                      color: tokens.color.on_primary,
-                    })
-                  : ui({
-                      backgroundColor: tokens.color.surface,
-                      color: tokens.color.text_muted,
-                    }),
-              )}
+              class={cx(button({ tone: "bare" }), PILL_BASE, picked() === "" ? PILL_ON : PILL_OFF)}
               onClick={() => setPicked("")}
             >
               All
@@ -1081,28 +988,7 @@ export default function IconsPage() {
               {(collection) => (
                 <button
                   type="button"
-                  class={cx(
-                    button({ tone: "bare" }),
-                    ui({
-                      borderRadius: tokens.radius.md,
-                      borderWidth: tokens.border.width,
-                      borderStyle: "solid",
-                      borderColor: tokens.color.border,
-                      paddingInline: tokens.spacing[2],
-                      paddingBlock: tokens.spacing[1],
-                      textStyle: "caption",
-                    }),
-                    picked() === collection
-                      ? ui({
-                          borderColor: tokens.color.primary,
-                          backgroundColor: tokens.color.primary,
-                          color: tokens.color.on_primary,
-                        })
-                      : ui({
-                          backgroundColor: tokens.color.surface,
-                          color: tokens.color.text_muted,
-                        }),
-                  )}
+                  class={cx(button({ tone: "bare" }), PILL_BASE, picked() === collection ? PILL_ON : PILL_OFF)}
                   onClick={() => setPicked(collection)}
                 >
                   {collection}
@@ -1181,21 +1067,21 @@ export default function IconsPage() {
   );
 }
 /**
- * One glyph, drawn.
- *
- * The body is a promise the card follows itself rather than a
- * `createResource` read in render: the app's own `<Suspense>` boundary would
- * catch a resource created here, and every keystroke that re-creates the
- * cards would suspend the whole page for as long as the bodies take to
- * arrive — a blank studio in the middle of a search. A plain signal never
- * suspends anything.
+ * One glyph, drawn. Loads via a plain signal, not `createResource`: a
+ * resource created here would suspend the page's `<Suspense>` boundary on
+ * every search keystroke while bodies arrive.
  */
 function Glyph(props: { entry: IconEntry; box: string }) {
   const [glyph, setGlyph] = createSignal<IconGlyph | null>(null);
   createEffect(() => {
     const current = props.entry;
+    setGlyph(null);
+    let cancelled = false;
+    onCleanup(() => {
+      cancelled = true;
+    });
     void loadIconGlyph(current).then((loaded) => {
-      if (loaded !== null) setGlyph(loaded);
+      if (!cancelled && loaded !== null) setGlyph(loaded);
     });
   });
   return (
@@ -1212,8 +1098,8 @@ function Glyph(props: { entry: IconEntry; box: string }) {
       {(ready) => (
         <svg
           viewBox={`0 0 ${ready.width} ${ready.height}`}
-          class={ui({ display: "block" })}
-          style={{ width: props.box, height: props.box }}
+          class={GLYPH_SVG}
+          style={{ "--glyph-box": props.box }}
           aria-hidden="true"
           innerHTML={ready.body}
         />
