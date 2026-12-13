@@ -1,9 +1,6 @@
 import { tokens } from "@spinjs/theme/tokens";
 import { animate, definePrimitive, mul } from "@spinjs/spinnaret/runtime";
 
-// A spinner ring: track border in the strong border color, the top arc
-// in primary, rotating on the spin keyframes. Sizes step the ring and
-// its stroke together.
 export const loader = definePrimitive("loader", {
   base: {
     display: "inline-block",
