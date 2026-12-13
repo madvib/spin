@@ -1,12 +1,9 @@
 import { tokens } from "@spinjs/theme/tokens";
 import { definePrimitive, side } from "@spinjs/spinnaret/runtime";
 
-// A document table that fits its container by default: cells wrap rather
-// than forcing a scrollport, and only a column the author pins (numeric
-// `data-align="end"` cells stay on one line) can push the table wide enough
-// to need one. The header row carries no tint — a semibold label over a
-// strong rule — and sticks only while a scroll container carries it.
-// Selections match by class; tags appear only in nested refinements.
+// Cells wrap by default; the sticky header sticks only inside a scroll
+// container. Selections match by class; tags appear only in nested refinements.
+const cellRule = side(tokens.border.width, "solid", tokens.color.border);
 export const table = definePrimitive("table", {
   base: {
     textStyle: "body-sm",
@@ -20,7 +17,7 @@ export const table = definePrimitive("table", {
       "td, th": {
         paddingInline: tokens.spacing[3],
         paddingBlock: tokens.spacing[2],
-        borderBottom: side(tokens.border.width, "solid", tokens.color.border),
+        borderBottom: cellRule,
       },
       th: {
         fontFamily: tokens.element.th.type.family,
@@ -44,7 +41,7 @@ export const table = definePrimitive("table", {
         lineHeight: tokens.font.style.body_emphasized.leading,
         color: tokens.color.text,
         backgroundColor: "transparent",
-        borderBottom: side(tokens.border.width, "solid", tokens.color.border),
+        borderBottom: cellRule,
         position: "static",
         textAlign: "start",
       },
@@ -53,7 +50,7 @@ export const table = definePrimitive("table", {
       caption: {
         fontFamily: tokens.element.caption.type.family,
         fontSize: tokens.element.caption.type.size,
-        fontWeight: tokens.font.style.caption_emphasized.weight,
+        fontWeight: tokens.element.caption.type.weight,
         letterSpacing: tokens.element.caption.type.tracking,
         lineHeight: tokens.element.caption.type.leading,
         color: tokens.color.text,
@@ -64,7 +61,7 @@ export const table = definePrimitive("table", {
       ":is(tbody, thead) > tr:first-child > *": { borderTop: "none" },
       "tfoot > tr > :is(td, th)": {
         fontWeight: tokens.font.style.body_emphasized.weight,
-        borderTop: side(tokens.border.width, "solid", tokens.color.border),
+        borderTop: cellRule,
         borderBottom: "none",
       },
     },
@@ -96,7 +93,7 @@ export const table = definePrimitive("table", {
         borderColor: tokens.color.border,
         nest: {
           "td:not(:last-child), th:not(:last-child)": {
-            borderInlineEnd: side(tokens.border.width, "solid", tokens.color.border),
+            borderInlineEnd: cellRule,
           },
         },
       },

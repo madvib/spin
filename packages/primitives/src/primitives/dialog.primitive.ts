@@ -1,12 +1,36 @@
 import { tokens } from "@spinjs/theme/tokens";
 import { defineSlotPrimitive, blur, min, mul, rem, scale, sub, translateY, vh, vw } from "@spinjs/spinnaret/runtime";
+import type { StyleDecls } from "@spinjs/spinnaret/runtime";
 
-// Dialog as an atomic class API. Root keeps the semantic nest refinements
-// (native <dialog><header><h2> markup styles itself); the remaining slots
-// mirror those same rules as own classes, card-style, so markup that
-// deviates from the native structure (divs carrying
-// dialog().header/.title/…) gets the same layout. Every slot insets by
-// the root padding alone — no bleed compensations.
+// Root nest rules style native <dialog> structure; slot bases carry the
+// same bodies for markup deviating from it.
+const headerRow: StyleDecls = {
+  display: "flex",
+  alignItems: "start",
+  gap: tokens.spacing[3],
+  marginBottom: tokens.spacing[4],
+};
+const titleText: StyleDecls = {
+  textStyle: "subtitle-emphasized",
+  color: tokens.color.text,
+  margin: tokens.spacing[0],
+  minWidth: 0,
+  flexGrow: 1,
+};
+const footerRow: StyleDecls = {
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "center",
+  justifyContent: "end",
+  gap: tokens.spacing[2],
+  marginTop: tokens.spacing[4],
+};
+const enterTiming: StyleDecls = {
+  transitionDuration: tokens.motion.duration.fast,
+  transitionTimingFunction: tokens.motion.easing.standard,
+};
+const viewportGap = sub(vw(100), tokens.spacing[8]);
+const cardWidth = min(tokens.card.width, viewportGap);
 export const dialog = defineSlotPrimitive("dialog", {
   slots: {
     root: {
@@ -24,8 +48,7 @@ export const dialog = defineSlotPrimitive("dialog", {
         color: tokens.color.text,
         backdropFilter: blur(tokens.surface.blur),
         WebkitBackdropFilter: blur(tokens.surface.blur),
-        // Width is the card.width token (32rem base).
-        width: min(tokens.card.width, sub(vw(100), tokens.spacing[8])),
+        width: cardWidth,
         maxHeight: sub(vh(100), tokens.spacing[16]),
         nest: {
           "&:not(:modal)": {
@@ -34,36 +57,16 @@ export const dialog = defineSlotPrimitive("dialog", {
           "&:modal::backdrop": {
             backgroundColor: tokens.color.scrim,
             opacity: tokens.opacity[100],
-            transitionDuration: tokens.motion.duration.fast,
-            transitionTimingFunction: tokens.motion.easing.standard,
+            ...enterTiming,
             transitionProperty: ["opacity"]
           },
-          "& > header:first-of-type": {
-            display: "flex",
-            alignItems: "start",
-            gap: tokens.spacing[3],
-            marginBottom: tokens.spacing[4]
-          },
-          "& > header:first-of-type > :is(h1, h2, h3)": {
-            textStyle: "subtitle-emphasized",
-            color: tokens.color.text,
-            margin: tokens.spacing[0],
-            minWidth: 0,
-            flexGrow: 1
-          },
-          "& > footer:last-of-type": {
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            justifyContent: "end",
-            gap: tokens.spacing[2],
-            marginTop: tokens.spacing[4]
-          },
+          "& > header:first-of-type": { ...headerRow },
+          "& > header:first-of-type > :is(h1, h2, h3)": { ...titleText },
+          "& > footer:last-of-type": { ...footerRow },
           "&[open]": [
             {
               opacity: tokens.opacity[100],
-              transitionDuration: tokens.motion.duration.fast,
-              transitionTimingFunction: tokens.motion.easing.standard,
+              ...enterTiming,
               transform: [translateY(0), scale(1)],
               transitionProperty: ["opacity", "transform", "overlay", "display"],
               transitionBehavior: "allow-discrete"
@@ -76,8 +79,7 @@ export const dialog = defineSlotPrimitive("dialog", {
           ],
           "&[open]::backdrop": [
             {
-              transitionDuration: tokens.motion.duration.fast,
-              transitionTimingFunction: tokens.motion.easing.standard,
+              ...enterTiming,
               transitionProperty: ["opacity", "overlay", "display"],
               transitionBehavior: "allow-discrete"
             },
@@ -90,29 +92,17 @@ export const dialog = defineSlotPrimitive("dialog", {
       },
       variants: {
         size: {
-          sm: { width: min(rem(20), sub(vw(100), tokens.spacing[8])) },
-          md: { width: min(tokens.card.width, sub(vw(100), tokens.spacing[8])) },
-          lg: { width: min(rem(40), sub(vw(100), tokens.spacing[8])) },
+          sm: { width: min(rem(20), viewportGap) },
+          md: { width: cardWidth },
+          lg: { width: min(rem(40), viewportGap) },
         },
       },
     },
     header: {
-      base: {
-        display: "flex",
-        alignItems: "start",
-        gap: tokens.spacing[3],
-        minWidth: 0,
-        marginBottom: tokens.spacing[4]
-      },
+      base: { ...headerRow, minWidth: 0 },
     },
     title: {
-      base: {
-        textStyle: "subtitle-emphasized",
-        color: tokens.color.text,
-        margin: tokens.spacing[0],
-        minWidth: 0,
-        flexGrow: 1,
-      },
+      base: { ...titleText },
     },
     description: {
       base: { textStyle: "body-sm", color: tokens.color.text_muted, minWidth: 0 },
@@ -126,15 +116,7 @@ export const dialog = defineSlotPrimitive("dialog", {
       base: { display: "block", minWidth: 0 },
     },
     footer: {
-      base: {
-        display: "flex",
-        flexWrap: "wrap",
-        alignItems: "center",
-        justifyContent: "end",
-        gap: tokens.spacing[2],
-        minWidth: 0,
-        marginTop: tokens.spacing[4]
-      },
+      base: { ...footerRow, minWidth: 0 },
     },
   },
 });
